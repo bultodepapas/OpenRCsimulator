@@ -121,12 +121,15 @@ if(SHADOW_FLIGHT_STREAM)
         add_test(NAME shadow_${SHADOW_DEVICE}_crossing COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/crossing.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
+        add_test(NAME shadow_${SHADOW_DEVICE}_articulated COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/articulated.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
         add_test(NAME shadow_${SHADOW_DEVICE}_aftermath COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/aftermath.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
-        set_tests_properties(shadow_${SHADOW_DEVICE}_impact shadow_${SHADOW_DEVICE}_breakup shadow_${SHADOW_DEVICE}_crossing shadow_${SHADOW_DEVICE}_aftermath
+        set_tests_properties(shadow_${SHADOW_DEVICE}_impact shadow_${SHADOW_DEVICE}_breakup shadow_${SHADOW_DEVICE}_crossing shadow_${SHADOW_DEVICE}_articulated shadow_${SHADOW_DEVICE}_aftermath
             PROPERTIES RUN_SERIAL TRUE TIMEOUT 180)
-        require_cases(shadow_${SHADOW_DEVICE}_impact shadow_${SHADOW_DEVICE}_breakup shadow_${SHADOW_DEVICE}_crossing shadow_${SHADOW_DEVICE}_aftermath)
+        require_cases(shadow_${SHADOW_DEVICE}_impact shadow_${SHADOW_DEVICE}_breakup shadow_${SHADOW_DEVICE}_crossing shadow_${SHADOW_DEVICE}_articulated shadow_${SHADOW_DEVICE}_aftermath)
     endif()
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME shadow_${SHADOW_DEVICE}_pilot_channel COMMAND Python3::Interpreter -B

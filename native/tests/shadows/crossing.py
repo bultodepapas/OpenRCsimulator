@@ -20,13 +20,17 @@ CASES = (
 )
 
 
-def tagged(fields):
+def installation(initial):
+    return base64.b64encode(bytes.fromhex(initial.split()[7][1:])[112:136]).decode("ascii")
+
+
+def tagged(fields,installation=""):
     header,_,run,branch,op,tick,action,code,strike,data,_ = fields
-    key = " ".join((header[-1],run,branch,op,tick,action[0],code,str(int(strike,16)),data[1:]))
+    key = " ".join((header[-1],run,branch,op,tick,action[0],code,str(int(strike,16)),installation+data[1:]))
     return " ".join([*fields[:-1],hashlib.sha256(key.encode("ascii")).hexdigest()[:8]])
 
 
-def sample(program,case):
+def sample(program,case,articulated=False):
     profile,ticks,pitch,version,fraction,*_ = case
     script = (f"C1 step 0 {pitch} 0 0.2\n"+"H\n"*ticks+"V\n"*84+
               "C2 pause\nC3 save\nC4 redraw\nC5 reset\nC6 restore\nC7 redraw\n")
@@ -36,21 +40,35 @@ def sample(program,case):
                               input=script,capture_output=True,text=True,timeout=25,check=True)
 
     baseline = run("--breakup")
-    test = run("--crossing")
+    mode = "articulated" if articulated else "crossing"
+    test = run("--"+mode)
     wire = test.stdout.splitlines()
-    require([s.replace("axes-crossing","axes-breakup") for s in history(test.stderr)]==history(baseline.stderr),
+    require([s.replace("axes-"+mode,"axes-breakup") for s in history(test.stderr)]==history(baseline.stderr),
             "display choice changed the solver, incident or clock history")
     require(replay(program,identity(program),test.stderr,wire)==wire,"crossing replay diverged")
     packets = [s for s in wire if s.startswith(("STIKD","STIKV"))]
     controls = [s for s in baseline.stdout.splitlines() if s.startswith(("STIKD","STIKV"))]
+    if articulated:
+        version = "ABC"[version-7]
     require(len(packets)==len(controls)==46 and packets[0].startswith(f"STIKD{version} ") and
             all(s.startswith(f"STIKV{version} ") for s in packets[1:]), "missing crossing frames")
     for i,(packet,control) in enumerate(zip(packets,controls)):
         fields,old = packet.split(),control.split()
-        require(len(packet)+1<=512 and packet==tagged(fields) and fields[1:9]==old[1:9],
+        require(len(packet)+1<=512 and packet==tagged(fields,installation(wire[0]) if articulated else "") and fields[1:9]==old[1:9],
                 "unbound or changed classification")
         payload = base64.b64decode(fields[9][1:],validate=True)
         endpoint = base64.b64decode(old[9][1:],validate=True)
+        if articulated:
+            if i:
+                require(payload==initial, "articulation changed during release, redraw or restore")
+                continue
+            initial = payload
+            axes = struct.unpack(">6d",endpoint[56:104])+struct.unpack(">6d",endpoint[136:184])
+            require(payload[:48]==struct.pack(">12f",*axes) and payload[48:104]==endpoint[:56] and
+                    payload[168:176]==endpoint[104:112] and payload[176:]==endpoint[184:] and
+                    abs(struct.unpack_from(">d",payload,160)[0]-fraction)<1e-10,
+                    "lost moving parts, impact phase or contact state")
+            continue
         require(payload[:56]==endpoint[:56] and payload[120:152]==endpoint[104:136] and
                 payload[152:]==endpoint[160:], "detected pose, phase, gear or impact inputs changed")
         if i:
@@ -108,13 +126,13 @@ def check(program,reader,asset):
         print("PASS crossing",case[:2],"fraction",case[4])
 
 
-def device_test(program,host,asset,device,option):
+def device_test(program,host,asset,device,option,articulated=False):
     from aftermath import check_pair
     from incident_session import main as connected
 
-    connected(program,host,asset,device,option,policy="--crossing")
+    connected(program,host,asset,device,option,policy="--articulated" if articulated else "--crossing")
     for case,view,batches in ((CASES[0],"flight",14),(CASES[2],"flight-low-north",5)):
-        initial,frames = sample(program,case)
+        initial,frames = sample(program,case,articulated)
         # Skip all intermediate releases and the reset before restore.
         rows = [s+"\n" for s in (initial,frames[0],frames[42],*frames[43:])]
         images = check_pair(host,asset,device,option,rows,[False,False,False,True,False,True],

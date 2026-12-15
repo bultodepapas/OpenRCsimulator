@@ -56,6 +56,8 @@ struct Surface {
 
 // Full opaque caster geometry in the model frame. No flight or pose tape dependency.
 class Asset {
+    friend class WreckMesh;
+    Vertex hingeTab(Vertex point, unsigned index, const Pose& pose) const;
     struct Data;
     std::shared_ptr<const Data> data;
 public:

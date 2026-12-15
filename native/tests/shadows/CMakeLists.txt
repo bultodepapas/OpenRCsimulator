@@ -65,11 +65,14 @@ if(SHADOW_BUILD_STIK_STREAM)
     add_test(NAME stik_crossing COMMAND Python3::Interpreter -B
         "${CMAKE_CURRENT_SOURCE_DIR}/crossing.py" "${SHADOW_FLIGHT_STREAM}"
         "$<TARGET_FILE:shadow_flight_input>" "${STIK_ASSET}")
+    add_test(NAME stik_articulated COMMAND Python3::Interpreter -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/articulated.py" "${SHADOW_FLIGHT_STREAM}"
+        "$<TARGET_FILE:shadow_flight_input>" "${STIK_ASSET}")
     add_test(NAME stik_aftermath COMMAND Python3::Interpreter -B
         "${CMAKE_CURRENT_SOURCE_DIR}/aftermath.py" "${SHADOW_FLIGHT_STREAM}"
         "$<TARGET_FILE:shadow_flight_input>" "${STIK_ASSET}")
     set_tests_properties(stik_aftermath PROPERTIES RUN_SERIAL TRUE)
-    set_tests_properties(stik_impact stik_breakup stik_crossing stik_aftermath PROPERTIES TIMEOUT 90)
+    set_tests_properties(stik_impact stik_breakup stik_crossing stik_articulated stik_aftermath PROPERTIES TIMEOUT 90)
     if(WIN32 OR (UNIX AND SHADOW_DEVICE STREQUAL "none"))
         add_test(NAME pilot_channel COMMAND Python3::Interpreter -B
             "${CMAKE_CURRENT_SOURCE_DIR}/pilot_channel.py" "${SHADOW_FLIGHT_STREAM}")
@@ -207,7 +210,7 @@ if(SHADOW_BUILD_STIK_STREAM)
     if(WIN32 OR (UNIX AND SHADOW_DEVICE STREQUAL "none"))
         require_cases(pilot_channel)
     endif()
-    require_cases(stik_short_writes stik_incidents stik_replay stik_recording stik_impact stik_breakup stik_crossing stik_aftermath)
+    require_cases(stik_short_writes stik_incidents stik_replay stik_recording stik_impact stik_breakup stik_crossing stik_articulated stik_aftermath)
 endif()
 if(UNIX OR WIN32)
     require_cases(flight_pipe_pump)

@@ -260,8 +260,7 @@ WreckLayout::Plan WreckLayout::plan(unsigned level, bool broken, unsigned select
 }
 
 WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
-                     const WreckLayout::Plan& plan, unsigned released) : active(released|1u) {
-    Pose pose;
+                     const WreckLayout::Plan& plan, unsigned released, Pose pose) : active(released|1u) {
     pose.broken = plan.broken;
     check(!(plan.scheduled&~WreckLayout::all) && !(released&~plan.scheduled) &&
           !(pose.broken && (plan.scheduled&(1u<<layout.id("propeller")))),"invalid wreck activation");
@@ -315,8 +314,14 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
         const auto id = owner(face.chain);
         surfaces.push_back({unsigned(indices.size()),unsigned(face.vertices.size()),face.twoSided,
                             std::uint16_t(layout.surfaces.size()+i),std::uint8_t(id)});
+        // The trigger reveals both sides. Only the side attached to the
+        // moving surface rotates, even if another body still carries it.
+        constexpr std::array hinges{"aileron_right","aileron_left","elevator","rudder"};
+        const auto& key = layout.group(face.chain&31u).key;
+        const auto hinge = std::find(hinges.begin(),hinges.end(),key);
         for (auto v : face.vertices) {
             indices.push_back(unsigned(rest.size()));
+            if (hinge!=hinges.end()) v = asset.hingeTab(v,unsigned(hinge-hinges.begin()),pose);
             append(id,v);
         }
     }

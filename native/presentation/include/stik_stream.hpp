@@ -19,6 +19,7 @@ struct Impact {
     double sink{};
     std::optional<impact::Contact> contact;
     std::optional<impact::DisplayPose> display;
+    std::optional<Pose> articulation;
     WreckTransform detected; // Only the detected basis rotates velocities into world axes.
     unsigned scheduled{}, released{}, visualFrame{};
     std::unique_ptr<WreckLayout::Launch> launch;
@@ -38,6 +39,7 @@ class FlightInput {
     const bool northLight, shadows, motion;
     bool runway = false, held = false;
     std::optional<Impact> wreck;
+    std::array<double,3> installedCg{};
     std::optional<bool> brokenAtCheckpoint;
     bool soft = false;
     bool crosswind = false;

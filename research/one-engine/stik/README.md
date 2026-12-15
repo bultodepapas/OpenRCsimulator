@@ -70,7 +70,7 @@ The [keyboard flight window](../../../native/README.md#keyboard-flight-window) u
 
 ## Ordered incident history
 
-For a runway profile put `--incidents` after optional `--keyboard` and the optional transfer mode ([`--impact`](#first-impact-packet), [`--breakup`](#classified-impact-packet) or [`--crossing`](#displayed-impact-packet)). Put it before `--view`, `--live-view`, `--timed-view` or keyboard `--pilot-view`. Redirect stderr to a fresh file or drain it concurrently. The pilot trace also enables endpoint timing. For example, hold a dive through the first strike and hull stop, then reset.
+For a runway profile put `--incidents` after optional `--keyboard` and the optional transfer mode ([`--impact`](#first-impact-packet), [`--breakup`](#classified-impact-packet), [`--crossing`](#displayed-impact-packet) or [`--articulated`](#articulated-impact-packet)). Put it before `--view`, `--live-view`, `--timed-view` or keyboard `--pilot-view`. Redirect stderr to a fresh file or drain it concurrently. The pilot trace also enables endpoint timing. For example, hold a dive through the first strike and hull stop, then reset.
 
 ```bash
 { for i in {1..419}; do echo "$i step 0 -0.29 0 0.2"; done; echo '420 reset'; } | \
@@ -88,7 +88,7 @@ STIKE1_ROW input epoch run branch operation tick kind cursor ordinal removed rem
 [STIKF1 operation cursor transferred_part fragments]
 STIKE1_END epoch run branch operation tick cursor remaining
 STIKSTATE1 operation tick guard point strike_tick pending_strike binary64_hex
-STIKC1 profile installation axes|keys|axes-impact|keys-impact|axes-breakup|keys-breakup|axes-crossing|keys-crossing count
+STIKC1 profile installation axes|keys|axes-impact|keys-impact|axes-breakup|keys-breakup|axes-crossing|keys-crossing|axes-articulated|keys-articulated count
 [STIKB1 ordinal]
 STIKC1_ROW ordinal input source result epoch run branch operation tick cursor remaining command_hex
 STIKC1_END count epoch operation cursor
@@ -157,7 +157,7 @@ The default stream runs one step per command. On Linux use `"$work/stream" --liv
 
 The session samples at most one complete line of up to 256 bytes per slot on absolute monotonic deadlines. It ignores partial lines until the newline arrives. A refused command never supplies the next pose. While running, a valid previous pilot command continues independently. On POSIX, standard output must be a dedicated pipe with at least 1600 atomic bytes. A full pipe drops whole telemetry records, including command responses. Readers must detect gaps. No incident or reliable control channel uses this path.
 
-Use `--view` or `--live-view` to supply the [standalone diagnostic viewer](../../../native/README.md#airborne-stik-stream). The airborne profile emits accepted STIKA1 poses. Runway profiles use the records below. The presentation owner advances instantaneous opaque propeller phase at the prescribed 240 Hz endpoint cadence before any telemetry drop. Initial launch, reset and paused restore start at zero phase. A display tick never advances the physics. `--view` uses one step per command. `--live-view` uses the monotonic clock, requires a dedicated pipe with 512 atomic bytes on POSIX and retries the latest pending pose during holds. Ordinary live diagnostics report the last four refusals after the clock stops and flag truncation. Use [ordered history](#ordered-incident-history) for complete command outcomes.
+Use `--view` or `--live-view` to supply the [standalone diagnostic viewer](../../../native/README.md#airborne-stik-stream). The airborne profile emits accepted STIKA1 poses. Runway profiles use the records below. The presentation owner advances instantaneous opaque propeller phase at the prescribed 240 Hz endpoint cadence before any telemetry drop. Launch and reset start at zero phase. Only [articulated restore](#articulated-impact-packet) retains the saved phases. A display tick never advances the physics. `--view` uses one step per command. `--live-view` uses the monotonic clock, requires a dedicated pipe with 512 atomic bytes on POSIX and retries the latest pending pose during holds. Ordinary live diagnostics report the last four refusals after the clock stops and flag truncation. Use [ordered history](#ordered-incident-history) for complete command outcomes.
 
 **Command history check for [1a.1](../../../docs/plans/native-shadows/implementation.md#sealed-events-and-droppable-snapshots).** Compare the same numbered requests with and without the clock. Use the Linux build above. Keep stdout on a pipe in live mode.
 
@@ -264,6 +264,16 @@ The three profiles retain the D4–D6 order. Each packet carries both poses so e
 | Last 11 | Detected body velocity, rates and down displacement per second, then contact north, east, mass and normal energy |
 
 The [tag](../../../native/presentation/include/stik_impact.hpp) is the first eight lowercase SHA-256 hex digits over the following ASCII fields joined with single spaces, without LF. Use the profile digit, run, branch, operation, tick, `s` or `r`, code, decimal strike tick and Base64 without `@`. This catches accidental substitution. The producer owns the hull calculation. The tag neither authenticates the sender nor verifies the geometry. The longest encodings fit in 507 bytes for D7/D8 and 510 for D9 including LF.
+
+#### Articulated impact packet
+
+Use `--articulated` for a first crossing with frozen moving parts. Rigid, soft and Club profiles use `STIKDA`, `STIKDB` and `STIKDC` respectively. Later frames use `STIKVA`, `STIKVB` and `STIKVC`. Preserve the [displayed packet](#displayed-impact-packet) fields and limits with these changes.
+
+1. Start the payload with 12 big-endian binary32 render values. Use the four actual surface angles in degrees (right, left, elevator, rudder), throttle, steering in radians, three wheel angles in radians and three gear displacements in metres. Both triples use left, right, nose order. Step the propeller and wheels only on successful flying ticks. Terminal control deflections and gear travel use the detected state.
+2. Append binary64 words 0–15 and 22 onward from the displayed packet. The 48-byte prefix replaces six words. The model CG comes from the mandatory initialization. The tag uses the profile letter and prefixes the last field with the Base64 of those three initial binary64 CG words, without a separator. The 512-byte limit still includes LF. Render values never feed the solver.
+3. Save the four rotational phases with the checkpoint. A flying restore uses `STIKG2`, `STIKS2` or `STIKW2` with the matching version 1 layout. Only `restore` accepts version 2. A terminal restore retains the frozen articulation even when the first delivered packet is a late V frame.
+
+The [reader and replay tests](../../../native/tests/shadows/articulated.py) cover missed poses, a save one tick before impact, same-tick blade loss, paused restore during motion and a substituted CG. See [ground placement limits](../../../docs/plans/native-shadows/stik.md#first-contact-pose) before interpreting the rendered height.
 
 #### Compare launch and motion
 

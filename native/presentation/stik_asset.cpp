@@ -52,6 +52,10 @@ void pivot(Matrix& m, V center, V axis, float angle) {
     m[3] = center + turn(m[3] + center*(-1));
 }
 
+float hingeAngle(const Pose& p, unsigned i) {
+    return i == 4 ? p.propeller : p.degrees[i]*(i == 3 ? pi : -pi)/180;
+}
+
 Matrix sample(const std::vector<Matrix>& track, float u) {
     const float index = (u+1)*((knots-1)*.5f);
     const unsigned i = std::min(unsigned(index), knots-2);
@@ -198,6 +202,14 @@ Asset::Asset(const std::filesystem::path& source, bool bounds) {
 std::span<const std::uint32_t> Asset::indices(bool broken) const { return data->roster[broken].indices; }
 std::span<const Surface> Asset::surfaces(bool broken) const { return data->roster[broken].surfaces; }
 
+Vertex Asset::hingeTab(Vertex point, unsigned index, const Pose& pose) const {
+    // Fracture vertices are already in the neutral aircraft model frame.
+    Matrix m{};
+    m[3] = {point.x,point.y,point.z};
+    pivot(m,data->centers[index],data->axes[index],hingeAngle(pose,index));
+    return {m[3].x,m[3].y,m[3].z,point.role};
+}
+
 void Asset::validate(const Pose& p) const {
     check(std::isfinite(p.propeller) && std::isfinite(p.steering) && p.throttle >= 0 && p.throttle <= 1,
           "invalid Stik command");
@@ -229,8 +241,7 @@ std::optional<PoseBounds> Asset::evaluate(const Pose& p, std::vector<Vertex>& re
         if (part.role) gear.apply(part.role, p, data->centers, m, weights);
         if (part.hinge) {
             const auto i = std::min(part.hinge,5u)-1;
-            const float angle = i == 4 ? p.propeller : p.degrees[i]*(i == 3 ? pi : -pi)/180;
-            pivot(m, data->centers[i], data->axes[i], angle);
+            pivot(m, data->centers[i], data->axes[i], hingeAngle(p,i));
         }
         auto transform = [&](V v) { return m[0]*v.x + m[1]*v.y + m[2]*v.z + m[3]; };
         for (const auto& prim : part.primitives) {

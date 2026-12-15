@@ -1,6 +1,7 @@
 #include "stik_stream.hpp"
 #include "stik_impact.hpp"
 
+#include <algorithm>
 #include <bit>
 #include <charconv>
 #include <cmath>
@@ -56,7 +57,7 @@ Fixture::Map installWreck(const WreckLayout& layout, const Asset& asset, const W
     // with its positions after the complete candidate has been checked.
     std::unique_ptr<WreckMesh> candidate;
     if (!previous || hit.released!=previous->released)
-        candidate = std::make_unique<WreckMesh>(layout,asset,plan,hit.released);
+        candidate = std::make_unique<WreckMesh>(layout,asset,plan,hit.released,hit.articulation.value_or(Pose{}));
     const auto& mesh = candidate ? *candidate : *topology;
     std::vector<Vertex> points;
     const auto boxes = mesh.evaluate(hit.launch->visible,points);
@@ -151,16 +152,19 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         continuous = false;
         return Record::pose;
     }
-    const bool classified = header.size()==6 && header[5]>='4' && header[5]<='9';
+    const bool resumePose = header=="STIKG2" || header=="STIKS2" || header=="STIKW2";
+    if (resumePose) header[5] = '1';
+    const bool articulated = header.size()==6 && header[5]>='A' && header[5]<='C';
+    const bool classified = articulated || (header.size()==6 && header[5]>='4' && header[5]<='9');
     const bool visual = classified && header.starts_with("STIKV");
     if (visual) header[4] = 'D';
     const bool breakup = classified && header.starts_with("STIKD");
     const bool displayed = breakup && header[5]>='7';
     if (breakup) require(input.gcount()<=512);
     const bool transfer = breakup || header=="STIKX1" || header=="STIKX2" || header=="STIKX3";
-    const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3" || header=="STIKD6" || header=="STIKD9";
+    const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3" || header=="STIKD6" || header=="STIKD9" || header=="STIKDC";
     const bool terminal = transfer || header == "STIKH1" || header == "STIKH2" || header == "STIKH3";
-    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2" || header=="STIKD5" || header=="STIKD8";
+    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2" || header=="STIKD5" || header=="STIKD8" || header=="STIKDB";
     require(header == "STIKA1" || header == "STIKG1" || flexible || terminal);
     require(!operation || band == crosswind);
     require(!band || t <= impact::clubLastTick);
@@ -168,6 +172,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     require(!operation || flat == runway);
     require(!operation || soft == flexible);
     require(bool(row >> kind) && r && b);
+    if (resumePose) require(kind=="restore");
     unsigned frame = 0;
     if (visual) {
         require(kind.size()>=2 && kind.size()<=4 && (kind[0]=='s' || kind[0]=='r') && kind[1]!='0');
@@ -205,6 +210,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     std::optional<Impact> incoming;
     std::array<double,impact::classifiedWords(true)> endpoint;
     std::span<const double> unread;
+    impact::Articulation controls{};
     std::uint64_t damageTick = 0;
     if (transfer) {
         std::string token;
@@ -231,15 +237,23 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             hit.fragments = field<unsigned>(row);
             hit.cursor = field<unsigned>(row);
         }
-        auto values = std::span(endpoint).first(displayed ? impact::displayedWords(band) :
+        require(input.gcount()<=512 && (row >> token) && token.starts_with('@'));
+        const auto bytes = std::string_view(token).substr(1);
+        auto data = bytes;
+        if (articulated) {
+            require(impact::unpackValues<float>(data.substr(0,impact::articulationDigits),controls));
+            data.remove_prefix(impact::articulationDigits);
+        }
+        auto values = std::span(endpoint).first(articulated ? impact::articulatedWords(band) :
+                                                displayed ? impact::displayedWords(band) :
                                                 breakup ? impact::classifiedWords(band) : impact::words(band));
-        require(input.gcount()<=512 && (row >> token) && token.starts_with('@') &&
-                shadows::impact::unpack(std::string_view(token).substr(1),values));
+        require(impact::unpack(data,values));
         if (breakup) {
             if (displayed) {
                 std::string tag;
+                const auto installation = articulated ? impact::pack(installedCg) : std::string{};
                 require((row >> tag) && tag==impact::displayTag(header[5],r,b,op,t,kind[0],
-                        hit.contact->code(),damageTick,std::string_view(token).substr(1)));
+                        hit.contact->code(),damageTick,installation+std::string(bytes)));
             }
             hit.visualFrame = frame;
             hit.payload = std::move(token);
@@ -252,6 +266,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     // token to keep the whole transaction within the POSIX atomic limit.
     std::string payload;
     if (flat && !terminal && (row >> std::ws).peek()=='@') {
+        if (resumePose) require(input.gcount()<=512);
         require(bool(row >> payload) && payload.size()==1+(band ? 25 : 23)*16);
         require(!flexible || row.peek()==' ');
     }
@@ -362,6 +377,11 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
                 view.position[2]<0 && view.position[2]>=-80);
         if (!incoming->contact->crossing)
             require(view.fraction==1 && view.position==std::array{north,east,-altitude} && view.attitude==attitude);
+        if (articulated) {
+            std::copy_n(controls.begin(),4,pose.degrees.begin());
+            pose.throttle = controls[4];
+            pose.steering = controls[5];
+        }
     } else {
         for (auto& angle : pose.degrees) angle = control();
         pose.throttle = control();
@@ -369,24 +389,30 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     }
     const auto phase = real();
     require(std::abs(pose.steering) <= .35f && phase >= 0 && phase < 2*std::numbers::pi &&
-            (kind == "step" || kind == "strike" || phase == 0));
+            (kind == "step" || kind == "strike" || articulated || resumePose || phase == 0));
     pose.propeller = float(phase);
-    const double cx = real(), cy = real(), cz = real();
+    const auto [cx,cy,cz] = articulated ? installedCg : std::array{real(),real(),real()};
     require(std::abs(cx)+std::abs(cy)+std::abs(cz) < .02);
     if (flat) {
-        if (!displayed) for (auto& angle : pose.wheelAngle) {
+        if (articulated) {
+            std::copy_n(controls.begin()+6,3,pose.wheelAngle.begin());
+            for (float spin : pose.wheelAngle) require(std::abs(spin)<=2*std::numbers::pi_v<float>);
+        } else if (!displayed) for (auto& angle : pose.wheelAngle) {
             const double spin = real();
-            require(std::abs(spin) < 2*std::numbers::pi && (kind == "step" || kind == "strike" || spin == 0));
+            require(std::abs(spin) < 2*std::numbers::pi && (kind == "step" || kind == "strike" || resumePose || spin == 0));
             angle = float(spin);
         }
         unsigned firstOvertravel = 3;
         for (unsigned i=0; i<pose.compression.size(); ++i) {
-            const double travel = real();
+            const double travel = articulated ? controls[9+i] : real();
             // Club adds at most 7 mm of relief to the stock gear reach.
             const double reach = band ? .358 : .351;
-            require(travel >= 0 && (transfer ? (travel==0 || altitude+travel<=reach) :
+            const bool withinReach = articulated ? travel<=float(reach-altitude) : altitude+travel<=reach;
+            require(travel >= 0 && (transfer ? (travel==0 || withinReach) :
                     travel<=.12 && (altitude<=reach || travel==0)));
-            if (travel>.12 && firstOvertravel==3) firstOvertravel=i;
+            // Values on either side of the solver limit can round to .12f.
+            const bool atLimit = articulated && incoming->gear && incoming->point==i && travel==.12f;
+            if ((travel>.12 || atLimit) && firstOvertravel==3) firstOvertravel=i;
             pose.compression[i] = float(travel);
         }
         if (band) {
@@ -472,6 +498,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     Fixture::Map map;
     if (breakup) {
         asset.validate(pose);
+        if (articulated) incoming->articulation = pose;
         if (!layout) layout.emplace(layoutPath);
         const auto& hit = *incoming->contact;
         // Model origin in the CG-tracking view, before the optional north turn.
@@ -532,6 +559,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         model.previous = model.current;
         model.current = *current;
     }
+    if (!operation) installedCg = {cx,cy,cz};
     soft = flexible;
     model.allowsGroundIntersection = flexible || transfer;
     crosswind = band;
@@ -562,7 +590,7 @@ void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) co
         if (wreck->display) {
             std::ostringstream view;
             view << std::setprecision(17) << " display_fraction=" << wreck->display->fraction
-                 << " articulation=prepared";
+                 << " articulation=" << (wreck->articulation ? "live" : "prepared");
             output << view.str();
         }
     }
