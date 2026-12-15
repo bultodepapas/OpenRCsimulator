@@ -120,6 +120,20 @@ The Metal suite enables API validation and requires its startup marker. Use a se
 
 The devices share [probe selection, split fitting and depth checks](render/device/trial.hpp). A probe must match either the ideal world-map depth or the depth interpolated after snapping the horizontal edge coordinates to 1/256 texel, within 0.000002 normalized depth. For example, the 5° control at 1080p yields about 0.46654438 and 0.46654861 respectively. A constant 0.5 fails. The close PCF probe is 1.5 pixels inside the edge. Its expected visibility is 0.375 at 1920 pixels wide and 0.40625 at 2560. The Stik checker uses the reported Vulkan subpixel precision and tests a 1/256 grid hypothesis on Metal.
 
+### Flight camera depth
+
+At the start of checked flight, a [control draw](render/device/camera_probe.hpp) uses the same camera pipeline as the aircraft. Four two-pixel triangles have opposite slopes on the horizontal and vertical axes and a displacement of 3/8 of a subpixel. Copy one 16-pixel diagnostic row before the actual frame clears the attachments. This adds no presentation or flight receipt. Direct flight skips the control entirely.
+
+All four roles must match. Every interior depth must agree within 0.00002 with the same plane convention. Mixed, ambiguous and missing samples fail. The [CPU tests](tests/shadows/camera_probe.cpp) exercise both conventions and reject corrupt rows. Read `camera_plane` once per checked session.
+
+| Result | Depth used for the camera check |
+| --- | --- |
+| `snapped` | Interpolate between vertices rounded to the subpixel grid. |
+| `projected` | Evaluate the original projected plane at the covered pixel centre. |
+| `snapped-unprobed` | At 11 or more reported bits the two tolerance intervals overlap. Retain the existing snapped reference. The device convention remains unverified. |
+
+The [comparison](render/device/stik_check.cpp) keeps snapped coverage, winding and edge ownership in all three cases. The ideal camera and light references remain independent. Require matching roles and depth error below 0.00004, with at most 150 camera mismatches per image. See the [moving impact checks](../docs/plans/native-shadows/stik.md#motion-control-for-1a2) for measured configurations.
+
 ### Device evidence
 
 On 13 December 2026, Apple M1, macOS 27.0.1, Apple Clang 21 and CMake 3.30.5 passed all 51 checks in each offscreen build with Metal API validation. Linux x86-64 GCC 13 passed the same 51 cases at 1920×1080 through Vulkan lavapipe with synchronization validation. Both used the reviewed Stik and landing payloads below. The following are maximum differences per view over the 24 landing samples. Each column counts pixels or texels. A diagnostic discrepancy within the stated limits does not qualify pilot visibility.

@@ -242,6 +242,13 @@ def device_test(program, host, asset, device, option):
     soft = check_pair(host,asset,device,option,[launch+"\n",poses[27]+"\n"],[False,False],[5,14])
     require(soft is None or soft[0]!=soft[1], "soft wreck reused launch pixels")
 
+    # Inclined faces at impact distinguish snapped coverage from snapped
+    # depth. Compare the initial aircraft and the first wreck image.
+    for start,impact in ((initial,steps[0]),(launch,poses[0])):
+        low = check_pair(host,asset,device,option,[start+"\n",impact+"\n"],
+                         [False,False],[5,5],"flight-low")
+        require(low is None or low[0]!=low[1], "low-sun impact reused launch pixels")
+
     # The airframe hides the nose strut at 45 degrees in both headings
     # before engine release. Use a separate low beam to verify its depth.
     launch,poses = soft_motion(program,"--final-east",43)

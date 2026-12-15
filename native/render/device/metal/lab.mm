@@ -1,4 +1,5 @@
 #include "../flight_pipe.hpp"
+#include "../camera_probe.hpp"
 // VQ-04b-S01/S03/S04. Standalone Apple Silicon correctness host, one in-flight frame.
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
@@ -366,7 +367,7 @@ struct Host {
             record = texture(device,MTLPixelFormatRGBA32Float,width,height);
             diagnostic = texture(device,MTLPixelFormatRG32Float,width,height);
             const size_t bytes = model || sectors ? actorOffset-(off ? diagnosticOffset : 0)+(model && split && !ground ? mapPixels*sizeof(float) : 0) : maxProbes*512;
-            readback = [device newBufferWithLength:bytes options:MTLResourceStorageModeShared];
+            readback = [device newBufferWithLength:bytes+(flight ? CameraProbe::bytes : 0) options:MTLResourceStorageModeShared];
             require(readback != nil,"missing readback buffer");
         }
         if (!off) {
@@ -381,7 +382,7 @@ struct Host {
     }
 
     unsigned draw(id<MTLCommandBuffer> commands, const Frame& frame, Draw params,
-                  id<MTLTexture> target, id<MTLTexture> display, bool actor=false) {
+                  id<MTLTexture> target, id<MTLTexture> display, bool actor=false, const Mesh* control=nullptr) {
         auto pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.depthAttachment.texture = target;
         pass.depthAttachment.loadAction = MTLLoadActionClear;
@@ -407,30 +408,31 @@ struct Host {
             [encoder setFragmentTexture:actor ? inset : map atIndex:1];
         }
         unsigned draws = 0;
-        if (mesh.vertices) {
+        const auto& batch = control ? *control : mesh;
+        if (batch.vertices) {
             if (precise && !display && !actor) params.vertices[1][3]=side;
             if (!display && actor) {
                 if (params.flags[0]) params.light[2] = params.inset[2];
                 else params.flags[3]=10;
             }
-            [encoder setVertexBuffer:mesh.vertices offset:0 atIndex:1];
+            [encoder setVertexBuffer:batch.vertices offset:0 atIndex:1];
             [encoder setVertexBytes:&params length:sizeof(params) atIndex:0];
             if (display) [encoder setFragmentBytes:&params length:sizeof(params) atIndex:0];
             [encoder setFrontFacingWinding:MTLWindingClockwise];
-            for (auto range : mesh.ranges) {
-                if (mesh.withdrawn) break;
+            for (auto range : batch.ranges) {
+                if (batch.withdrawn) break;
                 if (!display && !selected(range,params,actor)) continue;
                 [encoder setCullMode:range.twoSided ? MTLCullModeNone :
                     params.flags[3]==(display ? 3u : 4u) ? MTLCullModeFront : MTLCullModeBack];
                 [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:range.count
-                         indexType:MTLIndexTypeUInt32 indexBuffer:mesh.indices indexBufferOffset:range.first*4];
+                         indexType:MTLIndexTypeUInt32 indexBuffer:batch.indices indexBufferOffset:range.first*4];
                 ++draws;
             }
-            if (mesh.ranges.empty() || display) {
-                const unsigned first = mesh.ranges.empty() ? 0 : mesh.count-6;
+            if (batch.ranges.empty() || display) {
+                const unsigned first = batch.ranges.empty() ? 0 : batch.count-6;
                 [encoder setCullMode:MTLCullModeNone];
-                [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:(display ? mesh.count : mesh.shadowCount)-first
-                         indexType:MTLIndexTypeUInt32 indexBuffer:mesh.indices indexBufferOffset:first*4];
+                [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:(display ? batch.count : batch.shadowCount)-first
+                         indexType:MTLIndexTypeUInt32 indexBuffer:batch.indices indexBufferOffset:first*4];
                 ++draws;
             }
         } else {
@@ -539,6 +541,14 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 "unexpected shelter fixture");
     }
     Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,airborne);
+    auto eyePlane = stik::EyePlane::Snapped;
+    std::optional<CameraProbe> probe;
+    Mesh ramps;
+    if (airborne && !direct) {
+        probe.emplace(8);
+        ramps.install(host.device,probe->geometry,false);
+        ramps.upload(probe->geometry.frames.front());
+    }
     SectorCheck sector;
     HorizonCheck lighting;
     Window window(host.device,visible,pilot.empty() ? nullptr : &feed->controller());
@@ -607,6 +617,18 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                         worldDraws+actorDraws == ((cascade || ground) ? 2*required : required)),
                         "missing or duplicate caster draw");
                 if (dark) trial.draw.flags[2] = 1;
+                if (probe && stamp==1) {
+                    host.draw(commands,empty,probe->draw,host.camera,
+                              visible ? drawable.texture : window.offscreen,actor,&ramps);
+                    auto blit = [commands blitCommandEncoder];
+                    require(blit != nil,"missing camera probe encoder");
+                    [blit copyFromTexture:host.diagnostic sourceSlice:0 sourceLevel:0
+                          sourceOrigin:MTLOriginMake(CameraProbe::x,CameraProbe::y,0)
+                          sourceSize:MTLSizeMake(CameraProbe::pixels,1,1) toBuffer:host.readback
+                          destinationOffset:host.readback.length-CameraProbe::bytes
+                          destinationBytesPerRow:CameraProbe::bytes destinationBytesPerImage:CameraProbe::bytes];
+                    [blit endEncoding];
+                }
                 eyeDraws = host.draw(commands,frame,trial.draw,host.camera,
                                                visible ? drawable.texture : window.offscreen,actor);
                 if (model && off) require(!worldDraws && !actorDraws && eyeDraws==required+1,"wrong unshadowed Stik draw");
@@ -667,6 +689,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 continue;
             }
             const float* bytes = static_cast<const float*>(host.readback.contents);
+            if (probe && stamp==1) {
+                const auto offset = (host.readback.length-CameraProbe::bytes)/sizeof(float);
+                eyePlane = probe->classify({bytes+offset,2*CameraProbe::pixels});
+                std::cout << "camera_plane=" << (eyePlane==stik::EyePlane::Snapped ? "snapped" : "projected")
+                          << " subpixel_bits=8\n";
+            }
             std::cout << "submitted=" << stamp << " view=" << view << " world_draws=" << worldDraws
                       << " actor_draws=" << actorDraws;
             if (sectors) {
@@ -680,7 +708,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 stik::compare(*model,i,projection,stamp,8,{bytes,mapPixels},
                     {bytes+mapPixels,Host::pixels*2},
                     {bytes+mapPixels+Host::pixels*2,Host::pixels*4},directory,
-                    paired ? std::span<const float>{bytes+Host::actorOffset/4,Host::mapPixels} : std::span<const float>{});
+                    paired ? std::span<const float>{bytes+Host::actorOffset/4,Host::mapPixels} : std::span<const float>{},eyePlane);
                 if (feed) feed->report(std::cout,stamp);
             } else {
                 Readback data{};
