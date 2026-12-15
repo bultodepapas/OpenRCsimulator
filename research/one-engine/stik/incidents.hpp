@@ -3,6 +3,7 @@
 #pragma once
 #include "airborne.hpp"
 #include "handoff.hpp"
+#include <optional>
 #include <ostream>
 #include <vector>
 

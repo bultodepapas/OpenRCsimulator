@@ -50,7 +50,7 @@ This identity describes **geometric visibility**. Preserve both masks or their p
 
 ### Match the current realism experiment
 
-Use [the application comparison](README.md#what-main-already-provides) and the [realism sequence](../ray-traced-realism.md). Prefix each result with its track. VQ-RTL-H1 and standalone H01 have different tests. Record engine executable, ordered patch hashes, `RT_REALISM` build selection, startup flags, enabled features, GPU, driver and actual per-view work. The [build guide](../../../tools/graphics/raytracing/README.md) separates the opt-in experiments from the ordinary lane. Keep each observation tied to its own executable.
+Use [the application comparison](qualification.md#compare-with-the-current-simulator) and the [realism sequence](../ray-traced-realism.md). Prefix each result with its track. VQ-RTL-H1 and standalone H01 have different tests. Record engine executable, ordered patch hashes, `RT_REALISM` build selection, startup flags, enabled features, GPU, driver and actual per-view work. The [build guide](../../../tools/graphics/raytracing/README.md) separates the opt-in experiments from the ordinary lane. Keep each observation tied to its own executable.
 
 | Engine evidence | Repeat in the standalone comparison | Remaining rejection test |
 | --- | --- | --- |

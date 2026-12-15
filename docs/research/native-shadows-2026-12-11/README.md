@@ -2,13 +2,22 @@
 
 **11 December 2026 · VQ-04b-S00/S11** · [Source 48326b9](https://github.com/bultodepapas/OpenRCsimulator/tree/48326b906b0185e9877164d4a326e35c3b503e7b) · [Implementation plan](../../plans/native-shadows/README.md) · [30 external investigations](investigations.md) · [Standalone CPU results](../../../research/native-shadows/README.md)
 
-**Current reader entry.** Start with [production techniques and the 53a607f update](production-techniques.md), [the updated field, lighting and cost review](field-review.md), then the [landing and performance review](landing-review.md). The [independent challenge and adjudication](good-enemy.md) covers corrected fallback, test and delivery requirements. See the [12 December integration review](upstream.md) for the later session boundaries, settings, RT builds, GPU evidence and menu measurements. This page records the original source snapshot.
+**Dated evidence.** Current status, next work and contracts live in the [implementation plan](../../plans/native-shadows/README.md). Each file here is tied to the revision it names. Later work has superseded some statements: for example, the empty engine RT delivery list in the RT and integration records predates the two experimental modes that the [optional ray-tracing plan](../../plans/optional-ray-tracing.md) now describes.
 
-The [subsequent adversarial review](review.md) adds the flight shell, secondary camera, wreck, live-host and regression findings. The [twelve internal investigations](internal.md) trace the subsequent aircraft, field, vehicle, fleet, reporting and geometry paths through f30afb0, with a [registry and composite update](internal.md#registry-and-composite-follow-up) at 54cab7a.
+| Record | Still used for |
+| --- | --- |
+| This page | Consumer inventory of the current renderer at 48326b9 and the earlier fixture limits |
+| [External investigations](investigations.md) | 30 primary sources with decisions, rejection tests and reopening conditions |
+| [Internal investigations](internal.md) | Source traces I01–I12 through f30afb0, the I11 reducer counterexample and the [registry and composite update](internal.md#registry-and-composite-follow-up) at 54cab7a |
+| [Mathematical review](math-review.md) | Derivations M01–M17 behind the [numerical gates](../../plans/native-shadows/math.md#numerical-gates-af) and the frozen vectors |
+| [Production techniques](production-techniques.md) | Production-renderer survey, footprint and terrain-entry tables, four-tap order and solar chords |
+| [Field review](field-review.md) | Finite-sun expected values for Q38 and block-summary costs for Q39 |
+| [Landing review](landing-review.md) | Stik gear geometry, wire-width misses and joint-phase counts behind Q03 |
+| [Independent challenge](good-enemy.md) | Challenges G1–G9, escaped mutations and the 55-digit M17 check |
+| [RT reconciliation](rt-evidence.md) | Recomputed engine RT ledgers and the corrected 100 m comparison at 54cab7a |
+| [Integration review](upstream.md) | Session boundaries, settings, engine measurements and the ONE observation probe at 495dc94 |
 
-The [mathematical review](math-review.md) derives 17 numerical controls, including a solid-angle strip integral, a time-dependent rotor counterexample and an equal-byte layout search. The [phase gates](../../plans/native-shadows/math-gates.md) locate each decision in the delivery plan.
-
-The [RT reconciliation](rt-evidence.md) checks ten upstream reports, corrects the 100 m comparison and identifies which evidence is transferable to the [native hybrid plan](../../plans/native-shadows/ray-tracing.md).
+The [subsequent adversarial review](https://github.com/bultodepapas/OpenRCsimulator/blob/7b6dad8f609df8c2c3eb4f1ae0d7de4b4a0e0fd3/docs/research/native-shadows-2026-12-11/review.md) was retired on 15 December 2026. Its four counterexamples live in the plan: pool order in [Q08](../../plans/native-shadows/qualification.md#targeted-controls), grazing contact in [caster admission](../../plans/native-shadows/math.md#caster-admission-and-the-aircraft-inset), lost presentation in the [presentation counterexample](../../plans/native-shadows/implementation.md#acquisition-submission-and-presentation-are-separate) and the transported grid axis in Q03/Q10. Its source-line findings at 29b5e52 remain in the permalink.
 
 This is a targeted review of the current source, tools, branches and earlier evidence. Line numbers below refer to the pinned source. The C++ checks are new. No game session, package, visual capture or GPU benchmark was run for this study.
 

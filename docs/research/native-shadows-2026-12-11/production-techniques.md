@@ -1,6 +1,6 @@
 # How production renderers spend their shadow budget
 
-**13 December 2026 · VQ-04b-S00–S12** · [Trial order](../../plans/native-shadows/quality-ladder.md) · [Earlier thirty investigations](investigations.md) · [Reproduction commands](../../../research/native-shadows/README.md)
+**13 December 2026 · VQ-04b-S00–S12** · [Trial order](../../plans/native-shadows/qualification.md#optional-quality-experiments-q41q45) · [Earlier thirty investigations](investigations.md) · [Reproduction commands](../../../research/native-shadows/README.md)
 
 A distant mountain, a wheel and the reflection of the wheel pose different visibility questions. Work backwards from the missing cue. The strongest transferable ideas are a stable outer fit for a stationary pilot, independent aircraft resolution and a separate solution for distant terrain only if the field actually needs it. Two tempting shortcuts failed synthetic tests below. No new simulator, display or GPU measurements were collected here.
 

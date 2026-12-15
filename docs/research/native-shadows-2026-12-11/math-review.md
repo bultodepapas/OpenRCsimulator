@@ -1,6 +1,6 @@
 # Mathematical review of native shadows
 
-[Delivery gates](../../plans/native-shadows/math-gates.md) · [Numerical vectors](../../../research/native-shadows/math-vectors.json) · [Reviewed plan at 7846342](https://github.com/bultodepapas/OpenRCsimulator/tree/78463423c4a00ea39f11b30af00299b10274a5e2/docs/plans/native-shadows) · 11 December 2026
+[Delivery gates](../../plans/native-shadows/math.md#numerical-gates-af) · [Numerical vectors](../../../research/native-shadows/math-vectors.json) · [Reviewed plan at 7846342](https://github.com/bultodepapas/OpenRCsimulator/tree/78463423c4a00ea39f11b30af00299b10274a5e2/docs/plans/native-shadows) · 11 December 2026
 
 Six independent reviews covered geometry, radiometry, numerical analysis, time integration, experiment design and discrete optimization. The checks below are synthetic constructions. They isolate mechanisms before a GPU exists. The ground truth changes with the measure being integrated. State explicitly whether each test concerns a texel, slope area, solid angle, lobe energy, elapsed time or displayed frame.
 

@@ -2,6 +2,8 @@
 
 VQ-04b-S00/S01/S03/S04/S05/S07/S11. See the [implementation status](../docs/plans/native-shadows/README.md) and [shelter reference](../docs/plans/native-shadows/work-packages.md#analytic-scene-for-01). Run the lab independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape, [airborne transactions](#airborne-stik-stream), the [neutral Stik asset](#neutral-stik-asset) or an [offline Stik capture](#ugly-stik-comparison) and owns rendering on Vulkan or Metal. A separate process owns the flight.
 
+Each result section below is a dated receipt for the revision, host and device it names; pass counts differ because the suite grew. No workflow reruns them yet ([step 0.3](../docs/plans/native-shadows/work-packages.md#reference-and-device-controls)). Run the current suite to establish present behavior.
+
 | Task | Start here |
 | --- | --- |
 | Build a test configuration | [CPU and Vulkan](#build-and-run) · [Metal](#metal-on-apple-silicon) · [Install and move the lab](#relocatable-diagnostic) |
