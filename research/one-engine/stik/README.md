@@ -250,6 +250,8 @@ python3 tools/godot/run_checked.py --timeout 90 --out-dir "$work/compare" -- \
 
 Repeat with `profile=soft pitch=-0.29 ticks=801` and `profile=final-east pitch=-0.8 ticks=281`. The pinned app advances only the release clock, including a one-second hold before frame three. It requires the same operation, class, crossing, surface, soft rule, coordinates within 10⁻¹⁰ m and [group masks at every sample](../../../native/README.md#classified-wreck-transfer). Compare the visible triangle count and tight bounds per owner within 2 µm. Translate both poses to the horizontal CG origin to retain local precision. This check complements the [isolated triangle comparison](../../../native/README.md#wreck-groups).
 
+For the [launch control](../../../native/README.md#launch-state), the observer supplies the stock inventory, mass and CG and sets the scatter energy fraction to zero. Each `--measure` owner row starts with the group index, triangle count, low and high visible corners. It then reports mass, model-space centre of mass, world linear and angular velocity and the low and high model-space collision corners. Compare mass within 2 × 10⁻⁶ kg, centres and collision corners within 2 µm, and velocity vectors within 2 × 10⁻⁵ m/s or rad/s. Check all visible bodies after each release and hold.
+
 All profiles use constant installation mass, a flat wreck receiver and the default Club surface rectangles. D3 retains the Club wheel microrelief for the gear limit. The observer recomputes wheel compression to 10⁻¹⁰ m. Terrain slopes, scenery arbitration and live fuel changes remain outside this diagnostic.
 
 ### Atomic runway records

@@ -165,7 +165,7 @@ printf '1 step 0 0 0 0.3\n2 pause\n3 reset\n' | "$work/lab/bin/stik_stream" --ru
   "$work/lab/bin/shadow_lab" "$work/lab/share/openrc/stik.asset" flight
 ```
 
-The [relocation check](tests/shadows/relocate.py) moves the installed files, records their SHA-256 digests and linked libraries, then runs the connected comparison from an empty working directory with fresh user cache paths. The profile installs the host, `stik.asset`, `stik.wreck` and the producer when configured. Only the [wreck control](#wreck-groups) loads the extra layout. Linux still needs the system libraries including GLFW, the Vulkan loader and OpenSSL. Apple uses system libraries and frameworks. The tests do not certify a clean OS image, package signing, interactive display or redistribution.
+The [relocation check](tests/shadows/relocate.py) moves the installed files, records their SHA-256 digests and linked libraries, then runs the connected comparison from an empty working directory with fresh user cache paths. The profile installs the host, `stik.asset`, `stik.wreck` and the producer when configured. The [wreck control](#wreck-groups) and [classified transfer](#classified-wreck-transfer) load the layout. With the built-in producer, the moved package must accept a late release without the impact draw. Changing one inventory byte in the disposable install must fail with the layout digest diagnostic. Linux still needs the system libraries including GLFW, the Vulkan loader and OpenSSL. Apple uses system libraries and frameworks. The tests do not certify a clean OS image, package signing, interactive display or redistribution.
 
 On 13 December 2026, Linux Vulkan lavapipe passed 71/71 at 1920×1080. Apple M1 Metal offscreen passed 70/70 at both resolutions. Separate Linux 1080p and M1 2560×1600 rebuilds used only `native/` and the 38 source files reported by the producer compiler's `-MM` dependency scan. Neither source tree contained an app, GDScript or extension. Both ran the then-current five-frame [connected test](tests/shadows/flight.py) after moving the source, build and install directories. The installed asset SHA-256 was `027f0dd20fee1b251e7f6df8d329fbe38b7e8d4bf0033c1793cd6aef77c449a1` on both.
 
@@ -552,7 +552,15 @@ The [recovery test](tests/shadows/aftermath.py) covers a lost impact, skipped re
 
 Compare the three schedules to Godot at all 43 ages. On Vulkan/Xvfb and offscreen Metal the rigid case also compares ten checked and direct images. The fully separated geometry needs fourteen caster ranges instead of five. Held frames write none. Windows direct submissions alone cannot establish image agreement.
 
-Each released group keeps its initial flat-ground correction. [Motion in the separate trial](#wreck-groups) is prescribed. The connected session still needs the interpolated displayed pose, articulated handoff, independent body motion and rebound.
+#### Launch state
+
+The [layout reader](presentation/stik_wreck.cpp) distributes the 20 inventory items over individual member boxes. It caps the share per group, normalizes overlapping shares and leaves the remainder on the core. The stock inventory totals 2.878662138389796 kg. Each 15 g section floor comes from the core at the section centre. A carried part contributes its mass and first moment to its carrier.
+
+At release [C++](presentation/stik_launch.cpp) updates both centres of mass and removes the released bounds from the core collision box. Each body inherits the velocity at its new centre, `v + ω × (r_new − r_old)`, with offsets rotated to world axes. A child can retain a visual offset from its parent while its collision body starts relative to the core. Initial ground correction includes bounded lift and surface restitution.
+
+The [CPU control](tests/shadows/stik_wreck.cpp) rolls the installed inventory 90° clear of the ground. It checks mass, first moment and linear momentum after every release, then tests a carried aileron, wing removal, velocity caps and three surfaces. The [passive comparison](../research/one-engine/stik/README.md#classified-impact-packet) disables scatter on the reference and samples the same release ages without intervening solver steps.
+
+The live viewer retains these velocities with the launch transforms. Pieces stay in place between releases. [Motion in the separate trial](#wreck-groups) is prescribed. Independent motion, collision response over time, scatter, changing mass and the interpolated handoff remain open.
 
 ### Club weather receipts
 

@@ -5,6 +5,9 @@ extends SceneTree
 const Model := preload("res://aircraft/ugly_stik_model.gd")
 const WreckController := preload("res://render/crash/wreck.gd")
 const Splitter := preload("res://render/crash/section_splitter.gd")
+const Director := preload("res://render/crash/director.gd")
+const Scenarios := preload("res://sim/scenarios.gd")
+const VISUAL := "res://data/aircraft_models/jensen-das-ugly-stik-60.json"
 const SOURCE := &"stik_source_path"
 
 var stream := StreamPeerBuffer.new()
@@ -58,10 +61,21 @@ func _run() -> void:
 
 
 func _write(wreck: Node3D, plane: Node3D, inventory: Dictionary) -> bool:
-	stream.put_data("ORCWRCK1".to_ascii_buffer())
+	stream.put_data("ORCWRCK2".to_ascii_buffer())
 	stream.put_data(String(inventory.sha256).hex_decode())
-	for path in ["res://render/crash/wreck.gd", "res://render/crash/section_splitter.gd"]:
+	for path in ["res://render/crash/wreck.gd", "res://render/crash/section_splitter.gd",
+			Scenarios.AIRCRAFT, VISUAL, "res://render/crash/director.gd", "res://render/frames.gd"]:
 		stream.put_data(FileAccess.get_sha256(path).hex_decode())
+	# Preserve the installation inputs. C++ computes the overlap shares,
+	# section floors and carried mass independently of the observer.
+	var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Scenarios.AIRCRAFT))
+	var visual: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VISUAL))
+	var datum := Vector2(visual.datum.model_z_le, visual.datum.model_y_thrust)
+	stream.put_u32(stock.inventory.size())
+	for item: Dictionary in stock.inventory:
+		var entry := Director.inventory_box(item, datum)
+		stream.put_double(entry.mass)
+		stream.put_data(PackedVector3Array([entry.center, entry.size]).to_byte_array())
 	var groups: Array = wreck._prepared_groups
 	stream.put_u32(groups.size())
 	for i in groups.size():
@@ -71,6 +85,10 @@ func _write(wreck: Node3D, plane: Node3D, inventory: Dictionary) -> bool:
 		stream.put_double(float(WreckController.GROUP_DELAYS_S.get(group.kind, 0.10)))
 		var box: AABB = group.bounds
 		stream.put_data(PackedVector3Array([box.position, box.end]).to_byte_array())
+		var regions: Array = group.get("member_bounds", [])
+		stream.put_u32(regions.size())
+		for region: AABB in regions:
+			stream.put_data(PackedVector3Array([region.position, region.size]).to_byte_array())
 		for node in group.members:
 			if members.has(node):
 				return false

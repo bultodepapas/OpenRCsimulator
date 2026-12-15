@@ -155,7 +155,7 @@ if(SHADOW_FLIGHT_STREAM)
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME shadow_${SHADOW_DEVICE}_relocate COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/relocate.py" "${CMAKE_COMMAND}"
-            "${CMAKE_BINARY_DIR}" "$<CONFIG>" "${SHADOW_DEVICE}")
+            "${CMAKE_BINARY_DIR}" "$<CONFIG>" "${SHADOW_DEVICE}" "$<BOOL:${SHADOW_BUILD_STIK_STREAM}>")
         set_tests_properties(shadow_${SHADOW_DEVICE}_relocate PROPERTIES RUN_SERIAL TRUE TIMEOUT 100)
     endif()
 endif()

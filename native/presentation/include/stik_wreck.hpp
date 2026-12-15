@@ -10,6 +10,7 @@ namespace shadows::stik {
 // The origin is the transformed model origin, not the rigid body's centre.
 struct WreckTransform {
     Coord origin{};
+    std::array<Coord,3> basis() const;
     std::array<float,4> rotation{1,0,0,0}; // Unit quaternion, wxyz.
 };
 
@@ -17,12 +18,27 @@ class WreckLayout {
 public:
     static constexpr unsigned count = 18;
     static constexpr unsigned all = (1u << count)-2; // Core never detaches.
-    static constexpr char digest[] = "a36e01018bf071624c564a94b9638b13a170c324e531998d67be4fda15f7f899";
+    static constexpr char digest[] = "88b6f0ad34481ddd0f163a33781fdb65b2893f060aa85f8df7673908e3998250";
     using Transforms = std::array<WreckTransform,count>;
+    using Vector = std::array<double,3>;
+    struct Body {
+        // Centre and collision bounds use model axes. Velocity and spin
+        // use the fixed world axes, before any diagnostic camera turn.
+        double kg{};
+        Vector center{}, velocity{}, angular{};
+        Box collision;
+        float lift{}; // Height correction on this body alone.
+    };
+    struct Launch {
+        Transforms visible{};
+        std::array<Body,count> bodies{};
+    };
     struct Group {
         std::string key;
         double delay;
         Box bounds;
+        double kg{};
+        Vector moment{}; // kg m, before floors and carriage
     };
     struct Plan {
         bool broken{};
@@ -30,6 +46,7 @@ public:
         std::array<unsigned,count> carrier{}, parent{};
         std::array<Box,count> bounds{};
         std::array<double,count> due{};
+        Box coreBounds(unsigned released) const;
         unsigned at(double age) const;
         std::vector<unsigned> activationOrder(unsigned visualFrame) const;
         // Flat-ground launch before any solver step. Supply releases in
@@ -37,6 +54,10 @@ public:
         Transforms place(WreckTransform model, float groundY, std::span<const unsigned> order) const;
     };
     explicit WreckLayout(const std::filesystem::path& path);
+    // Velocities in body axes at the accepted aircraft CG. The visual
+    // owner converts them once and keeps them out of the flight solver.
+    Launch launch(const Plan&, WreckTransform model, float groundY, std::span<const unsigned> order,
+                  Coord cg, Vector velocity, Vector rates, impact::Surface) const;
     unsigned id(std::string_view key) const;
     const Group& group(unsigned i) const { return groups.at(i); }
     Plan resolve(const impact::Contact&, bool broken, Coord local) const;

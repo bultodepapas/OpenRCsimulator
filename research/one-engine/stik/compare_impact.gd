@@ -127,6 +127,14 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 		return false
 	report.contact_point_world = Vector3(point[1]-s[1], 0.025, s[0]-point[0])
 	report.prop_broken = int(fields[5]) != 0
+	report.mass_kg = m.mass_kg
+	report.cg_model = center
+	report.scatter_energy_fraction = 0.0
+	var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Scenarios.AIRCRAFT))
+	var datum := Vector2(visual.datum.model_z_le, visual.datum.model_y_thrust)
+	report.inventory_boxes = []
+	for item: Dictionary in stock.inventory:
+		report.inventory_boxes.append(Director.inventory_box(item, datum))
 	wreck.start(pose, Frames.ned_to_render(Array(cg)), Frames.ned_to_render(Array(M.q_rotate(q,s.slice(10,13)))), report)
 	var matched := _releases(wreck, packets, receipt_path, bounds_path, report["class"], crossing-1)
 	wreck.free()
@@ -180,15 +188,32 @@ func _placed(wreck, sample: String, key: String, masks: String) -> bool:
 	var next := 1
 	var worst := 0.0
 	for i in wreck._groups.size():
-		var body: Node3D = wreck._bodies[i]
+		var body: RigidBody3D = wreck._bodies[i]
 		if not body.visible:
 			continue
 		if next >= rows.size():
 			return false
 		var fields := rows[next].split(" ")
 		next += 1
-		if fields.size() != 8 or int(fields[0]) != i:
+		if fields.size() != 24 or int(fields[0]) != i:
 			return false
+		for value in fields:
+			if not value.is_valid_float() or not is_finite(float(value)):
+				return false
+		var origin: Vector3 = wreck._groups[i].center
+		var box: AABB = wreck._body_local_bounds(i)
+		var expected := [origin + body.center_of_mass, body.linear_velocity, body.angular_velocity,
+			origin + box.position, origin + box.end]
+		if absf(body.mass - float(fields[8])) > 2e-6:
+			printerr("Mass mismatch ", i, " expected ", body.mass, " got ", fields[8])
+			return false
+		for j in expected.size():
+			var start := 9 + 3*j
+			var actual := Vector3(float(fields[start]), float(fields[start+1]), float(fields[start+2]))
+			var tolerance := 2e-5 if j in [1, 2] else 2e-6
+			if actual.distance_to(expected[j]) > tolerance:
+				printerr("Launch mismatch ", i, " vector ", j, " expected ", expected[j], " got ", actual)
+				return false
 		var count := 0
 		var low := Vector3(INF, INF, INF)
 		var high := -low
