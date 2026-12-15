@@ -7,6 +7,7 @@ namespace {
 using Vector = WreckLayout::Vector;
 using Basis = std::array<Coord,3>;
 constexpr double floorKg = .015;
+constexpr double maxLaunchSpin = 30; // rad/s, Wreck._apply_launch
 
 Vector rotate(const Basis& basis, Vector v) {
     Vector result{};
@@ -158,7 +159,9 @@ void release(Launch& out, const Plan& plan, unsigned i, float groundY, impact::S
     const bool near = place(plan,out,i,core.pose,groundY);
     body.kg = part.kg;
     body.center = Distribution{part.kg,part.moment}.center();
-    body.angular = core.angular;
+    // Contact may have spun up the core since impact. Limit the new
+    // body's spin only. Both point velocities use the full core rate.
+    body.angular = limit(core.angular,maxLaunchSpin);
     body.velocity = limit(pointVelocity(core.velocity,core.angular,matrix,core.center,body.center),120);
 
     core.kg -= part.kg;
@@ -206,7 +209,7 @@ WreckLayout::Launch WreckLayout::launch(const Plan& plan, WreckTransform model, 
     const auto matrix = model.basis();
     // Forward, right, down to model right, up, back and then to world.
     auto world = [&](Vector v) { return rotate(matrix,{v[1],-v[2],-v[0]}); };
-    const auto omega = limit(world(rates),30);
+    const auto omega = limit(world(rates),maxLaunchSpin);
     const auto incoming = limit(world(velocity),100);
     std::array<Distribution,count> sections{};
     std::array<double,count> weights{};
@@ -272,6 +275,7 @@ void WreckLayout::advance(Launch& out, const Plan& plan, float groundY, impact::
         for (unsigned i=1; i<count; ++i) if (due&(1u<<i))
             release(out,plan,i,groundY,surface);
     }
+    if (out.frame<frame) out.contacts = {}; // Skipped sleeping intervals.
     out.frame = frame;
 }
 } // namespace shadows::stik

@@ -243,6 +243,21 @@ void launchChecks(const WreckLayout& layout) {
     const auto fast = layout.launch(all,{},0,{},cg,{0,0,200},{0,0,50},contact);
     check(fast.bodies[0].velocity[1]==5 && fast.bodies[0].angular[1]==-30,"launch caps");
 
+    // Simulate spin gained from a contact before the next separation.
+    auto delayed = layout.plan(3,false,1u<<wing);
+    delayed.due[wing] = 1./120;
+    auto split = layout.launch(delayed,{},-10,{},cg,{},{},contact);
+    split.bodies[0].angular = {0,0,40};
+    WreckLayout::advance(split,delayed,-10,rough,1);
+    const auto& parent = split.bodies[0];
+    const auto& child = split.bodies[wing];
+    const auto row = parent.pose.basis()[0];
+    double dx = 0;
+    for (unsigned k=0; k<3; ++k) dx += row[k]*(child.center[k]-parent.center[k]);
+    check(parent.angular[2]>39 && std::abs(child.angular[2]-30)<1e-9 &&
+          std::abs(dx)>.001 && std::abs(child.velocity[1]-parent.velocity[1]-parent.angular[2]*dx)<1e-9,
+          "delayed spin limit changed point velocity");
+
     // Match the horizontal slide in test_crash_breakup.gd. Each prefix
     // must launch the same parts at the same velocities as the full order.
     contact.level = 4;
@@ -320,6 +335,8 @@ void motionChecks() {
     box(pair,0,{},1);
     box(pair,1,{.15f,0,0},2);
     pair.step(-10,rough);
+    check(pair.contacts[0][0]==0 && pair.contacts[1][0]==2 && pair.contacts[1][1]==1,
+          "missing reciprocal contact");
     check(pair.pairContacts==3 && !pair.groundContacts && pair.bodies[0].pose.origin[0]<0 &&
           pair.bodies[1].pose.origin[0]>.15 && !pair.bodies[0].velocity[0] && !pair.bodies[1].velocity[0],
           "stationary overlap created energy");
@@ -329,6 +346,12 @@ void motionChecks() {
     const auto x = pair.bodies[0].velocity[0], other = pair.bodies[1].velocity[0];
     check(std::abs(x-other)<1e-9 && std::abs(x+2*other-(1-1.6/240))<1e-9,
           "head-on contact lost momentum");
+    pair.sleeping = true;
+    pair.step(-10,rough);
+    check(pair.contacts[0][0]==2 && !pair.contacts[1][0],"stale sleeping contact");
+    WreckLayout::advance(pair,{},-10,rough,3);
+    check(!pair.contacts[0][0] && !pair.contacts[1][0] && pair.pairContacts==3,
+          "skipped interval retained a contact or lost its history");
 
     // An offset overlap rotates both boxes, without physical spin.
     State offset;
@@ -357,6 +380,8 @@ void motionChecks() {
     box(stack,0,{0,.1f,0},1);
     box(stack,1,{0,.22f,0},1);
     stack.step(0,rough);
+    check(stack.contacts[1][0]==(State::plane|2u) && stack.contacts[1][1]==1,
+          "stack lost its floor or pair contact");
     check(stack.bodies[0].pose.origin[1]>=.1-1e-6 && stack.bodies[1].pose.origin[1]>.25 &&
           std::abs(stack.bodies[1].velocity[1])<.05,"stack pushed its support below ground");
 

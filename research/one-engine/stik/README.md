@@ -265,13 +265,17 @@ For the moving comparison, reuse the same 43 impact samples. The following comma
 
 ```bash
 "$work/vk/render/device/vk/shadow_lab" native/assets/stik.asset flight --present <"$work/samples" >"$work/moving"
-"$work/vk/tests/shadows/shadow_flight_input" native/assets/stik.asset --probe <"$work/samples" >"$work/poses"
+"$work/vk/tests/shadows/shadow_flight_input" native/assets/stik.asset --contacts <"$work/samples" >"$work/poses"
 python3 tools/godot/run_checked.py --timeout 90 --out-dir "$work/motion" -- \
   "$(app/get-godot.sh)" --headless --fixed-fps 240 --path app --audio-driver Dummy \
   --script "$PWD/research/one-engine/stik/compare_impact.gd" -- "$work/states" "$work/wire" "$work/moving" "$work/poses" motion
 ```
 
-After the energy share, `--probe` adds the model origin in the impact frame (x, y, z), orientation (w, x, y, z) and two flags for any debris and ground contact so far. Core expenditure follows these fields. The observer aligns the start to a physics frame and checks two completed ticks per update, the initial poses and velocities, release masks, masses, centres, collision boxes and allocated shares. Keep the static tolerances for these fields. If the first interval is free of contact on both sides, compare core velocity within 2 × 10⁻⁵ m/s. It reports first-interval errors per body, then body origin and rotation differences across the full sample. Each accumulated mask marks bodies that have contacted the plane or another body. A set bit cannot clear. The observer reads the physics server after each tick and reserves four contacts per possible partner plus a spare slot. Reject saturation. A four-slot report can drop the ground hit while the engine touches the core. `OBSERVED motion` confirms that the [comparison](../../../docs/plans/native-shadows/stik.md#motion-control-for-1a2) ran. It does not certify matching trajectories or displayed shadows.
+After the energy share, `--probe` adds the model origin in the impact frame (x, y, z), orientation (w, x, y, z), two flags for any debris and ground contact so far. Core expenditure follows. Use `--contacts` for the moving comparison. It inserts two partner masks before any core expenditure, leaving `--probe` unchanged. Each mask covers one completed 240 Hz tick, oldest first. Bits 0–17 identify groups and bit 18 the plane. Count overlaps in any native solver pass or swept substep, including support at a visible offset. Overlap does not imply a nonzero impulse. Launch and newly released groups have two zero masks. A late sample reports only its last two ticks.
+
+The observer starts at a physics boundary and reads Godot's reported contacts after each tick. Reserve four per possible partner plus one slot. Reject saturation, invalid partners, asymmetric native pairs or cumulative flags inconsistent with the tick history. Compare the initial poses and velocities, release masks, masses, centres, collision boxes and shares at the static tolerances. For a free first interval check core velocity within 2 × 10⁻⁵ m/s.
+
+Each motion row reports both partner lists and differences in body origin, rotation and world linear and angular velocity. Count a mismatch once per active body per tick regardless of the number of differing partners. The two engines can report the same encounter on different ticks. `OBSERVED motion` confirms that the [comparison](../../../docs/plans/native-shadows/stik.md#motion-control-for-1a2) ran. It does not certify matching trajectories or displayed shadows.
 
 All profiles use constant installation mass, a flat wreck receiver and the default Club surface rectangles. D6 retains the Club wheel microrelief for the gear limit. The observer recomputes wheel compression to 10⁻¹⁰ m. Terrain slopes, scenery arbitration and live fuel changes remain outside this diagnostic.
 
