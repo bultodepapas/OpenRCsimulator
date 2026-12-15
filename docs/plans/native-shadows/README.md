@@ -1,6 +1,6 @@
 # Native C++ shadows for OpenRC Simulator
 
-**VQ-04b-S00–S12 · Standalone experiment · [Source reviewed 15 December 2026](https://github.com/bultodepapas/OpenRCsimulator/tree/e7c562aeca2bd2aa38b1fd420fd40ff23aa45d57)**
+**VQ-04b-S00–S12 · Standalone experiment · [Source reviewed 15 December 2026](https://github.com/bultodepapas/OpenRCsimulator/tree/f5d3ca39089282ea334b042c9fb8e85925dddc0d)**
 
 **One Jensen Ugly Stik can fly in a separate C++20 viewer. Product integration has not started.** The [ONE-4d producer](../../../research/one-engine/stik/README.md) owns the 240 Hz session. The viewer consumes accepted poses and draws the articulated aircraft and a flat runway on Vulkan or Metal. Flight uses hard shadows or Off. Manual 2×2 PCF runs in the [procedural shelter](../../../native/README.md#what-to-inspect).
 
@@ -10,11 +10,11 @@ The simulator's [Native setting and NK-8 helpers](../shadows.md) stay in Godot. 
 
 ## Where the work stands
 
-The [31 work packages](work-packages.md) include **5 lab controls, 12 partial packages, 12 open packages and 2 conditional experiments**. A lab control answers a bounded question on recorded inputs. None qualifies a shipping configuration. The rows differ in scope and cost, so the counts cannot estimate time to release.
+The [31 work packages](work-packages.md) include **6 lab controls, 11 partial packages, 12 open packages and 2 conditional experiments**. A lab control answers a bounded question on recorded inputs. None qualifies a shipping configuration. The rows differ in scope and cost, so the counts cannot estimate time to release.
 
 | Packet · VQ-04b steps | What the evidence supports | Remaining decision or test |
 | --- | --- | --- |
-| [0 · S00/S11](work-packages.md#reference-and-device-controls) | Independent rays, frozen M01–M17 inputs and a fixed-tape pair reader | Confirm the new CPU workflow on hosted runners. Verify device identity, warmup and live event matching before timing comparisons. |
+| [0 · S00/S11](work-packages.md#reference-and-device-controls) | Independent rays, M01–M17, a fixed-tape pair reader and [hosted CPU checks](work-packages.md#regression-coverage-for-03) | Verify device identity, warmup and live event matching before timing comparisons. |
 | [1 · S00/S01](work-packages.md#reference-and-device-controls) | Tape admission, rigid mesh cook, hard depth, shelter PCF and injected failures | Test material and deformation recipes, packed device precision and asynchronous readback. |
 | [1a · S11 / ONE-4d](implementation.md#admission-of-a-live-producer) | [Command replay and seven selected submissions](../../../native/README.md#replay-and-metal-evidence) on Vulkan and Metal, Windows and POSIX input tests | **Blocks 5.1 and fleet expansion.** Complete the same session with physical input and final wreck ownership. |
 | [2 · S03/S06/S07](work-packages.md#world-and-actor-depth) | Procedural receiver cuts, up to four fitted layers on CPU, two orthographic layers on devices and sector culling | Verify perspective, moving splits, filter reach and installed terrain. |
@@ -26,7 +26,7 @@ The [31 work packages](work-packages.md) include **5 lab controls, 12 partial pa
 
 ## Next work
 
-1. **Confirm the baseline (0.3).** Check the [CPU workflow](../../../.github/workflows/native-shadows.yml) on hosted Linux and Windows after submission. Preserve the [local regression controls](work-packages.md#regression-coverage-for-03) and separate device runs.
+1. **Qualify comparisons (0.2).** Capture the selected device and driver, warmup and measured frame boundaries directly. Match accepted events across live runs under the [pair admission rules](qualification.md#pair-admission).
 2. **Close the live handoff (1a.1–1a.3, Q17/Q29).** The [scripted Metal run](../../../native/README.md#restoring-the-metal-window) reached the display through withdrawal and recovery. Repeat with a physical pilot and final wreck ownership. Extend [interrupted replay](../../../research/one-engine/stik/README.md#recover-an-interrupted-recording) to that session and qualify the Windows graphics path.
 3. **Test moving coverage in parallel (2.1–3.2, Q03–Q06).** Keep the [combined apron](../../../native/README.md#stik-apron) as the zero-fade control. Move through the fade band with independent grids and two views. Check receiver and blocker IDs on roof, slope, aircraft and runway before tuning bias. Force a fit failure, then verify the enclosing backup or record the downgrade.
 4. **Test contact before scaling up (3.2a, Q03/Q19).** Freeze [part IDs and limits](qualification.md#contact-and-display-acceptance). Run the raster subsets of [L0–L2](gpu-routing.md#raster-first-on-weak-devices) in both directions on the weakest named target. Compare missing and extra pixels, longest loss and signed gap at each lift. Change one variable per pair. Repeat after 4.1 and 5.1.
