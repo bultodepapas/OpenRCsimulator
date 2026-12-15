@@ -78,11 +78,13 @@ The rigid peak spin error increased from 235.36 to 239.60 rad/s. The Club mean p
 
 **Moving shadow checks.** Generate the [three sample streams](../../../research/one-engine/stik/README.md#classified-impact-packet). Run `flight` without `--present` for checked east light or `flight-north` for north. To isolate a late age, generate two `V` slots per frame and retain only the initial aircraft and the chosen `sN` packet. Preserve the [part and self-shadow limits](../../../native/render/device/stik_check.cpp).
 
-| Sparse input | 1920×1080 Vulkan lavapipe and 2560×1600 M1 Metal offscreen |
+15 December 2026 · [Contact solver revision](work-packages.md#regression-coverage-for-03). The RTX 3060 Ti under 1920×1080 Xvfb and the M1 at 2560×1600 offscreen gave the following results. Each ran 15 additional sequences totalling 270 submissions with the same inputs as 1920×1080 lavapipe. Fourteen sequences passed. A hidden strut failed the required depth check at soft s90. Separate trials below cover the alternate views and Club.
+
+| Sparse input | Result |
 | --- | --- |
 | Rigid C4, s29 and s33 | Both directions passed at both ages. |
 | Club C3, s2 and s43 | At 45° neither direction exposes the nose strut at s2. At s43 only north passes. At 5° both directions passed at both ages. |
-| Soft C4, s27, s29 and s90 | Both directions passed at all three ages after [plane depth correction](../../../native/README.md#low-sun-in-flight). |
+| Soft C4, s27, s29 and s90 | Both 45° views passed through s29. At s90 north passed and east lost the strut. Both 5° views passed at all three ages. |
 
 Each full run includes launch and 43 ages starting at impact. Off passed in both directions on both devices with launch, impact and frames 2, 29, 42 and 960 for each stream.
 
@@ -93,20 +95,22 @@ Each full run includes launch and 43 ages starting at impact. Off passed in both
 | 5° east | Metal passed at both sizes. Vulkan passed on the RTX 3060 Ti and lavapipe. | All four configurations passed. |
 | 5° north | No strut witness at impact. | Both devices passed. |
 
-**Strut visibility.** On the M1 at Club s2, rasterizing only role 5 in the 45° CPU light view exposed 184 nose strut texels east and 260 north. Role 0 was closer at every one in the complete reference. The [device test](../../../native/tests/shadows/aftermath.py) also uses `flight-low-north` on the same motion. Before and after engine release (s2 and s43), all 192 and 173 strut texels respectively met the depth limit. The checked and direct images agreed on Xvfb and offscreen Metal.
+**Soft s90.** In a separate CPU raster of role 5 alone, 45° east exposed 27 texels. Role 0 was closer at all 27 in the full reference. Both Vulkan depth maps matched those nearer depths within 0.00025. At 5° east all 19 visible strut texels met the depth limit on all three configurations. On each, the [checked and direct images](../../../native/tests/shadows/aftermath.py) matched at launch, s27, s29 and s90 under 45° north and both 5° views. Keep the east failure separate from the [earlier pose](https://github.com/bultodepapas/OpenRCsimulator/blob/a0a94f5139756b28e96dbc8e5b850f742d647015/docs/plans/native-shadows/stik.md#motion-control-for-1a2).
+
+**Club strut visibility.** On the M1 at Club s2, rasterizing only role 5 in the 45° CPU light view exposed 184 nose strut texels east and 260 north. Role 0 was closer at every one in the complete reference. The device test also uses `flight-low-north` on the same motion. Before and after engine release (s2 and s43), all 192 and 173 strut texels respectively met the depth limit. The checked and direct images agreed on Xvfb and offscreen Metal.
 
 **Depth precision.** At soft s27 east on the M1, [ordinary depth](https://github.com/bultodepapas/OpenRCsimulator/commit/36436e6f29fc0445ae27cc15ae68395482c32737) produced 25 extra and 25 missing shadows at 2560×1600. These 50 differences shared ten shadow texels, seven caster triangles and nine receiver triangles. Evaluating each caster plane at the covered sample reduced the count to two extra and two missing among 32,873, below the unchanged limit of 37. Disagreement against sampled GPU depth went from three to four. At 1920×1080 Metal dropped from 20 differences to zero. Vulkan had four out of 17,786 against a limit of 22. The extra fragment cost remains unmeasured.
 
 **Camera depth at 5° east.** At 1920×1080 the [previous reference](https://github.com/bultodepapas/OpenRCsimulator/commit/f08a8af0c38a3413c1af64b3ed49205d8f598f7e) differed from lavapipe at 180 rigid and 211 soft impact pixels. Only one per case had the wrong role. Applying projected depth on the M1 instead increased differences from 1 and 13 to 183 and 204. The [independent control](../../../native/README.md#flight-camera-depth) now selects the camera convention once, without consulting any aircraft pixels.
 
-15 December 2026 · Three `flight-low` streams of 44 submissions each per configuration. Each pair below gives rigid then soft mismatches. The limit remains 150 per image. All Club frames stayed at or below three. Xvfb and offscreen tests exclude physical display timing.
+15 December 2026 · Three `flight-low` streams of 44 submissions each per configuration. Each pair gives rigid then soft `snapped_eye` mismatches. The limit remains 150 per image. Club peaks were 2, 2, 3 and 6 in table order. Xvfb and offscreen tests exclude physical display timing.
 
 | Configuration | Measured plane | At impact | Peak over each stream |
 | --- | --- | ---: | ---: |
 | Vulkan lavapipe, Xvfb 1920×1080 | Projected | 1 / 1 | 2 / 2 |
-| Vulkan RTX 3060 Ti, Xvfb 1920×1080 | Snapped | 1 / 1 | 36 / 24 |
-| Metal M1, offscreen 1920×1080 | Snapped | 1 / 13 | 21 / 24 |
-| Metal M1, offscreen 2560×1600 | Snapped | 3 / 0 | 27 / 23 |
+| Vulkan RTX 3060 Ti, Xvfb 1920×1080 | Snapped | 1 / 1 | 14 / 24 |
+| Metal M1, offscreen 1920×1080 | Snapped | 1 / 13 | 14 / 18 |
+| Metal M1, offscreen 2560×1600 | Snapped | 3 / 0 | 22 / 41 |
 
 ## Keep three evidence streams separate
 
