@@ -8,13 +8,13 @@ namespace shadows::stik {
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron);
 struct View {
     float light_x, light_y, center, width, lift, heading, travel, altitude = 0, slope = 0, fade = 0;
-    bool ground = false;
+    bool ground = false, sweep = false;
 };
 View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowSun=false);
-float fitApron(const Fixture&, unsigned pose, View view, unsigned sample, bool noBackup);
+float fitApron(const Fixture&, unsigned pose, View view, bool small, bool noBackup);
 struct FadePair {
     std::vector<float> rgb;
-    void check(unsigned sample, std::span<const float> color);
+    void check(bool backup, std::span<const float> color);
 };
 // Measured viewport hypotheses for these diagnostic trials only.
 enum class PhaseSnap { Reference, FloatEven, FloatUp };

@@ -434,7 +434,7 @@ View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowS
 
 // Project every final caster before recording. Leave 10 mm for a hard fetch,
 // raster rounding and depth clear. The ground is receiver-only.
-float fitApron(const Fixture& fixture, unsigned pose, View v, unsigned sample, bool noBackup) {
+float fitApron(const Fixture& fixture, unsigned pose, View v, bool small, bool noBackup) {
     double actor = 0, field = 0;
     for (const auto& p : fixture.frames.at(pose)) {
         const bool moving = p.role<7;
@@ -447,7 +447,7 @@ float fitApron(const Fixture& fixture, unsigned pose, View v, unsigned sample, b
         auto& radius = moving ? actor : field;
         radius = std::max({radius,std::abs(u),std::abs(z)});
     }
-    const double requested = noBackup || (sample>=10 && sample%2) ? 1 : 2;
+    const double requested = noBackup || small ? 1 : 2;
     const bool failed = actor+.01>requested/2;
     if (failed && noBackup) throw std::runtime_error("1 m Stik map too small with no backup");
     const double chosen = failed ? 2 : requested;
@@ -459,9 +459,8 @@ float fitApron(const Fixture& fixture, unsigned pose, View v, unsigned sample, b
 
 // Compare every linear RGB value in consecutive primary and fallback views.
 // Submission stamps in alpha are checked separately for each view.
-void FadePair::check(unsigned sample, std::span<const float> color) {
-    if (sample<10) return;
-    if (sample%2==0) {
+void FadePair::check(bool backup, std::span<const float> color) {
+    if (!backup) {
         rgb.assign(color.begin(),color.end());
         return;
     }
@@ -570,8 +569,16 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     std::vector<Hit> field, actor, gridField, gridActor;
     std::vector<float> combined;
     auto depth = fieldDepth;
+    // Derive the expected station from submission order, independently
+    // of the uploaded band. Every position has a primary and a fallback.
+    const int station = int((stamp-1)/2);
+    const int step = station<=10 ? station-5 : 16-station;
     if (paired) {
-        if (stamp>=11 && stamp<=22) {
+        if (view.sweep) {
+            if (station>21 || pose!=0 || view.heading!=(station<=10 ? 1 : -1) || view.travel!=-step/64.f)
+                throw std::runtime_error("wrong Stik fade trajectory");
+            std::cout << " step=" << step << " travel_m=" << view.travel;
+        } else if (stamp>=11 && stamp<=22) {
             constexpr float fades[] = {0,0,.5f,.5f,1,1};
             if (view.fade!=fades[(stamp-11)%6] || view.heading!=(stamp<=16 ? 1 : -1))
                 throw std::runtime_error("wrong Stik fade sweep");
@@ -597,7 +604,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             if (std::min(field[i].depth,actor[i].depth)!=reference[i].depth)
                 throw std::runtime_error("inconsistent Stik split oracle");
         }
-        std::cout << " fade=" << view.fade << " field_errors=" << badField << " actor_errors=" << badActor;
+        if (!view.sweep) std::cout << " fade=" << view.fade;
+        std::cout << " field_errors=" << badField << " actor_errors=" << badActor;
         if (badField>16 || badActor>200) throw std::runtime_error("Stik map ownership mismatch");
         std::cout << " actor_strut=" << lostActor[5] << "/" << seen[5];
         if (!seen[5]) throw std::runtime_error("missing independent strut witness");
@@ -606,15 +614,24 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         depth = combined;
     }
     // Evaluate the four binary cases independently of the shader formula.
-    auto visibility = [&](bool worldBlocked, bool actorBlocked) {
-        return actorBlocked ? 0.f : worldBlocked ? view.fade : 1.f;
+    auto visibility = [&](bool worldBlocked, bool actorBlocked, double depth) {
+        if (actorBlocked) return 0.f;
+        if (!worldBlocked) return 1.f;
+        if (!view.sweep) return view.fade;
+        const double t = std::clamp(.5+2*(depth-16+.3*step),0.,1.);
+        return float(t*t*(3-2*t));
+    };
+    // The signed stamp includes the direct fraction. Its largest magnitude
+    // in this sweep is below 1024 (binary32 half-ulp <= 1/32768).
+    auto matches = [&](float a, float b) {
+        return view.sweep && b>0 && b<1 ? std::abs(a-b)<=.00005f : a==b;
     };
     unsigned both=0, fieldOnly=0, actorOnly=0;
     int snappedDiff = 0, eyeErrors = 0, snappedEyeErrors = 0, snappedGround = 0;
     int missed = 0, extra = 0, wrongDepth = 0, visible = 0, blocked = 0, wrongGround = 0;
     unsigned extraSelf=0, missingSelf=0, gridErrors=0, deviceErrors=0;
     unsigned lighting=0, wrongLighting=0, self=0, grazing=0, tested=0;
-    unsigned fieldShadows=0, fieldHits=0, jointHits=0;
+    unsigned fieldShadows=0, fieldHits=0, jointHits=0, partialHits=0;
     unsigned roof=0, wall=0, ramp=0, aircraft=0;
     std::array<unsigned,11> hits{}, lost{}, checked{}, errors{};
     for (size_t i = 0; i < reference.size(); ++i) {
@@ -643,12 +660,15 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             const auto sample = diagnostics.subspan(2*(y*width+x), 2);
             const bool shaded = fixture.receive && sample[0]<0;
             const float code = (shaded ? -sample[0] : sample[0])-16*stamp;
-            const float role = paired && shaded ? std::floor(code) : code;
+            // Near full visibility the stamp can round to the next integer.
+            // Color alpha retains the original unshaded surface identity.
+            const auto rgb = color.subspan(4*(y*width+x), 4);
+            const float role = paired && shaded ? rgb[3]-16*stamp : code;
             const float direct = shaded ? code-role : 1;
-            if (shaded && direct!=0 && direct!=.5f) throw std::runtime_error("invalid Stik visibility");
+            if (shaded && !(direct==0 || (view.sweep ? direct>0 && direct<=1 : direct==.5f)))
+                throw std::runtime_error("invalid Stik visibility");
             if (!(role >= 0 && role <= (fixture.fieldStart ? 10 : 7) && role == std::floor(role)))
                 throw std::runtime_error("wrong Stik surface or stale stamp");
-            const auto rgb = color.subspan(4*(y*width+x), 4);
             if (rgb[3] != 16*stamp+role || !std::isfinite(rgb[0]+rgb[1]+rgb[2]))
                 throw std::runtime_error("invalid Stik color");
             auto mismatch = [&](Hit expected) {
@@ -674,19 +694,22 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                         const double ref = plane-(8e-6+4e-6*slope)/4;
                         auto occludes = [ref](double z) { return z<1 && z<ref; };
                         const bool expectedShadow = occludes(reference[tap].depth);
-                        const auto ideal = paired ? visibility(occludes(field[tap].depth),occludes(actor[tap].depth))
+                        // Keep the ideal fade independent of device depth.
+                        const double axial = 32.*face.depth;
+                        const auto ideal = paired ? visibility(occludes(field[tap].depth),occludes(actor[tap].depth),axial)
                                                   : float(!expectedShadow);
-                        const auto rounded = paired ? visibility(occludes(gridField[tap].depth),occludes(gridActor[tap].depth))
+                        const auto rounded = paired ? visibility(occludes(gridField[tap].depth),occludes(gridActor[tap].depth),32.*snappedEye[y*width+x].depth)
                                                     : float(!occludes(snapped[tap].depth));
-                        const auto sampled = paired ? visibility(occludes(fieldDepth[tap]),occludes(actorDepth[tap]))
+                        const auto sampled = paired ? visibility(occludes(fieldDepth[tap]),occludes(actorDepth[tap]),32.*sample[1])
                                                     : float(!occludes(depth[tap]));
-                        extraSelf += direct<ideal;
-                        missingSelf += direct>ideal;
-                        gridErrors += rounded!=direct;
-                        deviceErrors += sampled!=direct;
-                        errors[face.role] += ideal!=direct;
+                        const bool correct = matches(direct,ideal);
+                        extraSelf += !correct && direct<ideal;
+                        missingSelf += !correct && direct>ideal;
+                        gridErrors += !matches(direct,rounded);
+                        deviceErrors += !matches(direct,sampled);
+                        errors[face.role] += !correct;
                         self += expectedShadow;
-                        if (fixture.fieldStart && expectedShadow && direct==ideal && direct==sampled && reference[tap].role==snapped[tap].role &&
+                        if (fixture.fieldStart && expectedShadow && correct && matches(direct,sampled) && reference[tap].role==snapped[tap].role &&
                             occludes(depth[tap]) && std::abs(depth[tap]-reference[tap].depth)<.00025) {
                             const auto caster = reference[tap].role;
                             const bool onlyField = caster>7 && (!paired || (!occludes(actor[tap].depth) &&
@@ -696,6 +719,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                             if (paired && face.role<7 && onlyField) {
                                 ++fieldHits;
                                 fieldShadows += direct<1;
+                                partialHits += direct>.01f && direct<.99f;
                             }
                             jointHits += paired && occludes(actor[tap].depth) && occludes(field[tap].depth)
                                 && occludes(actorDepth[tap]) && occludes(fieldDepth[tap]);
@@ -715,7 +739,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 ++visible;
                 continue;
             }
-            if (shaded || (sample[1] != 0 && sample[1] != 1 && !(paired && sample[1]==.5f))) throw std::runtime_error("invalid visibility");
+            const bool fractional = view.sweep ? sample[1]>0 && sample[1]<1 : sample[1]==.5f;
+            if (shaded || (sample[1]!=0 && sample[1]!=1 && !(paired && fractional)))
+                throw std::runtime_error("invalid visibility");
             checkGround(fixture.club,view,x,y,rgb,sample[1]);
             if (!fixture.shadows) {
                 if (sample[1]!=1) throw std::runtime_error("unexpected runway shadow");
@@ -732,9 +758,10 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 const auto tap = v*side+u;
                 if (paired) {
                     const bool w = field[tap].depth<plane, a = actor[tap].depth<plane;
-                    ideal = visibility(w,a);
-                    rounded = visibility(gridField[tap].depth<plane,gridActor[tap].depth<plane);
-                    if (sample[1]==ideal && ideal==rounded && (fieldDepth[tap]<plane)==w && (actorDepth[tap]<plane)==a) {
+                    const double axial = 16-.8*(y+.5-height/2)*view.width/(.6*width);
+                    ideal = visibility(w,a,axial);
+                    rounded = visibility(gridField[tap].depth<plane,gridActor[tap].depth<plane,axial);
+                    if (matches(sample[1],ideal) && ideal==rounded && (fieldDepth[tap]<plane)==w && (actorDepth[tap]<plane)==a) {
                         both += w && a;
                         fieldOnly += w && !a;
                         actorOnly += a && !w;
@@ -750,15 +777,16 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 ideal=float(ground[k].depth>=1);
                 rounded=float(gridGround[k].depth>=1);
             }
-            snappedGround += sample[1] != rounded;
+            snappedGround += !matches(sample[1],rounded);
             blocked += sample[1] == 0;
-            wrongGround += sample[1] != ideal;
+            wrongGround += !matches(sample[1],ideal);
         }
     }
     if (!fixture.landing.empty()) {
         const auto& sample = fixture.landing.at(pose);
         std::cout << " run=" << pose/6+1 << " tick=" << sample.tick << " east_m=" << sample.east << " height_m=" << -sample.down;
     }
+    if (view.sweep) std::cout << " partial_actor=" << partialHits;
     if (view.ground) std::cout << " tile_reference_errors=" << originalErrors;
     if (paired)
         std::cout << " field_actor_active=" << fieldShadows << "/" << fieldHits
@@ -789,10 +817,13 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         throw std::runtime_error("Stik self-shadow mismatch");
     if (fixture.fieldStart) {
         const bool low = view.light_y<.1f;
-        const bool centered = view.travel==0;
-        if (paired && centered && (fieldHits<1000 || fieldShadows!=(view.fade==1 ? 0 : fieldHits)))
+        const bool requireRoof = view.travel==0 || view.sweep;
+        const bool endpoint = !view.sweep || std::abs(step)==5;
+        const bool clear = view.sweep ? step==5 : view.fade==1;
+        if (paired && requireRoof && (fieldHits<1000 || (endpoint && fieldShadows!=(clear ? 0 : fieldHits)) ||
+            (view.sweep && (!jointHits || (step==0 && partialHits<1000)))))
             throw std::runtime_error("missing Stik field fade witness");
-        if (aircraft<500 || (low ? wall<1000 : ramp<1000 || (centered && roof<1000)))
+        if (aircraft<500 || (low ? wall<1000 : ramp<1000 || (requireRoof && roof<1000)))
             throw std::runtime_error("missing Stik apron shadow");
     }
     for (size_t r=1; r<roles; ++r)

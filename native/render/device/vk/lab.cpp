@@ -381,7 +381,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark || unshadowedFlight(mode);
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
-    const bool paired = mode=="apron-split";
+    const bool paired = pairedApron(mode);
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
     const bool direct = capture.direct() || directFlight(flight);
@@ -614,7 +614,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     HorizonCheck lighting;
     stik::FadePair fallback;
     uint32_t stamp = 0;
-    const auto frames = wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases : model ? model->frames.size() : tape.frames.size();
+    const auto frames = wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases : mode=="apron-fade" ? 1 : model ? model->frames.size() : tape.frames.size();
     const Frame empty{};
     const bool keyboard = feed && feed->controller().enabled();
     auto pump = [&] {
@@ -660,7 +660,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         }
         if (sectors) sector.arrange(tape,i);
         const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const uint32_t viewsPerPose = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             capture.begin();
             if (keyboard) feed->controller().beginFrame();
@@ -821,7 +821,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                                  stik::PhaseSnap::FloatEven,values.first(tilePixels));
                     continue;
                 }
-                if (paired) fallback.check(view,values.subspan(tilePixels+diagnosticCount,2*diagnosticCount));
+                if (apronPair(mode,view)) fallback.check(view%2,values.subspan(tilePixels+diagnosticCount,2*diagnosticCount));
                 stik::compare(*model, i, projection, stamp, props.limits.subPixelPrecisionBits,
                               values.first(mapPixels), values.subspan(mapPixels, diagnosticCount),
                               values.subspan(mapPixels + diagnosticCount, 2*diagnosticCount), directory,
@@ -892,9 +892,9 @@ static int execute(int argc, char **argv) try {
         run({}, mode, "", &model, directory, &feed, flight);
         return 0;
     }
-    const bool paired = mode=="apron-split";
+    const bool paired = pairedApron(mode);
     const bool apron = paired || mode == "apron";
-    const bool modelFault = mode=="contact" ? fault=="old-map" : paired ? (splitFault(fault)) : apron ? (fault=="roof" || fault=="flat") : mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
+    const bool modelFault = mode=="contact" ? fault=="old-map" : paired ? (splitFault(mode,fault)) : apron ? (fault=="roof" || fault=="flat") : mode == "self" ? fault=="no-self" : mode == "sided" ? (fault == "reverse" || fault == "reverse-depth") : landing ? fault == "strut" :
         (fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale");
     const bool authored = mode=="contact" || apron || mode == "asset" || mode == "sided" || mode == "self";
     if ((mode == "stik" || authored || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {

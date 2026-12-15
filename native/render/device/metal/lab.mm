@@ -511,7 +511,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark || unshadowedFlight(mode);
     const bool sectors = mode == "sectors";
     const bool cascade = mode == "cascade";
-    const bool paired = mode=="apron-split";
+    const bool paired = pairedApron(mode);
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
     const bool apron = paired || mode == "apron";
@@ -536,7 +536,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
     } else if (ground || apron || mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
-        require(fault.empty() || (ground ? fault=="old-map" : paired ? (splitFault(fault)) : apron ? (fault=="roof" || fault=="flat") : mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
+        require(fault.empty() || (ground ? fault=="old-map" : paired ? (splitFault(mode,fault)) : apron ? (fault=="roof" || fault=="flat") : mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
                 fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
         model = !landing && mode!="stik" ? stik::articulate(path,mode!="asset",apron) : stik::read(path,landing);
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
@@ -596,7 +596,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     unsigned stamp = 0;
     const Frame empty{};
     const auto frames = wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases :
-                        model ? model->frames.size() : tape.frames.size();
+                        mode=="apron-fade" ? 1 : model ? model->frames.size() : tape.frames.size();
     for (unsigned pass=0; feed || pass<frames*capture.repetitions(); ++pass) {
         const unsigned i = feed || atlas || wreck ? 0 : capture ? pass%16 : pass;
         if (wreck && pass) {
@@ -616,7 +616,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         }
         if (sectors) sector.arrange(tape,i);
         const auto& frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const unsigned views = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? (paired ? 22 : 10) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const unsigned views = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model && !host.mesh.withdrawn) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             capture.begin();
@@ -738,7 +738,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 atlas->check(*model,projection,8,stik::PhaseSnap::FloatUp,{bytes,Host::mapPixels});
             } else if (model) {
                 // Compare the ideal projection separately from the 1/256 pixel grid hypothesis.
-                if (paired) fallback.check(view,{bytes+Host::recordOffset/4,Host::pixels*4});
+                if (apronPair(mode,view)) fallback.check(view%2,{bytes+Host::recordOffset/4,Host::pixels*4});
                 const size_t mapPixels = off ? 0 : Host::mapPixels;
                 stik::compare(*model,i,projection,stamp,8,{bytes,mapPixels},
                     {bytes+mapPixels,Host::pixels*2},

@@ -267,7 +267,17 @@ inline bool unshadowedFlight(std::string_view mode) {
 inline bool flightMode(std::string_view mode) {
     return unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
 }
-inline bool splitFault(std::string_view fault) {
+inline bool pairedApron(std::string_view mode) {
+    return mode=="apron-split" || mode=="apron-fade";
+}
+inline unsigned apronViews(std::string_view mode) {
+    return mode=="apron-fade" ? 44 : mode=="apron-split" ? 22 : 10;
+}
+inline bool apronPair(std::string_view mode, unsigned view) {
+    return mode=="apron-fade" || (mode=="apron-split" && view>=10);
+}
+inline bool splitFault(std::string_view mode, std::string_view fault) {
+    if (mode=="apron-fade") return fault=="lag";
     return fault=="strut" || fault=="joint" || fault=="swap" || fault=="duplicate" || fault=="unfit" || fault=="clipped";
 }
 
@@ -313,9 +323,21 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                     std::string_view mode, std::string_view fault) {
     const bool split = mode == "split" || mode == "half" || mode == "undersized";
     if (model) {
-        const unsigned orientation = mode=="apron-split" && view>=10 ? (view-10)/6 : view;
+        const unsigned orientation = mode=="apron-fade" ? view/22 :
+                                     mode=="apron-split" && view>=10 ? (view-10)/6 : view;
         projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model,i,orientation,lowSunFlight(mode));
         auto &draw = trial.draw;
+        if (mode=="apron-fade") {
+            // Sweep the end of world coverage across the stationary field.
+            // Reverse the motion and the band together on the return pass.
+            projection.sweep = true;
+            const int step = int(view/2)%11 - 5;
+            projection.travel = -step*projection.heading/64;
+            const int offset = fault=="lag" && step>-5 ? step-1 : step;
+            const float centre = 16.f - .3f*offset*projection.heading;
+            draw.vertices[2][2] = centre-.25f;
+            draw.vertices[2][3] = centre+.25f;
+        }
         draw.light[0] = projection.light_x;
         draw.light[1] = projection.light_y;
         draw.light[2] = 2;
@@ -374,11 +396,13 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     }
     if (fault=="shift") trial.draw.vertices[0][2] += 1.f/2048;
     if (mode=="apron") trial.draw.flags[3] = fault=="roof" ? 5u : fault=="flat" ? 6u : 0u;
-    if (mode=="apron-split") {
+    if (pairedApron(mode)) {
         trial.draw.flags[0] = model->fieldStart;
         trial.draw.flags[3] = fault=="strut" ? 2u : fault=="joint" ? 7u : fault=="duplicate" ? 8u : 0u;
-        projection.fade = trial.draw.inset[3] = .5f*(view>=10 ? ((view-10)/2)%3 : (stamp-1)%3);
-        trial.draw.inset[2] = stik::fitApron(*model,i,projection,view,fault=="unfit");
+        if (!projection.sweep)
+            projection.fade = trial.draw.inset[3] = .5f*(view>=10 ? ((view-10)/2)%3 : (stamp-1)%3);
+        const bool small = apronPair(mode,view) && view%2;
+        trial.draw.inset[2] = stik::fitApron(*model,i,projection,small,fault=="unfit");
         if (fault=="clipped") trial.draw.inset[2] = 1;
         return true;
     }
