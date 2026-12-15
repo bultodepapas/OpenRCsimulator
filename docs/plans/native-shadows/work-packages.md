@@ -32,7 +32,17 @@ For 0.2 and 6, apply the [pair admission rules](qualification.md#pair-admission)
 
 ### Regression coverage for 0.3
 
-15 December 2026 · [Hosted run at `c779f70cc`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49571881781). Ubuntu 24.04 with GCC 13.3 and Windows Server 2025 with MinGW-w64 GCC 15.2 each passed 52/52 Release checks and the strict arithmetic audit of 28 compiler commands. Both exercised impact, replay, pilot journals, saturation, capacity failure, group counts and initial placement. The stalled POSIX pose pipe is a Linux control. Windows checks short writes separately. The [same flat-ground revision](../../../native/README.md#wreck-groups) passed 129/129 cases on Debian 13 with Vulkan lavapipe and synchronization validation at 1920×1080 under Xvfb. This included the separate 16-sample Godot comparison. Ángela M1 passed 124/124 with Metal API validation offscreen at 2560×1600. Windows graphics, physical pilot response and performance remain unqualified.
+15 December 2026 · VQ-04b-S11 / ONE-4d. [Hosted run at `9783e50c6`](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49578045092) for the [classified transfer](../../../native/README.md#classified-wreck-transfer). The [input digest](../../../native/README.md#regression-evidence) was `85f7ed8a2d21c4b9e27031bb148b75851c3a1c79682f1dad4529fd8bd39d2838`.
+
+| Configuration | Verified scope |
+| --- | --- |
+| [Ubuntu 24.04, GCC 13.3](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49578045092/job/152661429040) and [Windows Server 2025, MinGW-w64 GCC 15.2](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49578045092/job/152661429762) | 53/53 Release tests and 28 strict compiler commands on each host. Includes both wreck modes, keyboard launch, synchronized journal, replay and reset. |
+| Debian 13 x86-64, GCC 14.2, Vulkan lavapipe, Xvfb 1920×1080 | 130/130 with synchronization validation and 30 strict compiler commands. The installed pilot reached a C2 engine impact and reset. |
+| Ángela M1, macOS 27.0.1, Apple Clang 21, Metal 2560×1600 offscreen | 126/126 with API validation. Includes checked and direct images, Off and the moved package. |
+
+On Debian, 14 focused ASan/UBSan tests passed with leak detection disabled. The separate Godot 4.8 beta 2 checks matched [16 prepared samples](../../../native/README.md#wreck-groups) and [seven detected contacts](../../../research/one-engine/stik/README.md#classified-impact-packet). The contact check rejected a 1 mm change to the core bound and a receipt that omitted the engine release.
+
+Windows graphics, physical pilot response and performance remain unqualified. The [visible M1 trial](../../../native/README.md#restoring-the-metal-window) predates these transfers.
 
 - **Linux and Windows.** Build all [CPU targets](../../../native/README.md#cpu-test-coverage) with `SHADOW_BUILD_STIK_STREAM=ON`. Run CTest on each OS. The [short-write check](../../../research/one-engine/stik/verify_pipe.cpp) stays active in Release. Require the named CPU cases, including M01–M17, rather than relying on a nonzero test count.
 - **Numerical tests.** The [project](../../../native/CMakeLists.txt) applies strict arithmetic to libraries, executables and tests. The [GCC audit](../../../native/tests/shadows/strict_fp.py) checks every generated command for `-fno-fast-math -ffp-contract=off` and conflicting overrides. MSVC uses `/fp:strict` for supported targets. The Windows producer requires MinGW-w64 GCC.
