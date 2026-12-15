@@ -26,7 +26,7 @@ def regenerate(program, digest, lines):
     headers = [line.split() for line in lines if line.startswith("STIKC1 ")]
     require(len(headers)==1 and len(headers[0])==5, "missing or duplicated command header")
     _, profile, installation, kind, count = headers[0]
-    require(installation=="1" and kind in ("axes","keys","axes-impact","keys-impact","axes-breakup","keys-breakup") and 1<=int(count)<=8192,
+    require(installation=="1" and re.fullmatch("(axes|keys)(-impact|-breakup|-crossing)?",kind) and 1<=int(count)<=8192,
             "invalid replay installation, control or count")
     require(profile in ("--runway","--runway-east","--runway-west","--soft","--soft-east",
                         "--soft-west","--final-east","--final-west"), "unknown installation")
@@ -45,7 +45,7 @@ def regenerate(program, digest, lines):
             prefix = b"B" if f"STIKB1 {ordinal}" in pending else b"C"
             commands.extend(prefix+payload+b"\n")
         elif row[3]=="visual":
-            require(kind.endswith("-breakup") and row[4] in ("wait","present") and row[-1]=="-", "invalid visual update")
+            require(kind.endswith(("-breakup","-crossing")) and row[4] in ("wait","present") and row[-1]=="-", "invalid visual update")
             commands.extend(b"V\n")
         elif row[3]=="held":
             commands.extend(b"H\n")
@@ -60,10 +60,8 @@ def regenerate(program, digest, lines):
     args = [program,profile]
     if kind.startswith("keys"):
         args.append("--keyboard")
-    if kind.endswith("-impact"):
-        args.append("--impact")
-    if kind.endswith("-breakup"):
-        args.append("--breakup")
+    if "-" in kind:
+        args.append("--"+kind.split("-")[1])
     result = subprocess.run([*args,"--incidents","--replay-view"], input=commands,
                             capture_output=True, timeout=30)
     require(result.returncode==0, "replay producer rejected the input")

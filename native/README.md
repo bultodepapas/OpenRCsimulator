@@ -562,7 +562,15 @@ The flat-ground addition gave digest `ce03a58c94893c92d670a5884e28e541aac5362b16
 
 ### Classified wreck transfer
 
-The [classified packet](../research/one-engine/stik/README.md#classified-impact-packet) selects the prepared Stik sections at the accepted endpoint. The [reader](presentation/stik_stream.cpp) loads the sibling `stik.wreck` on demand. It corrects the core and immediate releases against flat ground, then feeds identical positions to color and depth. Reinstall the index buffer on transition even when the number of triangles stays constant. Reusing it gave a camera mismatch. A redraw keeps the same upload. A terminal restore rebuilds the saved release set with cursor zero.
+The [classified packet](../research/one-engine/stik/README.md#classified-impact-packet) under `--breakup` selects the prepared Stik sections at the detected endpoint. The [reader](presentation/stik_stream.cpp) loads the sibling `stik.wreck` on demand. It corrects the core and immediate releases against flat ground, then feeds identical positions to color and depth. Reinstall the index buffer on transition even when the number of triangles stays constant. Reusing it gave a camera mismatch. A redraw keeps the same upload. A terminal restore rebuilds the saved release set with cursor zero.
+
+#### First crossing
+
+Use `--crossing` on the producer or `--pilot-east-crossing-trace` on the viewer. Keep `--breakup` for the detected control. The [display packet](../research/one-engine/stik/README.md#displayed-impact-packet) drives the model origin, local contact, group selection, ground placement and Club registration. The [launch](presentation/stik_launch.cpp) rotates velocity and spin with the detected attitude and computes each group’s arm with the displayed attitude. The receipt adds `display_fraction` and `articulation=prepared`. The prepared model keeps its original blade orientation or broken stubs. The incoming phase describes the flying model only.
+
+Run `ctest --test-dir "$build" -R crossing --no-tests=error --output-on-failure`. The [five CPU cases](tests/shadows/crossing.py) check solver history, fractional placement, fallback, damaged packets, missing frames and a paused restore. The device test also checks eight clocked submissions and two sequences through 350 ms, including direct and checked images on Linux and Metal. Keep the [stock launch and trajectory comparison](../docs/plans/native-shadows/stik.md#first-contact-pose) separate.
+
+#### Detected control
 
 The [seven scripted cases](tests/shadows/breakup.py) match the app observer on rough grass. The rigid dive stops at tick 801 on engine point 21 although the spinner crossed first. The soft dive stops on the spinner. Both are C4 and schedule all 17 detachable groups. Only the struck group releases immediately. Both steep Club finals stop at 419 after a strike at 415 and keep the C2 engine assembly together. A C2 right wingtip at 2091 also stays together. The gear limit at 2092 releases one gear group. The Club nose gear reaches 120.301 mm at tick 838. It stops the flight but grades C0. The [observer](../research/one-engine/stik/README.md#classified-impact-packet) compares triangle counts and the six bounds of each visible body in a horizontal CG frame. All seven matched within 0.12 µm on Linux.
 
@@ -602,7 +610,7 @@ Solve overlap separately. Keep the physical spin axis fixed when overlap correct
 
 After the release window and a ground contact, the wreck sleeps together if all centre speeds stay within 0.25 m/s and all box corners stay within 1 cm of their starting positions for 60 ticks. A sleeping redraw retains the last two contact masks at the same age. A later age clears them even when reusing the mesh. The clock stops at eight seconds even if motion continues.
 
-Keep previous and current caster bounds in the impact frame. Centre and scale the diagnostic view around the complete wreck and apply the same mapping to colour, depth and the Club ground with shadows on or off. This framing can change between draws. The [moving comparison](../docs/plans/native-shadows/stik.md#motion-control-for-1a2) measures differences from Godot. Terrain, changing fuel mass, the interpolated handoff and the final camera remain open.
+Keep previous and current caster bounds in the impact frame. Centre and scale the diagnostic view around the complete wreck and apply the same mapping to colour, depth and the Club ground with shadows on or off. This framing can change between draws. The [moving comparison](../docs/plans/native-shadows/stik.md#motion-control-for-1a2) measures differences from Godot. Terrain, changing fuel mass, live articulation and the final camera remain open.
 
 #### Live moving recovery
 

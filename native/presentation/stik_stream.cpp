@@ -47,7 +47,7 @@ Fixture::Map installWreck(const WreckLayout& layout, const Asset& asset, const W
     } else {
         const auto order = plan.activationOrder(motion ? 0 : std::min(hit.visualFrame,impact::lastReleaseFrame));
         hit.launch = std::make_unique<WreckLayout::Launch>(
-            layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,contact));
+            layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,contact,hit.detected));
     }
     if (motion) WreckLayout::advance(*hit.launch,plan,-altitude,contact.ground,hit.visualFrame);
     require(hit.launch->active==hit.released);
@@ -151,14 +151,16 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         continuous = false;
         return Record::pose;
     }
-    const bool visual = header=="STIKV4" || header=="STIKV5" || header=="STIKV6";
+    const bool classified = header.size()==6 && header[5]>='4' && header[5]<='9';
+    const bool visual = classified && header.starts_with("STIKV");
     if (visual) header[4] = 'D';
-    const bool breakup = header=="STIKD4" || header=="STIKD5" || header=="STIKD6";
+    const bool breakup = classified && header.starts_with("STIKD");
+    const bool displayed = breakup && header[5]>='7';
     if (breakup) require(input.gcount()<=512);
     const bool transfer = breakup || header=="STIKX1" || header=="STIKX2" || header=="STIKX3";
-    const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3" || header=="STIKD6";
+    const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3" || header=="STIKD6" || header=="STIKD9";
     const bool terminal = transfer || header == "STIKH1" || header == "STIKH2" || header == "STIKH3";
-    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2" || header=="STIKD5";
+    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2" || header=="STIKD5" || header=="STIKD8";
     require(header == "STIKA1" || header == "STIKG1" || flexible || terminal);
     require(!operation || band == crosswind);
     require(!band || t <= impact::clubLastTick);
@@ -229,10 +231,16 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             hit.fragments = field<unsigned>(row);
             hit.cursor = field<unsigned>(row);
         }
-        auto values = std::span(endpoint).first(breakup ? impact::classifiedWords(band) : impact::words(band));
+        auto values = std::span(endpoint).first(displayed ? impact::displayedWords(band) :
+                                                breakup ? impact::classifiedWords(band) : impact::words(band));
         require(input.gcount()<=512 && (row >> token) && token.starts_with('@') &&
                 shadows::impact::unpack(std::string_view(token).substr(1),values));
         if (breakup) {
+            if (displayed) {
+                std::string tag;
+                require((row >> tag) && tag==impact::displayTag(header[5],r,b,op,t,kind[0],
+                        hit.contact->code(),damageTick,std::string_view(token).substr(1)));
+            }
             hit.visualFrame = frame;
             hit.payload = std::move(token);
             if (update) require(hit.payload==wreck->payload && hit.contact->code()==wreck->contact->code() &&
@@ -326,8 +334,16 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     Sites observed{north,east,-altitude};
     if (altitude > 80) throw std::runtime_error("Stik diagnostic view limited to 80 m altitude");
     require(std::abs(north) < 1e6 && std::abs(east) < 1e6 && altitude > (flat ? 0 : 3.8135974743364063));
-    const double w = real(), x = real(), y = real(), z = real();
-    require(std::abs(w*w+x*x+y*y+z*z-1) < 1e-10);
+    const std::array attitude{real(),real(),real(),real()};
+    auto unit = [](const std::array<double,4>& q) {
+        const auto [w,x,y,z] = q;
+        return std::abs(w*w+x*x+y*y+z*z-1)<1e-10;
+    };
+    require(unit(attitude));
+    if (breakup) {
+        const auto [w,x,y,z] = attitude;
+        incoming->detected.rotation = {float(w),float(y),float(-z),float(-x)};
+    }
     Pose pose;
     pose.impact = transfer;
     std::uint64_t strikeTick = 0;
@@ -337,9 +353,20 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         require(std::abs(value)<100);
         return float(value);
     };
-    for (auto& angle : pose.degrees) angle = control();
-    pose.throttle = control();
-    pose.steering = control();
+    if (displayed) {
+        auto& view = incoming->display.emplace();
+        for (double& v : view.position) v = real();
+        for (double& v : view.attitude) v = real();
+        view.fraction = real();
+        require(view.fraction>0 && view.fraction<=1 && unit(view.attitude) &&
+                view.position[2]<0 && view.position[2]>=-80);
+        if (!incoming->contact->crossing)
+            require(view.fraction==1 && view.position==std::array{north,east,-altitude} && view.attitude==attitude);
+    } else {
+        for (auto& angle : pose.degrees) angle = control();
+        pose.throttle = control();
+        pose.steering = control();
+    }
     const auto phase = real();
     require(std::abs(pose.steering) <= .35f && phase >= 0 && phase < 2*std::numbers::pi &&
             (kind == "step" || kind == "strike" || phase == 0));
@@ -347,7 +374,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     const double cx = real(), cy = real(), cz = real();
     require(std::abs(cx)+std::abs(cy)+std::abs(cz) < .02);
     if (flat) {
-        for (auto& angle : pose.wheelAngle) {
+        if (!displayed) for (auto& angle : pose.wheelAngle) {
             const double spin = real();
             require(std::abs(spin) < 2*std::numbers::pi && (kind == "step" || kind == "strike" || spin == 0));
             angle = float(spin);
@@ -382,6 +409,12 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
                 require(std::hypot(info.north-north,info.east-east)<2 &&
                         info.ground==impact::surface(info.north,info.east));
                 if (incoming->gear) require(info.north==north && info.east==east);
+                if (displayed) {
+                    const auto& view = *incoming->display;
+                    const auto [n,e,d] = view.position;
+                    require(std::hypot(info.north-n,info.east-e,d)<2 &&
+                            std::abs(d+altitude+incoming->sink*(1-view.fraction)/240)<1e-10);
+                }
             }
             require(unread.empty() && std::isfinite(std::hypot(incoming->velocity[0],
                     incoming->velocity[1],incoming->velocity[2])));
@@ -407,6 +440,9 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
 
     // Same change of basis as Frames.quat_to_render. Model right, up, back map to
     // body right, negative down, negative forward. The camera tracks the CG in XZ.
+    const auto [w,x,y,z] = displayed ? incoming->display->attitude : attitude;
+    const auto [viewNorth,viewEast,down] = displayed ? incoming->display->position : std::array{north,east,-altitude};
+    const double height = -down;
     const double matrix[3][3] = {
         {1-2*(x*x+z*z), -2*(y*z-w*x), -2*(x*y+w*z)},
         {-2*(y*z+w*x), 1-2*(x*x+y*y), 2*(x*z-w*y)},
@@ -442,7 +478,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         WreckTransform root;
         root.rotation = {float(w),float(y),float(-z),float(-x)};
         const Coord cg{float(cx),float(cy),float(cz)};
-        const double delta[]{hit.east-east,.025-altitude,north-hit.north};
+        const double delta[]{hit.east-viewEast,.025-height,viewNorth-hit.north};
         Coord local = cg;
         for (unsigned i=0; i<3; ++i)
             for (unsigned j=0; j<3; ++j) {
@@ -456,14 +492,14 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
                                   incoming->released==wreck->released)) {
             // No body has moved or changed ownership in this interval.
             // The final contact window still expires on a sleeping advance.
-            if (motion) WreckLayout::advance(*wreck->launch,plan,-float(altitude),hit.ground,frame);
+            if (motion) WreckLayout::advance(*wreck->launch,plan,-float(height),hit.ground,frame);
             request = id;
             wreck->visualFrame = frame;
             redraw = true;
             continuous = false;
             return Record::pose;
         }
-        map = installWreck(*layout,asset,plan,*incoming,root,cg,float(altitude),northLight,shadows,
+        map = installWreck(*layout,asset,plan,*incoming,root,cg,float(height),northLight,shadows,
                            model,current,motion,update ? &*wreck : nullptr,topology);
     } else {
         current = asset.evaluate(pose,points);
@@ -502,10 +538,10 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     sites = observed;
     model.previousMap = model.map;
     model.map = map;
-    if (band) model.club = {north-map.origin[2],east+map.origin[0],
+    if (band) model.club = {viewNorth-map.origin[2],viewEast+map.origin[0],
                             northLight ? Fixture::Club::North : Fixture::Club::East,map.metres};
     strike = strikeTick;
-    model.altitude = (float(altitude)+map.origin[1])/map.metres;
+    model.altitude = (float(height)+map.origin[1])/map.metres;
     accept();
     return Record::pose;
 }
@@ -523,6 +559,12 @@ void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) co
         output << " severity=C" << hit.level << " crossing=" << int(hit.crossing)-1
                << " scheduled=" << wreck->scheduled << " released=" << wreck->released
                << " visual_frame=" << wreck->visualFrame;
+        if (wreck->display) {
+            std::ostringstream view;
+            view << std::setprecision(17) << " display_fraction=" << wreck->display->fraction
+                 << " articulation=prepared";
+            output << view.str();
+        }
     }
     if (withdrawn()) output << " roster=withdrawn";
     else if (crosswind) {

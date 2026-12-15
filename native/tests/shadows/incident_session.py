@@ -19,7 +19,7 @@ def main(producer, host, asset, device, option, *, policy="", flight="flight-low
     digest = identity(producer)
     impact = bool(policy)
     mode = [policy] if impact else []
-    terminal = {"":"STIKH3 ", "--impact":"STIKX3 ", "--breakup":"STIKD6 "}[policy]
+    terminal = {"":"STIKH3 ", "--impact":"STIKX3 ", "--breakup":"STIKD6 ", "--crossing":"STIKD9 "}[policy]
     restore = 10 if impact else 9
     env = os.environ.copy()
     if device=="metal":
@@ -133,7 +133,10 @@ def main(producer, host, asset, device, option, *, policy="", flight="flight-low
         if impact and stopped:
             require(frame["fragments"]=="1" and frame["cursor"]=="2" and frame["point"]=="24" and
                     frame["cause"]=="hull_contact", "stale wreck census")
-            if policy=="--breakup":
+            if policy=="--crossing":
+                require(0<float(frame["display_fraction"])<1 and frame["articulation"]=="prepared",
+                        "missing displayed impact")
+            if policy in ("--breakup","--crossing"):
                 require(frame["severity"]=="C2" and frame["crossing"]=="25" and
                         frame["scheduled"]==frame["released"]=="0" and
                         int(frame["visual_frame"])==(motions if key[0]=="9" else 0), "wrong initial breakup")

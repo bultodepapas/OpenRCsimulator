@@ -201,14 +201,15 @@ WreckLayout::Transforms WreckLayout::Plan::place(WreckTransform model, float gro
 
 WreckLayout::Launch WreckLayout::launch(const Plan& plan, WreckTransform model, float groundY,
                                         std::span<const unsigned> order, Coord cg, Vector velocity,
-                                        Vector rates, const impact::Contact& hit) const {
+                                        Vector rates, const impact::Contact& hit, const WreckTransform& detected) const {
     check(hit.massKg>=.1 && hit.massKg<=80 && std::isfinite(hit.normalJ) && hit.normalJ>=0,
           "invalid wreck launch inputs");
     Launch result;
     const bool near = place(plan,result,0,model,groundY);
     const auto matrix = model.basis();
     // Forward, right, down to model right, up, back and then to world.
-    auto world = [&](Vector v) { return rotate(matrix,{v[1],-v[2],-v[0]}); };
+    const auto observed = detected.basis();
+    auto world = [&](Vector v) { return rotate(observed,{v[1],-v[2],-v[0]}); };
     const auto omega = limit(world(rates),maxLaunchSpin);
     const auto incoming = limit(world(velocity),100);
     std::array<Distribution,count> sections{};

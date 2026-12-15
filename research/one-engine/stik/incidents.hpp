@@ -14,6 +14,8 @@
 #include <vector>
 
 namespace stik {
+enum class Transfer { withdraw, impact, breakup, crossing };
+
 class Incidents {
 	using Id = shadows::session::Id;
 	using Key = shadows::session::Key;
@@ -58,7 +60,8 @@ class Incidents {
 	std::optional<Reader> reader;
 	std::vector<Entry> rows;
 	Id live = 0;
-	const bool transfer, breakup, keyboard;
+	const Transfer policy;
+	const bool keyboard;
 	const std::string_view profile;
 	const std::string binding;
 	Key last{};
@@ -123,17 +126,18 @@ class Incidents {
 	}
 
 public:
-	Incidents(bool impact, bool groups, bool keys, std::string_view name, std::string_view weather) :
-		outcomes(limit), states(limit), rows(capacity), transfer(impact), breakup(groups), keyboard(keys),
+	Incidents(Transfer mode, bool keys, std::string_view name, std::string_view weather) :
+		outcomes(limit), states(limit), rows(capacity), policy(mode), keyboard(keys),
 		profile(name), binding(producer_digest()+" nk-stage-rk4 standalone-cpp "+std::string(profile)+
 			" 1 "+controls()+" "+(weather.empty() ? "-" : std::string(weather))) {}
 
 	const std::string &identity() const { return binding; }
 
 	const char *controls() const {
-		if (breakup) return keyboard ? "keys-breakup" : "axes-breakup";
-		if (keyboard) return transfer ? "keys-impact" : "keys";
-		return transfer ? "axes-impact" : "axes";
+		if (policy==Transfer::crossing) return keyboard ? "keys-crossing" : "axes-crossing";
+		if (policy==Transfer::breakup) return keyboard ? "keys-breakup" : "axes-breakup";
+		if (policy==Transfer::impact) return keyboard ? "keys-impact" : "axes-impact";
+		return keyboard ? "keys" : "axes";
 	}
 
 	// Single reader, append-only. Storage never moves while the clock runs.
@@ -189,7 +193,7 @@ public:
 		const bool held = state.guard != Step::accepted;
 		const Id present = state.strike_tick ? airframe : airframe|blades;
 		const Id remaining = held ? 0 : present;
-		const Id fragments = held && transfer ? present : 0;
+		const Id fragments = held && policy!=Transfer::withdraw ? present : 0;
 		auto append = [&](Id cursor, Id ordinal, Id part) {
 			if (events==capacity) return false;
 			rows[events++] = {key,id,journal.epoch(),cursor,ordinal,part,remaining,fragments,state.strike_tick,

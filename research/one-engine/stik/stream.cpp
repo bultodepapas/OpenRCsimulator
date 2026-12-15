@@ -18,6 +18,7 @@
 #endif
 
 namespace {
+using stik::Transfer;
 template<class T>
 bool number(std::istream &row, T &out) {
 	std::string token;
@@ -53,7 +54,7 @@ struct Stream {
 	uint64_t pilot_id = 0;
 	stik::Inputs held{};
 	bool keyboard = false;
-	bool impact = false, breakup = false;
+	Transfer policy = Transfer::withdraw;
 	bool struck_in_branch = false;
 	bool window_input = false;
 	unsigned held_keys = 0;
@@ -149,8 +150,11 @@ struct Stream {
 				pending_strike.clear();
 			const auto state = owner.snapshot();
 			const bool band = !owner.weather_digest().empty();
-			const bool transfer = impact && state.guard!=stik::Step::accepted;
-			const char *header = transfer && breakup ? (band ? "STIKD6" : soft ? "STIKD5" : "STIKD4") :
+			const bool transfer = policy!=Transfer::withdraw && state.guard!=stik::Step::accepted;
+			const bool displayed = transfer && policy==Transfer::crossing;
+			const bool breakup = displayed || (transfer && policy==Transfer::breakup);
+			const char *header = displayed ? (band ? "STIKD9" : soft ? "STIKD8" : "STIKD7") :
+				breakup ? (band ? "STIKD6" : soft ? "STIKD5" : "STIKD4") :
 				transfer ? (band ? "STIKX3" : soft ? "STIKX2" : "STIKX1") :
 				state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
 				band ? "STIKW1" : soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
@@ -179,13 +183,21 @@ struct Stream {
 				else row << ' ' << value;
 			};
 			for (int index : {0,1,2,6,7,8,9}) scalar(state.body[index]);
-			for (double angle : owner.angles()) scalar(angle);
-			scalar(state.inputs[3]);
-			scalar(owner.steering());
+			stik::contact::Report hit;
+			if (breakup) hit = stik::contact::describe(state,owner.installed());
+			if (displayed) {
+				for (double value : hit.display.position) scalar(value);
+				for (double value : hit.display.attitude) scalar(value);
+				scalar(hit.display.fraction);
+			} else {
+				for (double angle : owner.angles()) scalar(angle);
+				scalar(state.inputs[3]);
+				scalar(owner.steering());
+			}
 			scalar(phase);
 			for (double value : owner.model_cg()) scalar(value);
 			if (runway) {
-				for (double value : spin) scalar(value);
+				if (!displayed) for (double value : spin) scalar(value);
 				for (double value : state.travel) scalar(value);
 				if (band) for (double value : owner.north_wind()) scalar(value);
 				if (transfer) {
@@ -195,15 +207,18 @@ struct Stream {
 					const unsigned fragments = state.strike_tick ? 1 : 3;
 					const unsigned cursor = action=="restore" ? 0 : std::popcount(fragments)+struck_in_branch;
 					if (breakup) {
-						auto hit = stik::contact::describe(state,owner.installed());
 						hit.cursor = cursor;
 						scalar(hit.north);
 						scalar(hit.east);
 						scalar(hit.massKg);
 						scalar(hit.normalJ);
+						const auto payload = shadows::impact::pack({values.data(),count});
 						std::ostringstream endpoint;
 						endpoint << ' ' << hit.code() << ' ' << std::hex << state.strike_tick
-							<< " @" << shadows::impact::pack({values.data(),count}) << '\n';
+							<< " @" << payload;
+						if (displayed) endpoint << ' ' << shadows::impact::displayTag(header[5],run,branch,
+							operation,state.tick,kind[0],hit.code(),state.strike_tick,payload);
+						endpoint << '\n';
 						std::ostringstream key;
 						key << ' ' << run << ' ' << branch
 							<< ' ' << operation << ' ' << state.tick << ' ' << kind[0];
@@ -325,7 +340,7 @@ struct Stream {
 				// An incomplete handoff must never be replaced by a reference
 				// to the very pose the reader has yet to receive.
 				pending = recorded_pending || !partial.empty() || !deferred.empty() || !pending_strike.empty();
-				if (owner.can_redraw(impact) && !pending && telemetry_ok) {
+				if (owner.can_redraw(policy!=Transfer::withdraw) && !pending && telemetry_ok) {
 					std::ostringstream display;
 					display << "STIKR1 " << id << ' ' << run << ' ' << branch << ' '
 						<< operation << ' ' << owner.snapshot().tick << '\n';
@@ -386,10 +401,11 @@ int main(int argc, char **argv) {
 		session.keyboard = true;
 		session.center();
 	}
-	if (argc > 1 && (std::string_view(argv[1]) == "--impact" || std::string_view(argv[1]) == "--breakup")) {
+	const std::string_view option = argc>1 ? argv[1] : "";
+	if (option=="--impact" || option=="--breakup" || option=="--crossing") {
 		if (!runway || argc<3) return 2;
-		session.impact = true;
-		session.breakup = std::string_view(argv[1])=="--breakup";
+		session.policy = option=="--impact" ? Transfer::impact :
+			option=="--breakup" ? Transfer::breakup : Transfer::crossing;
 		--argc;
 		++argv;
 	}
@@ -411,7 +427,7 @@ int main(int argc, char **argv) {
 	}
 	if (recording || audit) {
 		try {
-			session.incidents = std::make_unique<stik::Incidents>(session.impact,session.breakup,
+			session.incidents = std::make_unique<stik::Incidents>(session.policy,
 				session.keyboard,profile,session.owner.weather_digest());
 		} catch (const std::exception &error) {
 			std::cerr << "cannot initialize Stik history: " << error.what() << '\n';
@@ -422,7 +438,7 @@ int main(int argc, char **argv) {
 		std::cerr << "profile=" << profile << " weather_v3=" << session.owner.weather_digest() << " epoch_s=0\n";
 	if (argc > 2) return 2;
 	const std::string_view mode = argc == 2 ? argv[1] : "";
-	if (session.impact && (mode.empty() || mode=="--live")) return 2;
+	if (session.policy!=Transfer::withdraw && (mode.empty() || mode=="--live")) return 2;
 	session.replay = mode == "--replay-view";
 	if (session.replay && !session.incidents) return 2;
 	session.view = mode == "--view" || mode == "--live-view" || session.replay;
