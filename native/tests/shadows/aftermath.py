@@ -99,6 +99,16 @@ def live(program, root):
     require(recover(program,digest,path.read_bytes(),trace)==(len(outcomes(trace)),802,0), "wrong release seal")
 
 
+def soft_motion(program, profile, last):
+    elevator,ticks = {"--soft":("-0.29",801), "--final-east":("-0.8",281)}[profile]
+    script = f"C1 step 0 {elevator} 0 0.2\n"+"H\n"*ticks+"V\n"*(2*last)
+    result = subprocess.run([program,profile,"--breakup","--incidents","--replay-view"],
+                            input=script,capture_output=True,text=True,timeout=15,check=True)
+    wire = result.stdout.splitlines()
+    replay(program,identity(program),result.stderr,wire)
+    return wire[0],wire[-(last+1):]
+
+
 def cpu(program, reader, asset):
     args,stops,initial,steps,restored,held,_ = scripted(program)
     for stop in ("",*stops):
@@ -132,15 +142,11 @@ def cpu(program, reader, asset):
 
     # Both soft variants. At the Club a strike at tick 280 removes the
     # blades before the spinner hit. Only the engine releases at frame 3.
-    for profile,elevator,ticks,masks in (
-            ("--soft","-0.29",801,[16]*3+[131608,164632,230174,236318,237342,237342,245758]+[262142]*33),
-            ("--final-east","-0.8",281,[0]*3+[8]*40)):
-        script = f"C1 step 0 {elevator} 0 0.2\n"+"H\n"*ticks+"V\n"*84
-        result = subprocess.run([program,profile,*args[2:]],input=script,capture_output=True,
-                                text=True,timeout=15,check=True)
-        wire = result.stdout.splitlines()
-        replay(program,identity(program),result.stderr,wire)
-        samples = measure(wire[-43:],wire[0])
+    for profile,masks in (
+            ("--soft",[16]*3+[131608,164632,230174,236318,237342,237342,245758]+[262142]*33),
+            ("--final-east",[0]*3+[8]*40)):
+        launch,poses = soft_motion(program,profile,42)
+        samples = measure(poses,launch)
         require(len(samples)==43 and all(f" released={mask} visual_frame={i} " in header+" "
                 for i,((header,_),mask) in enumerate(zip(samples,masks))), "soft release divergence")
 
@@ -193,6 +199,27 @@ def cpu(program, reader, asset):
         live(program,Path(root))
 
 
+def check_pair(host, asset, device, option, frames, reuse, batches, view="flight"):
+    if device!="metal" and sys.platform!="linux":
+        for mode in ([],[option]):
+            result = subprocess.run([host,asset,view,*mode],input="".join(frames),text=True,
+                                    stderr=subprocess.STDOUT,stdout=subprocess.PIPE,timeout=50,check=True)
+            require(f"PASS {len(frames)} submissions" in result.stdout, "missing submissions")
+            if mode:
+                direct_draws(result.stdout.splitlines(),reuse,ground=view.startswith("flight-low"),batches=batches)
+        return None
+
+    def draw(direct):
+        if device=="metal":
+            return metal(host,asset,view,frames,direct,reuse,batches)
+        with TemporaryDirectory() as scratch:
+            return render(Path(scratch),host,asset,view,frames,[option] if direct else [],reuse,batches)
+
+    checked = draw(False)
+    require(checked==draw(True), "checked and direct motion pixels diverged")
+    return checked
+
+
 def device_test(program, host, asset, device, option):
     _,_,initial,steps,restored,held,reset = scripted(program)
     frames = [row+"\n" for row in (initial,steps[0],steps[2],steps[3],held,steps[10],steps[42],
@@ -201,26 +228,27 @@ def device_test(program, host, asset, device, option):
 
     # The fracture faces expand the five original draw ranges to fourteen.
     batches = [5,5,5,5,5,14,14,5,14,14,14,14,5]
-    if device!="metal" and sys.platform!="linux":
-        for mode in ([],[option]):
-            result = subprocess.run([host,asset,"flight",*mode],input="".join(frames),text=True,
-                                    stderr=subprocess.STDOUT,stdout=subprocess.PIPE,timeout=50,check=True)
-            require("PASS 13 submissions" in result.stdout, "missing submissions")
-            if mode:
-                direct_draws(result.stdout.splitlines(),reuse,batches=batches)
-        return
+    checked = check_pair(host,asset,device,option,frames,reuse,batches)
+    if checked is not None:
+        require(checked[0]==checked[-1] and checked[1]!=checked[2]
+                and checked[3]==checked[4]==checked[7] and checked[5]!=checked[6]==checked[8] and
+                checked[8]!=checked[9]!=checked[10]==checked[11] and checked[1]!=checked[5],
+                "motion, sleep, hold or restored pixels diverged")
 
-    def draw(direct):
-        if device=="metal":
-            return metal(host,asset,"flight",frames,direct,reuse,batches)
-        with TemporaryDirectory() as scratch:
-            return render(Path(scratch),host,asset,"flight",frames,[option] if direct else [],reuse,batches)
+    # At 2x one snapped caster texel can affect ten pixels of the soft
+    # wreck. Skip straight to the affected pose to exercise late arrival.
+    launch,poses = soft_motion(program,"--soft",27)
+    require(poses[27].startswith("STIKV5 ") and poses[27].split()[6]=="s27", "missing soft wreck")
+    soft = check_pair(host,asset,device,option,[launch+"\n",poses[27]+"\n"],[False,False],[5,14])
+    require(soft is None or soft[0]!=soft[1], "soft wreck reused launch pixels")
 
-    checked = draw(False)
-    require(checked==draw(True) and checked[0]==checked[-1] and checked[1]!=checked[2]
-            and checked[3]==checked[4]==checked[7] and checked[5]!=checked[6]==checked[8] and
-            checked[8]!=checked[9]!=checked[10]==checked[11] and checked[1]!=checked[5],
-            "motion, sleep, hold or restored pixels diverged")
+    # The airframe hides the nose strut at 45 degrees in both headings
+    # before engine release. Use a separate low beam to verify its depth.
+    launch,poses = soft_motion(program,"--final-east",43)
+    require([poses[i].split()[6] for i in (2,43)]==["s2","s43"], "missing Club motion")
+    club = check_pair(host,asset,device,option,[s+"\n" for s in (launch,poses[2],poses[43])],
+                      [False]*3,[5]*3,"flight-low-north")
+    require(club is None or len(set(club))==3, "Club release reused earlier pixels")
 
 
 if __name__=="__main__":

@@ -342,7 +342,7 @@ struct Host {
     static constexpr size_t actorOffset = recordOffset+pixels*4*sizeof(float);
 
     Host(const stik::Fixture* model, bool off, bool split, bool ground, bool sectors, bool horizon,
-         std::string_view fault, bool direct, bool lowSun) {
+         std::string_view fault, bool direct, bool flight) {
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
         auto source = [NSString stringWithUTF8String:metalSource];
@@ -371,8 +371,8 @@ struct Host {
         }
         if (!off) {
             if (fault == "allocation") throw std::runtime_error("injected depth allocation refusal");
-            shadow = pipeline(device,library,model ? @"stikDepth" : @"shelterDepth",nil);
-            if (lowSun) precise=pipeline(device,library,@"lightPlane",@"planeDepth",false,true);
+            if (flight) precise=pipeline(device,library,@"lightPlane",@"planeDepth",false,true);
+            if (!flight || split) shadow=pipeline(device,library,model ? @"stikDepth" : @"shelterDepth",nil);
             map = texture(device,MTLPixelFormatDepth32Float,side,side,true);
             if (split) inset = texture(device,MTLPixelFormatDepth32Float,ground ? width : model ? side : 512,
                                        ground ? height : model ? side : 512,true);
@@ -538,7 +538,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
-    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,lowSunFlight(mode));
+    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,airborne);
     SectorCheck sector;
     HorizonCheck lighting;
     Window window(host.device,visible,pilot.empty() ? nullptr : &feed->controller());

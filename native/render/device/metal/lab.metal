@@ -138,7 +138,7 @@ vertex float4 stikDepth(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     return clipSpace(2*q.xy-1,q.z);
 }
 
-// Low sun magnifies differences between projected vertices and raster sites.
+// Even at high sun one snapped caster can affect many receiver pixels.
 // Keep hardware coverage. Evaluate the original triangle plane at the sample.
 struct LightPlane {
     float4 clip [[position]];
