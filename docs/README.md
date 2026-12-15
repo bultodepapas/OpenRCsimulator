@@ -40,7 +40,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Measure a slow frame or stutter | [Graphics tools](tools/graphics.md) · [Session capture and diagnostics](../tools/debug/README.md) · [Full-session benchmark](../tools/godtest/README.md) |
 | Compare native and reference physics | [Backend policy](STACK.md#native-backend-policy) · [Native qualification work](plans/native-kernel-roadmap.md) |
 | Qualify a graphics change on hardware | [Display targets](../AGENTS.md#display-resolution-priorities) · [Intel integrated GPU investigation](plans/low-end-gpu-performance.md) · [Apple Silicon qualification](plans/apple-silicon-performance.md) |
-| Run a shared-host test | [Test queue](../tools/testqueue/README.md) · [PRIMIS Linux GPU](tools/primis-testlab.md) · [Apple M1](tools/macos-m1.md) |
+| Choose a machine for tests, builds or benchmarks | [Host selection, restrictions and SSH](tools/test-hosts.md) · [Test queue](../tools/testqueue/README.md) |
 | Package and qualify a release | [Release commands](TOOLS.md#release-sequence) · [Desktop qualification](DESKTOP-DELIVERY-PLAN.md) · [Linux packaging](plans/linux-support-distribution.md) |
 | Change CI selection or release promotion | [Current CI contract and remaining efficiency work](plans/release-ci-efficiency.md) |
 | Change update notices or investigate automatic installation | [Current discovery, proposed updater and recovery gates](plans/github-updates.md) |
@@ -57,7 +57,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Sun, Moon and night appearance | [Solar disc, glare and acceptance](plans/sun.md) · [Moon routes, rendering and open gates](plans/moon.md) |
 | Sky, clouds and visual storms | [Player controls](FIELD-WORLD-PLAN.md#sky-and-cloud-controls) · [Transport, storm contracts and qualification](plans/sky-clouds-weather.md) · [Physical weather](WIND-ATMOSPHERE-REFERENCE.md) |
 | Vegetation and wildlife | [Trees, forests and collision boundaries](plans/tree-forest-quality.md) · [Grass layers and qualification](plans/grass-quality.md) · [Bird behavior and proposals](plans/birds-sky-life.md) |
-| Direct, contact and cloud shadows | [Settings, caster/receiver boundaries and qualification](plans/shadows.md) · [C++ shadow lab, progress and next tests](plans/native-shadows/README.md) · [Shadow policy decisions](decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) |
+| Direct, contact and cloud shadows | [Simulator settings and qualification](plans/shadows.md) · [Standalone C++ plan and progress](plans/native-shadows/README.md) · [Build and test the lab](../native/README.md#build-and-run) · [Shadow policy decisions](decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) |
 | Optional ray tracing | [Next task and phase exits](plans/ray-tracing-execution.md#start-here) · [Engine modes and open checks](plans/optional-ray-tracing.md) · [Realism trials and budgets](plans/ray-traced-realism.md) · [Evidence by step](research/README.md#ray-tracing) |
 | Aircraft lighting | [Lighting controls and authoring contract](AIRCRAFT-LIGHTING.md) · [Night-lighting qualification and remaining work](plans/night-flight-lighting.md) |
 | Aircraft smoke | [Current behavior and outlet authoring](SMOKE.md) · [Qualification and remaining SM work](SMOKE-PLAN.md) · [Renderer research and design choices](plans/smoke-system-overhaul.md) |

@@ -41,7 +41,9 @@ are recorded below. Earlier workspace inventories remain dated observations.
 
 ## Select the Mac first
 
-Prefer Ángela (`ssh openrc-m1-angela`) for simulator runs, graphics profiling and performance campaigns. Ángel is the owner's workstation. Use it for these tasks only when the owner explicitly requests it. The legacy `openrc-m1` alias connects to Ángel.
+Prefer Ángela (`ssh openrc-m1-angela`) for builds, tests, visible runs and benchmarks.
+Before using the owner's workstation Ángel, follow the [permission and screen rules](test-hosts.md#using-ángel).
+The legacy `openrc-m1` alias connects to **Ángel**.
 
 These are separate machines, accounts and SSH identities. Sections 1–6 below
 describe **ANGELA_AIR**, the original remote Mac; do not run their hard-coded
@@ -97,11 +99,11 @@ Adapting those commands for ANGEL requires its SSH destination/key and account
 paths together. Compare a performance baseline and candidate
 on the same physical Mac, with no competing workload during measurement.
 
-If Ángela is unavailable, keep the run assigned to her unless the owner requests Ángel.
 After a connection loss, reconnect and establish the original task's state and teardown
 before retrying. Independent headless checks now have
 [automatic pool placement](../../tools/testqueue/README.md#automatic-multi-host-checked-tests)
-with durable SSH execution and verified artifact collection. Automatic migration
+with durable SSH execution and verified artifact collection. Pin `host: "angela"`
+to keep a macOS job on Ángela. Automatic migration
 after an uncertain dispatch and graphical/composite presets remain under
 [TQ-02–04](../plans/agent-test-orchestrator.md).
 
@@ -145,10 +147,10 @@ existing public authorization and known-host entries.
 - Live host: MacBookAir10,1, Apple M1, 8 GiB, native `arm64`, macOS
   `27.0` / `26A5425a`; on AC, about 154 GiB free before setup.
 
-From Windows PowerShell:
+For an [approved task](test-hosts.md#using-ángel), check the destination from Windows PowerShell.
 
 ```powershell
-ssh -o BatchMode=yes -o ConnectTimeout=15 -o UpdateHostKeys=no angel `
+ssh -o BatchMode=yes -o ConnectTimeout=15 -o UpdateHostKeys=no openrc-m1-angel `
   'id -un; hostname; uname -sm; sw_vers -productVersion; pmset -g batt'
 ```
 
@@ -166,8 +168,9 @@ Use a new `/Users/g/OpenRC-m1-work/<task-id>/` for each future candidate.
 On Windows, create the pinned source archive with `git archive --output=...`
 and transfer it with `scp`; avoid a binary archive pipeline through Windows
 PowerShell. Apply section 3's attribute/space checks, preserve the source commit,
-and compare archive hashes before extraction. Reuse the verified engine above
-for focused checked runs rather than downloading another copy.
+and compare archive hashes before extraction. Verify the current engine and
+Python paths first. The November 7 workspace and virtual environment were
+already absent on November 18.
 
 The initial source archive is 7,338,792,960 bytes, SHA-256
 `cb7561ed9d4f51eecacf8fb4f8bfd5793052a9e1169cba909af28bf38eeb4952`.
@@ -180,7 +183,7 @@ Checked native setup on November 7:
 | Checked import | `tmp/checks/angel-import-48mvom4m/`; `ok` and `complete`, zero errors, eight OBJ ambient-material/PBR warnings |
 | Focused frame collector test | `tmp/checks/angel-frame-tests-0xlpode_/`; `ok` and `complete`, **161 checks, zero failures**, zero errors/warnings |
 
-To repeat that focused check, enter `ssh angel` and run in the Mac shell:
+This historical command identifies the November 7 check. Its paths are obsolete.
 
 ```bash
 cd /Users/g/OpenRC-m1-work/angel-setup-20261107 || exit 1
@@ -192,11 +195,11 @@ OPENRC_GODOT="$(cat tmp/verified-engine.txt)"
   --script res://tests/test_frame_samples.gd
 ```
 
-The checked runner creates a fresh result directory. Use the explicit managed
-Python; it was reinstalled at the same pin after Apple tools became available
-to complete its library install-name setup. These are headless source checks;
-the full suite, native compilation, GUI, GPU/performance and release gates
-still need their own evidence. No task-owned Godot process remains running.
+The checked runner created a fresh result directory. The managed Python was
+reinstalled at the same pin after Apple tools became available
+to complete its library install-name setup. These were headless source checks.
+The full suite, native compilation, GUI, GPU performance and release gates
+require separate evidence. No task-owned Godot process remained after that check.
 Since 2026-11-18 every MacBook's built-in Retina panel at its native resolution is the product target (see the
 [AGENTS exception](../../AGENTS.md#display-resolution-priorities)), so this applies to ANGEL's built-in display too.
 Use 1920×1080 only for external-display rendered qualification.

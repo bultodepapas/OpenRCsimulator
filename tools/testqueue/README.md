@@ -10,6 +10,9 @@ source on this branch; deployed hosts may still run the older audited version.
 
 ## Automatic multi-host checked tests
 
+Apply the [host limits](../../docs/tools/test-hosts.md) before dispatch.
+Pin each job's `host` when an OS choice alone could select a restricted machine.
+
 `testctl.py pool` coordinates independent GDScript checks across the Windows
 authority and SSH agents on ANGEL, ANGELA_AIR, Linux and PRIMIS. PRIMIS is a
 Linux container with an Intel iGPU and also takes
@@ -142,12 +145,12 @@ may be lost. Individual reply bytes are not capped. Recover durable work by its
 original batch ID or session handle. Use a fresh JSON-RPC wire ID for each call;
 that wire ID is separate from the stable batch `request_id` argument.
 
-For example, pass these argument objects to the named MCP tools:
+For example, pin a check to Ángela. Replace the example request ID with a fresh one and keep it for status and recovery.
 
 ```text
-sim_test_launch: {"request_id":"mathcheck20261114a","jobs":[{"script":"res://tests/test_math3d.gd","require":["0 failed"],"timeout":90}]}
-sim_test_status: {"request_id":"mathcheck20261114a"}
-sim_test_recover: {"request_id":"mathcheck20261114a"}
+sim_test_launch: {"request_id":"math-angela-01","jobs":[{"script":"res://tests/test_math3d.gd","platform":"darwin","host":"angela","require":["0 failed"],"timeout":90}]}
+sim_test_status: {"request_id":"math-angela-01"}
+sim_test_recover: {"request_id":"math-angela-01"}
 ```
 
 `platform` is `windows`, `linux`, `darwin`, a list of them (for example
@@ -271,7 +274,7 @@ Hosts with a GPU lane: `primis` (Intel UHD 630, Mesa ANV/iris); see its
 
 ```powershell
 python tools/testqueue/testctl.py pool hosts
-python tools/testqueue/testctl.py pool run --script res://tests/test_math3d.gd --script res://tests/test_camera_math.gd --require "0 failed"
+python tools/testqueue/testctl.py pool run --platform windows --script res://tests/test_math3d.gd --script res://tests/test_camera_math.gd --require "0 failed"
 ```
 
 `run` freezes the candidate once and distributes its independent scripts. It
@@ -279,7 +282,7 @@ prints a durable batch manifest/state pair before dispatch. Each job has its
 own project, imports, profile, deadline and results. Explicit pool jobs default
 to `--platform any`, declaring that their checks may run on any configured OS.
 Use `--platform windows`, `linux` or `darwin` when the required coverage is OS
-specific. Different platforms in one batch use a JSON manifest with a `snapshot`
+specific. To pin hosts or mix platforms, use a JSON manifest with a `snapshot`
 path and `jobs` array, each containing `script`, `platform`, `timeout`, `require`
 and optional `host`. A pool snapshot is created with `pool snapshot --source PATH`.
 
@@ -626,8 +629,8 @@ The regular checked runner can opt into automatic placement in a shell.
 
 ```powershell
 $env:OPENRC_TESTPOOL_CONFIG = 'C:/ProgramData/OpenRC/testpool/config.json'
-# Declare portability only for a reviewed cross-platform check or batch.
-$env:OPENRC_TESTPOOL_PLATFORM = 'any'
+# Use a batch manifest instead if a specific host is required.
+$env:OPENRC_TESTPOOL_PLATFORM = 'windows'
 ```
 
 Without the platform override, the hook preserves the caller's OS. It routes

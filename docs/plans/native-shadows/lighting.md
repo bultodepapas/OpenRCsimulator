@@ -2,6 +2,8 @@
 
 [VQ-04b-S04–S09](README.md) · [Original source survey](../../research/native-shadows-2026-12-11/README.md) · [Research 04–06, 14–16, 19 and 24–25](../../research/native-shadows-2026-12-11/investigations.md)
 
+The [Stik flight](../../../native/README.md#stik-self-shadow) uses a hard beam and diagnostic materials. The [horizon fixture](#geometric-horizon) separately tests a synthetic disc. The following lighting and content contracts guide [packets 4 and 6.3](work-packages.md#field-lighting-and-activity-extensions). Clouds, local shadow grants and rotor exposure remain proposed.
+
 ## One direct-light evaluation
 
 Compute direct diffuse and specular separately in scene-linear RGB. For a finite disc let Ω be its solid angle and uⱼ nonnegative normalized quadrature weights in **solid angle**. For each sample use the same primary hit and direction ωⱼ. Form actor and world visibility Aⱼ,Wⱼ, world distance fade f and intentional strength w in [0,1]. The proposed estimator for lobe ℓ and source i is

@@ -5,6 +5,7 @@ description: Drive an OpenRC simulator session through the debug bridge. Use for
 
 # Drive the running app
 
+Check [host and screen restrictions](../../../docs/tools/test-hosts.md) before launching.
 On enrolled shared hosts follow [host admission](../../../tools/testqueue/README.md).
 Use the returned `OPENRC_TESTQUEUE_HANDLE` for every CLI control; MCP retains its own.
 

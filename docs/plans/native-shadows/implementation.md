@@ -2,21 +2,22 @@
 
 [VQ-04b-S00/S01/S02/S03/S10 · Packet sequence](README.md) · [Visibility](math.md) · [Lighting](lighting.md) · [Qualification](qualification.md)
 
-The [lab](../../../native/README.md) builds outside the simulator. The table describes the target architecture. The [current build](../../../native/CMakeLists.txt) and [tests](../../../native/tests/shadows/CMakeLists.txt) define the implemented subset. Preserve the physical kernel, 240 Hz clock, floating-point flags and replay identity.
+The [lab](../../../native/README.md) builds outside the simulator. The [current build](../../../native/CMakeLists.txt) and [tests](../../../native/tests/shadows/CMakeLists.txt) define the implemented subset. Preserve the physical kernel, 240 Hz clock, floating-point flags and replay identity.
 
 ## Standalone build and input
 
-| Target location | Intended responsibility | Must not depend on |
+| C++ target and current source | Implemented responsibility | Scope still proposed |
 | --- | --- | --- |
-| `native/presentation/include/scene_v1.hpp` | Immutable frame and installation schema, typed units, generation handles, retained snapshot leases | Engine objects, render APIs, solver internals |
-| `native/tools/cook_scene/` | C++ importer, material descriptors, independent verification and streamed chunks | Editor import cache, engine resource loader |
-| `native/render/shadows/core/` | Policy, fit, bounds, draw bins, source selection, invalidation, reference math | Device headers, file reads in the hot loop |
-| `native/render/shadows/gpu/` | Layer allocation, pass recording, barriers, pipeline registry, timing | UI state, scene queries or physical stepping |
-| `native/render/device/{vk,metal}/` | Native device, descriptor mapping, swapchain, capture/readback, retirement, capability probes | RenderingServer, GDExtension or engine window |
-| `native/render/shaders/` | Shared source for depth, coverage, visibility, cloud and direct-light functions | Engine shader includes and wall time |
-| `native/apps/shadow_lab/` + `native/tests/shadows/` | Standalone reference runner, presented minimal host, tape reader, fault injection and assertion reports | Existing application executable or resources |
+| [`scene_v1`](../../../native/presentation/) | Flat scene tape, handoff, Stik fixture, asset and flight stream | General immutable frame, complete installation and retained scene leases |
+| [`shadow_cook`](../../../native/tools/cook_scene/mesh.cpp) | Bounded rigid primitive and installation checks | Production importer, material and deformation recipes, streamed chunks |
+| [`shadow_core`](../../../native/render/shadows/core/) | Cascade fitting and sector selection | Shared source policy, invalidation and draw bins |
+| `shadow_lab` on [Vulkan](../../../native/render/device/vk/) or [Metal](../../../native/render/device/metal/) | Device host, passes, embedded shaders, diagnostics and [pilot adapter](../../../native/apps/shadow_lab/pilot.hpp) | Multi-view resource scheduling, recovery and complete timing |
+| Optional [`stik_stream`](../../../research/one-engine/stik/stream.cpp) | Independent ONE process with its own session and handoff | General live provider and final aftermath |
+| [CPU tests](../../../native/tests/shadows/CMakeLists.txt) and [device cases](../../../native/render/device/device_tests.cmake) | Oracles, malformed input, injected failures and comparisons | [Continuous checks](work-packages.md#regression-coverage-for-03) and platform qualification |
 
-Core lab targets include [`shadow_core`](../../../native/README.md#cascade-fitting), [`shadow_cook`](../../../native/README.md#opaque-mesh-admission), `scene_v1`, `shadow_tests`, `shadow_handoff`, `shadow_pair_stats` and optional `shadow_lab` and `stik_stream`. GPU passes and shaders currently live under [device](../../../native/render/device/). Split out `shadow_shaders`, `render_vk` and `render_metal` when shared functionality warrants it. The core builds without any GPU SDK. Build reproducibly with pinned compiler, target minimums and dependency hashes. Use platform window/surface adapters behind one C++ interface, with metal-cpp or a narrow Objective-C++ surface bridge for Apple platform objects. The bridge contains no lighting logic. Direct Vulkan and Metal keep layer transitions and timestamps observable. Revisit bgfx only if maintaining both backends dominates and it passes the same depth, synchronization and diagnostics suite. Do not maintain two abstractions in production.
+Keep engine objects, solver internals and device headers out of the frame schema. The cook must run without editor caches. Keep file reads and render APIs out of the core hot path. GPU work stays under [device](../../../native/render/device/) until shared code warrants separate shader and pass targets. Keep UI state, scene queries and physics stepping out of pass recording.
+
+Pin compiler, target minimums and dependencies for reproducible builds. Direct Vulkan and Metal expose transitions and timing. Keep platform objects behind a C++ interface with a narrow Objective-C++ bridge on Apple. Revisit bgfx only if maintaining both backends dominates and it passes the same depth, synchronization and diagnostics suite. Retain one production abstraction.
 
 **Input ladder**
 
@@ -54,7 +55,15 @@ Follow [ONE-4d](../one-engine-observations.md#one-4d--publish-once-at-the-sessio
 
 ### Sealed events and droppable snapshots
 
-The [C++ publication controls](../../../native/README.md#bounded-publication) exercise two leases, journal overrun, incident replay and paused restoration with synthetic inputs. The [Stik recorder](../../../research/one-engine/stik/README.md#ordered-incident-history) checks local acknowledgement across a blocked pose pipe, strike, hull stop and reset. The [argument parser](../../../research/one-engine/stik/stream.cpp) accepts `--incidents` only for runway profiles with `--view` or `--live-view`. It rejects the combination with `--pilot-view` or `--timed-view`. The [keyboard launcher](../../../native/apps/shadow_lab/pilot.hpp) uses `--pilot-view`. Keep the three runs separate until a single session can record and correlate all three streams. A bounded render queue cannot guarantee lossless event playback to an indefinitely stalled consumer. Split the responsibilities before adding workers.
+The [C++ publication tests](../../../native/README.md#bounded-publication) cover two leases, overrun, incident replay and paused restoration on synthetic inputs. The [Stik incident test](../../../native/tests/shadows/incidents.py) preserves strike, hull stop and reset across a blocked pose pipe. This verifies the local journal. Three gaps remain in the live path.
+
+| Boundary | Current behavior | Required negative control |
+| --- | --- | --- |
+| 1a.1 · Commands | [`Stream::receipt`](../../../research/one-engine/stik/stream.cpp) retains only four live refusals. Save, pause and resume can succeed without a pose or a live result line. [Reproducer](../../../research/one-engine/stik/README.md#clocked-terminal-input) | Send more than four refusals interleaved with accepted commands. Record each result in order or flag the trace incomplete. Preserve the operation counter on commands that publish no state. |
+| 1a.1–1a.2 · Incidents and geometry | [`--incidents`](../../../research/one-engine/stik/README.md#ordered-incident-history) accepts runway profiles with `--view` or `--live-view` only. Timing and the keyboard window use `--timed-view` and `--pilot-view`. The [viewer](../../../native/README.md#runway-view) withdraws the source on a terminal hold. | In one clocked run stall delivery across strike and terminal loss. Verify ordered history, final wreck ownership and reset even if no damaged pose arrives. A complete incident footer cannot certify command history. |
+| 1a.3 · Window and display | The [producer](../../../research/one-engine/stik/live.hpp) implements Windows pipe I/O and preserves partial writes. The [viewer](../../../native/render/device/flight_pipe.hpp) uses blocking `std::cin` outside POSIX. The [pilot launcher](../../../native/apps/shadow_lab/pilot.hpp) and producer's pilot mode require POSIX. | On Windows keep the event pump responsive during an idle or partial input line. Exercise keyboard pause and resume. On each host join a real input to [observed presentation](qualification.md#contact-and-display-acceptance). GPU completion or a queued present alone cannot close 1a.3. |
+
+A bounded render queue cannot guarantee lossless history for an indefinitely stalled consumer. Apply the following rules before adding workers.
 
 1. **Commit once.** The session owner orders accepted events by installation, run, branch, operation and ordinal. Assign a contiguous, epoch-local event cursor. Apply damage, replacements and removals to authoritative ownership exactly once before releasing the new snapshot. Refusal changes neither cursor nor visible ownership. Ignore a verified duplicate with the same payload. Treat an unverifiable repeat outside retention as a gap. Conflicting duplicates or a gap invalidate publication until the owner restores a sealed checkpoint. Neither drawing nor a completion callback may apply incidents.
 2. **Publish full current state.** Carry epoch, accepted key, event high-water mark, current live ranges and roster, ownership, aftermath age and render sequence together. Drop superseded snapshots freely. On a sequence gap discard temporal history, rebuild from the current full census and acknowledge only the state actually installed. Compare dirty ranges to the last queued write. If all snapshot slots are leased, count the skipped publication, retain authoritative state and retry the latest snapshot on release, even while held. Never overwrite leased buffers or wait in physics.
@@ -63,7 +72,7 @@ The [C++ publication controls](../../../native/README.md#bounded-publication) ex
 
 ## In-memory contract
 
-Apply [per-primitive admission](work-packages.md#geometry-admission) before aggregation. The following view refers to the [publication and revision tables](work-packages.md#how-to-publish-a-consistent-frame). The frame tick belongs to the session. Retain actor-local ticks, including stopped companions, in the roster.
+Apply [per-primitive admission](work-packages.md#geometry-admission) before aggregation. The following view refers to the [publication and revision tables](#how-to-publish-a-consistent-frame). The frame tick belongs to the session. Retain actor-local ticks, including stopped companions, in the roster.
 
 Proposed full-scene interface. The [flat v1 tape](../../../native/README.md#frozen-tape-profile), [handoff](../../../native/presentation/include/handoff.hpp) and [Stik stream](../../../native/presentation/include/stik_stream.hpp) use narrower contracts. Define fixed sizes and value types before adopting this interface. Never serialize C++ spans, padding or pointers.
 
@@ -133,6 +142,23 @@ RecordResult record(const Plan&, Device&, SubmissionSlot&);
 - The [frozen v1 format](../../../native/README.md#frozen-tape-profile) uses little-endian fixed-width integers, IEEE binary64 geometry, magic, version, coordinate convention, total length and a digest of the chunk descriptors. Require exactly one frame chunk followed by one triangle chunk. Check kind, stride, file-relative offset, length, count, caps, digest and references before allocation. Require disjoint, contiguous spans within the file with no unclaimed bytes. [Malformed records](../../../native/tests/shadows/admission.py) must still fail after recomputing lengths and digests.
 - For the proposed scene format, version the header and asset manifest explicitly. Retain the same structural checks for the declared chunk kinds, winding and installation graph. Reference immutable chunks from each frame. Report camera, input and light hashes. Hash the source recipe, cooked stream and material coverage separately.
 - Use a bounded queue with owned slots. Consumer takes the newest complete frame at render start. In an interactive backlog drop superseded **render snapshots** only, log age and dropped IDs, never block physics. A stale snapshot invalidates the motion comparison. A deterministic offline test consumes every requested frame. A history reset fences older work. Accept worker results only against the outstanding full frame key, view, source, layer and resource generation. Invalidate from the last enqueued write of each actual image subresource to the newest pose, including removals. Distinguish a dropped input snapshot from submitted work whose presentation failed.
+
+### How to publish a consistent frame
+
+Keep the side tables immutable. Reserve generation zero for invalid handles and advance the owning epoch before a counter can wrap. Preserve logical IDs across representation switches.
+
+| Producer | Minimum identity or changing data | Work this should invalidate |
+| --- | --- | --- |
+| Asset cook | Source and recipe digest, installation generation, stable part and primitive, ordered geometry digest, effective coverage digest, parent relationship, bounds | Changed draw ranges and affected map layers. Pure RGB edits leave depth reusable only after coverage equivalence. |
+| Session | Installation, run, rewind branch, accepted tick, operation sequence and kind. Preserve ordinal for each incident. | A held camera redraw keeps the accepted key. A same-tick intervention gets a new sequence. A new branch rejects old completions. |
+| Presentation | Actor handle, actor-local accepted tick, displayed root and part affine, effective visibility and reason, motion interval, mesh and pose revisions | Old and new occupied regions including deformation. A fixed root, extension or tick alone is insufficient. |
+| Field | Layout, course and monotonic damage revisions, placement, component, surface and live ranges, receiver classification | Restored, removed and newly exposed pieces. A camera-only change needs refit checks. Keep the installed assets. |
+| Fleet | Roster generation, slot, active visual, stopped or held state, current phase and endpoints | Retirement of removed actors even on the same tick. Do not evict a stopped but still displayed aircraft. |
+| Light and view | Source basis and identity, view mask, depth range, receiver extent, raster state, split and filter support | Refit on coverage changes. Brightness or exposure alone leaves depth intact when geometry, source projection and bias are unchanged. |
+
+After the [last presentation update](#admission-of-a-live-producer), enumerate eligible surfaces per light and layer. Compare expected, submitted and sampled IDs in debug builds. A surface may span cascades but may appear only once in each layer.
+
+Cache a completed cook by validated digest. Install it only for the matching active revision. On damage or removal use current full ranges immediately. If those cannot provide accurate coverage, choose a qualified simpler route or fail the trial. A stale job can release only its own resources.
 
 ## One frame
 

@@ -95,9 +95,23 @@ Require success, exactly the declared row count and a complete footer. The local
 
 The default stream runs one step per command. On Linux use `"$work/stream" --live | cut -d' ' -f1-7` for [clocked input](live.hpp). Type `1 step 0 0 0 0.3` to start. The last accepted pilot command remains active at 240 Hz. Its ID repeats with each new operation. Type `2 pause` to stop and `3 resume` followed by `4 step -0.1 0 0 0.3` to resume with a different command. A pause, restore, reset or unsupported altitude disarms the held packet. Send EOF to exit.
 
-The session samples at most one complete line of up to 256 bytes per slot on absolute monotonic deadlines. It ignores partial lines until the newline arrives. A refused command never supplies the next pose. While running, a valid previous pilot command continues independently. Standard output must be a dedicated pipe with at least 1600 atomic bytes. A full pipe drops whole telemetry records, including command responses. Readers must detect gaps. No incident or reliable control channel uses this path.
+The session samples at most one complete line of up to 256 bytes per slot on absolute monotonic deadlines. It ignores partial lines until the newline arrives. A refused command never supplies the next pose. While running, a valid previous pilot command continues independently. On POSIX, standard output must be a dedicated pipe with at least 1600 atomic bytes. A full pipe drops whole telemetry records, including command responses. Readers must detect gaps. No incident or reliable control channel uses this path.
 
-Use `--view` or `--live-view` to supply the [standalone diagnostic viewer](../../../native/README.md#airborne-stik-stream). Only complete accepted STIKA1 endpoints go to stdout. The presentation owner advances instantaneous opaque propeller phase at the prescribed 240 Hz endpoint cadence before any telemetry drop. Initial launch, reset and paused restore start at zero phase. A display tick never advances the physics. `--view` uses one step per command. `--live-view` uses the monotonic clock, requires a dedicated pipe with 512 atomic bytes and retries the latest pending pose during holds. It reports its last four refusals on stderr only after the clock stops. There is no reliable event service in this profile.
+Use `--view` or `--live-view` to supply the [standalone diagnostic viewer](../../../native/README.md#airborne-stik-stream). The airborne profile emits accepted STIKA1 poses. Runway profiles use the records below. The presentation owner advances instantaneous opaque propeller phase at the prescribed 240 Hz endpoint cadence before any telemetry drop. Initial launch, reset and paused restore start at zero phase. A display tick never advances the physics. `--view` uses one step per command. `--live-view` uses the monotonic clock, requires a dedicated pipe with 512 atomic bytes on POSIX and retries the latest pending pose during holds. It reports its last four refusals on stderr only after the clock stops. There is no reliable event service in this profile.
+
+**Command history check for [1a.1](../../../docs/plans/native-shadows/implementation.md#sealed-events-and-droppable-snapshots).** Compare the same numbered requests with and without the clock. Use the Linux build above. Keep stdout on a pipe in live mode.
+
+```bash
+set -eo pipefail
+for mode in --view --live-view; do
+  printf '1 save\n2 pause\n3 resume\n4 bad\n5 bad\n6 bad\n7 bad\n8 bad\n9 bad\n' |
+    "$work/stream" --soft --incidents "$mode" 2>"$work/$mode.log" | cat >/dev/null
+  grep -qx 'STIKE1_END 1 1 1 1 0 0 3' "$work/$mode.log"
+  cat "$work/$mode.log"
+done
+```
+
+On 15 December 2026 at `e7c562aec` the [Linux Release producer](../../../native/README.md#cpu-test-coverage) exited successfully in both modes. Single-step reported all nine outcomes. Live reported refusals 6–9 only, without a truncation marker. Both incident histories ended with the same valid footer. Save, pause and resume leave the accepted pose unchanged. A complete incident history cannot establish delivery of those command results.
 
 In either view mode, `redraw` sends an STIKR1 reference to the last accepted pose. It carries its own request ID and the unchanged run, branch, operation and tick. A pending unsent pose takes precedence over a redraw. A running flight, fault, impact or unsent record makes the request unavailable. The [runway check](verify_runway.py) compared the resumed state, instantaneous blades and wheel phases after two redraws at tick 4,707 with uninterrupted flight.
 
@@ -128,7 +142,7 @@ STIKG1 adds three signed wheel phases and three nonnegative spring displacements
 
 ### Atomic runway records
 
-The clocked runway profiles use one write of at most 512 bytes, including the newline. STIKG1 and STIKS1 retain the seven leading fields. In `--live-view`, the next token starts with `@` and contains exactly 23 consecutive IEEE 754 binary64 words in the usual scalar order. Each word has 16 hexadecimal digits, most significant first. STIKS1 retains a separate decimal strike tick. With five 20-digit identifiers, `restore`, the packed token, a 20-digit strike tick and newline the row uses 511 bytes. The longer `initialize` action has fixed one-digit identifiers. Holds and redraws retain their original format. Use `--view` for the original decimal pose output.
+Clocked runway records occupy at most 512 bytes including the newline. POSIX writes each atomically. The [Windows writer](live.hpp) completes any partial record before starting the next. STIKG1 and STIKS1 retain the seven leading fields. In `--live-view`, the next token starts with `@` and contains exactly 23 consecutive IEEE 754 binary64 words in the usual scalar order. Each word has 16 hexadecimal digits, most significant first. STIKS1 retains a separate decimal strike tick. With five 20-digit identifiers, `restore`, the packed token, a 20-digit strike tick and newline the row uses 511 bytes. The longer `initialize` action has fixed one-digit identifiers. Holds and redraws retain their original format. Use `--view` for the original decimal pose output.
 
 The [reader test](../../../native/tests/shadows/runway_pipe.py) compares every packed word to the decimal reference, requires equal raster results for launch, step, reset and restore, and rejects malformed lengths, digits and nonfinite values before drawing. On 13 December 2026 a clocked soft approach on the M1 with a 512-byte atomic write limit reached tick 110, paused, redrew and reset with 18 ordered callbacks in a 2560×1600 window.
 

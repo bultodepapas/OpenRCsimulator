@@ -8,7 +8,8 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 
 | Task | Entry point / contract |
 | --- | --- |
-| Connect to the Linux development VM or identify the separate GPU benchmark route | [Linux SSH connection](linux-ssh.md): pinned identity, target distinction, bounded connectivity and PowerShell transport; private HomeLab records own benchmark-host access. |
+| Choose a machine for tests, builds or benchmarks | [Host selection, restrictions and SSH](test-hosts.md) |
+| Connect to the Linux development VM or locate the GPU test containers | [Linux SSH connection](linux-ssh.md) |
 | Coordinate agents/worktrees on a shared Windows desktop | [Host test queue](../../tools/testqueue/README.md): explicit ownership, durable waiting, isolated inputs and fail-closed recovery; experimental local adapter. |
 | Distribute independent headless checked tests from MCP | [Automatic checked batches](../../tools/testqueue/README.md#mcp-checked-batches): durable launch, status and same-request recovery across eligible hosts. |
 | Run a check on Linux with a real GPU (Intel UHD 630, Vulkan or OpenGL, 1080p Wayland), or on a second Linux host | [PRIMIS test host](primis-testlab.md): `sim_test_run` job with `rendering_driver`; GPU verdict, limits and troubleshooting. |

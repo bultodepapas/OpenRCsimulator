@@ -2,9 +2,11 @@
 
 **VQ-04b-S00–S12 × VQ-RT-F0–S3, X1–X4** · [Delivery sequence](work-packages.md) · [GPU routing](gpu-routing.md) · [Rechecked engine evidence](../../research/native-shadows-2026-12-11/rt-evidence.md) · [CPU controls](../../../research/native-shadows/hybrid.cpp)
 
-**Recommendation.** Ship a complete native raster renderer first. Make ray tracing (RT) an optional way of evaluating the primary light on selected receivers, initially for one fixed-wing aircraft. Keep it Off by default. The first useful comparison is a Stik over a shelter on approach and at 20 m with moving control surfaces, followed by the retractable P-51. Compare against a correctly posed native aircraft depth tile. If the improvement does not survive the cost of the complete frame, retain raster.
+**Deferred design for packet 6.3.** The [standalone viewer](README.md) runs raster only. The [CPU controls](../../../research/native-shadows/README.md) test visibility and ownership assumptions. H01–H10 have no standalone GPU implementation. A qualified raster release can proceed independently.
 
-The [engine track](../optional-ray-tracing.md#10-owner-decisions) now offers the experimental aircraft shadow and Full. Compare the official composite, integrated aircraft and integrated Full as separate routes. [Settings](../../../app/render/ray_tracing/settings.gd) list fixed wing, helicopter, ground vehicle, multirotor and airship. [Flight setup](../../../app/render/ray_tracing/flight_session.gd) distinguishes saved admission from a developer launch and rejects a batched shell without a suitable engine scene. That coverage does not transfer to native. Keep the standalone build free of engine dependencies. Reuse [comparison inputs and the limits of existing runs](../../research/native-shadows-2026-12-11/field-review.md#what-main-now-supplies). Prioritize the 3060 Ti lab and dedicated 3090 flights. The [live Stik diagnostic](implementation.md#admission-of-a-live-producer) exercises raster only. H01–H10 remain proposed for the standalone host. The CPU controls exercise routing assumptions.
+If a measured raster defect warrants a trial, keep RT Off by default. Compare the Stik over a shelter on approach and at 20 m with moving control surfaces against a correctly posed raster depth tile. Follow with the retractable P-51 after its installation qualifies. Retain raster if the improvement fails the full-frame budget.
+
+Use the [engine plan](../optional-ray-tracing.md#1-outcome-and-scope) for the official composite, integrated aircraft and integrated Full. Compare each separately. Verify [family eligibility](../../../app/render/ray_tracing/settings.gd) and [flight admission](../../../app/render/ray_tracing/flight_session.gd), including batched shells and developer launches. Reuse [comparison inputs](../../research/native-shadows-2026-12-11/field-review.md#what-main-now-supplies) from the 3060 Ti lab and dedicated 3090 flights without transferring their results or engine dependencies.
 
 ## Divide the work once
 
@@ -114,7 +116,7 @@ Extend the [existing module proposal](implementation.md#standalone-build-and-inp
 
 ## Implementation subphases
 
-These H steps refine [packets 0–7](work-packages.md). H01–H03 reduce duplication immediately. H04 onward is a separately enabled lab target after a demonstrably useful raster control, independent of raster release.
+H01–H03 reuse the [raster work packages](work-packages.md) for fixtures, inventory and capability boundaries. H04 starts a separate device experiment only after the raster comparison demonstrates a defect and there is a budget. [H02a, H05a–b and H08a–b](#prove-coverage-before-transferring-ownership) test coverage. [H05c–d](#flexible-geometry-at-h05) govern deformation.
 
 | Step | Dependency and owner | Deliverable and reason to stop |
 | --- | --- | --- |

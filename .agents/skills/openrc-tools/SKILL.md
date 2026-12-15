@@ -5,6 +5,7 @@ description: Select and run OpenRC repository checks for GDScript, physics, grap
 
 # Which OpenRC tool?
 
+Check [host selection and restrictions](../../../docs/tools/test-hosts.md) before dispatch.
 On enrolled shared hosts follow [host admission](../../../tools/testqueue/README.md).
 Retain the owning session handle through teardown; a port alone is insufficient.
 
@@ -17,15 +18,16 @@ For long detached batches use `sim_test_launch` with a stable client-chosen `req
 Both take a `jobs` array; each job requires `script`
 and accepts `require` (literal completion markers), `timeout`, `platform` and `host`.
 Optional `source` selects another checkout.
-`platform` defaults to the caller's OS; use `any` only for a reviewed portable check.
+For headless jobs, omitting `platform` uses the reviewed routing registry or falls back to the caller's OS.
+Use `any` only for reviewed portable checks. Pin `host` if placement could reach a restricted machine.
 The launch is nonblocking and its detached supervisor survives the client. Keep the
 candidate stable until `sim_test_status(request_id)` reports `source_frozen: true`.
 Status shows cached progress and automatically collected artifacts; inspect the final
 outcomes and evidence, since an accepted ticket is not a pass.
 `sim_test_recover(request_id)` resumes the same snapshot, IDs and hosts without rerunning
-failed or uncertain attempts. If MCP is unavailable, use `testctl.py pool run` from the
-[test pool guide](../../../tools/testqueue/README.md) and set `--platform` to the required
-OS unless portability is established: the CLI's default is `any`.
+failed or uncertain attempts. If MCP is unavailable, use a
+[CLI batch manifest](../../../tools/testqueue/README.md#cli-checked-batches) for host pins.
+Otherwise `testctl.py pool run --platform <os>` selects an OS and defaults to `any` if omitted.
 Benchmarks, composite suites and interactive sessions use their existing tools; Linux GPU-rendered checks use the pool (below).
 
 Most-used commands (repository root, Bash):

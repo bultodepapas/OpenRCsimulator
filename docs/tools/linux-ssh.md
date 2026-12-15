@@ -4,13 +4,9 @@ The Windows development account has an `openrc-linux` SSH alias for the existing
 `vscode-megatron` Linux route. Connection settings and credentials stay in the
 account's `.ssh` directory, outside Git. The original VS Code alias is preserved.
 
-This route identifies the development VM, not the physical node or its GPU
-benchmark container. Before GPU performance work, read the operator's private
-HomeLab asset/runbook for the intended benchmark guest and verify its parent,
-guest ID, GPU access and current admission. An offline development VM does not
-establish that the separate GPU benchmark guest is unavailable. Keep host access
-details in that private record; the [tour guide](../../tools/godtest/PERFORMANCE_TOUR.md)
-owns the measurement procedure.
+This route reaches Megatrón's development VM. The [host limits](test-hosts.md)
+apply across Megatrón, including the GPU container used in older studies.
+Keep tests light and run benchmarks elsewhere.
 
 ```powershell
 ssh -G openrc-linux
@@ -31,6 +27,12 @@ Confirm current paths and free space after connecting before preparing a new job
 
 ## Readiness and orchestration
 
+For Linux GPU work, choose Uranio for NVIDIA or [Primis](primis-testlab.md)
+for low-end Intel coverage. Use the [SSH routes](test-hosts.md#dispatch-and-ssh)
+and the operator's private HomeLab runbook for guest access. Verify the parent,
+guest ID, GPU and current admission before launching inside the guest.
+Follow the [tour guide](../../tools/godtest/PERFORMANCE_TOUR.md) for performance measurements.
+
 SSH configuration is separate from host availability and worker qualification.
 Use the local Tailscale client's status for the configured peer and a bounded SSH
 connection check. Do not scan the network or substitute another machine silently.
@@ -44,10 +46,9 @@ the shell commands above do not automatically refresh it. It is not coordinator
 enrollment or evidence of a qualified adapter. It contains no private key or password.
 Recheck connectivity before relying on an old receipt.
 
-Persistent Linux worker transport, process containment, isolated imports and host
-resource budgets remain gated by [TQ-02](../plans/agent-test-orchestrator.md).
-Do not dispatch simulator jobs merely because SSH succeeds. The
-[test-queue operating guide](../../tools/testqueue/README.md) owns job admission.
+The [test queue](../../tools/testqueue/README.md) handles independent checked
+scripts on the configured Linux workers. SSH connectivity alone does not
+authorize simulator jobs.
 
 ## PowerShell remote scripts
 

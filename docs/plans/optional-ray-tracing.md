@@ -14,7 +14,7 @@ Rasterization remains the primary renderer and fallback. The [settings resolver]
 | [Patched engine](../../tools/graphics/raytracing/README.md) with scene queries available | Full | Integrated shadows (B). Full adds engine-managed casters, vegetation coverage, local lights, ambient and specular occlusion, approximate hit colour and emission. |
 | [Optional realism build](../../tools/graphics/raytracing/README.md#optional-realism-experiments) | Same as the patched engine | Explicit trials add lit hits, diffuse replacement and water. [Maximum](../research/ray-tracing/VQ-RTL-D7/README.md) is a separate quality opt-in. |
 
-The [standalone C++ shadow proposal](native-shadows/ray-tracing.md) has its own implementation and tests. The following tiers are goals. Each needs its own benefit and budget evidence.
+The [standalone C++ lab](native-shadows/README.md) runs raster shadows only. Its [optional RT subphases](native-shadows/ray-tracing.md#implementation-subphases) remain proposals. The engine tiers below each need their own benefit and budget evidence.
 
 | Tier | Target result | Family |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 VQ-04b-S00/S01/S03/S04/S05/S07/S11. See the [implementation status](../docs/plans/native-shadows/README.md) and [shelter reference](../docs/plans/native-shadows/work-packages.md#analytic-scene-for-01). Run the lab independently of Godot. The simulator still uses [its own renderer and settings](../docs/plans/shadows.md). This executable accepts a procedural tape, [airborne transactions](#airborne-stik-stream), the [neutral Stik asset](#neutral-stik-asset) or an [offline Stik capture](#ugly-stik-comparison) and owns rendering on Vulkan or Metal. A separate process owns the flight.
 
-Each result section below is a dated receipt for the revision, host and device it names; pass counts differ because the suite grew. No workflow reruns them yet ([step 0.3](../docs/plans/native-shadows/work-packages.md#reference-and-device-controls)). Run the current suite to establish present behavior.
+Read each result with its original inputs, host and test selection. Counts from different builds are independent. See [regression coverage](../docs/plans/native-shadows/work-packages.md#regression-coverage-for-03) for the proposed CI checks.
 
 | Task | Start here |
 | --- | --- |
@@ -14,23 +14,35 @@ Each result section below is a dated receipt for the revision, host and device i
 
 ## Build and run
 
-Use CMake 3.24+, C++20 and Python 3.9+. SHA-256 uses CommonCrypto on Apple platforms, BCrypt on Windows and OpenSSL 3 Crypto on Linux. For Vulkan add Vulkan 1.3 headers including Vulkan-Hpp, the loader, a driver with dynamic rendering and presentation, GLFW 3.3+, glslangValidator and spirv-val. On Ubuntu 24.04 the CPU packages are `build-essential cmake libssl-dev python3`. Add `libvulkan-dev libglfw3-dev glslang-tools spirv-tools vulkan-validationlayers` for the device tests. For Linux software testing add `mesa-vulkan-drivers xvfb xauth`. Use a separate build directory per backend.
+Use CMake 3.24+, C++20 and Python 3.9+. SHA-256 uses CommonCrypto on Apple platforms, BCrypt on Windows and OpenSSL 3 Crypto on Linux. For Vulkan add Vulkan 1.3 headers including Vulkan-Hpp, the loader, a driver with dynamic rendering and presentation, GLFW 3.3+, glslangValidator and spirv-val. On Ubuntu 24.04 the CPU packages are `build-essential cmake libssl-dev python3`. Add `libvulkan-dev libglfw3-dev glslang-tools spirv-tools vulkan-validationlayers` for the device tests. For Linux software and window tests add `mesa-vulkan-drivers xvfb xauth xdotool`. Use a separate build directory per backend.
 
 The build consumes system packages. No dependency sources, driver binaries, shaders compiled by third parties or textures are vendored. Keep the lab outside game packages. Before distributing a build, review the linked versions and retain applicable notices, including OpenSSL (Apache-2.0), GLFW (Zlib) and Vulkan headers and loader (see each installed package's license files).
 
-From the repository root, run the CPU suite without a graphics SDK.
+### CPU test coverage
+
+From the repository root use this Linux configuration to include the ONE producer, [incident journal](tests/shadows/incidents.py) and [pilot hold](tests/shadows/pilot_hold.cpp). Use the full checkout. The [CPU tests](tests/shadows/CMakeLists.txt) read vectors from `research/` and pair controls from `tools/`. The producer also compiles adjacent research sources. No graphics SDK is required.
 
 ```bash
 set -eu
 work="$(mktemp -d)"
-cmake -S native -B "$work/cpu" -DCMAKE_BUILD_TYPE=Release -DSHADOW_DEVICE=none
+cmake -S native -B "$work/cpu" -DCMAKE_BUILD_TYPE=Release \
+  -DSHADOW_DEVICE=none -DSHADOW_BUILD_STIK_STREAM=ON
 cmake --build "$work/cpu" --config Release
+ctest --test-dir "$work/cpu" -C Release -N
 ctest --test-dir "$work/cpu" -C Release --output-on-failure --no-tests=error
 ```
 
-Add `-DSHADOW_BUILD_STIK_STREAM=ON` at configuration to include the ONE producer and the [incident test](tests/shadows/incidents.py). On POSIX this also enables the [pilot hold test](tests/shadows/pilot_hold.cpp). Device cases require their own backend and test option.
+The default `SHADOW_BUILD_STIK_STREAM=OFF` omits `stik_incidents`. On UNIX, either a built or external producer enables `pilot_hold`. Stock motion, landing and passive session comparisons need their own fixtures. Check the test list before interpreting a pass.
+
+**15 December 2026 · [e7c562aec](https://github.com/bultodepapas/OpenRCsimulator/tree/e7c562aeca2bd2aa38b1fd420fd40ff23aa45d57).** Linux x86-64, GCC 13.3, CMake 3.28.3, OpenSSL 3.0.13 and Python 3.12.3 passed 43/43 Release tests with the producer enabled and no optional fixtures. The build used temporary Ubuntu package headers and the system Crypto library. The [full tire sweeps](#nose-tire-edge-check) ran separately. No device, Windows, sanitizer or pilot claim follows.
 
 The default cases cover [the neutral aircraft](#neutral-stik-asset), [cascade fitting](#cascade-fitting), [receiver cuts](#receiver-cuts), [mesh admission](#opaque-mesh-admission), [publication](#bounded-publication), writing, ray hits, binary round trip, flattening the roof, malformed inputs, [paired run admission](../tools/shadows/README.md#native-pair-admission) and M01–M17 from the [reviewed vectors](../research/native-shadows/math-vectors.json). The [other reference programs](../research/native-shadows/README.md) run separately. For GCC sanitizer checks use a fresh CPU directory with `-DCMAKE_CXX_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -no-pie"` and run CTest with `ASAN_OPTIONS=detect_leaks=0`.
+
+### Device test coverage
+
+A CPU build does not create `shadow_lab`. Configure a separate device tree with the matching test option. The [registration script](render/device/device_tests.cmake) adds connected flight cases only with a producer. Add `-DSHADOW_BUILD_STIK_STREAM=ON` or configure an [external producer](#relocatable-diagnostic) in that tree too. The Vulkan and Metal configure commands below omit the producer.
+
+On Linux with Vulkan and a producer, CMake registers `shadow_vk_pilot` only if it finds both `xdotool` and `Xvfb`. The five window comparisons require `xvfb-run`. Inspect `ctest -N` in the build directory. Missing cases never reach the [result checker](render/device/check_run.cmake). Require independent confirmation that the requested Vulkan validation layers ran.
 
 Continue in the same shell on a display supporting an opaque 1920×1080 surface. The example uses a single-configuration generator. The build [embeds](render/device/embed.py) the validated SPIR-V modules in the host.
 
@@ -44,11 +56,11 @@ cmp "$work/cpu/shelter.bin" "$work/vk/shelter.bin"
 "$work/vk/render/device/vk/shadow_lab" "$work/cpu/shelter.bin" split
 ```
 
-For a virtual X display prefix each display command with `xvfb-run -a -s '-screen 0 1920x1080x24'`. Check the printed adapter. A software driver exercises API, raster and readback correctness only. The lab picks the first eligible queue. Unavailable display or device prerequisites can return 77. A device suite requires the requested execution and fails on skips, wrong diagnostics or reported validation hazards.
+For a virtual X display prefix each display command with `xvfb-run -a -s '-screen 0 1920x1080x24'`. Check the printed adapter. A software driver exercises API, raster and readback correctness only. The lab picks the first eligible queue. Unavailable display or device prerequisites can return 77. Registered fixture cases reject unexpected exits, wrong diagnostics and reported validation hazards.
 
 ## Metal on Apple Silicon
 
-Use the macOS 15+ SDK and an Apple Silicon Mac. Build this standalone comparison with the command line tools. It compiles the [Metal shader](render/device/metal/lab.metal) at runtime with safe math. The host embeds the source and compiles it on the selected device. No offline Metal compiler, editor, game executable or extension is needed. Use the same reviewed Linux comparison binaries on both platforms. Omit both fixture options for shelter only.
+Use the macOS 15+ SDK and an Apple Silicon Mac. Build this standalone comparison with the command line tools. It compiles the [Metal shader](render/device/metal/lab.metal) at runtime with safe math. The host embeds the source and compiles it on the selected device. No offline Metal compiler, editor, game executable or extension is needed. Use the same reviewed Linux comparison binaries on both platforms. Omit both fixture options and the final landing command to skip the stock and landing comparisons. The neutral asset and procedural checks still run.
 
 ```bash
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
@@ -224,7 +236,7 @@ Run `shadow_stik_contact native/assets/stik.asset --edges` and repeat with `--re
 2. Find the first overlapping candidate band at the same 50% contour, using the 12² samples. Follow it back to its start. Report detached earlier bands and splits within the reference interval. Pair disjoint bands only when both are unique on that line and the reference ends unambiguously. Otherwise mark them unpaired. A missing line has no candidate band at all.
 3. Report signed offsets in whole output pixels. Positive means more separation. `gap_reject` tests the maximum against 2 px. `coverage_reject` flags missing, detached or split bands and new pixels where every reference pattern fell below half coverage. Count these new pixels even on empty lines. Report extra and lost samples independently. The [scan tests](tests/shadows/stik_contact.cpp) include isolated false positives, disjoint one-pixel bands shifted in both directions and the 2/3 px boundary.
 
-Across 144 grid, lift and light combinations the hard maps exceeded the gap limit in 77 and failed coverage in 120. At 5° and zero lift the unrotated 512² map added up to 3 px under +X and 22 px under +Z. CPU refinement matched all 1,104 stable leading edges. It still lost some subpixel samples. In both arms all 144 combinations lacked sufficient evidence or contained ambiguous pixels or unpaired lines. Overhead lighting gave no qualifying tire edge in this view. Counts of failures and unresolved combinations can overlap. This screen leaves flight sequences and displayed gaps open.
+The [15 December CPU build](#cpu-test-coverage) reproduced the full sweep. Across 144 grid, lift and light combinations the hard maps exceeded the gap limit in 77 and failed coverage in 120. All 77 gap failures also failed coverage. At 5° and zero lift the unrotated 512² map added up to 3 px under +X and 22 px under +Z. CPU refinement matched all 1,104 stable leading edges. It still lost some subpixel samples. In both arms all 144 combinations lacked sufficient evidence or contained ambiguous pixels or unpaired lines. Overhead lighting gave no qualifying tire edge in this view. Counts of failures and unresolved combinations can overlap. This screen leaves flight sequences and displayed gaps open.
 
 ## Runway projection
 
@@ -474,7 +486,7 @@ Before drawing the flight view, require 10 mm of clearance at the sides and dept
 
 The [exporter](../tools/shadows/export_stik_fixture.gd) observes the stock Jensen Ugly Stik 60 once using the pinned Godot builder. It selects visible shadow casters at full detail, includes the stationary propeller and hub, and applies the existing surface-level material rules. Both device executables consume only the resulting binary. It has no engine dependency. The export is a test input under the [comparison exception](../docs/plans/native-shadows/implementation.md#standalone-build-and-input). Keep it out of game packages.
 
-Use the [repository generation command](../tools/shadows/README.md#stock-stik-comparison-export) first. With `work` still set, pass the absolute fixture path to CMake. Omission keeps the original shelter suite. The Vulkan tests need the display and validation setup above.
+Use the [repository generation command](../tools/shadows/README.md#stock-stik-comparison-export) first. With `work` still set, pass the absolute fixture path to CMake. Omission skips the stock comparison. The Vulkan tests need the display and validation setup above.
 
 ```bash
 cmake -S native -B "$work/stik-build" -DCMAKE_BUILD_TYPE=Release \

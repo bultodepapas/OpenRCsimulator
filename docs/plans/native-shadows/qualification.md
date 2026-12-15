@@ -2,7 +2,9 @@
 
 [VQ-04b-S00/S02/S10/S11/S12](README.md) · [Project performance protocol](../global-performance-visual-quality.md#baseline-protocol) · [Apple campaign](../apple-silicon-performance.md#campaign-protocol-and-acceptance-budgets) · [Available CPU evidence](../../../research/native-shadows/README.md)
 
-No proposed tier or visual threshold below is a measured product recommendation. The project gates apply in addition to these experiments. Freeze hypotheses and inputs before collecting candidate results.
+**Acceptance criteria.** No complete Q case is claimed here. Use the [work register](work-packages.md) for implemented subsets. Freeze inputs and hypotheses before testing. The trial tiers below carry no product recommendation.
+
+[Contact and display limits](#contact-and-display-acceptance) · [Q01–Q28](#fixture-register) · [Q29–Q40](#integration-cases-for-the-current-source) · [Conditional Q41–Q45](#optional-quality-experiments-q41q45) · [Release evidence](#trace-and-release-contract)
 
 ## Budgets to test
 
@@ -26,23 +28,36 @@ Multiply by the actual live set count before adding static copies, local maps, c
 
 ## Comparison design
 
-1. **A/A controls.** Freeze clip and acceptance windows by tick, field, camera and lens, target pixels, aircraft installation, material, weather, seed, accepted clock, exposure, AA, driver, power, cap, pipeline state and actual physics backend. Repeat the incumbent and native baseline separately. A changed implementation may improve the image. Use independent geometry and energy oracles to decide direction.
-   Apply [pair admission](work-packages.md#pair-admission) before summarizing any metric. Replay a fixed sequence in the lab. In live tests, match events and record presentation counts as outcomes. Retain historical summaries under their original definitions.
+1. **A/A controls.** Repeat the simulator and standalone baselines separately under [pair admission](#pair-admission). Freeze lens, material, weather, seed, accepted clock, exposure, cap and pipeline state. Use independent geometry and energy references to judge a changed image.
 2. **Decompose.** A = new host with shadows Off, B1 = full geometry world-only fixed hard, B2 = stabilized world hard, C = stabilized world PCF, D = C plus inset, E = D plus one change such as cooked geometry, cache or PCSS. Compare adjacent variants with identical light and camera. Also compare the final full profile with the current package on a matched live flight. Report raw values and per-pair changes. Keep output, reconstruction and AA fixed until their own experiment.
 3. **Steady and cold.** Use an otherwise idle host and at least three alternating A/B pairs for exploration, 10 s warmup plus 60 s measured per arm. Alternate AB then BA and report per-run p50/p95/p99, 1% low definition, longest stall, counts above 33.333/50/100 ms and sim/wall. Record five process-cold and five warm loads per variant. Separate import and driver-cache state. Test uncapped throughput separately from production cap and VSync. Keep capture and profiler overhead out of timing passes. Repeat uncertain screening comparisons. Reserve fresh sessions for [fixed confirmation](math.md#f--confirm-or-roll-back). When repeated noise spans the gain, report unresolved.
 4. **Devices.** First 1920×1080 for ordinary displays, then larger and finally 720p. Windows RTX 3090 and a Windows integrated GPU, Linux Intel UHD 630 plus a discrete AMD/NVIDIA sample, Intel Mac and physical Apple Silicon have separate receipts. Probe capabilities before naming support. Unknown or failed adapters have no inferred result. Test actual display output, not just a viewport.
 5. **Apple.** M1 Air built-in Retina target 2560×1600 with native-size reconstructed output. Record logical points, drawable, internal, reconstructed and physical pixels. Use at least five alternating pairs at 30 s warmup and 120 s measured, three independent 30-minute active flights per role after warmup for sustained claims. Separate battery and AC. Follow the linked Apple protocol for thermal state, observer overhead, transitions and packaging.
 6. **Promotion.** Target current 60 Hz process loop p95 ≤18 ms, p99 ≤25 ms, active sim/wall 0.99–1.01. Attribute recurring >50 ms stalls. Report 16.67 ms throughput separately. Preserve the [loading targets and separate clocks](#startup-and-return-clocks). No new synchronous shader compile, first-use shadow allocation or unbounded queue in active flight. Re-run the combined profile, replay compatibility, release-package and real-pilot gates. Do not promote a preset just because it beat Off on one timer.
 
+### Pair admission
+
+Use [shadow_pair_stats](../../../native/tests/shadows/pair_stats.cpp) with the [fixed-tape reader](../../../tools/shadows/README.md#native-pair-admission). Preserve historical reports as versioned inputs. The [I11 controls](../../research/native-shadows-2026-12-11/internal.md#i11--a-correct-historical-summary-can-give-the-wrong-answer-to-a-paired-question) must yield the two distinct statistics. Keep the raw A and B observations and exclusion log even on failure.
+
+1. **Declare the experiment before launching.** Record pair ID, A/B order, permitted changed feature, expected build and shader hash per arm, tape and sample window, mode, expected pass inventory, hardware and driver, backend, resolution chain, AA, power, clocks, monitor set and timing method. Include actual content and quality identity. A declared binary change permits only the corresponding manifest differences.
+2. **Validate the join.** Require exactly one successful A and B per scheduled pair. Reject missing, duplicate, substituted, fallback, wrong-device or wrong-workload arms, stale sequence IDs, invalid counts and unavailable required channels. Report exclusions and re-run the pair. Never drop only a slow arm or replace missing times by zero.
+3. **Match at the correct level.** In a lab use identical measured presentation indices, pose and camera hashes after warmup. Match each pass to a completion token. For live trials match the scenario, accepted events and interval. Treat dropped frames, sim/wall and frame counts as outcomes. In an explicit old-package vs native-package comparison allow the declared implementation and backend difference. Compare end-to-end performance and quality only. Never attribute the package delta to a native GPU pass.
+4. **Compute and retain.** For each metric q, calculate its value per run, then `dᵢ(q)=q(Bᵢ)−q(Aᵢ)`. Keep each ordered pair and report the median of d, spread, worst tail, order effects and A/A variation. For time, negative favors B. Use nearest-rank p95 and p99 for a declared nearest-rank series. Do not reinterpret the median paired p95 change as a percentile over pooled frames. If signs disagree across order or variation spans the benefit, leave the claim unresolved. Diagnose during exploration. A confirmation sample has a fixed stopping rule.
+5. **Decide.** Follow [the acceptance rules](#reference-metrics-and-pilot-tests) for quality and performance. Apply [M15–M16](../../research/native-shadows-2026-12-11/math-review.md#m15--percentile-traps) to new speed claims. A lower isolated GPU timer cannot compensate for a missed wheel, longer frame stalls or a changed simulation. Record the failed case and its reproducible tape with the proposed fix.
+
 ### Match the campaign to the claim
 
-Use the owner's campaign for a product-level claim and never pool studies: the [1080p study](../../../GRAPHICS-PERFORMANCE-1080P.md) for portable comparisons and its proposed 120 FPS qualification, [VQ-RT S6](../optional-ray-tracing.md#7-verification) for ray-tracing Off/On pairs, the [loading journey](../home-to-flight-loading.md) with its incumbent [probe](../../../research/performance/loading_probe.gd), and the [VQ-01c loading targets](../global-performance-visual-quality.md#gates-to-freeze-in-vq-01c) for startup and return clocks. Verify the active simulation backend, including fallback, rather than the requested name. Bind a loading claim to one entry route before launch, keep process-cold, warm-cache relaunch and same-process return separate, and do not subtract or add the [intro](../../../app/ui/brand_intro.gd) duration. Q34 fails an ordinary-launch claim supported only by a command-line bypass. A separate [M16](../../research/native-shadows-2026-12-11/math-review.md#m16--confirmation-after-exploration) holdout concerns a typical relative speed improvement. Never extend a fixed sample until it passes.
+Keep three campaigns separate. Verify the actual simulation backend and any fallback in each arm.
+
+- Use the [1080p study](../../../GRAPHICS-PERFORMANCE-1080P.md) for portable comparisons and its proposed 120 FPS qualification. Reserve a fresh [M16 holdout](../../research/native-shadows-2026-12-11/math-review.md#m16--confirmation-after-exploration) for a typical speed claim. Never extend a fixed sample until it passes.
+- Use [VQ-RT S6](../optional-ray-tracing.md#7-verification) for engine ray-tracing Off/On pairs.
+- Use the [loading journey](../home-to-flight-loading.md), [probe](../../../research/performance/loading_probe.gd) and [VQ-01c targets](../global-performance-visual-quality.md#gates-to-freeze-in-vq-01c) for startup and return. A command-line bypass alone fails Q34.
 
 For the loading probe, run `--prefetch=scene_trim --prefetch-delay-ms=350` with `--dwell-ms=0` or `--dwell-ms=5000`; its default prefetch override is Off. Compare root and child GPU ms/s, input-to-present, readiness and peak overlap. Freeze [Home scale](../../../app/render/home_render_budget.gd) at the same step in both arms, then test 1/0.85/0.70 adaptation separately. Keep the opt-in 30 FPS idle experiment (eligible measured Home, three idle seconds, no lower limit) out of the argument-driven prefetch run and verify wake on input and display changes.
 
 ### Startup and return clocks
 
-Keep the VQ-01c targets above. Bind each claim to one entry route before launch. Record both a warm-cache relaunch and a same-process return, preserve misses and seek an owner ruling where the warm clock is ambiguous.
+Bind each claim to one entry route before launch. Separate process-cold launch, warm-cache relaunch and same-process return. Preserve misses and resolve ambiguous warm clocks with the owner.
 
 - **Ordinary launch.** Timestamp process start, first branded display, resources ready, actual intro end or skip, Home commit, first Home display and first working input. The [intro](../../../app/ui/brand_intro.gd) lasts 4.8 s by design and [startup](../../../app/ui/startup.gd) waits for the loaded scene and skip or elapsed duration, so a full intro alone exceeds the 3 s warm target. Record that miss. Do not subtract intro time or add it to overlapping preparation.
 - **Separate arms.** Compare unskipped, manual skip at a frozen instant, reduced motion, argument-driven probe and return from a live flight independently. A return starts at the accepted Home request. Report the post-readiness interval separately for attribution.
@@ -77,14 +92,19 @@ These are **proposed lab rejection limits** for this plan. Freeze them or record
 
 ## Fixture register
 
-The table defines when each case can be attempted. See the [work packages](work-packages.md) for implemented subsets and [device tests](../../../native/render/device/device_tests.cmake) for executable modes. Track each result by `Q ID, subset, device, activity, profile, evidence, unresolved dependencies`. Earlier packets use the available subset only. Keep the full row open until all required cases run, including any platform-specific limitations. Missing evidence for a promised mode blocks its promotion.
+Use the [CPU tests](../../../native/tests/shadows/CMakeLists.txt) and [device cases](../../../native/render/device/device_tests.cmake) to identify the executable subset. Track each result by `Q ID, subset, device, activity, profile, evidence, unresolved dependencies`. Missing evidence blocks promotion of the affected mode.
 
-| Case | First executable subset | Earliest full evidence |
+| Cases | Available subset | Earliest full evidence |
 | --- | --- | --- |
-| Q02 / Q18 / Q23 | 1.2 draws asymmetric orientation and handles startup failure. 1.3 adds single-slot depth and identity readback. | Q02 after packed transform and depth checks. Q18/Q23 in 5.3 with slot rotation, loss, recovery and the applicable memory path. |
-| Q03 / Q19 | 2.1 uses procedural heights. 3.1–3.2a use the Stik tape and a bounded field trial. | 4.1 field inventory and 5.1 live Stik, with actual transitions and the contact gate. |
-| Q06 / Q20 | Stik binding checks in 3.1 and two-view checks in 3.2. | Q06 after 3.3 per model and the Workshop integration in 5. Q20 after Extra shell, 4.5 rotorcraft and 5.1 live magnifier. |
-| Q13 / Q16 / Q17 / Q29 | Test a single host handoff in 1a and the first integrated flight in 5.1. | Settings and preview checks in 5.2, per-family admission in 3–5 and actual crash, suspension, journal gap and replay tests on each relevant host. |
+| Q01/Q02/Q18/Q23 | Relocation, asymmetric shelter, startup faults, single-slot readback and selected Metal window recovery | Clean host dependencies and packed precision per target. Q18/Q23 also require 5.3 slot rotation, loss, recovery and applicable memory paths. |
+| Q03/Q19 | [Static lifts and flat runway](stik.md) cover part of Q03. The full Q19 Projected field has no standalone implementation. | Early weak-device trial in 3.2a, then 4.1 field inventory and 5.1 live Stik with actual transitions. |
+| Q04/Q05/Q15 | Receiver cuts, apron, sector and two-layer orthographic trials | Perspective, moving splits, independent fits, off-camera coverage, installed receivers and motion across refresh rates. |
+| Q06/Q20 | Stik binding and geometry only. Two-view comparison remains open in 3.2. | Q06 after 3.3 per model and Workshop integration. Q20 needs Extra shell, 4.5 rotorcraft and 5.1 live magnifier. |
+| Q07–Q12/Q21/Q22 | Weather samples and horizon tests provide isolated inputs. | Packet 4 needs other vehicles, moving scenery, skies, reflections, complete light grants and the appropriate receiver tests. |
+| Q13/Q16/Q17/Q29 | 1a has separate session, journal and window controls. Launch-time Off covers one policy choice. | Joined live trace, 5.1 integrated flight, 5.2 preferences and previews, per-family admission, crash, suspension, overrun and replay. |
+| Q14/Q30/Q34/Q35 | Selected Metal discard recovery and a relocatable viewer | Packet 5 needs settings, launch, preview and resource lifecycle tests. Check optional RT preferences only in the applicable builds. |
+| Q32/Q33/Q36/Q37/Q40 | Simulator fixtures provide comparison inputs. | Validate native field groups, lighting, vegetation and final visible owners in packets 4–5. |
+| Q24–Q28/Q31/Q38/Q39 | [Analytic programs](../../../research/native-shadows/README.md), [M vectors](math.md#numerical-gates-af) and a synthetic horizon fixture | Test the actual device path, eligible geometry and cost in the owning row. RT and filter substitutions remain conditional. |
 
 Each row needs a deterministic native fixture, unmodified camera/pose tape, expected result and one deliberate failure. Then run equivalent live scenarios where applicable. The current [shadow tools](../../../tools/shadows/README.md) and activity tours are comparators for the old build. Their engine invocation is never required by the native lab.
 
@@ -154,7 +174,7 @@ The [activity extensions](work-packages.md#field-lighting-and-activity-extension
 
 Run only the applicable experiment. A rejected experiment can remain disabled. Keep the original qualification cases for every shipped route.
 
-**Proposed quality trials.** The names below identify experiments only. Start with short range after [3.2a](work-packages.md#world-and-actor-depth). Preserve the moving aircraft, wheel contact, shelter and runway through a pan. The [current apron](../../../native/README.md#stik-split-control) uses fixed fade and identical grids. Keep the [fallback contract](implementation.md#effective-routing) separate from the simulator’s saved defaults.
+Start with short range after [3.2a](work-packages.md#world-and-actor-depth). Preserve the moving aircraft, wheel contact, shelter and runway through a pan. The [current apron](../../../native/README.md#stik-split-control) uses fixed fade and identical grids. Keep the [fallback contract](implementation.md#effective-routing) separate from the simulator’s saved defaults.
 
 ### How the pilot sees a shadow
 

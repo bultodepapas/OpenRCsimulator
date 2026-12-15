@@ -109,11 +109,20 @@ Take derivatives of a continuous light projection before divergent sampling or d
 
 [Derivations and counterexamples M01–M17](../../research/native-shadows-2026-12-11/math-review.md) · [Numeric vectors](../../../research/native-shadows/math-vectors.json) · [Work packages](work-packages.md) · [Qualification](qualification.md)
 
-These six phases subdivide existing packets. Start A alongside the live-host feasibility work. B and C decide whether the first Stik flight is credible. D and E are independent optional experiments. F applies separately to each proposed promotion. A failed optional experiment retains the last qualified native profile. There is no dependency on engine rendering, an RT device or a research interpreter in the product.
+These checks refine the work packages. A passing scalar vector covers only its inputs.
+
+| Gate | Current evidence | Remaining work |
+| --- | --- | --- |
+| A · References | A1 frozen CPU cases and A2 synthetic statistics run in CTest. | Live pair admission and A3 packed device transforms and depth. |
+| B · Hard shadows | B1–B2 procedural controls and B3 phase and contact tests exist. B3a has a bounded CPU experiment. | Verify moving coverage, resolve B3 losses and establish a feasible B4 bias interval. |
+| C · Allocation | M03 and M14 test the arithmetic. | C1–C3 need matched layouts, real views and weak-device measurements. C4 is conditional. |
+| D · Finite sources | [Horizon control](../../../native/README.md#geometric-horizon) covers part of D1. | D1 material integration, D2 soft raster and D3 rays are optional. |
+| E · Exposure | M12–M13 cover synthetic motion. | E1–E3 need actual phase histories, integrated lighting and pilot review. |
+| F · Promotion | The [fixed-tape reader](../../../tools/shadows/README.md#native-pair-admission) covers part of F1. | F1–F3 require complete comparisons, independent confirmation and release evidence for each proposed promotion. |
 
 ### A · Build the independent references
 
-Run the [CPU suite](../../../native/README.md#build-and-run) for all 17 rows. The [reader](../../../native/tests/shadows/math_vectors.py) passes only the named inputs to C++. The [negative controls](../../../native/tests/shadows/math_admission.py) exercise bad inventories and values, a missing measurement, swapped percentiles and repeated looks. These binary64 comparisons cover the frozen A1 cases and the synthetic statistics in A2. Live pair admission and device precision in A3 require separate evidence.
+Run the [CPU suite](../../../native/README.md#build-and-run) for all 17 rows. The [reader](../../../native/tests/shadows/math_vectors.py) passes only the named inputs to C++. The [negative controls](../../../native/tests/shadows/math_admission.py) exercise bad inventories and values, a missing measurement, swapped percentiles and repeated looks.
 
 | Subphase | Owner and dependency | Implementation and exit |
 | --- | --- | --- |
@@ -137,7 +146,7 @@ B1 and B2 have [procedural fitting and culling tests](../../../native/README.md#
 | Subphase | Owner and dependency | Implementation and exit |
 | --- | --- | --- |
 | C1 | Aircraft, after B4 and the 3.2a screen | Hold pitch and samples fixed first. Compare the fully padded control and M03 virtual border including centers outside the texture. For each requested tap record logical address, valid owner, lit weight and any fetch. Require the same result for the same represented depths. Only then compare equal-byte layouts with different pitch. |
-| C2 | Rendering, 5.1 / 6.1–6.2 | Reproduce the 81 M14 profiles offline. Refit using actual main, magnifier, overlap and reflected receivers. Use conservative bounds or mark empirical coverage. Retain the existing Medium control. Compare the winner with packed and padded backing, including frame overlap, transitions and heap high water. No per-frame size search. |
+| C2 | Rendering, 5.1 / 6.1–6.2 | Reproduce the 81 M14 profiles offline. Refit using actual main, magnifier, overlap and reflected receivers. Use conservative bounds or mark empirical coverage. Retain the [proposed Medium control](qualification.md#budgets-to-test). Compare the winner with packed and padded backing, including frame overlap, transitions and heap high water. No per-frame size search. |
 | C3 | Device team, after C2 | On the weakest supported device try the simplest passing hard or narrow PCF path first. Verify Off and low-memory recovery. Measure CPU scheduling and complete GPU intervals. A quality loss in a different view, exceeded cap or allocation churn rejects the proposed switch. No default changes from synthetic scores. |
 | C4 | GPU, optional within 6.2 after C3 | Run [Q39 with and without a block summary](gpu-routing.md#skip-only-proven-constant-comparisons). Start with the existing skips. Validate all substituted bits, then sweep occupancy and kernel size. An 8×8 reduction is a candidate for measured wide kernels only. Reopen on a format, phase, support or driver change. |
 
