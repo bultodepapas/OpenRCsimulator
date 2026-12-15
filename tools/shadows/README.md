@@ -404,7 +404,7 @@ The [tests](test_native_capture.py) mutate receipts, exercise both filters, reje
 
 ### Long offscreen windows
 
-Use the [timing build](#capture-a-shelter-pair) and its `capture` array. Select counts from a separate pilot run on the fastest mode, allow headroom and freeze both counts before collection. The example is for a fast Vulkan device. For Metal omit `--vk-offscreen`, use `--device-class apple` and choose at least five comparisons. Reserve an exclusive [benchmark turn](../../docs/tools/test-hosts.md#benchmark-turns). Keep the evidence on a scratch volume outside Git.
+Use the [timing build](#capture-a-shelter-pair) and its `capture` array. Select counts from a separate pilot run on the fastest mode, allow headroom and freeze both counts before collection. The example is for a fast Vulkan device. For Metal omit `--vk-offscreen`, use `--device-class apple` and choose at least five comparisons. Choose a [test host](../../docs/tools/test-hosts.md) and reserve it for the full comparison. Keep the evidence on a scratch volume outside Git.
 
 ```bash
 root=$(mktemp -d)
