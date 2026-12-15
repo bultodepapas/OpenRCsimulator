@@ -263,35 +263,14 @@ void WreckLayout::advance(Launch& out, const Plan& plan, float groundY, impact::
                           unsigned frame) {
     static_assert(impact::visualHz*2==240);
     check(out.frame<=frame && frame<=impact::lastMotionFrame,"invalid wreck motion frame");
-    // Reparenting keeps a member's old world transform. Its visual box
-    // can extend outside the newly assigned collider. Include both for
-    // motion, leaving the initial launch comparison unchanged.
-    auto includeMember = [&](unsigned i) {
-        if (!plan.parent[i]) return;
-        auto& body = out.bodies[i];
-        const auto& visible = out.visible[i];
-        const auto basis = body.pose.basis();
-        for (unsigned c=0; c<8; ++c) {
-            const auto p = plan.bounds[i].corner(c);
-            auto delta = rotate(visible.basis(),{p[0],p[1],p[2]});
-            Coord local{};
-            for (unsigned j=0; j<3; ++j) {
-                delta[j] += visible.origin[j]-body.pose.origin[j];
-                for (unsigned k=0; k<3; ++k) local[k] += float(basis[j][k]*delta[j]);
-            }
-            body.collision.include(local);
-        }
-    };
-    if (!out.frame && frame) for (unsigned i=1; i<count; ++i)
-        if (out.active&(1u<<i)) includeMember(i);
+    // Reparenting keeps the visible offset. The collision box and
+    // inertia stay in the section's own frame, as in Wreck._activate_group.
     while (out.frame<frame && !out.sleeping) {
         out.step(groundY,surface);
         out.step(groundY,surface);
         const auto due = plan.at(double(++out.frame)/impact::visualHz)&~out.active;
-        for (unsigned i=1; i<count; ++i) if (due&(1u<<i)) {
+        for (unsigned i=1; i<count; ++i) if (due&(1u<<i))
             release(out,plan,i,groundY,surface);
-            includeMember(i);
-        }
     }
     out.frame = frame;
 }

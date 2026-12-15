@@ -1,5 +1,6 @@
 #include "stik_wreck.hpp"
 #include "stik_input.hpp"
+#include <numbers>
 
 namespace shadows::stik {
 namespace {
@@ -19,16 +20,16 @@ Coord coord(V p) { return {float(p[0]),float(p[1]),float(p[2])}; }
 
 // The visible member may have been carried by a different body. Apply
 // exactly the same world-space rigid displacement to it and the proxy.
-void drift(Body& b, WreckTransform& visible, double dt) {
+void drift(Body& b, WreckTransform& visible, double dt, V velocity, V angular) {
     const auto basis = b.pose.basis();
     V center = vector(b.pose.origin);
     for (unsigned k=0; k<3; ++k) center[k] += dot(vector(basis[k]),b.center);
-    const double speed = std::sqrt(dot(b.angular,b.angular));
+    const double speed = std::sqrt(dot(angular,angular));
     const double angle = .5*speed*dt, c = std::cos(angle);
-    const V d = b.angular*(speed>0 ? std::sin(angle)/speed : 0);
+    const V d = angular*(speed>0 ? std::sin(angle)/speed : 0);
     auto move = [&](WreckTransform& pose) {
         const V arm = vector(pose.origin)-center;
-        pose.origin = coord(center+b.velocity*dt+arm+cross(d,arm*c+cross(d,arm))*2);
+        pose.origin = coord(center+velocity*dt+arm+cross(d,arm*c+cross(d,arm))*2);
         const auto [w,x,y,z] = pose.rotation;
         const V v{x,y,z};
         const double scalar = w*c-dot(d,v);
@@ -45,11 +46,15 @@ void drift(Body& b, WreckTransform& visible, double dt) {
 struct Proxy {
     Body& b;
     WreckTransform& visible;
-    V center{}, offset{}, half{}, inverse{};
+    V bias{}, turn{}, center{}, offset{}, half{}, inverse{};
     std::array<V,3> axis{};
+    bool offsetVisual{};
+    std::array<Coord,3> visualBasis{};
     double denominator{};
     Proxy(Body& body, WreckTransform& visual) : b(body), visible(visual) {
         const auto basis = b.pose.basis();
+        offsetVisual = b.pose.origin!=visible.origin || b.pose.rotation!=visible.rotation;
+        if (offsetVisual) visualBasis = visible.basis();
         center = vector(b.pose.origin);
         const auto lo = vector(b.collision.low), hi = vector(b.collision.high);
         half = (hi-lo)*.5;
@@ -62,6 +67,15 @@ struct Proxy {
             inverse[k] = 1/((dot(half,half)-half[k]*half[k])/3+shift);
             denominator -= inverse[k]*offset[k]*offset[k];
         }
+    }
+    // Reparenting can leave a mesh outside its collider. Use its own
+    // support against the floor without modifying mass, inertia or the
+    // box used for contacts with other bodies.
+    V visualCorner(unsigned c) const {
+        const auto p = vector(b.collision.corner(c));
+        auto position = vector(visible.origin);
+        for (unsigned k=0; k<3; ++k) position[k] += dot(vector(visualBasis[k]),p);
+        return position;
     }
     V boxCenter() const {
         return center+axis[0]*offset[0]+axis[1]*offset[1]+axis[2]*offset[2];
@@ -134,6 +148,7 @@ void contact(Proxy& a, Proxy* b, V p, V normal, double bounce, double friction) 
 struct Patch {
     std::array<V,12> points{};
     unsigned size{};
+    std::array<double,12> depth{};
 
     void clip(V origin, V normal, double limit) {
         if (!size) return;
@@ -170,12 +185,59 @@ Patch facePatch(const Proxy& reference, unsigned face, const Proxy& incident, V 
     polygon.clip(origin,normal,0);
     for (unsigned k=0; k<polygon.size; ++k) {
         auto& p = polygon.points[k];
-        p = p-normal*(.5*dot(p-origin,normal));
+        polygon.depth[k] = -dot(p-origin,normal);
+        p = p+normal*(.5*polygon.depth[k]);
     }
     return polygon;
 }
 
-bool collide(Proxy& a, Proxy& b) {
+// Split displacement from physical momentum. A stack may press the
+// same body into the runway while separating it from another group.
+struct Correction {
+    Proxy& a;
+    Proxy* b;
+    V normal, armA, armB, turnA, turnB;
+    double target, inverse, invMass, impulse{}, slide{};
+
+    Correction(Proxy& first, Proxy* second, V point, V n, double depth) :
+            a(first), b(second), normal(n), armA(cross(point-a.center,n)),
+            armB(b ? cross(point-b->center,n) : V{}),
+            turnA(a.inertia(armA)), turnB(b ? b->inertia(armB) : V{}) {
+        target = b ? .8*std::max(0.,depth-.01) : depth;
+        invMass = 1/a.b.kg+(b ? 1/b->b.kg : 0.);
+        inverse = 1/(invMass+dot(armA,turnA)+dot(armB,turnB));
+    }
+
+    double residual() const {
+        double delta = dot(a.bias,normal)+dot(a.turn,armA);
+        if (b) delta -= dot(b->bias,normal)+dot(b->turn,armB);
+        return target-delta;
+    }
+
+    void translate(double change) {
+        a.bias = a.bias+normal*(change/a.b.kg);
+        if (b) b->bias = b->bias-normal*(change/b->b.kg);
+    }
+
+    void solve() {
+        auto capped = [](V turn) {
+            constexpr double limit = std::numbers::pi/8;
+            const double length = std::sqrt(dot(turn,turn));
+            return length>limit ? turn*(limit/length) : turn;
+        };
+        const double change = std::max(-impulse,residual()*inverse);
+        impulse += change;
+        translate(change);
+        a.turn = a.turn+capped(turnA*change);
+        if (b) b->turn = b->turn-capped(turnB*change);
+        // Remove residual overlap along the centres without extra torque.
+        const double extra = std::max(-slide,residual()/invMass);
+        slide += extra;
+        translate(extra);
+    }
+};
+
+bool collide(Proxy& a, Proxy& b, std::vector<Correction>* corrections, bool project) {
     const V delta = a.boxCenter()-b.boxCenter();
     if (dot(delta,delta)>2*(dot(a.half,a.half)+dot(b.half,b.half))) return false;
     double depth = std::numeric_limits<double>::infinity();
@@ -188,14 +250,16 @@ bool collide(Proxy& a, Proxy& b) {
         const double distance = dot(delta,n);
         const double penetration = a.radius(n)+b.radius(n)-std::abs(distance);
         if (penetration<=0) return false;
-        if (penetration<depth) {
+        // Favour the first face over a numerically tied edge axis.
+        // A single edge witness cannot support the whole contact patch.
+        if (penetration < depth-1e-6) {
             depth = penetration;
             feature = id;
             normal = distance<0 ? n*(-1) : n;
         }
         return true;
     };
-    for (unsigned k=0; k<3; ++k) if (!overlap(a.axis[k],k) || !overlap(b.axis[k],k+3)) return false;
+    for (unsigned k=0; k<3; ++k) if (!overlap(b.axis[k],k+3) || !overlap(a.axis[k],k)) return false;
     for (auto x : a.axis) for (auto y : b.axis) if (!overlap(cross(x,y),6)) return false;
     Patch patch;
     if (feature<3) patch = facePatch(a,feature,b,normal*(-1));
@@ -203,34 +267,46 @@ bool collide(Proxy& a, Proxy& b) {
     if (!patch.size) {
         patch.points[0] = (a.support(normal*(-1),b.boxCenter())+b.support(normal,a.boxCenter()))*.5;
         patch.size = 1;
+        patch.depth[0] = depth;
     }
+    // Resolve a centred strike without introducing torque from the
+    // arbitrary winding order. Then handle closing corners individually.
     V center{};
     for (unsigned k=0; k<patch.size; ++k) center = center+patch.points[k];
     contact(a,&b,center*(1./patch.size),normal,0,1);
     if (patch.size>1) for (unsigned k=0; k<patch.size; ++k)
         contact(a,&b,patch.points[k],normal,0,1);
-    // Initial envelopes often overlap. Correct position separately so
-    // resolving an overlap at rest cannot generate a launch impulse.
-    const auto shift = normal*(.2*std::max(0.,depth-.001)/(a.b.kg+b.b.kg));
-    a.translate(shift*b.b.kg);
-    b.translate(shift*(-a.b.kg));
+    if (corrections) for (unsigned i=0; i<patch.size; ++i)
+        corrections->emplace_back(a,&b,patch.points[i],normal,patch.depth[i]);
+    if (project) {
+        const auto offset = normal*(depth/(a.b.kg+b.b.kg));
+        a.translate(offset*b.b.kg);
+        b.translate(offset*(-a.b.kg));
+    }
     return true;
 }
 
-bool floorContact(Proxy& a, double y, impact::Surface surface) {
+bool floorContact(Proxy& a, double y, impact::Surface surface, bool project) {
     constexpr V up{0,1,0};
     const auto center = a.boxCenter();
     const double penetration = y+a.radius(up)-center[1];
-    if (penetration<0) return false;
+    double visualDepth = -std::numeric_limits<double>::infinity();
+    if (a.offsetVisual) for (unsigned c=0; c<8; ++c)
+        visualDepth = std::max(visualDepth,y-a.visualCorner(c)[1]);
+    if (penetration<0 && visualDepth<0) return false;
     const double friction = surface==impact::Surface::Rough ? .55 :
                             surface==impact::Surface::Runway ? .40 : .45;
     const double bounce = surface==impact::Surface::Rough ? .08 : .06;
-    for (unsigned c=0; c<8; ++c) {
+    if (penetration>=0) for (unsigned c=0; c<8; ++c) {
         auto p = center;
         for (unsigned k=0; k<3; ++k) p = p+a.axis[k]*((c&(1u<<k)) ? a.half[k] : -a.half[k]);
         if (p[1]<=y+.001) contact(a,nullptr,p,up,bounce,friction);
     }
-    a.translate(up*penetration);
+    if (visualDepth>=0) for (unsigned c=0; c<8; ++c) {
+        const auto p = a.visualCorner(c);
+        if (p[1]<=y+.001) contact(a,nullptr,p,up,bounce,friction);
+    }
+    if (project) a.translate(up*std::max(penetration,visualDepth));
     return true;
 }
 
@@ -252,44 +328,84 @@ bool quiet(const Body& b, const WreckTransform& anchor) {
 void WreckLayout::Launch::step(float groundY, impact::Surface surface) {
     if (sleeping) return;
     constexpr double dt = 1./240;
-    // Target less than half a minimum proxy edge between overlap tests.
     // The free-flight control applies drag to the incoming velocity only.
-    double travel = 0;
     for (auto& b : bodies) if (b.kg) {
         b.velocity = b.velocity*(1-1.6*dt);
         b.velocity[1] -= 9.8*dt;
         b.angular = b.angular*(1-2.1*dt);
-        const auto lo = vector(b.collision.low)-b.center, hi = vector(b.collision.high)-b.center;
-        double radius2 = 0;
-        for (unsigned k=0; k<3; ++k) radius2 += std::max(lo[k]*lo[k],hi[k]*hi[k]);
-        const auto speed = std::sqrt(dot(b.velocity,b.velocity))+std::sqrt(radius2*dot(b.angular,b.angular));
-        check(std::isfinite(speed),"invalid wreck motion");
-        travel = std::max(travel,dt*speed);
     }
-    const unsigned steps = unsigned(std::clamp(std::ceil(travel/.015),1.,64.));
-    for (unsigned sub=0; sub<steps; ++sub) {
+
+    // At the start of a tick, solve the existing contacts together.
+    // Then sweep both physical travel and overlap correction. A previously
+    // separated neighbour must be able to intercept either displacement.
+    unsigned steps = 1;
+    std::array<unsigned,count> overlapping{};
+    std::array<V,count> bias{}, turn{};
+    for (unsigned sub=0; sub<=steps; ++sub) {
         std::array<std::optional<Proxy>,count> proxies;
+        std::vector<Correction> corrections;
         for (unsigned i=0; i<count; ++i) if (bodies[i].kg) {
-            drift(bodies[i],visible[i],dt/steps);
-            proxies[i].emplace(bodies[i],visible[i]);
+            auto& b = bodies[i];
+            if (sub) drift(b,visible[i],dt/steps,b.velocity+bias[i]*(1/dt),b.angular+turn[i]*(1/dt));
+            proxies[i].emplace(b,visible[i]);
+        }
+        // Include the floor even across a small gap. A neighbouring
+        // body can use up that clearance during the correction.
+        if (!sub) for (auto& p : proxies) if (p) {
+            constexpr V up{0,1,0};
+            const auto low = p->support(up*(-1),p->boxCenter());
+            corrections.emplace_back(*p,nullptr,low,up,groundY-low[1]);
+            if (p->offsetVisual) {
+                auto bottom = p->visualCorner(0);
+                for (unsigned c=1; c<8; ++c) {
+                    const auto point = p->visualCorner(c);
+                    if (point[1]<bottom[1]) bottom = point;
+                }
+                corrections.emplace_back(*p,nullptr,bottom,up,groundY-bottom[1]);
+            }
         }
         // Resolve the stack together. A ground impulse on one box can
         // restart a closing contact with its neighbour above it.
         for (unsigned pass=0; pass<4; ++pass) {
             bool any = false;
             for (unsigned i=0; i<count; ++i) if (proxies[i]) {
-                for (unsigned j=0; j<i; ++j)
-                    if (proxies[j] && collide(*proxies[i],*proxies[j])) {
-                        pairContacts |= (1u<<i)|(1u<<j);
-                        any = true;
-                    }
+                for (unsigned j=0; j<i; ++j) if (proxies[j]) {
+                    const auto mask = 1u<<j;
+                    const bool project = sub && !(overlapping[i]&mask);
+                    if (!collide(*proxies[i],*proxies[j],!pass && !sub ? &corrections : nullptr,project))
+                        continue;
+                    if (!sub) overlapping[i] |= mask;
+                    pairContacts |= (1u<<i)|mask;
+                    any = true;
+                }
             }
             for (unsigned i=0; i<count; ++i)
-                if (proxies[i] && floorContact(*proxies[i],groundY,surface)) {
+                if (proxies[i] && floorContact(*proxies[i],groundY,surface,sub!=0)) {
                     groundContacts |= 1u<<i;
                     any = true;
                 }
             if (!any) break;
+        }
+        if (!sub) {
+            // Match the reference iteration count. Bound projected travel
+            // by the farthest possible corner from the inventory centre.
+            double travel = 0;
+            auto norm = [](V v) { return std::sqrt(dot(v,v)); };
+            for (unsigned pass=0; pass<16; ++pass)
+                for (auto& c : corrections) c.solve();
+            for (unsigned i=0; i<count; ++i) if (proxies[i]) {
+                bias[i] = proxies[i]->bias;
+                turn[i] = proxies[i]->turn;
+                const auto& a = *proxies[i];
+                double radius = norm(a.half)+norm(a.offset);
+                if (a.offsetVisual) for (unsigned c=0; c<8; ++c)
+                    radius = std::max(radius,norm(a.visualCorner(c)-a.center));
+                const double distance = dt*norm(a.b.velocity)+norm(a.bias)+
+                                        radius*(dt*norm(a.b.angular)+norm(a.turn));
+                check(std::isfinite(distance),"invalid wreck motion");
+                travel = std::max(travel,distance);
+            }
+            steps = unsigned(std::clamp(std::ceil(travel/.015),1.,64.));
         }
     }
     if (frame<impact::lastReleaseFrame || !groundContacts) return;
