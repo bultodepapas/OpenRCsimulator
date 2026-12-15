@@ -90,6 +90,13 @@ Both Apple builds used Apple Clang 21, CMake 3.30.5 and the built-in producer wi
 
 The subsequent [solver-state check](tests/shadows/replay_test.py) used input digest `8acaef062d8798f62c354baa7bb084c66ac8b0051481fc7a121bbe7f5b690118`. Linux and Windows passed 47/47 CPU cases each. A one-bit load change failed at operation 3 with the visible pose intact. Linux passed both replay and incident tests under ASan/UBSan and three Vulkan incident and pilot cases on lavapipe. Ángela passed four replay, incident and pilot-channel cases including offscreen Metal. The [visible tests](#restoring-the-metal-window) used the earlier producer.
 
+### Interrupted recording evidence
+
+15 December 2026 · ONE-4d / 1a.1. The [recording check](tests/shadows/recording_test.py) leaves the pose pipe unread after launch, terminates the producer after hull contact and [verifies the synchronized prefix](../research/one-engine/stik/README.md#recover-an-interrupted-recording). It recovered 424 decisions through operation 421 including strike and withdrawal. A torn final marker exposed only an earlier prefix. Altered incident and solver rows failed verification. The writer refused to replace an existing recording.
+
+- Input digest `1c67b36719d3c660f502f2d64f3f2dabd9313dd222677cf2cd68c3b0571764c0` passed 48/48 CPU cases on Linux and Windows, 121/121 on Linux lavapipe and 117/117 on Ángela offscreen. A separate Linux GCC 14 ThreadSanitizer run through impact, restore and reset reported no race.
+- Input digest `8eb19746943d14fa36183c14a8ec2910c70282d16f634c38b460b75eb867e21a` added pilot expiry and a journal comparison to the connected dive. The expired pilot produced a prefix without a clean completion. The dive required matching shutdown and journal histories. A separate test rejected substitution of an unrelated session. Linux and Windows passed 48/48 CPU tests each. Ángela passed five selected cases including offscreen Metal. Linux passed three Vulkan cases and nine ASan/UBSan controls.
+
 ## Metal on Apple Silicon
 
 Use the macOS 15+ SDK and an Apple Silicon Mac. Build this standalone comparison with the command line tools. It compiles the [Metal shader](render/device/metal/lab.metal) at runtime with safe math. The host embeds the source and compiles it on the selected device. No offline Metal compiler, editor, game executable or extension is needed. Use the same reviewed Linux comparison binaries on both platforms. Omit both fixture options and the final landing command to skip the stock and landing comparisons. The neutral asset and procedural checks still run.

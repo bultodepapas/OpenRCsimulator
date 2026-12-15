@@ -16,15 +16,16 @@ def history(text):
     return [line for line in text.splitlines() if line.startswith(("STIKE1","STIKC1","STIKSTATE1"))]
 
 
-def replay(program, digest, trace, observed):
+def regenerate(program, digest, lines):
     """Feed only command bytes and held attempts. Never inject a state or incident."""
     require(identity(program)==digest, "producer identity changed")
-    lines = history(trace)
     headers = [line.split() for line in lines if line.startswith("STIKC1 ")]
     require(len(headers)==1 and len(headers[0])==5, "missing or duplicated command header")
     _, profile, installation, kind, count = headers[0]
     require(installation=="1" and kind in ("axes","keys") and 1<=int(count)<=8192,
             "invalid replay installation, control or count")
+    require(profile in ("--runway","--runway-east","--runway-west","--soft","--soft-east",
+                        "--soft-west","--final-east","--final-west"), "unknown installation")
     commands = bytearray()
     rows = [line.split() for line in lines if line.startswith("STIKC1_ROW ")]
     require(len(rows)==int(count), "incomplete command history")
@@ -51,11 +52,16 @@ def replay(program, digest, trace, observed):
                             capture_output=True, timeout=30)
     require(result.returncode==0, "replay producer rejected the input")
     regenerated = history(result.stderr.decode("ascii"))
+    return regenerated, result.stdout.decode("ascii").splitlines(), rows
+
+
+def replay(program, digest, trace, observed):
+    lines = history(trace)
+    regenerated, poses, rows = regenerate(program,digest,lines)
     for original,actual in zip(lines,regenerated):
         if original.startswith("STIKSTATE1 ") and original!=actual:
             raise ValueError(f"different solver state at operation {original.split()[1]}")
     require(regenerated==lines, "different decision or incident history")
-    poses = result.stdout.decode("ascii").splitlines()
     published = [r for r in rows if r[4] in ("commit","redraw")]
     require(len(poses)==len(published) and all(pose.split()[1:6]==r[2:3]+r[6:10]
             for pose,r in zip(poses,published)), "unexpected replay publication")
