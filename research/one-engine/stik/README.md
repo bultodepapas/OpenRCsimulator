@@ -9,7 +9,7 @@ From the repository root on Linux x86-64, use GCC 13. The first command group bu
 ```sh
 work=$(mktemp -d)
 src=research/one-engine/stik
-g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -Wall -Wextra \
+g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -pthread -Wall -Wextra \
   -Iresearch/native-kernel/src -Inative/presentation/include \
   native/presentation/handoff.cpp "$src/stream.cpp" -o "$work/stream"
 printf '1 step 0 0 0 0.3\n2 pause\n3 step 0 0 0 0.4\n' | "$work/stream"
@@ -119,6 +119,25 @@ The verifier checks the producer digest and sends the original commands and one 
 
 The [negative cases](../../../native/tests/shadows/replay_test.py) change a single load bit without changing the visible pose, remove a snapshot and substitute histories, pose bytes and the producer identity. A match covers the standalone accepted state. It cannot verify unseen display bytes, qualify simulator flight logs or recover an interrupted trace without its footers.
 
+### Recover an interrupted recording
+
+For runway profiles use `--journal NEW_FILE --timed-view` or `--keyboard --journal NEW_FILE --pilot-view`. The window launcher still uses the shutdown report. The [writer](recording.hpp) opens a new file exclusively. It reads immutable decisions on a separate thread, synchronizes each batch and then appends `STIKJ1_SYNC` with the last included ordinal. The simulation never waits for storage while stepping. A strike and the attempt that caused it share a publication boundary. Keep stdout on a pipe and stderr on a separate file. Recording limits are the same as [incident history](#ordered-incident-history).
+
+With the program and digest from the preceding example, use a fresh directory for each run.
+
+```bash
+run=$(mktemp -d)
+printf '%s\n' "$digest" >"$run/producer.sha256"
+printf '1 save\n2 step 0 -0.29 0 0.2\n3 pause\n4 restore\n' |
+  "$program" --final-east --journal "$run/flight" --timed-view 2>"$run/source.log" |
+  cat >"$run/received.wire"
+python3 -B native/tests/shadows/recover_journal.py "$program" "$(cat "$run/producer.sha256")" "$run/flight"
+```
+
+After a process interruption the [reader](../../../native/tests/shadows/recover_journal.py) replays through the last complete synchronization marker. It checks the original order of commands, accepted states and incident rows. It reports the ignored byte count after the marker. Earlier missing or conflicting decisions fail recovery. No marker means no verified prefix. Retain the original file unchanged.
+
+A prefix cannot certify a complete session, missing display observations, the unsealed tail or persistence after an OS crash or power loss. An orderly run still needs a successful process exit, both history footers and the [full replay check](#replay-a-clocked-trace). The [connected test](../../../native/tests/shadows/incident_session.py) requires the complete synchronized recording to regenerate the same shutdown report. The file carries no proof of authenticity. Preserve the original profile, input mode and build identity independently.
+
 ## Clocked terminal input
 
 The default stream runs one step per command. On Linux use `"$work/stream" --live | cut -d' ' -f1-7` for [clocked input](live.hpp). Type `1 step 0 0 0 0.3` to start. The last accepted pilot command remains active at 240 Hz. Its ID repeats with each new operation. Type `2 pause` to stop and `3 resume` followed by `4 step -0.1 0 0 0.3` to resume with a different command. A pause, restore, reset or unsupported altitude disarms the held packet. Send EOF to exit.
@@ -209,7 +228,7 @@ For isolated contacts, [generate](contacts.gd) states and compare the point inde
 ```sh
 python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
   --headless --path app --audio-driver Dummy --script "$PWD/$src/contacts.gd" -- "$work/contacts.bin"
-g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -Wall -Wextra \
+g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -pthread -Wall -Wextra \
   -Iresearch/native-kernel/src "$src/verify_soft.cpp" -o "$work/verify_soft"
 "$work/verify_soft" "$work/contacts.bin"
 ```
@@ -229,7 +248,7 @@ for task in prepare_final final-east final-west; do
   python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
     --headless --path app --audio-driver Dummy --script "$PWD/$src/$script.gd" -- "$@" || exit 1
 done
-g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -Wall -Wextra \
+g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -pthread -Wall -Wextra \
   -Iresearch/native-kernel/src "$src/verify_weather.cpp" -o "$work/verify_weather"
 "$work/verify_weather"
 python3 -B "$src/verify_final.py" "$work/stream" "$work"

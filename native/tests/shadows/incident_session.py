@@ -1,12 +1,14 @@
 """Q17/Q29. Join a live clocked dive to selected direct submissions."""
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
-from tempfile import TemporaryFile
+from tempfile import TemporaryDirectory, TemporaryFile
 
 from flight import direct_draws, require
 from incidents import outcomes, records, START
+from recover_journal import recover
 from replay_trace import identity, replay
 from window_resume import presentation_times
 
@@ -18,8 +20,8 @@ def main(producer, host, asset, device, option):
     env = os.environ.copy()
     if device=="metal":
         env["MTL_DEBUG_LAYER"] = "1"
-    with TemporaryFile(mode="w+") as trace, TemporaryFile(mode="w+") as report, \
-            subprocess.Popen([producer,"--final-east","--incidents","--timed-view"],
+    with TemporaryDirectory() as directory, TemporaryFile(mode="w+") as trace, TemporaryFile(mode="w+") as report, \
+            subprocess.Popen([producer,"--final-east","--journal",str(Path(directory)/"flight"),"--timed-view"],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=trace, text=True) as owner, \
             subprocess.Popen([host,asset,"flight-low-north",option], env=env, stdin=subprocess.PIPE,
                              stdout=report, stderr=subprocess.STDOUT, text=True) as viewer:
@@ -62,7 +64,9 @@ def main(producer, host, asset, device, option):
             print(text)
         trace.seek(0)
         log = trace.read()
+        journal = (Path(directory)/"flight").read_bytes()
     history = outcomes(log)
+    require(recover(producer,digest,journal,log)==(len(history),423,0), "incomplete connected journal")
     require(len(replay(producer,digest,log,observed))==425, "incomplete connected replay")
     commands = [r for r in history if r[3]=="command"]
     require([int(r[2]) for r in commands]==list(range(1,12)) and

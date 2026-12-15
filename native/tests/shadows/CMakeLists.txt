@@ -41,6 +41,9 @@ if(SHADOW_BUILD_STIK_STREAM)
     add_test(NAME stik_replay COMMAND Python3::Interpreter -B
         "${CMAKE_CURRENT_SOURCE_DIR}/replay_test.py" "${SHADOW_FLIGHT_STREAM}")
     set_tests_properties(stik_replay PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
+    add_test(NAME stik_recording COMMAND Python3::Interpreter -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/recording_test.py" "${SHADOW_FLIGHT_STREAM}")
+    set_tests_properties(stik_recording PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
     if(WIN32 OR (UNIX AND SHADOW_DEVICE STREQUAL "none"))
         add_test(NAME pilot_channel COMMAND Python3::Interpreter -B
             "${CMAKE_CURRENT_SOURCE_DIR}/pilot_channel.py" "${SHADOW_FLIGHT_STREAM}")
@@ -164,7 +167,7 @@ if(SHADOW_BUILD_STIK_STREAM)
     if(WIN32 OR (UNIX AND SHADOW_DEVICE STREQUAL "none"))
         require_cases(pilot_channel)
     endif()
-    require_cases(stik_short_writes stik_incidents stik_replay)
+    require_cases(stik_short_writes stik_incidents stik_replay stik_recording)
 endif()
 if(UNIX OR WIN32)
     require_cases(flight_pipe_pump)

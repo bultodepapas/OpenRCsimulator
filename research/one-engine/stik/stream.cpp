@@ -13,6 +13,7 @@
 
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 #include "live.hpp"
+#include "recording.hpp"
 #endif
 
 namespace {
@@ -296,7 +297,16 @@ int main(int argc, char **argv) {
 		session.keyboard = true;
 		session.center();
 	}
-	if (argc > 1 && std::string_view(argv[1]) == "--incidents") {
+	const char *recording = nullptr;
+	if (argc > 1 && std::string_view(argv[1]) == "--journal") {
+		if (!runway || argc!=4) return 2;
+		const std::string_view mode = argv[3];
+		if (mode!="--timed-view" && !(session.keyboard && mode=="--pilot-view")) return 2;
+		recording = argv[2];
+		argc -= 2;
+		argv += 2;
+		session.incidents = std::make_unique<stik::Incidents>();
+	} else if (argc > 1 && std::string_view(argv[1]) == "--incidents") {
 		if (!runway || argc!=3 || std::string_view(argv[2])=="--live") return 2;
 		--argc;
 		++argv;
@@ -318,7 +328,16 @@ int main(int argc, char **argv) {
 				session.timing.start();
 			}
 			session.live = true;
+			stik::Recording recorder;
+			if (recording && !recorder.start(recording,*session.incidents,profile,session.keyboard)) {
+				std::cerr << "cannot create Stik journal\n";
+				return 1;
+			}
 			int status = stik::live_loop(session);
+			if (!recorder.finish()) {
+				std::cerr << "incomplete Stik journal\n";
+				return 1;
+			}
 			if (!session.incidents && session.refused > session.refusals.size())
 				std::cerr << "incomplete Stik refusal diagnostics\n";
 			for (size_t i = 0; i < session.refusals.size(); ++i)
