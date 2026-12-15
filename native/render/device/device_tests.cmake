@@ -78,6 +78,12 @@ if(SHADOW_FLIGHT_STREAM)
         "${PROJECT_SOURCE_DIR}/tests/shadows/flight.py" "${SHADOW_FLIGHT_STREAM}"
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
     set_tests_properties(shadow_${SHADOW_DEVICE}_direct PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+    if(SHADOW_BUILD_STIK_STREAM)
+        add_test(NAME shadow_${SHADOW_DEVICE}_incident_session COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/incident_session.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_incident_session PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+    endif()
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME shadow_${SHADOW_DEVICE}_pilot_channel COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/pilot_channel.py" "${SHADOW_FLIGHT_STREAM}")
@@ -93,34 +99,31 @@ if(SHADOW_FLIGHT_STREAM)
         endforeach()
     endif()
     if(SHADOW_DEVICE STREQUAL "vk" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        find_program(SHADOW_XDOTOOL xdotool)
-        find_program(SHADOW_XVFB Xvfb)
-        if(SHADOW_XDOTOOL AND SHADOW_XVFB)
-            add_test(NAME shadow_vk_pilot COMMAND Python3::Interpreter -B
-                "${PROJECT_SOURCE_DIR}/tests/shadows/pilot.py" "${CMAKE_COMMAND}"
-                "${CMAKE_BINARY_DIR}" "$<CONFIG>" "${SHADOW_XDOTOOL}")
-            set_tests_properties(shadow_vk_pilot PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
-        endif()
-        find_program(SHADOW_XVFB_RUN xvfb-run)
-        if(SHADOW_XVFB_RUN)
-            add_test(NAME shadow_vk_window_pair COMMAND Python3::Interpreter -B
-                "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
-                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}")
-            add_test(NAME shadow_vk_contact_pair COMMAND Python3::Interpreter -B
-                "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
-                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-contact)
-            add_test(NAME shadow_vk_low_pair COMMAND Python3::Interpreter -B
-                "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
-                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-low)
-            add_test(NAME shadow_vk_off_pair COMMAND Python3::Interpreter -B
-                "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
-                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-off)
-            add_test(NAME shadow_vk_club_pair COMMAND Python3::Interpreter -B
-                "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
-                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" club)
-            set_tests_properties(shadow_vk_club_pair shadow_vk_off_pair shadow_vk_window_pair shadow_vk_contact_pair shadow_vk_low_pair
-                PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
-        endif()
+        find_program(SHADOW_XDOTOOL xdotool REQUIRED)
+        find_program(SHADOW_XVFB Xvfb REQUIRED)
+        find_program(SHADOW_XVFB_RUN xvfb-run REQUIRED)
+        find_program(SHADOW_XAUTH xauth REQUIRED)
+        add_test(NAME shadow_vk_pilot COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/pilot.py" "${CMAKE_COMMAND}"
+            "${CMAKE_BINARY_DIR}" "$<CONFIG>" "${SHADOW_XDOTOOL}")
+        set_tests_properties(shadow_vk_pilot PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
+        add_test(NAME shadow_vk_window_pair COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}")
+        add_test(NAME shadow_vk_contact_pair COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-contact)
+        add_test(NAME shadow_vk_low_pair COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-low)
+        add_test(NAME shadow_vk_off_pair COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" flight-off)
+        add_test(NAME shadow_vk_club_pair COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/window_pair.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" club)
+        set_tests_properties(shadow_vk_club_pair shadow_vk_off_pair shadow_vk_window_pair shadow_vk_contact_pair shadow_vk_low_pair
+            PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
     endif()
     foreach(scenario flight runway damage)
         add_test(NAME shadow_${SHADOW_DEVICE}_${scenario} COMMAND Python3::Interpreter -B
@@ -174,3 +177,11 @@ device_case(horizon horizon)
 device_case(horizon_tangent horizon tangent "grazing depth mismatch")
 device_case(horizon_shading horizon shading "hard horizon mismatch")
 device_case(horizon_centre horizon centre "disc horizon mismatch")
+if(SHADOW_FLIGHT_STREAM)
+    if(SHADOW_DEVICE STREQUAL "vk" AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        require_cases(shadow_vk_pilot shadow_vk_window_pair shadow_vk_contact_pair
+            shadow_vk_low_pair shadow_vk_off_pair shadow_vk_club_pair)
+    elseif(SHADOW_DEVICE STREQUAL "metal")
+        require_cases(shadow_metal_color_pair shadow_metal_club_pair)
+    endif()
+endif()

@@ -10,13 +10,13 @@ The simulator's [Native setting and NK-8 helpers](../shadows.md) stay in Godot. 
 
 ## Where the work stands
 
-The [31 work packages](work-packages.md) include **5 lab controls, 11 partial packages, 13 open packages and 2 conditional experiments**. A lab control answers a bounded question on recorded inputs. None qualifies a shipping configuration. The rows differ in scope and cost, so the counts cannot estimate time to release.
+The [31 work packages](work-packages.md) include **5 lab controls, 12 partial packages, 12 open packages and 2 conditional experiments**. A lab control answers a bounded question on recorded inputs. None qualifies a shipping configuration. The rows differ in scope and cost, so the counts cannot estimate time to release.
 
 | Packet · VQ-04b steps | What the evidence supports | Remaining decision or test |
 | --- | --- | --- |
-| [0 · S00/S11](work-packages.md#reference-and-device-controls) | Independent rays, frozen M01–M17 inputs and a fixed-tape pair reader | Protect the CPU suite in CI. Verify device identity, warmup and live event matching before timing comparisons. |
+| [0 · S00/S11](work-packages.md#reference-and-device-controls) | Independent rays, frozen M01–M17 inputs and a fixed-tape pair reader | Confirm the new CPU workflow on hosted runners. Verify device identity, warmup and live event matching before timing comparisons. |
 | [1 · S00/S01](work-packages.md#reference-and-device-controls) | Tape admission, rigid mesh cook, hard depth, shelter PCF and injected failures | Test material and deformation recipes, packed device precision and asynchronous readback. |
-| [1a · S11 / ONE-4d](implementation.md#admission-of-a-live-producer) | Scripted and POSIX keyboard flight, incident history and some Metal display feedback in separate trials | **Blocks 5.1 and fleet expansion.** Trace one live session through rejection, damage, recovery and display. |
+| [1a · S11 / ONE-4d](implementation.md#admission-of-a-live-producer) | Clocked Stik decisions joined to seven Vulkan submissions, Windows and POSIX input tests, separate Metal display feedback | **Blocks 5.1 and fleet expansion.** Trace one live session through rejection, damage, recovery and display. |
 | [2 · S03/S06/S07](work-packages.md#world-and-actor-depth) | Procedural receiver cuts, up to four fitted layers on CPU, two orthographic layers on devices and sector culling | Verify perspective, moving splits, filter reach and installed terrain. |
 | [3 · S04/S05/S07](stik.md) | Stik flex and self-shadow, fixed fade on matching grids, static gear screens | Resolve missing contact detail through moving fade on a weak device. No second aircraft yet. |
 | [4 · S06/S08/S09](work-packages.md#field-lighting-and-activity-extensions) | Flat Club turf, weather at two sites and an isolated lighting test | All eight integrations remain open, including populated fields, water, foliage, other activities and companions. |
@@ -26,8 +26,8 @@ The [31 work packages](work-packages.md) include **5 lab controls, 11 partial pa
 
 ## Next work
 
-1. **Protect the baseline (0.3).** Run the [producer-enabled CPU suite](../../../native/README.md#cpu-test-coverage) in Linux CI and build it on Windows. Check the [compiler flags and test inventory](work-packages.md#regression-coverage-for-03). Keep device jobs separate.
-2. **Close the live handoff (1a.1–1a.3, Q17/Q29).** Start with the [missing command outcomes](implementation.md#sealed-events-and-droppable-snapshots). Record input, command result, accepted operation, incident cursor, final ownership, pose, submission and observed display in one run. Exercise a blocked reader, refusal, hold, strike, withdrawal, restore and reset. Verify Windows input and repeat the [physical Metal trial](../../../native/README.md#restoring-the-metal-window) with both window fixes.
+1. **Confirm the baseline (0.3).** Check the [CPU workflow](../../../.github/workflows/native-shadows.yml) on hosted Linux and Windows after submission. Preserve the [local regression controls](work-packages.md#regression-coverage-for-03) and separate device runs.
+2. **Close the live handoff (1a.1–1a.3, Q17/Q29).** Extend the [connected incident sequence](implementation.md#sealed-events-and-droppable-snapshots) through final wreck ownership and observed display. Verify replay after interruption, qualify the Windows graphics path and repeat the [physical Metal trial](../../../native/README.md#restoring-the-metal-window) with both window fixes.
 3. **Test moving coverage in parallel (2.1–3.2, Q03–Q06).** Keep the [combined apron](../../../native/README.md#stik-apron) as the zero-fade control. Move through the fade band with independent grids and two views. Check receiver and blocker IDs on roof, slope, aircraft and runway before tuning bias. Force a fit failure, then verify the enclosing backup or record the downgrade.
 4. **Test contact before scaling up (3.2a, Q03/Q19).** Freeze [part IDs and limits](qualification.md#contact-and-display-acceptance). Run the raster subsets of [L0–L2](gpu-routing.md#raster-first-on-weak-devices) in both directions on the weakest named target. Compare missing and extra pixels, longest loss and signed gap at each lift. Change one variable per pair. Repeat after 4.1 and 5.1.
 
@@ -37,7 +37,7 @@ While 1a is open, continue independent Stik and procedural tests. Defer fleet co
 
 | Evidence | Engineering consequence |
 | --- | --- |
-| [CPU suite](../../../native/README.md#cpu-test-coverage) and [producer comparison](../../../research/one-engine/stik/README.md#clocked-terminal-input) | Tests can preserve every recorded incident while losing command outcomes. Check completeness separately for each stream. A strike can change the roster at the same tick. |
+| [CPU suite](../../../native/README.md#cpu-test-coverage) and [producer comparison](../../../research/one-engine/stik/README.md#clocked-terminal-input) | Require both history footers and match command keys to endpoints and submissions. A strike can change the roster at the same tick. |
 | [Apron split](../../../native/README.md#stik-split-control) preserves the actor at three fixed fades and recovers a failed 1 m fit. | This establishes ownership on a common grid. Separate cascade and sector tests leave moving coverage unproven. |
 | [Nose tire](../../../native/README.md#nose-tire-edge-check) and [runway projection](../../../native/README.md#runway-projection) | The hard-map test passes by reproducing a known gap. CPU refinement still leaves ambiguous samples. The GPU projection handles one flat receiver at pixel centres. Q03 stays open. |
 | [Low-sun depth correction](../../../native/README.md#low-sun-in-flight) reduced disagreements from 40 to one in a 1080p RTX 3060 Ti view. | The depth correction improved covered samples. Missing texels remained missing. Measure the added fragment cost separately. |

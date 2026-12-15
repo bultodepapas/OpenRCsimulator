@@ -12,7 +12,6 @@
 
 namespace shadows::stik {
 // Keep event delivery alive when the producer is paused or a line is incomplete.
-// Only the two POSIX lab hosts currently have a clocked producer.
 class FlightPipe : private std::streambuf {
     FlightInput feed;
     lab::Pilot pilot;
@@ -23,10 +22,15 @@ class FlightPipe : private std::streambuf {
     std::istream input{this};
 
     int_type underflow() override {
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
         for (;;) {
             if (pump) pump();
             pilot.pollWindow(bool(pump));
+#ifdef _WIN32
+            const int n = lab::readPoses(pilot.input(),chunk,sizeof(chunk),16);
+            if (n<0) continue;
+            if (!n) return traits_type::eof();
+#else
             pollfd fd{pilot.input(), POLLIN, 0};
             const int ready = poll(&fd, 1, 16);
             if (ready == 0 || (ready < 0 && errno == EINTR)) continue;
@@ -35,6 +39,7 @@ class FlightPipe : private std::streambuf {
             if (n == 0) return traits_type::eof();
             if (n < 0 && (errno == EINTR || errno == EAGAIN)) continue;
             if (n < 0) throw std::runtime_error("flight pipe read failed");
+#endif
             setg(chunk,chunk,chunk+n);
             return traits_type::to_int_type(*gptr());
         }
@@ -48,7 +53,12 @@ public:
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {
-#if defined(__unix__) || defined(__APPLE__)
+#ifdef _WIN32
+        // Preserve redirected tape files, but never block on a console.
+        if (!pilot.enabled() && GetFileType(pilot.input())==FILE_TYPE_DISK)
+            return feed.next(std::cin, model, std::cout);
+#endif
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
         pump = std::move(events);
         if (direct) return feed.next(input, model, std::cout, [this] {
             return std::string_view(gptr(),size_t(egptr()-gptr()));

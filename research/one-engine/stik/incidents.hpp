@@ -3,6 +3,8 @@
 #pragma once
 #include "airborne.hpp"
 #include "handoff.hpp"
+#include <array>
+#include <algorithm>
 #include <optional>
 #include <ostream>
 #include <vector>
@@ -23,6 +25,19 @@ class Incidents {
 		Id input, epoch, cursor, ordinal, removed, remaining, strike, point;
 		Step guard;
 	};
+	// One row per command, plus initialization, interventions and each
+	// automatic attempt on a held command. Keep the command bytes (no EOL)
+	// even when parsing failed or the ID was reused.
+	static constexpr size_t limit = 8192;
+	struct Outcome {
+		Id input, epoch, cursor, live;
+		Key key;
+		const char *source, *result;
+		size_t size;
+		std::array<char,256> request;
+	};
+	std::vector<Outcome> outcomes;
+	bool overflow = false;
 	Journal journal;
 	struct Reader {
 		Receipt receipt;
@@ -45,7 +60,30 @@ class Incidents {
 		return "invalid";
 	}
 public:
-	Incidents() { rows.reserve(capacity); }
+	Incidents() {
+		rows.reserve(capacity);
+		outcomes.reserve(limit);
+	}
+
+	void outcome(Id id, const std::string *request, const char *source, const char *result) {
+		if (failed || overflow || !reader) return;
+		if (outcomes.size()==limit || (request && request->size()>256)) {
+			overflow = true;
+			return;
+		}
+		auto &row = outcomes.emplace_back();
+		row.input = id;
+		row.epoch = journal.epoch();
+		row.cursor = reader->receipt.cursor();
+		row.live = live;
+		row.key = last;
+		row.source = request ? "command" : source;
+		row.result = result;
+		if (request) {
+			row.size = request->size();
+			std::copy(request->begin(), request->end(), row.request.begin());
+		}
+	}
 
 	void observe(Id id, Id run, Id branch, Id operation, std::string_view kind, const State &state) {
 		using namespace shadows::session;
@@ -90,7 +128,11 @@ public:
 	}
 
 	// No output, file operation or allocation on the simulation clock.
-	bool report(std::ostream &out, std::string_view profile) const {
+	bool report(std::ostream &out, std::string_view profile, bool keyboard) const {
+		if (overflow || outcomes.empty()) {
+			out << "incomplete Stik command history\n";
+			return false;
+		}
 		if (failed || !reader || !journal.valid()) {
 			out << "incomplete Stik incident history\n";
 			return false;
@@ -104,6 +146,23 @@ public:
 					r.guard==Step::gear_limit ? "gear_limit" : "hull_contact") << ' ' << r.point << '\n';
 		out << "STIKE1_END " << journal.epoch() << ' ' << last.run << ' ' << last.branch << ' '
 			<< last.operation << ' ' << last.tick << ' ' << reader->receipt.cursor() << ' ' << live << '\n';
+		out << "STIKC1 " << profile << ' ' << last.installation << (keyboard ? " keys " : " axes ")
+			<< outcomes.size() << '\n';
+		constexpr char digits[] = "0123456789abcdef";
+		Id ordinal = 0;
+		for (const auto &r : outcomes) {
+			out << "STIKC1_ROW " << ++ordinal << ' ' << r.input << ' ' << r.source << ' ' << r.result
+				<< ' ' << r.epoch << ' ' << r.key.run << ' ' << r.key.branch << ' ' << r.key.operation
+				<< ' ' << r.key.tick << ' ' << r.cursor << ' ' << r.live << ' ';
+			if (!r.size) out << '-';
+			for (size_t i=0; i<r.size; ++i) {
+				const auto byte = static_cast<unsigned char>(r.request[i]);
+				out << digits[byte>>4] << digits[byte&15];
+			}
+			out << '\n';
+		}
+		out << "STIKC1_END " << ordinal << ' ' << journal.epoch() << ' ' << last.operation
+			<< ' ' << reader->receipt.cursor() << '\n';
 		return bool(out.flush());
 	}
 };

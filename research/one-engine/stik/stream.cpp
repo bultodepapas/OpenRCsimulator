@@ -65,7 +65,7 @@ struct Stream {
 	// In clocked view mode even stderr can be a stalled pipe. Retain only the
 	// last four refusals and report them after the session clock stops.
 	std::array<std::string,4> refusals;
-	size_t cursor = 0;
+	size_t refused = 0;
 
 	long line_limit() const { return view ? 512 : 1600; }
 
@@ -88,18 +88,23 @@ struct Stream {
 	}
 
 	void receipt(uint64_t id, bool accepted, bool publish, const char *reason = "invalid",
-			const char *kind = "initialize") {
+			const char *kind = "initialize", const std::string *request = nullptr) {
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		if (timing.enabled && publish)
 			timing.mark(id, run, branch, operation, owner.snapshot().tick, false, std::string_view(kind) == "step");
 #endif
+		if (incidents) {
+			if (publish) incidents->observe(id,run,branch,operation,kind,owner.snapshot());
+			const auto action = std::string_view(kind);
+			const char *source = action=="initialize" ? "initialize" : action=="strike" ? "strike" : "held";
+			incidents->outcome(id,request,source,!accepted ? reason : publish ? "commit" : "accepted");
+		}
 		std::ostringstream row;
 		row << std::setprecision(17);
 		if (view && publish) {
 			if (std::string_view(kind) == "reset" || std::string_view(kind) == "restore")
 				pending_strike.clear();
 			const auto state = owner.snapshot();
-			if (incidents) incidents->observe(id,run,branch,operation,kind,state);
 			const bool band = !owner.weather_digest().empty();
 			const char *header = state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
 				band ? "STIKW1" : soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
@@ -162,20 +167,20 @@ struct Stream {
 		row << '\n';
 		if (view && live) {
 			if (!accepted) {
-				refusals[cursor] = row.str();
-				cursor = (cursor+1) % refusals.size();
+				refusals[refused++ % refusals.size()] = row.str();
 			}
 		} else if (view) std::cerr << row.str();
 		else send(row.str());
 	}
 
-	void fly(uint64_t id, const stik::Inputs &command, unsigned keys = 0) {
+	void fly(uint64_t id, const stik::Inputs &command, unsigned keys = 0, const std::string *request = nullptr) {
 		auto candidate = sticks;
 		const auto axes = keyboard ? owner.keyboard().sample(keys,candidate) : command;
 		const auto before = owner.snapshot().wheels;
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		if (timing.enabled) timing.before_step = timing.now_ns();
 #endif
+		auto refuse = [&](const char *reason) { receipt(id, false, false, reason, "step", request); };
 		switch (owner.step(axes, [this,id] {
 			++operation;
 			receipt(id, true, true, "", "strike");
@@ -194,15 +199,15 @@ struct Stream {
 				if (runway) for (size_t i = 0; i < spin.size(); ++i)
 					spin[i] = std::fmod(spin[i] - .5*(before[i]+state.wheels[i])*(1.0/240)/owner.radius(i),
 						2*std::numbers::pi);
-				receipt(id, true, true, "", "step");
+				receipt(id, true, true, "", "step", request);
 				return;
 			}
-			case stik::Step::invalid_input: receipt(id, false, false); return;
-			case stik::Step::held: receipt(id, false, false, "paused"); break;
-			case stik::Step::low_altitude: receipt(id, false, false, "low_altitude"); break;
-			case stik::Step::hull_contact: receipt(id, false, false, "hull_contact"); break;
-			case stik::Step::gear_limit: receipt(id, false, false, "gear_limit"); break;
-			case stik::Step::fault: receipt(id, false, false, "fault"); break;
+			case stik::Step::invalid_input: refuse("invalid"); return;
+			case stik::Step::held: refuse("paused"); break;
+			case stik::Step::low_altitude: refuse("low_altitude"); break;
+			case stik::Step::hull_contact: refuse("hull_contact"); break;
+			case stik::Step::gear_limit: refuse("gear_limit"); break;
+			case stik::Step::fault: refuse("fault"); break;
 		}
 		pilot_id = 0;
 	}
@@ -222,14 +227,14 @@ struct Stream {
 			if (keyboard && kind == "keys") {
 				unsigned keys = 0;
 				if (number(row, keys) && keys <= 255 && end(row)) {
-					fly(id, {}, keys);
+					fly(id, {}, keys, &line);
 					return;
 				}
 			} else if (!keyboard && kind == "step") {
 				stik::Inputs axes{};
 				if (number(row, axes[0]) && number(row, axes[1]) && number(row, axes[2]) &&
 						number(row, axes[3]) && end(row)) {
-					fly(id, axes);
+					fly(id, axes, 0, &line);
 					return;
 				}
 			} else if (kind == "redraw" && view && end(row)) {
@@ -239,6 +244,7 @@ struct Stream {
 					std::ostringstream display;
 					display << "STIKR1 " << id << ' ' << run << ' ' << branch << ' '
 						<< operation << ' ' << owner.snapshot().tick << '\n';
+					if (incidents) incidents->outcome(id,&line,"command","redraw");
 					send(display.str());
 					return;
 				}
@@ -269,7 +275,7 @@ struct Stream {
 			phase = 0;
 			spin.fill(0);
 		}
-		receipt(id, accepted, publish, reason, kind.c_str());
+		receipt(id, accepted, publish, reason, kind.c_str(), &line);
 	}
 };
 } // namespace
@@ -291,7 +297,7 @@ int main(int argc, char **argv) {
 		session.center();
 	}
 	if (argc > 1 && std::string_view(argv[1]) == "--incidents") {
-		if (!runway || argc!=3 || (std::string_view(argv[2])!="--view" && std::string_view(argv[2])!="--live-view")) return 2;
+		if (!runway || argc!=3 || std::string_view(argv[2])=="--live") return 2;
 		--argc;
 		++argv;
 		session.incidents = std::make_unique<stik::Incidents>();
@@ -302,21 +308,21 @@ int main(int argc, char **argv) {
 	session.view = mode == "--view" || mode == "--live-view";
 	if (argc == 2 && mode != "--view") {
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
-#ifndef _WIN32
 		session.window_input = session.keyboard && mode == "--pilot-view";
-#endif
 		if (session.window_input) session.view = true;
 		if (mode == "--live" || mode == "--live-view" || mode == "--timed-view" || session.window_input) {
-			if (mode == "--timed-view") {
+			if (mode == "--timed-view" || (session.window_input && session.incidents)) {
 				session.view = true;
 				session.timing.start();
 			}
 			session.live = true;
 			int status = stik::live_loop(session);
+			if (!session.incidents && session.refused > session.refusals.size())
+				std::cerr << "incomplete Stik refusal diagnostics\n";
 			for (size_t i = 0; i < session.refusals.size(); ++i)
-				std::cerr << session.refusals[(session.cursor+i) % session.refusals.size()];
+				std::cerr << session.refusals[(session.refused+i) % session.refusals.size()];
 			if (session.timing.enabled && !session.timing.report(std::cerr)) return 1;
-			if (!status && session.incidents && !session.incidents->report(std::cerr,profile)) return 1;
+			if (!status && session.incidents && !session.incidents->report(std::cerr,profile,session.keyboard)) return 1;
 			return status;
 		}
 #endif
@@ -324,9 +330,10 @@ int main(int argc, char **argv) {
 	}
 	session.receipt(0, true, true);
 	for (std::string line; std::getline(std::cin, line);) {
+		if (!line.empty() && line.back()=='\r') line.pop_back();
 		session.consume(line);
 		if (!std::cout) return 1;
 	}
 	if (std::cin.bad() || !std::cout) return 1;
-	return session.incidents && !session.incidents->report(std::cerr,profile) ? 1 : 0;
+	return session.incidents && !session.incidents->report(std::cerr,profile,session.keyboard) ? 1 : 0;
 }

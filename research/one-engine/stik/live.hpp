@@ -1,6 +1,7 @@
 // Clocked input adapter for the ONE binding. Output never paces the fixed-step clock.
 #pragma once
 
+#include "session_clock.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <charconv>
@@ -42,8 +43,7 @@ struct Timeline {
 	}
 	uint64_t now_ns() {
 #ifdef _WIN32
-		using namespace std::chrono;
-		return duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
+		return shadows::session::Clock::now().time_since_epoch().count();
 #else
 		timespec now{};
 		if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) failed = true;
@@ -145,12 +145,12 @@ inline bool write_live(std::string &line, bool view, long limit, std::string &ta
 
 inline bool drain_live(std::string &line, long limit) {
 #ifdef _WIN32
-	const auto end = std::chrono::steady_clock::now()+std::chrono::seconds(5);
+	const auto end = shadows::session::Clock::now()+std::chrono::seconds(5);
 	do {
 		if (!write_live(line,true,limit,line)) return false;
 		if (line.empty()) return true;
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));
-	} while (std::chrono::steady_clock::now()<end);
+	} while (shadows::session::Clock::now()<end);
 	return false;
 #else
 	pollfd output{STDOUT_FILENO, POLLOUT, 0};
@@ -175,7 +175,7 @@ int live_loop(Session &session) {
 		return 2;
 	}
 	session.receipt(0, true, true);
-	using Clock = std::chrono::steady_clock;
+	using Clock = shadows::session::Clock;
 	using Tick = std::chrono::duration<int64_t, std::ratio<1, 240>>;
 	auto origin = Clock::now();
 	int64_t slot = 0;
@@ -207,10 +207,12 @@ int live_loop(Session &session) {
 		}
 		const auto end = pending.find('\n');
 		if (end != std::string::npos) {
-			if (end > 256) return 2;
 			auto line = pending.substr(0, end);
+			// ReadFile bypasses the CRT's CRLF translation on Windows.
+			if (!line.empty() && line.back()=='\r') line.pop_back();
+			if (line.size()>256) return 2;
 			if (session.window_input) {
-				// Window commands and liveness pulses share CLOCK_MONOTONIC
+				// Window commands and liveness pulses share a monotonic clock
 				// on this host. A backlog must not renew an expired input.
 				const auto space = line.find(' ');
 				if (space == std::string::npos) return 2;
@@ -224,7 +226,7 @@ int live_loop(Session &session) {
 			}
 			if (!session.window_input || line != "poll") session.consume(line);
 			pending.erase(0, end + 1);
-		} else if (pending.size() > 256) {
+		} else if (pending.size()>256 && !(pending.size()==257 && pending.back()=='\r')) {
 			return 2;
 		}
 		if (session.pilot_id && before == session.operation)

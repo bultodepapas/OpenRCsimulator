@@ -39,6 +39,9 @@ if(DEVICE STREQUAL "metal" AND
    (NOT errors MATCHES "Metal API Validation Enabled" OR errors MATCHES "Metal Validation|MTLDebug|[Ee]rror:|[Ww]arning:"))
     message(FATAL_ERROR "Missing or unclean Metal API validation")
 endif()
+if(DEVICE STREQUAL "vk" AND NOT errors MATCHES "Khronos validation active with synchronization")
+    message(FATAL_ERROR "Missing Vulkan API and synchronization validation")
+endif()
 if(NOT "${result}" STREQUAL "${code}" OR NOT "${output}${errors}" MATCHES "${marker}"
    OR "${output}${errors}" MATCHES "Validation Error|VUID-|SYNC-HAZARD|[Uu]navailable|UNAVAILABLE")
     message(FATAL_ERROR "Expected exit ${code} and '${marker}', got exit ${result}")
