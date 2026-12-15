@@ -1,5 +1,6 @@
 """VQ-04b-S11. Exercise raw receipt admission and the two device hosts."""
 from hashlib import sha256
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -81,6 +82,7 @@ def controls(tape):
     timed[0] = direct[0].replace(" direct "," timing ")
     require(capture.read_capture("\n".join(timed),"",digest,session,"pcf",1,1,tape,"timing")
             ["context"]["renderer"]==capture.pairs.TIMING, "misidentified timing route")
+    buffered_controls(tape,digest,session,timed)
     vk = timed[0].split()
     vk[3:8] = ["vk",(b"discrete/adapter/"+b"d"*16).hex(),b"driver/1".hex(),"1920","1080"]
     vk[11],vk[-1] = "lit_present","3"
@@ -110,6 +112,47 @@ def controls(tape):
         else:
             raise ValueError("accepted invalid timing evidence")
     print("PASS observed warmup, FIFO intervals, frame boundaries, identities, pass counts and malformed receipts")
+
+
+def buffered_controls(tape, digest, session, timed):
+    # Two warmup cycles and one measured cycle. A 200 ms pause after
+    # the first measured completion must only affect the loop timeline.
+    header = timed[0].replace("1 1 timing ","2 1 buffered ")
+    rows = [header,*timed[1:20]]
+    for seq in range(20,58):
+        phase = "W" if seq<=38 else "M"
+        begin = (seq-1)*10**7+(200000000 if seq>=40 else 0)
+        rows.append(f"T {phase} {seq} {(seq-1)%19} {begin} {begin+1000000}")
+    rows.extend(["SHELTER1_END 57","PASS 57 submissions, offscreen, display unmeasured"])
+
+    def read(log):
+        return capture.read_capture(StringIO("\n".join(log)),"",digest,session,"pcf",2,1,tape,"buffered")
+    row = read(rows)
+    require(row["warmup_active_ns"]==171000000 and row["warmup_span_ns"]==371000000 and
+            row["measured_active_ns"]==19000000 and row["measured_span_ns"]==381000000 and
+            list(row["times"])==[1.0]*19 and not any(row["above_ms"].values()) and
+            row["loop"]["above_ms"]=={"33.333":1,"50":1,"100":1} and
+            row["loop"]["longest_gap_ns"]==209000000 and row["loop"]["maximum_ns"]==210000000 and
+            row["loop"]["views_per_second_1pct_low"]==1e9/210000000, "buffered timing boundaries")
+    for line,field,wrong,reason in (
+            (0,14,"timing","path"), (19,5,"f"*64,"pose"), (20,1,"M","early"), (39,1,"W","late"),
+            (38,2,"37","view"), (39,3,"1","view"), (57,4,"1","interval"), (58,1,"38","incomplete")):
+        bad = rows.copy()
+        tokens = bad[line].split()
+        tokens[field] = wrong
+        bad[line] = " ".join(tokens)
+        try:
+            read(bad)
+        except ValueError as exc:
+            require(reason in str(exc),f"wrong buffered rejection: {exc}")
+        else:
+            raise ValueError("accepted damaged buffered receipt")
+    for log in (rows[:40],rows[:-1],rows+[rows[-1]],rows[:5]+["audit=1"]+rows[5:]):
+        try:
+            read(log)
+        except ValueError:
+            continue
+        raise ValueError("accepted missing, extra or copied view")
 
 
 def device(root, tape, program, stats, backend):
@@ -212,6 +255,38 @@ def device(root, tape, program, stats, backend):
                 "offscreen direct pixels changed")
         require(len(headless("direct-samples",1)["samples"])==19,"missing offscreen completions")
         headless("timing-samples",1,1)
+        headless("buffered-samples",1,1)
+    else:
+        prepared = root/"buffered-plan"
+        subprocess.run([*common,prepared,"prepare","--buffered","--device-class",adapter,"--a","off",
+                        "--b","hard","--warmup","2","--measure","3"],check=True,timeout=60)
+        plan = prepared/"plan.json"
+        schedule = json.loads(plan.read_bytes())
+        require(len(schedule["frames"])==19 and schedule["cycles"]==3,"expanded buffered plan")
+        out = root/"buffered"
+        report = collect(out,0)
+        require(report["status"]=="diagnostic" and report["samples_per_arm"]==57 and
+                report["duration_check"]["short_arms"]==list(range(1,9)) and
+                not report["duration_check"]["met"],"qualified a short capture")
+        def replay(name, expected):
+            result = root/name
+            proc = subprocess.run([sys.executable,"-B",capture.__file__,"replay",out,"--tape",tape,
+                                   "--stats",stats,"--out",result],timeout=30)
+            score = json.loads((result/"report.json").read_bytes())
+            require(proc.returncode==expected and (score==report if not expected else
+                    score["status"]=="rejected" and "metrics" not in score),"buffered replay mismatch")
+        replay("replay",0)
+        for name in ("audit-B","arm-0008"):
+            stream = out/name/"stdout"
+            original = stream.read_bytes()
+            stream.write_bytes(original[:-32])
+            replay("truncated-"+name,1)
+            stream.write_bytes(original)
+        schedule["frames"][0][1] = "f"*64
+        plan.write_text(json.dumps(schedule))
+        denied = root/"bad-cycle"
+        require(collect(denied,1)["exclusions"]==["wrong buffered schedule"] and
+                not (denied/"audit-A").exists(),"launched with wrong buffered poses")
 
 
 if __name__=="__main__":

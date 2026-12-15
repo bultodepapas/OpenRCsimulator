@@ -8,6 +8,7 @@ from pathlib import Path
 import statistics
 import subprocess
 import sys
+from tempfile import TemporaryFile
 
 METRICS = ("median", "p50", "p95", "p99", "maximum")
 CONTEXT = ("device", "driver", "backend", "renderer", "aa", "power", "clocks", "monitors",
@@ -15,6 +16,8 @@ CONTEXT = ("device", "driver", "backend", "renderer", "aa", "power", "clocks", "
 VARIANT = ("mode", "build", "shader", "passes")
 DIRECT = "shelter-direct-api-v1"
 TIMING = "shelter-direct-timing-v1"
+BUFFERED = "shelter-buffered-timing-v1"
+DIRECT_PATHS = (DIRECT,TIMING,BUFFERED)
 DIRECT_TIMER = "steady-ns/prepare-to-completion/direct"
 
 
@@ -38,12 +41,14 @@ def named(value):
 
 
 def schedule(plan):
-    require(plan["schema"] == "openrc.shadow.pairs.v1", "wrong schedule schema")
     context = plan["context"]
+    buffered = context["renderer"]==BUFFERED
+    require(plan["schema"] == ("openrc.shadow.cycles.v1" if buffered else "openrc.shadow.pairs.v1"),
+            "wrong schedule schema")
     identities = CONTEXT[:-1]
     if context["renderer"]=="shelter-checked-api-v1":
         identities += ("host",)
-    if context["renderer"] in (DIRECT,TIMING):
+    if context["renderer"] in DIRECT_PATHS:
         identities += ("host","format","presentation")
         require(context["timer"]==DIRECT_TIMER and plan["channel"]=="frame_ms", "wrong direct timer")
         if context["presentation"]=="offscreen":
@@ -78,6 +83,16 @@ def schedule(plan):
     orders = plan["pairs"]
     require(isinstance(orders, list) and 1 <= len(orders) <= 1000 and
             len(orders)*len(frames) <= 1000000, "invalid pair dimensions")
+    if buffered:
+        cycles = plan["cycles"]
+        require(type(cycles) is int and 1<=cycles<=100000 and len(frames)==19 and
+                19<=warmup<=1900000 and warmup%19==0 and context["presentation"]=="offscreen" and
+                len(orders)*(warmup+19*cycles)<=12000000, "invalid buffered window")
+        require(orders[0]==["control","AA"] and
+                all(order==("AB" if i%2==0 else "BA") for i,(_,order) in enumerate(orders[1:])),
+                "invalid buffered order")
+    else:
+        require("cycles" not in plan, "unexpected cycle count")
     seen = set()
     for pair, order in orders:
         require(named(pair) and pair not in seen and order in ("AB", "BA", "AA"), "invalid pair order or ID")
@@ -87,7 +102,7 @@ def schedule(plan):
             "expected at least three alternating comparisons")
 
 
-def admit(plan, runs, digest):
+def admit(plan, runs, digest, read_arm=None):
     schedule(plan)
     require(isinstance(runs, list) and len(runs) == 2*len(plan["pairs"]), "missing or extra arm")
     sessions = set()
@@ -104,8 +119,14 @@ def admit(plan, runs, digest):
             require(run["context"] == plan["context"] and type(run["context"]["warmup"]) is int,
                     "mismatched device, workload or timing method")
             require(run["variant"] == plan[arm], "wrong build, shader, mode or passes")
-            if plan["context"]["renderer"] in (DIRECT,TIMING):
+            if plan["context"]["renderer"] in DIRECT_PATHS:
                 require(run.get("audit")==plan["reference"][arm], "missing or mismatched direct color audit")
+            if plan["context"]["renderer"]==BUFFERED:
+                require(read_arm is not None, "buffered timings require original process streams")
+                times = read_arm(2*i+slot+1,run)
+                require(len(times)==plan["cycles"]*19, "incomplete buffered window")
+                values.append(times)
+                continue
             samples = run["samples"]
             require(len(samples) == len(plan["frames"]), "incomplete window")
             times = []
@@ -138,13 +159,17 @@ def admit(plan, runs, digest):
     return pairs
 
 
-def reduce_pairs(executable, pairs):
+def reduce_pairs(executable, pairs, scratch):
     # AA retains launch order. For BA, the admission pass already restored A then B.
-    rows = [f"{len(pairs)} {len(pairs[0][2][0])}"]
-    for _, _, arms in pairs:
-        rows.extend(" ".join(map(str, values)) for values in arms)
-    result = subprocess.run([executable], input="\n".join(rows), text=True, capture_output=True,
-                            check=True, timeout=60)
+    with TemporaryFile(mode="w+", dir=scratch) as source:
+        print(len(pairs),len(pairs[0][2][0]),file=source)
+        for _, _, arms in pairs:
+            for values in arms:
+                for start in range(0,len(values),8192):
+                    print(" ".join(map(str,values[start:start+8192])),file=source)
+        source.seek(0)
+        result = subprocess.run([executable], stdin=source, text=True, capture_output=True,
+                                check=True, timeout=120)
     numbers = [list(map(float, line.split())) for line in result.stdout.splitlines()]
     require(len(numbers) == len(pairs)+1 and len(numbers[-1]) == len(METRICS) and
             all(len(row) == 3*len(METRICS) for row in numbers[:-1]) and
@@ -152,16 +177,16 @@ def reduce_pairs(executable, pairs):
     return numbers[:-1], numbers[-1]
 
 
-def analyze(plan_bytes, raw_bytes, executable):
+def analyze(plan_bytes, raw_bytes, executable, read_arm=None, scratch=None):
     digest = sha256(plan_bytes).hexdigest()
     report = {"plan_sha256": digest, "runs_sha256": sha256(raw_bytes).hexdigest(), "exclusions": []}
     try:
         plan = decode(plan_bytes)
-        admitted = admit(plan, decode(raw_bytes), digest)
+        admitted = admit(plan, decode(raw_bytes), digest, read_arm)
         comparisons = [pair for pair in admitted if pair[1] != "AA"]
         controls = [pair for pair in admitted if pair[1] == "AA"]
-        rows, medians = reduce_pairs(executable, comparisons)
-        noise = reduce_pairs(executable, controls)[0] if controls else []
+        rows, medians = reduce_pairs(executable, comparisons, scratch)
+        noise = reduce_pairs(executable, controls, scratch)[0] if controls else []
         report.update(channel=plan["channel"], metrics={})
         for q, metric in enumerate(METRICS):
             series = [{"pair": pair, "order": order, "a": row[3*q], "b": row[3*q+1], "delta": row[3*q+2]}
@@ -175,9 +200,11 @@ def analyze(plan_bytes, raw_bytes, executable):
             report["metrics"][metric] = dict(pairs=series, median_delta=medians[q], order_medians=by_order,
                                              minimum=min(deltas), maximum=max(deltas), aa=variation,
                                              unresolved=unresolved)
+            if plan["context"]["renderer"]==BUFFERED:
+                report["metrics"][metric]["control_arms"] = noise[0][3*q:3*q+2]
         # Fixed-tape checks alone never qualify a sustained or live comparison.
         report["status"] = ("diagnostic" if plan["context"]["renderer"] in
-                            (DIRECT,TIMING,"shelter-checked-api-v1") else "exploratory")
+                            (*DIRECT_PATHS,"shelter-checked-api-v1") else "exploratory")
     except (KeyError, TypeError, ValueError, IndexError, AttributeError, OverflowError, subprocess.SubprocessError, OSError) as error:
         report.pop("metrics", None)
         report["status"] = "rejected"
@@ -196,7 +223,7 @@ def main():
     args.out.mkdir(exist_ok=False)
     (args.out / "plan.json").write_bytes(plan)
     (args.out / "runs.json").write_bytes(raw)
-    report = analyze(plan, raw, args.stats.resolve())
+    report = analyze(plan, raw, args.stats.resolve(),scratch=args.out)
     (args.out / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False)+"\n", encoding="utf-8")
     print(report["status"], *report["exclusions"])
     return int(report["status"] == "rejected")
