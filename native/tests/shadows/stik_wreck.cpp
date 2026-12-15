@@ -219,6 +219,12 @@ void launchChecks(const WreckLayout& layout) {
     const unsigned wing = layout.id("wing_left"), aileron = layout.id("aileron_left");
     const auto carried = release(layout.plan(3,false,1u<<wing),std::array{wing});
     const auto separate = release(all,order);
+    auto moving = release(all,all.activationOrder(0));
+    WreckLayout::advance(moving,all,-10,rough,42);
+    for (unsigned i=0; i<all.bounds.size(); ++i)
+        check(moving.bodies[i].collision.low==separate.bodies[i].collision.low &&
+              moving.bodies[i].collision.high==separate.bodies[i].collision.high,
+              "visible offset changed a released collision box");
     check(!carried.bodies[aileron].kg && std::abs(carried.bodies[wing].kg-
           separate.bodies[wing].kg-separate.bodies[aileron].kg)<1e-12,"incorrect carried mass");
     const auto& core = carried.bodies[0].collision;
@@ -323,6 +329,51 @@ void motionChecks() {
     const auto x = pair.bodies[0].velocity[0], other = pair.bodies[1].velocity[0];
     check(std::abs(x-other)<1e-9 && std::abs(x+2*other-(1-1.6/240))<1e-9,
           "head-on contact lost momentum");
+
+    // An offset overlap rotates both boxes, without physical spin.
+    State offset;
+    box(offset,0,{},1);
+    box(offset,1,{.16f,.12f,0},1);
+    offset.step(-10,rough);
+    for (unsigned i : {0u,1u}) {
+        const auto& body = offset.bodies[i];
+        check(body.pose.basis()[1][0]>.001 && body.angular==WreckLayout::Vector{} &&
+              !body.velocity[0] && !body.velocity[2] && body.pose.rotation==offset.visible[i].rotation,
+              "off-centre correction changed physical motion");
+    }
+
+    // The middle box can hit its neighbour through correction alone.
+    State chain;
+    box(chain,0,{},1);
+    box(chain,1,{.1f,0,0},1);
+    box(chain,2,{.301f,0,0},1);
+    chain.step(-10,rough);
+    const auto& end = chain.bodies[2];
+    check(chain.pairContacts==7 && end.pose.origin[0]>.3011 &&
+          end.pose.origin[0]-chain.bodies[1].pose.origin[0]>=.2-1e-6 &&
+          std::abs(end.velocity[0])<1e-9,"correction missed a third box");
+
+    State stack;
+    box(stack,0,{0,.1f,0},1);
+    box(stack,1,{0,.22f,0},1);
+    stack.step(0,rough);
+    check(stack.bodies[0].pose.origin[1]>=.1-1e-6 && stack.bodies[1].pose.origin[1]>.25 &&
+          std::abs(stack.bodies[1].velocity[1])<.05,"stack pushed its support below ground");
+
+    // A formerly carried part can touch down before its collision box.
+    State child;
+    box(child,0,{0,.4f,0},1);
+    child.visible[0].origin = {0,.15f,0};
+    child.bodies[0].velocity = {0,-20,0};
+    child.step(0,rough);
+    const auto childBasis = child.visible[0].basis();
+    const auto& vertical = childBasis[1];
+    const double extent = .1*(std::abs(vertical[0])+std::abs(vertical[1])+std::abs(vertical[2]));
+    check(child.groundContacts==1 && child.visible[0].origin[1]>=extent-1e-6 &&
+          child.bodies[0].velocity[1]>-1,"missed earlier visual support");
+    for (unsigned k=0; k<3; ++k)
+        check(std::abs(child.bodies[0].pose.origin[k]-child.visible[0].origin[k]-.25*childBasis[k][1])<1e-6,
+              "lost visual offset at touchdown");
 
     State floor;
     box(floor,0,{0,.2f,0},1);

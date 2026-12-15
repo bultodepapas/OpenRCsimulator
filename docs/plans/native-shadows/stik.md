@@ -65,27 +65,38 @@ Historical isolation control with the tick 801 pair and a disposable observer. I
 
 The [moving observer](../../../research/one-engine/stik/README.md#classified-impact-packet) now starts both clocks at a physics boundary. It compares 43 ages from impact through 350 ms. The [standalone viewer](../../../native/README.md#motion-after-impact) uses the core's current pose and velocity at each separation. The [launch control](work-packages.md#regression-coverage-for-03) holds bodies stationary between releases.
 
-15 December 2026 · Debian 13 x86-64, GCC 14.2 and Godot 4.8 beta 2. Each visible body at each age contributes one sample. Distances compare body origins in metres. The last column gives the cumulative ground contact bitsets in Godot and C++ respectively.
+15 December 2026 · Debian 13 x86-64, GCC 14.2 and Godot 4.8 beta 2. Each visible body at each age contributes one sample. Distances compare body origins in metres. Compare with the [translation-only run](https://github.com/bultodepapas/OpenRCsimulator/blob/c08858ae7203e337904aa66f47fadd5291f65767/docs/plans/native-shadows/stik.md#motion-control-for-1a2). The last column gives cumulative ground contact bitsets in Godot and C++ respectively.
 
-| Impact | Samples | Mean | Maximum | Core at 350 ms | Max rotation difference | Ground masks |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Rigid C4, tick 801 | 680 | 0.325 | 2.045 | 0.314 | 178.5° | 24 / 10 |
-| Soft C4, tick 801 | 677 | 0.160 | 1.318 | 0.143 | 179.1° | 16 / 18 |
-| Club east C3, tick 281 | 83 | 0.0047 | 0.0115 | 0.0114 | 7.0° | 9 / 9 |
+| Impact | Samples | Previous mean | Current mean | Maximum | Core at 350 ms | Max rotation difference | Ground masks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rigid C4, tick 801 | 680 | 0.325 | 0.217 | 1.461 | 0.084 | 179.2° | 24 / 24 |
+| Soft C4, tick 801 | 677 | 0.160 | 0.119 | 0.512 | 0.139 | 178.3° | 16 / 22 |
+| Club east C3, tick 281 | 83 | 0.0047 | 0.0017 | 0.0118 | 0.0116 | 6.3° | 9 / 9 |
 
-Initial poses, group masks, masses and scatter allocations met the observer tolerances. The same bodies reported at least one debris contact on both sides. Body masks cannot identify the pairs or their timing. Both C4 cases disagree on which bodies reached the ground.
+Both implementations reported the same active groups, mass distribution, local collision boxes and allocated energy within the [observer tolerances](../../../research/one-engine/stik/README.md#classified-impact-packet). The same bodies reported debris contact. A bitset cannot identify partners or contact times. In the soft case C++ also reported ground hits on groups 1 and 2. The mean improved on all three cases, but the Club peak and final core differences grew slightly.
 
-The Club core's first free interval exposed an extra damping term on gravity. The observer now rejects the old vertical speed (0.867113 m/s against 0.866570 m/s). In the rigid case both sides already report engine and core contact at frame one. Each body's linear and angular velocities agree within 0.000002 m/s and 0.000002 rad/s, yet the engine differs by 18 mm and 22.9°. Inspect the angular correction of overlapping boxes before tuning scatter. C++ currently corrects penetration by translation only.
+**First contact.** In the rigid dive the stock report filled all four contact slots with the core. Increasing capacity exposed a fifth contact on the engine, a corner 26 mm below the plane on the second physics tick. The [coupled correction](../../../native/README.md#motion-after-impact) accounts for the available ground clearance. At frame one the engine's rotation error fell from 22.9° to 2.3°. Its position error grew from 18 to 24 mm. Keep first contact and post-release trajectories separate. The Club free-flight control still rejects gravity applied before drag.
+
+**Floor support.** A trial with only the body box supporting carried pieces allowed visible vertices up to 173 mm below the plane in the rigid dive and 168 mm in the soft one. All pieces had cleared the plane by the last frame. The [recovery test](../../../native/tests/shadows/aftermath.py) now checks intermediate frames 76 and 124. With separate support at the visible offset, the three streams had no visible corner below ground across all 961 samples each. The soft case's mean origin error rose from 104 to 119 mm with this correction.
+
+The [CPU controls](../../../native/tests/shadows/stik_wreck.cpp) cover rotation without kinetic spin, centred impact, a stack against the plane, a third box struck by displacement alone and a child touching down before its collider. The moving observer rejected a changed centre, local collision bound, cleared contact bit and the older expanded child box.
+
+For the next contact and angular velocity comparison, start with the first position errors above 50 mm. Rigid group 9 (`gear#2`) crossed at frame 4 and soft group 1 (`wing_left`) at frame 8. The largest position errors came at frame 42 on rigid group 7 (`gear`) and soft group 1. The largest angular errors came earlier on rigid group 16 (`wheel#1`, frame 19) and soft group 13 (`elevator`, frame 28).
 
 **Moving shadow checks.** Generate the [three sample streams](../../../research/one-engine/stik/README.md#classified-impact-packet). Run `flight` without `--present` for checked east light or `flight-north` for north. To isolate a late age, generate two `V` slots per frame and retain only the initial aircraft and the chosen `sN` packet. Preserve the [part and self-shadow limits](../../../native/render/device/stik_check.cpp).
 
 | Sparse input | 1920×1080 Vulkan lavapipe and 2560×1600 M1 Metal offscreen |
 | --- | --- |
-| Rigid C4, s29 and s33 | Both directions passed at s29. At s33 only east on Metal failed, with 26 self-shadow disagreements in 20,739 samples against a limit of 25. One disagreed with the sampled GPU depth. |
+| Rigid C4, s29 and s33 | Both directions passed at both ages. |
 | Club C3, s2 and s43 | Neither direction exposes the nose strut at s2. At s43 only north passes. |
-| Soft C4, s90 | East hides the strut. North exposes 36 strut samples on both devices. Vulkan passed. Metal failed with 19 self-shadow disagreements in 13,062 samples against a limit of 18. |
+| Soft C4, s27, s29 and s90 | At s27 only east on Metal failed. It had 25 extra and 25 missing self-shadow samples out of 32,873 against a limit of 37. Three differed from the sampled GPU depth. Both directions passed at s29 and s90. |
 
-The full 43-age east sequence passed on Vulkan for both C4 cases and on Metal for soft C4. On Metal, rigid C4 stopped at s33. Both Club checks stopped at s2. Off passed in both directions on both devices with launch, impact and frames 2, 29, 42 and 960 for each stream. A missing strut in the reference leaves coverage unverified. Check occlusion in an independent view before attributing the failure to a lost caster.
+The full 43-age east sequence passed on Vulkan for both C4 cases and on Metal for rigid C4. On Metal, soft C4 stopped at s27. Both Club checks stopped at s2. Off passed in both directions on both devices with launch, impact and frames 2, 29, 42 and 960 for each stream.
+
+Two diagnostic reruns on the M1 kept the original limits.
+
+- At Club s2, rasterizing only role 5 in the CPU light view exposed 184 nose strut texels east and 260 north. Role 0 was closer at every one in the complete reference at both output sizes. The strut is occluded. A separate observable view is still required to test its depth.
+- At soft s27 east, the 50 differences at 2560×1600 shared ten shadow texels, seven reference caster triangles and nine receiver triangles. At 1920×1080 the same packet passed with 20 differences in 17,786 samples against a limit of 22. All 20 agreed with the snapped grid and sampled GPU depth. Investigate the three disagreements at the larger size before adjusting bias.
 
 ## Keep three evidence streams separate
 

@@ -154,6 +154,12 @@ def cpu(program, reader, asset):
     for line in poses[-1].splitlines():
         values = list(map(float,line.split()))
         require(not any(values[12:18]) and values[3]>=-.002, "wreck did not settle above the ground")
+    # A carried member's visible mesh can touch the floor before its own
+    # collision box. At rest this regression was no longer visible.
+    falling = [s for s in wire if s.startswith("STIKV") and s.split()[6] in ("s76","r124")]
+    airborne = measure(falling)
+    require(len(airborne)==2 and all(float(line.split()[3])>=-2e-6
+            for _,boxes in airborne for line in boxes.splitlines()), "visible wreck crossed the floor")
     # Deliver only selected full endpoints, including a redraw after a lost impact.
     for sparse in ([held,steps[9],steps[-1]], [restored[0],restored[6],restored[39]]):
         samples = measure(sparse)

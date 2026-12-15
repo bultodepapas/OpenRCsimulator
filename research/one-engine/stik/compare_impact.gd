@@ -172,6 +172,11 @@ func _releases(wreck, packets: PackedStringArray, receipt_path: String, bounds_p
 			scheduled |= 1<<i
 	if moving and (packets.size() != 43 or Engine.physics_ticks_per_second != 240):
 		return false
+	if moving:
+		# Four contacts with another box can fill the stock report and
+		# hide the ground hit. Reserve four per pair plus a spare slot.
+		for body: RigidBody3D in wreck._bodies:
+			body.max_contacts_reported = 4 * wreck._bodies.size() + 1
 	var metrics := {"samples": 0, "core_m": 0.0, "max_m": 0.0, "sum_m": 0.0, "max_deg": 0.0,
 		"app_ground": 0, "native_ground": 0, "app_pair": 0, "native_pair": 0}
 	var start_tick := Engine.get_physics_frames()
@@ -186,12 +191,17 @@ func _releases(wreck, packets: PackedStringArray, receipt_path: String, bounds_p
 						return false
 					for i in wreck._groups.size():
 						var body: RigidBody3D = wreck._bodies[i]
-						if body.visible:
-							for other in body.get_colliding_bodies():
-								if other == wreck._ground:
-									metrics.app_ground |= 1<<i
-								else:
-									metrics.app_pair |= 1<<i
+						if not body.visible:
+							continue
+						var state := PhysicsServer3D.body_get_direct_state(body.get_rid())
+						if state == null or state.get_contact_count() >= body.max_contacts_reported:
+							printerr("Missing or saturated contact report ", frame, " ", i)
+							return false
+						for j in state.get_contact_count():
+							if state.get_contact_collider(j) == wreck._ground.get_rid():
+								metrics.app_ground |= 1<<i
+							else:
+								metrics.app_pair |= 1<<i
 			elif frame == 3:
 				wreck.set_paused(true)
 				wreck._process(1.0)
@@ -214,12 +224,17 @@ func _releases(wreck, packets: PackedStringArray, receipt_path: String, bounds_p
 func _motion(body: RigidBody3D, fields: PackedStringArray, i: int, frame: int, origin: Vector3, metrics: Dictionary) -> bool:
 	var p := Vector3(float(fields[25]), float(fields[26]), float(fields[27]))
 	var q := Quaternion(float(fields[29]), float(fields[30]), float(fields[31]), float(fields[28]))
-	if absf(q.length_squared()-1.0) > 1e-5:
+	if absf(q.length_squared()-1.0) > 1e-5 or fields[32] not in ["0","1"] or fields[33] not in ["0","1"]:
+		return false
+	if (fields[32] == "0" and metrics.native_pair & (1<<i)) or (fields[33] == "0" and metrics.native_ground & (1<<i)):
 		return false
 	var error := body.global_position.distance_to(p + q.normalized()*origin)
 	var angle := rad_to_deg(q.normalized().angle_to(body.global_basis.get_rotation_quaternion()))
 	if not is_finite(error) or not is_finite(angle) or (frame == 0 and (error > 2e-6 or angle > 0.1)):
 		return false
+	if frame == 1:
+		print("First interval group=", i, " error_m=", error, " angle_deg=", angle,
+			" ground=", metrics.app_ground, " debris=", metrics.app_pair)
 	# The first free interval isolates gravity and damping from contact impulses.
 	if frame == 1 and i == 0 and metrics.app_pair == 0 and metrics.app_ground == 0 \
 			and fields[32] == "0" and fields[33] == "0":
@@ -273,17 +288,19 @@ func _placed(wreck, sample: String, key: String, masks: String, metrics: Diction
 		if absf(body.mass - float(fields[8])) > 2e-6:
 			printerr("Mass mismatch ", i, " expected ", body.mass, " got ", fields[8])
 			return false
-		if moving:
-			if not _motion(body, fields, i, frame, origin, metrics):
-				return false
-			continue
 		for j in expected.size():
+			if moving and frame > 0 and j in [1, 2]:
+				continue
 			var start := 9 + 3*j
 			var actual := Vector3(float(fields[start]), float(fields[start+1]), float(fields[start+2]))
 			var tolerance := 2e-5 if j in [1, 2] else 2e-6
 			if actual.distance_to(expected[j]) > tolerance:
 				printerr("Launch mismatch ", i, " vector ", j, " expected ", expected[j], " got ", actual)
 				return false
+		if moving:
+			if not _motion(body, fields, i, frame, origin, metrics):
+				return false
+			continue
 		var count := 0
 		var low := Vector3(INF, INF, INF)
 		var high := -low
