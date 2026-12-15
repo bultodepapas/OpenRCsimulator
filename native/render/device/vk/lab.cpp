@@ -712,10 +712,11 @@ static int execute(int argc, char **argv) try {
     const bool landing = mode == "landing";
     const bool pilot = option.starts_with("--pilot");
     const bool direct = option=="--present" || pilot;
-    if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || direct)))) {
+    if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || direct)) ||
+                             (argc == 5 && pilot && *argv[4]))) {
         shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),direct,!unshadowedFlight(mode));
         shadows::stik::Fixture model;
-        if (pilot) feed.controller().start(option);
+        if (pilot) feed.controller().start(option,argc==5 ? argv[4] : "");
         feed.next(model);
         model.receive = model.shadows;
         std::filesystem::path directory(output);

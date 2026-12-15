@@ -49,6 +49,10 @@ if(SHADOW_BUILD_STIK_STREAM)
     add_test(NAME stik_recording COMMAND Python3::Interpreter -B
         "${CMAKE_CURRENT_SOURCE_DIR}/recording_test.py" "${SHADOW_FLIGHT_STREAM}")
     set_tests_properties(stik_recording PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
+    add_test(NAME pilot_recording COMMAND Python3::Interpreter -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/pilot_recording.py" "$<TARGET_FILE:shadow_pilot_hold>" "${SHADOW_FLIGHT_STREAM}")
+    set_tests_properties(pilot_recording PROPERTIES TIMEOUT 45 RUN_SERIAL TRUE)
+    require_cases(pilot_recording)
     add_test(NAME stik_impact COMMAND Python3::Interpreter -B
         "${CMAKE_CURRENT_SOURCE_DIR}/impact.py" "${SHADOW_FLIGHT_STREAM}")
     set_tests_properties(stik_impact PROPERTIES TIMEOUT 90)

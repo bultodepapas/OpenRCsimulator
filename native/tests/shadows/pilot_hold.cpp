@@ -6,10 +6,12 @@ using namespace shadows::lab;
 using namespace std::chrono_literals;
 
 int main(int argc,char** argv) try {
-    const bool impact = argc==3 && std::string_view(argv[2])=="--impact";
+    const bool trace = argc==4 && std::string_view(argv[2])=="--impact-trace";
+    const bool impact = trace || ((argc==3 || argc==4) && std::string_view(argv[2])=="--impact");
     if (argc!=2 && !impact) return 2;
     Pilot pilot;
-    pilot.start(std::string(impact ? "--pilot-east-impact=" : "--pilot=")+argv[1]);
+    const auto mode = trace ? "--pilot-east-impact-trace=" : impact ? "--pilot-east-impact=" : "--pilot=";
+    pilot.start(std::string(mode)+argv[1],argc==4 ? argv[3] : "");
     std::string input;
     auto receive = [&](int timeout) {
         char bytes[8192];
@@ -46,6 +48,7 @@ int main(int argc,char** argv) try {
         pilot.key(Pilot::Quit,true);
         while (receive(500)) {}
         pilot.finish();
+        if (argc==4) std::cout << input;
         std::cout << "PASS keyboard flight through wreck transfer and reset\n";
         return 0;
     }

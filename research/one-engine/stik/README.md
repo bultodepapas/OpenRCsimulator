@@ -123,7 +123,7 @@ The [negative cases](../../../native/tests/shadows/replay_test.py) change a sing
 
 ### Recover an interrupted recording
 
-For runway profiles use `--journal NEW_FILE --timed-view` or `--keyboard --journal NEW_FILE --pilot-view`. The window launcher still uses the shutdown report. The [writer](recording.hpp) opens a new file exclusively. It reads immutable decisions on a separate thread, synchronizes each batch and then appends `STIKJ1_SYNC` with the last included ordinal. The simulation never waits for storage while stepping. A strike and the attempt that caused it share a publication boundary. Keep stdout on a pipe and stderr on a separate file. Recording limits are the same as [incident history](#ordered-incident-history).
+For runway profiles use `--journal NEW_FILE --timed-view` or `--keyboard --journal NEW_FILE --pilot-view`. The [window launcher](../../../native/README.md#keyboard-flight-window) accepts `--journal=ABSOLUTE_PATH` after its pilot option. Without `-trace` the launcher passes `--journal-only NEW_FILE --pilot-view` to the keyboard producer. It checks completeness at exit and omits timing and normal stderr output. Only prefix verification is available from that file. The [writer](recording.hpp) opens a new file exclusively. It reads immutable decisions on a separate thread, synchronizes each batch and then appends `STIKJ1_SYNC` with the last included ordinal. The simulation never waits for storage while stepping. A strike and the attempt that caused it share a publication boundary. Keep stdout on a pipe and stderr on a separate file. Recording limits are the same as [incident history](#ordered-incident-history).
 
 With the program and digest from the preceding example, use a fresh directory for each run.
 

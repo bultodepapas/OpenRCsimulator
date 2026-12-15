@@ -2,6 +2,7 @@
 #include "session_clock.hpp"
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -70,7 +71,7 @@ private:
         std::cout << "pilot_input=" << sequence << " dispatch_ns=" << ns << " command=" << command << std::endl;
     }
 public:
-    void start(std::string_view option) {
+    void start(std::string_view option, std::string_view recording = {}) {
         const auto equal = option.find('=');
         auto mode = option.substr(0,equal);
         const bool trace = mode.ends_with("-trace");
@@ -81,7 +82,16 @@ public:
                               mode=="--pilot" ? "--soft" : "";
         if (process.active() || profile.empty() || equal==option.npos)
             throw std::runtime_error("expected --pilot[-east|-west][-impact][-trace]=absolute-producer-path");
-        process.start(std::string(option.substr(equal+1)),profile,trace,impact);
+        std::string journal;
+        if (!recording.empty()) {
+            if (!recording.starts_with("--journal="))
+                throw std::runtime_error("expected --journal=absolute-path");
+            journal = recording.substr(10);
+            const std::filesystem::path path(journal);
+            if (!path.is_absolute() || !path.has_filename() || journal.find('"')!=journal.npos)
+                throw std::runtime_error("expected absolute path to a new pilot journal");
+        }
+        process.start(std::string(option.substr(equal+1)),profile,trace,impact,journal);
         deadline = Clock::now()+std::chrono::seconds(5);
         checkLog();
         std::cout << "pilot=sport P=start/resume arrows=roll/pitch A/D=yaw S/W=throttle "

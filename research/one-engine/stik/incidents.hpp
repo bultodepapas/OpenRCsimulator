@@ -217,7 +217,7 @@ public:
 	}
 
 	// No output, file operation or allocation on the simulation clock.
-	bool report(std::ostream &out, std::string_view profile, bool keyboard) const {
+	bool complete(std::ostream &out) const {
 		if (overflow || !decisions) {
 			out << "incomplete Stik command history\n";
 			return false;
@@ -226,6 +226,10 @@ public:
 			out << "incomplete Stik incident history\n";
 			return false;
 		}
+		return true;
+	}
+	bool report(std::ostream &out, std::string_view profile, bool keyboard) const {
+		if (!complete(out)) return false;
 		out << "STIKE1 " << profile << ' ' << last.installation << ' ' << events << '\n';
 		for (size_t i=0; i<events; ++i) event_line(out,rows[i]);
 		out << "STIKE1_END " << journal.epoch() << ' ' << last.run << ' ' << last.branch << ' '

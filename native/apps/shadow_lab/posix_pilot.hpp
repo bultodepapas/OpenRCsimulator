@@ -72,16 +72,19 @@ public:
         child = -1;
         return false;
     }
-    void start(std::string program, std::string profile, bool trace, bool impact) {
+    void start(std::string program, std::string profile, bool trace, bool impact, std::string journal) {
         if (!program.starts_with("/") ||
             fcntl(STDIN_FILENO,F_GETFD)<0 || fcntl(STDOUT_FILENO,F_GETFD)<0 || fcntl(STDERR_FILENO,F_GETFD)<0)
             throw std::runtime_error("expected an absolute path to stik_stream and open stdio");
         std::string keys("--keyboard"), live("--pilot-view");
-        std::string audit("--incidents"), transfer("--impact");
-        char* args[7]{program.data(),profile.data(),keys.data()};
+        std::string audit("--incidents"), transfer("--impact"), record(trace ? "--journal" : "--journal-only");
+        char* args[8]{program.data(),profile.data(),keys.data()};
         unsigned count = 3;
         if (impact) args[count++] = transfer.data();
-        if (trace) args[count++] = audit.data();
+        if (!journal.empty()) {
+            args[count++] = record.data();
+            args[count++] = journal.data();
+        } else if (trace) args[count++] = audit.data();
         args[count] = live.data();
         Pipe commands, frames;
         posix_spawn_file_actions_t actions;

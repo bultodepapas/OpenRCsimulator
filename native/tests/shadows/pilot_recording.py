@@ -1,0 +1,88 @@
+"""Replay the bytes received through the window launcher's actual child pipes."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+
+from flight import require
+from recover_journal import recover
+from replay_trace import identity, replay
+
+
+def blocked(launcher, program, root, digest):
+    journal = root/"quiet.journal"
+    reader,writer = os.pipe()
+    with os.fdopen(reader,"rb"), os.fdopen(writer,"wb",buffering=0) as sink:
+        if sys.platform=="win32":
+            # Query the anonymous pipe rather than assuming a buffer size.
+            import ctypes
+            import msvcrt
+            size = ctypes.c_ulong()
+            handle = ctypes.c_void_p(msvcrt.get_osfhandle(writer))
+            require(ctypes.windll.kernel32.GetNamedPipeInfo(handle,None,ctypes.byref(size),None,None)
+                    and size.value and sink.write(b"x"*size.value)==size.value, "cannot fill error pipe")
+        else:
+            os.set_blocking(writer,False)
+            for size in (4096,1):
+                try:
+                    while True:
+                        os.write(writer,b"x"*size)
+                except BlockingIOError:
+                    pass
+            os.set_blocking(writer,True)
+        with (root/"quiet.log").open("w") as out:
+            result = subprocess.run([launcher,program,"--impact","--journal="+str(journal)],
+                                    stdout=out,stderr=sink,timeout=12)
+    require(result.returncode==0, "journal depends on stderr reader")
+    data = journal.read_bytes()
+    count,op,tail = recover(program,digest,data)
+    require(b"STIKF1 " in data and count>op>2 and tail==0, "lost journal with blocked diagnostics")
+
+
+def overflow(program, root, digest):
+    journal = root/"limited.journal"
+    args = [program,"--soft","--keyboard","--journal-only",str(journal),"--pilot-view"]
+    with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as child:
+        require(child.stdout.readline().startswith(b"STIKS1 0 "), "missing initial state")
+        for i in range(1,257):
+            now = time.perf_counter_ns() if sys.platform=="win32" else time.clock_gettime_ns(time.CLOCK_MONOTONIC)
+            child.stdin.write(f"{now} {i} reset\n".encode())
+            child.stdin.flush()
+            require(child.stdout.readline().startswith(f"STIKS1 {i} ".encode()), "missing reset")
+        _,err = child.communicate(timeout=5)
+    require(child.returncode==1 and b"incomplete Stik incident history" in err and
+            recover(program,digest,journal.read_bytes())==(256,256,0), "accepted a partial recording")
+
+
+def main(launcher, program, root):
+    digest = identity(program)
+    journal = root/"pilot impact.journal"
+    args = [launcher,program,"--impact-trace","--journal="+str(journal)]
+    # The Windows pilot deliberately mutes telemetry on a synchronous pipe.
+    output = root/"pilot.log"
+    with output.open("w") as log:
+        result = subprocess.run(args,stdout=log,stderr=subprocess.PIPE,text=True,timeout=15)
+    require(result.returncode==0, "pilot recording failed: "+result.stderr[-256:])
+    observed = [line for line in output.read_text().splitlines() if line.startswith("STIK")]
+    require(any(line.startswith("STIKX3 3 ") for line in observed) and
+            observed[-1].startswith("STIKW1 4 2 1 "), "missing impact or reset")
+    data = journal.read_bytes()
+    count,op,tail = recover(program,digest,data,result.stderr)
+    require(data.startswith(b"STIKJ1 --final-east 1 keys-impact\n") and b"STIKF1 " in data and
+            count>op and op==int(observed[-1].split()[4]) and tail==0, "incomplete pilot journal")
+    replay(program,digest,result.stderr,observed)
+    for option,reason in ((args[-1],"cannot create Stik journal"),("--journal=relative","absolute path"),
+                          ("--journal=","absolute path"),("--other","expected --journal")):
+        invalid = subprocess.run([*args[:-1],option],capture_output=True,text=True,timeout=8)
+        require(invalid.returncode==1 and reason in invalid.stderr and journal.read_bytes()==data,
+                "unexpected journal admission or overwrite")
+    blocked(launcher,program,root,digest)
+    overflow(program,root,digest)
+    print("PASS recovered",count,"pilot decisions and matched",len(observed),"delivered records")
+
+
+if __name__=="__main__":
+    with TemporaryDirectory() as tmp:
+        main(*sys.argv[1:],Path(tmp).resolve())
