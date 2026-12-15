@@ -78,7 +78,7 @@ struct Stream {
 	} aftermath;
 
 	bool advancing() const {
-		return aftermath.input && aftermath.clock.frame < shadows::impact::lastReleaseFrame &&
+		return aftermath.input && aftermath.clock.frame < shadows::impact::lastMotionFrame &&
 			!owner.is_paused();
 	}
 
@@ -204,16 +204,14 @@ struct Stream {
 						std::ostringstream endpoint;
 						endpoint << ' ' << hit.code() << ' ' << std::hex << state.strike_tick
 							<< " @" << shadows::impact::pack({values.data(),count}) << '\n';
-						if (hit.canPropagate(state.strike_tick!=0)) {
-							std::ostringstream key;
-							key << ' ' << run << ' ' << branch
-								<< ' ' << operation << ' ' << state.tick << ' ' << kind[0];
-							const auto clock = action=="restore" ? saved_release : ReleaseClock{};
-							aftermath = {id,clock,std::string("STIKV")+header[5]+" ",key.str(),endpoint.str()};
-							if (clock.frame) {
-								send_visual(id);
-								return;
-							}
+						std::ostringstream key;
+						key << ' ' << run << ' ' << branch
+							<< ' ' << operation << ' ' << state.tick << ' ' << kind[0];
+						const auto clock = action=="restore" ? saved_release : ReleaseClock{};
+						aftermath = {id,clock,std::string("STIKV")+header[5]+" ",key.str(),endpoint.str()};
+						if (clock.frame) {
+							send_visual(id);
+							return;
 						}
 						row << endpoint.str();
 						send(row.str());

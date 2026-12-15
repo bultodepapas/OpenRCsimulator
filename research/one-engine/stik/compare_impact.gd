@@ -25,13 +25,15 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var data := Aircraft.load_file(Scenarios.AIRCRAFT)
 	var club := Field.load_from()
-	if args.size() != 4 or not data.ok or not club.ok or not _compare(data.model, club.field, args[0], args[1], args[2], args[3]):
+	var moving := args.size() == 5 and args[4] == "motion"
+	if (args.size() != 4 and not moving) or not data.ok or not club.ok \
+			or not await _compare(data.model, club.field, args[0], args[1], args[2], args[3], moving):
 		quit(1)
 		return
 	quit()
 
 
-func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: String, receipt_path: String, bounds_path: String) -> bool:
+func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: String, receipt_path: String, bounds_path: String, moving: bool) -> bool:
 	var line := ""
 	for row in FileAccess.get_file_as_string(log_path).split("\n"):
 		if row.begins_with("STIKSTATE1 ") and row.split(" ")[3] in ["4", "5"]:
@@ -139,23 +141,27 @@ func _compare(m: Dictionary, field: Dictionary, log_path: String, wire_path: Str
 	report.inventory_boxes = []
 	for item: Dictionary in stock.inventory:
 		report.inventory_boxes.append(Director.inventory_box(item, datum))
+	# Bracket equal phases. Each later physics_frame observes one
+	# completed solver step since the preceding signal.
+	if moving:
+		await physics_frame
 	wreck.start(pose, Frames.ned_to_render(Array(cg)), Frames.ned_to_render(Array(M.q_rotate(q,s.slice(10,13)))), report)
-	var matched := _releases(wreck, packets, receipt_path, bounds_path, report["class"], crossing-1)
+	var matched := await _releases(wreck, packets, receipt_path, bounds_path, report["class"], crossing-1, moving)
 	wreck.free()
 	plane.free()
 	if matched:
-		print("PASS contact ", named.component, " C", report["class"], " ", surface, " point=", hit.point_index,
+		print("OBSERVED motion " if moving else "PASS contact ", named.component, " C", report["class"], " ", surface, " point=", hit.point_index,
 			" crossing=", crossing-1, " samples=", packets.size(), " error_m=", error)
 	return matched
 
 
-## Drive only the release clock. No rigid-body step runs between samples.
-func _releases(wreck, packets: PackedStringArray, receipt_path: String, bounds_path: String, level: int, crossing: int) -> bool:
+## The launch control runs synchronously. Motion samples two solver ticks per release interval.
+func _releases(wreck, packets: PackedStringArray, receipt_path: String, bounds_path: String, level: int, crossing: int, moving: bool) -> bool:
 	var wire := packets[0].split(" ")
 	var key := " input=%s run=%s branch=%s operation=%s tick=%s " % [wire[1], wire[2], wire[3], wire[4], wire[5]]
 	var draws := PackedStringArray()
 	for row in FileAccess.get_file_as_string(receipt_path).split("\n"):
-		if row.begins_with("verified=") and row.contains(key):
+		if (row.begins_with("verified=") or (moving and row.begins_with("rendered="))) and row.contains(key):
 			draws.append(row)
 	var samples := FileAccess.get_file_as_string(bounds_path).split("verified=", false)
 	if draws.size() != packets.size() or samples.size() != packets.size():
@@ -164,11 +170,29 @@ func _releases(wreck, packets: PackedStringArray, receipt_path: String, bounds_p
 	for i in range(1, wreck._groups.size()):
 		if wreck._groups[i].detached:
 			scheduled |= 1<<i
+	if moving and (packets.size() != 43 or Engine.physics_ticks_per_second != 240):
+		return false
+	var metrics := {"samples": 0, "core_m": 0.0, "max_m": 0.0, "sum_m": 0.0, "max_deg": 0.0,
+		"app_ground": 0, "native_ground": 0, "app_pair": 0, "native_pair": 0}
+	var start_tick := Engine.get_physics_frames()
 	for frame in packets.size():
 		if frame > 0:
 			if packets[frame] != packets[0].replace("STIKD", "STIKV").replace(" step ", " s%d " % frame):
 				return false
-			if frame == 3:
+			if moving:
+				for tick in 2:
+					await physics_frame
+					if Engine.get_physics_frames() != start_tick+2*(frame-1)+tick+1:
+						return false
+					for i in wreck._groups.size():
+						var body: RigidBody3D = wreck._bodies[i]
+						if body.visible:
+							for other in body.get_colliding_bodies():
+								if other == wreck._ground:
+									metrics.app_ground |= 1<<i
+								else:
+									metrics.app_pair |= 1<<i
+			elif frame == 3:
 				wreck.set_paused(true)
 				wreck._process(1.0)
 				wreck.set_paused(false)
@@ -178,14 +202,45 @@ func _releases(wreck, packets: PackedStringArray, receipt_path: String, bounds_p
 			if wreck._bodies[i].visible:
 				released |= 1<<i
 		var masks := " severity=C%d crossing=%d scheduled=%d released=%d visual_frame=%d" % [level, crossing, scheduled, released, frame]
-		if not (draws[frame] + " ").contains(masks + " ") or not _placed(wreck, samples[frame], key, masks):
+		if not (draws[frame] + " ").contains(masks + " ") or not _placed(wreck, samples[frame], key, masks, metrics if moving else {}, frame):
 			printerr("Release mismatch ", key, masks)
 			return false
+	if moving:
+		print("Motion observations ", metrics, " mean_m=", metrics.sum_m/metrics.samples)
 	return true
 
 
-## Measure every referenced vertex in the same horizontal CG frame.
-func _placed(wreck, sample: String, key: String, masks: String) -> bool:
+## Report trajectory differences separately. They cannot pass the static placement gate.
+func _motion(body: RigidBody3D, fields: PackedStringArray, i: int, frame: int, origin: Vector3, metrics: Dictionary) -> bool:
+	var p := Vector3(float(fields[25]), float(fields[26]), float(fields[27]))
+	var q := Quaternion(float(fields[29]), float(fields[30]), float(fields[31]), float(fields[28]))
+	if absf(q.length_squared()-1.0) > 1e-5:
+		return false
+	var error := body.global_position.distance_to(p + q.normalized()*origin)
+	var angle := rad_to_deg(q.normalized().angle_to(body.global_basis.get_rotation_quaternion()))
+	if not is_finite(error) or not is_finite(angle) or (frame == 0 and (error > 2e-6 or angle > 0.1)):
+		return false
+	# The first free interval isolates gravity and damping from contact impulses.
+	if frame == 1 and i == 0 and metrics.app_pair == 0 and metrics.app_ground == 0 \
+			and fields[32] == "0" and fields[33] == "0":
+		var velocity := Vector3(float(fields[12]), float(fields[13]), float(fields[14]))
+		if body.linear_velocity.distance_to(velocity) > 2e-5:
+			printerr("Free velocity mismatch ", velocity, " expected ", body.linear_velocity)
+			return false
+	metrics.samples += 1
+	metrics.sum_m += error
+	metrics.max_m = maxf(metrics.max_m, error)
+	metrics.max_deg = maxf(metrics.max_deg, angle)
+	if i == 0:
+		metrics.core_m = error
+	if fields[32] == "1":
+		metrics.native_pair |= 1<<i
+	if fields[33] == "1":
+		metrics.native_ground |= 1<<i
+	return true
+
+
+func _placed(wreck, sample: String, key: String, masks: String, metrics: Dictionary, frame: int) -> bool:
 	var rows := sample.split("\n", false)
 	if rows.is_empty() or not rows[0].contains(key) or not (rows[0] + " ").contains(masks + " "):
 		return false
@@ -199,7 +254,8 @@ func _placed(wreck, sample: String, key: String, masks: String) -> bool:
 			return false
 		var fields := rows[next].split(" ")
 		next += 1
-		if fields.size() != (26 if i==0 else 25) or int(fields[0]) != i:
+		var moving := not metrics.is_empty()
+		if fields.size() != (26 if i==0 else 25) + (9 if moving else 0) or int(fields[0]) != i:
 			return false
 		for value in fields:
 			if not value.is_valid_float() or not is_finite(float(value)):
@@ -207,7 +263,7 @@ func _placed(wreck, sample: String, key: String, masks: String) -> bool:
 		if absf(float(fields[24])-wreck._groups[i].scatter_energy_j) > 1e-6:
 			printerr("Scatter share mismatch ", i, " ", fields[24], " expected ", wreck._groups[i].scatter_energy_j)
 			return false
-		if i==0 and absf(float(fields[25])-wreck.stats().scatter_energy_j) > 1e-3:
+		if not moving and i==0 and absf(float(fields[25])-wreck.stats().scatter_energy_j) > 1e-3:
 			printerr("Scatter expenditure mismatch ", fields[25], " expected ", wreck.stats().scatter_energy_j)
 			return false
 		var origin: Vector3 = wreck._groups[i].center
@@ -217,6 +273,10 @@ func _placed(wreck, sample: String, key: String, masks: String) -> bool:
 		if absf(body.mass - float(fields[8])) > 2e-6:
 			printerr("Mass mismatch ", i, " expected ", body.mass, " got ", fields[8])
 			return false
+		if moving:
+			if not _motion(body, fields, i, frame, origin, metrics):
+				return false
+			continue
 		for j in expected.size():
 			var start := 9 + 3*j
 			var actual := Vector3(float(fields[start]), float(fields[start+1]), float(fields[start+2]))
@@ -244,5 +304,6 @@ func _placed(wreck, sample: String, key: String, masks: String) -> bool:
 		if not is_finite(worst) or worst > 2e-6 or count != 3*int(fields[1]):
 			printerr("Placement mismatch ", rows[next-1], " expected ", count, " corners ", low, high, " error=", worst)
 			return false
-	print("Placed bodies=", next-1, " worst_m=", worst)
+	if metrics.is_empty():
+		print("Placed bodies=", next-1, " worst_m=", worst)
 	return next == rows.size()

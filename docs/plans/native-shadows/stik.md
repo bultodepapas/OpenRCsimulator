@@ -47,8 +47,8 @@ The [prepared installation](../../../native/README.md#wreck-groups) matched tria
 | --- | --- |
 | Displayed first frame | At a nontrivial interpolation fraction, compare the [director](../../../app/render/crash/director.gd) root, moving parts, eye and light positions separately from the detected state. Resolve the [prepared twin](../../../app/render/crash/wreck.gd) propeller discontinuity. Preserve stubs without releasing blades twice. |
 | Impact inputs | Preserve rigid point velocity, the gear-limit CG proxy and the C2 minimum for terminal soft hull rules. Compare [severity](../../../app/render/crash/severity.gd) with changing mass and multiple surfaces. Verify the director’s sampled mass and energy through [CR-AUD-07–09](../../../app/tests/test_crash_wreck.gd). Sample terrain for the initial correction. |
-| Motion after release | Keep the tick 801 C4 control. Only the engine starts detached. Preserve the first delayed release at 25 ms and all 17 groups by 350 ms. Compare independent translation, rotation and terrain contact through hold and resume. Apply each launch impulse once. Include each moving caster in both old and new bounds. |
-| Lost frame and recovery | Extend the dropped release and paused restore checks to moving bodies. Deliver a stale GPU completion after reset. Require a complete current roster with each surface once, including its owner, transform, bounds and caster eligibility. No repeat release on redraw. Join [Q17](qualification.md#fixture-register) and [Q29](qualification.md#integration-cases-for-the-current-source) in the same flight. |
+| Motion after release | Keep the tick 801 C4 control. Only the engine starts detached. Preserve the first delayed release at 25 ms and all 17 groups by 350 ms. Resolve the [measured divergence](#motion-control-for-1a2) before qualifying translation, rotation or terrain contact. Preserve single application of impulses and the old and new bounds of each moving caster. |
+| Lost frame and recovery | Carry the [moving restore checks](../../../native/tests/shadows/aftermath.py) through to displayed frames. Deliver a stale GPU completion after reset. Require a complete current roster with each surface once, including its owner, transform, bounds and caster eligibility. No repeat release on redraw. Join [Q17](qualification.md#fixture-register) and [Q29](qualification.md#integration-cases-for-the-current-source) in the same flight. |
 
 Preserve activation order separately from delivery. [Wreck._process](../../../app/render/crash/wreck.gd) visits due groups in installation order on each visual update. A missed draw must not combine earlier updates into one new release batch. The [roll control](../../../native/README.md#wreck-groups) shows why it matters for a child inheriting its parent's lift.
 
@@ -56,14 +56,36 @@ Preserve activation order separately from delivery. [Wreck._process](../../../ap
 
 In a separate Godot 4.8 beta 2 headless trial on Debian (15 December 2026), the engine and core already reported mutual contact on the first physics frame of the rigid dive. At 350 ms the core origins differed by 1.01 m with mutual collision disabled. Ground contact alone misses a material part of this case.
 
-Reproduce with the [tick 801 pair](../../../research/one-engine/stik/README.md#classified-impact-packet) and a disposable copy of the observer. Run at `--fixed-fps 240`. After `wreck.start`, replace the static release comparison with 84 waits for `physics_frame`. Call `wreck._process(1.0 / 120.0)` after every second wait. Keep automatic processing off, record colliding body names after the first wait and read `_core_body.global_position` after the last release update.
+Historical isolation control with the tick 801 pair and a disposable observer. It waited for 84 physics frames after launch at `--fixed-fps 240`, manually advancing releases every second frame. Repeat the layer change separately from the stock comparison.
 
 | Collision control | Final core origin in the initial horizontal CG frame (m) | Scatter spent (J) |
 | --- | --- | ---: |
 | Stock debris layer | (−0.218, 1.160, 2.029) | 115.797 |
 | Move only the ground to layer bit 18. Set all body masks to `1 << 18` at start and after each release update. | (−0.145, 0.768, 1.098) | 113.295 |
 
-These are reference observations. The standalone [launch checks](work-packages.md#regression-coverage-for-03) hold the bodies still between releases. A moving comparison must sample the core’s current pose and velocity at each separation and cover body contacts before checking the resulting shadows.
+The [moving observer](../../../research/one-engine/stik/README.md#classified-impact-packet) now starts both clocks at a physics boundary. It compares 43 ages from impact through 350 ms. The [standalone viewer](../../../native/README.md#motion-after-impact) uses the core's current pose and velocity at each separation. The [launch control](work-packages.md#regression-coverage-for-03) holds bodies stationary between releases.
+
+15 December 2026 · Debian 13 x86-64, GCC 14.2 and Godot 4.8 beta 2. Each visible body at each age contributes one sample. Distances compare body origins in metres. The last column gives the cumulative ground contact bitsets in Godot and C++ respectively.
+
+| Impact | Samples | Mean | Maximum | Core at 350 ms | Max rotation difference | Ground masks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rigid C4, tick 801 | 680 | 0.325 | 2.045 | 0.314 | 178.5° | 24 / 10 |
+| Soft C4, tick 801 | 677 | 0.160 | 1.318 | 0.143 | 179.1° | 16 / 18 |
+| Club east C3, tick 281 | 83 | 0.0047 | 0.0115 | 0.0114 | 7.0° | 9 / 9 |
+
+Initial poses, group masks, masses and scatter allocations met the observer tolerances. The same bodies reported at least one debris contact on both sides. Body masks cannot identify the pairs or their timing. Both C4 cases disagree on which bodies reached the ground.
+
+The Club core's first free interval exposed an extra damping term on gravity. The observer now rejects the old vertical speed (0.867113 m/s against 0.866570 m/s). In the rigid case both sides already report engine and core contact at frame one. Each body's linear and angular velocities agree within 0.000002 m/s and 0.000002 rad/s, yet the engine differs by 18 mm and 22.9°. Inspect the angular correction of overlapping boxes before tuning scatter. C++ currently corrects penetration by translation only.
+
+**Moving shadow checks.** Generate the [three sample streams](../../../research/one-engine/stik/README.md#classified-impact-packet). Run `flight` without `--present` for checked east light or `flight-north` for north. To isolate a late age, generate two `V` slots per frame and retain only the initial aircraft and the chosen `sN` packet. Preserve the [part and self-shadow limits](../../../native/render/device/stik_check.cpp).
+
+| Sparse input | 1920×1080 Vulkan lavapipe and 2560×1600 M1 Metal offscreen |
+| --- | --- |
+| Rigid C4, s29 and s33 | Both directions passed at s29. At s33 only east on Metal failed, with 26 self-shadow disagreements in 20,739 samples against a limit of 25. One disagreed with the sampled GPU depth. |
+| Club C3, s2 and s43 | Neither direction exposes the nose strut at s2. At s43 only north passes. |
+| Soft C4, s90 | East hides the strut. North exposes 36 strut samples on both devices. Vulkan passed. Metal failed with 19 self-shadow disagreements in 13,062 samples against a limit of 18. |
+
+The full 43-age east sequence passed on Vulkan for both C4 cases and on Metal for soft C4. On Metal, rigid C4 stopped at s33. Both Club checks stopped at s2. Off passed in both directions on both devices with launch, impact and frames 2, 29, 42 and 960 for each stream. A missing strut in the reference leaves coverage unverified. Check occlusion in an independent view before attributing the failure to a lost caster.
 
 ## Keep three evidence streams separate
 

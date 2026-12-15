@@ -15,9 +15,16 @@ struct Endpoint {
 };
 struct Fixture {
     float altitude = 0; // Positive for a CG-relative airborne view above a flat receiver.
+    // The wreck can outgrow the flight tile. Transform both draws
+    // uniformly, retaining the metric origin for inspection and turf.
+    struct Map {
+        Coord origin{};
+        float metres = 1;
+    } map, previousMap;
     struct Club {
         double north{}, east{};
         enum Axis { None, North, East } x = None;
+        float metres = 1;
     } club; // Ground origin of the tracking camera, retained through terminal withdrawal.
     bool shadows = true; // Session setting, independent of the accepted flight.
     bool receive = false; // Score the aircraft as an opaque receiver.

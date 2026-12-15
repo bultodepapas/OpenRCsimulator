@@ -36,7 +36,7 @@ Vector unit(Vector v) {
 // Restart at the impact and consume one triple per funded activation,
 // regardless of which frames reached the renderer.
 class Scatter {
-    std::uint64_t state{};
+    std::uint64_t& state;
     std::uint32_t next() {
         const auto old = state;
         state = old*6364136223846793005ULL + (1442695040888963407ULL*2+1);
@@ -49,7 +49,8 @@ class Scatter {
         return low + value*(high-low);
     }
 public:
-    Scatter() {
+    explicit Scatter(std::uint64_t& seed) : state(seed) {}
+    void reset() {
         next();
         state += 0x4D595DF4;
         next();
@@ -110,43 +111,67 @@ Box collision(Box shape) {
     return shape;
 }
 
-// Measure the oriented box before lifting it. Proximity for the initial
-// rebound and penetration for the bounded lift have different thresholds.
-unsigned placeBodies(const WreckLayout::Plan& plan, WreckTransform model, float groundY,
-                     std::span<const unsigned> order, WreckLayout::Launch& out) {
+using Launch = WreckLayout::Launch;
+using Plan = WreckLayout::Plan;
+
+// A child retains the parent's visual transform on reparenting, but
+// its own collision body starts at the current pose of the core.
+bool place(const Plan& plan, Launch& out, unsigned i, WreckTransform model, float groundY) {
     check(std::isfinite(groundY),"invalid wreck ground");
+    auto& body = out.bodies[i];
+    const auto shape = i ? plan.bounds[i] : plan.coreBounds(0);
+    body.collision = collision(shape);
     const auto vertical = model.basis()[1];
-    unsigned nearGround = 0;
-    auto place = [&](unsigned i, const Box& shape) {
-        auto& body = out.bodies[i];
-        body.collision = collision(shape);
-        float center = model.origin[1], extent = 0;
-        for (unsigned k=0; k<3; ++k) {
-            center += vertical[k]*(shape.high[k]+shape.low[k])*.5f;
-            extent += std::abs(vertical[k])*std::max(.035f,shape.high[k]-shape.low[k])*.5f;
-        }
-        const float height = center-groundY;
-        if (height<=extent+.15f) nearGround |= 1u<<i;
-        body.lift = std::clamp(extent+.015f-height,0.f,.35f);
-    };
-    place(0,plan.coreBounds(0));
-    model.origin[1] += out.bodies[0].lift;
-    out.visible[0] = model;
-    unsigned active = 0;
-    for (unsigned i : order) {
-        check(i && i<WreckLayout::count && (plan.scheduled&(1u<<i)) && !(active&(1u<<i)),
-              "invalid wreck release");
-        place(i,plan.bounds[i]);
-        // A child retains the parent's visual offset on reparenting.
-        // Its own collision body always launches relative to the core.
-        const auto ancestor = plan.parent[i];
-        check(ancestor<WreckLayout::count,"invalid wreck parent");
-        out.visible[i] = out.visible[(active&(1u<<ancestor)) ? ancestor : 0];
-        out.visible[i].origin[1] += out.bodies[i].lift;
-        active |= 1u<<i;
+    float center = model.origin[1], extent = 0;
+    for (unsigned k=0; k<3; ++k) {
+        center += vertical[k]*(shape.high[k]+shape.low[k])*.5f;
+        extent += std::abs(vertical[k])*std::max(.035f,shape.high[k]-shape.low[k])*.5f;
     }
-    if (active) out.bodies[0].collision = collision(plan.coreBounds(active));
-    return nearGround;
+    const float height = center-groundY;
+    body.lift = std::clamp(extent+.015f-height,0.f,.35f);
+    const auto ancestor = plan.parent[i];
+    check(ancestor<WreckLayout::count,"invalid wreck parent");
+    out.visible[i] = out.active&(1u<<ancestor) ? out.visible[ancestor] : model;
+    out.visible[i].origin[1] += body.lift;
+    body.pose = model;
+    body.pose.origin[1] += body.lift;
+    if (i) out.active |= 1u<<i;
+    return height<=extent+.15f;
+}
+
+void rebound(WreckLayout::Body& body, impact::Surface surface) {
+    auto& up = body.velocity[1];
+    if (up<0) up = std::min(-up*(surface==impact::Surface::Rough ? .08 : .06),5.);
+}
+
+void validateRelease(const Plan& plan, const Launch& out, unsigned i) {
+    check(i && i<WreckLayout::count && (plan.scheduled&(1u<<i)) && !(out.active&(1u<<i)),
+          "invalid wreck release");
+}
+
+void release(Launch& out, const Plan& plan, unsigned i, float groundY, impact::Surface surface) {
+    validateRelease(plan,out,i);
+    auto& core = out.bodies[0];
+    const auto matrix = core.pose.basis();
+    const auto& part = out.pending[i];
+    auto& body = out.bodies[i];
+    const bool near = place(plan,out,i,core.pose,groundY);
+    body.kg = part.kg;
+    body.center = Distribution{part.kg,part.moment}.center();
+    body.angular = core.angular;
+    body.velocity = limit(pointVelocity(core.velocity,core.angular,matrix,core.center,body.center),120);
+
+    core.kg -= part.kg;
+    check(core.kg>=floorKg,"infeasible stock wreck mass");
+    for (unsigned k=0; k<3; ++k) out.coreMoment[k] -= part.moment[k];
+    const auto center = Distribution{core.kg,out.coreMoment}.center();
+    core.velocity = pointVelocity(core.velocity,core.angular,matrix,core.center,center);
+    core.center = center;
+    core.collision = collision(plan.coreBounds(out.active));
+    body.allocatedJ = part.allocatedJ;
+    if (body.allocatedJ>0)
+        out.usedJ += Scatter(out.randomState).apply(body,matrix,plan.coreBounds(0),plan.bounds[i]);
+    if (near) rebound(body,surface);
 }
 } // namespace
 
@@ -163,7 +188,11 @@ Box WreckLayout::Plan::coreBounds(unsigned released) const {
 WreckLayout::Transforms WreckLayout::Plan::place(WreckTransform model, float groundY,
                                                 std::span<const unsigned> order) const {
     Launch result;
-    placeBodies(*this,model,groundY,order,result);
+    stik::place(*this,result,0,model,groundY);
+    for (unsigned i : order) {
+        validateRelease(*this,result,i);
+        stik::place(*this,result,i,result.visible[0],groundY);
+    }
     return result.visible;
 }
 
@@ -173,7 +202,7 @@ WreckLayout::Launch WreckLayout::launch(const Plan& plan, WreckTransform model, 
     check(hit.massKg>=.1 && hit.massKg<=80 && std::isfinite(hit.normalJ) && hit.normalJ>=0,
           "invalid wreck launch inputs");
     Launch result;
-    const unsigned nearGround = placeBodies(plan,model,groundY,order,result);
+    const bool near = place(plan,result,0,model,groundY);
     const auto matrix = model.basis();
     // Forward, right, down to model right, up, back and then to world.
     auto world = [&](Vector v) { return rotate(matrix,{v[1],-v[2],-v[0]}); };
@@ -214,35 +243,56 @@ WreckLayout::Launch WreckLayout::launch(const Plan& plan, WreckTransform model, 
     }
     check(remaining.kg-pendingKg>=floorKg,"infeasible scheduled wreck mass");
     const double budget = hit.level>=3 ? std::min(.12*hit.normalJ,600.) : 0;
-    const auto coreBounds = plan.coreBounds(0);
-    Scatter scatter;
-    auto start = [&](unsigned i, const Distribution& part, Vector speed) {
-        auto& body = result.bodies[i];
-        body.kg = part.kg;
-        body.center = part.center();
-        body.angular = omega;
-        body.velocity = limit(speed,120);
-        if (i && budget>0) {
-            body.allocatedJ = budget*(weights[i]/std::max(totalWeight,.0001));
-            result.usedJ += scatter.apply(body,matrix,coreBounds,plan.bounds[i]);
-        }
-        auto& up = body.velocity[1];
-        if ((nearGround&(1u<<i)) && up<0)
-            up = std::min(-up*(hit.ground==impact::Surface::Rough ? .08 : .06),5.);
-    };
-    auto& core = result.bodies[0];
-    start(0,remaining,pointVelocity(incoming,omega,matrix,{cg[0],cg[1],cg[2]},remaining.center()));
-    for (unsigned i : order) {
-        const auto& part = sections[i];
-        check(remaining.kg-part.kg>=floorKg,"infeasible stock wreck mass");
-        const auto speed = pointVelocity(core.velocity,omega,matrix,core.center,part.center());
-        remaining.kg -= part.kg;
-        for (unsigned k=0; k<3; ++k) remaining.moment[k] -= part.moment[k];
-        core.velocity = pointVelocity(core.velocity,omega,matrix,core.center,remaining.center());
-        core.center = remaining.center();
-        core.kg = remaining.kg;
-        start(i,part,speed);
+    for (unsigned i=1; i<count; ++i) if (plan.scheduled&(1u<<i)) {
+        const double share = budget*(weights[i]/std::max(totalWeight,.0001));
+        result.pending[i] = {sections[i].kg,share,sections[i].moment};
     }
+    Scatter(result.randomState).reset();
+    auto& core = result.bodies[0];
+    core.kg = remaining.kg;
+    result.coreMoment = remaining.moment;
+    core.center = remaining.center();
+    core.angular = omega;
+    core.velocity = limit(pointVelocity(incoming,omega,matrix,{cg[0],cg[1],cg[2]},core.center),120);
+    if (near) rebound(core,hit.ground);
+    for (unsigned i : order) release(result,plan,i,groundY,hit.ground);
     return result;
+}
+
+void WreckLayout::advance(Launch& out, const Plan& plan, float groundY, impact::Surface surface,
+                          unsigned frame) {
+    static_assert(impact::visualHz*2==240);
+    check(out.frame<=frame && frame<=impact::lastMotionFrame,"invalid wreck motion frame");
+    // Reparenting keeps a member's old world transform. Its visual box
+    // can extend outside the newly assigned collider. Include both for
+    // motion, leaving the initial launch comparison unchanged.
+    auto includeMember = [&](unsigned i) {
+        if (!plan.parent[i]) return;
+        auto& body = out.bodies[i];
+        const auto& visible = out.visible[i];
+        const auto basis = body.pose.basis();
+        for (unsigned c=0; c<8; ++c) {
+            const auto p = plan.bounds[i].corner(c);
+            auto delta = rotate(visible.basis(),{p[0],p[1],p[2]});
+            Coord local{};
+            for (unsigned j=0; j<3; ++j) {
+                delta[j] += visible.origin[j]-body.pose.origin[j];
+                for (unsigned k=0; k<3; ++k) local[k] += float(basis[j][k]*delta[j]);
+            }
+            body.collision.include(local);
+        }
+    };
+    if (!out.frame && frame) for (unsigned i=1; i<count; ++i)
+        if (out.active&(1u<<i)) includeMember(i);
+    while (out.frame<frame && !out.sleeping) {
+        out.step(groundY,surface);
+        out.step(groundY,surface);
+        const auto due = plan.at(double(++out.frame)/impact::visualHz)&~out.active;
+        for (unsigned i=1; i<count; ++i) if (due&(1u<<i)) {
+            release(out,plan,i,groundY,surface);
+            includeMember(i);
+        }
+    }
+    out.frame = frame;
 }
 } // namespace shadows::stik

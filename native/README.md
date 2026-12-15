@@ -546,11 +546,11 @@ On the M1 at 2560×1600 the rigid impact failed with 30 self-shadow disagreement
 
 The [clocked east approach](tests/shadows/incident_session.py) checks eight submissions, including a broken wreck and its redraw, against the same journal and replay. The [installed Linux pilot](tests/shadows/pilot.py) follows a focus loss and reset with a held dive and another reset. It joins 14 injected key commands to the received submissions. It permits only the next automatic step to report the terminal guard.
 
-`scheduled` and `released` are group bitsets. Bit zero is reserved for the core. The [release clock](../research/one-engine/stik/README.md#classified-impact-packet) advances `visual_frame` through 42 at a fixed physical tick. The reader reconstructs the order from every intervening 120 Hz interval. On a changed mask it rebuilds the owners, fracture faces, bounds and shadow ranges. Unchanged masks reuse the upload and direct depth.
+`scheduled` and `released` are group bitsets. Bit zero is reserved for the core. The [visual clock](../research/one-engine/stik/README.md#classified-impact-packet) advances through frame 960 at the fixed incident tick. All releases fall within the first 42 frames. A changed mask rebuilds owners, fracture faces and draw ranges. Motion updates vertices and bounds even with the same mask. Only a held pose or a sleeping wreck can reuse direct depth.
 
 The [recovery test](tests/shadows/aftermath.py) covers a lost impact, skipped releases, redraw, stale input and a paused restore halfway between frames three and four. For the rigid C4 dive the engine starts alone, the first delayed groups release at 25 ms and all 17 are out by frame ten. The soft C4 spinner strike follows a different schedule. In the C3 Club case the blades leave at tick 280, the spinner stops the flight at 281 and only the engine releases at 25 ms. Use east light for that case. The north view hides the strut.
 
-Compare the three schedules to Godot at all 43 ages. On Vulkan/Xvfb and offscreen Metal the rigid case also compares ten checked and direct images. The fully separated geometry needs fourteen caster ranges instead of five. Held frames write none. Windows direct submissions alone cannot establish image agreement.
+Use `flight-launch` to compare the three release schedules to Godot at all 43 ages with motion suspended. In ordinary `flight`, the rigid case compares thirteen checked and direct images on Vulkan/Xvfb and offscreen Metal, including a restored branch, one second, the last two frames and reset. The fully separated geometry needs fourteen caster ranges instead of five. Held frames write none. Windows direct submissions alone cannot establish image agreement.
 
 #### Launch state
 
@@ -562,7 +562,13 @@ For C3 and C4, divide 12% of the incoming normal energy (up to 600 J) among sche
 
 The [CPU control](tests/shadows/stik_wreck.cpp) rolls the installed inventory 90° clear of the ground. With zero scatter it checks mass, first moment and linear momentum after every release. A sliding impact exercises direction, capped energy, carried shares, absent blades and identical launch velocities across release prefixes. The [passive comparison](../research/one-engine/stik/README.md#classified-impact-packet) uses stock scatter on both sides without intervening solver steps.
 
-The live viewer retains these velocities with the launch transforms. Pieces stay in place between releases. [Motion in the separate trial](#wreck-groups) is prescribed. Independent motion, collision response over time, changing mass and the interpolated handoff remain open.
+#### Motion after impact
+
+The [presentation solver](presentation/stik_motion.cpp) advances the core and released groups twice at 240 Hz before each 120 Hz release update. Release from the current core pose, centre velocity and spin. Keep a carried member's visible offset when it separates. A late first packet or restore reconstructs every interval from the endpoint and seed. Subsequent packets on the same operation advance from the last accepted pose. No wreck state feeds back into the flight.
+
+Oriented boxes approximate the visible bodies. Apply damping before gravity. Resolve contacts between boxes and with a horizontal plane using normal and friction impulses. Sweep the stack up to four times per substep so floor impulses can reach a body above. Correct overlap separately. Each tick targets at most 15 mm of travel per substep, capped at 64 substeps. Fast contacts can still escape detection. After the release window and a ground contact, the wreck sleeps together if all centre speeds stay within 0.25 m/s and all box corners stay within 1 cm of their starting positions for 60 ticks. The clock stops at eight seconds even if motion continues.
+
+Keep previous and current caster bounds in the impact frame. Centre and scale the diagnostic view around the complete wreck and apply the same mapping to colour, depth and the Club ground with shadows on or off. This framing can change between draws. The [moving comparison](../docs/plans/native-shadows/stik.md#motion-control-for-1a2) measures differences from Godot. Terrain, changing fuel mass, the interpolated handoff and the final camera remain open.
 
 ### Club weather receipts
 

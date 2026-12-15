@@ -58,6 +58,11 @@ def main(producer, host, asset, device, option, *, policy=""):
             owner.stdin.write(f"{restore} restore\n{restore+1} redraw\n{restore+2} reset\n")
             owner.stdin.close()
             for line in owner.stdout:
+                # Deliberately omit automatic motion between impact and the
+                # paused redraw. The latter must reconstruct the missed age.
+                if line.startswith("STIKV") and line.split()[1]!="9":
+                    observed.append(line.rstrip("\n"))
+                    continue
                 relay(line)
             viewer.stdin.close()
             require(owner.wait(timeout=6)==0 and viewer.wait(timeout=45)==0, "session failed")
@@ -73,7 +78,8 @@ def main(producer, host, asset, device, option, *, policy=""):
         journal = (Path(directory)/"flight").read_bytes()
     history = outcomes(log)
     require(recover(producer,digest,journal,log)==(len(history),423,0), "incomplete connected journal")
-    require(len(replay(producer,digest,log,observed))==425+impact, "incomplete connected replay")
+    motions = sum(row[4]=="present" for row in history)
+    require(len(replay(producer,digest,log,observed))==425+impact+motions, "incomplete connected replay")
     commands = [r for r in history if r[3]=="command"]
     stop = ["accepted","redraw"] if impact else ["redraw_unavailable"]
     require([int(r[2]) for r in commands]==list(range(1,restore+3)) and
@@ -105,7 +111,7 @@ def main(producer, host, asset, device, option, *, policy=""):
     elif device=="metal":
         require("window=0" in text and "offscreen, display unmeasured" in text and
                 "presented=" not in text, "unexpected offscreen feedback")
-    direct_draws(text.splitlines(), [key[0] in ("4",str(restore+1)) or (impact and key[0]=="9")
+    direct_draws(text.splitlines(), [key[0] in ("4",str(restore+1)) or (impact and not motions and key[0]=="9")
                                      for key in expected], ground=True, withdrawn=() if impact else (4,))
     seen = [dict(field.split("=") for field in line.split()) for line in text.splitlines()
             if line.startswith("rendered=")]
@@ -122,7 +128,8 @@ def main(producer, host, asset, device, option, *, policy=""):
                     frame["cause"]=="hull_contact", "stale wreck census")
             if policy=="--breakup":
                 require(frame["severity"]=="C2" and frame["crossing"]=="25" and
-                        frame["scheduled"]==frame["released"]=="0", "wrong initial breakup")
+                        frame["scheduled"]==frame["released"]=="0" and
+                        int(frame["visual_frame"])==(motions if key[0]=="9" else 0), "wrong initial breakup")
 
 
 if __name__=="__main__":

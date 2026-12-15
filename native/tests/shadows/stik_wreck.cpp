@@ -283,6 +283,57 @@ void launchChecks(const WreckLayout& layout) {
     reject([&]{ slide(all,{}); }); // Unable to fund all pending section floors.
 }
 
+void motionChecks() {
+    using State = WreckLayout::Launch;
+    constexpr auto rough = shadows::impact::Surface::Rough;
+    auto box = [](State& state, unsigned i, Coord at, double kg) {
+        auto& b = state.bodies[i];
+        b.kg = kg;
+        b.collision = {{-.1f,-.1f,-.1f},{.1f,.1f,.1f}};
+        b.pose.origin = at;
+        state.visible[i] = b.pose;
+    };
+    State free;
+    box(free,0,{},1);
+    auto& b = free.bodies[0];
+    b.velocity = {1,0,0};
+    b.angular = {0,0,3};
+    b.center = {.04,0,0};
+    free.visible[0].origin = {.1f,0,0};
+    free.step(-10,rough);
+    const auto basis = b.pose.basis();
+    check(std::abs(b.pose.origin[0]+.04*basis[0][0]-(.04+(1-1.6/240)/240))<1e-7 &&
+          std::abs(b.pose.origin[1]+.04*basis[1][0]+9.8/240/240)<1e-7 &&
+          std::abs(basis[1][0]-std::sin(3*(1-2.1/240)/240))<1e-7,
+          "wrong free motion about centre of mass");
+    for (unsigned k=0; k<3; ++k)
+        check(std::abs(free.visible[0].origin[k]-b.pose.origin[k]-.1*basis[k][0])<1e-7,
+              "lost carried offset during rotation");
+
+    State pair;
+    box(pair,0,{},1);
+    box(pair,1,{.15f,0,0},2);
+    pair.step(-10,rough);
+    check(pair.pairContacts==3 && !pair.groundContacts && pair.bodies[0].pose.origin[0]<0 &&
+          pair.bodies[1].pose.origin[0]>.15 && !pair.bodies[0].velocity[0] && !pair.bodies[1].velocity[0],
+          "stationary overlap created energy");
+    pair.bodies[0].velocity[0] = 3;
+    pair.bodies[1].velocity[0] = -1;
+    pair.step(-10,rough);
+    const auto x = pair.bodies[0].velocity[0], other = pair.bodies[1].velocity[0];
+    check(std::abs(x-other)<1e-9 && std::abs(x+2*other-(1-1.6/240))<1e-9,
+          "head-on contact lost momentum");
+
+    State floor;
+    box(floor,0,{0,.2f,0},1);
+    floor.bodies[0].velocity = {3,-60,0};
+    floor.step(0,rough);
+    const auto& stopped = floor.bodies[0];
+    const auto up = stopped.pose.basis()[1];
+    check(floor.groundContacts==1 && !floor.pairContacts &&
+          stopped.pose.origin[1]>=.1*(std::abs(up[0])+std::abs(up[1])+std::abs(up[2]))-1e-6 &&
+          stopped.velocity[1]>-1,"ground penetration");
+}
 } // namespace
 
 int main(int argc, char** argv) try {
@@ -290,6 +341,7 @@ int main(int argc, char** argv) try {
     Asset asset(argv[1]);
     WreckLayout layout(argv[2]);
     launchChecks(layout);
+    motionChecks();
     reject([&]{ WreckLayout invalid(argv[1]); });
     reject([&]{ layout.id("wheel#3"); });
     reject([&]{ layout.plan(1,false,2); });

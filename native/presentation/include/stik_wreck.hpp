@@ -27,13 +27,27 @@ public:
         double kg{};
         Vector center{}, velocity{}, angular{};
         Box collision;
+        WreckTransform pose; // Collider model origin, independent of reparented visuals.
         double allocatedJ{};
         float lift{}; // Height correction on this body alone.
     };
     struct Launch {
+        struct Section {
+            double kg{}, allocatedJ{};
+            Vector moment{};
+        };
         Transforms visible{};
         double usedJ{}; // Positive kinetic energy change before ground rebound.
         std::array<Body,count> bodies{};
+        std::array<Section,count> pending{};
+        Vector coreMoment{};
+        std::uint64_t randomState{};
+        unsigned active{}, frame{}, groundContacts{}, pairContacts{};
+        Transforms resting{};
+        unsigned quietTicks{};
+        bool sleeping{};
+        // Advance the visual bodies only. One tick is 1/240 s.
+        void step(float groundY, impact::Surface surface);
     };
     struct Group {
         std::string key;
@@ -60,6 +74,7 @@ public:
     // owner converts them once and keeps them out of the flight solver.
     Launch launch(const Plan&, WreckTransform model, float groundY, std::span<const unsigned> order,
                   Coord cg, Vector velocity, Vector rates, const impact::Contact&) const;
+    static void advance(Launch&, const Plan&, float groundY, impact::Surface, unsigned frame);
     unsigned id(std::string_view key) const;
     const Group& group(unsigned i) const { return groups.at(i); }
     Plan resolve(const impact::Contact&, bool broken, Coord local) const;

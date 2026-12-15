@@ -36,33 +36,67 @@ T field(std::istream& row) {
     return result;
 }
 
-float installWreck(const WreckLayout& layout, const Asset& asset, const WreckLayout::Plan& plan, Impact& hit,
-                   WreckTransform root, Coord cg, float altitude, bool northLight, bool shadows,
-                   Fixture& model, std::optional<PoseBounds>& current) {
-    const auto order = plan.activationOrder(hit.visualFrame);
-    WreckMesh mesh(layout,asset,plan,hit.released);
-    hit.launch = std::make_unique<WreckLayout::Launch>(
-        layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,*hit.contact));
-    const auto& placed = hit.launch->visible;
+Fixture::Map installWreck(const WreckLayout& layout, const Asset& asset, const WreckLayout::Plan& plan,
+                          Impact& hit, WreckTransform root, Coord cg, float altitude, bool northLight,
+                          bool shadows, Fixture& model, std::optional<PoseBounds>& current, bool motion,
+                          const Impact* previous, std::unique_ptr<WreckMesh>& topology) {
+    const auto& contact = *hit.contact;
+    if (previous) hit.previous = previous->current;
+    if (motion && previous) {
+        hit.launch = std::make_unique<WreckLayout::Launch>(*previous->launch);
+    } else {
+        const auto order = plan.activationOrder(motion ? 0 : std::min(hit.visualFrame,impact::lastReleaseFrame));
+        hit.launch = std::make_unique<WreckLayout::Launch>(
+            layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,contact));
+    }
+    if (motion) WreckLayout::advance(*hit.launch,plan,-altitude,contact.ground,hit.visualFrame);
+    require(hit.launch->active==hit.released);
+
+    // Stage a new mesh only when ownership changes. Commit it together
+    // with its positions after the complete candidate has been checked.
+    std::unique_ptr<WreckMesh> candidate;
+    if (!previous || hit.released!=previous->released)
+        candidate = std::make_unique<WreckMesh>(layout,asset,plan,hit.released);
+    const auto& mesh = candidate ? *candidate : *topology;
     std::vector<Vertex> points;
-    mesh.evaluate(placed,points);
-    // Track the corrected core. Keep the ground at the same world
-    // height and retain each released section's additional offset.
-    const float rise = placed[0].origin[1]-root.origin[1];
+    const auto boxes = mesh.evaluate(hit.launch->visible,points);
+    if (shadows) hit.current = boxes;
+
+    Fixture::Map map;
+    map.origin[1] = hit.launch->bodies[0].lift;
+    if (motion && hit.visualFrame) {
+        Box bounds;
+        for (const auto& box : boxes) if (!box.empty()) {
+            bounds.include(box.low);
+            bounds.include(box.high);
+        }
+        for (unsigned k=0; k<3; ++k) map.origin[k] = (bounds.low[k]+bounds.high[k])*.5f;
+        map.origin[1] = std::max(map.origin[1],.04f-altitude);
+        // Enclose both horizontal orientations and every beam elevation.
+        // Preserve the same scale with shadows off, including the runway.
+        for (auto p : points) {
+            const float x = p.x-map.origin[0], y = p.y-map.origin[1], z = p.z-map.origin[2];
+            map.metres = std::max(map.metres,std::sqrt(y*y+std::max(x*x,z*z))/.98f);
+        }
+    }
     for (auto& p : points) {
-        p.y -= rise;
+        p.x = (p.x-map.origin[0])/map.metres;
+        p.y = (p.y-map.origin[1])/map.metres;
+        p.z = (p.z-map.origin[2])/map.metres;
         if (northLight) p = {-p.z,p.y,p.x,p.role};
     }
+    const auto& surfaces = candidate ? mesh.surfaces : model.surfaces;
+    const auto& indices = candidate ? mesh.indices : model.indices;
     if (shadows) {
         current.emplace();
         // Each draw range owns a contiguous span, in first-use order.
         // A split surface can have multiple runs under one ordinal.
-        for (size_t i=0; i<mesh.surfaces.size(); ++i) {
-            const auto& range = mesh.surfaces[i];
+        for (size_t i=0; i<surfaces.size(); ++i) {
+            const auto& range = surfaces[i];
             auto& extent = current->at(range.slot);
-            const auto first = mesh.indices[range.first];
-            const auto end = i+1==mesh.surfaces.size() ? unsigned(points.size()) :
-                             mesh.indices[mesh.surfaces[i+1].first];
+            const auto first = indices[range.first];
+            const auto end = i+1==surfaces.size() ? unsigned(points.size()) :
+                             indices[surfaces[i+1].first];
             if (!extent.count) extent.first = first;
             require(extent.first+extent.count==first && first<end && end<=points.size());
             extent.count += end-first;
@@ -72,10 +106,13 @@ float installWreck(const WreckLayout& layout, const Asset& asset, const WreckLay
             }
         }
     }
-    model.indices = std::move(mesh.indices);
-    model.surfaces = std::move(mesh.surfaces);
+    if (candidate) {
+        model.indices = std::move(candidate->indices);
+        model.surfaces = std::move(candidate->surfaces);
+        topology = std::move(candidate);
+    }
     model.frames.at(0).swap(points);
-    return rise;
+    return map;
 }
 } // namespace
 
@@ -131,10 +168,10 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     require(bool(row >> kind) && r && b);
     unsigned frame = 0;
     if (visual) {
-        require(kind.size()>=2 && kind.size()<=3 && (kind[0]=='s' || kind[0]=='r') && kind[1]!='0');
+        require(kind.size()>=2 && kind.size()<=4 && (kind[0]=='s' || kind[0]=='r') && kind[1]!='0');
         const auto end = kind.data()+kind.size();
         const auto parsed = std::from_chars(kind.data()+1,end,frame);
-        require(parsed.ec==std::errc{} && parsed.ptr==end && frame && frame<=impact::lastReleaseFrame);
+        require(parsed.ec==std::errc{} && parsed.ptr==end && frame && frame<=impact::lastMotionFrame);
         kind = kind[0]=='s' ? "step" : "restore";
     }
     const bool update = visual && op==operation;
@@ -198,7 +235,6 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         if (breakup) {
             hit.visualFrame = frame;
             hit.payload = std::move(token);
-            if (visual) require(hit.contact->canPropagate(damageTick!=0));
             if (update) require(hit.payload==wreck->payload && hit.contact->code()==wreck->contact->code() &&
                                 strike==damageTick);
         }
@@ -245,7 +281,9 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         redraw = false;
         continuous = kind == "step" || kind == "strike";
         runway = flat;
-        rebind = breakup || withdrawn() || (wreck && wreck->contact);
+        rebind = breakup ? !update || incoming->released!=wreck->released :
+                           withdrawn() || (wreck && wreck->contact);
+        if (!breakup) topology.reset();
         held = terminal;
         wreck = std::move(incoming);
         model.shadows = shadows;
@@ -395,7 +433,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     std::vector<Vertex> initial;
     auto& points = operation ? model.frames.at(0) : initial;
     std::optional<PoseBounds> current;
-    float rise = 0;
+    Fixture::Map map;
     if (breakup) {
         asset.validate(pose);
         if (!layout) layout.emplace(layoutPath);
@@ -414,7 +452,8 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         const auto plan = layout->resolve(hit,pose.broken,local);
         incoming->scheduled = plan.scheduled;
         incoming->released = plan.at(double(frame)/impact::visualHz);
-        if (update && incoming->released==wreck->released) {
+        if (update && (motion ? frame==wreck->visualFrame || wreck->launch->sleeping :
+                                  incoming->released==wreck->released)) {
             // No body has moved or changed ownership in this interval.
             request = id;
             wreck->visualFrame = frame;
@@ -422,8 +461,8 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             continuous = false;
             return Record::pose;
         }
-        rise = installWreck(*layout,asset,plan,*incoming,root,cg,float(altitude),
-                            northLight,shadows,model,current);
+        map = installWreck(*layout,asset,plan,*incoming,root,cg,float(altitude),northLight,shadows,
+                           model,current,motion,update ? &*wreck : nullptr,topology);
     } else {
         current = asset.evaluate(pose,points);
         auto transform = [&](Coord p) {
@@ -459,9 +498,12 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     model.allowsGroundIntersection = flexible || transfer;
     crosswind = band;
     sites = observed;
-    if (band) model.club = {north,east,northLight ? Fixture::Club::North : Fixture::Club::East};
+    model.previousMap = model.map;
+    model.map = map;
+    if (band) model.club = {north-map.origin[2],east+map.origin[0],
+                            northLight ? Fixture::Club::North : Fixture::Club::East,map.metres};
     strike = strikeTick;
-    model.altitude = float(altitude)+rise;
+    model.altitude = (float(altitude)+map.origin[1])/map.metres;
     accept();
     return Record::pose;
 }
