@@ -158,6 +158,9 @@ static func saved_display_path() -> String:
 ## global): a second start while another controller is bound is refused by the controller.
 func start(request: Dictionary) -> Node:
 	_release() # a second start (replaced visual) ends the first: one controller per activity
+	# Even an early Off return belongs to the new request.
+	admission = {}
+	route = ""
 	_schedule_environment_capture(request.get("host") as Node)
 	var args: Dictionary = environment_args()
 	var explicit: Variant = request.get("args", {})
@@ -295,9 +298,7 @@ func start(request: Dictionary) -> Node:
 		push_warning("Ray tracing unavailable: " + str(tracer.reason))
 		if not admission.is_empty():
 			admission.configure_error = str(tracer.reason)
-		retire()
-		tracer.queue_free()
-		controller = null
+		_release()
 		return null
 	if developer and mode == "full" and caster_scene == "engine" and args.has("rt_baked") and _offers_realism():
 		var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
