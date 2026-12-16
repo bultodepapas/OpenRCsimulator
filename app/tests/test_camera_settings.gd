@@ -110,7 +110,13 @@ func _rig_application() -> void:
 	zoomed.camera_auto_zoom = true
 	CameraSettings.apply_changes(rig, changed, zoomed)
 	_check("a live auto-zoom change applies", rig.auto_zoom)
-	CameraSettings.apply_changes(rig, zoomed, changed)
+	rig.toggle_auto_zoom()
+	var gentle := zoomed.duplicate()
+	gentle.camera_zoom_law = "gentle"
+	CameraSettings.apply_changes(rig, zoomed, gentle)
+	_check("selecting Gentle after Z enables the new law without an intermediate Off",
+		rig.auto_zoom and rig.zoom_law == "gentle")
+	CameraSettings.apply_changes(rig, gentle, changed)
 	_check("and turning it off in Settings turns it off", not rig.auto_zoom)
 	# The FOV ceiling: with auto-zoom off the pilot view shows the base FOV, reached smoothly after a change.
 	var target := Vector3(0, 30, -60)

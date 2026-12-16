@@ -76,12 +76,14 @@ static func apply_at_start(rig: RefCounted, preferences: Dictionary) -> void:
 	apply_live(rig, config)
 
 
-## A change made in Settings during a flight: the field of view and the orbit controls apply at once; the first view,
-## auto-zoom and chase distance only when they changed, so a key the pilot pressed in flight is not undone.
+## The first view applies on launch. The zoom picker combines Off and the enabled laws.
+## Preserve the pilot's live Z and chase overrides when unrelated settings change.
 static func apply_changes(rig: RefCounted, before: Dictionary, after: Dictionary) -> void:
 	var old := normalized(before)
 	var config := normalized(after)
-	if config.camera_auto_zoom != old.camera_auto_zoom and rig.auto_zoom != config.camera_auto_zoom:
+	var zoom_changed: bool = config.camera_auto_zoom != old.camera_auto_zoom \
+		or (config.camera_auto_zoom and config.camera_zoom_law != old.camera_zoom_law)
+	if zoom_changed and rig.auto_zoom != config.camera_auto_zoom:
 		rig.toggle_auto_zoom()
 	if not is_equal_approx(config.camera_chase_distance, old.camera_chase_distance):
 		rig.chase.zoom = config.camera_chase_distance
