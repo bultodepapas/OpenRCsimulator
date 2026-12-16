@@ -82,12 +82,13 @@ jobs:
         if: ${{ !cancelled() }}
         id: select
         run: python3 tools/ci/policy.py scope --receipt tmp/ci-selection.json
-      - name: Check aircraft coverage and generated economics before import
+      - name: Check fleet economics and woodland placements before import
         if: ${{ !cancelled() && steps.select.outputs.app == 'true' }}
         shell: bash
         run: |
           python3 research/crash-economics/build_catalog.py --check || status=$?
           python3 research/crash-economics/build_runtime.py --check || status=$?
+          python3 tools/trees/place_woodland_edges.py --check || status=$?
           exit "${status:-0}"
       - name: Check changed documentation links against the selected source
         if: ${{ !cancelled() && steps.select.outcome == 'success' }}
