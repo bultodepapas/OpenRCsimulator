@@ -295,7 +295,8 @@ inline std::string_view gearDirectory(std::string_view mode, std::string_view op
     return option;
 }
 inline bool pilotApron(std::string_view mode) {
-    return mode=="apron-flight-pilot" || mode=="apron-flight-auto" || mode=="apron-flight-detail";
+    return mode=="apron-flight-pilot" || mode=="apron-flight-auto" || mode=="apron-flight-detail" ||
+           mode=="apron-flight-resolve" || mode=="apron-flight-field";
 }
 inline bool flightApron(std::string_view mode) {
     return mode=="apron-flight" || mode=="apron-flight-crop" || mode=="apron-flight-span" || pilotApron(mode);
@@ -317,6 +318,7 @@ inline bool apronPair(std::string_view mode, unsigned view) {
     return movingApron(mode) || (mode=="apron-split" && view>=10);
 }
 inline bool splitFault(std::string_view mode, std::string_view fault) {
+    if (mode=="apron-flight-resolve") return fault=="centre-only";
     if (mode=="apron-flight-detail") return fault=="lost-footprint";
     if (mode=="apron-flight-pilot") return fault=="frozen-lens";
     if (mode=="apron-flight-span") return fault=="span-lag" || fault=="field-clip";
@@ -424,8 +426,15 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                     constexpr int distances[]{20,50,100,100,50,20,20,50,100,100,50};
                     const auto station = view/2%11;
                     projection.detail = mode=="apron-flight-detail";
-                    const bool automatic = projection.detail || mode=="apron-flight-auto";
-                    const float range = projection.detail ? 100 : distances[station];
+                    projection.fieldOnly = mode=="apron-flight-field";
+                    projection.resolve = projection.fieldOnly || mode=="apron-flight-resolve";
+                    const bool distant = projection.detail || projection.resolve;
+                    const bool automatic = distant || mode=="apron-flight-auto";
+                    const float range = distant ? 100 : distances[station];
+                    // No Club cell offset in apron views. Signed sample rate
+                    // selects the runway resolve or its field-only control.
+                    if (projection.resolve && fault!="centre-only")
+                        draw.cascade[3] = projection.fieldOnly ? -16.f : 16.f;
                     projection.distance = range;
                     projection.down = 1.7/range;
                     projection.forward = std::sqrt(1-projection.down*projection.down);

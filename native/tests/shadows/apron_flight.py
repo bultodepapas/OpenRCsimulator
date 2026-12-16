@@ -97,6 +97,21 @@ def main(producer, host, asset, device, mode="approach"):
         return [dict(item.split("=") for item in line.split()) for line in report.splitlines()
                 if line.startswith("requested_m=")]
 
+    if mode == "resolve":
+        full = render(frames, suffix="-resolve")
+        field = render(frames, suffix="-field")
+        require(len(full) == len(field) == len(expected), "incomplete runway resolve")
+        for i, ((heading, tick, backup), a, b) in enumerate(zip(expected, full, field)):
+            for row, control in ((a, 0), (b, 1)):
+                require((row["approach"], int(row["tick"]), int(row["backup"])) == (heading, tick, backup)
+                        and int(row["submitted"]) == i+1 and int(row["field_control"]) == control
+                        and float(row["range_m"]) == 100, "wrong runway resolve station")
+            require(a["mesh_sha256"] == b["mesh_sha256"] and a["aircraft_px"] == b["aircraft_px"] and a["lens_m"] == b["lens_m"]
+                    and float(a["runway_loss"]) > float(b["runway_loss"])
+                    and a["linear_sha256"] != b["linear_sha256"], "no distant runway contribution")
+        require(len(render(frames, "centre-only", "wrong pilot runway resolve", "-resolve")) == 1,
+                "late centre-only rejection")
+        return
     if mode == "pilot":
         lenses(render, frames, expected)
         return

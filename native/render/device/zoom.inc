@@ -120,3 +120,39 @@ float apronMeshFade(float depth, H2 band, float fixedFade, float distanceM, H2 p
     float axial = distanceM+dot(normal,world-target)/cosine;
     return apronWeight(band,axial);
 }
+
+#ifdef PILOT_DEPTH
+float pilotBlocked(PILOT_DEPTH depths, H2 uv, H4 tile, H4 light, float size) {
+    H2 tap = apronTexel(uv,tile,size);
+    if (!apronInside(tap,size)) return 0.0f;
+    float depth = PILOT_READ(depths,tap);
+    return depth<1.0f && depth<apronRunway(tap.x,tile,light,size) ? 1.0f : 0.0f;
+}
+
+// Integrate hard visibility over one output pixel, including the fade
+// at each ray. Only the distant, flat pilot fixture uses this path.
+float pilotVisibility(PILOT_DEPTH field, PILOT_DEPTH actor, float size, H2 delta, float pitch,
+                      float centre, float distanceM, H4 axes, H4 cascade, H4 inset, H4 light) {
+    // Bound both maps on the runway. Project their outermost possible
+    // edge at the nearest depth and expand by half an output pixel.
+    H4 worldTile = H4(cascade.xy,light.z,0.0f);
+    H2 reach = max(abs(cascade.xy)+0.5f*light.z,abs(inset.xy)+0.5f*inset.z);
+    H2 box = H2(reach.x/light.y+abs(centre),reach.y*axes.x)
+             * (distanceM/(distanceM-reach.y*axes.y)) + 0.5f*pitch;
+    if (abs(delta.x)>box.x || abs(delta.y)>box.y) return 1.0f;
+    float sum = 0.0f;
+    for (int j=0; j<16; ++j) for (int i=0; i<16; ++i) {
+        // Stratify both axes to keep the whole row from sharing the
+        // same grazing ray. Every 1/256 strip gets one sample.
+        H2 phase = H2(float((j*7+i*3)%16),float((i*7+j*5)%16));
+        H2 sub = (H2(float(i),float(j))+(phase+0.5f)/16.0f-8.0f)*(pitch/16.0f);
+        H2 p = apronGround(delta+sub,centre,distanceM,axes.xy);
+        H2 uv = H2(p.x*light.y,p.y);
+        float w = pilotBlocked(field,uv,worldTile,light,size);
+        float a = cascade.w>0.0f ? pilotBlocked(actor,uv,inset,light,size) : 0.0f;
+        float fade = apronWeight(axes.zw,distanceM-axes.y*p.y);
+        sum += fieldVisibility(1.0f-w,1.0f-a,fade,false);
+    }
+    return sum/256.0f;
+}
+#endif

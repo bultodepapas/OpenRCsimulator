@@ -136,6 +136,11 @@ if(SHADOW_FLIGHT_STREAM)
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" pilot)
         set_tests_properties(shadow_${SHADOW_DEVICE}_pilot_lens PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
         require_cases(shadow_${SHADOW_DEVICE}_pilot_lens)
+        add_test(NAME shadow_${SHADOW_DEVICE}_pilot_resolve COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/apron_flight.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" resolve)
+        set_tests_properties(shadow_${SHADOW_DEVICE}_pilot_resolve PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
+        require_cases(shadow_${SHADOW_DEVICE}_pilot_resolve)
         add_test(NAME shadow_${SHADOW_DEVICE}_tail_flight COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/tail_flight.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")

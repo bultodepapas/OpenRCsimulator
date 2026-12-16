@@ -365,6 +365,22 @@ Run `ctest --test-dir "$build" -V -R '_pilot_lens$'` on the [same approaches](#r
 
 The [CPU reference](render/device/stik_check.cpp) projects triangles onto the runway and excludes camera occlusion and field overlap at 16, 23, 32 and 41 samples per axis. `apron-flight-detail` magnifies the central autozoom region 16× at 100 m for **all 22 poses**. Compare with the identical 16×16 subpixel grid, require at least 90% of reference samples and at most 10% extra per pose, and reject a missing runway caster. Recovery and extra use that grid's reference count. The grid estimates differ. This crop diagnoses coverage without changing the normal image. Check the final output separately, including mesh silhouettes. The synthetic cuts do not exercise the installed Club station, continuous tracking or pilot acceptance.
 
+### Distant runway coverage
+
+Run `ctest --test-dir "$build" -V -R '_pilot_resolve$'`. `apron-flight-resolve` keeps the [100 m autozoom lens](#pilot-lens-cuts) at output resolution through all 22 poses. Project the bounds of both depth maps onto the runway. Inside their screen rectangle, distribute 256 hard comparisons per pixel over 16×16 cells, sampling each 1/256 strip once on both axes. Apply the field fade before averaging. `apron-flight-field` removes only the aircraft term on the runway. Require identical non-runway pixel positions and linear colors, a positive difference on the runway and identical primary and backup images. Reject the centre-only path at the first submission.
+
+- Check the summed absolute visibility error against the snapped maps (≤0.05 equivalent pixel per image). Compare every runway color with the inferred lighting. Subtract the reconstructed field-only loss per pixel to isolate the aircraft.
+- Separately project the original triangles at 83×83 and 127×127 samples per pixel. At each subpixel, check the first camera hit and attenuate the aircraft contribution by the fraction of light already blocked by the field. Credit the smaller of reference and recovered area in each pixel. Require ≥90% recovered and ≤10% added area against **each** grid on **each** image. Report the sum of absolute differences between the grids relative to the 83×83 total.
+
+16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `584437a152966cfc2812692c88fad92ec9a3e1251c867b4b1122661d4a7974be`. A regular 16×16 resolve on Ángela recovered 98.85% or more on a matching grid but only 78.94% on the worst 41×41 comparison. The same rows repeatedly missed a narrow shadow. Keep the independent grids.
+
+| Device | Runway difference in equivalent pixels | Min recovered, 83 / 127 | Max extra, 83 / 127 | Max grid disagreement |
+| --- | ---: | ---: | ---: | ---: |
+| Uranio · Vulkan 1920×1080 | 2.10–4.50 | 95.17% / 97.46% | 4.60% / 3.34% | 6.47% |
+| Ángela · Metal 2560×1600 | 4.64–9.88 | 97.17% / 97.74% | 2.71% / 1.40% | 4.82% |
+
+This diagnostic estimates the **whole aircraft** contribution. The GPU tests camera visibility at pixel centres. The reference counts partially hidden pixels, so silhouette error is included. Neither grid proves continuous area or individual tire and wire coverage. Check actual pilot motion, transition cost and legibility before enabling any flight path.
+
 ## Stik phase search
 
 Run `BUILD/tests/shadows/shadow_stik_phases native/assets/stik.asset` in a release build for the offline part of [3.2a](../docs/plans/native-shadows/math.md#joint-phase-and-local-refinement). Add `--all` for every sample. The [part table](render/device/phase_grid.hpp) uses the pinned intact index order. It isolates eight straight nose wire segments between the coil and the axle bend, the left main axle sleeve, the aluminum nose hub and the rubber nose tire. Keep the wire triangles fixed by identity through 60 mm nose compression. The left sleeve is stationary.

@@ -5,6 +5,10 @@
 #define H3 vec3
 #define H4 vec4
 #include "../horizon.inc"
+#ifdef STIK_SPLIT
+#define PILOT_DEPTH sampler2D
+#define PILOT_READ(map, at) texelFetch(map,ivec2(at),0).r
+#endif
 #include "../zoom.inc"
 #include "../club.inc"
 
@@ -71,6 +75,9 @@ void main() {
                     apronWeight(draw.vertices[2].zw,distanceM-draw.vertices[2].y*ground.y) :
                     apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM);
             v = fieldVisibility(v,a,fade,draw.flags.w==7u);
+            if (distanceM>0.0 && draw.cascade.w!=0.0)
+                v = pilotVisibility(depthMap,aircraftMap,size.x,delta/extent.x,draw.vertices[0].w/extent.x,
+                                    draw.eye.x,distanceM,draw.vertices[2],draw.cascade,draw.inset,draw.light);
 #endif
         }
 #endif

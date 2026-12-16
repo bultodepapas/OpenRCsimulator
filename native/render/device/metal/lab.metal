@@ -5,6 +5,8 @@ using namespace metal;
 #define H4 float4
 #include "../horizon.inc"
 #include "../club.inc"
+#define PILOT_DEPTH depth2d<float,access::read>
+#define PILOT_READ(map, at) map.read(uint2(at))
 #include "../zoom.inc"
 
 // Same byte layout and metre convention as trial.hpp and the Vulkan push block.
@@ -269,6 +271,9 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                     apronWeight(d.vertices[2].zw,distanceM-d.vertices[2].y*ground.y) :
                     apronFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM);
                 v = fieldVisibility(v,a,fade,d.flags.w==7);
+                if (distanceM>0 && d.cascade.w!=0)
+                    v = pilotVisibility(map,aircraft,size,delta/extent.x,d.vertices[0].w/extent.x,
+                                        d.eye.x,distanceM,d.vertices[2],d.cascade,d.inset,d.light);
             }
         }
     } else {

@@ -112,12 +112,12 @@ Point runwayPoint(const View& view, double x, double y, double zWorld) {
 
 // Independent binary64 projection and barycentric depth at texel centres.
 // Compare actual triangle coverage, including holes and thin components.
-enum class Layer { Combined, Aircraft, Field, Runway, FieldRunway, WithoutElevator };
+enum class Layer { Combined, Aircraft, Field, Runway, FieldRunway, ActorRunway, WithoutElevator };
 struct Crop { int x,y,w,h,rate; };
 std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool eye, double snap = 0,
                         Layer layer = Layer::Combined, PhaseSnap rounding = PhaseSnap::Reference,
                         EyePlane plane = EyePlane::Snapped, const Crop* crop = nullptr) {
-    const bool runway=layer==Layer::Runway || layer==Layer::FieldRunway;
+    const bool runway=layer==Layer::Runway || layer==Layer::FieldRunway || layer==Layer::ActorRunway;
     const int fullW = eye || runway ? width : side, fullH = eye || runway ? height : side;
     const int w = crop ? crop->w*crop->rate : fullW, h = crop ? crop->h*crop->rate : fullH;
     if (crop && ((!eye && !runway) || snap || view.crop ||
@@ -206,6 +206,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
     const auto& idx = fixture.indices;
     auto range = fixture.surfaces.begin();
     for (size_t i = 0; i < idx.size(); i += 3) {
+        if (layer==Layer::ActorRunway && fixture.frames[pose][idx[i]].role>7) continue;
         if (layer==Layer::FieldRunway && fixture.frames[pose][idx[i]].role<7) continue;
         if (eye && view.hideRoof && fixture.frames[pose][idx[i]].role==8) continue;
         if ((layer==Layer::Aircraft || layer==Layer::Field) && (fixture.frames[pose][idx[i]].role<7)!=(layer==Layer::Aircraft)) continue;
@@ -921,8 +922,9 @@ struct Footprint {
     std::vector<unsigned char> votes;
     std::array<unsigned,std::size(areaRates)> weights{}, peaks{};
     std::vector<unsigned char> samples{};
+    std::vector<double> visible{};
 };
-static Footprint footprint(const Fixture& f, unsigned pose, View view) {
+static Footprint footprint(const Fixture& f, unsigned pose, View view, double bandShift=0, int refinement=0) {
     const bool pilot=view.pilotLens;
     const auto first=pilot ? 0u : view.gear->firstIndex;
     const auto count=pilot ? f.fieldStart : gearParts[view.gear->arm-1].count;
@@ -944,19 +946,37 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view) {
     intact.gear=nullptr;
     unsigned grid=0;
     for (int rate:areaRates) {
+        if (view.resolve) {
+            if (refinement!=83 && refinement!=127) throw std::runtime_error("invalid pilot reference rate");
+            rate=refinement;
+        }
         crop.rate=rate;
         if (view.detail) result.samples.resize(crop.w*crop.h*rate*rate);
         auto sample=[&](View v,Layer layer) {
             return raster(f,pose,v,layer==Layer::Combined,0,layer,PhaseSnap::Reference,EyePlane::Snapped,&crop);
         };
-        const auto eye=sample(intact,Layer::Combined), full=sample(intact,Layer::Runway);
+        const auto eye=sample(intact,Layer::Combined);
+        const auto full=sample(intact,view.resolve ? Layer::ActorRunway : Layer::Runway);
+        if (view.resolve) result.visible.resize(crop.w*crop.h);
         const auto cut=sample(view,pilot ? Layer::FieldRunway : Layer::Runway);
         for (int y=0; y<crop.h; ++y) for (int x=0; x<crop.w; ++x) {
             unsigned covered=0;
             for (int dy=0; dy<rate; ++dy) {
                 const int start=((y*rate+dy)*crop.w+x)*rate;
+                // Weight overlap by the field light left at this subpixel.
+                // Unlike the single raster sample, the reference also tests
+                // first-hit camera visibility on every fine ray.
+                double overlap=0;
+                if (view.resolve) {
+                    const double row=(crop.y+y+(dy+.5)/rate-height/2)*double(view.width)/width;
+                    const double z=row/(view.down+row*view.forward/view.distance);
+                    const double t=std::clamp(.5-2*(z*view.forward+bandShift),0.,1.);
+                    overlap=t*t*(3-2*t);
+                }
                 for (int k=start; k<start+rate; ++k) {
                     const bool shadow=eye[k].role==7 && full[k].depth<1 && cut[k].depth==1;
+                    if (view.resolve && eye[k].role==7 && full[k].depth<1)
+                        result.visible[y*crop.w+x]+=(shadow ? 1. : overlap)/(rate*rate);
                     covered+=shadow;
                     if (view.detail) result.samples[k]=shadow;
                 }
@@ -965,7 +985,7 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view) {
             result.weights[grid]+=covered;
             result.peaks[grid]=std::max(result.peaks[grid],covered);
         }
-        if (view.detail) break;
+        if (view.detail || view.resolve) break;
         ++grid;
     }
     return result;
@@ -1112,6 +1132,103 @@ static void detailArea(const Fixture& f, unsigned pose, View view, std::span<con
     if (!expected || 10*matches<9*expected || 10*(seen-matches)>expected)
         throw std::runtime_error("lost distant pilot shadow");
 }
+
+// Measure the filtered shadow against two independent controls. The maps
+// check address and fade math. Direct triangle projection includes camera
+// occlusion and measures the visible contribution of the aircraft alone.
+struct PilotResolve {
+    double runwayLoss=0, resolveError=0, resolvePeak=0;
+    unsigned resolvedPixels=0;
+    std::vector<float> mesh;
+    struct Coverage {
+        Footprint area{};
+        double recovered=0, spill=0, predicted=0;
+        void prepare(Footprint input) {
+            area=std::move(input);
+            predicted=std::accumulate(area.visible.begin(),area.visible.end(),0.);
+        }
+        void compare(int x,int y,double change) {
+            const auto& c=area.crop;
+            const int u=x-c.x, v=y-c.y;
+            const double ref=u>=0 && u<c.w && v>=0 && v<c.h ? area.visible[v*c.w+u] : 0;
+            recovered+=std::min(ref,change);
+            spill+=std::max(0.,change-ref);
+        }
+        bool valid() const {
+            return predicted>0 && recovered>=.90*predicted && spill<=.10*predicted;
+        }
+    } base, fine;
+    double drift=0;
+
+    void prepare(const Fixture& f,unsigned pose,View view,double shift) {
+        // Compare each grid independently and report the spatial
+        // disagreement even when their total areas happen to match.
+        base.prepare(footprint(f,pose,view,shift,83));
+        fine.prepare(footprint(f,pose,view,shift,127));
+        for (size_t i=0;i<base.area.visible.size();++i)
+            drift+=std::abs(fine.area.visible.at(i)-base.area.visible[i]);
+    }
+    void check(const View& view,int x,int y,float sample,
+               const std::vector<Hit>& field,const std::vector<Hit>& actor,
+               const std::vector<Hit>& gridField,const std::vector<Hit>& gridActor,
+               const auto& visibility,const auto& matches,int& snappedGround,int& wrongGround) {
+        // Reference the entire output independently of the shader's
+        // fitted box. All blockers lie within 2 m at this 100 m cut.
+        const double pitch=double(view.width)/width;
+        double loss=0, snappedLoss=0, fieldLoss=0;
+        if (std::abs(x+.5-width/2)*pitch<4 && std::abs((y+.5-height/2)*pitch)<.15) {
+            for (int j=0;j<16;++j) for (int i=0;i<16;++i) {
+                const double sy=(j*16+(7*i+5*j)%16+.5)/256;
+                const double sx=(i*16+(7*j+3*i)%16+.5)/256;
+                const double dy=(y-height/2+sy)*pitch;
+                const double z=dy/(view.down+dy*view.forward/view.distance);
+                const double axial=view.distance-view.forward*z;
+                const double pos=view.center+(x-width/2+sx)*pitch*axial/view.distance;
+                auto occluded=[&](const std::vector<Hit>& map, ApronTile tile) {
+                    const double unit=double(tile.span)/side;
+                    const int col=int(std::floor((pos*view.light_y-tile.u)/unit+side/2));
+                    const int line=int(std::floor((z-tile.v)/unit+side/2));
+                    if (col<0 || col>=side || line<0 || line>=side) return false;
+                    const double u=tile.u+(col+.5-side/2)*unit;
+                    const double plane=.5-u*view.light_x/(4*view.light_y);
+                    return map[line*side+col].depth<std::min(plane,1.);
+                };
+                auto light=[&](const auto& f,const auto& a) {
+                    return visibility(occluded(f,view.field),!view.fieldOnly && occluded(a,view.actor),axial);
+                };
+                loss+=1-light(field,actor);
+                snappedLoss+=1-light(gridField,gridActor);
+                fieldLoss+=1-visibility(occluded(gridField,view.field),false,axial);
+            }
+        }
+        const double actual=1.-sample;
+        if (!view.fieldOnly) {
+            const double change=std::max(0.,actual-fieldLoss/256);
+            base.compare(x,y,change);
+            fine.compare(x,y,change);
+        }
+        runwayLoss+=actual;
+        resolvePeak=std::max(resolvePeak,actual);
+        resolvedPixels+=actual>0;
+        resolveError+=std::abs(snappedLoss/256-actual);
+        snappedGround+=!matches(sample,float(1-snappedLoss/256));
+        wrongGround+=!matches(sample,float(1-loss/256));
+    }
+    void report(const View& view) const {
+        std::cout << " field_control=" << view.fieldOnly << " runway_loss=" << runwayLoss
+                  << " shaded_pixels=" << resolvedPixels << " max_loss=" << resolvePeak
+                  << " resolve_error=" << resolveError << " mesh_sha256="
+                  << sha256({reinterpret_cast<const std::uint8_t*>(mesh.data()),mesh.size()*sizeof(float)});
+        if (!view.fieldOnly)
+            std::cout << " projected=" << base.predicted << " recovered=" << base.recovered << " spill=" << base.spill
+                      << " projected127=" << fine.predicted << " recovered127=" << fine.recovered
+                      << " spill127=" << fine.spill << " drift=" << drift;
+        if (resolveError>.05 || (!view.fieldOnly && !resolvedPixels))
+            throw std::runtime_error("wrong pilot runway resolve");
+        if (!view.fieldOnly && (!base.valid() || !fine.valid()))
+            throw std::runtime_error("distant shadow outside projected coverage");
+    }
+};
 
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
              std::span<const float> fieldDepth, std::span<const float> diagnostics,
@@ -1273,6 +1390,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     // rational arithmetic for the runway row, including ties at 3.6 m.
     const int spanMM = int(std::lround(view.width*1000));
     unsigned aircraftPixels=0;
+    PilotResolve resolve;
+    if (view.resolve && !view.fieldOnly) resolve.prepare(fixture,pose,view,shift);
     std::vector<unsigned char> observed;
     if (view.detail) observed.resize(width*height);
     for (int y = 0; y < height; ++y) {
@@ -1311,6 +1430,10 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             eyeErrors += mismatch(camera[y*width+x]);
             snappedEyeErrors += mismatch(snappedEye[y*width+x]);
             if (role != 7) {
+                if (view.resolve) {
+                    resolve.mesh.push_back(float(y*width+x));
+                    resolve.mesh.insert(resolve.mesh.end(),rgb.begin(),rgb.end());
+                }
                 if (view.crop && role<7) throw std::runtime_error("visible aircraft in cropped view");
                 roofPixels += role==8;
                 aircraftPixels += role<7;
@@ -1411,6 +1534,11 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 if (sample[1]!=1) throw std::runtime_error("unexpected runway shadow");
                 continue;
             }
+            if (view.resolve) {
+                resolve.check(view,x,y,sample[1],field,actor,gridField,gridActor,
+                              visibility,matches,snappedGround,wrongGround);
+                continue;
+            }
             const double worldX = view.center + (x+.5-width/2)*view.width/width*ratio;
             const double receiverX = view.altitude > 0 ? worldX*std::hypot(1.,view.slope)-double(view.slope)*view.altitude : worldX;
             const int u = int(std::floor(side/2+(receiverX*view.light_y+double(view.altitude)*view.light_x-view.field.u)/fieldPitch));
@@ -1464,7 +1592,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         std::cout << " run=" << pose/6+1 << " tick=" << sample.tick << " east_m=" << sample.east << " height_m=" << -sample.down;
     }
     if (view.sweep) std::cout << " partial_actor=" << partialHits;
-    if (view.detail) detailArea(fixture,pose,view,observed);
+    if (view.resolve) resolve.report(view);
+    else if (view.detail) detailArea(fixture,pose,view,observed);
     else if (view.pilotLens && view.distance==100) {
         if (stamp%2) pilotArea(fixture,pose,view);
         std::cout << " runway_centres=" << (actorOnly ? "sampled" : "unresolved");

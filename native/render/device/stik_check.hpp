@@ -51,7 +51,7 @@ struct View {
     bool gearArea = false;
     // Diagnostic lens cuts aim at the runway.
     double distance = 16, down = .6, forward = .8;
-    bool pilotLens = false, detail = false;
+    bool pilotLens = false, detail = false, resolve = false, fieldOnly = false;
 };
 View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool flight);
 ApronTile fitApron(const Fixture&, unsigned pose, const View&, bool fit, bool small, bool noBackup);
