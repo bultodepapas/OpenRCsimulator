@@ -152,7 +152,8 @@ func _layout() -> void:
 	_check("layout identity is the plant layout plus the ruleset suffix; identity pins ruleset, course and path policy",
 		sim.model.state_layout_identity == Plant.LAYOUT_ELECTRIC + "+openrc-local-race-v1"
 		and sim.model.identity.race_ruleset == Track.RULESET and sim.model.identity.race_course == _course.identity
-		and sim.model.identity.race_path_policy == Track.PATH_POLICY and sim.model.identity.law == Plant.LAW_ELECTRIC)
+		and sim.model.identity.race_path_policy == Track.PATH_POLICY and sim.model.identity.law == Plant.LAW_ELECTRIC
+		and sim.model.identity.race_notice_policy == "qualified-outside-v1")
 	var bad: Dictionary = h.wrapper.initial_frame(_pad_body())
 	bad.modes[RaceModel.MODE_NEXT_GATE] = 4
 	var refused: String = _reset(h, bad)
@@ -355,6 +356,15 @@ func _scripted_crossing() -> void:
 		backwards.append_array(_step(h, FC.neutral_input()))
 	_check("RACE-12 flying gate 0 backwards does not score", message.is_empty() and backwards.is_empty() and sim.state[RB.POS + 1] < -1.0
 		and sim.modes[RaceModel.MODE_NEXT_GATE] == 0 and sim.modes[RaceModel.MODE_UNRESOLVED] == 0, _types(backwards))
+	message = _reset(h, _racing_frame(h, _body(15.0, -0.001, 2.0, M.v3(0.0, 0.5, 0.0))))
+	var before: Dictionary = sim.checkpoint()
+	var miss := _step(h, FC.neutral_input())
+	var after := _frame_bytes(sim)
+	_check("a slow crossing 15 m north of the aperture passes the plane silently", message.is_empty() and miss.is_empty()
+		and sim.state[RB.POS + 1] > 0.0 and sim.modes[RaceModel.MODE_NEXT_GATE] == 0 and sim.modes[RaceModel.MODE_UNRESOLVED] == 0)
+	var restored: bool = sim.restore_checkpoint(before)
+	sim.set_paused(false)
+	_check("the silent crossing replays byte-for-byte", restored and _step(h, FC.neutral_input()).is_empty() and _frame_bytes(sim) == after)
 	sim.free()
 
 
@@ -381,6 +391,7 @@ func _crash_in_race() -> void:
 		record.terminal and not record.valid and record.phase == "ABORTED" and record.reason == "crash" and record.laps.size() == 1
 		and record.laps[0].duration_s == 12.5 and record.course_identity == _course.identity and record.ruleset == Track.RULESET
 		and record.path_policy == Track.PATH_POLICY and record.acceleration_envelope_mps2 == 250.0
+		and record.notice_policy == sim.model.identity.race_notice_policy
 		and var_to_bytes(record) == var_to_bytes(h.wrapper.result({body = sim.state, continuous = sim.continuous, aux = sim.aux,
 			modes = sim.modes})))
 	sim.free()

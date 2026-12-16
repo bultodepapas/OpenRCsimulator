@@ -11,13 +11,16 @@
 # only accepted endpoints, so the accepted piece of a tick is the straight chord between the previous and the candidate
 # accepted CG positions, valid only when the endpoint did not jump (no legacy body filter, no endpoint body correction).
 # Its in-plane uncertainty is eps = A·dt²/8 with the declared envelope A = 250 m/s² (about 0.54 mm at 240 Hz). A chord
-# whose measured velocity change implies more than A is unqualified: every crossing on it is unresolved. A crossing with
-# normal speed below 1 m/s is unresolved (near grazing). Unresolved crossings never score; they count in a checkpointed
+# whose measured velocity change implies more than A is unqualified. Every crossing on it is unresolved. Below 1 m/s
+# normal speed, only a definite miss stays silent. Unresolved crossings never score and count in a checkpointed
 # counter and never abort the attempt. This is declared, bounded evidence for local practice timing, not a proof that
 # the true path stayed within the envelope, and not FAI/MultiGP compliance.
 extends RefCounted
 
 const Gates := preload("res://sim/race/gate_crossing.gd")
+
+## The unresolved counter is checkpointed. A diagnostic change leaves the scoring rules and best times comparable.
+const NOTICE_POLICY := "qualified-outside-v1"
 
 ## Aux suffix (float64), offsets relative to the suffix start.
 const AUX_SIZE := 9
@@ -287,7 +290,9 @@ static func _score(aux: PackedFloat64Array, modes: PackedInt64Array, piece: Dict
 		if not found.crossed or not found.direction_ok:
 			continue
 		var status: String = found.status
-		if not piece.qualified or not (float(found.normal_speed_mps) >= float(rules.min_normal_speed_mps)):
+		# Keep outside items in the ordering so tie windows retain their anchors.
+		if not piece.qualified or (status != Gates.STATUS_OUTSIDE \
+				and not (float(found.normal_speed_mps) >= float(rules.min_normal_speed_mps))):
 			status = Gates.STATUS_UNRESOLVED
 		elif piece.has("p1_accepted") and Gates._dot_offset(gates[index].n, piece.p1_accepted, gates[index].c) < 0.0:
 			status = Gates.STATUS_UNRESOLVED # DR-19g: an impact bounced the quad back before the plane

@@ -264,15 +264,24 @@ func _crash_ties() -> void:
 func _unresolved() -> void:
 	var race: Dictionary = _racing(3.0)
 	var unqualified: Dictionary = _advance(race, _through(0, 900, 0.1, 0.0, false, false))
-	var grazing: Dictionary = _advance(race, _through(0, 900, 0.5 * DT))
+	for speed: float in [0.5, 2.0]:
+		var outside: Dictionary = _advance(race, _through(0, 900, speed * DT, 15.0))
+		var center: Dictionary = _advance(race, _through(0, 900, speed * DT))
+		_check("a qualified crossing 15 m wide at %.1f m/s is silent" % speed, outside.valid
+			and outside.events.is_empty() and outside.race.modes == race.modes and outside.race.aux == race.aux)
+		_check("at the center %.1f m/s either scores or warns once" % speed, center.valid
+			and center.race.modes[Director.D_NEXT_GATE] == (1 if speed == 2.0 else 0)
+			and center.race.modes[Director.D_UNRESOLVED] == (0 if speed == 2.0 else 1)
+			and _types(center.events) == ("race_gate" if speed == 2.0 else ""))
+	var uncertain: Dictionary = _advance(race, _through(0, 900, 0.5 * DT, 15.0, false, false))
+	_check("an unqualified chord cannot establish a definite miss", uncertain.valid
+		and uncertain.events.is_empty() and uncertain.race.modes[Director.D_UNRESOLVED] == 1)
 	var epsilon: float = Gates.chord_bound_m(float(_rules.acceleration_envelope_mps2), DT)
 	var banded: Dictionary = _advance(race, _through(0, 900, 0.1, 1.5 - 0.5 * epsilon))
 	var clear: Dictionary = _advance(race, _through(0, 900, 0.1, 1.5 - 2.0 * epsilon))
 	_check("RACE-06/10 a crossing on an unqualified chord is unresolved: no progress, the counter increments",
 		unqualified.events.is_empty() and unqualified.race.modes[Director.D_NEXT_GATE] == 0
 		and unqualified.race.modes[Director.D_UNRESOLVED] == 1 and unqualified.valid)
-	_check("RACE-06 a crossing below 1 m/s normal speed is unresolved", grazing.events.is_empty()
-		and grazing.race.modes[Director.D_UNRESOLVED] == 1)
 	_check("RACE-06 a crossing within the declared chord band of an edge is unresolved; 2 eps inside scores",
 		banded.race.modes[Director.D_UNRESOLVED] == 1 and banded.race.modes[Director.D_NEXT_GATE] == 0
 		and clear.race.modes[Director.D_NEXT_GATE] == 1, "eps %.6f m" % epsilon)

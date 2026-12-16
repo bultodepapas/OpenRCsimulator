@@ -361,6 +361,10 @@ func _case_prepare() -> Node:
 		free.prepared and free.race == null and free.records_identity().is_empty() and free.identity().race.course == "" and free.identity().race.ruleset == ""
 		and var_to_bytes(free.identity()) != var_to_bytes(identity) and free.input_size() == FC.INPUT_SIZE, free.load_error)
 	var category: String = s.records_identity()
+	var legacy: Dictionary = s.checkpoint()
+	legacy.identity.model.erase("race_notice_policy")
+	_check("an old notice counter cannot resume under the new diagnostic policy", not s.restore_checkpoint(legacy)
+		and identity.model.race_notice_policy == Director.NOTICE_POLICY and s.records_identity() == category)
 	var opts := {race_track = TRACK, throttle_limit = THROTTLE_LIMIT}
 	_check("the same course, obstacle inventory and law reproduce the records key", free.prepare(_field, opts)
 		and not category.is_empty() and category != s.course.identity and free.records_identity() == category)

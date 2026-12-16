@@ -129,6 +129,7 @@ static func wrap(source_plant: RefCounted, prepared_course: Dictionary, kernel_v
 	identity.race_ruleset = Track.RULESET
 	identity.race_course = str(prepared_course.identity)
 	identity.race_path_policy = Track.PATH_POLICY
+	identity.race_notice_policy = Director.NOTICE_POLICY
 	vehicle.identity = identity
 	# Lambdas capture the wrapper so the installed model keeps it (and the plant) alive.
 	vehicle.sample_tick = func(frame: Dictionary, pilot_frame: PackedFloat64Array, clock: Dictionary) -> Dictionary:
@@ -222,7 +223,7 @@ func result(frame: Dictionary) -> Dictionary:
 		go_time_s = aux[Director.A_GO_TIME], finish_time_s = aux[Director.A_FINISH_TIME],
 		reason = Director.REASON_NAMES[modes[Director.D_REASON]], reason_code = int(modes[Director.D_REASON]),
 		unresolved = int(modes[Director.D_UNRESOLVED]), gates_passed = int(modes[Director.D_GATES_TOTAL]),
-		course_identity = str(course.identity), track_id = str(course.track_id), field_id = str(course.field_id),
+		notice_policy = Director.NOTICE_POLICY, course_identity = str(course.identity), track_id = str(course.track_id), field_id = str(course.field_id),
 		ruleset = Track.RULESET, path_policy = Track.PATH_POLICY,
 		acceleration_envelope_mps2 = float(rules.acceleration_envelope_mps2),
 		tie_window_s = float(rules.tie_window_s)}
