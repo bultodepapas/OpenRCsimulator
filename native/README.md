@@ -238,11 +238,24 @@ The seven submissions per light and control cover neutral, yaw +18°, pitch −1
 
 #### Rudder shadow in flight
 
-Run `ctest --test-dir "$build" -V -R '_tail_flight$'` with the built-in producer. The [test](tests/shadows/tail_flight.py) uses `flight-contact-north --audit-tail` to draw each accepted pose twice. Only the second aircraft light pass omits the rudder skin. Keep every camera role, camera depth and runway visibility value unchanged. Match the original image to the direct flight on the same device. Require one receipt for each pair.
+Run `ctest --test-dir "$build" -V -R '_tail_flight(_large)?$'` with the built-in producer. The [test](tests/shadows/tail_flight.py) uses `flight-contact-north --audit-tail` to draw each accepted pose twice. Only the second aircraft light pass omits the rudder skin. Keep every camera role, camera depth and runway visibility value unchanged. Match the original image to the direct flight on the same device. Require one receipt for each pair.
 
 The airframe shares the elevator's material in flight. Remove the elevator in two extra CPU projections and reject a competing hit within twice the depth tolerance, both before and after grid rounding. Require eight isolated shadow samples and eight lit controls for a matched view. Keep smaller sets unqualified and continue to the next pose. `--audit-tail-stale` puts only the initial rudder back in the second pose's aircraft map. It must fail before that pose gets a verified receipt. This audit requires a fixed roster. Reject a propeller strike before drawing with obsolete indices.
 
 16 December 2026 · 3.1 · [Input digest](#regression-evidence) `4ff3492ecdfcf274336c3680672f9d3a394f5a10efdbcc551317a12b8045a1d3`. Uranio Vulkan at 1920×1080 and Ángela Metal at 2560×1600 each matched both reciprocal launches, tick 4690 and all three [first compressions](#visible-wheel-separation). Each device also rejected stale rudder depth on both headings. At yaw input ±0.35 with pitch +0.25 the westbound return at tick 100 and its hold supplied six isolated samples on Uranio and eight on Ángela. At full input reversal the rudder reached −22.62°. No ray touched its skin among 1,027 eligible samples on Uranio and 1,979 on Ángela. Both recovered eight after reset. These results cover selected pixels in the tracking view with diagnostic materials. They do not establish continuous coverage, GPU triangle identity or pilot visibility.
+
+##### Isolated rays and triangle attribution
+
+Compare `flight-contact-north` and `flight-contact-2048-north` under 45° north light. At **every** eligible elevator centre with only rudder intersections, compare signed visibility and linear colour with the skin present and omitted. Count dark → lit, always lit and always dark separately. Reject new darkening. The original quota additionally requires a definite interior light-map triangle in both ideal and grid-rounded rasters, separated from the receiver by more than 1 mm. Hits within 5% barycentric weight of a triangle edge cannot supply that identity.
+
+16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `ef7649f45aecbd40be4478ddacb32d7bb93ae16d3dc54ee13fff8d89e37d597a`. Primis Vulkan 1080p, westbound partial reversal at tick 100 and its hold. Both runs found eight isolated rays among 931 candidates. Both **remain unqualified** for the eight strict witnesses. The full reversal has no isolated rays. The [5° east-light test](#changing-the-flight-light-grid) measures different receivers.
+
+| D32 grid | Dark → lit | Always lit | Strict transfers | Edge hits | Other taps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1024² | 7 | 1 | 6 | 1 | 1 |
+| 2048² | 8 | 0 | 5 | 3 | 0 |
+
+At 2560×1600 on Ángela Metal, both grids matched the strict quota in the partial reversal and at all six wheel contacts. The all-ray check still exposed differences. Westbound at tick 100 both changed 13/17. At the initial westbound pose the larger grid changed 41/43 against 43/43 at 1024². Report the misses even when the quota passes.
 
 ## Stik apron
 
@@ -1058,6 +1071,21 @@ The westbound nose remains airborne at ticks 2163 and 2166. Its area at 2163 is 
 | --- | ---: | ---: | ---: |
 | Uranio · Vulkan 1080p | 83.2% | 85.6% | 95.9% |
 | Ángela · Metal 2560×1600 | 83.1% | 84.8% | 96.2% |
+
+### Changing the flight light grid
+
+Pair `_station_detail` with `_station_large`. The latter runs `flight-station-aa-2048-5-east` and `flight-station-detail-2048-5-east`. A single 2048² D32 map serves both the aircraft and ground. This increases logical light depth from 4 to 16 MiB. The fine camera remains 1024² and the 2 m light span and 4 m depth range stay fixed. Keep 1024² as the default. This experiment makes no timing claim.
+
+Check both physical and uploaded camera rays against the sampled depth map with independent 0.1 pixel accumulated error limits. Require the larger grid to recover at least 90% of each tyre contribution, including the airborne nose, under the same excess and uncertainty limits. These are resolved areas per pixel. Opposite subpixel errors in one pixel can cancel. [Q03](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance) still needs matched sample positions and receiver identities.
+
+16 December 2026 · [Same inputs as the tail comparison](#isolated-rays-and-triangle-attribution). At west tick 2163, changing only the grid improved nose recovery on the selected light. The improvement does not extend to all poses or to [every self-shadow](#isolated-rays-and-triangle-attribution).
+
+| Offscreen | 1024² · pilot | 2048² · pilot | 1024² · 8× | 2048² · 8× |
+| --- | ---: | ---: | ---: | ---: |
+| Uranio · Vulkan 1080p | 84.4% | 93.7% | 83.2% | 93.0% |
+| Ángela · Metal 2560×1600 | 85.6% | 94.6% | 83.1% | 93.6% |
+
+Primis repeated the 2048² Vulkan result at 1080p. Keep this grid opt-in. The original 1024² mode remains covered, including the failure to recover the airborne nose.
 
 ## Neutral Stik asset
 

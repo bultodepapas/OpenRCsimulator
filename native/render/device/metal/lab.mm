@@ -359,13 +359,16 @@ struct Host {
     id<MTLTexture> camera, record, diagnostic, map = nil, inset = nil;
     id<MTLBuffer> readback;
     Mesh mesh;
-    static constexpr size_t pixels = width*height, mapPixels = side*side;
-    static constexpr size_t diagnosticOffset = mapPixels*sizeof(float);
-    static constexpr size_t recordOffset = diagnosticOffset+pixels*2*sizeof(float);
-    static constexpr size_t actorOffset = recordOffset+pixels*4*sizeof(float);
+    static constexpr size_t pixels = width*height;
+    const unsigned mapSide;
+    const size_t mapPixels = mapSide*mapSide;
+    const size_t diagnosticOffset = mapPixels*sizeof(float);
+    const size_t recordOffset = diagnosticOffset+pixels*2*sizeof(float);
+    const size_t actorOffset = recordOffset+pixels*4*sizeof(float);
 
     Host(const stik::Fixture* model, bool off, bool split, bool ground, bool sectors, bool horizon,
-         std::string_view fault, bool direct, bool flight, bool aa) {
+         std::string_view fault, bool direct, bool flight, std::string_view mode) : mapSide(lightSide(mode)) {
+        const bool aa=stationAA(mode);
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
         auto source = [NSString stringWithUTF8String:metalSource];
@@ -405,7 +408,7 @@ struct Host {
             if (fault == "allocation") throw std::runtime_error("injected depth allocation refusal");
             if (flight) precise=pipeline(device,library,@"lightPlane",@"planeDepth",false,true);
             if (!flight || split) shadow=pipeline(device,library,model ? @"stikDepth" : @"shelterDepth",nil);
-            map = texture(device,MTLPixelFormatDepth32Float,side,side,true);
+            map = texture(device,MTLPixelFormatDepth32Float,mapSide,mapSide,true);
             if (split) inset = texture(device,MTLPixelFormatDepth32Float,ground ? width : model ? side : 512,
                                        ground ? height : model ? side : 512,true);
         }
@@ -444,7 +447,7 @@ struct Host {
         unsigned draws = 0;
         const auto& batch = control ? *control : mesh;
         if (batch.vertices) {
-            if (precise && !display && !actor) params.vertices[1][3]=side;
+            if (precise && !display && !actor) params.vertices[1][3]=mapSide;
             if (!display && actor) {
                 if (params.flags[0]) actorProjection(params);
                 else params.flags[3]=10;
@@ -501,7 +504,7 @@ struct Host {
                   destinationBytesPerRow:pitch destinationBytesPerImage:pitch*h];
         };
         if (mesh.vertices || sectors) {
-            if (map) region(map,0,0,side,side,0,side*4);
+            if (map) region(map,0,0,mapSide,mapSide,0,mapSide*4);
             if (mesh.vertices && inset && trial.draw.flags[0]) region(inset,0,0,side,side,actorOffset,side*4);
             region(diagnostic,0,0,width,height,map ? diagnosticOffset : 0,width*8);
             region(record,0,0,width,height,map ? recordOffset : recordOffset-diagnosticOffset,width*16);
@@ -580,7 +583,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
-    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,airborne,stationAA(mode));
+    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,airborne,mode);
     auto eyePlane = stik::EyePlane::Snapped;
     std::optional<CameraProbe> probe;
     Mesh ramps, controlLight;
@@ -789,17 +792,17 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             std::cout << "submitted=" << stamp << " view=" << view << " world_draws=" << worldDraws
                       << " actor_draws=" << actorDraws;
             if (sectors) {
-                sector.compare(view,stamp,bytes+Host::diagnosticOffset/4,bytes+Host::recordOffset/4);
+                sector.compare(view,stamp,bytes+host.diagnosticOffset/4,bytes+host.recordOffset/4);
             } else if (atlas) {
-                atlas->check(*model,projection,8,stik::PhaseSnap::FloatUp,{bytes,Host::mapPixels});
+                atlas->check(*model,projection,8,stik::PhaseSnap::FloatUp,{bytes,host.mapPixels});
             } else if (model) {
                 // Compare the ideal projection separately from the 1/256 pixel grid hypothesis.
-                if (apronPair(mode,view)) fallback.check(view%2,{bytes+Host::recordOffset/4,Host::pixels*4});
-                const size_t mapPixels = off ? 0 : Host::mapPixels;
+                if (apronPair(mode,view)) fallback.check(view%2,{bytes+host.recordOffset/4,Host::pixels*4});
+                const size_t mapPixels = off ? 0 : host.mapPixels;
                 stik::compare(*model,pose,projection,stamp,8,{bytes,mapPixels},
                     {bytes+mapPixels,Host::pixels*2},
                     {bytes+mapPixels+Host::pixels*2,Host::pixels*4},directory,
-                    paired ? std::span<const float>{bytes+Host::actorOffset/4,Host::mapPixels} : std::span<const float>{},eyePlane,(mode=="tail" || tailFlight) ? &tail : nullptr);
+                    paired ? std::span<const float>{bytes+host.actorOffset/4,host.mapPixels} : std::span<const float>{},eyePlane,(mode=="tail" || tailFlight) ? &tail : nullptr);
                 if (feed && view+1==views) feed->report(std::cout,stamp,views);
             } else {
                 Readback data{};

@@ -127,8 +127,16 @@ UniqueShaderModule shader(Device device, const char *name) {
 
 enum class Pass { Eye, Fine, World, LightPlane, Actor, Ground };
 
+Extent2D passExtent(Pass pass,bool indexed,Extent2D light) {
+    if (pass==Pass::Ground || pass==Pass::Eye) return screen;
+    if (pass==Pass::Fine) return tile;
+    if (pass==Pass::Actor && !indexed) return actorTile;
+    return light;
+}
+
 UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pass pass,
-                        const char *fragment = nullptr, bool indexed = false, bool direct = false) {
+                        const char *fragment = nullptr, bool indexed = false, bool direct = false,
+                        Extent2D light = tile) {
     const bool lightPass = pass != Pass::Eye && pass != Pass::Fine;
     const auto name = pass == Pass::Actor ? "actor" : lightPass ? "light" : "eye";
     const bool plane = pass == Pass::LightPlane;
@@ -139,7 +147,7 @@ UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pa
         frag = shader(device, plane ? "plane_depth" : fragment);
         modules.emplace_back(PipelineShaderStageCreateFlags{}, ShaderStageFlagBits::eFragment, *frag, "main");
     }
-    const auto extent = pass == Pass::Ground ? screen : pass == Pass::Actor && !indexed ? actorTile : (lightPass || pass==Pass::Fine) ? tile : screen;
+    const auto extent = passExtent(pass,indexed,light);
     Rect2D scissor({}, extent);
     Viewport viewport(0, 0, float(extent.width), float(extent.height), 0, 1);
     VertexInputBindingDescription binding(0, sizeof(stik::Vertex), VertexInputRate::eVertex);
@@ -227,7 +235,7 @@ struct MeshBatch {
 
 uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layout, const Frame &frame, Draw draw,
             ImageView zBuffer, const std::vector<ImageView> &outputs, Pass pass = Pass::Eye, const MeshBatch *batch = nullptr,
-            const std::vector<stik::Surface>* casterRanges = nullptr) {
+            const std::vector<stik::Surface>* casterRanges = nullptr, Extent2D light = tile) {
     const bool lightPass = pass != Pass::Eye && pass != Pass::Fine;
     RenderingAttachmentInfo z(zBuffer, ImageLayout::eDepthStencilAttachmentOptimal, {}, {}, {},
                               AttachmentLoadOp::eClear, AttachmentStoreOp::eStore, ClearDepthStencilValue(1, 0));
@@ -235,10 +243,10 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
     for (auto output : outputs)
         colours.emplace_back(output, ImageLayout::eColorAttachmentOptimal, ResolveModeFlagBits::eNone, ImageView{},
                              ImageLayout::eUndefined, AttachmentLoadOp::eClear, AttachmentStoreOp::eStore);
-    cmd.beginRendering({{}, {{}, pass == Pass::Ground ? screen : pass == Pass::Actor && !batch ? actorTile : (lightPass || pass==Pass::Fine) ? tile : screen}, 1, 0, uint32_t(colours.size()), colours.data(), &z});
+    cmd.beginRendering({{}, {{}, passExtent(pass,batch!=nullptr,light)}, 1, 0, uint32_t(colours.size()), colours.data(), &z});
     cmd.bindPipeline(PipelineBindPoint::eGraphics, pipelineHandle);
     if (batch) {
-        if (pass==Pass::LightPlane) draw.vertices[1][3]=float(tile.width);
+        if (pass==Pass::LightPlane) draw.vertices[1][3]=float(light.width);
         if (pass==Pass::Ground) draw.flags[3]=10;
         if (pass==Pass::Actor) actorProjection(draw);
         cmd.bindVertexBuffers(0, *batch->buffer, DeviceSize(0));
@@ -294,9 +302,9 @@ void copy(CommandBuffer cmd, Image image, Buffer buffer, const Trial &trial, Dev
 
 constexpr size_t tilePixels = tile.width * tile.height;
 constexpr size_t diagnosticCount = 2 * screen.width * screen.height;
-constexpr size_t sampleCount = tilePixels + 3 * diagnosticCount;
 
-void read_full(CommandBuffer cmd, Image map, Image actor, Image diagnostics, Image record, Buffer buffer) {
+void read_full(CommandBuffer cmd, Image map, Image actor, Image diagnostics, Image record, Buffer buffer, Extent2D light) {
+    const size_t count=light.width*light.height;
     for (Image source : {map, actor}) if (source)
         transition(cmd, source, depthAspect, ImageLayout::eDepthStencilReadOnlyOptimal, ImageLayout::eTransferSrcOptimal,
                PipelineStageFlagBits::eFragmentShader, AccessFlagBits::eShaderRead,
@@ -305,11 +313,11 @@ void read_full(CommandBuffer cmd, Image map, Image actor, Image diagnostics, Ima
         transition(cmd, source, colourAspect, ImageLayout::eColorAttachmentOptimal, ImageLayout::eTransferSrcOptimal,
                    PipelineStageFlagBits::eColorAttachmentOutput, AccessFlagBits::eColorAttachmentWrite,
                    PipelineStageFlagBits::eTransfer, AccessFlagBits::eTransferRead);
-    BufferImageCopy depthRegion(0, 0, 0, {depthAspect, 0, 0, 1}, {}, {tile.width, tile.height, 1});
-    BufferImageCopy eyeRegion(map ? tilePixels*sizeof(float) : 0, 0, 0, {colourAspect, 0, 0, 1}, {}, {screen.width, screen.height, 1});
+    BufferImageCopy depthRegion(0, 0, 0, {depthAspect, 0, 0, 1}, {}, {light.width, light.height, 1});
+    BufferImageCopy eyeRegion(map ? count*sizeof(float) : 0, 0, 0, {colourAspect, 0, 0, 1}, {}, {screen.width, screen.height, 1});
     if (map) cmd.copyImageToBuffer(map, ImageLayout::eTransferSrcOptimal, buffer, depthRegion);
     if (actor) {
-        depthRegion.bufferOffset = sampleCount*sizeof(float);
+        depthRegion.bufferOffset = (count+3*diagnosticCount)*sizeof(float);
         cmd.copyImageToBuffer(actor, ImageLayout::eTransferSrcOptimal, buffer, depthRegion);
     }
     cmd.copyImageToBuffer(diagnostics, ImageLayout::eTransferSrcOptimal, buffer, eyeRegion);
@@ -493,9 +501,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         throw Unavailable("cascade zoom requires 8 subpixel bits");
     if (model && model->receive && props.limits.subPixelPrecisionBits<8)
         throw std::runtime_error("Stik self-shadow requires 8 subpixel bits");
+    const Extent2D light{lightSide(mode),lightSide(mode)};
     std::cout << "device=" << props.deviceName.data() << " driver=" << props.driverVersion << " mode=" << mode
               << " screen=1920x1080 depth=D32F " << (off ? "camera only" : mode=="apron-flight-span" ? "span=variable range=4m" :
-                 model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : zoom ? "two_layers fitted_range" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
+                 model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : zoom ? "two_layers fitted_range" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : light.width) << '\n';
     const float priority = 1;
     DeviceQueueCreateInfo queueInfo({}, family, 1, &priority);
     PhysicalDeviceVulkan13Features features;
@@ -526,7 +535,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             throw std::runtime_error("injected depth allocation refusal");
         ImageUsageFlags usage = ImageUsageFlagBits::eSampled;
         if (!direct && (model || sectors)) usage |= ImageUsageFlagBits::eTransferSrc;
-        map.create(gpu, *device, depth, tile, usage);
+        map.create(gpu, *device, depth, light, usage);
         if (split)
             actor.create(gpu, *device, depth, ground ? screen : paired ? tile : actorTile, usage);
     }
@@ -589,7 +598,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     UniquePipeline shadow, inset, worldOnly;
     const auto worldPass = flightMode(mode) ? Pass::LightPlane : Pass::World;
     if (!off)
-        shadow = pipeline(*device, *layout, output.format, worldPass, nullptr, model != nullptr);
+        shadow = pipeline(*device, *layout, output.format, worldPass, nullptr, model != nullptr, false, light);
     if (split) {
         inset = pipeline(*device, *layout, output.format, ground ? Pass::Ground : Pass::Actor, nullptr, paired || ground);
         if (!paired && !ground) worldOnly = pipeline(*device, *layout, output.format, Pass::Eye, "lit");
@@ -601,7 +610,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     stik::GearAudit gearAudit;
     if (mode=="tail" || tailFlight || fault=="depth-lag") controlLight.create(gpu,*device,*model,false);
     if (model) mesh.create(gpu, *device, *model, fault == "wire");
-    const size_t mapPixels = off ? 0 : tilePixels;
+    const size_t mapPixels = off ? 0 : light.width*light.height;
     const auto resultBytes = model || sectors ? (mapPixels+3*diagnosticCount+(paired ? tilePixels : 0))*sizeof(float) : sizeof(Readback);
     std::optional<CameraProbe> probe;
     MeshBatch ramps;
@@ -745,7 +754,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                                          (staleDepth && pass==Pass::Actor);
                     const auto* lightMesh = control ? &controlLight : model ? &mesh : nullptr;
                     const auto count = render(cmd, pipe, *layout, casters, trial.draw, *target.view, {}, pass, lightMesh,
-                                              pass==Pass::Ground ? controls : stationCut);
+                                              pass==Pass::Ground ? controls : stationCut,light);
                     transition(cmd, *target.image, depthAspect, ImageLayout::eDepthStencilAttachmentOptimal,
                                ImageLayout::eDepthStencilReadOnlyOptimal,
                                PipelineStageFlagBits::eEarlyFragmentTests | PipelineStageFlagBits::eLateFragmentTests,
@@ -810,7 +819,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 throw std::runtime_error("wrong unshadowed Stik draw");
             if (!direct) {
                 if (model || sectors) {
-                    read_full(cmd, *map.image, paired ? *actor.image : Image{}, *diagnostics.image, *record.image, *buffer);
+                    read_full(cmd, *map.image, paired ? *actor.image : Image{}, *diagnostics.image, *record.image, *buffer,light);
                 } else {
                     copy(cmd, *record.image, *buffer, trial, 0);
                     copy(cmd, *diagnostics.image, *buffer, trial, 16);

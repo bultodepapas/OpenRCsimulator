@@ -24,6 +24,10 @@ struct TailPair {
     struct Eye { float role, value; };
     std::vector<Eye> eye;
     std::vector<Sample> samples;
+    // Independent of the light grid, including rays whose tap hits
+    // another surface. Keep the strict, fully attributed samples separate.
+    struct Ray { size_t pixel; double cosine; bool blocked; };
+    std::vector<Ray> rays;
     std::array<std::vector<Sample>,2> neutral, held;
     void prepare(const Fixture&, unsigned pose, bool stale);
 };
@@ -54,6 +58,7 @@ struct View {
     bool gearArea = false;
     // Diagnostic lens cuts aim at the runway.
     double distance = 16, down = .6, forward = .8;
+    int mapSide=1024;
     bool station = false;
     double axisX=0, axisZ=1;
     bool pilotLens = false, detail = false, resolve = false, fieldOnly = false;

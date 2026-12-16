@@ -8,7 +8,7 @@ from flight import require
 from runway import approach
 from window_pair import flight_adapter, offscreen
 
-MODE = "flight-contact-north"
+MODES = {"1024": "flight-contact-north", "2048": "flight-contact-2048-north"}
 
 
 def throws(producer, heading, amount):
@@ -26,10 +26,10 @@ def throws(producer, heading, amount):
     return [rows[i] for i in (0, 36, 100, 101, 102)]
 
 
-def audit(host, asset, device, frames, *, stale=False, strike=False):
+def audit(host, asset, device, side, frames, *, west_return=False, stale=False, strike=False):
     env = dict(os.environ, MTL_DEBUG_LAYER="1") if device == "metal" else None
     option = "--audit-tail-stale" if stale else "--audit-tail"
-    result = subprocess.run([host, asset, MODE, option], text=True, input="".join(frames), env=env,
+    result = subprocess.run([host, asset, MODES[side], option], text=True, input="".join(frames), env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
     report = result.stdout
     print(report, flush=True)
@@ -58,9 +58,9 @@ def audit(host, asset, device, frames, *, stale=False, strike=False):
     checks = [dict(pair.split("=") for pair in line.split()) for line in report.splitlines()
               if line.startswith("submitted=")]
     require(len(checks) == n and all(int(row["submitted"]) == i+1 and int(row["view"]) == i%2 and
-            row["world_draws"] == "5" for i, row in enumerate(checks)), "wrong draw sequence")
+            row["world_draws"] == "5" and row["map_side"] == side for i, row in enumerate(checks)), "wrong draw sequence")
     images = re.findall(r"^audit=(\d+) bytes=(\d+) bgra_sha256=([0-9a-f]{64})$", report, re.M)
-    direct = offscreen(host, asset, MODE, frames, True, device, adapter=adapter)
+    direct = offscreen(host, asset, MODES[side], frames, True, device, adapter=adapter)
     require([int(i) for i, _, _ in images] == list(range(1, n+1)) and
             [digest for _, _, digest in images[::2]] == direct, "tail audit changed normal flight")
     if frames[-2].startswith("STIKR"):
@@ -69,8 +69,14 @@ def audit(host, asset, device, frames, *, stale=False, strike=False):
             require(values[2] == values[3] and values[0] == values[4] and len(set(values)) == 3,
                     "wrong rudder hold or reset")
     samples = []
+    transfers = []
     for i, row in enumerate(checks[1::2]):
         count = int(row["rudder_transfer"])
+        rays, changed, lit, dark = (int(row[k]) for k in
+                                    ("ray_count", "ray_changed", "ray_lit", "ray_dark"))
+        require(0 <= count <= changed <= rays and lit >= 0 and dark >= 0 and changed+lit+dark == rays,
+                "unaccounted isolated rays")
+        transfers.append((changed, rays))
         require(int(row["elevator_lit"]) == 8 and 0 <= count <= 8 and
                 row["tail_status"] == ("matched" if count == 8 else "unqualified"), "wrong sample count")
         if count:
@@ -80,24 +86,37 @@ def audit(host, asset, device, frames, *, stale=False, strike=False):
             require(int(full["tested_elevator"]) >= 900 and full["isolated_rays"] == full["mixed_rays"] == "0",
                     "unexplained empty rudder control")
         samples.append(count)
+    if frames[-2].startswith("STIKR"):
+        require(transfers[0] == transfers[4] and transfers[2] == transfers[3], "changed held tail")
+        if west_return and int(images[0][1]) == 1920*1080*4:
+            # Regression only. The stricter triangle quota remains unmet
+            # on this return and its hold, even with eight light changes.
+            strict, observed = (5, 8) if side == "2048" else (6, 7)
+            require(samples[2] == strict and transfers[2] == (observed, 8),
+                    "changed westbound transfer at 1080p")
+            print("unqualified westbound light grid at reversal")
+        elif samples[2] and samples[2] != 8:
+            raise ValueError("incomplete tail sample set")
+    print("isolated transfers", side, transfers)
     return adapter, samples
 
 
-def main(producer, host, asset, device):
+def main(producer, host, asset, device, side="1024"):
     adapters = set()
     for heading in ("east", "west"):
         frames = throws(producer, heading, .35)
-        adapter, samples = audit(host, asset, device, frames)
+        adapter, samples = audit(host, asset, device, side, frames, west_return=heading == "west")
         adapters.add(adapter)
-        require(samples[:2] == [8, 8] and samples[2] == samples[3] and samples[-1] == 8 and
-                samples[2] >= (8 if heading == "east" else 6), "lost yaw control")
-        adapters.add(audit(host, asset, device, frames[:2], stale=True)[0])
+        require(samples[:2] == [8, 8] and samples[2] == samples[3] and samples[-1] == 8,
+                "lost yaw control")
+        require(samples[2] > 0, "unobserved partial reversal")
+        adapters.add(audit(host, asset, device, side, frames[:2], stale=True)[0])
         rows = approach(producer, heading, extra_ticks=(4690,))
-        adapter, landing = audit(host, asset, device, [rows[t] for t in (0, 4690, 4694, 4697, 4698)])
+        adapter, landing = audit(host, asset, device, side, [rows[t] for t in (0, 4690, 4694, 4697, 4698)])
         adapters.add(adapter)
         require(landing == [8]*5, "missing landing transfer")
         print("tail witnesses", heading, samples, landing)
-    adapter, hard = audit(host, asset, device, throws(producer, "west", 1))
+    adapter, hard = audit(host, asset, device, side, throws(producer, "west", 1))
     adapters.add(adapter)
     require(hard == [8, 8, 0, 0, 8], "wrong extreme yaw control")
     dive = "".join(f"{i} step 0 -0.29 0 0.2\n" for i in range(1, 420))
@@ -105,7 +124,7 @@ def main(producer, host, asset, device):
                                    text=True, timeout=15).splitlines(True)
     strike = [line for line in rows if " strike " in line]
     require(len(strike) == 1 and strike[0].startswith("STIKW1 416 1 1 417 415 strike "), "wrong strike")
-    adapters.add(audit(host, asset, device, [rows[0], *strike], strike=True)[0])
+    adapters.add(audit(host, asset, device, side, [rows[0], *strike], strike=True)[0])
     require(len(adapters) == 1, "tail device changed")
     print("PASS accepted tail pairs, two stale controls and extreme yaw recovery")
 

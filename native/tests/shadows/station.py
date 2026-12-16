@@ -129,7 +129,7 @@ def continuous(producer, host, asset, device, tape):
 
 
 def gear(producer, host, asset, device, tape, interval):
-    east = interval in ("east", "detail")
+    east = interval in ("east", "detail", "large")
     elevations = interval != "gear"
     adapters = set()
     for heading, ticks in TOUCH.items():
@@ -139,6 +139,8 @@ def gear(producer, host, asset, device, tape, interval):
         modes = (MODES[0], "flight-station-aa-north", "flight-station-detail-north")
         if interval == "sun":
             modes = tuple(f"flight-station-aa-{angle}-north" for angle in (90, 30, 12, 5, 2))
+        elif interval == "large":
+            modes = ("flight-station-aa-2048-5-east", "flight-station-detail-2048-5-east")
         elif interval == "detail":
             modes = ("flight-station-aa-5-east", "flight-station-detail-5-east")
         elif east:
@@ -148,6 +150,8 @@ def gear(producer, host, asset, device, tape, interval):
             detail = mode.startswith("flight-station-detail-")
             adapter, checks, _, _, _ = grouped(host, asset, device, mode, rows)
             adapters.add(adapter)
+            side = "2048" if interval == "large" else "1024"
+            require(all(row["map_side"] == side for row in checks), "wrong light grid")
             degrees = int(mode.split("-")[-2]) if elevations else 45
             if elevations:
                 angle = math.radians(degrees)
@@ -211,9 +215,11 @@ def gear(producer, host, asset, device, tape, interval):
                     if east and tick and degrees == 5 and (tire or part == "sleeve_left"):
                         require(ref > 0 and hit > 0, f"missing east-light {part} at {heading} {tick}")
                         # The nose can still be above ground at first main compression.
-                        # Report every loss. Gate both mains and the loaded nose.
-                        if tire and (part != "tire_nose" or tick >= ticks[2]):
-                            require(area_ok and status != "uncertain", f"unresolved loaded {part} at {heading} {tick} {status} {diff=} {ref=} {hit=} {extra=} {disputed=}")
+                        # Require the larger grid to recover even the airborne nose.
+                        if tire and (interval == "large" or part != "tire_nose" or tick >= ticks[2]):
+                            require(area_ok and status != "uncertain",
+                                    f"unresolved {part} at {heading} {tick} {status} {diff=} "
+                                    f"{ref=} {hit=} {extra=} {disputed=}")
                     if not east and tick and degrees <= 12 and part != "sleeve_left":
                         require(ref > 0 and hit > 0, f"missing {part} at {heading} {tick} {degrees}")
                         if tire:
@@ -297,7 +303,7 @@ def check_display(target, stamp, rate):
 
 
 def main(producer, host, asset, device, tape, interval="selected"):
-    if interval in ("gear", "sun", "east", "detail"):
+    if interval in ("gear", "sun", "east", "detail", "large"):
         gear(producer, host, asset, device, tape, interval)
         return
     if interval == "continuous":

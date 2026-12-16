@@ -137,7 +137,7 @@ if(SHADOW_FLIGHT_STREAM)
             "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-finals-2026-12-16.bin.gz")
         set_tests_properties(shadow_${SHADOW_DEVICE}_pilot_station PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
         require_cases(shadow_${SHADOW_DEVICE}_pilot_station)
-        foreach(scenario gear sun east aa detail)
+        foreach(scenario gear sun east aa detail large)
             set(case_name shadow_${SHADOW_DEVICE}_station_${scenario})
             add_test(NAME ${case_name} COMMAND Python3::Interpreter -B
                 "${PROJECT_SOURCE_DIR}/tests/shadows/station.py" "${SHADOW_FLIGHT_STREAM}"
@@ -146,7 +146,8 @@ if(SHADOW_FLIGHT_STREAM)
             set_tests_properties(${case_name} PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
             require_cases(${case_name})
         endforeach()
-        set_tests_properties(shadow_${SHADOW_DEVICE}_station_sun shadow_${SHADOW_DEVICE}_station_detail PROPERTIES TIMEOUT 360)
+        set_tests_properties(shadow_${SHADOW_DEVICE}_station_sun shadow_${SHADOW_DEVICE}_station_detail
+            shadow_${SHADOW_DEVICE}_station_large PROPERTIES TIMEOUT 360)
         add_test(NAME shadow_${SHADOW_DEVICE}_pilot_lens COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/apron_flight.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" pilot)
@@ -157,12 +158,18 @@ if(SHADOW_FLIGHT_STREAM)
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" resolve)
         set_tests_properties(shadow_${SHADOW_DEVICE}_pilot_resolve PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
         require_cases(shadow_${SHADOW_DEVICE}_pilot_resolve)
-        add_test(NAME shadow_${SHADOW_DEVICE}_tail_flight COMMAND Python3::Interpreter -B
-            "${PROJECT_SOURCE_DIR}/tests/shadows/tail_flight.py" "${SHADOW_FLIGHT_STREAM}"
-            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
-        set_tests_properties(shadow_${SHADOW_DEVICE}_tail_flight PROPERTIES RUN_SERIAL TRUE TIMEOUT 180
-            ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=")
-        require_cases(shadow_${SHADOW_DEVICE}_tail_flight)
+        foreach(side 1024 2048)
+            set(case shadow_${SHADOW_DEVICE}_tail_flight)
+            if(side EQUAL 2048)
+                string(APPEND case _large)
+            endif()
+            add_test(NAME ${case} COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/tail_flight.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${side}")
+            set_tests_properties(${case} PROPERTIES RUN_SERIAL TRUE TIMEOUT 240
+                ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=")
+            require_cases(${case})
+        endforeach()
         foreach(heading east west)
             set(case shadow_${SHADOW_DEVICE}_gear_${heading})
             add_test(NAME ${case} COMMAND Python3::Interpreter -B

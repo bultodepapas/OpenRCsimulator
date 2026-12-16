@@ -275,6 +275,7 @@ inline bool lowSunFlight(std::string_view mode) {
 }
 inline bool groundPass(std::string_view mode) {
     return mode=="contact" || mode=="flight-contact" || mode=="flight-contact-north" ||
+           mode=="flight-contact-2048-north" ||
            mode=="flight-contact-mesh" || mode=="flight-contact-side" ||
            mode=="flight-contact-side-north" || lowSunFlight(mode);
 }
@@ -551,6 +552,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     if (actorPass != (split && mode != "undersized" && wing))
         throw std::runtime_error("wrong actor pass on eligibility change");
     trial.draw.inset[3] = mode == "half" ? 0.5f : 1.f;
+    projection.mapSide=int(lightSide(mode));
     if (projection.station) {
         // Negative strength marks the independent pilot view in a
         // single-map flight. No inset or cascade is active here.
