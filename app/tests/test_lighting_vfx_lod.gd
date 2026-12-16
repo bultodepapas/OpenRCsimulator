@@ -242,6 +242,20 @@ func _run() -> void:
 			and trail_instance.multimesh.instance_count == LightingVfx.MAX_TRAIL_SEGMENTS
 			and _trail_world_endpoint(vfx, trail_pool, 0, false).distance_to(Vector3(0.1, 0.0, 0.0)) < 0.0001
 			and _trail_world_endpoint(vfx, trail_pool, trail_pool.visual_transforms.size() - 1).distance_to(extended_head) < 0.0001)
+	var visible_geometry: Array = trail_pool.visual_transforms
+	var visible_colors: Array = trail_pool.visual_colors
+	var visible_bounds: AABB = trail_pool.visual_bounds
+	vfx._update_trail(trail_pool, 3.0, 1.0, 0.0, extended_head, true)
+	_check("a distant trail publishes empty geometry, bounds and instance count",
+		trail_pool.visual_transforms.is_empty() and trail_pool.visual_colors.is_empty()
+			and trail_pool.visual_bounds == AABB() and trail_pool.live_visual_count == 0
+			and trail_instance.multimesh.visible_instance_count == 0 and trail_instance.custom_aabb == AABB())
+	vfx._update_trail(trail_pool, 3.0, 1.0, 1.0)
+	_check("returning to the trail restores exact live geometry including the retained head",
+		trail_pool.visual_transforms == visible_geometry and trail_pool.visual_colors == visible_colors
+			and trail_pool.visual_bounds == visible_bounds and trail_instance.multimesh.visible_instance_count == visible_geometry.size())
+	vfx._update_trail(trail_pool, 3.0 + test_life + 0.1, 1.0, 0.0)
+	_check("hidden trail still expires history and head", trail_pool.samples.is_empty() and not trail_pool.trail_head_valid)
 	world_root.global_transform = original_root
 	vfx.reset()
 

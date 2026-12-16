@@ -1044,13 +1044,6 @@ func _update_trail(pool: Dictionary, seconds: float, exposure: float, distance_f
 		else:
 			break
 	pool["samples"] = samples
-	var camera_position := _camera_position()
-	var transforms: Array[Transform3D] = []
-	var colors: Array[Color] = []
-	var live_bounds := AABB()
-	var has_live_bounds := false
-	var history_segments := maxi(0, samples.size() - 1)
-	var head_segment := false
 	if head_active and head_position.is_finite():
 		pool["trail_head_position"] = head_position
 		pool["trail_head_time"] = seconds
@@ -1062,6 +1055,18 @@ func _update_trail(pool: Dictionary, seconds: float, exposure: float, distance_f
 		and seconds >= rendered_head_time and seconds - rendered_head_time <= life
 	if not rendered_head_active:
 		_clear_trail_head(pool)
+	# A distant trail still ages and retains its head for a camera cut.
+	if distance_fade <= 0.0:
+		_clear_pool_visuals(pool)
+		_write_pool_visuals(pool)
+		return
+	var camera_position := _camera_position()
+	var transforms: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	var live_bounds := AABB()
+	var has_live_bounds := false
+	var history_segments := maxi(0, samples.size() - 1)
+	var head_segment := false
 	if rendered_head_active and not samples.is_empty():
 		var last_sample: Dictionary = samples[-1]
 		var last_position: Variant = last_sample.get("position", Vector3.ZERO)
