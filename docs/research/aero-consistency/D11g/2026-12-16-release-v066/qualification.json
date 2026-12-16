@@ -1,0 +1,233 @@
+{
+  "format": "openrc-d11g-release-qualification-v1",
+  "date_utc": "2026-12-16",
+  "baseline": {
+    "revision": "5816090b4c31e703606aa594e0d1755da99a48e3",
+    "tag": "v0.6.5",
+    "retained_report": "../2026-12-16-release-v065/candidate-report.json",
+    "retained_report_sha256": "d7e47279c4c88f3187fc636b6e82390efc83b11fd665537120117e09b01d6055",
+    "identity_note": "All 154 normalized report source entries, complete path inventory, aircraft bytes, both scripts, pinned Linux engine and checked runner match the v0.6.5 qualification. A fresh baseline derivation reproduced its retained report byte for byte. The separate UI failure did not change these qualified inputs."
+  },
+  "candidate": {
+    "revision": "5816090b4c31e703606aa594e0d1755da99a48e3",
+    "overlay": "config/version 0.6.5 to 0.6.6 and two renewed guard pins; no aircraft edit",
+    "guarded_inventory_count": 153,
+    "report_source_count_including_generator": 154,
+    "changed_from_baseline_before_guard_renewal": [
+      "app/project.godot: config/version 0.6.5 to 0.6.6"
+    ],
+    "old_solver_sha256": "7a207349cd4bf224c5014f19bf56b70c241da661730137ce57507600f9bdbbef",
+    "new_solver_sha256": "8106c3f80dc7d9aa7161cc76528d57c788feecc9550ccafbd0ab8d81caf94426",
+    "project_sha256": "7d8928c07e095dfd048726a857c82e5df07fdc2e5bd8f7cb64bec37c95581dc3",
+    "aircraft_checkout_sha256": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66",
+    "generator_sha256": "b5c642d7357aa845a3a47ac70a9c062699b23150f081656e86b7e0e9c64d92aa",
+    "updater_sha256": "3a3c77d1cd9dd3e3f5b3f922fc299f0621156ffb0aded17d152acbb567365e72"
+  },
+  "execution": {
+    "host": "Linux x86_64, vscode-megatron, kernel 6.8.0-155-generic",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "checked_runner_sha256": "98f6783bd53b5f0f067c2bbb30b3c8ac3e251cc029dd43b9243c45bbe9ff5f58",
+    "isolation": "A disposable sparse project reconstructed from the baseline revision Git archive. Sequential checked imports and derivations shared isolated XDG config/data/cache and the same imported-resource cache. Actual physics, sim, data, i18n, fonts, pipeline autoload and D11g files were included; the unexecuted startup scene and four editor plugins were minimal placeholders. Scratch was 82 MiB after checks. The local pool configuration was absent. Linux local enrollment was absent and the host was idle before launch.",
+    "generator_reproducer": "python3 tools/godot/run_checked.py --timeout 60 -- \"$(app/get-godot.sh)\" --headless --path \"$PROJECT/app\" --audio-driver Dummy --script \"$PROJECT/research/aero/d11g/derive_rate_derivatives.gd\" -- --json --check --report-file \"$REPORT\"",
+    "updater_reproducer": "python3 \"$PROJECT/research/aero/d11g/apply_rate_derivatives.py\" --report \"$REPORT\" --check",
+    "control_recipe": "Use a fresh report each time. After a candidate pass, append a comment to disposable app/physics/math3d.gd, run both checks and restore it; then change config/version from 0.6.6 to 0.6.7, run both checks and restore it. Repeat both checks on the restored files. Never mutate the working tree for controls."
+  },
+  "comparison": {
+    "baseline_matches_retained_report_byte_for_byte": true,
+    "all_154_baseline_source_entries_match_retained_report": true,
+    "baseline_to_unrenewed_inventory_diff": [
+      "app/project.godot"
+    ],
+    "baseline_to_renewed_inventory_diff": [
+      "app/project.godot",
+      "research/aero/d11g/derive_rate_derivatives.gd: guard pin only"
+    ],
+    "unrenewed_and_renewed_match_baseline_in": [
+      "normalized aircraft input",
+      "law and engine hash",
+      "trim condition",
+      "unrounded about-CG derivatives",
+      "unrounded about-ARP derivatives",
+      "four-significant-digit values",
+      "four sensitivity rows",
+      "generated provenance"
+    ],
+    "aircraft_bytes_unchanged": true,
+    "restored_report_matches_renewed_byte_for_byte": true,
+    "working_tree_inputs": "Both renewed scripts and project settings match the checked candidate byte for byte; the updater passed against the restored report and the release-worktree aircraft."
+  },
+  "checks": {
+    "baseline-import": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 6.306223,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "b8df9845493d1aa218e198cfc5fc7a1f607bda9e99649bd10921e34226f1fb49"
+    },
+    "baseline": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 1.972313,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "candidate-import": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 3.949357,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "06b79742ae49376b4989fb8368d7bde683c9358274a46b99dd46d44490753ad8"
+    },
+    "candidate-unrenewed": {
+      "ok": false,
+      "complete": true,
+      "reason": "process_exit",
+      "process_exit": 1,
+      "elapsed_seconds": 2.052927,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "candidate-renewed": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 2.135057,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "negative-source": {
+      "ok": false,
+      "complete": true,
+      "reason": "process_exit",
+      "process_exit": 1,
+      "elapsed_seconds": 2.133979,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "negative-version": {
+      "ok": false,
+      "complete": true,
+      "reason": "process_exit",
+      "process_exit": 1,
+      "elapsed_seconds": 2.052468,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "candidate-restored": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 2.07449,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    }
+  },
+  "updater_exit_codes": {
+    "baseline": 0,
+    "candidate-unrenewed": 1,
+    "candidate-renewed": 0,
+    "negative-source": 1,
+    "negative-version": 1,
+    "candidate-restored": 0,
+    "working-tree-restored-report": 0
+  },
+  "reports": {
+    "baseline": {
+      "sha256": "d7e47279c4c88f3187fc636b6e82390efc83b11fd665537120117e09b01d6055",
+      "data_check": {
+        "historical_provenance": true,
+        "issues": [],
+        "passed": true
+      },
+      "retained_path": "../2026-12-16-release-v065/candidate-report.json"
+    },
+    "candidate-unrenewed": {
+      "sha256": "0b08c4fcf6c2ab58c334bf549cdf47b2c8aec01e294e2c025feddc54d0ebb1a8",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.Cmq.source does not match current or qualified historical provenance",
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance",
+          "aero.coefficients.Cnr.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      },
+      "retained_path": "candidate-unrenewed.json"
+    },
+    "candidate-renewed": {
+      "sha256": "d148081da49fee0a19c455ed76267f5ab3e65f42af2eb0ddf0fa0e40d25ec30d",
+      "data_check": {
+        "historical_provenance": true,
+        "issues": [],
+        "passed": true
+      }
+    },
+    "negative-source": {
+      "sha256": "441679d7543c9ed525fb00f5c439b900b23be8922565ccb2d81215210783b6b0",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.Cmq.source does not match current or qualified historical provenance",
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance",
+          "aero.coefficients.Cnr.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      }
+    },
+    "negative-version": {
+      "sha256": "20d2a18566c835285a0b8b09d1cc1abc5e49fd662641334fc2a0dc0bd7e1152f",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.Cmq.source does not match current or qualified historical provenance",
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance",
+          "aero.coefficients.Cnr.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      }
+    },
+    "candidate-restored": {
+      "sha256": "d148081da49fee0a19c455ed76267f5ab3e65f42af2eb0ddf0fa0e40d25ec30d",
+      "data_check": {
+        "historical_provenance": true,
+        "issues": [],
+        "passed": true
+      },
+      "retained_path": "candidate-report.json"
+    }
+  },
+  "limits": "Sampled model consistency on Linux only. This is not physical validation, cross-platform qualification, or a package/release gate."
+}
