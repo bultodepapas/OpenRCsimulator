@@ -509,6 +509,46 @@
       "unit": "s",
       "kind": "estimated",
       "source": "TT-07 inputs.json: 9 g metal-gear servo class full throw time s; not measured"
+    },
+    "rates": {
+      "normal": {
+        "aileron": {
+          "value": 0.7526136215079455,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/timber/tt07/derive_physics.py: FWU-32: EFL105250B manual p.14 low/high rate 25/33 mm (assets/aircraft/turbo-lumber-evolution/manual.json throws_mm), each converted by 2 asin(d/(2r)) at the measured hinge radius: 25.946/34.475 deg; TT-02 assumed measurement station"
+        },
+        "elevator": {
+          "value": 0.7486599407860464,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/timber/tt07/derive_physics.py: FWU-32: EFL105250B manual p.14 low/high rate 15/20 mm (assets/aircraft/turbo-lumber-evolution/manual.json throws_mm), each converted by 2 asin(d/(2r)) at the measured hinge radius: 13.396/17.893 deg; TT-02 assumed measurement station"
+        },
+        "rudder": {
+          "value": 0.6650751737385282,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/timber/tt07/derive_physics.py: FWU-32: EFL105250B manual p.14 low/high rate 20/30 mm (assets/aircraft/turbo-lumber-evolution/manual.json throws_mm), each converted by 2 asin(d/(2r)) at the measured hinge radius: 12.214/18.364 deg; TT-02 assumed measurement station"
+        },
+        "aileron_expo": {
+          "value": 0.0,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/timber/tt07/derive_physics.py: FWU-32: neither the EFL105250B manual entries recorded in docs/research/timber-integration/TT-00/sources.md nor assets/aircraft/turbo-lumber-evolution/manual.json state an expo; 0 keeps the linear stick response this airplane flew before; the owner's radio values replace it"
+        },
+        "elevator_expo": {
+          "value": 0.0,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/timber/tt07/derive_physics.py: FWU-32: neither the EFL105250B manual entries recorded in docs/research/timber-integration/TT-00/sources.md nor assets/aircraft/turbo-lumber-evolution/manual.json state an expo; 0 keeps the linear stick response this airplane flew before; the owner's radio values replace it"
+        },
+        "rudder_expo": {
+          "value": 0.0,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/timber/tt07/derive_physics.py: FWU-32: neither the EFL105250B manual entries recorded in docs/research/timber-integration/TT-00/sources.md nor assets/aircraft/turbo-lumber-evolution/manual.json state an expo; 0 keeps the linear stick response this airplane flew before; the owner's radio values replace it"
+        }
+      }
     }
   },
   "aero": {
@@ -614,19 +654,19 @@
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Clb": {
-        "value": -0.059929544341589494,
+        "value": -0.052427653062029574,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Clp": {
-        "value": -0.721427339741555,
+        "value": -0.7214385455704181,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Clr": {
-        "value": 0.16267589177278385,
+        "value": 0.15632467581068732,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
@@ -662,7 +702,7 @@
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Cmq": {
-        "value": -12.669331896193976,
+        "value": -12.81233872346533,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
@@ -686,13 +726,13 @@
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Cnp": {
-        "value": -0.07812499999999997,
+        "value": -0.0716330133748389,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Cnr": {
-        "value": -0.057271648980256135,
+        "value": -0.05771210606235395,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
@@ -728,6 +768,34 @@
         "unit": "1",
         "kind": "estimated",
         "source": "TT-07 inputs.json: Cambered section aerodynamic-centre pitching moment; unmeasured"
+      },
+      "wing_body_cl_beta": {
+        "value": -0.052339447934644026,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/timber/tt07/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the fin term -a_v S_v/S (z_fin - z_ARP)/b; since FWU-39 builds Clb about the CG and transfers the fin's side force once to the ARP, it equals the Helmbold wing dihedral term -a_w Gamma/4 plus the estimated high_wing_dihedral_effect up to rounding; not flight identified"
+      },
+      "body_cy_beta": {
+        "value": -0.15,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/timber/tt07/derive_physics.py: FWU-37: the oracle CYb minus the fin term -a_v S_v/S, i.e. the estimated body_side_slope; not flight identified"
+      },
+      "body_crossflow_area": {
+        "value": 0.10757196553057498,
+        "unit": "m2",
+        "kind": "estimated",
+        "source": "research/timber/tt07/derive_physics.py: FWU-37 (EX-14d method): Allen-Perkins eta 0.65 x crossflow c_d 1.4 (both estimated, inputs.json) x fuselage side area 0.118211 m2 integrated from the spinner tip over geometry.json fuselage stations"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.22452425205780932,
+          0.0,
+          -0.016474952681556028
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "research/timber/tt07/derive_physics.py: FWU-25: centroid of the same fuselage side profile as body_crossflow_area (spinner tip, then the geometry.json station skin lines y_bottom..y_top, trapezoids in x with a linear mid-height line); the crossflow term acts here, the attached body slope stays at the ARP; uniform crossflow loading along the profile assumed, not measured"
       },
       "attached_limit": {
         "value": 8.0,
@@ -885,6 +953,32 @@
         "unit": "deg",
         "kind": "estimated",
         "source": "TT-07 linear-to-sine sideslip blend"
+      }
+    },
+    "ground_effect": {
+      "induced_coefficient": {
+        "value": 18.431746876702967,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/timber/tt07/derive_physics.py: FWU-31: research/timber/tt07/ground_effect_vlm.py, the P-51's image-method Weissinger VLM (research/p51/p51-20) on this rectangular high wing (1.977 deg dihedral, 2 deg incidence, span and area of the flight model) at 4 deg; least-squares fit of the faded runtime law over x = ARP height/span 0.12-1.5, induced drag at equal lift, rms 0.0039; ratio 0.737 at x 0.20 (on its wheels about 0.22). No fuselage; not measured"
+      },
+      "induced_exponent": {
+        "value": 1.18157958984375,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/timber/tt07/derive_physics.py: FWU-31: research/timber/tt07/ground_effect_vlm.py, the P-51's image-method Weissinger VLM (research/p51/p51-20) on this rectangular high wing (1.977 deg dihedral, 2 deg incidence, span and area of the flight model) at 4 deg; least-squares fit of the faded runtime law over x = ARP height/span 0.12-1.5, induced drag at equal lift. No fuselage; not measured"
+      },
+      "downwash_coefficient": {
+        "value": 37.222400098039984,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/timber/tt07/derive_physics.py: FWU-31: research/timber/tt07/ground_effect_vlm.py, the P-51's image-method Weissinger VLM (research/p51/p51-20) on this rectangular high wing (1.977 deg dihedral, 2 deg incidence, span and area of the flight model) at 4 deg; least-squares fit of the faded runtime law over x = ARP height/span 0.12-1.5, tail downwash per unit wing lift over the stabilizer quarter-chord line, rms 0.0140; ratio 0.463 at x 0.20; rows below 0.12 left out (the stabilizer reaches the ground plane at x 0.084). No fuselage; not measured"
+      },
+      "downwash_exponent": {
+        "value": 2.41845703125,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/timber/tt07/derive_physics.py: FWU-31: research/timber/tt07/ground_effect_vlm.py, the P-51's image-method Weissinger VLM (research/p51/p51-20) on this rectangular high wing (1.977 deg dihedral, 2 deg incidence, span and area of the flight model) at 4 deg; least-squares fit of the faded runtime law over x = ARP height/span 0.12-1.5, tail downwash per unit wing lift; rows below 0.12 left out. No fuselage; not measured"
       }
     }
   },

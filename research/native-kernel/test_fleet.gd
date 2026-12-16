@@ -828,6 +828,9 @@ func _initialize() -> void:
 		if observed.get("ok", false):
 			observed.session.free()
 			continue
+		if row.aircraft == "big-gasser-123":
+			_check(not Fleet._fleet_start_proof_valid(row, observed.startup_proof, NativeStage.BACKEND_REFERENCE, "production"),
+				"reference trim proof cannot qualify the production pose")
 		var synthetic_native: Dictionary = observed.duplicate(true)
 		var native_proof: Dictionary = synthetic_native.get("startup_proof", {})
 		if native_proof.is_empty(): continue

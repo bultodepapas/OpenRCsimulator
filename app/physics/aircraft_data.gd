@@ -186,6 +186,7 @@ static func _virtual_domain_paths(raw: Dictionary) -> Dictionary:
 		allowed[path] = true
 	for name: String in ["horizontal", "vertical"]:
 		for field: String in ["area", "position"]: allowed["aero.surfaces." + name + "." + field] = true
+	allowed["aero.surfaces.body_crossflow_position"] = true
 	for i: int in raw.inventory.size():
 		for field: String in ["mass", "position", "size"]:
 			allowed["inventory[%d] %s.%s" % [i, raw.inventory[i].name, field]] = true
@@ -215,6 +216,8 @@ static func _validate_with_domain(raw: Dictionary, domain: Dictionary) -> Dictio
 		var legacy: Dictionary = _validate_legacy(raw, domain)
 		if legacy.get("ok", false) and legacy.model.surfaces.get("horizontal", {}).has("elevator_camber_fraction"):
 			return _fail("aero.surfaces.horizontal.elevator_camber_fraction requires openrc-aircraft v2")
+		if legacy.get("ok", false) and legacy.model.surfaces.has("body_crossflow_position"):
+			return _fail("aero.surfaces.body_crossflow_position requires openrc-aircraft v2")
 		if legacy.get("ok", false) and legacy.model.propulsion.has("hover_h_force"):
 			return _fail("propulsion.propeller.hover_h_force requires openrc-aircraft v2")
 		if legacy.get("ok", false) and legacy.model.propulsion.get("battery", {}).get("kind") == "pack_ecm":
@@ -2707,6 +2710,17 @@ static func _surfaces(errors: PackedStringArray, node: Variant, aero: Dictionary
 		var body_cda = _dq(domain, errors, "aero.surfaces.body_crossflow_area", node.get("body_crossflow_area"), "m2", 0.0, 1.0)
 		if body_cda != null:
 			out.body_crossflow_area = float(body_cda)
+	# Optional (FWU-25): where the crossflow part acts, an LE-frame [aft, right, up] point on the centreline, normally
+	# the fuselage side-area centroid. The attached slope stays at the ARP. Absent = the crossflow acts at the ARP.
+	if node.has("body_crossflow_position"):
+		var crossflow_at = _dq(domain, errors, "aero.surfaces.body_crossflow_position", node.get("body_crossflow_position"), "m", -5.0, 5.0, 3)
+		if float(out.get("body_crossflow_area", 0.0)) <= 0.0:
+			errors.append("aero.surfaces.body_crossflow_position: requires a positive aero.surfaces.body_crossflow_area")
+		elif crossflow_at != null:
+			if absf(crossflow_at[1]) > 1.0e-9:
+				errors.append("aero.surfaces.body_crossflow_position: y %s m must be 0 (a centreline body)" % crossflow_at[1])
+			else:
+				out.body_crossflow_position = crossflow_at
 	for name in (["vertical"] if tailless else ["horizontal", "vertical"]):
 		var tail := _dictionary(errors, "aero.surfaces." + name, node.get(name, {}))
 		var label: String = "aero.surfaces." + name

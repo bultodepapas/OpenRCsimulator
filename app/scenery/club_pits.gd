@@ -67,12 +67,14 @@ static func _check_installation(roster: Array) -> bool:
 				return false
 	return true
 
-## Respect the fixed obstacle inventory on installations carrying a native promotion marker.
+## Source installs can select native physics with a build receipt alone. Keep
+## Home on the same collision inventory as the standalone qualification run.
+## NativeStage still validates the installation and the complete world.
 static func _uses_pinned_mac_layout() -> bool:
 	if OS.get_name() != "macOS" or Engine.get_architecture_name() != "arm64":
 		return false
 	if not OS.has_feature("template_release"):
-		return FileAccess.file_exists(MacSource.PATH)
+		return FileAccess.file_exists(MacSource.RECEIPT) or FileAccess.file_exists(MacSource.PATH)
 	var bundle := OS.get_executable_path().get_base_dir().get_base_dir().get_base_dir()
 	return FileAccess.file_exists(bundle + MacPackage.MARKER_SUFFIX)
 

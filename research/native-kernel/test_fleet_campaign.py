@@ -233,7 +233,7 @@ def fixtures():
                       "heli": report("heli", [flight(b)], 1, 0)}, guard
 
 
-def runway_start_fixture(aircraft="sebart-avanti-s-a200-p100rx", soft_hull=True, battery="ideal", trim=False):
+def runway_start_fixture(aircraft="p51d-mustang-120", soft_hull=True, battery="ideal", trim=False):
     """Small typed-byte stand-ins; actual source hashes are exercised by the Godot test."""
     cases = campaign.TRIM_START_CASES if trim else campaign.RUNWAY_START_CASES
     spec = copy.deepcopy(cases[aircraft])
@@ -606,7 +606,7 @@ class FleetCampaignTests(unittest.TestCase):
         self.assertEqual(totals["flight_passed"], 0)
 
     def test_observed_startup_proofs_count_only_as_refusals(self):
-        for aircraft, trim in (("sebart-avanti-s-a200-p100rx", False), ("skywalker-x8", True)):
+        for aircraft, trim in (("p51d-mustang-120", False), ("skywalker-x8", True)):
             with self.subTest(aircraft=aircraft):
                 expected, row, spec = runway_start_fixture(aircraft, trim=trim)
                 manifest, reports, guard = startup_campaign_fixture(expected, row)
@@ -764,7 +764,7 @@ class FleetCampaignTests(unittest.TestCase):
             with self.subTest(field=field):
                 expected, row, spec = runway_start_fixture()
                 expected[field] = row[field] = value
-                with mock.patch.dict(campaign.RUNWAY_START_CASES, {"sebart-avanti-s-a200-p100rx": spec}):
+                with mock.patch.dict(campaign.RUNWAY_START_CASES, {"p51d-mustang-120": spec}):
                     with self.assertRaises(campaign.CampaignError):
                         campaign.validate_refusal(row, expected)
 

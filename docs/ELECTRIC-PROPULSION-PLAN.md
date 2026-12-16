@@ -20,7 +20,7 @@ Motor winding and ESC thermal states, manufacturer current limiting, switching l
 
 Electric flight requires `coupled-rk4` with valid rotor and carrier inertia; an explicit split integrator is refused. The session integrates body and rotor state together and localizes stopped-rotor and energy-exhaustion events. Developer routes `-- --electric-demo=4s|6s` use fixed voltage; `4s-battery` and `6s-battery` use synthetic OCV/resistance packs. These labeled Stik fixtures are not catalog aircraft and make no validated conversion claim. The shared shaft behavior is summarized in [PROPULSION-CORE-PLAN](PROPULSION-CORE-PLAN.md).
 
-Electric propeller inflow is sampled at the hub (`v_air + omega × r`) for loads and shaft torque. The configuration hash identifies this law; old native snapshots are refused. Electric propwash is not supported by the current aircraft schema. [EL1d-R1 correction and verification](research/propulsion/EL1d/hub-inflow-2026-10-23/README.md).
+Electric propeller inflow is sampled at the hub (`v_air + omega × r`) for loads and shaft torque. The configuration hash identifies this law; old native snapshots are refused. An electric propeller may author `normal_force`, `pfactor_moment` and the segmented tail/fin `slipstream` (FWU-20/21) with authored `thrust_angles`; the wake needs a tractor hub. Hub in-plane force, wing stations and the smooth or transported wake remain refused. Native stage parity of these terms is recorded on Linux x86-64 ([FWU-20/21](research/fixed-wing-unification/FWU-20-21-native-parity.md)); each platform library still needs its own oracle pass. [EL1d-R1 correction and verification](research/propulsion/EL1d/hub-inflow-2026-10-23/README.md).
 
 ## Physical reference and promotion
 

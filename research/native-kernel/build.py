@@ -198,6 +198,7 @@ VERIFICATIONS = {
     "stage_oracle": "stage-[0-9]*.json", "trajectory": "trajectory-[0-9]*.json",
     "propeller": "propeller-[0-9]*.json", "electric": "electric-[0-9]*.json",
     "electric_stage": "electric-stage-[0-9]*.json", "liquid": "liquid-[0-9]*.json",
+    "electric_propeller_terms": "electric-propeller-terms-[0-9]*.json",
     "liquid_stage": "liquid-stage-[0-9]*.json", "glow": "glow-[0-9]*.json",
     "glow_stage": "glow-stage-[0-9]*.json", "helicopter": "helicopter-[0-9]*.json",
     "helicopter_stage": "helicopter-stage-[0-9]*.json", "weather": "weather-[0-9]*.json",
@@ -211,7 +212,7 @@ ORACLE_SCRIPTS = {
     **{name: name + "_oracle.gd" for name in (
         "propeller", "electric", "electric_stage", "liquid", "liquid_stage", "glow", "glow_stage",
         "helicopter", "helicopter_stage", "weather", "weather_stage", "wake", "wake_spatial", "gear",
-        "prescribed_stage", "legacy_ground")},
+        "prescribed_stage", "legacy_ground", "electric_propeller_terms")},
     "negative_control": "stage_oracle.gd",
 }
 ORACLE_ARGUMENTS = {
@@ -224,6 +225,7 @@ ORACLE_ARGUMENTS = {
     "glow_stage": "--states 500 --option ticks=64", "helicopter_stage": "--states 715 --option ticks=64",
     "weather_stage": "--states 12000 --option ticks=64 --option include-spatial=true",
     "prescribed_stage": "--states 250 --option ticks=64", "legacy_ground": "--states 1200 --option ticks=64",
+    "electric_propeller_terms": "--states 200 --option ticks=64",
 }
 MIN_TRAJECTORY_TICKS = 960
 MIN_STAGE_STATES = 10000
@@ -841,6 +843,38 @@ def _prescribed_stage_verification(data: dict, components: dict) -> None:
                     "prescribed_transition_tick", components)
 
 
+def _electric_terms_verification(data: dict, components: dict) -> None:
+    """FWU-20/21: keyed electric specimens (normal force, P-factor, segmented wake) on the grid, sweep, tapes and events."""
+    evidence, fwu = data["electric_stage"], data["fwu20"]
+    specimens = fwu["specimens"]
+    _require(isinstance(specimens, dict) and specimens, "missing electric propeller specimens")
+    terms = [set(row["terms"]) for row in specimens.values()]
+    full = {"normal_force", "pfactor_moment", "slipstream"}
+    _require(full in terms and set().union(*terms) == full and set() in terms,
+             "specimens must carry each term, all three together, and a key-free control")
+    grid = fwu["grid"]
+    _require(isinstance(grid, list) and grid and all(_positive(row["points"], 720) and row["mismatched"] == 0
+             and type(row["finite"]) is int and row["finite"] * 10 >= row["points"] * 9 for row in grid),
+             "incomplete or differing electric term grid")
+    _require(components["fwu_grid_bytes"]["count"] >= sum(row["finite"] for row in grid), "missing grid comparisons")
+    activity = fwu["activity"]
+    _require(isinstance(activity, list) and activity and all(_positive(row["loads_differ"]) for row in activity),
+             "the terms were not active on the grid")
+    cases = evidence["cases"]
+    _require(isinstance(cases, list) and cases and all(_positive(row["states"], MIN_CASE_STATES)
+             and _positive(row["finite"]) and row["finite"] + row["refused"] == row["states"] for row in cases),
+             "missing finite/refused electric term stages")
+    _require(sum(row["states"] for row in cases) >= MIN_STAGE_STATES, "insufficient electric term stage samples")
+    tapes = {row["name"]: row for row in evidence["trajectories"]}
+    _require(len(tapes) == len(evidence["trajectories"]) and tapes, "missing electric term trajectories")
+    _complete_tapes(tapes, "electric_trajectory_tick", components)
+    events = {row["name"]: row for row in evidence["events"]}
+    _require(len(events) == len(evidence["events"]) and events
+             and all(row.get("event_observed") is True and row.get("cut_ok") is True for row in events.values()),
+             "electric term events were not observed")
+    _complete_tapes(events, "electric_event_tick", components)
+
+
 def _extended_verification(key: str, data: dict, components: dict) -> str:
     """Qualify actual case matrices, comparisons and events, not requested counts or a PASS label."""
     try:
@@ -937,6 +971,8 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
             _prescribed_stage_verification(data, components)
         elif key in {"electric_stage", "liquid_stage", "glow_stage"}:
             _family_stage_verification(key, data, components)
+        elif key == "electric_propeller_terms":
+            _electric_terms_verification(data, components)
         elif key in {"helicopter", "helicopter_stage"}:
             _helicopter_verification(key, data, components)
         elif key in {"weather", "weather_stage"}:
@@ -1210,6 +1246,8 @@ def find_verification(key: str, pattern: str, binary_sha256: str, sources: dict[
                        ("oracle.gd", "stage_oracle.gd", "stage_adapter.gd", "run.py", "build.py", ORACLE_SCRIPTS[key])]
             harness += ["app/sim/native_stage.gd", "tools/godot/run_checked.py"]
             if key == "electric_stage": harness.append("research/native-kernel/electric_oracle.gd")
+            if key == "electric_propeller_terms":
+                harness += ["research/native-kernel/electric_stage_oracle.gd", "research/native-kernel/electric_oracle.gd"]
             if key == "helicopter_stage": harness.append("research/native-kernel/helicopter_oracle.gd")
             if key == "wake_spatial": harness += ["research/native-kernel/weather_oracle.gd", "research/native-kernel/wake_oracle.gd"]
             if any(data["harness_sources"].get(name) != sha256_file(ROOT / name) for name in harness):

@@ -23,8 +23,11 @@ const FieldLoader := preload("res://data/field_loader.gd")
 
 const STIK_PATH := "res://data/aircraft/jensen_ugly_stik_60.json"
 const EXTRA_ID := "gp-extra-300s-60"
-# Control without the module: the Extra declared none until EX-14e; the Lumber still has none.
-const CONTROL_ID := "turbo-lumber-evolution"
+# Control without the module: the Extra declared none until EX-14e, the Lumber until FWU-31; the Twin Porter has none
+# yet (FWU-31 lists it: whoever adopts it there moves this control).
+const CONTROL_ID := "guaro3d-twin-porter"
+# FWU-31: the Lumber's own image-VLM fit, a high wing with the stabilizer 0.13 m below it.
+const LUMBER_ID := "turbo-lumber-evolution"
 const RHO := 1.225
 var ZERO_WIND := PackedFloat64Array([0.0, 0.0, 0.0])
 # docs/research/roadmap-investigations/02-aerodynamics-rc-scale.md T6 (image-method VLM, AR 5 rectangular, α 4°).
@@ -56,6 +59,7 @@ func _initialize() -> void:
 	_banked_and_regimes(session)
 	_session_path(session)
 	session.free()
+	_lumber()
 	_data_contract()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -146,11 +150,11 @@ func _exact_inactivity(session: Node) -> void:
 	control_state[RB.POS + 2] = -0.5
 	var control_d: Dictionary = control._deflections(control.sim.aux)
 	var control_air := Air.compute(control_state, ZERO_WIND, RHO)
-	_check("Lumber (no module): no factors at 0.5 m and reach 0", not GroundEffect.enabled(control_model)
+	_check("Twin Porter (no module): no factors at 0.5 m and reach 0", not GroundEffect.enabled(control_model)
 		and GroundEffect.factors(control_state, control_model, 0.0).is_empty() and GroundEffect.reach(control_model) == 0.0)
-	_check("Lumber: loads with a ground are byte-identical", Aero.loads(control_state, control_air, control_d, control_model, RHO, NAN, 0.0).to_byte_array()
+	_check("Twin Porter: loads with a ground are byte-identical", Aero.loads(control_state, control_air, control_d, control_model, RHO, NAN, 0.0).to_byte_array()
 		== Aero.loads(control_state, control_air, control_d, control_model, RHO).to_byte_array())
-	_check("Lumber: the session never samples a ground", control._ground_effect_reach == 0.0 and is_nan(control._ground_up(control_state)))
+	_check("Twin Porter: the session never samples a ground", control._ground_effect_reach == 0.0 and is_nan(control._ground_up(control_state)))
 	control.free()
 
 
@@ -323,6 +327,62 @@ func _banked_and_regimes(session: Node) -> void:
 	var blended := _wind_axes(Aero.loads(s, air, d, model, RHO, NAN, 0.0), air.alpha)
 	_check("the blended loads at 0.4 m lie between the two regimes' lift", blended.L >= minf(o.L, l.L) - 1e-9 and blended.L <= maxf(o.L, l.L) + 1e-9,
 		"blend %.3f N, oracle %.3f N, strips %.3f N" % [blended.L, o.L, l.L])
+
+
+## FWU-31: the Turbo Lumber's own fit (research/timber/tt07/ground_effect_vlm.py): a rectangular high wing whose
+## stabilizer sits 0.13 m below the reference point. At its trimmed start α the lift rises monotonically toward the
+## ground; at wheel height the same lift costs less drag and the tail pitches nose-down; the factors end exactly at two
+## spans of reference-point height, and above that, as at the 30 m start, the loads are byte-identical to the loads
+## evaluated without a ground.
+func _lumber() -> void:
+	var lumber := FlightSession.new()
+	lumber.setup(Catalog.entry(LUMBER_ID).data, LUMBER_ID)
+	root.add_child(lumber)
+	lumber.input_enabled = false
+	lumber.reset()
+	var model: Dictionary = lumber.aircraft.model
+	_check("the Lumber declares aero.ground_effect (FWU-31)", GroundEffect.enabled(model))
+	var state0: PackedFloat64Array = lumber.start.state.duplicate()
+	var d: Dictionary = lumber._deflections(lumber.sim.aux)
+	var air := Air.compute(state0, ZERO_WIND, RHO)
+	var free := _wind_axes(Aero.loads(state0, air, d, model, RHO), air.alpha)
+	var b: float = model.reference.b
+	var arp_above_cg: float = model.reference.arp_le[2] - model.cg_le[2]
+	var wheel_height: float = model.landing_gear.contacts[0].position[2]
+	_check("Lumber at its start altitude: loads with a ground are byte-identical", Aero.loads(state0, air, d, model, RHO, NAN, 0.0).to_byte_array()
+		== Aero.loads(state0, air, d, model, RHO).to_byte_array())
+	var previous: float = free.L
+	var monotone := true
+	for h: float in [3.0, 2.0, 1.5, 1.0, 0.75, 0.5, 0.4, wheel_height]:
+		var s := state0.duplicate()
+		s[RB.POS + 2] = -h
+		var w := _wind_axes(Aero.loads(s, air, d, model, RHO, NAN, 0.0), air.alpha)
+		monotone = monotone and w.L >= previous - 1e-9
+		previous = w.L
+	var low := state0.duplicate()
+	low[RB.POS + 2] = -wheel_height
+	var at_wheels := _wind_axes(Aero.loads(low, air, d, model, RHO, NAN, 0.0), air.alpha)
+	_check("Lumber: lift at fixed α rises monotonically toward the ground and by 3–20 % at wheel height", monotone
+		and at_wheels.L / free.L > 1.03 and at_wheels.L / free.L < 1.20,
+		"L/L∞ %.4f at reference-point h/b %.3f" % [at_wheels.L / free.L, (wheel_height + arp_above_cg) / b])
+	var same := _same_lift_state(state0, d, model, wheel_height, free.L)
+	_check("Lumber: at wheel height, at the same lift, the drag is lower", same.found and same.D < free.D,
+		"D/D∞ %.4f at α %.2f° instead of %.2f°" % [same.D / free.D, rad_to_deg(same.alpha), rad_to_deg(air.alpha)])
+	_check("Lumber: at wheel height the reduced tail downwash pitches nose-down", at_wheels.My < free.My,
+		"ΔMy %.4f N·m" % (at_wheels.My - free.My))
+	# Two spans of reference-point height (level attitude at the trimmed α: the strips sit within a few mm of it).
+	var fade_cg: float = GroundEffect.FADE_SPAN_RATIO * b - arp_above_cg
+	var above := state0.duplicate()
+	above[RB.POS + 2] = -(GroundEffect.reach(model) + 0.001)
+	var just_below := state0.duplicate()
+	just_below[RB.POS + 2] = -(fade_cg - 0.30)
+	_check("Lumber: the effect has vanished by two spans (no factors above reach, which bounds 2 b plus the strip offsets)",
+		GroundEffect.factors(above, model, 0.0).is_empty() and GroundEffect.reach(model) >= fade_cg
+		and Aero.loads(above, air, d, model, RHO, NAN, 0.0).to_byte_array() == Aero.loads(above, air, d, model, RHO).to_byte_array(),
+		"reach %.3f m, two spans at CG height %.3f m" % [GroundEffect.reach(model), fade_cg])
+	var near := _wind_axes(Aero.loads(just_below, air, d, model, RHO, NAN, 0.0), air.alpha)
+	_check("Lumber: 0.3 m below two spans the lift gain is under 0.1 %", absf(near.L / free.L - 1.0) < 1e-3, "L/L∞ %.6f" % (near.L / free.L))
+	lumber.free()
 
 
 func _session_path(session: Node) -> void:

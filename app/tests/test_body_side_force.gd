@@ -138,7 +138,8 @@ func _initialize() -> void:
 ## in tail-first translation. This is a model-domain check, not aircraft validation.
 func _reverse_flow_checks() -> void:
 	var neutral := {elevator = 0.0, aileron_right = 0.0, aileron_left = 0.0, rudder = 0.0}
-	for path in [EXTRA, "res://data/aircraft/f4u_corsair_250.json"]:
+	for path in [EXTRA, "res://data/aircraft/f4u_corsair_250.json", "res://data/aircraft/turbo_lumber_evolution.json",
+			"res://data/aircraft/p51d_mustang_120.json", "res://data/aircraft/sebart_avanti_s_a200.json"]:
 		var loaded := AD.load_file(path)
 		_check("reverse-flow fixture loads: " + path, loaded.get("ok", false))
 		if not loaded.get("ok", false):
@@ -155,8 +156,10 @@ func _reverse_flow_checks() -> void:
 		var worst_attached := 0.0
 		var worst_crossflow := 0.0
 		var negative_power_seen := false
-		var arm := M.v3(-(model.reference.arp_le[0] - model.cg_le[0]), model.reference.arp_le[1] - model.cg_le[1],
-			-(model.reference.arp_le[2] - model.cg_le[2]))
+		# FWU-25: the crossflow acts at body_crossflow_position when the file authors one (the Lumber since its FWU-25
+		# adoption), else at the ARP.
+		var at: PackedFloat64Array = model.surfaces.get("body_crossflow_position", model.reference.arp_le)
+		var arm := M.v3(-(at[0] - model.cg_le[0]), at[1] - model.cg_le[1], -(at[2] - model.cg_le[2]))
 		var cases := 0
 		for speed in [0.0, 2.0, 20.0, 40.0]:
 			for alpha in [-180.0, -179.0, -120.0, -91.0, 91.0, 120.0, 179.0, 180.0]:
@@ -180,7 +183,7 @@ func _reverse_flow_checks() -> void:
 			"%d zero-rate states; max positive body work %.9f W" % [cases, worst_power])
 		_check("reverse flow retains crossflow without extrapolated attached loads: " + path, worst_attached <= 1e-10,
 			"max six-load difference %.9f" % worst_attached)
-		_check("reverse crossflow remains nonzero with its ARP moments: " + path, worst_crossflow <= 1e-10 and negative_power_seen,
+		_check("reverse crossflow remains nonzero with its moments about its point of action: " + path, worst_crossflow <= 1e-10 and negative_power_seen,
 			"max six-load error %.9f" % worst_crossflow)
 
 		# With fixed crossflow, approaching u=0 from either side must not jump.

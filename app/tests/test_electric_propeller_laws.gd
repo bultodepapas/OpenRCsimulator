@@ -24,6 +24,15 @@ var _count := 0
 var _failures := 0
 
 
+## FWU-20/21: the native stage admits electric models with or without the terms; no term-specific refusal remains.
+func _native_term_admission() -> bool:
+	var stage: Script = load("res://sim/native_stage.gd")
+	for method: Dictionary in stage.get_script_method_list():
+		if str(method.name) == "electric_propeller_refusal":
+			return false
+	return not "lacks native parity evidence" in stage.source_code
+
+
 func _check(label: String, ok: bool, detail: String = "") -> void:
 	_count += 1
 	if not ok:
@@ -177,15 +186,15 @@ func _initialize() -> void:
 			increment.append(with_wake[i] - without[i])
 		_check("Dynamics adds the wake increment on the electric route", _close(increment, washed), "%s vs %s" % [increment, washed])
 
-	# All three together; the keys are the only model difference and native refuses them for now.
+	# All three together; the keys are the only model difference. FWU-20/21 native stage parity is recorded, so
+	# native admission has no electric-propeller-term refusal.
 	var all := _validated(_specimen(TRACTOR, TERMS, tractor_none), "tractor with all three terms")
 	if not all.is_empty():
 		var stripped: Dictionary = all.propulsion.duplicate(true)
 		for key: String in TERMS:
 			stripped.erase(key)
 		_check("the three keys are the only propulsion difference", var_to_bytes(stripped) == var_to_bytes(tractor_none.propulsion))
-		var refusal := NativeStage.electric_propeller_refusal(all.propulsion)
-		_check("native admission refuses the unqualified electric terms", "normal_force, pfactor_moment, slipstream" in refusal, refusal)
+		_check("native admission has no refusal for the electric terms", _native_term_admission())
 	var flight := RB.make_state(M.v3(0.0, 0.0, -50.0), v, M.q_from_euler(0.0, ALPHA, 0.0), M.v3(0.05, -0.02, 0.03))
 	var controls := {elevator = -0.03, aileron_right = 0.02, aileron_left = -0.02, rudder = 0.01}
 	var explicit: Dictionary = tractor_none.duplicate(true)
@@ -208,8 +217,8 @@ func _initialize() -> void:
 		var prop: Dictionary = loaded.model.propulsion
 		_check("no electric propeller terms: " + path, not prop.has("normal_force") and not prop.has("pfactor_moment")
 			and not prop.has("slipstream"))
-		_check("no native refusal for the terms: " + path, NativeStage.electric_propeller_refusal(prop).is_empty())
 	_check("installed electric aircraft found", electric_files >= 10, str(electric_files))
+	_check("installed electric aircraft keep the same native admission path", _native_term_admission())
 
 	# v2 refusals: tractor-only wake, pieces behind the hub, the combustion-only options and authored thrust_angles.
 	var pusher_wake := _specimen(PUSHER, ["slipstream"], pusher_none)

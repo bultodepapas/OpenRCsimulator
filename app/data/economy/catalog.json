@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "98fdc22a71cafb6911aa7b2e8dbc891145d7b662d7f9893585e9aaed5be7c999",
+    "aircraft_costing_sha256": "178a361a0a2338ac4e5a783b2178710cb6256badfdc4bc8788990c6c09920106",
     "aircraft_catalog_sha256": "70254b363605c186f60bc15083443b38fed61b7d0a19a17551091d89ae82b2ac",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -8097,7 +8097,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "p51d-mustang-120",
-      "source_sha256": "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c",
+      "source_sha256": "942866606b0965806bf8e7ccb04ab407ffa7f370df046363d65319651906044d",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",
@@ -9679,7 +9679,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "sebart-avanti-s-a200-p100rx",
-      "source_sha256": "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9",
+      "source_sha256": "cde5e976b666afa1988c0469a50b90519930d6376bc6adbdf0eee61cee345fc3",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",
@@ -10247,7 +10247,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "turbo-lumber-evolution",
-      "source_sha256": "3d47e8c4c40665a0b1e2123c8eb1c8919697ca5b2f931472b02e85897d8bc46c",
+      "source_sha256": "f60d13643bfce5f5e90568bcb49561e522cb88d8aa4d8b528458f2173fe6a39b",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

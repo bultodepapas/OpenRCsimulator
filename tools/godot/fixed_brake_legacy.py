@@ -31,15 +31,18 @@ IDS = {"gp-extra-300s-60", "jensen-das-ugly-stik-60", "p51d-mustang-120", "sebar
 FUEL_LF = "6f4908ba7ea67eac4f5c01580ce88aae95355b76852586ee9ef299ba03f7e043"
 FUEL_CRLF = "cae59374afdc9345a05774342c9c9be1fdec8573f6f75c97eed8aae6257d5df1"
 AVANTI_OLD = "3ebd08c2869207e869c3c127da6f0db7be1409a32ab0903b17d3211d0b2807b1"
-AVANTI_PRIOR = "048305d4000829fbcf4b1854bd0a89e506b7b01a6ed4a64f1c758519716dbbbd"
-AVANTI_CURRENT = "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"
+AVANTI_R4_PRIOR = "048305d4000829fbcf4b1854bd0a89e506b7b01a6ed4a64f1c758519716dbbbd"
+AVANTI_PRIOR = "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"
+AVANTI_CURRENT = "cde5e976b666afa1988c0469a50b90519930d6376bc6adbdf0eee61cee345fc3"
 EXTRA_PRIOR = "0485b9f5713d0f4c7608c027a1ab3dbe2b0d8999820ec0c8548aa452c2f3ecfc"
 EXTRA_CURRENT = "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
 STIK_CURRENT = "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
+P51_PRIOR = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
+P51_CURRENT = "942866606b0965806bf8e7ccb04ab407ffa7f370df046363d65319651906044d"
 SESSION_OLD = "2bc02a0f52601a60193c4724c597f47d57b11f5fb0a7a851095fd08c5f29a864"
-SESSION_IDENTITY_OVERLAY = "802232fb200d07341fd034d56fb39b4425011a268122abb7ea0faf1ff0466ee9"
+SESSION_IDENTITY_OVERLAY = "76ad2006378d7796054a7b24e628ece954a09984ee3b2fc6f5532460a99896f0"
 TRACE_OLD = "1c529262fb33b7db3137f9cba064be0e32a6d9c7620ae224cc06500a5a05a62e"
-TRACE_LAW_OVERLAY = "71fda5648adda1628d38badb99a469eb5c9558d14d4c302d7b63c4960f791205"
+TRACE_LAW_OVERLAY = "7e912b8ccba5f5863194e5f2c63a2eb3be8f699860f97f625c32784a5b111da3"
 GLOW_FLIGHT_OLD_LF = "37b5e2d58ffb3615a8aabcaceb26db4408835135723200d07fb5f6b4dd8b60a0"
 GLOW_FLIGHT_LAW_OVERLAY_LF = "4ab6672f10cd040db430b0f0b7aa3b5b1c3dd305f60c32410c8d6ed31cac4f5a"
 GLOW_FLIGHT_PATH = "physics/glow/flight.gd"
@@ -49,11 +52,12 @@ PROPULSION_PATH = "physics/propulsion.gd"
 SESSION_PATH = "sim/flight_session.gd"
 EXTRA_PATH = "data/aircraft/gp_extra_300s_60.json"
 STIK_PATH = "data/aircraft/jensen_ugly_stik_60.json"
+P51_PATH = "data/aircraft/p51d_mustang_120.json"
 AIRCRAFT_DATA_PATH = "physics/aircraft_data.gd"
 CONTRACT_PATH = "data/schema/aircraft-contract-v2.json"
 CONTRACT_OLD_LF = "e06159d51a54feea95c498ee81e05903d85246bb512e7dcc7af95f0d8079af34"
-CONTRACT_OVERLAY_LF = "346ca1bbbc2e7fc7a7a3c6028dae81427bfa149a3c570c497a1091f1f66f1007"
-# AV-17-R4 changes only this quantity and its provenance. Both the full current
+CONTRACT_OVERLAY_LF = "6bbb824dd0f9c840f310065ec52893018378f270d56bebc745c012a9171d0eea"
+# AV-17-R4 changes only this quantity and its provenance (AVANTI_R4_PRIOR -> AVANTI_PRIOR). Both the full
 # bytes and the exact recovered previous bytes are checked before admission.
 AVANTI_CMQ_PRIOR = (
     b'      "Cmq": {\r\n'
@@ -71,6 +75,110 @@ AVANTI_CMQ_CURRENT = (
     b'        "source": "research/avanti-s/av06/derive_physics.py: tail damping about authored inventory CG x1.1 for wing/fuselage, minus CLq*(x_CG-x_ARP)/c for the ARP moment contract; AV-17-R4"\r\n'
     b'      },\r\n'
 )
+# The FWU jet landing (FWU-39 fin roll arms in Clb/Clp/Clr; FWU-30/37/25 body keys; FWU-31 ground effect) changes
+# only these two regions of the AV-17-R4 bytes (AVANTI_PRIOR): (current block, prior block) pairs, both checked.
+AVANTI_FWU_EDITS = (
+    ((
+        b'      "Clb": {\r\n'
+        b'        "value": -0.140897,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: wing sweep at CL_ref + dihedral + wing-body + fin, the fin arm from the ARP (FWU-39)"\r\n'
+        b'      },\r\n'
+        b'      "Clp": {\r\n'
+        b'        "value": -0.607291,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: strip theory with taper + stab + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"\r\n'
+        b'      },\r\n'
+        b'      "Clr": {\r\n'
+        b'        "value": 0.124915,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: CL_ref/4 + fin about CG, minus CYr*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "Clb": {\r\n'
+        b'        "value": -0.13917,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: wing sweep at CL_ref + dihedral + wing-body + fin"\r\n'
+        b'      },\r\n'
+        b'      "Clp": {\r\n'
+        b'        "value": -0.606879,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: strip theory with taper + stab + fin"\r\n'
+        b'      },\r\n'
+        b'      "Clr": {\r\n'
+        b'        "value": 0.123898,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: CL_ref/4 + fin"\r\n'
+        b'      },\r\n'
+    )),
+    ((
+        b'        }\r\n'
+        b'      },\r\n'
+        b'      "wing_body_cl_beta": {\r\n'
+        b'        "value": -0.0603805387951062,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader\'s fin term -a_v S_v/S (z_fin - z_ARP)/b: wing sweep at CL_ref -0.0371, dihedral -0.0216 and DATCOM wing-body -0.0016, all estimates; not flight identified"\r\n'
+        b'      },\r\n'
+        b'      "body_cy_beta": {\r\n'
+        b'        "value": -0.19487725224876284,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: FWU-37: exact residual of the oracle CYb minus the loader\'s fin term -a_v S_v/S, i.e. the estimated DATCOM body slope -2 K_i S0/S (K_i 1.0 mid wing); not flight identified"\r\n'
+        b'      },\r\n'
+        b'      "body_crossflow_area": {\r\n'
+        b'        "value": 0.36845,\r\n'
+        b'        "unit": "m2",\r\n'
+        b'        "kind": "estimated",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: FWU-37 (EX-14d method): Allen-Perkins eta 0.65 x crossflow c_d 1.4 (both estimated) x fuselage side area 0.404890 m2 over the stations from the nose to the tail cone (canopy, intakes, gear and fin left out) from assets/aircraft/avanti-s-a200/geometry.json (AV-02 visual blockout, estimated); not flight identified"\r\n'
+        b'      },\r\n'
+        b'      "body_crossflow_position": {\r\n'
+        b'        "value": [\r\n'
+        b'          0.031297,\r\n'
+        b'          0.0,\r\n'
+        b'          0.012418\r\n'
+        b'        ],\r\n'
+        b'        "unit": "m",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: FWU-25: centroid of the same fuselage side profile (station top and bottom lines) from assets/aircraft/avanti-s-a200/geometry.json (AV-02 visual blockout, estimated)"\r\n'
+        b'      }\r\n'
+        b'    },\r\n'
+        b'    "ground_effect": {\r\n'
+        b'      "induced_coefficient": {\r\n'
+        b'        "value": 18.809232,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/fit_ground_effect.py: least-squares fit of the faded runtime law to the same-CL induced-drag ratio of the P51-20 image-method Weissinger VLM on this polyline wing (15 deg quarter-chord sweep, taper, dihedral, strip incidences), x = ARP height / span 0.06-1.5, rms 0.004; ratio 0.60 at x 0.12 (wheels). No fuselage, flaps up; not measured"\r\n'
+        b'      },\r\n'
+        b'      "induced_exponent": {\r\n'
+        b'        "value": 1.193237,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/fit_ground_effect.py: least-squares fit of the faded runtime law to the same-CL induced-drag ratio of the P51-20 image-method Weissinger VLM on this polyline wing (15 deg quarter-chord sweep, taper, dihedral, strip incidences), x = ARP height / span 0.06-1.5, rms 0.004; ratio 0.60 at x 0.12 (wheels). No fuselage, flaps up; not measured"\r\n'
+        b'      },\r\n'
+        b'      "downwash_coefficient": {\r\n'
+        b'        "value": 16.81318,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/fit_ground_effect.py: least-squares fit of the faded runtime law to the VLM\'s tail downwash ratio per unit wing lift over the stabilizer quarter-chord line (0.065 m above the wing plane), rms 0.019; ratio 0.45 at x 0.12. No fuselage, flaps up; not measured"\r\n'
+        b'      },\r\n'
+        b'      "downwash_exponent": {\r\n'
+        b'        "value": 1.385681,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/fit_ground_effect.py: least-squares fit of the faded runtime law to the VLM\'s tail downwash ratio per unit wing lift over the stabilizer quarter-chord line (0.065 m above the wing plane), rms 0.019; ratio 0.45 at x 0.12. No fuselage, flaps up; not measured"\r\n'
+        b'      }\r\n'
+    ), (
+        b'        }\r\n'
+        b'      }\r\n'
+    )),
+)
 # These are the only two changes from the previously pinned Extra. Both the
 # full current bytes and the exact recovered previous bytes are checked.
 EXTRA_ADDITIONS = (
@@ -87,6 +195,140 @@ EXTRA_ADDITIONS = (
     b'        "source": "EX-14i candidate: maximum aft shift in strip chords relative to the modeled wing force point; quasi-steady separated-pressure estimate, SAND80-2114 NACA 0015 moment trend; not Extra flight identification"\r\n'
     b'      },\r\n',
 )
+# The two FWU P-51 landings (FWU-39 roll/yaw/pitch arms from the ARP in Clb/Clp/Clr/Cmq/Cnb/Cnp/Cnr; FWU-30/37/25
+# body keys after a re-fitted body_cn_beta) change only these four regions of the pinned P-51 (P51_PRIOR, the
+# historical reference bytes): (current block, prior block) pairs, both checked. The old evaluator implements
+# body_cn_beta, wing_body_cl_beta, body_cy_beta and the crossflow at the ARP; it ignores body_crossflow_position.
+P51_FWU_EDITS = (
+    ((
+        b'      "Clb": {\r\n'
+        b'        "value": -0.089621,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"\r\n'
+        b'      },\r\n'
+        b'      "Clp": {\r\n'
+        b'        "value": -0.561203,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: strip theory with taper + stab + fin about the CG, transferred to the ARP (FWU-39)"\r\n'
+        b'      },\r\n'
+        b'      "Clr": {\r\n'
+        b'        "value": 0.134975,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: CL_ref/4 + fin about the CG, transferred to the ARP (FWU-39)"\r\n'
+    ), (
+        b'      "Clb": {\r\n'
+        b'        "value": -0.079791,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin"\r\n'
+        b'      },\r\n'
+        b'      "Clp": {\r\n'
+        b'        "value": -0.559333,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: strip theory with taper + stab + fin"\r\n'
+        b'      },\r\n'
+        b'      "Clr": {\r\n'
+        b'        "value": 0.125743,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: CL_ref/4 + fin"\r\n'
+    )),
+    ((
+        b'      "Cmq": {\r\n'
+        b'        "value": -9.042237,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: tail damping about the CG (undownwashed tail slope) x1.1 for wing/fuselage, transferred to the ARP with CLq (FWU-39)"\r\n'
+    ), (
+        b'      "Cmq": {\r\n'
+        b'        "value": -8.40151,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: tail damping about the CG (undownwashed tail slope) x1.1 for wing/fuselage"\r\n'
+    )),
+    ((
+        b'      "Cnb": {\r\n'
+        b'        "value": 0.056600757748591204,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: vertical-fin contribution plus the flight-calibrated body term aero.surfaces.body_cn_beta (P51-25); the shared rule requires Cnb = fin + body"\r\n'
+        b'      },\r\n'
+        b'      "Cnp": {\r\n'
+        b'        "value": -0.023625,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: -CL_ref/8 + fin about the CG, transferred to the ARP (FWU-39)"\r\n'
+        b'      },\r\n'
+        b'      "Cnr": {\r\n'
+        b'        "value": -0.15851,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: fin + wing profile drag + fuselage (-0.02 estimated) about the CG, transferred to the ARP (FWU-39)"\r\n'
+    ), (
+        b'      "Cnb": {\r\n'
+        b'        "value": 0.0554177577485912,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: vertical-fin contribution plus the flight-calibrated body term aero.surfaces.body_cn_beta (P51-25); the shared rule requires Cnb = fin + body"\r\n'
+        b'      },\r\n'
+        b'      "Cnp": {\r\n'
+        b'        "value": -0.024743,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: -CL_ref/8 + fin"\r\n'
+        b'      },\r\n'
+        b'      "Cnr": {\r\n'
+        b'        "value": -0.152994,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: fin + wing profile drag + fuselage (-0.02 estimated)"\r\n'
+    )),
+    ((
+        b'      "body_cn_beta": {\r\n'
+        b'        "value": -0.082886,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: CALIBRATED (P51-25): destabilizing body yaw about the ARP so the oracle steady sideslip, balanced about the CG, needs 0.55 deg rudder per deg sideslip, the production P-51D value at 200 mph (NACA RM L6J25 Table I, ntrs.nasa.gov/citations/20050019329; approximate slopes over +-1 deg, climb power); DATCOM fuselage alone -0.0232. Lumps fuselage, spinner, canopy and propeller in yaw; geometric scaling does not establish it for the RC model"\r\n'
+        b'      },\r\n'
+        b'      "wing_body_cl_beta": {\r\n'
+        b'        "value": -0.052727741781387706,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader\'s fin term -a_v S_v/S (z_fin - z_ARP)/b. Carries the strip-theory dihedral -0.0765, the DATCOM low-wing interference +0.0358 and the wing at CL_ref -0.0120, all estimates; the oracle Clb takes the fin\'s roll arm from the ARP (FWU-39), so the residual is the wing-body part alone; not flight identified"\r\n'
+        b'      },\r\n'
+        b'      "body_cy_beta": {\r\n'
+        b'        "value": -0.13621560436548363,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: FWU-37: exact residual of the oracle CYb minus the loader\'s fin term -a_v S_v/S, i.e. the estimated DATCOM body slope -2 K_i S0/S (K_i 1.3 low wing); not flight identified"\r\n'
+        b'      },\r\n'
+        b'      "body_crossflow_area": {\r\n'
+        b'        "value": 0.639563,\r\n'
+        b'        "unit": "m2",\r\n'
+        b'        "kind": "estimated",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: FWU-37 (EX-14d method): Allen-Perkins eta 0.65 x crossflow c_d 1.4 (both estimated) x fuselage side area 0.702817 m2 (0.642014 over the fuselage stations from the spinner tip, 0.060803 belly scoop below the bottom line; canopy, gear and fin left out) from assets/aircraft/p51d-mustang-120/geometry.json (P51-01: full-size P-51D dimensions scaled to the kit span); not flight identified"\r\n'
+        b'      },\r\n'
+        b'      "body_crossflow_position": {\r\n'
+        b'        "value": [\r\n'
+        b'          0.498997,\r\n'
+        b'          0.0,\r\n'
+        b'          -0.030085\r\n'
+        b'        ],\r\n'
+        b'        "unit": "m",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: FWU-25: centroid of the side profile behind body_crossflow_area (0.642014 m2 of fuselage stations from the spinner tip on the thrust line, 0.060803 m2 of belly scoop below the bottom line), where a crossflow load uniform in eta c_d along the body acts; 327 mm aft of and +41 mm above the flight CG, from assets/aircraft/p51d-mustang-120/geometry.json (P51-01: full-size P-51D dimensions scaled to the kit span); the canopy, gear and fin are left out as in the area; not flight identified"\r\n'
+    ), (
+        b'      "body_cn_beta": {\r\n'
+        b'        "value": -0.084069,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: CALIBRATED (P51-25): destabilizing body yaw about the ARP so the oracle steady sideslip, balanced about the CG, needs 0.55 deg rudder per deg sideslip, the production P-51D value at 200 mph (NACA RM L6J25 Table I, ntrs.nasa.gov/citations/20050019329; approximate slopes over +-1 deg, climb power); DATCOM fuselage alone -0.0232. Lumps fuselage, spinner, canopy and propeller in yaw; geometric scaling does not establish it for the RC model"\r\n'
+    )),
+)
 GLOW_LAW_OLD = b"glow-mean-cycle-carburettor-v4"
 GLOW_LAW_CURRENT = b"glow-mean-cycle-zero-line-trial-v7"
 REFERENCE_LAW_DECLARATIONS = {
@@ -95,6 +337,18 @@ REFERENCE_LAW_DECLARATIONS = {
     TRACE_PATH: (b'const GLOW_LAW_V4: String = "' + GLOW_LAW_OLD + b'"',
                  b'const GLOW_LAW_V4: String = "' + GLOW_LAW_CURRENT + b'"'),
 }
+# 431dedf8d changed only how the trace header WRITES the two liquid-fuel bounds (full JSON precision instead of str());
+# no stored state, physics value or column changed. The same exact-once edit gives the reference the candidate's
+# encoding; _liquid_trace already exists in the pinned owner.
+TRACE_HEADER_ENCODING = (
+    b'\t\tvar encoded: String = JSON.stringify(written_meta[key], "", true, true) if (_weather != null or _continuous_turbine'
+    b' or _glow or _flaps) and key == "dt_s" else str(written_meta[key])\n',
+    b'\t\t# Match the precision of recording_start_continuous. Rounding either tank\n'
+    b'\t\t# bound can put a full store above the capacity reconstructed by readers.\n'
+    b'\t\tvar precise: bool = ((_weather != null or _continuous_turbine or _glow or _flaps) and key == "dt_s") \\\n'
+    b'\t\t\tor (_liquid_trace and key in ["fuel_capacity_kg", "fuel_unusable_kg"])\n'
+    b'\t\tvar encoded: String = JSON.stringify(written_meta[key], "", true, true) if precise else str(written_meta[key])\n',
+)
 # Only identities are backported into the pre-brake owner. In particular, these
 # edits do not substitute the new flap or extrapolation equations into the old
 # evaluator. The exact same-host capture remains the discriminating comparison.
@@ -113,17 +367,75 @@ EXTRA_DECODER = (b'\tif node.has("wing_separated_force_offset"):\n'
                  b'\t\tvar cp_offset = _dq(domain, errors, "aero.surfaces.wing_separated_force_offset", node.get("wing_separated_force_offset"), "1", 0.0, 0.25)\n'
                  b'\t\tif cp_offset != null:\n'
                  b'\t\t\tout.wing_separated_force_offset = float(cp_offset)\n')
+# The same holds for the jet's FWU-25 crossflow point: the identical decoder joins the normalized model, while the
+# pinned historical evaluator keeps the crossflow force at the ARP. That force is -1/2 rho eta c_d S_side
+# sqrt(v^2+w^2) v in body side velocity v. The captured launch states are trimmed level flight at 30 m (the jet's
+# v exactly 0, above the 5 m ground-effect reach), where its point of action has left the jet's and the P-51's
+# checkpoints and three-tick states bit-identical; the full-value comparison, not this argument, decides.
+CROSSFLOW_DECODER = (b'\tif node.has("body_crossflow_position"):\n'
+                     b'\t\tvar crossflow_at = _dq(domain, errors, "aero.surfaces.body_crossflow_position", node.get("body_crossflow_position"), "m", -5.0, 5.0, 3)\n'
+                     b'\t\tif float(out.get("body_crossflow_area", 0.0)) <= 0.0:\n'
+                     b'\t\t\terrors.append("aero.surfaces.body_crossflow_position: requires a positive aero.surfaces.body_crossflow_area")\n'
+                     b'\t\telif crossflow_at != null:\n'
+                     b'\t\t\tif absf(crossflow_at[1]) > 1.0e-9:\n'
+                     b'\t\t\t\terrors.append("aero.surfaces.body_crossflow_position: y %s m must be 0 (a centreline body)" % crossflow_at[1])\n'
+                     b'\t\t\telse:\n'
+                     b'\t\t\t\tout.body_crossflow_position = crossflow_at\n')
+# Pinned historical bytes between the two insertion points, so one exact-once edit places both decoders where the
+# candidate has them (dictionary insertion order is part of the normalized model).
+BODY_DECODER_SPAN = (
+    b"\t# Optional (P51-25): the fuselage's destabilizing yaw derivative about the ARP, a Munk-type pure couple in the local\n"
+    b"\t# model (Aero._local_loads). The oracle's Cnb then carries fin + body; absent = 0 = no couple, byte-identical.\n"
+    b'\tif node.has("body_cn_beta"):\n'
+    b'\t\tvar body_cn = _dq(domain, errors, "aero.surfaces.body_cn_beta", node.get("body_cn_beta"), "1/rad", -0.5, 0.0)\n'
+    b'\t\tif body_cn != null:\n'
+    b'\t\t\tout.body_cn_beta = float(body_cn)\n'
+    b'\t# Optional (D10-R5): the wing-body dihedral effect (geometric dihedral, wing-fuselage interference) that the flat\n'
+    b"\t# strips do not resolve, a pure rolling couple in the local model (Aero._local_loads). The oracle's Clb then carries\n"
+    b'\t# fin + wing-body; absent = no couple and no rule, byte-identical.\n'
+    b'\tif node.has("wing_body_cl_beta"):\n'
+    b'\t\tvar wing_body_cl = _dq(domain, errors, "aero.surfaces.wing_body_cl_beta", node.get("wing_body_cl_beta"), "1/rad", -0.3, 0.1)\n'
+    b'\t\tif wing_body_cl != null:\n'
+    b'\t\t\tout.wing_body_cl_beta = float(wing_body_cl)\n'
+    b"\t# Optional (D10-R3): the fuselage's side force, which neither the strips nor the fin carry, applied at the ARP in the\n"
+    b"\t# local model (Aero._local_loads): an attached slender-body slope (the oracle's CYb then carries fin + body) and an\n"
+    b'\t# Allen-Perkins crossflow drag area eta*c_d*S_side that grows into knife-edge and spins. Absent = no force, no rule.\n'
+    b'\tif node.has("body_cy_beta"):\n'
+    b'\t\tvar body_cy = _dq(domain, errors, "aero.surfaces.body_cy_beta", node.get("body_cy_beta"), "1/rad", -1.0, 0.0)\n'
+    b'\t\tif body_cy != null:\n'
+    b'\t\t\tout.body_cy_beta = float(body_cy)\n'
+    b'\tif node.has("body_crossflow_area"):\n'
+    b'\t\tvar body_cda = _dq(domain, errors, "aero.surfaces.body_crossflow_area", node.get("body_crossflow_area"), "m2", 0.0, 1.0)\n'
+    b'\t\tif body_cda != null:\n'
+    b'\t\t\tout.body_crossflow_area = float(body_cda)\n'
+)
+DECODER_TAIL = b'\tfor name in (["vertical"] if tailless else ["horizontal", "vertical"]):'
 CONTRACT_BEFORE = (b'        "horizontal",\n        "vertical"\n      ]\n    },\n'
                    b'    {\n      "path": "/aero/surfaces/horizontal",')
 CONTRACT_AFTER = (b'        "horizontal",\n        "vertical",\n'
-                  b'        "wing_separated_force_offset"\n      ]\n    },\n'
+                  b'        "wing_separated_force_offset",\n        "body_crossflow_position"\n      ]\n    },\n'
                   b'    {\n      "path": "/aero/surfaces/horizontal",')
+# Trace identity lines the candidate session writes and the historical one does not (b3e343110, 826e6a16a). The old
+# owner has no split-camber elevator and no hub H-force: its decoder produces neither elevator_camber_gain nor
+# hover_h_force and its contract admits neither authored key. For it these exact candidate expressions therefore
+# evaluate to the historical laws, "effective-angle-v1" (or "none" without a stabilizer) and "none".
+TRACE_AERO_MODEL = (b'\t\taero_model = "global-derivatives-v1" if model.get("envelope", {}).is_empty() else Aero.LOADS_LAW'
+                    b' + " with bounded attached oracle",\n')
+ELEVATOR_MODEL_DECLARATION = (
+    b'\t\televator_model = "none" if not model.get("surfaces", {}).has("horizontal") else (\n'
+    b'\t\t\t"split-camber-v1" if model.surfaces.horizontal.has("elevator_camber_gain") else "effective-angle-v1"),\n')
+TRACE_PROPULSION_MODEL = b'\t\tpropulsion_model = propulsion_model,\n'
+PROPELLER_H_FORCE_DECLARATION = b'\t\tpropeller_h_force = "hub-h-force-v1" if prop.has("hover_h_force") else "none",\n'
+# Each path takes exact-once (before, after) edits, applied in order.
 REFERENCE_IDENTITY_EDITS = {
-    AERO_PATH: (AERO_OLD, AERO_CURRENT),
-    PROPULSION_PATH: (b'const CP_FLOOR := 0.0', b'const CP_FLOOR := 0.0\n' + COEFFICIENT_DECLARATION),
-    SESSION_PATH: (SESSION_OLD_CONFIG, SESSION_CURRENT_CONFIG),
-    AIRCRAFT_DATA_PATH: (b'\t\t\tout.wing_cm_ac = float(cm_ac)\n\t# Optional (P51-25):',
-                         b'\t\t\tout.wing_cm_ac = float(cm_ac)\n' + EXTRA_DECODER + b'\t# Optional (P51-25):'),
+    AERO_PATH: ((AERO_OLD, AERO_CURRENT),),
+    PROPULSION_PATH: ((b'const CP_FLOOR := 0.0', b'const CP_FLOOR := 0.0\n' + COEFFICIENT_DECLARATION),),
+    SESSION_PATH: ((SESSION_OLD_CONFIG, SESSION_CURRENT_CONFIG),
+                   (TRACE_AERO_MODEL, TRACE_AERO_MODEL + ELEVATOR_MODEL_DECLARATION),
+                   (TRACE_PROPULSION_MODEL, TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION)),
+    AIRCRAFT_DATA_PATH: ((b'\t\t\tout.wing_cm_ac = float(cm_ac)\n' + BODY_DECODER_SPAN + DECODER_TAIL,
+                          b'\t\t\tout.wing_cm_ac = float(cm_ac)\n' + EXTRA_DECODER + BODY_DECODER_SPAN
+                          + CROSSFLOW_DECODER + DECODER_TAIL),),
 }
 # LF-normalized hashes still bind every byte apart from checkout line endings.
 REFERENCE_IDENTITY_HASHES = {
@@ -132,9 +444,9 @@ REFERENCE_IDENTITY_HASHES = {
     PROPULSION_PATH: ("e515fb3eaa513cb2508cad7c9a8ed8cf164f9196c69ba11ec52795cb8cc9dcf8",
                       "fec3f41604cd5e012d6df12662efa5db05549fbd5f345ba8f7fcc55542b1992d"),
     SESSION_PATH: ("32b4ce2a20bee139d59260ef0f93da0904a9fc72e4537f018a9de8dad74d5654",
-                   "98dd5aff8b95f88ac557274029584c49f896d4a0c2046d5763f1e93ea7f50dbd"),
+                   "b59e6473dd07dda778fa8eb52cfdd22f3f2fa5229540200c1bd9cabb7bef5bda"),
     AIRCRAFT_DATA_PATH: ("189e1178c1c939804528e1036e2f67299f5b8c51af3d35ee002f48f0e574fa2b",
-                         "0fe78a0bd1a82714d72282d5dda781e835929039d5a3507d28463dc796f95d81"),
+                         "8c32b9479b4ebeece8d1f1149d2b09e65c49ed809f114007398209d2175d6541"),
 }
 CANDIDATE_IDENTITY_MARKERS = {
     AERO_PATH: (AERO_CURRENT,
@@ -144,8 +456,11 @@ CANDIDATE_IDENTITY_MARKERS = {
     SESSION_PATH: (b'\tif Turbine.is_turbine(aircraft.model.propulsion):\n'
                    b'\t\tparts.append(Turbine.LOADS_LAW)\n\telse:\n'
                    b'\t\t# Propeller Ct/Cp, engine power and optional crossflow tables share this continuation.\n'
-                   b'\t\tparts.append(Propulsion.COEFFICIENT_LAW)\n\tif gear_is_retractable():',),
-    AIRCRAFT_DATA_PATH: (EXTRA_DECODER,),
+                   b'\t\tparts.append(Propulsion.COEFFICIENT_LAW)\n\tif gear_is_retractable():',
+                   TRACE_AERO_MODEL + ELEVATOR_MODEL_DECLARATION,
+                   TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION),
+    AIRCRAFT_DATA_PATH: (EXTRA_DECODER, CROSSFLOW_DECODER),
+    TRACE_PATH: (TRACE_HEADER_ENCODING[1],),
 }
 CARB_R3 = "16d8065ae5ce49d1d79d8d6f14ea3f7e613983587b5b00eeb0f357e536505505"
 FROZEN_FIXTURE = "61b27a375e3d29808b2f84a0e69dfaa4057a6b0c58b3e1abe8a1c62bd31dc9bd"
@@ -207,16 +522,29 @@ def require(condition: bool, message: str) -> None:
 def check_input_bytes(fuel: bytes, avanti: bytes, extra: bytes, stik: bytes) -> None:
     require(sha(fuel) in {FUEL_LF, FUEL_CRLF}, "candidate fuel registry is not a pinned identity")
     avanti_sha = sha(avanti)
-    require(avanti_sha in {AVANTI_OLD, AVANTI_PRIOR, AVANTI_CURRENT}, "candidate Avanti is not a pinned identity")
+    require(avanti_sha in {AVANTI_OLD, AVANTI_R4_PRIOR, AVANTI_PRIOR, AVANTI_CURRENT}, "candidate Avanti is not a pinned identity")
     if avanti_sha == AVANTI_CURRENT:
+        for current_block, prior_block in AVANTI_FWU_EDITS:
+            avanti = replace_once(avanti, current_block, prior_block, "candidate Avanti FWU block")
+        require(sha(avanti) == AVANTI_PRIOR, "candidate Avanti evolution differs from the pinned prior data")
+        avanti_sha = AVANTI_PRIOR
+    if avanti_sha == AVANTI_PRIOR:
         previous_avanti = replace_once(avanti, AVANTI_CMQ_CURRENT, AVANTI_CMQ_PRIOR, "candidate Avanti Cmq")
-        require(sha(previous_avanti) == AVANTI_PRIOR, "candidate Avanti evolution differs from the pinned prior data")
+        require(sha(previous_avanti) == AVANTI_R4_PRIOR, "candidate Avanti evolution differs from the pinned prior data")
     require(sha(extra) == EXTRA_CURRENT, "candidate Extra is not the pinned identity")
     previous = extra
     for block in EXTRA_ADDITIONS:
         previous = replace_once(previous, block, b"", "candidate Extra addition")
     require(sha(previous) == EXTRA_PRIOR, "candidate Extra evolution differs from the pinned prior data")
     require(sha(stik) == STIK_CURRENT, "candidate Stik is not the pinned identity")
+
+
+def check_p51_bytes(p51: bytes) -> None:
+    require(sha(p51) == P51_CURRENT, "candidate P-51 is not the pinned identity")
+    previous = p51
+    for current_block, prior_block in P51_FWU_EDITS:
+        previous = replace_once(previous, current_block, prior_block, "candidate P-51 FWU block")
+    require(sha(previous) == P51_PRIOR, "candidate P-51 evolution differs from the pinned prior data")
 
 
 def check_candidate_glow_law(data: bytes) -> None:
@@ -255,6 +583,10 @@ def reference_law_overlay(project: Path) -> dict[str, bytes]:
         require(pins[path] in {sha(original), sha(lf), sha(lf.replace(b"\n", b"\r\n"))},
                 "reference input changed before glow-law overlay: " + path)
         patched = replace_once(original, before, after, path)
+        if path == TRACE_PATH:
+            newline = b"\r\n" if b"\r\n" in original else b"\n"
+            old_encoding, new_encoding = TRACE_HEADER_ENCODING
+            patched = replace_once(patched, old_encoding.replace(b"\n", newline), new_encoding.replace(b"\n", newline), path)
         if path == GLOW_FLIGHT_PATH:
             require(sha(lf) == GLOW_FLIGHT_OLD_LF and sha(patched.replace(b"\r\n", b"\n")) == GLOW_FLIGHT_LAW_OVERLAY_LF,
                     "reference glow flight overlay identity differs")
@@ -270,14 +602,16 @@ def reference_identity_overlay(project: Path) -> dict[str, bytes]:
     pins = pin_paths()
     require(set(REFERENCE_IDENTITY_EDITS).issubset(pins), "reference identity source pins missing")
     overlay = {}
-    for path, (before, after) in REFERENCE_IDENTITY_EDITS.items():
+    for path, edits in REFERENCE_IDENTITY_EDITS.items():
         original = (project / path).read_bytes()
         lf = original.replace(b"\r\n", b"\n")
         expected_old, expected_new = REFERENCE_IDENTITY_HASHES[path]
         require(pins[path] in {sha(original), sha(lf), sha(lf.replace(b"\n", b"\r\n"))}
                 and sha(lf) == expected_old, "reference identity input changed: " + path)
         newline = b"\r\n" if b"\r\n" in original else b"\n"
-        patched = replace_once(original, before.replace(b"\n", newline), after.replace(b"\n", newline), path)
+        patched = original
+        for before, after in edits:
+            patched = replace_once(patched, before.replace(b"\n", newline), after.replace(b"\n", newline), path)
         require(sha(patched.replace(b"\r\n", b"\n")) == expected_new,
                 "reference identity overlay differs: " + path)
         overlay[path] = patched
@@ -285,7 +619,7 @@ def reference_identity_overlay(project: Path) -> dict[str, bytes]:
 
 
 def reference_contract_overlay(project: Path) -> bytes:
-    """Admit the exact new conventional-wing field without changing its equations."""
+    """Admit the exact new conventional-wing fields without changing their equations."""
     original = (project / CONTRACT_PATH).read_bytes()
     lf = original.replace(b"\r\n", b"\n")
     require(sha(lf) == CONTRACT_OLD_LF, "reference aircraft contract input changed")
@@ -329,9 +663,10 @@ def check_reference_inputs(project: Path, fuel: bytes, avanti: bytes,
         require(sha(identity_overlay[SESSION_PATH]) == SESSION_IDENTITY_OVERLAY,
                 "reference session overlay identity differs")
     if data_overlay is not None:
-        require(set(data_overlay) == {EXTRA_PATH, STIK_PATH} and set(data_overlay).issubset(pins),
+        require(set(data_overlay) == {EXTRA_PATH, STIK_PATH, P51_PATH} and set(data_overlay).issubset(pins),
                 "reference aircraft overlay set differs")
-        require(sha(data_overlay[EXTRA_PATH]) == EXTRA_CURRENT and sha(data_overlay[STIK_PATH]) == STIK_CURRENT,
+        require(sha(data_overlay[EXTRA_PATH]) == EXTRA_CURRENT and sha(data_overlay[STIK_PATH]) == STIK_CURRENT
+                and sha(data_overlay[P51_PATH]) == P51_CURRENT,
                 "reference aircraft overlay identity differs")
     for path, digest in pins.items():
         data = (project / path).read_bytes()
@@ -454,10 +789,12 @@ def run(repo: Path, project: Path, godot: Path, historical_godot: Path, out: Pat
     candidate_avanti = (project / avanti_path).read_bytes()
     candidate_extra = (project / extra_path).read_bytes()
     candidate_stik = (project / stik_path).read_bytes()
+    candidate_p51 = (project / P51_PATH).read_bytes()
     check_input_bytes(candidate_fuel, candidate_avanti, candidate_extra, candidate_stik)
+    check_p51_bytes(candidate_p51)
     candidate_sources = candidate_manifest(project)
     for path, data in ((fuel_path, candidate_fuel), (avanti_path, candidate_avanti),
-                       (extra_path, candidate_extra), (stik_path, candidate_stik)):
+                       (extra_path, candidate_extra), (stik_path, candidate_stik), (Path(P51_PATH), candidate_p51)):
         require(candidate_sources[path.as_posix()] == sha(data), "candidate data changed during inventory: " + str(path))
     candidate_glow_flight = (project / GLOW_FLIGHT_PATH).read_bytes()
     require(sha(candidate_glow_flight) == candidate_sources[GLOW_FLIGHT_PATH],
@@ -526,7 +863,7 @@ def run(repo: Path, project: Path, godot: Path, historical_godot: Path, out: Pat
     law_overlay = reference_law_overlay(ref / "app")
     identity_overlay = reference_identity_overlay(ref / "app")
     contract_overlay = reference_contract_overlay(ref / "app")
-    data_overlay = {EXTRA_PATH: candidate_extra, STIK_PATH: candidate_stik}
+    data_overlay = {EXTRA_PATH: candidate_extra, STIK_PATH: candidate_stik, P51_PATH: candidate_p51}
     overlays = {**law_overlay, **identity_overlay, **data_overlay,
                 CONTRACT_PATH: contract_overlay,
                 fuel_path.as_posix(): candidate_fuel, avanti_path.as_posix(): candidate_avanti}

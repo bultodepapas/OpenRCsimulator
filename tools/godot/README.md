@@ -71,18 +71,32 @@ The runner reconstructs the pinned pre-brake R3 owner and requires all 16
 original goldens for the current OS using the verified historical beta1 editor.
 It then imports the verified source with the current beta2 editor and compares the
 candidate against a same-host beta2 reference. Only after the original golden run,
-the disposable reference matches pinned fuel, Avanti, Extra, and Stik input bytes.
-The current Avanti must reduce to the previous pinned bytes by replacing exactly
-the reviewed AV-17-R4 Cmq value and provenance; prior and historical pins remain
-admitted.
+the disposable reference matches pinned fuel, Avanti, Extra, Stik and P-51 input bytes.
+The current Avanti must reduce to the previous pinned bytes by reverting exactly
+the two reviewed FWU blocks (`Clb`/`Clp`/`Clr`; the `aero.surfaces` body keys and
+`aero.ground_effect`), and those to the AV-17-R4 prior by replacing exactly the Cmq
+value and provenance; prior and historical pins remain admitted.
 The current Extra must reduce to the previous pinned bytes by removing exactly the
-two reviewed EX-14i/j additions. Exact-once edits update the glow flight and trace
-law declarations, the aero loads law declaration, and the propulsion coefficient
-declaration and non-turbine configuration identity. A separately pinned contract
-edit admits the Extra's new conventional-wing offset; a pinned decoder edit adds
-that value to the normalized model used by the checkpoint configuration hash.
-The historical aerodynamic evaluator does not read the new field and retains its
-original numerical equations. Original pins and derived overlay bytes are checked
+two reviewed EX-14i/j additions. The current P-51 must reduce to the reference's own
+pinned P-51 by reverting exactly the four reviewed FWU blocks (oracle `Clb`/`Clp`/
+`Clr`, `Cmq`, `Cnb`/`Cnp`/`Cnr`; `body_cn_beta` and the added body keys); the
+reference then flies the candidate's P-51 bytes. Exact-once edits update the glow
+flight and trace law declarations, the aero loads law declaration, the propulsion
+coefficient declaration and non-turbine configuration identity, and add the
+candidate's `elevator_model` and `propeller_h_force` trace declarations. The old
+owner can produce neither `elevator_camber_gain` nor `hover_h_force`, so those
+declarations state its own laws (`effective-angle-v1`, `none`); no gate aircraft
+authors either key. One more trace edit gives the reference the candidate's
+full-precision header encoding of `fuel_capacity_kg` and `fuel_unusable_kg`; it
+changes only how those two values are written. A separately pinned contract
+edit admits the Extra's new conventional-wing offset and the Avanti's FWU-25
+`body_crossflow_position`; one pinned decoder edit adds both values, in the
+candidate's order and bytes, to the normalized model used by the checkpoint
+configuration hash. The historical aerodynamic evaluator reads neither field and
+retains its original numerical equations (it applies the crossflow force at the
+ARP). In the captured launch states that difference leaves the jet's and the
+P-51's checkpoints and three-tick states bit-identical; the full-value comparison,
+not an argument, decides. Original pins and derived overlay bytes are checked
 before and after capture; `reference-overlays.json` records their hashes. The
 trace and session overlays also have independently pinned hashes.
 

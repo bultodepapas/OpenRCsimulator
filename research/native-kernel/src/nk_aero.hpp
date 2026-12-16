@@ -99,6 +99,9 @@ struct AeroModel {
 	R tail_CD0 = 0, tail_k = 0, tail_CD90 = 0;
 	R body_cn_beta = 0, wing_body_cl_beta = 0, body_cy_beta = 0, body_crossflow_area = 0, wing_cm_ac = 0;
 	R wing_separated_force_offset = 0;
+	// FWU-25: LE-frame point of the body crossflow force; absent = the ARP (single-force path).
+	bool has_body_crossflow_position = false;
+	R body_crossflow_position[3] = {0.0, 0.0, 0.0};
 	std::vector<R> station_incidence;
 	TaillessModel tailless;
 	Tail horizontal;
@@ -957,10 +960,21 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
 	const R body_cy = m.body_cy_beta;
 	const R body_cda = m.body_crossflow_area;
 	if (body_cy != 0.0 || body_cda != 0.0) {
-		const R fy_body = 0.5 * rho * (m.S * body_cy * maxf(v0, 0.0) * v1 - body_cda * sqrt_(v1 * v1 + v2 * v2) * v1);
-		fy_sum += fy_body;
-		mx_sum += -az * fy_body;
-		mz_sum += ax * fy_body;
+		if (m.has_body_crossflow_position) {
+			// FWU-25: aero.gd's split, same operation order: the attached slope at the ARP, the crossflow at its point.
+			const R cx = -(m.body_crossflow_position[0] - m.cg[0]) + 0.0;
+			const R cz = -(m.body_crossflow_position[2] - m.cg[2]) + 0.0;
+			const R fy_attached = 0.5 * rho * (m.S * body_cy * maxf(v0, 0.0) * v1);
+			const R fy_crossflow = 0.5 * rho * (-body_cda * sqrt_(v1 * v1 + v2 * v2) * v1);
+			fy_sum += fy_attached + fy_crossflow;
+			mx_sum += -az * fy_attached + -cz * fy_crossflow;
+			mz_sum += ax * fy_attached + cx * fy_crossflow;
+		} else {
+			const R fy_body = 0.5 * rho * (m.S * body_cy * maxf(v0, 0.0) * v1 - body_cda * sqrt_(v1 * v1 + v2 * v2) * v1);
+			fy_sum += fy_body;
+			mx_sum += -az * fy_body;
+			mz_sum += ax * fy_body;
+		}
 	}
 	return {fx_sum, fy_sum, fz_sum, mx_sum, my_sum, mz_sum};
 }

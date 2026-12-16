@@ -5770,7 +5770,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
+        "942866606b0965806bf8e7ccb04ab407ffa7f370df046363d65319651906044d"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -7587,7 +7587,7 @@
         ]
       },
       "source_hashes": [
-        "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"
+        "cde5e976b666afa1988c0469a50b90519930d6376bc6adbdf0eee61cee345fc3"
       ],
       "construction_class": "composite",
       "propeller_followups": [],
@@ -8245,8 +8245,8 @@
         ]
       },
       "source_hashes": [
-        "3d47e8c4c40665a0b1e2123c8eb1c8919697ca5b2f931472b02e85897d8bc46c",
-        "63c9fe2d2c89e88eb1d3248115716356a92994ae25e105db3709b364da0dcc53"
+        "6f93586ac3ef7ecd1664f183624eebe5a692c6997585e27541b54540191d99fb",
+        "f60d13643bfce5f5e90568bcb49561e522cb88d8aa4d8b528458f2173fe6a39b"
       ],
       "construction_class": "foam",
       "propeller_followups": [

@@ -953,6 +953,7 @@ func _check_aero(context: Dictionary) -> void:
 	var cases := [
 		{name = "stik", model = context.model, states = _states},
 		{name = "variant_twist_cm_body_side", model = _aero_variant_twist(context.model), states = _variant_states},
+		{name = "variant_body_crossflow_position", model = _aero_variant_crossflow_position(context.model), states = _variant_states},
 		{name = "variant_no_ground_effect", model = _aero_variant_no_ge(context.model), states = _variant_states},
 		{name = "variant_uncoupled", model = _aero_variant_uncoupled(context.model), states = _variant_states},
 		{name = "variant_legacy_horizontal", model = _aero_variant_legacy_tail(context.model), states = _variant_states},
@@ -1105,6 +1106,14 @@ func _aero_variant_twist(model: Dictionary) -> Dictionary:
 	return out
 
 
+# FWU-25: the body side force split, its crossflow part aft of and above the CG (the twist variant's attached slope stays).
+func _aero_variant_crossflow_position(model: Dictionary) -> Dictionary:
+	var out := _aero_variant_twist(model)
+	var cg: PackedFloat64Array = model.cg_le
+	out.surfaces.body_crossflow_position = PackedFloat64Array([cg[0] + 0.32, 0.0, cg[2] + 0.06])
+	return out
+
+
 func _aero_variant_no_ge(model: Dictionary) -> Dictionary:
 	var out := model.duplicate(true)
 	out.envelope.erase("ground_effect")
@@ -1150,6 +1159,11 @@ func _check_refusals(context: Dictionary) -> void:
 		gear_unknown_contact_key = _native.prepare_ground(gear_unknown, context.surfaces, context.lake, true),
 	}
 	var offset_errors := {}
+	var orphan_crossflow := model.duplicate(true)
+	orphan_crossflow.surfaces.erase("body_crossflow_area")
+	orphan_crossflow.surfaces.body_crossflow_position = PackedFloat64Array([0.3, 0.0, 0.05])
+	checks.aero_crossflow_position_without_area = _native.prepare_aero(orphan_crossflow)
+	offset_errors.aero_crossflow_position_without_area = "body_crossflow_position requires a positive body_crossflow_area"
 	for name: String in {"nan": NAN, "negative": -0.01, "above_max": 0.26}:
 		var invalid := model.duplicate(true)
 		invalid.surfaces.wing_separated_force_offset = {"nan": NAN, "negative": -0.01, "above_max": 0.26}[name]

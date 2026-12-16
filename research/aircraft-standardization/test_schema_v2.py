@@ -160,6 +160,16 @@ def build_cases(app: Path) -> list[Case]:
     excessive_offset = add("separated-offset:excessive", extra, schema_ok=False, loader_ok=False)
     excessive_offset["aero"]["surfaces"]["wing_separated_force_offset"]["value"] = 0.250001
 
+    # FWU-25: the optional crossflow force point, a centreline LE-frame position that requires a crossflow area.
+    crossflow_at = {"value": [0.5, 0.0, 0.02], "unit": "m", "kind": "estimated", "source": "synthetic FWU-25 fixture"}
+    for name, value, ok in (("valid", [0.5, 0.0, 0.02], True), ("off-centre", [0.5, 0.001, 0.02], False),
+                            ("too-far", [5.01, 0.0, 0.0], False)):
+        candidate = add(f"crossflow-position:{name}", extra, schema_ok=ok, loader_ok=ok)
+        candidate["aero"]["surfaces"]["body_crossflow_position"] = dict(deepcopy(crossflow_at), value=value)
+    orphan = add("crossflow-position:without-area", extra, schema_ok=False, loader_ok=False)
+    orphan["aero"]["surfaces"].pop("body_crossflow_area")
+    orphan["aero"]["surfaces"]["body_crossflow_position"] = deepcopy(crossflow_at)
+
     # Optional feed-line and pickup data retain stable resource/inventory IDs,
     # authored geometry and source quantities. The line fluid is a second liquid
     # resource, not a dry accessory or a display-name binding.

@@ -11,8 +11,10 @@
 #
 # Body axes: the oracle's side force includes the drag that turns with the wind (−CD·β); the flat strips see no spanwise
 # flow, so the local wing drag stays in the symmetry plane. Hence the body CYβ ratio is (fin + body)/(CYb − CD) and sits at
-# 0.95–0.97 on airframes whose fin + body keys equal CYb, and below the data-level ratio where they do not (Stik family
-# 0.47 against 0.51). The oracle's moments about the CG include its side force carried from the reference point, so a
+# 0.92–0.97 on airframes whose fin + body keys equal CYb (0.92 on the Turbo Lumber, whose slow start speed gives
+# CD/|CYb| 0.18), and below the data-level ratio where they do not (Stik family
+# 0.47 against 0.51). The crossflow term −A·√(v²+w²)·v adds a slope −2A·sin α/S at the trim α: 0.99 on the P-51, whose
+# crossflow area is the fleet's largest. The oracle's moments about the CG include its side force carried from the reference point, so a
 # missing local side force also moves Clβ (reference point above the CG) and Cnβ (ahead of it).
 # Run: godot --headless --path . --script res://tests/test_lateral_regime_consistency.gd
 extends SceneTree
@@ -40,12 +42,18 @@ const FLOORS := { CYb = 0.01, Clb = 0.002, Cnb = 0.002, roll = 0.0 }
 ## Side force (FWU-37 after FWU-25; audit F4): fin + body keys below the oracle's CYb. Basic and electric Stiks follow the
 ## 61FX witness and the donor. The same missing force at the reference point, 7 cm above the Stik CG, gives the family's
 ## Clβ step about the CG (0.84 although its dihedral key matches) and, 3.7 cm ahead of the electric Stik's CG, its Cnβ step.
-## Dihedral (FWU-30; audit F4): no wing_body_cl_beta on P51, AV, TL.
+## Dihedral (FWU-30; audit F4): the Turbo Lumber, the P-51 and the jet adopted FWU-30 and FWU-37 on 2026-12-16; the jet
+## also authors its crossflow at the side-area centroid (FWU-25), 0.20 m ahead of its CG, which leaves its Cnβ at 0.99.
+## P-51 Cnβ (FWU-25, 2026-12-16): its crossflow acts at the side-area centroid 0.33 m aft of the CG. At the 4.1° trim α the
+## crossflow's slope −½ρ·A·|w|·V, which the linear oracle lacks, then yaws the nose into the wind: local/oracle 1.108.
+## Turbo Lumber (FWU-39 and FWU-25, 2026-12-16): the oracle Clβ about the CG is 10 % weaker once the fin's roll arm is
+## taken from the ARP, and the local law follows through its residual. Its crossflow acts 0.165 m aft of and 0.014 m below
+## the CG instead of 0.098 m above it, so at the 4.3° trim α the slope puts Cnβ at 1.06 and Clβ at 0.95, inside the bands.
 ## Roll helix (FWU-40 is the nearest step; no step owns Clp yet): the local strips' roll damping is 76–81 % of the
 ## oracle's Clp on every conventional airplane except the Stiks (1.07), while full-throw aileron power at p = 0 matches
 ## the oracle on EXG, P51, F4U and TL. The full-span aileron of audit F8 is therefore not the main cause here.
 ## MoonRunner: strip Clp is 2.1 times the identified value (audit X99 row), so it rolls at about half the oracle's rate.
-## MoonRunner CYβ (not in the audit): its fin + body keys equal CYb, but CD/|CYb| is the fleet's largest (0.18), so the
+## MoonRunner CYβ (not in the audit): its fin + body keys equal CYb, but CD/|CYb| is, with the Turbo Lumber's, the fleet's largest (0.18), so the
 ## wing drag missing from the local side force (see above) puts it 14 % low. No plan step owns it yet.
 const EXCEPTIONS := {
 	"jensen-das-ugly-stik-60": { CYb = 0.56, Clb = 0.19 },
@@ -57,10 +65,10 @@ const EXCEPTIONS := {
 	"extra-300-electric": { roll = 0.27 },
 	"big-gasser-123": { roll = 0.27 },
 	"guaro3d-twin-porter": { roll = 0.29 },
-	"p51d-mustang-120": { CYb = 0.40, Clb = 0.60, roll = 0.27 },
+	"p51d-mustang-120": { Cnb = 0.13, roll = 0.27 },
 	"f4u-corsair-250": { roll = 0.35 },
-	"sebart-avanti-s-a200-p100rx": { CYb = 0.29, Clb = 0.45, roll = 0.27 },
-	"turbo-lumber-evolution": { CYb = 0.65, Clb = 0.93, roll = 0.33 },
+	"sebart-avanti-s-a200-p100rx": { roll = 0.27 },
+	"turbo-lumber-evolution": { roll = 0.33 },
 	"moonrunner-x99": { CYb = 0.16, roll = 0.48 },
 }
 

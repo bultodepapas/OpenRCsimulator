@@ -64,6 +64,7 @@ HARNESS_OPTIONS = {
     "wake_spatial_oracle.gd": set(),
     "helicopter_oracle.gd": set(), "helicopter_stage_oracle.gd": {"ticks", "time-lake"}, "liquid_oracle.gd": set(), "gear_oracle.gd": set(),
     "electric_stage_oracle.gd": {"ticks"}, "liquid_stage_oracle.gd": {"ticks"}, "glow_stage_oracle.gd": {"ticks"},
+    "electric_propeller_terms_oracle.gd": {"ticks"},
     "prescribed_stage_oracle.gd": {"ticks"},
     "legacy_ground_oracle.gd": {"ticks"},
     "trajectory.gd": {"ticks", "pairs", "warmup", "samples", "timing-cases", "skip-timing", "only", "repeats"},
@@ -376,6 +377,8 @@ def main() -> int:
         harness_paths += [HERE / "helicopter_oracle.gd"]
     if args.script == "electric_stage_oracle.gd":
         harness_paths += [HERE / "electric_oracle.gd"]
+    if args.script == "electric_propeller_terms_oracle.gd":
+        harness_paths += [HERE / "electric_stage_oracle.gd", HERE / "electric_oracle.gd"]
     harness_paths += [ROOT / "app/sim/native_stage.gd", ROOT / "tools/godot/run_checked.py"]
     if platform_name == "macos":
         harness_paths.append(HERE / "build_macos.py")
@@ -387,6 +390,7 @@ def main() -> int:
             "wake_oracle.gd": "wake", "weather_stage_oracle.gd": "weather-stage",
             "glow_oracle.gd": "glow", "wake_spatial_oracle.gd": "wake-spatial",
             "glow_stage_oracle.gd": "glow-stage", "liquid_stage_oracle.gd": "liquid-stage", "liquid_oracle.gd": "liquid", "gear_oracle.gd": "gear", "helicopter_stage_oracle.gd": "helicopter-stage", "helicopter_oracle.gd": "helicopter", "electric_stage_oracle.gd": "electric-stage",
+            "electric_propeller_terms_oracle.gd": "electric-propeller-terms",
             "prescribed_stage_oracle.gd": "prescribed-stage", "legacy_ground_oracle.gd": "legacy-ground",
             "alloc_probe.gd": "alloc-probe"}[args.script]
     output = TOOL_ROOT / f"{stem}{variant}-{stamp}.json"

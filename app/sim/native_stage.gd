@@ -497,8 +497,6 @@ func prepare(session: Node) -> Dictionary:
 			builder = LiquidAdapter.config_for
 		elif Propulsion.is_electric(session.aircraft.model.propulsion):
 			_family = "electric"
-			var unqualified := electric_propeller_refusal(session.aircraft.model.propulsion)
-			if not unqualified.is_empty(): return _refuse(unqualified)
 			builder = ElectricAdapter.config_for
 		elif not PrescribedAdapter.kind_for(session).is_empty():
 			_family = "prescribed"
@@ -1181,18 +1179,6 @@ static func _reach_world_frozen(world: Dictionary, proxies: Array) -> bool:
 ## ground-effect reach and explicit capability flags; family adapters add their validated source snapshots.
 static func config_for(session: Node) -> Dictionary:
 	return StageConfig.config_for(session)
-
-
-## FWU-20/21 interim: the electric normal force, P-factor and tail wake have no native parity evidence yet, so an
-## electric model carrying them flies the GDScript reference. Empty when the model carries none of them.
-static func electric_propeller_refusal(prop: Dictionary) -> String:
-	var terms := PackedStringArray()
-	for key: String in ["normal_force", "pfactor_moment", "slipstream"]:
-		if prop.has(key):
-			terms.append(key)
-	if terms.is_empty():
-		return ""
-	return "electric propeller %s lacks native parity evidence (FWU-20/21)" % ", ".join(terms)
 
 
 func _refuse(why: String) -> Dictionary:

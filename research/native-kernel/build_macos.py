@@ -851,6 +851,8 @@ def _check_oracle_identity(data: dict, result_path: Path, key: str, built: dict,
                ("oracle.gd", "stage_oracle.gd", "stage_adapter.gd", "run.py", "build.py", "build_macos.py", script)}
     harness.update({"app/sim/native_stage.gd", "tools/godot/run_checked.py"})
     if key == "electric_stage": harness.add("research/native-kernel/electric_oracle.gd")
+    if key == "electric_propeller_terms":
+        harness.update({"research/native-kernel/electric_stage_oracle.gd", "research/native-kernel/electric_oracle.gd"})
     if key == "wake_spatial": harness.update({"research/native-kernel/weather_oracle.gd", "research/native-kernel/wake_oracle.gd"})
     observed_harness = data.get("harness_sources")
     if not isinstance(observed_harness, dict) or not harness.issubset(observed_harness):

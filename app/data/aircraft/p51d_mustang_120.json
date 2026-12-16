@@ -1447,22 +1447,22 @@
         "source": "research/p51/p51-05/derive_physics.py: fin slope x Sv/S x rudder effectiveness (must equal the vertical surface)"
       },
       "Clb": {
-        "value": -0.079791,
+        "value": -0.089621,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin"
+        "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"
       },
       "Clp": {
-        "value": -0.559333,
+        "value": -0.561203,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: strip theory with taper + stab + fin"
+        "source": "research/p51/p51-05/derive_physics.py: strip theory with taper + stab + fin about the CG, transferred to the ARP (FWU-39)"
       },
       "Clr": {
-        "value": 0.125743,
+        "value": 0.134975,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: CL_ref/4 + fin"
+        "source": "research/p51/p51-05/derive_physics.py: CL_ref/4 + fin about the CG, transferred to the ARP (FWU-39)"
       },
       "Clda_right": {
         "value": -0.098712,
@@ -1495,10 +1495,10 @@
         "source": "research/p51/p51-05/derive_physics.py: tail about the wing-body ac; the CG transfer gives the static margin"
       },
       "Cmq": {
-        "value": -8.40151,
+        "value": -9.042237,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: tail damping about the CG (undownwashed tail slope) x1.1 for wing/fuselage"
+        "source": "research/p51/p51-05/derive_physics.py: tail damping about the CG (undownwashed tail slope) x1.1 for wing/fuselage, transferred to the ARP with CLq (FWU-39)"
       },
       "Cmde": {
         "value": -0.902967,
@@ -1513,22 +1513,22 @@
         "source": "research/p51/p51-05/derive_physics.py: aileron lift increment at its thin-airfoil centre, arm from the ARP"
       },
       "Cnb": {
-        "value": 0.0554177577485912,
+        "value": 0.056600757748591204,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/p51/p51-05/derive_physics.py: vertical-fin contribution plus the flight-calibrated body term aero.surfaces.body_cn_beta (P51-25); the shared rule requires Cnb = fin + body"
       },
       "Cnp": {
-        "value": -0.024743,
+        "value": -0.023625,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: -CL_ref/8 + fin"
+        "source": "research/p51/p51-05/derive_physics.py: -CL_ref/8 + fin about the CG, transferred to the ARP (FWU-39)"
       },
       "Cnr": {
-        "value": -0.152994,
+        "value": -0.15851,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: fin + wing profile drag + fuselage (-0.02 estimated)"
+        "source": "research/p51/p51-05/derive_physics.py: fin + wing profile drag + fuselage (-0.02 estimated) about the CG, transferred to the ARP (FWU-39)"
       },
       "Cnda_right": {
         "value": 0.011884,
@@ -1687,10 +1687,38 @@
         }
       },
       "body_cn_beta": {
-        "value": -0.084069,
+        "value": -0.082886,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/p51/p51-05/derive_physics.py: CALIBRATED (P51-25): destabilizing body yaw about the ARP so the oracle steady sideslip, balanced about the CG, needs 0.55 deg rudder per deg sideslip, the production P-51D value at 200 mph (NACA RM L6J25 Table I, ntrs.nasa.gov/citations/20050019329; approximate slopes over +-1 deg, climb power); DATCOM fuselage alone -0.0232. Lumps fuselage, spinner, canopy and propeller in yaw; geometric scaling does not establish it for the RC model"
+      },
+      "wing_body_cl_beta": {
+        "value": -0.052727741781387706,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/p51/p51-05/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader's fin term -a_v S_v/S (z_fin - z_ARP)/b. Carries the strip-theory dihedral -0.0765, the DATCOM low-wing interference +0.0358 and the wing at CL_ref -0.0120, all estimates; the oracle Clb takes the fin's roll arm from the ARP (FWU-39), so the residual is the wing-body part alone; not flight identified"
+      },
+      "body_cy_beta": {
+        "value": -0.13621560436548363,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/p51/p51-05/derive_physics.py: FWU-37: exact residual of the oracle CYb minus the loader's fin term -a_v S_v/S, i.e. the estimated DATCOM body slope -2 K_i S0/S (K_i 1.3 low wing); not flight identified"
+      },
+      "body_crossflow_area": {
+        "value": 0.639563,
+        "unit": "m2",
+        "kind": "estimated",
+        "source": "research/p51/p51-05/derive_physics.py: FWU-37 (EX-14d method): Allen-Perkins eta 0.65 x crossflow c_d 1.4 (both estimated) x fuselage side area 0.702817 m2 (0.642014 over the fuselage stations from the spinner tip, 0.060803 belly scoop below the bottom line; canopy, gear and fin left out) from assets/aircraft/p51d-mustang-120/geometry.json (P51-01: full-size P-51D dimensions scaled to the kit span); not flight identified"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.498997,
+          0.0,
+          -0.030085
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "research/p51/p51-05/derive_physics.py: FWU-25: centroid of the side profile behind body_crossflow_area (0.642014 m2 of fuselage stations from the spinner tip on the thrust line, 0.060803 m2 of belly scoop below the bottom line), where a crossflow load uniform in eta c_d along the body acts; 327 mm aft of and +41 mm above the flight CG, from assets/aircraft/p51d-mustang-120/geometry.json (P51-01: full-size P-51D dimensions scaled to the kit span); the canopy, gear and fin are left out as in the area; not flight identified"
       }
     },
     "ground_effect": {

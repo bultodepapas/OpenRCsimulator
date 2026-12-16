@@ -1660,22 +1660,22 @@
         "source": "research/avanti-s/av06/derive_physics.py: fin slope x Sv/S x rudder effectiveness (must equal the vertical surface)"
       },
       "Clb": {
-        "value": -0.13917,
+        "value": -0.140897,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: wing sweep at CL_ref + dihedral + wing-body + fin"
+        "source": "research/avanti-s/av06/derive_physics.py: wing sweep at CL_ref + dihedral + wing-body + fin, the fin arm from the ARP (FWU-39)"
       },
       "Clp": {
-        "value": -0.606879,
+        "value": -0.607291,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: strip theory with taper + stab + fin"
+        "source": "research/avanti-s/av06/derive_physics.py: strip theory with taper + stab + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"
       },
       "Clr": {
-        "value": 0.123898,
+        "value": 0.124915,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: CL_ref/4 + fin"
+        "source": "research/avanti-s/av06/derive_physics.py: CL_ref/4 + fin about CG, minus CYr*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"
       },
       "Clda_right": {
         "value": -0.143336,
@@ -1892,6 +1892,60 @@
           "kind": "estimated",
           "source": "symmetric fin; the turbine has no reaction torque to trim"
         }
+      },
+      "wing_body_cl_beta": {
+        "value": -0.0603805387951062,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/avanti-s/av06/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader's fin term -a_v S_v/S (z_fin - z_ARP)/b: wing sweep at CL_ref -0.0371, dihedral -0.0216 and DATCOM wing-body -0.0016, all estimates; not flight identified"
+      },
+      "body_cy_beta": {
+        "value": -0.19487725224876284,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/avanti-s/av06/derive_physics.py: FWU-37: exact residual of the oracle CYb minus the loader's fin term -a_v S_v/S, i.e. the estimated DATCOM body slope -2 K_i S0/S (K_i 1.0 mid wing); not flight identified"
+      },
+      "body_crossflow_area": {
+        "value": 0.36845,
+        "unit": "m2",
+        "kind": "estimated",
+        "source": "research/avanti-s/av06/derive_physics.py: FWU-37 (EX-14d method): Allen-Perkins eta 0.65 x crossflow c_d 1.4 (both estimated) x fuselage side area 0.404890 m2 over the stations from the nose to the tail cone (canopy, intakes, gear and fin left out) from assets/aircraft/avanti-s-a200/geometry.json (AV-02 visual blockout, estimated); not flight identified"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.031297,
+          0.0,
+          0.012418
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "research/avanti-s/av06/derive_physics.py: FWU-25: centroid of the same fuselage side profile (station top and bottom lines) from assets/aircraft/avanti-s-a200/geometry.json (AV-02 visual blockout, estimated)"
+      }
+    },
+    "ground_effect": {
+      "induced_coefficient": {
+        "value": 18.809232,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/avanti-s/av06/fit_ground_effect.py: least-squares fit of the faded runtime law to the same-CL induced-drag ratio of the P51-20 image-method Weissinger VLM on this polyline wing (15 deg quarter-chord sweep, taper, dihedral, strip incidences), x = ARP height / span 0.06-1.5, rms 0.004; ratio 0.60 at x 0.12 (wheels). No fuselage, flaps up; not measured"
+      },
+      "induced_exponent": {
+        "value": 1.193237,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/avanti-s/av06/fit_ground_effect.py: least-squares fit of the faded runtime law to the same-CL induced-drag ratio of the P51-20 image-method Weissinger VLM on this polyline wing (15 deg quarter-chord sweep, taper, dihedral, strip incidences), x = ARP height / span 0.06-1.5, rms 0.004; ratio 0.60 at x 0.12 (wheels). No fuselage, flaps up; not measured"
+      },
+      "downwash_coefficient": {
+        "value": 16.81318,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/avanti-s/av06/fit_ground_effect.py: least-squares fit of the faded runtime law to the VLM's tail downwash ratio per unit wing lift over the stabilizer quarter-chord line (0.065 m above the wing plane), rms 0.019; ratio 0.45 at x 0.12. No fuselage, flaps up; not measured"
+      },
+      "downwash_exponent": {
+        "value": 1.385681,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/avanti-s/av06/fit_ground_effect.py: least-squares fit of the faded runtime law to the VLM's tail downwash ratio per unit wing lift over the stabilizer quarter-chord line (0.065 m above the wing plane), rms 0.019; ratio 0.45 at x 0.12. No fuselage, flaps up; not measured"
       }
     },
     "reference_coefficients": {

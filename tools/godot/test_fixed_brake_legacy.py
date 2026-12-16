@@ -147,31 +147,54 @@ class ComparisonTests(unittest.TestCase):
             with self.subTest(index=index), self.assertRaises(ValueError):
                 gate.check_input_bytes(*changed)
 
-    def test_avanti_cmq_is_the_only_change_from_the_prior_pin(self) -> None:
+    def _avanti_inputs(self) -> tuple[bytes, bytes, bytes, bytes]:
         project = gate.ROOT / "app"
-        fuel = (project / "data/fuels/openrc-fuel-registry.json").read_bytes()
-        avanti = (project / "data/aircraft/sebart_avanti_s_a200.json").read_bytes()
-        extra = (project / gate.EXTRA_PATH).read_bytes()
-        stik = (project / gate.STIK_PATH).read_bytes()
+        return ((project / "data/fuels/openrc-fuel-registry.json").read_bytes(),
+                (project / "data/aircraft/sebart_avanti_s_a200.json").read_bytes(),
+                (project / gate.EXTRA_PATH).read_bytes(), (project / gate.STIK_PATH).read_bytes())
+
+    def _avanti_prior(self, avanti: bytes) -> bytes:
+        for current_block, prior_block in gate.AVANTI_FWU_EDITS:
+            avanti = gate.replace_once(avanti, current_block, prior_block, "test")
+        return avanti
+
+    def test_avanti_fwu_blocks_are_the_only_change_from_the_prior_pin(self) -> None:
+        fuel, avanti, extra, stik = self._avanti_inputs()
         self.assertEqual(gate.sha(avanti), gate.AVANTI_CURRENT)
-        prior = gate.replace_once(avanti, gate.AVANTI_CMQ_CURRENT, gate.AVANTI_CMQ_PRIOR, "test")
+        prior = self._avanti_prior(avanti)
         self.assertEqual(gate.sha(prior), gate.AVANTI_PRIOR)
         gate.check_input_bytes(fuel, avanti, extra, stik)
         gate.check_input_bytes(fuel, prior, extra, stik)
-        block = gate.AVANTI_CMQ_CURRENT
-        for altered in (avanti.replace(block, b"", 1), avanti + block,
-                        avanti.replace(block, block.replace(b'-8.165939', b'-8.165938', 1), 1),
-                        avanti.replace(block, block.replace(b'AV-17-R4', b'AV-17-R5', 1), 1)):
-            # A refreshed current hash alone must not admit a missing,
-            # duplicated or changed Cmq quantity or provenance.
-            with self.subTest(length=len(altered)), \
-                 mock.patch.object(gate, "AVANTI_CURRENT", gate.sha(altered)), self.assertRaises(ValueError):
-                gate.check_input_bytes(fuel, altered, extra, stik)
+        for current_block, _ in gate.AVANTI_FWU_EDITS:
+            for altered in (avanti.replace(current_block, b"", 1), avanti + current_block,
+                            avanti.replace(current_block, current_block.replace(b'"value":', b'"VALUE":', 1), 1)):
+                # A refreshed current hash alone must not admit a missing,
+                # duplicated or changed FWU quantity or provenance.
+                with self.subTest(block=current_block[:40], length=len(altered)), \
+                     mock.patch.object(gate, "AVANTI_CURRENT", gate.sha(altered)), self.assertRaises(ValueError):
+                    gate.check_input_bytes(fuel, altered, extra, stik)
         altered = avanti.replace(b'"format":', b'"FORMAT":', 1)
         self.assertNotEqual(avanti, altered)
         with mock.patch.object(gate, "AVANTI_CURRENT", gate.sha(altered)), \
              self.assertRaisesRegex(ValueError, "evolution differs"):
             gate.check_input_bytes(fuel, altered, extra, stik)
+
+    def test_avanti_cmq_is_the_only_change_from_the_r4_prior_pin(self) -> None:
+        fuel, current, extra, stik = self._avanti_inputs()
+        avanti = self._avanti_prior(current)
+        self.assertEqual(gate.sha(avanti), gate.AVANTI_PRIOR)
+        prior = gate.replace_once(avanti, gate.AVANTI_CMQ_CURRENT, gate.AVANTI_CMQ_PRIOR, "test")
+        self.assertEqual(gate.sha(prior), gate.AVANTI_R4_PRIOR)
+        gate.check_input_bytes(fuel, prior, extra, stik)
+        block = gate.AVANTI_CMQ_CURRENT
+        for altered in (avanti.replace(block, b"", 1), avanti + block,
+                        avanti.replace(block, block.replace(b'-8.165939', b'-8.165938', 1), 1),
+                        avanti.replace(block, block.replace(b'AV-17-R4', b'AV-17-R5', 1), 1)):
+            # A refreshed prior hash alone must not admit a missing,
+            # duplicated or changed Cmq quantity or provenance.
+            with self.subTest(length=len(altered)), \
+                 mock.patch.object(gate, "AVANTI_PRIOR", gate.sha(altered)), self.assertRaises(ValueError):
+                gate.check_input_bytes(fuel, altered, extra, stik)
 
     def test_extra_data_must_be_exactly_the_reviewed_additions_to_the_prior_pin(self) -> None:
         project = gate.ROOT / "app"
@@ -248,6 +271,7 @@ class ReferenceLawOverlayTests(unittest.TestCase):
             path: b"# pinned reference\n" + declarations[0] + b"\n# retained code\n"
             for path, declarations in gate.REFERENCE_LAW_DECLARATIONS.items()
         }
+        self.originals[gate.TRACE_PATH] += gate.TRACE_HEADER_ENCODING[0] + b"# after the header loop\n"
         self.originals["sim/other.gd"] = b"# another pinned source\n"
         self.fuel, self.avanti = b"fuel", b"avanti"
         self.contract = b"# reference contract\n"
@@ -260,7 +284,8 @@ class ReferenceLawOverlayTests(unittest.TestCase):
         flight = self.originals[gate.GLOW_FLIGHT_PATH]
         trace = self.originals[gate.TRACE_PATH]
         patched_flight = flight.replace(*gate.REFERENCE_LAW_DECLARATIONS[gate.GLOW_FLIGHT_PATH])
-        patched_trace = trace.replace(*gate.REFERENCE_LAW_DECLARATIONS[gate.TRACE_PATH])
+        patched_trace = trace.replace(*gate.REFERENCE_LAW_DECLARATIONS[gate.TRACE_PATH]).replace(
+            *gate.TRACE_HEADER_ENCODING)
         patches = {
             "pin_paths": mock.Mock(return_value={path: gate.sha(data) for path, data in self.originals.items()}),
             "REFERENCE_PROJECT": gate.sha(files["project.godot"]),
@@ -290,6 +315,30 @@ class ReferenceLawOverlayTests(unittest.TestCase):
         for data in (b"missing", before + b"\n" + before):
             with self.subTest(data=data), self.assertRaisesRegex(ValueError, "missing or duplicated"):
                 gate.replace_once(data, before, after, "test")
+
+    def test_trace_header_encoding_is_one_exact_edit_in_either_line_ending(self) -> None:
+        overlay = gate.reference_law_overlay(self.project)
+        old, new = gate.TRACE_HEADER_ENCODING
+        expected = self.originals[gate.TRACE_PATH].replace(*gate.REFERENCE_LAW_DECLARATIONS[gate.TRACE_PATH]).replace(old, new)
+        self.assertEqual(overlay[gate.TRACE_PATH], expected)
+        target = self.project / gate.TRACE_PATH
+        original = self.originals[gate.TRACE_PATH]
+        for changed in (original.replace(old, b"missing\n", 1), original + old):
+            target.write_bytes(changed)
+            with self.subTest(changed=changed[-40:]), \
+                 mock.patch.object(gate, "pin_paths", mock.Mock(return_value={
+                     **{path: gate.sha(data) for path, data in self.originals.items()}, gate.TRACE_PATH: gate.sha(changed)})), \
+                 mock.patch.object(gate, "TRACE_OLD", gate.sha(changed)), \
+                 self.assertRaisesRegex(ValueError, "missing or duplicated"):
+                gate.reference_law_overlay(self.project)
+        crlf = original.replace(b"\n", b"\r\n")
+        target.write_bytes(crlf)
+        with mock.patch.object(gate, "pin_paths", mock.Mock(return_value={
+                 **{path: gate.sha(data) for path, data in self.originals.items()}, gate.TRACE_PATH: gate.sha(crlf)})), \
+             mock.patch.object(gate, "TRACE_OLD", gate.sha(crlf)), \
+             mock.patch.object(gate, "TRACE_LAW_OVERLAY", gate.sha(expected.replace(b"\n", b"\r\n"))):
+            self.assertEqual(gate.reference_law_overlay(self.project)[gate.TRACE_PATH], expected.replace(b"\n", b"\r\n"))
+        target.write_bytes(original)
 
     def test_changed_reference_and_wrong_derived_trace_pin_fail(self) -> None:
         for path, original in self.originals.items():
@@ -331,13 +380,14 @@ class ReferenceIdentityOverlayTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.project = Path(temporary.name)
         self.originals = {
-            path: b"# pinned reference\n" + before + b"\n# retained code\n"
-            for path, (before, _) in gate.REFERENCE_IDENTITY_EDITS.items()
+            path: b"# pinned reference\n" + b"\n# between edits\n".join(before for before, _ in edits) + b"\n# retained code\n"
+            for path, edits in gate.REFERENCE_IDENTITY_EDITS.items()
         }
-        self.originals.update({gate.EXTRA_PATH: b"old extra", gate.STIK_PATH: b"old stik",
+        self.originals.update({gate.EXTRA_PATH: b"old extra", gate.STIK_PATH: b"old stik", gate.P51_PATH: b"old p51",
                                "sim/other.gd": b"another pinned source"})
         self.fuel, self.avanti = b"fuel", b"avanti"
-        self.data_overlay = {gate.EXTRA_PATH: b"current extra", gate.STIK_PATH: b"current stik"}
+        self.data_overlay = {gate.EXTRA_PATH: b"current extra", gate.STIK_PATH: b"current stik",
+                             gate.P51_PATH: b"current p51"}
         self.contract = b"# pinned contract\n" + gate.CONTRACT_BEFORE + b"\n"
         self.contract_patched = self.contract.replace(gate.CONTRACT_BEFORE, gate.CONTRACT_AFTER, 1)
         files = {**self.originals, gate.CONTRACT_PATH: self.contract, "data/fuels/openrc-fuel-registry.json": self.fuel,
@@ -347,8 +397,8 @@ class ReferenceIdentityOverlayTests(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(contents)
         self.hashes = {
-            path: (gate.sha(self.originals[path]), gate.sha(self.originals[path].replace(before, after)))
-            for path, (before, after) in gate.REFERENCE_IDENTITY_EDITS.items()
+            path: (gate.sha(self.originals[path]), gate.sha(self._patched(path)))
+            for path in gate.REFERENCE_IDENTITY_EDITS
         }
         self.pins = {path: gate.sha(data) for path, data in self.originals.items()}
         patches = {
@@ -360,16 +410,23 @@ class ReferenceIdentityOverlayTests(unittest.TestCase):
             "SESSION_IDENTITY_OVERLAY": self.hashes[gate.SESSION_PATH][1],
             "EXTRA_CURRENT": gate.sha(self.data_overlay[gate.EXTRA_PATH]),
             "STIK_CURRENT": gate.sha(self.data_overlay[gate.STIK_PATH]),
+            "P51_CURRENT": gate.sha(self.data_overlay[gate.P51_PATH]),
         }
         for name, value in patches.items():
             patcher = mock.patch.object(gate, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
 
+    def _patched(self, path: str) -> bytes:
+        data = self.originals[path]
+        for before, after in gate.REFERENCE_IDENTITY_EDITS[path]:
+            data = data.replace(before, after, 1)
+        return data
+
     def test_exact_identity_edits_retain_all_other_bytes(self) -> None:
         overlay = gate.reference_identity_overlay(self.project)
-        for path, (before, after) in gate.REFERENCE_IDENTITY_EDITS.items():
-            self.assertEqual(overlay[path], self.originals[path].replace(before, after, 1))
+        for path in gate.REFERENCE_IDENTITY_EDITS:
+            self.assertEqual(overlay[path], self._patched(path))
 
     def test_contract_overlay_requires_exact_old_and_new_bytes(self) -> None:
         path = self.project / gate.CONTRACT_PATH
@@ -400,15 +457,17 @@ class ReferenceIdentityOverlayTests(unittest.TestCase):
                 gate.reference_contract_overlay(self.project)
 
     def test_each_missing_or_duplicate_identity_anchor_fails(self) -> None:
-        for path, (before, _) in gate.REFERENCE_IDENTITY_EDITS.items():
+        for path, edits in gate.REFERENCE_IDENTITY_EDITS.items():
             target = self.project / path
             original = self.originals[path]
-            for changed in (original.replace(before, b"missing", 1), original + before):
-                target.write_bytes(changed)
-                self.pins[path] = gate.sha(changed)
-                self.hashes[path] = (gate.sha(changed), self.hashes[path][1])
-                with self.subTest(path=path, changed=changed), self.assertRaisesRegex(ValueError, "missing or duplicated"):
-                    gate.reference_identity_overlay(self.project)
+            for before, _ in edits:
+                for changed in (original.replace(before, b"missing", 1), original + before):
+                    target.write_bytes(changed)
+                    self.pins[path] = gate.sha(changed)
+                    self.hashes[path] = (gate.sha(changed), self.hashes[path][1])
+                    with self.subTest(path=path, changed=changed), \
+                         self.assertRaisesRegex(ValueError, "missing or duplicated"):
+                        gate.reference_identity_overlay(self.project)
             target.write_bytes(original)
             self.pins[path] = gate.sha(original)
             self.hashes[path] = (gate.sha(original), self.hashes[path][1])
@@ -497,7 +556,102 @@ class RealHistoricalReferenceTests(unittest.TestCase):
                              gate.GLOW_FLIGHT_LAW_OVERLAY_LF)
             self.assertEqual(gate.sha(identity[gate.AIRCRAFT_DATA_PATH].replace(b"\r\n", b"\n")),
                              gate.REFERENCE_IDENTITY_HASHES[gate.AIRCRAFT_DATA_PATH][1])
+            self.assertEqual(gate.sha(identity[gate.SESSION_PATH]), gate.SESSION_IDENTITY_OVERLAY)
             self.assertEqual(gate.sha(contract.replace(b"\r\n", b"\n")), gate.CONTRACT_OVERLAY_LF)
+
+    def test_p51_fwu_blocks_are_the_only_change_from_the_pinned_reference(self) -> None:
+        p51 = (gate.ROOT / "app" / gate.P51_PATH).read_bytes()
+        gate.check_p51_bytes(p51)
+        previous = p51
+        for current_block, prior_block in gate.P51_FWU_EDITS:
+            previous = gate.replace_once(previous, current_block, prior_block, "test")
+        # The prior is the historical reference's own pinned P-51.
+        self.assertEqual(gate.sha(previous), gate.P51_PRIOR)
+        self.assertEqual(gate.pin_paths()[gate.P51_PATH], gate.P51_PRIOR)
+        for current_block, _ in gate.P51_FWU_EDITS:
+            for altered in (p51.replace(current_block, b"", 1), p51 + current_block,
+                            p51.replace(current_block, current_block.replace(b'"value":', b'"VALUE":', 1), 1)):
+                with self.subTest(block=current_block[:40], length=len(altered)), \
+                     mock.patch.object(gate, "P51_CURRENT", gate.sha(altered)), self.assertRaises(ValueError):
+                    gate.check_p51_bytes(altered)
+        altered = p51.replace(b'"format":', b'"FORMAT":', 1)
+        with mock.patch.object(gate, "P51_CURRENT", gate.sha(altered)), \
+             self.assertRaisesRegex(ValueError, "evolution differs"):
+            gate.check_p51_bytes(altered)
+        with self.assertRaisesRegex(ValueError, "not the pinned identity"):
+            gate.check_p51_bytes(previous)
+
+    def test_trace_declarations_are_the_historical_laws_for_the_gate_aircraft(self) -> None:
+        history = subprocess.run(["git", "-C", str(gate.ROOT), "show", "fa9f387f6:app/" + gate.SESSION_PATH],
+                                 capture_output=True, check=False)
+        old_decoder = subprocess.run(["git", "-C", str(gate.ROOT), "show", "fa9f387f6:app/" + gate.AIRCRAFT_DATA_PATH],
+                                     capture_output=True, check=False)
+        if history.returncode or old_decoder.returncode:
+            self.skipTest("historical reference commit is not present in this checkout")
+        # The old owner can produce neither key the new declarations test, so they declare its own laws.
+        for key in (b"elevator_camber", b"hover_h_force"):
+            self.assertNotIn(key, old_decoder.stdout)
+        # No gate aircraft authors either key in the candidate.
+        for path in ("data/aircraft/sebart_avanti_s_a200.json", gate.EXTRA_PATH, gate.STIK_PATH, gate.P51_PATH):
+            data = (gate.ROOT / "app" / path).read_bytes()
+            self.assertNotIn(b'"elevator_camber_fraction"', data, path)
+            self.assertNotIn(b'"hover_h_force"', data, path)
+        # The declarations land in the candidate's metadata order.
+        patched = history.stdout.replace(b"\r\n", b"\n")
+        for before, after in gate.REFERENCE_IDENTITY_EDITS[gate.SESSION_PATH]:
+            patched = gate.replace_once(patched, before, after, "test")
+        candidate = (gate.ROOT / "app" / gate.SESSION_PATH).read_bytes().replace(b"\r\n", b"\n")
+        markers = (gate.TRACE_AERO_MODEL + gate.ELEVATOR_MODEL_DECLARATION, b"\t\twing_polar_model = ",
+                   gate.TRACE_PROPULSION_MODEL + gate.PROPELLER_H_FORCE_DECLARATION, b"\t\tpropwash_model = ")
+        for source in (patched, candidate):
+            positions = [source.index(marker) for marker in markers]
+            self.assertEqual(positions, sorted(positions))
+
+    def test_trace_header_encoding_backports_only_the_candidate_writer(self) -> None:
+        history = subprocess.run(["git", "-C", str(gate.ROOT), "show", "fa9f387f6:app/" + gate.TRACE_PATH],
+                                 capture_output=True, check=False)
+        if history.returncode:
+            self.skipTest("historical reference commit is not present in this checkout")
+        old = history.stdout.replace(b"\r\n", b"\n")
+        # The flag the new condition reads already exists in the pinned owner.
+        self.assertIn(b"var _liquid_trace: bool = false\n", old)
+        candidate = (gate.ROOT / "app" / gate.TRACE_PATH).read_bytes().replace(b"\r\n", b"\n")
+        before, after = gate.TRACE_HEADER_ENCODING
+        self.assertEqual(old.count(before), 1)
+        self.assertEqual(candidate.count(after), 1)
+        # Both sit inside the same header loop, directly before the line write.
+        for source, block in ((old, before), (candidate, after)):
+            self.assertIn(b"\tfor key in written_meta:\n" + block + b'\t\tlines.append("# %s: %s" % [key, encoded])\n',
+                          source)
+
+    def test_backported_decoders_and_contract_admit_exactly_the_candidate_fields(self) -> None:
+        history = subprocess.run(["git", "-C", str(gate.ROOT), "show", "fa9f387f6:app/" + gate.AIRCRAFT_DATA_PATH],
+                                 capture_output=True, check=False)
+        old_contract = subprocess.run(["git", "-C", str(gate.ROOT), "show", "fa9f387f6:app/" + gate.CONTRACT_PATH],
+                                      capture_output=True, check=False)
+        if history.returncode or old_contract.returncode:
+            self.skipTest("historical reference commit is not present in this checkout")
+        # The decoders land in the candidate's order (insertion order is part of the normalized model) and are
+        # the candidate's exact bytes; nothing else in the historical decoder changes.
+        old = history.stdout.replace(b"\r\n", b"\n")
+        (before, after), = gate.REFERENCE_IDENTITY_EDITS[gate.AIRCRAFT_DATA_PATH]
+        patched = old.replace(before, after, 1)
+        candidate = (gate.ROOT / "app" / gate.AIRCRAFT_DATA_PATH).read_bytes().replace(b"\r\n", b"\n")
+        markers = (b"out.wing_cm_ac = float(cm_ac)", gate.EXTRA_DECODER, b"out.body_crossflow_area = float(body_cda)",
+                   gate.CROSSFLOW_DECODER, gate.DECODER_TAIL)
+        for source in (patched, candidate):
+            positions = [source.index(marker) for marker in markers]
+            self.assertEqual(positions, sorted(positions))
+        self.assertEqual(patched.replace(gate.EXTRA_DECODER, b"", 1).replace(gate.CROSSFLOW_DECODER, b"", 1), old)
+        # Only the conventional-surfaces rule gains the two keys; the tailless rule is untouched.
+        rules = {}
+        for name, data in (("old", old_contract.stdout), ("overlay", old_contract.stdout.replace(b"\r\n", b"\n")
+                                                         .replace(gate.CONTRACT_BEFORE, gate.CONTRACT_AFTER, 1))):
+            rules[name] = [rule for rule in json.loads(data)["object_rules"] if rule["path"] == "/aero/surfaces"]
+        self.assertEqual(rules["old"][0], rules["overlay"][0])
+        self.assertNotIn("when", rules["overlay"][1])
+        self.assertEqual(rules["overlay"][1]["allowed"],
+                         rules["old"][1]["allowed"] + ["wing_separated_force_offset", "body_crossflow_position"])
 
 
 if __name__ == "__main__":

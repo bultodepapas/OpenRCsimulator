@@ -114,6 +114,7 @@ Kind D. One mechanism on one aircraft per commit, in this order of value against
 | **FWU-35** | Reconcile the Extra family: polar, progression and offset on EXG against BG under the current tail law; then EXE | EXG, BG, EXE | Offset 0.25 against 0.125 was never cross-checked. BG's polar trial used the superseded tail. Note the Reynolds gap between EXE and BG |
 | **FWU-36** | Engine-route cleanup: retire the sampled-shaft route if no file uses it; sample air at the hub for every combustion propeller; move the basic Stik to a load-responsive engine route | P51, F4U change slightly; then the basic Stik | The Stik route change is the largest single change to the reference airplane; do it last in this phase |
 | **FWU-37** | Body side force and crossflow, so local side force equals the oracle | TL, P51, AV, finite-glow Stiks | Lands with FWU-30 on the same aircraft. The slope is the exact residual of the oracle's `CYb` minus the fin, so the oracle keeps its bytes. The yaw couple fades with sideslip and the side force does not; check yaw at large sideslip. Regenerate the Stik before the P-51 and the jet, whose generators copy Stik settings |
+| **FWU-39** | Oracle moment references: build every moment derivative about the CG and transfer it once to the reference point; add the fin to the roll-rate and yaw-rate cross terms where a generator omits it. Guard: the tail-rate-moment test extended to every airplane, roll rate and sideslip | Jet (with its first landing); P51, TL; BG, EXE, GTP; Stik after its donor's reference is established | [Findings](../research/fixed-wing-unification/2026-12-16-oracle-moment-references.md). Changes the oracle, so attached flight changes. Largest: adverse yaw in a roll about four times too large on the Big Gasser and Extra 300 EP; P-51 dihedral effect 13 % weak and pitch damping 8 % low |
 | **FWU-38** | Roll damping: re-derive each generator's oracle `Clp` against the strip induced map and a lifting-line reference, so steady roll agrees between the regimes | EXG, EXE, BG, GTP, P51, F4U, AV, TL; X99 separately | FWU-03 measured local damping at 0.76–0.81 of the oracle on all eight. This changes the oracle, so attached roll response changes: an explained change per aircraft. Overlaps D11h; the MoonRunner's identified value is half the strip prediction and needs the opposite repair |
 
 ### Phase E · Canonical laws, when an adopter needs them
@@ -136,6 +137,23 @@ Kind L. These are candidates, not commitments. Each starts only when a Phase D a
 | Step | Work | Exit |
 | --- | --- | --- |
 | **FWU-50** | Make the ledger check blocking and state the baseline in the contract. Removal of superseded keys, copies and unused routes is [ONE-9d](one-engine-physics.md#delivery-order)'s work; this step supplies its fixed-wing list | Every remaining difference between two airplanes is data or a recorded waiver |
+
+## Delivered
+
+| Step | Aircraft or scope | Evidence |
+| --- | --- | --- |
+| FWU-00 | Fleet | [Audit](../research/fixed-wing-unification/2026-12-16-fleet-audit.md) |
+| FWU-02 | Fleet | [Ledger check and profile](../../research/fixed-wing-unification/README.md) |
+| FWU-03 | Fleet | [Lateral consistency test](../../app/tests/test_lateral_regime_consistency.gd) · [measurements](../research/fixed-wing-unification/2026-12-16-fleet-audit.md#measured-lateral-consistency). Native oracle rows still open |
+| FWU-20, FWU-21 | Loader, schemas, contract, native admission | [Electric propeller laws test](../../app/tests/test_electric_propeller_laws.gd) · [native parity record](../research/fixed-wing-unification/FWU-20-21-native-parity.md): 93,215 of 93,215 comparisons identical on the Linux library. Windows and macOS libraries need their own oracle pass |
+| FWU-30, FWU-37 | Turbo Lumber | [Record](../research/fixed-wing-unification/FWU-30-37-turbo-lumber.md) |
+| FWU-30, FWU-37 | P-51D | [Record](../research/fixed-wing-unification/FWU-30-37-p51.md). |
+| FWU-25 | Loader, both backends | [Record](../research/fixed-wing-unification/FWU-25-crossflow-position.md): key absent is byte-identical on 12 files; native library rebuilt with all gates passing. The same batch retired the interim native refusal for electric propeller terms |
+| FWU-39 | Analysis only | [Oracle moment references](../research/fixed-wing-unification/2026-12-16-oracle-moment-references.md) |
+| Native renewal | P-51D, jet, Turbo Lumber | [Record](../research/fixed-wing-unification/2026-12-16-native-renewal.md): Linux library rebuilt, 19 parity gates identical, scoped fleet runs identical for all three. The jet's crosswind runway start, refused before by the start solver, now succeeds on both backends because of its new body side-force terms |
+| FWU-39, FWU-25, FWU-31, FWU-32 | Turbo Lumber | [Record](../research/fixed-wing-unification/FWU-25-31-32-39-turbo-lumber.md). |
+| FWU-39, FWU-25 | P-51D | [Record](../research/fixed-wing-unification/FWU-25-39-p51.md). The large-sideslip roll reversal from the first landing is gone and yaw is stiffer than the original airplane. Rudder per sideslip stays 0.550°/° |
+| FWU-39, FWU-30, FWU-37, FWU-25, FWU-31 | Jet | [Record](../research/fixed-wing-unification/FWU-jet-first-landing.md). The fuselage yaw term was qualified and left out: it damps the Dutch roll better but makes spins unrecoverable, so it waits for FWU-41 |
 
 ## Per-aircraft route
 
@@ -177,7 +195,7 @@ A D step changes the aircraft file's bytes. Renew, in one packet: the aircraft d
 | Risk | Control |
 | --- | --- |
 | The reference Stik's feel changes without a record of what it was | Keep the pre-change goldens and a baseline flight log; witness on the hidden 61FX Stik first (D2) |
-| The crossflow force sits at the reference point, ahead of the side-area centre | FWU-25 adds its position for all ten aircraft in one renewal. The attached slope does not move |
+| The crossflow force sits at the reference point, ahead of the side-area centre. Measured on the P-51: directional stability 12–17 % lower from 15° to 40° of sideslip and a rolling moment that reverses above about 27° | FWU-25 comes next and adds the position; adopters author the side-area centre. The attached slope does not move |
 | A borrowed calibration is copied with the mechanism | Rule 3. Each adoption cites its own derivation or labels the value estimated |
 | A donor changes and its descendants silently keep old values | Rule 4 |
 | Tick cost rises from shared helpers or from a wake on every airplane | Cost is an exit of S and D steps. The P-51 was last recorded above the 500 µs target |

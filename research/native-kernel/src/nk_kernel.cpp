@@ -261,7 +261,8 @@ bool decode_aero(Decoder &dec, const Dictionary &model, nk::AeroModel &m) {
 				"station_chords", "ground_effect", "wing_polar"}) ||
 			!dec.only(surfaces, "surfaces", {"wing_aileron_effectiveness", "attached_limit", "tail_local_limit",
 				"tail_stall_end", "tail_CD0", "tail_k", "tail_CD90", "body_cn_beta", "wing_body_cl_beta", "body_cy_beta",
-				"body_crossflow_area", "wing_cm_ac", "wing_separated_force_offset", "station_incidence", "horizontal", "vertical", "tailless"}) ||
+				"body_crossflow_area", "body_crossflow_position", "wing_cm_ac", "wing_separated_force_offset", "station_incidence",
+				"horizontal", "vertical", "tailless"}) ||
 			!dec.only(aero, "aero", {"CL0", "CLa", "CLadot", "CLq", "CLde", "CLda_each", "CD0", "CL_minD", "k_induced",
 				"CDda_each", "CDdr", "CDde", "CYb", "CYp", "CYr", "CYdr", "Clb", "Clp", "Clr", "Clda_right", "Clda_left",
 				"Cldr", "Cm0", "Cma", "Cmq", "Cmde", "Cmda_each", "Cnb", "Cnp", "Cnr", "Cnda_right", "Cnda_left",
@@ -440,6 +441,22 @@ bool decode_aero(Decoder &dec, const Dictionary &model, nk::AeroModel &m) {
 	}
 	if (!nk::is_finite(m.wing_separated_force_offset) || m.wing_separated_force_offset < 0.0 || m.wing_separated_force_offset > 0.25) {
 		return dec.fail("wing_separated_force_offset range");
+	}
+	std::vector<nk::R> crossflow_position;
+	if (!dec.vec(surfaces, "body_crossflow_position", crossflow_position, false, 3)) {
+		return false;
+	}
+	if (surfaces.has("body_crossflow_position")) {
+		if (!(m.body_crossflow_area > 0.0)) {
+			return dec.fail("body_crossflow_position requires a positive body_crossflow_area");
+		}
+		m.has_body_crossflow_position = true;
+		for (int i = 0; i < 3; ++i) {
+			if (!nk::is_finite(crossflow_position[i])) {
+				return dec.fail("body_crossflow_position must be finite");
+			}
+			m.body_crossflow_position[i] = crossflow_position[i];
+		}
 	}
 	if (!m.station_incidence.empty() && static_cast<int>(m.station_incidence.size()) != stations) {
 		return dec.fail("station_incidence size");

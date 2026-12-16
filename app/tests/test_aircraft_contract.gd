@@ -57,8 +57,10 @@ func _initialize() -> void:
 		# X8-03/04: elevons and the tailless law exist only in v2 (the shared parser needs the capability selections);
 		# the historical adapter must refuse such a file rather than derive a different airplane.
 		# Finite packs also need v2 inventory identities; their explicit v1 rejection is intentional.
+		# The elevator camber couple and the FWU-25 crossflow position are v2-only keys too.
 		var v2_only_model: bool = raw.capabilities.get("controls", "") == "elevon" or raw.capabilities.has("airframe_layout") \
-			or raw.capabilities.energy == "pack_ecm"
+			or raw.capabilities.energy == "pack_ecm" or raw.aero.surfaces.get("horizontal", {}).has("elevator_camber_fraction") \
+			or raw.aero.surfaces.has("body_crossflow_position")
 		if v2_only_model:
 			check(path + " v2-only model refused by the legacy adapter", not old.ok)
 		else:

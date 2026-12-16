@@ -140,6 +140,9 @@ def build_cases():
         Path(name).stem: migration.legacy_input(read_json(FLEET / name))
         for name in migration.KNOWN_FILES
     }
+    # FWU-25: the body crossflow position is v2-only (the loader refuses it in a v1 file), so the v1 view omits it.
+    for data in fleet.values():
+        data.get('aero', {}).get('surfaces', {}).pop('body_crossflow_position', None)
     # Existing E0b3b geometry, with the same uncalibrated test settings as
     # test_wash_profile.gd. Exercise the opt-in branch without enabling flight data.
     smooth = deepcopy(fleet['jensen_ugly_stik_60'])

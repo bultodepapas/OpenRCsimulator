@@ -37,12 +37,12 @@ const AIRCRAFT := {
 		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "fbbfd74512b8e3141adc530296687721c5ca7e3d94a38c384fbaf10f03c2c73e"]},
 	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "c06c300335e1c6482433cff225287347242aa70a34e9b87a250c604414574053"]},
 	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"]},
-	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"]},
+	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "942866606b0965806bf8e7ccb04ab407ffa7f370df046363d65319651906044d"]},
 	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "52ec066763aa05baca356737bedb1150c18562b9618b611bfbb6ce305e517f10"]},
-	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"]},
+	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "cde5e976b666afa1988c0469a50b90519930d6376bc6adbdf0eee61cee345fc3"]},
 	"turbo-lumber-evolution": {
-		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "3d47e8c4c40665a0b1e2123c8eb1c8919697ca5b2f931472b02e85897d8bc46c"],
-		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "63c9fe2d2c89e88eb1d3248115716356a92994ae25e105db3709b364da0dcc53"]},
+		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "f60d13643bfce5f5e90568bcb49561e522cb88d8aa4d8b528458f2173fe6a39b"],
+		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "6f93586ac3ef7ecd1664f183624eebe5a692c6997585e27541b54540191d99fb"]},
 	"moonrunner-x99": {
 		"ideal": ["res://data/aircraft/moonrunner_x99.json", "051b63f37dcd57cd39a7bb3c37ec38ddbc6176eeba9126eec96a0dc21f30ba7c"],
 		"pack": ["res://data/aircraft/battery/moonrunner_x99_6s_pack.json", "2df4233db38a2f964fe87db0bba11d91463918dd5d0823c5db37f90062d6d3c0"]},

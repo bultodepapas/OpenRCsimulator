@@ -288,7 +288,8 @@ func _test_routing_and_shaping() -> void:
 	var no_rates := Session.new()
 	no_rates.physics_enabled = false
 	no_rates.input_enabled = false
-	no_rates.setup(Catalog.entry("turbo-lumber-evolution").data, "turbo-lumber-evolution")
+	# The Lumber adopted rates in FWU-32; the Twin Porter has none yet.
+	no_rates.setup(Catalog.entry("guaro3d-twin-porter").data, "guaro3d-twin-porter")
 	flight.session = no_rates
 	check("aircraft without rates advertises no rate capability", not flight.controller_capabilities().rates and not no_rates.toggle_rate_profile())
 	flight.controller_action("rates_toggle")

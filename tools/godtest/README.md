@@ -440,6 +440,13 @@ accepted state at at most 10 Hz. The external owner verifies shutdown and checks
 engine errors even when the OS exit code is zero. `progress.json` supports bounded
 supervision and is not a performance result.
 
+When late process spikes recur around heartbeat writes, repeat the same frozen
+run with a fresh `--out` on fast local storage. On Linux, a small single run can
+use tmpfs if the host and container have enough memory for both the simulation
+and the output. Check the container limit and existing snapshots first. Keep
+the snapshot unchanged, copy the report to durable storage after shutdown and
+compare the phase splits. Disk contention can affect the observer itself.
+
 The local launcher prints the output directory and engine log before preparing
 the snapshot. While the app runs, it announces the current phase, reports elapsed
 time during long phases and shows the first engine error with its log line and

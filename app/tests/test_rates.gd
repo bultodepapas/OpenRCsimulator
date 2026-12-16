@@ -2,8 +2,8 @@
 # profile loaded from the aircraft data, and the session: "full" (the default of every FlightSession, so scripted
 # maneuvers and goldens are untouched) flies the maximum throws; "normal" shapes the keyboard sticks by the manual's
 # travel fractions and expo, adds the trims in maximum-throw units afterwards, and aircraft without controls.rates
-# (the Lumber) are unaffected under either name. The Stik flies the Durafly Ugly Stik V2 low/high
-# ratios (D6e-S).
+# (the Twin Porter) are unaffected under either name. The Stik flies the Durafly Ugly Stik V2 low/high
+# ratios (D6e-S); the Lumber its own manual's low/high throws as hinge angles (FWU-32).
 # Run: godot --headless --path . --script res://tests/test_rates.gd
 extends SceneTree
 
@@ -13,6 +13,9 @@ const FlightSession := preload("res://sim/flight_session.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const FlightLog := preload("res://sim/flight_log.gd")
 const Reader := preload("res://tools/flight_log_cli.gd")
+
+## No controls.rates (FWU-32 lists it: whoever adopts rates there moves this control).
+const NO_RATES_ID := "guaro3d-twin-porter"
 
 var _failures := 0
 var _count := 0
@@ -69,8 +72,15 @@ func _initialize() -> void:
 		var glow: Dictionary = AD.load_file(Catalog.entry(id).data)
 		_check("%s inherits the Stik's rates" % id, glow.ok and glow.model.controls.has("rates")
 			and stik.ok and glow.model.controls.rates.normal == stik.model.controls.rates.normal)
+	# FWU-32: EFL105250B manual p.14 low/high 25/33, 15/20, 20/30 mm, each as 2 asin(d/2r) at its measured hinge radius
+	# (25.946/34.475°, 13.396/17.893°, 12.214/18.364°); no expo is stated, so 0.
 	var timber: Dictionary = AD.load_file(Catalog.entry("turbo-lumber-evolution").data)
-	_check("Lumber declares no rates", timber.ok and not timber.model.controls.has("rates"))
+	var tr: Dictionary = timber.model.controls.get("rates", {}).get("normal", {}) if timber.ok else {}
+	_check("Lumber normal rates are its manual's low/high hinge-angle ratios (0.753, 0.749, 0.665) with no expo",
+		not tr.is_empty() and absf(tr.aileron - 25.946 / 34.475) < 1e-4 and absf(tr.elevator - 13.396 / 17.893) < 1e-4
+		and absf(tr.rudder - 12.214 / 18.364) < 1e-4 and tr.aileron_expo == 0.0 and tr.elevator_expo == 0.0 and tr.rudder_expo == 0.0, str(tr))
+	var porter: Dictionary = AD.load_file(Catalog.entry(NO_RATES_ID).data)
+	_check("Twin Porter declares no rates", porter.ok and not porter.model.controls.has("rates"))
 	# Loader rejects an incomplete profile.
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.entry("sebart-avanti-s-a200-p100rx").data))
 	raw.controls.rates.normal.erase("rudder_expo")
@@ -107,19 +117,20 @@ func _initialize() -> void:
 	var stik_flown: Dictionary = stik_session.flown_commands()
 	_check("Stik under 'normal': a full pull is half the throw plus the trim", stik_session.rates_active()
 		and absf(stik_flown.pitch - clampf(0.5 + stik_session.trims.pitch, -1.0, 1.0)) < 1e-12, str(stik_flown))
-	var timber_session := FlightSession.new()
-	timber_session.setup(Catalog.entry("turbo-lumber-evolution").data, "turbo-lumber-evolution")
-	root.add_child(timber_session)
-	timber_session.input_enabled = false
-	timber_session.rate_profile = "normal"
-	if not timber_session.is_flyable():
-		_check("Lumber under 'normal': no profile, so the maximum throws", false, "Lumber data does not load")
+	var bare_session := FlightSession.new()
+	bare_session.setup(Catalog.entry(NO_RATES_ID).data, NO_RATES_ID)
+	root.add_child(bare_session)
+	bare_session.input_enabled = false
+	bare_session.rate_profile = "normal"
+	if not bare_session.is_flyable():
+		_check("Twin Porter under 'normal': no profile, so the maximum throws", false, "Twin Porter data does not load")
 	else:
-		timber_session.commands = { roll = 1.0, pitch = 1.0, yaw = 1.0, throttle = timber_session.start.throttle }
-		_check("Lumber under 'normal': no profile, so the maximum throws", not timber_session.rates_active()
-			and timber_session.flown_commands().pitch == clampf(1.0 + timber_session.trims.pitch, -1.0, 1.0))
-	_sport(session, stik_session, timber_session)
-	_check("no rates to select on the Lumber", not timber_session.select_rate_profile("sport"))
+		bare_session.commands = { roll = 1.0, pitch = 1.0, yaw = 1.0, throttle = bare_session.start.throttle }
+		_check("Twin Porter under 'normal': no profile, so the maximum throws", not bare_session.rates_active()
+			and bare_session.flown_commands().pitch == clampf(1.0 + bare_session.trims.pitch, -1.0, 1.0))
+	_lumber_normal()
+	_sport(session, stik_session, bare_session)
+	_check("no rates to select on the Twin Porter", not bare_session.select_rate_profile("sport"))
 	_check("unknown profile refused", not stik_session.select_rate_profile("other"))
 	_check("Stik can fly Full via the same selector", stik_session.select_rate_profile("full")
 		and stik_session.select_rate_profile("normal") and stik_session.toggle_rate_profile()
@@ -127,14 +138,42 @@ func _initialize() -> void:
 	stik_session.external_driver_enabled = true
 	_check("external commands own shaping", not stik_session.select_rate_profile("sport"))
 	stik_session.external_driver_enabled = false
-	_rate_switch(session, timber_session)
-	_rate_switch(session, timber_session, "sport")
-	_rate_switch(session, timber_session, "sport", "joystick")
+	_rate_switch(session, bare_session)
+	_rate_switch(session, bare_session, "sport")
+	_rate_switch(session, bare_session, "sport", "joystick")
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
 
-func _sport(avanti: Node, stik: Node, timber: Node) -> void:
+## FWU-32: under "normal" the Lumber's full keyboard deflection gives its manual's low-rate travel; "full" (scripted
+## inputs, the default) keeps the maximum throws.
+func _lumber_normal() -> void:
+	var lumber := FlightSession.new()
+	lumber.setup(Catalog.entry("turbo-lumber-evolution").data, "turbo-lumber-evolution")
+	root.add_child(lumber)
+	lumber.input_enabled = false
+	if not lumber.is_flyable():
+		_check("Lumber session is flyable", false)
+		lumber.free()
+		return
+	var r: Dictionary = lumber.aircraft.model.controls.rates.normal
+	lumber.commands = { roll = 1.0, pitch = 1.0, yaw = 1.0, throttle = lumber.start.throttle }
+	var full: Dictionary = lumber.flown_commands()
+	_check("Lumber under 'full': a full stick is the maximum throw plus the trim", not lumber.rates_active()
+		and full.roll == clampf(1.0 + lumber.trims.roll, -1.0, 1.0) and full.pitch == clampf(1.0 + lumber.trims.pitch, -1.0, 1.0), str(full))
+	lumber.rate_profile = "normal"
+	var low: Dictionary = lumber.flown_commands()
+	_check("Lumber under 'normal': full stick is the low-rate travel per axis plus the trim", lumber.rates_active()
+		and absf(low.roll - clampf(r.aileron + lumber.trims.roll, -1.0, 1.0)) < 1e-12
+		and absf(low.pitch - clampf(r.elevator + lumber.trims.pitch, -1.0, 1.0)) < 1e-12
+		and absf(low.yaw - clampf(r.rudder + lumber.trims.yaw, -1.0, 1.0)) < 1e-12, str(low))
+	lumber.commands = { roll = 0.5, pitch = -0.5, yaw = 0.0, throttle = lumber.start.throttle }
+	_check("Lumber under 'normal': half stick is linear (no expo) at the low-rate scale", absf(float(lumber.flown_commands().roll)
+		- clampf(0.5 * r.aileron + lumber.trims.roll, -1.0, 1.0)) < 1e-12)
+	lumber.free()
+
+
+func _sport(avanti: Node, stik: Node, bare: Node) -> void:
 	for flight in [avanti, stik]:
 		flight.commands = {roll = 1.0, pitch = 0.6, yaw = -0.4, throttle = 0.5}
 		flight.rate_profile = "normal"
@@ -157,22 +196,22 @@ func _sport(avanti: Node, stik: Node, timber: Node) -> void:
 		flight.radio.connected = false
 		_check("sport switches to normal", flight.toggle_rate_profile() and flight.rate_profile == "normal")
 		_check("normal returns to the chosen sport high rate", flight.toggle_rate_profile() and flight.rate_profile == "sport")
-	timber.rate_profile = "sport"
-	_check("no profile means full travel and no dual-rate switch", timber.effective_rate_profile() == "full" and not timber.toggle_rate_profile())
+	bare.rate_profile = "sport"
+	_check("no profile means full travel and no dual-rate switch", bare.effective_rate_profile() == "full" and not bare.toggle_rate_profile())
 
 
 ## D6e-R2: the in-flight rate switch. It toggles only where a profile exists, reports the effective state, and a
 ## flight log that crosses a switch records it as an event and still replays exactly (inputs are post-rates).
-func _rate_switch(avanti: Node, timber: Node, high_profile := "full", device_kind := "keyboard") -> void:
+func _rate_switch(avanti: Node, bare: Node, high_profile := "full", device_kind := "keyboard") -> void:
 	var seen: Array = []
 	avanti.rate_profile_changed.connect(func(active: bool) -> void: seen.append(active))
 	avanti.rate_profile = "full"
 	_check("switch: full → normal", avanti.toggle_rate_profile() and avanti.rate_profile == "normal" and avanti.rates_active())
 	_check("switch: normal → full", avanti.toggle_rate_profile() and avanti.rate_profile == "full" and not avanti.rates_active())
 	_check("switch reports the effective state each time", seen == [true, false], str(seen))
-	var timber_profile: String = timber.rate_profile
-	_check("switch is refused without controls.rates and leaves the profile", not timber.toggle_rate_profile()
-		and timber.rate_profile == timber_profile)
+	var bare_profile: String = bare.rate_profile
+	_check("switch is refused without controls.rates and leaves the profile", not bare.toggle_rate_profile()
+		and bare.rate_profile == bare_profile)
 
 	var flight := FlightSession.new()
 	flight.input_enabled = false

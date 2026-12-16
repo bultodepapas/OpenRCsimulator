@@ -288,6 +288,7 @@ static func _transform_candidate(raw: Dictionary, base_id: String, scale: float,
 		var surface: Dictionary = surface_variant
 		_transform_q(surface, "area", scale * scale, base_id, geometry_policy + ": surface area × s²")
 		_transform_q(surface, "position", scale, base_id, geometry_policy + ": surface position × s")
+	_transform_q(surfaces, "body_crossflow_position", scale, base_id, geometry_policy + ": body crossflow position × s")
 
 	if raw.has("crash_hull"):
 		_transform_q(raw, "crash_hull", scale, base_id, geometry_policy + ": crash-hull points × s")

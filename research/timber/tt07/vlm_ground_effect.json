@@ -1,0 +1,123 @@
+{
+  "generator": "research/timber/tt07/ground_effect_vlm.py",
+  "solver": "research/p51/p51-20/ground_effect_vlm.py",
+  "geometry": "assets/aircraft/turbo-lumber-evolution/geometry.json",
+  "method": "image-method Weissinger VLM, 80 cosine-spaced panels, alpha 4.0 deg, ground plane parallel to the free stream, x = aero-reference-point height / span; no fuselage",
+  "wing": {
+    "span": 1.555,
+    "root_chord": 0.21029389067524115,
+    "tip_chord": 0.21029389067524115,
+    "le_z_root": 1.6e-05,
+    "le_z_tip": 1.6e-05,
+    "chord_plane_y": 0.095452118408788,
+    "incidence_deg": 2.0,
+    "dihedral_deg": 1.977,
+    "washout_deg": 0.0
+  },
+  "tail": {
+    "stab_half_span": 0.298,
+    "stab_y": -0.032,
+    "stab_root_le_z": 0.622938,
+    "stab_tip_le_z": 0.6501105669351954,
+    "stab_root_chord": 0.147511,
+    "stab_tip_chord": 0.106568
+  },
+  "free_air": {
+    "CL": 0.46993423521447203,
+    "CLa_per_rad": 6.731312081624339,
+    "e_trefftz": 0.9911620281059248,
+    "tail_downwash_per_CL": 0.07120437443384847
+  },
+  "rows": [
+    {
+      "x": 0.06,
+      "cl_ratio_same_alpha": 1.3371139240683025,
+      "cdi_ratio_same_cl": 0.4385039693269439,
+      "tail_downwash_ratio_per_lift": -0.11458125201069423
+    },
+    {
+      "x": 0.08,
+      "cl_ratio_same_alpha": 1.2273727245266814,
+      "cdi_ratio_same_cl": 0.5073389040491695,
+      "tail_downwash_ratio_per_lift": -0.017743644963301296
+    },
+    {
+      "x": 0.1,
+      "cl_ratio_same_alpha": 1.1695464377157985,
+      "cdi_ratio_same_cl": 0.562811912843995,
+      "tail_downwash_ratio_per_lift": 0.0737012001211233
+    },
+    {
+      "x": 0.12,
+      "cl_ratio_same_alpha": 1.1342745476860883,
+      "cdi_ratio_same_cl": 0.6089668571631509,
+      "tail_downwash_ratio_per_lift": 0.16215824045967667
+    },
+    {
+      "x": 0.15,
+      "cl_ratio_same_alpha": 1.1013742865135214,
+      "cdi_ratio_same_cl": 0.6656141682467986,
+      "tail_downwash_ratio_per_lift": 0.28658735287226833
+    },
+    {
+      "x": 0.2,
+      "cl_ratio_same_alpha": 1.0704168217618326,
+      "cdi_ratio_same_cl": 0.7367893531518951,
+      "tail_downwash_ratio_per_lift": 0.4625244652881607
+    },
+    {
+      "x": 0.25,
+      "cl_ratio_same_alpha": 1.052553907618504,
+      "cdi_ratio_same_cl": 0.7884997391371691,
+      "tail_downwash_ratio_per_lift": 0.5959277844940254
+    },
+    {
+      "x": 0.3,
+      "cl_ratio_same_alpha": 1.0409159525236722,
+      "cdi_ratio_same_cl": 0.8271965981622957,
+      "tail_downwash_ratio_per_lift": 0.6931809736007624
+    },
+    {
+      "x": 0.4,
+      "cl_ratio_same_alpha": 1.0268288715038507,
+      "cdi_ratio_same_cl": 0.8798264187273528,
+      "tail_downwash_ratio_per_lift": 0.8143573079787368
+    },
+    {
+      "x": 0.5,
+      "cl_ratio_same_alpha": 1.0188513042126341,
+      "cdi_ratio_same_cl": 0.9126009583726913,
+      "tail_downwash_ratio_per_lift": 0.8798185373097951
+    },
+    {
+      "x": 0.75,
+      "cl_ratio_same_alpha": 1.0093990612473571,
+      "cdi_ratio_same_cl": 0.9544132347241642,
+      "tail_downwash_ratio_per_lift": 0.9487047638784407
+    },
+    {
+      "x": 1.0,
+      "cl_ratio_same_alpha": 1.0055413542618077,
+      "cdi_ratio_same_cl": 0.972515690402751,
+      "tail_downwash_ratio_per_lift": 0.972577345680695
+    },
+    {
+      "x": 1.5,
+      "cl_ratio_same_alpha": 1.0025500258580973,
+      "cdi_ratio_same_cl": 0.9870657035691794,
+      "tail_downwash_ratio_per_lift": 0.9886950461271173
+    }
+  ],
+  "fit_induced": {
+    "coefficient": 18.431746876702967,
+    "exponent": 1.18157958984375,
+    "rms": 0.003936234754726678,
+    "range": "x 0.12-1.5, faded runtime law"
+  },
+  "fit_tail": {
+    "coefficient": 37.222400098039984,
+    "exponent": 2.41845703125,
+    "rms": 0.013980965730101507,
+    "range": "x 0.12-1.5, faded runtime law"
+  }
+}

@@ -304,6 +304,25 @@ def make_legacy_ground():
     return finish(data)
 
 
+def make_electric_propeller_terms():
+    data = base("electric_propeller_terms")
+    terms = {"extra-ep-all-ideal": ["normal_force", "pfactor_moment", "slipstream"], "extra-ep-control-ideal": [],
+             "stik-el-nf": ["normal_force"], "stik-el-pf": ["pfactor_moment"], "stik-el-ss": ["slipstream"]}
+    grid = [dict(name=name + "/grid-calm", points=720, finite=717, mismatched=0) for name in sorted(terms)]
+    activity = [dict(name=name, control="control", points=720, loads_differ=400) for name, keys in terms.items() if keys]
+    cases = [dict(name=name + "/" + weather, states=500, finite=490, refused=10)
+             for name in sorted(terms) for weather in ("calm", "gusty", "turbulent", "hot-high")]
+    trajectories = [tape("extra-ep-all/ideal/turbulent")]
+    events = [tape("extra-ep-all/ideal/rotor-stop-restart", event_observed=True, cut_ok=True)]
+    data["fwu20"] = {"specimens": {name: {"terms": keys} for name, keys in terms.items()}, "grid": grid,
+                     "activity": activity}
+    data["electric_stage"] = {"cases": cases, "trajectories": trajectories, "events": events, "event_not_applicable": []}
+    comparisons(data, ("fwu_grid_bytes",), sum(row["finite"] for row in grid))
+    comparisons(data, ("electric_trajectory_tick",), 65)
+    comparisons(data, ("electric_event_tick",), 65)
+    return finish(data)
+
+
 def make_prescribed_stage():
     data = base("prescribed_stage")
     cases = [dict(name=mode + "/" + weather, states=250, finite=230, refused=20)
@@ -352,7 +371,8 @@ class FamilyPromotion(unittest.TestCase):
                 "helicopter_stage": make_helicopter(True), "weather": make_weather(False),
                 "weather_stage": make_weather(True), "wake": make_other("wake"),
                 "wake_spatial": make_other("wake_spatial"), "gear": make_other("gear"),
-                "prescribed_stage": make_prescribed_stage(), "legacy_ground": make_legacy_ground()}
+                "prescribed_stage": make_prescribed_stage(), "legacy_ground": make_legacy_ground(),
+                "electric_propeller_terms": make_electric_propeller_terms()}
 
     def test_complete_family_evidence_qualifies(self):
         self.assertEqual(set(self.fixtures()), set(builder.VERIFICATIONS) - {"stage_oracle", "trajectory", "negative_control"})
@@ -389,6 +409,7 @@ class FamilyPromotion(unittest.TestCase):
             "gear": lambda d: d["gear_cases"].pop(),
             "prescribed_stage": lambda d: d["prescribed_stage"]["cases"].pop(),
             "legacy_ground": lambda d: d["legacy_ground"]["cases"].pop(),
+            "electric_propeller_terms": lambda d: d["fwu20"]["grid"][0].update(mismatched=1),
         }
         for family in ("electric", "liquid", "glow"):
             cases[family + "_stage"] = lambda d, family=family: d[family + "_stage"]["cases"].pop()

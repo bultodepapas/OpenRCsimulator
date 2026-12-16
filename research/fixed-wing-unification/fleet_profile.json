@@ -284,6 +284,7 @@
   "p51d_mustang_120": {
    "present": [
     "BCN",
+    "BCY",
     "CMA",
     "DW",
     "FC",
@@ -295,50 +296,26 @@
     "SH",
     "SS",
     "TA",
-    "TW"
+    "TW",
+    "WBL",
+    "XF"
    ],
-   "waivers": {
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
-    "WBL": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-30 wing-body dihedral"
-    }
-   }
+   "waivers": {}
   },
   "sebart_avanti_s_a200": {
    "present": [
+    "BCY",
     "DW",
     "FC",
     "FLP",
+    "GE",
     "POL",
     "RT",
-    "TW"
+    "TW",
+    "WBL",
+    "XF"
    ],
-   "waivers": {
-    "GE": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-31 ground effect"
-    },
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
-    "WBL": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-30 wing-body dihedral"
-    }
-   }
+   "waivers": {}
   },
   "stik_electric_6s": {
    "present": [
@@ -711,27 +688,16 @@
   },
   "turbo_lumber_evolution": {
    "present": [
+    "BCY",
     "CMA",
     "DW",
-    "TA"
+    "GE",
+    "RT",
+    "TA",
+    "WBL",
+    "XF"
    ],
    "waivers": {
-    "GE": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-31 ground effect"
-    },
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
-    "WBL": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-30 wing-body dihedral"
-    },
     "NF": {
      "status": "gap",
      "reason": "Open: closes with FWU-34 propeller normal force"
@@ -743,10 +709,6 @@
     "SS": {
      "status": "gap",
      "reason": "Open: closes with FWU-34 tail wake"
-    },
-    "RT": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-32 declared rates"
     }
    }
   }

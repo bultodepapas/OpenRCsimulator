@@ -58,10 +58,12 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `aero.surfaces.attached_limit` | deg | ≥1, ≤8 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.body_cn_beta` | 1/rad | ≥-0.5, ≤0 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.body_crossflow_area` | m2 | ≥0, ≤1 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
+| `aero.surfaces.body_crossflow_position` | m | length 3…3, each(≥-5, ≤5), columns(≥-5, ≤5; ≥-1e-09, ≤1e-09; ≥-5, ≤5) | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.body_cy_beta` | 1/rad | ≥-1, ≤0 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.horizontal.area` | m2 | ≥0.001, ≤1 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.horizontal.control_effectiveness` | 1 | ≥0.01, ≤1.5 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.horizontal.downwash_gradient` | 1 | ≥0, ≤0.9 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
+| `aero.surfaces.horizontal.elevator_camber_fraction` | 1 | ≥0, ≤1 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.horizontal.incidence` | rad | ≥-0.2, ≤0.2 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.horizontal.lift_slope` | 1/rad | ≥0.1, ≤6.3 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.horizontal.position` | m | length 3…3, each(≥-2, ≤2) | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
@@ -227,6 +229,7 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `propulsion.propeller.cp_table` | 1 | length 2…unbounded, each(length 2…2, columns(≥0, ≤1.79769e+308; ≥-0.3, ≤0.5)), columns(length 2…2, columns(≥-1.79769e+308, ≤1.79769e+308; ≥-0.3, >0, ≤0.5)) OR length 2…unbounded, each(length 2…2, columns(≥0, ≤1.79769e+308; ≥-0.3, ≤0.5)), columns(length 2…2, columns(≥0, ≤1.79769e+308; ≥-0.3, >0, ≤0.5)) OR length 2…unbounded, each(length 2…2, columns(≥0, ≤1.79769e+308; ≥0, ≤0.5)), columns(length 2…2, columns(≥-1.79769e+308, ≤1.79769e+308; ≥0, >0, ≤0.5)) | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.propeller.ct_table` | 1 | length 2…unbounded, each(length 2…2, columns(≥0, ≤1.79769e+308; ≥-0.5, ≤0.5)), columns(length 2…2, columns(≥-1.79769e+308, ≤1.79769e+308; ≥-0.5, >0, ≤0.5)) OR length 2…unbounded, each(length 2…2, columns(≥0, ≤1.79769e+308; ≥-0.5, ≤0.5)), columns(length 2…2, columns(≥0, ≤1.79769e+308; ≥0, >0, ≤0.5)) | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.propeller.diameter` | m | ≥0.05, ≤2 | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
+| `propulsion.propeller.hover_h_force` | 1 | ≥0.001, ≤0.1 | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.propeller.normal_force` | 1 | length 2…unbounded, each(length 2…2, columns(≥0, ≤1.79769e+308; ≥0, ≤1)), columns(length 2…2, columns(≥-1.79769e+308, ≤1.79769e+308; ≥0, ≤1)) | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.propeller.pfactor_moment` | 1 | length 2…unbounded, each(length 2…2, columns(≥0, ≤1.79769e+308; ≥0, ≤1)), columns(length 2…2, columns(≥-1.79769e+308, ≤1.79769e+308; ≥0, ≤1)) | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.propeller.rotating_inertia` | kg·m2 | >0 OR ≥0, >0, ≤0.1 OR ≥0, ≤0.1 | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
@@ -244,6 +247,7 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `propulsion.propeller.slipstream.transport_speed_floor` | m/s | ≥0.1, ≤5 | AircraftData._slipstream → Slipstream.loads / SwirlLoads module / session wake state |
 | `propulsion.propeller.slipstream.vertical_drift` | 1 | ≥0, ≤1 | AircraftData._slipstream → Slipstream.loads / SwirlLoads module / session wake state |
 | `propulsion.propeller.slipstream.wash_factor` | 1 | length 2…2, each(≥0, ≤2) | AircraftData._slipstream → Slipstream.loads / SwirlLoads module / session wake state |
+| `propulsion.propeller.slipstream.wing_stations` | m | length 4…4, each(≥0, ≤2) | AircraftData._slipstream → Slipstream.loads / SwirlLoads module / session wake state |
 | `propulsion.propeller.thrust_angles` | deg | length 2…2, each(≥-10, ≤10) | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.propeller.thrust_line_offset` | m | length 3…3, each(≥-1, ≤1) | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.thrust_angles` | deg | length 2…2, each(≥-10, ≤10) | AircraftData._turbine → Turbine force application and rotor axis |
@@ -256,4 +260,4 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `reference.wing_span` | m | ≥0.3, ≤4 | AircraftData reference/strip derivation → Aero.loads, trim, render datum checks |
 | `start.level_speed` | m/s | ≥5, ≤60 | FlightSession._prepare_aircraft → Scenarios.trimmed_level_across_view |
 
-Total: 242 distinct quantity paths. Shared paths retain branch-dependent ranges.
+Total: 246 distinct quantity paths. Shared paths retain branch-dependent ranges.

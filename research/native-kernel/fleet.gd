@@ -33,41 +33,60 @@ const AVANTI_RUNWAY_V4_HISTORICAL := {
 		"off": "f3aa4fbbf22f522341b09c77534f206bfc46ee32e8d354ac34a0edafb83a7632"},
 }
 const RUNWAY_START_BOUNDARIES := {
-	"sebart-avanti-s-a200-p100rx": {
+	# Paired beta2 reset observations. The retained pose and diagnostics depend on platform and trim.
+	"big-gasser-123": {
 		weather = "crosswind", batteries = {"ideal": {default_battery = true,
-		aircraft_sha256 = "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9",
-		frame_sha256 = "0de0b838cd3db1f12fa815852333a9204b7f2d8a0bf77ab98c3acf457f652014",
-		outcome_sha256 = "6daae9ec4959442f88cac3cb61b87cf9595c2d5ea699f41eecbade6e467f1d06",
-		live_config_sha256 = {"on": "110962b5c44c080ea60d3c0e88a3a0db426698778ad51fefd2849fcdd172ddf7",
-			"off": "e5ab9b80b14ec1f2098210d56b95b0d1ec6ada9b27f41086637b97211a0ea4d3"},
-		config_sha256 = {"on": "538382d692b329fbf227c0f54fcbb239ff8667880dea650b2395add0a16cf2bc",
-			"off": "847a2023caa0b2ba18bbb43178ca786643e25b094884d0df971fc6439300d565"}}}},
+		aircraft_sha256 = "c06c300335e1c6482433cff225287347242aa70a34e9b87a250c604414574053",
+		frame_sha256 = "cad9af4d20dafd4a93edf538ce456980ad0d17c3fa1740fb97ee93cf48caa592",
+		outcome_sha256 = "b123d12215ec3cf4e3d0438a964c7861b8626f305a41225ec58459dc08f818e2",
+		production = {frame_sha256 = "5c28745d952e12eafc72c1df18007690e5e34dbf458fbfbe56e0c7d97e1b1f25",
+			outcome_sha256 = "1c7cd002aca44842d33019892afee50ce6d2c2bc34e1228aff9d9e22b24b6c10",
+			live_config_sha256 = {"on": "08cd9a0e962330ce0e24e625ed985122af38f3bc61c87a9933e9bdb3f10b564a",
+				"off": "dc93c8f966d740c442ffb9e5c692b6b3a96f46fb306a0e307172e7cbd255d994"}},
+		macos_arm64 = {
+			reference = {frame_sha256 = "cad9af4d20dafd4a93edf538ce456980ad0d17c3fa1740fb97ee93cf48caa592",
+				outcome_sha256 = "19ff439bba6b046866a2ac9a75dea33769a86c7b6dd826239357d2840ea7c34d",
+				live_config_sha256 = {"on": "3e6a4b15788919de0e64e2b82c94fdc9e0dc0b8460adaf04cb25d765a184f46b",
+					"off": "90c03e1526161681bc9f601e1d5537026fd3011046301b7c6e4f1e029771675a"}},
+			production = {frame_sha256 = "c51c1b8cb177ba67145ae72e3fdf94660937e7e6cee292f7e293489de33c2241",
+				outcome_sha256 = "c58504682ee3e362141e08952cbaf8ce936125977dd06d76ff31b6cc2835f34e",
+				live_config_sha256 = {"on": "f066a62c4ab574392fd966e9acf75a44f63055593f777285668141d95cfdeab8",
+					"off": "0be2bcfdf06dd97c4ca5e53ee1755f4c82b2ddc95d6521d6cf30e313d6814e56"}}},
+		config_sha256 = {"on": "70d088893bdc5803e06a2b2b5dfa6cfd0c49f5d03b6ca50c69449da12fe0aa51",
+			"off": "f2325cec97fcc6c581c97f76a2829168213520726b19a78fc025f1c98b3695d9"}}}},
+	# The Avanti crosswind runway boundary was removed on 2026-12-16: with the FWU body side-force terms both backends
+	# start (docs/research/fixed-wing-unification/2026-12-16-native-renewal.md).
 	"p51d-mustang-120": {
+		# FWU fleet renewal (2026-12-16): aircraft, frame, outcome and config from a paired Linux beta2 observation;
+		# earlier pins in docs/research/fixed-wing-unification/2026-12-16-native-renewal.md.
 		weather = "crosswind", batteries = {"ideal": {default_battery = true,
-		aircraft_sha256 = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c",
-		frame_sha256 = "51cd43739d1a48e281f34c4d13caed9bd2f98a90129074db722b43bd037e94e7",
-		outcome_sha256 = "81c03ca68d0e52dad256ff6106751c0c82edda7decc4047a74ba95c70ee59249",
+		aircraft_sha256 = "942866606b0965806bf8e7ccb04ab407ffa7f370df046363d65319651906044d",
+		frame_sha256 = "3d7192977ca11579fdf0ddfb1cf95fd4f55414f381356171f336638dd0d24196",
+		outcome_sha256 = "b25f2cfcca3e6feffe0c59aa3edebbf79d779baefdccfefac01cd11089645f49",
 		live_config_sha256 = {"on": "347cf6357b720055bd219e6bc9951bdfbde0d42957a4ded40dc1d21a62968f96",
 			"off": "64f069ef1e8308f1b51c10867f207d0adddaa3524dd82c375d80b617e30c6201"},
-		config_sha256 = {"on": "ebca46e332e77ae231896e9e248845c0e885ddacc04e0f41e674bf6dc32a7695",
-			"off": "a06be6a7cf1f178d6b2d2ae0b4cbe16994314c1a2c9d9b466283a78b1fbf54ef"}}}},
+		config_sha256 = {"on": "0792fc028e98bb11e07471676e7dd1321ad05e98efda70fe92c70be97ab58ddc",
+			"off": "43079daab064c9beb6dd804d1082cbb6003ac7273808cb58aa0c80d156069fc5"}}}},
 	"turbo-lumber-evolution": {weather = "crosswind", batteries = {
 		"pack": {default_battery = true,
-			aircraft_sha256 = "63c9fe2d2c89e88eb1d3248115716356a92994ae25e105db3709b364da0dcc53",
-			frame_sha256 = "027e61fc3c4084f20fa738c360d6f0df7e51c7bae8d7a946f982107dae5ae04c",
-			outcome_sha256 = "469d10021d52ed3a5e0b6cb57f3a22ec1a9e755dc53acd227cb4dbea0b5e92a9",
+			# FWU-30/37 and the FWU fleet renewal (2026-12-16) renewed aircraft, frame, outcome and config from paired
+			# Linux beta2 reference/native observations. Earlier pins: docs/research/fixed-wing-unification/
+			# FWU-30-37-turbo-lumber.md and 2026-12-16-native-renewal.md.
+			aircraft_sha256 = "6f93586ac3ef7ecd1664f183624eebe5a692c6997585e27541b54540191d99fb",
+			frame_sha256 = "191b78a6b77edf1c7d71634ec3ff80312d2be8a87038b1077611684cd24420e5",
+			outcome_sha256 = "f37f60d1574ab26b4a9ac70a00f45f0087df9e71dc63b1c85577f343b268a2b6",
 			live_config_sha256 = {"on": "1238c4f8bcfaef12eabdc87953126ed563a7dfe891861f6153814239de5be52f",
 				"off": "28630dfcea8e6cffacb6ea2b5b651d7bbeafe7b65940b132b6738fe1069d04c0"},
-			config_sha256 = {"on": "8880fb3b68a8cf3b16db29341d7342775b1f084c118a958dee78f20a6151e1cf",
-				"off": "a09fd32a2840316885d8f7e88882f4d8e4eace8f0d02a992e01825af8e5affa9"}},
+			config_sha256 = {"on": "6d66bf29e0c491ae8c1d730105aad24e0c7061d8583a17d075c4e5406466e65f",
+				"off": "f9f98c5b286eea39153c43a6455c60053a4bbaf409574fbe4f08734920a06fe3"}},
 		"ideal": {default_battery = false,
-			aircraft_sha256 = "3d47e8c4c40665a0b1e2123c8eb1c8919697ca5b2f931472b02e85897d8bc46c",
-			frame_sha256 = "81e991aaadd6862d2fe7ef06ccfe0aa398d48d8c2eff444b4784aa5cd06120cb",
-			outcome_sha256 = "b936ff0ac0487770f2cd26f4bb6c89facf55008a23d272647ecb9dded68f789e",
+			aircraft_sha256 = "f60d13643bfce5f5e90568bcb49561e522cb88d8aa4d8b528458f2173fe6a39b",
+			frame_sha256 = "cdf86b56ec2097a94bb5aca029dfd89fe9c89a3a48f5f334c599bf00ccaef884",
+			outcome_sha256 = "8a2ddc28ebc6f4d9d25adb761fc9b3e3c1c3537378f2cc23e0348a5c42fc8eaa",
 			live_config_sha256 = {"on": "f5976ab55c7b85a15b8a1c89100e64a4aae87de5ceb8f20adc15898175316f26",
 				"off": "75fb61e6e6d0429c5508d8cb369cf6162a333bf706172304c8a0dc9caf17304a"},
-			config_sha256 = {"on": "6c91ea8e73d84b0a9a4386431dbd8b06f9bdf89fa15c016baf579f0e381b031d",
-				"off": "7504b456498aca6db0771141d1d8a2ec3cc145984c28ec9f723604d4fd1991e6"}}}},
+			config_sha256 = {"on": "74c2f052a74a35e478e07f29e00a677ab45e422aaeaed2a2866aff562b287771",
+				"off": "5b45b2a32d2779ea9b2444f48aadcca58761515bceedc2e0bbaf5248dca8a9eb"}}}},
 }
 # Linux beta2 observations after the v3 aero and propeller coefficient identity
 # changes. Original live-config pins above remain the pre-change observations;
@@ -123,17 +142,17 @@ const RUNWAY_LIVE_CONFIG_V6 := {
 # Club pilot-bay placement changes the stock world and its checkpoint identity (live indices 7 and 2).
 # The eight reset proofs retain exact physical frames, outcomes and ownership. See NK-3/fleet-collision-world-2026-12-12-hedge.
 const RUNWAY_LIVE_CONFIG_V9 := {
+	"big-gasser-123": {"ideal": {"on": "2cc9cded67f573e94c2b8e242092dfab4c6f7620e50b6abb57555b937ee08490",
+			"off": "b09bb831e852f697ac8ebbdf71b61ad235a7e35904fda57d7f515e756a1f15cf"}},
 	"p51d-mustang-120": {"ideal": {
-		"on": "d9f51aea351f3808e2d48c347688268db292938ae71115763ef312e2a825f91a",
-		"off": "3f4ae13d4450549a2adcc1e42f00f00aa5f17e788fca3bce5cab8409165d0062"}},
-	"sebart-avanti-s-a200-p100rx": {"ideal": {
-		"on": "a5633c297f9ad6b6f833d92aec2c00f8fa5b143bba283b80d8c6c920eebfca3d",
-		"off": "d8809ee228bd714b9d57d99a754c5fae236b326eea8f726e502e95dd1c634039"}},
+		"on": "a44d68a917f702f70f6e9bf7fe6380de78a447c8deb9aee8d21bf79761c2f05f",
+		"off": "55ab01f88ad96f43572ec7d4ec7dc5d25b53d076d246b2732f03f4c2fdc3f2b2"}},
 	"turbo-lumber-evolution": {
-		"pack": {"on": "b54f487dbd6fb7f5fbc5bef42865a4de8536122dcb826c80f6c70bfd771b2042",
-			"off": "5820208cdcb402a1122fa7ddd19ba3ea5021a0f9197af460257ff45d9ae64b3e"},
-		"ideal": {"on": "161435a33668e91363897e9c37daec3834f04a13b0220e1c50e8e094b89e644b",
-			"off": "902846c9db999561805fa2f4c5903758b3aa799cf8fa6a1352e25c88414be461"}},
+		# FWU fleet renewal (2026-12-16): same paired observation as the boundary rows above (P-51 too).
+		"pack": {"on": "b8d860177a0a5e8d75710ed48b115bf82ca93a7de68683f545e74776e731f343",
+			"off": "10be3973a84a927321ec8b3fc4c7ad377629d75f7026ed681aa562e1389d1eab"},
+		"ideal": {"on": "a9dd117229845ce00a1a455ed2bc129ced09967ab028095b27500f7c85ccc785",
+			"off": "a40bf6dce9b315aedfc9e4dd2da46bd503f148781c9a6c03ff3b923c2699eb04"}},
 }
 const TRIM_START_REFUSAL := "reset failed: trim: reference-speed trim already requires more than the requested throttle"
 const TRIM_START_BOUNDARIES := {
@@ -874,7 +893,8 @@ static func _fleet_expected_refusal(row: Dictionary, built: Dictionary) -> bool:
 		and built.get("reason") == STIK_RUNWAY_REFUSAL
 
 
-static func _fleet_expected_refusal_pair(row: Dictionary, reference: Dictionary, native: Dictionary) -> bool:
+static func _fleet_expected_refusal_pair(row: Dictionary, reference: Dictionary, native: Dictionary,
+		trim_profile: String = "reference") -> bool:
 	if not _fleet_expected_refusal(row, reference) or not _fleet_expected_refusal(row, native) \
 			or reference.get("reason") != native.get("reason"):
 		return false
@@ -882,15 +902,16 @@ static func _fleet_expected_refusal_pair(row: Dictionary, reference: Dictionary,
 		return true
 	var ref: Variant = reference.get("startup_proof")
 	var nat: Variant = native.get("startup_proof")
-	if not _fleet_start_proof_valid(row, ref, NativeStage.BACKEND_REFERENCE) \
-			or not _fleet_start_proof_valid(row, nat, NativeStage.BACKEND_NATIVE):
+	if not _fleet_start_proof_valid(row, ref, NativeStage.BACKEND_REFERENCE, trim_profile) \
+			or not _fleet_start_proof_valid(row, nat, NativeStage.BACKEND_NATIVE, trim_profile):
 		return false
 	for key: String in ["frame_bytes_hex", "config_bytes_hex", "outcome_bytes_hex", "live_config_bytes_hex"]:
 		if ref.get(key) != nat.get(key): return false
 	return true
 
 
-static func _fleet_start_proof_valid(row: Dictionary, proof: Variant, requested: String) -> bool:
+static func _fleet_start_proof_valid(row: Dictionary, proof: Variant, requested: String,
+		trim_profile: String = "reference") -> bool:
 	if not _fleet_is_observed_start(row) or not proof is Dictionary \
 			or requested not in [NativeStage.BACKEND_REFERENCE, NativeStage.BACKEND_NATIVE]:
 		return false
@@ -912,18 +933,26 @@ static func _fleet_start_proof_valid(row: Dictionary, proof: Variant, requested:
 			or proof.get("before_live_config_bytes_hex") != proof.get("live_config_bytes_hex"):
 		return false
 	var live_hex: Variant = proof.get("live_config_bytes_hex")
-	var expected_live: String = spec.live_config_sha256["on" if row.soft_hull else "off"]
-	if runway:
+	if trim_profile not in ["reference", "production"]: return false
+	var profile: Dictionary = spec
+	if OS.get_name() == "macOS" and Engine.get_architecture_name() == "arm64" and spec.has("macos_arm64"):
+		profile = spec.macos_arm64[trim_profile]
+	elif trim_profile == "production" and spec.has("production"):
+		profile = spec.production
+	var expected_live: String
+	if runway and is_same(profile, spec):
 		var aircraft_pins: Dictionary = RUNWAY_LIVE_CONFIG_V9.get(row.aircraft, {})
 		var battery_pins: Dictionary = aircraft_pins.get(row.battery, {})
 		expected_live = str(battery_pins.get("on" if row.soft_hull else "off", ""))
+	else:
+		expected_live = profile.live_config_sha256["on" if row.soft_hull else "off"]
 	if typeof(live_hex) != TYPE_STRING or live_hex.is_empty() or live_hex.length() > 1048576 \
 			or live_hex.length() % 2 != 0 or not live_hex.is_valid_hex_number() \
 			or expected_live.is_empty() or proof.get("live_config_sha256") != expected_live \
 			or proof.live_config_sha256 != _fleet_encoded_sha256(live_hex.hex_decode()):
 		return false
-	var expected_hashes := {frame = spec.frame_sha256,
-		config = spec.config_sha256["on" if row.soft_hull else "off"], outcome = spec.outcome_sha256}
+	var expected_hashes := {frame = profile.frame_sha256,
+		config = spec.config_sha256["on" if row.soft_hull else "off"], outcome = profile.outcome_sha256}
 	for key: String in ["frame", "config", "outcome"]:
 		var encoded: Variant = proof.get(key + "_bytes_hex")
 		if typeof(encoded) != TYPE_STRING or encoded.is_empty() or encoded.length() > 262144 \
@@ -1737,7 +1766,7 @@ func _fleet_case(row: Dictionary, warmup: int, samples: int) -> void:
 	if row.get("expected", "flight") == "reference-refusal":
 		var reference := _build_fleet_session(row, NativeStage.BACKEND_REFERENCE)
 		var native := _build_fleet_session(row, NativeStage.BACKEND_NATIVE)
-		var expected := _fleet_expected_refusal_pair(row, reference, native)
+		var expected := _fleet_expected_refusal_pair(row, reference, native, str(_options.get("trim-profile", "reference")))
 		var reference_reason := str(reference.get("reason", "reference unexpectedly started"))
 		var native_reason := str(native.get("reason", "native unexpectedly started"))
 		if reference.get("ok", false): reference.session.free()

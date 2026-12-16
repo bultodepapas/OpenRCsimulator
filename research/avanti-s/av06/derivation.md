@@ -12,7 +12,7 @@ not calibrated, and the visual mesh does not calibrate physical spring/damper be
 wheel-profile hashes and rejects stale generated output/report, stale registry values or a missing/invalid geometry source.
 
 The v1 baseline is upgraded to `openrc-aircraft v2` by the ID-gated standardizer, then the AV-09 gear module is added while
-preserving the historical AS-02 migration policy. Migration numeric parity: 504 original leaves
+preserving the historical AS-02 migration policy. Migration numeric parity: 514 original leaves
 preserved, 1 relocated CLadot leaves, 41 explicit
 compatibility-default leaves added, 0 differences.
 
@@ -100,7 +100,11 @@ Throws (manual high rate): aileron 30.0° up / 25.0° down, elevator ±30.0°, r
 | lateral | effective fin slope (1/rad) | 2.752 |  |
 | lateral | rudder effectiveness (local) | 0.4849 | tau 0.560 / sidewash factor |
 | lateral | CYb body (1/rad) | -0.1949 | -2 K_i S0/S, K_i 1.0 mid wing (DATCOM), S0 0.8 w d |
-| lateral | Cnb body, omitted (1/rad) | -0.04485 | DATCOM -K_N K_Rl (S_side/S)(L/b): destabilizing; not in v1 (Cnb must equal the fin term), as for every aircraft |
+| lateral | Cnb body, omitted (1/rad) | -0.04485 | DATCOM -K_N K_Rl (S_side/S)(L/b): destabilizing; not emitted (FWU-41: with it the commanded stall-rotation recovery and both card spin recoveries fail) |
+| lateral | fuselage side area (m2), centroid [x_aft, z_up] (m) | 0.4049, 0.0313, 0.01242 | station heights from the nose to the tail cone; canopy, intakes, gear and fin left out; L/h 8.4; centroid 199 mm ahead of and +7 mm above the flight CG |
+| lateral | crossflow finite-length factor eta | 0.65 | estimated: the Extra's EX-14d Allen-Perkins value at fineness L/h 6.7 (this fuselage 8.4; literature value, not in the local files) |
+| lateral | fuselage crossflow drag coefficient | 1.4 | estimated: Polhamus NASA TR R-29 Fig. 7(a), rounded rectangle r/b 0.2, subcritical, as EX-14d; a circular section gives about 1.2 |
+| lateral | body crossflow drag area eta c_d S_side (m2) | 0.3684 | Allen-Perkins: CY_cross = -(eta c_d S_side / S) |sin beta| sin beta at zero alpha (FWU-37) |
 | lateral | Clb sweep at CL_ref (1/rad) | -0.03714 | strip theory: each strip's lift goes with cos2 of its normal velocity, d ln cos2(sweep - beta)/d beta = 2 tan(sweep), so Clb = -2 CL tan(sweep_c/4) ybar/b (ybar: semi-span area centroid) |
 | lateral | Clb dihedral (1/rad) | -0.0216 | strip theory: -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda)) |
 | lateral | Clb wing-body (1/rad) | -0.001641 | DATCOM: 1.2 sqrt(AR) (z_w/b)(2d/b): mid/low wing, sign with the wing above (+) or below (-) the body centre |
@@ -111,6 +115,7 @@ Throws (manual high rate): aileron 30.0° up / 25.0° down, elevator ±30.0°, r
 | performance | full-throttle climb rate at 29 m/s (m/s) | 18.39 | excess power / weight |
 | performance | idle net thrust at the start speed (N) | 0.7511 | idle gross minus ram drag |
 | performance | best glide L/D | 9.77 | at 19.5 m/s |
+| ground effect | induced c, e; tail c, e (VLM fit) | 18.81, 1.193, 16.81, 1.386 | FWU-31 image-method VLM of this planform, faded runtime law |
 
 ## CD0 model basis
 
@@ -135,9 +140,9 @@ The clean-airframe coefficient is an estimate, not an Avanti flight measurement 
 | CYp | -0.15758 | derived |
 | CYr | 0.38881 | derived |
 | CYdr | 0.32028 | derived |
-| Clb | -0.13917 | derived |
-| Clp | -0.60688 | derived |
-| Clr | 0.1239 | derived |
+| Clb | -0.1409 | derived |
+| Clp | -0.60729 | derived |
+| Clr | 0.12491 | derived |
 | Clda_right | -0.14334 | derived |
 | Clda_left | 0.14334 | derived |
 | Cldr | 0.03904 | derived |
@@ -198,6 +203,29 @@ convention, not the estimated damping's physical identification.
 Pitch-reference evidence: `docs/research/avanti-realism/AV-17-R4/README.md`.
 Earlier keyboard and yaw evidence: `docs/research/avanti-realism/AV-17-R1/README.md` and
 `docs/research/avanti-realism/AV-17-R3/README.md`.
+
+## FWU-39, FWU-30/37/25, FWU-31: oracle roll references, lateral terms of the local law and ground effect
+
+FWU-39: the fin's roll arms in Clb, Clp and Clr are built about the flight CG, then transferred once to the ARP, which lies
+5.2 mm below the CG on the root wing plane: `Cl_ARP = Cl_CG - CY*(z_ARP - z_CG)/b` with the fin's CYb, CYp and CYr
+(Clb -0.139170 -> -0.140897, Clp -0.606879 -> -0.607291, Clr 0.123898 -> 0.124915), so the runtime's transfer applies
+once. The body side force stays at the ARP, where the oracle's CYb puts it; Cldr takes its height from the ARP's.
+
+FWU-30/FWU-37: `wing_body_cl_beta` -0.060381 /rad is the exact residual of the oracle Clb minus the
+loader's fin term `-a_v S_v/S (z_fin - z_ARP)/b`: sweep at CL_ref -0.0371, dihedral -0.0216, wing-body -0.0016.
+`body_cy_beta` -0.194877 /rad is the oracle CYb minus the fin, the DATCOM body slope. `body_crossflow_area`
+0.368450 m2 follows the Extra's EX-14d method: Allen-Perkins eta 0.65 x crossflow c_d 1.4 x side area 0.404890 m2 over the
+fuselage stations (canopy, intakes, gear and fin left out). FWU-25: `body_crossflow_position` is that profile's centroid,
+[0.0313, 0, 0.0124] m, 199 mm ahead of and +7 mm above the flight CG
+(the long nose puts it ahead); the attached side-force slope stays at the ARP. All factors are estimates; nothing here is flight identified.
+
+FWU-31: `aero.ground_effect` holds the shared M5-GE-1 law with constants fitted by `research/avanti-s/av06/fit_ground_effect.py`
+to the P51-20 image-method lattice on this polyline wing and stabilizer: induced c 18.809, e 1.1932
+(rms 0.0036); tail downwash c 16.813, e 1.3857 (rms 0.0186). The ARP stands
+0.236 m above the full-down wheel bottoms in a level attitude, x 0.118, where the lattice gives a same-CL
+induced-drag ratio of 0.60 and a tail downwash ratio per unit lift of 0.45 at x 0.12. The wrapper takes the
+Trefftz drag on trailing legs moved to one station, because the P51-20 midpoint rule is valid only on an unswept bound line.
+The fit is for the clean wing; with flaps the runtime applies the same factors to the flapped strips. No fuselage.
 
 ## Turbine at sea level
 
@@ -283,7 +311,9 @@ The section basis is the Glauert extension of thin-airfoil theory summarized in 
 - The finite turbine-flow adapter consumes the declared main-tank store only. Hopper/UAT liquid quantity and transfer remain
   unresolved; the session does not model ECU ignition/autostart, a measured hot-cut spool-down transient, restart behavior
   or flameout dynamics.
-- Fuselage directional destabilization omitted (v1 contract: Cnb equals the fin term), as for every aircraft.
+- Fuselage directional destabilization omitted (Cnb equals the fin term). The DATCOM estimate above was qualified as
+  `body_cn_beta` with the FWU-30/37 landing and left out: the commanded stall-rotation recovery and both card spin
+  recoveries failed with it (FWU-41).
 - The induced-flow strip map calibrates section slope and offsets so integrated wing-plus-horizontal-tail lift slope and
   zero-alpha lift reproduce aircraft-level CLa and CL0. This is a consistency calibration, not independent section data;
   Clp and detailed spanwise attached/post-stall loading remain model predictions at the current strip resolution.

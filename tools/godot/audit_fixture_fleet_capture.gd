@@ -52,7 +52,7 @@ func _run() -> void:
 		check("live configuration retained", proof.get("before_live_config_bytes_hex") == proof.get("live_config_bytes_hex"))
 		report.cases.append({row = row, reason = result.get("reason"),
 			original_pin_matches = Fleet._fleet_start_proof_valid(row, proof, NativeStage.BACKEND_REFERENCE), proof = proof})
-	check("eight reference boundaries", report.cases.size() == 8)
+	check("ten reference boundaries", report.cases.size() == 10)
 	var file := FileAccess.open(out, FileAccess.WRITE)
 	check("capture opens", file != null)
 	if file != null:

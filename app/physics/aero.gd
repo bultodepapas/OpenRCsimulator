@@ -702,10 +702,23 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary, 
 	var body_cy: float = surfaces.get("body_cy_beta", 0.0)
 	var body_cda: float = surfaces.get("body_crossflow_area", 0.0)
 	if body_cy != 0.0 or body_cda != 0.0:
-		var fy_body: float = 0.5 * rho * (float(ref.S) * body_cy * maxf(v0, 0.0) * v1 - body_cda * sqrt(v1 * v1 + v2 * v2) * v1)
-		fy_sum += fy_body
-		mx_sum += -az * fy_body
-		mz_sum += ax * fy_body
+		if surfaces.has("body_crossflow_position"):
+			# FWU-25 (optional): the crossflow part acts at the authored side-area point, its arms about the CG like the
+			# ARP's. The attached slope stays at the ARP, where the oracle's CYb puts it; the crossflow has zero slope at
+			# β = 0, so the small-angle derivatives do not move. Absent = the single ARP force below, byte-identical.
+			var crossflow_le: PackedFloat64Array = surfaces.body_crossflow_position
+			var cx: float = -(crossflow_le[0]-cg[0]) + 0.0
+			var cz: float = -(crossflow_le[2]-cg[2]) + 0.0
+			var fy_attached: float = 0.5 * rho * (float(ref.S) * body_cy * maxf(v0, 0.0) * v1)
+			var fy_crossflow: float = 0.5 * rho * (-body_cda * sqrt(v1 * v1 + v2 * v2) * v1)
+			fy_sum += fy_attached + fy_crossflow
+			mx_sum += -az * fy_attached + -cz * fy_crossflow
+			mz_sum += ax * fy_attached + cx * fy_crossflow
+		else:
+			var fy_body: float = 0.5 * rho * (float(ref.S) * body_cy * maxf(v0, 0.0) * v1 - body_cda * sqrt(v1 * v1 + v2 * v2) * v1)
+			fy_sum += fy_body
+			mx_sum += -az * fy_body
+			mz_sum += ax * fy_body
 	return PackedFloat64Array([fx_sum, fy_sum, fz_sum, mx_sum, my_sum, mz_sum])
 
 

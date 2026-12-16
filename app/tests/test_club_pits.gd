@@ -48,7 +48,10 @@ func _initialize() -> void:
 		check(not Pits.selection(false, "", launch).enabled, "disabled layout preserved for " + option)
 	var visit := Pits.selection(true)
 	check(visit == Pits.selection(true), "one consistent inventory per visit")
-	if not Pits._uses_pinned_mac_layout():
+	if OS.get_name() == "macOS" and Engine.get_architecture_name() == "arm64" \
+			and not OS.has_feature("template_release") and FileAccess.file_exists(Pits.MacSource.RECEIPT):
+		check(visit.is_empty(), "installed Mac source kernel keeps stock obstacles after Home starts a visit")
+	elif not Pits._uses_pinned_mac_layout():
 		check(visit.get("enabled", false), "Home starts a populated visit")
 	_check_shelter_tiers(field, source, layout)
 	_check_static_crew()

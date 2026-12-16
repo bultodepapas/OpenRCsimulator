@@ -88,6 +88,8 @@ def find_verification(tool_root: Path, key: str, pattern: str, binary_sha256: st
                ("oracle.gd", "stage_oracle.gd", "stage_adapter.gd", "run.py", "build.py", nk.ORACLE_SCRIPTS[key])]
     harness += ["app/sim/native_stage.gd", "tools/godot/run_checked.py"]
     if key == "electric_stage": harness.append("research/native-kernel/electric_oracle.gd")
+    if key == "electric_propeller_terms":
+        harness += ["research/native-kernel/electric_stage_oracle.gd", "research/native-kernel/electric_oracle.gd"]
     if key == "helicopter_stage": harness.append("research/native-kernel/helicopter_oracle.gd")
     if key == "wake_spatial": harness += ["research/native-kernel/weather_oracle.gd", "research/native-kernel/wake_oracle.gd"]
     mutant = key == "negative_control"

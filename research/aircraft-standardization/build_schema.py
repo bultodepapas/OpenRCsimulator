@@ -634,6 +634,12 @@ def add_v2_overlay(schema: dict, spec: dict):
     horizontal = surfaces["properties"]["horizontal"]
     horizontal["properties"]["elevator_camber_fraction"] = fuel_quantity("1", 0.0, 1.0)
     horizontal.setdefault("dependentRequired", {})["elevator_camber_fraction"] = ["downwash_gradient"]
+    # FWU-25: the optional crossflow force point, a centreline LE-frame position; the loader also requires a positive area.
+    centreline = {"type": "number", "minimum": -5.0, "maximum": 5.0}
+    surfaces["properties"]["body_crossflow_position"] = x8_quantity("m", {
+        "type": "array", "minItems": 3, "maxItems": 3, "items": centreline,
+        "prefixItems": [centreline, {"type": "number", "minimum": -1e-9, "maximum": 1e-9}, centreline]})
+    surfaces.setdefault("dependentRequired", {})["body_crossflow_position"] = ["body_crossflow_area"]
     surfaces["required"] = [name for name in surfaces["required"] if name not in ("wing_aileron_effectiveness", "horizontal")]
     station_triplet = {"type": "array", "minItems": 3, "maxItems": 3}
     surfaces["properties"]["tailless"] = {

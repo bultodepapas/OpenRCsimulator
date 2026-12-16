@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from rate_moments import rate_moments_at_arp  # noqa: E402
 IDENTITY_DIR = ROOT / "research/aircraft-standardization"
 if str(IDENTITY_DIR) not in sys.path:
     sys.path.insert(0, str(IDENTITY_DIR))
@@ -151,16 +152,34 @@ def derive(inputs=None):
     speed = 1.6*vs
     clref = mass*9.80665/(0.5*1.225*speed*speed*s)
     gamma = math.radians(gv("wing","dihedral_deg"))
+    # FWU-39: the runtime treats every moment derivative as taken about the aero reference point and adds the moment of
+    # the force (aero.gd: M_cg = M_arp + r x F). Build each fin and tail moment term about the inventory CG, then transfer
+    # it once with those signs: Cl_arp = Cl_cg + CY (z_cg - z_ARP)/b, Cn_arp = Cn_cg - CY (x_cg - x_ARP)/b and, through
+    # research/aero/rate_moments.py, Cm_arp = Cm_cg - CL (x_cg - x_ARP)/c. Force derivatives (CLq, CYp, CYr) keep CG arms:
+    # they set the incidence a surface sees when the airplane rotates about its CG. The fin enters Clp and Cnp in the
+    # kinematic body-axis form of the P-51 and Extra 300S generators. The body side force has no roll or yaw arm here:
+    # both laws apply it at the ARP (body_cy_beta).
+    lv_cg, zv_cg = xv-cg_x, zv-cg[2]
+    dx_cg_arp, dz_cg_arp = cg_x-xarp, cg[2]-arp_up
+    cyp_fin, cyr_fin = 2*cyb_v*(zv-cg[2])/b, -2*cyb_v*(xv-cg_x)/b
+    clb_cg = -aw*gamma/4+cyb_v*zv_cg/b-v("high_wing_dihedral_effect")
+    clp_cg = -aw/6+2*cyb_v*(zv_cg/b)**2
+    clr_cg = clref/4-2*lv_cg*zv_cg/b**2*cyb_v
+    cnp_cg = -clref/8-2*lv_cg*zv_cg/b**2*cyb_v
+    cnr_cg = 2*(lv_cg/b)**2*cyb_v-cd0/3
+    cmq_cg = -2*ah_free*sh/s*((xh-cg_x)/c)**2
+    cmq_arp, cnr_arp = rate_moments_at_arp(cmq_cg=cmq_cg, cnr_cg=cnr_cg, clq=2*ah_free*sh/s*(xh-cg_x)/c, cyr=cyr_fin,
+                                           cg_aft_of_arp=dx_cg_arp, chord=c, span=b)
     values = dict(CL0=cl0,CLa=cla,CLq=2*ah_free*sh/s*(xh-cg_x)/c,
         CLde=clde,CLda_each=clda_each,CD0=cd0,CL_minD=v("minimum_drag_lift"),k_induced=k,
         CDda_each=v("control_drag_aileron"),CDdr=v("control_drag_rudder"),CDde=v("control_drag_elevator"),
         CYb=cyb_v-v("body_side_slope"),CYp=2*cyb_v*(zv-cg[2])/b,CYr=-2*cyb_v*(xv-cg_x)/b,CYdr=cydr,
-        Clb=-aw*gamma/4+cyb_v*(zv-cg[2])/b-v("high_wing_dihedral_effect"),
-        Clp=-aw/6,Clr=clref/4-2*(xv-cg_x)*(zv-cg[2])/b**2*cyb_v,
+        Clb=clb_cg+cyb_v*dz_cg_arp/b,
+        Clp=clp_cg+cyp_fin*dz_cg_arp/b,Clr=clr_cg+cyr_fin*dz_cg_arp/b,
         Clda_right=clda,Clda_left=-clda,Cldr=cydr*(zv-arp_up)/b,
-        Cm0=cm0,Cma=-ah*sh/s*lh/c,Cmq=-2*ah_free*sh/s*((xh-cg_x)/c)**2,
+        Cm0=cm0,Cma=-ah*sh/s*lh/c,Cmq=cmq_arp,
         Cmde=-clde*lh/c,Cmda_each=-clda_each*(gv("wing","le_z")+0.4*c-xarp)/c,
-        Cnb=av*sv/s*lv/b,Cnp=-clref/8,Cnr=2*((xv-cg_x)/b)**2*cyb_v-cd0/3,
+        Cnb=av*sv/s*lv/b,Cnp=cnp_cg-cyp_fin*dx_cg_arp/b,Cnr=cnr_arp,
         Cnda_right=-v("adverse_yaw_factor")*clref*clda,Cnda_left=v("adverse_yaw_factor")*clref*clda,Cndr=-cydr*lv/b)
     coefficients={name:q(val,"1" if name in ["CL0","CD0","CL_minD","k_induced","Cm0"] else "1/rad",source=SOURCE+": Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md") for name,val in values.items()}
     # The local strip adapter's uniform effectiveness reproduces the integrated roll derivative.
@@ -177,14 +196,41 @@ def derive(inputs=None):
     side=[(g["landmarks"]["nose_spinner_tip"]["measured"][2],0.0)]+[(row[col["z"]],row[col["y_top"]]-row[col["y_bottom"]]) for row in g["fuselage"]["stations"]]
     side_area=_sequential_float_sum(0.5*(h0+h1)*(z1-z0) for (z0,h0),(z1,h1) in zip(side,side[1:]))
     body_cda=v("body_crossflow_eta")*v("body_crossflow_cd")*side_area
+    # FWU-25: where the crossflow force acts, the centroid of that same side profile. Each trapezoid between stations has
+    # its top and bottom skin lines; the spinner tip closes the profile at a point (zero height, its measured height).
+    tip=g["landmarks"]["nose_spinner_tip"]["measured"]
+    outline=[(tip[2],tip[1],tip[1])]+[(row[col["z"]],row[col["y_bottom"]],row[col["y_top"]]) for row in g["fuselage"]["stations"]]
+    moment_x=moment_z=0.0
+    for (x0,lo0,hi0),(x1,lo1,hi1) in zip(outline,outline[1:]):
+        h0,h1=hi0-lo0,hi1-lo1
+        strip=0.5*(h0+h1)*(x1-x0)
+        if strip==0.0:continue
+        # Trapezoid centroid along x, and the area-weighted mean of the mid-height line (linear in x) across it.
+        moment_x+=strip*(x0+(x1-x0)*(h0+2*h1)/(3*(h0+h1)))
+        m0,m1=0.5*(lo0+hi0),0.5*(lo1+hi1)
+        moment_z+=(x1-x0)*(h0*(2*m0+m1)+h1*(m0+2*m1))/6
+    side_centroid=[moment_x/side_area,0.0,moment_z/side_area]
     surfaces={"wing_aileron_effectiveness":q(effectiveness,"1",source=SOURCE+": D11-R1 research/aero/aileron_effectiveness.py; match Clda_right through calibrated section slope and induced-flow map; model consistency, not flight calibration"),"wing_section_cm_ac":eq("wing_section_moment","1"),
-        "wing_body_cl_beta":q(wing_body_clb,"1/rad","estimated",SOURCE+": FWU-30: exact residual of the oracle Clb minus the fin term -a_v S_v/S (z_fin - z_ARP)/b; carries the Helmbold wing dihedral term -a_w Gamma/4, the estimated high_wing_dihedral_effect and the fin's CG-to-ARP arm difference already in Clb; not flight identified"),
+        "wing_body_cl_beta":q(wing_body_clb,"1/rad","estimated",SOURCE+": FWU-30: exact residual of the oracle Clb minus the fin term -a_v S_v/S (z_fin - z_ARP)/b; since FWU-39 builds Clb about the CG and transfers the fin's side force once to the ARP, it equals the Helmbold wing dihedral term -a_w Gamma/4 plus the estimated high_wing_dihedral_effect up to rounding; not flight identified"),
         "body_cy_beta":q(body_cyb,"1/rad","estimated",SOURCE+": FWU-37: the oracle CYb minus the fin term -a_v S_v/S, i.e. the estimated body_side_slope; not flight identified"),
         "body_crossflow_area":q(body_cda,"m2","estimated",SOURCE+f": FWU-37 (EX-14d method): Allen-Perkins eta {v('body_crossflow_eta')} x crossflow c_d {v('body_crossflow_cd')} (both estimated, inputs.json) x fuselage side area {side_area:.6f} m2 integrated from the spinner tip over geometry.json fuselage stations"),
+        "body_crossflow_position":q(side_centroid,"m","derived",SOURCE+": FWU-25: centroid of the same fuselage side profile as body_crossflow_area (spinner tip, then the geometry.json station skin lines y_bottom..y_top, trapezoids in x with a linear mid-height line); the crossflow term acts here, the attached body slope stays at the ARP; uniform crossflow loading along the profile assumed, not measured"),
         "attached_limit":eq("attached_limit","deg"),"tail_local_limit":eq("tail_local_limit","deg"),"tail_stall_end":eq("tail_stall_end","deg"),
         "tail_CD0":eq("tail_CD0","1"),"tail_k":eq("tail_k","1"),"tail_CD90":q(1.11+0.018*ar,"1"),
         "horizontal":dict(area=g["tail"]["area"],position=q([xh,0,zh],"m"),lift_slope=q(ah,"1/rad"),control_effectiveness=q(ceh,"1"),incidence=q(ih,"rad"),downwash_gradient=q(deps,"1")),
         "vertical":dict(area=g["fin"]["area_above_fuselage"],position=q([xv,0,zv],"m"),lift_slope=q(av,"1/rad"),control_effectiveness=q(cev,"1"),incidence=q(0.0,"rad"))}
+    # FWU-31: image-VLM ground effect, fitted by ground_effect_vlm.py on this planform (rectangular high wing, measured
+    # dihedral, stabilizer 0.130 m below the reference point); x = reference-point height / span.
+    vlm=json.loads((HERE/"vlm_ground_effect.json").read_text(encoding="utf-8"))
+    vlm_rows={r["x"]:r for r in vlm["rows"]}
+    ge_source=(SOURCE+": FWU-31: research/timber/tt07/ground_effect_vlm.py, the P-51's image-method Weissinger VLM (research/p51/p51-20) "
+        f"on this rectangular high wing ({vlm['wing']['dihedral_deg']} deg dihedral, 2 deg incidence, span and area of the flight model) at "
+        f"4 deg; least-squares fit of the faded runtime law over x = ARP height/span {vlm['fit_induced']['range'].split(',')[0][2:]}")
+    ground_effect=dict(
+        induced_coefficient=q(vlm["fit_induced"]["coefficient"],"1",source=ge_source+f", induced drag at equal lift, rms {vlm['fit_induced']['rms']:.4f}; ratio {vlm_rows[0.2]['cdi_ratio_same_cl']:.3f} at x 0.20 (on its wheels about 0.22). No fuselage; not measured"),
+        induced_exponent=q(vlm["fit_induced"]["exponent"],"1",source=ge_source+", induced drag at equal lift. No fuselage; not measured"),
+        downwash_coefficient=q(vlm["fit_tail"]["coefficient"],"1",source=ge_source+f", tail downwash per unit wing lift over the stabilizer quarter-chord line, rms {vlm['fit_tail']['rms']:.4f}; ratio {vlm_rows[0.2]['tail_downwash_ratio_per_lift']:.3f} at x 0.20; rows below 0.12 left out (the stabilizer reaches the ground plane at x 0.084). No fuselage; not measured"),
+        downwash_exponent=q(vlm["fit_tail"]["exponent"],"1",source=ge_source+", tail downwash per unit wing lift; rows below 0.12 left out. No fuselage; not measured"))
     # Static support shares from the actual tilted contact plane (not horizontal body geometry).
     contacts=g["landing_gear"]["contacts_neutral"]
     points={name:[p[2],p[0],p[1]] for name,p in contacts.items()}
@@ -252,6 +298,16 @@ def derive(inputs=None):
     # CR-01d: one semantic name per hull point, in the order built above (crash presentation only).
     hull_names=["left_wing_tip","right_wing_tip","spinner","tail_end","left_stab_tip","right_stab_tip","fin_top","propeller"]
     hull_names+=["belly"]*(len(hull)-len(hull_names))
+    # FWU-32: Normal rates are the manual's LOW throws as a fraction of the HIGH throws that set max_throw, both converted to
+    # hinge angles with the same measured radius and assumed station. The manual and the committed notes state no expo.
+    throws={key:{rate:throw_degrees(g["controls"]["manual_mm"][key][rate],g["controls"][key]["r"]["value"]) for rate in ["high","low"]} for key in ["aileron","elevator","rudder"]}
+    rate_source=lambda key:(SOURCE+f": FWU-32: EFL105250B manual p.14 low/high rate {g['controls']['manual_mm'][key]['low']}/{g['controls']['manual_mm'][key]['high']} mm "
+        f"(assets/aircraft/turbo-lumber-evolution/manual.json throws_mm), each converted by 2 asin(d/(2r)) at the measured hinge radius: "
+        f"{throws[key]['low']:.3f}/{throws[key]['high']:.3f} deg; TT-02 assumed measurement station")
+    expo_source=(SOURCE+": FWU-32: neither the EFL105250B manual entries recorded in docs/research/timber-integration/TT-00/sources.md nor "
+        "assets/aircraft/turbo-lumber-evolution/manual.json state an expo; 0 keeps the linear stick response this airplane flew before; the owner's radio values replace it")
+    rates=dict(normal={**{key:q(throws[key]["low"]/throws[key]["high"],"1","derived",rate_source(key)) for key in ["aileron","elevator","rudder"]},
+                       **{key+"_expo":q(0.0,"1","estimated",expo_source) for key in ["aileron","elevator","rudder"]}})
     model=dict(format="openrc-aircraft v2",physical_identity_version=1,id="turbo-lumber-evolution",
       description="EXPERIMENTAL TT-07: photograph-inspired r2 mesh (r2-d75ae605aa3a), B-reference 800 Kv/70 A/4S 3200 mAh/11x7.3 three-blade loadout. Estimated inventory, motor losses and borrowed two-blade propeller map. Wheels fixed, flaps up, slats absent, assists off; prescribed bus, no battery depletion. Not physical validation.",
       convention_id="openrc-le-frd-v1",capabilities=dict(controls="conventional",gear="fixed_taildragger",propulsion_layout="single_tractor",energy="fixed_voltage",damage="terminal_hull",flaps="not_simulated"),
@@ -259,9 +315,10 @@ def derive(inputs=None):
       reference=dict(wing_area=g["wing"]["area"],wing_span=g["manual"]["span_m"],mean_chord=q(c,"m"),aero_reference_point=q([xarp,0,arp_up],"m",source=SOURCE+": quarter chord at measured wing height, dihedral extrapolated to centreline D0"),planform="rectangular"),
       balance=dict(plan_cg=q(cg,"m",source=SOURCE+": manual longitudinal CG, inventory-derived vertical CG"),firewall=q([-0.19,0,0],"m","estimated","TT-07 assumed motor mount station retained inside r2 cowl"),configuration="virtual-balanced-reference-v1",cg_tolerance=q(0.001,"m","estimated","TT-07 reference build tolerance")),
       inventory=items,start=dict(level_speed=q(speed,"m/s",source=SOURCE+": 1.6 times clean 1-g stall from manual mass, measured model area and estimated CL_max")),
-      controls=dict(surface_ids={"aileron_left":"surface_aileron_left","aileron_right":"surface_aileron_right","elevator":"surface_elevator","rudder":"surface_rudder"},max_throw={key:q(throw_degrees(g["controls"]["manual_mm"][key]["high"],g["controls"][key]["r"]["value"]),"deg",source=SOURCE+": 2 asin(manual displacement/(2 measured hinge radius)); TT-02 assumed measurement station") for key in ["aileron","elevator","rudder"]},servo_full_throw_time=eq("servo_full_throw_time","s")),
+      controls=dict(surface_ids={"aileron_left":"surface_aileron_left","aileron_right":"surface_aileron_right","elevator":"surface_elevator","rudder":"surface_rudder"},max_throw={key:q(throw_degrees(g["controls"]["manual_mm"][key]["high"],g["controls"][key]["r"]["value"]),"deg",source=SOURCE+": 2 asin(manual displacement/(2 measured hinge radius)); TT-02 assumed measurement station") for key in ["aileron","elevator","rudder"]},servo_full_throw_time=eq("servo_full_throw_time","s"),rates=rates),
       aero=dict(source=SOURCE+": geometry/textbook estimate, no identified Timber aerodynamics",conventions=i["conventions"],coefficients=coefficients,surfaces=surfaces,reference_coefficients=dict(CLadot=q(2*ah_free*sh/s*(xh-cg_x)/c*deps,"1/rad")),
-          envelope=dict(CL_max=eq("CL_max","1"),CL_min=eq("CL_min","1"),stall_blend_width=eq("stall_blend_width","deg"),CD90=q(1.11+0.018*ar,"1"),sideslip_blend=q([15,25],"deg","estimated","TT-07 linear-to-sine sideslip blend"))),
+          envelope=dict(CL_max=eq("CL_max","1"),CL_min=eq("CL_min","1"),stall_blend_width=eq("stall_blend_width","deg"),CD90=q(1.11+0.018*ar,"1"),sideslip_blend=q([15,25],"deg","estimated","TT-07 linear-to-sine sideslip blend")),
+          ground_effect=ground_effect),
       propulsion=propulsion,landing_gear=dict(contacts=gc,rolling_resistance=eq("rolling_resistance","1"),side_friction=eq("side_friction","1"),peak_slip_angle=eq("peak_slip_angle","deg"),breakaway_factor=eq("breakaway_factor","1")),
       crash_hull=q(hull,"m",source=SOURCE+": TT-19 outermost measured wing leading-skin station mirrored left/right (not max-span cap or nav lens), imported nose/tail extrema, tail tips, fuselage skin bottoms and rotor lower envelope; wheels excluded"),
       crash_hull_ids=hull_ids,

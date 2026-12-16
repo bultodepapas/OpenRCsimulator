@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from rate_moments import rate_moments_at_arp  # noqa: E402
 MIGRATOR_DIR = ROOT / "research/aircraft-standardization"
 if str(MIGRATOR_DIR) not in sys.path:
     sys.path.insert(0, str(MIGRATOR_DIR))
@@ -463,6 +464,28 @@ ce_v = note("lateral", "rudder effectiveness (local)", tau_r / sidewash, f"tau {
 CYb_v = -slope_v * Sv / S
 fus_x0_area = 0.8 * fus_w * fus_d
 CYb_B = note("lateral", "CYb body (1/rad)", -2 * 1.3 * fus_x0_area / S, "-2 K_i S0/S, K_i 1.3 low wing (DATCOM), S0 0.8 w d")
+# FWU-37 (EX-14d method, research/extra-300/ex05): the local model's fuselage crossflow drag area eta c_d S_side, applied
+# at the ARP. Side area: the station heights (top to bottom line) from the spinner tip to the tail post, plus the belly
+# scoop's depth below the fuselage bottom line over its stations (the inlet lip is a step). Canopy above the station top
+# line, gear and the fin (the vertical surface) are left out.
+fus_bottom = lambda z: next(r0[3] + (r1[3] - r0[3]) * (z - r0[0]) / (r1[0] - r0[0]) for r0, r1 in zip(st, st[1:]) if r0[0] <= z <= r1[0])
+trapezoid = lambda pts: sum(0.5 * (h0 + h1) * (z1 - z0) for (z0, h0), (z1, h1) in zip(pts, pts[1:]))
+S_side_fus = trapezoid([(g["spinner"]["tip_z"], 0.0)] + [(r_[0], r_[2] - r_[3]) for r_ in st])
+S_side_scoop = trapezoid([(r_[0], max(0.0, fus_bottom(r_[0]) - r_[2])) for r_ in g["scoop_stations"]])
+S_side = note("lateral", "fuselage side area, stations / belly scoop (m2)", [S_side_fus + S_side_scoop, S_side_fus, S_side_scoop],
+              f"spinner tip to tail post over the station heights; scoop depth below the fuselage bottom line; canopy, gear and fin left out; L/h {fus_len / fus_d:.1f} ({fus_len / max(fus_top(r_[0]) - r_[2] for r_ in g['scoop_stations']):.1f} on the depth through the scoop)")[0]
+eta_ap = note("lateral", "crossflow finite-length factor eta", 0.65, "estimated: the Extra's EX-14d Allen-Perkins value at fineness L/h 6.7 (literature value, not in the local files)")
+cd_cross = note("lateral", "fuselage crossflow drag coefficient", 1.4, "estimated: Polhamus NASA TR R-29 Fig. 7(a), rounded rectangle r/b 0.2, subcritical, as EX-14d; a circular section gives about 1.2, sharp corners about 1.6")
+body_cda = note("lateral", "body crossflow drag area eta c_d S_side (m2)", eta_ap * cd_cross * S_side, "Allen-Perkins: CY_cross = -(eta c_d S_side / S) |sin beta| sin beta at zero alpha (FWU-37)")
+# FWU-25: the crossflow force acts at the centroid of the same side profile (uniform eta c_d along the body), as closed
+# polygons whose areas equal the strip integrals above: the station top line out and the bottom line back from the
+# spinner tip on the thrust line, and the scoop between the fuselage bottom line and its own bottom over its stations.
+_fus_poly = [(g["spinner"]["tip_z"], 0.0)] + [(r_[0], r_[2]) for r_ in st] + [(r_[0], r_[3]) for r_ in reversed(st)]
+_scoop_poly = [(r_[0], fus_bottom(r_[0])) for r_ in g["scoop_stations"]] + [(r_[0], min(r_[2], fus_bottom(r_[0]))) for r_ in reversed(g["scoop_stations"])]
+(_a_f, _zc_f, _yc_f), (_a_s, _zc_s, _yc_s) = shoelace(_fus_poly), shoelace(_scoop_poly)
+assert abs(_a_f - S_side_fus) < 1e-12 and abs(_a_s - S_side_scoop) < 1e-12
+side_c = note("lateral", "side-area centroid (model z, y)", [(_a_f * _zc_f + _a_s * _zc_s) / S_side, (_a_f * _yc_f + _a_s * _yc_s) / S_side],
+              f"area-weighted: stations {S_side_fus:.4f} m2 at ({_zc_f:.4f}, {_yc_f:.4f}), scoop {S_side_scoop:.4f} m2 at ({_zc_s:.4f}, {_yc_s:.4f})")
 arm_v_arp = xv_ac - x_arp
 CYdr = slope_v * Sv / S * ce_v
 Cnb = slope_v * Sv / S * arm_v_arp / b
@@ -474,18 +497,29 @@ Clb_dihedral = note("lateral", "Clb dihedral (1/rad)", -CLa_w * dihedral * (1 + 
 dihedral_low = note("lateral", "Clb low-wing interference (1/rad)", 1.2 * math.sqrt(AR) * (-z_w / b) * (2 * fus_d / b),
                     "DATCOM: 1.2 sqrt(AR) (z_w/b)(2d/b), destabilizing for a low wing")
 Clb_wing = note("lateral", "Clb wing sweep/taper at CL_ref (1/rad)", -0.03 * CL_ref, "DATCOM Clb/CL ~ -0.0005/deg for an unswept AR 5.8 taper 0.48 wing (estimated)")
-Clb = Clb_wing + Clb_dihedral + dihedral_low + CYb_v * z_v / b
-Clp = -(CLa_w / 12) * (1 + 3 * lam) / (1 + lam) - eta_h * (CLa_h / 12) * (Sh / S) * (bh / b) ** 2 * (1 + 3 * lh_) / (1 + lh_) + 2 * CYb_v * (z_v / b) ** 2
-Clr = CL_ref / 4 - 2 * l_v * z_v / b ** 2 * CYb_v
-Cnp = -CL_ref / 8 - 2 * l_v * z_v / b ** 2 * CYb_v
-Cnr = -0.25 * 0.03 + 2 * (l_v / b) ** 2 * CYb_v - 0.02
+# FWU-39: the runtime takes every authored moment derivative about the ARP and adds r x F of the force derivatives
+# (Aero._global_loads). The fin's side force in Clb therefore takes its roll arm from the ARP, as the loader's fin term
+# does (research/extra-300/ex05). The rate moments are formed about the flight CG, where the rotation sets each surface's
+# incidence, and transferred once to the ARP with the runtime's signs; the force derivatives keep their CG arms.
+dx_arp_cg, dz_arp_cg = cg_model_z - x_arp, cg_model_y - arp_y  # body FRD position of the ARP relative to the CG
+Clb = Clb_wing + Clb_dihedral + dihedral_low + CYb_v * (fin_cy - arp_y) / b
+Clp_cg = -(CLa_w / 12) * (1 + 3 * lam) / (1 + lam) - eta_h * (CLa_h / 12) * (Sh / S) * (bh / b) ** 2 * (1 + 3 * lh_) / (1 + lh_) + 2 * CYb_v * (z_v / b) ** 2
+Clr_cg = CL_ref / 4 - 2 * l_v * z_v / b ** 2 * CYb_v
+Cnp_cg = -CL_ref / 8 - 2 * l_v * z_v / b ** 2 * CYb_v
+Cnr_cg = -0.25 * 0.03 + 2 * (l_v / b) ** 2 * CYb_v - 0.02
 CYp = 2 * CYb_v * z_v / b
 CYr = -2 * CYb_v * l_v / b
+# Roll-rate and roll-axis terms locally: research/aero/rate_moments.py carries only pitch and yaw damping (a shared
+# roll helper would replace these three lines and their copy in research/extra-300/ex05).
+Clp = Clp_cg + dz_arp_cg * CYp / b
+Clr = Clr_cg + dz_arp_cg * CYr / b
+Cnp = Cnp_cg - dx_arp_cg * CYp / b
 K_adv = 0.15
 Cnda = -2 * K_adv * CL_ref * Clda
 tail_q = CLa_h * eta_h * Sh / S
 CLq = 2 * tail_q * l_h / c_ref + (0.5 + 2 * (cg_model_z - x_ac_w) / mac) * CLa_w * mac / c_ref
-Cmq = -2 * tail_q * (xh_ac - cg_model_z) ** 2 / c_ref ** 2 * 1.1
+Cmq_cg = -2 * tail_q * (xh_ac - cg_model_z) ** 2 / c_ref ** 2 * 1.1
+Cmq, Cnr = rate_moments_at_arp(cmq_cg=Cmq_cg, cnr_cg=Cnr_cg, clq=CLq, cyr=CYr, cg_aft_of_arp=dx_arp_cg, chord=c_ref, span=b)
 CLadot = 2 * tail_q * l_h / c_ref * deps
 th_a = math.acos(2 * cf_a - 1)
 cp_frac = 0.25 + 0.5 * math.sin(th_a) * (1 - math.cos(th_a)) / (2 * (math.pi - th_a + math.sin(th_a)))
@@ -845,20 +879,20 @@ coefficients = {
     "CYp": coeff(CYp, "1/rad", "derived", "fin above the CG"),
     "CYr": coeff(CYr, "1/rad", "derived", "fin behind the CG"),
     "CYdr": coeff(CYdr, "1/rad", "derived", "fin slope x Sv/S x rudder effectiveness (must equal the vertical surface)"),
-    "Clb": coeff(Clb, "1/rad", "derived", "5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin"),
-    "Clp": coeff(Clp, "1/rad", "derived", "strip theory with taper + stab + fin"),
-    "Clr": coeff(Clr, "1/rad", "derived", "CL_ref/4 + fin"),
+    "Clb": coeff(Clb, "1/rad", "derived", "5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"),
+    "Clp": coeff(Clp, "1/rad", "derived", "strip theory with taper + stab + fin about the CG, transferred to the ARP (FWU-39)"),
+    "Clr": coeff(Clr, "1/rad", "derived", "CL_ref/4 + fin about the CG, transferred to the ARP (FWU-39)"),
     "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory"),
     "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory"),
     "Cldr": coeff(Cldr, "1/rad", "derived", "rudder side force x fin height above the ARP"),
     "Cm0": coeff(Cm0, "1", "derived", "wing Cm_ac from the UIUC NAA 45-100 camber lines using thin-airfoil theory x0.8 correction, plus tail at zero body alpha with its flow angle CALIBRATED to the XP-51 glide trim curves (NACA MR L-566 Fig. 10; P51-19), about the ARP"),
     "Cma": coeff(Cma, "1/rad", "derived", "tail about the wing-body ac; the CG transfer gives the static margin"),
-    "Cmq": coeff(Cmq, "1/rad", "derived", "tail damping about the CG (undownwashed tail slope) x1.1 for wing/fuselage"),
+    "Cmq": coeff(Cmq, "1/rad", "derived", "tail damping about the CG (undownwashed tail slope) x1.1 for wing/fuselage, transferred to the ARP with CLq (FWU-39)"),
     "Cmde": coeff(Cmde, "1/rad", "derived", "elevator lift x tail arm from the ARP"),
     "Cmda_each": coeff(Cmda, "1/rad", "derived", "aileron lift increment at its thin-airfoil centre, arm from the ARP"),
     "Cnb": coeff(Cnb, "1/rad", "derived", "vertical-fin contribution plus the flight-calibrated body term aero.surfaces.body_cn_beta (P51-25); the shared rule requires Cnb = fin + body"),
-    "Cnp": coeff(Cnp, "1/rad", "derived", "-CL_ref/8 + fin"),
-    "Cnr": coeff(Cnr, "1/rad", "derived", "fin + wing profile drag + fuselage (-0.02 estimated)"),
+    "Cnp": coeff(Cnp, "1/rad", "derived", "-CL_ref/8 + fin about the CG, transferred to the ARP (FWU-39)"),
+    "Cnr": coeff(Cnr, "1/rad", "derived", "fin + wing profile drag + fuselage (-0.02 estimated) about the CG, transferred to the ARP (FWU-39)"),
     "Cnda_right": coeff(Cnda, "1/rad", "derived", "adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson, AR 5.8, taper 0.48)"),
     "Cnda_left": coeff(-Cnda, "1/rad", "derived", "adverse yaw"),
     "Cndr": coeff(Cndr, "1/rad", "derived", "rudder side force x fin arm from the ARP (must equal the vertical surface)"),
@@ -983,6 +1017,13 @@ data = {
                 "incidence": q(0.0, "rad", "estimated", "symmetric fin; engine side thrust not modelled"),
             },
             "body_cn_beta": q(Cnb_body, "1/rad", "derived", D(f"CALIBRATED (P51-25): destabilizing body yaw about the ARP so the oracle steady sideslip, balanced about the CG, needs {RUDDER_PER_SIDESLIP} deg rudder per deg sideslip, the production P-51D value at 200 mph (NACA RM L6J25 Table I, ntrs.nasa.gov/citations/20050019329; approximate slopes over +-1 deg, climb power); DATCOM fuselage alone {Cnb_body_datcom:.4f}. Lumps fuselage, spinner, canopy and propeller in yaw; geometric scaling does not establish it for the RC model")),
+            # FWU-30/FWU-37: exact residuals of the serialized oracle Clb and CYb minus the loader's fin terms, closed in
+            # check_consistency below (unrounded), so the oracle coefficients keep their bytes.
+            "wing_body_cl_beta": q(0.0, "1/rad", "derived", D(f"FWU-30: exact residual of the oracle Clb minus the loader's fin term -a_v S_v/S (z_fin - z_ARP)/b. Carries the strip-theory dihedral {Clb_dihedral:.4f}, the DATCOM low-wing interference {dihedral_low:+.4f} and the wing at CL_ref {Clb_wing:.4f}, all estimates; the oracle Clb takes the fin's roll arm from the ARP (FWU-39), so the residual is the wing-body part alone; not flight identified")),
+            "body_cy_beta": q(0.0, "1/rad", "derived", D("FWU-37: exact residual of the oracle CYb minus the loader's fin term -a_v S_v/S, i.e. the estimated DATCOM body slope -2 K_i S0/S (K_i 1.3 low wing); not flight identified")),
+            "body_crossflow_area": q(body_cda, "m2", "estimated", D(f"FWU-37 (EX-14d method): Allen-Perkins eta {eta_ap} x crossflow c_d {cd_cross} (both estimated) x fuselage side area {S_side:.6f} m2 ({S_side_fus:.6f} over the fuselage stations from the spinner tip, {S_side_scoop:.6f} belly scoop below the bottom line; canopy, gear and fin left out) from " + GEO_SRC + "; not flight identified")),
+            # FWU-25: where the crossflow part of the body side force acts; the attached slope stays at the ARP.
+            "body_crossflow_position": q(le(*side_c), "m", "derived", D(f"FWU-25: centroid of the side profile behind body_crossflow_area ({S_side_fus:.6f} m2 of fuselage stations from the spinner tip on the thrust line, {S_side_scoop:.6f} m2 of belly scoop below the bottom line), where a crossflow load uniform in eta c_d along the body acts; {1000 * (side_c[0] - cg_model_z):.0f} mm aft of and {1000 * (side_c[1] - cg_model_y):+.0f} mm above the flight CG, from " + GEO_SRC + "; the canopy, gear and fin are left out as in the area; not flight identified")),
         },
         # P51-20: the shared M5-GE-1 module with constants fitted to this planform and tail (image-method VLM).
         "ground_effect": {
@@ -1045,6 +1086,12 @@ def check_consistency(d):
            "Cnb": fin_["lift_slope"]["value"] * fin_["area"]["value"] / S_ * arm / b_ + d["aero"]["surfaces"].get("body_cn_beta", {}).get("value", 0.0)}
     for k, v in exp.items():
         d["aero"]["coefficients"][k]["value"] = v
+    # FWU-30/FWU-37: the loader also checks Clb and CYb against fin + wing-body/body keys to 1e-8. Keep the serialized
+    # oracle values and close each identity with the unrounded residual (fin roll arm from the ARP, as the loader does).
+    surf_, coef_ = d["aero"]["surfaces"], d["aero"]["coefficients"]
+    fin_force = fin_["lift_slope"]["value"] * fin_["area"]["value"] / S_
+    surf_["wing_body_cl_beta"]["value"] = coef_["Clb"]["value"] - (-fin_force * (fin_["position"]["value"][2] - arp[2]) / b_)
+    surf_["body_cy_beta"]["value"] = coef_["CYb"]["value"] + fin_force
     # The loader's trapezoid/area rule (1 %) must hold on the rounded values.
     rc, tc_ = d["reference"]["root_chord"]["value"], d["reference"]["tip_chord"]["value"]
     assert abs(b_ * (rc + tc_) / 2 - S_) / S_ < 0.01 and abs(b_ * d["reference"]["mean_chord"]["value"] - S_) / S_ < 0.01
@@ -1132,10 +1179,13 @@ for sec, name, val, how in log:
     rows.append(f"| {sec} | {name} | {v} | {how} |")
 coef_rows = ["| Coefficient | Value | Kind |", "| --- | --- | --- |"] + [f"| {k} | {v['value']:.5g} | {v['kind']} |" for k, v in data["aero"]["coefficients"].items()]
 prop_rows = ["| J | Ct | Cp |", "| --- | --- | --- |"] + [f"| {ct[0]:.2f} | {ct[1]:.4f} | {cp[1]:.4f} |" for ct, cp in zip(ct_table, cp_table)]
+fwu39_rows = [f"| {n} | {c_:.6f} | {a_:.6f} | {c_ - a_:+.6f} |" for n, c_, a_ in [
+    ("Clb (fin part)", CYb_v * z_v / b, CYb_v * (fin_cy - arp_y) / b), ("Clp", Clp_cg, Clp), ("Clr", Clr_cg, Clr), ("Cnp", Cnp_cg, Cnp),
+    ("Cnr", Cnr_cg, Cnr), ("Cmq", Cmq_cg, Cmq)]]
 report = f"""# P51-05: P-51D Mustang 120 cc physics derivation
 
 Generated by `{SCRIPT}` from `{GEOMETRY.relative_to(ROOT).as_posix()}` and `source.json`; do not edit (regenerate). Output:
-`{OUT.relative_to(ROOT).as_posix()}`. Textbook methods on the scaled full-size geometry, cross-checked and calibrated against NACA flight
+`app/data/aircraft/{OUT.name}`. Textbook methods on the scaled full-size geometry, cross-checked and calibrated against NACA flight
 data and RC-class data (research: docs/research/p51-flight-realism.md); not identified on a real model. Flaps use the shared hinged
 trailing-edge law (P51-11a); the gear retracts (P51-11b; its drag area is the retraction module's, CD0 is gear up).
 
@@ -1165,6 +1215,37 @@ CL_max at Re 13e6 exceeds the model's {CL_max:.2f}). Correction {math.degrees(d_
 | --- | --- | --- | --- | --- | --- | --- |
 {chr(10).join(fig10_rows)}
 
+## FWU-30 and FWU-37: lateral terms of the local law
+
+The local strip/tail law gains the roll due to sideslip and the fuselage side force that the fin does not carry, so it agrees with the
+attached oracle at small sideslip without changing the oracle coefficients. `wing_body_cl_beta` {data['aero']['surfaces']['wing_body_cl_beta']['value']:.6f} /rad is the exact residual of
+the oracle Clb minus the loader's fin term `-a_v S_v/S (z_fin - z_ARP)/b`: dihedral {Clb_dihedral:.4f}, low-wing interference {dihedral_low:+.4f} and wing at CL_ref
+{Clb_wing:.4f}; since FWU-39 the oracle's fin term takes the same roll arm from the ARP, so nothing else remains in it. `body_cy_beta` {data['aero']['surfaces']['body_cy_beta']['value']:.6f} /rad is the oracle CYb minus the fin, the DATCOM
+body slope. `body_crossflow_area` {body_cda:.6f} m2 follows the Extra's EX-14d method: Allen-Perkins eta {eta_ap} x crossflow c_d {cd_cross} x side
+area {S_side:.6f} m2 ({S_side_fus:.6f} over the fuselage stations from the spinner tip, {S_side_scoop:.6f} of belly scoop below the bottom line;
+canopy, gear and fin left out). Both factors are estimates; nothing here is flight identified.
+
+## FWU-39 and FWU-25: moment references and the crossflow position
+
+The runtime takes every authored moment derivative about the ARP and adds the moment of the authored forces about the live CG
+(`Aero._global_loads`). The ARP lies {1000 * dx_arp_cg:.0f} mm ahead of and {1000 * dz_arp_cg:.0f} mm below the flight CG. The rate moments are formed about the
+CG, where the rotation sets each surface's incidence, and transferred once to the ARP (`research/aero/rate_moments.py` for Cmq and Cnr, the
+same signs locally for the roll terms); the force derivatives CLq, CYp and CYr keep their arms. Clb takes the fin's roll arm from the ARP.
+Until FWU-39 the generator authored the about-CG values, which the runtime then transferred a second time. The last column is that second
+transfer, removed here: the runtime's about-CG value changes by minus that amount.
+
+| Derivative | Formed about the CG | Authored about the ARP | Second transfer removed |
+| --- | --- | --- | --- |
+{chr(10).join(fwu39_rows)}
+
+The P51-25 rudder-per-sideslip solve uses the corrected Clb, so it re-derives the body yaw term: `body_cn_beta` {Cnb_body:.4f} /rad, total Cnb
+{Cnb:.4f} /rad about the ARP, still {RUDDER_PER_SIDESLIP} deg of rudder per deg of sideslip.
+
+`body_crossflow_position` (FWU-25) puts the crossflow part of the body side force, `-1/2 rho A sqrt(v2 + w2) v`, at the centroid of the
+side profile that gives `body_crossflow_area`: model (z, y) ({side_c[0]:.4f}, {side_c[1]:.4f}) m, {1000 * (side_c[0] - cg_model_z):.0f} mm aft of and {1000 * (side_c[1] - cg_model_y):.0f} mm above the
+flight CG ({S_side_fus:.6f} m2 of fuselage stations at ({_zc_f:.4f}, {_yc_f:.4f}), {S_side_scoop:.6f} m2 of belly scoop at ({_zc_s:.4f}, {_yc_s:.4f})). A crossflow
+load uniform in eta c_d along the body acts there. The attached slope `body_cy_beta` stays at the ARP, where the oracle's CYb puts it.
+
 ## Propeller tables (blade-element/momentum, 4-blade {KIT['propeller']['diameter_in']:.0f}x{KIT['propeller']['pitch_in']:.0f})
 
 {chr(10).join(prop_rows)}
@@ -1180,6 +1261,9 @@ CL_max at Re 13e6 exceeds the model's {CL_max:.2f}). Correction {math.degrees(d_
 - The neutral point is calibrated to the full-size glide value through one lumped fuselage/scoop/propeller term (K_fus {K_f:.3f}/deg, above Raymer's 0.005-0.015).
 - The tail's zero-alpha flow angle is calibrated to the full-size glide trim curves through one lumped term ({math.degrees(d_inc * (1 - deps)):+.2f} deg at the tail, P51-19); the stabilizer stays at its +2 deg leading-edge-up setting (NACA ACR 4K02 confirms the sign). Reynolds similarity for the RC model is not established.
 - Body directional destabilization (P51-25) is one lumped term calibrated to the P-51D steady-sideslip rudder slope (RM L6J25), applied as a Munk-type couple that fades out over the declared sideslip blend (15-25 deg) because its evidence is small-sideslip attached flow; it is not separated into fuselage, canopy and propeller parts and has no damping contribution.
+- The FWU-37 body side force does not fade with sideslip, while the body yaw couple does. Its attached slope acts at the ARP,
+  {1000 * (cg_model_z - x_arp):.0f} mm ahead of the flight CG, and its crossflow part at the side-area centroid (FWU-25). Past the sideslip blend these two set the
+  body's yawing moment about the CG; no measured large-sideslip yaw exists for this airframe.
 - The induced-flow strip map calibrates section slope and offsets so integrated wing-plus-horizontal-tail lift slope and
   zero-alpha lift reproduce aircraft-level CLa and CL0. This is a consistency calibration, not independent section data;
   Clp and detailed spanwise attached/post-stall loading remain model predictions at the current strip resolution.
@@ -1197,12 +1281,12 @@ elif "--check" in sys.argv:
     if not REPORT.exists() or REPORT.read_text() != report:
         stale.append(REPORT)
     if stale:
-        sys.exit("stale: " + ", ".join(str(p.relative_to(ROOT)) for p in stale) + f" (run {SCRIPT})")
+        sys.exit("stale: " + ", ".join(str(p.relative_to(ROOT) if p.is_relative_to(ROOT) else p) for p in stale) + f" (run {SCRIPT})")
     print("p51d_mustang_120.json and derivation.md are up to date")
 else:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(text.encode("utf-8"))
     REPORT.write_text(report)
-    print(f"wrote {OUT.relative_to(ROOT)} and {REPORT.relative_to(ROOT)}")
+    print(f"wrote {OUT} and {REPORT}")
     print(f"mass {mass:.3f} kg, CG {100 * cg_mac:.1f} % MAC, SM {sm:.1f} % MAC, stall {Vs:.1f} m/s, start {V_start} m/s, static {rpm_static:.0f} rpm, thrust {thrust_static / G0:.1f} kgf")

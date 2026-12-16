@@ -136,7 +136,7 @@ What the measurements add to the data-level ratios above:
 
 | Rule | Location | Verdict |
 | --- | --- | --- |
-| Electric propeller accepts seven keys only | [aircraft_data.gd:1349-1351](../../../app/physics/aircraft_data.gd) | Caution |
+| Electric propeller accepts seven keys only | [aircraft_data.gd:1349-1351](../../../app/physics/aircraft_data.gd) | Caution. Lifted the same day by FWU-20/21 for normal force, P-factor and the segmented wake |
 | Hover in-plane force requires `engine.shaft`, normal force and thrust angles; excludes glow installation, electric and transported wake | [aircraft_data.gd:1294-1297](../../../app/physics/aircraft_data.gd), [aircraft_contract.gd:289-297](../../../app/physics/aircraft_contract.gd) | Caution |
 | Wing slipstream requires `glow_prop`, an exactly axial shaft, sidewash, no flaps, no strip incidence, not tailless | [aircraft_data.gd:559-567](../../../app/physics/aircraft_data.gd) | Caution; the tractor geometry is a real limit of the present formula |
 | Separated force offset refused with flaps or tailless | [aircraft_data.gd:256-258, 538-539](../../../app/physics/aircraft_data.gd) | Caution |
