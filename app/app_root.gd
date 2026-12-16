@@ -1607,6 +1607,7 @@ func set_aircraft(id: String) -> bool:
 		_home_activity_revision += 1
 	preferences.aircraft = id
 	preferences.home_vehicle = "" # UI-39: an aircraft replaces a selected RC vehicle
+	home.custom_wind_available = _can_recall_custom_wind(id)
 	home.set_aircraft(id) # shows the start remembered for this vehicle class (UI-32, UI-30 AS-7)
 	home.set_livery(_home_paint_for(id, home.livery_choices()))
 	# UI-32 (UI-30 AS-3): show and fly a rotorcraft without turbulence; never remove it from the saved weather.
@@ -1878,6 +1879,12 @@ func set_time_of_day(preset: String) -> bool:
 	return true
 
 
+func _can_recall_custom_wind(aircraft: String) -> bool:
+	# Spatial wind cannot carry the airplane's saved turbulence and cannot fly on a helicopter.
+	return not _custom_wind.is_empty() and not (Catalog.is_rotorcraft(aircraft) \
+		and _custom_wind.format == WeatherSettings.SPATIAL_FORMAT)
+
+
 ## UI-40q: Home's one-step wind preset. The same weather and storage rules as Apply in Conditions with only that preset
 ## chosen: the air and, for a selected rotorcraft, the saved airplane turbulence stay as they were. Returns whether
 ## the preset is now in effect.
@@ -1887,19 +1894,15 @@ func set_wind_preset(id: String) -> bool:
 	var selected_aircraft := str(preferences.get("aircraft", Preferences.DEFAULTS.aircraft))
 	var saved: Dictionary = WeatherSettings.validate(preferences.get("weather_config", WeatherSettings.defaults())).config
 	var shown: Dictionary = weather_for_aircraft(home.aircraft_id, saved)
-	if id == WindPresets.CUSTOM_ID:
-		if _custom_wind.is_empty():
-			return false
-		preferences.weather_config = _custom_wind.duplicate(true) # exactly as the player left it
-		home.set_weather_config(weather_for_aircraft(selected_aircraft, _custom_wind))
-		_save_home_selection()
-		return true
-	var applied: Dictionary = WindPresets.apply(shown, id)
+	var restoring := id == WindPresets.CUSTOM_ID
+	if restoring and not _can_recall_custom_wind(selected_aircraft):
+		return false
+	var applied := WindPresets.with_wind(shown, _custom_wind) if restoring else WindPresets.apply(shown, id)
 	if applied.is_empty():
 		return false
-	if WindPresets.current_id(shown, Catalog.is_rotorcraft(home.aircraft_id)).is_empty():
+	if not restoring and WindPresets.current_id(shown, Catalog.is_rotorcraft(home.aircraft_id)).is_empty():
 		_custom_wind = saved.duplicate(true) # one press must not lose an authored wind
-		home.custom_wind_available = true
+		home.custom_wind_available = _can_recall_custom_wind(selected_aircraft)
 	preferences.weather_config = _weather_keeping_saved_turbulence(selected_aircraft, applied).duplicate(true)
 	home.set_weather_config(weather_for_aircraft(selected_aircraft, applied))
 	_save_home_selection()

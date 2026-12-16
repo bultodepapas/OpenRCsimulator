@@ -30,6 +30,7 @@ func _run() -> void:
 	await _dialog_help()
 	await _home_row()
 	await _custom_wind_returns()
+	await _spatial_recall()
 	await _rotorcraft_v2_turbulence()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	ui = null
@@ -106,6 +107,15 @@ func _helper_rules() -> void:
 		and WindPresets.current_id(Weather.preset("gentle-practice")) == "gentle-practice")
 	var sources := _sources()
 	_check("custom wind is not a preset", WindPresets.current_id(sources["custom wind"]) == "")
+	for air: Dictionary in [sources["custom air"], sources["standard column"]]:
+		for wind: Dictionary in [sources["custom wind"], sources.turbulent, sources.spatial]:
+			var restored := WindPresets.with_wind(air, wind)
+			_check("Custom %s retains %s air and its wind model" % [wind.format, air.atmosphere_mode],
+				_air(restored) == _air(air) and restored.get("speed_mps") == wind.speed_mps
+				and restored.get("turbulence_rms_mps") == wind.get("turbulence_rms_mps", [0.0, 0.0, 0.0])
+				and restored.get("spatial_wind") == wind.get("spatial_wind"))
+	_check("return to reference air clears stale Custom atmosphere",
+		not Weather.has_atmosphere(WindPresets.with_wind(Weather.defaults(), sources["custom air"])))
 	_check("custom wind cycles to Calm, backwards to the strongest",
 		WindPresets.next_id(sources["custom wind"]) == "calm" and WindPresets.next_id(sources["custom wind"], false, -1) == "turbulent")
 	_check("the cycle wraps", WindPresets.next_id(Weather.preset("turbulent")) == "calm"
@@ -201,6 +211,39 @@ func _custom_wind_returns() -> void:
 		str(Preferences.load_from(PREFS).weather_config))
 	await ui.tap(KEY_ENTER)
 	_check("and then starts the presets again", WindPresets.current_id(Preferences.load_from(PREFS).weather_config) == "calm")
+	app.open_weather()
+	await ui.settle()
+	var dialog: CanvasLayer = app.weather_dialog
+	dialog.atmosphere_mode_picker.select(1)
+	dialog.atmosphere_mode_picker.item_selected.emit(1)
+	dialog.atmosphere_inputs.temperature_c.text = "34.25"
+	dialog._on_apply()
+	await ui.settle()
+	var edited: Dictionary = Preferences.load_from(PREFS).weather_config
+	_check("Conditions saves custom air while Calm is selected", app.weather_dialog == null
+		and edited.get("temperature_c") == 34.25 and WindPresets.current_id(edited) == "calm")
+	_check("Custom is available after editing only the air", app.set_wind_preset(WindPresets.CUSTOM_ID))
+	var recalled: Dictionary = Preferences.load_from(PREFS).weather_config
+	_check("Custom recalls the authored gusts and keeps the latest air on Home and disk",
+		recalled.speed_mps == original.speed_mps and recalled.from_deg == original.from_deg
+		and recalled.gust_mps == original.gust_mps and _air(recalled) == _air(edited)
+		and home.weather_config == recalled, str(recalled))
+	app.queue_free()
+	await ui.settle()
+
+
+func _spatial_recall() -> void:
+	var app: Node = await _open_app(_spatial())
+	var airplane: String = app.home.aircraft_id
+	_check("the airplane can leave its spatial wind", app.set_wind_preset("turbulent"))
+	var saved: Dictionary = Preferences.load_from(PREFS).weather_config
+	_check("helicopter skips incompatible Custom without losing saved airplane turbulence",
+		app.set_aircraft("xcell-60-research") and not app.home.custom_wind_available
+		and not app.set_wind_preset(WindPresets.CUSTOM_ID) and Weather.has_turbulence(saved)
+		and Preferences.load_from(PREFS).weather_config == saved)
+	_check("the airplane can recall spatial wind after switching back",
+		app.set_aircraft(airplane) and app.home.custom_wind_available
+		and app.set_wind_preset(WindPresets.CUSTOM_ID) and app.home.weather_config.format == Weather.SPATIAL_FORMAT)
 	app.queue_free()
 	await ui.settle()
 

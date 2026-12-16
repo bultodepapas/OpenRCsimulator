@@ -37,10 +37,17 @@ static func apply(current: Variant, id: String) -> Dictionary:
 	var entry := WeatherPresets.entry(id)
 	if entry.is_empty() or entry.get("changes_atmosphere", false):
 		return {}
+	return with_wind(current, entry.config)
+
+
+## Quick presets and the session's Custom entry replace wind, never the current atmosphere.
+static func with_wind(current: Variant, wind: Dictionary) -> Dictionary:
+	if wind.is_empty():
+		return {}
 	var checked_base: Dictionary = WeatherSettings.validate(current)
 	var base: Dictionary = checked_base.config if checked_base.ok else WeatherSettings.defaults()
 	var source_format := str(base.get("format", ""))
-	var result: Dictionary = (entry.config as Dictionary).duplicate(true)
+	var result := wind.duplicate(true)
 	if source_format in [WeatherSettings.COLUMN_FORMAT, WeatherSettings.SPATIAL_FORMAT]:
 		result = WeatherSettings.upgrade_column(result)
 	elif source_format == WeatherSettings.ATMOSPHERE_FORMAT:
