@@ -1,6 +1,6 @@
 # HX-700 advanced mechanical inspection
 
-HELI-25c/26a, 2026-10-16. The owner's advanced Blender delivery has a strict neutral asset loader and an interactive mechanical inspector. The current work targets this articulated revision exclusively. Motion is source-derived kinematic inspection; it does not install a flight model or achieved servo dynamics. [Evidence](../../../../docs/research/helicopter/HELI-26a/README.md); [remaining flight integration](../../../../docs/plans/helicopter.md#811-articulated-hx-700-delivery-integration).
+HELI-25c/26a, 2026-10-16. The owner's advanced Blender delivery has a strict neutral asset loader and an interactive mechanical inspector. The current work targets this articulated revision exclusively. Motion is source-derived kinematic inspection; it does not install a flight model or achieved servo dynamics. [Evidence](../../../../docs/research/helicopter/HELI-26a/README.md); [remaining flight integration](../../../../docs/HELICOPTER.md#achieved-actuators-and-articulated-hx-700).
 
 ## Inspect the advanced mechanism
 

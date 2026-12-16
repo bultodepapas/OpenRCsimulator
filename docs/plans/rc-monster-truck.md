@@ -59,7 +59,7 @@ The audit began at `fe4891bdccb8acff7e00975234a0d94106ef63c9` with unrelated wor
 | [field/ground evidence](../research/ground-physics/GP-05/README.md), [landscape guide](../LANDSCAPE-PLAN.md#landscape-integration) | Shared surface regions and small analytic relief; visual grass/hills are not equivalent to drivable terrain | Author explicit physical obstacles and make close-range geometry agree with them |
 | [collision_world.gd](../../app/scenery/collision_world.gd), `build`, `nearby` | Immutable scalar N/E/down obstacle inventory, stable IDs, bounded spatial bins and identity hash | Reuse the existing obstacle inventory/broadphase where compatible; it does not itself provide sustained truck contact response |
 
-The [helicopter](helicopter.md), [drone](drone-racing.md) and [Aircraft Workshop](aircraft-editor.md) tracks touch the same session/catalog/menu seams. None is a prerequisite for driving the truck. Coordinate a shared family discriminator and shell adapter once; do not create three competing vehicle factories or wait for all those products. Workshop files and hooks appeared in the working tree during this audit: do not assume that track is absent just because its plan says proposed.
+The [helicopter](../HELICOPTER.md#what-to-share-across-vehicles), [drone](drone-racing.md) and [Aircraft Workshop](aircraft-editor.md) tracks touch the same session/catalog/menu seams. None is a prerequisite for driving the truck. Coordinate a shared family discriminator and shell adapter once; do not create three competing vehicle factories or wait for all those products. Workshop files and hooks appeared in the working tree during this audit: do not assume that track is absent just because its plan says proposed.
 
 ### 2.2 Ownership
 
