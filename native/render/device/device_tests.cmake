@@ -131,6 +131,12 @@ if(SHADOW_FLIGHT_STREAM)
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
         set_tests_properties(shadow_${SHADOW_DEVICE}_apron_flight PROPERTIES RUN_SERIAL TRUE TIMEOUT 180)
         require_cases(shadow_${SHADOW_DEVICE}_apron_flight)
+        add_test(NAME shadow_${SHADOW_DEVICE}_tail_flight COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/tail_flight.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_tail_flight PROPERTIES RUN_SERIAL TRUE TIMEOUT 180
+            ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=")
+        require_cases(shadow_${SHADOW_DEVICE}_tail_flight)
         foreach(heading east west)
             set(case shadow_${SHADOW_DEVICE}_gear_${heading})
             add_test(NAME ${case} COMMAND Python3::Interpreter -B

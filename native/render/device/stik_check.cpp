@@ -57,10 +57,7 @@ double axialDepth(View view, double depth) {
     return view.perspective ? 16/(1.5-depth) : 32*depth;
 }
 
-// Intersect a ray through the actual map texel with the deformed triangle
-// plane. Recover the receiver from the independent camera raster and invert
-// each projection explicitly. Coordinates are relative to the same model CG.
-double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n, size_t& texel, ApronTile tile) {
+Point cameraPoint(View view, int x, int y, const Hit& face) {
     const double scale = double(view.width)/width * (view.perspective ? axialDepth(view,face.depth)/16 : 1);
     const double u = view.center+(x+.5-width/2)*scale, v = (y+.5-height/2)*scale;
     const double t = view.perspective ? 16-axialDepth(view,face.depth) : (.5-face.depth)*(view.altitude>0 ? 4 : 32);
@@ -69,6 +66,14 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
         const double c = 1/std::hypot(1.,view.slope);
         p = {c*(u+view.slope*t), c*(t-view.slope*u),v};
     }
+    return p;
+}
+
+// Intersect a ray through the actual map texel with the deformed triangle
+// plane. Recover the receiver from the independent camera raster and invert
+// each projection explicitly. Coordinates are relative to the same model CG.
+double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n, size_t& texel, ApronTile tile) {
+    const auto p=cameraPoint(view,x,y,face);
     const double lx = view.light_x, ly = view.light_y;
     const double pitch = double(tile.span)/side;
     const int i = int(std::floor(side/2+(p.x*ly-p.y*lx-tile.u)/pitch));
@@ -102,7 +107,7 @@ Point runwayPoint(const View& view, double x, double y, double zWorld) {
 
 // Independent binary64 projection and barycentric depth at texel centres.
 // Compare actual triangle coverage, including holes and thin components.
-enum class Layer { Combined, Aircraft, Field, Runway };
+enum class Layer { Combined, Aircraft, Field, Runway, WithoutElevator };
 struct Crop { int x,y,w,h,rate; };
 std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool eye, double snap = 0,
                         Layer layer = Layer::Combined, PhaseSnap rounding = PhaseSnap::Reference,
@@ -196,19 +201,20 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
     auto range = fixture.surfaces.begin();
     for (size_t i = 0; i < idx.size(); i += 3) {
         if (eye && view.hideRoof && fixture.frames[pose][idx[i]].role==8) continue;
-        if (!runway && layer!=Layer::Combined && (fixture.frames[pose][idx[i]].role<7)!=(layer==Layer::Aircraft)) continue;
+        if ((layer==Layer::Aircraft || layer==Layer::Field) && (fixture.frames[pose][idx[i]].role<7)!=(layer==Layer::Aircraft)) continue;
         auto a = projected[idx[i]], b = projected[idx[i+1]], c = projected[idx[i+2]];
         const double bx = b.x-a.x, by = b.y-a.y, cx = c.x-a.x, cy = c.y-a.y;
         const double det = bx*cy - by*cx;
         if (!fixture.surfaces.empty()) {
             while (range!=fixture.surfaces.end() && range->first+range->count<=i) ++range;
             if (range==fixture.surfaces.end() || range->first>i) throw std::runtime_error("missing Stik surface");
+            if (layer==Layer::WithoutElevator && range->slot==elevator) continue;
             if (runway && view.gear && view.gear->arm) {
                 const auto& part = gearParts[view.gear->arm-1];
                 if (range->slot==gearSlots[view.gear->arm-1] && i-range->first>=part.offset &&
                     i-range->first<part.offset+part.count) continue;
             }
-            if (!eye && view.omitRudder && rudder(*range)) continue;
+            if (!eye && !runway && view.omitRudder && rudder(*range)) continue;
             // Both projections have +Y down in framebuffer coordinates.
             if (!range->twoSided && det<=0) continue;
         }
@@ -262,7 +268,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
 // on the same skin, or see the opposite side first when viewed from the sun.
 void selectTail(TailPair& pair, const Fixture& f, unsigned pose, View v,
                 std::span<const Hit> camera, std::span<const Hit> snappedEye,
-                std::span<const Hit> light, std::span<const Hit> snappedLight) {
+                std::span<const Hit> light, std::span<const Hit> snappedLight, double grid, EyePlane eyePlane) {
     auto contains=[](Surface s,int i) { return i>=0 && unsigned(i)>=s.first && unsigned(i)<s.first+s.count; };
     Surface receiver{};
     std::vector<Surface> skin;
@@ -292,8 +298,15 @@ void selectTail(TailPair& pair, const Fixture& f, unsigned pose, View v,
     }
     pair.samples.clear();
     unsigned count[2]{};
-    constexpr unsigned quota=32;
-    const double scale=double(v.width)/width;
+    const unsigned quota=v.altitude>0 ? TailPair::flightQuota : 32;
+    // In flight other surfaces also use role zero. Reject ambiguity if
+    // another triangle can lie in the accepted depth interval of the eye.
+    std::vector<Hit> behind, snappedBehind;
+    if (v.altitude>0) {
+        behind=raster(f,pose,v,true,0,Layer::WithoutElevator);
+        snappedBehind=raster(f,pose,v,true,grid,Layer::WithoutElevator,PhaseSnap::Reference,eyePlane);
+    }
+    unsigned tested=0, rayOnly=0, mixed=0;
     for (size_t k=0;k<camera.size() && (count[0]<quota || count[1]<quota);++k) {
         const auto face=camera[k];
         const int i=face.witness;
@@ -306,30 +319,52 @@ void selectTail(TailPair& pair, const Fixture& f, unsigned pose, View v,
         const double plane=receiverPlane(v,x,y,face,vertex(i),n,tap,v.field);
         const int blocker=light[tap].witness;
         const bool shadow=onSkin(blocker);
+        if (v.altitude<=0 && count[shadow]>=quota) continue;
+        const auto p=cameraPoint(v,x,y,face);
+        const auto hits=oracle::intersections(frame,{p.x,p.y,p.z},{v.light_x,v.light_y,0},false);
+        auto skinHit=[&](auto hit){return onSkin(int(hit.second));};
+        const bool isolated=!hits.empty() && std::all_of(hits.begin(),hits.end(),skinHit);
+        ++tested;
+        rayOnly+=isolated;
+        mixed+=!isolated && std::any_of(hits.begin(),hits.end(),skinHit);
+        if (!behind.empty() && (behind[k].depth-face.depth<=.00008 ||
+            snappedBehind[k].depth-face.depth<=.00008)) continue;
         if (count[shadow]>=quota || snappedLight[tap].witness!=blocker ||
-            (shadow ? light[tap].depth>=plane-.00025 : blocker!=i)) continue;
-        const double t=32*(.5-face.depth), h=(y+.5-height/2)*scale;
-        const shadows::Point p{(x+.5-width/2)*scale,.6*t-.8*h,.6*h+.8*t};
-        const auto hits=oracle::intersections(frame,p,{v.light_x,v.light_y,0},false);
-        if (shadow==hits.empty() || !std::all_of(hits.begin(),hits.end(),
-                [&](auto hit){return onSkin(int(hit.second));})) continue;
+            (shadow ? !isolated || light[tap].depth>=plane-.00025 : !hits.empty() || blocker!=i)) continue;
         pair.samples.push_back({k,tap,i,shadow ? blocker : -1,shadow ? int(hits.front().second) : -1,0,cosine});
         ++count[shadow];
     }
-    if (count[0]!=quota || count[1]!=quota) throw std::runtime_error("insufficient elevator samples");
+    if (count[0]!=quota || count[1]!=quota) {
+        std::cout << " tested_elevator=" << tested << " isolated_rays=" << rayOnly << " mixed_rays=" << mixed;
+        if (v.altitude>0) return;
+        throw std::runtime_error("insufficient elevator samples lit="+std::to_string(count[0])+
+                                 " shadow="+std::to_string(count[1]));
+    }
 }
 
 void checkTail(TailPair& pair, const Fixture& f, unsigned pose, View v, unsigned stamp,
                std::span<const Hit> camera, std::span<const Hit> snappedEye,
                std::span<const Hit> light, std::span<const Hit> snappedLight,
-               std::span<const float> depth, std::span<const float> diagnostics, std::span<const float> color) {
-    if (!v.omitRudder) selectTail(pair,f,pose,v,camera,snappedEye,light,snappedLight);
-    if (pair.samples.empty()) throw std::runtime_error("missing tail baseline");
+               std::span<const float> depth, std::span<const float> diagnostics, std::span<const float> color,
+               double grid, EyePlane eyePlane) {
+    if (v.altitude>0) {
+        if (!v.omitRudder) pair.eye.resize(camera.size());
+        if (pair.eye.size()!=camera.size()) throw std::runtime_error("missing flight tail pair");
+        for (size_t k=0; k<camera.size(); ++k) {
+            const float role=color[4*k+3]-float(16*stamp);
+            const float value=diagnostics[2*k+1];
+            if (!v.omitRudder) pair.eye[k]={role,value};
+            else if (role!=pair.eye[k].role || value!=pair.eye[k].value)
+                throw std::runtime_error("rudder control changed eye depth or runway visibility");
+        }
+    }
+    if (!v.omitRudder) selectTail(pair,f,pose,v,camera,snappedEye,light,snappedLight,grid,eyePlane);
+    if (pair.samples.empty() && v.altitude<=0) throw std::runtime_error("missing tail baseline");
     unsigned changed=0;
     for (auto& s:pair.samples) {
         const size_t k=s.pixel;
         const bool blocked=s.blocker>=0 && !v.omitRudder;
-        const float id=float(16*stamp); // Only the elevator uses role zero.
+        const float id=float(16*stamp); // Role zero includes the elevator in both fixtures.
         const float z=diagnostics[2*k+1];
         if (camera[k].witness!=s.receiver || color[4*k+3]!=id ||
             !(std::abs(z-camera[k].depth)<.00004) || (v.omitRudder && z!=s.depth))
@@ -349,6 +384,11 @@ void checkTail(TailPair& pair, const Fixture& f, unsigned pose, View v, unsigned
     }
     if (!v.omitRudder) return;
     std::cout << " rudder_transfer=" << changed << " elevator_lit=" << pair.samples.size()-changed;
+    if (v.altitude>0) {
+        const bool complete=changed==TailPair::flightQuota && pair.samples.size()==2*TailPair::flightQuota;
+        std::cout << " tail_status=" << (complete ? "matched" : "unqualified");
+        return;
+    }
     const unsigned sideIndex=v.light_x<0;
     if (pose==0) pair.neutral[sideIndex]=pair.samples;
     if (pose==4) pair.held[sideIndex]=pair.samples;
@@ -578,13 +618,16 @@ void GearAudit::prepare(const Fixture& fixture, std::span<const Surface> batches
 
 void TailPair::prepare(const Fixture& f, unsigned pose, bool stale) {
     control = f.frames.at(pose);
+    // Flight uses a single mutable frame slot. The stale control replaces
+    // only the rudder in the second aircraft light pass.
+    const auto& previous=stale && pose ? f.frames.at(pose-1) : initial;
     unsigned count = 0;
     // Each surface owns disjoint vertices. Collapse the two skin surfaces
     // in the control buffer, leaving every other caster and the eye untouched.
     for (const auto& s : f.surfaces) if (rudder(s)) {
         for (unsigned i=s.first; i<s.first+s.count; ++i) {
             const auto j=f.indices[i];
-            control[j]=stale ? f.frames.at(pose-1)[j] : Vertex{};
+            control[j]=stale ? previous.at(j) : Vertex{};
         }
         count+=s.count;
     }
@@ -1035,7 +1078,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     if (fixture.shadows && !fitted) snappedFull=raster(fixture,pose,view,false,grid);
     const auto& snapped = fitted ? gridActor : snappedFull;
     if (tail) checkTail(*tail,fixture,pose,view,stamp,camera,snappedEye,reference,snapped,
-                        fieldDepth,diagnostics,color);
+                        fieldDepth,diagnostics,color,grid,eyePlane);
     std::vector<Hit> ground,gridGround;
     unsigned originalErrors=0;
     if (view.ground) {

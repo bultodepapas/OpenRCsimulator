@@ -236,6 +236,14 @@ The [checker](render/device/stik_check.cpp) chooses 32 blocked and 32 lit elevat
 
 The seven submissions per light and control cover neutral, yaw +18°, pitch −10°, both (−6°, +10°), both (+6°, −10°), hold and neutral restore. Compare the selected samples on hold and restore. With `--fault=stale-hinge` the first yaw change leaves the previous rudder in light depth. Require `wrong rudder shadow on elevator`. This isolates the tail in the diagnostic view. Repeat during flight with the installed materials.
 
+#### Rudder shadow in flight
+
+Run `ctest --test-dir "$build" -V -R '_tail_flight$'` with the built-in producer. The [test](tests/shadows/tail_flight.py) uses `flight-contact-north --audit-tail` to draw each accepted pose twice. Only the second aircraft light pass omits the rudder skin. Keep every camera role, camera depth and runway visibility value unchanged. Match the original image to the direct flight on the same device. Require one receipt for each pair.
+
+The airframe shares the elevator's material in flight. Remove the elevator in two extra CPU projections and reject a competing hit within twice the depth tolerance, both before and after grid rounding. Require eight isolated shadow samples and eight lit controls for a matched view. Keep smaller sets unqualified and continue to the next pose. `--audit-tail-stale` puts only the initial rudder back in the second pose's aircraft map. It must fail before that pose gets a verified receipt. This audit requires a fixed roster. Reject a propeller strike before drawing with obsolete indices.
+
+16 December 2026 · 3.1 · [Input digest](#regression-evidence) `4ff3492ecdfcf274336c3680672f9d3a394f5a10efdbcc551317a12b8045a1d3`. Uranio Vulkan at 1920×1080 and Ángela Metal at 2560×1600 each matched both reciprocal launches, tick 4690 and all three [first compressions](#visible-wheel-separation). Each device also rejected stale rudder depth on both headings. At yaw input ±0.35 with pitch +0.25 the westbound return at tick 100 and its hold supplied six isolated samples on Uranio and eight on Ángela. At full input reversal the rudder reached −22.62°. No ray touched its skin among 1,027 eligible samples on Uranio and 1,979 on Ángela. Both recovered eight after reset. These results cover selected pixels in the tracking view with diagnostic materials. They do not establish continuous coverage, GPU triangle identity or pilot visibility.
+
 ## Stik apron
 
 Run `shadow_lab native/assets/stik.asset apron` for the combined hard-map control in packets 2.1 and 3.1. Append three two-sided surfaces to the full Stik geometry. The roof (8), inclined ramp (9) and angled panel (10) stay fixed in both passes. The runway (7) receives only. A negative diagnostic stamp marks an occluded non-ground receiver. Color alpha retains the positive submission and role.

@@ -9,6 +9,7 @@ Fixture articulate(const std::filesystem::path& path, bool sided, bool apron);
 Fixture apronFlight(const std::filesystem::path&, std::istream&);
 Fixture tailFixture(const std::filesystem::path&);
 struct TailPair {
+    static constexpr unsigned flightQuota=8;
     struct Sample {
         size_t pixel, tap;
         int receiver, blocker, ray;
@@ -17,7 +18,10 @@ struct TailPair {
         bool operator==(const Sample&) const = default;
     };
     // The eye always uses the original geometry. Only the control light draw changes.
-    std::vector<Vertex> control;
+    std::vector<Vertex> control, initial;
+    // Preserve every role and depth, including visibility on the runway.
+    struct Eye { float role, value; };
+    std::vector<Eye> eye;
     std::vector<Sample> samples;
     std::array<std::vector<Sample>,2> neutral, held;
     void prepare(const Fixture&, unsigned pose, bool stale);
