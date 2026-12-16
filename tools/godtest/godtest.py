@@ -41,7 +41,9 @@ def parser():
     }
     for name, description in commands.items():
         command = sub.add_parser(name, help=description, description=description, allow_abbrev=False)
-        if name == "run": command.add_argument("scenario", choices=sorted(catalog.SCENARIOS))
+        if name == "run":
+            command.add_argument("scenario", choices=sorted(catalog.SCENARIOS))
+            command.add_argument("--paint", help="Fixed-wing stock VehiclePaint ID verified on the loaded model")
         if name == "campaign":
             command.add_argument("--shadow-pair", nargs=2, choices=catalog.SHADOW_CHOICES["shadow_technique"],
                                  metavar=("BASELINE", "CANDIDATE"),
@@ -523,7 +525,7 @@ def _cadence_pairs(args, overrides: dict) -> list[dict]:
 
 
 def plan(args) -> list[dict]:
-    overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", *catalog.SHADOW_CHOICES, "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
+    overrides = {key: getattr(args, key) for key in ("aircraft", "paint", "time", "weather", "sky", "start", "landscape", "scene_detail", *catalog.SHADOW_CHOICES, "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
     if args.resolution:
         try:
             overrides["resolution"] = [int(n) for n in args.resolution.lower().split("x")]

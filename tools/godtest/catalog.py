@@ -114,7 +114,7 @@ def club_captures(value: dict) -> bool:
 def validate(value: dict, *, resolved: bool = False) -> None:
     if not isinstance(value, dict):
         raise ValueError("manifest must be an object")
-    allowed = set(BASE) | set(SHADOW_CHOICES) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
+    allowed = set(BASE) | set(SHADOW_CHOICES) | {"id", "phases", "paint", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
                            "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
                            "dynamic_resolution_fps", "dynamic_resolution_source"}
     if value.get("views") == "club":
@@ -189,6 +189,11 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     phases = value["phases"]
     if not isinstance(phases, list) or not 1 <= len(phases) <= 64 or any(type(p) is not str or p not in PHASES for p in phases):
         raise ValueError("phases must contain 1..64 supported phase names")
+    if "paint" in value:
+        if (value["aircraft"] not in AIRCRAFT or not isinstance(value["paint"], str)
+                or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,95}", value["paint"])
+                or not (set(phases) - {"startup", "selection", "home", "shutdown"})):
+            raise ValueError("paint requires a fixed-wing flight and a stock paint ID")
     if "club_pass" in phases or value["id"] == "stik-club" or "views" in value:
         prefixes = (["startup", "shutdown"], ["startup", "selection", "home", "shutdown"],
                     ["startup", "selection", "loading", "home", "shutdown"], SCENARIOS["stik-club"]["phases"])

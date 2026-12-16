@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "research/aero"))
 sys.path.insert(0, str(ROOT / "research/aircraft-standardization"))
 from aileron_effectiveness import derive_effectiveness
+from rate_moments import rate_moments_at_arp
 from physical_identity import validate_physical_identity
 from modules import classify
 
@@ -261,8 +262,9 @@ def build():
     cyr = -2*cy_v*(vpos[0]-cg[0])/b
     cmq_cg = -2*ah*.9*Sh/S*((hpos[0]-cg[0])/c)**2
     cnr_cg = 2*cy_v*((vpos[0]-cg[0])/b)**2-.03
-    cmq_arp = cmq_cg-clq*cg_aft_of_arp/c
-    cnr_arp = cnr_cg-cyr*cg_aft_of_arp/b
+    cmq_arp, cnr_arp = rate_moments_at_arp(
+        cmq_cg=cmq_cg, cnr_cg=cnr_cg, clq=clq, cyr=cyr,
+        cg_aft_of_arp=cg_aft_of_arp, chord=c, span=b)
     coeff = {"CL0":CL0,"CLa":CLa,"CLq":clq,"CLde":CLde,"CLda_each":CLda,
         "CD0":.05,"CL_minD":.2,"k_induced":1/(math.pi*.75*ar),
         "CYb":cy_v+body_cy,"CYp":2*cy_v*(vpos[2]-cg[2])/b,"CYr":cyr,"CYdr":cy_dr,

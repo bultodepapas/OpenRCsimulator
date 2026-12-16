@@ -472,7 +472,10 @@
           "ct_table",
           "diameter",
           "name",
+          "normal_force",
+          "pfactor_moment",
           "rotating_inertia",
+          "slipstream",
           "thrust_angles",
           "thrust_line_offset"
         ]
@@ -634,6 +637,27 @@
       "family": "glow_prop",
       "path": "propeller.slipstream.wing_stations",
       "law": "propeller.slipstream.hover_wing.v1"
+    },
+    {
+      "family": "electric_prop",
+      "path": "propeller.normal_force",
+      "law": "propeller.normal_force.v1",
+      "compiler_transform_reason": "normal-force propeller coupling has no V1 virtual transform",
+      "compiler_transforms": {
+        "scale": false,
+        "weight": false,
+        "power": false
+      }
+    },
+    {
+      "family": "electric_prop",
+      "path": "propeller.pfactor_moment",
+      "law": "propeller.pfactor_moment.v1"
+    },
+    {
+      "family": "electric_prop",
+      "path": "propeller.slipstream",
+      "law": "propeller.slipstream.v1"
     }
   ],
   "optional_modules": [

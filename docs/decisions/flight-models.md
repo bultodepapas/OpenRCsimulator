@@ -16,6 +16,12 @@ Scope: consequential choices and trade-offs for flight-model choices. [Decision 
 
 **D11i / v0.2.2 (2026-11-10).** The owner authorized a 30% elevator-moment consistency band for the electric Stik, guarded by equality with the donor's raw aerodynamic and reference data in both electrical modes. This accepts a known discrepancy between internal models while retaining explicit lineage rejection and the other aircraft's existing bands. It does not qualify physical elevator response. [Scope and limits](../UGLY-STIK-PLAN.md#limits-and-acceptance).
 
+## Give every airplane the same physical baseline
+
+**FWU-D1…D4 (2026-12-16, decided by the lead under the owner's delegation).** A baseline mechanism is present on every applicable airplane unless a recorded waiver gives the reason. Each adoption still qualifies on its own airplane, one mechanism at a time, with a prediction written before the run. This adds a fleet rule to the per-aircraft opt-in above; it does not let a calibration travel with a mechanism.
+
+Nothing is frozen for this work. The basic Ugly Stik may change as an intentional, explained change with new goldens, after the same change has flown on the finite-glow 61FX Stik. This supersedes the freeze in the [two-variants plan](../plans/ugly-stik-two-variants.md) for baseline mechanisms only; IDs, saves and the default selection stay. The BG-03 sentence that keeps the P-51 on its existing calibration covers hub flow; the P-51 may adopt lateral terms with its rudder-per-sideslip check repeated. Experimental aircraft adopt on software evidence and keep their estimates labelled. Revisit any adoption when a measurement or the owner's flight contradicts it. [Plan](../plans/fixed-wing-physics-unification.md) · [Audit](../research/fixed-wing-unification/2026-12-16-fleet-audit.md).
+
 ## Share mechanics while keeping propulsion sources distinct
 
 **G2 / NITRO / AV.** Electrical, turbine, two-stroke and true four-stroke sources retain their own power and lifecycle laws; supported coupled routes solve shaft/body reactions at the same integration stages. Installed profiles bind source data and calibration instead of borrowing a rating as installed performance. This permits shared mechanics without pretending all legacy routes use the newest shaft model. [Propulsion contract](../PROPULSION-CORE-PLAN.md), [glow guide](../GLOW-ENGINES.md), [turbine coupling](../research/turbine-realism/AV-20/README.md).

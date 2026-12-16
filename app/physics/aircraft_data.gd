@@ -1348,6 +1348,7 @@ static func _electric_propulsion(errors: PackedStringArray, node: Dictionary) ->
 	var prop_raw := _dictionary(errors, "propulsion.propeller", node.get("propeller", {}))
 	_reject_unknown_keys(errors, "propulsion.propeller", prop_raw, [
 		"name", "diameter", "thrust_line_offset", "rotating_inertia", "ct_table", "cp_table", "thrust_angles",
+		"normal_force", "pfactor_moment", "slipstream", "hover_h_force",
 	])
 	if prop_raw.has("name") and typeof(prop_raw.name) != TYPE_STRING:
 		errors.append("propulsion.propeller.name: expected a string")
@@ -1376,6 +1377,9 @@ static func _electric_propulsion(errors: PackedStringArray, node: Dictionary) ->
 		errors.append("propulsion.propeller.ct_table: static Ct must be positive (a propeller that pushes)")
 	if cp[1] <= 0.0:
 		errors.append("propulsion.propeller.cp_table: static Cp must be positive (a propeller that absorbs power)")
+	if not errors.is_empty():
+		return {}
+	var terms := _electric_propeller_terms(errors, prop_raw, offset)
 	if not errors.is_empty():
 		return {}
 	var axis := PackedFloat64Array([1.0, 0.0, 0.0])
@@ -1410,6 +1414,68 @@ static func _electric_propulsion(errors: PackedStringArray, node: Dictionary) ->
 		cp_min = minf(cp_min, cp[i])
 	if cp_min < 0.0:
 		out.cp_min = cp_min
+	for key: String in terms:
+		out[key] = terms[key]
+	return out
+
+
+## FWU-20/21: optional electric normal force, P-factor and segmented tail/fin wake, each with the combustion law's
+## bounds and closed evidence objects. Each requires authored thrust_angles: electric always derives an axis, so the
+## combustion `out.has("axis")` test cannot express the opt-in. Hub in-plane force, wing stations and the smooth or
+## transported wake stay combustion-only; the wake is modelled behind a tractor hub only. Absent keys return {}.
+static func _electric_propeller_terms(errors: PackedStringArray, prop_raw: Dictionary, offset: PackedFloat64Array) -> Dictionary:
+	var out := {}
+	var quantity_keys := ["value", "unit", "kind", "source"]
+	if prop_raw.has("hover_h_force"):
+		errors.append("propulsion.propeller.hover_h_force: shaft engines only; electric_prop has no hub in-plane force law")
+	for key: String in ["normal_force", "pfactor_moment"]:
+		if not prop_raw.has(key):
+			continue
+		var table_path := "propulsion.propeller." + key
+		if not prop_raw.has("thrust_angles"):
+			errors.append(table_path + ": needs thrust_angles (give [0, 0] for an axial shaft)")
+		var node: Variant = prop_raw.get(key)
+		if typeof(node) == TYPE_DICTIONARY:
+			_reject_unknown_keys(errors, table_path, node, quantity_keys)
+		out[key] = _table(errors, table_path, node, 0.0, 1.0)
+	if not prop_raw.has("slipstream"):
+		return out
+	var path := "propulsion.propeller.slipstream"
+	if not prop_raw.has("thrust_angles"):
+		errors.append(path + ": needs thrust_angles (give [0, 0] for an axial shaft)")
+	var ss_node: Variant = prop_raw.get("slipstream")
+	if typeof(ss_node) == TYPE_DICTIONARY:
+		var ss: Dictionary = ss_node
+		for key: String in ["edge_fraction", "reverse_fade", "transport_speed_floor"]:
+			if ss.has(key):
+				errors.append("%s.%s: electric_prop admits the segmented (legacy) wake only" % [path, key])
+		if ss.has("wing_stations"):
+			errors.append(path + ".wing_stations: electric_prop has no propeller-wing wake law")
+		var refused := ["edge_fraction", "reverse_fade", "transport_speed_floor", "wing_stations"]
+		_reject_unknown_keys(errors, path, ss, ["hub", "wash_factor", "swirl_factor", "vertical_drift", "pieces",
+			"propeller_sidewash"] + refused)
+		for key: String in ss:
+			if key != "pieces" and not refused.has(key) and typeof(ss[key]) == TYPE_DICTIONARY:
+				_reject_unknown_keys(errors, "%s.%s" % [path, key], ss[key], quantity_keys)
+		var pieces: Variant = ss.get("pieces")
+		if typeof(pieces) == TYPE_ARRAY:
+			for i: int in pieces.size():
+				if typeof(pieces[i]) != TYPE_DICTIONARY:
+					continue
+				var label := "%s.pieces[%d]" % [path, i]
+				_reject_unknown_keys(errors, label, pieces[i], ["surface", "area", "root", "span_dir", "span", "chords"])
+				for key: String in pieces[i]:
+					if key != "surface" and typeof(pieces[i][key]) == TYPE_DICTIONARY:
+						_reject_unknown_keys(errors, "%s.%s" % [label, key], pieces[i][key], quantity_keys)
+	var wake := _slipstream(errors, ss_node)
+	if wake.is_empty():
+		return out
+	if offset[0] > 0.0:
+		errors.append(path + ": the electric wake is modelled behind a tractor only (propeller ahead of the CG)")
+	for i: int in wake.pieces.size():
+		if wake.pieces[i].root[0] <= wake.hub[0]:
+			errors.append("%s.pieces[%d].root: must be behind hub" % [path, i])
+	out.slipstream = wake
 	return out
 
 

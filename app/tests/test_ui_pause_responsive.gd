@@ -177,6 +177,10 @@ func _check_session_options(pause: CanvasLayer, size: Vector2i, scale: float, lo
 	pause.set_more_options_open(true) # UI-40a: short windows fold these rows under More options
 	await process_frame
 	var scroll := _scroll(pause)
+	pause.rates_picker.grab_focus()
+	await process_frame
+	_check("rate selector reachable", pause.rates_picker.has_focus() and pause.rates_picker.selected == 1
+		and scroll.get_global_rect().encloses(pause.rates_picker.get_global_rect()), _layout_detail(pause))
 	var target: Button = pause.overlays_button
 	target.grab_focus()
 	await process_frame
@@ -242,3 +246,9 @@ class ResponsivePauseSession extends Node:
 
 	func is_flyable() -> bool:
 		return true
+
+	func can_select_rate_profile() -> bool:
+		return true
+
+	func effective_rate_profile() -> String:
+		return "sport"

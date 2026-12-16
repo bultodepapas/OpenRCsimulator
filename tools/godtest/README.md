@@ -59,6 +59,7 @@ godtest run helicopter-hover
 godtest run drone-hover --sample-s 8
 godtest list --family car --brief
 godtest run big-gasser-pass --headless
+godtest run soak --vehicle big-gasser-123 --paint diamond_gp123 --camera chase --sample-s 30
 godtest campaign porter-pass mustang-pass bisonte-drive nitro-drive blimp-cruise
 godtest run bisonte-drive --sample-s 6
 godtest run blimp-cruise --camera pilot
@@ -69,6 +70,10 @@ godtest clean --dry-run
 godtest fps --latest
 godtest fps /path/to/retained-run-or-suite --out /fresh/directory
 ```
+
+For a fixed-wing flight, `run --paint` selects a stock VehiclePaint ID in Home before the preview dwell.
+The driver checks the loaded model and records `identity.flight_aircraft.paint` in `runtime.json`.
+A missing or substituted paint invalidates the measurement. The soak pilot finishes the circuit after the minimum sample time.
 
 **Big Gasser 123 is experimental.** `big-gasser-pass` selects the aircraft in Home, loads an airborne start, flies the recovery phase and returns Home. Use `run smoke --vehicle big-gasser-123` for a pause and resume check. The stock Stik maneuver and landing profiles remain restricted. See [flight controls and limitations](../../docs/research/big-gasser/2026-12-16-flight.md).
 

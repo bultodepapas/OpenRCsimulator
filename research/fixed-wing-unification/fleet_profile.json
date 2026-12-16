@@ -1,0 +1,754 @@
+{
+ "format": "openrc-fleet-profile v1",
+ "mechanisms": {
+  "GE": {
+   "tier": 0,
+   "applies_to": "all"
+  },
+  "POL": {
+   "tier": 1,
+   "applies_to": "all"
+  },
+  "PRG": {
+   "tier": 1,
+   "applies_to": "all"
+  },
+  "CMA": {
+   "tier": 1,
+   "applies_to": "all"
+  },
+  "SEP": {
+   "tier": 1,
+   "applies_to": "all"
+  },
+  "TW": {
+   "tier": 1,
+   "applies_to": "all"
+  },
+  "DW": {
+   "tier": 0,
+   "applies_to": "conventional_tail"
+  },
+  "CAM": {
+   "tier": 1,
+   "applies_to": "conventional_tail"
+  },
+  "BCN": {
+   "tier": 1,
+   "applies_to": "all"
+  },
+  "BCY": {
+   "tier": 0,
+   "applies_to": "all"
+  },
+  "XF": {
+   "tier": 0,
+   "applies_to": "all"
+  },
+  "WBL": {
+   "tier": 0,
+   "applies_to": "all"
+  },
+  "FLP": {
+   "tier": 1,
+   "applies_to": "all"
+  },
+  "TA": {
+   "tier": 0,
+   "applies_to": "propeller"
+  },
+  "NF": {
+   "tier": 0,
+   "applies_to": "propeller"
+  },
+  "PF": {
+   "tier": 0,
+   "applies_to": "propeller"
+  },
+  "HH": {
+   "tier": 1,
+   "applies_to": "propeller"
+  },
+  "SS": {
+   "tier": 0,
+   "applies_to": "propeller"
+  },
+  "WS": {
+   "tier": 1,
+   "applies_to": "propeller"
+  },
+  "RT": {
+   "tier": 0,
+   "applies_to": "all"
+  },
+  "CGR": {
+   "tier": 1,
+   "applies_to": "all"
+  }
+ },
+ "descriptive": [
+  "SH",
+  "GI",
+  "FC"
+ ],
+ "aircraft": {
+  "big_gasser_123": {
+   "present": [
+    "BCY",
+    "CAM",
+    "DW",
+    "FC",
+    "GE",
+    "HH",
+    "NF",
+    "PF",
+    "RT",
+    "SEP",
+    "SH",
+    "SS",
+    "TA",
+    "WBL",
+    "WS",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "extra_300_electric": {
+   "present": [
+    "BCY",
+    "DW",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-31 ground effect"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 tail wake"
+    },
+    "RT": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-32 declared rates"
+    }
+   }
+  },
+  "f4u_corsair_250": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CMA",
+    "DW",
+    "FC",
+    "FLP",
+    "GE",
+    "NF",
+    "PF",
+    "RT",
+    "SH",
+    "SS",
+    "TA",
+    "TW",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "gp_extra_300s_60": {
+   "present": [
+    "BCY",
+    "CGR",
+    "DW",
+    "GE",
+    "GI",
+    "NF",
+    "PF",
+    "POL",
+    "PRG",
+    "RT",
+    "SEP",
+    "SS",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "guaro3d_twin_porter": {
+   "present": [
+    "BCY",
+    "CMA",
+    "DW",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-31 ground effect"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: two wing propellers fly as one centreline drive (GTP-03); closes with AS-16, GTP-10/11 and FWU-43"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: two wing propellers fly as one centreline drive (GTP-03); closes with AS-16, GTP-10/11 and FWU-43"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: two wing propellers fly as one centreline drive (GTP-03); closes with AS-16, GTP-10/11 and FWU-43"
+    },
+    "RT": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-32 declared rates"
+    }
+   }
+  },
+  "jensen_ugly_stik_60": {
+   "present": [
+    "BCN",
+    "DW",
+    "GE",
+    "RT",
+    "WBL"
+   ],
+   "waivers": {
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "TA": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 thrust axis"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 tail wake"
+    }
+   }
+  },
+  "moonrunner_x99": {
+   "present": [
+    "BCY",
+    "CGR",
+    "RT",
+    "TA",
+    "TW",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "gap",
+     "reason": "Open: the loader refuses ground effect on the tailless layout; closes with FWU-24 then FWU-31"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "not_applicable",
+     "reason": "Pusher disc aft of the trailing edge and inboard of the elevons and winglets: no surface sits in the wake"
+    }
+   }
+  },
+  "p51d_mustang_120": {
+   "present": [
+    "BCN",
+    "CMA",
+    "DW",
+    "FC",
+    "FLP",
+    "GE",
+    "NF",
+    "PF",
+    "RT",
+    "SH",
+    "SS",
+    "TA",
+    "TW"
+   ],
+   "waivers": {
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "WBL": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-30 wing-body dihedral"
+    }
+   }
+  },
+  "sebart_avanti_s_a200": {
+   "present": [
+    "DW",
+    "FC",
+    "FLP",
+    "POL",
+    "RT",
+    "TW"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-31 ground effect"
+    },
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "WBL": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-30 wing-body dihedral"
+    }
+   }
+  },
+  "stik_electric_6s": {
+   "present": [
+    "BCN",
+    "DW",
+    "GE",
+    "RT",
+    "TA",
+    "WBL"
+   ],
+   "waivers": {
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 tail wake"
+    }
+   }
+  },
+  "stik_glow_55ax_2t": {
+   "present": [
+    "BCN",
+    "DW",
+    "GE",
+    "GI",
+    "RT",
+    "TA",
+    "WBL"
+   ],
+   "waivers": {
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 tail wake"
+    }
+   }
+  },
+  "stik_glow_55ax_2t_apc_13x6": {
+   "present": [
+    "BCN",
+    "DW",
+    "GE",
+    "GI",
+    "RT",
+    "TA",
+    "WBL"
+   ],
+   "waivers": {
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 tail wake"
+    }
+   }
+  },
+  "stik_glow_61fx_2t": {
+   "present": [
+    "BCN",
+    "DW",
+    "GE",
+    "GI",
+    "RT",
+    "TA",
+    "WBL"
+   ],
+   "waivers": {
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 tail wake"
+    }
+   }
+  },
+  "stik_glow_fs64v_4t": {
+   "present": [
+    "BCN",
+    "DW",
+    "GE",
+    "GI",
+    "RT",
+    "TA",
+    "WBL"
+   ],
+   "waivers": {
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 tail wake"
+    }
+   }
+  },
+  "stik_glow_fs64v_4t_apc_13x6": {
+   "present": [
+    "BCN",
+    "DW",
+    "GE",
+    "GI",
+    "RT",
+    "TA",
+    "WBL"
+   ],
+   "waivers": {
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 tail wake"
+    }
+   }
+  },
+  "synthetic_stik_electric_4s": {
+   "present": [
+    "DW"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "BCY": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "XF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "WBL": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "TA": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "NF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "PF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "SS": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "RT": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    }
+   }
+  },
+  "synthetic_stik_electric_4s_battery": {
+   "present": [
+    "DW"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "BCY": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "XF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "WBL": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "TA": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "NF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "PF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "SS": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "RT": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    }
+   }
+  },
+  "synthetic_stik_electric_6s": {
+   "present": [
+    "DW"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "BCY": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "XF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "WBL": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "TA": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "NF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "PF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "SS": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "RT": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    }
+   }
+  },
+  "synthetic_stik_electric_6s_battery": {
+   "present": [
+    "DW"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "BCY": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "XF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "WBL": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "TA": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "NF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "PF": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "SS": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    },
+    "RT": {
+     "status": "waived",
+     "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
+    }
+   }
+  },
+  "turbo_lumber_evolution": {
+   "present": [
+    "CMA",
+    "DW",
+    "TA"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-31 ground effect"
+    },
+    "BCY": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body side force"
+    },
+    "XF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-37 body crossflow"
+    },
+    "WBL": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-30 wing-body dihedral"
+    },
+    "NF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 propeller normal force"
+    },
+    "PF": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 P-factor"
+    },
+    "SS": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-34 tail wake"
+    },
+    "RT": {
+     "status": "gap",
+     "reason": "Open: closes with FWU-32 declared rates"
+    }
+   }
+  }
+ }
+}

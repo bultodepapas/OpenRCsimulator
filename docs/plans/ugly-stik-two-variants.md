@@ -17,7 +17,7 @@ The basic aircraft already names an O.S. MAX-61FX in its inventory. **Do not rep
 
 Hide `stik-glow-61fx-2t`, `stik-glow-55ax-2t` and `stik-glow-fs64v-4t` from ordinary stock aircraft selection. Preserve their technical definitions, generated data, explicit developer/compatibility CLI routes and specialized tests. Two stock player choices does not mean deleting laboratory specimens, shared engine implementations or user-created documents.
 
-This revision supersedes the previous proposal to retire the basic ID, switch tests to finite 61FX, migrate basic saves or replace its golden format. **No base-data rename, physics upgrade, default change, blanket test-reference replacement or golden re-recording belongs in this task.** Future promotion of finite glow would be a separate intentional physics change.
+This revision supersedes the previous proposal to retire the basic ID, switch tests to finite 61FX, migrate basic saves or replace its golden format. **No base-data rename, physics upgrade, default change, blanket test-reference replacement or golden re-recording belongs in this task.** Future promotion of finite glow would be a separate intentional physics change. The [fleet baseline decision](../decisions/flight-models.md#give-every-airplane-the-same-physical-baseline) of 16 December 2026 permits baseline physical mechanisms on the basic aircraft as such a change.
 
 ## Two-pass source review
 

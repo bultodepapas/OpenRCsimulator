@@ -398,6 +398,10 @@ class GpuSampler:
         finally:
             inventory["end_monotonic_usec"] = _now_us()
 
+    def _is_hd_audio(self, bus: str) -> bool:
+        pci_class, state = self._file(self.pci_root / bus / "class")
+        return state == "available" and bool(re.fullmatch(r"0x0403[0-9a-fA-F]{2}", pci_class or ""))
+
     def _classify_linux_absence(self, backends: list[dict]) -> dict | None:
         by_name = {item["backend"]: item for item in backends}
         nvidia, amd = by_name["nvidia_smi"], by_name["amdgpu_sysfs"]
@@ -414,8 +418,17 @@ class GpuSampler:
         for candidate, other, absent_vendor, other_vendor, eligible in (
                 (nvidia, amd, "0x10de", "0x1002", absent_nv),
                 (amd, nvidia, "0x1002", "0x10de", absent_amd)):
-            if not eligible or absent_vendor in vendors.values():
+            if not eligible:
                 continue
+            # A passed-through HDMI audio function can remain visible without
+            # its GPU. Only exclude confirmed HD audio, never a DRM card or
+            # a device whose PCI class could not be read.
+            buses = [bus for bus, vendor in vendors.items() if vendor == absent_vendor]
+            drm = {card["pci_bus_id"] for card in inventory["drm_cards"].values()}
+            if any(bus in drm or not self._is_hd_audio(bus) for bus in buses):
+                continue
+            if buses:
+                inventory["excluded_audio_functions"] = buses
             # Confirm the supported backend's device identities appear in the
             # same inventory; otherwise missing devices cannot be ruled out.
             ids = [self._pci_bus(item["identity"].get("pci_bus_id")) for item in other["devices"]]
@@ -423,7 +436,8 @@ class GpuSampler:
                 continue
             candidate["unavailable_reason"] = candidate["reason"]
             candidate["status"] = "not_applicable"
-            candidate["reason"] = "vendor_absent_from_visible_pci_and_drm_inventory"
+            candidate["reason"] = ("only_hd_audio_functions_visible_for_vendor" if buses
+                                   else "vendor_absent_from_visible_pci_and_drm_inventory")
         return inventory
 
     def _poll_backend(self, name: str, read) -> dict:

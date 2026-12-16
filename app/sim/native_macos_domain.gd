@@ -17,6 +17,8 @@ const NativeWeather := preload("res://sim/native/native_weather.gd")
 const STOCK_WORLD := "eb13d02bf9debf2fe3ddc9ca8897ea31df79ffca2ffb8031a89b4e38da2f8715"
 const STOCK_LAKE := "bcc3774dc2ef339bac49aaec42b6a47b6b6d1104470d9fff35db242f6ab61efa"
 const STOCK_WORLD_PROXIES := 6214
+# Upper bound before filtering refused starts. Keep the marker writer in sync.
+const MAX_STOCK_SELECTIONS := 15 * 3 * 17 * 2 # aircraft/battery pairs, starts, weather presets, contact modes
 const MAX_CONTEXT_BYTES := 64 * 1024 * 1024
 const MAX_START_FIELDS := 64
 const MAX_START_BYTES := 8 * 1024
@@ -24,7 +26,7 @@ const WEATHER_IDS := ["calm", "steady", "crosswind", "gusty", "updraft", "turbul
 	"gentle-practice", "standard-column", "spatial-crosswind-v1", "spatial-gusty-v1", "spatial-light-breeze-v1",
 	"spatial-realistic-v1", "spatial-shear-v1", "spatial-strong-wind-v1", "spatial-thermal-soaring-v2"]
 
-# Exact aircraft bytes observed in the retained source10 fleet. Unknown modes and future catalog entries fail closed.
+# Exact aircraft bytes for the screened stock fleet. Unknown modes and future catalog entries fail closed.
 const AIRCRAFT := {
 	"jensen-das-ugly-stik-60": {"ideal": ["res://data/aircraft/jensen_ugly_stik_60.json", "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"]},
 	"stik-glow-61fx-2t": {"ideal": ["res://data/aircraft/stik_glow_61fx_2t.json", "a214c7d144f3b1a978a01f9f52bb80d2ce76de27644c1d8571d669f291a05350"]},
@@ -33,6 +35,7 @@ const AIRCRAFT := {
 	"stik-electric-6s": {
 		"ideal": ["res://data/aircraft/stik_electric_6s.json", "830137e2daaf43295c404ad0af6676ac44a8fb0102c2d2b81c2c0b4a395337e6"],
 		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "fbbfd74512b8e3141adc530296687721c5ca7e3d94a38c384fbaf10f03c2c73e"]},
+	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "c06c300335e1c6482433cff225287347242aa70a34e9b87a250c604414574053"]},
 	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"]},
 	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"]},
 	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "52ec066763aa05baca356737bedb1150c18562b9618b611bfbb6ce305e517f10"]},
@@ -46,7 +49,7 @@ const AIRCRAFT := {
 }
 const STIKS := ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t"]
 const GLOW_STIKS := ["stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t"]
-const CROSSWIND_RUNWAY := ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t",
+const CROSSWIND_RUNWAY := ["big-gasser-123", "jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t",
 	"stik-glow-fs64v-4t", "stik-electric-6s", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution"]
 
 

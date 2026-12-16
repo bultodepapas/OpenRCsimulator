@@ -1,4 +1,4 @@
-## Structural source10 matrix checks. These do not execute a native evaluator or qualify a product run.
+## Structural stock fleet matrix checks. These do not execute a native evaluator or qualify a product run.
 extends SceneTree
 
 const Domain := preload("res://sim/native_macos_domain.gd")
@@ -6,8 +6,9 @@ const Fleet := preload("fleet.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Wind := preload("res://physics/wind_config.gd")
 
-# Each entry excludes both soft-hull values. These are the 42 open source10 rows, not accepted flights.
+# Each entry excludes both soft-hull values. These are the open runway and flight rows, not accepted flights.
 const OPEN := [
+	"big-gasser-123|ideal|runway|crosswind",
 	"jensen-das-ugly-stik-60|ideal|runway|crosswind", "jensen-das-ugly-stik-60|ideal|runway|spatial-crosswind-v1",
 	"stik-glow-61fx-2t|ideal|runway|crosswind", "stik-glow-61fx-2t|ideal|runway|gusty", "stik-glow-61fx-2t|ideal|runway|spatial-crosswind-v1",
 	"stik-glow-55ax-2t|ideal|runway|crosswind", "stik-glow-55ax-2t|ideal|runway|gusty", "stik-glow-55ax-2t|ideal|runway|spatial-crosswind-v1",
@@ -136,13 +137,14 @@ func _check_frozen_guard() -> void:
 
 func _initialize() -> void:
 	var admitted := 0
+	var gasser := 0
 	var refused := 0
 	var outside := 0
 	for row: Dictionary in Fleet._fleet_declared_rows():
 		if row.vehicle != "fixed-wing": continue
 		var key := "%s|%s|%s|%s" % [row.aircraft, row.battery, row.case, row.weather]
 		var result: Dictionary = Domain.screen(_selection(row))
-		# Catalog aircraft outside the screened source10 fleet (Domain.AIRCRAFT) are refused, never admitted.
+		# Catalog aircraft outside the screened stock fleet (Domain.AIRCRAFT) are refused, never admitted.
 		if not Domain.AIRCRAFT.has(row.aircraft) or not Domain.AIRCRAFT[row.aircraft].has(row.battery):
 			outside += 1
 			_check(not result.ok and result.reason == "aircraft or battery is outside the screened stock catalog",
@@ -150,9 +152,12 @@ func _initialize() -> void:
 			continue
 		var expected: bool = key not in OPEN
 		_check(result.ok == expected, key + "/soft=" + str(row.soft_hull))
-		if result.ok: admitted += 1
+		if result.ok:
+			admitted += 1
+			if row.aircraft == "big-gasser-123": gasser += 1
 		else: refused += 1
-	_check(admitted == 1386 and refused == 42, "source10 matrix split")
+	_check(admitted + refused == Domain.MAX_STOCK_SELECTIONS and refused == OPEN.size() * 2, "stock matrix split")
+	_check(gasser == 100, "Big Gasser stock starts, weather and both contact modes")
 	print("MAC_DOMAIN catalog rows outside the screened fleet: %d" % outside)
 	var row := {vehicle = "fixed-wing", aircraft = "jensen-das-ugly-stik-60", battery = "ideal", case = "trim",
 		weather = "calm", soft_hull = false}

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "research/aero"))
 sys.path.insert(0, str(ROOT / "research/aircraft-standardization"))
 from aileron_effectiveness import derive_effectiveness
+from rate_moments import rate_moments_at_arp
 from physical_identity import validate_physical_identity
 
 SCRIPT = "research/extra-300-electric/build_aircraft.py"
@@ -246,22 +247,30 @@ def build():
     cy_v = -av*Sv/S
     cy_dr = -cy_v*ce_v
     delta_z = vpos[2]-arp[2]
+    clq = 2*ah*.9*Sh/S*(hpos[0]-cg[0])/c
+    cyr = -2*cy_v*(vpos[0]-cg[0])/b
+    cmq, cnr = rate_moments_at_arp(
+        cmq_cg=-2*ah*.9*Sh/S*((hpos[0]-cg[0])/c)**2,
+        cnr_cg=2*cy_v*((vpos[0]-cg[0])/b)**2-.03, clq=clq, cyr=cyr,
+        cg_aft_of_arp=cg[0]-arp[0], chord=c, span=b)
     coeff = {
-        "CL0":0.0, "CLa":CL_a, "CLq":2*ah*.9*Sh/S*(hpos[0]-cg[0])/c,
+        "CL0":0.0, "CLa":CL_a, "CLq":clq,
         "CLde":CLde,"CLda_each":CLda,"CD0":.045,"CL_minD":0.0,
         "k_induced":1/(math.pi*.78*ar),"CYb":cy_v+surf["body_cy_beta"]["value"],
-        "CYp":2*cy_v*(vpos[2]-cg[2])/b,"CYr":-2*cy_v*(vpos[0]-cg[0])/b,
+        "CYp":2*cy_v*(vpos[2]-cg[2])/b,"CYr":cyr,
         "CYdr":cy_dr,"Clb":cy_v*delta_z/b+surf["wing_body_cl_beta"]["value"],
         "Clp":-(aw/12)*(1+3*ct/cr)/(1+ct/cr),"Clr":clref/4,
         "Clda_right":Clda,"Clda_left":-Clda,"Cldr":cy_dr*delta_z/b,
         "Cm0":0.0,"Cma":-slope_h*Sh/S*arm_h/c,
-        "Cmq":-2*ah*.9*Sh/S*((hpos[0]-cg[0])/c)**2,
+        "Cmq":cmq,
         "Cmde":-CLde*arm_h/c,"Cmda_each":-CLda*.12,
-        "Cnb":-cy_v*arm_v/b,"Cnp":-clref/8,"Cnr":2*cy_v*((vpos[0]-cg[0])/b)**2-.03,
+        "Cnb":-cy_v*arm_v/b,"Cnp":-clref/8,"Cnr":cnr,
         "Cnda_right":-2*.15*clref*Clda,"Cnda_left":2*.15*clref*Clda,
         "Cndr":-cy_dr*arm_v/b}
     for key,value in coeff.items():
         a["coefficients"][key] = q(value, a["coefficients"][key]["unit"], "derived" if key not in ("CD0","CL_minD") else "estimated", EST + "; simple wing/tail estimate")
+        if key in ("Cmq", "Cnr"):
+            a["coefficients"][key]["source"] += "; CG damping transferred to ARP by research/aero/rate_moments.py"
     for key in ("CDda_each","CDdr","CDde"):
         a["coefficients"][key]["kind"] = "borrowed"
         a["coefficients"][key]["source"] = "Borrowed generic UltraStick control-drag coefficient; no Extra EP measurement"

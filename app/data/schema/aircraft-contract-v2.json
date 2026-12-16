@@ -879,7 +879,10 @@
         "rotating_inertia",
         "ct_table",
         "cp_table",
-        "thrust_angles"
+        "thrust_angles",
+        "normal_force",
+        "pfactor_moment",
+        "slipstream"
       ]
     },
     {

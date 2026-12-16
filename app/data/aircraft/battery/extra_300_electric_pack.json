@@ -823,10 +823,10 @@
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
       },
       "Cmq": {
-        "value": -11.084507904559569,
+        "value": -11.562460318785112,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate; CG damping transferred to ARP by research/aero/rate_moments.py"
       },
       "Cmde": {
         "value": -1.3936423043927224,
@@ -853,10 +853,10 @@
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
       },
       "Cnr": {
-        "value": -0.1876693332547881,
+        "value": -0.19406971738973092,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate; CG damping transferred to ARP by research/aero/rate_moments.py"
       },
       "Cnda_right": {
         "value": 0.020203763554022623,

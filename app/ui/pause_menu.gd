@@ -16,6 +16,7 @@ const UiScale := preload("res://ui/ui_scale.gd")
 const Units := preload("res://render/overlays/units.gd")
 const CompanionConfig := preload("res://ai/companions/config.gd")
 const FailureConfig := preload("res://failures/config.gd")
+const RcInput := preload("res://input/rc_input.gd")
 
 signal continue_requested
 signal restart_requested
@@ -55,6 +56,7 @@ var failure_settings_button: Button
 var companions_button: Button
 var overlays_button: Button
 var radio_appearance_button: Button
+var rates_picker: OptionButton
 var active_alerts_button: Button
 var end_button: Button
 var help_button: Button
@@ -246,6 +248,17 @@ func _init(can_end := true, trial_mode := false) -> void:
 	more_button.add_child(_more_chevron)
 	column.add_child(more_button)
 	session_options_container = _section("SessionOptionsGroup", column)
+	rates_picker = OptionButton.new()
+	rates_picker.name = "Rates"
+	rates_picker.visible = false
+	rates_picker.custom_minimum_size.y = 40
+	rates_picker.fit_to_longest_item = false
+	rates_picker.add_item("Rates: normal")
+	rates_picker.add_item("Rates: sport")
+	rates_picker.add_item("Rates: full")
+	rates_picker.item_selected.connect(_on_rates_selected)
+	Widgets.fit_option_popup(rates_picker)
+	session_options_container.add_child(rates_picker)
 	time_of_day_button = _button("Time of day", "QuietButton", "TimeOfDay")
 	time_of_day_button.pressed.connect(func() -> void: time_of_day_requested.emit(time_of_day_button))
 	Widgets.mark_row(time_of_day_button, "open")
@@ -563,8 +576,33 @@ func _on_screen_visibility_changed() -> void:
 func _refresh_controller_status() -> void:
 	status_label.text = status_text(_session)
 	status_label.visible = not status_label.text.is_empty()
+	_refresh_rates()
 	_refresh_controller_value()
 	_refresh_controller_recovery()
+
+
+func _refresh_rates() -> void:
+	# Helicopters and other sessions without fixed-wing profiles keep their own controls.
+	var had_focus := rates_picker.has_focus()
+	rates_picker.visible = _session.has_method("can_select_rate_profile") and _session.can_select_rate_profile()
+	if rates_picker.visible:
+		var index := RcInput.RATE_SWITCH_PROFILES.find(_session.effective_rate_profile())
+		if index != rates_picker.selected:
+			rates_picker.select(index)
+	else:
+		if rates_picker.get_popup().visible:
+			rates_picker.get_popup().hide()
+		if had_focus:
+			get_node("Screen").ensure_focus()
+
+
+func _on_rates_selected(index: int) -> void:
+	if not is_instance_valid(_session) or not _menu_active():
+		return
+	# Recheck ownership in the session even if a device arrived with the popup open.
+	if rates_picker.visible and index >= 0 and index < RcInput.RATE_SWITCH_PROFILES.size():
+		_session.select_rate_profile(RcInput.RATE_SWITCH_PROFILES[index])
+	_refresh_rates()
 
 
 ## Whether the selected flight controller blocks Continue (lost, or connected but not yet armed).

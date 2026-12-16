@@ -119,6 +119,14 @@ func _initialize() -> void:
 		_check("Lumber under 'normal': no profile, so the maximum throws", not timber_session.rates_active()
 			and timber_session.flown_commands().pitch == clampf(1.0 + timber_session.trims.pitch, -1.0, 1.0))
 	_sport(session, stik_session, timber_session)
+	_check("no rates to select on the Lumber", not timber_session.select_rate_profile("sport"))
+	_check("unknown profile refused", not stik_session.select_rate_profile("other"))
+	_check("Stik can fly Full via the same selector", stik_session.select_rate_profile("full")
+		and stik_session.select_rate_profile("normal") and stik_session.toggle_rate_profile()
+		and stik_session.effective_rate_profile() == "full")
+	stik_session.external_driver_enabled = true
+	_check("external commands own shaping", not stik_session.select_rate_profile("sport"))
+	stik_session.external_driver_enabled = false
 	_rate_switch(session, timber_session)
 	_rate_switch(session, timber_session, "sport")
 	_rate_switch(session, timber_session, "sport", "joystick")
@@ -191,8 +199,13 @@ func _rate_switch(avanti: Node, timber: Node, high_profile := "full", device_kin
 	for tick in 120:
 		if tick == 40:
 			_check("switch accepted mid-flight", flight.toggle_rate_profile() and flight.rates_active())
-		if tick == 80 and high_profile == "sport":
-			_check("sport switch restores the high position", flight.toggle_rate_profile() and flight.rate_profile == "sport")
+		if tick == 80:
+			if high_profile == "sport":
+				_check("sport switch restores the high position", flight.toggle_rate_profile() and flight.rate_profile == "sport")
+			else:
+				flight.sim.set_paused(true)
+				_check("select Full in Pause", flight.select_rate_profile("full") and flight.select_rate_profile("full"))
+				flight.sim.set_paused(false)
 		flight.sim.inputs = flight._inputs() # the session's own sampling of the shaped sticks
 		if tick == 39:
 			pitch_before = flight.sim.inputs[1]
@@ -212,10 +225,10 @@ func _rate_switch(avanti: Node, timber: Node, high_profile := "full", device_kin
 		return
 	_check("header records the starting rates", read.header.get("rates", "") == high_profile)
 	var events: Array = read.events.filter(func(event: Dictionary) -> bool: return event.kind == "rates")
-	_check("the switch is logged with its actual profile at its tick", events.size() == (2 if high_profile == "sport" else 1) and events[0].detail == "normal"
+	_check("the switch is logged with its actual profile at its tick", events.size() == 2 and events[0].detail == "normal"
 		and int(events[0].tick) == first_tick + 40, str(events))
-	if high_profile == "sport":
-		_check("sport return event has its own name", events.size() == 2 and events[1].detail == "sport" and int(events[1].tick) == first_tick + 80)
+	_check("one return event at the original tick", events.size() == 2 and events[1].detail == high_profile
+		and int(events[1].tick) == first_tick + 80, str(events))
 	var replay: Dictionary = Reader.prepare_replay(read.header)
 	_check("switch log replay prepares", replay.ok)
 	if replay.ok:

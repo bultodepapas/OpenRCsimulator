@@ -6,6 +6,7 @@
 # CR-22c-R1: prepared local-space BVHs keep triangle scans out of the contact frame.
 extends RefCounted
 
+const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const MAX_SCUFFS := 24
 ## The ray starts this far below the contact and reaches this far above it (m).
 const RAY_BELOW_M := 0.04
@@ -57,7 +58,7 @@ func prepare(root: Node3D) -> void:
 		var mi := item as MeshInstance3D
 		if mi.mesh == null or not _airframe(mi, root):
 			continue
-		_cache_mesh(mi.mesh)
+		_cache_mesh(root, mi.mesh)
 
 
 ## Valid for one synchronous contact batch at a single displayed pose.
@@ -170,10 +171,10 @@ static func surface_hit(root: Node3D, point: Vector3) -> Dictionary:
 	return {"node": hit.node, "point": hit.point, "normal": hit.normal}
 
 
-func _cache_mesh(mesh: Mesh) -> TriangleMesh:
+func _cache_mesh(root: Node3D, mesh: Mesh) -> TriangleMesh:
 	if _bvh_by_mesh.has(mesh):
 		return _bvh_by_mesh[mesh] as TriangleMesh
-	var bvh := _build_bvh(mesh)
+	var bvh := _build_bvh(root, mesh)
 	if bvh != null:
 		_bvh_by_mesh[mesh] = bvh
 		_watch_mesh(mesh)
@@ -236,7 +237,7 @@ static func _candidate_entries(root: Node3D, cache: Dictionary, cache_owner: Obj
 			continue
 		var bvh := cache.get(mi.mesh) as TriangleMesh
 		if bvh == null:
-			bvh = _build_bvh(mi.mesh)
+			bvh = _build_bvh(root, mi.mesh)
 			if bvh != null:
 				cache[mi.mesh] = bvh
 				if cache_owner != null:
@@ -259,8 +260,8 @@ static func _candidate_entries(root: Node3D, cache: Dictionary, cache_owner: Obj
 	return out
 
 
-static func _build_bvh(mesh: Mesh) -> TriangleMesh:
-	var faces := mesh.get_faces()
+static func _build_bvh(root: Node3D, mesh: Mesh) -> TriangleMesh:
+	var faces := AircraftDetail.scuff_faces(root, mesh)
 	if faces.is_empty():
 		return null
 	# Transform the packed buffer in Godot's native implementation in one call.

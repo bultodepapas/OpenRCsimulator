@@ -186,6 +186,26 @@
       "unit": "1",
       "kind": "estimated"
     },
+    "body_crossflow_eta": {
+      "value": 0.65,
+      "range": [
+        0.55,
+        0.7
+      ],
+      "source": "FWU-37 inputs.json: Allen-Perkins finite-length crossflow factor, the EX-14d Extra 300S value (fineness 6.7); this fuselage's spinner-to-tail length over its greatest skin height is about 5.4, which points to the lower half of the range; literature trend, not measured",
+      "unit": "1",
+      "kind": "estimated"
+    },
+    "body_crossflow_cd": {
+      "value": 1.4,
+      "range": [
+        1.2,
+        1.6
+      ],
+      "source": "FWU-37 inputs.json: Fuselage crossflow drag coefficient, the EX-14d value (Polhamus NASA TR R-29 Fig. 7(a), rounded rectangle r/b 0.2, subcritical); sharp corners give about 1.6; not measured on this foam fuselage",
+      "unit": "1",
+      "kind": "estimated"
+    },
     "adverse_yaw_factor": {
       "value": 0.3,
       "range": [

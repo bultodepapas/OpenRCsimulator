@@ -46,7 +46,7 @@ static func bind(root: Node3D, family: String) -> void:
 
 
 ## The v19 exports merge wood, cockpit and film into different assemblies
-## per finish. Keep the whole mesh when any surface carries exterior skin.
+## per finish. Admit an assembly when any surface carries exterior skin.
 ## This only filters stain queries. Transparent still shows the structure.
 static func _gasser_skin(mi: MeshInstance3D) -> bool:
 	if String(mi.name).begins_with("Capota"): return true
@@ -59,6 +59,37 @@ static func _gasser_skin(mi: MeshInstance3D) -> bool:
 				or label.contains("Carenado") or label.contains("Capota"):
 			return true
 	return false
+
+
+## BG-07. Only the stain BVH needs a subset of a mixed assembly. The imported
+## mesh and paint overrides stay intact, even for the transparent covering.
+static func scuff_faces(root: Node3D, mesh: Mesh) -> PackedVector3Array:
+	var faces := mesh.get_faces()
+	if root.get_meta("aircraft_id", "") != BIG_GASSER or not mesh is ArrayMesh:
+		return faces
+	var assembly := mesh as ArrayMesh
+	var result := PackedVector3Array()
+	var offset := 0
+	var start := 0
+	# get_faces() concatenates triangle surfaces in order. Copy contiguous
+	# exterior spans in native code. Preserve unknown materials and layouts.
+	for i in assembly.get_surface_count():
+		if assembly.surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+			return faces
+		var count := assembly.surface_get_array_index_len(i)
+		if count == 0: count = assembly.surface_get_array_len(i)
+		if count <= 0 or count % 3 != 0 or offset + count > faces.size():
+			return faces
+		var material := assembly.surface_get_material(i)
+		var label := String(material.resource_name) if material != null else ""
+		if label in ENCLOSED or label.begins_with("Casco_") or label.begins_with("Piloto_") \
+				or label in ["Asiento_Carbono", "Tablero_Serigrafia_v8", "Cuero_Negro"]:
+			if offset > start: result.append_array(faces.slice(start, offset))
+			start = offset + count
+		offset += count
+	if start == 0 or offset != faces.size(): return faces
+	if start < offset: result.append_array(faces.slice(start))
+	return result
 
 
 static func _enclosed(mesh: Mesh) -> bool:

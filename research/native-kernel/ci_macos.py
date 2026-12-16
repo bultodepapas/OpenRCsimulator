@@ -193,10 +193,13 @@ def main() -> int:
         # The product default: an ordinary Quick Flight with no native or experimental
         # flag must own and execute the installed stage. A domain, receipt or source
         # mismatch that leaves the reference evaluator active fails this gate.
-        execute("installed-default-route", python, checked, "--out-dir", str(checks), "--label",
-                "installed-default-route", "--timeout", "1800", "--require-text",
-                "MACOS_DEFAULT_ROUTE verdict=pass checks=", "--", str(godot), "--headless", "--path",
-                str(after_app), "--audio-driver", "Dummy", "--script", str(HERE / "test_macos_default.gd"))
+        for label, aircraft, extra in (("installed-default-route", "jensen-das-ugly-stik-60", []),
+                                       ("installed-default-gasser", "big-gasser-123", ["--", "--test-big-gasser"])):
+            execute(label, python, checked, "--out-dir", str(checks), "--label", label, "--timeout", "1800",
+                    "--require-text", "MACOS_DEFAULT_AIRCRAFT " + aircraft,
+                    "--require-text", "MACOS_DEFAULT_ROUTE verdict=pass checks=", "--", str(godot), "--headless",
+                    "--path", str(after_app), "--audio-driver", "Dummy", "--script",
+                    str(HERE / "test_macos_default.gd"), *extra)
     except (OSError, ValueError, KeyError, json.JSONDecodeError, subprocess.SubprocessError) as error:
         print(f"Mac native CI failed; partial evidence retained in {out}: {error}", file=sys.stderr)
         return 1

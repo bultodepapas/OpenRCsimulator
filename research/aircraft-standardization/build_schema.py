@@ -515,6 +515,15 @@ def add_v2_overlay(schema: dict, spec: dict):
 
     electric = schema["$defs"]["electricPropulsion"]
     add_text_field(schema["$defs"]["electricPropeller"]["properties"], "name", nonempty=True)
+    # FWU-20/21: the combustion normal-force, P-factor and segmented wake inputs, each with authored thrust_angles.
+    # Hub in-plane force, wing stations and the smooth or transported wake remain combustion-only.
+    electric_prop = schema["$defs"]["electricPropeller"]
+    for field in ("normal_force", "pfactor_moment"):
+        electric_prop["properties"][field] = copy.deepcopy(glow_prop["properties"][field])
+    electric_prop["properties"]["slipstream"] = {"allOf": [{"$ref": "#/$defs/slipstream"}, {"not": {"anyOf": [
+        {"required": [field]} for field in ("edge_fraction", "reverse_fade", "transport_speed_floor", "wing_stations")]}}]}
+    electric_prop["dependentRequired"] = {field: ["thrust_angles"]
+                                          for field in ("normal_force", "pfactor_moment", "slipstream")}
 
     # Keep OCV `contains` strict while allowing the full evidence envelope.
     # The legacy selector described only `soc.value` and v2 object closure would

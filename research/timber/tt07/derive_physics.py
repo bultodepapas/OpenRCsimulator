@@ -165,7 +165,22 @@ def derive(inputs=None):
     coefficients={name:q(val,"1" if name in ["CL0","CD0","CL_minD","k_induced","Cm0"] else "1/rad",source=SOURCE+": Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md") for name,val in values.items()}
     # The local strip adapter's uniform effectiveness reproduces the integrated roll derivative.
     effectiveness=derive_effectiveness(s, b, cla, ah*sh/s, clda)
+    # FWU-30/FWU-37: the local law's wing-body rolling couple and fuselage side force. Each is the exact residual of the
+    # oracle coefficient above minus the fin term as the loader recomputes it (aircraft_data.gd: fin force at its own
+    # position, roll arm from the aerodynamic reference point), so the loader identity closes and Clb/CYb keep their bytes.
+    fin_cyb=-av*sv/s
+    wing_body_clb=values["Clb"]-fin_cyb*(zv-arp_up)/b
+    body_cyb=-v("body_side_slope")
+    # EX-14d method: Allen-Perkins crossflow drag area eta*c_d*S_side, side area from the spinner tip through the fuselage
+    # skin slices (wing carry-through and fin/stabilizer roots included as the slices record them; glazing excluded).
+    col={name:k for k,name in enumerate(g["fuselage"]["stations_columns"])}
+    side=[(g["landmarks"]["nose_spinner_tip"]["measured"][2],0.0)]+[(row[col["z"]],row[col["y_top"]]-row[col["y_bottom"]]) for row in g["fuselage"]["stations"]]
+    side_area=_sequential_float_sum(0.5*(h0+h1)*(z1-z0) for (z0,h0),(z1,h1) in zip(side,side[1:]))
+    body_cda=v("body_crossflow_eta")*v("body_crossflow_cd")*side_area
     surfaces={"wing_aileron_effectiveness":q(effectiveness,"1",source=SOURCE+": D11-R1 research/aero/aileron_effectiveness.py; match Clda_right through calibrated section slope and induced-flow map; model consistency, not flight calibration"),"wing_section_cm_ac":eq("wing_section_moment","1"),
+        "wing_body_cl_beta":q(wing_body_clb,"1/rad","estimated",SOURCE+": FWU-30: exact residual of the oracle Clb minus the fin term -a_v S_v/S (z_fin - z_ARP)/b; carries the Helmbold wing dihedral term -a_w Gamma/4, the estimated high_wing_dihedral_effect and the fin's CG-to-ARP arm difference already in Clb; not flight identified"),
+        "body_cy_beta":q(body_cyb,"1/rad","estimated",SOURCE+": FWU-37: the oracle CYb minus the fin term -a_v S_v/S, i.e. the estimated body_side_slope; not flight identified"),
+        "body_crossflow_area":q(body_cda,"m2","estimated",SOURCE+f": FWU-37 (EX-14d method): Allen-Perkins eta {v('body_crossflow_eta')} x crossflow c_d {v('body_crossflow_cd')} (both estimated, inputs.json) x fuselage side area {side_area:.6f} m2 integrated from the spinner tip over geometry.json fuselage stations"),
         "attached_limit":eq("attached_limit","deg"),"tail_local_limit":eq("tail_local_limit","deg"),"tail_stall_end":eq("tail_stall_end","deg"),
         "tail_CD0":eq("tail_CD0","1"),"tail_k":eq("tail_k","1"),"tail_CD90":q(1.11+0.018*ar,"1"),
         "horizontal":dict(area=g["tail"]["area"],position=q([xh,0,zh],"m"),lift_slope=q(ah,"1/rad"),control_effectiveness=q(ceh,"1"),incidence=q(ih,"rad"),downwash_gradient=q(deps,"1")),
@@ -253,7 +268,7 @@ def derive(inputs=None):
       crash_hull_components=hull_names,
       plausibility=dict(mass_range=q([1.86,2.4],"kg","estimated","Manual 1.860 kg empty/2.190 kg with pack; widened upper reference-build limit"),inertia_reference=q(j[:3],"kg·m2",source=SOURCE+": same inventory box estimate; self-reference is no independent plausibility evidence")))
     validate_physical_identity(model)
-    return model,dict(mass=mass,cg=cg,inertia=j,stall_speed=vs,start_speed=speed,static_margin=(xarp-values["Cma"]/cla*c-cg_x)/c,CD0=cd0,tail_load_share=tail_share,virtual_mass=residue,virtual_station=xb)
+    return model,dict(mass=mass,cg=cg,inertia=j,stall_speed=vs,start_speed=speed,static_margin=(xarp-values["Cma"]/cla*c-cg_x)/c,CD0=cd0,tail_load_share=tail_share,virtual_mass=residue,virtual_station=xb,body_crossflow_area=body_cda)
 
 
 def derive_pack_variant(model):

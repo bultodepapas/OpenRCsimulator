@@ -44,6 +44,12 @@ class SelectionTests(unittest.TestCase):
                                    "weather": "calm", "soft_hull": False, "trim_profile": "production",
                                    "start_sha256": "a" * 64}])
 
+    def test_expanded_stock_selection_bound(self) -> None:
+        rows = [row(aircraft=f"fixture-{i}") for i in range(1530)]
+        self.assertEqual(len(promotion.selection_rows(rows)), 1530)
+        with self.assertRaises(promotion.AdmissionError):
+            promotion.selection_rows(rows + [row()])
+
     def test_unknown_case_duplicate_nonfixed_and_empty_refused(self) -> None:
         for rows in ([row(case="unknown")], [row(case="airborne")], [row(), row(start_sha256="b" * 64)],
                      [row(vehicle="helicopter")], [row(status="open")], [row(start_sha256="A" * 64)],

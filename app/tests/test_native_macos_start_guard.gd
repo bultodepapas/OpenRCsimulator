@@ -373,7 +373,7 @@ func _session(id: String, production: bool, world: Dictionary, field: Dictionary
 	return s
 
 
-## Two solved stock starts (reference and production trim) with the stock field, world and lake, as session_probe.gd.
+## Solved stock starts (reference and production trim) with the stock field, world and lake, as session_probe.gd.
 func _real_sessions() -> Dictionary:
 	var field: Dictionary = FieldLoader.load_from()
 	var lake: Dictionary = LakeLoader.load_from(LakeLoader.DEFAULT_PATH)
@@ -381,10 +381,11 @@ func _real_sessions() -> Dictionary:
 	_check("stock field, lake and world load", field.get("ok", false) and lake.get("ok", false) and built.get("ok", false))
 	if not built.get("ok", false): return {}
 	var sessions := {}
-	for spec: Array in [["jensen-das-ugly-stik-60", false], ["f4u-corsair-250", true]]:
+	for spec: Array in [["jensen-das-ugly-stik-60", false], ["f4u-corsair-250", true],
+			["big-gasser-123", true]]:
 		var s := _session(spec[0], spec[1], built.world, field.field, lake.lake)
 		if s != null: sessions["%s %s" % [spec[0], "production" if spec[1] else "reference"]] = s
-	_check("two solved stock sessions", sessions.size() == 2)
+	_check("three solved stock sessions", sessions.size() == 3)
 	return {sessions = sessions, context = [built.world, field.field, lake.lake]}
 
 

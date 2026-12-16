@@ -166,7 +166,7 @@ static func marker_error(marker: Dictionary, native: Dictionary, reference: Dict
 	if marker.get("engine_pair") != pair:
 		return "Mac package default engine pair differs from the embedded binding"
 	if not marker.get("allowed_selections") is Array or marker.allowed_selections.is_empty() \
-			or marker.allowed_selections.size() > 1428:
+			or marker.allowed_selections.size() > preload("res://sim/native_macos_domain.gd").MAX_STOCK_SELECTIONS:
 		return "Mac package default has no bounded selection set"
 	return ""
 

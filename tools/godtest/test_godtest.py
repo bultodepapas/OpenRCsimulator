@@ -83,6 +83,17 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan(parser().parse_args(["graphics-standard", "--phase", "recover"]))
 
+    def test_stock_paint_requires_an_airplane_and_loaded_model(self):
+        case = plan(parser().parse_args(["run", "big-gasser-pass", "--paint", "diamond_gp123"]))[0]
+        self.assertEqual(case["paint"], "diamond_gp123")
+        isolated = plan(parser().parse_args(["run", "big-gasser-pass", "--paint", "diamond_gp123",
+                                             "--entry", "isolated", "--phase", "recover"]))[0]
+        self.assertEqual(isolated["phases"], ["recover"])
+        for scenario, paint in (("startup", "diamond_gp123"), ("drone-hover", "diamond_gp123"),
+                                ("big-gasser-pass", "../custom"), ("big-gasser-pass", True)):
+            with self.subTest(scenario=scenario, paint=paint), self.assertRaises(ValueError):
+                catalog.scenario(scenario, {"paint": paint})
+
     def test_new_cases_are_uncapped_and_older_manifests_still_validate(self):
         for name in catalog.SCENARIOS:
             case = catalog.scenario(name)
@@ -283,6 +294,22 @@ class ArtifactTests(unittest.TestCase):
             self.assertEqual(value["data"], "valid")
             self.assertTrue(value["flight_observations"][0]["wheel_outside_runway_observed"])
             self.assertIn("outside the runway", (directory / "report.html").read_text())
+
+    def test_missing_and_substituted_paint_are_reported(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root) / "run"
+            artifacts(directory, aircraft=catalog.BIG_GASSER)
+            case = catalog.scenario("big-gasser-pass", {"paint": "diamond_gp123"})
+            write_json(directory / "manifest.requested.json", case)
+            write_json(directory / "manifest.resolved.json", dict(case, output_dir=str(directory)))
+            self.assertIn("loaded stock paint was not verified", report(directory)["issues"])
+            runtime = json.loads((directory / "runtime.json").read_text())
+            runtime["identity"]["flight_aircraft"] = None
+            runtime["phases"][0]["name"] = "loading"
+            write_json(directory / "runtime.json", runtime)
+            self.assertIn("loaded stock paint was not verified", report(directory)["issues"])
+            write_json(directory / "manifest.resolved.json", dict(case, paint="diamond", output_dir=str(directory)))
+            self.assertIn("resolved stock paint differs from the requested paint", report(directory)["issues"])
 
     def test_valid_stream_and_report(self):
         with tempfile.TemporaryDirectory() as root:

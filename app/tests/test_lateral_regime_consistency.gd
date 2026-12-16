@@ -1,0 +1,178 @@
+# FWU-03: the lateral-directional half of test_regime_consistency.gd. At each catalog airplane's start-speed level trim
+# the attached empirical oracle (Aero._global_loads) and the local strip/tail/body law (Aero._local_loads) are evaluated
+# separately, aerodynamic loads only (no propulsion or slipstream), aileron and rudder neutral, zero rates:
+#   CYβ, Clβ, Cnβ by central differences in sideslip (±0.25°) about the CG; force by q·S, moments by q·S·b, body axes
+#   (the axes in which the flight blend interpolates the two loads).
+#   Steady roll helix: full right aileron throw (differential and elevon mix as the radio maps it), trim elevator, β = 0,
+#   r = 0; p solved by bisection so that each law's own rolling moment is zero; p̂ = p·b/(2V). Clp is printed, not checked.
+# Bands are relative to the oracle with an absolute floor for derivatives near zero. Every out-of-band value today is a
+# named exception below with its cause and the plan step that closes it: docs/plans/fixed-wing-physics-unification.md.
+# A value worse than its exception band fails; an excepted value back inside the default band fails too (stale exception).
+#
+# Body axes: the oracle's side force includes the drag that turns with the wind (−CD·β); the flat strips see no spanwise
+# flow, so the local wing drag stays in the symmetry plane. Hence the body CYβ ratio is (fin + body)/(CYb − CD) and sits at
+# 0.95–0.97 on airframes whose fin + body keys equal CYb, and below the data-level ratio where they do not (Stik family
+# 0.47 against 0.51). The oracle's moments about the CG include its side force carried from the reference point, so a
+# missing local side force also moves Clβ (reference point above the CG) and Cnβ (ahead of it).
+# Run: godot --headless --path . --script res://tests/test_lateral_regime_consistency.gd
+extends SceneTree
+
+const AD := preload("res://physics/aircraft_data.gd")
+const Air := preload("res://physics/air_data.gd")
+const Aero := preload("res://physics/aero.gd")
+const Trim := preload("res://physics/trim.gd")
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const Surfaces := preload("res://physics/control_surfaces.gd")
+
+const RHO := 1.225
+const G := 9.80665
+const BETA_STEP_DEG := 0.25
+const ROLL_BRACKET_PHAT := 0.6 # upper end of the roll-rate bisection, p·b/(2V)
+const ROLL_ITERATIONS := 60
+const QUANTITIES := ["CYb", "Clb", "Cnb", "roll"]
+## Default relative bands on the oracle's value.
+const BANDS := { CYb = 0.10, Clb = 0.10, Cnb = 0.10, roll = 0.15 }
+## Absolute floors (per rad). At 10° of sideslip 0.002 is a moment coefficient of 0.00035: under 0.6° of rudder on the
+## weakest rudder in the fleet (Turbo Lumber, Cnδr −0.035) and 0.5° of aileron on the weakest roll control (MoonRunner,
+## Clδa 0.043). 0.01 for side force is 0.0017·q·S at 10°, about 0.4 % of the weight at CL 0.4.
+const FLOORS := { CYb = 0.01, Clb = 0.002, Cnb = 0.002, roll = 0.0 }
+## Documented exceptions (aircraft id → { quantity: relative band }), measured 2026-12-16 with a 0.02–0.03 margin.
+## Side force (FWU-37 after FWU-25; audit F4): fin + body keys below the oracle's CYb. Basic and electric Stiks follow the
+## 61FX witness and the donor. The same missing force at the reference point, 7 cm above the Stik CG, gives the family's
+## Clβ step about the CG (0.84 although its dihedral key matches) and, 3.7 cm ahead of the electric Stik's CG, its Cnβ step.
+## Dihedral (FWU-30; audit F4): no wing_body_cl_beta on P51, AV, TL.
+## Roll helix (FWU-40 is the nearest step; no step owns Clp yet): the local strips' roll damping is 76–81 % of the
+## oracle's Clp on every conventional airplane except the Stiks (1.07), while full-throw aileron power at p = 0 matches
+## the oracle on EXG, P51, F4U and TL. The full-span aileron of audit F8 is therefore not the main cause here.
+## MoonRunner: strip Clp is 2.1 times the identified value (audit X99 row), so it rolls at about half the oracle's rate.
+## MoonRunner CYβ (not in the audit): its fin + body keys equal CYb, but CD/|CYb| is the fleet's largest (0.18), so the
+## wing drag missing from the local side force (see above) puts it 14 % low. No plan step owns it yet.
+const EXCEPTIONS := {
+	"jensen-das-ugly-stik-60": { CYb = 0.56, Clb = 0.19 },
+	"stik-glow-61fx-2t": { CYb = 0.56, Clb = 0.19 },
+	"stik-glow-55ax-2t": { CYb = 0.56, Clb = 0.19 },
+	"stik-glow-fs64v-4t": { CYb = 0.56, Clb = 0.19 },
+	"stik-electric-6s": { CYb = 0.56, Clb = 0.19, Cnb = 0.14 },
+	"gp-extra-300s-60": { roll = 0.33 },
+	"extra-300-electric": { roll = 0.27 },
+	"big-gasser-123": { roll = 0.27 },
+	"guaro3d-twin-porter": { roll = 0.29 },
+	"p51d-mustang-120": { CYb = 0.40, Clb = 0.60, roll = 0.27 },
+	"f4u-corsair-250": { roll = 0.35 },
+	"sebart-avanti-s-a200-p100rx": { CYb = 0.29, Clb = 0.45, roll = 0.27 },
+	"turbo-lumber-evolution": { CYb = 0.65, Clb = 0.93, roll = 0.33 },
+	"moonrunner-x99": { CYb = 0.16, roll = 0.48 },
+}
+
+var _failures := 0
+var _count := 0
+
+
+func _check(label: String, ok: bool, detail := "") -> void:
+	_count += 1
+	print(("ok   " if ok else "FAIL ") + label + ("" if detail.is_empty() else "  " + detail))
+	if not ok:
+		_failures += 1
+
+
+func _initialize() -> void:
+	var visited := PackedStringArray()
+	for entry in Catalog.airplane_flyable_entries():
+		if String(entry.data).is_empty():
+			continue
+		var loaded: Dictionary = AD.load_file(entry.data)
+		_check("%s: aircraft data loads" % entry.id, loaded.ok, str(loaded.get("errors", [])))
+		if loaded.ok:
+			visited.append(entry.id)
+			_aircraft(entry.id, loaded.model)
+	for id: String in EXCEPTIONS:
+		_check("exception %s names a fleet airplane" % id, visited.has(id))
+		for quantity: String in EXCEPTIONS[id]:
+			_check("exception %s.%s names a checked quantity" % [id, quantity], QUANTITIES.has(quantity))
+	print("%d checks, %d failed" % [_count, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func _aircraft(id: String, model: Dictionary) -> void:
+	var V: float = model.start_speed
+	var t := Trim.solve("level", V, model, G, model.controls.throw_rad)
+	_check("%s: level trim at %.0f m/s" % [id, V], t.ok, t.message)
+	if not t.ok:
+		return
+	var o := _derivatives(model, V, t.alpha, t.elevator, "oracle")
+	var l := _derivatives(model, V, t.alpha, t.elevator, "local")
+	o.roll = _roll_helix(model, V, t.alpha, t.elevator, "oracle")
+	l.roll = _roll_helix(model, V, t.alpha, t.elevator, "local")
+	print("%-28s CYβ %.3f/%.3f %.2f | Clβ %.4f/%.4f %.2f | Cnβ %.4f/%.4f %.2f | p̂ %.3f/%.3f %.2f (Clp %.3f/%.3f)" % [id,
+		o.CYb, l.CYb, l.CYb / o.CYb, o.Clb, l.Clb, l.Clb / o.Clb, o.Cnb, l.Cnb, l.Cnb / o.Cnb,
+		o.roll, l.roll, l.roll / o.roll, o.Clp, l.Clp])
+	_check("%s: roll helix bracketed for both laws" % id, is_finite(o.roll) and is_finite(l.roll))
+	if not (is_finite(o.roll) and is_finite(l.roll)):
+		return
+	var excepted: Dictionary = EXCEPTIONS.get(id, {})
+	for quantity: String in QUANTITIES:
+		var oracle: float = o[quantity]
+		var local: float = l[quantity]
+		var error := absf(local - oracle)
+		var default_tolerance := maxf(float(BANDS[quantity]) * absf(oracle), float(FLOORS[quantity]))
+		if excepted.has(quantity):
+			var band: float = excepted[quantity]
+			_check("%s: local %s %.4f within its %.0f %% exception band of the oracle's %.4f" % [id, quantity, local, 100.0 * band, oracle],
+				error <= maxf(band * absf(oracle), float(FLOORS[quantity])))
+			_check("%s: %s still outside the %.0f %% default band (remove the exception once fixed)" % [id, quantity, 100.0 * float(BANDS[quantity])],
+				error > default_tolerance, "local/oracle %.3f" % (local / oracle))
+		else:
+			_check("%s: local %s %.4f within %.0f %% of the oracle's %.4f" % [id, quantity, local, 100.0 * float(BANDS[quantity]), oracle],
+				error <= default_tolerance)
+
+
+func _state(V: float, alpha: float, beta: float, p: float) -> PackedFloat64Array:
+	return PackedFloat64Array([0, 0, -100, V * cos(alpha) * cos(beta), V * sin(beta), V * sin(alpha) * cos(beta), 1, 0, 0, 0, p, 0, 0])
+
+
+func _loads(model: Dictionary, V: float, alpha: float, beta: float, p: float, d: Dictionary, which: String) -> PackedFloat64Array:
+	var s := _state(V, alpha, beta, p)
+	var air := Air.compute(s, PackedFloat64Array([0, 0, 0]), RHO)
+	if which == "oracle":
+		return Aero._global_loads(s, air, d, model, RHO)
+	return Aero._local_loads(s, air, d, model, RHO)
+
+
+## Sideslip derivatives and roll damping about the CG at (V, α, δe), aileron and rudder neutral.
+func _derivatives(model: Dictionary, V: float, alpha: float, de: float, which: String) -> Dictionary:
+	var S: float = model.reference.S
+	var b: float = model.reference.b
+	var qbar := 0.5 * RHO * V * V
+	var h := deg_to_rad(BETA_STEP_DEG)
+	var hp := 0.02 # p̂ step
+	var d := { elevator = de, aileron_right = 0.0, aileron_left = 0.0, rudder = 0.0 }
+	var bp := _loads(model, V, alpha, h, 0.0, d, which)
+	var bm := _loads(model, V, alpha, -h, 0.0, d, which)
+	var pp := _loads(model, V, alpha, 0.0, hp * 2.0 * V / b, d, which)
+	var pm := _loads(model, V, alpha, 0.0, -hp * 2.0 * V / b, d, which)
+	return {
+		CYb = (bp[1] - bm[1]) / (2.0 * h) / (qbar * S),
+		Clb = (bp[3] - bm[3]) / (2.0 * h) / (qbar * S * b),
+		Cnb = (bp[5] - bm[5]) / (2.0 * h) / (qbar * S * b),
+		Clp = (pp[3] - pm[3]) / (2.0 * hp) / (qbar * S * b),
+	}
+
+
+## Steady roll rate p̂ at full right aileron where this law's rolling moment vanishes; NAN when not bracketed.
+func _roll_helix(model: Dictionary, V: float, alpha: float, de: float, which: String) -> float:
+	var b: float = model.reference.b
+	var d := Surfaces.deflections_from_surfaces(
+		Surfaces.surface_deflections_deg({ roll = 1.0, pitch = 0.0, yaw = 0.0 }, model.controls.throw_deg))
+	d.elevator = de
+	d.rudder = 0.0
+	var lo := 0.0
+	var hi := ROLL_BRACKET_PHAT * 2.0 * V / b
+	if not (_loads(model, V, alpha, 0.0, lo, d, which)[3] > 0.0 and _loads(model, V, alpha, 0.0, hi, d, which)[3] < 0.0):
+		return NAN
+	for i in ROLL_ITERATIONS:
+		var mid := 0.5 * (lo + hi)
+		if _loads(model, V, alpha, 0.0, mid, d, which)[3] > 0.0:
+			lo = mid
+		else:
+			hi = mid
+	return 0.5 * (lo + hi) * b / (2.0 * V)

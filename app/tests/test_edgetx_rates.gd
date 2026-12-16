@@ -145,7 +145,8 @@ func _session() -> void:
 	f.rate_profile = "sport"
 	var changes: Array = []
 	f.rate_profile_changed.connect(func(active: bool) -> void: changes.append(active))
-	check("a bound switch owns the choice: the toggle is refused", not f.toggle_rate_profile())
+	check("a bound switch owns the choice even before OFF", not f.toggle_rate_profile()
+		and not f.can_select_rate_profile() and not f.select_rate_profile("full"))
 	_poll(f.radio, {6: 1.0})
 	f._apply_rate_switch()
 	check("a switch never seen at OFF keeps the current profile", f.rate_profile == "sport" and changes.is_empty())

@@ -5821,9 +5821,155 @@
               }
             }
           ]
+        },
+        "normal_force": {
+          "$ref": "#/$defs/evidence",
+          "properties": {
+            "unit": {
+              "const": "1"
+            },
+            "value": {
+              "type": "array",
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "const": 0,
+                      "minimum": -1.7976931348623157e+308,
+                      "maximum": 1.7976931348623157e+308
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 0.0,
+                      "maximum": 1.0
+                    }
+                  ],
+                  "items": false
+                }
+              ],
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 1.0
+                  }
+                ],
+                "items": false
+              }
+            }
+          }
+        },
+        "pfactor_moment": {
+          "$ref": "#/$defs/evidence",
+          "properties": {
+            "unit": {
+              "const": "1"
+            },
+            "value": {
+              "type": "array",
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "const": 0,
+                      "minimum": -1.7976931348623157e+308,
+                      "maximum": 1.7976931348623157e+308
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 0.0,
+                      "maximum": 1.0
+                    }
+                  ],
+                  "items": false
+                }
+              ],
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 1.7976931348623157e+308
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 1.0
+                  }
+                ],
+                "items": false
+              }
+            }
+          }
+        },
+        "slipstream": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/slipstream"
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "edge_fraction"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "reverse_fade"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "transport_speed_floor"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "wing_stations"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "dependentRequired": {
+        "normal_force": [
+          "thrust_angles"
+        ],
+        "pfactor_moment": [
+          "thrust_angles"
+        ],
+        "slipstream": [
+          "thrust_angles"
+        ]
+      }
     },
     "electricNoLoadContext": {
       "type": "object",

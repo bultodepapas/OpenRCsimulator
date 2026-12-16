@@ -100,7 +100,7 @@ static func identity_error(marker: Dictionary, receipt_sha: String, row: Diction
 	if cpu != "Apple M1" or marker.get("hardware_model") != "MacBookAir10,1":
 		return "Mac default hardware has not been qualified"
 	if not marker.get("allowed_selections") is Array or marker.allowed_selections.is_empty() \
-			or marker.allowed_selections.size() > 1428:
+			or marker.allowed_selections.size() > preload("res://sim/native_macos_domain.gd").MAX_STOCK_SELECTIONS:
 		return "Mac default qualification has no bounded selection set"
 	return ""
 

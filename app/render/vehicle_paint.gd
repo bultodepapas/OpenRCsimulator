@@ -390,10 +390,16 @@ static func _display_engine(root: Node3D, path: String) -> bool:
 	if installed != null:
 		return true
 	var mount := root.find_child("propeller_mount", true, false) as Node3D
-	var scene := load(path) as PackedScene
-	if mount == null or scene == null:
+	if mount == null or not ResourceLoader.exists(path, "PackedScene"):
 		return false
-	var engine := scene.instantiate() as Node3D
+	var scene := load(path) as PackedScene
+	if scene == null or not scene.can_instantiate():
+		return false
+	var instance := scene.instantiate()
+	if not instance is Node3D:
+		if instance != null: instance.free()
+		return false
+	var engine := instance as Node3D
 	engine.name = "DiamondGP123"
 	engine.scene_file_path = ""
 	engine.set_meta("openrc_section", "core")

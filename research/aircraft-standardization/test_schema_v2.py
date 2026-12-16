@@ -358,6 +358,27 @@ def build_cases(app: Path) -> list[Case]:
     combustion_motor["propulsion"]["motor"] = deepcopy(electric["propulsion"]["motor"])
     electric_engine = add("reject:electric-with-combustion-engine", electric, schema_ok=False, loader_ok=False)
     electric_engine["propulsion"]["engine"] = deepcopy(stik["propulsion"]["engine"])
+
+    # FWU-20/21: an electric propeller admits the combustion normal force, P-factor and segmented tail wake
+    # with authored thrust_angles. Hub in-plane force, wing stations and the smooth/transported wake stay refused.
+    corsair_prop = fleet["f4u_corsair_250"]["propulsion"]["propeller"]
+    electric_terms = add("electric-propeller:terms", fleet["stik_electric_6s"], schema_ok=True, loader_ok=True)
+    for key in ("normal_force", "pfactor_moment", "slipstream"):
+        electric_terms["propulsion"]["propeller"][key] = deepcopy(corsair_prop[key])
+    add("reject:electric-propeller-terms-without-thrust-angles", electric_terms,
+        schema_ok=False, loader_ok=False)["propulsion"]["propeller"].pop("thrust_angles")
+    add("reject:electric-propeller-hover-h-force", electric_terms, schema_ok=False, loader_ok=False)[
+        "propulsion"]["propeller"]["hover_h_force"] = {
+            "value": 0.01, "unit": "1", "kind": "estimated", "source": "FWU-20 refusal fixture"}
+    add("reject:electric-propeller-wing-stations", electric_terms, schema_ok=False, loader_ok=False)[
+        "propulsion"]["propeller"]["slipstream"]["wing_stations"] = {
+            "value": [0.1, 0.3, 0.6, 0.2], "unit": "m", "kind": "estimated", "source": "FWU-21 refusal fixture"}
+    add("reject:electric-propeller-transported-wake", electric_terms, schema_ok=False, loader_ok=False)[
+        "propulsion"]["propeller"]["slipstream"]["transport_speed_floor"] = {
+            "value": 0.5, "unit": "m/s", "kind": "estimated", "source": "FWU-21 refusal fixture"}
+    pusher_wake = add("reject:electric-pusher-wake", fleet["moonrunner_x99"], schema_ok=True, loader_ok=False,
+                      classification="coupled-runtime-only")
+    pusher_wake["propulsion"]["propeller"]["slipstream"] = deepcopy(corsair_prop["slipstream"])
     gear_contradiction = add("reject:locked-up-with-contacts", stik, schema_ok=False, loader_ok=False)
     gear_contradiction["capabilities"]["gear"] = "locked_up"
     zero_inertia = add("reject:zero-inertia-reference", stik, schema_ok=False, loader_ok=False)

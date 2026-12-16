@@ -988,6 +988,12 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         if loaded and (not isinstance(identity, dict) or any(identity.get(key) != manifest["aircraft"] for key in ("requested", "flight", "model"))):
             problems.append("flight aircraft identity differs from the selected vehicle or is missing")
             coverage = "partial"
+        if requested_manifest.get("paint") != manifest.get("paint"):
+            problems.append("resolved stock paint differs from the requested paint")
+            coverage = "partial"
+        if "paint" in manifest and (not loaded or not isinstance(identity, dict) or identity.get("paint") != manifest["paint"]):
+            problems.append("loaded stock paint was not verified")
+            coverage = "partial"
     for phase in phase_records:
         if phase.get("name") in catalog.ROTOR_PHASES and phase.get("status") == "complete" and (
                 not manifest_valid or not rotor_receipt_valid(phase, manifest)):

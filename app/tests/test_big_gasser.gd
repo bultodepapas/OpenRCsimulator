@@ -15,6 +15,7 @@ const Air := preload("res://physics/air_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const Controller := preload("res://input/controller_profile.gd")
 const Commands := preload("res://input/commands.gd")
+const PauseMenu := preload("res://ui/pause_menu.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const M := preload("res://physics/math3d.gd")
 const Builder := preload("res://render/airplane.gd")
@@ -107,10 +108,42 @@ func _installation(session: Node) -> void:
 			check("loaded shaft speed and thrust", rpm > 6400. and rpm < 7300. and absf(rpm - prop.max_rpm) < .1
 				and tq[0] > 1.7 * model.mass_kg * 9.80665 and tq[0] < 2.4 * model.mass_kg * 9.80665)
 	print("BG_STATIC_RPM_N ", JSON.stringify(points))
+	_propeller_power(prop)
 	_static_control_authority(model)
 	_wing_loads(model)
 	_hover_wash(model)
 	_hub_loads(model)
+
+
+## At positive thrust, even a lossless disk must supply induced power.
+## Through the braking and windmilling regions the shaft can recover at
+## most the power extracted by the axial drag. Sample between table knots.
+func _propeller_power(prop: Dictionary) -> void:
+	var rho := 1.225
+	var rpm: float = prop.max_rpm
+	var area: float = PI * prop.diameter ** 2 / 4.
+	var margin := INF
+	var peak := 0.
+	var peak_j := 0.
+	var windmilling := false
+	for i in 1501:
+		var speed: float = i / 1000. * rpm / 60. * prop.diameter
+		var tq := Prop.thrust_torque(M.scale(Prop.axis(prop), speed), rpm, prop, rho)
+		var power := tq[1] * TAU * rpm / 60.
+		var minimum := tq[0] * speed
+		if tq[0] > 0.:
+			minimum = .5 * tq[0] * (speed + sqrt(speed ** 2 + 2. * tq[0] / (rho * area)))
+			if power > 0. and tq[0] * speed / power > peak:
+				peak = tq[0] * speed / power
+				peak_j = tq[2]
+		elif power < 0.:
+			windmilling = true
+		if not (power >= minimum and is_finite(power) and is_finite(minimum)):
+			check("propeller power balance at J=%.3f" % tq[2], false)
+			return
+		margin = minf(margin, power - minimum)
+	check("drive and windmill regions sampled", peak > 0. and windmilling)
+	print("BG_POWER ", JSON.stringify({peak_efficiency = peak, advance_ratio = peak_j, least_margin_w = margin}))
 
 
 func _elevator_polar(model: Dictionary) -> void:
@@ -413,6 +446,17 @@ func _scuff_coverage(plane: Node3D, paint: String) -> void:
 	var scuffs := Scuffs.new()
 	var candidates := scuffs.pose_candidates(plane)
 	check("compact exterior scuff set " + paint, candidates.size() <= 16)
+	var source := 0
+	var prepared := 0
+	var counted := {}
+	for candidate: Dictionary in candidates:
+		var mesh: Mesh = candidate.node.mesh
+		if counted.has(mesh): continue
+		counted[mesh] = true
+		source += mesh.get_faces().size()
+		prepared += candidate.bvh.get_faces().size()
+	print("BG_SCUFF ", paint, " triangles ", source / 3, " -> ", prepared / 3)
+	check("skip mixed assembly interiors " + paint, prepared > 0 and prepared < .9 * source)
 	for point: Vector3 in [Vector3(0., -.12, -.25), Vector3(0., -.12, .5),
 			Vector3(.9, -.06, .2), Vector3(-.9, -.06, .2), Vector3(.3, .1, 1.45),
 			Vector3(.25, -.32, .05), Vector3(-.25, -.32, .05)]:
@@ -535,4 +579,43 @@ func _device_tape(session: Node) -> void:
 				expected = session.commands.roll * (1. if sport else 2. / 3.)
 			check(kind + " conditioned and accepted", session.commands.roll > 0. and session.sim.fault_reason.is_empty()
 				and absf(session.sim.inputs[0] - expected) < 1e-7 and absf(session.surfaces().roll - expected) < 1e-7)
+		_pause_rates(session, kind, sample, axes)
 		session.radio.disconnect_device()
+
+
+func _pause_rates(session: Node, kind: String, sample: Callable, axes: PackedFloat64Array) -> void:
+	var pause := PauseMenu.new()
+	session.sim.set_paused(true)
+	root.add_child(pause)
+	pause.show_for(session)
+	pause.set_more_options_open(true)
+	var picker := pause.rates_picker
+	var simulator := kind != "radio"
+	check(kind + " pause rate ownership", picker.is_visible_in_tree() == simulator)
+	if simulator:
+		check(kind + " starts on Sport", picker.selected == 1)
+		picker.select(2)
+		picker.item_selected.emit(2)
+		check(kind + " Full paired with Normal", session.rate_profile == "full"
+			and session.toggle_rate_profile() and session.rate_profile == "normal"
+			and session.toggle_rate_profile() and session.rate_profile == "full")
+	else:
+		check("transmitter refuses simulator rates", not session.select_rate_profile("full"))
+	pause.free()
+	session.sim.set_paused(false)
+	for direction: float in [1., -1.]:
+		for name: String in ["pitch", "yaw"]:
+			var channel: Dictionary = session.radio.profile[name]
+			axes[channel.axis] = -direction if channel.invert else direction
+			session.radio.on_motion(7, channel.axis, axes[channel.axis])
+		var start: int = session.sim.tick
+		# Two 100 ms half strokes allow a complete reversal between stops.
+		for tick in 48:
+			session.radio.poll(sample, session.sim.dt())
+			session.commands = session.radio.sticks()
+			session.sim.inputs = session._inputs()
+			session.sim.step()
+		var angles: Dictionary = session.surface_angles_deg()
+		check(kind + " full tail travel " + str(direction), session.sim.tick == start + 48
+			and session.sim.fault_reason.is_empty() and absf(session.surfaces().roll - session.commands.roll) < 1e-7
+			and is_equal_approx(angles.elevator, direction * 35.) and is_equal_approx(angles.rudder, direction * 35.))

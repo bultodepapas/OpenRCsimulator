@@ -2,19 +2,31 @@
 
 **OpenRC Simulator · AS-VF / BG-00…10 · 16 December 2026**
 
-**Experimental build.** Select **Big Gasser 123** in Home → Aircraft or run `tools/godtest/godtest run big-gasser-pass --headless`. [Flight instructions and initial measurements](../research/big-gasser/2026-12-16-realism.md) cover all four finishes, Sport response, gasoline and servo audio, throttle-linked show smoke and native verification. [Research findings](../research/big-gasser/2026-12-16-evidence.md) explain the open questions. [Powered 3D results](../research/big-gasser/2026-12-16-powered-3d.md) cover hover, roll arrest, knife edge and spins. Real powered moments, loaded servo response and pilot acceptance remain open.
+**Experimental build.** Select **Big Gasser 123** in Home → Aircraft or run `tools/godtest/godtest run big-gasser-pass --headless`. [Flight instructions and initial measurements](../research/big-gasser/2026-12-16-realism.md) cover the four original finishes, Sport response, gasoline and servo audio, throttle-linked show smoke and native verification. [Research findings](../research/big-gasser/2026-12-16-evidence.md) explain the open questions. [Powered 3D results](../research/big-gasser/2026-12-16-powered-3d.md) cover hover, roll arrest, knife edge and spins. Real powered moments, loaded servo response and pilot acceptance remain open.
 
 Build one original, experimental 3D aerobat around the owner's Extra 300 v19 artwork and a **GP123-class gasoline twin turning a 28×10 two-blade propeller**. Start with a 2.6416 m span and about 13 kg ready for takeoff. Keep the short fuselage and four finishes. Give the aircraft its own mass distribution, controls, propeller tables, sound and smoke. The real aircraft below are references for the design. No manufacturer replica or validated GP123 performance is claimed.
 
 **Pilot outcome.** The pilot should be able to draw a straight fast line with small corrections, stop a roll on a chosen heading, feel the airframe carry through a throttle chop, then use a burst of power to catch the tail below stall. A stationary hover should demand active corrections. A free torque roll, a held hover and an accelerated vertical exit should feel distinctly different. Every effect must be traceable to a control, force, moment or sensory cue.
 
-**First decision.** Use the current surface and linkage limits for the first engineering flight. Test the larger throws separately. Blender found rudder/elevator intersections at ±40°. Use Full for the high-travel flight cards. Sport retains the reduced elevator and rudder limits.
+**First decision.** Use the current surface and linkage limits for the first engineering flight. Test the larger throws separately. Blender found rudder/elevator intersections at ±40°. For simulator-owned rates, select **Pause → Rates → Full** for the high-travel flight cards. On short windows open **More options** first. Sport keeps the elevator at 11° and rudder at 20°. Full opens both to 35°. See [rate ownership and expo](../FIRST-LAUNCH.md).
 
 [Delivery and Blender evidence](../research/big-gasser/2026-12-16-delivery.md) · [Roadmap and acceptance](../../ROADMAP.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Track owners](../TRACKS.md) · [One-engine review rule](one-engine.md#decision)
 
 [BG-03 and BG-09 follow-up](../research/big-gasser/2026-12-16-hub-sources.md) covers hub damping, spin recovery and the remaining high-angle pitch deficit.
 
 [BG-05d elevator and inverted harrier](../research/big-gasser/2026-12-16-elevator.md) separates the elevator lift increment from the stall shift. Measure tail flow and pitch moment before revising upright high-angle trim or increasing travel.
+
+## BG-05e · Flight and integration audit
+
+The [audit results and next measurements](../research/big-gasser/2026-12-16-flight-audit.md) cover the five steps below.
+
+The [earlier comparison](../research/big-gasser/2026-12-16-3d-audit.md) predates the powered wing. Use the [powered tests](../research/big-gasser/2026-12-16-powered-3d.md) and [split elevator results](../research/big-gasser/2026-12-16-elevator.md) for the current starting point. Keep the Stik reference, mechanical stops, 240 Hz step, fuel, balance, audio and smoke unchanged.
+
+1. **BG-06 / BG-09 baseline.** Freeze the stock Gasser and electric Extra. Record small pitch and yaw reversals from trim, verify complete native and reference logs and run matched trim, stall, speed and roll cards. Compare one regenerated aircraft at a time with its original command tape and solver. Use the existing hover, torque-roll, inverted harrier and spin tests to guard the separated regime.
+2. **BG-05e damping.** The original generators stored CG pitch and yaw damping directly as reference-point moments. The runtime then added a second moment from the rate forces. The solver expects a moment about the aerodynamic reference point. Share the [Twin Porter conversion](../../research/guaro3d-twin-porter/build_aircraft.py), keeping the force slopes and residual body yaw term. Check positive and negative rate perturbations against the physical tail force times its CG arm, with the Porter as a control. Require unchanged Porter bytes, zero-rate trim and exact native/reference agreement. Rebuild dependent identities.
+3. **BG-04 flight controls.** A Home start pairs Sport and Normal. Neither supplies the pitch and yaw travel of the 3D cards. Expose an explicit Normal, Sport or Full choice in Pause for simulator-owned rates. Preserve the current default, two-position pairing, device expo, trims, log events and ownership of a bound radio switch. Test both the Gasser and Stik, including unavailable profiles, real tick sampling and reversal.
+4. **BG-07 presentation and cost.** Inspect mixed meshes on every delivered finish. Exclude identifiable enclosed cockpit and structure triangles from contact-mark acceleration structures at preparation time. Preserve the exterior, moving controls, canopy, skin overrides and collision geometry. Count the triangles actually submitted, check hits and cache invalidation. Follow the Timber builder's failure handling for a missing Diamond engine. Check another paint family.
+5. **BG-03 / BG-09 limits.** Check the interpolated propeller power budget and make upright high-angle elevator saturation visible in regression results. Require a bounded pitch residual and measured wake coverage before considering more travel. Keep the estimated wake radius and engine curve until matched measurements can distinguish them. Compare loaded servo movement, snap release timing, spin descent, ground steering, device latency, mixed audio and rendered cost separately under the gates below.
 
 ## 3D improvement sequence
 
@@ -108,7 +120,7 @@ This is a **worked estimate** for the first generator and a sensitivity study. P
 | Receiver, switches, wiring and linkages | 0.330 | 144 | 0 | −40 |
 | Gasoline premix, 0.90 L full | 0.6731 | 178 | 0 | −40 |
 
-The [GP123 listing](https://www.gpengine.world/product/17/25) labels 2,300 g as total weight and lists ignition and mufflers separately. This sheet assumes they are additional. Confirm the boundary by weighing the assembly, including plugs and fasteners. Recompute a second case if included. Do not add a second set of accessories. Servo masses use the hardware below. All other group masses and all stations are estimates. Smoke starts as a visual effect with no extra consumable.
+The [GP manual, page 3](https://www.gpengine.world/archive/news/item/GP%20Engine_Instruction%20Manual_updated%202023.6.28.pdf#page=3) lists the GP123 V2 at 2,300 g net with ignition and mufflers listed separately. Count each once. Confirm the actual installed mass including plugs and fasteners on a scale. Servo masses use the hardware below. All other group masses and all stations are estimates. Smoke starts as a visual effect with no extra consumable.
 
 Use the [fuel registry](../../app/data/fuels/openrc-fuel-registry.json) `gasoline_premix_40_1`, estimated 0.74785 kg/L at 288.15 K. The 0.90 L capacity is a choice within the [GP manual's tank class](https://www.gpengine.world/archive/news/item/GP%20Engine_Instruction%20Manual_updated%202023.6.28.pdf). Fit and measure the actual box volume, unusable remainder and feed. Dry is a balance case. Flight at exhaustion still carries unusable liquid.
 

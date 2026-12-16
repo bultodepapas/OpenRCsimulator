@@ -57,7 +57,7 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
-## Diagnostic only. Use one high-alpha seed so a retry on the attached
+## Use one high-alpha seed so a retry on the attached
 ## branch cannot hide a root outside the rig's limits. Never fly that root.
 func _scan_high_alpha(model: Dictionary) -> void:
 	var limits: Dictionary = model.controls.throw_rad
@@ -70,6 +70,7 @@ func _scan_high_alpha(model: Dictionary) -> void:
 		if t.residual <= 1e-8 and absf(t.roll_command) <= 1. and absf(t.yaw_command) <= 1. and t.throttle >= 0. and t.throttle <= 1.:
 			row.alpha_deg = rad_to_deg(t.alpha)
 			row.elevator_up_deg = -rad_to_deg(t.elevator)
+			row.elevator_reserve_deg = rad_to_deg(limits.elevator - absf(t.elevator))
 			row.throttle = t.throttle
 			var bounded := PackedFloat64Array([t.alpha, clampf(t.elevator, -limits.elevator, limits.elevator),
 				t.throttle, t.beta, t.aileron, t.rudder])
@@ -89,6 +90,15 @@ func _scan_high_alpha(model: Dictionary) -> void:
 				if piece.surface == "horizontal":
 					area += Wash.immersion(piece, wake, prop.slipstream.hub, prop, v, M.norm(v), model).area
 			row.tail_fraction = area / model.surfaces.horizontal.area
+		# BG-09. Preserve a high-incidence solution at every station and
+		# flag lost authority. A newly attainable solution is welcome.
+		var resolved: bool = row.has("bounded_pitch_nm") and row.alpha_deg > (35. if speed <= 13. else 18.) \
+			and row.tail_fraction >= 0. and row.tail_fraction <= 1.
+		if not resolved or not (absf(row.bounded_pitch_nm) <= 10.) \
+				or (speed >= 17. and not t.ok) or (t.ok and absf(row.bounded_pitch_nm) > 1.e-6) \
+				or (not t.ok and not (row.elevator_reserve_deg < 0. and row.bounded_pitch_nm < 0.)):
+			printerr("BG_TRIM unresolved high-angle balance at ", speed, " m/s")
+			failures += 1
 		print("BG_TRIM ", JSON.stringify(row))
 
 

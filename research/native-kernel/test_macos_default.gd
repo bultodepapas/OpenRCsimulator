@@ -8,7 +8,7 @@ const Flight := preload("res://sim/flight_session.gd")
 const Log := preload("res://sim/flight_log.gd")
 const Reader := preload("res://tools/flight_log_cli.gd")
 const OutOfTrim := preload("res://sim/out_of_trim.gd")
-const STIK := "jensen-das-ugly-stik-60"
+var _aircraft := "big-gasser-123" if "--test-big-gasser" in OS.get_cmdline_user_args() else "jensen-das-ugly-stik-60"
 const START_TIMEOUT_MS := 180000
 
 var _checks := 0
@@ -29,7 +29,7 @@ func _check(condition: bool, label: String, detail: String = "") -> void:
 func _launch(extra: PackedStringArray) -> Node:
 	var main: Node = MainScene.instantiate()
 	main.external_controller_selection = true
-	var args := PackedStringArray(["--quick-flight", "--aircraft=" + STIK, "--weather=calm", "--soundscape=off"])
+	var args := PackedStringArray(["--quick-flight", "--aircraft=" + _aircraft, "--weather=calm", "--soundscape=off"])
 	args.append_array(extra)
 	main.set_user_args(args)
 	root.add_child(main)
@@ -468,15 +468,16 @@ func _run() -> void:
 	if OS.get_name() != "macOS" or Engine.get_architecture_name() != "arm64" or OS.has_feature("template_release"):
 		_check(false, "source-editor Mac arm64 is required")
 	else:
+		print("MACOS_DEFAULT_AIRCRAFT ", _aircraft)
 		print("MACOS_DEFAULT_HARDWARE ", JSON.stringify({cpu = OS.get_processor_name(), model = OS.get_model_name()}))
 		var qualified_start := {}
 		var main: Node = await _launch(PackedStringArray())
 		if main != null:
 			var session: Node = main.session
 			var identity: Dictionary = session.stage_backend_identity()
-			_check(session.is_flyable() and session.expected_aircraft_id == STIK \
+			_check(session.is_flyable() and session.expected_aircraft_id == _aircraft \
 				and session.trim_throttle == Flight.CRUISE_TRIM_THROTTLE and session.start_choice == Flight.START_RUNWAY,
-				"Quick Flight selects stock Jensen and production trim", str(session.stage_backend_status()))
+				"Quick Flight selects the stock aircraft and production trim", str(session.stage_backend_status()))
 			_check(session.automatic_native_macos and not session.experimental_native_macos \
 				and session.stage_backend_status().requested == "native" and identity.get("backend") == "native" \
 				and session._native_stage != null and session._native_stage.owns_stage(session),

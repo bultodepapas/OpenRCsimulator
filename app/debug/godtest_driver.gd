@@ -508,6 +508,15 @@ func _configure_home() -> bool:
 			or not app.home_scene.can_refresh_presentation(app.field_path, landscape):
 		_fail("Home did not build the requested landscape")
 		return false
+	if config.has("paint"):
+		var paint := str(config.paint)
+		if not preload("res://render/vehicle_paint.gd").contains(str(config.aircraft), paint):
+			_fail("unknown stock paint for the selected aircraft")
+			return false
+		app.set_livery(paint)
+		if app.home.livery_id != paint:
+			_fail("Home refused the requested paint")
+			return false
 	if str(config.aircraft) != DRONE and config.aircraft not in CARS and not app.set_start_choice(str(config.start)):
 		_fail("Home refused the requested start")
 		return false
@@ -579,6 +588,12 @@ func _load_flight(pilot_script: Script) -> bool:
 		_fail("loaded flight/model aircraft does not match the selected aircraft")
 		return false
 	identity.flight_aircraft = {requested = selected_aircraft, flight = flight_aircraft, model = model_aircraft}
+	if config.has("paint"):
+		var model: Node = app.flight._airplane.get("root")
+		if not is_instance_valid(model) or model.get_meta("vehicle_paint", "") != config.paint or app.flight.livery != config.paint:
+			_fail("loaded aircraft paint differs from the requested stock paint")
+			return false
+		identity.flight_aircraft.paint = str(model.get_meta("vehicle_paint"))
 	var ready := {tick = session.sim.tick, paused = session.sim.paused, holds = session.holds.keys()}
 	var loading: Dictionary = app.last_flight_loading
 	if loading.get("status") == "ready" and int(loading.get("accepted_usec", -1)) >= int(phase.start_usec):

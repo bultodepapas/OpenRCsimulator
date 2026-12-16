@@ -458,6 +458,19 @@ class GpuSamplerTests(unittest.TestCase):
             self.assertEqual(result["status"], "partial")
             self.assertEqual(backend(result, "amdgpu_sysfs")["status"], "unavailable")
 
+            (amd / "class").write_text("0x040300")
+            audio = sample()
+            self.assertEqual(audio["status"], "available")
+            self.assertEqual(audio["samples"][0]["linux_inventory"]["excluded_audio_functions"], [amd.name])
+            self.assertEqual(backend(audio, "amdgpu_sysfs")["reason"], "only_hd_audio_functions_visible_for_vendor")
+            for value in ("0x030000", "0x120000", "invalid"):
+                (amd / "class").write_text(value)
+                self.assertEqual(sample()["status"], "partial")
+            (amd / "class").write_text("0x040300")
+            (drm / "card1").mkdir()
+            self.symlink(drm / "card1" / "device", amd)
+            self.assertEqual(sample()["status"], "partial")
+
     def test_source_hash_changed_or_missing_cannot_qualify(self):
         for initial, final, changed in (("a" * 64, "b" * 64, True),
                                         (None, "a" * 64, None), ("a" * 64, None, None)):

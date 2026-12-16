@@ -104,7 +104,7 @@
         "value": 2.3,
         "unit": "kg",
         "kind": "estimated",
-        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b assumes GP123 listing excludes mufflers and ignition"
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b GP123 V2 net weight, ignition and mufflers listed separately in GP June 2023 manual p. 3"
       },
       "position": {
         "value": [
@@ -134,7 +134,7 @@
         "value": 0.202,
         "unit": "kg",
         "kind": "estimated",
-        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b assumes GP123 listing excludes mufflers and ignition"
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b GP123 V2 net weight, ignition and mufflers listed separately in GP June 2023 manual p. 3"
       },
       "position": {
         "value": [
@@ -224,7 +224,7 @@
         "value": 0.165,
         "unit": "kg",
         "kind": "estimated",
-        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b assumes GP123 listing excludes mufflers and ignition"
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b GP123 V2 net weight, ignition and mufflers listed separately in GP June 2023 manual p. 3"
       },
       "position": {
         "value": [
@@ -254,7 +254,7 @@
         "value": 0.165,
         "unit": "kg",
         "kind": "estimated",
-        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b assumes GP123 listing excludes mufflers and ignition"
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b GP123 V2 net weight, ignition and mufflers listed separately in GP June 2023 manual p. 3"
       },
       "position": {
         "value": [
@@ -1368,10 +1368,10 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
       },
       "Cmq": {
-        "value": -11.597910680606015,
+        "value": -11.827199607907605,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; CG damping transferred to ARP by research/aero/rate_moments.py"
       },
       "Cmde": {
         "value": -1.3936423043927224,
@@ -1398,10 +1398,10 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
       },
       "Cnr": {
-        "value": -0.19453988502416195,
+        "value": -0.1976063271388998,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; CG damping transferred to ARP by research/aero/rate_moments.py"
       },
       "Cnda_right": {
         "value": 0.020078134415355046,
@@ -2520,7 +2520,7 @@
           "value": 255.26195013516144,
           "unit": "N·s/m",
           "kind": "estimated",
-          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 0.3 damping ratio"
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 0.3 damping ratio with mass/3 proxy per support"
         },
         "max_compression": {
           "value": 0.04,
@@ -2558,7 +2558,7 @@
           "value": 255.26195013516144,
           "unit": "N·s/m",
           "kind": "estimated",
-          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 0.3 damping ratio"
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 0.3 damping ratio with mass/3 proxy per support"
         },
         "max_compression": {
           "value": 0.04,
@@ -2596,7 +2596,7 @@
           "value": 142.98760265857317,
           "unit": "N·s/m",
           "kind": "estimated",
-          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 0.3 damping ratio"
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 0.3 damping ratio with mass/3 proxy per support"
         },
         "max_compression": {
           "value": 0.025,

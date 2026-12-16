@@ -5219,12 +5219,8 @@ func _apply_rate_switch() -> void:
 	if sim.paused or not rate_profile_available():
 		return
 	var selected: String = radio.rate_switch_profile()
-	if selected.is_empty() or selected == rate_profile:
-		return
-	rate_profile = selected
-	if selected != "normal":
-		_high_rate_profile = selected
-	rate_profile_changed.emit(rates_active())
+	if not selected.is_empty():
+		_set_rate_profile(selected)
 
 
 ## D6e: true while the aircraft's normal or sport profile shapes the sticks.
@@ -5244,19 +5240,34 @@ func rate_profile_label() -> String:
 	return "Rates: full"
 
 
-## D6e-R5: two-position dual rates: normal ⇄ the selected high profile (sport or full). Refused when the aircraft
-## has no controls.rates or a radio is connected (it keeps its own rates). Only the input layer changes: the next tick
-## samples the new shaping, and flight logs record post-rate inputs, so a replay reproduces the switch exactly.
-func toggle_rate_profile() -> bool:
-	if not rate_profile_available() or radio.has_rate_switch():
+## A bound AUX owns all positions, including while waiting for a fresh OFF.
+func can_select_rate_profile() -> bool:
+	return rate_profile_available() and not radio.has_rate_switch()
+
+
+## Pause and the two-position action share the high position. Selecting Normal
+## remembers the previous high even when it came from the initial launch flags.
+func select_rate_profile(selected: String) -> bool:
+	if not can_select_rate_profile() or selected not in RcInput.RATE_SWITCH_PROFILES:
 		return false
-	if rate_profile == "normal":
-		rate_profile = _high_rate_profile
-	else:
+	if selected == "normal" and rate_profile != "normal":
 		_high_rate_profile = rate_profile
-		rate_profile = "normal"
-	rate_profile_changed.emit(rates_active())
+	_set_rate_profile(selected)
 	return true
+
+
+func _set_rate_profile(selected: String) -> void:
+	if selected == rate_profile:
+		return
+	rate_profile = selected
+	if selected != "normal":
+		_high_rate_profile = selected
+	rate_profile_changed.emit(rates_active())
+
+
+## D6e-R5: only the next input sample changes. Logs retain the shaped inputs.
+func toggle_rate_profile() -> bool:
+	return select_rate_profile(_high_rate_profile if rate_profile == "normal" else "normal")
 
 
 ## Manual elevator trim, degrees trailing edge up (+ = nose up). Only changes the command offset;

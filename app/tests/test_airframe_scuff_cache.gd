@@ -2,6 +2,7 @@
 extends SceneTree
 
 const Scuffs := preload("res://render/crash/airframe_scuffs.gd")
+const Detail := preload("res://render/aircraft_detail.gd")
 
 var _checks := 0
 var _failed := 0
@@ -19,6 +20,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_mixed_covering()
 	var first_root := Node3D.new()
 	first_root.name = "scuff_cache_first_aircraft"
 	root.add_child(first_root)
@@ -108,6 +110,39 @@ func _run() -> void:
 
 	print("airframe scuff cache: %d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+func _mixed_covering() -> void:
+	var aircraft := Node3D.new()
+	root.add_child(aircraft)
+	var mesh := _mesh_at(.08)
+	var outer := mesh.get_faces()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.LEFT, Vector3.RIGHT, Vector3.BACK])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var wood := StandardMaterial3D.new()
+	wood.resource_name = "Balsa_veta_X"
+	mesh.surface_set_material(1, wood)
+	_add_surface(mesh, .12)
+	outer.append_array(_mesh_at(.12).get_faces())
+	_panel(aircraft, mesh, "mixed")
+	_check("other families keep the complete mesh", Detail.scuff_faces(aircraft, mesh) == mesh.get_faces())
+	aircraft.set_meta("aircraft_id", "big-gasser-123")
+	_check("only the indexed rib between unlabelled panels is removed", Detail.scuff_faces(aircraft, mesh) == outer)
+	var scuffs := Scuffs.new()
+	var candidates := scuffs.pose_candidates(aircraft)
+	var hit := Scuffs.surface_hit(aircraft, Vector3.ZERO)
+	_check("static and cached queries both reach the covering", candidates.size() == 1
+		and candidates[0].bvh.get_faces().size() == outer.size()
+		and not hit.is_empty() and is_equal_approx(hit.point.y, .08))
+	mesh.surface_set_material(1, null)
+	mesh.emit_changed()
+	candidates = scuffs.pose_candidates(aircraft)
+	_check("rebuilt cache retains an unknown replacement", candidates.size() == 1
+		and candidates[0].bvh.get_faces().size() == mesh.get_faces().size())
+	aircraft.free()
 
 
 func _mesh_at(y: float) -> ArrayMesh:

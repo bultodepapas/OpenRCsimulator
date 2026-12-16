@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "5fdc3d1e24811ced43818d2594877cf3b24d8bcbf070b857c812a11daf315bba",
+    "aircraft_costing_sha256": "98fdc22a71cafb6911aa7b2e8dbc891145d7b662d7f9893585e9aaed5be7c999",
     "aircraft_catalog_sha256": "70254b363605c186f60bc15083443b38fed61b7d0a19a17551091d89ae82b2ac",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -6490,7 +6490,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "extra-300-electric",
-      "source_sha256": "83ad2b5c3e68e7ab3a1c30b3489156b8b0b8d2bfb98ffd276682d2e6f7dc09f7",
+      "source_sha256": "e2503860e27fca1cf4b371867c0ee87eebbe629dd5280efeb0b0d0c89b1f62d7",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",
@@ -6871,7 +6871,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "big-gasser-123",
-      "source_sha256": "1e0a2be958fac6df1bfad30d1e1b382003e715e72e4d4a13eedf914f5bf927ed",
+      "source_sha256": "c06c300335e1c6482433cff225287347242aa70a34e9b87a250c604414574053",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

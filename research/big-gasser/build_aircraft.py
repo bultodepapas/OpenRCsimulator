@@ -8,10 +8,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "research/aero"))
 sys.path.insert(0, str(ROOT / "research/aircraft-standardization"))
 sys.path.insert(0, str(ROOT / "research/p51/p51-06"))
 from physical_identity import validate_physical_identity
 from bem import bem_tables
+from rate_moments import rate_moments_at_arp
 
 ID = "big-gasser-123"
 DATA = ROOT / "app/data"
@@ -42,7 +44,7 @@ def inventory():
                           position=q([x/1000, y/1000, z/1000], "m"),
                           size=q([v/1000 for v in size], "m")))
 
-    gp = EST + ", BG-02b assumes GP123 listing excludes mufflers and ignition"
+    gp = EST + ", BG-02b GP123 V2 net weight, ignition and mufflers listed separately in GP June 2023 manual p. 3"
     servo = EST + ", BG-04 Savox SB-2290SG nominal mass"
     add("engine", "123 cc opposed twin", 2.300, -273, 0, 0, [195, 295, 155], gp)
     add("ignition", "Ignition", .202, -100, 0, -60, [90, 50, 30], gp)
@@ -115,12 +117,18 @@ def geometry(donor, mass, cg):
     coeff = aero["coefficients"]
     adverse = .30*cl*coeff["Clda_right"]["value"]
     surfaces["wing_body_cl_beta"] = q(-.034*cl, "1/rad", "derived", AERO + ", 22 m/s reference")
-    changes = dict(CLq=2*ah*arm, Cmq=-2*ah*arm**2, CYp=2*cy*(vz-cg[2])/SPAN,
-                   CYr=-2*cy*yaw, Cnr=2*cy*yaw**2-.03, Clr=cl/4, Cnp=-cl/8,
+    clq, cyr = 2*ah*arm, -2*cy*yaw
+    cmq, cnr = rate_moments_at_arp(
+        cmq_cg=-2*ah*arm**2, cnr_cg=2*cy*yaw**2-.03, clq=clq, cyr=cyr,
+        cg_aft_of_arp=cg[0]-ref["aero_reference_point"]["value"][0], chord=chord, span=SPAN)
+    changes = dict(CLq=clq, Cmq=cmq, CYp=2*cy*(vz-cg[2])/SPAN,
+                   CYr=cyr, Cnr=cnr, Clr=cl/4, Cnp=-cl/8,
                    Clb=cy*(vz-ref["aero_reference_point"]["value"][2])/SPAN-.034*cl,
                    Cnda_right=-adverse, Cnda_left=adverse)
     for key, value in changes.items():
         coeff[key] = q(value, coeff[key]["unit"], "derived", AERO + ", wet CG and 22 m/s reference")
+        if key in ("Cmq", "Cnr"):
+            coeff[key]["source"] += "; CG damping transferred to ARP by research/aero/rate_moments.py"
     # The force point is near quarter MAC. Allow separated pressure to
     # shift halfway toward mid-chord without changing the attached oracle.
     surfaces["wing_separated_force_offset"] = q(
@@ -242,7 +250,7 @@ def ground(mass, cg):
         inertia = .5*(.025 if aft else .090)*radius**2
         contacts.append(dict(id="contact_"+name, name=name, position=q(point, "m", "derived", GEO + ", tire bottom"),
                              stiffness=q(k, "N/m", source=EST + ", EP frequency with static load split"),
-                             damping=q(.6*math.sqrt(k*mass/3), "N·s/m", source=EST + ", 0.3 damping ratio"),
+                             damping=q(.6*math.sqrt(k*mass/3), "N·s/m", source=EST + ", 0.3 damping ratio with mass/3 proxy per support"),
                              max_compression=q(.025 if aft else .040, "m"),
                              max_steering=q(-35. if aft else 0., "deg")))
         wheels[name] = dict(wheel_radius=q(radius, "m", "derived", GEO),

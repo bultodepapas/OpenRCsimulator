@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 FORMAT = "openrc-macos-native-default v1"
 SCOPE = "source-editor-macos-arm64"
+MAX_STOCK_SELECTIONS = 15 * 3 * 17 * 2  # native_macos_domain.gd, before exclusions
 SELECTION_FIELDS = ("aircraft", "battery", "start", "weather", "soft_hull", "trim_profile", "start_sha256")
 # The fleet's ordinary "trim" case sets Session.START_AIRBORNE.
 STARTS = {"trim": "airborne", "airborne_half_power": "airborne_half_power",
@@ -130,7 +131,7 @@ def selection_rows(rows: Any) -> list[dict[str, Any]]:
         require(key not in seen, "duplicate qualified selection")
         seen.add(key)
         selected.append(item)
-    require(0 < len(selected) <= 1428, "no bounded independently verified production selections")
+    require(0 < len(selected) <= MAX_STOCK_SELECTIONS, "no bounded independently verified production selections")
     return sorted(selected, key=lambda row: tuple(row[field] for field in SELECTION_FIELDS))
 
 

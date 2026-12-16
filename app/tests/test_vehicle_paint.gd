@@ -38,6 +38,10 @@ func _run() -> void:
 	_check_big_gasser_paint("monza", "monza.png")
 	_check_big_gasser_diamond("diamond")
 	_check_big_gasser_diamond("diamond_gp123")
+	var incomplete := Node3D.new()
+	check("Diamond needs a fixed propeller mount", not VehiclePaint.apply(incomplete, "big-gasser-123", "diamond_gp123").ok
+		and incomplete.get_child_count() == 0)
+	incomplete.free()
 	_check_helicopter()
 	_check_inspection_layer()
 	_check_suspension()
