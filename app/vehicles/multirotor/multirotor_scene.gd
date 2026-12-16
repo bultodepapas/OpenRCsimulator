@@ -1675,13 +1675,18 @@ func _sync_course_visual() -> void:
 	var drawn: String = str(course_visual.course_identity) if course_visual != null else ""
 	var prepared: String = str(session.course.get("identity", "")) if session.race != null else ""
 	if drawn == prepared:
+		# Crash rules can change the record key without changing a single gate.
+		_push_race_info()
 		return
 	if course_visual != null:
 		course_visual.free_nodes()
 		course_visual = null
 	_gate_views = []
 	_gate_next = -1
-	_build_gates()
+	if session.race == null:
+		_refresh_course_choice()
+	else:
+		_build_gates()
 
 
 ## The pause menu's Course button: the prepared course and whether the field offers another.

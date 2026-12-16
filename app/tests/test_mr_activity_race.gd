@@ -61,6 +61,28 @@ func _until(done: Callable, limit: int) -> bool:
 	return done.call()
 
 
+func _test_crash_records() -> void:
+	var original: Dictionary = _scene._records.duplicate(true)
+	var gates: RefCounted = _scene.course_visual
+	var graded: String = _scene.session.records_identity()
+	_scene._records[graded] = {best_total_s = 65.221723}
+	_scene._push_race_info()
+	var note: Label = _scene.hud.race_note
+	_check("graded starts with the oval record", note.text.begins_with("Best 1:05.22"), note.text)
+	_scene.cycle_crash_model()
+	var strict: String = _scene.session.records_identity()
+	_check("strict with no result clears the graded best", strict != graded and note.text.begins_with("No finish yet."), note.text)
+	_scene._records[strict] = {best_total_s = 68.5}
+	_scene._push_race_info()
+	_scene.cycle_crash_model()
+	_check("graded recovers its own best", _scene.session.records_identity() == graded and note.text.begins_with("Best 1:05.22"), note.text)
+	_scene.cycle_crash_model()
+	_check("strict recovers its own best without rebuilding gates", _scene.course_visual == gates and note.text.begins_with("Best 1:08.50"), note.text)
+	_scene._records = original
+	_scene.cycle_crash_model()
+	_check("empty graded record replaces the strict best", note.text.begins_with("No finish yet."), note.text)
+
+
 func _run() -> void:
 	_clean()
 	_scene = Scene.new()
@@ -78,6 +100,7 @@ func _run() -> void:
 	if s == null or not s.prepared or s.race == null:
 		_finish()
 		return
+	_test_crash_records()
 	# DR-32: each gate is one merged mesh drawing its four collision boxes; every drawn box is its collision box, and
 	# the mesh's bounds are exactly the union of the boxes (nothing drawn outside a solid, no solid undrawn).
 	var cv0: RefCounted = _scene.course_visual
