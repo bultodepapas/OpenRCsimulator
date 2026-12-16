@@ -54,6 +54,9 @@ var moon_size_picker: OptionButton
 var moonlight_picker: OptionButton
 var moon_summary: Label
 
+# A quick Home choice can animate time or set a moon phase. Keep its identity outside the fixed-time draft.
+var _home_option := "day"
+var selected_home_time := "day"
 var _draft: Dictionary = {}
 var _night_options: Dictionary = Preferences.NIGHT_DEFAULTS.duplicate(true)
 var _moon_config: Dictionary = MoonConfig.defaults()
@@ -67,13 +70,17 @@ var _latitude_form_value: float = 0.0
 var _longitude_form_value: float = 0.0
 
 
-func _init(initial_config: Variant = null, initial_night_options: Variant = null, initial_moon_config: Variant = null) -> void:
+func _init(initial_config: Variant = null, initial_night_options: Variant = null, initial_moon_config: Variant = null,
+		home_time := "day") -> void:
 	name = "TimeOfDayControls"
 	add_theme_constant_override("separation", 8)
 	var checked: Dictionary = TimeOfDay.validate(
 		initial_config if initial_config != null else TimeOfDay.defaults()
 	)
 	_draft = checked.config.duplicate(true) if checked.get("ok", false) else TimeOfDay.defaults()
+	if _draft.mode == "legacy" and home_time in Conditions.HOME_CHOICES:
+		_home_option = home_time
+		selected_home_time = home_time
 	var checked_night: Dictionary = Preferences.validate_night_options(
 		Preferences.NIGHT_DEFAULTS if initial_night_options == null else initial_night_options
 	)
@@ -306,6 +313,8 @@ func _set_titles() -> void:
 	mode_picker.clear()
 	mode_picker.add_item(tr("Legacy daylight"))
 	mode_picker.add_item(tr("Astronomical time"))
+	if _home_option != "day":
+		mode_picker.add_item(tr(Conditions.HOME_LABELS[_home_option]))
 	preset_picker.clear()
 	for label_text: String in PRESET_LABELS:
 		preset_picker.add_item(tr(label_text))
@@ -341,7 +350,7 @@ func _set_titles() -> void:
 		for title: String in pair[1]:
 			picker.add_item(tr(title))
 		picker.select(clampi(selected, 0, (pair[1] as Array).size() - 1))
-	mode_picker.select(0 if _draft.get("mode", "legacy") == "legacy" else 1)
+	_sync_mode_picker()
 	advanced_toggle.text = tr("Date and location (advanced)")
 	time_note.text = tr("Date, time and UTC offset are explicit. The selected time stays fixed during flight; OS time is not used.")
 	night_note.text = tr("The Sun is more than 6° below the horizon. There are no aircraft or field lights, so the airplane may be difficult to see.")
@@ -355,10 +364,14 @@ func _notification(what: int) -> void:
 		_update_responsive_layout()
 
 
+func _sync_mode_picker() -> void:
+	mode_picker.select(2 if selected_home_time != "day" else (1 if _draft.mode == "astronomical" else 0))
+
+
 func _set_controls(config: Dictionary) -> void:
 	_setting_fields = true
 	_draft = config.duplicate(true)
-	mode_picker.select(0 if _draft.get("mode", "legacy") == "legacy" else 1)
+	_sync_mode_picker()
 	time_input.text = TimeOfDay.format_time(int(_draft.local_seconds))
 	time_slider.value = float(floori(float(_draft.local_seconds) / 60.0))
 	date_input.text = String(_draft.date)
@@ -390,6 +403,7 @@ func _update_enabled() -> void:
 	for edit: LineEdit in [date_input, offset_input, latitude_input, longitude_input, location_input]:
 		edit.editable = advanced
 		edit.focus_mode = Control.FOCUS_ALL if advanced else Control.FOCUS_NONE
+	time_note.visible = _time_controls_visible and selected_home_time == "day"
 	if is_node_ready():
 		time_note.text = tr("Legacy daylight keeps the original fixed daylight look; choose astronomical time to use the selected local time.") \
 			if not astronomical else tr("Date, time and UTC offset are explicit. The selected time stays fixed during flight; OS time is not used.")
@@ -400,6 +414,7 @@ func _on_mode_selected(index: int) -> void:
 	if _setting_fields:
 		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
+	selected_home_time = _home_option if index == 2 else "day"
 	_draft["mode"] = "astronomical" if index == 1 else "legacy"
 	_update_enabled()
 	if focused != null and focused.focus_mode == Control.FOCUS_NONE:
@@ -424,6 +439,7 @@ func _on_preset_selected(index: int) -> void:
 		_show_validation(tr("This preset is unavailable for the current date and location."))
 		return
 	_hide_validation()
+	selected_home_time = "day"
 	_set_controls(result.config)
 	preset_picker.select(index)
 	_draft = result.config.duplicate(true)
@@ -675,7 +691,7 @@ func _update_summary() -> void:
 		phase_summary.text = tr("Check the time, date and location to preview the lighting phase.")
 		night_note.visible = false
 		return
-	phase_summary.text = summary_text(result.config)
+	phase_summary.text = tr(Conditions.HOME_LABELS[selected_home_time]) if selected_home_time != "day" else summary_text(result.config)
 	var is_astronomical: bool = String(result.config.mode) == "astronomical"
 	var solar: Dictionary = Solar.evaluate(result.config) if is_astronomical else {}
 	night_note.visible = is_astronomical and solar.get("ok", false) and float(solar.elevation_deg) < -6.0

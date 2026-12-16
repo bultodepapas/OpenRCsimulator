@@ -1861,15 +1861,16 @@ func set_start_choice(choice: String) -> bool:
 	return str(home.start_choice) == choice
 
 
-## Applies an FW preset immediately and clears any explicit lighting selection so the Home and flight agree.
+## Quick presets take over lighting without erasing the date and place used for astronomical time.
 ## Returns whether the requested value is now in effect: false for an unknown id, while loading, or when the
 ## app adjusted it (game findings #7). UI callers may ignore it; scripts and tools must not.
 func set_time_of_day(preset: String) -> bool:
 	if _loading_active: return false
 	if home == null or not Conditions.HOME_CHOICES.has(preset):
 		return false
+	var legacy := TimeOfDay.preset(preferences.lighting_config, "legacy")
 	preferences.time_of_day = preset
-	preferences.lighting_config = TimeOfDay.defaults()
+	preferences.lighting_config = legacy.config if legacy.ok else TimeOfDay.defaults()
 	preferences.lighting_invalid = false
 	Conditions.session_preset = preset
 	home.set_time_of_day(preset)
@@ -5394,6 +5395,7 @@ func open_weather(from: Control = null) -> void:
 		_night_options_from_preferences(),
 		preferences.get("sky_config", SkyConfig.defaults()),
 		Catalog.is_rotorcraft(home.aircraft_id),
+		home.time_of_day,
 	)
 	weather_dialog.sky_controls.show_startup_choice(preferences.random_sky_on_start)
 	weather_dialog.applied.connect(_on_weather_applied)
@@ -5422,7 +5424,10 @@ func _on_weather_applied(raw: Dictionary) -> void:
 	var selected_weather: Dictionary = weather_for_aircraft(selected_aircraft, checked.config)
 	var turbulence_removed: bool = selected_weather != checked.config
 	var saved_weather: Dictionary = _weather_keeping_saved_turbulence(selected_aircraft, checked.config)
-	var lighting_changed: bool = preferences.get("lighting_config", TimeOfDay.defaults()) != checked_lighting.config
+	# A quick Home choice and explicit Legacy daylight can have identical fixed-time data.
+	var home_time: String = weather_dialog.time_of_day_controls.selected_home_time
+	var lighting_changed: bool = preferences.get("lighting_config", TimeOfDay.defaults()) != checked_lighting.config \
+		or preferences.get("time_of_day", "day") != home_time
 	var checked_sky: Dictionary = SkyConfig.validate(weather_dialog.get("applied_sky_config"))
 	if not checked_sky.ok:
 		return
@@ -5440,14 +5445,14 @@ func _on_weather_applied(raw: Dictionary) -> void:
 	preferences.night_campfire = checked_night.options.campfire
 	preferences.night_field_activation = checked_night.options.field_activation
 	if lighting_changed:
-		preferences.time_of_day = "day"
-		Conditions.session_preset = "day"
+		preferences.time_of_day = home_time
+		Conditions.session_preset = home_time
 	if home != null:
 		home.set_weather_config(selected_weather)
 		home.set_lighting_config(preferences.lighting_config)
 		home.set_sky_config(preferences.sky_config)
 		if lighting_changed:
-			home.set_time_of_day("day")
+			home.set_time_of_day(home_time)
 	if lighting_changed or night_changed or sky_changed or moon_changed:
 		_queue_home_scene_rebuild()
 	var err: Error = Preferences.save_to(preferences_path, preferences)

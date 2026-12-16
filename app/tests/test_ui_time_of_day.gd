@@ -4,6 +4,8 @@ extends SceneTree
 
 const Preferences := preload("res://app_state/preferences.gd")
 const WeatherSettings := preload("res://physics/wind_config.gd")
+const Atmosphere := preload("res://render/atmosphere.gd")
+const Conditions := preload("res://render/world/conditions.gd")
 const TimeOfDay := preload("res://environment/time_of_day_config.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
 
@@ -31,6 +33,7 @@ func _run() -> void:
 	_preferences_migrate_without_weather_changes()
 	await _invalid_lighting_falls_back_visibly()
 	await _untouched_coordinates_keep_float64()
+	await _quick_time_in_conditions()
 	await _modal_draft_apply_cancel_and_flight_cycle()
 	await _home_scene_rebuild_failure_is_visible()
 	await _future_schema_is_read_only()
@@ -109,6 +112,66 @@ func _untouched_coordinates_keep_float64() -> void:
 		app.weather_dialog == null and Preferences.load_from(PREFS).lighting_config == checked.config,
 		"dialog_open=%s prefs=%s expected=%s" % [str(app.weather_dialog != null),
 			str(Preferences.load_from(PREFS).lighting_config), str(checked.config)])
+	for choice: String in Conditions.HOME_CHOICES:
+		app.set_time_of_day(choice)
+	await ui.settle()
+	var quick: Dictionary = Preferences.load_from(PREFS)
+	_check("quick choices activate the Home preset while retaining the custom site on disk",
+		quick.time_of_day == "night_dark" and quick.lighting_config.mode == "legacy"
+		and quick.lighting_config.location_name == lighting.location_name)
+	await _open_weather(app)
+	controls = app.weather_dialog.time_of_day_controls
+	controls.mode_picker.select(1)
+	controls.mode_picker.item_selected.emit(1)
+	_check("choosing astronomical time recovers the exact site, date and time",
+		controls.read_draft().config == checked.config)
+	await _apply(app.weather_dialog)
+	_check("restoring the site clears the quick override and persists the detailed selection",
+		Preferences.load_from(PREFS).lighting_config == checked.config and app.home.time_of_day == "day")
+	await _close(app)
+
+
+func _quick_time_in_conditions() -> void:
+	_remove_prefs()
+	var app := await _app()
+	app.set_time_of_day("night_dark")
+	await ui.settle()
+	await _open_weather(app)
+	var controls: VBoxContainer = app.weather_dialog.time_of_day_controls
+	var night := tr(Conditions.HOME_LABELS.night_dark)
+	_check("Conditions reports the actual quick night without converting it to a fixed time",
+		controls.phase_summary.text == night and controls.mode_picker.get_item_text(controls.mode_picker.selected) == night
+		and controls.read_draft().config == TimeOfDay.defaults(), controls.phase_summary.text)
+	TranslationServer.set_locale("es")
+	await ui.settle()
+	_check("translation preserves the quick mode and its summary",
+		controls.phase_summary.text == tr(Conditions.HOME_LABELS.night_dark)
+		and controls.mode_picker.get_item_text(controls.mode_picker.selected) == controls.phase_summary.text)
+	TranslationServer.set_locale("en")
+	await ui.settle()
+	await _apply(app.weather_dialog)
+	_check("an untouched Apply keeps the quick night", app.home.time_of_day == "night_dark"
+		and Preferences.load_from(PREFS).time_of_day == "night_dark")
+	await _open_weather(app)
+	controls = app.weather_dialog.time_of_day_controls
+	controls.preset_picker.select(1)
+	controls.preset_picker.item_selected.emit(1)
+	_check("explicit Legacy previews daylight", controls.phase_summary.text == tr("Legacy daylight"))
+	await ui.tap(KEY_ESCAPE)
+	await ui.settle()
+	_check("cancelling Legacy retains the quick night", app.home.time_of_day == "night_dark")
+	await _open_weather(app)
+	controls = app.weather_dialog.time_of_day_controls
+	controls.preset_picker.select(1)
+	controls.preset_picker.item_selected.emit(1)
+	await _apply(app.weather_dialog)
+	_check("explicit Legacy replaces quick night even with an unchanged lighting dictionary",
+		app.home.time_of_day == "day" and Conditions.session_preset == "day"
+		and Preferences.load_from(PREFS).time_of_day == "day")
+	app.start_flight()
+	await ui.settle()
+	_check("the next flight uses fixed daylight", app.flight != null and app.flight.lighting_config.mode == "legacy"
+		and not Conditions.resolve(PackedStringArray()).time_of_day and Atmosphere.state.is_empty())
 	await _close(app)
 
 

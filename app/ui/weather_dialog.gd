@@ -142,7 +142,7 @@ var _diagnostic_generation := 0
 
 
 func _init(initial_config: Variant = null, initial_lighting_config: Variant = null, initial_night_options: Variant = null,
-		initial_sky_config: Variant = null, rotorcraft := false) -> void:
+		initial_sky_config: Variant = null, rotorcraft := false, home_time := "day") -> void:
 	name = "WeatherDialog"
 	_rotorcraft = rotorcraft
 	layer = LAYER
@@ -323,7 +323,7 @@ func _init(initial_config: Variant = null, initial_lighting_config: Variant = nu
 	atmosphere_preview.name = "AtmospherePreview"
 	atmosphere_preview.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	atmosphere_page.add_child(atmosphere_preview)
-	time_of_day_controls = TimeOfDayControls.new(applied_lighting_config, initial_night_options, _session_moon_config()) as VBoxContainer
+	time_of_day_controls = TimeOfDayControls.new(applied_lighting_config, initial_night_options, _session_moon_config(), home_time) as VBoxContainer
 	time_of_day_controls.name = "TimeOfDayPage"
 	time_of_day_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	time_of_day_controls.visible = false
