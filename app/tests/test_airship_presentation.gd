@@ -117,8 +117,14 @@ func _test_rotors() -> void:
 		var visual = activity.visual
 		controls.fill(0.0)
 		visual.pose(body, controls, 0.0)
+		# This fixture moves the blimp away from the activity's launch pose.
+		# Frame its vertical shadow explicitly after each skin resets the rig.
+		activity.camera.global_position = Vector3(0, 6, 6)
+		activity.camera.look_at(Vector3.ZERO)
 		cue._process(0.0)
 		var shadow := cue.carrier.get_node("ProjectedShadow") as Node
+		_check(skin + " frames the rotor shadow", shadow.receiver.visible
+			and activity.camera.is_position_in_frustum(shadow.receiver.global_position))
 		var tracked: bool = shadow.get("source") == visual.root
 		for key: String in visual.ROTOR_KEYS:
 			var pivot: Node3D = visual._bindings[key].node

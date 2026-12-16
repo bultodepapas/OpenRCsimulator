@@ -4,6 +4,9 @@ extends Node
 
 const ShadowCore := preload("res://render/shadow_core.gd")
 var depth_shadow := false
+# Only owners refreshing after the camera every frame may defer dirty masks.
+var track_planar_camera := false
+var _deferred_volume := AABB()
 var core_profile: Dictionary
 var shadow_core: ShadowCore
 
@@ -468,6 +471,7 @@ static func framing(box: AABB, basis: Basis, direction: Vector3, blur_m: float) 
 
 
 func setup(model: Node3D, shape: Dictionary, resolution: int = RESOLUTION, antialias: int = Viewport.MSAA_4X) -> void:
+	set_process(false)
 	source = model
 	bounds = shape.bounds
 	triangle_count = shape.triangles
@@ -538,6 +542,15 @@ func setup(model: Node3D, shape: Dictionary, resolution: int = RESOLUTION, antia
 	source.tree_entered.connect(_source_entered)
 
 
+# Only the flight player needs a second chance after the crash director or
+# a camera cut changes the view later in this frame. Detail runs later already.
+func _process(_delta: float) -> void:
+	if not _deferred_volume.has_volume() or not is_instance_valid(source) or not source.is_inside_tree():
+		return
+	if ShadowCore.relevant(source.get_viewport().get_camera_3d(), _deferred_volume, _last_request[1], core_profile.range_m):
+		refresh(_last_request[0], _last_request[1], _last_request[2], _desired_shown)
+
+
 func _source_visibility_changed() -> void:
 	if not _last_request.is_empty():
 		refresh(_last_request[0], _last_request[1], _last_request[2], _desired_shown)
@@ -559,6 +572,7 @@ func _source_entered() -> void:
 func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> void:
 	if shadow_core != null and not depth_shadow:
 		_clear_core()
+	_deferred_volume = AABB()
 	_desired_shown = shown
 	_last_request = [height, direction, opacity, shown]
 	# Both nodes may be detached during construction. A live projector must not
@@ -570,18 +584,9 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 		_last_signature.clear()
 		return
 	shown = shown and (source.is_visible_in_tree() if source.is_inside_tree() else source.visible)
-	if shown and depth_shadow and source.is_inside_tree():
-		var volume := (source.global_transform * bounds).grow(0.5)
-		shown = ShadowCore.relevant(source.get_viewport().get_camera_3d(), volume, direction, core_profile.range_m)
-	receiver.visible = shown
 	if not shown:
-		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_last_signature.clear()
-		if release_when_hidden:
-			viewport.size = RELEASED_SIZE # SA-11: no full render target while hidden
+		_hide_map()
 		return
-	if shadow_core == null and viewport.size.x != _resolution:
-		viewport.size = Vector2i(_resolution, _resolution) # reallocated; the cleared signature forces a draw
 	# Artistic area-light approximation, bounded to keep the RC height cue readable.
 	var blur := clampf(0.018 + maxf(height, 0.0) * 0.0093, 0.018, 0.45)
 	var pose := source.global_transform if source.is_inside_tree() else source.transform
@@ -592,16 +597,27 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 			part_poses.append(_part_pose(part))
 			part_visibility.append(_part_visible(part))
 	if depth_shadow:
+		var inputs := [pose, direction, core_profile.player]
+		var unchanged := inputs == _last_signature and part_poses == _drawn_parts and part_visibility == _drawn_part_visibility
+		var depth_box := _drawn_box if unchanged else _live_bounds(part_poses, part_visibility)
+		var volume := (pose * depth_box).grow(0.5)
+		if source.is_inside_tree() and not ShadowCore.relevant(source.get_viewport().get_camera_3d(),
+				volume, direction, core_profile.range_m):
+			_deferred_volume = volume
+			_hide_map()
+			return
+		receiver.visible = true
 		if shadow_core == null:
 			shadow_core = ShadowCore.new()
 		# Paused flight and stationary companions keep the exact depth result.
 		# A hidden/released viewport always clears this signature.
-		var inputs := [pose, direction, core_profile, opacity]
-		if inputs == _last_signature and part_poses == _drawn_parts and part_visibility == _drawn_part_visibility:
+		if unchanged:
+			shadow_core.update_receiver(core_profile, opacity)
 			return
-		if shadow_core.update(self, pose, _live_bounds(part_poses, part_visibility), direction, opacity):
+		if shadow_core.update(self, pose, depth_box, direction, opacity):
 			_draw_parts(part_poses, part_visibility)
 			_last_signature = inputs
+			_drawn_box = depth_box
 			_drawn_parts = part_poses
 			_drawn_part_visibility = part_visibility
 			return
@@ -620,17 +636,26 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 	else:
 		live_box = _live_bounds(part_poses, part_visibility)
 		frame = framing(live_box, pose.basis, direction, blur)
-		_frame_bounds = bounds
-		_frame_blur = blur
 	var center := frame.get_center()
 	var ground_origin := project(pose.origin - Vector3(0, receiver_height, 0), direction) + center
 	receiver.transform = Transform3D(Basis.from_scale(Vector3(frame.size.x, 1, frame.size.y)),
 		Vector3(ground_origin.x, receiver_height, ground_origin.y))
+	if track_planar_camera and not reuse and receiver.is_inside_tree():
+		var camera := receiver.get_viewport().get_camera_3d()
+		if camera != null and not ShadowCore.has_secondary_view(camera) \
+				and not ShadowCore.intersects_view(camera, receiver.transform * receiver.get_aabb()):
+			receiver.visible = false
+			return # keep the last drawn frame and part poses intact
+	receiver.visible = true
+	if viewport.size.x != _resolution:
+		viewport.size = Vector2i(_resolution, _resolution)
 	var material := receiver.material_override as ShaderMaterial
 	material.set_shader_parameter("opacity", opacity)
 	material.set_shader_parameter("blur_uv", blur / frame.size.x)
 	if reuse:
 		return # the receiver moved with the aircraft; the mask on it is still the right shape
+	_frame_bounds = bounds
+	_frame_blur = blur
 	var signature := [pose.basis, direction, frame]
 	if signature != _last_signature or part_poses != _drawn_parts or part_visibility != _drawn_part_visibility:
 		_set_mask_parameter("aircraft_basis", pose.basis)
@@ -642,6 +667,14 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 		_drawn_parts = part_poses
 		_drawn_part_visibility = part_visibility
 		_drawn_box = live_box
+
+
+func _hide_map() -> void:
+	receiver.visible = false
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_last_signature.clear()
+	if release_when_hidden and viewport.size != RELEASED_SIZE:
+		viewport.size = RELEASED_SIZE
 
 
 func _clear_core() -> void:

@@ -80,6 +80,9 @@ func apply_shadow_policy(force: bool = false) -> void:
 		var profile: Dictionary = effective.get("core", {})
 		changed = _manager.club_aircraft != carrier or _manager.club_profile != profile
 		_manager.club_profile = profile
+		if changed and carrier != null and carrier == _manager.club_aircraft and _manager.club_map != null \
+				and _manager.club_map.reuse_maps(profile):
+			changed = false
 		if changed:
 			_manager.clear_club_map()
 			_manager.club_aircraft = carrier

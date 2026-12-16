@@ -39,6 +39,8 @@ func _enter_tree() -> void:
 
 
 func configure(probe: ReflectionProbe, water: MeshInstance3D) -> void:
+	# Layer 1 is visible from the mirrored camera too, even outside the main view.
+	add_to_group(&"secondary_shadow_views")
 	_probe = probe
 	_water = water
 	_water_material = water.material_override as ShaderMaterial

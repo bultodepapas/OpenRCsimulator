@@ -23,6 +23,10 @@ var _aircraft: MeshInstance3D
 var _fit := Core.new()
 var _rows := PackedVector4Array()
 var _opacity := 0.0
+var _screen: ShaderMaterial
+var _bounds := AREA
+var _pending_draw := false
+var _in_view := false
 
 
 # PopulationContacts is indivisible. Also, some static projectors already
@@ -56,7 +60,7 @@ static func _local_mesh(source: MeshInstance3D) -> bool:
 func setup(scenery: Node3D, carrier: MeshInstance3D, options: Dictionary) -> void:
 	profile = options
 	process_mode = Node.PROCESS_MODE_ALWAYS # a paused preview may still move its camera
-	set_process(false)
+	process_priority = 101 # after the camera and detail maps
 	name = "ShadowCoreField"
 	_scenery = scenery
 	_carrier = carrier
@@ -108,17 +112,30 @@ func bind_aircraft(target: MeshInstance3D) -> void:
 func _sync_receiver() -> void:
 	if _rows.is_empty():
 		return
-	receiver.visible = not is_instance_valid(_aircraft) or not _aircraft.is_visible_in_tree()
-	var screen: ShaderMaterial = (receiver if receiver.visible else _aircraft).material_override
+	var fallback := not is_instance_valid(_aircraft) or not _aircraft.is_visible_in_tree()
+	var screen: ShaderMaterial = (receiver if fallback else _aircraft).material_override
+	_screen = screen
 	Core.configure_screen(screen, profile)
 	screen.set_shader_parameter("field_map", viewport.get_texture())
 	screen.set_shader_parameter("field_origin", _scenery.global_position)
-	screen.set_shader_parameter("field_opacity", _opacity)
 	screen.set_shader_parameter("field_u", _rows[0])
 	screen.set_shader_parameter("field_v", _rows[1])
 	screen.set_shader_parameter("field_z", _rows[2])
 	if detail != null:
 		detail.bind(screen, _sun, _opacity)
+	_update_view(true)
+
+
+# Distance and filtering change the receiver only. A different allocation
+# still goes through the normal rebuild, including contact ownership.
+func reuse_maps(options: Dictionary) -> bool:
+	if profile.field != options.field or profile.traffic != options.traffic or profile.grass != options.grass:
+		return false
+	profile = options
+	if detail != null:
+		detail.set_profile(options)
+	_sync_receiver()
+	return true
 
 
 func update(direction: Vector3, opacity: float) -> bool:
@@ -132,22 +149,32 @@ func update(direction: Vector3, opacity: float) -> bool:
 			material.set_shader_parameter("light_u", rows[0])
 			material.set_shader_parameter("light_v", rows[1])
 			material.set_shader_parameter("light_z", rows[2])
-		_request_draw()
+		_pending_draw = true
 	_opacity = opacity
 	_sync_receiver()
 	return true
 
 
-# Only a dirty map needs camera checks. Keep a deferred request until
-# a receiver can be seen, including at a camera cut while paused.
-func _request_draw() -> void:
-	var visible := Core.relevant(get_viewport().get_camera_3d(), _scenery.global_transform * AREA, _sun, profile.range_m)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if visible else SubViewport.UPDATE_DISABLED
-	set_process(not visible)
-
-
 func _process(_delta: float) -> void:
-	_request_draw()
+	_update_view()
+
+
+# A camera cut can wake a pending draw even while the flight is paused.
+# Keep a companion-only receiver alive when the field itself is out of view.
+func _update_view(force := false) -> void:
+	if _screen == null:
+		return
+	var camera := get_viewport().get_camera_3d()
+	var box := _scenery.global_transform * _bounds
+	var visible := camera == null or box.has_point(camera.get_camera_transform().origin) \
+			or Core.relevant(camera, box.grow(1.0), _sun, profile.range_m)
+	if _pending_draw:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if visible else SubViewport.UPDATE_DISABLED
+		_pending_draw = not visible
+	if force or visible != _in_view:
+		_in_view = visible
+		_screen.set_shader_parameter("field_opacity", _opacity if visible else 0.0)
+	receiver.visible = _screen == receiver.material_override and (visible or (detail != null and detail.has_layers()))
 
 
 func _hide(contact: MeshInstance3D) -> void:
@@ -240,6 +267,8 @@ func _proxy(source: Node3D, mesh: Mesh, local: Transform3D, foliage := false) ->
 
 
 func _attach(source: Node3D, proxy: GeometryInstance3D, local: Transform3D) -> void:
+	# Whole batches and tree crowns can extend past the placement rectangle.
+	_bounds = _bounds.merge(local * proxy.get_aabb())
 	proxy.name = source.name
 	proxy.transform = local
 	proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -255,7 +284,8 @@ func _visibility(source: Node3D) -> void:
 	for proxy: GeometryInstance3D in _copies[source]:
 		proxy.visible = source.is_visible_in_tree()
 	if is_inside_tree() and _scenery.is_inside_tree():
-		_request_draw()
+		_pending_draw = true
+		_update_view()
 
 
 func _material(base: Material) -> ShaderMaterial:

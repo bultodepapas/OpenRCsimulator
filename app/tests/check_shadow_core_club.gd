@@ -162,6 +162,7 @@ func _run() -> void:
 	screen._revert()
 	await _frames()
 	_check(projector.shadow_core != null, "revert reactivates saved technique")
+	await _check_camera_cuts(flight, projector)
 	screen.free()
 	flight.process_mode = Node.PROCESS_MODE_INHERIT
 	flight.session.release("loading")
@@ -174,6 +175,31 @@ func _run() -> void:
 	await process_frame
 	print("ShadowCore Club ", "FAIL" if _failed else "PASS")
 	quit(1 if _failed else 0)
+
+
+func _check_camera_cuts(flight: Node, projector: Node) -> void:
+	# Drive the real camera rig at fixed presentation poses. Do not advance
+	# the simulation or depend on elapsed render time to reach the same view.
+	var original: Dictionary = flight._last_render_pose
+	var rig: RefCounted = flight._rig
+	var prior: String = rig.view
+	var controls: Dictionary = flight.session.surfaces()
+	var angle: float = flight._airplane.propeller.rotation.z * float(flight._airplane.get("propeller_spin_sign", 1.0))
+	var pose := original.duplicate()
+	pose.basis = Basis(Vector3.UP, PI)
+	pose.vel = Vector3(0, 0, 12)
+	for sample in [["fpv", -800.0], ["fpv", -7.0], ["chase", -7.0]]:
+		_check(rig.set_view(sample[0]), "select " + sample[0])
+		pose.pos = Vector3(7.0, 1.8, sample[1])
+		flight._render_pose(pose, controls, angle)
+		await RenderingServer.frame_post_draw
+		var field: Node = flight._field_node.get_node("ProjectedFieldShadows").club_map
+		var near_club: bool = sample[1] > -10.0
+		_check(projector.receiver.visible and (field.detail._screen.get_shader_parameter("field_opacity") > 0.0) == near_club,
+			"first frame follows the active " + sample[0] + " camera")
+		await _capture(sample[0] + ("_near" if near_club else "_far"))
+	rig.set_view(prior)
+	flight._render_pose(original, controls, angle)
 
 
 func _check_scenery(flight: Node, projector: Node) -> void:
@@ -201,9 +227,10 @@ func _check_scenery(flight: Node, projector: Node) -> void:
 		camera.position = view[1]
 		camera.look_at(view[2])
 		var shaded := await _capture(view[0])
-		field.receiver.visible = false
+		var layers: int = field.receiver.layers
+		field.receiver.layers = 0
 		var base := await _capture(view[0] + "_without")
-		field.receiver.visible = true
+		field.receiver.layers = layers
 		var shadow := 0
 		var lit := 0
 		for y in range(0, base.get_height(), 4):
@@ -303,6 +330,12 @@ func _check_detail(flight: Node, projector: Node, screen: CanvasLayer) -> void:
 	_check(detail.grass != null and detail.grass.size.x == 1024, "high grass target")
 	if detail.grass != null:
 		await _isolated_layer(detail, "grass")
+		var grass_draws: int = detail.grass_redraw_count
+		projector.receiver.visible = false
+		_check(detail.grass_redraw_count == grass_draws
+			and detail._screen.get_shader_parameter("grass_opacity") > 0.0, "grass survives handoff without redrawing")
+		projector.receiver.visible = true
+		_check(detail.grass_redraw_count == grass_draws, "grass reuses depth on return")
 		camera.look_at(camera.position + Vector3(0.1, 1.0, 0))
 		await _frames()
 		_check(detail.grass.size.x == 2, "sky view releases grass target")
@@ -329,6 +362,36 @@ func _check_detail(flight: Node, projector: Node, screen: CanvasLayer) -> void:
 			var draws: int = detail.traffic[0].redraw_count
 			await _frames()
 			_check(detail.traffic[0].redraw_count == draws, "stationary traffic reuses depth")
+			projector.receiver.visible = false
+			var field: Node = manager.club_map
+			var distance: OptionButton = screen.find_child("ShadowDistance", true, false)
+			var softness: OptionButton = screen.find_child("ShadowSoftness", true, false)
+			for setting in [[distance, "near"], [softness, "hard"], [distance, "auto"], [softness, "auto"]]:
+				var option: OptionButton = setting[0]
+				for index in option.item_count:
+					if option.get_item_metadata(index) == setting[1]:
+						option.select(index)
+						option.item_selected.emit(index)
+						break
+				await _frames()
+				_check(field == manager.club_map, "distance and filter preserve field resources")
+				if field != manager.club_map:
+					return
+				_check(field.receiver.visible and detail.traffic[0].redraw_count == draws,
+					"traffic alone keeps the shared receiver")
+				_check(detail.traffic[0].core_profile.range_m == field.profile.range_m
+					and detail.traffic[0].core_profile.soft == field.profile.soft, "traffic inherits live settings")
+				if setting[1] == "hard":
+					_check(not field.profile.soft and field.profile.range_m == 100.0
+						and detail._screen.get_shader_parameter("field_opacity") == 0.0, "near excludes the distant Club")
+			camera.position = Vector3(0, 10, -1100)
+			camera.look_at(camera.position + Vector3.FORWARD)
+			await _frames()
+			_check(not field.receiver.visible and not detail.has_layers(), "empty view skips the full-screen pass")
+			camera.transform = pose
+			await _frames()
+			_check(field.receiver.visible, "paused camera cut restores the field")
+			projector.receiver.visible = true
 	camera.transform = pose
 	camera.fov = fov
 	var picker: OptionButton = screen.find_child("ShadowQuality", true, false)

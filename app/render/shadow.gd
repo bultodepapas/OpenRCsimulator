@@ -26,6 +26,7 @@ class _CuePolicy:
 	extends Node
 	var carrier: MeshInstance3D
 	var flight_aircraft := false
+	var track_planar_camera := false
 	var shadow_api: Script
 	var last_update: Array = []
 	var revision := -1
@@ -99,7 +100,8 @@ class _CuePolicy:
 			apply_shadow_policy()
 
 
-static func create(parent: Node3D, cue_override: String = "auto", flight_aircraft := false) -> MeshInstance3D:
+static func create(parent: Node3D, cue_override: String = "auto", flight_aircraft := false,
+		track_planar_camera := false) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = "AircraftShadow" # a stable path for tools and reports
 	var quad := PlaneMesh.new() # 1 × 1 in the XZ plane; UV u along +X, v along +Z
@@ -120,6 +122,7 @@ static func create(parent: Node3D, cue_override: String = "auto", flight_aircraf
 	policy.name = "ShadowCuePolicy"
 	policy.carrier = m
 	policy.flight_aircraft = flight_aircraft
+	policy.track_planar_camera = track_planar_camera
 	policy.shadow_api = load("res://render/shadow.gd")
 	m.set_meta("shadow_cue_policy", policy)
 	m.visibility_changed.connect(policy.visibility_changed)
@@ -193,8 +196,13 @@ static func _install_shape(shadow: MeshInstance3D, model: Node3D, shape: Diction
 		return # legacy mask remains a supported fallback
 	var projected := Projected.new()
 	projected.name = "ProjectedShadow"
+	var policy := shadow.get_meta("shadow_cue_policy", null) as _CuePolicy
+	projected.track_planar_camera = policy != null and policy.track_planar_camera
 	shadow.add_child(projected)
 	projected.setup(model, shape)
+	if policy != null and policy.flight_aircraft:
+		projected.process_priority = 99
+		projected.set_process(true)
 	# A source visibility change must never replay an unqualified request after bind.
 	projected.refresh(0.0, Vector3.UP, 0.0, false)
 	shadow.mesh = null # carrier keeps the public transform/visibility contract

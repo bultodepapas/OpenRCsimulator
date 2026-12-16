@@ -14,6 +14,8 @@ var _planar_material: Material
 var _msaa: Viewport.MSAA
 var _screen: ShaderMaterial
 var _size: Vector2i
+var _opacity := -1.0
+var _profile: Dictionary
 
 
 static func ensure_native() -> bool:
@@ -49,20 +51,48 @@ func fit(pose: Transform3D, box: AABB, sun: Vector3, pixels := SIZE) -> PackedVe
 	return result
 
 
-# A caster outside the view can still shade a visible receiver. Test a
-# conservative volume extending along the light ray down to the ground.
+# Sweep the whole caster along the light. Each frustum plane restricts the
+# same travel interval. Empty corners of the enclosing AABB cannot cast.
 static func relevant(camera: Camera3D, bounds: AABB, sun: Vector3, range_m: float) -> bool:
 	if camera == null or sun.y < 0.001:
 		return true
-	var end := bounds.position - sun * (maxf(0.0, bounds.end.y + 2.0) / sun.y)
-	var swept := bounds.merge(AABB(end, bounds.size))
-	var half := swept.size * 0.5
-	var center := swept.get_center()
-	var distance := ((camera.global_position - center).abs() - half).max(Vector3.ZERO)
-	if distance.length_squared() >= range_m * range_m:
+	if has_secondary_view(camera):
+		return true
+	var ray := -sun.normalized()
+	var offset := camera.get_camera_transform().origin - bounds.get_center()
+	# Clip the ray against the receiver range enlarged by the caster radius.
+	# Opaque receivers can also lie below the field datum.
+	var radius := range_m + bounds.size.length() * 0.5
+	var along := offset.dot(ray)
+	var chord_squared := radius * radius - (offset - ray * along).length_squared()
+	if chord_squared < 0.0:
 		return false
+	var half_chord := sqrt(chord_squared)
+	var first := maxf(0.0, along - half_chord)
+	var last := along + half_chord
+	return first <= last and intersects_view(camera, bounds, ray, first, last)
+
+
+static func has_secondary_view(camera: Camera3D) -> bool:
+	# The lake reflection has an independent frustum and shares layer 1.
+	return camera.get_tree().has_group(&"secondary_shadow_views")
+
+
+# A zero ray tests just the actual planar receiver (including its blur border).
+static func intersects_view(camera: Camera3D, box: AABB, ray := Vector3.ZERO,
+		first := 0.0, last := 0.0) -> bool:
+	var center := box.get_center()
+	var half := box.size * 0.5
 	for plane: Plane in camera.get_frustum():
-		if plane.distance_to(center) > plane.normal.abs().dot(half):
+		var outside := plane.distance_to(center) - plane.normal.abs().dot(half) - 0.002
+		var slope := plane.normal.dot(ray)
+		if slope < 0.0:
+			first = maxf(first, -outside / slope)
+		elif slope > 0.0:
+			last = minf(last, -outside / slope)
+		elif outside > 0.0:
+			return false
+		if first > last:
 			return false
 	return true
 
@@ -138,6 +168,15 @@ func restore(projector: Node) -> void:
 	_screen = null
 
 
+func update_receiver(profile: Dictionary, opacity: float) -> void:
+	if _profile != profile:
+		configure_screen(_screen, profile)
+		_profile = profile
+	if _opacity != opacity:
+		_screen.set_shader_parameter("opacity", opacity)
+		_opacity = opacity
+
+
 func update(projector: Node, pose: Transform3D, box: AABB, sun: Vector3, opacity: float) -> bool:
 	var profile: Dictionary = projector.core_profile
 	var pixels: int = profile.player
@@ -148,12 +187,11 @@ func update(projector: Node, pose: Transform3D, box: AABB, sun: Vector3, opacity
 		_install(projector)
 	if projector.viewport.size.x != pixels:
 		projector.viewport.size = Vector2i(pixels, pixels)
-	configure_screen(_screen, profile)
+	update_receiver(profile, opacity)
 	for index in 3:
 		var key: StringName = [&"light_u", &"light_v", &"light_z"][index]
 		projector._set_mask_parameter(key, rows[index])
 		_screen.set_shader_parameter(key, rows[index])
 	projector._set_mask_parameter("aircraft_basis", pose.basis)
 	_screen.set_shader_parameter("aircraft_origin", pose.origin)
-	_screen.set_shader_parameter("opacity", opacity)
 	return true

@@ -49,6 +49,7 @@ func _run() -> void:
 	_test_precomputed_shape()
 	_test_legacy_fallback()
 	_test_shadow_core_switch()
+	_test_articulation_and_camera_cut()
 	_select("auto", "auto")
 	print("deferred aircraft shadow: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
@@ -451,6 +452,14 @@ func _test_shadow_core_switch() -> void:
 		var drawn: int = projector.redraw_count
 		_update(flight)
 		_check(projector.redraw_count == drawn, "stationary aircraft reuses depth")
+		var screen: ShaderMaterial = projector.receiver.material_override
+		var opacity: float = screen.get_shader_parameter("opacity")
+		_update(flight, "auto", 0.5)
+		_check(projector.redraw_count == drawn and is_equal_approx(screen.get_shader_parameter("opacity"), opacity * 0.5),
+			"intensity changes only the receiver")
+		ShadowSettings.apply({shadow_technique = "shadowcore", shadow_softness = "hard", shadow_distance = "near"})
+		_check(projector.redraw_count == drawn and not screen.get_shader_parameter("soft_field")
+			and screen.get_shader_parameter("range_m") == 100.0, "filter and range reuse the depth map")
 		for tier in ["low", "medium", "ultra", "current"]:
 			ShadowSettings.apply({shadow_technique = "shadowcore", shadow_quality = tier})
 			var size: int = {"low": 512, "medium": 768, "ultra": 1536, "current": 768}[tier]
@@ -465,6 +474,20 @@ func _test_shadow_core_switch() -> void:
 			"offscreen caster with visible shade")
 		_check(not Projected.ShadowCore.relevant(camera, AABB(Vector3(0, 1, -130), Vector3.ONE),
 			Vector3.UP, 100.0), "beyond range")
+		var diagonal := AABB(Vector3(9, 19, -11), Vector3.ONE * 2.0)
+		var light := Vector3(2, 1, 0).normalized()
+		_check(not Projected.ShadowCore.relevant(camera, diagonal, light, 100.0),
+			"the empty corner of the diagonal sweep cannot cast")
+		camera.look_at(Vector3(-30, 0, -10))
+		_check(Projected.ShadowCore.relevant(camera, diagonal, light, 100.0),
+			"turning toward the shadow restores the caster")
+		_check(not Projected.ShadowCore.relevant(camera, diagonal, light, 12.0),
+			"only the empty corner enters camera range")
+		camera.position = Vector3(-15, -5, 0)
+		camera.rotation = Vector3.ZERO
+		camera.fov = 8
+		_check(Projected.ShadowCore.relevant(camera, AABB(Vector3(-0.2, 9.8, -10.2), Vector3.ONE * 0.4),
+			Vector3(1, 1, 0).normalized(), 100.0), "offscreen caster reaches below the field datum")
 		camera.free()
 		_update(flight, "vertical")
 		_check(projector.shadow_core == null and projector.receiver.mesh is PlaneMesh
@@ -478,4 +501,34 @@ func _test_shadow_core_switch() -> void:
 		_select("projected", "auto")
 		_check(_projector_ready(flight) and projector.mask_material.shader == Projected.MaskShader
 			and projector.receiver.material_override.shader == Projected.ReceiverShader, "Projected restores both shaders")
+	host.free()
+
+
+func _test_articulation_and_camera_cut() -> void:
+	_select("shadowcore", "sun")
+	var host := _host()
+	var camera := Camera3D.new()
+	host.add_child(camera)
+	camera.current = true
+	camera.fov = 20.0
+	var model := _model(host, BoxMesh.new())
+	model.position = Vector3(10, 0, -10)
+	var panel := MeshInstance3D.new()
+	panel.name = "fold_hinge"
+	panel.mesh = BoxMesh.new()
+	model.add_child(panel)
+	var carrier := Shadow.create(host, "sun", true)
+	Shadow.bind_model(carrier, model)
+	var projector := _projector(carrier)
+	Shadow.update(carrier, model.basis, model.position, 2, 2, Vector3.UP)
+	_check(not projector.receiver.visible, "stowed part and body are outside")
+	panel.position.x = -10.0
+	Shadow.update(carrier, model.basis, model.position, 2, 2, Vector3.UP)
+	_check(projector.receiver.visible and projector.shadow_core != null, "an extended part alone can enter the view")
+	panel.position.x = 0.0
+	Shadow.update(carrier, model.basis, model.position, 2, 2, Vector3.UP)
+	_check(not projector.receiver.visible, "stowing the part retires depth")
+	camera.look_at(model.position)
+	projector._process(0.0)
+	_check(projector.is_processing() and projector.receiver.visible, "late camera focus wakes the player before drawing")
 	host.free()

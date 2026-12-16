@@ -7,6 +7,10 @@ const Projected := preload("res://render/projected_shadow.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const Spec := preload("res://spec.gd")
+const Truck := preload("res://vehicles/ground/mt8_model.gd")
+const Quad := preload("res://vehicles/multirotor/multirotor_visual.gd")
+const QuadData := preload("res://physics/multirotor_data.gd")
+const Catalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
 
 var _checks := 0
 var _failures := 0
@@ -127,6 +131,68 @@ func _vehicle_cue() -> void:
 	host.free()
 
 
+func _stock_vehicles() -> void:
+	var truck := Truck.build()
+	_check("MT8 builds for camera cuts", truck.ok)
+	if truck.ok:
+		_camera_cuts(truck.root)
+	var admitted := QuadData.load_file(Catalog.DATA_PATH)
+	var data := QuadData.prepare(admitted.data, admitted.sha256)
+	var quad := Quad.new()
+	_check("quad builds for camera cuts", data.ok and quad.build(data.prepared) and quad.complete_rotors)
+	if quad.complete_rotors:
+		_camera_cuts(quad.root, quad.rotors.map(func(rotor: Dictionary) -> Variant: return rotor.pivot), Catalog.ID)
+
+
+func _camera_cuts(vehicle: Node3D, rotors: Array = [], stock_id := "") -> void:
+	_select("shadowcore", "sun")
+	var host := Node3D.new()
+	root.add_child(host)
+	host.add_child(vehicle)
+	vehicle.position = Vector3(0, 4, 0)
+	var cue := VehicleShadowCue.attach(host, vehicle, {}, Callable(), rotors, stock_id)
+	cue._process(0.0)
+	var projected: Node = cue.carrier.get_node_or_null("ProjectedShadow")
+	_check("stock vehicle has a shadow to cull", projected != null and projected.redraw_count > 0)
+	if projected == null:
+		host.free()
+		return
+	var camera := Camera3D.new()
+	host.add_child(camera)
+	camera.current = true
+	camera.position = vehicle.position
+	camera.look_at(camera.position + Vector3(0, 1, -0.1))
+	var before: int = projected.redraw_count
+	for step in 30:
+		vehicle.rotate_y(0.15)
+		cue._process(0.0)
+	var draws: int = projected.redraw_count - before
+	print(vehicle.name, " mask draws outside view: ", draws, "/30")
+	_check("SA-08: looking above the terrain skips dirty vehicle masks", draws == 0)
+	var chase := Camera3D.new()
+	host.add_child(chase)
+	var target: Vector3 = projected.receiver.global_position
+	chase.position = target + Vector3(0, 2, 5)
+	chase.look_at(target)
+	chase.fov = 14
+	chase.current = true
+	cue._process(0.0)
+	_check("SA-08: a camera cut sees the latest shadow even with the vehicle outside",
+		not chase.is_position_in_frustum(vehicle.position) and projected.receiver.visible
+		and projected.redraw_count == before + 1 and projected._last_signature[0] == vehicle.basis)
+	camera.current = true
+	cue._process(0.0)
+	chase.current = true
+	cue._process(0.0)
+	_check("SA-08: camera cuts alone keep the same mask", projected.redraw_count == before + 1)
+	camera.current = true
+	chase.add_to_group(&"secondary_shadow_views")
+	vehicle.rotate_y(0.4)
+	cue._process(0.0)
+	_check("SA-08: a reflection may still see the receiver", projected.redraw_count == before + 2)
+	host.free()
+
+
 func _helicopter_rotors() -> void:
 	var heli: Dictionary = AirplaneBuilder.build(AirplaneBuilder.X_CELL_ID)
 	if heli.is_empty() or heli.get("root") == null:
@@ -160,6 +226,7 @@ func _run() -> void:
 	var previous: Dictionary = ShadowSettings.describe().requested
 	_receiving_ground()
 	_vehicle_cue()
+	_stock_vehicles()
 	_helicopter_rotors()
 	ShadowSettings.apply(previous)
 	print("Vehicle shadow cue: %d checks, %d failed" % [_checks, _failures])

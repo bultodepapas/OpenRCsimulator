@@ -46,6 +46,8 @@ float coverage(sampler2D map, vec4 p, vec4 u, vec4 v, vec4 z, float bias, bool f
 	if (any(lessThan(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0)))) { return 0.0; }
 	// Bias in metres plus one depth code. Receivers can be beyond the caster volume.
 	float depth = dot(p, z) - bias * length(z.xyz) - 1.0 / 4095.0;
+	// No stored depth code is negative. Points in front of the map need no taps.
+	if (depth <= 0.0) { return 0.0; }
 	if (!filtered) { return compare_depth(map, uv, depth); }
 	// The larger field texels need bilinear filtering of the comparisons,
 	// never of the packed digits themselves.
@@ -70,7 +72,8 @@ void fragment() {
 #endif
 	vec4 view = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
 	vec3 offset = mat3(INV_VIEW_MATRIX) * (view.xyz / view.w);
-	float fade = 1.0 - smoothstep(0.85 * range_m, range_m, length(offset));
+	float distance_m = length(offset);
+	float fade = 1.0 - smoothstep(0.85 * range_m, range_m, distance_m);
 	if (fade <= 0.0) { discard; }
 	vec3 eye = INV_VIEW_MATRIX[3].xyz;
 	float shade = 0.0;
@@ -82,8 +85,8 @@ void fragment() {
 		shade = max(shade, field_opacity * coverage(field_map, vec4(offset + (eye - field_origin), 1.0),
 			field_u, field_v, field_z, 0.065, soft_field));
 	}
-	if (grass_opacity > shade && length(offset) < grass_radius) {
-		float blend = 1.0 - smoothstep(0.75 * grass_radius, grass_radius, length(offset));
+	if (grass_opacity > shade && distance_m < grass_radius) {
+		float blend = 1.0 - smoothstep(0.75 * grass_radius, grass_radius, distance_m);
 		shade = max(shade, grass_opacity * blend * coverage(grass_map, vec4(offset + (eye - grass_origin), 1.0),
 			grass_fit[0], grass_fit[1], grass_fit[2], 0.004, soft_field));
 	}

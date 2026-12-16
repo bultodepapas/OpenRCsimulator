@@ -58,6 +58,7 @@ func _run() -> void:
 	lake.add_child(planar)
 	planar.set_process(false)
 	planar.configure(probe, water)
+	_check("configured reflection protects secondary shadows", has_group(&"secondary_shadow_views"))
 	_check_lake_description("configured helper before camera reports inactive planar", field,
 		"planar", false, Vector2i.ZERO)
 	var bounds := water.mesh.get_aabb()
@@ -298,11 +299,13 @@ func _run() -> void:
 	var retained_viewport := planar.reflect_viewport
 	for cycle in range(3):
 		root.remove_child(field)
+		_check("detached reflector releases secondary shadows", not has_group(&"secondary_shadow_views"))
 		_check("detached world releases water binding and restores fallback %d" % cycle,
 			water_material.get_shader_parameter("reflection_texture") == null
 			and water_material.get_shader_parameter("planar_reflection_enabled") != true
 			and probe.reflection_mask == 2 and basin.layers == BASIN_BASE)
 		root.add_child(field)
+		_check("restored reflector protects secondary shadows", has_group(&"secondary_shadow_views"))
 		planar.call("_process", 0.0)
 		_check("restored world reuses viewport and rebinds live reflection %d" % cycle,
 			planar.reflect_viewport == retained_viewport

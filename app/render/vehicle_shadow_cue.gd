@@ -34,7 +34,7 @@ static func attach(parent: Node3D, vehicle_root: Node3D, lighting_snapshot: Dict
 	# Runs after the activity has drawn this frame's vehicle pose (default priority 0).
 	cue.process_priority = 100
 	parent.add_child(cue)
-	cue.carrier = Shadow.create(cue)
+	cue.carrier = Shadow.create(cue, "auto", false, true)
 	cue.carrier.visible = false
 	cue.set_vehicle(vehicle_root, rotors, stock_vehicle_id)
 	return cue
