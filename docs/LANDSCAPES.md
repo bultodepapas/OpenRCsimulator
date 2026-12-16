@@ -99,7 +99,8 @@ the catalog also accepts `build_staged(field, lighting, checkpoint)`. Club's ada
 
 Green builds one 40 km flat grass plane with the existing Ground material. It has no objects,
 cues, near-grass geometry, pad, lake or obstacle proxies. Field v1 requires a logical runway
-rectangle. Green leaves it unpainted and uses maintained-grass contact. Wheels sample
+rectangle. The grass material shows the maintained strip through mowing and surface normals
+using the same rectangle as wheel contact. It has no painted markings. Wheels sample
 sub-centimetre grass microrelief beneath the flat render mesh.
 
 Reuse suitable freely available assets with redistribution rights. Retain source, license and

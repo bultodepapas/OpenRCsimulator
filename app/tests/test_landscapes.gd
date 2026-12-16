@@ -301,6 +301,7 @@ func _fly_and_return(app: Node, id: String, helicopter := false) -> void:
 		flight.session.resume()
 	check(id + " simulation advances", await ui.wait_until(func() -> bool: return flight.session.sim.tick > 0))
 	if green:
+		_check_green_strip(flight, rendered, helicopter)
 		check("Green has no club lights or campfire", flight.get_node_or_null("FieldLights") == null and flight.get_node_or_null("AirfieldLighting") == null and flight.get_node_or_null("Campfire") == null)
 	if not captures.is_empty() and DisplayServer.get_name() != "headless":
 		flight.set_overlays_visible(false)
@@ -349,6 +350,31 @@ func _fly_and_return(app: Node, id: String, helicopter := false) -> void:
 	app.end_flight()
 	await _wait_home(app)
 	check(id + " returns to matching Home", app.flight == null and app.home.landscape_id == id and app.home_scene.field.id == field_id)
+
+
+func _check_green_strip(flight: Node, rendered: Node, helicopter: bool) -> void:
+	check("Green keeps its airborne start", flight.session.start_choice == "airborne")
+	var grass: ShaderMaterial = rendered.get_node("rough").material_override
+	var configured: bool = grass.get_shader_parameter("surface_count") == 1 \
+		and grass.get_shader_parameter("terrain_surface_count") == 1
+	check("Green grass colour and microrelief use the contact strip", configured)
+	if not configured:
+		return
+	var rect: Vector4 = grass.get_shader_parameter("surface_rects")[0]
+	check("Green runway uses the same bounds for mowing and normals",
+		rect == Vector4(0, -15, 50, 6) and grass.get_shader_parameter("surface_kinds")[0] == 2
+		and grass.get_shader_parameter("terrain_surface_rects")[0] == rect)
+	if helicopter:
+		return
+	var table: PackedFloat64Array = flight.session.ground_surfaces
+	for axis: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		for offset: float in [-0.01, 0.0, 0.01]:
+			var east := float(rect.x) + axis.x * (float(rect.z) + offset)
+			var north := -float(rect.y) - axis.y * (float(rect.w) + offset)
+			var row := GroundContact.surface_at(table, north, east)
+			check("Green wheel contact at %.2f N, %.2f E" % [north, east],
+				table[row + 4] == (0.8 if offset <= 0.0 else 0.7)
+				and table[row + 5] == (2.5 if offset <= 0.0 else 7.5))
 
 
 func _check_kyoto(flight: Node, rendered: Node, helicopter: bool) -> void:

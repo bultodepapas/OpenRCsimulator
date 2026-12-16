@@ -22,6 +22,9 @@ static func build(field: Dictionary, lighting: Dictionary = {}, _rc_track: Dicti
 		0.0,
 	])
 	grass.set_shader_parameter("pilot_xz", Vector2(station.x, station.z))
+	# The maintained strip uses the existing grass pass. No runway markings or extra planes.
+	if not Ground.configure_surfaces(grass, field.surfaces):
+		push_error("Green paradise requires flat surface rectangles inside the grass plane.")
 
 	var ground_surface: Dictionary = {}
 	for surface: Dictionary in field.get("surfaces", []):
