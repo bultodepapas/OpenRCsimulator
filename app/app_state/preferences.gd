@@ -113,6 +113,7 @@ static func load_from(path: String, starting_home := false) -> Dictionary:
 		unavailable.note = "Settings are in use or unavailable. Saved settings were kept."
 		return unavailable
 	var loaded := _load_locked(path)
+	loaded._revision = PreferencesFile.revision_locked(path)
 	# A protected or unreadable profile is not a first launch. Manual checks remain available.
 	if not loaded.writable:
 		loaded.check_updates = false
@@ -495,7 +496,7 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 		if not _valid_paint_favorite(vehicle, favorites[vehicle]):
 			return ERR_INVALID_DATA
 		cfg.set_value("paint_favorites", vehicle, favorites[vehicle])
-	var error := PreferencesFile.save(path, cfg)
+	var error := PreferencesFile.save(path, cfg, Callable(), prefs)
 	if error == OK and commit_aircraft:
 		prefs.erase("_retained_aircraft")
 	return error

@@ -12,6 +12,7 @@ var _failures := 0
 func _initialize() -> void:
 	_run()
 	_test_transaction()
+	_test_stale_readers()
 	_test_gpu_defaults()
 	_test_independent_field_details()
 	_test_dynamic_resolution_gpu_defaults()
@@ -250,6 +251,36 @@ func _run() -> void:
 	_exhausted_backup_slots()
 	_relative_backup_symlink()
 	_directory_backup_symlinks()
+
+
+func _test_stale_readers() -> void:
+	for scale_first: bool in [true, false]:
+		_reset()
+		var a := DisplayPreferences.new(PREFS)
+		var b := DisplayPreferences.new(PREFS)
+		var initial := a.config.duplicate()
+		initial.ui_scale = 1.75
+		_check("two stores cannot both create the file", a.save(initial) == OK and b.save(b.config) != OK)
+		b.reload()
+		var snapshot := DisplayPreferences.load_from(PREFS)
+		var changed := initial.duplicate()
+		var pending := initial.duplicate()
+		changed.ui_scale = 1.25
+		pending.master_volume = 0.35
+		_check("first display edit succeeds", a.save(changed if scale_first else pending) == OK)
+		var accepted := FileAccess.get_file_as_bytes(PREFS)
+		snapshot.ui_scale = 1.5
+		snapshot.master_volume = 0.25
+		_check("stale display edits and static snapshots preserve the newer file",
+			b.save(pending if scale_first else changed) != OK and b.config == initial
+			and DisplayPreferences.save_to(PREFS, snapshot) != OK and FileAccess.get_file_as_bytes(PREFS) == accepted)
+		b.reload()
+		var reapplied := b.config.duplicate()
+		reapplied.master_volume = 0.35
+		reapplied.ui_scale = 1.25
+		_check("reload then save preserves both edits", b.save(reapplied) == OK
+			and DisplayPreferences.new(PREFS).config == reapplied)
+	_reset()
 
 
 func _test_transaction() -> void:

@@ -97,6 +97,7 @@ func _run() -> void:
 	_check("older stock config adopts the new default", old.save(PREFS) == OK and Preferences.load_from(PREFS).random_sky_on_start)
 	old.set_value("sky", "config", sky)
 	_check("older customized config stays fixed", old.save(PREFS) == OK and Preferences.load_from(PREFS, true).sky_config == sky)
+	prefs = Preferences.load_from(PREFS) # edit the migrated file, not the initial profile
 	prefs.sky_config = SkyConfig.defaults()
 	_check("explicit Classic stays fixed after migration", Preferences.save_to(PREFS, prefs) == OK
 		and Preferences.load_from(PREFS, true).sky_config == SkyConfig.DEFAULTS)

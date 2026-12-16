@@ -26,7 +26,41 @@ func config_at(path: String) -> ConfigFile:
 	return cfg
 
 
+func _check_stale_readers() -> void:
+	for language_first: bool in [true, false]:
+		DirAccess.remove_absolute(PATH)
+		var seed := Preferences.load_from(PATH)
+		var other := seed.duplicate(true)
+		seed.language = "es"
+		seed.aircraft = "extra-300-electric"
+		check("first creator wins", Preferences.save_to(PATH, seed) == OK and Preferences.save_to(PATH, other) != OK)
+		var language := Preferences.load_from(PATH)
+		var selection := Preferences.load_from(PATH)
+		var same_field := language.duplicate(true)
+		language.language = "fr"
+		selection.aircraft = Catalog.DEFAULT_ID
+		same_field.language = "de"
+		same_field.aircraft = "stik-electric-6s"
+		var winner := language if language_first else selection
+		var stale := selection if language_first else language
+		check("first reader can publish", Preferences.save_to(PATH, winner) == OK)
+		var accepted := FileAccess.get_file_as_bytes(PATH)
+		check("stale and copied profiles cannot undo a later edit", Preferences.save_to(PATH, stale) != OK
+			and Preferences.save_to(PATH, same_field) != OK and FileAccess.get_file_as_bytes(PATH) == accepted)
+		winner.check_updates = false
+		check("same reader can publish again", Preferences.save_to(PATH, winner) == OK)
+		var fresh := Preferences.load_from(PATH)
+		fresh.language = "fr"
+		fresh.aircraft = Catalog.DEFAULT_ID
+		check("reload and reapply both choices", Preferences.save_to(PATH, fresh) == OK
+			and Preferences.load_from(PATH).language == "fr" and Preferences.load_from(PATH).aircraft == Catalog.DEFAULT_ID
+			and not Preferences.load_from(PATH).check_updates)
+		DirAccess.remove_absolute(PATH)
+		check("stale save cannot resurrect a removed profile", Preferences.save_to(PATH, fresh) != OK)
+
+
 func run() -> void:
+	_check_stale_readers()
 	var visible := Catalog.player_ids()
 	check("basic stays first/default", visible[0] == Catalog.DEFAULT_ID)
 	check("electric follows basic", Catalog.player_step(Catalog.DEFAULT_ID, 1) == "stik-electric-6s")

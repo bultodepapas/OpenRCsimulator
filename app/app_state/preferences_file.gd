@@ -154,16 +154,27 @@ static func _restore_locked(path: String, validator := Callable()) -> Error:
 	return DirAccess.remove_absolute(previous)
 
 
-static func save(path: String, config: ConfigFile, publish := Callable()) -> Error:
+## Call after recovery under the profile lock. Missing and empty files are different revisions.
+## A string stays independent when a caller duplicates the loaded dictionary.
+static func revision_locked(path: String) -> String:
+	var hash := FileAccess.get_sha256(path) if FileAccess.file_exists(path) else "missing"
+	return _revision(path, hash)
+
+
+static func _revision(path: String, hash: String) -> String:
+	return "" if hash.is_empty() else ProjectSettings.globalize_path(path).sha256_text() + ":" + hash
+
+
+static func save(path: String, config: ConfigFile, publish := Callable(), snapshot := {}) -> Error:
 	var error := _acquire(path)
 	if error != OK:
 		return error
-	error = _save_locked(path, config, publish)
+	error = _save_locked(path, config, publish, Callable(), snapshot)
 	_release(path)
 	return error
 
 
-static func _save_locked(path: String, config: ConfigFile, publish: Callable, validator := Callable()) -> Error:
+static func _save_locked(path: String, config: ConfigFile, publish: Callable, validator := Callable(), snapshot := {}) -> Error:
 	var error := _check_current(config, validator)
 	if error == OK:
 		error = _recover_locked(path, validator)
@@ -176,6 +187,11 @@ static func _save_locked(path: String, config: ConfigFile, publish: Callable, va
 		error = _check_current(accepted, validator)
 		if error != OK:
 			return error
+	# Only detached, explicitly supplied full configurations have no read baseline.
+	if snapshot.has("_revision"):
+		var current := revision_locked(path)
+		if current.is_empty() or current != snapshot._revision:
+			return ERR_ALREADY_IN_USE
 	_serial += 1
 	var temporary := "%s.tmp-%d-%d" % [path, OS.get_process_id(), _serial]
 	if FileAccess.file_exists(temporary) or DirAccess.dir_exists_absolute(temporary):
@@ -221,6 +237,8 @@ static func _save_locked(path: String, config: ConfigFile, publish: Callable, va
 			# This writer owns the attempted publication; restore its verified previous bytes directly.
 			# If rollback fails, retain that copy for recover() on next load.
 			_restore_locked(path, validator)
+	if error == OK and snapshot.has("_revision"):
+		snapshot._revision = _revision(path, _sha256(expected))
 	if FileAccess.file_exists(temporary):
 		DirAccess.remove_absolute(temporary)
 	if FileAccess.file_exists(previous_temporary):

@@ -173,6 +173,7 @@ var path: String
 var config: Dictionary
 var writable := true
 var note := ""
+var _revision := ""
 var _gpu_defaults: Dictionary = {}
 var _gpu_review := {} # persisted adapter key and values replaced in the most recent kept review
 var _running_adapter := ""
@@ -185,6 +186,7 @@ func _init(file_path: String = DEFAULT_PATH) -> void:
 
 func reload() -> Dictionary:
 	var loaded := load_from(path, _gpu_defaults, _gpu_review)
+	_revision = loaded.get("_revision", "")
 	config = _config_only(loaded)
 	writable = bool(loaded.get("writable", true))
 	note = str(loaded.get("note", ""))
@@ -201,8 +203,11 @@ func save(candidate: Dictionary) -> Error:
 	var owned := _matching_gpu_defaults(checked.config, _gpu_defaults)
 	if config.get("aircraft_lighting_quality_source") != "inherited" and checked.config.aircraft_lighting_quality_source == "inherited":
 		owned.aircraft_lighting_quality = checked.config.aircraft_lighting_quality
-	var err := save_to(path, checked.config, owned, _gpu_review)
+	var snapshot: Dictionary = checked.config.duplicate()
+	snapshot._revision = _revision
+	var err := save_to(path, snapshot, owned, _gpu_review)
 	if err == OK:
+		_revision = snapshot._revision
 		config = checked.config.duplicate(true)
 		_gpu_defaults = owned
 		note = ""
@@ -340,6 +345,7 @@ static func load_from(file_path: String, owned_gpu_defaults: Dictionary = {}, gp
 				result = _load_existing(file_path, result, owned_gpu_defaults, gpu_review)
 			elif first_run_applies:
 				result = _with_first_run_defaults(result)
+			result._revision = PreferencesFile.revision_locked(file_path)
 		PreferencesFile._release(file_path)
 	if error != OK:
 		result.writable = false
@@ -543,6 +549,8 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 
 
 static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults: Variant = null, gpu_review: Variant = null) -> Error:
+	if not candidate.get("writable", true):
+		return ERR_FILE_NO_PERMISSION
 	var checked := validate(candidate)
 	if not checked.ok:
 		return ERR_INVALID_DATA
@@ -551,7 +559,7 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 		return error
 	error = PreferencesFile._recover_locked(file_path, _check_schema)
 	if error == OK:
-		error = _save_locked(file_path, checked, owned_gpu_defaults, gpu_review)
+		error = _save_locked(file_path, checked, owned_gpu_defaults, gpu_review, candidate)
 	PreferencesFile._release(file_path)
 	return error
 
@@ -563,7 +571,8 @@ static func _check_schema(cfg: ConfigFile) -> Error:
 	return ERR_FILE_NO_PERMISSION if schema > SCHEMA else OK
 
 
-static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defaults: Variant, gpu_review: Variant) -> Error:
+static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defaults: Variant, gpu_review: Variant,
+		snapshot: Dictionary) -> Error:
 	# Preserve GPU metadata from the recovered file under the same lock as publication.
 	if (owned_gpu_defaults == null or gpu_review == null) and FileAccess.file_exists(file_path):
 		var existing := ConfigFile.new()
@@ -625,7 +634,7 @@ static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defau
 		cfg.set_value("shadows", SHADOW_FILE_KEYS[key], checked.config[key])
 	for key: String in LENS_FILE_KEYS:
 		cfg.set_value("lens", LENS_FILE_KEYS[key], checked.config[key])
-	return PreferencesFile._save_locked(file_path, cfg, Callable(), _check_schema)
+	return PreferencesFile._save_locked(file_path, cfg, Callable(), _check_schema, snapshot)
 
 
 ## UI scale accepts any 5% increment from 100% through 200%.

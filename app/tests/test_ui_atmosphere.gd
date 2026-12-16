@@ -170,6 +170,7 @@ func _exact_weather_contract() -> void:
 	spatial.spatial_wind.identity.epoch_offset_s = subnormal
 	spatial.spatial_wind.profile.free_air_wind_ned_mps[0] = 0.12345678901234567
 	var spatial_checked := WeatherSettings.validate(spatial)
+	prefs = Preferences.load_from(PREFS) # the corrupt profile and its backup were removed
 	prefs.weather_config = spatial
 	_check("nested exact spatial fixture is valid and saves", spatial_checked.ok
 		and Preferences.save_to(PREFS, prefs) == OK and _saved_schema() == 7)
