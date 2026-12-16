@@ -1574,6 +1574,8 @@ func _apply_race_result(result: Dictionary, raced_course: Dictionary) -> void:
 	card.erase("records")
 	card.next_medal = RaceRecords.next_medal(str((summary.entry as Dictionary).get("medal", "")), RaceRecords.targets(raced_course))
 	hud.show_race_result(card)
+	if hud.menu_visible:
+		hud.set_menu_reason(_menu_text())
 	_push_race_info()
 
 

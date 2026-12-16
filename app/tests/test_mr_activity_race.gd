@@ -105,8 +105,13 @@ func _test_result_reset() -> void:
 	_publish_finish(1, 64.5)
 	_check("a same-course reset before deferred publication keeps only the new best", _scene.restart_on_pad()
 		and hud.race_card_text().title == "" and hud.race_note.text.begins_with("Best 1:04.50"))
+	_scene.hud.hide_menu()
 	_publish_finish(1, 63.0)
-	_scene._open_menu("Flight paused")
+	_scene.begin_exit_guard()
+	_scene._flush_race_publications()
+	_scene.end_exit_guard()
+	_check("Stay after a guarded exit shows the finish that arrived while the menu was open",
+		hud.menu_visible and hud.menu_reason.text.contains("NEW RECORD!"))
 	_scene.cycle_course()
 	var saved: Dictionary = RaceRecords.load_file(_scene.records_path()).records[identity]
 	_check("the next course starts without a previous result", _scene.session.records_identity() != identity
