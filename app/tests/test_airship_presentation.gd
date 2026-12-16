@@ -454,6 +454,17 @@ func _test_lighting() -> void:
 		var followed: Vector3 = (blimp.global_transform.affine_inverse() * rudder.global_transform) * Vector3(0.0, 0.3345, -0.02)
 		_check("tail light follows the deflected dorsal rudder", tail.position.distance_to(rest) > 0.002
 			and tail.position.distance_to(followed) < 1e-4, "moved %.4f m" % tail.position.distance_to(rest))
+		continuous[7] = -0.3
+		visual.pose(PackedFloat64Array(REST), continuous, 0.016, true)
+		_check("flight defers following until mode selection", tail.position.distance_to(followed) < 1e-4)
+		visual.update_lighting(0.016, 2.1, NIGHT)
+		var moved: Vector3 = rudder.global_transform * Vector3(0.0, 0.3345, -0.02)
+		_check("the lighting pass follows the new rudder", tail.global_position.distance_to(moved) < 1e-4)
+		visual.update_lighting(0.016, 2.2, DAY)
+		continuous[7] = 0.3
+		visual.pose(PackedFloat64Array(REST), continuous, 0.016, true)
+		visual.update_lighting(0.016, 2.3, NIGHT)
+		_check("the first lit frame uses the latest rudder", kit.visible and tail.position.distance_to(followed) < 1e-4)
 		# Workshop virtual size: the activity scales visual.model; lamps and markings must follow it.
 		visual.model.scale = Vector3.ONE * 1.5
 		visual.pose(PackedFloat64Array(REST), continuous, 0.016)
@@ -466,6 +477,9 @@ func _test_lighting() -> void:
 			and visual.model.is_ancestor_of(label), str(marked.get("errors")))
 		visual.model.scale = Vector3.ONE
 		_check("light selection OFF hides the kit", visual.set_light_mode("off") and not kit.visible)
+		visual.pose(PackedFloat64Array(REST), continuous, 0.0)
+		_check("showing navigation immediately restores the current scale and rudder",
+			visual.set_light_mode("nav") and tail.position.distance_to(followed) < 1e-4)
 	var rig_profile := Lighting.preset("classic_rc")
 	configured = visual.configure_lighting(rig_profile, {"rig_parent": stage, "luminous_layers": 1 << 19})
 	visual.update_lighting(0.016, 3.0, NIGHT)

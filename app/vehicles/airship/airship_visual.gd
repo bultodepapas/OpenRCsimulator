@@ -136,7 +136,8 @@ func _make_disc(binding: Dictionary, radius: float) -> MeshInstance3D:
 
 
 ## body: 13-value accepted (or interpolated) state; continuous: motor speeds, vector/fin angles (CTRL sign).
-func pose(body: PackedFloat64Array, continuous: PackedFloat64Array, frame_dt: float) -> void:
+## Flight defers moving anchors to update_lighting() immediately after this pose.
+func pose(body: PackedFloat64Array, continuous: PackedFloat64Array, frame_dt: float, defer_lights := false) -> void:
 	if root == null:
 		return
 	root.transform = Transform3D(Frames.quat_to_render(body.slice(6, 10)), Frames.ned_to_render([body[0], body[1], body[2]]))
@@ -153,7 +154,8 @@ func pose(body: PackedFloat64Array, continuous: PackedFloat64Array, frame_dt: fl
 			var material := disc.material_override as StandardMaterial3D
 			material.albedo_color.a = alpha
 			disc.visible = alpha > 0.0
-	_follow_lights()
+	if not defer_lights or not _light_configured:
+		_follow_lights()
 
 
 func _turn(key: String, angle: float) -> void:
@@ -267,6 +269,7 @@ func set_light_mode(mode: String) -> bool:
 	if _light_state == null or not _light_state.set_mode(mode):
 		return false
 	_apply_light_mode()
+	_follow_lights()
 	return true
 
 

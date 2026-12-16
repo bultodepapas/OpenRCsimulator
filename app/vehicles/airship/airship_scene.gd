@@ -815,7 +815,7 @@ func _process(delta: float) -> void:
 		return
 	var fraction := Engine.get_physics_interpolation_fraction() if not session.paused else 1.0
 	var drawn: PackedFloat64Array = session.interpolated(fraction)
-	visual.pose(drawn, session.sim.continuous, delta if not session.paused else 0.0)
+	visual.pose(drawn, session.sim.continuous, delta if not session.paused else 0.0, true)
 	_update_lights(drawn, delta, fraction)
 	var pose: Transform3D = visual.root.transform
 	var target := pose.origin
