@@ -12,6 +12,7 @@ import statistics
 from urllib.parse import quote
 
 import catalog
+import frame_pacing
 from analysis import report, REDUCER_SOURCES as CASE_REDUCER_SOURCES
 from runner import check_frozen, read_json, write_json
 
@@ -192,6 +193,8 @@ def _phase_rows(phases: list[dict], targets: list[dict] | None = None) -> list[d
         rows.append({"phase_id": phase.get("id"), "phase": name, "cycle": cycle,
                      "occurrence": occurrence[(cycle, name)], "status": phase.get("status"),
                      "frames": pacing.get("frames"), "wall_seconds": phase.get("wall_seconds"),
+                     "fps_min": pacing.get("fps_min"), "fps_max": pacing.get("fps_max"),
+                     "fps_99_floor": pacing.get("fps_99_floor"), "fps_p99": pacing.get("fps_p99"),
                      "fps_mean": pacing.get("fps_mean"), "fps_1pct_low": pacing.get("fps_1pct_low"),
                      "low_1pct_status": pacing.get("low_1pct_status", "unavailable"),
                      "fps_01pct_low": pacing.get("fps_01pct_low"),
@@ -254,6 +257,8 @@ def _html(result: dict, suite: Path) -> str:
                             ("CPU resources", links.get("resources")), ("GPU observations", links.get("gpu"))):
             if path:
                 body.append(f"<a href='{e(_href(suite, Path(path)))}'>{e(label)}</a> · ")
+        for line in frame_pacing.lines(case.get("frame_pacing", {})):
+            body.append(f"<p>{e(line)}</p>")
         watch = case.get("watch", {})
         body.append(f"<p>Watcher overall, after arming: relative stutter frames {_count(watch.get('relative_stutter_frames'))}; stall frames {_count(watch.get('stall_frames'))}; incidents {_count(watch.get('incidents'))}. These are not per-phase counts.</p>")
         resources, gpu = case.get("resources", {}), case.get("gpu", {})
@@ -274,11 +279,12 @@ def _html(result: dict, suite: Path) -> str:
                     _number(metric("power_w", "max")), _number(metric("graphics_clock_mhz", "mean")))) + "</tr>")
             body.append("</tbody></table></div><p>GPU readings include other applications; renderer attribution is unverified. Apple memory is shared system memory. Unsupported sensors remain unavailable.</p>")
         body.append(f"<details><summary>Monitoring identities, coverage and capability details</summary><pre>{e(json.dumps({'CPU': resources, 'GPU': gpu}, ensure_ascii=False, indent=2))}</pre></details>")
-        body.append("<div class='scroll'><table><thead><tr><th>Phase</th><th>Cycle</th><th>Status</th><th>Frames</th><th>Mean FPS</th><th>1% low FPS</th><th>0.1% low FPS</th><th>p95 ms</th><th>p99 ms</th><th>Worst ms</th><th>Slow frames %</th><th>Slow wall %</th><th>&gt;50 ms</th><th>&gt;100 ms</th></tr></thead><tbody>")
+        body.append("<div class='scroll'><table><thead><tr><th>Phase</th><th>Cycle</th><th>Status</th><th>Frames</th><th>Min FPS</th><th>Mean FPS</th><th>Max FPS</th><th>99% floor</th><th>P99 FPS</th><th>1% low FPS</th><th>0.1% low FPS</th><th>p95 ms</th><th>p99 ms</th><th>Worst ms</th><th>Slow frames %</th><th>Slow wall %</th><th>&gt;50 ms</th><th>&gt;100 ms</th></tr></thead><tbody>")
         for row in case.get("phases", []):
             body.append("<tr>" + "".join(f"<td>{e(v)}</td>" for v in (
                 row["phase"], row["cycle"], row["status"], row["frames"] if row["frames"] is not None else "unavailable",
-                _number(row["fps_mean"]), _number(row["fps_1pct_low"]) + " (" + str(row["low_1pct_status"]) + ")",
+                _number(row.get("fps_min")), _number(row["fps_mean"]), _number(row.get("fps_max")),
+                _number(row.get("fps_99_floor")), _number(row.get("fps_p99")), _number(row["fps_1pct_low"]) + " (" + str(row["low_1pct_status"]) + ")",
                 _number(row["fps_01pct_low"]) + " (" + str(row["low_01pct_status"]) + ")",
                 _number(row["p95_ms"]), _number(row["p99_ms"]), _number(row["worst_ms"]),
                 _number(row["slow_frame_percent"]), _number(row["slow_wall_percent"]),
@@ -363,6 +369,7 @@ def report_tour(directory: Path, *, write: bool = True) -> dict:
             case["resources"] = case["resources"] or {"status": "unavailable"}
             case["gpu"] = case["gpu"] or {"status": "unavailable"}
             case["monitoring"] = case["monitoring"] or {"required": True, "complete": False, "issues": ["monitoring status unavailable"]}
+            case["frame_pacing"] = frame_pacing.compact(reduced.get("frame_pacing", {}))
             case["phases"] = _phase_rows(reduced.get("phases", []), reduced.get("targets", []))
             if reduced.get("data") != "valid":
                 problems.append(f"{prefix}: child data is ineligible: " + "; ".join(str(x) for x in reduced.get("issues", [])))

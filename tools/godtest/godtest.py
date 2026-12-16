@@ -15,6 +15,7 @@ import uuid
 
 import brief
 import catalog
+import frame_pacing
 import tour_compact
 from analysis import compare, report
 from runner import ROOT, run, write_json, read_json, check_frozen, file_hash
@@ -92,8 +93,9 @@ def parser():
     command.add_argument("--brief", action="store_true", help="one-screen text: result, root cause, phases, hitches, memory, engine errors")
     command.add_argument("--json", action="store_true", dest="as_json", help="print the structured summary (summary.json) instead of text")
     command.add_argument("--rebuild", action="store_true", help="rewrite report.json, report.html and summary.json in the retained directory")
-    command = sub.add_parser("diagnose", help="rank frame drops, loading misses, pace and memory leads from saved evidence", allow_abbrev=False)
-    command.add_argument("directory", type=Path, help="retained run or local suite")
+    command = sub.add_parser("diagnose", aliases=["fps"], help="show FPS, stutters, loading, pace and memory leads from saved evidence", allow_abbrev=False)
+    command.add_argument("directory", type=Path, nargs="?", help="retained run or local suite")
+    command.add_argument("--latest", action="store_true", help="analyze the most recent run or suite")
     command.add_argument("--fps", type=int, default=60, help="exploratory callback budget in FPS, 1–1000 (default 60)")
     command.add_argument("--json", action="store_true", help="print the machine-readable investigation")
     command.add_argument("--out", type=Path, help="fresh directory outside the input for HTML and JSON")
@@ -122,7 +124,7 @@ def parser():
 ORCHESTRATOR_INPUTS = ("godtest.py", "catalog.py", "analysis.py", "tour_report.py", "runner.py", "brief.py",
                        "frame_monitor.py", "hardware.py", "isolation.py", "admission.py",
                        "resource_coverage.py", "pace_windows.py", "render_evidence.py", "gpu_coverage.py",
-                       "graphics_evidence.py", "activity_evidence.py", "club_evidence.py")
+                       "graphics_evidence.py", "activity_evidence.py", "club_evidence.py", "frame_pacing.py", "frame_phases.py")
 OBSERVER_PATHS = tuple("tools/godtest/" + name for name in ORCHESTRATOR_INPUTS) + (
     "tools/godot/resource_samples.py", "tools/debug/frame_watch.py",
     "tools/debug/frame_capture.py", "tools/debug/debugctl.py", "tools/testqueue/processes.py")
@@ -587,6 +589,8 @@ def _print_brief_case(case: dict, monitor: bool = True) -> None:
           f"  flight={case.get('flight', 'unavailable')}  coverage={case.get('coverage', 'unavailable')}"
           f"  data={case.get('data', 'unavailable')}  backend={actual}"
           f"  rendering={case.get('rendering', {}).get('status', 'unavailable')}")
+    for line in frame_pacing.lines(case.get("frame_pacing", {})):
+        print(line)
     for phase in case.get("phases", []):
         phase_id = phase.get("id") or phase.get("phase_id")
         if phase.get("status") in ("failed", "unsupported"):
@@ -652,6 +656,9 @@ def _report_command(directory: Path, show_brief: bool, *, rebuild: bool = False,
             passed = _tour_success(result)
             summary = {key: result[key] for key in ("run_dir", "suite", "data", "coverage", "performance", "issues")}
             cases = result["cases"]
+            if as_json:
+                summary["cases"] = [{key: case.get(key) for key in ("number", "aircraft", "data", "frame_pacing")}
+                                    for case in cases]
             valid = result.get("data") == "valid" and result.get("coverage") == "complete" and suite.get("complete") is True
             summary["verdict"] = _suite_verdict([brief.verdict(case) for case in cases], passed, valid)
             if show_brief:
@@ -736,7 +743,7 @@ def main(argv=None) -> int:
         cli.print_help()
         return 0
     args = cli.parse_args(argv)
-    if args.command not in ("list", "report", "compare", "runs", "clean", "diagnose", "shadows") and not getattr(args, "dry_run", False):
+    if args.command not in ("list", "report", "compare", "runs", "clean", "diagnose", "fps", "shadows") and not getattr(args, "dry_run", False):
         _install_cancellation_handlers()
     try:
         if args.command == "shadows":
@@ -763,19 +770,20 @@ def main(argv=None) -> int:
             return 0
         if args.command == "clean":
             return _clean(args)
-        if args.command == "diagnose":
-            from diagnose import command
-            return command(args)
-        if args.command == "report":
-            directory = args.directory
+        if args.command in ("report", "diagnose", "fps"):
+            if args.latest and args.directory is not None:
+                raise ValueError("choose a directory or --latest")
             if args.latest:
                 latest = list_runs(runner.default_output_root().resolve(), 1)
                 if not latest:
                     raise ValueError(f"no retained runs under {runner.default_output_root()}")
-                directory = Path(latest[0]["path"])
-            if directory is None:
-                raise ValueError("report needs a run or suite directory, or --latest")
-            return _report_command(directory, args.brief, rebuild=args.rebuild, as_json=args.as_json)
+                args.directory = Path(latest[0]["path"])
+            if args.directory is None:
+                raise ValueError(f"{args.command} needs a run or suite directory, or --latest")
+            if args.command != "report":
+                from diagnose import command
+                return command(args)
+            return _report_command(args.directory, args.brief, rebuild=args.rebuild, as_json=args.as_json)
         if args.command == "compare":
             result = compare(args.baseline, args.candidate, args.phase)
             if args.out:

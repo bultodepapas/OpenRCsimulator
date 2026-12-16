@@ -10,6 +10,7 @@ hardware monitoring (GOD-14i) and a failure; `passed` and exit codes are unchang
 from __future__ import annotations
 
 import json
+import frame_pacing
 from pathlib import Path
 
 MAX_HITCHES = 5
@@ -193,6 +194,7 @@ def summarize(case: dict, run_dir: Path | None = None) -> dict:
                   "wall_s": (case.get("metrics") or {}).get("wall_seconds"), "frames": (case.get("metrics") or {}).get("frames"),
                   "launch_to_bridge_s": execution.get("launch_to_bridge_s")},
         "phases": _phase_rows(case),
+        **({"frame_pacing": frame_pacing.compact(case["frame_pacing"])} if "frame_pacing" in case else {}),
         "flight_lines": flight_lines(case),
         "hitches": _hitches(case),
         "loading": [{"phase_id": item.get("phase_id"), "seconds": item.get("seconds"), "target_seconds": item.get("target_seconds"), "scope": item.get("scope")}
@@ -258,6 +260,8 @@ def render(summary: dict, *, compact: bool = False, monitor: bool = True) -> str
         lines.append("CAUSE    [monitoring] shared by all cases; see MONITOR (all cases) above")
     elif cause:
         lines.append(f"CAUSE    [{cause['kind']}] {cause['text']}  → {cause['where']}")
+    pacing = summary.get("frame_pacing", {})
+    lines.extend(frame_pacing.lines(pacing))
     if compact:
         return "\n".join(lines)
     if summary.get("run_dir"):
@@ -279,7 +283,11 @@ def render(summary: dict, *, compact: bool = False, monitor: bool = True) -> str
                          + (f"  {_text(row['reason'], 90)}" if row["status"] in ("failed", "unsupported") and row["reason"] else ""))
     for text in summary.get("flight_lines", []):
         lines.append(f"FLIGHT   {text}")
-    if summary["hitches"]:
+    for event in pacing.get("peaks", []):
+        lines.append(f"EPISODE  {_text(event['phase'], 60)}  {frame_pacing.peak_text(event)}")
+    for event in pacing.get("other_peaks", []):
+        lines.append(f"OTHER    {_text(event['phase'], 60)}  {frame_pacing.peak_text(event)}")
+    if summary["hitches"] and "frame_pacing" not in summary:
         lines.append("HITCHES  " + "; ".join(f"{_num(h['wall_ms'], 0)} ms @ {_num(h['at_s'])} s in {h['phase'] or '?'} (frame {h['frame']})" for h in summary["hitches"]))
     if summary["loading"]:
         lines.append("LOADING  " + "; ".join(f"{item['phase_id']} {_num(item['seconds'])} s (target {item['target_seconds']} s)" for item in summary["loading"]))

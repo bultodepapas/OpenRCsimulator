@@ -13,6 +13,7 @@ from pathlib import Path
 
 import analysis
 import catalog
+import frame_pacing
 from frame_drops import FrameDrops
 from runner import read_json
 
@@ -140,13 +141,6 @@ def _home_growth(phases):
     return rows
 
 
-def _owned(phase):
-    start, end = phase.get("start_usec"), phase.get("end_usec")
-    samples = phase["pacing"]
-    return (type(start) is int and type(end) is int and 0 <= start < end
-            and start <= samples.get("first_end_usec", -1) <= samples.get("last_end_usec", -1) <= end)
-
-
 def _observations(result, rows, growth, excluded):
     watch = result["frame_watch"]
     if watch.get("hangs"):
@@ -220,7 +214,7 @@ def inspect_case(path: Path, fps: int) -> dict:
     execution = read_json(path / "execution.json") if (path / "execution.json").is_file() else {}
     valid = result["data"] == "valid"
     rendered = valid and result["rendered"] is True
-    excluded = {p["index"] for p in result["phases"] if p.get("requested") and not _owned(p)} if valid else set()
+    excluded = {p["index"] for p in result["phases"] if p.get("requested") and not frame_pacing.owned(p)} if valid else set()
     ranked = drops.ranked(result, excluded) if rendered else []
     growth = _home_growth(result["phases"]) if valid and not excluded and result["coverage"] == "complete" else []
     findings = list(_faults(result, execution))
@@ -234,7 +228,7 @@ def inspect_case(path: Path, fps: int) -> dict:
     watch = result["frame_watch"]
     _watch_context(watch, ranked[:MAX_HOTSPOTS])
     summary = {k: result[k] for k in ("scenario", "aircraft", "execution", "data", "flight", "coverage",
-                                      "performance", "rendered", "requested_headless")}
+                                      "performance", "rendered", "requested_headless", "frame_pacing")}
     summary.update(directory=path.name, issues=[_short(issue) for issue in result["issues"][:12]],
                    performance_issues=[_short(issue) for issue in result.get("performance_issues", [])[:6]],
                    needs_attention=(not valid or result["coverage"] != "complete" or bool(excluded)
@@ -345,6 +339,8 @@ def command(args):
         for case in value["cases"]:
             print(f"{_short(case['directory'])}  data={case['data']}  budget={case['callback_budget']}  "
                   f"findings={case['finding_count']}")
+            for line in frame_pacing.lines(case.get("frame_pacing", {}), detailed=True):
+                print(line)
             for item in case["findings"][:4]:
                 print(f"  {item['code']}  {_short(item['phase_id'] or '')}  {item['summary']}  [{item['source']}]")
                 print(f"    {item['next_step']}")

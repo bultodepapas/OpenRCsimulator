@@ -2,6 +2,7 @@
 from html import escape
 import json
 
+import frame_pacing
 from frame_phases import LABELS
 
 
@@ -48,6 +49,7 @@ def _case(case, slot):
             f"{_e(case.get('coverage', 'unknown'))}</small><h2>{_e(title)}</h2>"
             f"<p>{_e(case.get('aircraft', ''))} · {_e(case.get('performance', 'unavailable'))} · "
             f"{_e(case['directory'])}</p></header>"]
+    body.append(frame_pacing.section(case.get("frame_pacing", {})))
     for index, item in enumerate(case["findings"]):
         body.append(f"<details {'open' if index < 2 else ''}><summary><code>{_e(item['code'])}</code> "
                     f"{_e(item['phase_id'] or '')} · {_e(item['summary'])}</summary>"

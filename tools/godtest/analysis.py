@@ -10,6 +10,7 @@ import statistics
 from collections import defaultdict
 import heapq
 import catalog
+import frame_pacing
 
 from runner import read_json, write_json
 from resource_coverage import (validate_resource_timing, validate_resource_required_fields,
@@ -24,7 +25,7 @@ from club_evidence import SHOTS, club_problem
 REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                    for name in ("analysis.py", "catalog.py", "runner.py", "resource_coverage.py",
                                 "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py",
-                                "activity_evidence.py", "club_evidence.py")}
+                                "activity_evidence.py", "club_evidence.py", "frame_pacing.py", "frame_phases.py")}
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 
 
@@ -174,7 +175,7 @@ def _dynamic_resolution_problem(phase: dict, manifest: dict) -> str:
     return ""
 
 
-def validate_stream(directory: Path, frames: dict, *, on_chunk=None) -> dict:
+def validate_stream(directory: Path, frames: dict, *, on_chunk=None, pacing=None) -> dict:
     """Optional readers see provisional chunks through `on_chunk`; discard them on any validation failure."""
     stream = frames.get("stream", {})
     filename = stream.get("file", "")
@@ -246,6 +247,8 @@ def validate_stream(directory: Path, frames: dict, *, on_chunk=None) -> dict:
                     for stats in phase_hitches[str(int(previous_phase))].values():
                         stats["consecutive"] = 0
                         stats["consecutive_ms"] = 0.0
+                if pacing is not None:
+                    pacing.add(int(phase_index), count + offset, wall, ends[offset], metrics, offset)
                 previous_phase = phase_index
                 rendering.add(phase_index, ends[offset], wall,
                               *(metrics[key][offset] if key in metrics else None for key in
@@ -299,19 +302,15 @@ def validate_stream(directory: Path, frames: dict, *, on_chunk=None) -> dict:
     phase_pacing = {}
     for index, values in phase_samples.items():
         elapsed_ms = sum(values) / 1000
-        phase_pacing[index] = {"frames": len(values), "sample_wall_ms": elapsed_ms,
-                               "fps_mean": len(values) * 1000 / elapsed_ms, **sample_bounds[index],
+        phase_pacing[index] = {"sample_wall_ms": elapsed_ms, **sample_bounds[index],
                                "assignment": "phase_index at interval end; denominator is assigned wall time"}
         for stats in phase_hitches[index].values():
             stats["slow_time_percent"] = 100 * stats["slow_time_ms"] / elapsed_ms
             stats["over_budget_percent"] = 100 * stats["frames"] / len(values)
+        if pacing is not None:
+            pacing.before_sort(int(index), values)
         values.sort()
-        for suffix, fraction in (("1pct", .01), ("01pct", .001)):
-            tail = max(1, math.floor(len(values) * fraction))
-            phase_pacing[index][f"fps_{suffix}_low"] = tail * 1_000_000 / sum(values[-tail:])
-            phase_pacing[index][f"low_{suffix}_frames"] = tail
-            phase_pacing[index][f"low_{suffix}_status"] = "available" if len(values) >= round(1/fraction) else "short_sample"
-        phase_pacing[index]["low_method"] = "reciprocal of mean slowest tail; floor(N*fraction), at least one sample"
+        phase_pacing[index].update(frame_pacing.rates(values))
         phase_stats[index] = {name: values[max(0, math.ceil(q*len(values))-1)] / 1000 for name, q in (("p50", .5), ("p95", .95), ("p99", .99), ("max", 1))}
     return {"valid": True, "frames": count, "chunks": chunks, "phase_stats": phase_stats,
             "stream_file": filename, "stream_sha256": digest.hexdigest(),
@@ -656,11 +655,19 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         except (ValueError, TypeError, KeyError, AttributeError, OverflowError) as error:
             manifest_valid = False
             problems.append(f"{label} manifest is invalid: {error}")
+    phase_records = runtime.get("phases", [])
+    if not isinstance(phase_records, list):
+        problems.append("invalid phase records")
+        phase_records = []
+    if any(not isinstance(phase, dict) for phase in phase_records):
+        problems.append("invalid phase result")
+        phase_records = [phase for phase in phase_records if isinstance(phase, dict)]
     integrity = {}
+    pacing = None if manifest.get("headless") is True else frame_pacing.Collector(phase_records)
     try:
         if frames.get("format") != "openrc-godtest-frames-v1" or frames.get("completion_kind") != "scenario_event":
             raise ValueError("unsupported event frame format")
-        integrity = validate_stream(directory, frames, on_chunk=on_chunk)
+        integrity = validate_stream(directory, frames, on_chunk=on_chunk, pacing=pacing)
     except (OSError, ValueError, TypeError, KeyError) as error:
         problems.append(str(error))
     if runtime.get("format") != "openrc-godtest-runtime-v1":
@@ -691,13 +698,6 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         problems.append("engine identity evidence is missing, changed or differs from the launched command")
     if runtime.get("complete") is not True or runtime.get("data") != "complete":
         problems.append("runtime/data incomplete")
-    phase_records = runtime.get("phases", [])
-    if not isinstance(phase_records, list):
-        problems.append("invalid phase records")
-        phase_records = []
-    if any(not isinstance(phase, dict) for phase in phase_records):
-        problems.append("invalid phase result")
-        phase_records = [phase for phase in phase_records if isinstance(phase, dict)]
     if any(phase.get("status") not in ("complete", "failed", "unsupported") for phase in phase_records):
         problems.append("invalid phase result")
     # GDT-02: every sampled stream phase must have a runtime record; a phase-order fault is not evidence.
@@ -932,12 +932,14 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                               overhead=club["gates"][4], saturated_updates=pilot.get("saturated_updates"),
                               pilot_updates=pilot.get("pilot_updates"), visual="review_required" if rendered and
                               manifest.get("views") == "club" else "not_collected")
+    result["frame_pacing"] = (pacing.summary(result, runtime.get("identity", {}).get("frame_phases"))
+                              if pacing else {"status": "unavailable"})
     if write:
         write_json(directory / "report.json", result)
         def number(value):
             return "unavailable" if value is None else f"{value:.2f}"
         rows = "".join(f"<tr><td>{html.escape(str(p.get('name')))}</td><td>{html.escape(str(p.get('status')))}</td><td>{p.get('wall_seconds', 0):.3f}</td><td>{number(p.get('frame_ms', {}).get('p95'))}</td><td>{number(p.get('frame_ms', {}).get('p99'))}</td><td>{number(p.get('pacing', {}).get('fps_mean'))}</td><td>{number(p.get('hitches', {}).get('16.667', {}).get('slow_time_percent'))}</td><td>{p.get('hitches', {}).get('16.667', {}).get('max_consecutive', 'unavailable')}</td><td>{html.escape(str(p.get('reason', '')))}</td></tr>" for p in phase_records)
-        document = f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>OpenRC GOD TEST</title><style>body{{font:16px system-ui;margin:3em;max-width:90em;background:#10171d;color:#e6eef5}}table{{border-collapse:collapse;width:100%}}td,th{{padding:.6em;border-bottom:1px solid #43515d;text-align:left}}code{{color:#9ed7cb}}li{{margin:.4em 0}}</style><h1>OpenRC GOD TEST · {html.escape(manifest['id'])}</h1><p>Execution: {html.escape(str(result['execution']))} · Data: {result['data']} · Coverage: {html.escape(str(coverage))} · Flight: {html.escape(str(result['flight']))}</p><p>{'Rendered' if rendered else 'Headless / drawing unqualified'} · Single instrumented run. Hardware qualification and physical validation remain separate.</p><ul>{''.join('<li>'+html.escape(issue)+'</li>' for issue in problems)}</ul><table><thead><tr><th>Phase</th><th>Status</th><th>Wall s</th><th>p95 ms</th><th>p99 ms</th><th>Mean callback FPS</th><th>Slow wall % (&gt;16.667 ms)</th><th>Max slow run (frames)</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table><p>Raw evidence is retained beside this report. GPU counters are not display presentation times. Short phase percentiles are exploratory. FPS and slow-wall share use the sum of intervals assigned at their end to each phase, which differs from event-bounded phase duration. Threshold runs stop at phase changes; edge runs may be clipped. Detailed 16.667/33.333/50/100 ms observations are in report.json. These fixed thresholds are distinct from the debug bridge target plus tolerance.</p></html>"""
+        document = f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>OpenRC GOD TEST</title><style>body{{font:16px system-ui;margin:3em;max-width:90em;background:#10171d;color:#e6eef5}}table{{border-collapse:collapse;width:100%}}td,th{{padding:.6em;border-bottom:1px solid #43515d;text-align:left}}code{{color:#9ed7cb}}li{{margin:.4em 0}}</style><h1>OpenRC GOD TEST · {html.escape(manifest['id'])}</h1><p>Execution: {html.escape(str(result['execution']))} · Data: {result['data']} · Coverage: {html.escape(str(coverage))} · Flight: {html.escape(str(result['flight']))}</p><p>{'Rendered' if rendered else 'Headless / drawing unqualified'} · Single instrumented run. Hardware qualification and physical validation remain separate.</p><ul>{''.join('<li>'+html.escape(issue)+'</li>' for issue in problems)}</ul>{frame_pacing.section(result["frame_pacing"])}<table><thead><tr><th>Phase</th><th>Status</th><th>Wall s</th><th>p95 ms</th><th>p99 ms</th><th>Mean callback FPS</th><th>Slow wall % (&gt;16.667 ms)</th><th>Max slow run (frames)</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table><p>Raw evidence is retained beside this report. GPU counters are not display presentation times. Short phase percentiles are exploratory. FPS and slow-wall share use the sum of intervals assigned at their end to each phase, which differs from event-bounded phase duration. Threshold runs stop at phase changes; edge runs may be clipped. Detailed 16.667/33.333/50/100 ms observations are in report.json. These fixed thresholds are distinct from the debug bridge target plus tolerance.</p></html>"""
         hover_rows = []
         for phase in phase_records:
             if (manifest_valid and phase.get("name") == "rotor_hover" and phase.get("status") == "complete"

@@ -64,7 +64,8 @@ godtest report --brief /path/to/retained-run-or-suite
 godtest report --latest --brief
 godtest runs
 godtest clean --dry-run
-godtest diagnose /path/to/retained-run-or-suite --out /fresh/directory
+godtest fps --latest
+godtest fps /path/to/retained-run-or-suite --out /fresh/directory
 ```
 
 Every completed case prints a one-screen summary and writes it as `summary.json`:
@@ -438,9 +439,56 @@ same file for an older suite and needs no other flags.
 `tour_compact.py compare old.json new.json` prints the flight-circuit and
 whole-case Markdown tables used by the dated research records.
 
+### Callback FPS and stutters
+
+Run `godtest fps --latest` or `godtest fps <run-or-suite-directory> --out <fresh-directory>`.
+Both use the [saved-run diagnosis](#diagnose-a-saved-run) without launching Godot.
+Open `diagnosis.html` to expand episodes or hover over the timeline. Each bar
+retains the slowest frame in a group of consecutive frames. Charts use separate
+scales per phase. For agents, read `cases[].frame_pacing` with `--json`. A single
+case's `report.json` has the same block. `summary.json` keeps the active figures,
+up to three active peaks and the largest peak outside pilot phases.
+
+`active` pools complete callback intervals inside requested, completed pilot
+phases, including ground vehicles and airships. It excludes loading, menus and
+intervals crossing a phase start. `transitions` lists the latter. Older phase
+tables and the budget analysis retain endpoint assignment. Unbound phases,
+ineligible inputs and headless runs cannot supply active figures. Check
+`status`, `excluded`, coverage and performance eligibility separately.
+
+| Field | Interpretation |
+| --- | --- |
+| `fps_min`, `fps_mean`, `fps_max` | Reciprocals of longest and shortest intervals for extrema. Mean uses total frames divided by elapsed sample seconds. |
+| `fps_99_floor` | 1000 / nearest-rank P99 frame time in ms. At least 99% of intervals reach this rate. |
+| `fps_p99` | Nearest-rank P99 of instantaneous FPS, toward the fast end. |
+| `fps_1pct_low`, `fps_01pct_low` | Reciprocal of mean duration among the slowest 1% and 0.1%. Tail sizes round down, minimum one. An asterisk marks fewer than 100 or 1000 observations respectively. |
+| `stutter_frames`, `stall_frames`, `episodes` | Relative spikes, absolute stalls and runs of adjacent flagged frames. A frame can meet both thresholds and counts once toward an episode. |
+
+The offline detector checks each interval against the upper median of the preceding
+8–60 intervals in that phase. A stutter must exceed both 1.5 times that median
+and the median plus 4 ms. A stall exceeds 50 ms even during warm-up. The
+`--fps` budget is independent, so a steady low rate can miss budget without
+relative spikes. The live watcher has its own arming and refresh schedule.
+
+Each phase retains up to twelve worst episodes with zero-based stream frame
+numbers, phase-relative peak end time, engine clock and available tick and draw
+counters. A complete main-loop split can show the largest increase over recent
+component medians with at least eight valid samples. Render includes waits.
+A club JPEG hint requires a verified main-thread renderer, a measured split and
+one draw after the recorded shot counter. Check the same maneuver without
+screenshots before attributing a hitch. Host CPU and GPU sensors cannot identify
+the cause of a single interval.
+
+The distinction between percentile and slow-tail rates follows the
+[FrameView guide](https://images.nvidia.com/content/geforce/technologies/frameview/frameview-1-8-user-guide-web-version.pdf#page=15).
+[PresentMon](https://github.com/GameTechDev/PresentMon/blob/main/README-CaptureApplication.md)
+distinguishes timing domains. GOD TEST measures engine callback intervals and
+cannot determine physical presentation from these data.
+
 ### Diagnose a saved run
 
 `godtest diagnose <run-or-suite-directory> [--fps 60] [--json] [--out <fresh directory>]`
+(alias `fps`, use `--latest` in place of the directory)
 reads a retained run or suite without an engine and ranks what to investigate
 next. It rebuilds the reducer result in memory (retained files are never
 rewritten), then reports per requested phase: callback-budget overruns (`1000/fps`

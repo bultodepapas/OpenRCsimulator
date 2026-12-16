@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from statistics import median
+from frame_pacing import SPLITS, partition
 from frame_phases import DURATIONS
 
-SPLITS = tuple(f"phase_{key}_usec" for key in DURATIONS)
 MAX_ONSETS = 128
 
 
@@ -69,11 +69,8 @@ class _Phase:
         # toward the endpoint budget but never supply a within-phase contrast.
         if boundary or "phase_valid" not in metrics or metrics["phase_valid"][offset] == 0:
             return
-        if metrics["phase_valid"][offset] != 1 or any(key not in metrics for key in SPLITS):
-            self.bad_splits += 1
-            return
-        values = [metrics[key][offset] for key in SPLITS]
-        if any(v < 0 or v != int(v) for v in values) or sum(values) != wall:
+        values = partition(metrics, offset, wall)
+        if values is None:
             self.bad_splits += 1
             return
         self.counts[slow] += 1
