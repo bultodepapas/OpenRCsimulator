@@ -679,7 +679,7 @@ shasum -a 256 "$bin/stik_stream" > "$run/producer.sha256"
   >"$run/viewer.log" 2>"$run/owner.log"
 ```
 
-Keep the diagnostic short. The owner holds 8,192 decisions (about 34 seconds of continuous flight at 240 Hz, less with extra commands) and 256 checkpoint or removal rows including launch. Overflow leaves only a prefix and fails at exit. With the journal alone a successful flight writes no routine producer diagnostics. Use the trace for timing and both history footers.
+A recorded Club launch holds 65,536 decisions (about 273 active seconds at 240 Hz). Other launches hold 8,192 (about 34 seconds). Extra commands, visual updates and resets consume the same budget. All profiles retain 256 checkpoint or removal rows including launch. Overflow leaves only a prefix and fails at exit. With the journal alone a successful flight writes no routine producer diagnostics. Use the trace for timing and both history footers.
 
 Preserve the producer and its digest independently before launch. [Recovery](../research/one-engine/stik/README.md#recover-an-interrupted-recording) checks the recorded producer identity and source history up to the last complete seal. The file excludes key dispatch times, renderer receipts and display feedback. The [launcher test](tests/shadows/pilot_recording.py) compares the actual pipe records through impact and reset with regenerated output and rejects an existing journal.
 
@@ -698,6 +698,52 @@ A pending frame that takes 350 ms without completing the display check pauses th
 On Linux run `ctest --test-dir "$build" -V -R '^shadow_vk_pilot$'`. After the 24-command run, [recover](tests/shadows/recover_journal.py) the sealed publications and verify the full history against the producer report. [Select ten settled or advancing endpoints](tests/shadows/pilot.py) by request, run, branch, operation, tick and wreck frame. Include the first rendered motion after each resume. Replay them with runway projection and Off in separate Xvfb displays on the same adapter. Require the Hard images of the reset, saved wreck and saved aircraft to reproduce their live keyboard snapshots. Check depth reuse, motion and resets in each arm. Off must issue zero caster draws and change the color in all ten pairs.
 
 16 December 2026 · 1a.1–1a.3 · [Input digest](#regression-evidence) `adabe207d6f8ba8c88d40bfef8fd108e6c4a06f8ccfacd0be6108256021aaeb3`. Three installed Vulkan runs on Uranio passed at 1920×1080. Each included a separate interrupted flight. The [Metal moving session](#articulated-runway-recovery) uses scripted input. Physical keyboard timing, panel response and replay of interrupted display history remain open.
+
+#### Club from the ground
+
+The [Club launch](../research/one-engine/stik/README.md#calm-club-launch) starts in calm air at idle. Use the installed `bin` and `prefix` above. Choose `flight-off-station-aa-north` before launch for the same camera with shadows disabled.
+
+```sh
+run=$(mktemp -d)
+"$bin/shadow_lab" "$prefix/share/openrc/stik.asset" flight-station-aa-north \
+  --pilot-club-articulated-trace="$bin/stik_stream" --journal="$run/flight" \
+  >"$run/viewer.log" 2>"$run/owner.log"
+```
+
+Press P to start, W to increase throttle and S to reduce it. Escape pauses. Use 5 to save while paused, R to reset, 6 to restore and P to resume. Quit with Q to finish the trace. Stay within the diagnostic view, at most 80 m altitude and at least four scaled model units from the camera. The [station](#club-pilot-station) has additional view limits.
+
+The [panel runner](tests/shadows/pilot_panel.py) accepts `--metal-club "$prefix" "$run/panel"` on an available, unobstructed Mac display. It opens the window, records window key events, calibrates clocks and checks the journal against confirmed presentations. Hold a flight key until its response and release it. Automatic pauses are separate. A software event alone cannot establish physical input, a visible control change or pilot acceptance.
+
+For automated checks use the [local trajectory and frames](../research/one-engine/stik/README.md#calm-club-launch) with the exact producer under test. Run [club_flight.py](tests/shadows/club_flight.py) outside performance work. Use `device=vk` on Linux or `device=metal` on macOS.
+
+```sh
+test=native/tests/shadows/club_flight.py
+viewer="$build/render/device/$device/shadow_lab"
+python3 -B "$test" "$viewer" native/assets/stik.asset "$work/club.frames" "$device" \
+  "$build/stik_stream" "$work/club.bin"
+# Linux Xvfb only. Use separate new directories for hard and off.
+python3 -B "$test" --clocked "$viewer" native/assets/stik.asset "$work/club.frames" \
+  "$build/stik_stream" "$work/club.bin" "$work/live-hard" hard
+```
+
+16 December 2026 · 1a · [Input digest](#regression-evidence) `77971b9bccb806ef35fb7087c268733ecd7897ee91f2b395c0003a60bad37682`. Godot 4.8.beta2.cafc17a19 with the native kernel on Uranio produced tape SHA-256 `d648e1df93dd034cbb99529d4dc2a1b37a8f4f96051ecd513ea3e040eecfdfa8`. One 39,629-step circuit lasted 165.12 simulated seconds. The nose unloaded at 1337 and the mains at 1368 and 1381. Both mains compressed at 32640 and the nose at 32664. The smallest runway margin was **0.420 m** at the last supported endpoint. This is a narrow stop in calm air. The circuit starts with the takeoff roll. It does not include a separate taxi manoeuvre.
+
+Uranio matched the 57 values at every accepted tick. On Ángela the maximum CG difference against that Linux reference was 8.36 × 10⁻¹¹ m or less. Wheel support changed on the same ticks. Both local restores repeated exactly. The [paired test](tests/shadows/club_flight.py) regenerated 42,347 publications including a separate dive into the ground at tick 2663 after reset. It compares the stopped aircraft, the moving wreck held at visual age 42 and the next age after restoration.
+
+| Offscreen target | Circuit pairs changed by Hard | Recovery pairs changed by Hard |
+| --- | --- | --- |
+| Ángela M1 Metal · 2560×1600 | 420/420 | 15/15 |
+| Uranio RTX 3060 Ti Vulkan · 1920×1080 | 418/420 | 15/15 |
+
+Sample every 120 ticks and within eight ticks of each wheel transition. At 11520 and 11640 on Vulkan the images matched. The checked renderer reported zero visible runway shadow pixels and no reliable sun-facing self-shadow sample. Treat those poses as unobserved. A changed image alone cannot prove which part cast a shadow or whether its edge is correct.
+
+**Clocked control.** Uranio's first Xvfb run sent a separate request per tick through the default 65,536-byte pipe. The viewer missed the stop and wreck. Four redraws were refused and the largest gap was 2,138 publications. With the [Linux queue guard](../research/one-engine/stik/README.md#calm-club-launch) the same Hard run queued 3,056 of 42,370 publications and the largest gap was 60. It retained the stop, impact, the paused redraws, restores and resumed wreck motion. Off queued 3,236 and skipped at most 61 in succession. Both reports retained the same 43,820 decisions and byte-identical command, state and incident records. Journal batch boundaries varied with scheduling. The scripted control allows 96 pause slots between actions. The [stalled reader test](tests/shadows/replay_test.py) also requires immediate pause then redraw, ordered output at EOF and failure on a closed reader. These are virtual window submissions. Neither count is an FPS or physical latency measurement.
+
+**Separate taxi control.** On each host send one [keyboard mask](../research/one-engine/stik/README.md#keyboard-input) per step from tick 1 in `--club --keyboard --view`. Repeat W for 86 ticks, release for 310, A for 36, release for 50, D for 36, S for 86 and release for 6,000. The numbered LF commands have SHA-256 `fbf3c87f8c5e5fab2a3a7e6ad5023dab3c502edaa8364462c2e06e59b629de0f`. The horizontal path measured 15.25 m, peaking at 1.98 m/s. All wheels stayed loaded. Horizontal speed stayed below 0.001 m/s in the final second. The two hosts differed by less than 4 × 10⁻¹⁵ m in CG position.
+
+For the taxi comparison replay the masks with articulated transfer. Pause and save at tick 6604, redraw, reset, restore, redraw, resume, send one released step and reset. Draw ticks 0, 86, 396, 432, 482, 518, 604, 960, 1440, 1920, 2400, 3600, 4800, 6000 and 6604 plus the six later publications. Hard and Off differed in all 21 pairs on each device. Within each mode the restored image matched the stopped aircraft and both resets matched launch.
+
+**Installed keyboard control.** On Uranio, `python3 -B native/tests/shadows/pilot.py "$(command -v cmake)" "$build" Release "$(command -v xdotool)" --long-club` holds idle past the former 8,192-decision limit. Xvfb injected throttle, pause, save, redraw, reset and restore. The held window pixels returned exactly. The journal replayed 8,542 publications with 622 viewer receipts. Keep the producer trace separate from the live viewer pipe to avoid muting telemetry during the final drain. Physical input and the full Metal display run remain open.
 
 #### Pilot timeline
 

@@ -31,7 +31,7 @@ python3 -B "$src/verify_live.py" "$work/stream" "$work/reference.bin"
 
 ## Transaction and scope
 
-[Airborne](airborne.hpp) binds the kernel's pre-step, joint evaluation, rigid-body derivative and RK4 to a scratch candidate. The only installation is the stock Jensen Ugly Stik 60 at 45 m, heading north by default, calm sea-level density, engine running, fixed tricycle gear. The controller adds trim, saturates the three axes and uses absolute throttle. Control surface angles come from accepted servo positions. Loads are from the first stage and body position is the accepted endpoint. A refusal emits no pose. The last endpoint survives invalid input, pause, a missing save and an unsupported approach. An integration fault latches until reset or restore.
+[Airborne](airborne.hpp) binds the kernel's pre-step, joint evaluation, rigid-body derivative and RK4 to a scratch candidate. The stock Jensen Ugly Stik 60 has fixed tricycle gear. The default launch is at 45 m heading north with calm air, sea-level density and the engine running. The [Club launch](#calm-club-launch) starts at rest. The controller adds trim, saturates the three axes and uses absolute throttle. Control surface angles come from accepted servo positions. Loads are from the first stage and body position is the accepted endpoint. A refusal emits no pose. The last endpoint survives invalid input, pause, a missing save and an unsupported approach. An integration fault latches until reset or restore.
 
 [The line interface](stream.cpp) emits initialization at ID zero. Send contiguous decimal request IDs starting at one, a space and one of the following operations.
 
@@ -98,7 +98,7 @@ The masks use bit value 1 for the airframe including the replacement hub and stu
 
 Require one `STIKSTATE1` for each commit in operation order. This is the complete accepted [State](airborne.hpp), including a pending strike before the same-tick intervention. Guard is the integer Step value, pending is 0 or 1. The final field holds 56 binary64 words in hexadecimal, most significant digit first, 16 digits each. Read previous body (13), body (13), auxiliary state (14), controls (4), wheel speeds (3), travel (3) and loads (6). Do not serialize struct padding. The lab keeps up to 8,192 states in memory only when recording.
 
-Read the two histories separately. `STIKE1` holds up to 256 checkpoints and removals. `STIKC1` holds up to 8,192 ordered results including initialization. Its one-based ordinal distinguishes duplicate or invalid IDs. The sources are `initialize`, `command`, `held` (automatic reuse), `strike` and `visual`. A strike may precede the result of the same input at the same tick. `commit` changes the accepted operation. `accepted` covers save, pause and resume. `redraw` references an existing endpoint. Other results give the refusal reason. Each row carries the key, event cursor and mask **after** that decision.
+Read the two histories separately. `STIKE1` holds up to 256 checkpoints and removals. `STIKC1` holds up to 65,536 ordered results on Club and 8,192 on other launches, including initialization. A clocked Club recording stops before a slot with fewer than four free decisions. Its one-based ordinal distinguishes duplicate or invalid IDs. The sources are `initialize`, `command`, `held` (automatic reuse), `strike` and `visual`. A strike may precede the result of the same input at the same tick. `commit` changes the accepted operation. `accepted` covers save, pause and resume. `redraw` references an existing endpoint. Other results give the refusal reason. Each row carries the key, event cursor and mask **after** that decision.
 
 Decode the final field as the hex bytes of the command including its ID, excluding the pilot timestamp and LF or CRLF terminator. A dash means no bytes. The input limit is 256 bytes. Require a successful exit, both declared counts, contiguous ordinals and both footers. Overflow invalidates the recording. A consumer that stops reading stderr can delay shutdown. No session recording is written on the clock.
 
@@ -195,7 +195,7 @@ The default binding declines every RK stage and endpoint at or below the install
 
 ### Accepted endpoint clock
 
-Use `--timed-view` instead of `--live-view` for the short [window timing check](../../../native/README.md#flight-timing). Supply a dedicated output pipe and redirect stderr to a fresh regular file. The viewer receives the same atomic records. The producer reserves 8,192 time records before launch and writes them to stderr only after the live loop exits. Exhaustion or a clock error invalidates the trace and returns failure at shutdown. Ordinary modes allocate no timing buffer.
+Use `--timed-view` instead of `--live-view` for the short [window timing check](../../../native/README.md#flight-timing). Supply a dedicated output pipe and redirect stderr to a fresh regular file. The viewer receives the same atomic records. The producer reserves two time records per decision before launch and writes them to stderr only after the live loop exits. Exhaustion or a clock error invalidates the trace and returns failure at shutdown. Ordinary modes allocate no timing buffer.
 
 Each `input_ns` or `endpoint_ns` record carries request, run, branch, operation, tick, earliest and latest local monotonic nanoseconds in the [keyboard clock domain](#keyboard-input). Input records identify the pre-command state just after reading the next valid request ID and verb. A refusal can have an input record. Only published changes get endpoint records, even if the pipe later drops a pose. For a step, sample immediately before invoking the owner and again at receipt construction after presentation phases advance. Other records use one timestamp. A held redraw retains the source endpoint. Timing traces supplement the separate refusal and flight records. They cannot reproduce the pilot or simulation on their own.
 
@@ -368,6 +368,31 @@ g++ -std=c++20 -O2 -ffp-contract=off -fno-fast-math -pthread -Wall -Wextra \
   -Iresearch/native-kernel/src "$src/verify_soft.cpp" -o "$work/verify_soft"
 "$work/verify_soft" "$work/contacts.bin"
 ```
+
+## Calm Club launch
+
+`--club` starts the stock Ugly Stik at the solved runway threshold with the engine idling, zero wind and three loaded wheels. [Preparation](prepare_ground.gd) uses the installed surfaces, Home trim and ground equilibrium. The shared C++ owner computes travel before the first publication. Reset returns to that same endpoint. The [viewer](../../../native/README.md#club-from-the-ground) uses flat turf. The solver retains the field contact tables.
+
+Use the same checked route as [the baseline](#build-and-compare) with the native kernel installed. Keep the files outside the checkout. The script accepts `departure` for a short check with `verify_club.py --departure` or `circuit` for the full comparison.
+
+```sh
+for task in prepare_ground reference_club; do
+  set -- "$work/ground.inc"
+  if [ "$task" = reference_club ]; then set -- "$work/club.bin" circuit; fi
+  python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" \
+    --headless --path app --audio-driver Dummy --script "$PWD/$src/$task.gd" -- "$@" || exit 1
+done
+cmp "$work/ground.inc" "$src/ground.inc" || exit 1
+python3 -B "$src/verify_club.py" "$work/stream" "$work/club.bin" --frames "$work/club.frames"
+```
+
+[The reference](reference_club.gd) runs an unpaced full-rate pilot using the GOD TEST guidance. It extends downwind before joining final and reduces descent power to fit the rollout. Each supported endpoint checks the three gear positions against the runway rectangle. The pilot's separate touchdown observation runs every four ticks.
+
+[Verification](verify_club.py) feeds only the four commands to the standalone owner. Require all 57 accepted values, wheel travel and presentation phases, then restore tick 1920 and repeat the remaining steps exactly. For a different architecture use `--compare-motion` to require identical contact transitions, CG error below 1 mm, quaternion chord below 0.0001 and travel error below 0.1 mm. Local restore still requires exact values. Generate the frames on each host.
+
+`STIKL1` carries the soft layout with calm Club coordinates. `STIKL2` restores articulation. The launch fixes the receiver through the shared soft incident formats, including `STIKDB` and `STIKVB`. Mixing launch profiles is invalid. The [crosswind finals](#club-crosswind-finals) retain their own weather and time bounds.
+
+On Linux a [clocked](live.hpp) Club view holds the latest motion sample while the dedicated pose pipe still has unread bytes. A pause promotes the pending sample before the next redraw. Initial states, strikes, impact, explicit redraws, resets, restores and partial writes bypass this extra check. History remains complete even when the viewer skips motion. Other platforms and failed occupancy queries retain the existing nonblocking path. The guard cannot measure time in the viewer or display queue.
 
 ## Club crosswind finals
 

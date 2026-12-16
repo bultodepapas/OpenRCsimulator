@@ -10,9 +10,9 @@ The simulator's [Native setting and NK-8 helpers](../shadows.md) stay in Godot. 
 
 ## Where the work stands
 
-**The next milestone is a complete Stik flight at the pilot station.** The viewer can replay a circuit, cast shadows between moving parts and recover a damaged aircraft on screen. Those results come from separate runs. We still need one live flight that connects the pilot's actions, the accepted state and what actually reached the display.
+**The next milestone is a complete Stik flight at the pilot station.** A [calm Club session](../../../native/README.md#club-from-the-ground) now connects a runway start, circuit, landing, stop and a separate crash after reset. Hard and Off replayed the same commands in a virtual Linux window. Separate tests cover taxi and both renderers offscreen. Metal display evidence still comes from a shorter rehearsal. We still need one live flight that connects the pilot's actions, the accepted state and what actually reached the display.
 
-The [work register](work-packages.md) covers **31 packages** as of the [reviewed build](work-packages.md#regression-coverage-for-03) (`58907ff07`). Six have bounded lab controls, eleven are partial, twelve are open and two are conditional. A lab pass can reproduce a known defect. Package counts measure neither time remaining nor release readiness.
+The [work register](work-packages.md) covers **31 packages** as of the [reviewed build](work-packages.md#regression-coverage-for-03) (`d5c38392b`). Six have bounded lab controls, eleven are partial, twelve are open and two are conditional. A lab pass can reproduce a known defect. Package counts measure neither time remaining nor release readiness.
 
 | Question | Evidence | What prevents acceptance |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ The [work register](work-packages.md) covers **31 packages** as of the [reviewed
 
 | Order and owner | Deliverable | Evidence to advance |
 | --- | --- | --- |
-| 1 · Session and platform · 1a.1–1a.3 | On Ángela, check physical input and display on approach. Add a ground start on the flat Club surface. Taxi, lift off, fly a circuit, land, pause, restore and resume. Include a controlled damage and recovery sequence after reset. | [One live Stik trace](implementation.md#first-stik-session) with confirmed display and replay. Repeat with Off from launch on the recorded inputs. Keep the first missing event or divergent state. |
+| 1 · Session and platform · 1a.1–1a.3 | Use the Club launch. Check physical input and display on Ángela, then taxi, lift off, fly a circuit, land, pause, restore and resume. Repeat the damage and recovery sequence after reset. Check for delayed poses and missed transitions. | [One live Stik trace](implementation.md#first-stik-session) with confirmed display and replay. Repeat with Off from launch on the recorded inputs. Keep the first missing event or divergent state. |
 | Parallel · Aircraft and rendering · 3.1–3.2a | [Resolve the tail and gear cases](stik.md#tail-and-strut-checks) in both directions. Verify the same receivers before resolve, magnify tiny features and measure the gap and longest missing streak. | [Q03–Q06](qualification.md#fixture-register) with separate aircraft → aircraft, aircraft → field and field → aircraft evidence. Preserve the hidden roof, off-camera caster and forced failed fit through the fade. |
 | Parallel · World and device · 2.1–2.3, 3.2a | Reuse the contact tape on Primis for [L0–L2](gpu-routing.md#raster-first-on-weak-devices). Cover moving taxi, lift and landing. Exercise denied allocation and unsupported routes. | Report visibility, actual allocation peaks and transition failures per route. Reject an unsupported tier. Never substitute the projected cue for geometric aircraft shadows. |
 | Then · Field and integration · 4.1, 5.1 | After the applicable [1a and world prerequisites](work-packages.md#field-lighting-and-activity-extensions), repeat the flight over installed geometry with one solver and one presenter. | Recheck contact, breakage, recovery, display and the three shadow directions with final cameras and surfaces. Fleet and other activities retain their own gates. |
