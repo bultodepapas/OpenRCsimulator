@@ -81,6 +81,8 @@ Original research and executed engine probes: [menu investigations](research/men
 
 UI-22…29 own theme, scaling/display, Settings, Home/Hangar, pause/conditions polish, HUD, motion and delivery proof. UI-07/08/09 are superseded by that [active redesign plan](plans/menu-redesign.md).
 
+UI-25-R3 proposes [a cinematic Home camera and menu optimizations](plans/home-showcase.md) covering startup, idle motion, skin comparison, options and preparation for Fly.
+
 Further UI-06 scenario selection, UI-14 model inspection and general UI-15 key remapping remain separate work. Settings and menu gamepad navigation exist; fullscreen-by-default and screen-reader acceptance remain open. Controller setup/profile status belongs to the controller track rather than this menu acceptance claim.
 
 Use real input events in UI regressions, check the exported Home route as well as technical flight, and inspect EN/ES captures. Headless checks establish lifecycle/input behavior; native focus/fullscreen, screen readers, radio setup, monitor readability and target-GPU costs need separate acceptance. The [manual runway flight card](research/menu-investigations/UI-06c/FLIGHT-CARD.md) remains the PT2 pilot trial.
