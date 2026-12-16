@@ -201,6 +201,8 @@ func _select(index: int) -> void:
 
 
 func _install_preview() -> void:
+	if _install.disabled:
+		return
 	_start("install", Library.install.bind(_preview, _is_cancelled, library_root), "Installing scenery preview…")
 
 
@@ -278,6 +280,11 @@ func _process(_delta: float) -> void:
 	elif _is_cancelled():
 		_status.text = tr("Cancelled.")
 	elif _job == "scan":
+		# A matching descriptor and filenames say nothing about the new panel bytes.
+		# Keep installed revisions, which have their own verified local content.
+		if not _selection.get("installed", false):
+			_selection = {}
+			_clear_preview()
 		_source_sites = result.get("sites", [])
 		_populate()
 		_status.text = tr("No Phoenix RC scenery was found in this source.") if _source_sites.is_empty() \

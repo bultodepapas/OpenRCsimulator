@@ -89,6 +89,44 @@ func _run() -> void:
 			"numbered direction faces the pole")
 		if DisplayServer.get_name() != "headless":
 			await _test_projection(browser, photo)
+		var old_id: String = preview.id
+		var other := _folder.path_join("other")
+		DirAccess.make_dir_recursive_absolute(other.path_join("medium"))
+		var other_file := _create_source(other)
+		browser.scan_source(other)
+		browser._cancel_operation()
+		await _idle(browser)
+		_check(browser._preview.get("id") == old_id and not browser._install.disabled
+			and results.is_selected(0), "cancelled scan preserves the selected preview")
+		browser.scan_source(_folder.path_join("missing"))
+		await _idle(browser)
+		_check(browser._preview.get("id") == old_id and not browser._install.disabled,
+			"failed scan preserves the selected preview")
+		browser.scan_source(other)
+		await _idle(browser)
+		_check(results.item_count == 1 and not results.is_selected(0) and browser._preview.is_empty() and browser._install.disabled
+			and photo.texture == null and photo.material == null, "different folder clears the source preview")
+		_cleanup_input(other, other_file)
+		browser.scan_source(input_dir)
+		await _idle(browser)
+		browser._select(0)
+		await _idle(browser)
+		var panel := Image.create_empty(EDGE, EDGE, false, Image.FORMAT_RGB8)
+		panel.fill(Color.GREEN)
+		for name: String in site.panels:
+			_write(name, panel.save_jpg_to_buffer(0.95))
+		browser.scan_source(input_dir)
+		await _idle(browser)
+		_check(results.item_count == 1 and not results.is_selected(0) and browser._selection.is_empty()
+			and browser._preview.is_empty() and browser._install.disabled, "same descriptor requires a new preview")
+		browser._install_preview()
+		await _idle(browser)
+		_check(Library.entries(library).is_empty(), "no stale preview can be installed")
+		browser._select(0)
+		await _idle(browser)
+		preview = Library.prepare(site, _never_cancel)
+		_check(preview.get("id") != old_id and browser._preview.get("id") == preview.get("id")
+			and not browser._install.disabled, "new selection decodes the changed panels")
 		browser._install_preview()
 		await _idle(browser)
 		_check(Library.entries(library).size() == 1, "install publishes exactly one immutable preview")
@@ -112,6 +150,8 @@ func _run() -> void:
 	var recovered := Library.load_preview(preview.id, _never_cancel, library)
 	_check(str(recovered.error).is_empty() and recovered.get("panorama", false),
 		"installed preview loads after the source was removed")
+	_check(recovered.get("id") == preview.id and recovered.images[0].get_pixel(0, 0).g > 0.95,
+		"installed revision reopens the new green panels")
 	_check(Library.install(preview, _never_cancel, library).get("error") == ""
 		and Library.entries(library).size() == 1, "reinstall deduplicates the same content")
 	var bad_face := library.path_join(preview.id).path_join("face-0.png")
