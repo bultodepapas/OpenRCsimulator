@@ -235,7 +235,8 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                 v = z < 1 && z < receiver ? 0 : 1;
                 if (d.flags.x) {
                     float a = aircraft.read(uint2(texel));
-                    v = fieldVisibility(v,a<1 && a<receiver ? 0 : 1,d.inset.w,d.flags.w==7);
+                    float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w);
+                    v = fieldVisibility(v,a<1 && a<receiver ? 0 : 1,fade,d.flags.w==7);
                 }
             }
         }
@@ -256,7 +257,8 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
             if (d.flags.x) {
                 float a = actorDepth(q.z,aircraft.read(uint2(address)),incident,shift.x,shift.y,nu,n.z);
-                v = fieldVisibility(v,a,d.inset.w,d.flags.w==7);
+                float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w);
+                v = fieldVisibility(v,a,fade,d.flags.w==7);
             }
             if (d.flags.z==4) v=1.0f;
         }

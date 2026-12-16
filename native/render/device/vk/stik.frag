@@ -57,7 +57,8 @@ void main() {
                 v = depth < 1.0 && depth < receiver ? 0.0 : 1.0;
 #ifdef STIK_SPLIT
                 float a = texelFetch(aircraftMap,tap,0).r;
-                v = fieldVisibility(v, a<1.0 && a<receiver ? 0.0 : 1.0, draw.inset.w, draw.flags.w==7u);
+                float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w);
+                v = fieldVisibility(v, a<1.0 && a<receiver ? 0.0 : 1.0, fade,draw.flags.w==7u);
 #endif
             }
         }
@@ -99,7 +100,8 @@ void main() {
             v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
 #ifdef STIK_SPLIT
             float a = actorDepth(q.z,texelFetch(aircraftMap,tap,0).r,incident,shift.x,shift.y,nu,n.z);
-            v = fieldVisibility(v,a,draw.inset.w,draw.flags.w==7u);
+            float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w);
+            v = fieldVisibility(v,a,fade,draw.flags.w==7u);
 #endif
             if (draw.flags.z==4u) v=1.0;
         }
