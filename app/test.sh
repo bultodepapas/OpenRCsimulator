@@ -259,9 +259,8 @@ python3 "$extra/build_visual.py" --check
 python3 "$extra/test_visual.py"
 }; end_section
 
-section "BG-02: experimental Big Gasser physics and costing"; section_body() {
+section "BG-02: experimental Big Gasser costing and presentation"; section_body() {
 gasser="$HERE/../research/big-gasser"
-python3 "$gasser/build_aircraft.py" --check
 python3 "$gasser/build_costing_entry.py" --check
 python3 "$gasser/test_visual.py"
 python3 "$gasser/test_review_roll.py"

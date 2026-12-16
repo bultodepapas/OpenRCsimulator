@@ -25,6 +25,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var current: Dictionary = loaded.model
+	_test_voltage_drive(current)
 	var legacy: Dictionary = current.duplicate(true)
 	# Historical 2026-10-14 drivetrain; all other parameters identical.
 	legacy.drive_torque_per_wheel_nm = 3.0
@@ -83,6 +84,33 @@ func _run() -> void:
 		parity_ok and parity_error < 1.0e-7, "max delta %.10f" % parity_error)
 	print("RCV powertrain: %d/%d checks passed" % [_checks - _failures, _checks])
 	quit(1 if _failures > 0 else 0)
+
+## Isolate shaft torque without tire forces. A forward axle points along
+## body -Y, so absolute shaft acceleration includes the body's pitch reaction.
+func _test_voltage_drive(model: Dictionary) -> void:
+	var state: PackedFloat64Array = Vehicle.initialize(model, _road).state
+	state[Vehicle.POS + 2] -= 1.0
+	for backend in ["", Vehicle.BACKEND_GDSCRIPT_REFERENCE]:
+		_check("select motor backend", Vehicle.set_backend_override_for_tests(backend))
+		for reverse in [false, true]:
+			var direction := -1.0 if reverse else 1.0
+			for duty: float in [0.0, 0.25, 0.5, 1.0]:
+				var command := {"steering": 0.0, "throttle": duty, "brake": 0.0, "reverse": reverse}
+				var target := float(model.drive_torque_fade_rad_s) * duty
+				for i in 4:
+					state[Vehicle.WHEEL_SPIN + i] = direction * [-60.0, target * 0.5, target, target + 5.0][i]
+				var rate := Vehicle.derivative(state, model, command, _road)
+				var stall := float(model.drive_torque_per_wheel_nm) * duty * direction
+				if reverse:
+					stall *= float(model.reverse_torque_fraction)
+				var ok := rate.size() == Vehicle.STATE_SIZE
+				if ok:
+					for i in 4:
+						var torque := (rate[Vehicle.WHEEL_SPIN + i] - rate[Vehicle.RATE + 1]) * float(model.wheel_spin_inertia_kg_m2)
+						ok = ok and absf(torque - [stall, stall * 0.5, 0.0, 0.0][i]) < 1.0e-9
+				_check("voltage drive, reversal and coast at duty %.2f reverse %s" % [duty, reverse], ok)
+	_check("restore automatic motor backend", Vehicle.set_backend_override_for_tests(""))
+
 
 func _accelerate(model: Dictionary, dt: float, duration: float) -> Dictionary:
 	var initial: Dictionary = Vehicle.initialize(model, _road, 0.0, 0.0)

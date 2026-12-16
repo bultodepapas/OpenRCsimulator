@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_test_experiment(loaded)
 	_test_strict_rejection()
 	_test_brake_distribution()
+	_test_running_gear()
 	quit(1 if failures > 0 else 0)
 
 
@@ -120,3 +121,22 @@ func _check(label: String, condition: bool, detail: String = "") -> void:
 		push_error("FAIL: %s %s" % [label, detail])
 	else:
 		print("PASS: ", label)
+
+func _test_running_gear() -> void:
+	var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VehicleData.MONSTER_CAR_2_PATH))
+	for field in ["axle_damping_n_s_per_m", "anti_roll_n_per_m"]:
+		var invalid := original.duplicate(true)
+		var rates: Array = invalid.parameters[field].value
+		rates[0] = -1.0
+		_check("reject negative " + field, not VehicleData.validate(invalid).ok)
+		rates.pop_front()
+		_check("reject short " + field, not VehicleData.validate(invalid).ok)
+	var partial := original.duplicate(true)
+	partial.parameters.erase("bumper_linear_n_per_m")
+	_check("reject incomplete bumper law", not VehicleData.validate(partial).ok)
+	var late := original.duplicate(true)
+	late.parameters.bumper_onset_m.value = late.parameters.travel_bump_m.value
+	_check("require positive crush travel", not VehicleData.validate(late).ok)
+	var excessive := original.duplicate(true)
+	excessive.parameters.steering_split_at_lock_rad.value = excessive.parameters.max_steer_angle_rad.value
+	_check("reject a reversing outer wheel linkage", not VehicleData.validate(excessive).ok)

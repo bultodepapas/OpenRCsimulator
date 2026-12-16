@@ -40,7 +40,7 @@ using openrc::ground_vehicle::Surface;
 using openrc::ground_vehicle::Vec3;
 
 constexpr const char *kBackendVersion = "openrc-ground-vehicle-native-evaluate-v3";
-constexpr const char *kSolverVersion = "openrc-ground-vehicle-dynamics-rk4-v6";
+constexpr const char *kSolverVersion = "openrc-ground-vehicle-dynamics-rk4-v7";
 constexpr int64_t kAbiVersion = 1;
 constexpr int64_t kStateSize = 31;
 constexpr int64_t kMaximumHullProbes = 64;
@@ -246,6 +246,14 @@ bool read_model(const godot::Dictionary &dictionary, Model &model, std::string &
 	READ_MODEL_SCALAR(tire_radius_m)
 	READ_MODEL_SCALAR(suspension_stiffness_n_per_m)
 	READ_MODEL_SCALAR(suspension_damping_n_s_per_m)
+	if (dictionary.has("steering_split_at_lock_rad")) {
+		READ_MODEL_SCALAR(steering_split_at_lock_rad)
+	}
+	if (dictionary.has("bumper_onset_m") || dictionary.has("bumper_linear_n_per_m") || dictionary.has("bumper_cubic_n_per_m3")) {
+		READ_MODEL_SCALAR(bumper_onset_m)
+		READ_MODEL_SCALAR(bumper_linear_n_per_m)
+		READ_MODEL_SCALAR(bumper_cubic_n_per_m3)
+	}
 	READ_MODEL_SCALAR(tire_stiffness_n_per_m)
 	READ_MODEL_SCALAR(tire_damping_n_s_per_m)
 	READ_MODEL_SCALAR(tire_slip_relaxation_s)
@@ -278,6 +286,24 @@ bool read_model(const godot::Dictionary &dictionary, Model &model, std::string &
 		return false;
 	}
 	for (int64_t i = 0; i < 6; ++i) model.sprung_inertia_kg_m2[static_cast<std::size_t>(i)] = packed[i];
+	auto optional_rates = [&](const char *key, auto &rates) {
+		if (!dictionary.has(key)) return true;
+		if (!read_float64_array(dictionary, key, packed, error) || static_cast<std::size_t>(packed.size()) != rates.size()) {
+			if (error.empty()) error = std::string("Wrong rate count: ") + key;
+			return false;
+		}
+		for (std::size_t i = 0; i < rates.size(); ++i) {
+			rates[i] = packed[static_cast<int64_t>(i)];
+			if (rates[i] < 0.0) {
+				error = std::string("Negative suspension coefficient: ") + key;
+				return false;
+			}
+		}
+		return true;
+	};
+	model.axle_damping_n_s_per_m.fill(model.suspension_damping_n_s_per_m);
+	if (!optional_rates("axle_damping_n_s_per_m", model.axle_damping_n_s_per_m) ||
+			!optional_rates("anti_roll_n_per_m", model.anti_roll_n_per_m)) return false;
 	if (!read_float64_array(dictionary, "corner_x_m", packed, error) || packed.size() != 4) {
 		if (error.empty()) error = "corner_x_m must contain 4 values";
 		return false;

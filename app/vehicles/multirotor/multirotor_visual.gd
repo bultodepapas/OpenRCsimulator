@@ -273,6 +273,17 @@ static func _blade_mesh(radius: float, material: Material) -> ArrayMesh:
 	return mesh
 
 
+## During covered loading draw the hub, translucent blades and disc together.
+## Only the observers change. Restore their actual shaft speeds before handoff.
+func prepare_rotor_draw(preparing: bool) -> void:
+	for rotor: Dictionary in rotors:
+		var observer := rotor.blur as PropellerBlur
+		if not is_instance_valid(observer):
+			continue
+		var passing_hz := (PropellerBlur.BLUR_START_HZ + PropellerBlur.BLUR_FULL_HZ) * 0.5
+		observer.update(passing_hz * 60.0 / maxi(1, observer.measured.blades) if preparing else float(rotor.speed) * 60.0 / TAU)
+
+
 ## pose: the activity's 13-value interpolated body; rotor_speed: achieved shaft speeds (rad/s, telemetry);
 ## frame_dt: presentation seconds since the last frame (0 while held, so the blades freeze).
 func pose(body: PackedFloat64Array, rotor_speed: PackedFloat64Array, frame_dt: float) -> void:

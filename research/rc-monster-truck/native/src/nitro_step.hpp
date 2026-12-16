@@ -37,9 +37,13 @@ struct NitroEngine {
 		const double drag = engine_drag_torque_nm + engine_viscous_drag_nm_s_per_rad * speed;
 		double combustion = 0.0;
 		if (fuel > 0.0 && speed > 1.0) {
+			const double idle_drag = engine_drag_torque_nm + engine_viscous_drag_nm_s_per_rad * engine_idle_speed_rad_s;
 			const double idle = speed <= engine_idle_speed_rad_s ? std::min(idle_torque_nm,
-					drag + (engine_idle_speed_rad_s - speed) * idle_governor_gain_nm_s_per_rad) : 0.0;
-			combustion = torque_at(speed) * (reverse ? 0.0 : throttle) + idle;
+					drag + (engine_idle_speed_rad_s - speed) * idle_governor_gain_nm_s_per_rad)
+					: idle_drag * engine_idle_speed_rad_s / speed;
+			const double opening = reverse ? 0.0 : throttle;
+			const double full = speed < engine_idle_speed_rad_s ? std::max(torque_at(speed), idle) : torque_at(speed);
+			combustion = full * opening + idle * (1.0 - opening);
 		}
 		const double consumption = fuel_specific_consumption_kg_per_j;
 		double flow = combustion * speed * consumption;

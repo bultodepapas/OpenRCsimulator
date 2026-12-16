@@ -128,6 +128,8 @@ func _initialize() -> void:
 		refinement_ok and speed_delta < 0.08 and rpm_delta < 25.0,
 		"Δu=%.4f m/s, ΔRPM=%.1f" % [speed_delta, rpm_delta])
 
+	_test_slide_and_idle(model, start, road)
+	_test_running_gear(loaded, start, road)
 	_test_fuel_limits(model, start, road)
 	_test_bidirectional_clutch(model, start, road)
 	print("Nitro dynamics: %d checks, %d failed" % [_checks, _failures])
@@ -243,18 +245,108 @@ func _test_shared_chassis(model: Dictionary, road: Callable) -> void:
 		_check("reject malformed electric spring preload", not VehicleData.validate(raw).ok)
 
 
+func _test_slide_and_idle(model: Dictionary, start: PackedFloat64Array, road: Callable) -> void:
+	var p: Dictionary = model.powertrain
+	var quarter := NitroDynamics._slide_area(0.25)
+	_check("round slide port follows circular segment area",
+		NitroDynamics._slide_area(0.0) == 0.0 and NitroDynamics._slide_area(1.0) == 1.0
+		and NitroDynamics._slide_area(0.5) == 0.5 and absf(quarter - 0.1955011094778853) < 1.0e-9
+		and absf(quarter + NitroDynamics._slide_area(0.75) - 1.0) < 1.0e-12)
+	var observed := NitroDynamics.telemetry(start, model, road, _controls(0.25))
+	_check("accepted transmitter travel stays distinct from port area", observed.nitro.throttle_fraction == 0.25)
+	var idle := NitroDynamics._engine_rates(start[ENGINE_SPEED], 0.1, 0.0, 0.0, p, false)
+	var overrun := NitroDynamics._engine_rates(2.0 * start[ENGINE_SPEED], 0.1, 0.0, 0.0, p, false)
+	_check("closed slide meters idle mixture and dissipates overrun energy",
+		overrun.speed_rate_rad_s2 < 0.0 and overrun.fuel_flow_kg_per_s > 0.0
+		and absf(overrun.fuel_flow_kg_per_s - idle.fuel_flow_kg_per_s) < 1.0e-12)
+	var recovering := NitroDynamics._engine_rates(10.0, 0.1, 1.0, 0.0, p, false)
+	_check("opening the slide preserves recovery above stall", recovering.speed_rate_rad_s2 > 0.0)
+	var free := start.duplicate()
+	var unloaded := model.duplicate(true)
+	unloaded.powertrain.clutch_capacity_nm = 0.0
+	for i in 480:
+		# Isolate the engine from the gearbox at the reference midpoint.
+		free[ENGINE_SPEED] = NitroDynamics._midpoint(free, unloaded, 1.0, false, 0.0, DT_240)[0]
+	var residual := NitroDynamics._engine_rates(free[ENGINE_SPEED], 0.1, 1.0, 0.0, p, false)
+	_check("unloaded engine settles by drag before the numerical cap", free[ENGINE_SPEED] < p.engine_max_speed_rad_s
+		and free[ENGINE_SPEED] * NitroDynamics.RPM_PER_RAD_S > 39000.0 and absf(residual.speed_rate_rad_s2) < 1.0e-6)
+
+
+func _test_running_gear(loaded: Dictionary, start: PackedFloat64Array, road: Callable) -> void:
+	var model: Dictionary = loaded.model
+	var state := NitroDynamics._body_state(start)
+	var knobs := _knobs(1.0, 0.5)
+	knobs.damper_scale = 1.5
+	var scaled := VehicleData.with_experiment(loaded, knobs)
+	_check("laboratory scales both damper directions and the progressive stop",
+		scaled.ok and scaled.model.axle_damping_n_s_per_m[3] == 1.5 * model.axle_damping_n_s_per_m[3]
+		and scaled.model.bumper_cubic_n_per_m3 == 0.5 * model.bumper_cubic_n_per_m3)
+	var lock := float(model.max_steer_angle_rad)
+	for side in [-1.0, 1.0]:
+		var g := VehicleDynamics._corner_geometry(state, model, side * lock, 1.0, 0.0)
+		var inner := 1 if side > 0.0 else 0
+		_check("linkage mirrors inner and outer tire axes and rates",
+			absf(g.spin_axis_body[inner][0] - side * sin(deg_to_rad(26.965))) < 1.0e-9
+			and absf(g.spin_axis_body[1 - inner][0] - side * sin(deg_to_rad(21.961))) < 1.0e-9
+			and g.steering_rate_body[inner] < -1.0 and g.steering_rate_body[1 - inner] > -1.0
+			and g.steering_acceleration_body[0] == -g.steering_acceleration_body[1])
+	var independent := model.duplicate()
+	for key in ["anti_roll_n_per_m", "bumper_onset_m", "bumper_linear_n_per_m", "bumper_cubic_n_per_m3"]:
+		independent.erase(key)
+	state[VehicleDynamics.POS + 2] -= 1.0
+	state[VehicleDynamics.STEER] = 0.25
+	state[VehicleDynamics.STEER_RATE] = -0.6
+	for i in 4:
+		state[VehicleDynamics.TRAVEL + i] = [0.032, 0.012, 0.01, 0.01][i]
+		state[VehicleDynamics.TRAVEL_RATE + i] = [0.5, -0.5, 0.5, -0.5][i]
+	var active := VehicleDynamics.derivative(state, model, _controls(), road)
+	for backend in ["", VehicleDynamics.BACKEND_GDSCRIPT_REFERENCE]:
+		_check("select suspension backend", VehicleDynamics.set_backend_override_for_tests(backend))
+		var result := VehicleDynamics.telemetry(state, model, road)
+		var rate := VehicleDynamics.derivative(state, model, _controls(), road)
+		var error := 0.0
+		for i in rate.size():
+			error = maxf(error, absf(rate[i] - active[i]))
+		_check("steered split bump derivative agrees", rate.size() == VehicleDynamics.STATE_SIZE and error < 1.0e-7)
+		var correct := true
+		for i in 4:
+			var elastic := float(model.suspension_preload_n) + float(model.suspension_stiffness_n_per_m) * state[VehicleDynamics.TRAVEL + i]
+			var bar := 101.3 * 0.02 * float([1, -1, 0, 0][i])
+			var c := float([162.4, 255.2, 159.0, 249.9][i]) * 0.273 * 0.273
+			var expected := elastic + bar + c * state[VehicleDynamics.TRAVEL_RATE + i]
+			correct = correct and absf(result.suspension_force_n[i] - expected) < 1.0e-9
+		_check("directional dampers and equal/opposite bar forces, unloaded in rear heave", correct)
+		var crush_mm := 1.18
+		var bumper_energy := 0.001 * (6.0 * crush_mm ** 2 + crush_mm ** 4)
+		var additional := float(result.total_energy_j) - VehicleDynamics.energy(state, independent, road)
+		_check("each bar and progressive stop store energy exactly once",
+			absf(additional - 0.5 * 101.3 * 0.02 ** 2 - bumper_energy) < 1.0e-9)
+	_check("restore automatic suspension backend", VehicleDynamics.set_backend_override_for_tests(""))
+	var heavy := VehicleData.with_experiment(loaded, _knobs(2.0, 1.0)).model as Dictionary
+	var travel := VehicleDynamics._static_travel(heavy)
+	var stop := VehicleDynamics._travel_stop_force(travel, 0.0, heavy)
+	_check("double gravity loads the elastomer before the independent hard stop",
+		travel > heavy.bumper_onset_m and travel < heavy.travel_bump_m
+		and absf(heavy.suspension_stiffness_n_per_m * travel + heavy.suspension_preload_n - stop
+			- heavy.sprung_mass_kg * heavy.gravity_m_per_s2 / 4.0) < 1.0e-9)
+
+
 func _test_backend_identity() -> void:
 	var identity := NitroDynamics.backend_identity()
 	var adapter := VehicleDynamics._reference_implementation_artifact("res://physics/ground_vehicle/nitro_dynamics.gd")
 	var body := VehicleDynamics._reference_implementation_artifact("res://physics/ground_vehicle/vehicle_dynamics.gd")
+	var carb := VehicleDynamics._reference_implementation_artifact("res://physics/glow/carburetor.gd")
 	var expected_payload := {
+		"carburetor_source_sha256": str(carb.get("sha256", "")),
 		"adapter_source_sha256": str(adapter.get("sha256", "")),
 		"body_source_sha256": str(body.get("sha256", "")),
 		"body_backend": VehicleDynamics.backend_identity(),
 	}
 	var expected_sha256: String = NitroDynamics._sha256(JSON.stringify(expected_payload, "", true, true))
-	_check("Nitro backend identity pins both adapter and body GDScript artifacts",
+	_check("Nitro identity binds adapter, chassis and glow carburetor artifacts",
 		str(identity.get("source_sha256", "")) == expected_sha256 and expected_sha256.length() == 64)
+	_check("missing carburetor cannot yield a valid replay identity",
+		NitroDynamics._composite_identity(VehicleDynamics.backend_identity(), adapter, body, {}).is_empty())
 
 
 func _test_fuel_limits(model: Dictionary, start: PackedFloat64Array, road: Callable) -> void:
@@ -316,7 +408,13 @@ func _test_bidirectional_clutch(model: Dictionary, start: PackedFloat64Array, ro
 	var ratio := float(powertrain.gear_ratio)
 	var rotor_inertia := float(powertrain.engine_rotor_inertia_kg_m2)
 	var wheel_inertia := float(model.wheel_spin_inertia_kg_m2)
-	var dt := 1.0 / 30.0
+	# At this inertia a long free step can cross zero slip from drag
+	# alone. No positive clutch impulse is available in that case.
+	var released := NitroDynamics._engine_rates(1200.0, 0.1, 0.0, 1190.0 / ratio,
+		powertrain, true, INF, 1.0 / 30.0, wheel_inertia)
+	_check("drag alone crosses slip at 30 Hz so the clutch releases", released.clutch_torque_nm == 0.0
+		and 10.0 + released.speed_rate_rad_s2 / 30.0 < 0.0)
+	var dt := DT_240
 	for case in [
 		{"label": "engine-leading clutch transfers forward torque without net energy", "engine_speed": 1200.0, "slip": 10.0, "drive_sign": 1.0},
 		{"label": "wheel overrun back-drives engine with dissipative negative torque", "engine_speed": 1200.0, "slip": -10.0, "drive_sign": -1.0},

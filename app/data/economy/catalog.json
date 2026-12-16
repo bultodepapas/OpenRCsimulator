@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "f6b6d0b2e20ff508e41cdb09da09e080ac30979f3d7001057f1d5cd3b22560da",
+    "aircraft_costing_sha256": "71bacae677b4c7cd50766abb929e54de7e1ad563bf5e9a3066efb37459b5662a",
     "aircraft_catalog_sha256": "70254b363605c186f60bc15083443b38fed61b7d0a19a17551091d89ae82b2ac",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -6871,7 +6871,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "big-gasser-123",
-      "source_sha256": "dbd4d2aa633ecde6986ebf1437a2107808ab11c0d59903300863b5be52fe82a2",
+      "source_sha256": "cb9e590d4bb2a4389edc2c510f427235d48f6866c743a8b571d4acc249dc3a5b",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

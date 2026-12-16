@@ -6,6 +6,7 @@ extends RefCounted
 
 const VehicleDynamics := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 
+const Carb := preload("res://physics/glow/carburetor.gd")
 const POS := VehicleDynamics.POS
 const WHEEL_SPIN := VehicleDynamics.WHEEL_SPIN
 const BODY_STATE_SIZE := VehicleDynamics.STATE_SIZE
@@ -14,13 +15,10 @@ const FUEL_MASS := BODY_STATE_SIZE + 1
 const STATE_SIZE := BODY_STATE_SIZE + 2
 const SUBSTEPS_PER_TICK := VehicleDynamics.SUBSTEPS_PER_TICK
 const SOURCE_PATH := "res://physics/ground_vehicle/nitro_dynamics.gd"
-const BACKEND_VERSION := "openrc-nitro-ground-vehicle-composite-v2"
-const SOLVER_VERSION := "openrc-nitro-powertrain-midpoint-v2"
+const BACKEND_VERSION := "openrc-nitro-ground-vehicle-composite-v3"
+const SOLVER_VERSION := "openrc-nitro-powertrain-midpoint-v3"
 const RPM_PER_RAD_S := 30.0 / PI
 const ENGINE_STALL_SPEED_RAD_S := 1.0
-# Retain the finite high-speed fade used to pass clutch torque to the body.
-# Electric motor settings must not attenuate the engine curve a second time.
-const COUPLED_FADE_RAD_S := 1.0e12
 
 const STATE_LAYOUT := VehicleDynamics.STATE_LAYOUT + ["engine_speed_rad_s", "fuel_mass_kg"]
 
@@ -36,7 +34,18 @@ static func backend_identity() -> Dictionary:
 	var base: Dictionary = VehicleDynamics.backend_identity()
 	var adapter: Dictionary = VehicleDynamics._reference_implementation_artifact(SOURCE_PATH)
 	var body_artifact: Dictionary = VehicleDynamics._reference_implementation_artifact("res://physics/ground_vehicle/vehicle_dynamics.gd")
+	var carb := VehicleDynamics._reference_implementation_artifact("res://physics/glow/carburetor.gd")
+	return _composite_identity(base, adapter, body_artifact, carb)
+
+
+static func _composite_identity(base: Dictionary, adapter: Dictionary, body_artifact: Dictionary,
+		carb: Dictionary) -> Dictionary:
+	for artifact: Dictionary in [adapter, body_artifact, carb]:
+		if not VehicleDynamics._sha256_is_valid(artifact.get("sha256")) \
+				or artifact.get("kind") not in ["gdscript_source", "gdscript_remapped_bytecode"]:
+			return {}
 	var payload := {
+		"carburetor_source_sha256": str(carb.get("sha256", "")),
 		"adapter_source_sha256": str(adapter.get("sha256", "")),
 		"body_source_sha256": str(body_artifact.get("sha256", "")),
 		"body_backend": base,
@@ -99,6 +108,13 @@ static func step(
 	return VehicleDynamics.integrate_tick(state, plan, dt)
 
 
+## A straight slide exposes a circular segment, exactly half the symmetric
+## lens used by the aircraft barrel. Model incremental area above idle.
+static func _slide_area(command: float) -> float:
+	var segment := 0.5 * Carb.lens_fraction(absf(1.0 - 2.0 * command))
+	return segment if command <= 0.5 else 1.0 - segment
+
+
 ## Prepare one held drive load and a proposed engine update. Neither engine
 ## state is an RK variable and neither can advance on a rejected chassis tick.
 static func begin_tick(state: PackedFloat64Array, model: Dictionary, controls: Dictionary,
@@ -109,7 +125,7 @@ static func begin_tick(state: PackedFloat64Array, model: Dictionary, controls: D
 		return {"ok": false}
 	# A nitro model has no reverse gear. Treat an unadapted reverse request as
 	# neutral power; the owning UI maps its reverse input to the brake control.
-	var throttle := float(controls["throttle"]) if not bool(controls["reverse"]) else 0.0
+	var throttle := _slide_area(float(controls["throttle"])) if not bool(controls["reverse"]) else 0.0
 	var wheel_speed := _mean_wheel_speed(state)
 	var native := VehicleDynamics.native_method(&"nitro_midpoint")
 	var power: PackedFloat64Array
@@ -122,7 +138,7 @@ static func begin_tick(state: PackedFloat64Array, model: Dictionary, controls: D
 		return {"ok": false}
 	if native != null:
 		native_midpoint_steps += 1
-	var drive := VehicleDynamics.coupled_drive(model, controls, power[2], COUPLED_FADE_RAD_S)
+	var drive := VehicleDynamics.coupled_drive(model, controls, power[2])
 	var plan := VehicleDynamics.begin_tick(_body_state(state), drive.model, drive.controls, dt, road)
 	if plan.ok:
 		plan.powertrain_next = power.slice(0, 2)
@@ -166,13 +182,15 @@ static func telemetry(
 		return {"ok": false, "error": "Invalid nitro telemetry input"}
 	# This is a bounded instantaneous estimate at the requested fixed-step size.
 	# It is stateless and does not claim to reproduce the prior step's midpoint rate.
+	var command := float(controls["throttle"]) if not bool(controls["reverse"]) else 0.0
+	var area := _slide_area(command)
 	var current_rates := _engine_rates(
 		state[ENGINE_SPEED], state[FUEL_MASS],
-		float(controls["throttle"]) if not bool(controls["reverse"]) else 0.0,
+		area,
 		_mean_wheel_speed(state), model.powertrain, not bool(controls["reverse"]),
 		state[FUEL_MASS] / dt_s, dt_s, float(model.wheel_spin_inertia_kg_m2),
 	)
-	var drive := VehicleDynamics.coupled_drive(model, controls, current_rates.wheel_drive_torque_nm, COUPLED_FADE_RAD_S)
+	var drive := VehicleDynamics.coupled_drive(model, controls, current_rates.wheel_drive_torque_nm)
 	var result := VehicleDynamics.telemetry(_body_state(state), drive.model, road, drive.controls)
 	if not result.ok:
 		return result
@@ -195,7 +213,7 @@ static func telemetry(
 		"combustion_active": combustion_torque > 0.0,
 		"fuel_kg": remaining_fuel,
 		"fuel_fraction": remaining_fuel / initial_fuel,
-		"throttle_fraction": float(current_rates.accepted_throttle_fraction),
+		"throttle_fraction": command * float(current_rates.combustion_fraction),
 		"fuel_flow_kg_per_s": float(current_rates.fuel_flow_kg_per_s),
 		"clutch_engaged": engagement >= 0.5,
 		"clutch_engagement": engagement,
@@ -235,20 +253,19 @@ static func _engine_rates(
 	var fuel := maxf(0.0, fuel_mass_kg)
 	var curve_torque := _torque_at_speed(speed, powertrain)
 	var drag := float(powertrain.engine_drag_torque_nm) + float(powertrain.engine_viscous_drag_nm_s_per_rad) * speed
-	var idle_torque := 0.0
-	# Idle governor stabilizes a running engine but is not a starter. Once the
-	# flywheel falls below the stall threshold, combustion cannot restart itself.
-	if fuel > 0.0 and speed > ENGINE_STALL_SPEED_RAD_S \
-			and speed <= float(powertrain.engine_idle_speed_rad_s):
-		var idle_error := maxf(0.0, float(powertrain.engine_idle_speed_rad_s) - speed)
-		idle_torque = minf(
-			float(powertrain.idle_torque_nm),
-			drag + idle_error * float(powertrain.idle_governor_gain_nm_s_per_rad),
-		)
-	# Fuel does not make a starter: throttle is ineffective below the stall
-	# threshold. An explicit service start action must seed the engine state.
-	var combustion := (curve_torque * throttle + idle_torque) \
-		if fuel > 0.0 and speed > ENGINE_STALL_SPEED_RAD_S else 0.0
+	# Below idle the existing governor holds the running engine. On overrun
+	# assume fixed idle mixture power (restricted flow), not a fuel cut.
+	var combustion := 0.0
+	if fuel > 0.0 and speed > ENGINE_STALL_SPEED_RAD_S:
+		var idle_speed := float(powertrain.engine_idle_speed_rad_s)
+		var idle_drag := float(powertrain.engine_drag_torque_nm) + float(powertrain.engine_viscous_drag_nm_s_per_rad) * idle_speed
+		var idle := minf(float(powertrain.idle_torque_nm),
+			drag + (idle_speed - speed) * float(powertrain.idle_governor_gain_nm_s_per_rad)) \
+			if speed <= idle_speed else idle_drag * idle_speed / speed
+		# Opening the slide cannot remove the low-speed recovery torque.
+		if speed < idle_speed:
+			curve_torque = maxf(curve_torque, idle)
+		combustion = curve_torque * throttle + idle * (1.0 - throttle)
 	var requested_combustion := combustion
 	var engagement := _clutch_engagement(speed, powertrain)
 	var gear_ratio := float(powertrain.gear_ratio)
@@ -272,9 +289,7 @@ static func _engine_rates(
 		# full tick of engine work. The model smears the cutoff over this tick.
 		combustion = maxf(0.0, fuel_flow_limit_kg_per_s / (speed * specific_consumption))
 		fuel_flow = combustion * speed * specific_consumption
-	var accepted_throttle := 0.0
-	if requested_combustion > 0.0 and throttle > 0.0:
-		accepted_throttle = clampf(throttle * combustion / requested_combustion, 0.0, 1.0)
+	var combustion_fraction := clampf(combustion / requested_combustion, 0.0, 1.0) if requested_combustion > 0.0 else 0.0
 	if is_finite(dt_s) and dt_s > 0.0 and wheel_spin_inertia_kg_m2 > 0.0 and clutch_torque != 0.0:
 		# Limit clutch impulse to the remaining slip after the engine's free
 		# combustion/drag change. Uncoupled wheel rotors provide a lower bound on
@@ -299,7 +314,7 @@ static func _engine_rates(
 		"speed_rate_rad_s2": speed_rate,
 		"fuel_flow_kg_per_s": fuel_flow,
 		"engine_combustion_torque_nm": combustion,
-		"accepted_throttle_fraction": accepted_throttle,
+		"combustion_fraction": combustion_fraction,
 		"clutch_torque_nm": clutch_torque,
 		"wheel_drive_torque_nm": wheel_drive_torque,
 		"clutch_slip_rad_s": clutch_slip,

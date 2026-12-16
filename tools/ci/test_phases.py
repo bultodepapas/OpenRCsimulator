@@ -27,6 +27,8 @@ GENERATORS = [
     "research/extra-300/ex14/ground_effect_vlm.py",
     "research/extra-300/ex05/derive_physics.py",
     "research/p51/p51-05/derive_physics.py",
+    "research/big-gasser/fit_ground_effect.py",
+    "research/big-gasser/build_aircraft.py",
     "research/timber/tt01/manifest.py",
     "assets/aircraft/turbo-lumber-evolution/build_geometry.py",
     "assets/aircraft/turbo-lumber-evolution/compile_geometry.py",

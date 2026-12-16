@@ -29,6 +29,7 @@ func _initialize() -> void:
 		_wall_stages(id)
 	_body_parity()
 	_engine_parity()
+	_nitro_braking()
 	print("RCV native steps: %d checks, %d failed" % [checks, failures])
 	if failures == 0:
 		print("RCV_NATIVE_STEPS verdict=pass")
@@ -169,7 +170,7 @@ func _engine_parity() -> void:
 	session.free()
 	var engine := Vehicle.native_method(&"nitro_midpoint")
 	var p: Dictionary = model.powertrain
-	for speed in [0.0, 1.0, p.engine_idle_speed_rad_s, p.clutch_engage_start_speed_rad_s,
+	for speed in [0.0, 1.0, 10.0, p.engine_idle_speed_rad_s, p.clutch_engage_start_speed_rad_s,
 			p.clutch_engage_full_speed_rad_s, p.engine_max_speed_rad_s * 0.63, p.engine_max_speed_rad_s]:
 		for fuel in [0.0, 1.0e-12, p.initial_fuel_mass_kg]:
 			for wheels in [-1.0, 0.0, 800.0]:
@@ -182,3 +183,36 @@ func _engine_parity() -> void:
 						wheels, Session.DT, model.wheel_spin_inertia_kg_m2)
 					_check("midpoint matches script bytes at stall, depletion and overrun",
 						actual.to_byte_array() == reference.to_byte_array())
+
+## Straight dry-road stop from a real five-second launch. A rotating truck
+## can have zero forward speed while still moving rapidly sideways.
+func _nitro_braking() -> void:
+	var session := Session.new()
+	_check("nitro brake fixture", session.prepare_default({}, "monster-car-2"))
+	var model := session.model_snapshot()
+	session.free()
+	var fast: PackedFloat64Array = Nitro.initialize(model, _flat).state
+	var drive := NEUTRAL.duplicate()
+	drive.throttle = 1.0
+	var brake := NEUTRAL.duplicate()
+	brake.brake = 1.0
+	for i in 1200:
+		fast = Nitro.step(fast, model, drive, Session.DT, _flat)
+		if fast.is_empty():
+			_check("launch completed", false)
+			return
+	_check("full-speed brake entry", fast[Vehicle.VEL] > 12.0)
+	for yaw in [-0.1, 0.0, 0.1]:
+		var state := fast.duplicate()
+		state[Vehicle.RATE + 2] += yaw
+		var stopped := false
+		var peak := 0.0
+		for i in 720:
+			state = Nitro.step(state, model, brake, Session.DT, _flat)
+			if state.is_empty(): break
+			peak = maxf(peak, absf(state[Vehicle.RATE + 2]))
+			if state[3] ** 2 + state[4] ** 2 + state[5] ** 2 < 0.01:
+				stopped = true
+				break
+		_check("disturbed Nitro brake remains straight", stopped and peak < 0.5
+			and absf(state[1] - fast[1]) < 0.25 and state[0] - fast[0] < 18.0)

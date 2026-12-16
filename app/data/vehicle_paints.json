@@ -1612,6 +1612,58 @@
 				}
 			]
 		},
+		"big-gasser-123": {
+			"default_label": "Base",
+			"base": {},
+			"skins": [
+				{
+					"id": "silver_mustang",
+					"label": "Silver Mustang",
+					"materials": {
+						"Film_Fuselaje": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/silver_mustang.tres",
+							"shader_part": 0
+						},
+						"Film_Ala": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/silver_mustang.tres",
+							"shader_part": 1
+						},
+						"Film_Estabilizador": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/silver_mustang.tres",
+							"shader_part": 2
+						},
+						"Film_Deriva_Timon": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/silver_mustang.tres",
+							"shader_part": 3
+						},
+						"Pintura_Roja": {
+							"albedo": "#0e3e8f",
+							"roughness": 0.19,
+							"metallic": 0.12
+						},
+						"Canopy_Marco_Negro": {
+							"albedo": "#c8cdd1",
+							"roughness": 0.23,
+							"metallic": 0.52
+						}
+					},
+					"nodes": {
+						"Capota_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/silver_mustang.tres",
+								"shader_part": 4
+							}
+						},
+						"Extra300_root__espejo_*_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/silver_mustang.tres",
+								"shader_part": 5
+							}
+						}
+					}
+				}
+			]
+		},
 		"p51d-mustang-120": {
 			"default_label": "Factory",
 			"base": {},

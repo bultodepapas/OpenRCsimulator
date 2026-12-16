@@ -118,6 +118,17 @@ def geometry(donor, mass, cg):
                    Cnda_right=-adverse, Cnda_left=adverse)
     for key, value in changes.items():
         coeff[key] = q(value, coeff[key]["unit"], "derived", AERO + ", wet CG and 22 m/s reference")
+    # The force point is near quarter MAC. Allow separated pressure to
+    # shift halfway toward mid-chord without changing the attached oracle.
+    surfaces["wing_separated_force_offset"] = q(
+        .125, "1", "estimated", "BG-05b: half EX-14i separated-wing estimate in local chords from the modeled force point, no measured Big Gasser polar")
+    fit = json.loads(Path(__file__).with_name("vlm_ground_effect.json").read_text(encoding="utf-8"))
+    aero["ground_effect"] = {
+        f"{term}_{key}": q(fit[term][key], "1", "derived",
+                            "BG-05b: research/big-gasser/fit_ground_effect.py, image VLM at 4 deg, "
+                            + ("induced drag at equal lift" if term == "induced" else "tail downwash per unit wing lift"))
+        for term in ("induced", "downwash") for key in ("coefficient", "exponent")
+    }
     return ref, aero
 
 

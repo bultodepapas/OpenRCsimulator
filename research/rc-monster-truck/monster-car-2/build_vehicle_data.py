@@ -40,8 +40,8 @@ SIDE_PROBE_NAME = "COL_Carroceria"
 POWERTRAIN_ESTIMATES = {
     "engine_displacement_cm3": (4.6, "cm^3"),
     "engine_idle_rpm": (4500.0, "rpm"),
-    "engine_max_rpm": (38000.0, "rpm"),
-    "engine_rotor_inertia_kg_m2": (0.0001, "kg m^2"),
+    "engine_max_rpm": (40000.0, "rpm"),
+    "engine_rotor_inertia_kg_m2": (0.000015, "kg m^2"),
     "engine_drag_torque_nm": (0.015, "N m"),
     "engine_viscous_drag_nm_s_per_rad": (0.000003, "N m s/rad"),
     "idle_torque_nm": (0.045, "N m"),
@@ -211,14 +211,23 @@ def build(spec_path: Path, glb_path: Path, collision_path: Path) -> dict[str, An
         float(inertia_source[1][2]),
     ]
 
-    front_ratio = float(spring_data["Del"]["relacion_palanca_reposo"])
-    rear_ratio = float(spring_data["Tras"]["relacion_palanca_reposo"])
-    front_damping = spring_data["Del"]["amortiguador_N_s_m"]
-    rear_damping = spring_data["Tras"]["amortiguador_N_s_m"]
-    wheel_damping = 0.5 * (
-        0.5 * (float(front_damping["compresion"]) + float(front_damping["extension"])) * front_ratio**2
-        + 0.5 * (float(rear_damping["compresion"]) + float(rear_damping["extension"])) * rear_ratio**2
-    )
+    damping = [
+        float(spring_data[axle]["amortiguador_N_s_m"][direction])
+        * float(spring_data[axle]["relacion_palanca_reposo"]) ** 2
+        for axle in ("Del", "Tras") for direction in ("compresion", "extension")
+    ]
+    bars = source["todo_terreno"]["balanceo"]["barras"]
+    anti_roll = [float(bars[axle]["rigidez_rueda_contraria_N_m"]) for axle in ("Del", "Tras")]
+    # Constant secant motion ratio over only the final 8 mm of wheel travel.
+    # Virtual work gives Fw = ratio * Fs(ratio * wheel_displacement).
+    stops = source["topes_compresion"]
+    stop = stops["Del_Izq"]
+    if any(item["contacto_recorrido_mm"] != stop["contacto_recorrido_mm"]
+           or item["aplastado_max_mm"] != stop["aplastado_max_mm"]
+           or not item["fuerza_N"]["ley"].startswith("F = 12·x + 4·x³") for item in stops.values()):
+        raise ValueError("Revisit bumper law or per-corner geometry")
+    onset = float(stop["contacto_recorrido_mm"]) * 0.001
+    ratio = float(stop["aplastado_max_mm"]) * 0.001 / (float(geometry["recorrido_rueda"]["compresion"]) - onset)
     spring_rate = 0.5 * (
         float(spring_data["Del"]["rigidez_en_rueda_N_m"])
         + float(spring_data["Tras"]["rigidez_en_rueda_N_m"])
@@ -262,14 +271,14 @@ def build(spec_path: Path, glb_path: Path, collision_path: Path) -> dict[str, An
         hull_centers.extend([shell_center_x, source_right, datum_up_m - shell_mid_up])
         hull_radii.append(probe_radius)
 
-    # The source has a wheel steering table with different inside/outside
-    # angles. The shared solver uses parallel front steering, so use their
-    # mean as its single maximum angle.
+    # The servo and visual linkage use the mean angle. Recover the half-split
+    # independently so the inner and outer contacts follow the linkage.
     steer_table = source["direccion"]["tabla"]
     max_steer_rad = max(
         0.5 * (abs(float(row["rueda_izq_grados"])) + abs(float(row["rueda_der_grados"])))
         for row in steer_table
     ) * math.pi / 180.0
+    split = math.radians(max(abs(row["rueda_izq_grados"] - row["rueda_der_grados"]) for row in steer_table) / 2)
     transmission = source["transmision"]
     gear_ratio = float(transmission["relacion_diferencial"]) * float(transmission["relacion_1a_marcha"])
 
@@ -327,25 +336,31 @@ def build(spec_path: Path, glb_path: Path, collision_path: Path) -> dict[str, An
             "constant per-corner preload set to one quarter of the estimated 4.952 kg sprung mass times standard nominal gravity, supporting the supplied ride datum; it remains constant when laboratory gravity or spring scale changes, so zero gravity lets the suspension extend toward its droop stop",
         ),
     )
-    add("suspension_damping_n_s_per_m", wheel_damping, "N s/m", "derived", source_statement(spec_hash, "average front/rear shock compression/rebound damping multiplied by the square of each supplied 0.273 motion ratio; compression and rebound asymmetry is collapsed to one effective wheel coefficient"))
+    add("suspension_damping_n_s_per_m", sum(damping) / 4, "N s/m", "derived", suspension_source + " Symmetric fallback mean.")
+    add("axle_damping_n_s_per_m", damping, "N s/m", "derived", suspension_source + " Front then rear compression/rebound pairs at the wheel, scaled by motion ratio squared.")
+    add("anti_roll_n_per_m", anti_roll, "N/m", "derived", source_statement(spec_hash, "front and rear opposite-wheel rates of the two modeled anti-roll bars"))
+    add("bumper_onset_m", onset, "m", "derived", source_statement(spec_hash, "wheel travel at first elastomer contact"))
+    add("bumper_linear_n_per_m", 12000 * ratio**2, "N/m", "derived", source_statement(spec_hash, "estimated shaft bumper linear term transformed to the wheel by virtual work"))
+    add("bumper_cubic_n_per_m3", 4e9 * ratio**4, "N/m^3", "derived", source_statement(spec_hash, "estimated shaft bumper cubic term transformed to the wheel by virtual work"))
     add("tire_stiffness_n_per_m", 6000.0, "N/m", "estimated", "Simulation estimate; no tire vertical-load, pressure, or deflection test was supplied.")
     add("tire_damping_n_s_per_m", 20.0, "N s/m", "estimated", "Simulation estimate; no tire damping measurement was supplied.")
     add("tire_slip_relaxation_s", 0.04, "s", "estimated", "Simulation estimate; no tire slip-relaxation test was supplied.")
     add("travel_droop_m", abs(float(geometry["recorrido_rueda"]["extension"])), "m", "derived", source_statement(spec_hash, "absolute wheel droop travel"))
     add("travel_bump_m", float(geometry["recorrido_rueda"]["compresion"]), "m", "derived", source_statement(spec_hash, "wheel compression travel"))
-    add("bump_stop_stiffness_n_per_m", 34000.0, "N/m", "estimated", source_statement(spec_hash, "simulation linearization informed by the model's 80.8 N maximum elastomer force at 2.36 mm crush; actual progressive bumper curve is not represented"))
+    add("bump_stop_stiffness_n_per_m", 34000.0, "N/m", "estimated", source_statement(spec_hash, "retained numerical compliance beyond full travel, separate from the progressive elastomer"))
     add("bump_stop_damping_n_s_per_m", 80.0, "N s/m", "estimated", "Simulation estimate; no bump-stop damping test was supplied.")
     add("droop_stop_stiffness_n_per_m", 10000.0, "N/m", "estimated", "Simulation estimate; no droop-stop force or stiffness measurement was supplied.")
     add("droop_stop_damping_n_s_per_m", 80.0, "N s/m", "estimated", "Simulation estimate; no droop-stop damping test was supplied.")
     peak_wheel_torque = 0.6 * gear_ratio * float(POWERTRAIN_ESTIMATES["gear_efficiency"][0]) / 4.0
     add("drive_torque_per_wheel_nm", peak_wheel_torque, "N m", "derived", "Derived placeholder from the estimated engine peak torque, source model gear ratio, and estimated gear efficiency; NitroDynamics replaces it each tick with clutch output torque." )
     add("brake_torque_per_wheel_nm", 1.2, "N m", "estimated", "Simulation estimate for four-wheel mechanical braking; the supplied source contains no brake torque or stopping test.")
-    add("brake_front_fraction", 0.5, "1", "estimated", "Simulation estimate; no brake split or differential brake measurements were supplied.")
+    add("brake_front_fraction", 0.75, "1", "estimated", "Fixed mechanical brake bias from estimated dynamic front load and RCV-49 disturbed stops. Total capacity unchanged. No brake measurement was supplied.")
     add("reverse_torque_fraction", 0.0, "1", "derived", "The supplied transmission describes a single first gear and no reverse; NitroDynamics disables reverse drive.")
     add("drive_torque_fade_rad_s", 1.0e12, "rad/s", "derived", "Neutralized in NitroDynamics; the estimated combustion curve and centrifugal clutch, not the shared electric torque fade, define propulsion.")
     add("rolling_resistance_coefficient", 0.035, "1", "estimated", "Simulation estimate; no measured rolling-resistance test was supplied.")
     add("tire_friction_scale", 0.9, "1", "estimated", "Simulation estimate; no tire compound or surface friction test was supplied.")
-    add("max_steer_angle_rad", max_steer_rad, "rad", "derived", source_statement(spec_hash, "mean of maximum inside/outside source steering-table angles because the shared solver uses parallel front steering"))
+    add("max_steer_angle_rad", max_steer_rad, "rad", "derived", source_statement(spec_hash, "mean of maximum inside/outside source steering-table angles"))
+    add("steering_split_at_lock_rad", split, "rad", "derived", source_statement(spec_hash, "half the difference between inside and outside steering at full lock"))
     add("steer_servo_natural_frequency_rad_s", 18.0, "rad/s", "estimated", "Simulation estimate; no steering-servo response measurement was supplied.")
     add("steer_servo_damping_ratio", 0.9, "1", "estimated", "Simulation estimate; no steering-servo response measurement was supplied.")
     add("hull_probe_centers_datum_frd_m", hull_centers, "m", "derived", collision_source)
@@ -358,6 +373,12 @@ def build(spec_path: Path, glb_path: Path, collision_path: Path) -> dict[str, An
     for name, (value, unit) in POWERTRAIN_ESTIMATES.items():
         if name == "gear_efficiency":
             provenance = "Simulation estimate; source gear ratios are model values and no drivetrain efficiency test was supplied."
+            kind = "estimated"
+        elif name == "engine_rotor_inertia_kg_m2":
+            provenance = "Estimated combined rotor. The modeled 39 mm aluminum flywheel contributes about 4e-6 kg m^2, with an assumed 11e-6 allowance for crank, clutch shoes and equivalent reciprocating inertia. See RCV-49 sensitivity study."
+            kind = "estimated"
+        elif name == "engine_max_rpm":
+            provenance = "Upper endpoint of the estimated full-throttle torque curve, allowing a drag-balanced free speed below the limit."
             kind = "estimated"
         elif name == "initial_fuel_mass_kg":
             provenance = "Simulation estimate of a 100 g starting fuel load. The source models a 118.1 g fuel-tank component but does not specify usable fuel volume, liquid mass, or whether that component includes its contents."

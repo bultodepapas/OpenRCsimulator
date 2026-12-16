@@ -1,0 +1,18 @@
+OpenRC car sounds · CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+Mono excerpts edited for level, filtering, fades and loop points.
+Freesound inputs are public HQ MP3 previews or mirrors. See research/audio/RCV-51/sources.json.
+
+drag · Metal Fence Stick Drag 01 by loganzsound · https://freesound.org/people/loganzsound/sounds/873430/
+grass · Bike_On_Grass_OS.wav by KevinDuffy1234 · https://freesound.org/people/KevinDuffy1234/sounds/340197/
+jump · bike_thump2.wav by ChemiCatz · https://freesound.org/people/ChemiCatz/sounds/267920/
+loose · Bike_On_Gravel_OS.wav by KevinDuffy1234 · https://freesound.org/people/KevinDuffy1234/sounds/340203/
+oak · hit - wooden - tree 02.wav by Anthousai · https://freesound.org/people/Anthousai/sounds/406281/
+shell · Plastic Toy Car Crash / Impact by SpeedyVelcro · https://freesound.org/people/SpeedyVelcro/sounds/566117/
+stone · Single Rock hit dirt 2.wav by worthahep88 · https://freesound.org/people/worthahep88/sounds/319229/
+tire · tire_skid_01 by loganzsound · https://freesound.org/people/loganzsound/sounds/774264/
+wet · Cars running over puddles. [ Close traffic, cars, wet road, puddle sounds, after rain ] by Milkybread · https://freesound.org/people/Milkybread/sounds/830376/
+wire · MetalFences.wav by sadc0415 · https://freesound.org/people/sadc0415/sounds/236970/
+peludo-splash1 · peludo-splash1 by Peludo · https://opengameart.org/content/water-splash-and-sand-footsteps
+peludo-splash2 · peludo-splash2 by Peludo · https://opengameart.org/content/water-splash-and-sand-footsteps
+rcrail · Impact on metal by JoMungus · https://freesound.org/people/JoMungus/sounds/726486/
+mud · Muddy Puddle Squelch Steps by Alex_hears_things · https://freesound.org/people/Alex_hears_things/sounds/376809/

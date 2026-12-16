@@ -8,6 +8,7 @@
 #    and stays within a hair of the exact field sample.
 # 4. Contact substep policy (DR-18-R1/R2, declared physics changes): a resting quad takes the fewest pieces its
 #    stiffest contact mode allows, a moving or lifting one four, and a contact too stiff for four is never resting.
+# 5. Instrument readings match the stage bus without doing a contact solve.
 # Headless software checks; no physical claim.
 extends SceneTree
 
@@ -263,6 +264,64 @@ func _contact(field: Dictionary) -> void:
 	s.queue_free()
 
 
+## The stage's pre-extraction wiring, independent of _frame_bus.
+static func _reference_bus(plant: RefCounted, f: Dictionary) -> Dictionary:
+	var charge: float = f.continuous[Plant.C_CHARGE]
+	if charge <= 0.0:
+		return {}
+	var drive: bool = f.modes[FC.MODE_MOTOR] == FC.MOTOR_ARMED and f.continuous[Plant.C_CUT_LATCH] == 0.0
+	var duty := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+	var emf := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+	var enabled := PackedInt64Array([0, 0, 0, 0])
+	for i in 4:
+		var shaft: float = f.continuous[i]
+		emf[i] = (shaft if plant._braking else maxf(0.0, shaft)) / float(plant.prepared.powertrain.kv_rad_s_per_v)
+		if drive:
+			var command: float = f.aux[FC.AUX_COMMAND + i]
+			duty[i] = command if plant._braking else maxf(0.0, command)
+			enabled[i] = 1
+	return plant._bus(plant._ocv(plant._soc(f.continuous)), duty, emf, enabled, drive, charge)
+
+
+func _instrument_bus(field: Dictionary) -> void:
+	var s := Session.new()
+	root.add_child(s)
+	if not s.prepare(field, {start = "pad"}):
+		_check("instrument test prepares", false, s.load_error)
+		s.free()
+		return
+	var plant: RefCounted = s.plant
+	var ground: Callable = plant.ground
+	var calls := [0]
+	plant.ground = func(n: float, e: float) -> PackedFloat64Array:
+		calls[0] += 1
+		return ground.call(n, e)
+	for damped: bool in [true, false]:
+		plant._braking = damped
+		for scenario: String in ["idle", "drive", "brake", "coast", "reverse", "cut", "empty"]:
+			var f := s.plant_frame()
+			if scenario != "idle":
+				f.modes[FC.MODE_MOTOR] = FC.MOTOR_ARMED
+			for i in 4:
+				f.continuous[i] = -250.0 if scenario == "reverse" else 900.0 + 100.0 * i
+				f.aux[FC.AUX_COMMAND + i] = -0.3 if scenario == "reverse" else (0.0 if scenario == "brake" else 0.6)
+			if scenario == "coast":
+				f.aux[FC.AUX_COMMAND] = 0.01
+			if scenario == "cut":
+				f.continuous[Plant.C_CUT_LATCH] = 1.0
+			if scenario == "empty":
+				f.continuous[Plant.C_CHARGE] = 0.0
+			var reference := _reference_bus(plant, f)
+			var stage: Dictionary = plant._evaluate(f.body, f.continuous, 0.0, f.aux, f.modes).bus
+			var sampled: int = calls[0]
+			var t: Dictionary = plant.telemetry(f)
+			_check("instrument bus matches the stage without sampling terrain (%s, damped=%s)" % [scenario, damped],
+				sampled > 0 and calls[0] == sampled and var_to_bytes(stage) == var_to_bytes(reference)
+				and _same(t.bus_voltage_v, reference.get("v_bus", 0.0))
+				and _same(t.pack_current_a, reference.get("i_pack", 0.0)))
+	s.free()
+
+
 func _run() -> void:
 	var field: Dictionary = FieldLoader.load_from(FieldLoader.DEFAULT_PATH).field
 	var built: Dictionary = CollisionSetup.build(field)
@@ -328,5 +387,6 @@ func _run() -> void:
 	_terrain(field)
 	_substeps(field)
 	_quiet_idle(field)
+	_instrument_bus(field)
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)

@@ -45,6 +45,12 @@ struct Model {
 	double tire_radius_m = 0.0;
 	double suspension_stiffness_n_per_m = 0.0;
 	double suspension_damping_n_s_per_m = 0.0;
+	std::array<double, 4> axle_damping_n_s_per_m{}; // front then rear compression/rebound
+	std::array<double, 2> anti_roll_n_per_m{};
+	double steering_split_at_lock_rad = 0.0;
+	double bumper_onset_m = 0.0;
+	double bumper_linear_n_per_m = 0.0;
+	double bumper_cubic_n_per_m3 = 0.0;
 	double tire_stiffness_n_per_m = 0.0;
 	double tire_damping_n_s_per_m = 0.0;
 	double tire_slip_relaxation_s = 0.0;
@@ -96,6 +102,7 @@ struct CornerGeometry {
 	std::array<Vec3, 4> hub_bias_body{};
 	std::array<Vec3, 4> spin_axis_body{};
 	std::array<Vec3, 4> spin_axis_rate_body{};
+	std::array<double, 4> steering_rate_body{};
 	std::array<double, 4> steering_acceleration_body{};
 };
 
@@ -218,6 +225,12 @@ inline bool valid_model(const Model &m, std::string &error) {
 			return false;
 		}
 	}
+	if (m.steering_split_at_lock_rad < 0.0 || 2.0 * m.steering_split_at_lock_rad >= m.max_steer_angle_rad ||
+			m.bumper_onset_m < 0.0 || m.bumper_onset_m >= m.travel_bump_m ||
+			m.bumper_linear_n_per_m < 0.0 || m.bumper_cubic_n_per_m3 < 0.0) {
+		error = "Invalid steering split or progressive bumper";
+		return false;
+	}
 	if (m.max_steer_angle_rad <= 0.0 || m.steer_servo_natural_frequency_rad_s <= 0.0 ||
 			m.hull_contact_stiffness_n_per_m <= 0.0) {
 		error = "Model positive scalar must be greater than zero";
@@ -302,9 +315,11 @@ inline bool corner_geometry(const std::array<double, kStateSize> &state, const M
 			add(cross(body_rate, r), scale(r_prime, rate)));
 		const Vec3 hub_b = add(cross(body_rate, cross(body_rate, r)),
 			add(scale(cross(body_rate, r_prime), 2.0 * rate), scale(r_second, rate * rate)));
-		const double left_angle = corner < 2 ? -steer_right : 0.0;
-		const double left_rate = corner < 2 ? -steer_rate_right : 0.0;
-		const double left_accel = corner < 2 ? -steer_accel_right : 0.0;
+		const double k = side * m.steering_split_at_lock_rad / (m.max_steer_angle_rad * m.max_steer_angle_rad);
+		const double slope = 1.0 + 2.0 * k * steer_right;
+		const double left_angle = corner < 2 ? -(steer_right + k * steer_right * steer_right) : 0.0;
+		const double left_rate = corner < 2 ? -slope * steer_rate_right : 0.0;
+		const double left_accel = corner < 2 ? -(slope * steer_accel_right + 2.0 * k * steer_rate_right * steer_rate_right) : 0.0;
 		const Vec3 forward{std::cos(left_angle), -std::sin(left_angle), 0.0};
 		const Vec3 axis = cross(Vec3{0.0, 0.0, -1.0}, forward);
 		const Vec3 axis_rate = scale(cross(Vec3{0.0, 0.0, 1.0}, axis), -left_rate);
@@ -315,6 +330,7 @@ inline bool corner_geometry(const std::array<double, kStateSize> &state, const M
 		out.hub_bias_body[corner] = hub_b;
 		out.spin_axis_body[corner] = axis;
 		out.spin_axis_rate_body[corner] = axis_rate;
+		out.steering_rate_body[corner] = left_rate;
 		out.steering_acceleration_body[corner] = left_accel;
 	}
 	return true;
@@ -399,10 +415,16 @@ inline void add_body_force(Vec14 &rhs, const Vec3 &point_body, const Vec3 &force
 	for (std::size_t axis = 0; axis < 3; ++axis) rhs[3 + axis] += moment[axis];
 }
 
+inline double bumper_force(double x, const Model &m) {
+	return x * (m.bumper_linear_n_per_m + m.bumper_cubic_n_per_m3 * x * x);
+}
+
 inline double travel_stop_force(double travel, double travel_rate, const Model &m) {
-	if (travel > m.travel_bump_m) {
-		return -(m.bump_stop_stiffness_n_per_m * (travel - m.travel_bump_m)
-			+ m.bump_stop_damping_n_s_per_m * maxf(travel_rate, 0.0));
+	if (travel > m.bumper_onset_m) {
+		const double x = std::min(travel, m.travel_bump_m) - m.bumper_onset_m;
+		const double hard = travel > m.travel_bump_m ? m.bump_stop_stiffness_n_per_m * (travel - m.travel_bump_m)
+			+ m.bump_stop_damping_n_s_per_m * maxf(travel_rate, 0.0) : 0.0;
+		return -(bumper_force(x, m) + hard);
 	}
 	if (travel < -m.travel_droop_m) {
 		return m.droop_stop_stiffness_n_per_m * (-m.travel_droop_m - travel)
@@ -817,7 +839,7 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 	}
 	const bool skip_static_friction = !external_load_active && is_quiescent_level_state(state, controls);
 	const double drive_reverse_factor = controls.reverse ? -m.reverse_torque_fraction : 1.0;
-	const double drive_base = controls.throttle * m.drive_torque_per_wheel_nm * drive_reverse_factor;
+	const double drive_base = m.drive_torque_per_wheel_nm * drive_reverse_factor;
 	const double brake_base = controls.brake * m.brake_torque_per_wheel_nm;
 	double spring_energy = 0.0;
 	double tire_energy = 0.0;
@@ -839,12 +861,21 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 		const double travel = state[13 + corner];
 		const double travel_rate = state[17 + corner];
 		const double stop_force = travel_stop_force(travel, travel_rate, m);
-		const double suspension_force = m.suspension_stiffness_n_per_m * travel + m.suspension_damping_n_s_per_m * travel_rate;
+		const double damping = m.axle_damping_n_s_per_m[(corner & 2) + (travel_rate < 0.0)];
+		const double twist = travel - state[13 + (corner ^ 1)];
+		const double bar_force = m.anti_roll_n_per_m[corner / 2] * twist;
+		const double suspension_force = m.suspension_stiffness_n_per_m * travel + damping * travel_rate + bar_force;
 		result.suspension_force_n[corner] = suspension_force;
 		rhs[6 + corner] -= suspension_force;
 		rhs[6 + corner] += stop_force;
 		if (calculate_energy) {
 			spring_energy += 0.5 * m.suspension_stiffness_n_per_m * travel * travel;
+			if ((corner & 1) == 0) spring_energy += 0.5 * bar_force * twist;
+			if (travel > m.bumper_onset_m) {
+				const double x = std::min(travel, m.travel_bump_m) - m.bumper_onset_m;
+				spring_energy += x * x * (0.5 * m.bumper_linear_n_per_m + 0.25 * m.bumper_cubic_n_per_m3 * x * x)
+					+ bumper_force(x, m) * maxf(0.0, travel - m.travel_bump_m);
+			}
 			if (travel > m.travel_bump_m) {
 				const double compression = travel - m.travel_bump_m;
 				spring_energy += 0.5 * m.bump_stop_stiffness_n_per_m * compression * compression;
@@ -879,13 +910,12 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 		tire_normal_world[corner] = sample.normal_ned;
 		add_contact_force(rhs, r, force_body, r_prime, corner, geometry.spin_axis_body[corner], rho_body);
 
-		const double left_steer_angle = corner < 2 ? -servo_angle : 0.0;
-		const double left_steer_rate = corner < 2 ? -servo_rate : 0.0;
+		const double left_steer_rate = geometry.steering_rate_body[corner];
 		const Vec3 &wheel_axis = geometry.spin_axis_body[corner];
 		const double wheel_spin = state[21 + corner];
 		const Vec3 wheel_omega = add(body_rate, add(Vec3{0.0, 0.0, -left_steer_rate}, scale(wheel_axis, wheel_spin)));
 		const Vec3 contact_velocity_ned = add(hub_velocity_ned, rotate(q, cross(wheel_omega, rho_body)));
-		const Vec3 forward_body{std::cos(left_steer_angle), -std::sin(left_steer_angle), 0.0};
+		const Vec3 forward_body{-wheel_axis[1], wheel_axis[0], 0.0};
 		Vec3 forward_world = rotate(q, forward_body);
 		forward_world = sub(forward_world, scale(sample.normal_ned, dot(forward_world, sample.normal_ned)));
 		const double forward_norm = norm(forward_world);
@@ -954,8 +984,9 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 			contact.mu_load = brake_base * 2.0 * (corner < 2 ? m.brake_front_fraction : 1.0 - m.brake_front_fraction);
 			contact.tau = m.tire_slip_relaxation_s;
 		}
-		double torque = drive_base;
-		if (m.drive_torque_fade_rad_s > 0.0) torque *= maxf(0.0, 1.0 - std::abs(wheel_spin) / m.drive_torque_fade_rad_s);
+		const double aligned_spin = controls.reverse ? -wheel_spin : wheel_spin;
+		const double emf = m.drive_torque_fade_rad_s > 0.0 ? maxf(0.0, aligned_spin) / m.drive_torque_fade_rad_s : 0.0;
+		const double torque = drive_base * maxf(0.0, controls.throttle - emf);
 		rhs[10 + corner] += torque;
 		if (normal_load > 0.0) {
 			const double rolling_torque = m.rolling_resistance_coefficient * sample.rolling * normal_load * m.tire_radius_m

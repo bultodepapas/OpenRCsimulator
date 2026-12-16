@@ -3,16 +3,15 @@
 extends Node3D
 
 const CORNERS := ["FL", "FR", "RL", "RR"]
-const SPLASH_ONE: AudioStreamWAV = preload("res://assets/audio/water/peludo-splash1.wav")
-const SPLASH_TWO: AudioStreamWAV = preload("res://assets/audio/water/peludo-splash2.wav")
+const Splash := preload("res://audio/car_splash.gd")
+const SPLASH_ONE := Splash.ONE
+const SPLASH_TWO := Splash.TWO
 
 const DROPS_PER_WHEEL := 8
 const DROP_BUDGET_PER_KIND := DROPS_PER_WHEEL * 4
 const RING_COUNT_PER_WHEEL := 2
 const MAX_FRAME_DELTA_S := 0.1
 const DROP_LIFETIME_S := 0.62
-const MAX_AUDIO_DISTANCE_M := 18.0
-const AUDIO_COOLDOWN_S := 0.9
 
 var audio_enabled := true
 
@@ -27,10 +26,8 @@ var _mud_droplets: MultiMeshInstance3D
 var _mud_multimesh: MultiMesh
 var _rings: Array[MeshInstance3D] = []
 var _ring_materials: Array[StandardMaterial3D] = []
-var _audio_player: AudioStreamPlayer3D
+var _audio_player: Splash
 var _clock_s := 0.0
-var _audio_cooldown_s := 0.0
-var _audio_pulses := 0
 var _water_activity := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _mud_activity := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _water_active_wheels := 0
@@ -74,17 +71,12 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 	var safe_dt := clampf(dt, 0.0, MAX_FRAME_DELTA_S) if is_finite(dt) else 0.0
 	if not paused:
 		_clock_s += safe_dt
-		_audio_cooldown_s = maxf(0.0, _audio_cooldown_s - safe_dt)
 	if _audio_player != null:
 		_audio_player.stream_paused = paused
-		if not audio_enabled:
-			_audio_player.stop()
-			_audio_player.stream = null
+		if not audio_enabled and _audio_player.stream != null:
+			_audio_player.reset()
 	if paused:
 		return
-	if not audio_enabled and _audio_player != null:
-		_audio_player.stream = null
-
 	var parsed := _read_render_inputs(telemetry)
 	if not bool(parsed.get("ok", false)):
 		_clear_activity()
@@ -97,7 +89,6 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 	var water_depth := float(environment.water_depth_m)
 	var motion := clampf((speed - 0.25) / 3.8, 0.0, 1.0) * 0.58
 	_update_pool_bounds()
-	var audio_activity := 0.0
 	_water_active_wheels = 0
 	_mud_active_wheels = 0
 	_water_instance_cursor = 0
@@ -134,10 +125,9 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 		_mud_activity[wheel_index] = clampf(mud_level, 0.0, 1.0)
 		if _water_activity[wheel_index] > 0.035:
 			_water_active_wheels += 1
-			audio_activity = maxf(audio_activity, _water_activity[wheel_index])
 		if _mud_activity[wheel_index] > 0.035:
 			_mud_active_wheels += 1
-		# Keep the measured activity for lens and audio even below the drop threshold.
+		# Keep the measured activity for the lens even below the drop threshold.
 		if _water_activity[wheel_index] <= 0.02 and _mud_activity[wheel_index] <= 0.02:
 			_hide_wheel_pool(wheel_index)
 			continue
@@ -148,21 +138,17 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 	_water_multimesh.visible_instance_count = _water_instance_cursor
 	_mud_multimesh.visible_instance_count = _mud_instance_cursor
 
-	if audio_activity >= 0.18 and _audio_cooldown_s <= 0.0:
-		_play_splash(audio_activity)
+	if audio_enabled:
+		_audio_player.update_entry(safe_dt, telemetry, _vehicle_root.global_position)
 
 
 ## Reset only this component's pools and voice; the source model remains untouched.
 func reset() -> void:
 	_clock_s = 0.0
-	_audio_cooldown_s = 0.0
-	_audio_pulses = 0
 	_paused = false
 	_clear_activity()
 	if _audio_player != null:
-		_audio_player.stop()
-		_audio_player.stream_paused = false
-		_audio_player.stream = null
+		_audio_player.reset()
 
 
 func diagnostic_snapshot() -> Dictionary:
@@ -178,7 +164,7 @@ func diagnostic_snapshot() -> Dictionary:
 		"mud_instances_visible": _mud_multimesh.visible_instance_count if _mud_multimesh != null else 0,
 		"ring_budget": _rings.size(),
 		"audio_enabled": audio_enabled,
-		"audio_pulses": _audio_pulses,
+		"audio_pulses": _audio_player.pulses if _audio_player != null else 0,
 		"paused": _paused,
 		"clock_s": _clock_s,
 	}
@@ -231,14 +217,7 @@ func _build_pools() -> void:
 			_rings.append(ring)
 			_ring_materials.append(material)
 
-	_audio_player = AudioStreamPlayer3D.new()
-	_audio_player.name = "WetTireSplashVoice"
-	_audio_player.max_polyphony = 1
-	_audio_player.unit_size = 4.0
-	_audio_player.max_distance = MAX_AUDIO_DISTANCE_M
-	_audio_player.volume_db = -18.0
-	_audio_player.panning_strength = 0.7
-	_audio_player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_audio_player = Splash.new()
 	add_child(_audio_player)
 	_update_pool_bounds()
 	_clear_activity()
@@ -357,21 +336,6 @@ func _sync_wheel_pool(wheel_index: int, wheel_position: Vector3, radius: float,
 func _outward_side_vector(wheel_index: int, distance: float) -> Vector3:
 	var side_sign := -1.0 if wheel_index in [0, 2] else 1.0
 	return _vehicle_root.global_basis.orthonormalized() * Vector3(side_sign * distance, 0.0, 0.0)
-
-
-func _play_splash(activity: float) -> void:
-	if not audio_enabled or _audio_player == null:
-		return
-	if _vehicle_root != null:
-		_audio_player.global_position = _vehicle_root.global_position
-	var source := SPLASH_ONE if _audio_pulses % 2 == 0 else SPLASH_TWO
-	_audio_player.stream = source.duplicate() as AudioStreamWAV
-	_audio_player.volume_db = lerpf(-22.0, -15.0, clampf(activity, 0.0, 1.0))
-	_audio_player.stream_paused = false
-	_audio_pulses += 1
-	_audio_cooldown_s = AUDIO_COOLDOWN_S
-	if AudioServer.get_driver_name() != "Dummy":
-		_audio_player.play()
 
 
 func _clear_activity() -> void:

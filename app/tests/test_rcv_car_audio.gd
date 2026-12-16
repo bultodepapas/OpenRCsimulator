@@ -1,0 +1,170 @@
+## Check the detached mix, independently of audio hardware and mixer latency.
+extends SceneTree
+
+const Electric := preload("res://audio/electric_car_voice.gd")
+const Nitro := preload("res://audio/nitro_voice.gd")
+const Player := preload("res://audio/car_audio.gd")
+const Body := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
+const Data := preload("res://physics/ground_vehicle/vehicle_data.gd")
+
+var checks := 0
+var failures := 0
+var model: Dictionary
+
+
+func _check(label: String, ok: bool) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("FAIL " + label)
+
+
+func _rms(block: PackedVector2Array) -> float:
+	var energy := 0.0
+	for sample in block:
+		if not sample.is_finite() or absf(sample.x) > Electric.MAX_OUTPUT_PEAK or sample.x != sample.y:
+			return NAN
+		energy += sample.x * sample.x
+	return sqrt(energy / block.size())
+
+
+func _state(spin: float) -> PackedFloat64Array:
+	var state := PackedFloat64Array()
+	state.resize(Body.STATE_SIZE)
+	for i in 4:
+		state[Body.WHEEL_SPIN + i] = spin
+	return state
+
+
+func _motor(spin: float, duty: float, brake := 0.0, scale := 1.0) -> float:
+	var voice := Electric.new()
+	voice.set_wheels(_state(spin), model)
+	var torque := PackedFloat64Array([-brake, -brake, -brake, -brake])
+	voice.observe({"wheel_brake_torque_n_m": torque, "damage": {"drive_scale": scale}},
+		{"throttle": duty, "reverse": spin < 0.0}, false, true)
+	voice.render(2048)
+	_check("shaft follows wheel speed", absf(voice.shaft_hz - absf(spin) * 8.0 / TAU) < 0.01)
+	return _rms(voice.render(2048))
+
+
+func _initialize() -> void:
+	_check("reserve one slow driver burst", Player.EngineAudio.refill_target(4096, 4096.0 / 44100.0, 0.016, Electric.RATE) == 2176)
+	_check("normal driver and 60 Hz use short queue", Player.EngineAudio.refill_target(4096, 0.01, 0.016, Electric.RATE) == 772)
+	model = Data.load_default().model
+	_check("stationary motor is silent", _motor(0.0, 0.0) == 0.0)
+	var coast := _motor(50.0, 0.0)
+	_check("loaded drivetrain stands out above coasting gears", coast > 0.0 and _motor(50.0, 1.0) > coast * 1.5)
+	_check("back EMF and damage reduce motor sound", _motor(50.0, 0.2) == coast and _motor(50.0, 1.0, 0.0, 0.0) == coast)
+	_check("reverse has positive pitch and reduced torque", _motor(-50.0, 1.0) > coast and _motor(-50.0, 1.0) < _motor(50.0, 1.0))
+	_check("brake torque colors lift-off", _motor(50.0, 0.0, model.brake_torque_per_wheel_nm) > coast)
+	var pivot := Electric.new()
+	var spins := _state(50.0)
+	spins[Body.WHEEL_SPIN] = -50.0
+	spins[Body.WHEEL_SPIN + 2] = -50.0
+	pivot.set_wheels(spins, model)
+	pivot.observe({}, {}, false, true)
+	_check("opposing wheel rotation still drives gears", _rms(pivot.render(1024)) > 0.0)
+	var road := {"forward_speed_m_per_s": 7.0, "surface_id": "asphalt", "wheel_in_contact": PackedByteArray([1, 1, 1, 1]),
+		"wheel_load_n": PackedFloat64Array([10, 10, 10, 10]), "wheel_slip_ratio": PackedFloat64Array([1, 1, 1, 1]),
+		"wheel_slip_speed_m_per_s": PackedFloat64Array([0, 0, 0, 0])}
+	var original := var_to_bytes(road)
+	var stopped := Nitro.new()
+	var rolling := Electric.new()
+	stopped.observe(road, {}, false, true)
+	rolling.observe(road, {}, false, true)
+	var hard := stopped.render(2048)
+	_check("same road with stopped engine or motor", _rms(hard) > 0.0 and hard == rolling.render(2048))
+	_check("observation is detached and low slip speed overrides ratio", original == var_to_bytes(road) and stopped.last_skid_level == 0.0)
+	road.surface_id = "runway"
+	var turf := Nitro.new()
+	turf.observe(road, {}, false, true)
+	var grass := turf.render(2048)
+	_check("airfield grass runway differs from pavement", _rms(grass) > _rms(hard))
+	for row in [{"id": "helicopter-pad-surface", "type": "rotorpad"}, {"id": "strip", "type": "runway"}]:
+		var field := Nitro.new()
+		field.set_surfaces([row])
+		road.surface_id = row.id
+		field.observe(road, {}, false, true)
+		_check("surface type takes priority over the field label", field.render(2048) == grass)
+	road.surface_id = "gravel"
+	var loose := Nitro.new()
+	loose.observe(road, {}, false, true)
+	_check("loose surface has stronger rolling texture", _rms(loose.render(2048)) > _rms(hard) * 1.4)
+	road.wheel_slip_speed_m_per_s[0] = 6.0
+	for voice in [Electric.new(), Nitro.new()]:
+		voice.set_wheels(_state(0.0), model)
+		var vertical := road.duplicate(true)
+		vertical.speed_m_per_s = 5.0
+		vertical.wheel_slip_speed_m_per_s[0] = 0.0
+		voice.observe(vertical, {}, false, true)
+		_check("vertical speed does not sound like rolling", _rms(voice.render(512)) == 0.0)
+		voice.set_wheels(_state(70.0), model)
+		voice.observe(road, {}, false, true)
+		_check("loaded sliding tire", _rms(voice.render(2048)) > 0.0 and voice.last_skid_level > 0.0)
+		road.wheel_load_n[0] = 0.0
+		voice.observe(road, {}, false, true)
+		voice.render(256)
+		voice.render(256)
+		_check("unloaded tire cannot scrub", voice.last_skid_level == 0.0)
+		road.wheel_load_n[0] = 10.0
+		voice.set_wheels(_state(0.0), model)
+		voice.observe({}, {}, false, true)
+		voice.render(2048)
+		_check("airborne fades to silence", _rms(voice.render(1024)) == 0.0)
+		voice.capture_contact({"wheel_load_n": PackedFloat64Array([27, 27, 27, 27])}, 40.0)
+		voice.capture_contact({"wheel_load_n": PackedFloat64Array([60, 60, 60, 60])}, 40.0)
+		voice.capture_contact(road, 40.0)
+		voice.observe({}, {}, false, true)
+		_check("landing survives until next mix", _rms(voice.render(512)) > 0.05)
+		voice.capture_contact({"wall_normal_load_n": 250.0}, 40.0)
+		voice.render(4096)
+		voice.render(4096)
+		voice.capture_contact({"wall_normal_load_n": 250.0}, 40.0)
+		_check("sustained wall pressure does not retrigger", _rms(voice.render(512)) < 0.0001)
+		voice.capture_contact(road, 40.0)
+		voice.capture_contact({"wall_normal_load_n": 250.0}, 40.0)
+		_check("wall impact after release", _rms(voice.render(512)) > 0.05)
+		voice.observe(road, {}, true, true)
+		_check("pause silences all layers", _rms(voice.render(256)) == 0.0)
+		voice.observe({}, {}, false, true)
+		_check("resume discards old impacts", _rms(voice.render(128)) == 0.0)
+		voice.observe({}, {}, true, true)
+		voice.capture_contact({"wall_normal_load_n": 250.0}, 40.0)
+		voice.observe({}, {}, false, true)
+		_check("accepted hit before first resumed render", _rms(voice.render(512)) > 0.05)
+		voice.observe({}, {}, true, true)
+		voice.observe({}, {}, false, true)
+		var hull := {"damage": {"last_impact_energy_j": 0.0}, "hull_in_contact": PackedByteArray([1])}
+		voice.observe(hull, {}, true, true)
+		hull.damage.last_impact_energy_j = 6.0
+		voice.capture_contact(hull, 40.0)
+		voice.observe(hull, {}, false, true)
+		_check("shell-only hit on first resumed tick", _rms(voice.render(512)) > 0.05)
+		voice.render(4096)
+		voice.render(4096)
+		voice.capture_contact(hull, 40.0)
+		_check("old damage energy stays silent", _rms(voice.render(512)) < 0.0001)
+	var idle := Nitro.new()
+	idle.observe({"engine_rpm": 4500.0, "engine_running": true, "fuel_kg": 0.1}, {}, false, true)
+	idle.render(1024)
+	_check("initial observation starts at idle without false rev", idle.current_rpm == 4500.0 and idle.last_transient_level == 0.0)
+	idle.observe(road, {}, false, true)
+	idle.render(256)
+	_check("stall stops crank and keeps tires audible", not idle.is_sound_eligible() and _rms(idle.render(1024)) > 0.0)
+	var stopped_phase := idle.phase_cycles
+	idle.render(128)
+	_check("no crank creep after stop", stopped_phase == idle.phase_cycles)
+	await process_frame
+	var player := Player.new()
+	player.voice = rolling
+	root.add_child(player)
+	player.observe(road, {}, false, true)
+	_check("electric fills bounded generator", player.refill() > 0 and player.queued_frames <= player.capacity_frames)
+	player.observe(road, {}, false, false)
+	_check("mute discards queue", not player.playing and player.refill() == 0 and player.queued_frames == 0)
+	player.observe(road, {}, false, true)
+	_check("unmute starts a fresh generator", player.playing and player.refill() > 0)
+	player.queue_free()
+	await process_frame
+	print("CAR_AUDIO_CHECKS=%d FAILURES=%d" % [checks, failures])
+	quit(1 if failures else 0)

@@ -17,7 +17,7 @@ extends RefCounted
 ## use a combined Coulomb circle with a mobility-metric projected Gauss-Seidel acceleration
 ## constraint and finite slip-relaxation target. This provides low-speed
 ## sticking and wheelspin without the engine contact solver. The model uses
-## parallel front steering, equal four-wheel drive torque, no differential
+## optional inner/outer steering split, equal four-wheel drive torque, no differential
 ## gearing dynamics, and axial-only wheel inertia. Terrain callbacks must be
 ## deterministic and return a unit outward/up normal in NED.
 
@@ -39,7 +39,7 @@ const STEER_RATE := 30
 const STATE_SIZE := 31
 const CORNER_COUNT := 4
 const GENERALIZED_SIZE := 14
-const SOLVER_VERSION := "openrc-ground-vehicle-dynamics-rk4-v6"
+const SOLVER_VERSION := "openrc-ground-vehicle-dynamics-rk4-v7"
 const SUBSTEPS_PER_TICK := 1
 const WALL_MAX_INTEGRATION_STEP_S := 1.0 / 120.0
 const FRICTION_SWEEPS := 128
@@ -59,9 +59,11 @@ const MAC_NATIVE_DIRECTORY := NATIVE_DIRECTORY + "/macos"
 const MAC_NATIVE_LIBRARY := MAC_NATIVE_DIRECTORY + "/libopenrc_ground_vehicle.dylib"
 
 ## Content-keyed digest reuse: files are reopened and fully read on every lookup.
-## Bound retained bytes to 2 * 256 KiB; larger artifacts use streaming SHA-256.
+## Keep body, engine, carburetor and environment together. Retain at most
+## 512 KiB total. Larger individual files still use streaming SHA-256.
 const MAX_CACHED_ARTIFACT_BYTES := 262144
-const MAX_CACHED_ARTIFACTS := 2
+const MAX_CACHED_ARTIFACTS := 4
+const MAX_TOTAL_ARTIFACT_BYTES := 524288
 static var _artifact_content_cache: Dictionary = {}
 static var _native_backend_identity: Dictionary = {}
 static var _reference_backend_identity_cache: Dictionary = {}
@@ -184,8 +186,14 @@ static func _content_checked_file_sha256(path: String) -> String:
 		_artifact_content_cache.erase(path)
 		return ""
 	var digest := context.finish().hex_encode()
-	if not _artifact_content_cache.has(path) and _artifact_content_cache.size() >= MAX_CACHED_ARTIFACTS:
-		_artifact_content_cache.erase(_artifact_content_cache.keys()[0])
+	_artifact_content_cache.erase(path)
+	var total := bytes.size()
+	for entry: Dictionary in _artifact_content_cache.values():
+		total += entry.bytes.size()
+	while _artifact_content_cache.size() >= MAX_CACHED_ARTIFACTS or total > MAX_TOTAL_ARTIFACT_BYTES:
+		var oldest: String = _artifact_content_cache.keys()[0]
+		total -= _artifact_content_cache[oldest].bytes.size()
+		_artifact_content_cache.erase(oldest)
 	_artifact_content_cache[path] = {"bytes": bytes, "sha256": digest}
 	return digest
 
@@ -615,13 +623,12 @@ static func begin_tick(
 
 ## Translate a coupled power source's signed total wheel torque to the same
 ## four-wheel drive and brake solver used by a throttle-controlled motor.
-## Positive torque uses the coupling's speed fade at each stage. Overrun is
-## already limited by the coupling and enters as a held wheel load.
-static func coupled_drive(model: Dictionary, controls: Dictionary, wheel_torque_nm: float,
-		fade_rad_s: float) -> Dictionary:
+## The coupling has already applied its torque-speed law. Disable the
+## electric voltage law for positive torque and hold signed overrun loads.
+static func coupled_drive(model: Dictionary, controls: Dictionary, wheel_torque_nm: float) -> Dictionary:
 	var driven := model.duplicate()
 	driven.drive_torque_per_wheel_nm = maxf(0.0, wheel_torque_nm / CORNER_COUNT)
-	driven.drive_torque_fade_rad_s = fade_rad_s
+	driven.drive_torque_fade_rad_s = 0.0
 	driven.reverse_torque_fraction = 0.0
 	var command := controls.duplicate()
 	command.throttle = 1.0 if wheel_torque_nm > 0.0 else 0.0
@@ -1107,7 +1114,7 @@ static func _apply_wall_contacts(
 		var hub_velocity_body := M.add(body_velocity, M.add(
 			M.cross(body_rate, r), M.scale(r_prime, state[TRAVEL_RATE + corner])))
 		var hub_velocity_world := M.q_rotate(q, hub_velocity_body)
-		var left_steer_rate := -state[STEER_RATE] if corner < 2 else 0.0
+		var left_steer_rate: float = geometry.steering_rate_body[corner]
 		var wheel_omega := M.add(body_rate, M.add(
 			PackedFloat64Array([0.0, 0.0, -left_steer_rate]),
 			M.scale(spin_axis_body[corner], state[WHEEL_SPIN + corner])))
@@ -1473,6 +1480,8 @@ static func _evaluate(
 	var unsprung_mass := float(model["unsprung_mass_kg"])
 	var suspension_k := float(model["suspension_stiffness_n_per_m"])
 	var suspension_c := float(model["suspension_damping_n_s_per_m"])
+	var damping: PackedFloat64Array = model.get("axle_damping_n_s_per_m", PackedFloat64Array())
+	var bars: PackedFloat64Array = model.get("anti_roll_n_per_m", PackedFloat64Array())
 	var tire_k := float(model["tire_stiffness_n_per_m"])
 	var tire_c := float(model["tire_damping_n_s_per_m"])
 	var radius := float(model["tire_radius_m"])
@@ -1492,7 +1501,7 @@ static func _evaluate(
 	var tire_road_sample: Array[Dictionary] = []
 	var controls_throttle := float(controls["throttle"])
 	var reverse_factor := -float(model["reverse_torque_fraction"]) if bool(controls["reverse"]) else 1.0
-	var drive_base := controls_throttle * float(model["drive_torque_per_wheel_nm"]) * reverse_factor
+	var drive_base := float(model["drive_torque_per_wheel_nm"]) * reverse_factor
 	var brake_base := float(controls["brake"]) * float(model["brake_torque_per_wheel_nm"])
 	var brake_front_fraction := float(model.get("brake_front_fraction", 0.5))
 	var drive_fade := float(model["drive_torque_fade_rad_s"])
@@ -1524,12 +1533,22 @@ static func _evaluate(
 		var travel := state[TRAVEL + corner]
 		var travel_rate := state[TRAVEL_RATE + corner]
 		var stop_force := _travel_stop_force(travel, travel_rate, model)
-		var fs := suspension_k * travel + suspension_c * travel_rate
+		# FL/FR share one compression/rebound pair, as do RL/RR.
+		var c := suspension_c if damping.is_empty() else damping[(corner & 2) + int(travel_rate < 0.0)]
+		var twist := travel - state[TRAVEL + (corner ^ 1)]
+		var bar_force := 0.0 if bars.is_empty() else bars[corner >> 1] * twist
+		var fs := suspension_k * travel + c * travel_rate + bar_force
 		suspension_force[corner] = fs
 		rhs[6 + corner] -= fs
 		rhs[6 + corner] += stop_force
 		if calculate_energy:
 			spring_energy += 0.5 * suspension_k * travel * travel
+			if (corner & 1) == 0:
+				spring_energy += 0.5 * bar_force * twist
+			if model.has("bumper_onset_m") and travel > model.bumper_onset_m:
+				var x := minf(travel, model.travel_bump_m) - float(model.bumper_onset_m)
+				spring_energy += x * x * (0.5 * float(model.bumper_linear_n_per_m) + 0.25 * float(model.bumper_cubic_n_per_m3) * x * x) \
+					+ _bumper_force(x, model) * maxf(0.0, travel - float(model.travel_bump_m))
 			if travel > float(model["travel_bump_m"]):
 				var compression := travel - float(model["travel_bump_m"])
 				spring_energy += 0.5 * bump_k * compression * compression
@@ -1573,8 +1592,7 @@ static func _evaluate(
 		normal_forces_body.append(force_body)
 		_add_contact_force(rhs, r, force_body, r_prime, corner, spin_axis_body[corner], rho_body)
 
-		var left_steer_angle := -servo_angle if corner < 2 else 0.0
-		var left_steer_rate := -servo_rate if corner < 2 else 0.0
+		var left_steer_rate: float = geometry.steering_rate_body[corner]
 		var wheel_axis := spin_axis_body[corner]
 		var wheel_spin := state[WHEEL_SPIN + corner]
 		var wheel_omega := M.add(body_rate, M.add(
@@ -1584,7 +1602,7 @@ static func _evaluate(
 			hub_velocity_ned,
 			M.q_rotate(q, M.cross(wheel_omega, rho_body)),
 		)
-		var forward_body := PackedFloat64Array([M.cos_(left_steer_angle), -M.sin_(left_steer_angle), 0.0])
+		var forward_body := PackedFloat64Array([-wheel_axis[1], wheel_axis[0], 0.0])
 		var forward_world := M.q_rotate(q, forward_body)
 		forward_world = M.sub(forward_world, M.scale(normal, M.dot(forward_world, normal)))
 		var forward_norm := M.norm(forward_world)
@@ -1653,9 +1671,12 @@ static func _evaluate(
 				"index": corner,
 			})
 
-		var torque := drive_base
-		if drive_fade > 0.0:
-			torque *= maxf(0.0, 1.0 - absf(wheel_spin) / drive_fade)
+		# Fixed-bus reduction of electric_motor.gd. Duty scales voltage,
+		# back EMF follows rotor speed. No regeneration above commanded speed.
+		# When changing direction, limit counter-torque to commanded stall torque.
+		var aligned_spin := -wheel_spin if bool(controls["reverse"]) else wheel_spin
+		var emf := maxf(0.0, aligned_spin) / drive_fade if drive_fade > 0.0 else 0.0
+		var torque := drive_base * maxf(0.0, controls_throttle - emf)
 		rhs[10 + corner] += torque
 		if normal_load > 0.0:
 			var rolling_torque := (
@@ -1805,6 +1826,11 @@ static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer
 	var axes: Array[PackedFloat64Array] = []
 	var axis_rates: Array[PackedFloat64Array] = []
 	var servo_accels: Array[float] = []
+	var servo_rates: Array[float] = []
+	# The servo commands the mean. A quadratic half-split swaps the inner
+	# wheel smoothly at centre. Differentiate the same map for contact bias.
+	var lock := float(model["max_steer_angle_rad"])
+	var split := float(model.get("steering_split_at_lock_rad", 0.0)) / (lock * lock)
 	for corner in CORNER_COUNT:
 		var travel := state[TRAVEL + corner]
 		if absf(travel) >= arm_length:
@@ -1819,7 +1845,8 @@ static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer
 		var r_prime := PackedFloat64Array([0.0, y_prime, -1.0])
 		var rate := state[TRAVEL_RATE + corner]
 		var hub_v := M.add(_slice3(state, VEL), M.add(M.cross(body_rate, r), M.scale(r_prime, rate)))
-		var left_angle := -steer_right if corner < 2 else 0.0
+		var k := side * split
+		var left_angle := -(steer_right + k * steer_right * steer_right) if corner < 2 else 0.0
 		var forward := PackedFloat64Array([M.cos_(left_angle), -M.sin_(left_angle), 0.0])
 		# A positive spin rate means forward rolling: the wheel axle points
 		# forward × down (toward the vehicle's left at zero steer).
@@ -1836,8 +1863,10 @@ static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer
 			M.cross(body_rate, M.cross(body_rate, r)),
 			M.add(M.scale(M.cross(body_rate, r_prime), 2.0 * rate), M.scale(r_second, rate * rate)),
 		)
-		var left_rate := -steer_rate_right if corner < 2 else 0.0
-		var left_accel := -steer_accel_right if corner < 2 else 0.0
+		var slope := 1.0 + 2.0 * k * steer_right
+		var left_rate := -slope * steer_rate_right if corner < 2 else 0.0
+		var left_accel := -(slope * steer_accel_right + 2.0 * k * steer_rate_right * steer_rate_right) if corner < 2 else 0.0
+		servo_rates.append(left_rate)
 		# The wheel assembly rotates around local up as its left angle grows.
 		var axis_rate := M.scale(M.cross(PackedFloat64Array([0.0, 0.0, 1.0]), axis), -left_rate)
 		second_derivatives.append(r_second)
@@ -1853,6 +1882,7 @@ static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer
 		"hub_bias_body": hub_bias,
 		"spin_axis_body": axes,
 		"spin_axis_rate_body": axis_rates,
+		"steering_rate_body": servo_rates,
 		"steering_acceleration_body": servo_accels,
 	}
 
@@ -2276,11 +2306,20 @@ static func _invert_matrix(matrix: PackedFloat64Array, n: int) -> Dictionary:
 	return Generalized.invert(matrix, n, MATRIX_PIVOT_RELATIVE_TOLERANCE)
 
 
+## Wheel-space elastic force. At full crush hold this force and add the
+## separate hard-stop compliance, avoiding cubic extrapolation on impacts.
+static func _bumper_force(x: float, model: Dictionary) -> float:
+	return x * (float(model.bumper_linear_n_per_m) + float(model.bumper_cubic_n_per_m3) * x * x)
+
+
 static func _travel_stop_force(travel: float, travel_rate: float, model: Dictionary) -> float:
 	var bump := float(model["travel_bump_m"])
 	var droop := float(model["travel_droop_m"])
+	var elastic := 0.0
+	if model.has("bumper_onset_m") and travel > model.bumper_onset_m:
+		elastic = _bumper_force(minf(travel, bump) - float(model.bumper_onset_m), model)
 	if travel > bump:
-		return -(
+		return -(elastic +
 			float(model["bump_stop_stiffness_n_per_m"]) * (travel - bump)
 			+ float(model["bump_stop_damping_n_s_per_m"]) * maxf(travel_rate, 0.0)
 		)
@@ -2289,7 +2328,7 @@ static func _travel_stop_force(travel: float, travel_rate: float, model: Diction
 			float(model["droop_stop_stiffness_n_per_m"]) * (-droop - travel)
 			+ float(model["droop_stop_damping_n_s_per_m"]) * maxf(-travel_rate, 0.0)
 		)
-	return 0.0
+	return -elastic
 
 
 static func _sample_surface(road: Callable, north: float, east: float) -> Dictionary:
@@ -2345,11 +2384,25 @@ static func _valid_model(model: Dictionary) -> bool:
 	for key in scalars:
 		if not model.has(key) or not is_finite(float(model[key])):
 			return false
-	if model.has("suspension_preload_n"):
-		var suspension_preload: Variant = model["suspension_preload_n"]
-		if typeof(suspension_preload) not in [TYPE_INT, TYPE_FLOAT] \
-				or not is_finite(float(suspension_preload)) or float(suspension_preload) < 0.0:
+	for key in ["suspension_preload_n", "steering_split_at_lock_rad", "bumper_onset_m",
+			"bumper_linear_n_per_m", "bumper_cubic_n_per_m3"]:
+		if model.has(key) and (typeof(model[key]) not in [TYPE_INT, TYPE_FLOAT] \
+				or not is_finite(float(model[key])) or float(model[key]) < 0.0):
 			return false
+	if float(model.get("steering_split_at_lock_rad", 0.0)) * 2.0 >= model.max_steer_angle_rad:
+		return false
+	if model.has("bumper_onset_m") or model.has("bumper_linear_n_per_m") or model.has("bumper_cubic_n_per_m3"):
+		if not model.has_all(["bumper_onset_m", "bumper_linear_n_per_m", "bumper_cubic_n_per_m3"]) \
+				or model.bumper_onset_m >= model.travel_bump_m:
+			return false
+	for key in ["axle_damping_n_s_per_m", "anti_roll_n_per_m"]:
+		if model.has(key):
+			var count := 4 if key == "axle_damping_n_s_per_m" else 2
+			if not model[key] is PackedFloat64Array or model[key].size() != count:
+				return false
+			for coefficient: float in model[key]:
+				if not is_finite(coefficient) or coefficient < 0.0:
+					return false
 	var positive := [
 		"sprung_mass_kg", "unsprung_mass_kg", "wheel_spin_inertia_kg_m2", "arm_length_m",
 		"tire_radius_m", "suspension_stiffness_n_per_m", "tire_stiffness_n_per_m",
@@ -2505,6 +2558,17 @@ static func _static_travel(model: Dictionary) -> float:
 	# Solve kx + preload + stop(x) = corner weight for every spring,
 	# including a soft unpreloaded spring already resting on the bump stop.
 	var free_travel := (corner_load - preload_n) / stiffness
+	if model.has("bumper_onset_m") and free_travel > model.bumper_onset_m:
+		# Positive stiffness makes the loaded support residual monotonic.
+		var low := float(model.bumper_onset_m)
+		var high := free_travel
+		for iteration in 52:
+			var middle := 0.5 * (low + high)
+			if stiffness * middle + preload_n - _travel_stop_force(middle, 0.0, model) < corner_load:
+				low = middle
+			else:
+				high = middle
+		return 0.5 * (low + high)
 	if free_travel > float(model["travel_bump_m"]):
 		var bump_k := float(model["bump_stop_stiffness_n_per_m"])
 		return (corner_load - preload_n + bump_k * float(model["travel_bump_m"])) / (stiffness + bump_k)

@@ -34,7 +34,21 @@ const POWERTRAIN_PARAMETER_UNITS := {
 	"engine_curve_torque_nm": "N m",
 }
 const POWERTRAIN_ARRAY_SIZES := {"engine_curve_rpm": 11, "engine_curve_torque_nm": 11}
+const OPTIONAL_CHASSIS := [
+	"axle_damping_n_s_per_m",
+	"anti_roll_n_per_m",
+	"steering_split_at_lock_rad",
+	"bumper_onset_m",
+	"bumper_linear_n_per_m",
+	"bumper_cubic_n_per_m3",
+]
 const PARAMETER_UNITS := {
+	"axle_damping_n_s_per_m": "N s/m",
+	"anti_roll_n_per_m": "N/m",
+	"steering_split_at_lock_rad": "rad",
+	"bumper_onset_m": "m",
+	"bumper_linear_n_per_m": "N/m",
+	"bumper_cubic_n_per_m3": "N/m^3",
 	"sprung_mass_kg": "kg",
 	"unsprung_mass_kg": "kg",
 	"sprung_inertia_kg_m2": "kg m^2",
@@ -79,12 +93,18 @@ const PARAMETER_UNITS := {
 	"hull_contact_friction_scale": "1",
 }
 const ARRAY_SIZES := {
+	"axle_damping_n_s_per_m": 4,
+	"anti_roll_n_per_m": 2,
 	"sprung_inertia_kg_m2": 6,
 	"corner_x_datum_frd_m": 4,
 	"corner_y_datum_frd_m": 4,
 	"corner_z_datum_frd_m": 4,
 }
 const NONNEGATIVE_FIELDS := [
+	"steering_split_at_lock_rad",
+	"bumper_onset_m",
+	"bumper_linear_n_per_m",
+	"bumper_cubic_n_per_m3",
 	"gravity_m_per_s2",
 	"suspension_preload_n",
 	"suspension_damping_n_s_per_m",
@@ -179,6 +199,9 @@ static func validate(data: Variant) -> Dictionary:
 		present_keys.erase("brake_front_fraction")
 	if not raw_parameters.has("suspension_preload_n"):
 		present_keys.erase("suspension_preload_n")
+	for key in OPTIONAL_CHASSIS:
+		if not raw_parameters.has(key):
+			present_keys.erase(key)
 	_exact_keys(raw_parameters, present_keys, "parameters", errors)
 	var values: Dictionary = {"brake_front_fraction": 0.5, "suspension_preload_n": 0.0}
 	for key: String in PARAMETER_UNITS:
@@ -229,6 +252,9 @@ static func validate(data: Variant) -> Dictionary:
 	}
 	var model := _make_model(values, datum_geometry)
 	# Omission means zero preload. Keep existing normalized model identities.
+	for key in OPTIONAL_CHASSIS:
+		if values.has(key):
+			model[key] = values[key]
 	if raw_parameters.has("suspension_preload_n"):
 		model["suspension_preload_n"] = float(values.suspension_preload_n)
 	model["drive_configuration"] = drive_configuration
@@ -298,9 +324,17 @@ static func with_experiment(base_loaded: Dictionary, knobs: Dictionary) -> Dicti
 	model.gravity_m_per_s2 = float(model.gravity_m_per_s2) * settings.gravity_scale
 	model.tire_friction_scale = float(model.tire_friction_scale) * settings.grip_scale
 	model.suspension_stiffness_n_per_m = float(model.suspension_stiffness_n_per_m) * settings.spring_scale
+	if model.has("bumper_onset_m"):
+		model.bumper_linear_n_per_m *= settings.spring_scale
+		model.bumper_cubic_n_per_m3 *= settings.spring_scale
 	model.bump_stop_stiffness_n_per_m = float(model.bump_stop_stiffness_n_per_m) * settings.spring_scale
 	model.droop_stop_stiffness_n_per_m = float(model.droop_stop_stiffness_n_per_m) * settings.spring_scale
 	model.suspension_damping_n_s_per_m = float(model.suspension_damping_n_s_per_m) * settings.damper_scale
+	if model.has("axle_damping_n_s_per_m"):
+		var damping: PackedFloat64Array = model.axle_damping_n_s_per_m.duplicate()
+		for index in damping.size():
+			damping[index] *= settings.damper_scale
+		model.axle_damping_n_s_per_m = damping
 	model.bump_stop_damping_n_s_per_m = float(model.bump_stop_damping_n_s_per_m) * settings.damper_scale
 	model.droop_stop_damping_n_s_per_m = float(model.droop_stop_damping_n_s_per_m) * settings.damper_scale
 	var x_from_datum: PackedFloat64Array = datum.corner_x_datum_frd_m
@@ -508,8 +542,19 @@ static func _validate_powertrain_values(values: Dictionary, errors: PackedString
 
 
 static func _validate_values(v: Dictionary, errors: PackedStringArray) -> void:
+	for key in ["axle_damping_n_s_per_m", "anti_roll_n_per_m"]:
+		if v.has(key):
+			for coefficient: float in v[key]:
+				if coefficient < 0.0:
+					errors.append("parameters.%s must be nonnegative" % key)
+	if float(v.get("steering_split_at_lock_rad", 0.0)) * 2.0 >= v.max_steer_angle_rad:
+		errors.append("Inner/outer steering must remain monotonic")
+	if v.has("bumper_onset_m") or v.has("bumper_linear_n_per_m") or v.has("bumper_cubic_n_per_m3"):
+		if not v.has_all(["bumper_onset_m", "bumper_linear_n_per_m", "bumper_cubic_n_per_m3"]) \
+				or v.bumper_onset_m >= v.travel_bump_m:
+			errors.append("Progressive bumper needs both rates and contact before full bump")
 	for key in PARAMETER_UNITS:
-		if ARRAY_SIZES.has(key) or key in ["hull_probe_centers_datum_frd_m", "hull_probe_radii_m"]:
+		if not v.has(key) or ARRAY_SIZES.has(key) or key in ["hull_probe_centers_datum_frd_m", "hull_probe_radii_m"]:
 			continue
 		var value: float = float(v[key])
 		if key in NONNEGATIVE_FIELDS:

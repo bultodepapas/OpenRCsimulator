@@ -9,7 +9,7 @@ const SOURCE_PATHS := [
 	"res://physics/ground_vehicle/nitro_dynamics.gd",
 	"res://physics/ground_vehicle/vehicle_dynamics.gd",
 ]
-const CACHE_ENTRY_LIMIT := 2
+const CACHE_ENTRY_LIMIT := 4
 const CACHE_BYTE_LIMIT := 262144
 const VALIDATION_SEED := 4102026
 const BENCH_CALLS := 200
@@ -144,10 +144,12 @@ func _run_artifact_cases(baseline: Script, candidate: Script, root: String) -> A
 	_write_bytes(over_limit_path, _patterned_bytes(CACHE_BYTE_LIMIT + 1, 37))
 	cases.append(_compare_artifact("over_256_kibibytes", baseline, candidate, over_limit_path))
 	cases.append({"name": "cache_after_over_limit", "cache_bounds": _check_cache_result("over_limit", _check_cache(candidate))})
-	for index in 3:
+	# First exceed the total byte budget, then exceed the entry count.
+	for index in 6:
 		var eviction_path := root.path_join("eviction_%d.gd" % index)
-		_write_bytes(eviction_path, PackedByteArray([index, index + 1, 255 - index]))
+		_write_bytes(eviction_path, _patterned_bytes(CACHE_BYTE_LIMIT if index < 2 else 3, index))
 		cases.append(_compare_artifact("cache_eviction_%d" % index, baseline, candidate, eviction_path))
+		_check_cache_result("evict_%d" % index, _check_cache(candidate))
 	cases.append({"name": "cache_after_eviction_sequence", "cache_bounds": _check_cache_result("eviction", _check_cache(candidate))})
 	var remap_target := root.path_join("fallback_payload.gdc")
 	_write_bytes(remap_target, PackedByteArray([0, 128, 255, 1, 2, 0]))
@@ -249,6 +251,7 @@ func _check_cache(candidate: Script) -> Dictionary:
 	if typeof(cache_value) != TYPE_DICTIONARY:
 		return {"available": false, "ok": false, "reason": "candidate exposes no readable cache property"}
 	var sizes := {}
+	var total := 0
 	var okay: bool = cache_value.size() <= CACHE_ENTRY_LIMIT
 	for key: Variant in cache_value:
 		var entry: Variant = cache_value[key]
@@ -260,7 +263,8 @@ func _check_cache(candidate: Script) -> Dictionary:
 			okay = false
 			continue
 		sizes[str(key)] = bytes.size()
-		if bytes.size() > CACHE_BYTE_LIMIT:
+		total += bytes.size()
+		if bytes.size() > CACHE_BYTE_LIMIT or total > 524288:
 			okay = false
 	return {"available": true, "ok": okay, "entry_count": cache_value.size(),
 		"entry_byte_sizes": sizes, "entry_limit": CACHE_ENTRY_LIMIT, "byte_limit": CACHE_BYTE_LIMIT}

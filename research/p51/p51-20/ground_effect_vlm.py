@@ -26,45 +26,42 @@ ALPHA = math.radians(4.0)
 FAR = 1.0e3          # trailing-leg length in spans (semi-infinite approximation)
 HEIGHTS = [0.06, 0.08, 0.10, 0.12, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50, 0.75, 1.00, 1.50]
 
-g = json.load(open(GEOMETRY))
-W, T = g["wing"], g["tail"]
-semi = W["span"] / 2
-cr, ct = W["root_chord"], W["tip_chord"]
-dih = math.radians(W["dihedral_deg"])
-inc_root = math.radians(W["incidence_deg"])
-washout = math.radians(W["washout_deg"])
-z_root = W["chord_plane_y"]      # the aero reference point lies on the root chord plane (derive_physics.py)
-# Frame: x aft from the root leading edge, y right, z up (the physics le frame).
 
+def wing_panels(W):
+    """x aft from the root leading edge, y right, z up in the physics LE frame."""
+    semi = W["span"] / 2
+    cr, ct = W["root_chord"], W["tip_chord"]
+    dih = math.radians(W["dihedral_deg"])
+    inc_root = math.radians(W["incidence_deg"])
+    washout = math.radians(W["washout_deg"])
+    z_root = W["chord_plane_y"]      # the aero reference point lies on the root chord plane (derive_physics.py)
 
-def chord(y):
-    return cr + (ct - cr) * abs(y) / semi
+    def chord(y):
+        return cr + (ct - cr) * abs(y) / semi
 
+    def le_x(y):
+        return W["le_z_root"] + (W["le_z_tip"] - W["le_z_root"]) * abs(y) / semi
 
-def le_x(y):
-    return W["le_z_root"] + (W["le_z_tip"] - W["le_z_root"]) * abs(y) / semi
+    def twist(y):
+        return inc_root - washout * abs(y) / semi
 
+    def z_of(y):
+        return z_root + abs(y) * math.tan(dih)
 
-def twist(y):
-    return inc_root - washout * abs(y) / semi
-
-
-def z_of(y):
-    return z_root + abs(y) * math.tan(dih)
-
-
-edges = [-semi * math.cos(math.pi * k / (2 * N_SIDE)) for k in range(N_SIDE + 1)]
-edges = edges + [-e for e in reversed(edges[:-1])]
-panels = []
-for y0, y1 in zip(edges, edges[1:]):
-    ym = 0.5 * (y0 + y1)
-    a = [le_x(y0) + 0.25 * chord(y0), y0, z_of(y0)]
-    b = [le_x(y1) + 0.25 * chord(y1), y1, z_of(y1)]
-    cp = [le_x(ym) + 0.75 * chord(ym), ym, z_of(ym)]
-    side = 1.0 if ym > 0 else -1.0
-    th = twist(ym)
-    normal = [math.sin(th), -side * math.cos(th) * math.sin(dih), math.cos(th) * math.cos(dih)]
-    panels.append({"a": a, "b": b, "cp": cp, "n": normal, "dy": y1 - y0, "dz": b[2] - a[2]})
+    edges = [-semi * math.cos(math.pi * k / (2 * N_SIDE)) for k in range(N_SIDE + 1)]
+    edges = edges + [-e for e in reversed(edges[:-1])]
+    panels = []
+    for y0, y1 in zip(edges, edges[1:]):
+        ym = 0.5 * (y0 + y1)
+        a = [le_x(y0) + 0.25 * chord(y0), y0, z_of(y0)]
+        b = [le_x(y1) + 0.25 * chord(y1), y1, z_of(y1)]
+        cp = [le_x(ym) + 0.75 * chord(ym), ym, z_of(ym)]
+        side = 1.0 if ym > 0 else -1.0
+        th = twist(ym)
+        normal = [math.sin(th), -side * math.cos(th) * math.sin(dih), math.cos(th) * math.cos(dih)]
+        panels.append({"a": a, "b": b, "cp": cp, "n": normal, "dy": y1 - y0, "dz": b[2] - a[2]})
+    area = sum(0.5 * (chord(p["a"][1]) + chord(p["b"][1])) * abs(p["dy"]) for p in panels)
+    return panels, area
 
 
 def segment(p, a, b):
@@ -81,9 +78,8 @@ def segment(p, a, b):
     return [k * v for v in cx]
 
 
-def horseshoe(p, pan, ground, bound=True):
+def horseshoe(p, pan, ground, far, bound=True):
     """Unit horseshoe (trailing legs from +far to a, a -> b, b to +far) plus its ground image."""
-    far = FAR * W["span"]
     a, b = pan["a"], pan["b"]
     a_far, b_far = [a[0] + far, a[1], a[2]], [b[0] + far, b[1], b[2]]
     legs = [(a_far, a), (b, b_far)] + ([(a, b)] if bound else [])
@@ -98,10 +94,14 @@ def horseshoe(p, pan, ground, bound=True):
     return v
 
 
-def solve(ground):
+def solve(ground, panels, area, far, T):
     n = len(panels)
     U = [math.cos(ALPHA), 0.0, math.sin(ALPHA)]    # air moving aft and up past the wing at positive alpha
-    A = [[sum(horseshoe(pi["cp"], pj, ground)[k] * pi["n"][k] for k in range(3)) for pj in panels] for pi in panels]
+    # One induced velocity vector per panel pair, projected onto the target normal.
+    A = []
+    for pi in panels:
+        velocities = (horseshoe(pi["cp"], pj, ground, far) for pj in panels)
+        A.append([sum(v[k] * pi["n"][k] for k in range(3)) for v in velocities])
     rhs = [-sum(U[k] * pi["n"][k] for k in range(3)) for pi in panels]
     m = [A[i] + [rhs[i]] for i in range(n)]
     for p in range(n):
@@ -115,7 +115,6 @@ def solve(ground):
     gam = [0.0] * n
     for i in reversed(range(n)):
         gam[i] = (m[i][n] - sum(m[i][j] * gam[j] for j in range(i + 1, n))) / m[i][i]
-    area = sum(0.5 * (chord(p["a"][1]) + chord(p["b"][1])) * abs(p["dy"]) for p in panels)
     lift = sum(gam[i] * p["dy"] for i, p in enumerate(panels))           # per rho U, Kutta-Joukowski on the bound legs
     CL = 2 * lift / area
     # Trefftz-plane induced drag: trailing legs only, normal wash at each bound-vortex midpoint (half the far wake's).
@@ -124,7 +123,7 @@ def solve(ground):
         mid = [0.5 * (pi["a"][k] + pi["b"][k]) for k in range(3)]
         w = [0.0, 0.0, 0.0]
         for j, pj in enumerate(panels):
-            v = horseshoe(mid, pj, ground, bound=False)
+            v = horseshoe(mid, pj, ground, far, bound=False)
             w = [w[k] + gam[j] * v[k] for k in range(3)]
         wn = sum(w[k] * pi["n"][k] for k in range(3))
         drag -= gam[i] * wn * math.hypot(pi["dy"], pi["dz"])
@@ -138,7 +137,7 @@ def solve(ground):
         pt = [xt, yt, T["stab_y"]]
         w = [0.0, 0.0, 0.0]
         for j, pj in enumerate(panels):
-            v = horseshoe(pt, pj, ground)
+            v = horseshoe(pt, pj, ground, far)
             w = [w[q] + gam[j] * v[q] for q in range(3)]
         eps.append(-(w[2] * math.cos(ALPHA) - w[0] * math.sin(ALPHA)))   # downwash normal to the free stream
     return {"CL": CL, "CDi": CDi, "eps": sum(eps) / len(eps), "area": area}
@@ -185,18 +184,27 @@ def same(a, b, rel=1e-9):
     return a == b
 
 
-def main():
-    free = solve(None)
+def fit_planform(wing, tail):
+    panels, area = wing_panels(wing)
+    far = FAR * wing["span"]
+    free = solve(None, panels, area, far, tail)
     rows = []
     for x in HEIGHTS:
-        ground = z_root - x * W["span"]
-        r = solve(ground)
+        ground = wing["chord_plane_y"] - x * wing["span"]
+        r = solve(ground, panels, area, far, tail)
         cl_ratio = r["CL"] / free["CL"]
         cdi_same_cl = (r["CDi"] / r["CL"] ** 2) / (free["CDi"] / free["CL"] ** 2)
         tail_per_lift = (r["eps"] / r["CL"]) / (free["eps"] / free["CL"])
         rows.append({"x": x, "cl_ratio_same_alpha": cl_ratio, "cdi_ratio_same_cl": cdi_same_cl, "tail_downwash_ratio_per_lift": tail_per_lift})
     c_i, e_i, rms_i = fit([(r["x"], r["cdi_ratio_same_cl"]) for r in rows if r["x"] <= 1.5])
     c_t, e_t, rms_t = fit([(r["x"], r["tail_downwash_ratio_per_lift"]) for r in rows if r["x"] <= 1.5])
+    return free, rows, (c_i, e_i, rms_i), (c_t, e_t, rms_t)
+
+
+def main():
+    g = json.loads(GEOMETRY.read_text(encoding="utf-8"))
+    W = g["wing"]
+    free, rows, (c_i, e_i, rms_i), (c_t, e_t, rms_t) = fit_planform(W, g["tail"])
     raymer = [abs(law(r["x"], 33.0, 1.5) - r["cdi_ratio_same_cl"]) for r in rows if r["x"] <= 0.25]
     out = {
         "generator": "research/p51/p51-20/ground_effect_vlm.py",

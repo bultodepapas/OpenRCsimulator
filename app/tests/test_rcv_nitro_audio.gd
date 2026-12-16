@@ -4,7 +4,6 @@ extends SceneTree
 const NitroVoice := preload("res://audio/nitro_voice.gd")
 const NitroAudio := preload("res://audio/nitro_engine_audio.gd")
 const RATE: float = NitroVoice.RATE
-const PREVIEW_PATH := "res://../docs/research/rc-monster-truck/RCV-36/audio/nitro_engine_preview.wav"
 
 var _checks: int = 0
 var _failures: int = 0
@@ -230,9 +229,7 @@ func _write_preview() -> void:
 		var count: int = mini(NitroVoice.MAX_BLOCK_FRAMES, total_frames - frame)
 		samples = _append_blocks(voice, samples, count)
 		frame += count
-	var absolute_path: String = ProjectSettings.globalize_path(PREVIEW_PATH)
-	DirAccess.make_dir_recursive_absolute(absolute_path.get_base_dir())
-	var file: FileAccess = FileAccess.open(absolute_path, FileAccess.WRITE)
+	var file := FileAccess.create_temp(FileAccess.WRITE_READ, "nitro_preview", "wav")
 	if file == null:
 		_check("preview WAV file opens", false, error_string(FileAccess.get_open_error()))
 		return
@@ -252,8 +249,8 @@ func _write_preview() -> void:
 	for sample: Vector2 in samples:
 		file.store_16(clampi(roundi(sample.x * 32767.0), -32768, 32767) & 0xffff)
 		file.store_16(clampi(roundi(sample.y * 32767.0), -32768, 32767) & 0xffff)
+	_check("writes four-second stereo WAV preview", file.get_length() == 44 + data_bytes)
 	file.close()
-	_check("writes four-second stereo WAV preview", FileAccess.get_file_as_bytes(absolute_path).size() == 44 + data_bytes, absolute_path)
 
 
 func _all_finite_and_bounded(samples: PackedVector2Array) -> bool:

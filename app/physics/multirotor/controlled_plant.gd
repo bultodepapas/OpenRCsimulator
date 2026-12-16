@@ -131,6 +131,16 @@ var parked_one_piece_h_lambda := INF
 var parked_pieces := CONTACT_SUBSTEPS
 var _resistance := PackedFloat64Array()
 var _braking := false
+## Fixed for the installed electrical law. Keep the same float64 grouping as
+## the stage calculation, without repeated data lookups on each RK4 sample.
+var _kv := 0.0
+var _torque_per_amp := 0.0
+var _friction_torque := 0.0
+var _capacity_c := 0.0
+var _pack_resistance := 0.0
+var _auxiliary_current := 0.0
+var _ocv_points := PackedFloat64Array()
+var _enabled_motors := PackedInt64Array([1, 1, 1, 1])
 var _hub := PackedFloat64Array() # four hubs, three values each
 var _spin := PackedFloat64Array()
 var _rotor_inertia := PackedFloat64Array()
@@ -185,6 +195,14 @@ static func create(data: Dictionary, rates_profile: Dictionary, throttle_policy:
 		return {ok = false, errors = errors, plant = null}
 	var k_t: float = data.rotor_law.thrust_coefficient_n_s2
 	var kappa: float = float(data.rotor_law.torque_coefficient_n_m_s2) / k_t
+	if plant.electric:
+		plant._kv = data.powertrain.kv_rad_s_per_v
+		plant._torque_per_amp = 1.0 / plant._kv
+		plant._friction_torque = plant._torque_per_amp * float(data.powertrain.no_load_current_a)
+		plant._capacity_c = 3600.0 * float(data.battery.capacity_ah)
+		plant._pack_resistance = data.battery.resistance_ohm
+		plant._auxiliary_current = data.battery.auxiliary_current_a
+		plant._ocv_points = data.battery.ocv_points
 	var full_voltage: float = plant._ocv(1.0) if plant.electric else 0.0
 	var top_thrust: float = ActuatorMap.static_thrust(actuator.map, actuator.map.top, full_voltage)
 	var reach_x := 0.0
@@ -351,12 +369,12 @@ func supply_voltage(continuous: PackedFloat64Array) -> float:
 
 
 func _soc(continuous: PackedFloat64Array) -> float:
-	return clampf(continuous[C_CHARGE] / (3600.0 * float(prepared.battery.capacity_ah)), 0.0, 1.0)
+	return clampf(continuous[C_CHARGE] / _capacity_c, 0.0, 1.0)
 
 
 ## Piecewise-linear open-circuit pack voltage; ocv_points = [soc0, v0, soc1, v1, ...] with increasing soc.
 func _ocv(soc: float) -> float:
-	var points: PackedFloat64Array = prepared.battery.ocv_points
+	var points: PackedFloat64Array = _ocv_points
 	var last: int = points.size() - 2
 	if soc <= points[0]:
 		return points[1]
@@ -369,11 +387,12 @@ func _ocv(soc: float) -> float:
 
 ## Joint stage: {loads, derivative, rotor_momentum}; loads about the CG in FRD, gravity excluded.
 func stage_sampled(body: PackedFloat64Array, continuous: PackedFloat64Array, t: float, context: Dictionary) -> Dictionary:
-	var evaluation: Dictionary = _evaluate(body, continuous, t, context.aux, context.modes)
-	return {loads = evaluation.loads, derivative = evaluation.derivative, rotor_momentum = evaluation.rotor_momentum}
+	var evaluation := _evaluate(body, continuous, t, context.aux, context.modes)
+	evaluation.erase("bus")
+	return evaluation
 
 
-## One pure evaluation of the plant at a state and a held sample. Also the telemetry source.
+## One pure evaluation of the plant at a state and a held sample.
 func _evaluate(body: PackedFloat64Array, continuous: PackedFloat64Array, t: float, aux: PackedFloat64Array,
 		modes: PackedInt64Array) -> Dictionary:
 	var velocity: PackedFloat64Array = M.v3(body[RB.VEL], body[RB.VEL + 1], body[RB.VEL + 2])
@@ -408,28 +427,13 @@ func _evaluate(body: PackedFloat64Array, continuous: PackedFloat64Array, t: floa
 		return {loads = PackedFloat64Array([force[0], force[1], force[2], moment[0], moment[1], moment[2]]),
 			derivative = derivative, rotor_momentum = M.v3(0.0, 0.0, momentum_z), bus = {}}
 	# Electrical law: one bus for the four loads, then the coupled shaft/body acceleration.
-	var connected: bool = continuous[C_CHARGE] > 0.0
-	var drive: bool = armed and connected and continuous[C_CUT_LATCH] == 0.0
-	var kv: float = prepared.powertrain.kv_rad_s_per_v
-	var kt: float = 1.0 / kv
-	var duty := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
-	var back_emf := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
-	var enabled := PackedInt64Array([0, 0, 0, 0])
-	for i in 4:
-		back_emf[i] = (continuous[i] if _braking else maxf(continuous[i], 0.0)) / kv
-		if drive:
-			# DR-19e: a turtle command is negative (reverse drive); only the damped bridge can drive in reverse.
-			duty[i] = aux[FC.AUX_COMMAND + i] if _braking else maxf(aux[FC.AUX_COMMAND + i], 0.0)
-			enabled[i] = 1
-	var bus: Dictionary = {}
-	if connected:
-		bus = _bus(_ocv(_soc(continuous)), duty, back_emf, enabled, drive, continuous[C_CHARGE])
-		if not bus.get("ok", false):
-			return {loads = PackedFloat64Array([NAN, 0.0, 0.0, 0.0, 0.0, 0.0]), derivative = derivative,
-				rotor_momentum = M.v3(0.0, 0.0, 0.0), bus = bus}
+	var bus := _frame_bus(continuous, aux, armed)
+	var connected := continuous[C_CHARGE] > 0.0
+	if connected and not bus.get("ok", false):
+		return {loads = PackedFloat64Array([NAN, 0.0, 0.0, 0.0, 0.0, 0.0]), derivative = derivative,
+			rotor_momentum = M.v3(0.0, 0.0, 0.0), bus = bus}
 	var shaft_torque := PackedFloat64Array([0.0, 0.0, 0.0, 0.0]) # net motor torque minus aerodynamic torque
 	var reaction_z := 0.0
-	var friction_torque: float = kt * float(prepared.powertrain.no_load_current_a)
 	# The rotor law of rotor.gd (quadratic thrust and torque, linear rotor drag at the hub's air velocity) written
 	# out in scalars: this loop runs four times per stage, and the tests hold it equal to Rotor.loads.
 	var fx: float = force[0]
@@ -464,10 +468,9 @@ func _evaluate(body: PackedFloat64Array, continuous: PackedFloat64Array, t: floa
 		my += hz * rotor_fx - hx * -thrust
 		mz += hx * rotor_fy - hy * rotor_fx + _spin[i] * torque
 		var current: float = bus.i_motor[i] if connected else 0.0
-		shaft_torque[i] = kt * current - friction_torque * clampf(omega / FRICTION_SPEED, -1.0, 1.0) - torque
+		shaft_torque[i] = _torque_per_amp * current - _friction_torque * clampf(omega / FRICTION_SPEED, -1.0, 1.0) - torque
 		reaction_z += _spin[i] * shaft_torque[i]
 		momentum_z += -_spin[i] * _rotor_inertia[i] * omega
-	force = M.v3(fx, fy, fz)
 	moment = M.v3(mx, my, mz)
 	# I_eff·alpha = tau_ext − omega × (I_L·omega + h) + z·sum(spin·(Q_motor − Q_aero)); spin axes are body −z.
 	var momentum: PackedFloat64Array = M.add(RB.inertia_mul(prepared.inertia_kg_m2, rates), M.v3(0.0, 0.0, momentum_z))
@@ -482,7 +485,7 @@ func _evaluate(body: PackedFloat64Array, continuous: PackedFloat64Array, t: floa
 		derivative[C_CHARGE] = -float(bus.i_pack)
 		derivative[C_TERMINAL_ENERGY] = float(bus.p_terminal_w)
 		derivative[C_PACK_LOSS] = float(bus.p_pack_loss_w)
-	return {loads = PackedFloat64Array([force[0], force[1], force[2], moment[0], moment[1], moment[2]]),
+	return {loads = PackedFloat64Array([fx, fy, fz, moment[0], moment[1], moment[2]]),
 		derivative = derivative, rotor_momentum = M.v3(0.0, 0.0, momentum_z), bus = bus}
 
 
@@ -576,14 +579,32 @@ func _scenery_arrival(previous: PackedFloat64Array, body: PackedFloat64Array, co
 	return {body = at, props = props, frame = frame}
 
 
+## Shared by integration and accepted-frame telemetry. Reading the instruments
+## needs only the electrical state, without another wind, contact and rotor solve.
+func _frame_bus(continuous: PackedFloat64Array, aux: PackedFloat64Array, armed: bool) -> Dictionary:
+	var charge := continuous[C_CHARGE]
+	if not (charge > 0.0):
+		return {}
+	var voc := _ocv(_soc(continuous))
+	if not armed or continuous[C_CUT_LATCH] != 0.0:
+		return _bus(voc, PackedFloat64Array(), PackedFloat64Array(), PackedInt64Array(), false, charge)
+	var duty := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+	var back_emf := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+	for i in 4:
+		back_emf[i] = (continuous[i] if _braking else maxf(continuous[i], 0.0)) / _kv
+		# DR-19e: only the damped bridge can drive in reverse for turtle mode.
+		duty[i] = aux[FC.AUX_COMMAND + i] if _braking else maxf(aux[FC.AUX_COMMAND + i], 0.0)
+	return _bus(voc, duty, back_emf, _enabled_motors, true, charge)
+
+
 ## The shared bus of one stage: {ok, v_bus, i_motor, i_pack, p_terminal_w, p_pack_loss_w}. Two closed forms cover
 ## flight: no drive (only the auxiliary load), and all four loads driving, accepted only when that active set is
 ## consistent with its own bus voltage. Every other case (a coasting rotor among driving ones) is the exhaustive
 ## active-set solve of electric_bus.gd, the law's reference (tests compare the two).
 func _bus(voc: float, duty: PackedFloat64Array, back_emf: PackedFloat64Array, enabled: PackedInt64Array, drive: bool,
 		charge: float = 0.0) -> Dictionary:
-	var pack_resistance: float = prepared.battery.resistance_ohm
-	var auxiliary: float = prepared.battery.auxiliary_current_a
+	var pack_resistance := _pack_resistance
+	var auxiliary := _auxiliary_current
 	if not drive:
 		var idle_bus: float = voc - pack_resistance * auxiliary
 		return {ok = idle_bus > 0.0, v_bus = idle_bus, i_motor = PackedFloat64Array([0.0, 0.0, 0.0, 0.0]), i_pack = auxiliary,
@@ -603,7 +624,7 @@ func _bus(voc: float, duty: PackedFloat64Array, back_emf: PackedFloat64Array, en
 		for i in 4:
 			currents[i] = (duty[i] * v_bus - back_emf[i]) / resistance
 			pack_current += duty[i] * currents[i]
-		var acceptance: float = maxf(0.0, 3600.0 * float(prepared.battery.capacity_ah) - charge) / CHARGE_ACCEPTANCE_S
+		var acceptance: float = maxf(0.0, _capacity_c - charge) / CHARGE_ACCEPTANCE_S
 		if pack_current < -acceptance and duty_sum > 0.0:
 			# Audit A06: the pack accepts no more charge; the floating bus sets the regenerative currents so that the
 			# pack current is exactly -acceptance (the bus is linear in V: sum(d_i (d_i V - E_i)/R) + I_aux = -acceptance).
@@ -1678,8 +1699,8 @@ func state_validator(frame: Dictionary, _context: Dictionary) -> bool:
 		for i in 4:
 			if not (continuous[C_HEALTH + i] >= 0.0 and continuous[C_HEALTH + i] <= 1.0):
 				return false
-		var capacity: float = 3600.0 * float(prepared.battery.capacity_ah)
-		if continuous[C_CHARGE] < -CHARGE_TOLERANCE or continuous[C_CHARGE] > capacity * (1.0 + 1.0e-12) 				or continuous[C_CUT_LATCH] not in [0.0, 1.0] \
+		if continuous[C_CHARGE] < -CHARGE_TOLERANCE or continuous[C_CHARGE] > _capacity_c * (1.0 + 1.0e-12) \
+				or continuous[C_CUT_LATCH] not in [0.0, 1.0] \
 				or (continuous[C_CUT_LATCH] == 1.0) != terminal:
 			return false
 	return true
@@ -1687,15 +1708,14 @@ func state_validator(frame: Dictionary, _context: Dictionary) -> bool:
 
 ## Read-only telemetry of an accepted frame (a pure evaluation; nothing advances). Battery values exist only for
 ## the electrical law; the laboratory law has an ideal supply and reports none.
-func telemetry(frame: Dictionary, t: float = 0.0) -> Dictionary:
+func telemetry(frame: Dictionary, _t: float = 0.0) -> Dictionary:
 	var modes: PackedInt64Array = frame.modes
 	var aux: PackedFloat64Array = frame.aux
 	var out := {motor_state = modes[FC.MODE_MOTOR], flight_mode = modes[FC.MODE_FLIGHT], arm_block = modes[FC.MODE_ARM_BLOCK],
 		collective = aux[FC.AUX_COLLECTIVE], rotor_speed_rad_s = frame.continuous.slice(0, 4),
 		commands = aux.slice(FC.AUX_COMMAND, FC.AUX_COMMAND + 4), has_battery = electric}
 	if electric:
-		var evaluation: Dictionary = _evaluate(frame.body, frame.continuous, t, aux, modes)
-		var bus: Dictionary = evaluation.bus
+		var bus := _frame_bus(frame.continuous, aux, modes[FC.MODE_MOTOR] == FC.MOTOR_ARMED)
 		out.soc = _soc(frame.continuous)
 		out.rotor_health = frame.continuous.slice(C_HEALTH, C_HEALTH + 4)
 		out.bus_voltage_v = float(bus.get("v_bus", 0.0))

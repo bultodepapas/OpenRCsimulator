@@ -1,195 +1,120 @@
-## Procedural two-stroke Nitro car voice. Accepted physics telemetry is read-only input.
-## Harmonic levels are an authored presentation model, not measured acoustics.
-extends RefCounted
+## One exhaust pulse per crank turn. The aircraft two-stroke spectrum is the
+## starting point. Intake, case rattle and clutch levels are authored for the car.
+extends "res://audio/car_voice.gd"
 
-const RATE: float = 22050.0
-const MAX_BLOCK_FRAMES: int = 4096
-const MAX_OUTPUT_PEAK: float = 0.82
-const MAX_ENGINE_RPM: float = 45000.0
-const TAU_VALUE: float = 2.0 * PI
-const GATE_FADE_SECONDS: float = 0.006
-const TRANSIENT_DECAY_SECONDS: float = 0.055
-const EXHAUST_HARMONICS: Array[float] = [1.0, 0.55, 0.37, 0.26, 0.19, 0.13, 0.09, 0.06, 0.04]
+const Glow := preload("res://audio/glow_voice.gd")
+const Oscillator := preload("res://render/engine_voice.gd")
+const MAX_ENGINE_RPM := 45000.0
+static var _exhaust := PackedFloat32Array()
 
-var phase_cycles: float = 0.0
-var current_rpm: float = 0.0
-var last_clutch_level: float = 0.0
-var last_skid_level: float = 0.0
-var last_transient_level: float = 0.0
-
-var _target_rpm: float = 0.0
-var _target_throttle: float = 0.0
-var _current_throttle: float = 0.0
-var _fuel_flow: float = 0.0
-var _fuel_kg: float = 0.0
-var _engine_running: bool = false
-var _enabled: bool = true
-var _paused: bool = false
-var _clutch_slip: float = 0.0
-var _clutch_engagement: float = 0.0
-var _clutch_torque_nm: float = 0.0
-var _wheel_drive_torque_nm: float = 0.0
-var _grounded_skid: float = 0.0
-var _gate: float = 0.0
-var _transient: float = 0.0
-var _noise_state: int = 2463534242
-var _skid_noise: float = 0.0
+var phase_cycles := 0.0
+var current_rpm := 0.0
+var last_clutch_level := 0.0
+var last_transient_level := 0.0
+var _target_rpm := 0.0
+var _target_load := 0.0
+var _target_clutch := 0.0
+var _load := 0.0
+var _clutch := 0.0
+var _running := false
+var _gate := 0.0
+var _noise_state := 2463534242
+var _intake := 0.0
+var _cycle_gain := 1.0
+var _pipe := 0.0
+var _pipe_prev := 0.0
+var _spark := 0.0
 
 
-## Observe a detached simulation telemetry snapshot. This never changes simulation state.
-## `nitro` fields may be top-level or in telemetry.nitro for compatibility with both callers.
-func observe(telemetry: Dictionary, controls: Dictionary, paused: bool, enabled: bool) -> void:
-	var nitro: Dictionary = telemetry
-	var nested: Variant = telemetry.get("nitro", null)
-	if nested is Dictionary:
-		nitro = nested
-	var old_rpm: float = _target_rpm
-	_target_rpm = clampf(_finite_number(nitro.get("engine_rpm", 0.0), 0.0), 0.0, MAX_ENGINE_RPM)
-	_engine_running = nitro.get("engine_running", false) == true
-	_fuel_kg = maxf(0.0, _finite_number(nitro.get("fuel_kg", 0.0), 0.0))
-	_fuel_flow = maxf(0.0, _finite_number(nitro.get("fuel_flow_kg_per_s", 0.0), 0.0))
-	var throttle_value: Variant = nitro.get("throttle_fraction", controls.get("throttle_fraction", controls.get("throttle", 0.0)))
-	_target_throttle = clampf(_finite_number(throttle_value, 0.0), 0.0, 1.0)
-	_clutch_slip = clampf(_finite_number(nitro.get("clutch_slip", 0.0), 0.0), -1.0, 1.0)
-	_clutch_engagement = clampf(_finite_number(nitro.get("clutch_engagement", 0.0), 0.0), 0.0, 1.0)
-	_clutch_torque_nm = _finite_number(nitro.get("clutch_torque_nm", 0.0), 0.0)
-	_wheel_drive_torque_nm = _finite_number(nitro.get("wheel_drive_torque_nm", 0.0), 0.0)
-	_grounded_skid = _grounded_slip_level(telemetry)
-	_enabled = enabled
-	_paused = paused
-	if paused or not enabled:
-		# Freeze oscillator phases during pause and discard stale output at the adapter boundary.
-		_gate = 0.0
-	else:
-		if not _is_sound_eligible() or old_rpm <= 0.0:
-			_gate = 0.0
-		var rpm_delta: float = absf(_target_rpm - old_rpm)
-		if _is_sound_eligible() and rpm_delta > 90.0:
-			_transient = maxf(_transient, clampf((rpm_delta - 90.0) / 1100.0, 0.0, 1.0))
+func _init() -> void:
+	# Seven orders at 45,000 RPM stay below Nyquist. Bake once, as in EngineVoice.
+	if not _exhaust.is_empty():
+		return
+	_exhaust.resize(Oscillator.TABLE_SIZE + 1)
+	for i in Oscillator.TABLE_SIZE:
+		var angle := TAU * i / Oscillator.TABLE_SIZE
+		var pulse := 0.0
+		for k in Glow.HARMONICS_2T.size():
+			pulse += Glow.HARMONICS_2T[k] * sin(angle * (k + 1))
+		_exhaust[i] = pulse
+	_exhaust[Oscillator.TABLE_SIZE] = _exhaust[0]
 
 
-## Render at most MAX_BLOCK_FRAMES. Oversized requests are capped before allocating output.
-func render(frames: int) -> PackedVector2Array:
-	var frame_count: int = clampi(frames, 0, MAX_BLOCK_FRAMES)
-	var output := PackedVector2Array()
-	output.resize(frame_count)
-	last_clutch_level = 0.0
-	last_skid_level = 0.0
-	last_transient_level = 0.0
-	if frame_count == 0 or _paused or not _enabled:
-		return output
-	var fade_step: float = 1.0 / maxf(1.0, RATE * GATE_FADE_SECONDS)
-	var rpm_alpha: float = 1.0 - exp(-1.0 / (RATE * 0.012))
-	var throttle_alpha: float = 1.0 - exp(-1.0 / (RATE * 0.018))
-	var transient_decay: float = exp(-1.0 / (RATE * TRANSIENT_DECAY_SECONDS))
-	var nyquist: float = RATE * 0.5
-	# These inputs are snapshots and cannot change during one render call.
-	var sound_eligible: bool = _is_sound_eligible()
-	var flow_fraction: float = clampf(_fuel_flow / 0.0005, 0.0, 1.0)
-	var clutch_level: float = 0.0
-	if absf(_clutch_slip) > 0.02 and (_clutch_engagement > 0.0 or _clutch_torque_nm != 0.0):
-		var torque_factor: float = clampf(maxf(absf(_clutch_torque_nm), absf(_wheel_drive_torque_nm) * 0.1), 0.0, 1.0)
-		clutch_level = absf(_clutch_slip) * maxf(0.12, _clutch_engagement) * (0.012 + 0.024 * torque_factor)
-	for frame in frame_count:
-		var target_gate: float = 1.0 if sound_eligible else 0.0
-		_gate = move_toward(_gate, target_gate, fade_step)
-		current_rpm += (_target_rpm - current_rpm) * rpm_alpha
-		_current_throttle += (_target_throttle - _current_throttle) * throttle_alpha
-		var throttle: float = _current_throttle
-		# The accepted fuel-flow telemetry contributes to combustion texture alongside throttle.
-		var load: float = clampf(maxf(throttle * 0.72, flow_fraction * 0.58), 0.0, 1.0)
-		var rpm_fraction: float = clampf(current_rpm / MAX_ENGINE_RPM, 0.0, 1.0)
-		var crank_frequency: float = current_rpm / 60.0
-		var exhaust: float = 0.0
-		if current_rpm > 0.0:
-			var harmonic_sum: float = 0.0
-			var weight_sum: float = 0.0
-			for harmonic_index in EXHAUST_HARMONICS.size():
-				var harmonic: int = harmonic_index + 1
-				if crank_frequency * float(harmonic) >= nyquist:
-					break
-				var weight: float = EXHAUST_HARMONICS[harmonic_index]
-				harmonic_sum += weight * sin(TAU_VALUE * float(harmonic) * phase_cycles)
-				weight_sum += weight
-			if weight_sum > 0.0:
-				# One exhaust event per crank revolution gives the two-stroke firing cadence.
-				var sharpness: float = 1.0 + 0.12 * load
-				exhaust = harmonic_sum / weight_sum * sharpness
-		var engine_gain: float = (0.17 + 0.11 * load + 0.025 * flow_fraction) * (0.72 + 0.28 * sqrt(rpm_fraction))
-		var crank_rattle: float = 0.0
-		if current_rpm > 0.0:
-			crank_rattle = (sin(TAU_VALUE * 2.0 * phase_cycles) + 0.28 * sin(TAU_VALUE * 5.0 * phase_cycles)) * (0.035 + 0.025 * load)
-		var clutch_layer: float = 0.0
-		if clutch_level > 0.0 and current_rpm > 0.0:
-			if crank_frequency * 11.0 < nyquist:
-				clutch_layer += clutch_level * sin(TAU_VALUE * 11.0 * phase_cycles)
-			if crank_frequency * 17.0 < nyquist:
-				clutch_layer += clutch_level * 0.32 * sin(TAU_VALUE * 17.0 * phase_cycles)
-		var skid_layer: float = 0.0
-		if _grounded_skid > 0.0:
-			_skid_noise += 0.55 * (_next_noise() - _skid_noise)
-			skid_layer = _grounded_skid * 0.065 * _skid_noise
-		var transient_layer: float = 0.0
-		if _transient > 0.0001 and current_rpm > 0.0:
-			transient_layer = _transient * (0.055 * sin(TAU_VALUE * 7.0 * phase_cycles) + 0.045 * _next_noise())
-		var sample: float = exhaust * engine_gain + crank_rattle + clutch_layer + skid_layer + transient_layer
-		sample *= _gate
-		sample = clampf(sample, -MAX_OUTPUT_PEAK, MAX_OUTPUT_PEAK)
-		output[frame] = Vector2(sample, sample)
-		last_clutch_level = maxf(last_clutch_level, absf(clutch_layer * _gate))
-		last_skid_level = maxf(last_skid_level, absf(skid_layer * _gate))
-		last_transient_level = maxf(last_transient_level, absf(transient_layer * _gate))
-		if current_rpm > 0.0 and _gate > 0.0:
-			phase_cycles = fposmod(phase_cycles + current_rpm / (60.0 * RATE), 1.0)
-		_transient *= transient_decay
-	return output
+func _observe_motor(telemetry: Dictionary, controls: Dictionary) -> void:
+	var nested: Variant = telemetry.get("nitro")
+	var engine: Dictionary = nested if nested is Dictionary else telemetry
+	_target_rpm = clampf(_number(engine.get("engine_rpm")), 0.0, MAX_ENGINE_RPM)
+	_running = engine.get("engine_running") == true and _number(engine.get("fuel_kg")) > 0.0 and _target_rpm > 0.0
+	var throttle := _number(engine.get("throttle_fraction", controls.get("throttle_fraction", controls.get("throttle"))))
+	var flow := clampf(_number(engine.get("fuel_flow_kg_per_s")) / 0.0005, 0.0, 1.0)
+	var torque := clampf(_number(engine.get("engine_torque_nm")) / 0.65, 0.0, 1.0)
+	_target_load = clampf(0.52 * throttle + 0.18 * flow + 0.30 * torque, 0.0, 1.0)
+	var slip := minf(1.0, absf(_number(engine.get("clutch_slip"))))
+	var engagement := clampf(_number(engine.get("clutch_engagement")), 0.0, 1.0)
+	var transmitted := maxf(absf(_number(engine.get("clutch_torque_nm"))), 0.1 * absf(_number(engine.get("wheel_drive_torque_nm"))))
+	_target_clutch = 0.0
+	if slip > 0.02 and (engagement > 0.0 or transmitted > 0.0):
+		_target_clutch = slip * maxf(0.12, engagement) * (0.012 + 0.024 * minf(1.0, transmitted))
 
 
 func is_sound_eligible() -> bool:
-	return _is_sound_eligible()
+	return _running and not _muted
 
 
-## Restart output at silence without resetting the engine's oscillator phase.
 func reset_output_fade() -> void:
+	super()
 	_gate = 0.0
-	_transient = 0.0
+	_intake = 0.0
+	_pipe = 0.0
+	_pipe_prev = 0.0
+	_spark = 0.0
 
 
-func _is_sound_eligible() -> bool:
-	return _engine_running and _fuel_kg > 0.0 and _target_rpm > 0.0 and _enabled and not _paused
-
-
-func _grounded_slip_level(telemetry: Dictionary) -> float:
-	var contact_value: Variant = telemetry.get("wheel_in_contact", null)
-	var slip_speed_value: Variant = telemetry.get("wheel_slip_speed_m_per_s", null)
-	var slip_ratio_value: Variant = telemetry.get("wheel_slip_ratio", null)
-	if not contact_value is PackedByteArray:
-		return 0.0
-	var contacts: PackedByteArray = contact_value
-	var slip_speeds: PackedFloat64Array = slip_speed_value if slip_speed_value is PackedFloat64Array else PackedFloat64Array()
-	var slip_ratios: PackedFloat64Array = slip_ratio_value if slip_ratio_value is PackedFloat64Array else PackedFloat64Array()
-	var count: int = contacts.size()
-	var level: float = 0.0
-	for wheel in count:
-		if contacts[wheel] == 0:
-			continue
-		var speed_slip: float = 0.0
-		var ratio_slip: float = 0.0
-		if wheel < slip_speeds.size() and is_finite(slip_speeds[wheel]):
-			speed_slip = clampf((absf(slip_speeds[wheel]) - 0.35) / 4.0, 0.0, 1.0)
-		if wheel < slip_ratios.size() and is_finite(slip_ratios[wheel]):
-			ratio_slip = clampf((absf(slip_ratios[wheel]) - 0.12) / 0.8, 0.0, 1.0)
-		level = maxf(level, maxf(speed_slip, ratio_slip))
-	return level
-
-
-func _next_noise() -> float:
-	_noise_state = int((_noise_state * 1103515245 + 12345) & 0x7fffffff)
-	return float(_noise_state) / 1073741823.5 - 1.0
-
-
-static func _finite_number(value: Variant, fallback: float) -> float:
-	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
-		return fallback
-	var number: float = float(value)
-	return number if is_finite(number) else fallback
+func _render_motor(output: PackedVector2Array) -> void:
+	last_clutch_level = 0.0
+	last_transient_level = 0.0
+	if not _running and _gate == 0.0:
+		return
+	if _gate == 0.0:
+		# A first observation (including resume) is not an acceleration from zero.
+		current_rpm = _target_rpm
+		_load = _target_load
+		_clutch = _target_clutch
+	# An exhaust pulse rings the pipe at a fixed frequency between firings.
+	var pole := exp(-1.0 / (RATE * 0.00085))
+	var resonance := 2.0 * pole * cos(TAU * 1170.0 / RATE)
+	var rpm_alpha := 1.0 - exp(-1.0 / (RATE * 0.012))
+	var load_alpha := 1.0 - exp(-1.0 / (RATE * 0.018))
+	for i in output.size():
+		_gate = move_toward(_gate, 1.0 if _running else 0.0, FADE_STEP)
+		if _gate == 0.0:
+			break
+		var transient := minf(1.0, absf(_target_rpm - current_rpm) / 3500.0) if _running else 0.0
+		if _running:
+			current_rpm += (_target_rpm - current_rpm) * rpm_alpha
+		_load += (_target_load - _load) * load_alpha
+		_clutch += (_target_clutch - _clutch) * rpm_alpha
+		var pulse := Oscillator.sample(_exhaust, phase_cycles)
+		var angle := TAU * phase_cycles
+		_noise_state = (_noise_state * 1103515245 + 12345) & 0x7fffffff
+		var noise := float(_noise_state) / 1073741823.5 - 1.0
+		_intake += 0.47 * (noise - _intake)
+		var ring := resonance * _pipe - pole * pole * _pipe_prev + _spark
+		_pipe_prev = _pipe
+		_pipe = ring
+		_spark = 0.0
+		var exhaust := pulse * _cycle_gain * (0.056 + 0.058 * _load + 0.018 * current_rpm / MAX_ENGINE_RPM)
+		var rattle := (0.022 + 0.028 * _load) * sin(2.0 * angle)
+		var clutch := _clutch * sin(11.0 * angle)
+		var burst := transient * 0.055 * _intake
+		var breath := (0.022 + 0.068 * _load) * (0.32 + absf(pulse)) * _intake
+		var sample := clampf(_gate * (exhaust + rattle + clutch + breath + burst + ring), -MAX_OUTPUT_PEAK, MAX_OUTPUT_PEAK)
+		output[i] = Vector2(sample, sample)
+		last_clutch_level = maxf(last_clutch_level, absf(_gate * clutch))
+		last_transient_level = maxf(last_transient_level, absf(_gate * burst))
+		phase_cycles += current_rpm / (60.0 * RATE)
+		if phase_cycles >= 1.0:
+			phase_cycles -= 1.0
+			# Cycle-to-cycle variation is strongest at idle. Never jitter crank timing.
+			_cycle_gain = 1.0 + noise * (0.30 - 0.22 * _load)
+			_spark = (0.035 + 0.014 * _load) * _cycle_gain

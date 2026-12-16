@@ -1560,6 +1560,12 @@
           "kind": "borrowed",
           "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
         }
+      },
+      "wing_separated_force_offset": {
+        "value": 0.125,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "BG-05b: half EX-14i separated-wing estimate in local chords from the modeled force point, no measured Big Gasser polar"
       }
     },
     "reference_coefficients": {
@@ -1568,6 +1574,32 @@
         "unit": "1/rad",
         "kind": "borrowed",
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      }
+    },
+    "ground_effect": {
+      "induced_coefficient": {
+        "value": 17.34414152983679,
+        "unit": "1",
+        "kind": "derived",
+        "source": "BG-05b: research/big-gasser/fit_ground_effect.py, image VLM at 4 deg, induced drag at equal lift"
+      },
+      "induced_exponent": {
+        "value": 1.17742919921875,
+        "unit": "1",
+        "kind": "derived",
+        "source": "BG-05b: research/big-gasser/fit_ground_effect.py, image VLM at 4 deg, induced drag at equal lift"
+      },
+      "downwash_coefficient": {
+        "value": 18.431746876702967,
+        "unit": "1",
+        "kind": "derived",
+        "source": "BG-05b: research/big-gasser/fit_ground_effect.py, image VLM at 4 deg, tail downwash per unit wing lift"
+      },
+      "downwash_exponent": {
+        "value": 1.32135009765625,
+        "unit": "1",
+        "kind": "derived",
+        "source": "BG-05b: research/big-gasser/fit_ground_effect.py, image VLM at 4 deg, tail downwash per unit wing lift"
       }
     }
   },

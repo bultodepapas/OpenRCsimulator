@@ -403,7 +403,7 @@ The following implementation map supersedes the original pending statuses in the
 | RCV-14…17 | Authorized imported GLB/generated rig, CG/datum render adapter, Home RC entry and direct CLI, separate garage/activity with EN/ES controls | General multi-family catalog and persistent vehicle selection are deferred; package qualification is tracked separately |
 | RCV-18, 21…22 | Chase/pilot/orbit and circuit-overview cameras, free driving, tested tabletop hop and upright landing, manual recovery | Longer-jump success-toast qualification, full jump curriculum, camera/rollover scenarios and novice/experienced driver playtests |
 | RCV-23…24 | Bounded gravity/grip/spring/damping/ballast edits with new identity; load/slip/contact overlays, travel plot, CSV recording and reproducible experiment tools | Measured experiment presets and complete automated A/B intervention workflow |
-| RCV-25 | Shared procedural audio voice driven by wheel speed; sound/pause controls | Tire/impact surface audio and calibrated electric sound |
+| RCV-25 | Shared road and impact audio, electric drivetrain and two-stroke voices with adaptive buffering. [Matched drives and tests](../research/rc-monster-truck/RCV-50/README.md) and [recorded wheel, water and collision layers](../research/rc-monster-truck/RCV-51/README.md) | Synchronized recordings, real-device latency and pilot listening checks |
 | RCV-26…27 | Experimental status shown in the garage and trace documentation | All physical measurement and held-out validation gates remain open |
 | RCV-28…31 | Windows/Linux native evaluator parity; integrated Session/replay checks; four aircraft golden replays; native and reference Windows RC-only exports; native release mean/p95 below 4.167 ms | 500 µs target, worst-tick/render pacing, full application export (HX-700 proof blocker), Linux/macOS packages and clean-clone/CI assembly remain open |
 
@@ -436,7 +436,7 @@ The [runtime evidence](../research/rc-monster-truck/RCV-runtime/README.md) recor
 | RCV-22 | Repeatable jump, rollover and landing lessons; depends on RCV-10/11/12/13 and the playable scene | Committed event scoring, manual recovery invalidation and P2 playtest / pending |
 | RCV-23 | Lab presets, bounded edits and A/B command-tape replay; depends on RCV-03/09/13/19 and the physical model each experiment exercises | One intervention changes the intended derived identity; identical-run repeatability / pending |
 | RCV-24 | Lab plots/overlays/export and experiment protocol; depends on RCV-23 and finalized model/trace layouts | Channel timing/units and observer parity; repeatable P3 experiment / pending |
-| RCV-25 | Tire/surface/motor/impact audio and optional effects | Licenses, telemetry coupling, pause lifecycle and audio/effects parity / pending |
+| RCV-25 | Tire/surface/motor/impact audio and optional effects | Procedural synthesis, contact cues and pause lifecycle implemented. Camera and device listening checks remain open. |
 | RCV-26 | Physical measurement acquisition and calibration | Identified hardware, raw hashes, uncertainty and pre-frozen held-out partition / pending |
 | RCV-27 | Held-out physical validation and range labels | Independent measured residuals; accepted/unvalidated domains visible / pending |
 | RCV-28 | Sequential whole-tick profiling and bounded optimization | Same numerical output, target cost/tails and native fallback decision if necessary / pending |

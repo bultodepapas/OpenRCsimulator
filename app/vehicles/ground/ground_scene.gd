@@ -33,7 +33,10 @@ const Spec = preload("res://spec.gd")
 const Atmosphere = preload("res://render/atmosphere.gd")
 const ShaderClock = preload("res://render/shader_clock.gd")
 const Frames = preload("res://render/frames.gd")
-const EngineAudio = preload("res://render/engine_audio.gd")
+const CarFoley := preload("res://audio/car_foley.gd")
+const ContactMaterial := preload("res://audio/car_contact_material.gd")
+const CarAudio = preload("res://audio/car_audio.gd")
+const ElectricVoice = preload("res://audio/electric_car_voice.gd")
 const NitroAudio = preload("res://audio/nitro_engine_audio.gd")
 const GroundEffects = preload("res://vehicles/ground/ground_effects.gd")
 const GroundWetEffects = preload("res://vehicles/ground/ground_wet_effects.gd")
@@ -174,7 +177,10 @@ var mode := 0
 var _course := {}
 var _model := {}
 var _focused := true
-var _sound: AudioStreamPlayer3D
+var _foley: CarFoley
+var _obstacle_proxies: Array = []
+var _impact_materials := {}
+var _sound: CarAudio
 var _nitro_sound: NitroAudio
 var checkpoint_path := "user://rcv/checkpoint.json"
 var _checkpoint := {}
@@ -196,7 +202,7 @@ var _owns_auto_quit := false
 var _departure_recorder: DepartureRecorder
 var _contact_debug: MeshInstance3D
 var _render_road: Callable
-var _audio_was_paused := true
+var _audio_weight_n := 0.0
 var _controller_device_id := -1
 var _controller_generation := 0
 var _controller_requires_selection := false
@@ -565,25 +571,39 @@ func _prepare_airfield() -> bool:
 	var obstacles: Dictionary = CollisionSetup.build(field, circuit)
 	if not bool(obstacles.get("ok", false)):
 		push_warning("Ground vehicle scenery collision unavailable: " + "; ".join(obstacles.get("errors", [])))
+	else:
+		_obstacle_proxies = obstacles.world.proxies
 	return session.prepare_airfield(loaded, {}, lake.lake, vehicle_id,
 		obstacles.get("world", {}) if bool(obstacles.get("ok", false)) else {})
 
 func _build_audio() -> void:
 	if _vehicle_entry.nitro:
 		_nitro_sound = NitroAudio.create(self)
-		_nitro_sound.observe(session.telemetry_snapshot(), {}, true, enable_audio)
-		return
-	_sound = EngineAudio.new()
-	var stream := AudioStreamGenerator.new()
-	stream.mix_rate = 22050.0
-	stream.buffer_length = 0.15
-	_sound.stream = stream
-	_sound.volume_db = -19.0
-	_sound.unit_size = 2.0
-	_sound.max_distance = 35.0
-	add_child(_sound)
-	_sound.begin_voice()
-	_sound.stream_paused = true
+	else:
+		_sound = CarAudio.new()
+		_sound.voice = ElectricVoice.new()
+		_sound.volume_db = -9.0
+		_sound.unit_size = 4.0
+		_sound.max_distance = 50.0
+		add_child(_sound)
+	_impact_materials = ContactMaterial.index(_obstacle_proxies)
+	_obstacle_proxies = []
+	_foley = CarFoley.new()
+	_car_audio().add_child(_foley)
+	_foley.prepare(_wet_effects != null)
+	_car_audio().voice.set_surfaces(_course.get("surface_rows", []))
+	_reset_audio()
+
+func _car_audio() -> CarAudio:
+	return _nitro_sound if _nitro_sound != null else _sound
+
+func _reset_audio() -> void:
+	var player := _car_audio()
+	if player != null:
+		# Use a fixed reference acceleration even in reduced-gravity experiments.
+		_audio_weight_n = (float(_model.sprung_mass_kg) + 4.0 * float(_model.unsprung_mass_kg)) * 9.81
+		player.observe(session.telemetry_snapshot(), {}, true, enable_audio)
+		_foley.reset()
 
 func _physics_process(_delta: float) -> void:
 	if not startup_error.is_empty() or session == null or not session.prepared:
@@ -800,7 +820,11 @@ func _accept_driving_controller_button(device: int) -> bool:
 func _key(code: Key) -> bool:
 	return Input.is_physical_key_pressed(code)
 
-func _accepted_tick(_tick: int, _time: float, state: PackedFloat64Array, _telemetry: Dictionary) -> void:
+func _accepted_tick(_tick: int, _time: float, state: PackedFloat64Array, telemetry: Dictionary) -> void:
+	if enable_audio:
+		var player := _car_audio()
+		if player != null and player.voice.capture_contact(telemetry, _audio_weight_n):
+			_foley.wall_kind = ContactMaterial.resolve(state, telemetry, _model, _course, _impact_materials)
 	_previous = _snapshot
 	_snapshot = state
 	if _vehicle_entry.get("nitro", false) and state.size() > 31:
@@ -853,26 +877,17 @@ func _process(delta: float) -> void:
 	dashboard.update_input_status(_controls_ready(_last_controls), _controller_requires_selection, _focused)
 	if visual.travel_outside_art:
 		dashboard.message("Suspension beyond visual travel; see recorded physical state.", "Suspensión fuera del recorrido visual; consulta el estado físico grabado.")
-	if _sound != null:
-		_sound.global_position = target
-		_sound.stream_paused = session.paused or not enable_audio
-		if _sound.stream_paused:
-			_audio_was_paused = true
+	var player := _car_audio()
+	if player != null:
+		player.global_position = target
+		if enable_audio and not session.paused:
+			player.voice.set_wheels(_snapshot, _model)
+		player.observe(telemetry, _last_controls, session.paused, enable_audio)
+		if enable_audio and not session.paused:
+			_foley.update_mix(player.voice, telemetry, simulated_delta)
 		else:
-			# The electric model retains its gearbox harmonic.
-			var rpm := 0.0
-			var max_rpm := 18000.0
-			for i in 4:
-				rpm += absf(_snapshot[21 + i]) * 60.0 / TAU * 8.0 / 4.0
-			if _audio_was_paused:
-				_sound.restart_voice()
-				_sound.voice.reset(rpm, max_rpm)
-				_audio_was_paused = false
-			_sound.refill(rpm, max_rpm)
-	if _nitro_sound != null:
-		_nitro_sound.global_position = target
-		_nitro_sound.observe(telemetry, _last_controls, session.paused, enable_audio)
-		_nitro_sound.refill()
+			_foley.reset()
+		player.refill()
 
 ## One adapter is kept for the scene's lifetime so recovery can track its decisions.
 ## LENS-01: built once the camera and session exist; rebuilt when Settings change during a drive.
@@ -1052,7 +1067,7 @@ func handle_action(action: String) -> void:
 				_snapshot = session.state_snapshot()
 				_previous = _snapshot.duplicate()
 				_last_controls = {}
-				_audio_was_paused = true
+				_reset_audio()
 				dashboard.message("Engine service complete. Release controls to continue.", "Motor atendido. Suelta los controles para continuar.")
 			else:
 				dashboard.message("Stop the car and engine before refuelling; fuel is needed to start.", "Detén el carro y apaga el motor antes de repostar; necesitas combustible para arrancar.")
@@ -1083,7 +1098,7 @@ func handle_action(action: String) -> void:
 			_contact_debug.visible = _show_diagnostics
 		"sound":
 			enable_audio = not enable_audio
-			if enable_audio and _sound == null and _nitro_sound == null: _build_audio()
+			if enable_audio and _car_audio() == null: _build_audio()
 		"lights":
 			if _effects != null:
 				_effects.headlights_enabled = not _effects.headlights_enabled
@@ -1288,6 +1303,7 @@ func _after_reset(restored := false) -> void:
 	if _vehicle_entry.get("nitro", false): visual["engine_phase_rad"] = 0.0
 	_previous = _snapshot.duplicate()
 	_model = session.model_snapshot()
+	_reset_audio()
 	_effects_time_s = session.time_s()
 	if _effects != null: _effects.reset()
 	if _wet_effects != null: _wet_effects.reset()

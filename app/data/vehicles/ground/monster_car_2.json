@@ -148,10 +148,48 @@
       "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; constant per-corner preload set to one quarter of the estimated 4.952 kg sprung mass times standard nominal gravity, supporting the supplied ride datum; it remains constant when laboratory gravity or spring scale changes, so zero gravity lets the suspension extend toward its droop stop. The source is a model-based estimate, not a physical measurement."
     },
     "suspension_damping_n_s_per_m": {
-      "value": 15.399554625000004,
+      "value": 15.399554625000002,
       "unit": "N s/m",
       "kind": "derived",
-      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; average front/rear shock compression/rebound damping multiplied by the square of each supplied 0.273 motion ratio; compression and rebound asymmetry is collapsed to one effective wheel coefficient. The source is a model-based estimate, not a physical measurement."
+      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; wheel spring rates and shock damping values are model-derived recommendations. The source is a model-based estimate, not a physical measurement. Symmetric fallback mean."
+    },
+    "axle_damping_n_s_per_m": {
+      "value": [
+        12.103509600000002,
+        19.019800800000002,
+        11.850111000000002,
+        18.624797100000002
+      ],
+      "unit": "N s/m",
+      "kind": "derived",
+      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; wheel spring rates and shock damping values are model-derived recommendations. The source is a model-based estimate, not a physical measurement. Front then rear compression/rebound pairs at the wheel, scaled by motion ratio squared."
+    },
+    "anti_roll_n_per_m": {
+      "value": [
+        101.3,
+        79.5
+      ],
+      "unit": "N/m",
+      "kind": "derived",
+      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; front and rear opposite-wheel rates of the two modeled anti-roll bars. The source is a model-based estimate, not a physical measurement."
+    },
+    "bumper_onset_m": {
+      "value": 0.028,
+      "unit": "m",
+      "kind": "derived",
+      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; wheel travel at first elastomer contact. The source is a model-based estimate, not a physical measurement."
+    },
+    "bumper_linear_n_per_m": {
+      "value": 1044.300000000001,
+      "unit": "N/m",
+      "kind": "derived",
+      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; estimated shaft bumper linear term transformed to the wheel by virtual work. The source is a model-based estimate, not a physical measurement."
+    },
+    "bumper_cubic_n_per_m3": {
+      "value": 30293402.500000063,
+      "unit": "N/m^3",
+      "kind": "derived",
+      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; estimated shaft bumper cubic term transformed to the wheel by virtual work. The source is a model-based estimate, not a physical measurement."
     },
     "tire_stiffness_n_per_m": {
       "value": 6000.0,
@@ -187,7 +225,7 @@
       "value": 34000.0,
       "unit": "N/m",
       "kind": "estimated",
-      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; simulation linearization informed by the model's 80.8 N maximum elastomer force at 2.36 mm crush; actual progressive bumper curve is not represented. The source is a model-based estimate, not a physical measurement."
+      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; retained numerical compliance beyond full travel, separate from the progressive elastomer. The source is a model-based estimate, not a physical measurement."
     },
     "bump_stop_damping_n_s_per_m": {
       "value": 80.0,
@@ -220,10 +258,10 @@
       "source": "Simulation estimate for four-wheel mechanical braking; the supplied source contains no brake torque or stopping test."
     },
     "brake_front_fraction": {
-      "value": 0.5,
+      "value": 0.75,
       "unit": "1",
       "kind": "estimated",
-      "source": "Simulation estimate; no brake split or differential brake measurements were supplied."
+      "source": "Fixed mechanical brake bias from estimated dynamic front load and RCV-49 disturbed stops. Total capacity unchanged. No brake measurement was supplied."
     },
     "reverse_torque_fraction": {
       "value": 0.0,
@@ -253,7 +291,13 @@
       "value": 0.4269598949153729,
       "unit": "rad",
       "kind": "derived",
-      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; mean of maximum inside/outside source steering-table angles because the shared solver uses parallel front steering. The source is a model-based estimate, not a physical measurement."
+      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; mean of maximum inside/outside source steering-table angles. The source is a model-based estimate, not a physical measurement."
+    },
+    "steering_split_at_lock_rad": {
+      "value": 0.04366813788489814,
+      "unit": "rad",
+      "kind": "derived",
+      "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; half the difference between inside and outside steering at full lock. The source is a model-based estimate, not a physical measurement."
     },
     "steer_servo_natural_frequency_rad_s": {
       "value": 18.0,
@@ -352,16 +396,16 @@
         "source": "Simulation estimate for a generic 4.6 cm^3 single-cylinder nitro engine and centrifugal clutch; the supplied source contains no engine manufacturer, measured RPM curve, clutch map, or fuel-consumption test."
       },
       "engine_max_rpm": {
-        "value": 38000.0,
+        "value": 40000.0,
         "unit": "rpm",
         "kind": "estimated",
-        "source": "Simulation estimate for a generic 4.6 cm^3 single-cylinder nitro engine and centrifugal clutch; the supplied source contains no engine manufacturer, measured RPM curve, clutch map, or fuel-consumption test."
+        "source": "Upper endpoint of the estimated full-throttle torque curve, allowing a drag-balanced free speed below the limit."
       },
       "engine_rotor_inertia_kg_m2": {
-        "value": 0.0001,
+        "value": 1.5e-05,
         "unit": "kg m^2",
         "kind": "estimated",
-        "source": "Simulation estimate for a generic 4.6 cm^3 single-cylinder nitro engine and centrifugal clutch; the supplied source contains no engine manufacturer, measured RPM curve, clutch map, or fuel-consumption test."
+        "source": "Estimated combined rotor. The modeled 39 mm aluminum flywheel contributes about 4e-6 kg m^2, with an assumed 11e-6 allowance for crank, clutch shoes and equivalent reciprocating inertia. See RCV-49 sensitivity study."
       },
       "engine_drag_torque_nm": {
         "value": 0.015,

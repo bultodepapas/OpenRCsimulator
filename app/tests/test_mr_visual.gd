@@ -98,6 +98,11 @@ func compare(data: Dictionary, path: String) -> void:
 		and parked.rotors.all(func(r: Dictionary) -> bool: return r.blur == null))
 	check("flight creates four manually driven observers", flight.rotors.size() == 4
 		and flight.rotors.all(func(r: Dictionary) -> bool: return r.blur != null and not r.blur.is_processing()))
+	flight.prepare_rotor_draw(true)
+	check("covered draw exercises both fade surfaces without spinning the rotors", flight.rotors.all(func(r: Dictionary) -> bool:
+		return r.blur.blur > 0.0 and r.blur.blur < 1.0 and r.speed == 0.0 and r.phase == 0.0))
+	flight.prepare_rotor_draw(false)
+	check("handoff restores the complete parked geometry", before == visible_geometry(flight.root))
 	flight.pose(body, PackedFloat64Array([0.0, 60.0, 500.0, 1500.0]), 0.016)
 	check("each rotor retains its independent achieved-RPM blur", flight.blur_fraction(0) == 0.0
 		and flight.blur_fraction(1) > 0.0 and flight.blur_fraction(1) < 1.0

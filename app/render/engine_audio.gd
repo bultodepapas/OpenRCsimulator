@@ -95,11 +95,7 @@ func refill(rpm: float, max_rpm: float) -> float:
 	var now := Time.get_ticks_usec()
 	var gap := float(now - _last_refill_usec) / 1000000.0 if _last_refill_usec > 0 else TARGET_SECONDS
 	_last_refill_usec = now
-	# At 60+ FPS the old queue can be shorter. Keep enough for the render interval,
-	# a complete driver burst and the resampler; a slow frame returns to the safe target.
-	var seconds := FAST_TARGET_SECONDS if gap <= 0.018 else TARGET_SECONDS
-	var reserve := _mix_period if _mix_period >= gap else minf(gap, 0.034) + _mix_period
-	target_frames = mini(capacity, maxi(ceili(seconds * Voice.RATE), ceili(reserve * Voice.RATE) + 128))
+	target_frames = refill_target(capacity, _mix_period, gap, Voice.RATE)
 	var available := playback.get_frames_available()
 	var frames := clampi(target_frames - (capacity - available), 0, available)
 	queued_frames = capacity - available
@@ -110,3 +106,12 @@ func refill(rpm: float, max_rpm: float) -> float:
 		pushed_frames += frames
 		queued_frames += frames
 	return voice.phase
+
+
+## Shared by aircraft and cars. All times are in seconds and counts in source frames.
+static func refill_target(ring_capacity: int, mix_period: float, gap: float, rate: float) -> int:
+	# At 60+ FPS the old queue can be shorter. Keep enough for the render interval,
+	# a complete driver burst and the resampler; a slow frame returns to the safe target.
+	var seconds := FAST_TARGET_SECONDS if gap <= 0.018 else TARGET_SECONDS
+	var reserve := mix_period if mix_period >= gap else minf(gap, 0.034) + mix_period
+	return mini(ring_capacity, maxi(ceili(seconds * rate), ceili(reserve * rate) + 128))

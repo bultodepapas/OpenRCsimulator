@@ -1127,10 +1127,11 @@ func plant_frame() -> Dictionary:
 func telemetry() -> Dictionary:
 	if not prepared:
 		return {}
-	var f := plant_frame()
+	var accepted := frame()
+	var f: Dictionary = race.plant_frame(accepted) if race != null else accepted
 	var out: Dictionary = plant.telemetry(f, sim.time())
 	if race != null:
-		out.race = race.race_state(frame(), sim.time())
+		out.race = race.race_state(accepted, sim.time())
 		out.race.pending_results = results.size()
 	var b: PackedFloat64Array = f.body
 	var modes: PackedInt64Array = f.modes

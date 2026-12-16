@@ -25,12 +25,15 @@ The .065 m CG height is explicitly an estimate; the spec's .125 m ride-origin
 height is not substituted for a CG measurement. This file is a software
 baseline and does not establish physical validation.
 
-The current 2026-10-14 handling revision uses 5.2 N m per-wheel stall torque
+The 2026-10-14 handling revision specified 5.2 N m per-wheel stall torque
 and a 120 rad/s fade endpoint, versus the previous 4.2/100 curve. This implies
 624 W peak mechanical power across four wheels and 12 m/s unloaded rolling
 speed; it is not an electrical or continuous rating. The nominal mean brake
 capacity is 1.35 N m per wheel, allocated 85/15 between the front/rear axles.
 Older descriptors without the optional allocation retain equal brakes.
+[RCV-49](../../docs/research/rc-monster-truck/RCV-49/README.md) retains these
+full-duty endpoints. At partial duty the ideal no-load speed now scales with
+the command. Battery, gearing and current limits remain unidentified.
 
 The estimated CG moves from 95 to 65 mm above the chassis underside datum to
 represent a low-mounted electric mass layout. Launch sensitivity tests found
@@ -41,7 +44,7 @@ estimate; no measured battery/component mass layout was supplied. The existing
 mass and CG-relative inertia estimates remain unchanged.
 
 The [handling evidence](../../docs/research/rc-monster-truck/RCV-handling/README.md)
-owns current comparisons, source identities and limitations. The preceding
+owns the earlier comparisons, source identities and limitations. The preceding
 [drive revision](../../docs/research/rc-monster-truck/RCV-drive/README.md)
 retains the historical 3/40 to 4.2/100 comparison.
 

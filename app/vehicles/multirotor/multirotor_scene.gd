@@ -321,6 +321,21 @@ func prepare_activity() -> void:
 	_start_lens()
 	_open_menu(tr(READY_TEXT))
 	_process(0.0)
+	# Compatibility can stall on the first translucent rotor draw at arming.
+	# Allow a covered draw while paused, even with fixed resolution. A minimized
+	# window can suppress frame_post_draw, so bound the wait by process frames.
+	if startup_checkpoint.is_valid() and enable_world and DisplayServer.get_name() != "headless" \
+			and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		visual.prepare_rotor_draw(true)
+		var tree := get_tree()
+		await tree.process_frame
+		await tree.process_frame
+
+
+## Keep the fade active through the loading owner's scaled draw as well.
+## Restore the parked surfaces before the owner removes the cover.
+func finish_activity_preparation() -> void:
+	visual.prepare_rotor_draw(false)
 
 
 func _disable() -> void:
@@ -1155,18 +1170,16 @@ func _render_velocity_of(state: PackedFloat64Array) -> Vector3:
 
 
 ## DR-19c: lying upside down on the ground, nearly still: the HUD offers turtle mode (DR-19e) or the pad restart.
-func _upside_down() -> bool:
+func _upside_down(t: Dictionary) -> bool:
 	if session == null or not session.crash.is_empty():
 		return false
 	var state: PackedFloat64Array = session.sim.state
 	if state.size() < RB.SIZE:
 		return false
-	var q := PackedFloat64Array([state[RB.ATT], state[RB.ATT + 1], state[RB.ATT + 2], state[RB.ATT + 3]])
-	var body_down_z: float = 1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]) # world down component of the body's down axis
-	var speed := Vector3(state[RB.VEL], state[RB.VEL + 1], state[RB.VEL + 2]).length()
-	var under: PackedFloat64Array = session.environment.ground(state[RB.POS], state[RB.POS + 1])
-	var agl := -state[RB.POS + 2] - (under[0] if under.size() == 3 and is_finite(under[0]) else 0.0)
-	return body_down_z < -0.3 and agl < 0.5 and speed < 1.0
+	var x := state[RB.ATT + 1]
+	var y := state[RB.ATT + 2]
+	var body_down_z := 1.0 - 2.0 * (x * x + y * y)
+	return body_down_z < -0.3 and t.altitude_agl_m < 0.5 and t.speed_mps < 1.0
 
 
 func _on_depleted() -> void:
@@ -1253,12 +1266,13 @@ func _process(delta: float) -> void:
 	var arm_requested := bool((raw as Dictionary).get("arm", false)) if typeof(raw) == TYPE_DICTIONARY else false
 	# Before the first accepted tick the controller still reports its start mode: show the pilot's selection.
 	var pilot_mode: int = input.flight_mode() if not scripted_pilot.is_valid() and int(session.sim.tick) == 0 else -1
+	var gate_index := _osd_gate_index(t)
 	hud.update(t, {camera = view.view_name(), tilt_deg = view.tilt_deg, hfov_deg = view.hfov_deg,
 		vfov_deg = camera.fov if camera != null else 90.0, aspect = view.aspect(), attitude = drawn.slice(6, 10),
 		body = drawn, sticks = raw, stick_policy = str(_last_input.get("throttle_policy", "")),
-		accepted = session.sim.state, tick_dt = DT, gate = _osd_gate(_osd_gate_index(t)), gate_number = _osd_gate_index(t) + 1,
+		accepted = session.sim.state, tick_dt = DT, gate = _osd_gate(gate_index), gate_number = gate_index + 1,
 		flight_s = flight_s, arm_requested = arm_requested, crash_reason = _crash_cause, pilot_mode = pilot_mode,
-		bindings = _osd_bindings(), throttle_limit = _session_limit(), race_on_pad = _on_race_pad(), upside_down = _upside_down()})
+		bindings = _osd_bindings(), throttle_limit = _session_limit(), race_on_pad = _on_race_pad(), upside_down = _upside_down(t)})
 	_update_gates(t.get("race", {}), delta)
 	_notice_unresolved(t.get("race", {}))
 	_update_audio(t, delta)
@@ -1730,7 +1744,7 @@ func _on_race_pad() -> bool:
 	if session == null or session.race == null:
 		return false
 	var pad: Dictionary = session.course.get("pad", {})
-	var rules: Dictionary = Track.ruleset()
+	var rules: Dictionary = session.race.rules
 	var dn: float = session.sim.state[RB.POS] - float(pad.get("north", 0.0))
 	var de: float = session.sim.state[RB.POS + 1] - float(pad.get("east", 0.0))
 	return sqrt(dn * dn + de * de) <= float(rules.pad_radius_m) and session.crash.is_empty() \

@@ -2,7 +2,7 @@
 
 **OpenRC Simulator · AS-VF / BG-00…10 · 16 December 2026**
 
-**Experimental build.** Select **Big Gasser 123** in Home → Aircraft or run `tools/godtest/godtest run big-gasser-pass --headless`. [Current flight instructions and measurements](../research/big-gasser/2026-12-16-realism.md) cover all four finishes, Sport response, gasoline and servo audio, throttle-linked show smoke and native verification. [Research findings](../research/big-gasser/2026-12-16-evidence.md) explain the open questions. Stationary roll authority, loaded servo response and pilot acceptance remain open.
+**Experimental build.** Select **Big Gasser 123** in Home → Aircraft or run `tools/godtest/godtest run big-gasser-pass --headless`. [Flight instructions and initial measurements](../research/big-gasser/2026-12-16-realism.md) cover all four finishes, Sport response, gasoline and servo audio, throttle-linked show smoke and native verification. [Research findings](../research/big-gasser/2026-12-16-evidence.md) explain the open questions. Stationary roll authority, loaded servo response and pilot acceptance remain open.
 
 Build one original, experimental 3D aerobat around the owner's Extra 300 v19 artwork and a **GP123-class gasoline twin turning a 28×10 two-blade propeller**. Start with a 2.6416 m span and about 13 kg ready for takeoff. Keep the short fuselage and four finishes. Give the aircraft its own mass distribution, controls, propeller tables, sound and smoke. The real aircraft below are references for the design. No manufacturer replica or validated GP123 performance is claimed.
 
@@ -11,6 +11,15 @@ Build one original, experimental 3D aerobat around the owner's Extra 300 v19 art
 **First decision.** Use the current surface and linkage limits for the first engineering flight. Test the larger throws separately. Blender found rudder/elevator intersections at ±40°. The simulator currently washes only the tail. Resolving those two limitations matters more for convincing 3D flight than adding detail to the cowling.
 
 [Delivery and Blender evidence](../research/big-gasser/2026-12-16-delivery.md) · [Roadmap and acceptance](../../ROADMAP.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Track owners](../TRACKS.md) · [One-engine review rule](one-engine.md#decision)
+
+## 3D improvement sequence
+
+1. **BG-05b / BG-06** · Preserve a native flight tape. Fit ground effect to this planform and compare separated force positions against the same signed loads, stall and snap entries. Require exact native and reference state agreement near the ground and at high incidence.
+2. **BG-05c / BG-09** · Separate thrust support from roll balance at 0, 3, 6 and 9 m/s. Retain the measured deficit in the model until a resolved wake and real control geometry support a change.
+3. **BG-07** · Reduce contact preparation across all finishes. Preserve visible skin, moving controls and inverted canopy contact.
+4. **BG-09** · Prioritize loaded servo travel, powered roll balance and paired left/right snap and harrier traces. Then repeat pilot and target-device checks.
+
+The [3D audit and candidate comparison](../research/big-gasser/2026-12-16-3d-audit.md) records the first three steps and limits of the current estimate.
 
 ## Delivery sequence
 

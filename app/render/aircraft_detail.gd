@@ -7,6 +7,7 @@ const ORIGINAL := &"openrc_aircraft_detail_original"
 const INTERIOR := &"openrc_aircraft_enclosed_part"
 const INTERIOR_SHADOW := &"openrc_aircraft_enclosed_shadow"
 const EXTRA := "extra-300-electric"
+const BIG_GASSER := "big-gasser-123"
 # The Extra's wing covering and cowl hide these materials. Never cull a
 # mixed-material assembly if one of its surfaces is part of the silhouette.
 const ENCLOSED := [
@@ -38,8 +39,26 @@ static func bind(root: Node3D, family: String) -> void:
 			var part := String(mi.name)
 			if not (part.begins_with("Film_") or part == "Capota" or part.begins_with("Capota_")):
 				mi.set_meta(&"airframe_scuff_skip", true)
+		elif family == BIG_GASSER and not _gasser_skin(mi):
+			mi.set_meta(&"airframe_scuff_skip", true)
 		mi.add_to_group(GROUP, true)
 		_apply_mesh(mi)
+
+
+## The v19 exports merge wood, cockpit and film into different assemblies
+## per finish. Keep the whole mesh when any surface carries exterior skin.
+## This only filters stain queries. Transparent still shows the structure.
+static func _gasser_skin(mi: MeshInstance3D) -> bool:
+	if String(mi.name).begins_with("Capota"): return true
+	for surface in mi.mesh.get_surface_count():
+		var material := mi.mesh.surface_get_material(surface)
+		if material == null: return true
+		var label := String(material.resource_name)
+		# Base and Transparent wheel pants share red paint with cockpit details.
+		if label == "Pintura_Roja" or label.begins_with("Canopy_") or label.begins_with("Film_") \
+				or label.contains("Carenado") or label.contains("Capota"):
+			return true
+	return false
 
 
 static func _enclosed(mesh: Mesh) -> bool:

@@ -67,6 +67,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [The RC circuit is terrain under aircraft, never decoration](decisions/ground-contact.md#the-rc-circuit-is-terrain-under-aircraft-never-decoration)
 
+### [RC trucks share running gear and specialize the power source](decisions/ground-contact.md#rc-trucks-share-running-gear-and-specialize-the-power-source)
+
 ### [The Workshop admits the blimp as a second family through format dispatch](decisions/airship.md#the-workshop-admits-the-blimp-as-a-second-family-through-format-dispatch)
 
 ### [The RC blimp owns a coupled added-mass law with a declared afterbody loss](decisions/airship.md#the-rc-blimp-owns-a-coupled-added-mass-law-with-a-declared-afterbody-loss)

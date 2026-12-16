@@ -1,0 +1,114 @@
+{
+  "drag": {
+    "title": "Metal Fence Stick Drag 01 by loganzsound",
+    "page": "https://freesound.org/people/loganzsound/sounds/873430/",
+    "download": "https://cdn.freesound.org/previews/873/873430_16682330-hq.mp3",
+    "path": "research/audio/RCV-51/drag.mp3",
+    "sha256": "43170ccf0a4832e7b1e5e57b1575d9f17d681674ecc2d97102d74e5388f6ce11",
+    "license": "CC0-1.0"
+  },
+  "grass": {
+    "title": "Bike_On_Grass_OS.wav by KevinDuffy1234",
+    "page": "https://freesound.org/people/KevinDuffy1234/sounds/340197/",
+    "download": "https://cdn.freesound.org/previews/340/340197_5769530-hq.mp3",
+    "path": "research/audio/RCV-51/grass.mp3",
+    "sha256": "90c6db4b29e00d9c97bcd55e52315206bda5c0504f99d7357f30cf2f2d6b1792",
+    "license": "CC0-1.0"
+  },
+  "jump": {
+    "title": "bike_thump2.wav by ChemiCatz",
+    "page": "https://freesound.org/people/ChemiCatz/sounds/267920/",
+    "download": "https://cdn.freesound.org/previews/267/267920_59530-hq.mp3",
+    "path": "research/audio/RCV-51/jump.mp3",
+    "sha256": "fc46be103c77d06cda766e726657664300491466c9d705493859804b59214779",
+    "license": "CC0-1.0"
+  },
+  "loose": {
+    "title": "Bike_On_Gravel_OS.wav by KevinDuffy1234",
+    "page": "https://freesound.org/people/KevinDuffy1234/sounds/340203/",
+    "download": "https://cdn.freesound.org/previews/340/340203_5769530-hq.mp3",
+    "path": "research/audio/RCV-51/loose.mp3",
+    "sha256": "4acf49328af64ea36bcf3dd2b63adfe368adb661c313360be7dd7e8192b2370b",
+    "license": "CC0-1.0"
+  },
+  "oak": {
+    "title": "hit - wooden - tree 02.wav by Anthousai",
+    "page": "https://freesound.org/people/Anthousai/sounds/406281/",
+    "download": "https://cdn.freesound.org/previews/406/406281_5923045-hq.mp3",
+    "path": "research/audio/RCV-51/oak.mp3",
+    "sha256": "6fe788ca2edd8e3bc76bb9e04e499470a96d03837508ad75ea6b74daeea20898",
+    "license": "CC0-1.0"
+  },
+  "shell": {
+    "title": "Plastic Toy Car Crash / Impact by SpeedyVelcro",
+    "page": "https://freesound.org/people/SpeedyVelcro/sounds/566117/",
+    "download": "https://cdn.freesound.org/previews/566/566117_11784145-hq.mp3",
+    "path": "research/audio/RCV-51/shell.mp3",
+    "sha256": "69e27d30b21c64429e11420c137a846a5ee55d17177a95f1748cf717c46eaf2a",
+    "license": "CC0-1.0"
+  },
+  "stone": {
+    "title": "Single Rock hit dirt 2.wav by worthahep88",
+    "page": "https://freesound.org/people/worthahep88/sounds/319229/",
+    "download": "https://cdn.freesound.org/previews/319/319229_3443504-hq.mp3",
+    "path": "research/audio/RCV-51/stone.mp3",
+    "sha256": "3d82efcfd94ed58d98f845cb064110fbe0b791b7d9e91d96946d80fb7c25e97c",
+    "license": "CC0-1.0"
+  },
+  "tire": {
+    "title": "tire_skid_01 by loganzsound",
+    "page": "https://freesound.org/people/loganzsound/sounds/774264/",
+    "download": "https://cdn.freesound.org/previews/774/774264_16682330-hq.mp3",
+    "path": "research/audio/RCV-51/tire.mp3",
+    "sha256": "41d3b9f8a1617e0b2ec632cbef9bec966f574caf498bb824eb88156bd2de5f09",
+    "license": "CC0-1.0"
+  },
+  "wet": {
+    "title": "Cars running over puddles. [ Close traffic, cars, wet road, puddle sounds, after rain ] by Milkybread",
+    "page": "https://freesound.org/people/Milkybread/sounds/830376/",
+    "download": "https://cdn.freesound.org/previews/830/830376_15877700-hq.mp3",
+    "path": "research/audio/RCV-51/wet.mp3",
+    "sha256": "3ada27d9ca6431703391fe11def7aa6c11f49806bae3868f16b463462cf613f0",
+    "license": "CC0-1.0"
+  },
+  "wire": {
+    "title": "MetalFences.wav by sadc0415",
+    "page": "https://freesound.org/people/sadc0415/sounds/236970/",
+    "download": "https://cdn.freesound.org/previews/236/236970_3177801-hq.mp3",
+    "path": "research/audio/RCV-51/wire.mp3",
+    "sha256": "2f0508907f0bcd566d894f79dc931c9447817f63e39352cfdc9a78f4ad56efc3",
+    "license": "CC0-1.0"
+  },
+  "peludo-splash1": {
+    "title": "peludo-splash1 by Peludo",
+    "page": "https://opengameart.org/content/water-splash-and-sand-footsteps",
+    "download": "https://opengameart.org/sites/default/files/splash1_0.wav",
+    "path": "app/assets/audio/water/peludo-splash1.wav",
+    "sha256": "e45d466f7e63e5d566f8a822a7a1a3f7d5131319d17ca0436dcc615b251e9277",
+    "license": "CC0-1.0"
+  },
+  "peludo-splash2": {
+    "title": "peludo-splash2 by Peludo",
+    "page": "https://opengameart.org/content/water-splash-and-sand-footsteps",
+    "download": "https://opengameart.org/sites/default/files/splash2_0.wav",
+    "path": "app/assets/audio/water/peludo-splash2.wav",
+    "sha256": "ad9472b711666de2d43c3b102d155a5d1118b1fcd0ecd29cb63177256ab63f31",
+    "license": "CC0-1.0"
+  },
+  "rcrail": {
+    "title": "Impact on metal by JoMungus",
+    "page": "https://freesound.org/people/JoMungus/sounds/726486/",
+    "download": "https://sfxfree.com/audio/fs-726486",
+    "path": "research/audio/RCV-51/rcrail.mp3",
+    "sha256": "2f5394f64b3d3a659b81929d86bfc1370f76ec9992eed414686880d13bf2da10",
+    "license": "CC0-1.0"
+  },
+  "mud": {
+    "title": "Muddy Puddle Squelch Steps by Alex_hears_things",
+    "page": "https://freesound.org/people/Alex_hears_things/sounds/376809/",
+    "download": "https://sfxfree.com/audio/fs-376809",
+    "path": "app/assets/audio/field-recordings/footpaths/muddy-puddle-squelch-steps-fs-376809.mp3",
+    "sha256": "5ac20ef5051c76800d3ee8cf3b2c7335a9486e515b848f5aab97c2f48abb4fe3",
+    "license": "CC0-1.0"
+  }
+}

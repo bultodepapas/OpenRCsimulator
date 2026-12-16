@@ -8,6 +8,8 @@ Scope: consequential choices and trade-offs for flight-model choices. [Decision 
 
 **EX-14i.** Admit an explicit, estimated separated-wing force-offset couple for conventional wings without flaps. Preserve attached-flight behavior and expose the remaining hands-off stall and spiral-spin limits; a previously rotating trajectory is not independent evidence for keeping a missing section moment. [Mechanism and comparisons](../research/extra-300-realism/EX-14/README.md#ex-14i--separated-wing-force-offset-2026-11-09).
 
+**BG-05b/c.** The experimental Big Gasser uses its own ground-effect fit and a 0.125 local-chord separated offset. The full EX-14i estimate shortened both snap rotations and increased bank in held stall. Retain the tail-only wake pending measured powered roll moments and a resolved overlap with the moving ailerons. Revisit the offset with signed moment data or matched stall and snap traces. [Three-way comparison and limits](../research/big-gasser/2026-12-16-3d-audit.md).
+
 **D11i / v0.2.2 (2026-11-10).** The owner authorized a 30% elevator-moment consistency band for the electric Stik, guarded by equality with the donor's raw aerodynamic and reference data in both electrical modes. This accepts a known discrepancy between internal models while retaining explicit lineage rejection and the other aircraft's existing bands. It does not qualify physical elevator response. [Scope and limits](../UGLY-STIK-PLAN.md#limits-and-acceptance).
 
 ## Share mechanics while keeping propulsion sources distinct

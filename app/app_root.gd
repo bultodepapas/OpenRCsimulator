@@ -1614,6 +1614,7 @@ func start_multirotor(vehicle_id: String = "") -> void:
 		error = str(candidate.get("startup_error"))
 		if error.is_empty():
 			if staged:
+				candidate.finish_activity_preparation()
 				_commit_activity_loading()
 			_menu_feedback(&"accept")
 			ground_vehicle = candidate

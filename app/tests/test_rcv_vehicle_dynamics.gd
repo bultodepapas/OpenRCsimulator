@@ -282,13 +282,27 @@ func _test_loaded_stops() -> void:
 		var travel := start[TRAVEL]
 		var support := float(model.suspension_stiffness_n_per_m) * travel + float(model.get("suspension_preload_n", 0.0)) \
 			+ float(model.bump_stop_stiffness_n_per_m) * (travel - float(model.travel_bump_m))
+		if model.has("bumper_onset_m"):
+			# At full travel 2.36 mm of shaft crush over 8 mm of wheel
+			# travel. Apply the lab stiffness scale to the source force.
+			support += (12.0 * 2.36 + 4.0 * 2.36 ** 3) * (2.36 / 8.0) * float(settings.spring_scale)
 		var weight := float(model.sprung_mass_kg) * float(model.gravity_m_per_s2) / 4.0
 		_check(id + " initially balances spring, preload and bump stop", travel > float(model.travel_bump_m)
 			and absf(support - weight) < 1.0e-9)
-		for i in 60:
+		# The progressive stop rebounds through the soft part of the
+		# elastomer at 0.25 s. Check the transient and the settled pose.
+		var progressive := model.has("bumper_onset_m")
+		var settle_ticks := 120 if progressive else 60
+		for i in settle_ticks:
 			if not session.tick_once(neutral): break
-		_check(id + " settles near loaded travel", session.tick == 60
-			and absf(session.state_snapshot()[TRAVEL] - travel) < 0.001)
+			if progressive and i == 59:
+				_check(id + " rebounds within the elastomer range",
+					session.state_snapshot()[TRAVEL] > model.bumper_onset_m
+					and session.state_snapshot()[TRAVEL] < model.travel_bump_m)
+		var settled := session.state_snapshot()
+		_check(id + " settles near loaded travel", session.tick == settle_ticks
+			and _max_abs_difference(settled.slice(TRAVEL, TRAVEL + 4), start.slice(TRAVEL, TRAVEL + 4), 4) < 0.001
+			and absf(settled[VEL_DOWN]) < 0.02)
 		var dynamics := Nitro if id == "monster-car-2" else Vehicle
 		start[VEL_DOWN] += 0.1
 		var ends: Array[PackedFloat64Array] = []
@@ -357,7 +371,7 @@ func _initialize() -> void:
 	# hand-authored vertical offset. This checks the reset against tire loads.
 	_check("reset altitude is finite and above tire radius", is_finite(start[DOWN]) and -start[DOWN] > float(model["tire_radius_m"]))
 	_check("state layout keeps the rigid-body prefix and append offsets", Vehicle.POS == 0 and Vehicle.VEL == 3 and Vehicle.ATT == 6 and Vehicle.RATE == 10 and Vehicle.TRAVEL == 13 and Vehicle.TRAVEL_RATE == 17 and Vehicle.WHEEL_SPIN == 21 and Vehicle.WHEEL_ANGLE == 25 and Vehicle.STEER == 29 and Vehicle.STEER_RATE == 30)
-	_check("checkpoint-visible solver version is explicit", Vehicle.SOLVER_VERSION == "openrc-ground-vehicle-dynamics-rk4-v6")
+	_check("checkpoint-visible solver version is explicit", Vehicle.SOLVER_VERSION == "openrc-ground-vehicle-dynamics-rk4-v7")
 	var reference_identity := Vehicle._reference_backend_identity()
 	_check("reference identity pins actual source or remapped bytecode bytes",
 		Vehicle._sha256_is_valid(reference_identity.get("source_sha256", ""))
