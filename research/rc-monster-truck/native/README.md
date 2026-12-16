@@ -56,6 +56,12 @@ With a lake, [RCV-48b](../../../docs/research/rc-monster-truck/RCV-48b/README.md
 
 The context is compiled into the existing ground extension, so its source and binary hashes enter the existing session/backend identities. It has no mutable configuration methods and adds no global cache. The build parity harness compares both geometry entry points against the script samplers by float64 bytes. The standalone `geometry_parity.gd` additionally checks complete prepared-road outputs, source mutation isolation and fallback; run it through the checked runner with a current verified extension installed. [RCV-45](../../../docs/research/rc-monster-truck/RCV-45/README.md) records the measured inputs, results and platform limits.
 
+### Prepared contact batches
+
+The optional [RCV-48b dry path](../../../docs/research/rc-monster-truck/RCV-48b-dry/README.md) pairs the full point sampler with `sample_dry_batch` on the same frozen context. Each eligible request returns height, three normal components, friction and rolling in solver order for up to four wheels and 64 hull probes. Scalar and batch queries share `compose_surface`. Duplicate coordinates reuse the first result within this request, including opposite signs of zero. Every center still gets a full observation.
+
+A cached center match, prior wet cell sampling or possible scenery overflow keeps the ordered point loop. Any point in the bank stencil or wet bounds declines the whole batch with an empty packed array. A null result or malformed channels refuse the evaluation. The forced reference path, older libraries and custom roads retain point queries. Rebuild and verify the development extension to enable this capability.
+
 ## Pinned build tools
 
 The [toolchain lock](toolchain-lock.json) pins Godot `4.8.beta2.official.cafc17a19`, extension API `4.7`, godot-cpp `10.0.0-stable` at `507ed9d840c01a3c5b2a39af8bb4000bfac30bf5`, SCons `4.10.1` (including the wheel hash), and Python `3.9+`. The [GDU-03 checks](../../../docs/research/engine-upgrade/GDU-03/native/README.md) used beta1; their results and earlier evidence retain their original engine identity.

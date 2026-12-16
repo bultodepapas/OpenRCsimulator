@@ -33,6 +33,8 @@ func _run() -> void:
 				UiTheme.text_scale = scale
 				var shared_theme := UiTheme.build()
 				var picker := Picker.new(choices, "carbon", "F4U Corsair", {}, shared_theme)
+				var inspections := [0]
+				picker.enable_inspection(func() -> void: inspections[0] += 1)
 				var selected: Array[String] = []
 				var closed: Array[bool] = []
 				picker.selected.connect(func(id: String) -> void: selected.append(id))
@@ -41,6 +43,10 @@ func _run() -> void:
 				for frame in 5: await process_frame
 				var context := "%s %s %.0f%%" % [locale, viewport_size, scale * 100]
 				check(context + " gallery reuses the owner's current theme", picker._screen.theme == shared_theme)
+				picker._inspect.pressed.emit()
+				check(context + " inspection leaves the paint untouched", inspections == [1] and selected.is_empty())
+				check(context + " model area clears the gallery", picker.showcase_area().has_area()
+					and picker.showcase_area().position.x * viewport_size.x > picker.panel.get_rect().end.x)
 				check(context + " all thirteen named choices", picker.buttons.size() == 13)
 				check(context + " selected paint receives focus", picker.buttons[12].has_focus())
 				check(context + " selected paint is marked", picker.buttons[12].text.contains(tr("Selected")))
@@ -80,8 +86,12 @@ func _run() -> void:
 	root.add_child(progressive)
 	for frame in 18:
 		var before := cache.size()
+		if frame == 3:
+			progressive.buttons.back().grab_focus()
 		await process_frame
 		check("at most one thumbnail loads per frame", cache.size() <= before + 1)
+		if frame == 3:
+			check("a keyboard jump promotes the focused thumbnail", cache.has(choices.back().thumbnail))
 	check("thumbnail cache is bounded to the thirteen choices", cache.size() == 13)
 	for texture: Texture2D in cache.values():
 		check("each thumbnail decodes at its authored resolution", texture != null and texture.get_size() == Vector2(288, 162))
@@ -143,6 +153,7 @@ func _run() -> void:
 	TranslationServer.set_locale("de")
 	UiTheme.text_scale = 2.0
 	var compact_list := Picker.new(long_list, "14", "Fixture", {}, UiTheme.build(), true)
+	compact_list.enable_inspection(func() -> void: pass)
 	root.add_child(compact_list)
 	root.size = Vector2i(1280, 720)
 	for frame in 6: await process_frame

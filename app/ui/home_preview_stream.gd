@@ -42,6 +42,18 @@ func stop(broker: Node, release := false) -> void:
 		broker.cancel_warm(release)
 
 
+## Continue the same two forward predictions after the brand. Reuse both the
+## cursor and ready inputs. Any other direction or paint context still cancels.
+func enter_home(key: String, now_msec: int) -> void:
+	if _context != "startup":
+		return
+	_context = key
+	_exhausted = false
+	context_since_msec = now_msec
+	_due_msec = now_msec + DWELL_MSEC
+	_idle_due_msec = now_msec + IDLE_MSEC
+
+
 func suspend(broker: Node, now_msec: int) -> void:
 	if not _context.is_empty() or now_msec >= _pressure_due_msec:
 		stop(broker)

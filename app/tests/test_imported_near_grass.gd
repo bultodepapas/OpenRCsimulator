@@ -105,6 +105,12 @@ func _test_path_and_bank_exclusions(label: String, expect_enhanced: bool) -> voi
 	_check("%s worn scenery paths become grass exclusion polygons" % label, not path_exclusions.is_empty())
 	_check("%s NearGrass.accepts rejects the path center" % label, not NearGrass.accepts(path_north, path_east, _field, path_exclusions))
 	var after_path := ImportedNearGrass.layout(_field, "high", path_exclusions)
+	var clipped := ImportedNearGrass._plants_for_build(_field, "high", path_exclusions)
+	_check("%s retained placements honor masks" % label, clipped == after_path and clipped != high)
+	_check("%s copied field and masks reuse accepted rows" % label,
+		is_same(clipped, ImportedNearGrass._plants_for_build(_field.duplicate(true), "high", path_exclusions.duplicate(true))))
+	_check("%s changing quality invalidates retained rows" % label,
+		ImportedNearGrass._plants_for_build(_field, "low", path_exclusions) == ImportedNearGrass.layout(_field, "low", path_exclusions))
 	_check("%s path-clipped layout replaces excluded rows within the active caps" % label,
 		not _contains_row(after_path, int(path_target.row_index)) and _within_quality_limits(after_path, "high", expect_enhanced))
 	_check("%s every emitted placement clears the path mask" % label, _all_outside(after_path, path_exclusions))
@@ -147,6 +153,12 @@ func _test_batched_source_build(label: String, expect_enhanced: bool) -> void:
 		GrassQuality.enhanced() == expect_enhanced and bool(root.has_meta("grass_wind")) == expect_enhanced)
 	_check("%s source materials and complete surface geometry remain intact" % label,
 		_matches_source_parts(root, expect_enhanced))
+	var records: Array = root.get_meta("cpu_placements")
+	if not records.is_empty():
+		records[0].north = -1000.0
+		var retained := ImportedNearGrass._plants_for_build(_field, "high", [])
+		_check("%s scene mutations cannot reach retained placements" % label,
+			retained == expected and retained.is_read_only() and retained[0].is_read_only())
 	root.free()
 
 

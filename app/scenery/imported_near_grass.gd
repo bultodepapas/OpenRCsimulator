@@ -53,6 +53,8 @@ static var _ranked_row_keys_by_asset: Array[PackedInt64Array] = []
 static var _ranked_row_count := -1
 static var _ranked_row_seed := -1
 static var _ranked_row_asset_signature := ""
+static var _build_key := PackedByteArray()
+static var _build_plants: Array[Dictionary] = []
 
 
 ## Stable nested quality subsets over the existing, checksum-validated rows.
@@ -240,9 +242,36 @@ static func exclusions_for(scenery: Dictionary = {}, lake: Dictionary = {}) -> A
 	return result
 
 
+## Retain one accepted layout (at most 150 clumps) across Home, flight and return.
+## The source rows and species are pinned. Scene metadata gets private, writable copies.
+static func _plants_for_build(field: Dictionary, quality: String, exclusions: Array) -> Array[Dictionary]:
+	if not field.has("pilot") or not field.has("surfaces"):
+		return []
+	var triangles := PackedInt32Array()
+	for id: String in ASSET_IDS:
+		var count := int(PlantLibrary.get_asset(id).get("source_triangles", 0))
+		if count <= 0:
+			return layout(field, quality, exclusions)
+		triangles.append(count)
+	var key := var_to_bytes([field.pilot, field.surfaces, field.get("flight_cues", []),
+		quality, GrassQuality.enhanced(), exclusions, triangles])
+	if key.is_empty() or key.size() > 256 * 1024:
+		return layout(field, quality, exclusions)
+	if key == _build_key:
+		return _build_plants
+	var plants := layout(field, quality, exclusions)
+	if not plants.is_empty():
+		for plant: Dictionary in plants:
+			plant.make_read_only()
+		plants.make_read_only()
+		_build_plants = plants
+		_build_key = key
+	return plants
+
+
 ## Build one source-material MultiMesh batch per downloaded grass asset; there are no authored plant meshes here.
 static func build(field: Dictionary, quality: String = "high", exclusions: Array = []) -> Node3D:
-	var plants := layout(field, quality, exclusions)
+	var plants := _plants_for_build(field, quality, exclusions)
 	var batches: Dictionary = {}
 	var cpu_placements: Array[Dictionary] = []
 	var group_stats: Dictionary = {}

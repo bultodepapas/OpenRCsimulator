@@ -1568,7 +1568,8 @@ func _apply_responsive_layout() -> void:
 		if _hangar_mode:
 			detail_left = _hangar_panel.offset_right + 24.0
 		# Enlarged detail text needs horizontal room to wrap before it reaches the bottom of the window.
-		var detail_width := minf(viewport_size.x - detail_left - inset,
+		# Leave at least 12% for the parked model plus the gap and outer margin.
+		var detail_width := minf(viewport_size.x * 0.83 - detail_left - 20.0,
 			clampf(viewport_size.x * 0.50, 660.0, 1100.0) if large_text else clampf(viewport_size.x * 0.22, 360.0, 460.0))
 		_catalog_detail.offset_left = detail_left
 		_catalog_detail.offset_right = detail_left + detail_width

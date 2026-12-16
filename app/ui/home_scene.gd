@@ -245,7 +245,8 @@ func _frame_aircraft() -> void:
 				showcase.set_runway(surface, _parking_position(0.0).y)
 				break
 		showcase.bind(airplane.root.transform, _presentation.bounds, _source_landscape, azimuth, minimum)
-		showcase.pose(camera, viewport, _showcase_area)
+		if not showcase.pose(camera, viewport, _showcase_area):
+			Presentation.fit(camera, airplane.root, _presentation.bounds, viewport, azimuth, Showcase.FOV, minimum)
 		if _render_budget != null:
 			_render_budget.view_changed()
 	World.update(_environment, CLOCK, Vector3.ZERO, airplane.root.position, camera)

@@ -28,6 +28,7 @@ var _pending: Array[int] = []
 var _labels: Dictionary[int, Label] = {}
 var _font_size := -1
 var _focus_columns := 0
+var _shell: VBoxContainer
 var _inspect: Button
 var _skin_actions: Array[Button] = []
 var _current := ""
@@ -58,6 +59,7 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_screen.add_child(panel)
 	var shell := VBoxContainer.new()
+	_shell = shell
 	shell.add_theme_constant_override("separation", 12)
 	panel.add_child(shell)
 	shell.add_child(Widgets.label("Change skin", "TitleLabel", true))
@@ -154,7 +156,9 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 		panel.minimum_size_changed.connect(_resize)
 
 func enable_inspection(step: Callable) -> void:
-	_inspect = Widgets.button("Cycle camera", "", "InspectPaint")
+	_inspect = Widgets.button("View", "", "InspectPaint")
+	_inspect.tooltip_text = tr("Cycle camera")
+	_inspect.accessibility_name = _inspect.tooltip_text
 	_inspect.pressed.connect(step)
 	var footer := favorite_button.get_parent()
 	footer.add_child(_inspect)
@@ -218,9 +222,6 @@ func _ready() -> void:
 	for index: int in _paths:
 		if _previews.has(_paths[index]): _images[index].texture = _previews[_paths[index]]
 		else: _pending.append(index)
-	if _pending.has(_selected_index):
-		_pending.erase(_selected_index)
-		_pending.push_front(_selected_index)
 	if not _pending.is_empty(): get_tree().process_frame.connect(_load_next_preview, CONNECT_ONE_SHOT)
 
 func _load_next_preview() -> void:
@@ -230,12 +231,11 @@ func _load_next_preview() -> void:
 	# A scroll or keyboard jump changes priority without starting another loader.
 	var index := _selected_index
 	if not _pending.has(index):
+		index = buttons.find(get_viewport().gui_get_focus_owner())
+	if not _pending.has(index):
 		index = _pending.front()
 		var visible_area := scroll.get_global_rect()
 		for candidate in _pending:
-			if buttons[candidate].has_focus():
-				index = candidate
-				break
 			if visible_area.intersects(buttons[candidate].get_global_rect()):
 				index = candidate
 				break
@@ -261,6 +261,7 @@ func _focus_selected() -> void:
 func _resize() -> void:
 	if not is_inside_tree(): return
 	var available := _screen.size - Vector2(48, 48)
+	_shell.add_theme_constant_override("separation", 6 if available.y < 760.0 else 12)
 	# UI-40c: about half the width at most, anchored bottom-left so the model stays visible to the right.
 	var max_width := maxf(available.x * 0.5, minf(available.x * 0.74, 560.0 * UiTheme.text_scale))
 	if _images.is_empty():

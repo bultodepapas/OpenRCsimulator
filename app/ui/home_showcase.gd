@@ -18,11 +18,13 @@ var _axes := Basis.IDENTITY
 var _half := Vector3.ZERO
 var _floor := 1.5
 var _area := Rect2(0.36, 0.15, 0.58, 0.70)
+var _viewport := Vector2.ZERO
 var _dirty := true
 var _strip := Rect2()
 var _ground := 0.0
 var _layout_dirty := true
 var _rail_arc := false
+var _rail_heading := PI * 0.5
 var _arc_limit := 0.0
 var _focus_id := 0
 
@@ -127,16 +129,21 @@ func _plan(offset: Vector2, width: float, height: float, near: float) -> void:
 	var side_bound := radius * sqrt(1.009 + pow(absf(offset.x) + width, 2)) / width
 	var top_bound := (vertical + (0.26 + absf(offset.y) + height) * radius) / height
 	var boom := _upper(_upper(side_bound, top_bound), _upper(_floor, 1.01 * radius + near))
-	var reach := boom * 1.14 * sqrt(1.0 + offset.length_squared())
-	var across := _strip.size.y * 0.5 - absf(_center.z - _strip.get_center().y) - 0.25 - near * 2.0
-	if reach > across:
+	# Include the smooth max's 3% corner overlap, pullback and the near-plane corners.
+	var reach := boom * 1.17 * sqrt(1.0 + offset.length_squared())
+	var inset := 0.25 + near * sqrt(1.0 + (1.0 + _viewport.aspect() ** 2) * tan(deg_to_rad(FOV * 0.5)) ** 2)
+	var across := _strip.size.y * 0.5 - absf(_center.z - _strip.get_center().y) - inset
+	var east := _strip.end.x - _center.x - inset
+	var west := _center.x - _strip.position.x - inset
+	if reach > minf(across, minf(east, west)):
 		_rail_arc = true
+		_rail_heading = -PI * 0.5 if reach > east and west > east else PI * 0.5
 		_arc_limit = asin(clampf(across / reach, 0.0, 0.95))
 
 
 ## Solve the four off-centre frustum planes in closed form. No mesh reads, lookups or path cache.
 func pose(camera: Camera3D, viewport: Vector2, area: Rect2) -> bool:
-	if not _dirty and area == _area:
+	if not _dirty and area == _area and viewport == _viewport:
 		return false
 	if viewport.x <= 0.0 or viewport.y <= 0.0 or not area.has_area():
 		return false
@@ -154,13 +161,14 @@ func pose(camera: Camera3D, viewport: Vector2, area: Rect2) -> bool:
 	var offset := (area.get_center() * 2.0 - Vector2.ONE) * Vector2(tx, -ty)
 	var half_width := area.size.x * tx
 	var half_height := area.size.y * ty
-	if _layout_dirty or area != _area:
+	if _layout_dirty or area != _area or viewport != _viewport:
+		_viewport = viewport
 		_plan(offset, half_width, half_height, camera.near)
 		_area = area
 	if _rail_arc:
 		# Compensate for the off-centre subject before limiting the eye bearing.
 		var shift := atan2(offset.x, cos(pitch) + offset.y * sin(pitch))
-		azimuth = rad_to_deg(PI * 0.5 - shift + _arc_limit * sin(u))
+		azimuth = rad_to_deg(_rail_heading - shift + _arc_limit * sin(u))
 	var angle := deg_to_rad(azimuth)
 	var forward := Vector3(-sin(angle), -tan(pitch), cos(angle)).normalized()
 	var right := forward.cross(Vector3.UP).normalized()
@@ -172,6 +180,8 @@ func pose(camera: Camera3D, viewport: Vector2, area: Rect2) -> bool:
 	var distance := _upper(_upper(horizontal, vertical), _upper(_floor, _extent(forward) + camera.near))
 	distance *= 1.03 * (1.0 + 0.05 * (1.0 - cos(u)))
 	var eye := _center - (forward + right * offset.x + up * offset.y) * distance
+	if _strip.has_area() and not _strip.grow(-0.25).has_point(Vector2(eye.x, eye.z)):
+		return false
 	if eye.y < _ground + camera.near * 2.0:
 		return false
 	camera.transform = Transform3D(Basis(right, up, -forward), eye)

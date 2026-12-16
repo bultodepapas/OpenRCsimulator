@@ -1166,7 +1166,12 @@ func _finish_home_build() -> void:
 	if _startup_targets.is_valid():
 		_startup_targets = Callable()
 		_startup_selected_resource = ""
-		_preview_stream.stop(_home_preview_resources)
+		if not home_wait_for_predictions and home_cover_warmup_usec > 0 and not _home_build_cancelled \
+				and is_instance_valid(home_scene) and screens.is_top("home"):
+			var key := "%d|%s||1" % [home_scene.get_instance_id(), home.selected_id()]
+			_preview_stream.enter_home(key, Time.get_ticks_msec())
+		else:
+			_preview_stream.stop(_home_preview_resources)
 		if is_instance_valid(_home_preview_resources):
 			_home_preview_resources.process_mode = _startup_broker_mode
 	home_build_pending = false

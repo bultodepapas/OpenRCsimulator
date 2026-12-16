@@ -214,6 +214,11 @@ func _run() -> void:
 	window(orbit, 16.7)
 	check("a slow pan requests a still sample before reducing scale", orbit.hold_camera and view.scaling_3d_scale == 1.0)
 	orbit.camera_moving = false
+	drive(orbit, Budget.SETTLE_FRAMES + 3 * Budget.SAMPLE_FRAMES, 1000.0)
+	check("inconclusive stationary samples release the camera", not orbit.hold_camera and view.scaling_3d_scale == 1.0)
+	orbit.camera_moving = true
+	window(orbit, 16.7)
+	orbit.camera_moving = false
 	window(orbit, 16.7)
 	check("stationary misses begin a scale trial", orbit.hold_camera and is_equal_approx(view.scaling_3d_scale, 0.85))
 	orbit.view_changed()
@@ -221,6 +226,9 @@ func _run() -> void:
 	window(orbit, 16.7)
 	window(orbit, 7.0)
 	check("a recovered view releases the camera", not orbit.hold_camera and is_equal_approx(view.scaling_3d_scale, 0.85))
+	window(orbit, 16.7)
+	window(orbit, 16.7)
+	check("a failed trial releases the camera", not orbit.hold_camera and orbit._done)
 	orbit.free()
 
 	check_overload(host)

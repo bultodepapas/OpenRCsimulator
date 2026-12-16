@@ -41,8 +41,10 @@ func projection() -> void:
 	root.add_child(camera)
 	camera.fov = Orbit.FOV
 	camera.near = 0.03
-	var orbit := Orbit.new()
 	for size in [Vector2i(1920, 1080), Vector2i(2560, 1080), Vector2i(720, 1280)]:
+		var orbit := Orbit.new()
+		if size.x >= size.y:
+			orbit.set_runway({center_north=15.0, center_east=0.0, length_east_west=100.0, width_north_south=12.0}, 0.0)
 		root.size = size
 		await process_frame
 		for extent: Vector3 in [Vector3(1.6, 0.45, 1.2), Vector3(0.25, 0.08, 0.25), Vector3(1.2, 1.5, 5.0)]:
@@ -54,11 +56,33 @@ func projection() -> void:
 				var clear := true
 				for i in 513:
 					orbit.seek(i * 0.25)
-					orbit.pose(camera, root.get_visible_rect().size, area)
+					clear = orbit.pose(camera, root.get_visible_rect().size, area) and clear
+					if size.x >= size.y:
+						clear = clear and absf(camera.position.x) < 49.75 and absf(camera.position.z + 15.0) < 5.75
 					if i == 0: opening = camera.transform
 					clear = clear and fits(camera, model, bounds, area)
 				check(clear, "all projected corners inside %s at %s with %s" % [area, size, extent])
 				check(opening.is_equal_approx(camera.transform), "seam returns to the opening")
+	root.size = Vector2i(1920, 1080)
+	await process_frame
+	for site: String in ["green_paradise", "kyoto_pontocho"]:
+		var orbit := Orbit.new()
+		var kyoto := site == "kyoto_pontocho"
+		var start := 204.0 if kyoto else 32.0
+		var sweep := 20.0 if kyoto else -65.0
+		var center := Vector3(-12, 0, -13) if kyoto else Vector3(0, 0, -15)
+		orbit.set_runway({center_north=-center.z, center_east=center.x,
+			length_east_west=140.0 if kyoto else 100.0, width_north_south=14.0 if kyoto else 12.0}, 0.0)
+		var model := Transform3D(Basis.IDENTITY, center + Vector3(7, 0.25, 0))
+		var box := AABB(Vector3(-0.8, -0.2, -0.6), Vector3(1.6, 0.4, 1.2))
+		var area := Rect2(0.36, 0.15, 0.59, 0.7)
+		orbit.bind(model, box, site, start, 1.5)
+		for i in [0, 1, 3, 4]:
+			orbit.seek(32.0 * i)
+			var expected := deg_to_rad(start + sweep * sin(i * PI * 0.5))
+			check(orbit.pose(camera, root.get_visible_rect().size, area) and fits(camera, model, box, area)
+				and absf(angle_difference(atan2(camera.basis.z.x, -camera.basis.z.z), expected)) < 0.001,
+				"%s framed at quarter %s" % [site, i])
 	camera.free()
 
 
@@ -106,9 +130,17 @@ func run() -> void:
 		check(orbit.phase == stopped and not orbit.moving, "hold " + flag)
 		if flag == "covered": app.close_help()
 		if flag == "hangar": app.home._select_page(0)
-	orbit.inspect()
-	app._tick_home_showcase(0.01)
-	check(orbit.phase == 16.0, "inspection changes camera without selection")
+	var paint: String = app.home.livery_id
+	app.open_livery_picker()
+	await driver.settle()
+	var gallery: Node = app.screens.top()
+	check(app.screens.is_top("liveries"), "opened skin gallery")
+	if app.screens.is_top("liveries"):
+		gallery._inspect.pressed.emit()
+		for i in 80: app._tick_home_showcase(0.04)
+		check(orbit.phase == 16.0 and app.home.livery_id == paint, "inspection holds angle without changing skin")
+		check(fits(scene.camera, parked, scene._presentation.bounds, gallery.showcase_area()), "fits beside skin gallery")
+		app.close_livery_picker()
 	orbit.seek(55.0)
 	app._tick_home_showcase(0.01)
 	var forward: Vector3 = -scene.camera.basis.z

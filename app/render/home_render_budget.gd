@@ -129,6 +129,7 @@ func _process(_delta: float) -> void:
 	var target: float = float(target_interval_ms.call())
 	if _frames > 2 * SAMPLE_FRAMES:
 		# Keep neither a stale slow streak nor an unmeasurable quality reduction.
+		hold_camera = false
 		_slow_windows = 0
 		if _judging:
 			_judging = false
@@ -300,6 +301,7 @@ func _uncover(viewport: Viewport) -> void:
 
 
 func _stop(viewport: Viewport, median: float, miss_share: float, reason: String) -> void:
+	hold_camera = false
 	_done = true
 	_state = "stopped"
 	_publish(viewport, median, miss_share, reason)
