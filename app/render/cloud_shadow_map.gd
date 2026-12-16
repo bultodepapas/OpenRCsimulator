@@ -31,7 +31,9 @@ static var _generation := 0
 static var _registrations := 0
 static var _bake_serial := 0
 static var _next_metal_bake_frame := 0
-static var _capacity_waiting := false # a consumer was refused a slot; retried once one is free
+static var _capacity_waiting := false
+static var _capacity_generation := -1
+static var _watching_capacity := false
 const PRUNE_EVERY := 64
 
 
@@ -79,6 +81,7 @@ static func baked(seed: int) -> bool:
 static func apply(mat: ShaderMaterial, seed: int, mode: String = "ground", slot: int = 0) -> void:
 	var bound := _bind(mat, seed, mode, slot)
 	if bound.is_empty():
+		_retry_capacity()
 		return
 	if bound.has("previous"):
 		_release_if_abandoned(int(bound.previous))
@@ -172,6 +175,7 @@ static func _slot_parameter(slot: int, suffix: String) -> String:
 static func clear_ground(mat: ShaderMaterial) -> void:
 	if is_instance_valid(mat):
 		_disable_consumer(_consumer_key(mat, 0), mat)
+		_retry_capacity()
 
 
 ## Snapshot of live consumers and the seeds they require. `effective` is disabled, unused, ready, pending,
@@ -179,6 +183,7 @@ static func clear_ground(mat: ShaderMaterial) -> void:
 static func diagnostics() -> Dictionary:
 	_sync_settings()
 	_prune_consumers()
+	_retry_capacity()
 	var requested := {ground = _requested(_settings, "ground"), sky = _requested(_settings, "sky")}
 	var consumers := {ground = [], sky = []}
 	var required_seeds := {ground = [], sky = []}
@@ -259,6 +264,7 @@ static func _sync_settings() -> void:
 ## Called on the main thread. Deferred and resumed bakes also check their unique token,
 ## so a canceled old bake cannot publish into a newly requested tile with the same seed.
 static func _cancel_tiles() -> void:
+	_capacity_waiting = false
 	if _tiles.is_empty():
 		return
 	for tile: Dictionary in _tiles.values():
@@ -427,16 +433,38 @@ static func _reclaim_unreferenced(requested_seed: int) -> bool:
 	return false
 
 
-## Consumers refused for capacity retry admission once a slot is free (bounded by MAX_TILES admissions).
+## Run after a complete rebind. A full cache can still donate a warm tile,
+## and multiple waiters may share a single newly admitted seed.
 static func _retry_capacity() -> void:
-	if not _capacity_waiting or _tiles.size() >= MAX_TILES:
+	if not _capacity_waiting:
 		return
-	_capacity_waiting = false
-	for id in _consumers.keys():
-		if _consumers.has(id) and str(_consumers[id].status) == "capacity":
+	if _capacity_generation != _generation:
+		_capacity_waiting = false
+		var full := false
+		for id in _consumers.keys():
+			var entry: Dictionary = _consumers.get(id, {})
+			if entry.get("status") != "capacity":
+				continue
+			if full and not _tiles.has(entry.seed):
+				continue
 			_sync_consumer(id)
-			if _tiles.size() >= MAX_TILES:
-				return
+			if _capacity_waiting:
+				full = true
+		_capacity_generation = _generation
+	if _capacity_waiting and not _watching_capacity:
+		# A weak owner can disappear without another material update.
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree != null:
+			_watching_capacity = true
+			tree.create_timer(0.5, true, false, true).timeout.connect(_check_waiting_owners)
+
+
+static func _check_waiting_owners() -> void:
+	_watching_capacity = false
+	if _capacity_waiting:
+		_sync_settings()
+		_prune_consumers()
+		_retry_capacity()
 
 
 ## Remove one tile. Its unique bake token disappears with it, so a deferred or awaiting bake cannot publish late.

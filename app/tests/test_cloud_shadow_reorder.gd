@@ -143,10 +143,57 @@ func _run() -> void:
 		sky.get_shader_parameter(Cache._slot_parameter(0, "_enabled")) != true
 		and sky.get_shader_parameter(Cache._slot_parameter(1, "")) == texture_a
 		and sky.get_shader_parameter(Cache._slot_parameter(1, "_enabled")) == true)
+	var serial := Cache._bake_serial
 	Cache.clear_ground(ground)
+	check("releasing ready D wakes E without refreshing the waiting sky",
+		Cache._bake_serial == serial + 1 and _keys_are([e, a, b, c])
+		and Cache._tiles[a].texture == texture_a and Cache._consumers[sky.get_instance_id()].status == "pending")
 	step = _transition(sky, [e, a, b, c])
-	check("once ground releases D the waiting layer admits E exactly once",
-		step.bakes == 1 and step.admitted == [e] and step.evicted == [d] and _keys_are([e, a, b, c]), step)
+	check("refresh after handover does not rebake", step.bakes == 0, step)
+
+	# Two separate waiters, two successive donor changes. Filling the last
+	# slot on the first release must not lose the second waiting seed.
+	_reset(keys)
+	Cache.apply_sky(sky, [a, b, c, d])
+	var other := ShaderMaterial.new()
+	other.shader = sky.shader
+	Cache.apply_sky(other, [e, f])
+	var old_token: int = Cache._tiles[d].token
+	Cache.apply_sky(sky, [a, b, c])
+	check("the second waiter survives the first admission", _keys_are([a, b, c, e]) and Cache._capacity_waiting)
+	Cache.apply_sky(sky, [a, b])
+	check("the next release admits the remaining waiter", _keys_are([a, b, e, f]) and not Cache._capacity_waiting)
+	Cache.apply_sky(sky, [a, d])
+	Cache._complete_bake(self, d, null, "stale", old_token)
+	check("the old token cannot complete a readmitted donor", Cache._tiles[d].token != old_token
+		and Cache._tiles[d].status == "pending" and Cache._tiles[d].attempts == 1)
+
+	for donor: String in ["pending", "failed", "freed"]:
+		_reset(keys)
+		Cache.apply_sky(sky, [a, b, c, d])
+		ground = ShaderMaterial.new()
+		ground.shader = Atmosphere.GROUND_SHADER
+		Cache.apply(ground, d)
+		if donor == "failed":
+			Cache._tiles[d].attempts = Cache.MAX_ATTEMPTS
+			Cache._complete_bake(self, d, null, "fixture")
+		elif donor == "freed":
+			_ready_all([a, b, c, d])
+		var peer := ShaderMaterial.new()
+		peer.shader = Atmosphere.GROUND_SHADER
+		Cache.apply(peer, e)
+		Cache.apply_sky(sky, [e, f, a, b])
+		check(donor + ": E shares the first vacancy and F waits",
+			_keys_are([a, b, d, e]) and Cache._consumers[peer.get_instance_id()].status == "pending"
+			and Cache._consumers[Cache._consumer_key(sky, 1)].status == "capacity")
+		if donor == "freed":
+			ground = null
+			await create_timer(0.75, true, false, true).timeout
+		else:
+			Cache.clear_ground(ground)
+		check(donor + ": second vacancy wakes F and stops retries",
+			_keys_are([a, b, e, f]) and not Cache._capacity_waiting)
+		peer = null
 
 	for frame in (Cache.BAKE_FRAMES + 2) * Cache.MAX_ATTEMPTS + 3:
 		await process_frame
