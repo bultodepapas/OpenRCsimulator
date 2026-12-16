@@ -163,7 +163,8 @@ func _run() -> void:
 	else:
 		report["flag"] = flag.diagnostics()
 		report["sources"] = {}
-		for source in ["res://render/flag.gd","res://render/flag_motion.gd","res://render/flag.gdshader","res://render/field.gd"]:
+		for source in ["res://render/flag.gd","res://render/flag_motion.gd","res://render/flag.gdshader",
+				"res://render/flag_deformation.gdshaderinc","res://render/field.gd"]:
 			report.sources[source] = FileAccess.get_sha256(source)
 	var file := FileAccess.open(out.path_join("capture.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(report, "  "))

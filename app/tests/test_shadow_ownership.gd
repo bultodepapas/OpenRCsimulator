@@ -502,6 +502,16 @@ func _wind_ownership(field: Node3D, manager: Node, map: Node) -> void:
 			sock._cloth.get_active_material(0).get_shader_parameter("centerline_points"))
 	_check("flag uses the published lattice", flag._fabric_material.get_shader_parameter("cloth_points") ==
 		flag.source.material_override.get_shader_parameter("cloth_points"))
+	var clock := preload("res://render/shader_clock.gd")
+	var fabric := sock._cloth.get_active_material(0) as ShaderMaterial
+	fabric.set_shader_parameter("cue_clock", -1.0)
+	detail._process(0.0)
+	var previous: int = sock.redraw_count
+	clock.update(1.25, Vector3.RIGHT)
+	detail._process(0.0)
+	detail._process(0.0)
+	_check("only the inflated legacy sleeve follows the shared clock", sock.redraw_count == previous + 1
+		and sock._fabric_material.get_shader_parameter("cue_clock") < 0.0)
 	manager.suppress_sources([sock.source])
 	flag.source.visible = false
 	detail._process(0.0)

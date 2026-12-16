@@ -24,6 +24,7 @@ var _fit := Core.new()
 var _rows := PackedVector4Array()
 var _opacity := 0.0
 var _screen: ShaderMaterial
+var _fixtures: Dictionary = {}
 var _fit_area := AREA
 var _bounds := AREA
 var _pending_draw := false
@@ -169,6 +170,8 @@ func _update_view(force := false) -> void:
 	var box := _scenery.global_transform * _bounds
 	var visible := camera == null or box.has_point(camera.get_camera_transform().origin) \
 			or Core.relevant(camera, box.grow(1.0), _sun, profile.range_m)
+	if visible and not _fixtures.is_empty():
+		_update_fixtures(camera)
 	if _pending_draw:
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if visible else SubViewport.UPDATE_DISABLED
 		_pending_draw = not visible
@@ -234,28 +237,58 @@ func _collect_hardware(world: Node) -> void:
 	if lights != null:
 		for pole in lights.get_children():
 			if pole is MeshInstance3D and pole.get_meta("physical_structure", false):
-				_mesh(pole)
+				_fixture(pole, "lights")
 	var lighting := world.get_node_or_null("AirfieldLighting")
 	if lighting != null:
 		for head in lighting.get_children():
 			if str(head.name).ends_with("_housing"):
 				var housing := head.get_node_or_null("LampHead/HousingAndArm") as MeshInstance3D
 				if housing != null:
-					_mesh(housing)
+					_fixture(housing, "lights")
 		# The crossarm and runway edge posts share one indivisible batch.
 		# Extend only its light fit, never admission of more scenery cells.
 		var posts := lighting.get_node_or_null("RunwayFixtureHardware") as MeshInstance3D
-		if posts != null and posts.mesh != null:
-			var local := _scenery.global_transform.affine_inverse() * posts.global_transform
-			var box := local * posts.mesh.get_aabb()
-			var runway := AREA.expand(Vector3(0, 0, -22))
-			if runway.encloses(box):
-				_fit_area = AREA.merge(box)
-				_proxy(posts, posts.mesh, local)
+		if posts != null:
+			_fixture(posts, "posts", AREA.expand(Vector3(0, 0, -22)))
 	var pit := world.get_node_or_null("Campfire/ScaledVisuals/CampfireBase")
 	if pit != null:
 		for solid in pit.find_children("*", "MeshInstance3D", true, false):
-			_mesh(solid)
+			_fixture(solid, "firepit")
+
+
+func _fixture(source: MeshInstance3D, group: String, region := AREA) -> void:
+	if source.mesh == null:
+		return
+	var local := _scenery.global_transform.affine_inverse() * source.global_transform
+	var box := local * source.mesh.get_aabb()
+	if not region.encloses(box):
+		return
+	_fit_area = _fit_area.merge(box)
+	_proxy(source, source.mesh, local)
+	if not _fixtures.has(group):
+		_fixtures[group] = {bounds = box, sources = [], cached = false}
+	var batch: Dictionary = _fixtures[group]
+	batch.bounds = batch.bounds.merge(box)
+	batch.sources.append(source)
+
+
+# On a light or geometry change, admit only groups that could shade this
+# view. A camera cut can add a missing group. Never redraw to evict one.
+func _update_fixtures(camera: Camera3D) -> void:
+	var reset := _pending_draw
+	for key in _fixtures:
+		var batch: Dictionary = _fixtures[key]
+		if batch.cached and not reset:
+			continue
+		var box: AABB = _scenery.global_transform * (batch.bounds as AABB)
+		var needed := Core.relevant(camera, box.grow(0.4), _sun, profile.range_m)
+		if not reset and not needed:
+			continue
+		for source: MeshInstance3D in batch.sources:
+			var proxy: GeometryInstance3D = _copies[source][0]
+			proxy.visible = needed and source.is_visible_in_tree()
+		batch.cached = needed
+		_pending_draw = _pending_draw or needed
 
 
 func _mesh(source: MeshInstance3D) -> void:

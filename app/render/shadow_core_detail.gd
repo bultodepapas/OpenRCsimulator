@@ -177,6 +177,7 @@ func _update_grass(camera: Camera3D) -> void:
 func _disable(slot: String) -> void:
 	if _layers.erase(slot):
 		_screen.set_shader_parameter(slot + "_opacity", 0.0)
+		_screen.set_shader_parameter(slot + "_map", null)
 
 
 func _layer(slot: String, viewport: SubViewport, origin: Vector3, rows: PackedVector4Array, draw := 0) -> void:

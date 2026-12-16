@@ -67,8 +67,12 @@ func update(parent: Node, camera: Camera3D, fit: Core, sun: Vector3, profile: Di
 	for parameter: String in parameters:
 		inputs.append(material.get_shader_parameter(parameter))
 	# No flutter in a deflated sleeve. Keep the same resting tolerance as the planar mask.
-	if source != _cloth and float(inputs[first + 2]) <= Sock.FLUTTER_INFLATION_EPSILON:
-		inputs[first + 3] = 0.0
+	if source != _cloth:
+		if float(inputs[first + 2]) <= Sock.FLUTTER_INFLATION_EPSILON:
+			inputs[first + 3] = 0.0
+		elif float(inputs[first + 3]) < 0.0:
+			# Preserve the shader's negative selector, but invalidate on its actual clock.
+			inputs.append(Sock.Clock.last_clock)
 	if inputs == _signature:
 		return true
 	var pixels: int = profile.wind

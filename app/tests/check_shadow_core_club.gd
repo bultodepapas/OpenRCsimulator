@@ -2,6 +2,7 @@
 ## C++ fitter. --out=<directory> saves the runway and depth map for inspection.
 extends SceneTree
 
+const Field := preload("res://render/field.gd")
 const Scenery := preload("res://scenery/scenery.gd")
 const Detail := preload("res://render/field_detail_preferences.gd")
 const Population := preload("res://scenery/population.gd")
@@ -15,6 +16,8 @@ const CLUB_VIEWS := [
 	["pits", Vector3(-32, 9, 4), Vector3(-32, 1, 21)],
 	["parked", Vector3(-52, 3, 12), Vector3(-48, 0.6, 19)],
 	["parking", Vector3(0, 12, 28), Vector3(-10, 0, 42)],
+	["shed", Vector3(-28, 5, 35), Vector3(-33, 1, 40)],
+	["pavilion", Vector3(10, 7, 11), Vector3(0, 1.5, 22)],
 	["fence", Vector3(9, 4, -8), Vector3(7, 0, 1)]]
 var _out := ""
 var _failed := false
@@ -170,6 +173,12 @@ func _run() -> void:
 	await _frames()
 	_check(flight.session.sim.tick > tick and projector.shadow_core != null, "flight advances with ShadowCore")
 	await _capture("flying")
+	flight.process_mode = Node.PROCESS_MODE_DISABLED
+	flight._hud.hide()
+	flight._panel.get_parent().hide()
+	var held_tick: int = flight.session.sim.tick
+	await _check_wind(flight._field_node, flight._camera)
+	_check(flight.session.sim.tick == held_tick, "wind fixture leaves simulation held")
 	flight.free()
 	DirAccess.remove_absolute(path)
 	await process_frame
@@ -252,16 +261,27 @@ func _check_scenery(flight: Node, projector: Node) -> void:
 # (especially the aircraft parked under the shelter) contributes no depth.
 func _check_groups(field: Node) -> void:
 	var groups := {"trees": [], "shelters": [], "parked": [], "people": [], "vehicles": [], "fence": [],
+		"shed_roof": [], "shed_cell": [], "pavilion_roof": [], "pavilion_cell": [],
 		"poles": [], "housings": [], "posts": [], "firepit": []}
+	var buildings := {"prop:shed:00": "shed", "prop:pavilion:00": "pavilion"}
 	for source: Node in field._copies:
 		var group := ""
 		match source.get_parent().name:
+			&"BuildingRoofs":
+				var id: String = source.get_meta("damage_motion_id", "")
+				if buildings.has(id):
+					group = buildings[id] + "_roof"
 			&"ParkedAircraft": group = "parked"
 			&"Population": group = "people" if source.get_meta("source_asset") in Population.HUMAN_POSES else "vehicles"
 			&"ImportedVegetationBatches":
 				if source.is_in_group(Detail.TREES):
 					group = "trees"
-		if str(source.name).begins_with("PitShelter_"):
+		if str(source.name).begins_with("cell_"):
+			for part: Dictionary in source.get_meta("damage_ranges", []):
+				if buildings.has(part.id):
+					group = buildings[part.id] + "_cell"
+					break
+		elif str(source.name).begins_with("PitShelter_"):
 			group = "shelters"
 		elif source.name == "flightline_barrier":
 			group = "fence"
@@ -324,7 +344,6 @@ func _check_detail(flight: Node, projector: Node, screen: CanvasLayer) -> void:
 	var pose := camera.transform
 	var fov := camera.fov
 	var detail: Node = manager.club_map.detail
-	await _check_wind(manager.club_map, camera)
 	var plants: Node3D = flight._field_node.get_node("NearGrass")
 	var tallest := 0.0
 	var target := Vector3.ZERO
@@ -432,8 +451,29 @@ func _check_detail(flight: Node, projector: Node, screen: CanvasLayer) -> void:
 		camera.transform = pose
 
 
-func _check_wind(field: Node, camera: Camera3D) -> void:
+func _check_wind(owner: Node3D, camera: Camera3D) -> void:
+	# The calm flag hangs almost edge-on to the stock sun. Drive the normal
+	# presentation wind path after the flight checks for a readable silhouette.
+	var field: Node = owner.get_node("ProjectedFieldShadows").club_map
 	var detail: Node = field.detail
+	var wind := [0.0, 7.0, 0.0]
+	Field.reset_wind(owner, 0.0, wind)
+	for step in range(1, 241):
+		Field.advance_wind(owner, step / 120.0, wind)
+	Field.update_wind(owner, 2.0, Vector3(7, 0, 0))
+	camera.near = 0.05
+	camera.position = Vector3(0, 20, 0)
+	camera.look_at(camera.position + Vector3(0.0, 1.0, -0.1))
+	var mast := owner.get_parent().get_node("FieldLights/field_mast_pole")
+	field._visibility(mast)
+	await _frames()
+	_check(not field._copies[mast][0].visible, "an upward view skips the dirty light hardware")
+	camera.position = Vector3(8, 5, -3)
+	camera.look_at(Vector3(6, 0, 2))
+	await RenderingServer.frame_post_draw
+	_check(field._copies[mast][0].visible, "a camera cut restores light hardware")
+	if not _out.is_empty():
+		await _capture("mast")
 	var sun: Vector3 = field._sun
 	for slot in ["flag", "sock"]:
 		_check(detail.wind.has(slot), "wind caster " + slot)
@@ -444,18 +484,24 @@ func _check_wind(field: Node, camera: Camera3D) -> void:
 		if slot == "sock":
 			tip.y += cue.source.get_meta("windsock_dimensions").height_m
 		var ground := tip - sun * (tip.y / sun.y)
-		camera.position = ground + Vector3(0, 4.2, 3)
-		camera.look_at(ground)
+		camera.position = ground + Vector3(0, 4.2, -3)
+		camera.look_at(ground + Vector3.RIGHT)
 		camera.fov = 50
 		await RenderingServer.frame_post_draw
 		_check(not camera.is_position_in_frustum(tip) and cue.viewport != null and cue.viewport.size.x == field.profile.wind,
 			slot + " projects into view on the first frame with its attachment offscreen")
 		await _isolated_layer(detail, slot)
 		var draws: int = cue.redraw_count
+		if not _out.is_empty():
+			var center := (ground + tip) * 0.5 + Vector3.RIGHT
+			camera.position = center + Vector3(0, 3, 1.5 * tip.y)
+			camera.look_at(center)
+			await _capture(slot + "_overview")
 		camera.position = Vector3(0, 15, -1000)
 		camera.look_at(camera.position + Vector3.FORWARD)
 		await _frames()
-		_check(cue.viewport.size.x == 2 and cue.redraw_count == draws, slot + " releases when out of view")
+		_check(cue.viewport != null and cue.viewport.size.x == 2 and cue.redraw_count == draws,
+			slot + " releases when out of view")
 
 
 func _isolated_layer(detail: Node, layer: String) -> void:
