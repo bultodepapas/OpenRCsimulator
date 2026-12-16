@@ -60,6 +60,12 @@ vec2 eye_axis_bounds(float component, float forward, float sin_cut, float scale,
 	return extent;
 }
 
+float ghost_edge(vec2 uv) {
+	return min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+}
+
+const float GHOST_FADE_START = -0.1;
+
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
 	sun_view = normalize((VIEW_MATRIX * vec4(source_dir, 0.0)).xyz);
@@ -68,7 +74,10 @@ void vertex() {
 	bool perspective = abs(PROJECTION_MATRIX[3][3]) < 0.5;
 	sun_valid = perspective && sun_view.z < -1e-4 && clip.w > 1e-6 ? 1.0 : 0.0;
 	sun_uv = clip.xy / max(clip.w, 1e-6) * 0.5 + 0.5;
-	if (pass_kind == 1) {
+	if (pass_kind == 1 && (sun_valid <= 0.0 || ghost_edge(sun_uv) <= GHOST_FADE_START)) {
+		// The whole ghost pass is transparent. Collapse only its quad.
+		POSITION.xy = vec2(0.0);
+	} else if (pass_kind == 1) {
 		vec2 axis = vec2(0.5) - sun_uv;
 		vec2 first = sun_uv + axis * GHOST_FIRST;
 		vec2 last = sun_uv + axis * GHOST_LAST;
@@ -213,7 +222,7 @@ void secondary_pass(vec3 ray, vec2 screen_uv, float scale, float aspect, out vec
 	float positions[5] = float[](GHOST_FIRST, 0.8, 1.15, 1.55, GHOST_LAST);
 	float sizes[5] = float[](0.012, 0.035, 0.02, GHOST_MAX_RADIUS, 0.03);
 	vec3 tints[5] = vec3[](vec3(1.0, 0.75, 0.4), vec3(0.4, 1.0, 0.6), vec3(0.6, 0.6, 1.0), vec3(1.0, 0.6, 0.9), vec3(0.7, 0.9, 1.0));
-	float edge_fade = smoothstep(-0.1, 0.15, min(min(sun_uv.x, 1.0 - sun_uv.x), min(sun_uv.y, 1.0 - sun_uv.y)));
+	float edge_fade = smoothstep(GHOST_FADE_START, 0.15, ghost_edge(sun_uv));
 	vec3 color = vec3(0.0);
 	for (int g = 0; g < 5; g++) {
 		vec2 at = sun_uv + axis * positions[g];
