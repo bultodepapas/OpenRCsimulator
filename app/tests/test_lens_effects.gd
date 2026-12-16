@@ -385,6 +385,35 @@ func _stack_checks() -> void:
 	for child: Node in layer.get_children():
 		shown = shown or (child as CanvasItem).visible
 	_check("after the warm-up nothing is drawn until something happens", not shown)
+	var sun := DirectionalLight3D.new()
+	holder.add_child(sun)
+	stack._sun = sun
+	stack._camera_velocity = Vector3.FORWARD * 30.0
+	for i in 120:
+		stack._advance_wetness(1.0 / 60.0, 1.6, true)
+		stack._advance_blood(0.0)
+		stack._apply_visibility()
+	_check("light rain at flying speed keeps wetness without drawing a discarded film",
+		is_equal_approx(stack._wetness, 0.1) and not stack._film.visible)
+	sun.rotation.y = PI
+	stack._advance_blood(0.0)
+	stack._apply_visibility()
+	_check("a turn into sunlight restores the halo on the first frame", stack._film.visible
+		and float(stack._film_material.get_shader_parameter("sun_strength")) > 0.0)
+	sun.rotation.y = 0.0
+	for wet: float in [0.10, 0.15, 0.151, 0.25]:
+		stack._wetness = wet
+		stack._advance_blood(0.0)
+		stack._apply_visibility()
+		_check("wet bead cutoff %.3f" % wet, stack._film.visible == (wet > 0.15))
+	stack._wetness = 0.1
+	for channel: String in ["_oil", "_dust"]:
+		stack.set(channel, 0.0019)
+		stack._advance_blood(0.0)
+		stack._apply_visibility()
+		_check("a trace of %s still contributes on wet glass" % channel, stack._film.visible)
+		stack.set(channel, 0.0)
+	stack.reset()
 	stack.debug_blood(1.0)
 	stack.advance(1.0 / 60.0, 1.0, false)
 	var snap: Dictionary = stack.snapshot()

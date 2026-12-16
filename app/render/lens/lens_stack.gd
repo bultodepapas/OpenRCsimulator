@@ -150,6 +150,7 @@ var _cracked := false
 var _crash_seen := false
 var _wetness := 0.0
 var _wet_clock := 0.0
+var _film_glint := Vector3(-1.0, -1.0, 0.0)
 var _last_surface_tick := -1000000
 ## Accumulated fall of the rain streaks (render metres): integrating the changing fall velocity keeps every streak
 ## continuous when wind or the rain rate changes, instead of jumping by Δv × clock.
@@ -585,9 +586,7 @@ func advance(delta: float, clock_s: float, paused: bool) -> void:
 
 ## Drops and wet splats catch the sun (or moon): their highlight turns toward its screen position and brightens when
 ## it shines into the lens. Reads the scene's DirectionalLight3D; never changes it.
-func _apply_sun_glint(material: ShaderMaterial) -> void:
-	if material == null:
-		return
+func _sun_glint() -> Vector3:
 	var uv := Vector2(-1.0, -1.0)
 	var strength := 0.0
 	if is_instance_valid(_sun) and _sun.visible:
@@ -598,8 +597,12 @@ func _apply_sun_glint(material: ShaderMaterial) -> void:
 			uv = _camera.unproject_position(target) / size
 			var facing := clampf(toward.dot(-_camera.global_basis.z), 0.0, 1.0)
 			strength = clampf(_sun.light_energy, 0.0, 2.0) * facing * facing
-	material.set_shader_parameter("sun_uv", uv)
-	material.set_shader_parameter("sun_strength", strength)
+	return Vector3(uv.x, uv.y, strength)
+
+
+func _apply_sun_glint(material: ShaderMaterial, glint: Vector3) -> void:
+	material.set_shader_parameter("sun_uv", Vector2(glint.x, glint.y))
+	material.set_shader_parameter("sun_strength", glint.z)
 
 
 ## A material created after the scale was measured gets it at once (lazy channels, debug calls).
@@ -847,7 +850,7 @@ func _advance_rain(dt: float, clock_s: float) -> void:
 	_pool.step(dt, aspect, gravity, focus, air, lateral, raining, inertia.limit_length(4.0))
 	_drop_material.set_shader_parameter("focus_lod", float(profile.focus) * float(_tier.get("focus_lod", 1.5)) / 1.5)
 	_drop_material.set_shader_parameter("flash", flash)
-	_apply_sun_glint(_drop_material)
+	_apply_sun_glint(_drop_material, _sun_glint())
 	_pool.write(_drops_node.multimesh, _viewport_size().y, raining, gravity)
 
 
@@ -882,8 +885,12 @@ func _advance_blood(dt: float) -> void:
 	elif not _stamps.is_empty():
 		# Lens splatter has no curtain clock: its splats darken over their own life.
 		_blood_dry = minf(_blood_dry + dt / SPLATTER_LIFE_S, 1.0)
-	# A hidden film needs no uniforms: nothing it would draw is active.
-	if _film_material == null or not (_blood_active or _pulse > 0.002 or _dust > 0.002 or _oil > 0.002 or _wetness > 0.002):
+	# Re-evaluate even when hidden so turning into the light restores the halo immediately.
+	if _film_material == null:
+		return
+	if _wetness > 0.0:
+		_film_glint = _sun_glint()
+	if not _film_needed():
 		return
 	var colour: Dictionary = COLOURS.get(str(settings.get("colour", "red")), COLOURS.red)
 	_film_material.set_shader_parameter("curtain_on", 1.0 if _blood_active else 0.0)
@@ -900,8 +907,8 @@ func _advance_blood(dt: float) -> void:
 	_film_material.set_shader_parameter("dry_albedo", colour.dry)
 	_film_material.set_shader_parameter("pulse", _pulse)
 	_film_material.set_shader_parameter("wetness", _wetness)
-	if _wetness > 0.002:
-		_apply_sun_glint(_film_material)
+	if _wetness > 0.0:
+		_apply_sun_glint(_film_material, _film_glint)
 	_film_material.set_shader_parameter("wet_clock", fposmod(_wet_clock, 1000.0))
 	_film_material.set_shader_parameter("wet_focus", float(VIEW_RAIN.get(_view(), VIEW_RAIN.chase).focus))
 	_film_material.set_shader_parameter("dust", _dust)
@@ -1014,10 +1021,21 @@ func _write_stamps() -> void:
 	_stamp_material.set_shader_parameter("blood_albedo", colour.albedo)
 
 
+func _film_needed() -> bool:
+	if _blood_active or _pulse > 0.002 or _dust > 0.002 or _oil > 0.002:
+		return true
+	if _wetness <= 0.002:
+		return false
+	# lens_film: static_drops <= 1 and beads begin above 2 * wetness = 0.30.
+	# Even trace grime can contribute when wetness already admitted the film.
+	return _wetness > 0.15 or _pulse > 0.0 or _dust > 0.0 or _oil > 0.0 \
+		or (_film_glint.x >= 0.0 and _film_glint.z > 0.0)
+
+
 func _apply_visibility() -> void:
 	var warming := _warmup_frames > 0
 	if _film != null:
-		_film.visible = warming or _blood_active or _pulse > 0.002 or _dust > 0.002 or _oil > 0.002 or _wetness > 0.002
+		_film.visible = warming or _film_needed()
 	if _stamps_node != null:
 		_stamps_node.visible = warming or not _stamps.is_empty()
 	if _drops_node != null:
