@@ -30,20 +30,29 @@ Point normal(View view, Vertex a, Vertex b, Vertex c) {
     };
     const auto u = edge(b), v = edge(c);
     const Point n{u.y*v.z-u.z*v.y,u.z*v.x-u.x*v.z,u.x*v.y-u.y*v.x};
-    const auto facing = view.altitude>0 ? view.slope*n.x+n.y : .6*n.y+.8*n.z;
+    double facing = view.altitude>0 ? view.slope*n.x+n.y : .6*n.y+.8*n.z;
+    if (view.perspective) {
+        const double y = a.y + (a.role>7 ? 0. : view.lift);
+        const double z = a.z*view.heading + (a.role>7 ? 0. : view.travel);
+        facing = n.x*(view.center-a.x*view.heading)+n.y*(9.6-y)+n.z*(12.8-z);
+    }
     const auto length = std::hypot(n.x,n.y,n.z);
     if (!(length>0)) throw std::runtime_error("degenerate Stik lighting witness");
     const double scale = std::copysign(1.,facing)/length;
     return {n.x*scale,n.y*scale,n.z*scale};
 }
 
+double axialDepth(View view, double depth) {
+    return view.perspective ? 16/(1.5-depth) : 32*depth;
+}
+
 // Intersect a ray through the actual map texel with the deformed triangle
 // plane. Recover the receiver from the independent camera raster and invert
 // each projection explicitly. Coordinates are relative to the same model CG.
 double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n, size_t& texel, ApronTile tile) {
-    const double scale = double(view.width)/width;
+    const double scale = double(view.width)/width * (view.perspective ? axialDepth(view,face.depth)/16 : 1);
     const double u = view.center+(x+.5-width/2)*scale, v = (y+.5-height/2)*scale;
-    const double t = (.5-face.depth)*(view.altitude>0 ? 4 : 32);
+    const double t = view.perspective ? 16-axialDepth(view,face.depth) : (.5-face.depth)*(view.altitude>0 ? 4 : 32);
     Point p{u,.6*t-.8*v,.6*v+.8*t};
     if (view.altitude>0) {
         const double c = 1/std::hypot(1.,view.slope);
@@ -72,7 +81,7 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
     return z;
 }
 
-// Independent binary64 orthographic projection and barycentric depth at texel centres.
+// Independent binary64 projection and barycentric depth at texel centres.
 // Compare actual triangle coverage, including holes and thin components.
 enum class Layer { Combined, Aircraft, Field, Runway };
 std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool eye, double snap = 0,
@@ -113,6 +122,11 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             const double scale = width/double(view.width);
             q = {width/2 + (x-view.center)*scale, height/2 + (.6*zWorld-.8*y)*scale,
                  .5 - (.6*y+.8*zWorld)/32};
+            if (view.perspective) {
+                const double distance = 16-.6*y-.8*zWorld;
+                const double lens = 16*scale/distance;
+                q = {width/2+(x-view.center)*lens,height/2+(.6*zWorld-.8*y)*lens,1.5-16/distance};
+            }
             if (view.altitude > 0) {
                 const double c = 1/std::hypot(1.,view.slope);
                 q = {width/2 + (c*(x-view.slope*y)-view.center)*scale, height/2 + zWorld*scale,
@@ -763,6 +777,12 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         if (view.sweep) {
             if (station>21 || pose!=0 || view.heading!=(station<=10 ? 1 : -1) || view.travel!=-step/64.f)
                 throw std::runtime_error("wrong Stik fade trajectory");
+            if (view.perspective) {
+                const float expected = view.crop ? (88+step)/64.f : (112+step)/32.f;
+                if (view.width!=expected || view.pan==view.crop)
+                    throw std::runtime_error("wrong Stik lens trajectory");
+                std::cout << " perspective=1 lens_m=" << view.width;
+            }
             if (view.pan) {
                 if (!fitted || view.center!=step/32.f || view.hideRoof!=(std::abs(step)<=2) ||
                     view.field.u!=step*10/512.f || view.field.v!=-step/512.f)
@@ -849,9 +869,14 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     for (int y = 0; y < height; ++y) {
         const int64_t numer = int64_t(2*y+1-height)*spanMM*side*5;
         const int64_t denom = 4LL*1000*3*width;
-        const int v = int(std::floor(side/2 - view.field.v*side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
+        const double row = (y+.5-height/2)*view.width/width;
+        const double ratio = view.perspective ? 12/(12+row) : 1;
+        const double groundZ = row*ratio/.6;
+        const int v = view.perspective ? int(std::floor(side/2+(groundZ-view.field.v)*side/2)) :
+            int(std::floor(side/2 - view.field.v*side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
         const double actorPitch = double(view.actor.span)/side;
-        const int actorRow = fitted ? int(std::floor(side/2-view.actor.v/actorPitch+
+        const int actorRow = view.perspective ? int(std::floor(side/2+(groundZ-view.actor.v)/actorPitch)) :
+            fitted ? int(std::floor(side/2-view.actor.v/actorPitch+
             double(numer)/(denom*view.actor.span*.5))) : v;
         for (int x = 0; x < width; ++x) {
             const auto sample = diagnostics.subspan(2*(y*width+x), 2);
@@ -901,12 +926,12 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                         const bool deviceA = inside && blocks(actorDepth[at]);
                         const bool expectedShadow = paired ? occludes(field[tap].depth) || a : occludes(reference[tap].depth);
                         // Keep the ideal fade independent of device depth.
-                        const double axial = 32.*face.depth;
+                        const double axial = axialDepth(view,face.depth);
                         const auto ideal = paired ? visibility(occludes(field[tap].depth),a,axial)
                                                   : float(!expectedShadow);
-                        const auto rounded = paired ? visibility(occludes(gridField[tap].depth),inside && blocks(gridActor[at].depth),32.*snappedEye[y*width+x].depth)
+                        const auto rounded = paired ? visibility(occludes(gridField[tap].depth),inside && blocks(gridActor[at].depth),axialDepth(view,snappedEye[y*width+x].depth))
                                                     : float(!occludes(snapped[tap].depth));
-                        const auto sampled = paired ? visibility(occludes(fieldDepth[tap]),deviceA,32.*sample[1])
+                        const auto sampled = paired ? visibility(occludes(fieldDepth[tap]),deviceA,axialDepth(view,sample[1]))
                                                     : float(!occludes(depth[tap]));
                         const bool correct = matches(direct,ideal);
                         extraSelf += !correct && direct<ideal;
@@ -958,7 +983,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 if (sample[1]!=1) throw std::runtime_error("unexpected runway shadow");
                 continue;
             }
-            const double worldX = view.center + (x+.5-width/2)*view.width/width;
+            const double worldX = view.center + (x+.5-width/2)*view.width/width*ratio;
             const double receiverX = view.altitude > 0 ? worldX*std::hypot(1.,view.slope)-double(view.slope)*view.altitude : worldX;
             const int u = int(std::floor((1-view.field.u+receiverX*view.light_y+double(view.altitude)*view.light_x)*side/2));
             const bool inside = u >= 0 && u < side && v >= 0 && v < side;
@@ -974,7 +999,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                     const double centerU = view.actor.u+(col+.5-side/2)*actorPitch;
                     const double actorPlane = fitted ? std::min(1.,.5-centerU*view.light_x/(4*view.light_y)) : plane;
                     const bool w = field[tap].depth<plane, a = covered && actor[at].depth<actorPlane;
-                    const double axial = 16-.8*(y+.5-height/2)*view.width/(.6*width);
+                    const double axial = 16-.8*groundZ;
                     ideal = visibility(w,a,axial);
                     rounded = visibility(gridField[tap].depth<plane,covered && gridActor[at].depth<actorPlane,axial);
                     if (matches(sample[1],ideal) && ideal==rounded && (fieldDepth[tap]<plane)==w &&

@@ -5,6 +5,7 @@
 #define H3 vec3
 #define H4 vec4
 #include "../horizon.inc"
+#include "../zoom.inc"
 #include "../club.inc"
 
 #ifndef STIK_OFF
@@ -22,6 +23,7 @@ layout(location = 2) out vec2 diagnostics;
 #endif
 
 void main() {
+    float distanceM = apronDistance(draw.vertices[1]);
     vec3 edges = cross(dFdx(world), dFdy(world));
     float v = 1.0;
     vec3 color;
@@ -40,14 +42,13 @@ void main() {
             vec2 delta = (gl_FragCoord.xy - 0.5 * extent) * draw.vertices[0].w;
             float height = draw.vertices[1].z;
             vec2 ground = delta / vec2(extent.x, (height > 0.0 ? 1.0 : 0.6) * extent.x) + draw.eye.xy;
+            if (distanceM>0.0) ground = apronGround(delta/extent.x,draw.eye.x,distanceM);
             vec3 p = lightPosition(vec3(ground.x, 0.0, ground.y));
             if (height > 0.0)
                 p.x = 0.5 + (ground.x * draw.vertices[2].z + draw.vertices[2].w) / draw.light.z;
             vec2 size = vec2(textureSize(depthMap, 0));
             vec2 texel = p.xy * size;
-            // At 3.6 m width the row pitch is exactly 1.6 texels. Treat the
-            // binary32 uncertainty around a whole row as an exact boundary.
-            if (abs(texel.y - round(texel.y)) < 1.0 / 4096.0) texel.y = round(texel.y);
+            texel.y = apronRow(texel.y,distanceM,delta.y,extent.x,draw.cascade.y,draw.light.z,size.y);
             if (all(greaterThanEqual(texel, vec2(0))) && all(lessThan(texel, size))) {
                 ivec2 tap = ivec2(texel);
                 // Compare at the texel centre on the runway. A tyre can cross the plane.
@@ -57,14 +58,14 @@ void main() {
                 v = depth < 1.0 && depth < receiver ? 0.0 : 1.0;
 #ifdef STIK_SPLIT
                 vec2 at = apronTexel(vec2(ground.x*draw.light.y,ground.y),draw.inset,size.x);
-                if (abs(at.y-round(at.y))<1.0/4096.0) at.y=round(at.y);
+                at.y = apronRow(at.y,distanceM,delta.y,extent.x,draw.inset.y,draw.inset.z,size.y);
                 if (draw.flags.w==14u) at=texel;
                 float a = 1.0;
                 if (apronInside(at,size.x)) {
                     float stored = texelFetch(aircraftMap,ivec2(at),0).r;
                     a = stored<1.0 && stored<apronRunway(at.x,draw.inset,draw.light,size.x) ? 0.0 : 1.0;
                 }
-                float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w);
+                float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM);
                 v = fieldVisibility(v,a,fade,draw.flags.w==7u);
 #endif
             }
@@ -75,6 +76,7 @@ void main() {
         if (draw.flags.z == 1u) color = vec3(0.42, 0.46, 0.49);
     } else {
         vec3 eye = draw.vertices[1].z > 0.0 ? vec3(draw.vertices[2].yx,0) : vec3(0,0.6,0.8);
+        if (distanceM>0.0) eye = vec3(draw.eye.x,0,0)+distanceM*eye-world;
         vec3 n = dot(edges,edges)>0.0 ? normalize(edges) : vec3(0);
         if (dot(n,eye)<0.0) n = -n;
         if (draw.vertices[1].z > 0.0 && world.y < -draw.vertices[1].z) discard;
@@ -113,7 +115,7 @@ void main() {
                 vec2 delta = (floor(at)+0.5-at)*draw.inset.z/size;
                 a = actorDepth(q.z,texelFetch(aircraftMap,ivec2(at),0).r,incident,delta.x,delta.y,nu,n.z);
             }
-            float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w);
+            float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM);
             v = fieldVisibility(v,a,fade,draw.flags.w==7u);
 #endif
             if (draw.flags.z==4u) v=1.0;

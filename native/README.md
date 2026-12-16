@@ -293,6 +293,24 @@ At `2cdbf59f2` the [Ubuntu](https://github.com/bultodepapas/OpenRCsimulator/acti
 
 The pan uses one directional light, a fixed field span and a scripted camera. Multi-layer split movement, pilot perspective, contact quality, resource pressure and display performance remain open.
 
+### Moving Stik perspective
+
+Run `ctest --test-dir "$build" -V -R '_apron_zoom'` with device tests enabled. Both modes use the [moving grids](#independent-apron-grids), a 16 m eye distance and 11 lens widths per heading. Every primary draw has a forced 1 m request that must recover the same complete 1.375 m tile before drawing. Require identical paired RGB. `bad-backup` uploads the rejected tile width on the backup draw and must change the image. Keep the separate lens delay, fade delay and missing off-camera caster failures.
+
+- `apron-zoom` pans while the target width changes from 3.34375 to 3.65625 m and back. Hide the roof in the middle five stations of each pass. The full sweep must still identify aircraft self-shadow, roof shadow on the aircraft and aircraft shadow on the ramp. A wider exploratory sweep lost the last joint aircraft and field witness at 4 m on Vulkan. Leave that lens unqualified.
+- `apron-zoom-crop` keeps the Stik outside the view and changes the width from 1.296875 to 1.453125 m and back. Verify its shadow on both the ramp and exposed runway.
+
+The [shader](render/device/zoom.inc) reconstructs axial depth for the fade and intersects the pixel ray with the runway. Near a texel edge, compare the undivided ray to that edge. The orthographic tie rule moved 251 pixels to a different result from the snapped reference at submission 11 on Ángela (3.5 m). Keep the [binary64 comparison](render/device/stik_check.cpp) and the 80-pixel rejection limit.
+
+16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `1b0babe4f0a1b3bbc68ef3c91997aedc6e6b30c8a3697ab18d7377626961284d`. Both devices matched all 22 fallback pairs per mode. Counts are minimum transfer samples per view. The last column gives the maximum snapped runway differences across both modes.
+
+| Device | Roof → aircraft | Aircraft → ramp | Aircraft → aircraft | Off-camera aircraft → runway | Maximum differences |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Uranio · Vulkan 1920×1080 | 11,876 | 4,237 | 4,459 | 1,468 | 1 |
+| Ángel · Metal 2560×1600 | 23,137 | 7,539 | 8,029 | 2,569 | 3 |
+
+The aircraft translates with a fixed control pose. The scripted camera and forced preflight fit do not establish pilot visibility, articulated flight or recovery from allocation failure.
+
 ## Stik phase search
 
 Run `BUILD/tests/shadows/shadow_stik_phases native/assets/stik.asset` in a release build for the offline part of [3.2a](../docs/plans/native-shadows/math.md#joint-phase-and-local-refinement). Add `--all` for every sample. The [part table](render/device/phase_grid.hpp) uses the pinned intact index order. It isolates eight straight nose wire segments between the coil and the axle bend, the left main axle sleeve, the aluminum nose hub and the rubber nose tire. Keep the wire triangles fixed by identity through 60 mm nose compression. The left sleeve is stationary.

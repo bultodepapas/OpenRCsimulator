@@ -186,6 +186,11 @@ vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     if (d.flags.w == 6 && vertices[i].w == 9) p.y = 0;
     float2 xy = float2(p.x,0.6*p.z-0.8*p.y);
     float4 clip = clipSpace(2*(xy-d.eye.xy)*d.eye.zw,0.5-(0.6*p.y+0.8*p.z)/32);
+    float distanceM = apronDistance(d.vertices[1]);
+    if (distanceM>0) {
+        clip = apronClip(p,d.eye,distanceM);
+        clip.y = -clip.y;
+    }
     if (d.vertices[1].z > 0) {
         float2 cs = d.vertices[2].xy;
         float2 screen = float2(p.x*cs.x-p.y*cs.y,p.z);
@@ -199,6 +204,8 @@ vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
 float3 stikNormal(Varying in, constant Draw& d) {
     float3 edges = cross(dfdx(in.world),dfdy(in.world));
     float3 eye = d.vertices[1].z > 0 ? float3(d.vertices[2].yx,0) : float3(0,0.6,0.8);
+    float distanceM = apronDistance(d.vertices[1]);
+    if (distanceM>0) eye = float3(d.eye.x,0,0)+distanceM*eye-in.world;
     float3 n = dot(edges,edges)>0 ? normalize(edges) : float3(0);
     return dot(n,eye)<0 ? -n : n;
 }
@@ -222,6 +229,7 @@ Pixel stikColor(Varying in, constant Draw& d, float incident, float v) {
 Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                 depth2d<float,access::read> aircraft) {
     float v = 1;
+    float distanceM = apronDistance(d.vertices[1]);
     float3 n = stikNormal(in,d);
     float incident = dot(n.xy,d.light.xy);
     if (d.flags.z == 2) incident = abs(incident);
@@ -233,10 +241,11 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             float2 delta = (in.clip.xy-0.5*extent)*d.vertices[0].w;
             float altitude = d.vertices[1].z;
             float2 ground = delta/float2(extent.x,(altitude > 0 ? 1.0 : 0.6)*extent.x)+d.eye.xy;
+            if (distanceM>0) ground = apronGround(delta/extent.x,d.eye.x,distanceM);
             float size = float(map.get_width());
             float2 texel = projection(float3(ground.x,0,ground.y),d).xy*size;
             if (altitude > 0) texel.x = (0.5+(ground.x*d.vertices[2].z+d.vertices[2].w)/d.light.z)*size;
-            if (abs(texel.y-round(texel.y)) < 1.0/4096.0) texel.y = round(texel.y);
+            texel.y = apronRow(texel.y,distanceM,delta.y,extent.x,d.cascade.y,d.light.z,size);
             if (all(texel >= 0) && all(texel < size)) {
                 float u = d.cascade.x + ((floor(texel.x)+0.5)/size-0.5)*d.light.z;
                 float receiver = 0.5-(u*d.light.x-altitude)/(d.light.y*d.light.w);
@@ -244,14 +253,14 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                 v = z < 1 && z < receiver ? 0 : 1;
                 if (d.flags.x) {
                     float2 at = apronTexel(float2(ground.x*d.light.y,ground.y),d.inset,size);
-                    if (abs(at.y-round(at.y))<1.0f/4096.0f) at.y=round(at.y);
+                    at.y = apronRow(at.y,distanceM,delta.y,extent.x,d.inset.y,d.inset.z,size);
                     if (d.flags.w==14) at=texel;
                     float a = 1;
                     if (apronInside(at,size)) {
                         float stored = aircraft.read(uint2(at));
                         a = stored<1 && stored<apronRunway(at.x,d.inset,d.light,size) ? 0 : 1;
                     }
-                    float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w);
+                    float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM);
                     v = fieldVisibility(v,a,fade,d.flags.w==7);
                 }
             }
@@ -279,7 +288,7 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                     float2 delta = (floor(at)+0.5f-at)*d.inset.z/size;
                     a = actorDepth(q.z,aircraft.read(uint2(at)),incident,delta.x,delta.y,nu,n.z);
                 }
-                float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w);
+                float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM);
                 v = fieldVisibility(v,a,fade,d.flags.w==7);
             }
             if (d.flags.z==4) v=1.0f;

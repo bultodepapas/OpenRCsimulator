@@ -17,12 +17,6 @@ float apronRunway(float column, H4 tile, H4 light, float size) {
     return 0.5f-u*light.x/(light.y*light.w);
 }
 
-// Orthographic apron depth runs from 0 to 32 m along the view axis.
-// A zero interval selects the fixed-fraction split control.
-float apronFade(float depth, H2 band, float fixedFade) {
-    return band.y>band.x ? smoothstep(band.x,band.y,32.0f*depth) : fixedFade;
-}
-
 // Keep the aircraft term at full strength through the entire field fade.
 float fieldVisibility(float field, float actor, float fade, bool jointFault) {
     if (jointFault) return mix(field*actor,1.0f,fade);

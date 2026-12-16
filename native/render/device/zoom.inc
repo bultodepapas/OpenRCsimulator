@@ -33,3 +33,44 @@ H3 zoomCaster(H3 uvz, H4 light, float span, float columns) {
     uvz.x = u;
     return uvz;
 }
+
+// The camera distance occupies the fourth extent component only in
+// apron perspective. Flight uses it for the Club origin at positive altitude.
+float apronDistance(H4 extent) {
+    return extent.z==0.0f ? extent.w : 0.0f;
+}
+
+// Positive-height raster before the Metal Y flip. Near and far are
+// 2/3 and 2 times the eye distance, respectively.
+H4 apronClip(H3 p, H4 eye, float distanceM) {
+    H2 plane = H2(p.x-eye.x,0.6f*p.z-0.8f*p.y);
+    float w = distanceM-0.6f*p.y-0.8f*p.z;
+    return H4(2.0f*distanceM*plane*eye.zw,1.5f*w-distanceM,w);
+}
+
+// Intersect the pixel ray with y=0, independently of the runway triangulation.
+H2 apronGround(H2 delta, float centre, float distanceM) {
+    float ratio = distanceM/(distanceM+(4.0f/3.0f)*delta.y);
+    return H2(centre+delta.x*ratio,delta.y*ratio/0.6f);
+}
+
+// Orthographic ties are intentional. With a perspective lens the same
+// tolerance can round a whole row onto the wrong side of a map boundary.
+// Compare the unprojected ray against that boundary before the division.
+// For this 16 m camera, Z = 20*deltaY / (12*columns + deltaY). The lens
+// steps, pixel centres and snapped tile boundaries are exactly binary.
+float apronRow(float row, float distanceM, float deltaY, float columns,
+               float origin, float span, float size) {
+    float edge = round(row);
+    if (abs(row-edge)>=1.0f/4096.0f) return row;
+    if (distanceM==0.0f) return edge;
+    float boundary = origin+(edge/size-0.5f)*span;
+    float side = fma(-boundary,3.0f*distanceM*columns+4.0f*deltaY,5.0f*distanceM*deltaY);
+    return side<0.0f ? edge-1.0f : edge;
+}
+
+// Fade in axial metres. A zero interval selects the fixed-fraction control.
+float apronFade(float depth, H2 band, float fixedFade, float distanceM) {
+    float axial = distanceM>0.0f ? distanceM/(1.5f-depth) : 32.0f*depth;
+    return band.y>band.x ? smoothstep(band.x,band.y,axial) : fixedFade;
+}

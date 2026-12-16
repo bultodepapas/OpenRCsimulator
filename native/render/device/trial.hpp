@@ -282,7 +282,8 @@ inline bool flightMode(std::string_view mode) {
     return unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight-mesh" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
 }
 inline bool fittedApron(std::string_view mode) {
-    return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan";
+    return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan" ||
+           mode=="apron-zoom" || mode=="apron-zoom-crop";
 }
 inline bool movingApron(std::string_view mode) {
     return mode=="apron-fade" || fittedApron(mode);
@@ -297,7 +298,8 @@ inline bool apronPair(std::string_view mode, unsigned view) {
     return movingApron(mode) || (mode=="apron-split" && view>=10);
 }
 inline bool splitFault(std::string_view mode, std::string_view fault) {
-    if (mode=="apron-mask" || mode=="apron-crop") return fault=="cull";
+    if (mode=="apron-zoom") return fault=="lens-lag" || fault=="lag" || fault=="bad-backup";
+    if (mode=="apron-mask" || mode=="apron-crop" || mode=="apron-zoom-crop") return fault=="cull";
     if (mode=="apron-pan") return fault=="mask-lag" || fault=="eye-lag" || fault=="field-lag" || fault=="actor-lag";
     if (mode=="apron-grid") return fault=="origin" || fault=="shared";
     if (mode=="apron-fade") return fault=="lag";
@@ -375,7 +377,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
             // Reverse the motion and the band together on the return pass.
             projection.sweep = true;
             projection.hideRoof = mode=="apron-mask";
-            projection.crop = mode=="apron-crop";
+            projection.crop = mode=="apron-crop" || mode=="apron-zoom-crop";
             if (projection.crop) {
                 // Look at the ramp and adjacent runway. A 122 mm clearance
                 // lets the shadow reach past the lower edge of the ramp.
@@ -384,7 +386,15 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                 projection.center = -1.67f; // Right edge at -0.92 m.
             }
             const int step = int(view/2)%11 - 5;
-            if (mode=="apron-pan") {
+            projection.perspective = mode=="apron-zoom" || mode=="apron-zoom-crop";
+            if (projection.perspective) {
+                // Span in metres at the target. Keep the lens fixed within
+                // each primary/backup pair, including on the reverse leg.
+                projection.width = projection.crop ? 1.375f+step*projection.heading/64 :
+                                                     3.5f+step*projection.heading/32;
+                draw.vertices[1][3] = 16; // Distance to target, only at altitude zero.
+            }
+            if (mode=="apron-pan" || mode=="apron-zoom") {
                 // Pan across the moving fade. Hide the roof around the
                 // midpoint, keeping its contribution to field depth.
                 projection.pan = true;
@@ -476,11 +486,16 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         // On the next pair the camera and field move, but this upload lags.
         if (fault=="actor-lag" && view==2) trial.draw.inset[1] = 232*projection.actor.span/1024;
         if (fault=="mask-lag" && view==6) trial.draw.flags[3] = 0;
+        if (fault=="lens-lag" && view==2) {
+            trial.draw.eye[2] = 1/3.34375f;
+            trial.draw.eye[3] = trial.draw.eye[2] * outputWidth / outputHeight;
+            trial.draw.vertices[0][3] = 3.34375f;
+        }
         if (fault=="eye-lag" && view==2) trial.draw.eye[0] = -5.f/32;
         if (projection.crop && fault=="cull") trial.draw.flags[3] = 15u;
         if (fault=="origin") trial.draw.flags[3] = 13u;
         if (fault=="shared") trial.draw.flags[3] = 14u;
-        if (fault=="clipped") trial.draw.inset[2] = 1;
+        if (fault=="clipped" || (fault=="bad-backup" && small)) trial.draw.inset[2] = 1;
         return true;
     }
     if (mode=="section") {

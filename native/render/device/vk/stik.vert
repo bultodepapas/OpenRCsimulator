@@ -1,6 +1,10 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "frame.glsl"
+#define H2 vec2
+#define H3 vec3
+#define H4 vec4
+#include "../zoom.inc"
 
 layout(location = 0) in vec4 vertex;
 #ifdef LIGHT_PLANE
@@ -42,6 +46,8 @@ void main() {
     vec2 plane = vec2(p.x, 0.6 * p.z - 0.8 * p.y);
     gl_Position = vec4(2.0 * (plane - draw.eye.xy) * draw.eye.zw,
                        0.5 - (0.6 * p.y + 0.8 * p.z) / 32.0, 1.0);
+    float distanceM = apronDistance(draw.vertices[1]);
+    if (distanceM>0.0) gl_Position = apronClip(p,draw.eye,distanceM);
     if (draw.vertices[1].z > 0.0) {
         vec2 cs = draw.vertices[2].xy;
         vec2 screen = vec2(p.x * cs.x - p.y * cs.y, p.z);
