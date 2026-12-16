@@ -318,12 +318,39 @@ void cameraOnly(const char* path) {
     }
 }
 
+// Isolate nose travel without changing the incident or admitting an invalid
+// gear-limit packet. Only compare before the first group detaches.
+void noseTravel(const char* path, const Impact& hit, const Fixture& model) {
+    require(hit.articulation && hit.launch && !hit.visualFrame && !hit.launch->active);
+    auto pose = *hit.articulation;
+    pose.compression[2] = 0;
+    Asset asset(path);
+    std::vector<Vertex> points;
+    asset.evaluate(pose,points);
+    const auto& root = hit.launch->visible[0];
+    const auto up = root.basis()[1];
+    float extended = Box::inf, submitted = Box::inf;
+    for (auto i : asset.indices(pose.broken)) {
+        const auto v = points.at(i);
+        if (v.role==3)
+            extended = std::min(extended,up[0]*v.x+up[1]*v.y+up[2]*v.z+root.origin[1]);
+    }
+    for (auto i : model.indices) {
+        const auto v = model.frames.at(0).at(i);
+        if (v.role==3) submitted = std::min(submitted,v.y*model.map.metres+model.map.origin[1]);
+    }
+    const float ground = model.map.origin[1]-model.altitude*model.map.metres;
+    require(std::isfinite(extended) && std::isfinite(submitted));
+    std::cout << "nose " << extended-ground << ' ' << submitted-ground << '\n';
+}
+
 // Use only submitted corners, after all view and ground corrections.
 // Keep horizontal coordinates CG-relative and put the runway at y=0.
 void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, std::string_view mode) {
     require(feed.impact() && feed.impact()->contact && feed.impact()->launch);
     if (mode!="--measure") require(feed.impact()->launch->frame==feed.impact()->visualFrame);
     std::array<Box,WreckLayout::count> boxes;
+    std::array<Vertex,WreckLayout::count> lowest{};
     std::array<unsigned,WreckLayout::count> counts{};
     for (const auto& range : model.surfaces) {
         counts.at(range.owner) += range.count/3;
@@ -334,8 +361,10 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, std:
             const Coord local{v.x*map.metres+map.origin[0],v.y*map.metres+map.origin[1],v.z*map.metres+map.origin[2]};
             for (unsigned k=0; k<3; ++k)
                 require(local[k]>=bounds.low[k]-2e-6f && local[k]<=bounds.high[k]+2e-6f);
-            boxes.at(range.owner).include({v.x*map.metres+map.origin[0],(v.y+model.altitude)*map.metres,
-                                           v.z*map.metres+map.origin[2]});
+            const float height = (v.y+model.altitude)*map.metres;
+            auto& box = boxes.at(range.owner);
+            if (height<box.low[1]) lowest[range.owner]={local[0],height,local[2],v.role};
+            box.include({local[0],height,local[2]});
         }
     }
     feed.report(std::cout,stamp);
@@ -346,6 +375,21 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, std:
         require(bool(counts[i])==(body.kg>0));
         if (!counts[i]) continue;
         active |= 1u<<i;
+        if (mode=="--clearance") {
+            // At launch the visual can inherit a parent's lift. The active
+            // collision box can already have shrunk after a release.
+            const auto& state = *feed.impact()->launch;
+            require(!state.frame && model.map.metres==1 && model.map.origin[1]==state.bodies[0].lift);
+            const float lift = state.visible[i].origin[1]-state.visible[0].origin[1]+state.bodies[0].lift;
+            const auto up = body.pose.basis()[1];
+            float floor = body.pose.origin[1]+model.altitude-model.map.origin[1];
+            for (unsigned k=0; k<3; ++k)
+                floor += up[k]*(up[k]<0 ? body.collision.high[k] : body.collision.low[k]);
+            const auto v = lowest[i];
+            std::cout << i << ' ' << v.role << ' ' << v.x << ' ' << v.y << ' ' << v.z
+                      << ' ' << lift << ' ' << floor << '\n';
+            continue;
+        }
         std::cout << i << ' ' << counts[i];
         for (auto v : boxes[i].low) std::cout << ' ' << v;
         for (auto v : boxes[i].high) std::cout << ' ' << v;
@@ -512,7 +556,7 @@ void breakup(const char* path) {
 
 int main(int argc, char** argv) try {
     const std::string_view mode = argc==3 ? argv[2] : "";
-    if (mode=="--measure" || mode=="--probe" || mode=="--contacts") {
+    if (mode=="--measure" || mode=="--probe" || mode=="--contacts" || mode=="--clearance") {
         const bool moving = mode!="--measure";
         FlightInput feed(argv[1],false,true,moving);
         Fixture model;
@@ -530,7 +574,11 @@ int main(int argc, char** argv) try {
                 require(feed.impact()->previous==previous);
                 require(feed.rebuildMesh()==(mask!=feed.impact()->released));
             }
-            if (++stamp>1) measure(feed,model,stamp,mode);
+            if (++stamp>1) {
+                measure(feed,model,stamp,mode);
+                if (mode=="--clearance" && feed.impact()->articulation && !feed.impact()->released)
+                    noseTravel(argv[1],*feed.impact(),model);
+            }
         }
         require(stamp>=2);
         return 0;
