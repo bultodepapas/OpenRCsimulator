@@ -80,6 +80,8 @@ static func resource_paths(vehicle_id: String, skin_id: String) -> PackedStringA
 		return PackedStringArray()
 	var skin := _skin(vehicle_id, skin_id)
 	var paths := {}
+	if skin.has("display_engine"):
+		paths[str(skin.display_engine)] = true
 	if skin.has("covering"):
 		paths[str(skin.covering)] = true
 	var level := SceneDetail.level()
@@ -198,6 +200,9 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 	var skin := _skin(vehicle_id, resolved)
 	if family == TimberPaint.FAMILY:
 		return TimberPaint.apply(root as Node3D, resolved, str(skin.get("covering", "")))
+	if not parked and family == "big-gasser-123":
+		if not _display_engine(root as Node3D, str(skin.get("display_engine", ""))):
+			return {ok = false, skin = resolved, materials = 0, error = "Missing display engine"}
 	var recipe := _bindings(family, skin, layers)
 	var bindings: Dictionary = recipe.materials
 	var node_layers: Array = recipe.nodes
@@ -370,6 +375,33 @@ static func _paint_door(source: StandardMaterial3D, binding: Dictionary) -> Shad
 	return painted
 
 
+## The Big Gasser GLB suppresses its donor motor. Only the transparent diamond
+## cut carries the static GP123 insert. The existing shaft and rotor stay live.
+static func _display_engine(root: Node3D, path: String) -> bool:
+	var installed := root.get_node_or_null("DiamondGP123")
+	if path.is_empty():
+		if installed != null:
+			installed.free()
+		return true
+	if installed != null:
+		return true
+	var mount := root.find_child("propeller_mount", true, false) as Node3D
+	var scene := load(path) as PackedScene
+	if mount == null or scene == null:
+		return false
+	var engine := scene.instantiate() as Node3D
+	engine.name = "DiamondGP123"
+	engine.scene_file_path = ""
+	engine.set_meta("openrc_section", "core")
+	# Donor prop plane at local origin. Follow the fixed hub, never its spin.
+	var parent := mount
+	while parent != root:
+		engine.position = parent.transform * engine.position
+		parent = parent.get_parent_node_3d()
+	root.add_child(engine)
+	return true
+
+
 ## A stock scheme may draw broad, model-aligned paint where the source UVs repeat and overlap.
 ## The rest transform is captured once; deflected control surfaces keep their artwork attached.
 ## `spatial_shader` names a Shader, or a ShaderMaterial template that also carries decal textures and colours.
@@ -391,6 +423,8 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 		ancestor = ancestor.get_parent()
 	painted.set_shader_parameter("paint_to_model", rest_to_model)
 	painted.set_shader_parameter("part", int(binding.get("shader_part", 0)))
+	if binding.has("render_priority"):
+		painted.render_priority = int(binding.render_priority)
 	painted.set_shader_parameter("fine_detail", detail_enabled())
 	return painted
 

@@ -174,6 +174,7 @@ func _hub_loads(model: Dictionary) -> void:
 		check("no loads below propeller cutoff", stopped.propulsion_loads == PackedFloat64Array([0., 0., 0., 0., 0., 0.]))
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.data_for(ID)))
 	var legacy := Data.legacy_v1_input(raw)
+	legacy.aero.surfaces.horizontal.erase("elevator_camber_fraction")
 	legacy.controls.erase("servo_integration")
 	var verdict := Data.validate_and_derive(legacy)
 	check("H-force requires v2", not verdict.ok and "propulsion.propeller.hover_h_force requires openrc-aircraft v2" in verdict.errors)

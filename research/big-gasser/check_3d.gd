@@ -62,7 +62,9 @@ func _scan_high_alpha(model: Dictionary) -> void:
 	for speed: float in [12., 13., 14., 15., 16., 16.5, 17., 18.]:
 		var seed := PackedFloat64Array([deg_to_rad(45.), deg_to_rad(-25.), .25, 0., 0., 0.])
 		var t := Trim._solve_from("level", speed, model, 9.80665, limits, .25, 1.225, 1., seed)
-		var row := {speed_mps = speed, accepted = t.ok, reason = t.message, residual = t.residual}
+		var row := {speed_mps = speed, accepted = t.ok, reason = t.message}
+		if is_finite(t.residual):
+			row.residual = t.residual
 		if t.residual <= 1e-8 and absf(t.roll_command) <= 1. and absf(t.yaw_command) <= 1. and t.throttle >= 0. and t.throttle <= 1.:
 			row.alpha_deg = rad_to_deg(t.alpha)
 			row.elevator_up_deg = -rad_to_deg(t.elevator)
@@ -119,9 +121,9 @@ func _result(label: String, data: Dictionary, before: int, ok: bool) -> void:
 func _vertical(disturbed: bool) -> void:
 	# Static trim at sea level. Balance all three moments and align the resultant
 	# with gravity. The small normal force puts the nose 1.89 deg off vertical.
-	var trim := PackedFloat64Array([.58367899, .44914326, .16330148, .35000645])
+	var trim := PackedFloat64Array([.5443035933, .4010191514, .1632836955, .3492064707])
 	var rpm := Prop.steady_rpm(trim[3], 0., flight.aircraft.model.propulsion, flight.air_density())
-	var attitude := M.q_from_euler(0., PI/2. + atan2(4.20069, 127.15297), atan2(.00917, 4.20069))
+	var attitude := M.q_from_euler(0., PI/2. + atan2(4.19788343, 127.15306338), atan2(.00927398, 4.19788343))
 	var zero := M.v3(0., 0., 0.)
 	var velocity := zero
 	if disturbed:

@@ -1,7 +1,7 @@
 // NK-3: aerodynamic loads about the CG for a prepared fixed-wing model, mirroring the current GDScript
 // operation by operation: app/physics/air_data.gd compute, app/physics/ground_effect.gd factors/law and
 // app/physics/aero.gd loads (_global_loads, _local_loads, _wing_flow, local_flow_weight,
-// _wing_lift_coefficient_with, _tail_surface_from_flow, _surface_with_flow, _tail_curve, downwash_angle).
+// _wing_lift_coefficient_with, _tail_surface_from_flow, _surface_with_flow, tail_lift, downwash_angle).
 // Aero.LOADS_LAW "section-plane-source-weighted-wake-velocity-v4". Flaps, tailless elevons and the tabulated wing
 // polar and optional station-delta raw evaluations are included for qualification; production admission remains
 // the decoder's responsibility.
@@ -34,6 +34,7 @@ struct Tail {
 	R incidence = 0.0;
 	R free_slope = 0.0;
 	R elevator_tau = 0.0;
+	R elevator_camber_gain = 0.0;
 	R downwash_per_cl = 0.0;
 	R free_incidence = 0.0;
 };
@@ -450,10 +451,16 @@ inline R wing_lift_coefficient_with(const R *s, const Air &air, const Deflection
 	return wing_cl;
 }
 
-// aero.gd _tail_curve.
-inline R tail_curve(R alpha, R slope, const AeroModel &m) {
-	const R blend = aero_smoothstep((absf(alpha) - m.tail_local_limit) / (m.tail_stall_end - m.tail_local_limit));
-	return (1.0 - blend) * slope * alpha + blend * 0.5 * m.tail_CD90 * sin_(2.0 * alpha);
+// aero.gd tail_lift. The attached slope uses the full elevator shift.
+inline R tail_lift(R effective, R slope, R limit, R span, R cd90, R camber) {
+	const R angle = camber != 0.0 ? wrapf(effective - camber, -kPi, kPi) : effective;
+	const R blend = aero_smoothstep((absf(angle) - limit) / span);
+	R cl = (1.0 - blend) * slope * effective + blend * 0.5 * cd90 * sin_(2.0 * angle);
+	if (camber != 0.0 && blend > 0.0) {
+		const R forward = maxf(0.0, cos_(angle));
+		cl += blend * slope * camber * forward * forward;
+	}
+	return cl;
 }
 
 // aero.gd _surface_with_flow.
@@ -494,7 +501,8 @@ inline Loads tail_surface_from_flow(const R *flow, const R *arm, const Deflectio
 				tail.incidence, -kPi, kPi);
 		slope = tail.lift_slope;
 	}
-	const R cl = tail_curve(effective, slope, m);
+	const R cl = tail_lift(effective, slope, m.tail_local_limit, m.tail_stall_end - m.tail_local_limit,
+			m.tail_CD90, tail.elevator_camber_gain * control);
 	const R cd = m.tail_CD0 + m.tail_k * cl * cl + m.tail_CD90 * pow_(sin_(effective), 2.0);
 	return surface_with_flow(flow, arm, area, cl, cd, vertical, rho);
 }

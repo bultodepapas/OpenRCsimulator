@@ -1805,6 +1805,47 @@
 							}
 						}
 					}
+				},
+				{
+					"id": "diamond",
+					"label": "DIAMOND · EXPERIMENTAL",
+					"materials": {},
+					"display_engine": "res://assets/vehicle-paints/big-gasser-123/gp123.glb",
+					"nodes": {
+						"*": {
+							"*": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/diamond.tres"
+							},
+							"Film_Fuselaje": {
+								"shader_part": 1
+							},
+							"Film_Ala": {
+								"shader_part": 1
+							},
+							"Film_Estabilizador": {
+								"shader_part": 1
+							},
+							"Film_Deriva_Timon": {
+								"shader_part": 1
+							},
+							"Canopy_PETG_Claro": {
+								"shader_part": 2,
+								"render_priority": 2
+							},
+							"Helice_Nylon_Carbono": {
+								"shader_part": 4
+							},
+							"GP123_Crystal": {
+								"shader_part": 3
+							}
+						},
+						"Capota_mesh": {
+							"*": {
+								"shader_part": 2,
+								"render_priority": 1
+							}
+						}
+					}
 				}
 			]
 		},

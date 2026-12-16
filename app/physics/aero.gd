@@ -373,10 +373,17 @@ static func _wing_flow(s: PackedFloat64Array, air: Dictionary, d: Dictionary, mo
 	return {angles = angles, speeds = speeds, sources = sources, flap_shifts = flap_shifts, reference_speed = reference_speed}
 
 
-static func _tail_curve(alpha: float, slope: float, surfaces: Dictionary) -> float:
-	# Continuous periodic flat-plate blend. No raw alpha survives the reverse-flow seam.
-	var blend := _smoothstep((absf(alpha) - surfaces.tail_local_limit)/(surfaces.tail_stall_end - surfaces.tail_local_limit))
-	return (1.0 - blend)*slope*alpha + blend*0.5*float(surfaces.tail_CD90)*M.sin_(2.0*alpha)
+## BG-05d. The elevator shifts the zero-lift angle more than it shifts
+## stall. Carry the remaining camber lift on the forward chordwise
+## dynamic pressure. A zero camber share preserves the original polar.
+static func tail_lift(effective: float, slope: float, limit: float, span: float, cd90: float, camber: float) -> float:
+	var angle := wrapf(effective - camber, -PI, PI) if camber != 0.0 else effective
+	var blend := _smoothstep((absf(angle) - limit) / span)
+	var cl := (1.0 - blend)*slope*effective + blend*0.5*cd90*M.sin_(2.0*angle)
+	if camber != 0.0 and blend > 0.0:
+		var forward := maxf(0.0, M.cos_(angle))
+		cl += blend*slope*camber*forward*forward
+	return cl
 
 
 ## Existing local section law evaluated at a clean reference angle. Flap moments use this independent
@@ -723,7 +730,8 @@ static func tail_surface_load(v: PackedFloat64Array, rates: PackedFloat64Array, 
 		return _tail_surface_from_flow(M.add(flow_v, M.cross(rates, arm)), arm, d, tail, surfaces,
 			area, vertical, rho, downwash_cl)
 	var effective := _tail_angle(flow_v, rates, arm, d, tail, vertical)
-	var cl := _tail_curve(effective, tail.lift_slope, surfaces)
+	var cl := tail_lift(effective, tail.lift_slope, surfaces.tail_local_limit,
+		surfaces.tail_stall_end - surfaces.tail_local_limit, surfaces.tail_CD90, 0.0)
 	var cd: float = surfaces.tail_CD0 + surfaces.tail_k*cl*cl + surfaces.tail_CD90*M.pow_(M.sin_(effective), 2)
 	return _surface(flow_v, rates, arm, area, cl, cd, vertical, rho)
 
@@ -764,7 +772,9 @@ static func _tail_surface_from_flow(flow: PackedFloat64Array, arm: PackedFloat64
 		effective = wrapf(M.atan2_(flow[1 if vertical else 2], flow[0])
 			+ tail.control_effectiveness*control + tail.incidence, -PI, PI)
 		slope = tail.lift_slope
-	var cl := _tail_curve(effective, slope, surfaces)
+	var camber: float = tail.get("elevator_camber_gain", 0.0) * control
+	var cl := tail_lift(effective, slope, surfaces.tail_local_limit,
+		surfaces.tail_stall_end - surfaces.tail_local_limit, surfaces.tail_CD90, camber)
 	var cd: float = surfaces.tail_CD0 + surfaces.tail_k*cl*cl + surfaces.tail_CD90*M.pow_(M.sin_(effective), 2)
 	return _surface_with_flow(flow, arm, area, cl, cd, vertical, rho)
 

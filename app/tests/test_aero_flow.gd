@@ -32,7 +32,7 @@ func _initialize() -> void:
 		if _tailless(flight):
 			continue
 		var model: Dictionary = flight.aircraft.model.duplicate(true)
-		for key in ["downwash_gradient", "free_slope", "elevator_tau", "downwash_per_cl", "free_incidence", "wing_cl0"]:
+		for key in ["downwash_gradient", "free_slope", "elevator_tau", "elevator_camber_fraction", "elevator_camber_gain", "downwash_per_cl", "free_incidence", "wing_cl0"]:
 			model.surfaces.horizontal.erase(key) # E0a2a: the frozen oracle predates the tail downwash split
 		model.surfaces.erase("wing_cm_ac") # D11j: the frozen oracle predates the strips' section pitching moment
 		var state: PackedFloat64Array = flight.sim.state.duplicate()
@@ -97,7 +97,7 @@ func _check_local_loads() -> void:
 		for key in ["induced_map", "strip_slope", "strip_cl0", "wing_polar"]:
 			oracle_model.envelope.erase(key)
 			actual_model.envelope.erase(key)
-		for key in ["downwash_gradient", "free_slope", "elevator_tau", "downwash_per_cl", "free_incidence", "wing_cl0"]:
+		for key in ["downwash_gradient", "free_slope", "elevator_tau", "elevator_camber_fraction", "elevator_camber_gain", "downwash_per_cl", "free_incidence", "wing_cl0"]:
 			oracle_model.surfaces.horizontal.erase(key) # E0a2a: the frozen oracles predate the tail downwash split
 			actual_model.surfaces.horizontal.erase(key)
 		if oracle_model.surfaces.has("wing_cm_ac"):

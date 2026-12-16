@@ -209,7 +209,7 @@ bool decode_tail(Decoder &dec, const Dictionary &tail, nk::Tail &out, bool verti
 		}
 	} else if (!dec.only(tail, "surfaces.horizontal", {"area", "position", "lift_slope", "control_effectiveness",
 			"incidence", "downwash_gradient", "free_slope", "elevator_tau", "downwash_per_cl", "free_incidence",
-			"wing_cl0", "downwash_lag_length"})) {
+			"wing_cl0", "downwash_lag_length", "elevator_camber_fraction", "elevator_camber_gain"})) {
 		return false;
 	}
 	std::vector<nk::R> position;
@@ -220,6 +220,15 @@ bool decode_tail(Decoder &dec, const Dictionary &tail, nk::Tail &out, bool verti
 		out.position[i] = position[i];
 	}
 	out.free = !vertical && tail.has("free_slope");
+	if (tail.has("elevator_camber_fraction") || tail.has("elevator_camber_gain")) {
+		nk::R fraction, tau;
+		if (!out.free || !dec.number(tail, "elevator_camber_fraction", fraction, true) ||
+				!dec.number(tail, "elevator_tau", tau, true) ||
+				!dec.number(tail, "elevator_camber_gain", out.elevator_camber_gain, true) ||
+				!(fraction >= 0.0 && fraction <= 1.0) || out.elevator_camber_gain != tau * fraction) {
+			return dec.fail("invalid elevator camber gain");
+		}
+	}
 	if (out.free) {
 		return dec.number(tail, "free_slope", out.free_slope, true) &&
 			dec.number(tail, "elevator_tau", out.elevator_tau, true) &&

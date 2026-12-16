@@ -32,7 +32,7 @@ func _initialize() -> void:
 			continue
 		# E0a2c/D11j: the frozen H13 oracle predates the P-51's free tail law and the strips' section pitching moment;
 		# the scalar form is compared on the same legacy law (test_aero_flow.gd does the same for its oracle).
-		for key in ["downwash_gradient", "free_slope", "elevator_tau", "downwash_per_cl", "free_incidence", "wing_cl0"]:
+		for key in ["downwash_gradient", "free_slope", "elevator_tau", "elevator_camber_fraction", "elevator_camber_gain", "downwash_per_cl", "free_incidence", "wing_cl0"]:
 			model.surfaces.horizontal.erase(key)
 		model.surfaces.erase("wing_cm_ac")
 		# P51-26: the oracle is the legacy centroid swirl; the opt-in segmented law has its own test_slipstream_sidewash.gd.

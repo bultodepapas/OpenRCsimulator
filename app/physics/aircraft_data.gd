@@ -213,6 +213,8 @@ static func _validate_with_domain(raw: Dictionary, domain: Dictionary) -> Dictio
 		if raw.get("controls") is Dictionary and raw.controls.has("servo_integration"):
 			return _fail("controls.servo_integration requires openrc-aircraft v2")
 		var legacy: Dictionary = _validate_legacy(raw, domain)
+		if legacy.get("ok", false) and legacy.model.surfaces.get("horizontal", {}).has("elevator_camber_fraction"):
+			return _fail("aero.surfaces.horizontal.elevator_camber_fraction requires openrc-aircraft v2")
 		if legacy.get("ok", false) and legacy.model.propulsion.has("hover_h_force"):
 			return _fail("propulsion.propeller.hover_h_force requires openrc-aircraft v2")
 		if legacy.get("ok", false) and legacy.model.propulsion.get("battery", {}).get("kind") == "pack_ecm":
@@ -999,6 +1001,8 @@ static func _induced_map(envelope: Dictionary, surfaces: Dictionary, aero: Dicti
 		var per_cl := gradient / target
 		horizontal.free_slope = float(horizontal.lift_slope) / keep
 		horizontal.elevator_tau = float(horizontal.control_effectiveness) * keep
+		if horizontal.has("elevator_camber_fraction"):
+			horizontal.elevator_camber_gain = horizontal.elevator_tau * horizontal.elevator_camber_fraction
 		horizontal.downwash_per_cl = per_cl
 		horizontal.free_incidence = keep * float(horizontal.incidence) + per_cl * wing_cl0
 		horizontal.wing_cl0 = wing_cl0
@@ -2677,6 +2681,11 @@ static func _surfaces(errors: PackedStringArray, node: Variant, aero: Dictionary
 	# and incidence keep their meaning (the effective, downwash-reduced static values the oracle was matched with) and
 	# _induced_map derives the free tail law: downwash follows the wing's lift, pitch rate and elevator do not.
 	var horizontal_raw := _dictionary(errors, "aero.surfaces.horizontal", node.get("horizontal", {})) if not tailless else {}
+	if horizontal_raw.has("elevator_camber_fraction"):
+		if horizontal_raw.get("downwash_gradient") == null:
+			errors.append("aero.surfaces.horizontal.elevator_camber_fraction requires downwash_gradient")
+		out.horizontal.elevator_camber_fraction = _dq(domain, errors, "aero.surfaces.horizontal.elevator_camber_fraction",
+			horizontal_raw.elevator_camber_fraction, "1", 0.0, 1.0)
 	if horizontal_raw.get("downwash_gradient") != null:
 		var gradient = _dq(domain, errors, "aero.surfaces.horizontal.downwash_gradient", horizontal_raw.get("downwash_gradient"), "1", 0.0, 0.9)
 		if gradient != null:

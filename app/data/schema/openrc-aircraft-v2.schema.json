@@ -1376,9 +1376,27 @@
                       "const": "1"
                     }
                   }
+                },
+                "elevator_camber_fraction": {
+                  "$ref": "#/$defs/evidence",
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "maximum": 1.0,
+                      "minimum": 0.0
+                    },
+                    "unit": {
+                      "const": "1"
+                    }
+                  }
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": false,
+              "dependentRequired": {
+                "elevator_camber_fraction": [
+                  "downwash_gradient"
+                ]
+              }
             },
             "vertical": {
               "type": "object",

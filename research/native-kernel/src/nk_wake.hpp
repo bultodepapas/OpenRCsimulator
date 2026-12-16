@@ -182,7 +182,7 @@ inline Loads wake_invalid() { return {kNan, kNan, kNan, kNan, kNan, kNan}; }
 struct WakeTailLaw {
 	bool vertical = false;
 	R slope = 0.0, offset = 0.0, gain = 0.0, wake = 0.0;
-	R limit = 0.0, span = 0.0, cd0 = 0.0, k = 0.0, cd90 = 0.0, lift_q = 0.0;
+	R limit = 0.0, span = 0.0, cd0 = 0.0, k = 0.0, cd90 = 0.0, lift_q = 0.0, camber = 0.0;
 };
 
 inline WakeTailLaw wake_tail_law(const Tail &tail, const AeroModel &m, const Deflections &d,
@@ -194,7 +194,7 @@ inline WakeTailLaw wake_tail_law(const Tail &tail, const AeroModel &m, const Def
 		: tail.control_effectiveness * control + tail.incidence;
 	return {vertical, slope, offset, free_law ? tail.downwash_per_cl : R(0.0),
 		free_law ? wing_cl : R(0.0), m.tail_local_limit, m.tail_stall_end - m.tail_local_limit,
-		m.tail_CD0, m.tail_k, m.tail_CD90, 0.5 * rho};
+		m.tail_CD0, m.tail_k, m.tail_CD90, 0.5 * rho, tail.elevator_camber_gain * control};
 }
 
 inline void wake_add_tail_load(Loads &out, const WakeTailLaw &law, R sign,
@@ -205,9 +205,7 @@ inline void wake_add_tail_load(Loads &out, const WakeTailLaw &law, R sign,
 	R angle = atan2_(normal, f0);
 	if (law.gain != 0.0 && law.wake != 0.0) angle -= atan2_(law.gain * law.wake, plane);
 	const R effective = wrapf(angle + law.offset, -kPi, kPi);
-	R blend = clampf((absf(effective) - law.limit) / law.span, 0.0, 1.0);
-	blend = blend * blend * (3.0 - 2.0 * blend);
-	const R cl = (1.0 - blend) * law.slope * effective + blend * 0.5 * law.cd90 * sin_(2.0 * effective);
+	const R cl = tail_lift(effective, law.slope, law.limit, law.span, law.cd90, law.camber);
 	const R cd = law.cd0 + law.k * cl * cl + law.cd90 * pow_(sin_(effective), 2.0);
 	const R force_scale = -law.lift_q * plane * area * cd;
 	const R lift = law.lift_q * plane * plane * area * cl;
@@ -338,9 +336,8 @@ inline Loads wake_swirl_tail(const R *flow, const R *arm, R area, const Tail &ta
 	} else {
 		effective = wrapf(atan2_(normal, flow[0]) + control_angle + tail.incidence, -kPi, kPi);
 	}
-	const R blend_input = (absf(effective) - m.tail_local_limit) / (m.tail_stall_end - m.tail_local_limit);
-	const R blend = aero_smoothstep(blend_input);
-	const R cl = (1.0 - blend) * slope * effective + blend * 0.5 * m.tail_CD90 * sin_(2.0 * effective);
+	const R cl = tail_lift(effective, slope, m.tail_local_limit, m.tail_stall_end - m.tail_local_limit,
+			m.tail_CD90, tail.elevator_camber_gain * control);
 	const R sine = sin_(effective);
 	const R cd = m.tail_CD0 + m.tail_k * cl * cl + m.tail_CD90 * pow_(sine, 2.0);
 	const R flow_speed = sqrt_(flow[0] * flow[0] + flow[1] * flow[1] + flow[2] * flow[2]);

@@ -690,11 +690,11 @@ static func _tail_law(tail: Dictionary, surfaces: Dictionary, d: Dictionary, ver
 	var gain: float = float(tail.downwash_per_cl) if free_law else 0.0
 	return PackedFloat64Array([1.0 if vertical else 0.0, slope, offset, gain, wake if free_law else 0.0,
 		surfaces.tail_local_limit, surfaces.tail_stall_end - surfaces.tail_local_limit, surfaces.tail_CD0, surfaces.tail_k,
-		surfaces.tail_CD90, 0.5 * rho])
+		surfaces.tail_CD90, 0.5 * rho, tail.get("elevator_camber_gain", 0.0) * control])
 
 
 ## Adds sign × the tail law's load for body flow f at arm (about the CG) to out, without allocating. Same expressions as
-## Aero._tail_surface_from_flow / _tail_curve / _surface_with_flow; test_slipstream_sidewash.gd compares the two.
+## Aero._tail_surface_from_flow / tail_lift / _surface_with_flow; test_slipstream_sidewash.gd compares the two.
 static func _add_tail_load(out: PackedFloat64Array, law: PackedFloat64Array, sign: float, f0: float, f1: float, f2: float,
 		arm_0: float, arm_1: float, arm_2: float, area: float) -> void:
 	var vertical: bool = law[0] == 1.0
@@ -706,9 +706,7 @@ static func _add_tail_load(out: PackedFloat64Array, law: PackedFloat64Array, sig
 	if law[3] != 0.0 and law[4] != 0.0:
 		angle -= M.atan2_(law[3] * law[4], plane)
 	var effective: float = wrapf(angle + law[2], -PI, PI)
-	var blend: float = clampf((absf(effective) - law[5]) / law[6], 0.0, 1.0)
-	blend = blend * blend * (3.0 - 2.0 * blend)
-	var cl: float = (1.0 - blend) * law[1] * effective + blend * 0.5 * law[9] * M.sin_(2.0 * effective)
+	var cl := Aero.tail_lift(effective, law[1], law[5], law[6], law[9], law[11])
 	var cd: float = law[7] + law[8] * cl * cl + law[9] * M.pow_(M.sin_(effective), 2)
 	var force_scale: float = -law[10] * plane * area * cd
 	var lift: float = law[10] * plane * plane * area * cl

@@ -124,6 +124,7 @@ static func _piece_correction(v: PackedFloat64Array, rates: PackedFloat64Array, 
 	var incidence: float = float(tail.incidence)
 	var downwash_product: float = float(tail.get("downwash_per_cl", 0.0)) * wing_cl
 	var elevator_tau_control: float = float(tail.get("elevator_tau", 0.0)) * control
+	var camber: float = tail.get("elevator_camber_gain", 0.0) * control
 	var free_incidence: float = float(tail.get("free_incidence", 0.0))
 	var lift_slope: float = float(tail.free_slope) if has_downwash else float(tail.lift_slope)
 	var tail_limit: float = float(model.surfaces.tail_local_limit)
@@ -171,7 +172,7 @@ static func _piece_correction(v: PackedFloat64Array, rates: PackedFloat64Array, 
 				inner2, outer2, area_scale, start, end, chord_start, chord_end, lo, hi,
 				tail_pos_1, tail_pos_2, arm_base_0, arm_base_1, arm_base_2,
 				horizontal, vertical, has_downwash, control_angle, incidence, downwash_product,
-				elevator_tau_control, free_incidence, lift_slope,
+				elevator_tau_control, free_incidence, camber, lift_slope,
 				tail_limit, tail_span, tail_cd0, tail_k, tail_cd90, rho, sampler)
 			for component in 6:
 				result[component] += piece_delta[component]
@@ -188,7 +189,7 @@ static func _integrate_interval(v0: float, v1: float, v2: float, p: float, q: fl
 		arm_base_0: float, arm_base_1: float, arm_base_2: float,
 		horizontal: bool, vertical: bool, has_downwash: bool, control_angle: float,
 		incidence: float, downwash_product: float, elevator_tau_control: float,
-		free_incidence: float, lift_slope: float, tail_limit: float, tail_span: float,
+		free_incidence: float, camber: float, lift_slope: float, tail_limit: float, tail_span: float,
 		tail_cd0: float, tail_k: float, tail_cd90: float, rho: float, sampler := Callable()) -> PackedFloat64Array:
 	var result: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	var middle: float = 0.5 * (lo + hi)
@@ -258,16 +259,7 @@ static func _integrate_interval(v0: float, v1: float, v2: float, p: float, q: fl
 				+ elevator_tau_control + free_incidence, -PI, PI)
 		else:
 			axial_effective = wrapf(M.atan2_(axial_normal, axial_flow_0) + control_angle + incidence, -PI, PI)
-		var axial_blend_input: float = (absf(axial_effective) - tail_limit) / tail_span
-		var axial_blend: float
-		if axial_blend_input <= 0.0:
-			axial_blend = 0.0
-		elif axial_blend_input >= 1.0:
-			axial_blend = 1.0
-		else:
-			axial_blend = axial_blend_input * axial_blend_input * (3.0 - 2.0 * axial_blend_input)
-		var axial_cl: float = (1.0 - axial_blend) * lift_slope * axial_effective \
-			+ axial_blend * 0.5 * tail_cd90 * M.sin_(2.0 * axial_effective)
+		var axial_cl := Aero.tail_lift(axial_effective, lift_slope, tail_limit, tail_span, tail_cd90, camber)
 		var axial_sine: float = M.sin_(axial_effective)
 		var axial_cd: float = tail_cd0 + tail_k * axial_cl * axial_cl + tail_cd90 * M.pow_(axial_sine, 2)
 		var axial_flow_speed: float = sqrt(axial_flow_0 * axial_flow_0 + axial_flow_1 * axial_flow_1
@@ -308,16 +300,7 @@ static func _integrate_interval(v0: float, v1: float, v2: float, p: float, q: fl
 				+ elevator_tau_control + free_incidence, -PI, PI)
 		else:
 			swirl_effective = wrapf(M.atan2_(swirl_normal, swirl_flow_0) + control_angle + incidence, -PI, PI)
-		var swirl_blend_input: float = (absf(swirl_effective) - tail_limit) / tail_span
-		var swirl_blend: float
-		if swirl_blend_input <= 0.0:
-			swirl_blend = 0.0
-		elif swirl_blend_input >= 1.0:
-			swirl_blend = 1.0
-		else:
-			swirl_blend = swirl_blend_input * swirl_blend_input * (3.0 - 2.0 * swirl_blend_input)
-		var swirl_cl: float = (1.0 - swirl_blend) * lift_slope * swirl_effective \
-			+ swirl_blend * 0.5 * tail_cd90 * M.sin_(2.0 * swirl_effective)
+		var swirl_cl := Aero.tail_lift(swirl_effective, lift_slope, tail_limit, tail_span, tail_cd90, camber)
 		var swirl_sine: float = M.sin_(swirl_effective)
 		var swirl_cd: float = tail_cd0 + tail_k * swirl_cl * swirl_cl + tail_cd90 * M.pow_(swirl_sine, 2)
 		var swirl_flow_speed: float = sqrt(swirl_flow_0 * swirl_flow_0 + swirl_flow_1 * swirl_flow_1

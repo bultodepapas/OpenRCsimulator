@@ -102,6 +102,9 @@ def geometry(donor, mass, cg):
     # Dimensionless strip derivatives survive similarity. Re-evaluate terms
     # depending on loading, speed or the moment arm about the wet CG.
     h, v = surfaces["horizontal"], surfaces["vertical"]
+    h["elevator_camber_fraction"] = q(
+        .50, "1", "estimated", "BG-05d: split the effective elevator angle equally between stall shift and "
+        "camber lift, see docs/research/big-gasser/2026-12-16-elevator.md. No measured Gasser tail polar")
     area, chord = ref["wing_area"]["value"], ref["mean_chord"]["value"]
     cl = mass*9.80665 / (.5*RHO*SPEED**2*area)
     ah = h["lift_slope"]["value"] / (1-h["downwash_gradient"]["value"]) * h["area"]["value"]/area

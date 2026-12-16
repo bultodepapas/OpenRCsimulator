@@ -1523,6 +1523,12 @@
           "unit": "1",
           "kind": "borrowed",
           "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        },
+        "elevator_camber_fraction": {
+          "value": 0.5,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "BG-05d: split the effective elevator angle equally between stall shift and camber lift, see docs/research/big-gasser/2026-12-16-elevator.md. No measured Gasser tail polar"
         }
       },
       "vertical": {

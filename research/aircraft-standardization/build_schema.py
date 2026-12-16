@@ -622,6 +622,9 @@ def add_v2_overlay(schema: dict, spec: dict):
         "properties": {"aileron_expo": copy.deepcopy(rates_normal["properties"]["aileron_expo"])}}
     rates_normal["required"] = ["aileron", "elevator", "aileron_expo", "elevator_expo"]
     surfaces = aero_props["surfaces"]
+    horizontal = surfaces["properties"]["horizontal"]
+    horizontal["properties"]["elevator_camber_fraction"] = fuel_quantity("1", 0.0, 1.0)
+    horizontal.setdefault("dependentRequired", {})["elevator_camber_fraction"] = ["downwash_gradient"]
     surfaces["required"] = [name for name in surfaces["required"] if name not in ("wing_aileron_effectiveness", "horizontal")]
     station_triplet = {"type": "array", "minItems": 3, "maxItems": 3}
     surfaces["properties"]["tailless"] = {

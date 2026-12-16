@@ -579,7 +579,8 @@
         "lift_slope",
         "control_effectiveness",
         "incidence",
-        "downwash_gradient"
+        "downwash_gradient",
+        "elevator_camber_fraction"
       ]
     },
     {
