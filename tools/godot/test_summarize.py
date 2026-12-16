@@ -48,6 +48,16 @@ class SummaryTests(unittest.TestCase):
         report.update(fields)
         Path(report["report"]).write_text(json.dumps(report))
 
+    def test_backend_marker_records_fallback_without_crediting_the_request(self):
+        for payload, expected in (({"requested": "native", "identity": {"backend": "gdscript_reference"}},
+                                   "gdscript_reference"), ({"requested": "native"}, "unresolved")):
+            report = self.run_script("flight.gd", "physics backend: " + json.dumps(payload))
+            item = next(i for i in collect_runs(self.collection)
+                        if i["directory"] == Path(report["report"]).parent.name)
+            self.assertTrue(item["ok"])
+            self.assertIn("Reported physics backend: " + expected, item["detail"])
+            self.assertNotIn("Reported physics backend: native", item["detail"])
+
     def test_junit_preserves_command_verdicts_and_locations(self):
         self.run_code("print('success')")
         self.run_code("print('SCRIPT ERROR: bad <value> & argument\\n   at res://test.gd:8')")

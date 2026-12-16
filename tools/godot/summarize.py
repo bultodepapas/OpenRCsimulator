@@ -131,6 +131,28 @@ def pixel_skip(log: Path, command: list[str], size: int, sha256: str) -> str:
     return ""
 
 
+def observed_backends(log: Path) -> str:
+    """Summarize explicit flight markers only. A requested backend is not evidence."""
+    identities = set()
+    with log.open("rb") as stream:
+        for line in stream:
+            if not line.startswith(b"physics backend: "):
+                continue
+            try:
+                if len(line) > 16384:
+                    return "unresolved"
+                marker = json.loads(line.partition(b": ")[2])
+                name = marker["identity"]["backend"]
+                if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name):
+                    return "unresolved"
+            except (KeyError, TypeError, ValueError, RecursionError):
+                return "unresolved"
+            identities.add(name)
+            if len(identities) > 8:
+                return "unresolved"
+    return ", ".join(sorted(identities)) or "unreported"
+
+
 def read_run(directory: Path, max_log_bytes: int) -> dict:
     item = {"name": directory.name, "directory": directory.name, "reason": "invalid_report",
             "ok": False, "skipped": False, "skip_reason": "", "time": 0.0,
@@ -180,6 +202,7 @@ def read_run(directory: Path, max_log_bytes: int) -> dict:
         digest = hashlib.sha256()
         read_bytes = 0
         skip, tail = None, b""
+        has_backend = False
         with log.open("rb") as stream:
             while block := stream.read(65536):
                 read_bytes += len(block)
@@ -188,7 +211,8 @@ def read_run(directory: Path, max_log_bytes: int) -> dict:
                 digest.update(block)
                 if skip is None and b" SKIPPED: " in tail + block:
                     skip = True
-                tail = block[-9:]
+                has_backend |= b"physics backend: " in tail + block
+                tail = block[-16:]
         if read_bytes != size or digest.hexdigest() != expected_hash:
             raise ValueError("log size/hash mismatch; evidence changed or is incomplete")
         if skip:
@@ -224,6 +248,8 @@ def read_run(directory: Path, max_log_bytes: int) -> dict:
             label = "resource import"
         detail = f"process_exit={report.get('process_exit')}; complete={report['complete']}; "
         detail += f"errors={counts['error']}; warnings={counts['warning']}\n{str(report.get('detail', ''))[:2000]}"
+        if has_backend:
+            detail += f"\nReported physics backend: {observed_backends(log)}"
         if scanned["missing_required_text"]:
             detail += f"\nMissing completion text: {scanned['missing_required_text']}"
         # Named pixel contracts require their own evidence and cannot be skipped
