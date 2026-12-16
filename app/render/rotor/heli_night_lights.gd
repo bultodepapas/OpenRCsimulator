@@ -95,6 +95,8 @@ func update_visual(sun_deg: float, exposure: float, telemetry: Dictionary={}, ma
  for binding: Dictionary in _rotors:
   var light: Node3D=binding.node
   light.visible=active_mode=="all"
+  # Both shaft phases are absolute, so reveal uses the current sample directly.
+  if not light.visible: continue
   light.set_gain(factor)
   light.transform=Relative.relative(model.root,binding.mount)
   var main: bool=binding.main

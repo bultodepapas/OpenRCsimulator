@@ -101,6 +101,22 @@ func run() -> void:
  check("off hides every contribution",kit.mode=="off" and not kit.visible and not kit._landing.visible and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return not s.visible and s.light_energy==0.0))
  kit.cycle_mode(); kit.update_visual(45,.6,state)
  check("mode cycle returns to automatic daylight off",kit.mode=="auto" and not kit.visible)
+ var tail: Node3D=kit.get_node("TailBladeLeds")
+ check("hidden LED traces hold their last lit uniforms",is_equal_approx(main.current_phase_rad,expected_phase)
+  and is_equal_approx(main.gain,.5) and is_equal_approx(tail.gain,.5))
+ var mount: Node3D=model.main_rotor_mount
+ var before_tilt:=mount.transform
+ mount.rotate_x(.14)
+ kit.update_visual(45,.6,{},.6,.7)
+ var hidden_transform:=main.transform
+ kit.update_visual(-20,.6,{omega_rad_s=185.0,tail_omega_rad_s=810.0},.75,1.7,true)
+ check("first visible LEDs take the current mount, gain, direction and absolute phase",
+  main.visible and tail.visible and not hidden_transform.is_equal_approx(main.transform)
+  and main.global_transform.is_equal_approx(mount.global_transform) and main.gain==1.0 and tail.gain==1.0
+  and main.current_omega_rad_s==-185.0 and tail.current_omega_rad_s==810.0*float(model.get("tail_visual_spin_sign",-1.0))
+  and is_equal_approx(main.current_phase_rad,fposmod(-.75+main.rest_phase_offset_rad,TAU))
+  and is_equal_approx(tail.current_phase_rad,fposmod(1.7*float(model.get("tail_visual_spin_sign",-1.0))+tail.rest_phase_offset_rad,TAU)))
+ mount.transform=before_tilt
  var other_model: Dictionary=Model.build()
  root.add_child(other_model.root)
  var other: Node3D=Lights.attach(other_model)
