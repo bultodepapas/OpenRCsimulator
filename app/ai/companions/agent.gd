@@ -21,6 +21,7 @@ var view: Dictionary = {}
 var _cg_model := Vector3.ZERO
 var _engine: AudioStreamPlayer3D
 var _prop_angle := 0.0
+var _held_linkage_pose: Array = []
 var _last_command: Dictionary = {}
 var _weather_rms := PackedFloat64Array()
 var _audio_enabled := false
@@ -209,7 +210,8 @@ func render(delta: float, frozen: bool) -> void:
 	if not stopped:
 		_prop_angle = fposmod(_prop_angle + TAU * float(session.sim.aux[0]) / 60.0 * minf(delta, 0.1), TAU)
 	view.propeller.rotation.z = _prop_angle * float(view.get("propeller_spin_sign", 1.0))
-	Builder.apply_controls(view, ControlSurfaces.hinge_rotations_from_surfaces(session.surface_angles_deg()), float(session.commands.throttle))
+	Builder.present_controls(view, ControlSurfaces.hinge_rotations_from_surfaces(session.surface_angles_deg()),
+		float(session.commands.throttle), stopped, _held_linkage_pose)
 	if _engine != null:
 		_engine.stream_paused = stopped or _engine_volume == 0.0
 		if not stopped and _engine_volume > 0.0 and _engine.playing:

@@ -4006,14 +4006,7 @@ func _surface_rotations_for_render(c: Dictionary) -> Dictionary:
 func _present_controls(c: Dictionary, held_stik: bool) -> void:
 	var rotations := _surface_rotations_for_render(c)
 	var throttle := float(c.get("throttle", 0.0))
-	if held_stik:
-		var pose := [_airplane.root.get_instance_id(), rotations, throttle]
-		if pose == _held_linkage_pose:
-			return
-		_held_linkage_pose = pose
-	elif not _held_linkage_pose.is_empty():
-		_held_linkage_pose.clear()
-	AirplaneBuilder.apply_controls(_airplane, rotations, throttle)
+	AirplaneBuilder.present_controls(_airplane, rotations, throttle, held_stik, _held_linkage_pose)
 
 
 ## SA-03: tag the nodes this aircraft moves, then bind, so the projected cue follows hinges, folds, mechanisms

@@ -2,7 +2,7 @@
   "format": "openrc-ai-behavior-manifest v1",
   "normalization": "utf8-lf",
   "sources": {
-    "res://ai/companions/agent.gd": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd",
+    "res://ai/companions/agent.gd": "f871f397bea842da7e28380058e19c330ecb2d0076915732adcd67e0b7b83088",
     "res://ai/companions/airspace.gd": "6e45e981e60be04e9ed5b6d6dd8ea21861b90bc100cd242420a7a8b7c61f8920",
     "res://ai/companions/circuit_controller.gd": "3624536ab2ede52139de22868e4fbfa39869d5def2072cd82c86fdd0c81e958f",
     "res://ai/companions/config.gd": "42abf6800d3d98d5e0dba5ef88d420d2f64ffb77c0990cea0ea29194a78c5bd4",
@@ -15,7 +15,7 @@
     "res://app_root.gd": "d7f3c5b85fe2f7da84954f3681cb9f7e9e92b95ce6c7c417c44ba933af972dbe",
     "res://data/field_loader.gd": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
     "res://data/lake_loader.gd": "793ade2b5c65695491489bb10cacf3562ca44488353c492fcf8551ddf1da51e6",
-    "res://main.gd": "4896e60a3c48feba31d10b267ce9fa4714794bdc09ad58ca5c701d2bca3aae55",
+    "res://main.gd": "19b4965cbb94bc2decbe753f889d37a800af5356f6855522c00967277de3cca6",
     "res://scenery/collision_world.gd": "264e2a688098c3ae2dc64116e190c7d08faef5d6e401d9244f2df3861a3bcba3",
     "res://workshop/strict_json.gd": "e0ef60d0d2fe9d0a4ed98df25d1dd684462fbc0db813a2da8ab14e41eb0d25c5"
   }

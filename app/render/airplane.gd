@@ -441,6 +441,27 @@ static func apply_surfaces(airplane: Dictionary, rotations: Dictionary, refresh_
 		Controls.update(airplane.controls)
 
 
+## Only an unchanged, successful Stik solve may be held. Another presenter,
+## a replacement linkage binding or a failed solve invalidates the result.
+static func present_controls(airplane: Dictionary, rotations: Dictionary, throttle: float,
+		held: bool, last: Array) -> void:
+	if not held or not airplane.has("controls"):
+		if not last.is_empty():
+			last.clear()
+		apply_controls(airplane, rotations, throttle)
+		return
+	var controls: Dictionary = airplane.controls
+	var previous: Dictionary = controls.get("errors", {})
+	if not last.is_empty() and last[0] == airplane.root and is_same(last[1], controls) \
+			and is_same(last[2], previous) and last[3] == rotations and last[4] == throttle \
+			and controls.ok and controls.failures.is_empty():
+		return
+	last.clear()
+	apply_controls(airplane, rotations, throttle)
+	if controls.get("ok", false) and controls.failures.is_empty() and not is_same(controls.errors, previous):
+		last.assign([airplane.root, controls, controls.errors, rotations, throttle])
+
+
 ## One presented control pose. The legacy Stik throttle setter solves every linkage,
 ## so defer the preceding surface solve until the throttle hinge is also positioned.
 ## Independent surface/throttle callers retain their immediate-update behavior.

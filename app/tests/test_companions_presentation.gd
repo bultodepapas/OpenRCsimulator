@@ -82,6 +82,7 @@ func _run() -> void:
 	settings.show_labels = true
 	manager.apply_presentation(settings)
 	camera.position = pose + Vector3(0.0, 0.0, 60.0)
+	_check_held_controls(agent, camera, pose)
 	agent.failure = "fixture fault"
 	agent.render(0.0, false)
 	_check("stopped flights hide labels and silence voices", not agent._traffic_label.visible and agent._engine.stream_paused)
@@ -95,6 +96,35 @@ func _run() -> void:
 	await create_timer(0.25).timeout
 	print("companion presentation: %d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed else 0)
+
+
+func _check_held_controls(agent: Node, camera: Camera3D, pose: Vector3) -> void:
+	var controls: Dictionary = agent.view.controls
+	agent.render(0.0, true)
+	var solved: Dictionary = controls.errors
+	camera.position = pose + Vector3.RIGHT * 150.0
+	agent.render(0.0, true)
+	_check("paused linkages hold while label distance updates", controls.failures.is_empty()
+		and is_same(solved, controls.errors) and not agent._traffic_label.visible)
+	camera.position = pose + Vector3.UP * 60.0
+	var original: float = agent.session.commands.throttle
+	agent.session.commands.throttle = 0.71
+	agent.render(0.0, true)
+	_check("changed throttle invalidates a held pose", not is_same(solved, controls.errors))
+	agent.session.commands.throttle = original
+	var mechanism: Dictionary = controls.mechanisms.throttle
+	var kind: String = mechanism.kind
+	mechanism.kind = "fixture failure"
+	agent.render(0.0, true)
+	_check("failed solve is reported", not controls.failures.is_empty())
+	mechanism.kind = kind
+	agent.render(0.0, true)
+	_check("same input retries after a failed solve", controls.failures.is_empty())
+	solved = controls.errors
+	agent.render(0.0, true)
+	_check("a recovered pose can be held", is_same(solved, controls.errors))
+	agent.render(0.0, false)
+	_check("live rendering resumes solving", not is_same(solved, controls.errors))
 
 
 ## Optional native component evidence, independent of concurrently authored scenery.
