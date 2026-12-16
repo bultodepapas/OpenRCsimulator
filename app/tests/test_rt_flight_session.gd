@@ -220,6 +220,7 @@ func _test_routes() -> void:
 	var config: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
 	config.merge({"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "low"}, true)
 	check("saved request fixture writes", DisplayPreferences.save_to(path, config) == OK)
+	_test_marker_write_failure(host, path)
 	var saved := Session.new()
 	saved.start(request(host, {"args": {"rt": "settings"}, "display_path": path, "activity": "helicopter"}))
 	check("--rt=settings follows the saved request", saved.route == "settings" and saved.admission.route == "settings"
@@ -246,6 +247,27 @@ func _test_routes() -> void:
 	host.free()
 
 
+func _test_marker_write_failure(host: Node, path: String) -> void:
+	var temporary := Admission.Capabilities.latch_path(dir) + ".tmp"
+	check("block marker publication", DirAccess.make_dir_absolute(temporary) == OK)
+	Settings.test_delivered_modes = ["aircraft_shadows"]
+	Admission.set_preference({"ray_tracing": "aircraft_shadows"})
+	for route: Dictionary in [{"interactive": true}, {"args": {"rt": "settings"}, "display_path": path}]:
+		var session := Session.new()
+		var before := host.get_child_count()
+		session.start(request(host, route))
+		if RenderingServer.get_current_rendering_method() == "forward_plus":
+			check(session.route + " refuses before configuration when marker storage fails",
+				session.status().reason == "latch_write_failed" and not session.admission.may_start
+				and session.admission.effective_mode == "off" and not session.admission.self_test.ran
+				and session.admission.requested.ray_tracing == "aircraft_shadows")
+		check(session.route + " allocates no controller and leaves no marker", host.get_child_count() == before
+			and not session.latched and not session.active() and not Admission.latch_open())
+	Admission.set_preference({})
+	Settings.test_delivered_modes = null
+	DirAccess.remove_absolute(temporary)
+
+
 func _test_environment_arguments() -> void:
 	Settings.test_scene_queries = true
 	var host := Node.new()
@@ -263,8 +285,10 @@ func _test_environment_arguments() -> void:
 
 func _test_state() -> void:
 	var session := Session.new()
-	Admission.open_latch({"aircraft": "test"})
-	session.latched = true
+	check("a session claims its marker", session._claim_latch("test", 4) == OK and session.latched)
+	check("a competing launch cannot overwrite the marker", Admission.open_latch({}) == ERR_ALREADY_IN_USE)
+	check("an unrelated retirement cannot delete it", Admission.close_latch("other") == ERR_ALREADY_IN_USE
+		and Admission.latch_open())
 	session.retire()
 	check("a clean retirement closes the latch it opened", not Admission.latch_open() and not session.latched)
 	Admission.open_latch({"aircraft": "other"})

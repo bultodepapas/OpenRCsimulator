@@ -873,9 +873,9 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
     if manifest_valid:
         if "club_pass" in manifest["phases"] or "club_pass" in requested_manifest["phases"]:
             problem = club_problem(directory, manifest, phase_records, club_track)
-            if rendered and manifest.get("views") == "club":
+            if rendered and catalog.club_captures(manifest):
                 performance_issues.append("club captures include viewport readback and JPEG encoding")
-            if any(manifest.get(key) != requested_manifest.get(key) for key in ("views", "camera", "phases", "headless")):
+            if any(manifest.get(key) != requested_manifest.get(key) for key in ("views", "captures", "camera", "phases", "headless")):
                 problem = "club flight differs from requested manifest"
             if problem:
                 problems.append(problem)
@@ -990,8 +990,8 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         club = pilot["club"]
         result["club"] = dict(trajectory_samples=len(club_track), max_range_m=club["max_range_m"],
                               overhead=club["gates"][4], saturated_updates=pilot.get("saturated_updates"),
-                              pilot_updates=pilot.get("pilot_updates"), visual="review_required" if rendered and
-                              manifest.get("views") == "club" else "not_collected")
+                              pilot_updates=pilot.get("pilot_updates"), captures=rendered and catalog.club_captures(manifest))
+        result["club"]["visual"] = "review_required" if result["club"]["captures"] else "not_collected"
     result["frame_pacing"] = (pacing.summary(result, runtime.get("identity", {}).get("frame_phases"))
                               if pacing else {"status": "unavailable"})
     if write:
@@ -1017,7 +1017,8 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
             document = document.replace("</html>", section + "</html>")
         if "club" in result:
             points = " ".join(f"{e:.2f},{-n:.2f}" for _, (n, e, _) in club_track)
-            route = (f'<h2>Club pass · north up</h2><svg width="480" viewBox="-235 -120 470 270">'
+            photos = "on" if result["club"]["captures"] else "off"
+            route = (f'<h2>Club pass · north up</h2><p>JPEG captures {photos}</p><svg width="480" viewBox="-235 -120 470 270">'
                      f'<polyline fill="none" stroke="#168998" stroke-width="2" points="{points}"/>'
                      '<circle r="3"/><text x="7" y="3">Pilot</text>'
                      '<circle cy="22" r="4" fill="#d35"/><text x="7" y="27">Pavilion</text></svg>'
@@ -1087,7 +1088,7 @@ def compare(baseline: Path, candidate: Path, phase_name: str | None = None) -> d
     for role, result in zip(("baseline", "candidate"), reports):
         if result["data"] != "valid": reasons.append(f"{role}: ineligible artifacts")
         if result.get("club", {}).get("visual") == "review_required":
-            reasons.append(f"{role}: synchronous club captures preclude timing comparisons")
+            reasons.append(f"{role}: club captures preclude timing comparisons")
         if not result["rendered"]: reasons.append(f"{role}: rendered performance not established")
         if not phase_name and result["coverage"] != "complete": reasons.append(f"{role}: incomplete coverage")
     ignored = {"output_dir", "isolated_user_dir", "isolated_project_name"}

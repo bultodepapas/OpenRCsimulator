@@ -1,11 +1,12 @@
 import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
 
 import catalog
 import godtest
-from club_evidence import LEGS, SHOTS, club_problem
+from club_evidence import CUTS, LEGS, SHOTS, club_problem
 
 
 class ClubTests(unittest.TestCase):
@@ -14,6 +15,14 @@ class ClubTests(unittest.TestCase):
             return godtest.plan(godtest.parser().parse_args(["run", "stik-club", *args]))[0]
 
         self.assertEqual(scenario()["views"], "club")
+        self.assertIs(scenario()["captures"], False)
+        self.assertEqual(scenario("--no-captures"), scenario())
+        self.assertEqual(scenario("--captures"), dict(scenario(), captures=True))
+        for options in (("--camera", "fpv"), ("--headless",), ("--phase", "loading")):
+            with self.subTest(options=options), self.assertRaisesRegex(ValueError, "--captures"):
+                scenario("--captures", *options)
+        with self.assertRaises(ValueError):
+            catalog.scenario("stik-club", {"captures": 1})
         self.assertEqual(scenario("--phase", "club_pass"), scenario())
         for phase in ("startup", "selection", "loading"):
             self.assertNotIn("club_pass", scenario("--phase", phase)["phases"])
@@ -21,12 +30,35 @@ class ClubTests(unittest.TestCase):
             case = scenario("--camera", view)
             self.assertEqual(case["camera"], view)
             self.assertNotIn("views", case)
+            self.assertNotIn("captures", case)
         for flag, value in (("--weather", "gusty"), ("--start", "airborne"), ("--vehicle", catalog.JET),
                             ("--landscape", "green_paradise"), ("--cycles", "2"), ("--entry", "isolated")):
             with self.subTest(flag=flag), self.assertRaises(ValueError):
                 scenario(flag, value)
         with self.assertRaises(ValueError):
             catalog.scenario("smoke", {"views": "club"})
+
+    def test_capture_switch_for_campaign_and_saved_manifests(self):
+        def plan(*args):
+            return godtest.plan(godtest.parser().parse_args(args))
+
+        club, car = plan("campaign", "stik-club", "bisonte-ramp", "--captures")
+        self.assertTrue(catalog.club_captures(club))
+        self.assertNotIn("captures", car)
+        with self.assertRaisesRegex(ValueError, "--captures"):
+            plan("run", "smoke", "--captures")
+        path = self.directory / "manifest.json"
+        args = ("run", "stik-club", "--manifest", str(path))
+        for saved in (True, False, None):
+            if saved is None:
+                del club["captures"]
+            else:
+                club["captures"] = saved
+            path.write_text(json.dumps(club))
+            self.assertIs(catalog.club_captures(plan(*args)[0]), saved is not False)
+            self.assertFalse(catalog.club_captures(plan(*args, "--no-captures")[0]))
+            self.assertTrue(catalog.club_captures(plan(*args, "--captures")[0]))
+            self.assertNotIn("captures", plan(*args, "--camera", "fpv")[0])
 
     def setUp(self):
         work = tempfile.TemporaryDirectory()
@@ -77,8 +109,21 @@ class ClubTests(unittest.TestCase):
         self.gates[4]["north_m"] = -2
         self.assertIn("overhead", self.problem())
 
-    def test_shots(self):
+    def test_automatic_cameras_without_images(self):
         self.manifest["headless"] = False
+        self.assertTrue(self.problem())
+        views = dict(cuts=CUTS, samples=[], captures=False, visual="not_collected")
+        self.phase["club_views"] = views
+        self.assertIsNone(self.problem())
+        for changes in (dict(cuts=CUTS[:-1]), dict(samples=[{}]), dict(captures=True), dict(visual="review_required")):
+            self.phase["club_views"] = dict(views, **changes)
+            self.assertTrue(self.problem())
+        self.phase["club_views"] = views
+        (self.directory / "club-left.jpg").touch()
+        self.assertTrue(self.problem())
+
+    def test_shots(self):
+        self.manifest.update(headless=False, captures=True)
         self.assertTrue(self.problem())
         shots = []
         for label, view in SHOTS.items():
@@ -91,6 +136,11 @@ class ClubTests(unittest.TestCase):
                               x={"left": .2, "right": .8}.get(label, .5), y=.5, file=path.name,
                               sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
         self.phase["club_views"] = dict(samples=shots, detail_ticks=480)
+        self.assertTrue(self.problem())
+        del self.manifest["captures"]  # Legacy manifests and receipts still require images.
+        self.assertIsNone(self.problem())
+        self.manifest["captures"] = True
+        self.phase["club_views"].update(captures=True, cuts=CUTS, visual="review_required")
         self.assertIsNone(self.problem())
         self.phase.update(start_usec=100, end_usec=1000)
         for shot in shots:

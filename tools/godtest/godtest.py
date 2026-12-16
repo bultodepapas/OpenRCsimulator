@@ -44,6 +44,12 @@ def parser():
         if name == "run": command.add_argument("scenario", choices=sorted(catalog.SCENARIOS))
         if name == "campaign":
             command.add_argument("scenarios", nargs="+", choices=sorted(catalog.SCENARIOS), metavar="SCENARIO")
+        if name in ("run", "campaign"):
+            photos = command.add_mutually_exclusive_group()
+            photos.add_argument("--captures", action="store_true", default=None,
+                                help="Save ten JPEGs during automatic stik-club views (off by default)")
+            photos.add_argument("--no-captures", dest="captures", action="store_false",
+                                help="Disable club JPEGs without changing cameras, including in saved manifests")
         command.add_argument("--manifest", type=Path)
         command.add_argument("--dry-run", action="store_true")
         command.add_argument("--headless", action="store_true", default=None)
@@ -509,6 +515,7 @@ def plan(args) -> list[dict]:
         item = catalog.load(args.manifest)
         if args.camera:
             item.pop("views", None)
+            item.pop("captures", None)
         item.update(overrides)
         cases = [item]
     elif args.command == "graphics-standard":
@@ -552,6 +559,12 @@ def plan(args) -> list[dict]:
                 item["phases"] = prefix
             else:
                 raise ValueError(f"phase {args.phase} is not on scenario {item['id']}")
+    if getattr(args, "captures", None) is not None:
+        automatic = [case for case in cases if case.get("views") == "club"]
+        if args.captures and not automatic:
+            raise ValueError("--captures requires stik-club with automatic cameras")
+        for case in automatic:
+            case["captures"] = args.captures
     if not 1 <= args.repeats <= 20: raise ValueError("repeats must be in 1..20")
     expanded = [dict(item) for _ in range(args.repeats) for item in cases]
     for item in expanded: catalog.validate(item)
@@ -817,9 +830,8 @@ def main(argv=None) -> int:
                 from club_evidence import LEGS, SHOTS
                 preview["club_pass"] = dict(profile="experimental-god-stik-club-v1", gates=LEGS,
                                             range_limit_m=220, overhead_agl_m=[30, 60], deadline_sim_s=60,
-                                            captures=SHOTS if any(case.get("views") == "club" and not case["headless"]
-                                                                  for case in cases) else {},
-                                            qualification="experimental, visual review required for images")
+                                            captures=SHOTS if any(map(catalog.club_captures, cases)) else {},
+                                            qualification="experimental, visual review required only for captured images")
             print(json.dumps({**preview, "suite": "performance-tour-v1" if args.command == "performance-tour" else "all-v1" if args.command == "all" else args.command, "cases": cases,
                               "case_timeout_sum_seconds": sum(item["timeout_s"] for item in cases), "managed_admission": budget,
                               "case_count": len(cases), "note": "execution lease planning only, not measured duration or a completion guarantee; queue waiting and pre-adapter preparation are outside the lease; filesystem and reduction work have a heuristic allowance; fleet profiles and hardware gates remain explicit"}, indent=2))

@@ -138,11 +138,57 @@ static func record_self_test(passed: bool) -> Error:
 ## Durable marker written before a controller starts. A later start that still finds it refuses with
 ## crash_latch_open until the player keeps ray tracing Off (Settings) or a clean end closes it.
 static func open_latch(info: Dictionary = {}) -> Error:
-	return Capabilities.set_latch(state_dir(), info)
+	var dir := state_dir()
+	var made := DirAccess.make_dir_recursive_absolute(dir)
+	if made != OK and made != ERR_ALREADY_EXISTS:
+		return made
+	var guard := Capabilities.latch_path(dir) + ".lock"
+	if DirAccess.make_dir_absolute(guard) != OK:
+		return ERR_BUSY
+	# Another flight may have started between the capability check and publication.
+	var result := ERR_ALREADY_IN_USE if Capabilities.latch_open(dir) else Capabilities.set_latch(dir, info)
+	DirAccess.remove_absolute(guard)
+	return result
 
 
-static func close_latch() -> Error:
-	return Capabilities.clear_latch(state_dir())
+## The guard covers only the file transaction. A crashed process releases its loopback
+## lease automatically. No packets are sent, and no socket is needed on the Off path.
+static func close_latch(owner := "") -> Error:
+	var dir := state_dir()
+	if not Capabilities.latch_open(dir):
+		return OK
+	var guard := Capabilities.latch_path(dir) + ".lock"
+	if DirAccess.make_dir_absolute(guard) != OK:
+		return ERR_BUSY
+	var result := _clear_owned_latch(dir, owner)
+	DirAccess.remove_absolute(guard)
+	return result
+
+
+static func _clear_owned_latch(dir: String, owner: String) -> Error:
+	var file := FileAccess.open(Capabilities.latch_path(dir), FileAccess.READ)
+	if file == null:
+		return FileAccess.get_open_error()
+	var parser := JSON.new()
+	var error := parser.parse(file.get_as_text()) if file.get_length() <= 4096 else ERR_INVALID_DATA
+	file.close()
+	if error != OK or not parser.data is Dictionary:
+		return ERR_INVALID_DATA
+	var marker: Dictionary = parser.data
+	if not owner.is_empty():
+		if marker.get("owner") != owner:
+			return ERR_ALREADY_IN_USE
+	elif marker.has("owner") or marker.has("lease_port"):
+		var port: Variant = marker.get("lease_port")
+		if not (marker.get("owner") is String and typeof(port) in [TYPE_INT, TYPE_FLOAT] \
+				and port >= 1 and port <= 65535 and int(port) == port):
+			return ERR_INVALID_DATA
+		# Settings can recover an abandoned marker, or an older marker without a lease.
+		var probe := PacketPeerUDP.new()
+		if probe.bind(int(port), "127.0.0.1") != OK:
+			return OK # still in use, leave cleanup to the owning session
+		probe.close()
+	return Capabilities.clear_latch(dir)
 
 
 static func latch_open() -> bool:

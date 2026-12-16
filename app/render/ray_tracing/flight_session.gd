@@ -75,6 +75,8 @@ static var _capture_scheduled := false
 var controller: Variant = null
 ## True while this activity holds the crash latch it opened.
 var latched := false
+var _latch_owner := ""
+var _latch_lease: PacketPeerUDP
 ## What the player route decided, for the status line; empty on developer routes and while nothing was asked.
 var admission: Dictionary = {}
 ## "menu", "settings" or "default": which request the last `start` followed.
@@ -221,6 +223,16 @@ func start(request: Dictionary) -> Node:
 	if host == null:
 		push_warning("Ray tracing unavailable: no host node")
 		return null
+	# Menu and --rt=settings require a durable marker before allocating the tracer.
+	# Developer overrides and default captures have no player recovery state.
+	if not developer and (interactive or settings_route):
+		var marker_error := _claim_latch(str(request.get("label", "")), samples)
+		if marker_error != OK:
+			var reason := "crash_latch_open" if marker_error == ERR_ALREADY_IN_USE else "latch_write_failed"
+			note_admission(preference, [reason], false, 0, bool(resolved.tested_hardware), "off", notes)
+			admission.marker_error = marker_error
+			push_warning("Ray tracing not started: %s (%s)" % [reason, error_string(marker_error)])
+			return null
 	var tracer: Node = Controller.new()
 	tracer.name = "RayTracingController"
 	if developer and str(args.get("rt_profile", "")) == "on":
@@ -276,11 +288,6 @@ func start(request: Dictionary) -> Node:
 			"vegetation_reach_m": Controller.StaticCasters.vegetation_reach_limit_m}
 		if whole_field:
 			admission.profile.trace_whole_field = bool(tracer.trace_whole_field)
-		# The latch is durable before the self-test or any trace runs; only a clean end closes it. A direct launch
-		# on the default request (captures, checks, command-line flights) takes none: a stopped run must not turn the
-		# next one into raster.
-		if interactive or settings_route:
-			latched = Admission.open_latch({"aircraft": str(request.get("label", "")), "samples": samples}) == OK
 		tracer.bind_finished.connect(record_self_test)
 	var rotors: Variant = request.get("rotors", [])
 	if not tracer.configure(vehicle, request.get("camera") as Camera3D, request.get("sun") as DirectionalLight3D,
@@ -336,6 +343,28 @@ func record_self_test(error: String) -> void:
 		Admission.record_self_test(true)
 
 
+func _claim_latch(label: String, samples: int) -> Error:
+	if latched:
+		return ERR_ALREADY_IN_USE
+	var lease := PacketPeerUDP.new()
+	var error := lease.bind(0, "127.0.0.1")
+	if error != OK:
+		return error
+	var owner := Crypto.new().generate_random_bytes(16).hex_encode()
+	if owner.is_empty() or lease.get_local_port() <= 0:
+		lease.close()
+		return ERR_CANT_CREATE
+	error = Admission.open_latch({"aircraft": label, "samples": samples, "owner": owner,
+		"lease_port": lease.get_local_port()})
+	if error != OK:
+		lease.close()
+		return error
+	_latch_lease = lease
+	_latch_owner = owner
+	latched = true
+	return OK
+
+
 ## VQ-RT-F4: ends this activity's ray tracing (crash, replaced visual or exit) and closes the crash latch it opened.
 ## Idempotent. The controller node stays with its host, retired, until the host frees it.
 func retire() -> void:
@@ -343,7 +372,14 @@ func retire() -> void:
 		controller.retire()
 	if latched:
 		latched = false
-		Admission.close_latch()
+		if not _latch_owner.is_empty():
+			var error := Admission.close_latch(_latch_owner)
+			if error != OK:
+				push_warning("Could not retire ray tracing marker: " + error_string(error))
+			_latch_owner = ""
+		if _latch_lease != null:
+			_latch_lease.close()
+			_latch_lease = null
 
 
 ## VQ-RT-S3: the magnifier inset draws the vehicle in its own viewport, which has no composite, so while it is on
@@ -396,10 +432,10 @@ func _capture_later(host: Node, path: String, delay_s: float) -> void:
 
 ## Retires and frees a previous controller before a new start, so the engine's scene is free to claim again.
 func _release() -> void:
+	retire()
 	if not is_instance_valid(controller):
 		controller = null
 		return
-	retire()
 	var old: Node = controller
 	controller = null
 	if old.get_parent() != null:

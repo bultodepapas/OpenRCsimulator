@@ -239,7 +239,10 @@ def flight_lines(case: dict) -> list[str]:
             elif name == "club_pass":
                 club = pilot["club"]
                 gate = club["gates"][4]
-                views = "review club-*.jpg" if "club_views" in phase else "no shot sequence"
+                views = "no shot sequence"
+                if "club_views" in phase:
+                    views = ("review club-*.jpg" if phase["club_views"].get("captures", True)
+                             else "automatic cameras, captures off")
                 lines.append(f"{phase_id}: max range {club['max_range_m']:.1f} m, pavilion at {gate['tick']/240:.1f} s, "
                              f"{gate['agl_m']:.1f} m AGL, offset {gate['north_m']:+.1f} m N, {views}")
             elif name == "runway_circuit" and isinstance(pilot.get("laps"), (int, float)):

@@ -185,6 +185,7 @@ var _volume_value: Label
 var _master_slider: HSlider
 var _master_value: Label
 var _test_sound_button: Button
+var _latch_recovery_failed := false
 var _status_scroll: ScrollContainer
 var _status: Label
 var _language_status: Label
@@ -1637,13 +1638,17 @@ func keep_changes() -> void:
 			feedback_requested.emit(&"reject")
 			return
 		_gpu_review_preview = false
+		_latch_recovery_failed = false
 		var ray_tracing_was := str(_saved.get("ray_tracing", "off"))
 		_saved = _draft.duplicate(true)
 		# VQ-RT-F4: keeping ray tracing Off clears a crash latch, so the player can try it again. Like the calibration
 		# file below, only the production profile owns the latch.
 		if ray_tracing_was != "off" and str(_saved.get("ray_tracing", "off")) == "off" \
 				and display_preferences.path == Preferences.DEFAULT_PATH + ".display":
-			RayTracingAdmission.close_latch()
+			var recovery := RayTracingAdmission.close_latch()
+			if recovery != OK:
+				push_warning("Could not clear ray tracing marker: " + error_string(recovery))
+				_latch_recovery_failed = true
 		_cancel_trial_draw_wait()
 		_trial_deadline_msec = 0
 		_trial_first_deadline_msec = 0
@@ -2350,7 +2355,10 @@ func _refresh_status_text() -> void:
 		"preparing_trial": _status.text = tr("Preparing display preview…")
 		"expired": _status.text = tr("Display settings restored. Your other changes are still unsaved.") if _has_pending_changes() \
 			else tr("Display test expired. Saved settings restored.")
-		"saved": _status.text = tr("Settings saved.")
+		"saved":
+			_status.text = tr("Settings saved.")
+			if _latch_recovery_failed:
+				_status.text += " " + tr("Ray tracing is unavailable.") + " " + tr("Check that the settings folder is writable, then retry.")
 		"calibration_reset_error": _status.text = tr("Settings saved, but automatic graphics could not be reset (error %d). Keep changes retries.") % _status_value
 		"reverted": _status.text = tr("Changes reverted. Saved settings restored.")
 		# UI-36 (UI-30 SC-1): one transaction, stated plainly; Keep changes is the only commit.

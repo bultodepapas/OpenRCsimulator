@@ -270,6 +270,10 @@ func _run() -> void:
 				or config.camera not in ["chase", "pilot", "orbit"] or (aircraft == AIRSHIP and config.get("require_native", false)):
 			_fail("incompatible vehicle activity profile")
 			return
+	if config.has("captures") and (not config.has("views") or typeof(config.captures) != TYPE_BOOL
+			or (config.captures and ("club_pass" not in requested_phases or DisplayServer.get_name() == "headless"))):
+		_fail("invalid club capture request")
+		return
 	if "club_pass" in requested_phases or config.has("views") or config.id == "stik-club":
 		if config.id != "stik-club" or aircraft != "jensen-das-ugly-stik-60" or config.start != "runway" \
 				or config.landscape != "club_field" or config.weather != "calm" or config.entry != "continuous" \
@@ -588,7 +592,8 @@ func _load_flight(pilot_script: Script) -> bool:
 		identity.pilot.club_sha256 = FileAccess.get_sha256(directory.path_join("club_pass.gd"))
 		if config.has("views"):
 			identity.pilot.views_sha256 = FileAccess.get_sha256(directory.path_join("club_views.gd"))
-			identity.pilot.capture_sha256 = FileAccess.get_sha256(directory.path_join("club_capture.gd"))
+			if config.get("captures", true):
+				identity.pilot.capture_sha256 = FileAccess.get_sha256(directory.path_join("club_capture.gd"))
 	bound_session = session
 	bound_activity = app.flight
 	original_reader = session.read_raw
@@ -794,7 +799,7 @@ func _fly_phase(name_value: String) -> void:
 			_fail("club camera sequence unavailable")
 			return
 		club_views = script.new()
-		club_views.start(bound_activity, output_dir)
+		club_views.start(bound_activity, output_dir, config.get("captures", true))
 	var accepted: Dictionary = pilot.begin_phase(name_value)
 	if not accepted.get("ok", false):
 		_end("unsupported", str(accepted.get("reason", "pilot refused phase")))
@@ -1463,8 +1468,9 @@ func _end(status: String = "complete", reason: String = "") -> void:
 			status = "failed"
 			reason = club_views.reason
 			_capture_failure_snapshot(reason)
-		phase.club_views = {samples = club_views.samples, detail_ticks = club_views.longest_detail,
-			visual = "review_required"}
+		phase.club_views = {captures = club_views.captures, cuts = club_views.cuts,
+			samples = club_views.samples, detail_ticks = club_views.longest_detail,
+			visual = "review_required" if club_views.captures else "not_collected"}
 		club_views = null
 	if phase.name == "car_drive" and is_instance_valid(bound_session):
 		phase.damage_stage_end = str(bound_session.damage_visual_state().get("stage", ""))

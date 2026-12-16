@@ -8,6 +8,45 @@ var failed := false
 var directory := ""
 
 
+class Flight extends Node:
+	var _rig = self
+	var view := "pilot"
+	var look := Vector2.ZERO
+	var look_height := 0.0
+	var auto_zoom := false
+	var flyby := {zoom = 1.0}
+	var selected: Array[String] = []
+
+	func available_views() -> Array: return ["pilot", "chase", "fpv", "flyby"]
+
+	func set_view(value: String) -> bool:
+		view = value
+		selected.append(value)
+		return true
+
+	func zoom(value: float) -> void: flyby.zoom = value
+	func queue_history_reset(_reason: String) -> void: pass
+
+
+func _camera_sequence(save_images: bool) -> void:
+	var activity := Flight.new()
+	var views := Views.new()
+	views.start(activity, directory, save_images)
+	_check(RenderingServer.frame_post_draw.is_connected(views._drawn) == save_images, "draw hook follows switch")
+	views.update("outbound", 0, 0)
+	views.update("turn", 2500, 110)
+	views.update("return", 5200, 150)
+	views.update("return", 6900, 60)
+	views.update("entry", 7400, 32)
+	views.update("exit", 8240, -24)
+	views.update("exit", 9440, -90)
+	_check(activity.selected == ["pilot", "chase", "fpv", "pilot", "pilot", "flyby", "pilot"], "camera sequence")
+	views.stop()
+	_check(not RenderingServer.frame_post_draw.is_connected(views._drawn), "draw hook removed")
+	_check(activity.flyby.zoom == 1.0 and not activity.auto_zoom, "camera restored")
+	activity.free()
+
+
 func _check(ok: bool, message: String) -> void:
 	if not ok:
 		printerr(message)
@@ -28,6 +67,8 @@ func _initialize() -> void:
 		printerr("Provide a fresh --test-output directory")
 		quit(2)
 		return
+	_camera_sequence(false)
+	_camera_sequence(true)
 	for hdr in [false, true]:
 		_compare(hdr)
 	_check(Capture.new()._fits(7680, 4320, 0), "one 8K payload")

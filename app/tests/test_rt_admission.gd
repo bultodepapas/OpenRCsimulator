@@ -210,8 +210,7 @@ func _test_flight() -> void:
 	check("direct routes ignore the saved request", flight._ray_tracing == null and flight.get_child_count() == 0
 		and not Admission.latch_open())
 	Admission.set_preference({})
-	Admission.open_latch({"aircraft": "test"})
-	flight._ray_tracing_latched = true
+	check("flight claims its own latch", flight._ray_tracing_session._claim_latch("test", 4) == OK)
 	flight._retire_ray_tracing()
 	check("a clean retirement closes the latch it opened", not Admission.latch_open() and not flight._ray_tracing_latched)
 	Admission.open_latch({"aircraft": "other"})

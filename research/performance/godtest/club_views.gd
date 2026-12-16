@@ -12,6 +12,8 @@ var previous: Dictionary
 var shot := ""
 var shot_tick := 0
 var samples: Array[Dictionary] = []
+var cuts: Array[String] = []
+var captures := false
 var reason := ""
 var crossing := 0
 var detail_ticks := 0
@@ -19,7 +21,8 @@ var longest_detail := 0
 var last_tick := -1
 var captured := {}
 
-func start(activity: Node, directory: String) -> void:
+func start(activity: Node, directory: String, save_images: bool) -> void:
+	captures = save_images
 	flight = activity
 	output = directory
 	var rig = flight._rig
@@ -27,7 +30,8 @@ func start(activity: Node, directory: String) -> void:
 	if "fpv" not in rig.available_views():
 		reason = "club views require the installed FPV mount"
 		return
-	RenderingServer.frame_post_draw.connect(_drawn)
+	if captures:
+		RenderingServer.frame_post_draw.connect(_drawn)
 
 
 func update(leg: String, tick: int, east_m: float) -> void:
@@ -62,6 +66,7 @@ func update(leg: String, tick: int, east_m: float) -> void:
 	rig.auto_zoom = true
 	if shot == "detail": rig.zoom(7.0)
 	rig.queue_history_reset("club_shot")
+	cuts.append(shot)
 
 
 func _drawn() -> void:

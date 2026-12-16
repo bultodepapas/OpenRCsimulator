@@ -46,7 +46,7 @@ SCENARIOS = {
     "drone-hover": dict(aircraft=DRONE, camera="fpv", phases=["startup", "selection", "loading", *ROTOR_PHASES, "home", "shutdown"], sample_s=5, timeout_s=240),
     "ugly-standard": dict(phases=FULL),
     "ugly-night": dict(phases=FULL, time="night"),
-    "stik-club": dict(phases=["startup", "selection", "loading", "club_pass", "home", "shutdown"], views="club", timeout_s=300),
+    "stik-club": dict(phases=["startup", "selection", "loading", "club_pass", "home", "shutdown"], views="club", captures=False, timeout_s=300),
     "ugly-club-short": dict(phases=["startup", "selection", "loading", "takeoff", "climb_right", "flag", "pause", "right_circuit", "home", "shutdown"]),
     "jet-circuit": dict(aircraft=JET, start="airborne", phases=["startup", "selection", "loading", "recover", "right_circuit", "pause", "home", "shutdown"]),
     "runway-menus": dict(start="airborne", phases=TOUR_PHASES, timeout_s=900, phase_timeout_s=300,
@@ -86,8 +86,16 @@ def scenario(name: str, overrides: dict | None = None) -> dict:
     result.update({k: v for k, v in (overrides or {}).items() if v is not None})
     if result.get("views") == "club" and (overrides or {}).get("camera") is not None:
         result.pop("views")
+        if result.get("captures") is False:
+            result.pop("captures")
     validate(result)
     return result
+
+
+def club_captures(value: dict) -> bool:
+    # Saved club manifests predating the switch required photos.
+    return (value.get("views") == "club" and "club_pass" in value["phases"]
+            and not value["headless"] and value.get("captures", True))
 
 
 def validate(value: dict, *, resolved: bool = False) -> None:
@@ -97,7 +105,9 @@ def validate(value: dict, *, resolved: bool = False) -> None:
                            "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
                            "dynamic_resolution_fps", "dynamic_resolution_source"}
     if value.get("views") == "club":
-        allowed.add("views")
+        allowed.update(("views", "captures"))
+        if "captures" in value and type(value["captures"]) is not bool:
+            raise ValueError("captures must be boolean")
     if resolved:
         allowed |= {"isolated_user_dir", "isolated_project_name"}
     if set(value) - allowed:
@@ -173,6 +183,8 @@ def validate(value: dict, *, resolved: bool = False) -> None:
                 or value["start"] != "runway" or value["landscape"] != "club_field" or value["weather"] != "calm"
                 or value["entry"] != "continuous" or value["cycles"] != 1):
             raise ValueError("stik-club requires one continuous stock Stik runway flight at calm Club Field")
+        if value.get("captures") and not club_captures(value):
+            raise ValueError("--captures requires a rendered stik-club pass with automatic cameras")
         if "views" in value and value["camera"] != "pilot":
             raise ValueError("the club view sequence must start in pilot view")
     if value["id"] in MANEUVERS:

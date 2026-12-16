@@ -255,9 +255,13 @@ static func _write_atomic(path: String, data: Dictionary) -> Error:
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_string(JSON.stringify(data))
+	var encoded := JSON.stringify(data)
+	file.store_string(encoded)
+	file.flush()
 	var error := file.get_error()
 	file.close()
+	if error == OK and FileAccess.get_file_as_string(temporary) != encoded:
+		error = ERR_FILE_CANT_WRITE
 	if error != OK:
 		DirAccess.remove_absolute(temporary)
 		return error

@@ -5,6 +5,7 @@ import hashlib
 import struct
 import math
 
+CUTS = ["departure", "bank", "fpv", "club", "crossing", "detail", "recovery"]
 LEGS = ("outbound", "turn", "return", "entry", "overhead", "exit", "complete")
 SHOTS = {"departure": "pilot", "bank": "chase", "fpv": "fpv", "club": "pilot", "left": "pilot",
          "center": "pilot", "right": "pilot", "detail": "flyby", "profile": "flyby", "recovery": "pilot"}
@@ -138,9 +139,18 @@ def club_problem(directory, manifest, phases, track):
         except (ValueError, csv.Error) as exc:
             return f"invalid club trajectory: {exc}"
         if manifest["headless"] or "views" not in manifest:
+            if "club_views" in phase or any(directory.glob("club-*.jpg")):
+                return "unexpected club views or captures"
             return None
         views = phase["club_views"]
         samples = views["samples"]
+        if "captures" in manifest or "captures" in views:
+            if views["captures"] is not manifest.get("captures", True) or views["cuts"] != CUTS:
+                return "club capture setting or camera sequence differs from request"
+        if manifest.get("captures") is False:
+            if samples != [] or views["visual"] != "not_collected" or any(directory.glob("club-*.jpg")):
+                return "unexpected images with club captures disabled"
+            return None
         if tuple(s["shot"] for s in samples) != tuple(SHOTS) or number(views, "detail_ticks") < 480:
             return "club shot sequence or flyby dwell incomplete"
         timed = any("capture" in s for s in samples)

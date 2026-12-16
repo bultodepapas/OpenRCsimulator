@@ -328,3 +328,35 @@ Three investigations followed production talks, source code and developer suppor
 - [Epic's dynamic resolution guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/dynamic-resolution-in-unreal-engine) describes consecutive pressure and intentional headroom. A reserve has a visible cost when repeatedly spent. Compare the intermediate level with a fixed control and test a stronger workload separately.
 - Horizon Zero Dawn's [initial PC update](https://store.steampowered.com/news/posts/?appids=1151640&enddate=1597831527&feed=steam_community_announcements) and [1.04 patch record](https://steamdb.info/patchnotes/5491901/) report streaming and lighting issues with Adaptive Performance. Include scenery transitions, ground shadows and sky-to-tree passes in the next visual comparison.
 - [Netmarble, Game of Thrones: Kingsroad](https://developer.android.com/stories/games/netmarble-got-adpf) used thermal feedback during extended mobile play. [Google's adaptive performance guidance](https://developer.android.com/games/optimize/adpf/best-practices-adpf) warns that quality changes can affect essential content. Check warm runs and pilot recognition of bank angle. Desktop thresholds still need desktop measurements.
+
+### Primis comparison after the game review
+
+The [Vulkan shader protocol](#patched-vulkan-load-controls) ran on Primis CT 405, Intel UHD Graphics 630, under a fresh 1920×1080 virtual Weston compositor and Xwayland per run. These are isolated renderer tests with dummy physics. The probe hash stayed at `b7ba6e2d6e4da400`. Policy SHA-256 prefixes were `4ebf9d5ffb0968a5` for A (source at `9405e69db`) and `80f90207fec2a4b0` for B (revised). All timings below start after the three-second loaded warmup. The target was 60 FPS.
+
+**Find a discriminating workload first.** At 56 iterations A and both B passes held 85% after one reduction. Their late callbacks were 219/1,125, 218/1,131 and 219/1,125 respectively. The earlier two-step result at 56 did not repeat. At 68 iterations B confirmed 85% at 2.96 s and 75% at 9.36 s. The first three full windows at 85% had 111, 90 and 111 overrun pairs out of 120 each. There were 366 late callbacks out of 1,094. The light phase recovered 85% at 9.47 s. Its 16 s duration could not verify the next 10 s dwell.
+
+**Compare reserve against actual overruns.** The next series used `--probe-load=59`, A then B, a fixed 85% control, then B and A. Callback counts vary with uncapped workload throughput up to the 240 FPS process limit. Excess sums all positive time above 16.67 ms. Late counts use the stricter 17.5 ms threshold.
+
+| Order | Late / total | Longest late sequence | Excess | p95 | Confirmed 3D sizes during the 18 s load |
+| --- | --- | --- | --- | --- | --- |
+| A1 | 107 / 1,261 | 107 | 479 ms | 21.16 ms | 100% → 85% at 2.28 s → 75% at 8.35 s |
+| B1 | 106 / 1,113 | 105 | 483 ms | 21.25 ms | 100% → 85% at 2.25 s |
+| Fixed 85% | 0 / 1,147 | 0 | 1 ms | 16.24 ms | 85% throughout |
+| B2 | 106 / 1,108 | 106 | 485 ms | 21.22 ms | 100% → 85% at 2.27 s |
+| A2 | 106 / 1,261 | 104 | 471 ms | 21.19 ms | 100% → 85% at 2.22 s → 75% at 8.30 s |
+
+A spent 9.67 and 9.72 s at 1440×810. B held 1632×918 over the corresponding interval, **28.4% more internal pixels per frame**, avoiding one downstep and one subsequent recovery transition. B1 counted 51/129 and 61/128 high-pressure pairs in its first two complete 85% windows. Only zero and one respectively met the new overrun rule. B2 counted 65/127 and 38/130 with zero overruns in both. All four adaptive runs returned to 100% within 10.46 s of light load. Each adaptive heavy phase lost two completion IDs per change. None lost focus.
+
+**The benefit here is detail.** B delivered fewer callbacks, and its late share rose from 8.49% to 9.52% and from 8.41% to 9.57%. Absolute late counts changed by −1 and 0. Accumulated excess rose by 3.3 and 13.5 ms. The fixed control avoided the initial burst entirely. Two pairs and a single fixed run cannot establish a performance win or a noise bound. The next comparison should prioritize the time spent waiting for the first decision. Keep resize cost and false positives in the score.
+
+**Attribution limit.** A submission every 18 ms paired with 15.8 ms of viewport GPU work qualifies at 60 FPS. CPU work can still impose that interval. A 22 ms submission with the same GPU time fails the paired guard. The [policy test](../../../../app/tests/test_flight_resolution_policy.gd) exercises both cases. Test a GPU-only threshold against independent CPU delays and non-viewport GPU work before tightening the rule again. None of these intervals measures physical presentation.
+
+### Stock retry and evidence checks
+
+The official Godot 4.8 beta 2 build (`cafc17a19`) on the same Intel device selected Compatibility, Native, a 75% ceiling and 30 FPS. The [audit script](../../../../research/performance/flight_resolution_audit.gd) used Wayland at 1920×1080. Weston lacked the FIFO protocol and warned about frame pacing. The actual clock and the injected test clock serve different purposes.
+
+- With real draws and injected intervals, the shader readback confirmed 1440×810 → 1286×723 → 1440×810. A deliberately wrong 1441×811 expectation failed to match as intended. With equal 40 ms intervals before and after a reduction, the controller restored 75%. After a view switch the next reduction began **25.52 simulated seconds** after rejection. The new 32 ms intervals earned 67%. The shader confirmed the lower grid and 75% restoration on stop. Output remained 1920×1080.
+- With real elapsed time, the probe removed its 46 ms CPU delay as soon as the lower trial began at 5.333 s. The controller reported `workload_relief` at 6.835 s and restored 75%. This confirms one large change in CPU cost can be detected. Smaller changes remain ambiguous.
+- Before the fixes, the added scenarios produced 12 failing cadence assertions (including dependent timeouts) and one GPU failure. The final checked run passed [95 cadence checks](../../../../app/tests/test_flight_compatibility_resolution.gd), the completed-frame policy suite and 31 timing-lease checks. Coverage includes one retry after clean headroom during continuous pilot tracking, ground-camera cuts, repeated zoom, missing draws, timeouts, partial recovery and a competing viewport owner. The [16 Python evidence tests](../../../../tools/godtest/test_rendering_evidence.py) include a rejected second reduction and later recovery. False gain claims, wrong rollback origins and incomplete evidence still fail validation.
+
+These checks exercised the candidate at `002a6d8eb` in isolated projects. The earlier aircraft circuits predate this revision. This series did not measure a pilot, physical display, packaged build, sustained power or a new complete flight. Retain the current hardware list and the fixed fallback.

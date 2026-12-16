@@ -375,6 +375,25 @@ On 13 December 2026 the installed M1 viewer with Metal API validation delivered 
 
 This single-sample full-aircraft experiment assumes one flat receiver and a hard light. It leaves general field reception, subpixel coverage, temporal gaps and cost on target devices open. The [bounded gear refinement](#bounded-gear-refinement) remains a separate CPU experiment.
 
+### Moving gear contributions
+
+Run `ctest --test-dir "$build" -V -R '_gear_(east|west)$'` with the built-in producer. The [test](tests/shadows/gear_flight.py) sends the initial pose and **every accepted tick from 4692 through 4699** on both reciprocal approaches. Nose compression starts at 4694, right at 4697 and left at 4698. Keep the launch as a separate control. It is not adjacent to touchdown.
+
+Use `--audit-gear` with `flight-contact-north` (45°) or `flight-low-north` (5°). For each pose, draw the intact aircraft, then omit only the ground shadow from one part at a time. Keep the aircraft map, eye geometry and camera fixed. The [checker](render/device/stik_check.cpp) cuts the GPU index batches and independently skips triangles by installation slot in the CPU projection. In order, the wire, left sleeve, nose hub and nose, left and right tires use slots 95, 88, 91, 89, 79 and 83. The first four use the [phase intervals](render/device/phase_grid.hpp). Each main tire uses all 2,400 indices. The checked pose receipt follows all seven submissions. Compare the unmodified color with direct output on the same device.
+
+Count a contribution only where removal exposes light at a runway sample. Record missing and extra samples, camera disagreement and the signed shift of the first connected edge on each row, scanning from the light. Reject recovery below 90% for a reference of at least four pixels or a matched edge more than two pixels late. Require a clean positive control per part across the experiment. The 45° east-light launch supplies the otherwise unobserved sleeve. A zero-area reference cannot establish why a part is unobserved. The gear diagnostic reports `MEASURED` even on successful completion. Keep ordinary checked flight strict about an absent nose strut.
+
+16 December 2026 · VQ-04b-S05 · [Input digest](#regression-evidence) `b77b4534836c358133eec045c7a8eb1ebd7a5e740dd0e4d1ec7200aa90c2f39c`. Each north-light row sums 18 poses × 6 omissions, excluding the transverse launch. Errors count output pixel samples across the sequence. Ambiguous receiver counts can overlap errors.
+
+| Device and sun | Recovered / reference | Extra | Ambiguous | First edge shift (px) |
+| --- | ---: | ---: | ---: | ---: |
+| Uranio · Vulkan 1080p · 45° | 1,538 / 1,538 | 0 | 0 | 0 |
+| Uranio · Vulkan 1080p · 5° | 28,800 / 28,809 | 16 | 3 | −1 to +1 |
+| Ángela · Metal 2560×1600 · 45° | 2,752 / 2,752 | 0 | 0 | 0 |
+| Ángela · Metal 2560×1600 · 5° | 51,485 / 51,489 | 13 | 2 | −1 to 0 |
+
+At 5° eastbound tick 4694 on Ángela, the wire recovered 165/165 and the nose tire 811/811. Both still gained a pixel. Retain these edge cases and compare individual receiver hits under supersampling. These pixel centres do not establish signed separation from the wheel, continuous motion outside the eight ticks, a displayed result or [Q03 acceptance](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance).
+
 ### Low sun in flight
 
 All shadowed flight modes use the aircraft depth correction below. A [moving wreck at 45°](../docs/plans/native-shadows/stik.md#motion-control-for-1a2) reproduced the same sampling problem first seen at 5°. Each regenerated aircraft map now incurs fragment work even in intact flight. Its cost on target hardware is unmeasured. Off allocates neither a shadow map nor a depth correction pipeline.
@@ -785,7 +804,9 @@ Run `ctest --test-dir "$build" -V -R '_moving_contact_mesh$'` on a device build 
 | Ángel · Metal 1920×1080 | 255–718 | 0–4 | 15/15 |
 | Ángela · Metal 2560×1600 | 457–1,377 | 1–4 | 47/47 |
 
-Across two selections (47 and 130, two shared fixtures), all 175 distinct CTests passed on Ángela. Ángela also repeated the [perspective test](#moving-stik-perspective). The 251 snapped disagreements at submission 11 fell to zero. The offscreen checks cover scripted recovery on a flat runway. Physical input, final wreck trajectories and observed display remain open.
+Across two selections (47 and 130, two shared fixtures), all 175 distinct CTests passed on Ángela. Ángela also repeated the [perspective test](#moving-stik-perspective). The 251 snapped disagreements at submission 11 fell to zero. The offscreen checks cover scripted recovery on a flat runway.
+
+On the [moving gear build](#moving-gear-contributions), Ángela also ran `moving_session.py` with `metal --resume-window` and `flight-contact-mesh`. Metal confirmed 11/11 ordered presentations at 2560×1600 on a 2880×1800 backing surface. The first wreck image required two retries. Drawables 3 and 4 returned zero and drawable 5 confirmed submission 2. Holds 6 and 9 reused depths 5 and 8 respectively. The separate offscreen replay matched all 11 direct images. This scripted test leaves physical input latency, final wreck trajectories and sustained display cadence open.
 
 ### Club weather receipts
 
