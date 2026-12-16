@@ -355,6 +355,7 @@ func _check_creator_return() -> void:
 		and viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	preview.set_comparison_original(false)
 	preview.set_view_mode("inspect")
+	preview.set_preview_night(true) # Auto needs powered lamps to require continuous redraws.
 	preview.show()
 	preview.toggle_playback()
 	await _settle()

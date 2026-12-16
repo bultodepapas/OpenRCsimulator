@@ -680,10 +680,15 @@ static func _create_day_reflection_sky() -> Sky:
 func _apply_preview_power() -> void:
 	if not is_instance_valid(_lighting_rig) or not is_instance_valid(_power_selector):
 		return
+	var mode := _preview_power_mode()
+	_lighting_rig.set_mode(mode, 0.0 if mode == "off" else 1.0)
+
+
+func _preview_power_mode() -> String:
 	var mode: String = _power_selector.get_selected_metadata()
 	if mode == "auto":
-		mode = "all" if _preview_night else "off"
-	_lighting_rig.set_mode(mode, 0.0 if mode == "off" else 1.0)
+		return "all" if _preview_night else "off"
+	return mode
 
 
 func _on_preview_power_selected(_index: int) -> void:
@@ -1125,7 +1130,11 @@ func _on_resized() -> void:
 
 func _request_redraw() -> void:
 	if is_instance_valid(_viewport) and _viewport_container.is_visible_in_tree():
-		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _playing else SubViewport.UPDATE_ONCE
+		# Power Off clears lighting transients. Keep the clock running so a
+		# later switch to All shows the current phase, including after orbit.
+		var still_dark := _lighting_profile.has("installation") and not _lighting_is_original_view \
+			and not is_instance_valid(_smoke) and not _pass_visible() and _preview_power_mode() == "off"
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _playing and not still_dark else SubViewport.UPDATE_ONCE
 
 
 func _is_in_aircraft_viewport(global_point: Vector2) -> bool:
@@ -1397,7 +1406,7 @@ func toggle_playback() -> void:
 		_advance_lighting(true)
 		_sync_playback_controls()
 		if is_instance_valid(_smoke): _sync_rate_feedback()
-		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_request_redraw()
 	else:
 		if is_instance_valid(_smoke): _smoke.pause()
 		_advance_lighting(false)
@@ -1467,7 +1476,7 @@ func _process(delta: float) -> void:
 			_preview_wind, 1.0, _preview_source_sample())
 		_sync_rate_feedback()
 	_advance_lighting(_playing)
-	if _fit_plume: _refresh_camera()
+	if _fit_plume and is_instance_valid(_smoke): _refresh_camera()
 	_time_label.text = "%.1f s" % (float(_playhead_tick) / 240.0)
 	if _pass_visible() and _playhead_tick >= PASS_TICKS:
 		if not _emission_stopped:

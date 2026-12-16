@@ -230,10 +230,44 @@ func _run() -> void:
 	preview.set_presentation(Presentation.defaults(described.bindings))
 	_check("removing smoke restores normal centered inspection", preview._smoke == null
 		and preview._rig.position == Vector3.ZERO and not preview._motion_selector.visible)
+	_check_dark_playback(preview, described.bindings)
 	await _check_aircraft_lifecycle(preview, profile)
 	preview.free()
 	await process_frame
 	_finish()
+
+
+func _check_dark_playback(preview: Control, bindings: Dictionary) -> void:
+	var profile := Presentation.defaults(bindings)
+	profile.lighting = LightProfiles.preset("neon_rgb")
+	profile.lighting.version = LightProfiles.INSTALLATION_VERSION
+	profile.lighting["installation"] = "fitted"
+	_check("fitted neon playback profile validates", LightProfiles.validate(profile.lighting).ok)
+	preview.set_presentation(profile)
+	preview.set_preview_night(false)
+	var viewport: SubViewport = preview._viewport
+	var power: OptionButton = preview._power_selector
+	preview.toggle_playback()
+	preview.set_process(false)
+	preview._process(0.1)
+	_check("daytime Auto advances the clock without continuous draws", preview._playhead_tick == 24
+		and preview._lighting_rig.get_kit() != null and viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS)
+	preview.set_preview_night(true)
+	_check("Auto night resumes rendering at the same phase", viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
+		and preview._lighting_rig._last_seconds == 0.1)
+	for index in [1, 3, 1]:
+		power.select(index)
+		power.item_selected.emit(index)
+		_check("only powered playback draws continuously, mode %d" % index,
+			viewport.render_target_update_mode == (SubViewport.UPDATE_ONCE if index == 1 else SubViewport.UPDATE_ALWAYS))
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	preview.set_standard_view("side")
+	_check("orbiting with lights off still redraws once", viewport.render_target_update_mode == SubViewport.UPDATE_ONCE)
+	preview.toggle_playback()
+	power.select(0)
+	power.item_selected.emit(0)
+	preview.set_preview_night(false)
+	preview.set_presentation(Presentation.defaults(bindings))
 
 
 func _check_edit_refresh(preview: Control, original: Dictionary) -> void:
