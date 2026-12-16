@@ -17,12 +17,14 @@ from window_clock import calibrate
 
 
 def flight_mode(off, station):
-    if station:
+    if station == "aa":
+        return "flight-off-station-aa-north" if off else "flight-station-aa-north"
+    if station == "centre":
         return "flight-off-station-north" if off else "flight-station-north"
     return "flight-off-mesh" if off else "flight-contact-mesh"
 
 
-def check(program, digest, journal, text, bounds, off=False, station=False):
+def check(program, digest, journal, text, bounds, off=False, station=None):
     marker = "Metal API Validation Enabled" if bounds else "Khronos validation active with synchronization"
     mode = flight_mode(off, station)
     require(marker in text and "pilot_source=scripted" in text and f"mode={mode} " in text and
@@ -44,6 +46,15 @@ def check(program, digest, journal, text, bounds, off=False, station=False):
                 for line in text.splitlines() if line.startswith("rendered=")]
     draws = [dict(word.split("=") for word in line.split())
              for line in text.splitlines() if line.startswith("submitted=")]
+    tiles = [dict(word.split("=") for word in line.split())
+             for line in text.splitlines() if line.startswith("station_grid=")]
+    if station == "aa":
+        require(len(tiles) == len(draws) and all(
+            tile["stamp"] == draw["submitted"] and tile["station_grid"] in ("2", "4", "8") and
+            tile["tile_draws"] == draw["eye_draws"] and int(tile["tile_bytes"]) == 12*1024*1024
+            for tile, draw in zip(tiles, draws)), "missing or incomplete station tile")
+    else:
+        require(not tiles, "unexpected station tile")
     seen = {}
     for frame, draw in zip(receipts, draws):
         request = int(frame["input"])
@@ -85,7 +96,7 @@ def check(program, digest, journal, text, bounds, off=False, station=False):
     print("dispatch upper bounds in ms", {i: round(ns/1e6, 3) for i, ns in first.items()})
 
 
-def run(prefix, directory, panel, off=False, station=False):
+def run(prefix, directory, panel, off=False, station=None):
     prefix = prefix.resolve(strict=True)
     directory = directory.resolve()
     directory.mkdir()
@@ -130,10 +141,11 @@ def run(prefix, directory, panel, off=False, station=False):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] in ("--metal-window", "--metal-station"):
-        run(Path(sys.argv[2]), Path(sys.argv[3]), True, station=sys.argv[1] == "--metal-station")
+    panels = {"--metal-window": None, "--metal-station": "centre", "--metal-station-aa": "aa"}
+    if len(sys.argv) == 4 and sys.argv[1] in panels:
+        run(Path(sys.argv[2]), Path(sys.argv[3]), True, station=panels[sys.argv[1]])
     elif len(sys.argv) == 2:
         with TemporaryDirectory() as root:
             run(Path(sys.argv[1]), Path(root)/"recovery", False)
     else:
-        raise SystemExit("pilot_panel.py PREFIX or pilot_panel.py --metal-window|--metal-station PREFIX NEW_DIRECTORY")
+        raise SystemExit("pilot_panel.py PREFIX or pilot_panel.py --metal-window|--metal-station|--metal-station-aa PREFIX NEW_DIRECTORY")

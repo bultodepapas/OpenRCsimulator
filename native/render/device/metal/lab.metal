@@ -358,7 +358,9 @@ fragment float4 stationFineOff(Varying in [[stage_in]], constant Draw& d [[buffe
     return float4(stikColor(in,d,dot(stikNormal(in,d).xy,d.light.xy),1).display.xyz, in.role==7 ? 0.0f : -1.0f);
 }
 Pixel stationPixel(Varying in,constant Draw& d,STATION_COLOR fine,Pixel pixel) {
-    float4 result=stationResolve(fine,in.clip.xy,d.vertices[1].xy,d.inset.w,in.role!=7,
+    float2 delta=(in.clip.xy-0.5f*d.vertices[1].xy)*(d.vertices[0].w/d.vertices[1].x);
+    bool sky=in.role==7 && stationGround(delta,d.eye.xy,d.vertices[2]).z==0;
+    float4 result=stationResolve(fine,in.clip.xy,d.vertices[1].xy,d.inset.w,in.role!=7,sky,
                                  float4(pixel.display.xyz,in.role==7 ? 1.0f-pixel.diagnostic.y : 0.0f));
     pixel.display.xyz=result.xyz;
     if (d.flags.w==17) pixel.linear.w+=0.5f*result.w;

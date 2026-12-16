@@ -27,6 +27,7 @@ class FlightPipe : private std::streambuf {
     lab::Pilot pilot;
     std::function<void()> pump;
     const bool coalesce, shadows, lowSun, sideView, station, stationDetail, stationAA;
+    const int elevation;
     Fixture::Camera current{};
     Fixture::Camera camera(const Fixture& model) const {
         const float h=model.altitude;
@@ -47,7 +48,9 @@ class FlightPipe : private std::streambuf {
             const double base=2*range*std::tan(25*std::numbers::pi/180);
             const double height=wide ? base : std::clamp(1.524*1080/30,
                 2*range*std::tan(3*std::numbers::pi/180),base);
-            return {high ? .5f : .70710678f,high ? .8660254f : .70710678f,0,
+            const int degrees=high ? 60 : (elevation ? elevation : 45);
+            const double angle=degrees*std::numbers::pi/180;
+            return {degrees==90 ? 0.f : float(std::cos(angle)),float(std::sin(angle)),0,
                     float(height*lab::outputWidth/lab::outputHeight/site.metres),0,
                     float(range/site.metres),float(-site.north/ground),float(-site.east/ground),
                     float(up/range),float(ground/range),stationDetail};
@@ -123,7 +126,7 @@ public:
         : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled),
           lowSun(mode.starts_with("flight-low")), sideView(mode.starts_with("flight-contact-side")),
           station(lab::stationMode(mode)), stationDetail(mode=="flight-station-detail-north"),
-          stationAA(lab::stationAA(mode)) {
+          stationAA(lab::stationAA(mode)), elevation(lab::stationSun(mode)) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {

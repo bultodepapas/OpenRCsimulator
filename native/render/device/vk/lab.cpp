@@ -766,10 +766,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 attachment(cmd,*fine.image,false);
                 attachment(cmd,*fineDepth.image,true);
                 const auto params=stationTile(trial.draw,model->camera.grid);
-                if (audit) std::cout << "station_grid=" << -trial.draw.inset[3] << " stamp=" << stamp << '\n';
                 const auto draws=render(cmd,*fineEye,*layout,frame,params,*fineDepth.view,{*fine.view},Pass::Fine,&mesh);
                 if (draws!=(mesh.withdrawn ? 1u : mesh.ranges.size()+1))
                     throw std::runtime_error("incomplete station tile");
+                if (audit || direct) reportStationTile(model->camera.grid,stamp,draws);
                 transition(cmd,*fine.image,colourAspect,ImageLayout::eColorAttachmentOptimal,
                            ImageLayout::eShaderReadOnlyOptimal,PipelineStageFlagBits::eColorAttachmentOutput,
                            AccessFlagBits::eColorAttachmentWrite,PipelineStageFlagBits::eFragmentShader,

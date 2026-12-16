@@ -5,8 +5,18 @@
 #include <string_view>
 
 namespace shadows::lab {
+// Fixed Q03 elevations share the ordinary flight light and camera path.
+// Preserve an exact overhead direction at noon.
+inline int stationSun(std::string_view mode) {
+    if (mode=="flight-station-aa-2-north") return 2;
+    if (mode=="flight-station-aa-5-north") return 5;
+    if (mode=="flight-station-aa-12-north") return 12;
+    if (mode=="flight-station-aa-30-north") return 30;
+    if (mode=="flight-station-aa-90-north") return 90;
+    return 0;
+}
 inline bool stationAA(std::string_view mode) {
-    return mode=="flight-station-aa-north" || mode=="flight-off-station-aa-north";
+    return stationSun(mode) || mode=="flight-station-aa-north" || mode=="flight-off-station-aa-north";
 }
 inline unsigned stationRate(const stik::Fixture::Camera& lens,const stik::Box& bounds) {
     // The extrema of each perspective coordinate over a box in front

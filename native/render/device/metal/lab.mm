@@ -696,9 +696,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (dark) trial.draw.flags[2] = 1;
                 if (host.fine) {
                     const auto params=stationTile(trial.draw,model->camera.grid);
-                    if (audit) std::cout << "station_grid=" << -trial.draw.inset[3] << " stamp=" << stamp << '\n';
                     const auto draws=host.draw(commands,frame,params,host.fineDepth,host.fine);
                     require(draws==required+1,"incomplete station tile");
+                    if (audit || direct) reportStationTile(model->camera.grid,stamp,draws);
                 }
                 if (probe && stamp==1) {
                     host.draw(commands,empty,probe->draw,host.camera,

@@ -991,12 +991,13 @@ No nose tyre contribution reached half a pixel at an individual sample in the or
 
 ### Pilot silhouette resolve
 
-Run `ctest --test-dir "$build" -V -R '^camera_probe$|_station_aa$|_station_gear$'`. Select `flight-station-aa-north` or `flight-off-station-aa-north` for the optional lab pass. Both add one 1024² camera draw of ground and aircraft (12 MiB of RGBA16F and D32F attachments before allocation overhead). Hard reuses the same shadow map. Off needs none. Keep the ordinary station as the cost and image control.
+Run `ctest --test-dir "$build" -V -R '^camera_probe$|_station_aa$|_station_gear$|_pilot$'`. Select `flight-station-aa-north` or `flight-off-station-aa-north` for the optional lab pass. Both add one 1024² camera draw of ground and aircraft (12 MiB of RGBA16F and D32F attachments before allocation overhead). Hard reuses the same shadow map. Off needs none. Keep the ordinary station as the cost and image control.
 
-[Project the pose bounds](render/device/station.hpp) through the same lens. Fit the largest 8×, 4× or 2× grid per axis that contains the silhouette and one output pixel of guard. Keep at least 1.25 m on each side at target depth. Align the fine grid to output pixel edges. At 1× retain the ordinary result and report the view as unresolved. [Average linear colour](render/device/zoom.inc) when the centre or any fine hit sees aircraft. Else retain the original ground or sky. Only ground samples contribute to the visible ground loss.
+[Project the pose bounds](render/device/station.hpp) through the same lens. Fit the largest 8×, 4× or 2× grid per axis that contains the silhouette and one output pixel of guard. Keep at least 1.25 m on each side at target depth. Align the fine grid to output pixel edges. At 1× retain the ordinary result and report the view as unresolved. [Average linear colour](render/device/zoom.inc) when the centre or any fine hit sees aircraft. On ground alone, apply the fine visibility to the centre material. Keep the original sky. Only ground samples contribute to visible ground loss.
 
 - `--frames=ABSOLUTE_NEW_DIRECTORY` on the offscreen AA and detail paths writes the centre image (`view-N.ppm`) and the final colour attachment (`display-N.ppm`) in sRGB. The detail camera renders the matching grid separately. Normal presentation needs no capture.
 - Compare 46 paired poses including both approaches and crash recovery. Require matching grids across Off, Hard, direct and checked draws. At east ticks 2209, 2600, 3000 and 3300 average the detail capture on CPU. Check high-contrast paint and dark edges in the central 96² pixels where the centre differs by ≥0.05 in linear RGB. Require ≥8 samples per view, mean maximum channel error <0.02 and ≤10% above 0.03. Check dark edges separately across views and preserve pure sky.
+- The [installed rehearsal](tests/shadows/pilot_panel.py) checks each tile stamp, actual draw count and logical attachment bytes against the main submission. Xvfb exercises both Hard and Off with 24 scripted commands per run. For one reserved Metal display run, use `python3 -B native/tests/shadows/pilot_panel.py --metal-station-aa "$prefix" "$new_directory"`. A tile record alone proves neither completion nor display.
 - The gear run now checks 168 submissions. For each first compression require estimated nose tyre recovery ≥90% and excess ≤10% of visible reference area plus grid disagreement in the AA arm. This subpixel diagnostic cannot satisfy the [per-part mask gate](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance).
 
 16 December 2026 · VQ-04b-S03/S05/S11 · [Input digest](#regression-evidence) `d822f8401864fa21ff440c6b5e88aeecff96b09fcbc60bfdf09df3d75cf928eb`. All three devices passed offscreen. No selected colour exceeded 0.03. Substituting the centre image for the resolved capture at Uranio tick 2209 failed all 122 selected pixels. The table compares recovered nose tyre area at first nose compression. The other four compression poses were unchanged.
@@ -1007,7 +1008,23 @@ Run `ctest --test-dir "$build" -V -R '^camera_probe$|_station_aa$|_station_gear$
 | Uranio · Vulkan 1920×1080 | 97.56 → 97.56% | 97.87 → 92.00% | 817 (324) |
 | Primis · Vulkan 1920×1080 | 97.56 → 97.56% | 97.87 → 92.06% | 817 (324) |
 
-On Metal east, excess rose from 0.0071 to 0.0141 equivalent pixel. On Uranio west the reference was only 0.1134 pixel and recovered area fell from 0.1110 to 0.1043. Inspect the fine hit mask there before tuning the filter. The main tyres remain inside other shadows at this sun angle. Changes of grid in motion, cost and physical display timing remain open.
+On Metal east, excess rose from 0.0071 to 0.0141 equivalent pixel. On Uranio west the reference was only 0.1134 pixel and recovered area fell from 0.1110 to 0.1043. This first version kept centre visibility on pure ground. See the [follow-up](#sun-elevation-at-touchdown) for the remaining loss and the main tyres at other elevations. Changes of grid in motion, cost and physical display timing remain open.
+
+### Sun elevation at touchdown
+
+Run `ctest --test-dir "$build" -V -R '_station_sun$'` for `flight-station-aa-{90,30,12,5,2}-north` (one angle per invocation). Each starts at the actual initial pose and advances to the three first compressions of each heading. Verify the light direction, identical camera and direct output against each checked full draw. Compare six omissions per pose for 280 checked draws. At 2° and 5° the initial gear shadow is outside the image. Require no changed ground anywhere for that crop. At contact require nonempty projected crops. Process long shadows in blocks of at most 4,194,304 fine samples per raster. Reject projections behind the eye.
+
+At 2°, 5° and 12° require a positive wire, hub and three tyre contributions **at every compression**. For each tyre require agreement within 10% of geometric area, no disputed half-pixel vote, ≥90% recovery and excess ≤10% plus reference disagreement. This is a regression screen for the selected controls. The sleeve has no isolated reference area here. At 30° and 90° other parts can hide the tyres. Record each part independently. Do not infer continuity or qualify an empty or uncertain mask.
+
+16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `6ee41ffce55e5549c88cd68d8d0d5c2fbb7ff1ce8b96056fbda0c234268547fe`. Each entry is the **minimum** recovered visible area across three tyres and six poses at that angle. These fractional estimates do not yield a four-pixel mask.
+
+| Offscreen | 2° | 5° | 12° |
+| --- | ---: | ---: | ---: |
+| Primis UHD 630 · 1080p | 95.80% | 97.73% | 97.14% |
+| Uranio RTX 3060 Ti · 1080p | 95.78% | 97.73% | 97.14% |
+| Ángela M1 · 2560×1600 | 92.73% | 97.18% | 97.49% |
+
+Before reusing fine ground visibility, the 2° minima were 89.0%, 88.8% and 91.3% respectively. At 45° the Vulkan westbound nose shortfall persists. At tick 2211 Uranio recovered 0.1034 of 0.1134 pixel with zero excess. The wire at 2° still reached only 70.4% on Vulkan with an uncertain reference. Recheck mixed camera pixels, vary azimuth for the sleeve and keep [3.2a](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance) open.
 
 ## Neutral Stik asset
 

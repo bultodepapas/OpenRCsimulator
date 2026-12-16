@@ -35,6 +35,7 @@ void main() {
     float distanceM = apronDistance(draw.vertices[1]);
     vec3 edges = cross(dFdx(world), dFdy(world));
     float v = 1.0;
+    bool sky=false;
     vec3 color;
     if (role == 7u) {
         bool station=draw.inset.w<0.0;
@@ -94,6 +95,7 @@ void main() {
         }
 #endif
         if (station && hit.z==0.0) {
+            sky=true;
             color=vec3(0.42,0.65,0.90);
             v=1.0;
         } else color = clubGround(gl_FragCoord.xy,draw.eye,draw.vertices[1],draw.vertices[2].xy,
@@ -164,7 +166,7 @@ void main() {
 #endif
 #ifdef STATION_AA
     vec4 result=stationResolve(fineEye,gl_FragCoord.xy,draw.vertices[1].xy,draw.inset.w,
-                               role!=7u,vec4(color,role==7u ? 1.0-v : 0.0));
+                               role!=7u,sky,vec4(color,role==7u ? 1.0-v : 0.0));
     color=result.xyz;
 #ifndef PRESENT_ONLY
     if (draw.flags.w==17u) linearSample.a+=0.5*result.w;

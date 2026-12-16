@@ -289,6 +289,12 @@ inline Draw stationTile(Draw& main,unsigned rate) {
     tile.eye[2]=tile.eye[3]=1/tile.vertices[0][3];
     return tile;
 }
+inline void reportStationTile(unsigned rate,unsigned stamp,unsigned draws) {
+    // Encoding evidence only. The matching completion and any display
+    // callback are recorded independently after the main camera draw.
+    std::cout << "station_grid=" << rate << " stamp=" << stamp << " tile_draws=" << draws
+              << " tile_bytes=" << 1024u*1024u*(8u+4u) << '\n';
+}
 inline bool unshadowedFlight(std::string_view mode) {
     return mode=="flight-off-station-aa-north" || mode=="flight-off-station-north" || mode=="flight-off" || mode=="flight-off-north" || mode=="flight-off-mesh";
 }
@@ -301,7 +307,7 @@ inline void stationGearStamp(Draw& draw,stik::GearAudit& audit,unsigned stamp) {
     draw.flags[3]=17;
 }
 inline bool gearPass(std::string_view mode) {
-    return mode=="flight-station-aa-north" || mode=="flight-station-north" || mode=="flight-station-detail-north" ||
+    return (stationMode(mode) && !unshadowedFlight(mode)) ||
            (mode!="contact" && groundPass(mode));
 }
 inline bool flightMode(std::string_view mode) {

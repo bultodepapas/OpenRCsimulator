@@ -285,8 +285,12 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             if (det < 0) std::swap(p,q);
             return p.y > q.y || (p.y == q.y && p.x < q.x);
         };
-        const int x0=std::max(0,int(std::min({a.x,b.x,c.x}))), x1=std::min(w-1,int(std::max({a.x,b.x,c.x})));
-        const int y0=std::max(0,int(std::min({a.y,b.y,c.y}))), y1=std::min(h-1,int(std::max({a.y,b.y,c.y})));
+        // A grazing projection can be many view widths outside a fine
+        // crop. Bound in floating point before narrowing raster limits.
+        const int x0=int(std::clamp(std::min({a.x,b.x,c.x}),0.,double(w)));
+        const int x1=int(std::clamp(std::max({a.x,b.x,c.x}),-1.,double(w-1)));
+        const int y0=int(std::clamp(std::min({a.y,b.y,c.y}),0.,double(h)));
+        const int y1=int(std::clamp(std::max({a.y,b.y,c.y}),-1.,double(h-1)));
         for (int y = y0; y <= y1; ++y) {
             for (int x = x0; x <= x1; ++x) {
                 const double dx = x+.5-a.x, dy = y+.5-a.y;
@@ -1005,6 +1009,45 @@ struct Footprint {
     std::vector<unsigned char> samples{};
     std::vector<double> visible{}, isolated{};
 };
+// Low sun can spread a narrow caster across hundreds of output pixels.
+// Retain the full reference rate, but bound each temporary hit buffer.
+static Footprint stationArea(const Fixture& f,unsigned pose,View view,Crop crop,int rate) {
+    if (rate!=32 && rate!=41 && rate!=83 && rate!=127)
+        throw std::runtime_error("invalid station reference rate");
+    const int size=crop.w*crop.h;
+    Footprint result{};
+    result.crop=crop;
+    result.visible.resize(size);
+    result.isolated.resize(size);
+    View intact=view;
+    intact.gear=nullptr;
+    const int capacity=4194304/(rate*rate);
+    const int cols=std::min(capacity,crop.w), rows=capacity/cols;
+    for (int y=0;y<crop.h;y+=rows) for (int x=0;x<crop.w;x+=cols) {
+        Crop tile{crop.x+x,crop.y+y,std::min(cols,crop.w-x),std::min(rows,crop.h-y),rate};
+        auto sample=[&](View v,Layer layer) {
+            return raster(f,pose,v,layer==Layer::Combined,0,layer,PhaseSnap::Reference,EyePlane::Snapped,&tile);
+        };
+        const auto eye=sample(intact,Layer::Combined);
+        const auto full=sample(intact,Layer::Runway);
+        const auto cut=sample(view,Layer::Runway);
+        for (int j=0;j<tile.h;++j) for (int i=0;i<tile.w;++i) {
+            int visible=0,isolated=0;
+            for (int dy=0;dy<rate;++dy) {
+                const int start=((j*rate+dy)*tile.w+i)*rate;
+                for (int k=start;k<start+rate;++k) if (full[k].depth<1 && cut[k].depth==1) {
+                    ++isolated;
+                    visible+=eye[k].role==7;
+                }
+            }
+            const int pixel=(y+j)*crop.w+x+i;
+            result.visible[pixel]=double(visible)/(rate*rate);
+            result.isolated[pixel]=double(isolated)/(rate*rate);
+        }
+    }
+    return result;
+}
+
 static Footprint footprint(const Fixture& f, unsigned pose, View view, double bandShift=0, int refinement=0) {
     const bool pilot=view.pilotLens;
     const auto first=pilot ? 0u : view.gear->firstIndex;
@@ -1014,25 +1057,35 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view, double ba
         const auto& p=f.frames[pose][f.indices[first+i]];
         const auto q=runwayPoint(view,double(p.x)*view.heading,double(p.y)+view.lift,
                                  double(p.z)*view.heading+view.travel);
-        left=std::min(left,int(std::floor(q.x))-1);
-        top=std::min(top,int(std::floor(q.y))-1);
-        right=std::max(right,int(std::floor(q.x))+2);
-        bottom=std::max(bottom,int(std::floor(q.y))+2);
+        if (!std::isfinite(q.x) || !std::isfinite(q.y))
+            throw std::runtime_error("nonfinite runway crop");
+        const int x=int(std::floor(std::clamp(q.x,-2.,double(width+1))));
+        const int y=int(std::floor(std::clamp(q.y,-2.,double(height+1))));
+        left=std::min(left,x-1);
+        top=std::min(top,y-1);
+        right=std::max(right,x+2);
+        bottom=std::max(bottom,y+2);
     }
-    // An airborne shadow can fall entirely outside a magnified view.
-    // Report no crop and still reject any device contribution there.
-    if (view.station && f.camera.detail && (left>=width || top>=height || right<=0 || bottom<=0))
-        return {};
+    // Compare only visible output. An empty crop still has to explain
+    // every changed ground pixel in the entire image (stationGear).
+    if (view.station) {
+        left=std::max(0,left);
+        top=std::max(0,top);
+        right=std::min(width,right);
+        bottom=std::min(height,bottom);
+        if (left>=right || top>=bottom) return {};
+    }
     Crop crop{left,top,right-left,bottom-top,1};
     if (left<0 || top<0 || right>width || bottom>height || crop.w<=0 || crop.h<=0 ||
-        crop.w*crop.h>2048 || (view.station && crop.w*crop.h*refinement*refinement>4194304)) throw std::runtime_error("invalid runway area crop");
+        crop.w*crop.h>2048) throw std::runtime_error("invalid runway area crop");
+    if (view.station) return stationArea(f,pose,view,crop,refinement);
     Footprint result{crop,std::vector<unsigned char>(crop.w*crop.h)};
     View intact=view;
     intact.gear=nullptr;
     unsigned grid=0;
     for (int rate:areaRates) {
-        if (view.resolve || view.station) {
-            if (refinement!=83 && refinement!=127 && !(view.station && (refinement==32 || refinement==41)))
+        if (view.resolve) {
+            if (refinement!=83 && refinement!=127)
                 throw std::runtime_error("invalid pilot reference rate");
             rate=refinement;
         }
@@ -1043,11 +1096,10 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view, double ba
         };
         const auto eye=sample(intact,Layer::Combined);
         const auto full=sample(intact,view.resolve ? Layer::ActorRunway : Layer::Runway);
-        if (view.resolve || view.station) result.visible.resize(crop.w*crop.h);
-        if (view.station) result.isolated.resize(crop.w*crop.h);
+        if (view.resolve) result.visible.resize(crop.w*crop.h);
         const auto cut=sample(view,pilot ? Layer::FieldRunway : Layer::Runway);
         for (int y=0; y<crop.h; ++y) for (int x=0; x<crop.w; ++x) {
-            unsigned covered=0,isolated=0;
+            unsigned covered=0;
             for (int dy=0; dy<rate; ++dy) {
                 const int start=((y*rate+dy)*crop.w+x)*rate;
                 // Weight overlap by the field light left at this subpixel.
@@ -1062,7 +1114,6 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view, double ba
                 }
                 for (int k=start; k<start+rate; ++k) {
                     const bool contribution=full[k].depth<1 && cut[k].depth==1;
-                    isolated+=contribution;
                     const bool shadow=eye[k].role==7 && contribution;
                     if (view.resolve && eye[k].role==7 && full[k].depth<1)
                         result.visible[y*crop.w+x]+=(shadow ? 1. : overlap)/(rate*rate);
@@ -1070,15 +1121,11 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view, double ba
                     if (view.detail) result.samples[k]=shadow;
                 }
             }
-            if (view.station) {
-                result.visible[y*crop.w+x]=double(covered)/(rate*rate);
-                result.isolated[y*crop.w+x]=double(isolated)/(rate*rate);
-            }
             result.votes[y*crop.w+x]+=2*covered>=unsigned(rate*rate);
             result.weights[grid]+=covered;
             result.peaks[grid]=std::max(result.peaks[grid],covered);
         }
-        if (view.detail || view.resolve || view.station) break;
+        if (view.detail || view.resolve) break;
         ++grid;
     }
     return result;
@@ -1844,6 +1891,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     }
     if (view.station)
         std::cout << " distance_m=" << view.distance << " target_width=" << view.width
+                  << " sun_n=" << view.light_x << " sun_up=" << view.light_y
                   << " uncertain_light=" << uncertainLighting << " runway_pixels=" << runway.pixels << " runway_loss=" << runway.loss << " runway_error=" << runway.error
                   << " az_n=" << view.axisX << " az_e=" << view.axisZ << " pitch_sin=" << view.down
                   << " width_px=" << width << " height_px=" << height;

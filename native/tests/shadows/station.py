@@ -124,19 +124,32 @@ def continuous(producer, host, asset, device, tape):
         print(f"PASS {heading} 826 station pairs plus hold and reset, offscreen only")
 
 
-def gear(producer, host, asset, device, tape):
+def gear(producer, host, asset, device, tape, elevations=False):
     adapters = set()
     for heading, ticks in TOUCH.items():
         rows = {int(row.split()[1]): row for row in approach(producer, heading, tape)
                 if row.startswith("STIKW1 ") and int(row.split()[1]) in (0, *ticks)}
         require(len(rows) == 4, "missing first compression")
+        modes = (MODES[0], "flight-station-aa-north", "flight-station-detail-north")
+        if elevations:
+            modes = tuple(f"flight-station-aa-{angle}-north" for angle in (90, 30, 12, 5, 2))
         base = None
-        for mode in (MODES[0], "flight-station-aa-north", "flight-station-detail-north"):
+        for mode in modes:
             detail = mode == "flight-station-detail-north"
             adapter, checks, _, _, _ = grouped(host, asset, device, mode, rows)
             adapters.add(adapter)
+            degrees = int(mode.split("-")[-2]) if elevations else 45
+            if elevations:
+                angle = math.radians(degrees)
+                require(all(abs(float(row["sun_n"])-math.cos(angle)) < 1e-6 and
+                            abs(float(row["sun_up"])-math.sin(angle)) < 1e-6 for row in checks),
+                        "wrong station light")
             if base is None:
                 base = checks
+            elif elevations:
+                require(all(all(a[key] == b[key] for key in ("target_width", "distance_m", "eye_px",
+                                                              "az_n", "az_e", "pitch_sin"))
+                            for a, b in zip(base, checks)), "sun changed pilot camera")
             elif detail:
                 require(all(abs(float(a["target_width"])-8*float(b["target_width"])) < .002 and
                             a["distance_m"] == b["distance_m"] for a, b in zip(base, checks)),
@@ -161,8 +174,9 @@ def gear(producer, host, asset, device, tape):
                             and (int(row["changed_px"]) > 0) == (hit+extra > 0), "unaccounted station change")
                     recovered, expected = map(int, row["area_mask"].split("/"))
                     require(0 <= recovered <= expected, "invalid gear mask")
-                    if tick == 0 and detail:
-                        require(row["area_crop"] == "0,0,0,0" and not isolated, "expected airborne crop outside detail")
+                    if tick == 0 and (detail or degrees <= 5):
+                        require(row["area_crop"] == "0,0,0,0" and not isolated and not hit and not extra,
+                                "expected airborne crop outside view")
                         continue
                     require(row["area_crop"] != "0,0,0,0", "lost contact crop")
                     disputed = int(row["area_ambiguous"])
@@ -176,9 +190,12 @@ def gear(producer, host, asset, device, tape):
                         status = "small"
                     else:
                         status = "measured"
-                    # Each heading needs a positive geometric and device
-                    # control. Other parts can be inside the wing shadow.
-                    if part == "tire_nose" and tick:
+                    if tick and degrees <= 12 and part != "sleeve_left":
+                        require(ref > 0 and hit > 0, f"missing {part} at {heading} {tick} {degrees}")
+                        if part.startswith("tire_"):
+                            require(hit >= .9*ref and extra <= .1*ref+diff and status != "uncertain",
+                                    f"unresolved {part} at {heading} {tick} {degrees}")
+                    if not elevations and part == "tire_nose" and tick:
                         require(ref > 0 and hit > 0 and (not detail or ref >= 4),
                                 "missing nose tire contribution")
                         if mode == "flight-station-aa-north":
@@ -257,8 +274,8 @@ def check_display(target, stamp, rate):
 
 
 def main(producer, host, asset, device, tape, interval="selected"):
-    if interval == "gear":
-        gear(producer, host, asset, device, tape)
+    if interval in ("gear", "sun"):
+        gear(producer, host, asset, device, tape, interval == "sun")
         return
     if interval == "continuous":
         continuous(producer, host, asset, device, tape)
