@@ -15266,3 +15266,6 @@ msgstr "Рендерер не подтвердил запрошенное раз
 
 msgid "The last flight lacked reliable GPU timing. Dynamic resolution stopped."
 msgstr "В последнем полёте не было надёжных замеров времени работы графического процессора. Динамическое изменение разрешения остановлено."
+
+msgid "Settings changed in another session. Restart the simulator and reapply your changes."
+msgstr "Настройки изменены в другом сеансе. Перезапустите симулятор и внесите изменения снова."

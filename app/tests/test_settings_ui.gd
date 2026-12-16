@@ -478,6 +478,21 @@ func _run() -> void:
 	await _display_trial_recovery(store, test_viewport)
 	await _temporal_preview_recovery(store, test_viewport)
 	await _keep_at_display_deadline(test_viewport)
+	_clean()
+	var stale := SettingsScreen.new(DisplayPreferences.new(PREFS), "en")
+	test_viewport.add_child(stale)
+	await process_frame
+	var other := DisplayPreferences.new(PREFS)
+	_check("another session saves a different text scale", other.save(other.config.merged({"ui_scale": 1.25}, true)) == OK)
+	stale._draft.master_volume = 0.35
+	stale.keep_changes()
+	_check("conflict keeps the draft, explains reload and preserves the accepted scale",
+		stale._has_pending_changes() and stale._draft.master_volume == 0.35
+		and stale._status.text.contains(stale.tr(SettingsScreen.PROFILE_CONFLICT))
+		and DisplayPreferences.load_from(PREFS).ui_scale == 1.25)
+	stale.set_language_save_outcome(ERR_ALREADY_IN_USE)
+	_check("language conflict avoids offering a stale retry", not stale._language_retry.visible
+		and stale._language_status.text == stale.tr(SettingsScreen.PROFILE_CONFLICT))
 	test_viewport.queue_free()
 	await process_frame
 	ScreenTheme.text_scale = 1.0

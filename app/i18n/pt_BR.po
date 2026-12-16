@@ -15304,3 +15304,6 @@ msgstr "O renderizador não confirmou a resolução solicitada a tempo."
 
 msgid "The last flight lacked reliable GPU timing. Dynamic resolution stopped."
 msgstr "No último voo, os tempos da GPU não eram confiáveis. A resolução dinâmica foi interrompida."
+
+msgid "Settings changed in another session. Restart the simulator and reapply your changes."
+msgstr "As configurações foram alteradas em outra sessão. Reinicie o simulador e reaplique suas alterações."

@@ -1444,7 +1444,7 @@ func start_airship(skin_id: String = "") -> void:
 				preferences.airship_start_choice = departing_home.airship_start_preference
 				var saved: Error = Preferences.save_to(preferences_path, preferences)
 				if saved != OK:
-					_settings_note = tr("Could not save settings (error %d).") % saved
+					_settings_note = _settings_save_error(saved)
 					candidate.hud.flash(_settings_note)
 			ground_vehicle.home_requested.connect(end_ground_vehicle)
 			if departing_home != null:
@@ -1481,7 +1481,7 @@ func _save_activity_airship_skin(skin: String) -> void:
 	preferences.airship_skin = skin
 	var error := Preferences.save_to(preferences_path, preferences)
 	if error != OK:
-		ground_vehicle.hud.flash(tr("Could not save settings (error %d).") % error)
+		ground_vehicle.hud.flash(_settings_save_error(error))
 
 
 ## DR-36a: the experimental FPV quad occupies the same exclusive activity slot as the ground vehicles and the blimp,
@@ -1573,6 +1573,12 @@ func _commit_end_ground_vehicle() -> void:
 	_return_home()
 
 
+func _settings_save_error(error: int) -> String:
+	if error == ERR_ALREADY_IN_USE:
+		return tr(SettingsScreen.PROFILE_CONFLICT)
+	return tr("Could not save settings (error %d).") % error
+
+
 ## Applies a language at once and remembers it. A failed save keeps the language for this session and says so.
 ## Returns whether the requested value is now in effect: false for an unknown id, while loading, or when the
 ## app adjusted it (game findings #7). UI callers may ignore it; scripts and tools must not.
@@ -1590,7 +1596,7 @@ func set_language(code: String) -> bool:
 	if err != OK:
 		_menu_feedback(&"reject")
 	if home != null:
-		home.set_note("" if err == OK else tr("Could not save settings (error %d).") % err)
+		home.set_note("" if err == OK else _settings_save_error(err))
 		_refresh_telemetry_home_note() # the status line in the new language, unless an error took the line
 	return true # a failed save keeps the language for this session
 
@@ -1798,7 +1804,7 @@ func _save_home_selection(commit_aircraft := false) -> void:
 	_selection_save_error = err
 	if err != OK:
 		_menu_feedback(&"reject")
-	home.set_note(tr("Could not save settings (error %d).") % err if err != OK else "")
+	home.set_note(_settings_save_error(err) if err != OK else "")
 	var picker := screens.get_screen("liveries") as LiveryPicker
 	if picker != null:
 		picker.set_save_error(err)
@@ -1877,7 +1883,7 @@ func set_time_of_day(preset: String) -> bool:
 	home.set_lighting_config(preferences.lighting_config)
 	_queue_home_scene_rebuild()
 	var err: Error = Preferences.save_to(preferences_path, preferences)
-	home.set_note("" if err == OK else tr("Could not save settings (error %d).") % err)
+	home.set_note("" if err == OK else _settings_save_error(err))
 	return true
 
 
@@ -2311,7 +2317,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		preferences.night_campfire = selected_night.campfire
 		preferences.night_field_activation = selected_night.field_activation
 		var err: Error = Preferences.save_to(preferences_path, preferences, true)
-		_settings_note = "" if err == OK else tr("Could not save settings (error %d).") % err
+		_settings_note = "" if err == OK else _settings_save_error(err)
 		flight._note = _settings_note
 	if is_random:
 		last_random_scenario = flight.flight_scenario.duplicate(true)
@@ -5146,7 +5152,7 @@ func _on_time_of_day_applied(raw: Dictionary) -> void:
 			Conditions.session_preset = "day"
 		if preferences != before:
 			var err: Error = Preferences.save_to(preferences_path, preferences)
-			_settings_note = "" if err == OK else tr("Could not save settings (error %d).") % err
+			_settings_note = "" if err == OK else _settings_save_error(err)
 			pause_menu.set_note(_settings_note)
 	else:
 		pause_menu.set_note(tr("Applied to this flight and its restarts. Flight defaults are unchanged."))
@@ -5255,8 +5261,8 @@ func _on_companions_applied(raw: Dictionary) -> void:
 		candidate.companion_config = checked.config.duplicate(true)
 		var save_error: Error = Preferences.save_to(preferences_path, candidate)
 		if save_error != OK:
-			companions_dialog.set_error(tr("Could not save settings (error %d).") % save_error)
-			_settings_note = tr("Could not save settings (error %d).") % save_error
+			companions_dialog.set_error(_settings_save_error(save_error))
+			_settings_note = _settings_save_error(save_error)
 			home.set_note(_settings_note)
 			return
 		preferences = candidate
@@ -5289,13 +5295,13 @@ func _on_companions_applied(raw: Dictionary) -> void:
 		if save_error != OK:
 			var rollback: Dictionary = flight.call("set_companion_config", previous_config)
 			pause_menu.set_companion_config(previous_config)
-			companions_dialog.set_error(tr("Could not save settings (error %d).") % save_error)
+			companions_dialog.set_error(_settings_save_error(save_error))
 			if not rollback.get("ok", false):
 				var rollback_errors := PackedStringArray()
 				for error: Variant in rollback.get("errors", []):
 					rollback_errors.append(str(error))
 				companions_dialog.set_error(tr("Could not save settings (error %d). %s") % [save_error, "; ".join(rollback_errors)])
-			pause_menu.set_note(tr("Could not save settings (error %d).") % save_error)
+			pause_menu.set_note(_settings_save_error(save_error))
 			return
 		preferences = candidate
 		pause_menu.set_note("")
@@ -5357,7 +5363,7 @@ func _on_failures_applied(raw: Dictionary) -> void:
 	if pause_menu != null:
 		pause_menu.set_failure_context(config, bool(config.notify))
 	var error: Error = Preferences.save_to(preferences_path, preferences)
-	_settings_note = "" if error == OK else tr("Could not save settings (error %d).") % error
+	_settings_note = "" if error == OK else _settings_save_error(error)
 	if screens.is_top("failures"):
 		screens.pop()
 	if home != null:
@@ -5393,7 +5399,7 @@ func _on_trim_practice_applied(raw: Dictionary) -> void:
 	if home != null:
 		home.set_out_of_trim_config(checked.config)
 	var error: Error = Preferences.save_to(preferences_path, preferences)
-	_settings_note = "" if error == OK else tr("Could not save settings (error %d).") % error
+	_settings_note = "" if error == OK else _settings_save_error(error)
 	close_trim_practice_settings()
 	if home != null:
 		home.set_note(_settings_note)
@@ -5471,7 +5477,7 @@ func _on_weather_applied(raw: Dictionary) -> void:
 	if lighting_changed or night_changed or sky_changed or moon_changed:
 		_queue_home_scene_rebuild()
 	var err: Error = Preferences.save_to(preferences_path, preferences)
-	_settings_note = "" if err == OK else tr("Could not save settings (error %d).") % err
+	_settings_note = "" if err == OK else _settings_save_error(err)
 	if err == OK and turbulence_removed:
 		_settings_note = tr("Helicopter turbulence is not qualified; steady wind and gusts remain selected.")
 	if home != null:

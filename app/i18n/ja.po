@@ -14516,3 +14516,6 @@ msgstr "レンダラーが要求された解像度を制限時間内に確認で
 
 msgid "The last flight lacked reliable GPU timing. Dynamic resolution stopped."
 msgstr "前回の飛行ではGPUの処理時間を正確に測定できなかったため、動的解像度を停止しました。"
+
+msgid "Settings changed in another session. Restart the simulator and reapply your changes."
+msgstr "別のセッションで設定が変更されました。シミュレーターを再起動して変更をもう一度適用してください。"

@@ -42,6 +42,7 @@ const NATIVE_SHADOW_LIMITATION := "Native shadow coverage is experimental; some 
 const PROJECTED_SHADOW_LIMITATION := "Projected shadows are ground cues only: aircraft do not shade themselves, and roofs and other raised surfaces do not receive them."
 ## VQ-RT-F4: the experimental ray-traced aircraft shadow (docs/plans/optional-ray-tracing.md §4.6).
 const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
+const PROFILE_CONFLICT := "Settings changed in another session. Restart the simulator and reapply your changes."
 const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
 const RAY_TRACING_TOOLTIP := "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
 const RAY_TRACING_QUALITY_TOOLTIP := "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
@@ -1588,9 +1589,11 @@ func set_language_save_outcome(error: int, protected_file := false) -> void:
 
 func _refresh_language_save_text() -> void:
 	_language_status.visible = _language_save_error != OK
-	_language_retry.visible = _language_save_error != OK
+	_language_retry.visible = _language_save_error != OK and _language_save_error != ERR_ALREADY_IN_USE
 	_language_retry.disabled = _language_save_protected
-	if _language_save_error != OK:
+	if _language_save_error == ERR_ALREADY_IN_USE:
+		_language_status.text = tr(PROFILE_CONFLICT)
+	elif _language_save_error != OK:
 		_language_status.text = tr("Language applied for this session, but it could not be saved (error %d).") % _language_save_error
 		_language_status.text += " " + (tr("This settings file is protected from overwrite.") if _language_save_protected \
 			else tr("Check that the settings folder is writable, then retry."))
@@ -2215,7 +2218,9 @@ func _refresh_update_status_text() -> void:
 	if bool(_update_state.get("cooldown", false)):
 		lines.append(tr("Wait a moment before checking again."))
 	var save_error := int(_update_state.get("save_error", OK))
-	if save_error != OK:
+	if save_error == ERR_ALREADY_IN_USE:
+		lines.append(tr(PROFILE_CONFLICT))
+	elif save_error != OK:
 		lines.append(tr("Could not save update preferences (error %d).") % save_error)
 	_update_status.text = "\n".join(lines)
 
@@ -2369,7 +2374,8 @@ func _refresh_status_text() -> void:
 			else _focus_description if not _focus_description.is_empty() \
 			else tr("Changes preview at once. Keep changes saves them; Close discards them.")
 	if _save_error != OK:
-		_status.text = (tr("Could not save settings (error %d).") % _save_error) + ("\n" + _status.text if not _status.text.is_empty() else "")
+		var message := tr(PROFILE_CONFLICT) if _save_error == ERR_ALREADY_IN_USE else tr("Could not save settings (error %d).") % _save_error
+		_status.text = message + ("\n" + _status.text if not _status.text.is_empty() else "")
 	if _trial_deadline_msec > 0 and not _trial_waiting_for_draw:
 		_status.text += ("\n" if not _status.text.is_empty() else "") + tr("Keep the display test within %d seconds.") % _trial_remaining_seconds
 	if previous != _status.text:
