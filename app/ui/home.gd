@@ -2090,6 +2090,10 @@ func supports_imported_runway() -> bool:
 	return _airplane_selected() and Catalog.runway_supported(selected_id())
 
 
+func imported_runway_aircraft() -> String:
+	return selected_id() if supports_imported_runway() else ""
+
+
 func _open_landscape_import() -> void:
 	if _landscape_import == null:
 		_landscape_import = LandscapeImport.new()
@@ -2099,7 +2103,7 @@ func _open_landscape_import() -> void:
 		_landscape_import.visibility_changed.connect(func() -> void:
 			if not _landscape_import.visible and _landscape_import_button.is_visible_in_tree():
 				_landscape_import_button.grab_focus())
-	_landscape_import.runway_airplane_selected = supports_imported_runway()
+	_landscape_import.runway_aircraft = imported_runway_aircraft()
 	_landscape_import.open_browser()
 
 

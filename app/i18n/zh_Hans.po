@@ -14474,3 +14474,6 @@ msgstr "报告未保存 · 重试并查看"
 
 msgid "Interrupted lessons: %d"
 msgstr "中断的课程：%d"
+
+msgid "Preview only. This airplane cannot start on this runway. Choose another airplane."
+msgstr "仅可预览。此飞机无法在这条跑道上起飞。请选择其他飞机。"

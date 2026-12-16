@@ -14064,3 +14064,6 @@ msgstr "Informe sin guardar · Reintentar y ver"
 
 msgid "Interrupted lessons: %d"
 msgstr "Lecciones interrumpidas: %d"
+
+msgid "Preview only. This airplane cannot start on this runway. Choose another airplane."
+msgstr "Solo vista previa. Este avión no puede arrancar en esta pista. Elige otro avión."

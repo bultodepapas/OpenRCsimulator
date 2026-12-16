@@ -94,6 +94,18 @@ func _run() -> void:
 		_check(Library.entries(library).size() == 1, "install publishes exactly one immutable preview")
 	_check(home.landscape_id == "club_field", "preview leaves the active flight field selected")
 	browser.hide()
+	home.set_aircraft("p51d-mustang-120")
+	button.pressed.emit()
+	browser._selection = {installed = true}
+	browser._preview = {id = "fixture", calibration = {preview_only_aircraft = ["p51d-mustang-120"]}}
+	browser._set_busy(false)
+	browser._fly_selected()
+	_check(browser.visible and browser._fly.visible and browser._fly.disabled and browser._status.text.contains("Preview only")
+		and not browser._face_buttons[0].disabled, "restricted Mustang can browse the panorama without launching")
+	browser._preview.calibration = {version = 1}
+	browser._set_busy(false)
+	_check(not browser._fly.disabled, "Mustang can still use a compatible revision")
+	browser.hide()
 	home.free()
 
 	_cleanup_input(input_dir, file)

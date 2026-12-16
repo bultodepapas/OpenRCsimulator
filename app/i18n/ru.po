@@ -15275,3 +15275,6 @@ msgstr "Отчёт не сохранён · Повторить и открыть
 
 msgid "Interrupted lessons: %d"
 msgstr "Прерванные уроки: %d"
+
+msgid "Preview only. This airplane cannot start on this runway. Choose another airplane."
+msgstr "Только просмотр. Этот самолёт не может стартовать с этой полосы. Выберите другой самолёт."

@@ -15419,3 +15419,6 @@ msgstr "Ungespeicherter Bericht · Erneut speichern und anzeigen"
 
 msgid "Interrupted lessons: %d"
 msgstr "Unterbrochene Lektionen: %d"
+
+msgid "Preview only. This airplane cannot start on this runway. Choose another airplane."
+msgstr "Nur Vorschau. Dieses Flugzeug kann auf dieser Piste nicht starten. Wähle ein anderes Flugzeug."

@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Library := preload("res://landscapes/phoenix_library.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
 const GroundStart := preload("res://physics/ground_start.gd")
@@ -35,6 +36,7 @@ func _run() -> void:
 			"%s lineup is inside its calibrated strip" % profile.field)
 		var surface_path := Library.CALIBRATIONS + "asphalt-surfaces.json" if profile.surface == "paved" else GroundSurfaces.DEFAULT_PATH
 		_check(session.set_field(checked.field, surface_path), "%s installs its contacts" % profile.field)
+		_check_fleet(id, profile, checked.field, surface_path)
 		var settled := session.try_runway_start(start.north, start.east, start.heading)
 		_check(settled.ok, "%s settles the reference airplane: %s" % [profile.field, settled.get("message", "")])
 	session.free()
@@ -50,6 +52,36 @@ func _run() -> void:
 	_check_binding(registry.calibrations)
 	print("Phoenix flight calibrations: %d failed" % failures)
 	quit(int(failures != 0))
+
+
+func _check_fleet(id: String, profile: Dictionary, field: Dictionary, surface_path: String) -> void:
+	var calibration := Library._calibration({panorama = true, id = id, title = profile.field, faces = profile.faces})
+	_check(not calibration.is_empty(), "%s binds to its installed revision" % profile.field)
+	for entry in Catalog.airplane_flyable_entries():
+		if not Catalog.runway_supported(entry.id):
+			continue
+		var flight := FlightSession.new()
+		flight.setup_stage_backend("gdscript_reference")
+		flight.input_enabled = false
+		flight.setup(entry.data, entry.id)
+		var label := "%s on %s" % [entry.id, profile.field]
+		var blocked := not Library.runway_blocker(calibration, entry.id).is_empty()
+		var restricted: bool = entry.id == "p51d-mustang-120" and profile.field in ["airfield-field.json", "carrier-field.json"]
+		_check(blocked == restricted, label + " has the qualified launch policy")
+		_check(flight.set_field(field, surface_path), label + " installs contacts")
+		flight.start_choice = FlightSession.START_RUNWAY
+		var fills := [1.0, 0.75, 0.5, 0.25] if entry.id == "p51d-mustang-120" else [1.0]
+		for fill: float in fills:
+			_check(flight.set_fuel_start_fill(fill), label + " accepts fuel")
+			flight.reset()
+			var ready: bool = flight.is_flyable() and flight.start_error.is_empty() and flight.trace_meta().launch_choice == "runway"
+			if blocked:
+				# Revisit the restriction when a solver or contact update qualifies this pairing.
+				_check(not ready and flight.runway_start_outcome.get("status") == "numerical_unresolved",
+					"%s at %.0f%% needs a fresh qualification decision" % [label, fill * 100.0])
+			else:
+				_check(ready, "%s at %.0f%%: %s" % [label, fill * 100.0, flight.start_error])
+		flight.free()
 
 
 func _check_binding(profiles: Dictionary) -> void:

@@ -115,7 +115,18 @@ static func _calibration(metadata: Dictionary) -> Dictionary:
 		return {}
 	return {name = metadata.title, field_path = CALIBRATIONS + str(profile.field),
 		yaw_deg = float(profile.yaw_deg), version = int(registry.version),
+		preview_only_aircraft = profile.get("preview_only_aircraft", []),
 		surface_path = CALIBRATIONS + "asphalt-surfaces.json" if profile.surface == "paved" else ""}
+
+
+## The verified revision owns pairing restrictions. An empty aircraft ID means
+## Home has no runway-capable airplane selected. Return an untranslated UI key.
+static func runway_blocker(calibration: Dictionary, runway_aircraft: String) -> String:
+	if runway_aircraft.is_empty():
+		return "Choose an airplane that supports runway starts."
+	if runway_aircraft in calibration.get("preview_only_aircraft", []):
+		return "Preview only. This airplane cannot start on this runway. Choose another airplane."
+	return ""
 
 
 static func install(preview: Dictionary, cancelled: Callable, library_root: String = ROOT) -> Dictionary:

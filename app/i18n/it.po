@@ -15301,3 +15301,6 @@ msgstr "Rapporto non salvato · Riprova e visualizza"
 
 msgid "Interrupted lessons: %d"
 msgstr "Lezioni interrotte: %d"
+
+msgid "Preview only. This airplane cannot start on this runway. Choose another airplane."
+msgstr "Solo anteprima. Questo aereo non può partire da questa pista. Scegli un altro aereo."

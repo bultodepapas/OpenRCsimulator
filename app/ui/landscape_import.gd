@@ -11,7 +11,7 @@ const PANEL_PITCH := [0.0, 0.0, 0.0, 0.0, PI / 2.0, -PI / 2.0]
 ## UI-40q (UI-40 I-2): where each photo panel looks (yaw +90° turns right, pitch +90° looks up; see the panorama shader).
 const PANEL_NAMES := ["Ahead", "Right", "Behind", "Left", "Sky", "Ground"]
 
-var runway_airplane_selected := true
+var runway_aircraft := ""
 var library_root := Library.ROOT
 var _files: FileDialog
 var _folder_button: Button
@@ -362,10 +362,12 @@ func _set_busy(busy: bool) -> void:
 	var installed := bool(_selection.get("installed", false))
 	_install.disabled = busy or installed or _preview.is_empty()
 	_remove.disabled = busy or not installed
-	_fly.visible = installed and not _preview.get("calibration", {}).is_empty()
-	_fly.disabled = busy or not _fly.visible or not runway_airplane_selected
-	if _fly.visible and not busy and not runway_airplane_selected:
-		_status.text = tr("Choose an airplane that supports runway starts.")
+	var calibration: Dictionary = _preview.get("calibration", {})
+	_fly.visible = installed and not calibration.is_empty()
+	var blocker := Library.runway_blocker(calibration, runway_aircraft)
+	_fly.disabled = busy or not _fly.visible or not blocker.is_empty()
+	if _fly.visible and not busy and not blocker.is_empty():
+		_status.text = tr(blocker)
 	for button in _face_buttons:
 		button.disabled = _preview.is_empty()
 

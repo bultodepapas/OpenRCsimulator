@@ -11,7 +11,13 @@ source folder is disconnected. Removal asks for confirmation. Preview conversion
 For the calibrated revisions of Airfield, Aircraft Carrier X98, Frönäs, Farmland and Aero Club
 Dolores, install the preview and choose **Fly calibrated runway**. The importer verifies the site's
 revision and six images. It starts the selected runway-capable airplane in the calibrated direction
-using a fixed pilot eye and calm practice conditions. The calibration uses estimated geometry and
+using a fixed pilot eye and calm practice conditions.
+
+**Airfield and Aircraft Carrier X98 are preview-only for the P-51D Mustang.** The simulator cannot
+establish a stable idle start for this airplane on those paved strips. Choose another runway-capable
+airplane or use the Mustang on Frönäs, Farmland or Aero Club Dolores.
+
+The calibration uses estimated geometry and
 contact properties. It covers the launch strip and leaves source terrain, obstacles, water and
 landing fidelity unqualified. Other revisions remain available to preview, including recognizable
 InfinityScape titles. The built-in landscape selector still controls ordinary Home flights.

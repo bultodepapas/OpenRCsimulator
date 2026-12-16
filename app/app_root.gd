@@ -1972,8 +1972,10 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		if not Landscapes.is_phoenix(imported_landscape) or calibration.is_empty():
 			home.fail_start("The installed scenery could not be verified for flight.")
 			return
-		if not home.supports_imported_runway():
-			home.fail_start("Choose an airplane that supports runway starts.")
+		# Flight requests are deferred. Check the current aircraft and verified revision again.
+		var blocker := Landscapes.PhoenixLibrary.runway_blocker(calibration, home.imported_runway_aircraft())
+		if not blocker.is_empty():
+			home.fail_start(blocker)
 			return
 		launch_landscape = imported_landscape
 		imported_field_name = str(calibration.name)
