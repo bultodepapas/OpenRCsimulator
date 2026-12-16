@@ -98,10 +98,13 @@ add_test(NAME shadow_math_admission COMMAND Python3::Interpreter -B "${CMAKE_CUR
 add_executable(shadow_asset stik_asset.cpp)
 target_link_libraries(shadow_asset PRIVATE scene_v1)
 add_test(NAME asset_geometry COMMAND shadow_asset "${STIK_ASSET}")
-foreach(target stik_phases stik_contact)
+foreach(target stik_phases stik_contact stik_strut)
     add_executable(shadow_${target} ${target}.cpp)
     target_link_libraries(shadow_${target} PRIVATE scene_v1)
 endforeach()
+add_test(NAME stik_strut COMMAND Python3::Interpreter -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/stik_strut.py" "$<TARGET_FILE:shadow_stik_strut>" "${STIK_ASSET}"
+    "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-circuit-2026-12-16.txt.gz")
 add_test(NAME stik_phases COMMAND shadow_stik_phases "${STIK_ASSET}")
 add_test(NAME stik_contact COMMAND shadow_stik_contact "${STIK_ASSET}" --screen)
 add_test(NAME stik_refinement COMMAND shadow_stik_contact "${STIK_ASSET}" --refine-screen)
@@ -210,7 +213,7 @@ add_test(NAME shadow_sectors COMMAND shadow_sectors)
 
 require_cases(display_order section_writer section_rays shelter_writer shelter_hits
     shelter_round_trip shelter_fault shelter_buffered shelter_admission shadow_math_admission asset_geometry
-    stik_phases stik_contact stik_refinement stik_tire_edges gear_limits stik_bounds
+    stik_phases stik_contact stik_strut stik_refinement stik_tire_edges gear_limits stik_bounds
     flight_input asset_admission shadow_handoff shadow_pair_admission shadow_mesh_admission
     shadow_mesh_limits shadow_cascades shadow_sectors)
 foreach(index RANGE 1 17)

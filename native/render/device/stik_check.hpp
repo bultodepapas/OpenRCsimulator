@@ -6,6 +6,21 @@
 
 namespace shadows::stik {
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron);
+Fixture tailFixture(const std::filesystem::path&);
+struct TailPair {
+    struct Sample {
+        size_t pixel, tap;
+        int receiver, blocker, ray;
+        float depth;
+        double cosine;
+        bool operator==(const Sample&) const = default;
+    };
+    // The eye always uses the original geometry. Only the control light draw changes.
+    std::vector<Vertex> control;
+    std::vector<Sample> samples;
+    std::array<std::vector<Sample>,2> neutral, held;
+    void prepare(const Fixture&, unsigned pose, bool stale);
+};
 struct ApronTile {
     float u = 0, v = 0, span = 2;
 };
@@ -14,6 +29,7 @@ struct View {
     bool ground = false, sweep = false, hideRoof = false, crop = false;
     ApronTile actor{}, field{};
     bool pan = false;
+    bool omitRudder = false;
 };
 View view(const Fixture& fixture, unsigned pose, unsigned orientation);
 ApronTile fitApron(const Fixture&, unsigned pose, const View&, bool fit, bool small, bool noBackup);
@@ -49,5 +65,5 @@ struct PhaseAtlas {
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
              std::span<const float> depth, std::span<const float> diagnostics,
              std::span<const float> color, const std::filesystem::path& directory,
-             std::span<const float> actorDepth, EyePlane eyePlane);
+             std::span<const float> actorDepth, EyePlane eyePlane, TailPair* tail);
 } // namespace shadows::stik

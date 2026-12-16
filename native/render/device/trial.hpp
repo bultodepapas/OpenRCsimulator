@@ -365,9 +365,10 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                     std::string_view mode, std::string_view fault) {
     const bool split = mode == "split" || mode == "half" || mode == "undersized";
     if (model) {
-        const unsigned orientation = movingApron(mode) ? view/22 :
+        const unsigned orientation = mode=="tail" ? view/2 : movingApron(mode) ? view/22 :
                                      mode=="apron-split" && view>=10 ? (view-10)/6 : view;
         projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model,i,orientation);
+        if (mode=="tail") projection.omitRudder = view%2;
         auto &draw = trial.draw;
         if (movingApron(mode)) {
             // Sweep the end of world coverage across the stationary field.

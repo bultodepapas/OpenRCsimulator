@@ -4,7 +4,7 @@ function(device_case name mode)
     if(mode STREQUAL "section" OR mode STREQUAL "cascade" OR mode STREQUAL "cascade-zoom")
         set(tape "${CMAKE_BINARY_DIR}/section.bin")
         set(required section_tape)
-    elseif(mode STREQUAL "wreck" OR mode STREQUAL "contact" OR mode MATCHES "^phase-" OR mode STREQUAL "asset" OR mode STREQUAL "sided" OR mode STREQUAL "self" OR mode STREQUAL "apron" OR mode MATCHES "^apron-(split|fade|grid|mask|crop|pan)$")
+    elseif(mode STREQUAL "wreck" OR mode STREQUAL "contact" OR mode MATCHES "^phase-" OR mode STREQUAL "asset" OR mode STREQUAL "sided" OR mode STREQUAL "self" OR mode STREQUAL "tail" OR mode STREQUAL "apron" OR mode MATCHES "^apron-(split|fade|grid|mask|crop|pan)$")
         set(tape "${STIK_ASSET}")
     elseif(mode STREQUAL "stik")
         set(tape "${SHADOW_STIK_FIXTURE}")
@@ -29,7 +29,15 @@ device_case(wreck_frozen wreck frozen "Stik camera mismatch")
 require_cases(shadow_${SHADOW_DEVICE}_wreck shadow_${SHADOW_DEVICE}_wreck_frozen)
 device_case(asset asset)
 device_case(sided sided)
+add_test(NAME shadow_${SHADOW_DEVICE}_strut_circuit COMMAND Python3::Interpreter -B
+    "${PROJECT_SOURCE_DIR}/tests/shadows/stik_strut.py" "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}"
+    "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-circuit-2026-12-16.txt.gz" "${SHADOW_DEVICE}")
+set_tests_properties(shadow_${SHADOW_DEVICE}_strut_circuit PROPERTIES RUN_SERIAL TRUE TIMEOUT 180)
+require_cases(shadow_${SHADOW_DEVICE}_strut_circuit)
 device_case(self self)
+device_case(tail tail)
+device_case(tail_stale tail stale-hinge "wrong rudder shadow on elevator")
+require_cases(shadow_${SHADOW_DEVICE}_tail shadow_${SHADOW_DEVICE}_tail_stale)
 device_case(contact contact)
 device_case(contact_old contact old-map "Stik runway projection mismatch")
 device_case(apron apron)
@@ -128,7 +136,13 @@ if(SHADOW_FLIGHT_STREAM)
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}"
             "$<TARGET_FILE:shadow_flight_input>")
         set_tests_properties(shadow_${SHADOW_DEVICE}_moving_session PROPERTIES RUN_SERIAL TRUE TIMEOUT 180)
-        require_cases(shadow_${SHADOW_DEVICE}_moving_session)
+        add_test(NAME shadow_${SHADOW_DEVICE}_moving_mesh COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/moving_session.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" --color-only
+            "$<TARGET_FILE:shadow_flight_input>" flight-mesh)
+        set_tests_properties(shadow_${SHADOW_DEVICE}_moving_mesh PROPERTIES RUN_SERIAL TRUE TIMEOUT 180
+            ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=")
+        require_cases(shadow_${SHADOW_DEVICE}_moving_session shadow_${SHADOW_DEVICE}_moving_mesh)
         if(SHADOW_DEVICE STREQUAL "vk")
             add_test(NAME shadow_vk_moving_offscreen COMMAND Python3::Interpreter -B
                 "${PROJECT_SOURCE_DIR}/tests/shadows/moving_session.py" "${SHADOW_FLIGHT_STREAM}"

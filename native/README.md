@@ -226,6 +226,16 @@ The [CPU comparison](render/device/stik_check.cpp) inverts the eye projection an
 
 These checks measure agreement with a biased hard map. At very low incidence, even a 10 mm separation can fall inside the margin. Physical gap accuracy, critical-part coverage, installed fields and pilot acceptance remain open.
 
+### Rudder and elevator
+
+16 December 2026 · VQ-04b-S04/S05/S11 · [Input digest](#regression-evidence) `b1337ab3d119237abc5c69a6d8f00ccc8771d2d3ecbd41ad499dea8162d968da` before moving a comment. Uranio passed 61/61 Linux CPU tests and 11/11 selected checks with Vulkan synchronization validation on RTX 3060 Ti at 1920×1080. Ángela passed 10/10 selected checks with Metal validation on M1 at 2560×1600. Both selections include the tail, stale hinge, [strut](#circuit-strut-visibility) and [articulated recovery](#live-moving-recovery). These checks do not measure speed or panel output.
+
+Run `shadow_lab native/assets/stik.asset tail`. Add `--frames=/absolute/new/directory` for full views. Each pose gives four images in order, with and without rudder depth for each side light at 45°. Only the elevator is orange. The [asset](assets/stik.json) binds it to slot 45 and the moving rudder skin to 53 and 54. The control removes those two surfaces from light depth only. The camera, fixed fin, horn and linkage stay in place.
+
+The [checker](render/device/stik_check.cpp) chooses 32 blocked and 32 lit elevator pixels per pair from CPU geometry. For each blocked pixel a ray toward the sun intersects only rudder skin, and both ideal and snapped light maps identify the rudder. The lit controls have clear rays. Require the first set to regain direct light and the second to stay lit. The log gives a sample pixel, receiver triangle, ray blocker and map blocker. Triangle numbers index the full asset. The ray and map sample different points.
+
+The seven submissions per light and control cover neutral, yaw +18°, pitch −10°, both (−6°, +10°), both (+6°, −10°), hold and neutral restore. Compare the selected samples on hold and restore. With `--fault=stale-hinge` the first yaw change leaves the previous rudder in light depth. Require `wrong rudder shadow on elevator`. This isolates the tail in the diagnostic view. Repeat during flight with the installed materials.
+
 ## Stik apron
 
 Run `shadow_lab native/assets/stik.asset apron` for the combined hard-map control in packets 2.1 and 3.1. Append three two-sided surfaces to the full Stik geometry. The roof (8), inclined ramp (9) and angled panel (10) stay fixed in both passes. The runway (7) receives only. A negative diagnostic stamp marks an occluded non-ground receiver. Color alpha retains the positive submission and role.
@@ -717,6 +727,8 @@ Run `ctest --test-dir "$build" -V -R '_moving_session$' --no-tests=error` with t
 
 The [C++ reader](tests/shadows/flight_input.cpp) checks that the full roster, vertices, indices, local bounds, view mapping and moving body state return on restore. It injects the earlier branch after both reset and restore. Only the held redraw can reuse depth. A separate image check replays the selected records. The Metal test compares complete offscreen image hashes. Windowed Vulkan compares settled Xvfb samples on Linux, which can miss a delayed presentation. On Windows the windowed case only checks draw receipts. None of these checks observes panel output.
 
+Run `ctest --test-dir "$build" -V -R '_moving_mesh$'` for the articulated variant. The producer sends `STIKVA` wrecks. Check live articulation and [mesh support](#posed-mesh-floor) across missed delivery, pause, resume and restore. Replay the seven records through the CPU mesh check and compare checked and direct offscreen images separately under Hard and Off on both devices. Require the restored image to match the saved wreck and each reset to match launch. The original Metal offscreen session also checks Off.
+
 **Late completion control.** The [single-slot viewer](render/device/flight_pipe.hpp) numbers each delivered pose, including a redraw, once. Skipped inputs do not consume submission numbers. Reset and restore continue the sequence. The direct path accepts one matching completion before it publishes a receipt or retains depth. Vulkan waits on a fence and Metal waits on the command buffer before the next pose can overwrite the mesh.
 
 The [recovery test](tests/shadows/aftermath.py) replays the same seven wire records through that boundary on CPU. It injects earlier, future and duplicate completion stamps around each valid completion. Require exactly seven matching receipts, unchanged geometry and depth sources `1 2 3 4 5 5 7`. On a second pass, withhold the first completions for submissions 3–5 until the next input each time. The hold must then redraw all 14 caster batches and establish source 6. These injected notifications exercise admission. They cannot establish safe buffer reuse with overlapping GPU writes or confirm display.
@@ -819,6 +831,17 @@ In the readback, `missed`, `extra`, `eye_errors`, `depth_errors` and `ground_err
 The test rejects more than 100 ideal-map coverage differences, 200 depth differences over 1 mm or 500 ideal ground pixel differences. After snapping, its limits are 8 map texels, 80 ground pixels and 150 camera identity or depth differences (1.28 mm). The gear check allows at most four errors plus 5% of each role's light-side hits. These tolerances leave room for edge ties on this diagnostic fixture. They carry no production quality or performance guarantee.
 
 Inject one fault at a time with `--fault=wire` (remove just the straight wire section from the light pass), `wheel` (remove the left wheel from the eye), `color` (leave shadowed ground bright) or `stale` (freeze translation). The verifier requires each failure to name its intended cause. See the [landing gates](../docs/plans/native-shadows/stik.md) for real flight, self-shadow, material coverage, damage and device work still required.
+
+### Circuit strut visibility
+
+Run `ctest --test-dir "$build" -V -R 'stik_strut|_strut_circuit'` on a [device build](#device-test-coverage). The [test](tests/shadows/stik_strut.py) pins the decompressed [circuit](../research/native-shadows/README.md) and preserves the original east-light failures. The [CPU probe](tests/shadows/stik_strut.cpp) counts first hits on the nose strut at 1024².
+
+| Beam · pose index | 0 | 768 | 891 | 1629 | 1953 | 2017 | 4034 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| East | 81 | 0 | 0 | 0 | 0 | 0 | 27 |
+| North | 142 | 13 | 47 | 133 | 46 | 29 | 0 |
+
+The fuselage and left wing intercept rays in all five empty east views. The isolated part has samples, but none reach it first, even at the tested face centres and 8×8 grid offsets. This establishes occlusion at those samples only. Removing the wire alone changes depth by more than 1 mm at all 195 exposed wire taps across both beams. Device checks require the specific missing-strut failure for all six empty views and matching direct and checked image hashes for the other eight. Keep the strict diagnostic. This test cannot qualify contact detail during motion.
 
 ### Landing endpoints
 

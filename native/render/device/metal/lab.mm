@@ -540,13 +540,13 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         model->receive = model->shadows;
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
-    } else if (ground || apron || mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
-        require(fault.empty() || (ground ? fault=="old-map" : paired ? (splitFault(mode,fault)) : apron ? (fault=="roof" || fault=="flat") : mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
+    } else if (mode=="tail" || ground || apron || mode == "stik" || mode == "asset" || mode=="sided" || mode=="self" || landing) {
+        require(fault.empty() || (mode=="tail" ? fault=="stale-hinge" : ground ? fault=="old-map" : paired ? (splitFault(mode,fault)) : apron ? (fault=="roof" || fault=="flat") : mode=="self" ? fault=="no-self" : mode=="sided" ? (fault=="reverse" || fault=="reverse-depth") : landing ? fault == "strut" :
                 fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale"),"unknown model fault");
-        model = !landing && mode!="stik" ? stik::articulate(path,mode!="asset",apron) : stik::read(path,landing);
+        model = mode=="tail" ? stik::tailFixture(path) : !landing && mode!="stik" ? stik::articulate(path,mode!="asset",apron) : stik::read(path,landing);
         require(directory.empty() || (directory.is_absolute() && std::filesystem::create_directory(directory)),
                 "expected fresh absolute frames directory");
-        model->receive = ground || apron || mode=="self";
+        model->receive = mode=="tail" || ground || apron || mode=="self";
         std::cout << "stik_sha256=" << model->digest << '\n';
     } else {
         require(directory.empty(),"frames require Stik input");
@@ -567,7 +567,9 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,airborne);
     auto eyePlane = stik::EyePlane::Snapped;
     std::optional<CameraProbe> probe;
-    Mesh ramps;
+    Mesh ramps, tailLight;
+    stik::TailPair tail;
+    if (mode=="tail") tailLight.install(host.device,*model,false);
     if (airborne && !direct) {
         probe.emplace(8);
         ramps.install(host.device,probe->geometry,false);
@@ -622,7 +624,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         }
         if (sectors) sector.arrange(tape,i);
         const auto& frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const unsigned views = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : (zoom || sectors) ? 2 : model ? (i == 0 && !landing && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const unsigned views = mode=="tail" ? 4 : atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : (zoom || sectors) ? 2 : model ? (i == 0 && !landing && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model && !host.mesh.withdrawn) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             capture.begin();
@@ -633,6 +635,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
             const bool actor = zoom || (!horizon && !sectors && prepare(trial,projection,frame,model ? &*model : nullptr,i,view,stamp,mode,fault));
+            const bool staleHinge = fault=="stale-hinge" && i==1 && !projection.omitRudder;
+            if (projection.omitRudder || staleHinge) {
+                tail.prepare(*model,i,staleHinge);
+                tailLight.last = nullptr;
+                tailLight.upload(tail.control);
+            }
             if (window.pilot) window.pilot->beginFrame();
             Window::Receipt receipt;
             NSUInteger drawableID = 0;
@@ -644,7 +652,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 auto commands = [host.queue commandBuffer];
                 require(commands != nil,"missing command buffer");
                 if (!off && (!feed || !feed->retainsDepth())) {
-                    worldDraws = host.draw(commands,casters,trial.draw,fault=="swap" ? host.inset : host.map,nil);
+                    worldDraws = host.draw(commands,casters,trial.draw,fault=="swap" ? host.inset : host.map,nil,false,
+                                           projection.omitRudder || staleHinge ? &tailLight : nullptr);
                     if (actor) actorDraws = host.draw(commands,frame,trial.draw,fault=="swap" ? host.map : host.inset,nil,true);
                     if (fault == "omit") trial.draw.inset[2] = 0;
                 }
@@ -750,7 +759,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 stik::compare(*model,i,projection,stamp,8,{bytes,mapPixels},
                     {bytes+mapPixels,Host::pixels*2},
                     {bytes+mapPixels+Host::pixels*2,Host::pixels*4},directory,
-                    paired ? std::span<const float>{bytes+Host::actorOffset/4,Host::mapPixels} : std::span<const float>{},eyePlane);
+                    paired ? std::span<const float>{bytes+Host::actorOffset/4,Host::mapPixels} : std::span<const float>{},eyePlane,mode=="tail" ? &tail : nullptr);
                 if (feed) feed->report(std::cout,stamp);
             } else {
                 Readback data{};

@@ -1,4 +1,5 @@
 #include "stik_check.hpp"
+#include "../../tests/shadows/oracle.hpp"
 #include "extent.hpp"
 #include "phase_grid.hpp"
 #include <numeric>
@@ -14,6 +15,10 @@ namespace shadows::stik {
 namespace {
 constexpr int side = 1024, width = lab::outputWidth, height = lab::outputHeight;
 
+// Authored surface ordinals in the digest-checked stik.asset, before batching.
+// Exclude the moving skin only, retaining the fixed fin, horn and pushrod.
+bool rudder(const Surface& s) { return s.slot==53 || s.slot==54; }
+constexpr unsigned elevator = 45;
 struct Point { double x, y, z; };
 struct Hit { double depth = 1; unsigned role = 7; int witness = -1; };
 
@@ -160,6 +165,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         if (!fixture.surfaces.empty()) {
             while (range!=fixture.surfaces.end() && range->first+range->count<=i) ++range;
             if (range==fixture.surfaces.end() || range->first>i) throw std::runtime_error("missing Stik surface");
+            if (!eye && view.omitRudder && rudder(*range)) continue;
             // Both projections have +Y down in framebuffer coordinates.
             if (!range->twoSided && det<=0) continue;
         }
@@ -179,7 +185,9 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             dzdy = (wDepth*X-Z*u)/area;
         }
         const auto& vertices = fixture.frames[pose];
-        const int witness = eye && !snap && std::abs(det)>=64 ? int(i) : -1;
+        const bool identify = eye ? std::abs(det)>=64 :
+            range!=fixture.surfaces.end() && (rudder(*range) || range->slot==elevator);
+        const int witness = identify ? int(i) : -1;
         // After snapping, pixel centres can land exactly on long horizontal or
         // vertical edges. Apply the upper/left ownership rule only to that control.
         auto inclusive = [det](Point p, Point q) {
@@ -206,6 +214,105 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
     }
     return result;
 }
+// Select witnesses from the CPU geometry before inspecting either GPU output.
+// The ray starts at the camera hit. The map tap may hit a different triangle
+// on the same skin, or see the opposite side first when viewed from the sun.
+void selectTail(TailPair& pair, const Fixture& f, unsigned pose, View v,
+                std::span<const Hit> camera, std::span<const Hit> snappedEye,
+                std::span<const Hit> light, std::span<const Hit> snappedLight) {
+    auto contains=[](Surface s,int i) { return i>=0 && unsigned(i)>=s.first && unsigned(i)<s.first+s.count; };
+    Surface receiver{};
+    std::vector<Surface> skin;
+    for (auto s:f.surfaces) {
+        if (s.slot==elevator) receiver=s;
+        if (rudder(s)) skin.push_back(s);
+    }
+    if (receiver.count!=492 || skin.size()!=2) throw std::runtime_error("missing tail binding");
+    auto onSkin=[&](int i) { return contains(skin[0],i) || contains(skin[1],i); };
+    auto vertex=[&](unsigned i) { return f.frames[pose][f.indices[i]]; };
+    auto world=[&](unsigned i) -> shadows::Point {
+        const auto p=vertex(i);
+        return {p.x,double(p.y)+v.lift,p.z};
+    };
+    // The side light has no longitudinal component. Reject triangles
+    // outside the elevator's Z interval before tracing the two-sided rays.
+    double lo=1,hi=-1;
+    for (unsigned i=receiver.first;i<receiver.first+receiver.count;++i) {
+        lo=std::min(lo,world(i).z);
+        hi=std::max(hi,world(i).z);
+    }
+    Frame frame{};
+    for (unsigned i=0;i<f.indices.size();i+=3) {
+        const auto a=world(i),b=world(i+1),c=world(i+2);
+        if (std::max({a.z,b.z,c.z})>=lo && std::min({a.z,b.z,c.z})<=hi)
+            frame.triangles.push_back({i,true,a,b,c});
+    }
+    pair.samples.clear();
+    unsigned count[2]{};
+    constexpr unsigned quota=32;
+    const double scale=double(v.width)/width;
+    for (size_t k=0;k<camera.size() && (count[0]<quota || count[1]<quota);++k) {
+        const auto face=camera[k];
+        const int i=face.witness;
+        if (!contains(receiver,i) || snappedEye[k].witness!=i) continue;
+        const int x=int(k%width),y=int(k/width);
+        const Point n=normal(v,vertex(i),vertex(i+1),vertex(i+2));
+        const double cosine=v.light_x*n.x+v.light_y*n.y;
+        if (cosine<.2) continue;
+        size_t tap;
+        const double plane=receiverPlane(v,x,y,face,vertex(i),n,tap,v.field);
+        const int blocker=light[tap].witness;
+        const bool shadow=onSkin(blocker);
+        if (count[shadow]>=quota || snappedLight[tap].witness!=blocker ||
+            (shadow ? light[tap].depth>=plane-.00025 : blocker!=i)) continue;
+        const double t=32*(.5-face.depth), h=(y+.5-height/2)*scale;
+        const shadows::Point p{(x+.5-width/2)*scale,.6*t-.8*h,.6*h+.8*t};
+        const auto hits=oracle::intersections(frame,p,{v.light_x,v.light_y,0},false);
+        if (shadow==hits.empty() || !std::all_of(hits.begin(),hits.end(),
+                [&](auto hit){return onSkin(int(hit.second));})) continue;
+        pair.samples.push_back({k,tap,i,shadow ? blocker : -1,shadow ? int(hits.front().second) : -1,0,cosine});
+        ++count[shadow];
+    }
+    if (count[0]!=quota || count[1]!=quota) throw std::runtime_error("insufficient elevator samples");
+}
+
+void checkTail(TailPair& pair, const Fixture& f, unsigned pose, View v, unsigned stamp,
+               std::span<const Hit> camera, std::span<const Hit> snappedEye,
+               std::span<const Hit> light, std::span<const Hit> snappedLight,
+               std::span<const float> depth, std::span<const float> diagnostics, std::span<const float> color) {
+    if (!v.omitRudder) selectTail(pair,f,pose,v,camera,snappedEye,light,snappedLight);
+    if (pair.samples.empty()) throw std::runtime_error("missing tail baseline");
+    unsigned changed=0;
+    for (auto& s:pair.samples) {
+        const size_t k=s.pixel;
+        const bool blocked=s.blocker>=0 && !v.omitRudder;
+        const float id=float(16*stamp); // Only the elevator uses role zero.
+        const float z=diagnostics[2*k+1];
+        if (camera[k].witness!=s.receiver || color[4*k+3]!=id ||
+            !(std::abs(z-camera[k].depth)<.00004) || (v.omitRudder && z!=s.depth))
+            throw std::runtime_error("changed elevator receiver");
+        s.depth=z;
+        if (diagnostics[2*k]!=(blocked ? -id : id) ||
+            !(std::abs(depth[s.tap]-light[s.tap].depth)<.00025))
+            throw std::runtime_error("wrong rudder shadow on elevator");
+        const float energy=blocked ? .25f : .25f+.75f*float(s.cosine);
+        constexpr float base[]={.86f,.15f,.035f};
+        for (int c=0;c<3;++c)
+            if (!(std::abs(color[4*k+c]-energy*base[c])<.003f))
+                throw std::runtime_error("wrong elevator lighting");
+        if (v.omitRudder && s.blocker>=0 && ++changed==1)
+            std::cout << " elevator_pixel=" << k%width << "," << k/width << " triangle=" << s.receiver/3
+                      << " ray_blocker=" << s.ray/3 << " map_blocker=" << s.blocker/3;
+    }
+    if (!v.omitRudder) return;
+    std::cout << " rudder_transfer=" << changed << " elevator_lit=" << pair.samples.size()-changed;
+    const unsigned sideIndex=v.light_x<0;
+    if (pose==0) pair.neutral[sideIndex]=pair.samples;
+    if (pose==4) pair.held[sideIndex]=pair.samples;
+    if ((pose==5 && pair.samples!=pair.held[sideIndex]) || (pose==6 && pair.samples!=pair.neutral[sideIndex]))
+        throw std::runtime_error("tail samples changed across hold or restore");
+}
+
 // Diagnostic sRGB preview of the checked linear attachment, before display composition.
 void save(const std::filesystem::path& path, std::span<const float> color) {
     std::ofstream file(path, std::ios::binary);
@@ -365,6 +472,47 @@ bool WreckTrial::sample(Fixture& model, unsigned pass) {
 }
 
 // Deliberate diagnostic sweep. Use the authored installation alone, with no capture or flight.
+Fixture tailFixture(const std::filesystem::path& path) {
+    Asset asset(path);
+    Fixture f;
+    f.digest = Asset::digest;
+    f.receive = true;
+    f.indices.assign(asset.indices().begin(),asset.indices().end());
+    f.surfaces.assign(asset.surfaces().begin(),asset.surfaces().end());
+    // Neutral, separate throws, combined motion, hold and restore.
+    constexpr int throws[][2] = {{0,0},{0,18},{-10,0},{-6,10},{6,-10},{6,-10},{0,0}};
+    for (auto [pitch,yaw] : throws) {
+        Pose pose;
+        pose.degrees = {0,0,float(pitch),float(yaw)};
+        auto& vertices=f.frames.emplace_back();
+        asset.positions(pose,vertices);
+        // Keep the orange role 0 unique to the elevator in this fixture. The
+        // rest of the airframe uses the gold diagnostic material in both draws.
+        for (auto s : f.surfaces) if (s.slot!=elevator) {
+            for (unsigned i=s.first; i<s.first+s.count; ++i) {
+                auto& v = vertices[f.indices[i]];
+                if (v.role==0) v.role=6;
+            }
+        }
+    }
+    return f;
+}
+
+void TailPair::prepare(const Fixture& f, unsigned pose, bool stale) {
+    control = f.frames.at(pose);
+    unsigned count = 0;
+    // Each surface owns disjoint vertices. Collapse the two skin surfaces
+    // in the control buffer, leaving every other caster and the eye untouched.
+    for (const auto& s : f.surfaces) if (rudder(s)) {
+        for (unsigned i=s.first; i<s.first+s.count; ++i) {
+            const auto j=f.indices[i];
+            control[j]=stale ? f.frames.at(pose-1)[j] : Vertex{};
+        }
+        count+=s.count;
+    }
+    if (count!=2520) throw std::runtime_error("missing rudder binding");
+}
+
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron) {
     Asset asset(path);
     Fixture model;
@@ -565,7 +713,7 @@ static void checkGround(const Fixture::Club& club, View view, int x, int y,
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
              std::span<const float> fieldDepth, std::span<const float> diagnostics,
              std::span<const float> color, const std::filesystem::path& directory,
-             std::span<const float> actorDepth, EyePlane eyePlane) {
+             std::span<const float> actorDepth, EyePlane eyePlane, TailPair* tail) {
     const bool paired = !actorDepth.empty();
     if (!fixture.shadows && (view.ground || paired || fixture.receive || view.altitude<=0))
         throw std::runtime_error("invalid unshadowed Stik comparison");
@@ -597,6 +745,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     const auto snappedEye = raster(fixture,pose,view,true,grid,Layer::Combined,PhaseSnap::Reference,eyePlane);
     if (fixture.shadows && !fitted) snappedFull=raster(fixture,pose,view,false,grid);
     const auto& snapped = fitted ? gridActor : snappedFull;
+    if (tail) checkTail(*tail,fixture,pose,view,stamp,camera,snappedEye,reference,snapped,
+                        fieldDepth,diagnostics,color);
     std::vector<Hit> ground,gridGround;
     unsigned originalErrors=0;
     if (view.ground) {

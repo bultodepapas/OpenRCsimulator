@@ -16,7 +16,8 @@ from window_pair import flight_adapter
 from window_resume import presentation_times
 
 
-def drive(owner, viewer=None, *, stop_at_restore=False):
+def drive(owner, viewer=None, *, stop_at_restore=False, articulated=False):
+    motion = "STIKVA" if articulated else "STIKV4"
     received, selected = [], []
 
     def send(commands):
@@ -42,21 +43,21 @@ def drive(owner, viewer=None, *, stop_at_restore=False):
     send(STEP)
     # The owner continues to sample visual time. The first wreck reaching
     # the viewer must reconstruct the impact and all 17 delayed groups.
-    take("STIKV4 1 ",42)
+    take(f"{motion} 1 ",42)
     send("2 pause\n3 save\n4 redraw\n")
-    show("STIKV4 4 ")
+    show(f"{motion} 4 ")
     saved = int(selected[-1].split()[6][1:])
     require(42<=saved<120, "missed the active release window")
     send("5 resume\n")
-    take("STIKV4 5 ",120)
+    take(f"{motion} 5 ",120)
     send("6 pause\n7 redraw\n")
-    show("STIKV4 7 ")
+    show(f"{motion} 7 ")
     later = int(selected[-1].split()[6][1:])
     require(120<=later<240,"missed resumed motion")
     # Drain each required pose before a later command can replace it in
     # the owner's deferred slot or refuse a redraw with a pending write.
-    for command,prefix in (("8 reset","STIKG1 8 "), ("9 restore","STIKV4 9 "),
-                           ("10 redraw","STIKV4 10 ")):
+    for command,prefix in (("8 reset","STIKG1 8 "), ("9 restore",f"{motion} 9 "),
+                           ("10 redraw",f"{motion} 10 ")):
         send(command+"\n")
         show(prefix)
     if not stop_at_restore:
@@ -69,19 +70,21 @@ def drive(owner, viewer=None, *, stop_at_restore=False):
     return received,selected,saved,later
 
 
-def connected(producer,host,asset,device,option,root):
+def connected(producer,host,asset,device,option,root,articulated):
+    policy = "--articulated" if articulated else "--breakup"
+    view = "flight-mesh" if articulated else "flight"
     journal = root/"motion"
     digest = identity(producer)
     env = dict(os.environ,MTL_DEBUG_LAYER="1") if device=="metal" else os.environ
     with TemporaryFile(mode="w+") as trace, TemporaryFile(mode="w+") as report, \
-            subprocess.Popen([producer,"--runway","--breakup","--journal",journal,"--timed-view"],
+            subprocess.Popen([producer,"--runway",policy,"--journal",journal,"--timed-view"],
                              stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=trace,text=True) as owner, \
-            subprocess.Popen([host,asset,"flight",option],env=env,stdin=subprocess.PIPE,
+            subprocess.Popen([host,asset,view,option],env=env,stdin=subprocess.PIPE,
                              stdout=report,stderr=subprocess.STDOUT,text=True) as viewer:
         deadline = Timer(30,owner.kill)
         deadline.start()
         try:
-            received,frames,saved,later = drive(owner,viewer)
+            received,frames,saved,later = drive(owner,viewer,articulated=articulated)
             require(owner.wait(timeout=8)==0 and viewer.wait(timeout=45)==0,"motion session failed")
         finally:
             deadline.cancel()
@@ -106,9 +109,9 @@ def connected(producer,host,asset,device,option,root):
     return text,frames,saved,later
 
 
-def verify(text,frames,saved,later,device,option):
+def verify(text,frames,saved,later,device,option,view):
     marker = "Metal API Validation Enabled" if device=="metal" else "Khronos validation active with synchronization"
-    require(marker in text and "PASS 7 submissions" in text and " mode=flight " in text and not re.search(
+    require(marker in text and "PASS 7 submissions" in text and f" mode={view} " in text and not re.search(
         "VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug",text),"incomplete validated session")
     if option=="--resume-window":
         presentation_times(text,7)
@@ -127,6 +130,9 @@ def verify(text,frames,saved,later,device,option):
         if not key[-1]:
             require("roster" not in line,"wreck survived reset")
             continue
+        if view=="flight-mesh":
+            require(line.get("articulation")=="live" and line.get("floor")=="mesh",
+                    "restored wreck lost articulated mesh support")
         require(line["roster"]=="wreck" and line["cause"]=="hull_contact" and line["point"]=="21" and
                 line["fragments"]=="3" and line["cursor"]==("2" if key[2]==1 else "0") and
                 line["severity"]=="C4" and line["crossing"]=="25" and line["scheduled"]==line["released"]=="262142" and
@@ -139,7 +145,9 @@ def verify(text,frames,saved,later,device,option):
     return reuse,batches
 
 
-def main(producer,host,asset,device,option,reader):
+def main(producer,host,asset,device,option,reader,view="flight"):
+    require(view in ("flight","flight-mesh"), "invalid wreck support")
+    articulated = view=="flight-mesh"
     require((device=="metal" and option in ("--color-only","--resume-window")) or
             (device=="vk" and option in ("--present","--color-only")), "invalid device or output request")
     inputs = (producer,host,reader,asset,Path(asset).with_name("stik.wreck"))
@@ -148,15 +156,18 @@ def main(producer,host,asset,device,option,reader):
         require(frozen==tuple(map(identity,inputs)),"changed motion inputs")
 
     with TemporaryDirectory() as directory:
-        text,frames,saved,later = connected(producer,host,asset,device,option,Path(directory))
+        text,frames,saved,later = connected(producer,host,asset,device,option,Path(directory),articulated)
     unchanged()
-    reuse,batches = verify(text,frames,saved,later,device,option)
+    reuse,batches = verify(text,frames,saved,later,device,option,view)
     recovery(reader,asset,frames)
+    if articulated:
+        subprocess.run([reader,asset,"--mesh-recovery"],input="".join(frames),text=True,
+                       check=True,timeout=30)
     unchanged()
     # Replay the exact selected wire records under pixel inspection. The
     # separate direct live submissions above contain no audit readbacks.
     adapter = flight_adapter(text,device)
-    images = check_pair(host,asset,device,option,frames,reuse,batches,adapter=adapter)
+    images = check_pair(host,asset,device,option,frames,reuse,batches,view,adapter)
     unchanged()
     if images is not None:
         require(images[0]==images[3]==images[6] and images[1]==images[4]==images[5] and
@@ -164,8 +175,9 @@ def main(producer,host,asset,device,option,reader):
     if images is None:
         print("Direct pixels unverified")
     else:
-        if device=="vk" and option=="--color-only":
-            unlit = check_pair(host,asset,device,option,frames,reuse,batches,"flight-off",adapter)
+        if option=="--color-only":
+            off = "flight-off-mesh" if articulated else "flight-off"
+            unlit = check_pair(host,asset,device,option,frames,reuse,batches,off,adapter)
             unchanged()
             require(unlit[0]==unlit[3]==unlit[6] and unlit[1]==unlit[4]==unlit[5] and
                     len(set(unlit))==3 and all(a!=b for a,b in zip(images,unlit)),
