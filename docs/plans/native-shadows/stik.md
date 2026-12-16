@@ -85,7 +85,17 @@ On Debian 13 x86-64 with GCC 14.2 and Godot 4.8 beta 2 the [observer](../../../r
 
 The prepared minimum is the nose wheel in both cases. Changing only nose compression moves that wheel 136.30 and 120.30 mm respectively. The whole-pose change also switches the lowest part. [Launch placement](../../../native/presentation/stik_launch.cpp) lifts the prepared box before releasing groups. The visible geometry receives the same lift even when its lowest point barely crosses the plane. This gap exists before shadow sampling.
 
-**Ground clearance remains open.** Compare the signed gap at each wheel and at the lowest vertex against the installed terrain and observed contact patch. Keep the prepared collision and launch as controls. A different placement needs a motion and release comparison. Shadow bias cannot correct mesh placement.
+**Club contact terrain · 16 December 2026 · [`6f7046c2b`](https://github.com/bultodepapas/OpenRCsimulator/commit/6f7046c2b8179a46d0bc64475b617a6301ce5b55).** A separate CPU observer on Uranio (Debian 13, GCC 14.2) sampled the [installed surface table](../../../research/one-engine/stik/final.inc). Use the first impact from each Club [case](../../../native/tests/shadows/crossing.py) twice, prepared and articulated. In the east-facing coordinate convention, recover CG-relative metres from the [submitted mesh](../../../native/presentation/stik_stream.cpp). For each indexed corner subtract [terrain height](../../../research/native-kernel/src/nk_terrain.hpp) at `(viewNorth − Z, viewEast + X)` from runway-relative Y. Minimize that difference separately over all 528,006 corners and over each wheel's 4,728 corners. Subtract the common lift for the pre-correction values. No group has detached here.
+
+| First articulated pose | Left / right / nose before lift (mm) | Overall minimum before → after lift (mm) | Closest role |
+| --- | ---: | ---: | --- |
+| East · 281 | 377.09 / 384.36 / 53.53 | +2.12 → 135.89 | 0 |
+| West · 419 | 47.54 / 55.71 / 14.28 | −4.70 → 250.33 | 0 |
+| East · 838 | −0.59 / −0.60 / −0.92 | −0.92 → 205.14 | 3 (nose wheel) |
+
+At tick 838 the closest role changes from the right main on the plane to the nose on the relief. Sampling terrain only under the lowest flat vertex misses this. All reported extrema lie in rough grass. A separate three-wave evaluation checked height at each extremum within 0.1 nm. Two runs produced identical samples (`floor-samples.txt` SHA-256 `ea63ade27ee061871c1889f3db0b5a8e8bcbb4067f2a6b50a25546710bf2c00c`).
+
+**Ground clearance remains open.** These vertical distances sample indexed vertices against contact terrain. They do not locate the continuous tire patch or measure the rendered ground. Compare both against the observed contact, then test a different placement against the prepared launch, release order and subsequent motion. Shadow bias cannot correct mesh placement.
 
 **Scope.** These are horizontal CG-relative measurements on a flat plane. For the two C4 cases the release order and contact partners can change with the starting pose. Keep the following detected control separate. Its error figures cannot be used as a baseline for claiming better trajectory accuracy.
 
