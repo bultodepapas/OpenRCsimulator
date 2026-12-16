@@ -1,4 +1,5 @@
 #include "stik_check.hpp"
+#include "stik_stream.hpp"
 #include "../../tests/shadows/oracle.hpp"
 #include "extent.hpp"
 #include "phase_grid.hpp"
@@ -10,6 +11,7 @@
 #include <cmath>
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 
 namespace shadows::stik {
@@ -575,6 +577,90 @@ void TailPair::prepare(const Fixture& f, unsigned pose, bool stale) {
     if (count!=2520) throw std::runtime_error("missing rudder binding");
 }
 
+// Extend the shelter and ramp for the wider, moving approach.
+static void addApron(Fixture& model, bool flight) {
+    const float toe=flight ? -1.05f : -1.18f;
+    const float ramp=flight ? .65f : .37f;
+    const float nearX=flight ? .54f : .88f;
+    const float back=flight ? -.56f : -.26f;
+    const float extent=flight ? .65f : .26f;
+    model.fieldStart = uint32_t(model.indices.size());
+    auto quad = [&](Vertex a, Vertex b, Vertex c, Vertex d) {
+        const auto n = uint32_t(model.frames.front().size());
+        for (auto& frame : model.frames) frame.insert(frame.end(),{a,b,c,d});
+        model.surfaces.push_back({uint32_t(model.indices.size()),6,true});
+        model.indices.insert(model.indices.end(),{n,n+1,n+2,n,n+2,n+3});
+    };
+    // Stationary shelter roof, sloped apron and angled side panel.
+    quad({nearX,.89f,back,8},{1.26f,.89f,back,8},{1.26f,.89f,extent,8},{nearX,.89f,extent,8});
+    quad({toe,.03f,-ramp,9},{-.83f,.20f,-ramp,9},{-.83f,.20f,ramp,9},{toe,.03f,ramp,9});
+    quad({1.02f,.16f,-.22f,10},{1.14f,.16f,.22f,10},{1.14f,.89f,.22f,10},{1.02f,.89f,-.22f,10});
+}
+
+// Two independent runway sessions. Reuse their deformed, CG-relative
+// geometry and accepted motion relative to a fixed site on each approach.
+Fixture apronFlight(const std::filesystem::path& path, std::istream& input) {
+    Fixture model;
+    for (int leg=0;leg<2;++leg) {
+        FlightInput reader(path,true);
+        Fixture live;
+        for (unsigned i=0;i<=11;++i) {
+            const unsigned tick=i ? 4682+i : 0;
+            char line[1024];
+            const auto prefix="STIKG1 "+std::to_string(tick)+" 1 1 "+std::to_string(tick+1)+" "+
+                              std::to_string(tick)+(i ? " step " : " initialize ");
+            if (!input.getline(line,sizeof(line)) || input.eof() || !std::string_view(line).starts_with(prefix))
+                throw std::runtime_error("unexpected apron flight endpoint");
+            std::istringstream record(std::string(line,size_t(input.gcount()-1))+"\n");
+            if (!reader.next(record,live,std::cerr) || live.withdrawn || live.map.metres!=1)
+                throw std::runtime_error("invalid apron aircraft");
+            if (!i) continue;
+            if (model.frames.empty()) {
+                model.digest=live.digest;
+                model.indices=live.indices;
+                model.surfaces=live.surfaces;
+            } else if (model.indices!=live.indices || model.surfaces!=live.surfaces ||
+                       model.frames.front().size()!=live.frames.front().size())
+                throw std::runtime_error("changed apron flight roster");
+            auto& vertices=model.frames.emplace_back();
+            vertices.reserve(live.frames.front().size()+12);
+            vertices.assign(live.frames.front().begin(),live.frames.front().end());
+            // Anchor each reciprocal field at the tick 4688 site, 236 mm
+            // along the approach from the CG. Rotate the basis 32 degrees
+            // to align the 2 m grid with the track. The sweep applies the
+            // return half-turn to all vertices, so undo it once here.
+            const auto [north,east]=reader.horizontalPosition();
+            const double sign=leg ? -1 : 1;
+            const double n=sign*north-79.783822345795656;
+            const double e=sign*east+271.10768354666368;
+            if (std::hypot(n,e)>.32) throw std::runtime_error("wrong apron approach site");
+            constexpr double c=.848048096156426, s=.529919264233205;
+            for (auto& p : vertices) {
+                const double x=sign*p.x+n, z=sign*p.z+e;
+                p.x=float(c*x+s*z);
+                p.z=float(c*z-s*x-.236);
+                p.y+=live.altitude;
+            }
+            // The independent runner maps these vertices back to the
+            // source coordinates, including the return heading.
+            std::ostringstream binding;
+            binding.precision(9);
+            binding << "apron_pose=" << model.frames.size()-1;
+            for (size_t index : {size_t(0),vertices.size()/2,vertices.size()-1}) {
+                const auto& p=live.frames.front()[index];
+                const auto& q=vertices[index];
+                binding << ' ' << p.x << ' ' << p.y << ' ' << p.z
+                        << ' ' << q.x << ' ' << q.y << ' ' << q.z;
+            }
+            std::cout << binding.str() << '\n';
+        }
+    }
+    if (input.peek()!=std::char_traits<char>::eof() || input.bad())
+        throw std::runtime_error("surplus apron flight records");
+    addApron(model,true);
+    return model;
+}
+
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron) {
     Asset asset(path);
     Fixture model;
@@ -592,23 +678,11 @@ Fixture articulate(const std::filesystem::path& path, bool sided, bool apron) {
         p.compression = {.018f*t,.008f*t,.06f*t};
         asset.positions(p, model.frames.emplace_back());
     }
-    if (apron) {
-        model.fieldStart = uint32_t(model.indices.size());
-        auto quad = [&](Vertex a, Vertex b, Vertex c, Vertex d) {
-            const auto n = uint32_t(model.frames.front().size());
-            for (auto& frame : model.frames) frame.insert(frame.end(),{a,b,c,d});
-            model.surfaces.push_back({uint32_t(model.indices.size()),6,true});
-            model.indices.insert(model.indices.end(),{n,n+1,n+2,n,n+2,n+3});
-        };
-        // Stationary shelter roof, sloped apron and angled side panel.
-        quad({.88f,.89f,-.26f,8},{1.26f,.89f,-.26f,8},{1.26f,.89f,.26f,8},{.88f,.89f,.26f,8});
-        quad({-1.18f,.03f,-.37f,9},{-.83f,.20f,-.37f,9},{-.83f,.20f,.37f,9},{-1.18f,.03f,.37f,9});
-        quad({1.02f,.16f,-.22f,10},{1.14f,.16f,.22f,10},{1.14f,.89f,.22f,10},{1.02f,.89f,-.22f,10});
-    }
+    if (apron) addApron(model,false);
     return model;
 }
 
-View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
+View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool flight) {
     if (fixture.altitude > 0) {
         const auto& camera = fixture.camera;
         if (!(camera.width>0 && camera.lightY>0))
@@ -629,7 +703,7 @@ View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
     if (fixture.fieldStart && orientation<4) {
         const bool low = orientation>=2;
         return {low ? .9961947f : .70710678f, low ? .08715574f : .70710678f,
-                low ? -1.95f : 0.f, low ? 7.f : 3.6f, .002f+.02f*pose-minY, orientation%2 ? -1.f : 1.f, 0.f};
+                low ? -1.95f : 0.f, low ? 7.f : 3.6f, flight ? 0.f : .002f+.02f*pose-minY, orientation%2 ? -1.f : 1.f, 0.f};
     }
     if (orientation >= 4) {
         // Three ordered samples each way at constant clearance. No physical clock.
@@ -893,10 +967,15 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     const int step = station<=10 ? station-5 : 16-station;
     if (paired) {
         if (view.sweep) {
-            if (station>21 || pose!=0 || view.heading!=(station<=10 ? 1 : -1) || view.travel!=-step/64.f)
+            const unsigned expectedPose=view.flightSweep ? unsigned(station) : 0u;
+            const float expectedTravel=view.flightSweep ? 0.f : -step/64.f;
+            if (station>21 || pose!=expectedPose || view.heading!=(station<=10 ? 1 : -1) ||
+                view.travel!=expectedTravel)
                 throw std::runtime_error("wrong Stik fade trajectory");
+            if (view.flightSweep)
+                std::cout << " approach=" << (station<=10 ? "west" : "east") << " tick=" << 4683+station%11;
             if (view.perspective) {
-                const float expected = view.crop ? (88+step)/64.f : (112+step)/32.f;
+                const float expected = view.crop ? (88+step)/64.f : ((view.flightSweep ? 136 : 112)+step)/32.f;
                 if (view.width!=expected || view.pan==view.crop)
                     throw std::runtime_error("wrong Stik lens trajectory");
                 std::cout << " perspective=1 lens_m=" << view.width;

@@ -311,6 +311,24 @@ The [shader](render/device/zoom.inc) reconstructs axial depth for the fade and i
 
 The aircraft translates with a fixed control pose. The scripted camera and forced preflight fit do not establish pilot visibility, articulated flight or recovery from allocation failure.
 
+### Reciprocal approaches through the fade
+
+Run `ctest --test-dir "$build" -V -R '_apron_flight$'` with the built-in producer and device tests. The [runner](tests/shadows/apron_flight.py) takes the west and east runway sessions from initialization through ticks 4683–4693. Each leg contributes eleven consecutive accepted poses before nose compression. Keep their height, attitude, moving surfaces and displacement. Anchor each field at the tick 4688 site with a 236 mm longitudinal offset and rotate the grid 32° to fit the track. Recover the source position from three vertices per pose within 2 µm. A missing step or reversed approach must fail before drawing.
+
+- `apron-flight` pans a 16 m perspective camera with target widths of 4.09375–4.40625 m. Hide the roof only in the eye pass at the middle five stations. Check its contribution to the aircraft through the fade, the aircraft's self-shadow and its shadow on the ramp.
+- `apron-flight-crop` keeps the moving aircraft outside the camera. Check its shadow on both the ramp and the clear runway. Both modes fit each pose independently, reject the 1 m request and require the recovered image to match the primary. Inject a stale aircraft depth pass with a current eye, a clipped backup and a missing off-camera caster.
+
+16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `83ec835f10cdcbd6303ea649de23b0ef61b3a365089357e5f970ae9ae18e19f9`. Each device passed 44 pairs and all five negative cases. Moving the recorded north origin by 1 mm in disposable reports failed on each leg. The first three columns count minimum confirmed samples in the full view. The next two use only the crop.
+
+| Device | Roof → aircraft | Aircraft → aircraft | Aircraft → ramp | Off-camera → ramp | Off-camera → runway | Max snapped runway differences |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Uranio · Vulkan 1920×1080 | 11,657 | 2,475 | 3,512 | 16,147 | 8,992 | 1 |
+| Ángela · Metal 2560×1600 | 21,723 | 4,540 | 6,240 | 28,703 | 21,157 | 1 |
+
+**Corrections.** On Ángela, submission 13 in the full view disagreed with the ideal visibility at 153 mesh samples. Intersecting the pixel ray with the receiver plane for the fade reduced this to zero. The separate device-depth comparison still measures the difference from raw raster depth. On Uranio, submission 15 disagreed with the snapped runway at 211 pixels on row 659. Evaluating the smaller tail of the cubic before complementing it reduced this to zero. Keep the [independent comparisons](render/device/stik_check.cpp) and the original rejection limits.
+
+**Limits.** The longer roof and shorter ramp keep all transfer directions observable. In a prior crop with the ramp toe at −1.095 m, only 909 isolated runway samples remained at east tick 4692 on Ángela, below the required 1,000. The final toe is −1.05 m and crop centre −1.625 m. The [shader](render/device/zoom.inc) retains raster depth when the absolute ray and normal dot product is below 0.01. Test both sides of that threshold. These scripted cameras do not establish pilot visibility, touchdown, installed scenery or real allocation recovery.
+
 ## Stik phase search
 
 Run `BUILD/tests/shadows/shadow_stik_phases native/assets/stik.asset` in a release build for the offline part of [3.2a](../docs/plans/native-shadows/math.md#joint-phase-and-local-refinement). Add `--all` for every sample. The [part table](render/device/phase_grid.hpp) uses the pinned intact index order. It isolates eight straight nose wire segments between the coil and the axle bend, the left main axle sleeve, the aluminum nose hub and the rubber nose tire. Keep the wire triangles fixed by identity through 60 mm nose compression. The left sleeve is stationary.

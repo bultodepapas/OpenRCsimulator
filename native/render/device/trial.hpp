@@ -293,9 +293,12 @@ inline std::string_view gearDirectory(std::string_view mode, std::string_view op
         throw std::runtime_error("expected runway flight and gear frames directory");
     return option;
 }
+inline bool flightApron(std::string_view mode) {
+    return mode=="apron-flight" || mode=="apron-flight-crop";
+}
 inline bool fittedApron(std::string_view mode) {
     return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan" ||
-           mode=="apron-zoom" || mode=="apron-zoom-crop";
+           mode=="apron-zoom" || mode=="apron-zoom-crop" || flightApron(mode);
 }
 inline bool movingApron(std::string_view mode) {
     return mode=="apron-fade" || fittedApron(mode);
@@ -310,6 +313,8 @@ inline bool apronPair(std::string_view mode, unsigned view) {
     return movingApron(mode) || (mode=="apron-split" && view>=10);
 }
 inline bool splitFault(std::string_view mode, std::string_view fault) {
+    if (mode=="apron-flight-crop") return fault=="cull";
+    if (mode=="apron-flight") return fault=="depth-lag" || fault=="bad-backup";
     if (mode=="apron-zoom") return fault=="lens-lag" || fault=="lag" || fault=="bad-backup";
     if (mode=="apron-mask" || mode=="apron-crop" || mode=="apron-zoom-crop") return fault=="cull";
     if (mode=="apron-pan") return fault=="mask-lag" || fault=="eye-lag" || fault=="field-lag" || fault=="actor-lag";
@@ -381,32 +386,33 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     if (model) {
         const unsigned orientation = mode=="tail" ? view/2 : movingApron(mode) ? view/22 :
                                      mode=="apron-split" && view>=10 ? (view-10)/6 : view;
-        projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model,i,orientation);
+        projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model,i,orientation,flightApron(mode));
         if (mode=="tail") projection.omitRudder = view%2;
         auto &draw = trial.draw;
         if (movingApron(mode)) {
             // Sweep the end of world coverage across the stationary field.
             // Reverse the motion and the band together on the return pass.
             projection.sweep = true;
+            projection.flightSweep = flightApron(mode);
             projection.hideRoof = mode=="apron-mask";
-            projection.crop = mode=="apron-crop" || mode=="apron-zoom-crop";
+            projection.crop = mode=="apron-crop" || mode=="apron-zoom-crop" || mode=="apron-flight-crop";
             if (projection.crop) {
-                // Look at the ramp and adjacent runway. A 122 mm clearance
-                // lets the shadow reach past the lower edge of the ramp.
-                projection.lift += .12f;
+                // Only the synthetic sweep needs extra clearance. Retain
+                // the actual aircraft height through the reciprocal passes.
+                if (!projection.flightSweep) projection.lift += .12f;
                 projection.width = 1.5f;
-                projection.center = -1.67f; // Right edge at -0.92 m.
+                projection.center = projection.flightSweep ? -1.625f : -1.67f;
             }
             const int step = int(view/2)%11 - 5;
-            projection.perspective = mode=="apron-zoom" || mode=="apron-zoom-crop";
+            projection.perspective = projection.flightSweep || mode=="apron-zoom" || mode=="apron-zoom-crop";
             if (projection.perspective) {
                 // Span in metres at the target. Keep the lens fixed within
                 // each primary/backup pair, including on the reverse leg.
                 projection.width = projection.crop ? 1.375f+step*projection.heading/64 :
-                                                     3.5f+step*projection.heading/32;
+                                                     (projection.flightSweep ? 4.25f : 3.5f)+step*projection.heading/32;
                 draw.vertices[1][3] = 16; // Distance to target, only at altitude zero.
             }
-            if (mode=="apron-pan" || mode=="apron-zoom") {
+            if (mode=="apron-pan" || (projection.perspective && !projection.crop)) {
                 // Pan across the moving fade. Hide the roof around the
                 // midpoint, keeping its contribution to field depth.
                 projection.pan = true;
@@ -419,7 +425,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                 if (fault=="field-lag" && view==2) draw.cascade[0] = -50.f/512;
                 projection.hideRoof = std::abs(step)<=2;
             }
-            projection.travel = -step*projection.heading/64;
+            projection.travel = projection.flightSweep ? 0.f : -step*projection.heading/64;
             const int offset = fault=="lag" && step>-5 ? step-1 : step;
             const float centre = 16.f - .3f*offset*projection.heading;
             draw.vertices[2][2] = centre-.25f;

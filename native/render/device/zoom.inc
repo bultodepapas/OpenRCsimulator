@@ -69,8 +69,33 @@ float apronRow(float row, float distanceM, float deltaY, float columns,
     return side<0.0f ? edge-1.0f : edge;
 }
 
+// Evaluate the smaller tail of the cubic. Close to full visibility the
+// direct polynomial can lose an ulp across an entire runway scanline.
+float apronWeight(H2 band, float axial) {
+    float widthM = band.y-band.x;
+    float left = axial-band.x;
+    float right = band.y-axial;
+    float t = clamp(min(left,right)/widthM,0.0f,0.5f);
+    float tail = t*t*(3.0f-2.0f*t);
+    return left<right ? tail : 1.0f-tail;
+}
+
 // Fade in axial metres. A zero interval selects the fixed-fraction control.
 float apronFade(float depth, H2 band, float fixedFade, float distanceM) {
     float axial = distanceM>0.0f ? distanceM/(1.5f-depth) : 32.0f*depth;
-    return band.y>band.x ? smoothstep(band.x,band.y,axial) : fixedFade;
+    return band.y>band.x ? apronWeight(band,axial) : fixedFade;
+}
+
+// Use the receiving triangle plane at the pixel centre. Raster depth may
+// instead follow snapped vertices, especially on a sloped wing in close-up.
+float apronMeshFade(float depth, H2 band, float fixedFade, float distanceM, H2 pixel,
+                    H2 extent, float widthM, float centre, H3 world, H3 normal) {
+    if (distanceM<=0.0f || band.y<=band.x) return apronFade(depth,band,fixedFade,distanceM);
+    H2 delta = (pixel-0.5f*extent)*(widthM/extent.x);
+    H3 target = H3(centre+delta.x,-0.8f*delta.y,0.6f*delta.y);
+    H3 ray = H3(delta.x,-0.8f*delta.y,0.6f*delta.y)/distanceM-H3(0,0.6f,0.8f);
+    float cosine = dot(normal,ray);
+    if (abs(cosine)<0.01f) return apronFade(depth,band,fixedFade,distanceM);
+    float axial = distanceM+dot(normal,world-target)/cosine;
+    return apronWeight(band,axial);
 }

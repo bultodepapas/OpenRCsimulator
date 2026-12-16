@@ -577,10 +577,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         if (!paired && !ground) worldOnly = pipeline(*device, *layout, output.format, Pass::Eye, "lit");
     }
     UniqueDeviceMemory memory;
-    MeshBatch mesh, tailLight;
+    MeshBatch mesh, controlLight;
     stik::TailPair tail;
     stik::GearAudit gearAudit;
-    if (mode=="tail") tailLight.create(gpu,*device,*model,false);
+    if (mode=="tail" || fault=="depth-lag") controlLight.create(gpu,*device,*model,false);
     if (model) mesh.create(gpu, *device, *model, fault == "wire");
     const size_t mapPixels = off ? 0 : tilePixels;
     const auto resultBytes = model || sectors ? (mapPixels+3*diagnosticCount+(paired ? tilePixels : 0))*sizeof(float) : sizeof(Readback);
@@ -675,16 +675,18 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
         const uint32_t viewsPerPose = gear ? stik::GearAudit::views : mode=="tail" ? 4 : atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : (zoom || sectors) ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
+            const unsigned pose = flightApron(mode) ? view/2 : i;
+            const bool staleDepth = fault=="depth-lag" && pose==1;
+            if (model && !mesh.withdrawn) mesh.upload(*device, model->frames[pose]);
             capture.begin();
             if (keyboard) feed->controller().beginFrame();
             Trial trial;
             stik::View projection{};
-            if (model && !mesh.withdrawn) mesh.upload(*device, model->frames[i]);
             ++stamp;
             if (zoom) sweep.setup(frame,i,view,stamp,fault,trial);
             if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
-            const bool actorPass = zoom || (!horizon && !sectors && prepare(trial, projection, frame, model, i, gear ? 0 : view, stamp, mode, fault));
+            const bool actorPass = zoom || (!horizon && !sectors && prepare(trial, projection, frame, model, pose, gear ? 0 : view, stamp, mode, fault));
             if (gear) {
                 gearAudit.prepare(*model,mesh.ranges,view);
                 projection.gear=&gearAudit;
@@ -693,9 +695,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             const bool staleHinge = fault=="stale-hinge" && i==1 && !projection.omitRudder;
             if (projection.omitRudder || staleHinge) {
                 tail.prepare(*model,i,staleHinge);
-                tailLight.uploaded = nullptr;
-                tailLight.upload(*device,tail.control);
+                controlLight.uploaded = nullptr;
+                controlLight.upload(*device,tail.control);
             }
+            if (staleDepth) controlLight.upload(*device,model->frames[pose-1]);
             const bool wing = i != 12 && i != 13;
             uint32_t id = 0;
             if (!headless) {
@@ -714,7 +717,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (!off) {
                 auto writeDepth = [&](Target &target, Pipeline pipe, Pass pass) {
                     attachment(cmd, *target.image, true);
-                    const auto* lightMesh = projection.omitRudder || staleHinge ? &tailLight : model ? &mesh : nullptr;
+                    const bool control = projection.omitRudder || staleHinge || (staleDepth && pass==Pass::Actor);
+                    const auto* lightMesh = control ? &controlLight : model ? &mesh : nullptr;
                     const auto count = render(cmd, pipe, *layout, casters, trial.draw, *target.view, {}, pass, lightMesh,
                                               pass==Pass::Ground ? controls : nullptr);
                     transition(cmd, *target.image, depthAspect, ImageLayout::eDepthStencilAttachmentOptimal,
@@ -849,7 +853,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                     continue;
                 }
                 if (apronPair(mode,view)) fallback.check(view%2,values.subspan(tilePixels+diagnosticCount,2*diagnosticCount));
-                stik::compare(*model, i, projection, stamp, props.limits.subPixelPrecisionBits,
+                stik::compare(*model, pose, projection, stamp, props.limits.subPixelPrecisionBits,
                               values.first(mapPixels), values.subspan(mapPixels, diagnosticCount),
                               values.subspan(mapPixels + diagnosticCount, 2*diagnosticCount), directory,
                               values.subspan(mapPixels + 3*diagnosticCount),eyePlane,mode=="tail" ? &tail : nullptr);
@@ -930,7 +934,8 @@ static int execute(int argc, char **argv) try {
         (fault == "wire" || fault == "backlight" || fault == "wheel" || fault == "color" || fault == "stale");
     const bool authored = mode=="tail" || mode=="contact" || apron || mode == "asset" || mode == "sided" || mode == "self";
     if ((mode == "stik" || authored || landing) && (argc == 3 || (argc == 4 && (!output.empty() || modelFault)))) {
-        auto model = mode=="tail" ? shadows::stik::tailFixture(argv[1]) : authored ? shadows::stik::articulate(argv[1],mode!="asset",apron) : shadows::stik::read(argv[1], landing);
+        auto model = flightApron(mode) ? shadows::stik::apronFlight(argv[1],std::cin) :
+                     mode=="tail" ? shadows::stik::tailFixture(argv[1]) : authored ? shadows::stik::articulate(argv[1],mode!="asset",apron) : shadows::stik::read(argv[1], landing);
         model.receive = mode=="tail" || mode=="contact" || apron || mode=="self";
         std::cout << "stik_sha256=" << model.digest << '\n';
         std::filesystem::path directory(output);

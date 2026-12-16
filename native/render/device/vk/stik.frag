@@ -115,7 +115,8 @@ void main() {
                 vec2 delta = (floor(at)+0.5-at)*draw.inset.z/size;
                 a = actorDepth(q.z,texelFetch(aircraftMap,ivec2(at),0).r,incident,delta.x,delta.y,nu,n.z);
             }
-            float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM);
+            float fade = apronMeshFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM,
+                    gl_FragCoord.xy,draw.vertices[1].xy,draw.vertices[0].w,draw.eye.x,world,n);
             v = fieldVisibility(v,a,fade,draw.flags.w==7u);
 #endif
             if (draw.flags.z==4u) v=1.0;

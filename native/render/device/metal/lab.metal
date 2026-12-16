@@ -288,7 +288,8 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                     float2 delta = (floor(at)+0.5f-at)*d.inset.z/size;
                     a = actorDepth(q.z,aircraft.read(uint2(at)),incident,delta.x,delta.y,nu,n.z);
                 }
-                float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM);
+                float fade = apronMeshFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM,
+                    in.clip.xy,d.vertices[1].xy,d.vertices[0].w,d.eye.x,in.world,n);
                 v = fieldVisibility(v,a,fade,d.flags.w==7);
             }
             if (d.flags.z==4) v=1.0f;

@@ -6,6 +6,7 @@
 
 namespace shadows::stik {
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron);
+Fixture apronFlight(const std::filesystem::path&, std::istream&);
 Fixture tailFixture(const std::filesystem::path&);
 struct TailPair {
     struct Sample {
@@ -38,11 +39,11 @@ struct View {
     float light_x, light_y, center, width, lift, heading, travel, altitude = 0, slope = 0, fade = 0;
     bool ground = false, sweep = false, hideRoof = false, crop = false;
     ApronTile actor{}, field{};
-    bool pan = false, perspective = false;
+    bool pan = false, perspective = false, flightSweep = false;
     bool omitRudder = false;
     GearAudit* gear = nullptr;
 };
-View view(const Fixture& fixture, unsigned pose, unsigned orientation);
+View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool flight);
 ApronTile fitApron(const Fixture&, unsigned pose, const View&, bool fit, bool small, bool noBackup);
 struct FadePair {
     std::vector<float> rgb;

@@ -64,6 +64,8 @@ public:
           motion(moveWreck), ground(support) {}
     // If supplied, buffered() may only inspect bytes already in this stream.
     bool next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered = {});
+    // Position of the source endpoint before any diagnostic camera transform.
+    std::array<double,2> horizontalPosition() const { return {sites.north,sites.east}; }
     ViewEdit viewEdit() const { return edit; }
     bool reusesPose() const { return redraw; }
     bool rebuildMesh() const { return rebind && !redraw; }
