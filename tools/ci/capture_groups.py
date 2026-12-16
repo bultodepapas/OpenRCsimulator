@@ -41,6 +41,8 @@ GROUP_CHECKS = {
 }
 GROUP_PHASES = {group: ["setup", group] for group in GROUP_CHECKS}
 GROUP_PHASES["core"] = ["setup", "core-render", "core-checks"]
+GROUP_PHASES["all"] = ["setup", "core-render", "ui", "core-checks", "quality",
+                       "terrain-atmosphere", "ground", "vegetation", "scenario"]
 
 # Direct entry points are byte-hashed even in a clean working tree. Git's
 # commit plus dirty/untracked file contents bind the rest of the checkout.
@@ -267,14 +269,7 @@ def phase_and_checks(root: Path, group: str) -> None:
     expected_checks += [f"{group}:{name}" for name in GROUP_CHECKS[group]]
     if (root / CHECKS).read_text(encoding="utf-8").splitlines() != expected_checks:
         fail(f"{group}: missing, duplicated, unexpected or out-of-order checker milestone")
-    lines = (root / "timings.tsv").read_text(encoding="utf-8").splitlines()
-    if not lines or lines[0] != "phase\tseconds\tresult":
-        fail(f"{group}: invalid timings header")
-    rows = [line.split("\t") for line in lines[1:]]
-    if ([row[0] for row in rows] != GROUP_PHASES[group]
-            or any(len(row) != 3 or not row[1].isdigit() or row[2] != "pass" for row in rows)):
-        fail(f"{group}: incomplete, failed or unexpected phases")
-
+    read_timings(root, group)
 
 def local_file(root: Path, name: str) -> Path:
     path = Path(name)
@@ -486,7 +481,7 @@ SEGMENT_METRIC_NAMES.update(f"whole_path_{sample}_{axis}" for sample in range(3)
 SKIN_METRIC_NAMES = {f"{pattern}_error" for pattern in ("steady", "breath", "pulse", "chase", "wave", "rainbow", "segments")}
 SKIN_METRIC_NAMES.update({"wave_spatial_distance", "phase_early_error", "phase_later_error", "phase_distance",
                           "mirror_error", "mirror_distance", "exposure_error", "exposure_delta"})
-BOOKKEEPING = {START, CHECKS, RECEIPT, "timings.tsv", ".gdignore", ".capture.lock", "run-manifest.json"}
+BOOKKEEPING = {START, CHECKS, RECEIPT, "timings.tsv", "check-times.tsv", ".gdignore", ".capture.lock", "run-manifest.json"}
 TEXT_SUFFIXES = {".json", ".txt", ".csv", ".log", ".tsv", ".html", ".md", ".xml", ".svg"}
 IMAGE_SUFFIXES = {".png", ".exr", ".jpg", ".jpeg", ".webp"}
 LOG_SUFFIXES = {".log", ".html"}
@@ -516,15 +511,22 @@ def cpu_model() -> str:
     return platform.processor() or "unknown"
 
 
-def read_timings(root: Path) -> list[list]:
-    path = root / "timings.tsv"
-    if not path.is_file():
-        return []
-    rows = []
-    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
-        parts = line.split("\t")
-        if len(parts) == 3 and parts[1].isdigit():
-            rows.append([parts[0], int(parts[1]), parts[2]])
+def validate_timings(rows: list, group: str) -> None:
+    if (not isinstance(rows, list) or any(not isinstance(row, list) or len(row) != 3
+            or type(row[1]) is not int or row[1] < 0 or row[2] != "pass" for row in rows)
+            or [row[0] for row in rows] != GROUP_PHASES[group]):
+        fail(f"{group}: incomplete, failed or unexpected phases")
+
+
+def read_timings(root: Path, group: str) -> list[list]:
+    lines = (root / "timings.tsv").read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "phase\tseconds\tresult":
+        fail(f"{group}: invalid timings header")
+    rows = [line.split("\t") for line in lines[1:]]
+    for row in rows:
+        if len(row) == 3 and row[1].isdecimal():
+            row[1] = int(row[1])
+    validate_timings(rows, group)
     return rows
 
 
@@ -659,19 +661,18 @@ def verify_lighting_metrics(root: Path) -> None:
 
 
 def inventory(args) -> None:
-    if args.group != "all":
-        valid_run_id(args.run_id)
+    valid_run_id(args.run_id)
     if args.group in ("all", "quality"):
         verify_lighting_metrics(args.root)
         verify_fpv_nose(args.root)
     source = source_identity(args.repo)
     atomic_new_json(args.out, {
         "format": "openrc-capture-inventory v1", "group": args.group,
-        "run_id": args.run_id if args.group != "all" else None,
+        "run_id": args.run_id,
         "commit": source["commit"], "clean": not source["changes"],
         "source_sha256": canonical_sha256(source), "engine_sha256": digest(args.godot),
         "visual_python_sha256": digest(args.visual_python), "config": configuration(),
-        "cpu": cpu_model(), "timings": read_timings(args.root), "files": tree_inventory(args.root)})
+        "cpu": cpu_model(), "timings": read_timings(args.root, args.group), "files": tree_inventory(args.root)})
 
 
 def kind_of(path: str) -> str:
@@ -684,16 +685,22 @@ def compare_groups(args) -> int:
     full = read_json(args.full)
     if not isinstance(full, dict) or full.get("format") != "openrc-capture-inventory v1" or full.get("group") != "all":
         fail("full inventory has an unsupported format")
+    validate_timings(full.get("timings"), "all")
+    if full.get("run_id") != args.run_id:
+        errors.append("full capture has wrong run ID")
     if full.get("commit") != args.expect_commit or full.get("clean") is not True:
         errors.append("full capture did not run on the clean expected commit")
-    groups, receipts = {}, {}
+    groups, lanes = {}, {}
     for directory in args.groups:
         receipt, inv = read_json(local_file(directory, RECEIPT)), read_json(local_file(directory, INVENTORY))
         start = receipt.get("start") if isinstance(receipt, dict) else None
         group = start.get("group") if isinstance(start, dict) else None
         if group not in GROUP_CHECKS or group in groups:
             fail(f"unexpected or duplicated group in {directory}")
-        groups[group], receipts[group] = inv, receipt
+        validate_timings(inv.get("timings"), group)
+        groups[group] = inv
+        # The artifact directory identifies which groups ran serially on one host.
+        lanes.setdefault(directory.parent.name, []).append(group)
         source = start.get("source", {})
         checks = {
             "receipt did not pass": receipt.get("format") == "openrc-experimental-capture-group v1"
@@ -743,6 +750,7 @@ def compare_groups(args) -> int:
     missing_from_groups = sorted(set(full_files) - set(owner))
     extra_in_groups = sorted(f"{owner[path]}: {path}" for path in set(owner) - set(full_files))
     group_seconds = {g: sum(row[1] for row in inv.get("timings", [])) for g, inv in sorted(groups.items())}
+    lane_seconds = {lane: sum(group_seconds[g] for g in names) for lane, names in lanes.items()}
     equivalent = (not errors and not overlaps and not missing_from_groups and not extra_in_groups
                   and not different["image"] and not different["data"])
     report = {
@@ -762,6 +770,7 @@ def compare_groups(args) -> int:
                           "required_metrics": {SEGMENT_METRICS: sorted(SEGMENT_METRIC_NAMES),
                                                SKIN_METRICS: sorted(SKIN_METRIC_NAMES)}},
         "timings_seconds": {"full": sum(row[1] for row in full.get("timings", [])), "groups": group_seconds,
+                            "lanes": lane_seconds, "slowest_lane": max(lane_seconds.values(), default=0),
                             "slowest_group": max(group_seconds.values(), default=0)},
     }
     atomic_new_json(args.out, report)
@@ -769,8 +778,8 @@ def compare_groups(args) -> int:
              "Shadow evidence only (`production_qualified: false`); the full visual job remains the gate.", "",
              "| Kind | Identical | Path-normalized | Different |", "| --- | ---: | ---: | ---: |"]
     lines += [f"| {k} | {c['identical']} | {c['normalized']} | {c['different']} |" for k, c in counts.items()]
-    lines += ["", f"Full run {report['timings_seconds']['full']} s; slowest group "
-              f"{report['timings_seconds']['slowest_group']} s (capture phases only, excluding job setup).",
+    lines += ["", f"Full run {report['timings_seconds']['full']} s. Slowest lane "
+              f"{report['timings_seconds']['slowest_lane']} s (sum of capture phases, excluding job setup and transfers).",
               f"Groups on a different CPU model than the full run: {report['cpu_mismatch_groups'] or 'none'}."]
     for label, values in (("Errors", errors), ("Overlapping outputs", overlaps),
                           ("Missing from groups", missing_from_groups), ("Only in groups", extra_in_groups),
@@ -810,7 +819,7 @@ def main() -> int:
     p.add_argument("--repo", type=Path, required=True)
     p.add_argument("--root", type=Path, required=True)
     p.add_argument("--group", choices=["all", *GROUP_CHECKS], required=True)
-    p.add_argument("--run-id", default="")
+    p.add_argument("--run-id", required=True)
     p.add_argument("--godot", type=Path, required=True)
     p.add_argument("--visual-python", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)

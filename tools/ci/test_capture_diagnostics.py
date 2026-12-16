@@ -36,6 +36,22 @@ class CaptureDiagnosticsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare(captures, captures / 'nested')
 
+    def test_gallery_pairs_existing_frames_and_keeps_partial_failures_visible(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            captures, out = root / "captures", root / "out"
+            captures.mkdir()
+            for name in ("timings.tsv", "check-times.tsv", "ui-home-en.png", "ui-home-en.json",
+                         "capture-land-30m.png", "capture-land-30m-noplane.png"):
+                (captures / name).write_bytes(b"test")
+            prepare(captures, out)
+            page = (out / "index.html").read_text()
+            for file in captures.iterdir():
+                self.assertIn(file.name, page)
+            self.assertIn("Unavailable in this bundle", page)
+            self.assertNotIn('src="ui-home-es.png"', page)
+            self.assertNotIn('<script', page)
+
     def test_bundle_is_bounded_and_reports_omissions(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

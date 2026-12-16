@@ -460,6 +460,8 @@ class CaptureGroupsTests(unittest.TestCase):
         self.assertFalse((output / 'run-manifest.json').exists())
         self.assertIn('ground\t', (output / 'timings.tsv').read_text())
         self.assertIn('fail (12)', (output / 'timings.tsv').read_text())
+        self.assertIn('ground:stripes', result.stderr)
+        self.assertRegex((output / 'check-times.tsv').read_text(), r'ground:stripes\t[0-9]+\tfail \(12\)')
 
     def test_pixel_suite_with_zero_checks_fails_the_quality_group(self):
         self.env['FAKE_PIXEL_CHECKS'] = '0'
@@ -741,7 +743,7 @@ assert capture_groups.TREELINE_CASES == [case.case_id for case in treeline_reada
         final = self.reduce(parts, commit, results / 'restored.json')
         self.assertEqual(final.returncode, 0, final.stderr)
 
-    def inventory(self, root, output, group='all', run_id=''):
+    def inventory(self, root, output, group='all', run_id='shadow-1'):
         return subprocess.run([sys.executable, str(self.root / 'tools/ci/capture_groups.py'), 'inventory',
             '--repo', str(self.root), '--root', str(root), '--group', group, '--run-id', run_id,
             '--godot', str(self.bin / 'godot'), '--visual-python', str(self.bin / 'python3'),
@@ -793,6 +795,18 @@ assert capture_groups.TREELINE_CASES == [case.case_id for case in treeline_reada
         rejected('duplicate', shadows + [shadows[0]], code=2, contains='duplicated group')
         rejected('wrong-commit', commit='0' * 40, contains='clean expected commit')
         rejected('stale-run', run_id='shadow-2', contains='wrong run ID')
+        timings = report['timings_seconds']
+        self.assertEqual(timings['slowest_lane'], sum(timings['groups'].values()))
+        full_file = results / 'full.json'
+        saved = full_file.read_text()
+        data = json.loads(saved)
+        data['run_id'] = 'shadow-0'
+        full_file.write_text(json.dumps(data))
+        rejected('stale-full', contains='full capture has wrong run ID')
+        for bad in ([], [['setup', -1, 'pass']], data['timings'][:-1], data['timings'] * 2):
+            full_file.write_text(json.dumps(dict(json.loads(saved), timings=bad)))
+            rejected('bad-phases', code=2, contains='unexpected phases')
+        full_file.write_text(saved)
 
         core = shadows[0] / receipts.INVENTORY
         original = core.read_text()
