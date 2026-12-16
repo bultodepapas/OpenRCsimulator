@@ -484,6 +484,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         fault == "strut" && i == 1 ? 2u : unsigned(fault == "flip" || fault == "wheel");
     if (groundPass(mode)) {
         projection.ground=true;
+        projection.gearArea=mode.starts_with("flight-contact-side") && projection.slope<0;
         trial.draw.flags[3] = fault=="old-map" ? 0u : 9u;
         return true;
     }

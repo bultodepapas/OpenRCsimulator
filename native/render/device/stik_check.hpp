@@ -27,6 +27,7 @@ struct TailPair {
 struct GearAudit {
     static constexpr unsigned views = 7;
     unsigned arm{};
+    unsigned firstIndex{};
     std::vector<Surface> ranges;
     struct Pixel { float value; unsigned char role; bool blocked; };
     std::vector<Pixel> full;
@@ -42,6 +43,7 @@ struct View {
     bool pan = false, perspective = false, flightSweep = false;
     bool omitRudder = false;
     GearAudit* gear = nullptr;
+    bool gearArea = false;
 };
 View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool flight);
 ApronTile fitApron(const Fixture&, unsigned pose, const View&, bool fit, bool small, bool noBackup);

@@ -18,6 +18,29 @@ TOUCH = range(4692, 4700)
 FIRST = {"tire_left": (0, 4698), "tire_right": (1, 4697), "tire_nose": (2, 4694)}
 
 
+def area_screen(row, width, height, changed):
+    """Compare a binary device centre with four CPU footprint estimates."""
+    x, y, w, h = map(int, row["area_crop"].split(","))
+    require(0 <= x < x+w <= width and 0 <= y < y+h <= height, "clipped area crop")
+    weights = [tuple(map(int, item.split("/"))) for item in row["area_weight"].split(",")]
+    hits, expected = map(int, row["area_recovered"].split("/"))
+    boundary, uncertain = map(int, row["area_uncertain"].split("/"))
+    extra = int(row["area_extra"])
+    require([n for _, n in weights] == [256, 529, 1024, 1681] and
+            all(expected*((n+1)//2) <= count <= w*h*n for count, n in weights),
+            "invalid area samples")
+    require(0 <= hits <= expected and 0 <= boundary <= uncertain and
+            0 <= extra <= w*h-expected-uncertain and hits+boundary+extra == changed,
+            "unaccounted gear contribution")
+    if expected < 4 or any(count < 4*n for count, n in weights):
+        return "small" if any(count for count, _ in weights) else "unobserved"
+    # Bound sensitivity to all observed changes in the half-pixel vote.
+    # Unchanged GPU pixels with disputed votes may all be missed shadows.
+    if 10*hits < 9*expected:
+        return "loss"
+    return "sensitive" if 10*hits < 9*(expected+uncertain-boundary) else "recovered"
+
+
 def previews(directory, width, height, checks):
     paths = [directory/f"view-{i+1}.ppm" for i in range(STRIDE)]
     require(set(directory.iterdir()) == set(paths), "incomplete gear previews")
@@ -85,6 +108,11 @@ def measure(host, asset, device, mode, rows, directory=None):
                 continue
             hits, expected_px = map(int, row["recovered"].split("/"))
             require(0 <= hits <= expected_px, "invalid gear totals")
+            side = mode.startswith("flight-contact-side") and tick != 0
+            require(("area_crop" in row) == side, "wrong gear area view")
+            if side:
+                status = area_screen(row, int(size[1]), int(size[2]), hits+int(row["false_px"]))
+                print("area", mode, tick, name, status, row["area_recovered"], row["area_uncertain"])
             if name.startswith("tire_"):
                 total = sum(int(row["gap_"+key]) for key in ("rows", "missing", "ambiguous", "unobserved"))
                 require(total == int(row["wheel_rows"]), "incomplete wheel scans")
@@ -93,8 +121,9 @@ def measure(host, asset, device, mode, rows, directory=None):
                     shift = int(row["min_clear_px"])-int(row["min_reference_px"])
                     require(-2 <= low <= shift <= high <= 2, f"{mode} tick {tick} excessive gap under {name}")
                     wheel, first = FIRST[name]
-                    if tick == first and row["centre"] == "matched" and not int(row["gap_missing"]):
+                    if side and tick == first and row["centre"] == "matched" and not int(row["gap_missing"]):
                         require(float(rows[tick].split()[-3+wheel]) > 0, "unloaded wheel")
+                        require(status == "recovered", f"{mode} tick {tick} weak area control for {name}")
                         measured.add(name)
                 else:
                     require("gap_delta_px" not in row, "unobservable gap reported as zero")
@@ -137,7 +166,7 @@ def main(producer, host, asset, device, heading):
     # compression in another. No credit for the prior airborne tick.
     required_gaps = {"tire_left"} if heading == "east" else {"tire_nose", "tire_right"}
     require(required_gaps <= gaps, f"missing first-contact scans {sorted(required_gaps-gaps)}")
-    print("PASS gear controls", heading, sorted(observed), "centre samples only")
+    print("PASS gear controls", heading, sorted(observed), "centre samples and first-contact area screens")
 
 
 if __name__ == "__main__":

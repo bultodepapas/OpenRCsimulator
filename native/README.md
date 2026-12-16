@@ -430,6 +430,22 @@ For each wheel, [scan](tests/shadows/contact_edge.hpp) from right to left. Count
 
 Only one or two rows support the right-wheel result. Vary the azimuth and subpixel phase before setting limits. To inspect an omission use `--audit-gear=/absolute/new/directory` on a short input. Each group writes seven P6 previews, starting at `view-1.ppm` in the order above. For launch followed by a compression, compare view 8 with 12 (nose), 13 (left) or 14 (right). Ordinary `--frames` still requires a visible nose strut and stops at west launch under the east side light. Keep these captures outside timed runs.
 
+#### Runway area at first compression
+
+Run the [same gear tests](#moving-gear-contributions). The low side camera also measures each of six parts at ticks 4694, 4697 and 4698, on both approaches with both beams. Project the part into the output and add a one-pixel rim. Reject clipped crops and changes outside the rim. At each subpixel keep the camera hit fixed. Count the part only if the camera sees runway and its removal exposes the light.
+
+[Report](tests/shadows/gear_flight.py) equivalent pixel area at 16², 23², 32² and 41² centres per pixel. Compare each binary device centre to a half-covered reference pixel when all four grids agree. Save changes outside this mask and split votes separately. Require a positive gap control for each tire with ≥4 equivalents on every grid, ≥4 agreed pixels and ≥90% recovery even if all disputed unchanged centres were misses. Other rows retain individual loss, sensitivity, small or unobserved results. An initial 4²/8²/12²/13² screen left 13 disputed pixels for the eastbound nose at 4694 under the east beam on Metal. The denser grids left one.
+
+16 December 2026 · 3.2a · [Input digest](#regression-evidence) `95dce0fb867ed085d14b027aa48da915eefafe44fb71422d206f474c50e6478c`. Both gear tests and 37 strict compiler checks passed per device. Each entry follows the [wheel rows](#visible-wheel-separation) above and gives recovered / agreed, extra and disputed pixel counts.
+
+| Wheel | Uranio 1920×1080 | Ángela 2560×1600 |
+| --- | --- | --- |
+| Nose | 117/119 · 0 · 0 | 198/205 · 0 · 0 |
+| Right | 87/96 · 1 · 0 | 158/165 · 3 · 1 |
+| Left | 126/132 · 0 · 1 | 220/232 · 0 · 0 |
+
+**Keep 3.2a open.** Of 72 rows per device, 41 had no sampled contribution. Under the east beam the westbound left tire fell below 90% recovery at 4694 on both devices (42/47 and 70/78). Uranio also fell short for that tire at 4697 (36/42) and the eastbound nose at 4698 (62/69). At 4697 the GPU matched 40/40 centre samples, so inspect primary coverage and partial shadows before changing map bias. Grid agreement cannot exclude missed slivers. These comparisons leave [matched subpixel receivers](../docs/plans/native-shadows/qualification.md#receiver-identity), visible widening and shadowing on the gear itself unqualified.
+
 ### Low sun in flight
 
 All shadowed flight modes use the aircraft depth correction below. A [moving wreck at 45°](../docs/plans/native-shadows/stik.md#motion-control-for-1a2) reproduced the same sampling problem first seen at 5°. Each regenerated aircraft map now incurs fragment work even in intact flight. Its cost on target hardware is unmeasured. Off allocates neither a shadow map nor a depth correction pipeline.

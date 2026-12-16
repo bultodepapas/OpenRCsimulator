@@ -92,14 +92,26 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
     return z;
 }
 
+Point runwayPoint(const View& view, double x, double y, double zWorld) {
+    const double ground=x-(y+view.altitude)*view.light_x/view.light_y;
+    const double screen=(ground+view.slope*view.altitude)/std::hypot(1.,view.slope);
+    const double scale=width/double(view.width);
+    return {width/2+(screen-view.center)*scale,height/2+zWorld*(view.altitude>0 ? 1. : .6)*scale,
+            1-(y+view.altitude)/128};
+}
+
 // Independent binary64 projection and barycentric depth at texel centres.
 // Compare actual triangle coverage, including holes and thin components.
 enum class Layer { Combined, Aircraft, Field, Runway };
+struct Crop { int x,y,w,h,rate; };
 std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool eye, double snap = 0,
                         Layer layer = Layer::Combined, PhaseSnap rounding = PhaseSnap::Reference,
-                        EyePlane plane = EyePlane::Snapped) {
+                        EyePlane plane = EyePlane::Snapped, const Crop* crop = nullptr) {
     const bool runway=layer==Layer::Runway;
-    const int w = eye || runway ? width : side, h = eye || runway ? height : side;
+    const int fullW = eye || runway ? width : side, fullH = eye || runway ? height : side;
+    const int w = crop ? crop->w*crop->rate : fullW, h = crop ? crop->h*crop->rate : fullH;
+    if (crop && ((!eye && !runway) || snap || view.altitude<=0 || view.crop || view.perspective))
+        throw std::runtime_error("expected continuous gear projection");
     std::vector<Point> projected, original;
     projected.reserve(fixture.frames[pose].size());
     if (eye && snap && plane==EyePlane::Projected) original.reserve(fixture.frames[pose].size());
@@ -124,11 +136,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             q = {side/2+(u-tile.u)*side/tile.span, side/2+(zWorld-tile.v)*side/tile.span, z};
         }
         if (runway) {
-            const double ground=x-(y+view.altitude)*view.light_x/view.light_y;
-            const double screen=(ground+view.slope*view.altitude)/std::hypot(1.,view.slope);
-            const double scale=width/double(view.width);
-            q={width/2+(screen-view.center)*scale,height/2+zWorld*(view.altitude>0 ? 1. : .6)*scale,
-               1-(y+view.altitude)/128};
+            q=runwayPoint(view,x,y,zWorld);
         } else if (eye) {
             const double scale = width/double(view.width);
             q = {width/2 + (x-view.center)*scale, height/2 + (.6*zWorld-.8*y)*scale,
@@ -159,15 +167,20 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         if (eye && view.crop) {
             if (!std::isfinite(q.x+q.y) || (p.role<7 && q.x<w))
                 throw std::runtime_error("Stik caster intersects cropped camera");
-        } else if (!runway && !(q.x >= 0 && q.x < w && q.y >= 0 && q.y < h))
+        } else if (!runway && !(q.x >= 0 && q.x < fullW && q.y >= 0 && q.y < fullH))
             throw std::runtime_error("clipped Stik projection");
+        if (crop) {
+            q.x=(q.x-crop->x)*crop->rate;
+            q.y=(q.y-crop->y)*crop->rate;
+        }
         projected.push_back(q);
     }
     std::vector<Hit> result(w*h);
     if (eye && view.altitude > 0) {
         // Ray intersection with the runway in CG-relative camera space.
         for (int x = 0; x < w; ++x) {
-            const double screen = view.center + (x+.5-w/2)*double(view.width)/w;
+            const double column = crop ? crop->x+(x+.5)/crop->rate : x+.5;
+            const double screen = view.center + (column-width/2)*double(view.width)/width;
             const double depth = .5+(view.altitude*std::hypot(1.,view.slope)-view.slope*screen)/4;
             result[x].depth = std::min(1., depth);
         }
@@ -548,6 +561,7 @@ void GearAudit::prepare(const Fixture& fixture, std::span<const Surface> batches
         fixture.frames.at(0).at(fixture.indices.at(s.first+part.offset)).role!=part.role)
         throw std::runtime_error("wrong gear audit binding");
     const unsigned begin=s.first+part.offset, end=begin+part.count;
+    firstIndex=begin;
     bool removed=false;
     for (auto batch:batches) {
         const auto after=batch.first+batch.count;
@@ -846,9 +860,77 @@ static void checkGround(const Fixture::Club& club, View view, int x, int y,
     }
 }
 
+// Integrate the visible contribution of one blocker, keeping the first
+// camera hit fixed across the two light traversals at every subpixel.
+static void scoreArea(const Fixture& f, unsigned pose, View view, std::span<const float> diagnostics,
+                      unsigned changedTotal) {
+    const auto& audit=*view.gear;
+    const auto& part=gearParts[audit.arm-1];
+    int left=width, right=0, top=height, bottom=0;
+    for (unsigned i=0; i<part.count; ++i) {
+        const auto& p=f.frames[pose][f.indices[audit.firstIndex+i]];
+        const auto q=runwayPoint(view,double(p.x)*view.heading,double(p.y)+view.lift,
+                                 double(p.z)*view.heading+view.travel);
+        left=std::min(left,int(std::floor(q.x))-1);
+        top=std::min(top,int(std::floor(q.y))-1);
+        right=std::max(right,int(std::floor(q.x))+2);
+        bottom=std::max(bottom,int(std::floor(q.y))+2);
+    }
+    Crop crop{left,top,right-left,bottom-top,1};
+    if (left<0 || top<0 || right>width || bottom>height || crop.w<=0 || crop.h<=0 ||
+        crop.w*crop.h>2048) throw std::runtime_error("invalid gear area crop");
+    View intact=view;
+    intact.gear=nullptr;
+    constexpr int rates[]{16,23,32,41};
+    std::vector<unsigned char> votes(crop.w*crop.h);
+    std::array<unsigned,std::size(rates)> weights{};
+    unsigned grid=0;
+    for (int rate:rates) {
+        crop.rate=rate;
+        auto sample=[&](View v,bool eye) {
+            return raster(f,pose,v,eye,0,eye ? Layer::Combined : Layer::Runway,
+                          PhaseSnap::Reference,EyePlane::Snapped,&crop);
+        };
+        const auto eye=sample(intact,true), full=sample(intact,false), cut=sample(view,false);
+        for (int y=0; y<crop.h; ++y) for (int x=0; x<crop.w; ++x) {
+            int count=0;
+            for (int dy=0; dy<rate; ++dy) {
+                const int start=((y*rate+dy)*crop.w+x)*rate;
+                for (int k=start; k<start+rate; ++k)
+                    count+=eye[k].role==7 && full[k].depth<1 && cut[k].depth==1;
+            }
+            votes[y*crop.w+x]+=2*count>=rate*rate;
+            weights[grid]+=count;
+        }
+        ++grid;
+    }
+    unsigned hits=0, expected=0, extra=0, uncertain=0, uncertainHits=0;
+    for (int y=0; y<crop.h; ++y) for (int x=0; x<crop.w; ++x) {
+        const int k=(top+y)*width+left+x;
+        const auto& pixel=audit.full[k];
+        const bool changed=pixel.role==7 && diagnostics[2*k+1]>pixel.value;
+        const auto n=votes[y*crop.w+x];
+        if (n==std::size(rates)) {
+            ++expected;
+            hits+=changed;
+        } else if (!n) extra+=changed;
+        else {
+            ++uncertain;
+            uncertainHits+=changed;
+        }
+    }
+    if (hits+extra+uncertainHits!=changedTotal) throw std::runtime_error("gear change outside area crop");
+    std::cout << " area_crop=" << left << "," << top << "," << crop.w << "," << crop.h
+              << " area_weight=";
+    for (size_t i=0; i<weights.size(); ++i)
+        std::cout << (i ? "," : "") << weights[i] << "/" << rates[i]*rates[i];
+    std::cout << " area_recovered=" << hits << "/" << expected << " area_extra=" << extra
+              << " area_uncertain=" << uncertainHits << "/" << uncertain;
+}
+
 // One binary sample per output pixel. The CPU ground mask and the
 // rendered omission are independent. Never credit an aircraft pixel as road.
-static void scoreGear(GearAudit& audit, std::span<const Hit> camera, std::span<const Hit> snappedEye,
+static unsigned scoreGear(GearAudit& audit, std::span<const Hit> camera, std::span<const Hit> snappedEye,
                       std::span<const Hit> ground,
                       std::span<const float> diagnostics, std::span<const float> color, unsigned stamp) {
     unsigned expected=0, recovered=0, extra=0, ambiguous=0;
@@ -914,6 +996,7 @@ static void scoreGear(GearAudit& audit, std::span<const Hit> camera, std::span<c
                           << " gap_delta_px=" << gap.low << "," << gap.high;
         }
     }
+    return recovered+extra;
 }
 
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
@@ -1229,7 +1312,10 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     if (view.sweep) std::cout << " partial_actor=" << partialHits;
     if (view.crop) std::cout << " off_camera=1";
     if (fitted) std::cout << " outside_actor=" << border << " roof_pixels=" << roofPixels;
-    if (view.gear) scoreGear(*view.gear,camera,snappedEye,ground,diagnostics,color,stamp);
+    if (view.gear) {
+        const auto changed=scoreGear(*view.gear,camera,snappedEye,ground,diagnostics,color,stamp);
+        if (view.gear->arm && view.gearArea) scoreArea(fixture,pose,view,diagnostics,changed);
+    }
     if (view.ground) std::cout << " tile_reference_errors=" << originalErrors;
     if (paired)
         std::cout << " field_actor_active=" << fieldShadows << "/" << fieldHits
