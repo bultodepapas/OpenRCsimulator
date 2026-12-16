@@ -22,6 +22,8 @@ const FORMAT := 2
 const ENTRY_LIMIT := 96
 const BYTE_LIMIT := 192 * 1024 * 1024
 const PENDING_LIMIT := 8
+## Larger than the packaged record limit: the Extra 300 EP's casters alone take 11.5 MB.
+const RECORD_LIMIT := 32 * 1024 * 1024
 
 ## Headless runs (tests and tools) never touch the player profile; OPENRC_HOME_GEOMETRY_CACHE=off disables it.
 static var enabled := DisplayServer.get_name() != "headless" and OS.get_environment("OPENRC_HOME_GEOMETRY_CACHE") != "off"
@@ -96,7 +98,7 @@ static func lookup(key: String, model: Dictionary) -> Dictionary:
 	var start := Time.get_ticks_usec()
 	var path := directory.path_join(str(entry.file))
 	var bytes := FileAccess.get_file_as_bytes(path)
-	if bytes.is_empty() or bytes.size() > Descriptor.MAX_RECORD_BYTES or bytes.size() != int(entry.bytes) \
+	if bytes.is_empty() or bytes.size() > RECORD_LIMIT or bytes.size() != int(entry.bytes) \
 			or Descriptor._digest(bytes) != str(entry.sha256):
 		_forget(key) # a damaged vertex array can still decode; only the recorded digest proves the bytes
 		return {}
@@ -144,7 +146,7 @@ static func remember(key: String, geometry: Dictionary) -> void:
 	if record.is_empty():
 		return
 	var bytes := var_to_bytes(record)
-	if bytes.size() <= Descriptor.MAX_RECORD_BYTES:
+	if bytes.size() <= RECORD_LIMIT:
 		_pending.append({key = key, bytes = bytes})
 
 

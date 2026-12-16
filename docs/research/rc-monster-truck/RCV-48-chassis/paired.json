@@ -1,0 +1,237 @@
+{
+  "editor": "4.8.beta2.official.cafc17a19",
+  "files_sha256": {
+    "app/physics/ground_vehicle/nitro_dynamics.gd": ["fe8ee08ff04a2ad06d93c48f2de770c7c02572310edbfe303a49ac68c114ec77", "ecb8a6be5cd96c68e87498f4bc29851a5b3794f4b54ffacccb1ab894eaf35b36"],
+    "app/physics/ground_vehicle/vehicle_dynamics.gd": ["351c04bba21b5f67403a9c6a5449add421a999ca3c0f77bbda2b07af3494031d", "db75b9ffdd8e545337bd81e5f6ef63a7cfc83a48798d4dff1380e59332c4adc5"],
+    "app/physics/ground_vehicle/vehicle_data.gd": ["d83ac301435403fba95317e5b691f93c249ba105a224201a5978b3723421c7ae", "87ec7b5c3a8234fd5ec47a2226d5610f9792b143ca053a7356bdb934a6c2b61e"],
+    "app/sim/ground_vehicle/session.gd": ["296ede8908d884dda59f5c9cbe77a8426baa73570e659ae16fd289cce3f0b802", "30d2f3be94c0484d419d770959252433dcb0d45db1e2f83fee6284a6b2720f94"]
+  },
+  "harness_sha256": {
+    "world": "345df640bd31d516a416c62e58e27f0fce12cecb6f5ede5e8b42b0136b333e82",
+    "obs": "234b710e117844014dd4e7006aa5c9550ba0c0762df3ebb14d163f0bfda1f426",
+    "immersion": "8d941b1b649e0fd2019ec5762283bae6007ce866eb36ec6fa192d8ca2e87dd9b",
+    "reference": "152132bfbed423c8374c76ce3c1310e9860d347dee2b39dae315cee91a729c13"
+  },
+  "native": {
+    "linux": {
+      "abi_version": 1,
+      "backend": "native",
+      "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+      "binary_sha256": "72b637312a95d4e688234cc20cde799be0d0512a4e157e09224753793d8173c7",
+      "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+      "source_sha256": "ed7b9f8350bf55681a3593202ff7d563cf31ec76acb81392b436ca73fa0b9bfb",
+      "toolchain_sha256": "bf9116708c7ce910029225e26ce544d63c46c83f4643d23ddf4324144995a072"
+    },
+    "mac": {
+      "abi_version": 1,
+      "backend": "native",
+      "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+      "binary_sha256": "bc5ab9d20306eec9ef29669fd6e537e1a63cce1d22769fb057f0827b3ba2f202",
+      "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+      "source_sha256": "ed7b9f8350bf55681a3593202ff7d563cf31ec76acb81392b436ca73fa0b9bfb",
+      "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+    }
+  },
+  "parity": {
+    "linux/world": {
+      "mt8-bisonte/start": [480, 0, 0, 0, "d160abb48d2def7d3fab7e97b11f0e9c4a15f4313e786f1c5f0b6651d48ae1b3"],
+      "mt8-bisonte/track_start": [480, 0, 0, 83, "3e96245e392d7ba125c0d1b623395079a88987488a3c869b6c5f11a23674377b"],
+      "mt8-bisonte/track_technical": [480, 0, 21, 0, "6afb9d702012dd3a3102f0727d27250bcda57e5518d4d4b3466a78053731e72d"],
+      "mt8-bisonte/track_rollers": [480, 0, 0, 26, "bc866da33763d50bd7030be86b44586a85466c666ad160814e34e647a2ec5707"],
+      "monster-car-2/start": [480, 0, 0, 0, "33b49072f296914036f76a823ffb465500d136bddd2579c633562d6b7ffe5b58"],
+      "monster-car-2/track_start": [480, 0, 0, 0, "74f26306a96cb3d175bc71366e309a8b7c8b448fbb139d3730b60346b0dd4cf2"],
+      "monster-car-2/track_technical": [480, 0, 0, 0, "cb29da762bbe3a6cfad8673712da183f7945da004f97a39ea85bbffa24a9f372"],
+      "monster-car-2/track_rollers": [480, 0, 0, 0, "eb26e0211406ca30afe4c7f03caa5afe7b9cd4d6c567fc416db9179d129f5046"]
+    },
+    "linux/obs": {
+      "mt8-bisonte/track_technical": [480, 0, 21, 0, "6afb9d702012dd3a3102f0727d27250bcda57e5518d4d4b3466a78053731e72d"],
+      "mt8-bisonte/track_rollers": [480, 0, 0, 26, "bc866da33763d50bd7030be86b44586a85466c666ad160814e34e647a2ec5707"],
+      "mt8-bisonte/lake_shore": [480, 0, 0, 0, "d18b32d02f30e6439122686a70a0052028ae5df449a151f1f221d7df25cf0dbf"],
+      "monster-car-2/track_technical": [480, 0, 0, 0, "cb29da762bbe3a6cfad8673712da183f7945da004f97a39ea85bbffa24a9f372"],
+      "monster-car-2/track_rollers": [480, 0, 0, 0, "eb26e0211406ca30afe4c7f03caa5afe7b9cd4d6c567fc416db9179d129f5046"],
+      "monster-car-2/lake_shore": [480, 0, 0, 0, "9235cd5729136cef2e7733bbc7ea08f00ef6660c57ea49f03cbca2e7e7bd64cb"]
+    },
+    "linux/immersion": {
+      "mt8-bisonte/lake_shore": [2880, 2505, 0, 110, "a4cfe1828ce2b8f7b9021a210cf458964f715adfc5408184bcd67c3f0b39af7e"],
+      "monster-car-2/lake_shore": [2880, 1882, 0, 0, "e3033e36b045e4a7d1085e7757df30d7500c53651c15bb58a32d975fe90de2cf"]
+    },
+    "mac/world": {
+      "mt8-bisonte/start": [480, 0, 0, 0, "3361bcce29bd025b6ee643144cd6f4e21d9686ca6a84ad6746fdc26aa425622a"],
+      "mt8-bisonte/track_start": [480, 0, 0, 83, "07eff6d0869c011bb5f5e9d5a383a1a5097d15b4d7f0a046c911465413f8f952"],
+      "mt8-bisonte/track_technical": [480, 0, 21, 0, "90ef0ebf86f860113fec14b61c22421319dd376287eb29ddee159abe5e70c9f4"],
+      "mt8-bisonte/track_rollers": [480, 0, 0, 26, "a8c83348ecb4aa48735f5ba6f53e9e3ec046385a2b4c02c658f192007cd88e2f"],
+      "monster-car-2/start": [480, 0, 0, 0, "3b57f2d7b0f78bd7e9bcfbc47643948d3447814f5bd5f2c0407986ee8be31266"],
+      "monster-car-2/track_start": [480, 0, 0, 0, "a3a40929b5ea5be47b2b265641e048000544ba52339dd14a1276f299c74c834d"],
+      "monster-car-2/track_technical": [480, 0, 0, 0, "b50804793572573a780c15ae1f2a73809cf935b973a2aab41a9dd52a6e8ce6ed"],
+      "monster-car-2/track_rollers": [480, 0, 0, 0, "41d39af5274981974617181b15e56a0710e1b607b90796c80321334504902d36"]
+    },
+    "mac/obs": {
+      "mt8-bisonte/track_technical": [480, 0, 21, 0, "90ef0ebf86f860113fec14b61c22421319dd376287eb29ddee159abe5e70c9f4"],
+      "mt8-bisonte/track_rollers": [480, 0, 0, 26, "a8c83348ecb4aa48735f5ba6f53e9e3ec046385a2b4c02c658f192007cd88e2f"],
+      "mt8-bisonte/lake_shore": [480, 0, 0, 0, "11bfc9f1313029c296e43928df15e3ffbaa116895c0364407acce28ddf3282c6"],
+      "monster-car-2/track_technical": [480, 0, 0, 0, "b50804793572573a780c15ae1f2a73809cf935b973a2aab41a9dd52a6e8ce6ed"],
+      "monster-car-2/track_rollers": [480, 0, 0, 0, "41d39af5274981974617181b15e56a0710e1b607b90796c80321334504902d36"],
+      "monster-car-2/lake_shore": [480, 0, 0, 0, "591f067bc778f7f33992ea4c3c79c72e5f2661896a6dc5b2ec0e4376ee3713e2"]
+    },
+    "mac/immersion": {
+      "mt8-bisonte/lake_shore": [2880, 2505, 0, 110, "4dbcf5be8402ff8b232382f1ddbf5116225ab0a67bf1d814ee01e2664116d0db"],
+      "monster-car-2/lake_shore": [2880, 1883, 0, 0, "d6eaf18bc9a4e89831fe38d2cd94527b5e3a38692ac1ec9bd5ec801e41331f84"]
+    },
+    "mac/reference": {
+      "mt8-bisonte/track_technical": [480, 0, 21, 0, "90ef0ebf86f860113fec14b61c22421319dd376287eb29ddee159abe5e70c9f4"],
+      "mt8-bisonte/track_rollers": [480, 0, 0, 26, "a8c83348ecb4aa48735f5ba6f53e9e3ec046385a2b4c02c658f192007cd88e2f"],
+      "mt8-bisonte/lake_shore": [480, 0, 0, 0, "11bfc9f1313029c296e43928df15e3ffbaa116895c0364407acce28ddf3282c6"],
+      "monster-car-2/track_technical": [480, 0, 0, 0, "b50804793572573a780c15ae1f2a73809cf935b973a2aab41a9dd52a6e8ce6ed"],
+      "monster-car-2/track_rollers": [480, 0, 0, 0, "41d39af5274981974617181b15e56a0710e1b607b90796c80321334504902d36"],
+      "monster-car-2/lake_shore": [480, 0, 0, 0, "591f067bc778f7f33992ea4c3c79c72e5f2661896a6dc5b2ec0e4376ee3713e2"]
+    }
+  },
+  "world_linux_us": {
+    "order": ["control", "candidate", "candidate", "control", "control", "candidate"],
+    "columns": ["mean", "p50", "p95", "p99", "max", "over_240_hz", "longest_overrun_ticks"],
+    "cases": {
+      "mt8-bisonte/start": {
+        "control": [
+          [733.83, 698, 893, 942, 1134, 0, 0],
+          [732.99, 697, 891, 922, 1074, 0, 0],
+          [732.75, 697, 893, 931, 1087, 0, 0]
+        ],
+        "candidate": [
+          [679.64, 643, 835, 883, 1089, 0, 0],
+          [679.47, 643, 836, 881, 1033, 0, 0],
+          [675.26, 640, 830, 874, 1055, 0, 0]
+        ]
+      },
+      "mt8-bisonte/track_start": {
+        "control": [
+          [732.5, 713, 903, 985, 1158, 0, 0],
+          [709.29, 696, 873, 908, 1120, 0, 0],
+          [703.21, 689, 865, 901, 1099, 0, 0]
+        ],
+        "candidate": [
+          [654.04, 643, 813, 853, 1059, 0, 0],
+          [648.5, 636, 813, 850, 1052, 0, 0],
+          [650.88, 637, 812, 851, 1058, 0, 0]
+        ]
+      },
+      "mt8-bisonte/track_technical": {
+        "control": [
+          [1223.69, 782, 2200, 2640, 2680, 0, 0],
+          [1228.95, 785, 2212, 2649, 2679, 0, 0],
+          [1219.2, 778, 2216, 2595, 2625, 0, 0]
+        ],
+        "candidate": [
+          [974.25, 725, 1605, 1993, 2031, 0, 0],
+          [977.5, 728, 1641, 2013, 2107, 0, 0],
+          [985.64, 731, 1625, 2039, 2086, 0, 0]
+        ]
+      },
+      "mt8-bisonte/track_rollers": {
+        "control": [
+          [716.26, 701, 856, 928, 1184, 0, 0],
+          [718.16, 701, 851, 937, 1085, 0, 0],
+          [722.1, 708, 857, 936, 1106, 0, 0]
+        ],
+        "candidate": [
+          [655.83, 642, 791, 863, 1021, 0, 0],
+          [659.51, 644, 795, 871, 1074, 0, 0],
+          [656.87, 642, 789, 868, 1059, 0, 0]
+        ]
+      },
+      "monster-car-2/start": {
+        "control": [
+          [801.01, 796, 833, 903, 1032, 0, 0],
+          [801.92, 796, 843, 890, 1025, 0, 0],
+          [794.99, 789, 830, 893, 1020, 0, 0]
+        ],
+        "candidate": [
+          [792.45, 788, 820, 882, 979, 0, 0],
+          [798.11, 793, 833, 885, 985, 0, 0],
+          [793.16, 788, 828, 885, 982, 0, 0]
+        ]
+      },
+      "monster-car-2/track_start": {
+        "control": [
+          [860.9, 870, 936, 952, 1068, 0, 0],
+          [866.01, 872, 944, 993, 1118, 0, 0],
+          [851.47, 859, 924, 937, 1079, 0, 0]
+        ],
+        "candidate": [
+          [855.71, 862, 930, 943, 1061, 0, 0],
+          [853.58, 861, 928, 946, 1053, 0, 0],
+          [852.1, 858, 925, 939, 1061, 0, 0]
+        ]
+      },
+      "monster-car-2/track_technical": {
+        "control": [
+          [826.79, 817, 888, 943, 1047, 0, 0],
+          [837.77, 825, 906, 961, 1094, 0, 0],
+          [829.19, 821, 882, 938, 1097, 0, 0]
+        ],
+        "candidate": [
+          [843.12, 834, 901, 942, 1064, 0, 0],
+          [840.38, 832, 902, 936, 1060, 0, 0],
+          [834.07, 825, 893, 939, 1054, 0, 0]
+        ]
+      },
+      "monster-car-2/track_rollers": {
+        "control": [
+          [835.24, 806, 936, 1007, 1129, 0, 0],
+          [833.13, 805, 941, 950, 1064, 0, 0],
+          [825.53, 801, 929, 941, 1042, 0, 0]
+        ],
+        "candidate": [
+          [841.47, 814, 945, 951, 1066, 0, 0],
+          [846.11, 820, 948, 957, 1103, 0, 0],
+          [831.9, 806, 934, 954, 1052, 0, 0]
+        ]
+      }
+    }
+  },
+  "course_sha256": {
+    "linux/world": {
+      "control": "e4b3b54df97a57c1b2c25a78672c9cd03f80e617ae9c886da3a28bd156de9c7f",
+      "candidate": "f1ec071bcc02dbb1e988d75679174e323a2ada8ace961788f2d8911afcb15fff"
+    },
+    "linux/obs": {
+      "control": "93494df9c73b38e5d62a94cd625aee0f486e58157c5cb6f3e6d393be43631ec6",
+      "candidate": "33c558c1e515ccb96fbfd14ec660df210c8d87985d2b73fbfec82d3557ece756"
+    },
+    "linux/immersion": {
+      "control": "e4b3b54df97a57c1b2c25a78672c9cd03f80e617ae9c886da3a28bd156de9c7f",
+      "candidate": "f1ec071bcc02dbb1e988d75679174e323a2ada8ace961788f2d8911afcb15fff"
+    },
+    "mac/world": {
+      "control": "b661ccca28a1e477c29b304ecd681898805e74cc0da8733eaafc1712dddd82cd",
+      "candidate": "c20af82a86c1c6662e220c42aa70908f763eb7ced24f38e422112485140b5ee1"
+    },
+    "mac/obs": {
+      "control": "93494df9c73b38e5d62a94cd625aee0f486e58157c5cb6f3e6d393be43631ec6",
+      "candidate": "33c558c1e515ccb96fbfd14ec660df210c8d87985d2b73fbfec82d3557ece756"
+    },
+    "mac/immersion": {
+      "control": "b661ccca28a1e477c29b304ecd681898805e74cc0da8733eaafc1712dddd82cd",
+      "candidate": "c20af82a86c1c6662e220c42aa70908f763eb7ced24f38e422112485140b5ee1"
+    },
+    "mac/reference": {
+      "controlref": "93494df9c73b38e5d62a94cd625aee0f486e58157c5cb6f3e6d393be43631ec6",
+      "candidateref": "33c558c1e515ccb96fbfd14ec660df210c8d87985d2b73fbfec82d3557ece756"
+    }
+  },
+  "world": {
+    "linux": "WORLD d66bea96b02a42bac39b44e408b33ec11d31b0a367bab92fd340f960ff97f963 proxies=6231",
+    "mac": "WORLD 4f41086768924186bb57948d5a8d2e2e3ef8402bb16e865cbb54047341c0201a proxies=6231"
+  },
+  "track_linux": {
+    "b": {
+      "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+      "friction_sweep_cap_hits": 0,
+      "measured_ticks": 480
+    },
+    "n": {
+      "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+      "friction_sweep_cap_hits": 741,
+      "measured_ticks": 960
+    }
+  }
+}

@@ -55,6 +55,16 @@ func _run() -> void:
 
 func _exercise(name: String, model: Dictionary, high_crossflow: float) -> void:
 	var zero: PackedFloat64Array = M.v3(0.0, 0.0, 0.0)
+	# At the capped lower join the tip is at 10% of nominal speed.
+	var onset: float = sqrt(2.0) * 0.10 * model.omega_nominal_rad_s * model.rotor_radius_m
+	for direction: float in [-1.0, 1.0]:
+		var below := direction * (onset - 1.0e-6)
+		var above := direction * (onset + 1.0e-6)
+		check(name + " startup overlap uses horizontal norm only",
+			Rotor.has_startup_overlap(model, M.v3(0.6 * below, 0.8 * below, 12.0))
+			and not Rotor.has_startup_overlap(model, M.v3(0.6 * above, 0.8 * above, 0.0)))
+	check(name + " calm startup and invalid inputs", Rotor.has_startup_overlap(model, zero)
+		and not Rotor.has_startup_overlap(model, M.v3(NAN, 0.0, 0.0)))
 	var air: PackedFloat64Array = M.v3(high_crossflow, 0.0, 1.0)
 	var air_before: PackedByteArray = air.to_byte_array()
 	var stopped: Dictionary = Rotor.domain_diagnostics(model, 0.0, air)

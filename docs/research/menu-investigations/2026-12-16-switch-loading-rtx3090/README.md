@@ -24,7 +24,7 @@ The time goes to four places, in this order of importance:
 3. **Each build repeats work that cannot change during a session.** Instantiating a loaded scene takes 0.1–1.6 ms. The build around it takes 57–590 ms: SHA-256 of the model's dependency closure on every call (3–160 ms), procedural airframe generation (160–590 ms per build) and mesh readback for the parked shadow (30–290 ms).
 4. **Scene loads are slow and serialized.** Embedded Basis Universal textures are transcoded at load: 1.3–1.6 s for the Corsair, 2.0–2.3 s for Monster Car 2. One scene loads at a time and a load cannot be cancelled.
 
-The [optimization plan](#optimization-plan) orders the work by measured gain per effort. The [first implemented steps](#first-implemented-steps) were measured on the same host the same day. Steps A1–A3 and B1–B2 need no asset or engine change and should bring every revisit and every predicted neighbour to the retained-model class on desktop hardware.
+The [optimization plan](#optimization-plan) orders the work by measured gain per effort. The [first implemented steps](#first-implemented-steps) and [steps S5 to S8](#steps-s5-to-s8) were measured on the same host the same day. Steps A1–A3 and B1–B2 need no asset or engine change and should bring every revisit and every predicted neighbour to the retained-model class on desktop hardware.
 
 ## Measurement boundary
 
@@ -273,6 +273,27 @@ The owning plan tracks these as [UI-39-S1 to S4 and S9](../../../plans/instant-h
 
 **Not covered.** One process per arm and schedule; no repeated pairs. Daytime only: at night, aircraft without a prepared light layout are not built in advance. No memory-pressure run on this 24 GB card; the fallback to three models is covered only by its focused test. No Compatibility, Linux, M1 or smaller-GPU runs. The full stock tour visits each appearance once, so it mainly measures verification reuse, not the cache.
 
+## Steps S5 to S8
+
+[UI-39-S5 to S8](../../../plans/instant-home-vehicle-switching.md#7-desktop-follow-up-steps): recently shown models kept through a flight (S5), parked geometry stored in the player profile (S6), a cached miss resumed right after its feedback draw (S7), and predicted models compiled hidden before selection (S8).
+
+**Method.** As above, on the same host the same afternoon. Baseline `2d76dd4de` already contained S1–S4 and S9. The candidate was that commit plus S5–S8 ([patch](bench/candidate-s5-s8.patch)). Both arms ran a first session and *returning* sessions, which start with the cost file and, for the candidate, the geometry records that arm's first session stored. A new fly schedule visits six aircraft, flies the Ugly Stik, returns to Home and visits the same six again. One run per arm and schedule, baseline and candidate alternating after the two first sessions. [Runs](ab2-runs.csv) · [All timed inputs](ab2-samples.csv)
+
+| Schedule | Baseline: hits, median, p95, total | Candidate |
+| --- | --- | --- |
+| 30 arrow steps, first session | 16/30 · 36 ms · 1,761 ms · 10.3 s | 16/30 · 35 ms · 951 ms · 9.2 s |
+| 30 arrow steps, returning | 20/30 · 38 ms · 912 ms · 7.2 s | 20/30 · 26 ms · 1,719 ms · 8.7 s |
+| 30 list jumps, returning | 23/30 · 27 ms · 1,132 ms · 5.9 s | 23/30 · 29 ms · 1,133 ms · 5.7 s |
+| Six aircraft after a flight and return | 66–690 ms each · 2.08 s | 17–25 ms each · 0.12 s |
+
+- **Through a flight (S5).** The candidate parked six models besides the one on show; every revisit drew in 17–25 ms. The probe counts them as misses because Home adopts them from the shelf at selection. Returning to Home took 906 ms against 984 ms.
+- **Stored geometry (S6).** The first session stored 14 records (43 MB). In the returning arrow run 14 first visits found theirs and spent no time on geometry: the blimp drew in 72 ms against 260 ms, the P-51 in 605 against 912 ms. The Extra 300 EP stored nothing: its 958,866 caster vertices exceeded the 8 MB record limit. The profile cache now allows 32 MB per record; that change is covered by its focused test and unmeasured on this host. A record is written only on an idle turn, so a short session stores less.
+- **Returning arrow run.** Every step was equal or faster except three scene loads that the stream started earlier: Corsair 217 → 1,402 ms, MoonRunner 4 → 331 ms and Monster Car 2 1,580 → 2,560 ms. The candidate reached those steps sooner, so less of their background load was hidden. That run's total grew by 1.5 s. Scene load time is the study's C1, untouched by these steps, and single runs cannot separate it from load variance.
+- **Helicopter card (S9, now measured).** Both arms updated the X-Cell card in 23–37 ms, against 390–831 ms before S9.
+- **Frame waits and warm-up (S7, S8).** Neither has a separate signal in these totals. The first session's p95 fell from 1,761 to 951 ms with the same hit count. Pipeline counters at selection of warmed models were not compared, and the driver cache was warm, so the first-ever stall that S8 targets was not reproduced.
+
+**Not covered.** Repeated pairs, night, memory pressure during a flight, smaller GPUs, Compatibility, Linux and the M1. An export built without a Home cook stamp uses its build commit for S6, and only when clean; no exported build was run.
+
 ## Limits
 
 - One host, one process per schedule, no paired baseline/candidate repetition. Use these numbers to rank costs, not as release percentiles.
@@ -295,5 +316,6 @@ The [bench directory](bench/) holds the disposable adapter used here. Its paths 
 4. The running authority predated the `.cmd` snapshot fix (`5e9129ae3`), so `tools/godtest/godtest.cmd` was removed from the clone. With no native extension installed, an empty `app/.godot/extension_list.cfg` satisfies the snapshot.
 5. [`analyze.py`](bench/analyze.py) prints one report with stage intervals. [`export.py`](bench/export.py) writes the three CSV files from the reports in `out/`.
 6. For the [implemented-step comparison](#first-implemented-steps), [`setup_bench_ab.py`](bench/setup_bench_ab.py) adds returning-player variants that seed `user://home_preview_costs.cfg`. [`drive_ab.py`](bench/drive_ab.py) submits each arm with its own tree's client; the queue refuses a snapshot from another tree. [`export_ab.py`](bench/export_ab.py) writes the A/B CSV files.
+7. For [steps S5 to S8](#steps-s5-to-s8), [`setup_bench_ab2.py`](bench/setup_bench_ab2.py) adds a `fly` action and the fly schedule and also seeds `user://home_preview_geometry/`; [`drive_ab2.py`](bench/drive_ab2.py) and [`export_ab2.py`](bench/export_ab2.py) as above. Build the candidate with `git apply` of the context patch on a clean checkout of the baseline. A filtered zero-context patch applied with `--unidiff-zero` misplaced an insertion in this study.
 
 Each attempt copies the 4 GB snapshot. A failed attempt keeps that copy: the per-asset bench fails its verdict on the MT8 engine error above even though its report is complete. Two such copies filled the scratch volume during this study. Remove the `source` directory of your own failed attempts when you finish.

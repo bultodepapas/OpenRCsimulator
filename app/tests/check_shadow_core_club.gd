@@ -213,8 +213,7 @@ func _check_scenery(flight: Node, projector: Node) -> void:
 	var fov := camera.fov
 	_check(field._fit.native_fit() == projector.shadow_core.native_fit(), "same fitter for aircraft and Club")
 	for item in manager.projectors:
-		if not item.source.has_meta("windsock_motion"):
-			_check(field.replaced.has(item) and not item.receiver.visible, "retire " + item.name)
+		_check(field.replaced.has(item) and not item.receiver.visible, "retire " + item.name)
 	var map: Image = field.viewport.get_texture().get_image()
 	_check(map.get_used_rect().has_area(), "nonempty Club depth")
 	if not _out.is_empty():
@@ -252,7 +251,8 @@ func _check_scenery(flight: Node, projector: Node) -> void:
 # Isolate depth draws. A wide shot alone can pass even if a whole class
 # (especially the aircraft parked under the shelter) contributes no depth.
 func _check_groups(field: Node) -> void:
-	var groups := {"trees": [], "shelters": [], "parked": [], "people": [], "vehicles": [], "fence": []}
+	var groups := {"trees": [], "shelters": [], "parked": [], "people": [], "vehicles": [], "fence": [],
+		"poles": [], "housings": [], "posts": [], "firepit": []}
 	for source: Node in field._copies:
 		var group := ""
 		match source.get_parent().name:
@@ -265,6 +265,14 @@ func _check_groups(field: Node) -> void:
 			group = "shelters"
 		elif source.name == "flightline_barrier":
 			group = "fence"
+		elif source.get_meta("physical_structure", false):
+			group = "poles"
+		elif source.name == "HousingAndArm":
+			group = "housings"
+		elif source.name == "RunwayFixtureHardware":
+			group = "posts"
+		elif source.name in [&"campfire-pit", &"wood"]:
+			group = "firepit"
 		if not group.is_empty() and source.is_visible_in_tree():
 			groups[group].append_array(field._copies[source])
 	for key in groups:
@@ -316,6 +324,7 @@ func _check_detail(flight: Node, projector: Node, screen: CanvasLayer) -> void:
 	var pose := camera.transform
 	var fov := camera.fov
 	var detail: Node = manager.club_map.detail
+	await _check_wind(manager.club_map, camera)
 	var plants: Node3D = flight._field_node.get_node("NearGrass")
 	var tallest := 0.0
 	var target := Vector3.ZERO
@@ -404,7 +413,8 @@ func _check_detail(flight: Node, projector: Node, screen: CanvasLayer) -> void:
 		_check(manager.club_map.viewport.size.x == budget.field and projector.viewport.size.x == budget.player,
 			"live field and aircraft budget " + tier)
 		if tier == "low":
-			_check(manager.club_map.detail == null, "Low has no grass or companion pass")
+			_check(manager.club_map.detail.grass == null and manager.club_map.detail.traffic.is_empty(),
+				"Low has no grass or companion pass")
 		if tier == "medium":
 			_check(manager.club_map.detail.grass == null, "Medium has no grass pass")
 		print("Club budget ", tier, " ", budget)
@@ -420,6 +430,32 @@ func _check_detail(flight: Node, projector: Node, screen: CanvasLayer) -> void:
 		camera.look_at(Vector3(7, 0.4, 1))
 		await _capture("quality_off")
 		camera.transform = pose
+
+
+func _check_wind(field: Node, camera: Camera3D) -> void:
+	var detail: Node = field.detail
+	var sun: Vector3 = field._sun
+	for slot in ["flag", "sock"]:
+		_check(detail.wind.has(slot), "wind caster " + slot)
+		if not detail.wind.has(slot):
+			continue
+		var cue: RefCounted = detail.wind[slot]
+		var tip: Vector3 = cue.source.global_position
+		if slot == "sock":
+			tip.y += cue.source.get_meta("windsock_dimensions").height_m
+		var ground := tip - sun * (tip.y / sun.y)
+		camera.position = ground + Vector3(0, 4.2, 3)
+		camera.look_at(ground)
+		camera.fov = 50
+		await RenderingServer.frame_post_draw
+		_check(not camera.is_position_in_frustum(tip) and cue.viewport != null and cue.viewport.size.x == field.profile.wind,
+			slot + " projects into view on the first frame with its attachment offscreen")
+		await _isolated_layer(detail, slot)
+		var draws: int = cue.redraw_count
+		camera.position = Vector3(0, 15, -1000)
+		camera.look_at(camera.position + Vector3.FORWARD)
+		await _frames()
+		_check(cue.viewport.size.x == 2 and cue.redraw_count == draws, slot + " releases when out of view")
 
 
 func _isolated_layer(detail: Node, layer: String) -> void:

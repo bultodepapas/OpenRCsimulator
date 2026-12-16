@@ -216,8 +216,6 @@ static func validate(data: Variant) -> Dictionary:
 	if not errors.is_empty():
 		return _result(errors)
 	_validate_values(values, errors)
-	if drive_configuration != "nitro_4wd" and float(values.get("suspension_preload_n", 0.0)) > 0.0:
-		errors.append("parameters.suspension_preload_n is only supported by nitro_4wd")
 	if not errors.is_empty():
 		return _result(errors)
 	var datum_geometry := {
@@ -230,8 +228,7 @@ static func validate(data: Variant) -> Dictionary:
 		"cg_height_above_chassis_datum_m": values.cg_height_above_chassis_datum_m,
 	}
 	var model := _make_model(values, datum_geometry)
-	# Keep Bisonte's normalized model byte-compatible when it omits the optional
-	# Nitro preload parameter. The kernel treats its absence as zero.
+	# Omission means zero preload. Keep existing normalized model identities.
 	if raw_parameters.has("suspension_preload_n"):
 		model["suspension_preload_n"] = float(values.suspension_preload_n)
 	model["drive_configuration"] = drive_configuration

@@ -105,6 +105,38 @@ func pit_clearance() -> void:
 					check(distance >= 30 and pit.x >= 56, "Club pit row beyond the eastern fleet")
 
 
+func shelf_and_frame() -> void:
+	var shelf := load(Bench.Shelf.PATH) as Bench.Shelf
+	var count := shelf.positions.size()
+	check(count > 0 and count % 3 == 0 and count <= 3 * 8000
+		and count == shelf.normals.size() and count == shelf.colors.size(), "complete shelf buffers within budget")
+	var bounds := AABB(shelf.positions[0], Vector3.ZERO)
+	for p in shelf.positions: bounds = bounds.expand(p)
+	check(absf(bounds.position.y) < 0.0001 and bounds.end.y < 0.42
+		and absf(bounds.position.x) < 0.67 and bounds.end.x < 0.67
+		and absf(bounds.position.z) < 0.215 and bounds.end.z < 0.215, "equipment fits the shortest shelf")
+	var model := Node3D.new()
+	var pose := {alignment = Basis.IDENTITY, contacts = PackedVector3Array([Vector3.ZERO]),
+		bounds = AABB(Vector3(-0.7, 0, -0.6), Vector3(1.4, 0.3, 1.2))}
+	var table := Bench.new("club_field")
+	table.place(model, pose, Basis.IDENTITY, Vector3.ZERO)
+	var first := table.mesh as ArrayMesh
+	var vertices := first.surface_get_array_len(0)
+	check(first.get_surface_count() == 1 and vertices <= 3 * 18000, "dressed pit table uses one surface")
+	var larger := pose.duplicate()
+	larger.bounds = AABB(Vector3(-1, 0, -1), Vector3(2, 0.4, 2))
+	table.place(model, larger, Basis.IDENTITY, Vector3.ZERO)
+	check(table.mesh != first and table.deck_size.x > 2.6, "frame follows a longer aircraft")
+	table.place(model, pose, Basis.IDENTITY, Vector3.ZERO)
+	check(table.mesh == first, "A/B comparisons reuse the frame and its grass")
+	table.free()
+	table = Bench.new("kyoto_pontocho")
+	table.place(model, pose, Basis.IDENTITY, Vector3.ZERO)
+	check((table.mesh as ArrayMesh).surface_get_array_len(0) < vertices, "Kyoto omits grass around the feet")
+	table.free()
+	model.free()
+
+
 func on_bench(scene: Node3D) -> bool:
 	var table := scene.get_node_or_null("PitTable") as Bench
 	if table == null or not table.visible or table.mesh.get_surface_count() != 1:
@@ -127,6 +159,7 @@ func on_bench(scene: Node3D) -> bool:
 
 func run() -> void:
 	pit_clearance()
+	shelf_and_frame()
 	await projection()
 	var driver := Driver.new(self)
 	root.size = Vector2i(1920, 1080)

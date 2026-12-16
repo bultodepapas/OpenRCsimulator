@@ -431,6 +431,7 @@ func _club_policy(field: Node3D, policy: Node, scenery: Node3D) -> void:
 		manager.apply(manager.snapshot)
 		_check("unchanged light reuses Club depth", manager.club_map == map
 			and map.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+		_wind_ownership(field, manager, map)
 		var night: Dictionary = manager.snapshot.duplicate(true)
 		night.shadow_strength = 0.0
 		var day: Dictionary = manager.snapshot
@@ -458,6 +459,59 @@ func _club_policy(field: Node3D, policy: Node, scenery: Node3D) -> void:
 	crossing.free()
 	_set_route("auto")
 	_check("Automatic restores contact layers", contacts.visible and contacts.layers == original)
+	for item in manager.projectors:
+		if item.source.has_meta("windsock_motion"):
+			_check("Automatic restores the animated planar windsock", item.receiver.visible and item.viewport.size.x == 512)
+
+
+func _wind_ownership(field: Node3D, manager: Node, map: Node) -> void:
+	var detail: Node = map.detail
+	_check("the Club admits its two wind cues", detail.wind.has("flag") and detail.wind.has("sock"))
+	if detail.wind.size() != 2:
+		return
+	var sock: RefCounted = detail.wind.sock
+	var flag: RefCounted = detail.wind.flag
+	_check("the windsock has only one owner", map.replaced.has(sock._projector)
+		and not sock._projector.receiver.visible and sock._projector.viewport.size.x == 2)
+	var camera := Camera3D.new()
+	field.add_child(camera)
+	camera.current = true
+	camera.position = Vector3(0, 12, -1000)
+	detail._process(0.0)
+	_check("no targets allocated in an empty view", sock.viewport == null and flag.viewport == null)
+	camera.position = Vector3(0, 13, -18)
+	camera.look_at(Vector3(0, 3, 10))
+	camera.fov = 80.0
+	detail._process(0.0)
+	_check("camera return draws both maps", sock.redraw_count == 1 and flag.redraw_count == 1)
+	if sock.viewport == null or flag.viewport == null:
+		camera.free()
+		return
+	detail._process(0.0)
+	_check("a held frame reuses both maps", sock.redraw_count == 1 and flag.redraw_count == 1)
+	FieldBuilder.reset_wind(field, 0.0, [0.0, 7.0, 0.0])
+	for step in range(1, 121):
+		FieldBuilder.advance_wind(field, step / 120.0, [0.0, 7.0, 0.0])
+	FieldBuilder.update_wind(field, 1.0, Vector3(7, 0, 0))
+	detail._process(0.0)
+	_check("a wind change updates the moving maps alone", sock.redraw_count == 2
+		and (not flag.source.needs_wind() or flag.redraw_count == 2)
+		and map.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	_check("basket and sleeve use the visible pose", sock._copies[1].transform == sock.source.get_node("Basket").transform
+		and sock._fabric_material.get_shader_parameter("centerline_points") ==
+			sock._cloth.get_active_material(0).get_shader_parameter("centerline_points"))
+	_check("flag uses the published lattice", flag._fabric_material.get_shader_parameter("cloth_points") ==
+		flag.source.material_override.get_shader_parameter("cloth_points"))
+	manager.suppress_sources([sock.source])
+	flag.source.visible = false
+	detail._process(0.0)
+	_check("hidden flag and suppressed sock release both targets", sock.viewport.size.x == 2 and flag.viewport.size.x == 2
+		and detail._screen.get_shader_parameter("sock_opacity") == 0.0 and detail._screen.get_shader_parameter("flag_opacity") == 0.0)
+	manager.suppress_sources([])
+	flag.source.visible = true
+	detail._process(0.0)
+	_check("restored cues reacquire depth", sock.viewport.size.x == map.profile.wind and flag.viewport.size.x == map.profile.wind)
+	camera.free()
 
 
 func _aircraft_policy() -> void:

@@ -27,6 +27,7 @@ func _initialize() -> void:
 	var road := Callable(self, "_flat_road")
 	_test_backend_identity()
 	_test_preloaded_support(loaded, road)
+	_test_shared_chassis(model, road)
 	var initialized := NitroDynamics.initialize(model, road, 0.0, 0.0)
 	_check("initialized state contains body, engine, and fuel float64 fields",
 		bool(initialized.get("ok", false)) and initialized.state.size() == NitroDynamics.STATE_SIZE)
@@ -45,7 +46,6 @@ func _initialize() -> void:
 		and initial_telemetry.wheel_in_contact.count(1) == 4)
 	var initial_body_telemetry: Dictionary = VehicleDynamics.telemetry(
 		NitroDynamics._body_state(start), model, road,
-		NitroDynamics._body_controls(VehicleDynamics.DEFAULT_CONTROLS, false, float(model.suspension_preload_n)),
 	)
 	var initial_expected_added_energy := 0.5 * float(model.powertrain.engine_rotor_inertia_kg_m2) \
 		* start[ENGINE_SPEED] * start[ENGINE_SPEED]
@@ -139,11 +139,10 @@ func _test_preloaded_support(base_loaded: Dictionary, road: Callable) -> void:
 	_check("preload derives from estimated sprung mass at nominal gravity",
 		preload_n > 12.0 and preload_n < 12.3
 		and absf(VehicleDynamics._static_travel(base_loaded.model)) < 1.0e-9)
-	var controls := NitroDynamics._body_controls(_controls(), false, preload_n)
-	var external: PackedFloat64Array = controls.get("external_generalized_force", PackedFloat64Array())
-	_check("Nitro applies source preload privately to generalized suspension forces",
-		external.size() == VehicleDynamics.GENERALIZED_SIZE
-		and external.slice(6, 10) == PackedFloat64Array([-preload_n, -preload_n, -preload_n, -preload_n]))
+	var body := VehicleDynamics.initialize(base_loaded.model, road)
+	var support := VehicleDynamics.telemetry(body.state, base_loaded.model, road)
+	_check("the chassis alone reports all four spring loads at the ride datum",
+		support.ok and support.suspension_force_n == PackedFloat64Array([preload_n, preload_n, preload_n, preload_n]))
 	for case in [
 		{"label": "zero gravity settles toward the droop stop", "gravity_scale": 0.0, "spring_scale": 1.0},
 		{"label": "double gravity remains inside compliant bump travel", "gravity_scale": 2.0, "spring_scale": 1.0},
@@ -172,6 +171,76 @@ func _test_preloaded_support(base_loaded: Dictionary, road: Callable) -> void:
 				startup.size() == NitroDynamics.STATE_SIZE and absf(startup[FORWARD_SPEED]) < 0.01
 				and absf(startup[5]) < 0.01 and absf(startup[2] - state[2]) < 0.01
 				and bool(startup_telemetry.get("ok", false)))
+
+
+## Swap only the power source. With the engine stopped, both installations
+## must produce identical body, tire, suspension and contact channels.
+func _test_shared_chassis(model: Dictionary, road: Callable) -> void:
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VehicleData.MONSTER_CAR_2_PATH))
+	raw.drive_configuration = "electric_4wd"
+	raw.erase("powertrain")
+	var electric := VehicleData.validate(raw)
+	_check("electric drive accepts the same preloaded chassis", electric.ok)
+	if not electric.ok:
+		return
+	var wet := func(n: float, e: float) -> Dictionary:
+		var sample := _flat_road(n, e)
+		sample.merge({"wet_zone": true, "water_height_m": 0.08, "water_depth_m": 0.08, "mud_fraction": 0.1})
+		return sample
+	var controls := _controls(0.0, 0.21, 0.35)
+	controls.external_generalized_force = PackedFloat64Array([0.4, -0.2, 0.1, 0.0, 0.01, 0.0,
+		0.5, -0.3, 0.7, -0.1, 0.003, -0.004, 0.005, -0.006])
+	var original := var_to_bytes(controls)
+	for backend in ["", VehicleDynamics.BACKEND_GDSCRIPT_REFERENCE]:
+		_check("select chassis backend", VehicleDynamics.set_backend_override_for_tests(backend))
+		var state: PackedFloat64Array = NitroDynamics.initialize(model, road).state
+		var body: PackedFloat64Array = VehicleDynamics.initialize(electric.model, road).state
+		_check("same supported pose with either motor", body == NitroDynamics._body_state(state))
+		state[ENGINE_SPEED] = 0.0
+		state[VehicleDynamics.VEL] = 1.5
+		state[VehicleDynamics.TRAVEL] += 0.003
+		state[VehicleDynamics.TRAVEL_RATE + 1] = -0.05
+		state[VehicleDynamics.WHEEL_SPIN] = 12.0
+		body = NitroDynamics._body_state(state)
+		for surface: Callable in [road, wet]:
+			var coupled := NitroDynamics.step(state, model, controls, DT_240, surface)
+			var direct := VehicleDynamics.step(body, electric.model, controls, DT_240, surface)
+			_check("same braked body with external loads on " + str(surface.get_method()),
+				direct.size() == VehicleDynamics.STATE_SIZE and direct.to_byte_array() == NitroDynamics._body_state(coupled).to_byte_array())
+			var observed := NitroDynamics.telemetry(state, model, surface, controls)
+			var expected := VehicleDynamics.telemetry(body, electric.model, surface, controls)
+			observed.erase("nitro")
+			_check("same contact, spring, brake and energy reports", expected.ok and observed == expected)
+			_check("caller forces remain unchanged", var_to_bytes(controls) == original)
+		var bare: Dictionary = electric.model.duplicate()
+		bare.erase("suspension_preload_n")
+		var bare_controls := controls.duplicate(true)
+		var stored := 0.0
+		for i in 4:
+			bare_controls.external_generalized_force[6 + i] -= float(model.suspension_preload_n)
+			stored += float(model.suspension_preload_n) * body[VehicleDynamics.TRAVEL + i]
+		var loaded_energy := VehicleDynamics.energy(body, electric.model, road)
+		var unloaded_energy := VehicleDynamics.energy(body, bare, road)
+		_check("preload work agrees with the energy change", absf(loaded_energy - unloaded_energy - stored) < 1.0e-10)
+		var equivalent := VehicleDynamics.step(body, bare, bare_controls, DT_240, wet)
+		_check("water, caller loads and spring preload sum exactly once", equivalent.size() == VehicleDynamics.STATE_SIZE
+			and equivalent == VehicleDynamics.step(body, electric.model, controls, DT_240, wet))
+		bare.suspension_preload_n = 0.0
+		_check("zero and absent preload agree", equivalent == VehicleDynamics.step(body, bare, bare_controls, DT_240, wet))
+		# The electric motor curve cannot scale an engaged clutch a second time.
+		state[ENGINE_SPEED] = 1200.0
+		for i in 4:
+			state[VehicleDynamics.WHEEL_SPIN + i] = 35.0
+		var altered := model.duplicate()
+		altered.drive_torque_fade_rad_s = 10.0
+		var driven := NitroDynamics.step(state, model, controls, DT_240, road)
+		_check("engaged clutch ignores the electric motor speed limit", driven.size() == NitroDynamics.STATE_SIZE
+			and NitroDynamics.telemetry(state, model, road, controls).nitro.wheel_drive_torque_nm > 0.0
+			and driven == NitroDynamics.step(state, altered, controls, DT_240, road))
+	_check("restore automatic backend", VehicleDynamics.set_backend_override_for_tests(""))
+	for invalid in [-1.0, NAN, INF, true, "5"]:
+		raw.parameters.suspension_preload_n.value = invalid
+		_check("reject malformed electric spring preload", not VehicleData.validate(raw).ok)
 
 
 func _test_backend_identity() -> void:

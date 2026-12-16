@@ -25,7 +25,8 @@ func _initialize() -> void:
 		return
 	for id in ["mt8-bisonte", "monster-car-2"]:
 		_session(id)
-	_wrapped_stage()
+		_wrapped_stage(id)
+		_wall_stages(id)
 	_body_parity()
 	_engine_parity()
 	print("RCV native steps: %d checks, %d failed" % [checks, failures])
@@ -76,9 +77,9 @@ func _session(id: String) -> void:
 	_check("restore automatic selection", Vehicle.set_backend_override_for_tests(""))
 
 
-func _wrapped_stage() -> void:
+func _wrapped_stage(id: String) -> void:
 	var session := Session.new()
-	if not session.prepare_default() or not session.tick_once(NEUTRAL) or not session.resume():
+	if not session.prepare_default({}, id) or not session.tick_once(NEUTRAL) or not session.resume():
 		_check("wrapped stage fixture", false)
 		session.free()
 		return
@@ -88,7 +89,7 @@ func _wrapped_stage() -> void:
 	session.sim.model.stage = func(body, extra, t):
 		calls[0] += 1
 		return original.call(body, extra, t) if calls[0] == 1 else {}
-	_check("a wrapped stage can reject k2 without publication",
+	_check(id + " wrapped stage can reject k2 without publication",
 		not session.tick_once(DRIVE) and calls[0] == 2 and session.tick == 0
 		and session.state_snapshot().to_byte_array() == before and session.control_tape_snapshot().is_empty())
 	session.free()
@@ -96,6 +97,37 @@ func _wrapped_stage() -> void:
 
 func _flat(_n: float, _e: float) -> Dictionary:
 	return {"height_m": 0.0, "normal_ned": PackedFloat64Array([0.0, 0.0, -1.0]), "mu": 0.85, "rolling": 1.0}
+
+
+func _wall_stages(id: String) -> void:
+	var session := Session.new()
+	if not session.prepare_default({}, id):
+		_check(id + " wall fixture", false)
+		session.free()
+		return
+	var model := session.model_snapshot()
+	session.free()
+	var wall := func(n: float, e: float) -> Dictionary:
+		var sample := _flat(n, e)
+		sample.walls = [{"id": "barrier", "north_min_m": 0.28, "north_max_m": 0.6,
+			"east_min_m": -1.0, "east_max_m": 1.0, "bottom_up_m": 0.0, "top_up_m": 0.7, "mu": 0.8}]
+		return sample
+	var batch := func(xy: PackedFloat64Array) -> PackedFloat64Array:
+		return Vehicle._sample_road_batch(wall, xy).samples
+	var dynamics := Nitro if id == "monster-car-2" else Vehicle
+	var state: PackedFloat64Array = dynamics.initialize(model, _flat).state
+	# Pitch the chassis so Bisonte's central skid probe does not coincide
+	# with the center cache key, which deliberately requests scalar samples.
+	state[Vehicle.ATT] = cos(0.01)
+	state[Vehicle.ATT + 2] = sin(0.01)
+	state[Vehicle.VEL] = 0.8
+	var plain: PackedFloat64Array = dynamics.step(state, model, DRIVE, Session.DT, wall)
+	var before := Vehicle.native_contact_batches
+	var prepared := Vehicle.ContactRoad.create(wall, batch)
+	var actual: PackedFloat64Array = dynamics.step(state, model, DRIVE, Session.DT, prepared)
+	_check(id + " dry wall stages batch road contacts without changing body or powertrain",
+		dynamics.telemetry(state, model, wall).wall_contact_count > 0 and actual.size() == state.size()
+		and Vehicle.native_contact_batches - before == 4 and actual.to_byte_array() == plain.to_byte_array())
 
 
 func _body_parity() -> void:

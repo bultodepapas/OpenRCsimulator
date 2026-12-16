@@ -69,6 +69,9 @@ var _rejection: Dictionary = {}
 var _view_retry_used := false
 var _intervals := PackedInt64Array()
 var _sampled_usec := 0
+var _confirm_count := 0
+var _confirm_usec := 0
+var _confirm_p75 := 0
 var _slow_windows := 0
 var _fast_windows := 0
 var _trial_from := -1
@@ -375,14 +378,46 @@ func _sample(viewport: Viewport, now: int) -> void:
 	# Keep the longer test when adding pixels. For a reduction, compare
 	# nearby windows before camera motion changes the cost of the scene.
 	var length := 2 if _trial_from >= 0 and _level > _trial_from else 1
-	if _intervals.size() < length * _SAMPLE_COUNT or _sampled_usec < length * _SAMPLE_USEC:
+	if _intervals.size() - _confirm_count < length * _SAMPLE_COUNT \
+			or _sampled_usec - _confirm_usec < length * _SAMPLE_USEC:
 		return
 	_intervals.sort()
 	var p75 := _intervals[ceili(_intervals.size() * 0.75) - 1]
+	if _confirm_count == 0 and _needs_confirmation(p75):
+		# Keep the original deadline, transition and samples. Sorting the
+		# combined draws gives one nearest-rank p75, even at different rates.
+		_confirm_count = _intervals.size()
+		_confirm_usec = _sampled_usec
+		_confirm_p75 = p75
+		return
 	_summary = _window_summary(p75)
+	if _confirm_count > 0:
+		var first := float(_confirm_usec) / _confirm_count
+		var second := float(_sampled_usec - _confirm_usec) / (_intervals.size() - _confirm_count)
+		_summary.confirmation = {first_count = _confirm_count, first_p75_usec = _confirm_p75,
+			first_mean_usec = first, second_mean_usec = second}
+		# A further drop as large as the required gain, without resizing,
+		# can be workload relief hidden by the pooled percentile.
+		if _discarded > 0 or second <= first * _GAIN_RATIO:
+			_rollback(viewport, now, "trial_interrupted")
+			return
 	_clear_samples()
 	_deadline = now + _COVERAGE_USEC
 	_decide(viewport, now, p75, budget)
+
+
+func _needs_confirmation(p75: int) -> bool:
+	if _trial_from < 0 or _scales[_trial_from] != 0.75 or _scales[_level] != 0.67 \
+			or _pacing.cap > 0 or _pacing.vsync or _discarded > 0 or _summary.discarded > 0 \
+			or _transition.is_empty() or not _transition.complete or _transition.gap \
+			or _transition.worst_usec > _LONG_TRANSITION_USEC:
+		return false
+	# Both metrics must already show more than half the required gain.
+	# Clear failures and proven gains still resolve in one window.
+	var mean_ratio := float(_sampled_usec) / _intervals.size() / _trial_mean_usec
+	var p75_ratio := p75 / _trial_reference_usec
+	var weaker := maxf(mean_ratio, p75_ratio)
+	return weaker > _GAIN_RATIO and weaker < (1.0 + _GAIN_RATIO) * 0.5
 
 
 func _interval_limit() -> float:
@@ -542,6 +577,9 @@ func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
 func _clear_samples() -> void:
 	_intervals.clear()
 	_sampled_usec = 0
+	_confirm_count = 0
+	_confirm_usec = 0
+	_confirm_p75 = 0
 	_discarded = 0
 	_discarded_usec = 0
 	_excess_usec = 0.0

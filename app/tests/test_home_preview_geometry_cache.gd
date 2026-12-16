@@ -5,7 +5,7 @@ extends SceneTree
 const GeometryCache := preload("res://ui/home_preview_geometry_cache.gd")
 const DIRECTORY := "user://test_home_preview_geometry_cache"
 const CASES := [["guaro3d-twin-porter", "", true], ["gp-extra-300s-60", "", true], ["rc-blimp-5m", "tiburon-blanco", true],
-	["jensen-das-ugly-stik-60", "", false]]
+	["jensen-das-ugly-stik-60", "", false], ["extra-300-electric", "", true]]
 
 var _checks := 0
 var _failures := 0

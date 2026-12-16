@@ -1,4 +1,4 @@
-# HELI-20: five-second smooth startup, common endpoint at three physics cadences.
+# HELI-20: five-second startups, common endpoint at three physics cadences.
 # This checks integration refinement, not aircraft identification or aerobatic flight.
 extends SceneTree
 const Session=preload("res://sim/helicopter_flight_session.gd")
@@ -12,12 +12,12 @@ func run() -> void:
  var output: String="user://heli-refinement.json"
  for arg: String in OS.get_cmdline_user_args():
   if arg.begins_with("--out="): output=arg.trim_prefix("--out=")
- for scenario: String in ["calm","steady","gusts"]:
+ for scenario: String in ["calm","steady","gusts","restrained_yaw"]:
   var endpoints: Array=[]
   for hz: int in [240,480,960]:
    Engine.physics_ticks_per_second=hz
    var weather: Dictionary=Wind.defaults()
-   if scenario!="calm": weather.speed_mps=3.0; weather.from_deg=90.0
+   if scenario in ["steady","gusts"]: weather.speed_mps=3.0; weather.from_deg=90.0
    if scenario=="gusts": weather.gust_mps=1.0; weather.gust_up_mps=.2; weather.gust_duration_s=4.0; weather.gust_period_s=12.0; weather.gust_delay_s=2.0
    var session: Node=Session.new()
    session.physics_enabled=false; session.input_enabled=false; root.add_child(session)
@@ -25,6 +25,9 @@ func run() -> void:
    if ok: ok=session.toggle_motor_arm() and session.set_drive_hold(false)
    for tick: int in 5*hz:
     if not ok: break
+    if scenario=="restrained_yaw":
+     session.commands.yaw=1.0 if tick<4*hz else 0.0
+     session.sim.inputs[2]=session.commands.yaw
     var before: int=session.sim.tick
     session.sim.step()
     ok=session.sim.tick==before+1 and session.is_flyable()

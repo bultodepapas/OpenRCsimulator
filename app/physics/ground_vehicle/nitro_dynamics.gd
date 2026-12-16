@@ -12,23 +12,17 @@ const BODY_STATE_SIZE := VehicleDynamics.STATE_SIZE
 const ENGINE_SPEED := BODY_STATE_SIZE
 const FUEL_MASS := BODY_STATE_SIZE + 1
 const STATE_SIZE := BODY_STATE_SIZE + 2
-const SUBSTEPS_PER_TICK := 1
+const SUBSTEPS_PER_TICK := VehicleDynamics.SUBSTEPS_PER_TICK
 const SOURCE_PATH := "res://physics/ground_vehicle/nitro_dynamics.gd"
 const BACKEND_VERSION := "openrc-nitro-ground-vehicle-composite-v2"
 const SOLVER_VERSION := "openrc-nitro-powertrain-midpoint-v2"
 const RPM_PER_RAD_S := 30.0 / PI
 const ENGINE_STALL_SPEED_RAD_S := 1.0
+# Retain the finite high-speed fade used to pass clutch torque to the body.
+# Electric motor settings must not attenuate the engine curve a second time.
+const COUPLED_FADE_RAD_S := 1.0e12
 
-const STATE_LAYOUT := [
-	"north_m", "east_m", "down_m", "u_m_per_s", "v_m_per_s", "w_m_per_s",
-	"qw", "qx", "qy", "qz", "p_rad_per_s", "q_rad_per_s", "r_rad_per_s",
-	"travel_fl_m", "travel_fr_m", "travel_rl_m", "travel_rr_m",
-	"travel_rate_fl_m_per_s", "travel_rate_fr_m_per_s", "travel_rate_rl_m_per_s", "travel_rate_rr_m_per_s",
-	"wheel_spin_fl_rad_per_s", "wheel_spin_fr_rad_per_s", "wheel_spin_rl_rad_per_s", "wheel_spin_rr_rad_per_s",
-	"wheel_angle_fl_rad", "wheel_angle_fr_rad", "wheel_angle_rl_rad", "wheel_angle_rr_rad",
-	"steering_right_rad", "steering_rate_right_rad_per_s",
-	"engine_speed_rad_s", "fuel_mass_kg",
-]
+const STATE_LAYOUT := VehicleDynamics.STATE_LAYOUT + ["engine_speed_rad_s", "fuel_mass_kg"]
 
 
 ## Completed native engine updates, independent of body acceptance.
@@ -99,10 +93,20 @@ static func step(
 	dt: float,
 	road: Callable,
 ) -> PackedFloat64Array:
+	var plan := begin_tick(state, model, controls, dt, road)
+	if not plan.ok:
+		return PackedFloat64Array()
+	return VehicleDynamics.integrate_tick(state, plan, dt)
+
+
+## Prepare one held drive load and a proposed engine update. Neither engine
+## state is an RK variable and neither can advance on a rejected chassis tick.
+static func begin_tick(state: PackedFloat64Array, model: Dictionary, controls: Dictionary,
+		dt: float, road: Callable) -> Dictionary:
 	if not _valid_state(state, model) or not VehicleDynamics._valid_controls(controls):
-		return PackedFloat64Array()
+		return {"ok": false}
 	if not road.is_valid() or not is_finite(dt) or dt <= 0.0 or dt > 1.0 / 30.0:
-		return PackedFloat64Array()
+		return {"ok": false}
 	# A nitro model has no reverse gear. Treat an unadapted reverse request as
 	# neutral power; the owning UI maps its reverse input to the brake control.
 	var throttle := float(controls["throttle"]) if not bool(controls["reverse"]) else 0.0
@@ -112,21 +116,17 @@ static func step(
 	if native != null:
 		power = native.call("nitro_midpoint", model.powertrain, state[ENGINE_SPEED], state[FUEL_MASS],
 			throttle, controls.reverse, wheel_speed, dt, model.wheel_spin_inertia_kg_m2)
-		if power.size() != 3 or not _finite_array(power):
-			return PackedFloat64Array()
-		native_midpoint_steps += 1
 	else:
 		power = _midpoint(state, model, throttle, controls.reverse, wheel_speed, dt)
-	var torque := power[2]
-	var body_model := _body_model_with_drive_torque(model, torque)
-	var body_controls := _body_controls(controls, torque > 0.0,
-		float(model.get("suspension_preload_n", 0.0)), minf(0.0, torque))
-	var body_next := VehicleDynamics.step(_body_state(state), body_model, body_controls, dt, road)
-	if body_next.size() != BODY_STATE_SIZE:
-		return PackedFloat64Array()
-	body_next.append(power[0])
-	body_next.append(power[1])
-	return body_next if _finite_array(body_next) else PackedFloat64Array()
+	if power.size() != 3 or not _finite_array(power):
+		return {"ok": false}
+	if native != null:
+		native_midpoint_steps += 1
+	var drive := VehicleDynamics.coupled_drive(model, controls, power[2], COUPLED_FADE_RAD_S)
+	var plan := VehicleDynamics.begin_tick(_body_state(state), drive.model, drive.controls, dt, road)
+	if plan.ok:
+		plan.powertrain_next = power.slice(0, 2)
+	return plan
 
 
 ## Reference midpoint returns engine speed, remaining fuel and signed total wheel torque.
@@ -172,27 +172,13 @@ static func telemetry(
 		_mean_wheel_speed(state), model.powertrain, not bool(controls["reverse"]),
 		state[FUEL_MASS] / dt_s, dt_s, float(model.wheel_spin_inertia_kg_m2),
 	)
-	var body_model := _body_model_with_drive_torque(model, float(current_rates.wheel_drive_torque_nm))
-	var body_controls := _body_controls(
-		controls,
-		float(current_rates.wheel_drive_torque_nm) > 0.0,
-		float(model.get("suspension_preload_n", 0.0)),
-		minf(0.0, float(current_rates.wheel_drive_torque_nm)),
-	)
-	var result: Dictionary = VehicleDynamics.telemetry(_body_state(state), body_model, road, body_controls)
-	if not bool(result.get("ok", false)):
+	var drive := VehicleDynamics.coupled_drive(model, controls, current_rates.wheel_drive_torque_nm, COUPLED_FADE_RAD_S)
+	var result := VehicleDynamics.telemetry(_body_state(state), drive.model, road, drive.controls)
+	if not result.ok:
 		return result
-	var preload_n := float(model.get("suspension_preload_n", 0.0))
-	var preload_energy := 0.0
-	if preload_n > 0.0:
-		var suspension_force: PackedFloat64Array = result.suspension_force_n.duplicate()
-		for corner in 4:
-			suspension_force[corner] += preload_n
-			preload_energy += preload_n * state[VehicleDynamics.TRAVEL + corner]
-		result["suspension_force_n"] = suspension_force
 	var flywheel_energy := 0.5 * float(model.powertrain.engine_rotor_inertia_kg_m2) \
 		* state[ENGINE_SPEED] * state[ENGINE_SPEED]
-	result["total_energy_j"] = float(result.total_energy_j) + preload_energy + flywheel_energy
+	result["total_energy_j"] = float(result.total_energy_j) + flywheel_energy
 	var initial_fuel := float(model.powertrain.initial_fuel_mass_kg)
 	var remaining_fuel := clampf(state[FUEL_MASS], 0.0, initial_fuel)
 	var engagement := _clutch_engagement(state[ENGINE_SPEED], model.powertrain)
@@ -231,43 +217,6 @@ static func _append_powertrain_state(body_state: PackedFloat64Array, model: Dict
 		result[index] = body_state[index]
 	result[ENGINE_SPEED] = float(model.powertrain.engine_idle_speed_rad_s)
 	result[FUEL_MASS] = float(model.powertrain.initial_fuel_mass_kg)
-	return result
-
-
-static func _body_model_with_drive_torque(model: Dictionary, wheel_drive_torque_nm: float) -> Dictionary:
-	var body_model := model.duplicate()
-	body_model["drive_torque_per_wheel_nm"] = maxf(0.0, wheel_drive_torque_nm / 4.0)
-	# The electric kernel has its own wheel-speed fade. Keep it far above any
-	# physically reachable wheel rate so the Nitro curve/clutch remains in charge.
-	body_model["drive_torque_fade_rad_s"] = 1.0e12
-	body_model["reverse_torque_fraction"] = 0.0
-	return body_model
-
-
-static func _body_controls(
-	controls: Dictionary,
-	engine_delivers_torque: bool,
-	suspension_preload_n: float = 0.0,
-	wheel_braking_torque_nm: float = 0.0,
-) -> Dictionary:
-	var result := controls.duplicate(true)
-	result["throttle"] = 1.0 if engine_delivers_torque else 0.0
-	result["reverse"] = false
-	if controls.has("external_generalized_force") or suspension_preload_n > 0.0 or wheel_braking_torque_nm < 0.0:
-		var external := PackedFloat64Array()
-		external.resize(VehicleDynamics.GENERALIZED_SIZE)
-		if controls.has("external_generalized_force"):
-			var caller_external: PackedFloat64Array = controls.external_generalized_force
-			for index in external.size():
-				external[index] = caller_external[index]
-		for corner in 4:
-			# A positive preload stores its generalized spring load in the same
-			# compression coordinate, so it enters the body RHS with negative sign.
-			external[6 + corner] -= suspension_preload_n
-			# A negative signed clutch output is wheel-overrun engine braking.
-			# The shared generalized-force API takes one torque per wheel-spin DOF.
-			external[10 + corner] += wheel_braking_torque_nm * 0.25
-		result["external_generalized_force"] = external
 	return result
 
 

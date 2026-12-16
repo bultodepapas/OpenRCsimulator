@@ -44,9 +44,11 @@ func _run() -> void:
 		printerr("Cannot build the full-screen reference for the glare vertex shader.")
 		quit(1)
 		return
-	var full_screen := Shader.new()
-	# Keep every varying and depth lookup. Override only the final clip position.
-	full_screen.code = source.insert(vertex_end, "\n\tPOSITION = vec4(VERTEX.xy, 1.0, 1.0);")
+	# Use one program for both draws. Compiling away the vertex bounds in a
+	# separate reference changed some RGB8 values on Intel Mobile/Vulkan.
+	var coverage := Shader.new()
+	var override_position := "\n\tif (full_reference) { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }"
+	coverage.code = source.insert(vertex_end, override_position).insert(vertex_start, "uniform bool full_reference;\n")
 	var ok := true
 	for view: String in ["lens", "eye", "behind", "perpendicular", "frustum", "portrait_msaa", "scaled"]:
 		var lens := view in ["lens", "portrait_msaa"]
@@ -66,22 +68,24 @@ func _run() -> void:
 		elif view == "scaled":
 			root.scaling_3d_scale = 0.667
 		var actual := Glare._pass_material(1 if lens else 0)
+		actual.shader = coverage
 		actual.set_shader_parameter("optics", 1 if lens else 0)
 		actual.set_shader_parameter("far_distance", 200.0)
 		actual.set_shader_parameter("source_dir", dir.normalized())
 		actual.set_shader_parameter("source_scale", 20.0)
-		var reference := Glare._pass_material(1 if lens else 0)
-		reference.shader = full_screen
-		for uniform_info: Dictionary in actual.shader.get_shader_uniform_list():
-			var value: Variant = actual.get_shader_parameter(uniform_info.name)
-			if value != null:
-				reference.set_shader_parameter(uniform_info.name, value)
-		var expected := await _capture(overlay, reference)
+		actual.set_shader_parameter("full_reference", true)
+		var expected := await _capture(overlay, actual)
+		actual.set_shader_parameter("full_reference", false)
 		var result := await _capture(overlay, actual)
 		var clear := await _capture(overlay, null)
 		var passed := not expected.is_empty() and expected == result and expected != clear
 		print("Glare coverage ", view, ": ", passed)
 		ok = ok and passed
+	# Fine stripes make the blur visible even while the cell is still lit.
+	var stripes := GradientTexture1D.new()
+	stripes.gradient = Gradient.new()
+	material.albedo_texture = stripes
+	material.uv1_scale = Vector3(384, 1, 1)
 	var afterimage_ok := await _afterimage_coverage(camera)
 	ok = ok and afterimage_ok
 	quit(0 if ok else 1)
@@ -109,7 +113,8 @@ func _afterimage_coverage(camera: Camera3D) -> bool:
 			var ray := Vector3(offset.x, offset.y, -1.0).normalized()
 			glare._afterimage = {patches = [{dir = ray, dose = 1.0},
 				{dir = ray.rotated(Vector3.UP, 0.025), dose = 0.7}]}
-			glare._after_layer.visible = glare._show_afterimage(camera, ray, 0.0)
+			var dose := 1.0 if center.x == 0.5 else 0.0
+			glare._after_layer.visible = glare._show_afterimage(camera, ray, dose)
 			var bounded := glare._after_rect.get_rect()
 			var result := await _pixels()
 			glare._after_rect.position = Vector2.ZERO

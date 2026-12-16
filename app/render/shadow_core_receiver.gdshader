@@ -22,6 +22,14 @@ uniform sampler2D grass_map : repeat_disable, filter_nearest;
 uniform mat4 grass_fit;
 uniform vec3 grass_origin;
 uniform float grass_opacity = 0.0;
+uniform sampler2D flag_map : repeat_disable, filter_nearest;
+uniform mat4 flag_fit;
+uniform vec3 flag_origin;
+uniform float flag_opacity = 0.0;
+uniform sampler2D sock_map : repeat_disable, filter_nearest;
+uniform mat4 sock_fit;
+uniform vec3 sock_origin;
+uniform float sock_opacity = 0.0;
 uniform sampler2D traffic0_map : repeat_disable, filter_nearest;
 uniform mat4 traffic0_fit;
 uniform vec3 traffic0_origin;
@@ -89,6 +97,14 @@ void fragment() {
 		float blend = 1.0 - smoothstep(0.75 * grass_radius, grass_radius, distance_m);
 		shade = max(shade, grass_opacity * blend * coverage(grass_map, vec4(offset + (eye - grass_origin), 1.0),
 			grass_fit[0], grass_fit[1], grass_fit[2], 0.004, soft_field));
+	}
+	if (flag_opacity > shade) {
+		shade = max(shade, flag_opacity * coverage(flag_map, vec4(offset + (eye - flag_origin), 1.0),
+			flag_fit[0], flag_fit[1], flag_fit[2], 0.012, soft_field));
+	}
+	if (sock_opacity > shade) {
+		shade = max(shade, sock_opacity * coverage(sock_map, vec4(offset + (eye - sock_origin), 1.0),
+			sock_fit[0], sock_fit[1], sock_fit[2], 0.012, soft_field));
 	}
 	if (traffic0_opacity > shade) {
 		shade = max(shade, traffic0_opacity * coverage(traffic0_map, vec4(offset + (eye - traffic0_origin), 1.0),

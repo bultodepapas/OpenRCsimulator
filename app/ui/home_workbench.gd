@@ -1,9 +1,11 @@
 ## UI-25-R3. A timber pit table in Home's render space. Local +X points towards the nose.
 extends MeshInstance3D
 
+const Shelf := preload("res://ui/home_shelf.gd")
 const Kit := preload("res://scenery/mesh_kit.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const Projected := preload("res://render/projected_shadow.gd")
+const SceneDetail := preload("res://render/scene_detail.gd")
 const Finish := preload("res://ui/home_workbench.gdshader")
 # Render X/Z in metres. Keep the Club table in line with the shelters, past the
 # last parked model. Kyoto has a narrow verge between the strip and towpath.
@@ -13,9 +15,14 @@ const PITS := {
 	"kyoto_pontocho": Vector2(-36, -5),
 }
 const HEIGHT := 0.82
-const STEEL := Color("#929997")
+const STEEL := Color("#afb6b9", 0.9)
 const BLACK := Color("#23292d")
-const TIMBER := Color(0.82, 0.81, 0.79, 0.8)
+var _shelf: Shelf
+var _bolt_mesh := Kit.new()
+var _screw_mesh := Kit.new()
+var _previous_size := Vector2.ZERO
+var _previous_mesh: Mesh
+var _blades := 0
 var deck_size := Vector2.ZERO
 var _finish := ShaderMaterial.new()
 var _carrier: MeshInstance3D
@@ -30,7 +37,12 @@ static func camera_area(site: String) -> Rect2:
 	return Rect2(PITS[site] - Vector2(6, 6), Vector2(36, 12))
 
 
-func _init() -> void:
+func _init(site: String) -> void:
+	_shelf = load(Shelf.PATH)
+	_make_bolt(_bolt_mesh)
+	_make_screw(_screw_mesh)
+	if site != "kyoto_pontocho":
+		_blades = 64 if SceneDetail.level() == "low" else 112
 	name = "PitTable"
 	_finish.shader = Finish
 	_finish.set_shader_parameter("timber", load("res://assets/landscape/pilot-station/Wood050_1K-JPG_Color.jpg"))
@@ -54,7 +66,7 @@ func place(model: Node3D, pose: Dictionary, yaw: Basis, ground: Vector3) -> void
 	var box: AABB = Transform3D(level, Vector3.ZERO) * (pose.bounds as AABB)
 	var center := -box.get_center().z
 	var width := 0.88
-	# Keep the radio clear of the propeller disc even on a wide scale model.
+	# Keep the hand tools clear of the propeller disc even on a wide scale model.
 	var length := maxf(1.88, box.size.z + 0.64)
 	var low := INF
 	var supports := PackedVector2Array()
@@ -68,12 +80,19 @@ func place(model: Node3D, pose: Dictionary, yaw: Basis, ground: Vector3) -> void
 	while supports.size() < 4:
 		supports.append(Vector2(100, 100))
 	_finish.set_shader_parameter("contacts", supports)
+	_finish.set_shader_parameter("engine_x", box.size.z * 0.5 - 0.10)
 	transform = Transform3D(Basis(-yaw.z, Vector3.UP, yaw.x), ground - yaw.z * center)
 	model.position = ground + Vector3.UP * (HEIGHT - low)
 	var size := Vector2(ceilf(length * 10.0) * 0.1, ceilf(width * 10.0) * 0.1)
 	if size != deck_size:
+		# Keep one alternate size for A/B comparisons. The material, grass tier
+		# and shelf belong to this one Home scene, independent of the model cache.
+		var reuse := _previous_mesh if size == _previous_size else null
+		_previous_size = deck_size
+		_previous_mesh = mesh
 		deck_size = size
-		mesh = _build()
+		_finish.set_shader_parameter("half_deck", deck_size * 0.5)
+		mesh = reuse if reuse != null else _build()
 		_shade_offset = Vector3.INF
 	visible = true
 
@@ -116,82 +135,187 @@ func _build() -> ArrayMesh:
 	var half := deck_size * 0.5
 	var leg_x := half.x - 0.19
 	var leg_z := half.y - 0.12
-	var count := roundi(deck_size.y / 0.15)
+	var stretcher := leg_x + 0.062
+	# The centre plank supports the nosewheel clear of the drainage gaps.
+	var count := 2 * roundi((deck_size.y / 0.14 - 1.0) * 0.5) + 1
 	var pitch := deck_size.y / count
 	for i in count:
 		var z := (i + 0.5) * pitch - half.y
-		var tone := 0.96 - 0.04 * (i * 5 % 3)
-		_board(k, half.x, z, pitch * 0.5 - 0.0015, Color(tone, tone, tone, (i % 8 + 0.5) / 8.0))
+		# Leave a drainage gap. Tiny end offsets break the perfectly flush saw cut.
+		var length := deck_size.x - 0.001 * (i * 3 % 4)
+		_timber(k, Vector3(0, HEIGHT - 0.0205, z), Vector3(length, 0.041, pitch - 0.003), 0, i)
+		for x: float in [-stretcher, 0.0, stretcher]:
+			for side: float in [-1.0, 1.0]:
+				_screw(k, Vector3(x, HEIGHT, z + side * pitch * 0.28))
+	# End bearers butt against the posts. The apron runs outside both.
+	for side: float in [-1.0, 1.0]:
+		var z := side * (leg_z + 0.062)
+		_timber(k, Vector3(0, 0.732, z), Vector3(stretcher * 2 + 0.038, 0.094, 0.038), 0, 3)
 		for x: float in [-leg_x, leg_x]:
-			k.cylinder(0.008, 0.007, 0.0015, 8, Vector3(x, HEIGHT, z), STEEL)
-	for x: float in [-leg_x, leg_x]:
-		k.box(Vector3(0.087, 0.094, deck_size.y - 0.07), Vector3(x, 0.732, 0), TIMBER, true)
+			for d: float in [-1.0, 1.0]:
+				_bolt(k, Vector3(x + d * 0.018, 0.732 + d * 0.02, z + side * 0.019), Vector3.BACK * side)
+	for x: float in [-stretcher, 0.0, stretcher]:
+		_timber(k, Vector3(x, 0.732, 0), Vector3(leg_z * 2 + 0.086, 0.094, 0.038), 2, 4)
+	for side: float in [-1.0, 1.0]:
+		var x := side * leg_x
+		# Cleats sit against the inside of the leg, directly below the shelf screws.
+		_timber(k, Vector3(x - side * 0.062, 0.195, 0), Vector3(leg_z * 2 + 0.086, 0.07, 0.038), 2, 6)
 		for z: float in [-leg_z, leg_z]:
-			k.block(Vector3(0.086, 0.685, 0.086), Vector3(x, 0, z), TIMBER)
-			k.beam(Vector3(x, 0.39, z), Vector3(x * 0.56, 0.72, z), 0.055, TIMBER)
-			k.box(Vector3(0.094, 0.032, 0.094), Vector3(x, 0.016, z), BLACK)
-		k.box(Vector3(0.055, 0.07, deck_size.y - 0.15), Vector3(x, 0.195, 0), TIMBER, true)
-	for z: float in [-leg_z, leg_z]:
-		k.box(Vector3(leg_x * 2.0 + 0.18, 0.09, 0.036), Vector3(0, 0.73, z + signf(z) * 0.063), TIMBER, true)
-		for x: float in [-leg_x, leg_x]:
-			k.xf = Transform3D(Basis(Vector3.RIGHT, signf(z) * PI * 0.5), Vector3(x, 0.73, z + signf(z) * 0.081))
-			k.cylinder(0.016, 0.016, 0.002, 10, Vector3.ZERO, STEEL)
-			k.cylinder(0.01, 0.01, 0.008, 6, Vector3.ZERO, BLACK)
-		k.xf = Transform3D.IDENTITY
-	for z: float in [-0.145, 0.0, 0.145]:
-		k.box(Vector3(deck_size.x - 0.14, 0.032, 0.14), Vector3(0, 0.246, z), TIMBER, true)
-	_case(k)
-	k.xf = Transform3D(Basis(Vector3.UP, -0.24), Vector3(half.x - 0.18, HEIGHT, -half.y + 0.17))
-	_radio(k)
+			_timber(k, Vector3(x, 0.4015, z), Vector3(0.755, 0.086, 0.086), 1, 2 if z < 0 else 5)
+			_brace(k, x, z)
+			# A screw at the foot of the diagonal and one through the apron at its top.
+			var outward := Vector3.BACK * signf(z)
+			var offset := Vector3(x - side * 0.043, 0.779, z)
+			_screw(k, offset + Vector3(-side * 0.034, -0.315, 0) + outward * 0.027, outward)
+			_screw(k, offset + Vector3(-side * 0.304, -0.045, 0) + outward * 0.081, outward)
+			k.box(Vector3(0.094, 0.024, 0.094), Vector3(x, 0.012, z), BLACK)
+			k.box(Vector3(0.096, 0.006, 0.096), Vector3(x, 0.024, z), Color("#484b46"))
+			_bolt(k, Vector3(x + side * 0.081, 0.732, z), Vector3.RIGHT * side)
+			_bolt(k, Vector3(x + side * 0.043, 0.195, z), Vector3.RIGHT * side)
+			_tufts(k, x, z)
+	for i in 3:
+		var z := (i - 1) * 0.145
+		_timber(k, Vector3(0, 0.246, z), Vector3(deck_size.x - 0.14, 0.032, 0.14), 0, i + 4)
+		for side: float in [-1.0, 1.0]:
+			_screw(k, Vector3(side * (leg_x - 0.062), 0.262, z))
+	k.append_arrays(_shelf.positions, _shelf.normals, _shelf.colors,
+		Transform3D(Basis.IDENTITY, Vector3.UP * 0.262))
+	_tools(k, Vector3(half.x - 0.162, HEIGHT, -half.y + 0.17))
 	return k.to_mesh(_finish)
 
 
-## Three millimetre eased edges catch the sun between separate planks.
-static func _board(k: Kit, x: float, z: float, w: float, color: Color) -> void:
-	var ring := PackedVector3Array([
-		Vector3(x, HEIGHT - 0.041, z - w), Vector3(x, HEIGHT - 0.041, z + w),
-		Vector3(x, HEIGHT - 0.003, z + w), Vector3(x, HEIGHT, z + w - 0.003),
-		Vector3(x, HEIGHT, z - w + 0.003), Vector3(x, HEIGHT - 0.003, z - w)])
-	var offset := Vector3.LEFT * (2.0 * x)
-	for i in ring.size():
-		var a := ring[i]
-		var b := ring[(i + 1) % ring.size()]
-		k.quad(a, b, b + offset, a + offset, color)
-	ring.reverse()
-	k.poly(ring, color.darkened(0.16))
-	ring.reverse()
-	for i in ring.size():
-		ring[i] += offset
-	k.poly(ring, color.darkened(0.16))
+## Alpha carries the grain axis and source cut through MeshKit. Slots 5–7 are end grain.
+static func _wood(axis: int, cut: int) -> Color:
+	var t := 0.97 - 0.023 * (cut * 5 % 4)
+	return Color(t, t, t, (axis * 8 + cut % 8 + 0.5) / 96.0)
 
 
-static func _case(k: Kit) -> void:
-	k.xf = Transform3D(Basis.IDENTITY, Vector3(-0.28, 0.262, 0))
-	k.block(Vector3(0.46, 0.178, 0.28), Vector3.ZERO, BLACK)
-	k.block(Vector3(0.47, 0.04, 0.29), Vector3(0, 0.178, 0), Color("#9a4328"))
-	for side: float in [-1.0, 1.0]:
-		for x: float in [-0.14, 0.14]:
-			k.box(Vector3(0.036, 0.058, 0.012), Vector3(x, 0.169, side * 0.144), STEEL)
-		k.beam(Vector3(side * 0.08, 0.218, 0), Vector3(side * 0.08, 0.26, 0), 0.018, BLACK)
-	k.beam(Vector3(-0.089, 0.26, 0), Vector3(0.089, 0.26, 0), 0.018, BLACK)
+## Stock dimensions follow the grain. Ease all twelve edges, including the exposed ends.
+static func _timber(k: Kit, center: Vector3, stock: Vector3, axis: int, cut: int) -> void:
+	var rot := Basis.IDENTITY
+	if axis == 1:
+		rot = Basis(Vector3.BACK, PI * 0.5)
+	elif axis == 2:
+		rot = Basis(Vector3.UP, -PI * 0.5)
+	k.xf = Transform3D(rot, center)
+	var half := stock * 0.5
+	var wood := _wood(axis, cut)
+	var bevel := 0.0025
+	var previous := PackedVector3Array()
+	for j in 4:
+		var cap := j == 0 or j == 3
+		var x := (half.x if cap else half.x - bevel) * (1 if j < 2 else -1)
+		var h := half.y - (bevel if cap else 0.0)
+		var w := half.z - (bevel if cap else 0.0)
+		var b := 0.001 if cap else bevel
+		var ring := PackedVector3Array([
+			Vector3(x, -h, -w+b), Vector3(x, -h, w-b), Vector3(x, -h+b, w), Vector3(x, h-b, w),
+			Vector3(x, h, w-b), Vector3(x, h, -w+b), Vector3(x, h-b, -w), Vector3(x, -h+b, -w)])
+		if j > 0:
+			for i in 8:
+				var next := (i + 1) % 8
+				var face := wood if j == 2 and i % 2 == 0 else wood.lightened(0.42)
+				k.quad(previous[i], previous[next], ring[next], ring[i], face)
+		if cap:
+			var end := ring.duplicate()
+			if j == 0: end.reverse()
+			k.poly(end, _wood(axis + 5, cut).darkened(0.13))
+		previous = ring
+	k.xf = Transform3D.IDENTITY
 
 
-static func _radio(k: Kit) -> void:
-	k.block(Vector3(0.18, 0.044, 0.154), Vector3.ZERO, BLACK)
-	k.block(Vector3(0.178, 0.006, 0.15), Vector3.UP * 0.044, Color("#747d81"))
-	k.box(Vector3(0.098, 0.004, 0.037), Vector3(0, 0.051, 0.045), BLACK)
-	k.box(Vector3(0.089, 0.002, 0.03), Vector3(0, 0.053, 0.045), Color("#42606a"))
-	for side: float in [-1.0, 1.0]:
-		k.box(Vector3(0.021, 0.049, 0.14), Vector3(side * 0.095, 0.025, 0.009), BLACK)
-		k.box(Vector3(0.018, 0.004, 0.075), Vector3(side * 0.095, 0.05, -0.02), Color("#b74523"))
-		var pivot := Vector3(side * 0.054, 0.05, -0.013)
-		k.cylinder(0.031, 0.03, 0.004, 16, pivot, STEEL)
-		k.cylinder(0.027, 0.027, 0.005, 16, pivot, BLACK)
-		k.cylinder(0.003, 0.003, 0.032, 8, pivot, STEEL)
-		k.cylinder(0.006, 0.005, 0.009, 8, pivot + Vector3.UP * 0.03, Color("#b74523"))
-		k.beam(Vector3(side * 0.078, 0.046, -0.06), Vector3(side * 0.08, 0.07, -0.066), 0.004, STEEL)
-		k.beam(Vector3(side * 0.06, 0.024, -0.08), Vector3(side * 0.06, 0.024, -0.112), 0.008, STEEL)
-	k.beam(Vector3(-0.064, 0.024, -0.112), Vector3(0.064, 0.024, -0.112), 0.008, STEEL)
+## A mitred knee lands flat against the inner post face and the underside of the deck.
+static func _brace(k: Kit, x: float, z: float) -> void:
+	var side := signf(x)
+	k.xf = Transform3D(Basis.IDENTITY.scaled(Vector3(side, 1, 1)), Vector3(x - side * 0.043, 0.779, z))
+	var wood := _wood(4 if side > 0 else 3, 3)
+	var face := PackedVector3Array([Vector3(-0.393, 0, 0.027), Vector3(0, -0.393, 0.027),
+		Vector3(0, -0.305, 0.027), Vector3(-0.305, 0, 0.027)])
+	var back := Vector3.FORWARD * 0.054
+	k.poly(face, wood)
+	for i in 4:
+		var a := face[i]
+		var b := face[(i + 1) % 4]
+		k.quad(a, a + back, b + back, b, wood)
+	face.reverse()
+	k.poly(Transform3D(Basis.IDENTITY, back) * face, wood)
+	k.xf = Transform3D.IDENTITY
+
+
+func _bolt(k: Kit, base: Vector3, axis: Vector3) -> void:
+	k.append_arrays(_bolt_mesh.verts, _bolt_mesh.norms, _bolt_mesh.cols,
+		Transform3D(Basis(Quaternion(Vector3.UP, axis)), base))
+
+
+static func _make_bolt(k: Kit) -> void:
+	k.cylinder(0.016, 0.015, 0.0025, 12, Vector3.ZERO, STEEL)
+	k.cylinder(0.009, 0.008, 0.007, 6, Vector3.UP * 0.0025, Color("#747f86", 0.90))
+	k.cylinder(0.005, 0.004, 0.003, 8, Vector3.UP * 0.0095, STEEL)
+
+
+func _screw(k: Kit, base: Vector3, axis := Vector3.UP) -> void:
+	var rot := Basis(Quaternion(Vector3.UP, axis)) * Basis(Vector3.UP, base.z * 27 + base.x * 5)
+	k.append_arrays(_screw_mesh.verts, _screw_mesh.norms, _screw_mesh.cols, Transform3D(rot, base))
+
+
+static func _make_screw(k: Kit) -> void:
+	k.cylinder(0.0075, 0.006, 0.0006, 8, Vector3.ZERO, Color("#624632"), false)
+	k.cylinder(0.006, 0.0055, 0.0005, 8, Vector3.UP * 0.0006, STEEL)
+	for i in 2:
+		k.box(Vector3(0.007, 0.0004, 0.0017), Vector3.UP * (0.0012 + i * 0.0001), BLACK)
+		k.xf.basis = Basis(Vector3.UP, PI * 0.5) * k.xf.basis
+	k.xf = Transform3D.IDENTITY
+
+
+## The mower misses irregular pockets tight against the feet. Fixed seeds keep them still on paint swaps.
+func _tufts(k: Kit, x: float, z: float) -> void:
+	if _blades == 0: return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7301 + (12 if x > 0 else 0) + (64 if z > 0 else 0)
+	for i in _blades:
+		var angle := rng.randf_range(0.0, TAU)
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var spread := rng.randf()
+		var root := Vector3(x, 0, z) + out * (0.049 / maxf(absf(out.x), absf(out.z)) + 0.042 * spread)
+		var h := rng.randf_range(0.055, 0.13) * (0.92 + 0.12 * cos(3.0 * angle) - 0.51 * spread)
+		var lean := out.rotated(Vector3.UP, rng.randf_range(-0.9, 0.9)) * rng.randf_range(0.012, 0.029)
+		var stem := root + Vector3.UP * (h * 0.56) + lean * 0.16
+		var tip := root + lean + Vector3.UP * h
+		var span := out.cross(Vector3.UP) * rng.randf_range(0.002, 0.0045)
+		var blade := Color("#576327").lerp(Color("#a1ab49"), rng.randf())
+		for face in 2:
+			k.quad(root - span, root + span, stem + span * 0.65, stem - span * 0.65, blade)
+			for j in [3, 4, 6]:
+				k.cols[k.cols.size() - j] = blade.darkened(0.46)
+			k.tri(stem - span * 0.65, stem + span * 0.65, tip, blade)
+			k.cols[k.cols.size() - 2] = blade.lightened(0.12)
+			span = -span
+
+
+## Rolled edge of a folded shop towel, a nut driver and a four-way glow plug wrench.
+static func _tools(k: Kit, at: Vector3) -> void:
+	k.xf = Transform3D(Basis(Vector3.UP, -0.17), at)
+	k.box(Vector3(0.214, 0.006, 0.195), Vector3.UP * 0.003, Color("#405766"))
+	k.box(Vector3(0.215, 0.005, 0.187), Vector3(0.004, 0.008, -0.002), Color("#657f90"))
+	for x: float in [-0.085, -0.079]:
+		k.box(Vector3(0.003, 0.001, 0.186), Vector3(x, 0.0105, -0.002), Color("#cbd1c7"))
+	var towel := k.xf
+	# The rubber collar and the smaller socket both rest on the cloth.
+	k.xf = towel * Transform3D(Basis(Vector3.FORWARD, PI * 0.5 + 0.073), Vector3(-0.088, 0.031, 0.049))
+	k.cylinder(0.009, 0.013, 0.007, 10, Vector3.ZERO, BLACK, false, null, true)
+	k.cylinder(0.013, 0.014, 0.057, 10, Vector3.UP * 0.007, Color("#bc4926"), false)
+	for i in 3:
+		k.cylinder(0.0137, 0.0137, 0.002, 10, Vector3.UP * (0.014 + i * 0.006), BLACK, false)
+	k.cylinder(0.014, 0.014, 0.023, 10, Vector3.UP * 0.064, BLACK)
+	k.cylinder(0.009, 0.007, 0.006, 10, Vector3.UP * 0.087, STEEL)
+	k.cylinder(0.004, 0.004, 0.079, 8, Vector3.UP * 0.087, STEEL)
+	k.cylinder(0.007, 0.007, 0.016, 8, Vector3.UP * 0.166, STEEL, true, BLACK)
+	for angle: float in [0.36, 0.36 + PI * 0.5]:
+		k.xf = towel * Transform3D(Basis(Vector3.UP, angle) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(0.018, 0.020, -0.034))
+		k.cylinder(0.005, 0.005, 0.094, 8, Vector3.DOWN * 0.047, STEEL)
+		for side: float in [-1.0, 1.0]:
+			k.cylinder(0.01, 0.01, 0.015, 6, Vector3.UP * (side * 0.052 - 0.0075), STEEL, true, BLACK, true)
+	k.xf = Transform3D.IDENTITY
 
 
 ## One feathered projection of the deck, shelf and leg posts, rebuilt only as the light or size changes.
@@ -202,7 +326,9 @@ func _ground_shade(half: Vector2, offset: Vector3) -> void:
 	_patch(k, offset * (0.26 / HEIGHT), Vector2(half.x - 0.07, 0.215))
 	for x: float in [0.19 - half.x, half.x - 0.19]:
 		for z: float in [0.12 - half.y, half.y - 0.12]:
-			k.xf = Transform3D(Basis(Vector3.UP, atan2(-offset.z, offset.x)), Vector3(x, 0, z))
+			k.xf = Transform3D(Basis.IDENTITY, Vector3(x, 0, z))
+			_patch(k, Vector3.ZERO, Vector2(0.055, 0.055))
+			k.xf.basis = Basis(Vector3.UP, atan2(-offset.z, offset.x))
 			_patch(k, Vector3.RIGHT * offset.length() * 0.5, Vector2(offset.length() * 0.5 + 0.045, 0.046))
 	_shade.mesh = k.to_mesh(null)
 

@@ -475,7 +475,7 @@ func _seat_preview() -> void:
 			_bench.hide()
 		return
 	if _bench == null:
-		_bench = Workbench.new()
+		_bench = Workbench.new(_source_landscape)
 		add_child(_bench)
 	var yaw := Frames.attitude_to_render(deg_to_rad(PARKED_YAW_DEG), 0.0, 0.0)
 	var pit: Vector2 = Workbench.PITS[_source_landscape]

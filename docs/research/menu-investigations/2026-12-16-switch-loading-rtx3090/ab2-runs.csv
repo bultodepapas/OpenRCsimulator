@@ -1,0 +1,9 @@
+run,source,schedule,session,dwell_ms,model_limit,first_home_ms,staged_models,inputs,hits,median_ms,p95_ms,max_ms,sum_s,over_100ms,max_gap_ms,peak_static_mib,peak_video_mib,complete,report
+baseline/fly/returning,2d76dd4de,fly,returning,400,20,7621,2,13,3,266,886,886,4.36,9,671,631,1850,True,base-flyseed-1797432210.json
+baseline/fwd400/first,2d76dd4de,fwd400,first,400,20,8712,0,30,16,36,1761,2436,10.29,13,786,874,2515,True,base-fwd400-1797430611.json
+baseline/fwd400/returning,2d76dd4de,fwd400,returning,400,20,7611,2,30,20,38,912,1851,7.22,10,661,872,2568,True,base-fwd400seed-1797431572.json
+baseline/jump400/returning,2d76dd4de,jump400,returning,400,20,7551,2,30,23,27,1132,1729,5.93,7,479,663,1854,True,base-jump400seed-1797431892.json
+candidate/fly/returning,2d76dd4de+S5-S8,fly,returning,400,20,7134,2,13,3,25,1627,1627,3.09,4,447,580,1880,True,cand-flyseed-1797433809.json
+candidate/fwd400/first,2d76dd4de+S5-S8,fwd400,first,400,20,6812,0,30,16,35,951,2155,9.17,13,762,873,2430,True,cand-fwd400-1797433393.json
+candidate/fwd400/returning,2d76dd4de+S5-S8,fwd400,returning,400,20,7408,2,30,20,26,1719,2901,8.7,9,496,691,2475,True,cand-fwd400seed-1797433541.json
+candidate/jump400/returning,2d76dd4de+S5-S8,jump400,returning,400,20,7555,2,30,23,29,1133,1730,5.69,6,489,634,2319,True,cand-jump400seed-1797433688.json

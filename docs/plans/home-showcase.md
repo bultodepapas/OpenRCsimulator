@@ -10,7 +10,7 @@
 
 ## Current implementation
 
-- The [Home pit table](../../app/ui/home_workbench.gd) supports the selected airplane or helicopter on its wheel, hull or skid contacts. The wings overhang the boards as in [Fox Valley Aero Club's field photos](https://foxvalleyaero.com/wp-content/uploads/2024/04/FVAC-Field-20th-Anniversary-Issue_Flypaper.pdf#page=21). The timber frame draws on [Triad Aeromodelers' pit tables](https://balsaandglass.com/images/LarryN/Misc/Starting_Tables.pdf#page=1). The transmitter, field box and table share one mesh surface. The [wood finish](../../app/ui/home_workbench.gdshader) uses the existing Wood050 texture and samples the parked aircraft's shadow mask. Cars, the quad and the blimp keep their ground poses. The table exists only in the Home showcase and never enters flight or the vehicle caches.
+- The [Home pit table](../../app/ui/home_workbench.gd) supports the selected airplane or helicopter on its wheel, hull or skid contacts. The wings overhang the boards as in [Fox Valley Aero Club's field photos](https://foxvalleyaero.com/wp-content/uploads/2024/04/FVAC-Field-20th-Anniversary-Issue_Flypaper.pdf#page=21). The [frame and field kit](#pit-table-and-field-kit) share one opaque surface. Cars, the quad and the blimp keep their ground poses. The table exists only in the Home showcase and never enters flight or the vehicle caches.
 - On ordinary graphical launches, **Settings → Interface → Home camera** defaults to **Cinematic**. Choose **Static** to keep the current pose. Reduced motion overrides travel. The [controller](../../app/ui/home_showcase.gd) advances only on the Home Flight page, eases away from input and stops on a panel, preview change, loss of focus or handoff. In Change skin, **View** cycles through four inspection phases and holds the selected angle across try-ons. `OPENRC_HOME_SHOWCASE=off` restores the original fixed framing. Headless, script, movie and technical argument routes retain fixed framing.
 - Club uses the 128 s shot below. Green uses a ±65° arc with less lift and Kyoto uses ±20°. For long models and narrow spaces the camera follows the long axis of the clearing. A smooth upper bound on the parked box's plane projections replaces the proposed sampled distance table. The camera uses the pit clearing and ground height while the table is visible. Other previews use the runway inset. The narrow Club Hangar view looks down at up to 14.5° to separate the aircraft from the parked fleet. Scenery, glare, shadow shimmer and actual landmark visibility still need review in motion.
 - Only the camera and distance-dependent lamp wash follow travel. The world stays at 37 s. Home uses lens optics, skips pilot skyline collection and omits intact damage snapshots on scenery cells and shelters. Flight retains those paths. [Near grass](../../app/scenery/imported_near_grass.gd) keeps one read-only set of up to 150 accepted placements for matching builds. Each scene builds its own batches. Resolution trials hold one view when comparing scales and release it on interruption or completion.
@@ -18,6 +18,23 @@
 - The gallery prioritizes the selected thumbnail and visible cards. Motion and volume updates skip the full presentation rebuild. Settings avoids polling the Reflex provider from hidden pages. Further trials include optional work admission, deferred panel construction, cheaper distant turf and trees, and safe reuse of covered views. Keep live drawing until the stale-image and performance checks below pass.
 
 [Showcase checks](../../app/tests/test_home_showcase.gd) cover projected bounds, the loop seam, pit locations, a full lap from the Club table, the lake bearing, interruption and gallery interaction. [Grass checks](../../app/tests/test_imported_near_grass.gd) cover reuse, invalidation and ownership. A 1920×1080 Compatibility software render with a subset of the Club scenery covered both sides of the table and Hangar. It does not qualify full scenery, motion, startup latency or GPU savings.
+
+### Pit table and field kit
+
+[Triad's build photos](https://balsaandglass.com/images/LarryN/Misc/Starting_Tables.pdf#page=3) show the crossmembers, paired deck screws and staggered leg bolts. The [West London club photos](https://www.wlmac.co.uk/newsletter/2014/10#page=1) show the spacing and finish of new boards outdoors. The [finish shader](../../app/ui/home_workbench.gdshader) aligns Wood050 with each member, softens exposed edges and puts a faint wiped patch and drops near the nose. That position follows the posed bounds and represents old residue. The aircraft's shadow uses the existing silhouette mask.
+
+Grass grows against the feet at Club and Green. Low reduces its density. Kyoto's verge stays clear. Deck dimensions follow the aircraft's length and contact spread. Each Home instance keeps its current mesh and one previous size for repeated comparisons. Hardware geometry is built once per table. The tools, transmitter, grass and oil marks need no per-frame scripts, secondary camera or physics.
+
+The shelf carries the owner's [Radiolink T12D](../../assets/source-deliveries/radiolink-t12d/README.md) on a foam stand. The toolbox and starter are original models informed by [Stanley's toolbox photographs](https://supplyhog.nyc3.cdn.digitaloceanspaces.com/orgill/docs/STANLEY_100084193_Catalog.pdf#page=122) and [the Sullivan S603 profile](https://www.sullivanpower.com/dev/wp-content/uploads/2013/12/S603-Datasheet.pdf#page=1). The photos and brand graphics are reference only. Keep the transmitter's redistribution status with the owner delivery.
+
+To rebuild [the shelf resource](../../app/assets/ui/home_shelf.res), run the [Blender generator](../../tools/ui/bake_home_shelf.py) and [Godot packager](../../tools/ui/package_home_shelf.gd) from the repository root with Blender 5.2.2 and an absolute scratch directory in `$work`. Check shelf contacts and the angled footprints in the shader after any layout change.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/ui/bake_home_shelf.py -- "$work/shelf.bin"
+python3 tools/godot/run_checked.py --timeout 45 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy --script "$PWD/tools/ui/package_home_shelf.gd" -- "$work/shelf.bin"
+```
 
 ## What Home pays for
 

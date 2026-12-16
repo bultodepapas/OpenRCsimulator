@@ -12,6 +12,13 @@ var checks: int = 0
 var failures: int = 0
 
 
+# Reproduce the historical, now inadmissible start to keep testing the
+# independent RK-stage guard, its exact failed trial, rollback and replay.
+class HistoricalStart extends Session:
+	func _ground_spool_error(_state: PackedFloat64Array) -> String:
+		return ""
+
+
 func check(label: String, ok: bool) -> void:
 	checks += 1
 	if not ok:
@@ -24,8 +31,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _session() -> Node:
-	var result: Node = Session.new()
+func _session(result: Node = Session.new()) -> Node:
 	result.physics_enabled = false
 	result.input_enabled = false
 	root.add_child(result)
@@ -78,7 +84,6 @@ func _unpublished_candidates() -> void:
 
 
 func _actual_gust() -> void:
-	var session: Node = _session()
 	var weather: Dictionary = Wind.defaults()
 	weather.speed_mps = 15.0
 	weather.from_deg = 0.0
@@ -86,8 +91,32 @@ func _actual_gust() -> void:
 	weather.gust_duration_s = 12.0
 	weather.gust_period_s = 120.0
 	weather.gust_delay_s = 0.0
+	for mode: String in ["gdscript_reference", "native"]:
+		var current: Node = _session()
+		var prepared: bool = current.setup_stage_backend(mode) and current.setup() and current.set_field(Field.load_from().field) \
+			and current.set_start_choice("ground") and current.setup_weather(weather)
+		var before_reset := _frame(current)
+		var signals := [0]
+		current.resetting.connect(func() -> void: signals[0] += 1)
+		check(mode + " refuses unsupported gust before spool", prepared and not current.reset()
+			and current.start_error.contains("hub crossflow") and current.start_error.contains("Reduce wind"))
+		check(mode + " no failed trial or reset publication", signals[0] == 0 and current.stage_domain_diagnostics().is_empty()
+			and before_reset == _frame(current) and not current.is_flyable())
+		var delayed := weather.duplicate()
+		delayed.gust_delay_s = 300.0
+		delayed.from_deg = 135.0
+		check(mode + " arbitrary release phase includes delayed diagonal gusts", current.setup_weather(delayed)
+			and not current.reset() and current.start_error.contains("hub crossflow") and signals[0] == 0)
+		var milder := weather.duplicate()
+		milder.gust_mps = 3.0
+		milder.gust_up_mps = 8.0
+		check(mode + " milder gust permits fresh ground start", current.setup_weather(milder) and current.reset()
+			and current.is_flyable() and signals[0] == 1)
+		current.free()
+
+	var session: Node = _session(HistoricalStart.new())
 	var ready: bool = session.setup() and session.set_field(Field.load_from().field) and session.setup_weather(weather) and session.set_start_choice("ground") and session.reset()
-	check("admitted gust ground start succeeds with no diagnostic", ready and session.stage_domain_diagnostics().is_empty())
+	check("historical gust fixture starts with no diagnostic", ready and session.stage_domain_diagnostics().is_empty())
 	if not ready:
 		session.free()
 		return

@@ -101,9 +101,8 @@ var _ready_to_fly: bool = false
 var _stage_failure: String = ""
 var _stage_domain_diagnostics: Dictionary = {}
 var _fault_domain_diagnostics: Dictionary = {}
-## The stopped-rotor tracking policy changes accepted controller state; older
-## checkpoints cannot claim exact continuation under this law.
-const HEADING_MEMORY_LAW: String = "stopped-rotor-loaded-skid-tracking-v1"
+## Reconciliation changes accepted controller state and exact continuation.
+const HEADING_MEMORY_LAW: String = "loaded-skid-stopped-or-manual-yaw-v2"
 const DRY_CONTACT_LAW: String = "composed-lake-unsupported-water-disc-v1"
 const CONTACT_LAW: String = "composed-lake-unsupported-water-disc-v2"
 const CHECKPOINT_FORMAT: String = "openrc-helicopter-checkpoint v8"
@@ -292,11 +291,11 @@ func _init() -> void:
  sim.stepped.connect(_on_stepped)
 
 
-## The stopped tail law supplies exactly zero rotor thrust at the beginning of
-## this interval. Reconcile only a successfully integrated, loaded-skid endpoint;
-## rotating/coasting rotors retain their original heading and yaw control law.
-## The first zero-to-spooling interval is included. This detached candidate is
-## validated and committed by Simulation, so failed ticks cannot change memory.
+## The trainer's first heading derivative is the effective manual yaw rate,
+## after deadzone. Keep that command and all physical loads throughout the tick.
+## Under support, capture the turn actually achieved instead of banking the
+## unachieved angle. Centered, rotating heading hold still opposes disturbances.
+## A stopped tail has zero authority even on the first interval of spool.
 func _step_with_heading_tracking(state: PackedFloat64Array,t: float,dt: float,f: Callable,first: PackedFloat64Array) -> Variant:
  _pending_impact={}
  var result: Variant=StepAdapter.step(state,t,dt,f,first)
@@ -313,7 +312,9 @@ func _step_with_heading_tracking(state: PackedFloat64Array,t: float,dt: float,f:
  if not endpoint is PackedFloat64Array or endpoint.size()!=state.size(): return result
  var body: PackedFloat64Array=endpoint.slice(0,RB.SIZE)
  if not Sim.state_is_valid(body): return result
- if state[13]==0.0 and aircraft.context.electronics_model.law==Electronics.TRAINER_LAW:
+ var manual_turn: bool=first[Flight.HEADING_REF]!=0.0 and endpoint[Flight.OMEGA]>0.0
+ if (state[Flight.OMEGA]==0.0 or manual_turn) and aircraft.context.electronics_model.law==Electronics.TRAINER_LAW \
+ and -body[2]<=aircraft.skids.reach_m+Terrain.max_height_validated(ground_surfaces):
   var bristles: PackedFloat64Array=endpoint.slice(19) if endpoint.size()==27 else PackedFloat64Array()
   var contact: Dictionary=Skids.evaluate(body,aircraft.skids,ground_surfaces,true,bristles,environment.lake)
   if not contact.get("ok",false): return PackedFloat64Array()
@@ -324,8 +325,8 @@ func _step_with_heading_tracking(state: PackedFloat64Array,t: float,dt: float,f:
     break
   if loaded:
    var attitude: PackedFloat64Array=M.q_normalized(body.slice(RB.ATT,RB.ATT+4))
-   endpoint[17]=M.q_to_euler(attitude)[0]
-   endpoint[18]=0.0
+   endpoint[Flight.HEADING_REF]=M.q_to_euler(attitude)[0]
+   endpoint[Flight.YAW_INTEGRATOR]=0.0
    result.state=endpoint
  var continuous: PackedFloat64Array=endpoint.slice(RB.SIZE)
  var omega:=PackedFloat64Array([continuous[0]*aircraft.context.main_model.rotation_sense,continuous[0]*aircraft.context.tail_model.tail_to_main_speed_ratio*aircraft.context.tail_model.rotation_sense])
@@ -610,6 +611,20 @@ func reset() -> bool:
  return accepted
 
 
+## On the solved pad the hub airflow is affine in the uniform gust pulse.
+## Its in-plane norm is convex, so mean and peak cover every release phase.
+## This conservative start policy cannot predict later body motion.
+func _ground_spool_error(state: PackedFloat64Array) -> String:
+ var config: Dictionary=weather_configuration()
+ var peak: float=config.gust_delay_s+0.5*config.gust_duration_s
+ for time_s: float in [0.0,peak]:
+  var hub: Dictionary=_rotor_domain_at_stage(state,_weather.sample(time_s))
+  if not hub.get("ok",false): return "Ground start refused. Cannot resolve main-rotor hub flow."
+  if not MainRotor.has_startup_overlap(aircraft.context.main_model,hub.hub_air_velocity_body_frd_m_s):
+   return "Ground start refused. At the stationary pad, %.3f m/s of hub crossflow can leave a gap in the main-rotor startup equations. Reduce wind or gust strength." % hub.hub_crossflow_m_s
+ return ""
+
+
 func _reset_impl() -> bool:
  _cancel_calibration_internal()
  _ready_to_fly=false
@@ -622,6 +637,10 @@ func _reset_impl() -> bool:
   _ground_start=GroundStart.resolve(_field,aircraft)
   var pickup: Dictionary=Lifecycle.collective_for_pitch(aircraft.context.electronics_model,"normal",0.0)
   if _ground_start.ok and pickup.ok:
+   var state: PackedFloat64Array=_ground_start.state.duplicate()
+   state.append_array(PackedFloat64Array([0,0,0,0,_ground_start.pad.heading,0]))
+   start_error=_ground_spool_error(state)
+   if not start_error.is_empty(): return false
    # Derive the trainer's collective-to-tail precomp reference from this model.
    # This does not seed the ground pose, RPM, wake, or cyclic with an airborne state.
    var reference_position: PackedFloat64Array=_ground_start.state.slice(0,3)
@@ -632,8 +651,6 @@ func _reset_impl() -> bool:
    if not reference.ok:
     start_error="Ground trainer control reference refused: "+str(reference.get("message","no hover reference"))
     return false
-   var state: PackedFloat64Array=_ground_start.state.duplicate()
-   state.append_array(PackedFloat64Array([0,0,0,0,_ground_start.pad.heading,0]))
    # Four N/E elastic friction pairs are integrated and checkpointed with the rotor.
    state.append_array(PackedFloat64Array([0,0,0,0,0,0,0,0]))
    solved={ok=true,state=state,trim={"ground_yaw_precomp_tail_bias_rad":reference.trim.tail_collective_bias_rad,"ground_yaw_precomp_collective_rad":reference.collective_75_rad},sticks=PackedFloat64Array([0,0,0,pickup.stick])}

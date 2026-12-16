@@ -21,7 +21,7 @@ const CHECKPOINT_CHUNK_TICKS := 4096
 const RECORDING_FORMAT := "openrc-ground-vehicle-recording v4"
 const FIXED_HZ := 240
 const DT := 1.0 / float(FIXED_HZ)
-const STATE_SIZE := 31
+const STATE_SIZE := VehicleDynamics.STATE_SIZE
 const BODY_SIZE := 13 # the physics/rigid_body.gd state at the front of the 31 values
 const MAX_FRAME_DT_S := 2.0
 const MAX_RECORDING_DURATION_TICKS := FIXED_HZ * 60 * 10
@@ -42,15 +42,8 @@ const NITRO_TELEMETRY_FIELDS := ["engine_rpm", "fuel_kg", "fuel_fraction", "clut
 const RECORD_TELEMETRY_SPEED_OFFSET := 0
 const RECORD_TELEMETRY_FORWARD_SPEED_OFFSET := 1
 const RECORD_TELEMETRY_LOAD_OFFSET := 2
-const STATE_LAYOUT := [
-	"north_m", "east_m", "down_m", "u_m_per_s", "v_m_per_s", "w_m_per_s",
-	"qw", "qx", "qy", "qz", "p_rad_per_s", "q_rad_per_s", "r_rad_per_s",
-	"travel_fl_m", "travel_fr_m", "travel_rl_m", "travel_rr_m",
-	"travel_rate_fl_m_per_s", "travel_rate_fr_m_per_s", "travel_rate_rl_m_per_s", "travel_rate_rr_m_per_s",
-	"wheel_spin_fl_rad_per_s", "wheel_spin_fr_rad_per_s", "wheel_spin_rl_rad_per_s", "wheel_spin_rr_rad_per_s",
-	"wheel_angle_fl_rad", "wheel_angle_fr_rad", "wheel_angle_rl_rad", "wheel_angle_rr_rad",
-	"steer_angle_rad", "steer_rate_rad_per_s",
-]
+# Preserve the two steering aliases in the electric recording and checkpoint schema.
+const STATE_LAYOUT := VehicleDynamics.BODY_AND_WHEEL_LAYOUT + ["steer_angle_rad", "steer_rate_rad_per_s"]
 const CORNERS := ["FL", "FR", "RL", "RR"]
 const NEUTRAL_EPSILON := 1.0e-12
 const CHECKPOINT_DISPLAY_MIRROR_TOLERANCE := 1.0e-12
@@ -77,10 +70,8 @@ var _state: PackedFloat64Array:
 var state: PackedFloat64Array:
 	get:
 		return _combined_state()
-## Controls, cached road closure and substep count of the tick being integrated; every RK stage reads them.
-var _tick_controls: Dictionary = {"throttle": 0.0, "steering": 0.0, "brake": 0.0, "reverse": false}
-var _tick_road: Callable
-var _tick_substeps: int = 1
+## One chassis plan per fixed tick, with an optional pending powertrain update.
+var _tick_plan: Dictionary = {}
 var _last_telemetry: Dictionary = {}
 var last_telemetry: Dictionary:
 	get:
@@ -505,19 +496,11 @@ func tick_once(sample: Dictionary) -> bool:
 	var previous_state: PackedFloat64Array = _state
 	# SF-03: the kernel integrates this tick's plan. Damage, events and recording stay tick-boundary observers
 	# here, so an observer that rejects the tick rolls the kernel back to the state it had committed.
-	if _uses_nitro(_model):
-		# The nitro composite (NitroDynamics.step) is this model's whole-tick policy and validates its own plan.
-		_tick_controls = effective_controls
-		_tick_road = _road
-		_tick_substeps = _substeps_for_model(_model)
-	else:
-		var plan: Dictionary = VehicleDynamics.begin_tick(previous_state, _model, effective_controls, DT, _road)
-		if not bool(plan.get("ok", false)):
-			_fail_safe("ground-vehicle kernel rejected the tick or returned nonfinite state")
-			return false
-		_tick_controls = effective_controls
-		_tick_road = plan["road"]
-		_tick_substeps = int(plan["substeps"])
+	_tick_plan = NitroDynamics.begin_tick(previous_state, _model, effective_controls, DT, _road) \
+		if _uses_nitro(_model) else VehicleDynamics.begin_tick(previous_state, _model, effective_controls, DT, _road)
+	if not _tick_plan.ok:
+		_fail_safe("ground-vehicle kernel rejected the tick or returned nonfinite state")
+		return false
 	var rollback: Dictionary = sim.checkpoint()
 	if rollback.is_empty():
 		_fail_safe("ground-vehicle kernel cannot checkpoint the tick it is about to integrate")
@@ -1848,10 +1831,6 @@ func _backend_identity_for_model(model: Dictionary) -> Dictionary:
 	return NitroDynamics.backend_identity() if _uses_nitro(model) else VehicleDynamics.backend_identity()
 
 
-func _substeps_for_model(model: Dictionary) -> int:
-	return int(NitroDynamics.SUBSTEPS_PER_TICK) if _uses_nitro(model) else int(VehicleDynamics.SUBSTEPS_PER_TICK)
-
-
 func _initialize_model(model: Dictionary, road: Callable, north_m: float = 0.0, east_m: float = 0.0) -> Dictionary:
 	if _uses_nitro(model):
 		return NitroDynamics.initialize(model, road, north_m, east_m)
@@ -1871,17 +1850,12 @@ func _telemetry_for_model(state_value: PackedFloat64Array, model: Dictionary, ro
 
 func _make_spawn_state(model: Dictionary, course_value: Dictionary, pose: Dictionary,
 		road: Callable, pose_up_delta_m: float) -> PackedFloat64Array:
-	if _uses_nitro(model):
-		if str(course_value.get("sampler", "")) == AirfieldCourse.FORMAT:
-			return NitroDynamics.make_terrain_state(model, pose, road)
-		var nitro_practice_pose := pose.duplicate(true)
-		nitro_practice_pose.vehicle_up_m = float(nitro_practice_pose.vehicle_up_m) + pose_up_delta_m
-		return NitroDynamics.make_state(model, nitro_practice_pose, road)
+	var dynamics := NitroDynamics if _uses_nitro(model) else VehicleDynamics
 	if str(course_value.get("sampler", "")) == AirfieldCourse.FORMAT:
-		return VehicleDynamics.make_terrain_state(model, pose, road)
+		return dynamics.make_terrain_state(model, pose, road)
 	var practice_pose := pose.duplicate(true)
 	practice_pose.vehicle_up_m = float(practice_pose.vehicle_up_m) + pose_up_delta_m
-	return VehicleDynamics.make_state(model, practice_pose, road)
+	return dynamics.make_state(model, practice_pose, road)
 
 
 ## Keep the chassis datum at the authored spawn when mass, CG, springs, or tire stiffness change.
@@ -1966,7 +1940,7 @@ func _solver_identity() -> Dictionary:
 		"damage_version": Damage.SNAPSHOT_VERSION,
 		"engine_version": str(engine_version.get("string", "")),
 		"fixed_hz": FIXED_HZ,
-		"substeps_per_tick": _substeps_for_model(_model),
+		"substeps_per_tick": VehicleDynamics.SUBSTEPS_PER_TICK,
 		"backend_identity": backend_identity.duplicate(true),
 	}
 
@@ -1984,7 +1958,7 @@ func _solver_identity_matches(value: Variant) -> bool:
 		and _integer_value_is_valid(value.get("fixed_hz")) \
 		and int(value.fixed_hz) == FIXED_HZ \
 		and _integer_value_is_valid(value.get("substeps_per_tick")) \
-		and int(value.substeps_per_tick) == _substeps_for_model(_model)
+		and int(value.substeps_per_tick) == VehicleDynamics.SUBSTEPS_PER_TICK
 	if not old_solver_fields_match:
 		return false
 	var backend_value: Variant = value.get("backend_identity")
@@ -2356,7 +2330,7 @@ func _combined_state() -> PackedFloat64Array:
 	return combined
 
 
-## Install this vehicle into the kernel and reset it to `initial` (31 values) at tick 0.
+## Install this vehicle into the kernel and reset it to the installed layout at tick 0.
 func _install_kernel(initial: PackedFloat64Array) -> bool:
 	if initial.size() != _state_size_for_model(_model):
 		return false
@@ -2378,9 +2352,7 @@ func _install_kernel(initial: PackedFloat64Array) -> bool:
 	sim.aux = PackedFloat64Array()
 	sim.modes = PackedInt64Array()
 	sim.inputs = _controls_to_packed(_neutral_controls())
-	_tick_controls = _neutral_controls()
-	_tick_road = _road
-	_tick_substeps = 1
+	_tick_plan = {"model": _model, "controls": _neutral_controls(), "road": _road, "substeps": 1, "whole_native": false}
 	sim.continuous = initial.slice(BODY_SIZE)
 	return sim.reset(initial.slice(0, BODY_SIZE))
 
@@ -2400,20 +2372,27 @@ func _restore_kernel_state(combined: PackedFloat64Array, at_tick: int) -> bool:
 	return sim.restore_checkpoint(snapshot)
 
 
-## VehicleModel stage: the 31-value derivative of this tick's plan, split for the kernel. The coupled generalized
-## solve does not separate body loads; telemetry owns the forces, so the kernel's load record is zero here.
+## Both installations expose the same chassis derivative. The engine midpoint
+## is held outside RK4, so its two slots have zero stage rates.
 func _stage(body: PackedFloat64Array, continuous: PackedFloat64Array, _t: float) -> Dictionary:
-	if _uses_nitro(_model):
-		# The nitro composite integrates itself inside _tick_policy and exposes no stage derivative.
-		var zero: PackedFloat64Array = PackedFloat64Array()
-		zero.resize(continuous.size())
-		return {"loads": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), "derivative": zero,
-			"rotor_momentum": PackedFloat64Array([0.0, 0.0, 0.0]), "body_derivative": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])}
-	var combined: PackedFloat64Array = body.duplicate()
-	combined.append_array(continuous)
-	var rate: PackedFloat64Array = VehicleDynamics.stage_derivative(combined, _model, _tick_controls, _tick_road)
-	if rate.size() != VehicleDynamics.STATE_SIZE:
-		return {}
+	var rate := PackedFloat64Array()
+	# Decide at k1, after the kernel's before_step boundary. A wrapper must
+	# receive every stage and retain its right to reject the tick.
+	if not _tick_plan.has("whole_native"):
+		_tick_plan.whole_native = get_script() == GroundVehicleSession \
+			and sim.model.callback_protocol == VehicleModel.PROTOCOL_LEGACY \
+			and sim.model.stage == Callable(self, &"_stage") and sim.model.step_policy == Callable(self, &"_tick_policy") \
+			and VehicleDynamics.native_method(&"integrate_body") != null
+	if not _tick_plan.whole_native:
+		var chassis := body.duplicate()
+		chassis.append_array(continuous)
+		chassis.resize(STATE_SIZE)
+		rate = VehicleDynamics.stage_derivative(chassis, _tick_plan.model, _tick_plan.controls, _tick_plan.road)
+		if rate.size() != STATE_SIZE:
+			return {}
+	# The whole-tick policy computes k1 in C++. Simulation still needs a
+	# correctly sized stage record with zero independent loads and rates.
+	rate.resize(BODY_SIZE + continuous.size())
 	return {
 		"loads": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
 		"derivative": rate.slice(BODY_SIZE),
@@ -2423,13 +2402,9 @@ func _stage(body: PackedFloat64Array, continuous: PackedFloat64Array, _t: float)
 
 
 func _tick_policy(combined: PackedFloat64Array, t: float, dt: float, f: Callable, k1: PackedFloat64Array) -> PackedFloat64Array:
-	if _uses_nitro(_model):
-		return NitroDynamics.step(combined, _model, _tick_controls, dt, _tick_road)
-	# A wrapped or overridden stage must see every RK evaluation, including faults.
-	if get_script() != GroundVehicleSession or sim.model.callback_protocol != VehicleModel.PROTOCOL_LEGACY \
-			or sim.model.stage != Callable(self, &"_stage") or sim.model.step_policy != Callable(self, &"_tick_policy"):
-		return VehicleDynamics.tick_policy(combined, t, dt, f, k1, _tick_substeps)
-	return VehicleDynamics.integrate_plan(combined, _model, _tick_controls, dt, _tick_road, _tick_substeps, t, f, k1)
+	if _tick_plan.get("whole_native", false):
+		return VehicleDynamics.integrate_tick(combined, _tick_plan, dt)
+	return VehicleDynamics.integrate_tick(combined, _tick_plan, dt, t, f, k1)
 
 
 func _set_paused(value: bool) -> void:

@@ -3,11 +3,13 @@
 extends Node
 
 const Core = preload("res://render/shadow_core.gd")
+const Wind := preload("res://render/shadow_core_wind.gd")
 const Projected = preload("res://render/projected_shadow.gd")
 const GRASS_RADIUS := 10.0
 const GRASS_BOX := AABB(Vector3(-12, -0.4, -12), Vector3(24, 0.7, 24))
 const SLOTS := ["traffic0", "traffic1", "traffic2"]
 
+var wind: Dictionary = {}
 var grass: SubViewport
 var grass_redraw_count := 0
 var traffic: Dictionary = {}
@@ -34,6 +36,23 @@ func setup(field: Node3D, flight: Node, profile: Dictionary) -> void:
 	process_priority = 100 # after the flight camera and companion presentation
 
 
+func add_flag(flags: Array) -> void:
+	# One flag in the Club layout. Never borrow a companion's slot.
+	for flag in flags:
+		var cue := Wind.new()
+		if is_instance_valid(flag) and flag is MeshInstance3D and cue.bind_flag(flag):
+			wind["flag"] = cue
+			break
+
+
+func add_sock(projector: Node) -> bool:
+	var cue := Wind.new()
+	if wind.has("sock") or not cue.bind_sock(projector):
+		return false
+	wind["sock"] = cue
+	return true
+
+
 func set_profile(profile: Dictionary) -> void:
 	_profile = profile
 	_traffic_profile = {player = profile.traffic, soft = profile.soft, range_m = profile.range_m}
@@ -48,9 +67,7 @@ func has_layers() -> bool:
 func bind(screen: ShaderMaterial, direction: Vector3, strength: float) -> void:
 	if _screen != screen:
 		if _screen != null:
-			_disable("grass")
-			_screen.set_shader_parameter("grass_map", null)
-			for slot in SLOTS:
+			for slot: String in _layers:
 				_screen.set_shader_parameter(slot + "_opacity", 0.0)
 				_screen.set_shader_parameter(slot + "_map", null)
 		_screen = screen
@@ -70,6 +87,12 @@ func _process(_delta: float) -> void:
 	if _screen == null:
 		return
 	var camera := get_viewport().get_camera_3d()
+	for slot: String in wind:
+		var cue: Wind = wind[slot]
+		if not cue.update(self, camera, _fit, _sun, _profile):
+			_disable(slot)
+		elif _layers.get(slot, -1) != cue.redraw_count:
+			_layer(slot, cue.viewport, cue.source.global_position, cue.rows, cue.redraw_count)
 	if _profile.grass > 0 and is_instance_valid(_grass_source):
 		_update_grass(camera)
 	if _profile.traffic > 0:

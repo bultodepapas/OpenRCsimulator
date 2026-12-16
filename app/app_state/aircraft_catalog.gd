@@ -99,6 +99,16 @@ const ENTRIES := [
 		battery_data = "res://data/aircraft/battery/extra_300_electric_pack.json",
 	},
 	{
+		id = "big-gasser-123",
+		visual_family = "big-gasser-123",
+		name = "Big Gasser 123",
+		short_name = "Big Gasser 123",
+		summary = "Giant-scale aerobat · 2.64 m · 123 cc gasoline",
+		status = EXPERIMENTAL,
+		status_note = "Experimental: estimated gasoline aerobat with a 28×10 propeller; mass, handling and propulsion are not flight-validated.",
+		data = "res://data/aircraft/big_gasser_123.json",
+	},
+	{
 		id = "guaro3d-twin-porter",
 		visual_family = "guaro3d-twin-porter",
 		name = "Guaro3d Twin Porter RC",

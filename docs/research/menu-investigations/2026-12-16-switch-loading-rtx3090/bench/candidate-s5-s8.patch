@@ -1,0 +1,1119 @@
+--- a/app/ui/home_scene.gd
++++ b/app/ui/home_scene.gd
+@@ -36,6 +36,8 @@
+ const BuildCosts := preload("res://ui/home_preview_build_costs.gd") # UI-39-S3
+ const PreviewResources := preload("res://ui/home_preview_resources.gd")
+ const CustomSkin := preload("res://aircraft/custom_skin.gd")
++const GeometryCache := preload("res://ui/home_preview_geometry_cache.gd") # UI-39-S6
++const GEOMETRY_CACHE_META := &"_home_geometry_cache_key"
+ 
+ ## Render-only parked presentation. Contact points come from the visual wheels/skids;
+ ## the simulator's start state and aircraft configuration remain independent.
+@@ -74,6 +76,12 @@
+ ## Tests of cold, per-instance caches turn parking off.
+ static var parking_enabled := true
+ static var _parked: Dictionary = {} # {key, model, geometry}, or empty
++## UI-39-S5: where memory allows, more recently shown models also survive the flight, so returning Home does
++## not build them again (Ugly Stik 0.5–0.6 s and P-51 0.4–0.5 s per build on a 5900X). Most recent last, up to
++## Capacity.park_limit() models together with _parked. The shelf releases them under memory pressure.
++static var _parked_extra: Dictionary = {} # key -> {model, geometry}
++static var _parked_extra_order: Array[String] = []
++const SHELF_CHECK_SEC := 1.0
+ static var _live_homes := 0 # scenes alive; a rebuild builds its successor first and must not park a duplicate
+ var _shown_key := ""
+ var _navigation: LightingVfx
+@@ -84,6 +92,10 @@
+ # Await a Home-owned signal so removing or freeing this scene cannot leave a
+ # coroutine connected to the longer-lived SceneTree.
+ signal _preview_frame
++## UI-39-S7: emitted after a frame is drawn, and at each process step for windows that draw nothing.
++signal _preview_drawn
++var _drawn_serial := 0
++var _exiting := false # _exit_tree still reports is_inside_tree()
+ var preview_resources: Node
+ var preview_geometry: Node
+ var idle_cap_eligible := Callable()
+@@ -237,7 +249,8 @@
+ 
+ 
+ func preview_cached(id: String, paint: String) -> bool:
+-	return _preview_models.has(_preview_key(id, paint))
++	var key := _preview_key(id, paint)
++	return _preview_models.has(key) or _parked_extra.has(key) or _parked.get("key", "") == key
+ 
+ 
+ ## Procedural stock models have no scene for ResourceLoader to warm. Use vacant
+@@ -267,13 +280,14 @@
+ 	var started := Time.get_ticks_usec()
+ 	var built := _build_model(id, paint)
+ 	if built.is_empty(): return false
+-	var source := _parked_inputs(id, built, paint)
++	var share := _shares_meshes(built)
++	var source := _parked_inputs(id, built, paint, share)
+ 	if Time.get_ticks_usec() >= deadline_usec or (_needs_night_layout(lighting_config, Conditions.resolve()) and not source.has("prepared_light_layout")):
+ 		built.root.free()
+ 		return false
+ 	var pose := _parked_pose(id, built, source)
+ 	# The same parked shadow route as an interactive build of this appearance.
+-	var geometry := _parked_geometry(built, pose, source, _shares_meshes(built))
++	var geometry := _parked_geometry(built, pose, source, share)
+ 	BuildCosts.record(id, paint, Time.get_ticks_usec() - started)
+ 	if OS.get_static_memory_usage() - before > 64 * 1024 * 1024 or Time.get_ticks_usec() >= deadline_usec:
+ 		built.root.free()
+@@ -290,7 +304,7 @@
+ ## one synchronous call; the idle requirement grows with its measured cost.
+ func stage_idle_preview(id: String, paint: String, idle_msec: int) -> String:
+ 	var key := _preview_key(id, paint)
+-	if not is_inside_tree() or _preview_models.has(key) or CustomSkin.is_custom_id(paint) \
++	if not is_inside_tree() or preview_cached(id, paint) or CustomSkin.is_custom_id(paint) \
+ 			or _preview_models.size() >= Capacity.limit() or Capacity.pressure():
+ 		return "skip"
+ 	if preview_pending or presentation_pending:
+@@ -303,6 +317,30 @@
+ 	return "built" if _stage_detached(id, paint, Time.get_ticks_usec() + IDLE_BUILD_LIMIT_USEC) else "skip"
+ 
+ 
++## UI-39-S8: Godot compiles a 3D object's surface pipelines on the first frame it is in the scene tree,
++## even when it is invisible (docs/tutorials/performance/pipeline_compilations, 4.8). A predicted model
++## joins the tree hidden and disabled while Home is idle, so that work happens before it is selected.
++## Startup-staged models stay detached under the cover and are warmed the same way afterwards.
++## Returns whether a model was attached; one per call.
++func warm_detached_preview() -> bool:
++	if not is_inside_tree() or preview_pending or presentation_pending:
++		return false
++	for key: String in _preview_order:
++		var root: Variant = (_preview_models[key] as Dictionary).get("root")
++		if is_instance_valid(root) and (root as Node).get_parent() == null:
++			var model := root as Node3D
++			model.hide()
++			model.process_mode = Node.PROCESS_MODE_DISABLED
++			add_child(model)
++			return true
++	return false
++
++
++## UI-39-S6: write one queued geometry record while Home is idle.
++func flush_geometry_cache() -> bool:
++	return is_inside_tree() and not preview_pending and GeometryCache.flush_one()
++
++
+ ## Whether building this appearance would read no file: its scene and stock paint maps are loaded.
+ static func inputs_resident(id: String, paint: String) -> bool:
+ 	var scene := PreviewResources.home_path_for(id, paint)
+@@ -408,10 +446,19 @@
+ 
+ 
+ ## Lower the live gear first. The cook and the runtime compare the same local pose.
+-func _parked_inputs(id: String, built: Dictionary, paint := "") -> Dictionary:
++## UI-39-S6: without a cooked record, a geometry stored by an earlier session for the same appearance and
++## collector (`share`) is reused; otherwise the live result is queued for storage.
++func _parked_inputs(id: String, built: Dictionary, paint := "", share := false) -> Dictionary:
+ 	if not built.has("vehicle"):
+ 		Presentation.extend_gear(built)
+-	return Descriptor.lookup(id, paint, built, Catalog.is_rotorcraft(id))
++	var rotor := Catalog.is_rotorcraft(id)
++	var source := Descriptor.lookup(id, paint, built, rotor)
++	if source.is_empty():
++		var key := GeometryCache.key_for(id, paint, built, rotor, share)
++		source = GeometryCache.lookup(key, built)
++		if source.is_empty() and not key.is_empty():
++			(built.root as Node).set_meta(GEOMETRY_CACHE_META, key)
++	return source
+ 
+ 
+ func _parked_pose(id: String, built: Dictionary, source: Dictionary) -> Dictionary:
+@@ -445,8 +492,14 @@
+ 		saved.presentation = pose
+ 		return saved
+ 	pose.bounds = Presentation.mesh_bounds(built.root, built.root)
+-	var shape := PreviewGeometry.parked_shadow(built.root) if share_meshes else ProjectedShadow.collect(built.root)
+-	return {presentation = pose, extent = Shadow.model_extent(built.root), shape = shape}
++	var root := built.root as Node
++	var keep := root.has_meta(GEOMETRY_CACHE_META)
++	var shape := PreviewGeometry.parked_shadow(built.root, keep) if share_meshes else ProjectedShadow.collect(built.root, -INF, Callable(), keep)
++	var geometry := {presentation = pose, extent = Shadow.model_extent(built.root), shape = shape}
++	if keep:
++		GeometryCache.remember(str(root.get_meta(GEOMETRY_CACHE_META)), geometry)
++		root.remove_meta(GEOMETRY_CACHE_META)
++	return geometry
+ 
+ 
+ func refresh_aircraft_lighting() -> void:
+@@ -562,6 +615,17 @@
+ 			_preview_geometry[key] = parked.geometry
+ 		elif is_instance_valid(raw):
+ 			_parked = parked # a different selection: keep it for a later return to that aircraft
++	if not _preview_models.has(key) and _parked_extra.has(key):
++		var entry: Dictionary = _parked_extra[key]
++		_parked_extra.erase(key)
++		_parked_extra_order.erase(key)
++		var raw: Variant = (entry.model as Dictionary).get("root")
++		if is_instance_valid(raw):
++			var root := raw as Node
++			if root.get_parent() != null:
++				root.get_parent().remove_child(root)
++			_preview_models[key] = entry.model
++			_preview_geometry[key] = entry.geometry
+ 	return _preview_models.has(key)
+ 
+ 
+@@ -576,11 +640,37 @@
+ 	shelf.visible = false
+ 	shelf.process_mode = Node.PROCESS_MODE_DISABLED
+ 	shelf.tree_exiting.connect(_release_parked)
++	# UI-39-S5: also during a flight, memory pressure releases the extra parked models.
++	var check := Timer.new()
++	check.name = "PressureCheck"
++	check.wait_time = SHELF_CHECK_SEC
++	check.autostart = true
++	check.process_mode = Node.PROCESS_MODE_ALWAYS
++	check.timeout.connect(_release_extras_under_pressure)
++	shelf.add_child(check)
+ 	loop.root.add_child.call_deferred(shelf)
+ 
+ 
+ static func _release_parked() -> void:
+ 	_parked = {}
++	_parked_extra = {}
++	_parked_extra_order = []
++
++
++static func _release_extras_under_pressure() -> void:
++	if not _parked_extra.is_empty() and Capacity.pressure():
++		_trim_parked_extras(0)
++
++
++## Oldest first. Freed at the end of the frame, like an evicted Home model.
++static func _trim_parked_extras(limit: int) -> void:
++	while _parked_extra_order.size() > maxi(0, limit):
++		var key: String = _parked_extra_order.pop_front()
++		var entry: Dictionary = _parked_extra.get(key, {})
++		_parked_extra.erase(key)
++		var raw: Variant = (entry.get("model", {}) as Dictionary).get("root")
++		if is_instance_valid(raw):
++			(raw as Node).queue_free()
+ 
+ 
+ ## Parks the model on show for the next Home (see PREVIEW_SHELF), only into a shelf that is in the tree, and never
+@@ -614,11 +704,57 @@
+ 	_parked = {key = _shown_key, model = model, geometry = geometry}
+ 	if not previous.is_empty():
+ 		var old: Variant = previous.model.get("root")
+-		if is_instance_valid(old): (old as Node).queue_free()
++		if is_instance_valid(old) and Capacity.park_limit() > 1 and not _parked_extra.has(previous.key):
++			_parked_extra[previous.key] = {model = previous.model, geometry = previous.geometry}
++			_parked_extra_order.push_front(previous.key) # older than everything this Home parks
++		elif is_instance_valid(old): (old as Node).queue_free()
++
++
++## UI-39-S5: the other models this Home showed most recently follow the model on show onto the shelf.
++func _park_recent_previews() -> void:
++	var limit := Capacity.park_limit() - 1
++	var loop := Engine.get_main_loop() as SceneTree
++	if not parking_enabled or _live_homes > 0 or limit <= 0 or loop == null or loop.root == null:
++		return
++	var shelf := loop.root.get_node_or_null(NodePath(String(PREVIEW_SHELF))) as Node3D
++	if shelf == null or not shelf.is_inside_tree() or shelf.is_queued_for_deletion() or Capacity.pressure():
++		return
++	var recent: Array[String] = []
++	for index in range(_preview_order.size() - 1, -1, -1):
++		var key: String = _preview_order[index]
++		if recent.size() >= limit:
++			break
++		if key == _shown_key or not _preview_models.has(key) or not _preview_geometry.has(key) or _parked_extra.has(key):
++			continue
++		var model: Dictionary = _preview_models[key]
++		var raw: Variant = model.get("root")
++		if model.get("home_native_texture_scene", false) or not is_instance_valid(raw):
++			continue
++		var root := raw as Node3D
++		var kit := root.get_node_or_null("NightKit")
++		if kit != null:
++			root.remove_child(kit)
++			kit.free()
++		if root.get_parent() != null:
++			root.get_parent().remove_child(root)
++		root.hide()
++		root.process_mode = Node.PROCESS_MODE_INHERIT # the shelf itself is disabled
++		shelf.add_child(root)
++		_parked_extra[key] = {model = model, geometry = (_preview_geometry[key] as Dictionary).duplicate()}
++		_preview_models.erase(key)
++		_preview_geometry.erase(key)
++		recent.push_front(key)
++	_parked_extra_order.append_array(recent) # oldest of this Home first
++	_trim_parked_extras(limit)
+ 
+ 
+ ## Releases a parked preview (tests, and anything that needs every Home model freed now).
+ static func discard_parked_preview() -> void:
++	for key: String in _parked_extra_order:
++		var raw: Variant = (_parked_extra[key].model as Dictionary).get("root")
++		if is_instance_valid(raw): (raw as Node).free()
++	_parked_extra = {}
++	_parked_extra_order = []
+ 	var parked := _parked
+ 	_parked = {}
+ 	if not parked.is_empty():
+@@ -633,6 +769,7 @@
+ 		_live_homes -= 1
+ 		_release_detached_previews()
+ 		_park_shown_preview()
++		_park_recent_previews()
+ 
+ 
+ func _prepare_preview(id: String, livery: String, generation: int) -> void:
+@@ -701,9 +838,10 @@
+ 
+ func _admit_ready_preview(ok: bool, id: String, livery: String, generation: int, admission_frame: int) -> void:
+ 	if not _current_preview(id, livery, generation): return
+-	# Empty paths and retained resources complete inline. Only defer their expensive consumer.
++	# Empty paths and retained resources complete inline. Only defer their expensive consumer, and only
++	# until the selection's feedback frame has been drawn (UI-39-S7), not to the next process step.
+ 	if ok and Engine.get_process_frames() == admission_frame:
+-		await _preview_frame
++		await _after_draw()
+ 	_preview_resource_ready(ok, id, livery, generation)
+ 
+ 
+@@ -755,6 +893,7 @@
+ 
+ 
+ func _exit_tree() -> void:
++	_exiting = true
+ 	BuildCosts.save()
+ 	_release_navigation(true)
+ 	_preview_generation += 1
+@@ -763,6 +902,9 @@
+ 	# reject the old work before the relay is disconnected, even when processing
+ 	# is disabled or the scene is freed immediately after detachment.
+ 	_preview_frame.emit()
++	_preview_drawn.emit()
++	if RenderingServer.frame_post_draw.is_connected(_relay_drawn):
++		RenderingServer.frame_post_draw.disconnect(_relay_drawn)
+ 	if get_tree().process_frame.is_connected(_relay_preview_frame):
+ 		get_tree().process_frame.disconnect(_relay_preview_frame)
+ 	_discard_preview_candidate()
+@@ -771,6 +913,7 @@
+ 
+ 
+ func _enter_tree() -> void:
++	_exiting = false
+ 	get_tree().process_frame.connect(_relay_preview_frame)
+ 	if is_node_ready(): _frame_aircraft.call_deferred()
+ 	# Ground-vehicle/failed-flight routes may temporarily detach the same Home.
+@@ -779,6 +922,24 @@
+ 
+ func _relay_preview_frame() -> void:
+ 	_preview_frame.emit()
++	_preview_drawn.emit() # windows that draw nothing (headless, minimized) resume at the next step
++
++
++## UI-39-S7: resume once the current frame has been drawn. A miss whose inputs are already loaded
++## builds right after its feedback draw instead of at the next process step, one frame earlier.
++## When nothing draws, the next process step resumes the wait instead.
++func _after_draw() -> void:
++	var serial := _drawn_serial
++	var frame := Engine.get_process_frames()
++	while is_inside_tree() and not _exiting and _drawn_serial == serial and Engine.get_process_frames() == frame:
++		if not RenderingServer.frame_post_draw.is_connected(_relay_drawn):
++			RenderingServer.frame_post_draw.connect(_relay_drawn, CONNECT_ONE_SHOT)
++		await _preview_drawn
++
++
++func _relay_drawn() -> void:
++	_drawn_serial += 1
++	_preview_drawn.emit()
+ 
+ 
+ func preview_state() -> String:
+@@ -832,7 +993,8 @@
+ 		return
+ 	_trace_preview_stage(generation, "pose")
+ 	var pose_started := Time.get_ticks_usec()
+-	var source := _parked_inputs(id, built, livery)
++	var share := _shares_meshes(built)
++	var source := _parked_inputs(id, built, livery, share)
+ 	var presentation := _parked_pose(id, built, source)
+ 	blocked_usec += Time.get_ticks_usec() - pose_started
+ 	if Time.get_ticks_usec() - pose_started >= POSE_BUDGET_USEC:
+@@ -843,7 +1005,7 @@
+ 			return
+ 	_trace_preview_stage(generation, "geometry")
+ 	var geometry_started := Time.get_ticks_usec()
+-	var geometry := _parked_geometry(built, presentation, source, _shares_meshes(built))
++	var geometry := _parked_geometry(built, presentation, source, share)
+ 	BuildCosts.record(id, livery, blocked_usec + Time.get_ticks_usec() - geometry_started)
+ 	if Catalog.is_rotorcraft(id): HeliNightLights.attach(built)
+ 	if not geometry.has("prepared_light_layout") and not geometry.has("light_layout") and not vehicle and not Catalog.is_rotorcraft(id) and _needs_night_layout(lighting_config, Conditions.resolve()):
+--- a/app/ui/home_preview_capacity.gd
++++ b/app/ui/home_preview_capacity.gd
+@@ -17,8 +17,16 @@
+ const RAM_FLOOR := 2 * GIB
+ const VIDEO_FLOOR := 3 * GIB / 2
+ 
++## UI-39-S5: models kept through a flight, including the one on show. Every device parks the model on
++## show; a high tier with at least PARK_VRAM_GB of graphics memory parks PARK_HIGH, other raised tiers
++## PARK_MEDIUM. The shelf releases the extras under memory pressure.
++const PARK_HIGH := 8
++const PARK_MEDIUM := 3
++const PARK_VRAM_GB := 12
++
+ ## Tests set a limit; OPENRC_HOME_PREVIEW_MODELS=<n> does the same at launch for A/B measurements.
+ static var override := -1
++static var park_override := -1
+ ## Tests replace the pressure reading.
+ static var pressure_probe := Callable()
+ static var _limit := -1
+@@ -39,6 +47,17 @@
+ 	return _limit
+ 
+ 
++static func park_limit() -> int:
++	if park_override > 0:
++		return park_override
++	var models := limit()
++	if models <= BASE:
++		return 1
++	if models >= HIGH and int(_device_gpu().get("vram_gb", 0)) >= PARK_VRAM_GB:
++		return mini(PARK_HIGH, models)
++	return mini(PARK_MEDIUM, models)
++
++
+ ## The retained-model limit for a device. Unified-memory Macs report an integrated GPU.
+ static func tier_limit(memory: Dictionary, gpu: Dictionary) -> int:
+ 	var physical := int(memory.get("physical", 0))
+--- a/app/app_root.gd
++++ b/app/app_root.gd
+@@ -744,6 +744,10 @@
+ 		var key := "%d|%s|%s|%d" % [home_scene.get_instance_id(), vehicle, focus, direction]
+ 		_preview_stream.tick(_home_preview_resources, key, _next_roster_target.bind(vehicle, direction, focus), now)
+ 	_stage_idle_preview(now)
++	# UI-39-S8: one detached prediction per turn joins the tree hidden, after the same short idle time.
++	if now - _preview_stream.context_since_msec >= HomeScene.IDLE_QUICK_MSEC:
++		if not home_scene.warm_detached_preview():
++			home_scene.flush_geometry_cache() # UI-39-S6
+ 	_prewarm_rotorcraft_session(now)
+ 
+ 
+--- a/app/render/projected_shadow.gd
++++ b/app/render/projected_shadow.gd
+@@ -69,14 +69,14 @@
+ ## would cast a visibly frozen streak while the rendered prop rotates.
+ ## SA-03: unless `min_height` crops it (static scenery), meshes under an articulated node are returned as `parts`
+ ## in that node's frame; `mesh` holds the rest. `bounds` and `triangles` always cover the whole bind-time model.
+-static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Callable()) -> Dictionary:
++static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Callable(), keep_vertices := false) -> Dictionary:
+ 	var aircraft := min_height == -INF
+ 	var entries := mesh_entries(model, aircraft)
+ 	var faces: Array[PackedVector3Array] = []
+ 	for entry: Dictionary in entries:
+ 		var instance := entry.instance as MeshInstance3D
+ 		faces.append(casting_faces(instance) if aircraft else instance.mesh.get_faces())
+-	return assemble(model, entries, faces, min_height, caster_lookup)
++	return assemble(model, entries, faces, min_height, caster_lookup, keep_vertices)
+ 
+ 
+ ## SA-05: whether a mesh surface casts a native directional shadow, so the aircraft mask keeps the same caster set.
+@@ -296,8 +296,10 @@
+ 
+ 
+ ## Merge entry faces (in each mesh's own frame) into the static mesh and articulated parts.
++## `keep_vertices` (UI-39-S6) also returns the CPU triangle arrays the meshes were built from, as
++## `vertices` on the shape and on each part, so Home can store them without reading meshes back.
+ static func assemble(model: Node3D, entries: Array[Dictionary], faces: Array[PackedVector3Array],
+-		min_height: float = -INF, caster_lookup := Callable()) -> Dictionary:
++		min_height: float = -INF, caster_lookup := Callable(), keep_vertices := false) -> Dictionary:
+ 	var vertices := PackedVector3Array()
+ 	var total := 0
+ 	var part_vertices: Dictionary = {} # Node3D -> PackedVector3Array in the part frame
+@@ -353,7 +355,11 @@
+ 				cooked_carriers += 1
+ 			parts.append({path = model.get_path_to(part), mesh = part_mesh, bounds = _mesh_box(part_mesh, local),
+ 				rest = part_rest[part], triangles = indices / 3})
++			if keep_vertices:
++				parts.back().vertices = local
+ 		shape.parts = parts
++	if keep_vertices and cooked_carriers == 0 and merged != null:
++		shape.vertices = vertices
+ 	if cooked_carriers > 0:
+ 		shape.representation = "cooked-caster"
+ 		shape.source_triangles = total / 3
+--- a/app/ui/home_preview_geometry.gd
++++ b/app/ui/home_preview_geometry.gd
+@@ -11,10 +11,12 @@
+ 
+ ## Keep the full collector for moving parts and the meshes that determine the
+ ## frame. Static interior meshes can use their existing GPU buffers directly.
+-static func parked_shadow(model: Node3D) -> Dictionary:
++## `keep_vertices` (UI-39-S6): see ProjectedShadow.assemble. Shared parts carry `shared` and reference
++## the model's own mesh at `path`.
++static func parked_shadow(model: Node3D, keep_vertices := false) -> Dictionary:
+ 	var entries := Projected.mesh_entries(model)
+ 	if entries.size() > MAX_MASK_PARTS:
+-		return Projected.collect(model)
++		return Projected.collect(model, -INF, Callable(), keep_vertices)
+ 	var boxes: Array[AABB] = []
+ 	var envelope := AABB()
+ 	for entry: Dictionary in entries:
+@@ -35,7 +37,7 @@
+ 				continue
+ 		collected.append(entry)
+ 		faces.append(Projected.casting_faces(entry.instance))
+-	var shape := Projected.assemble(model, collected, faces)
++	var shape := Projected.assemble(model, collected, faces, -INF, Callable(), keep_vertices)
+ 	# Rotated boxes can overstate the extent. Only skip a read when the exact
+ 	# bounds already contain the entire conservative box of that instance.
+ 	var parts: Array[Dictionary] = []
+@@ -48,9 +50,9 @@
+ 			faces.append(Projected.casting_faces(instance))
+ 		else:
+ 			parts.append({path = model.get_path_to(instance), mesh = instance.mesh, rest = entry.to_model,
+-				bounds = instance.mesh.get_aabb(), triangles = candidates[i]})
++				bounds = instance.mesh.get_aabb(), triangles = candidates[i], shared = true})
+ 	if collected.size() != first_count:
+-		shape = Projected.assemble(model, collected, faces)
++		shape = Projected.assemble(model, collected, faces, -INF, Callable(), keep_vertices)
+ 	if not parts.is_empty():
+ 		for part: Dictionary in parts:
+ 			shape.triangles += part.triangles
+--- /dev/null
++++ b/app/ui/home_preview_geometry_cache.gd
+@@ -0,0 +1,302 @@
++## UI-39-S6: parked Home geometry kept in the player profile for appearances without a cooked record.
++## The cooked catalog matches only the device it was cooked on, so other devices computed the pose, frame
++## bounds and shadow of every first visit live: 40–290 ms per appearance on a 5900X
++## (docs/research/menu-investigations/2026-12-16-switch-loading-rtx3090/README.md). A later session reuses
++## that work when the appearance's identity is unchanged: its model manifest or source scene, paint,
++## structural node and mesh layout (HomePreviewDescriptor.geometry_key without mesh readback), scene
++## detail, engine and the derivation code. Records hold plain values only; nothing in the profile is
++## deserialized into an object. Triangles come from the CPU arrays the shadow was assembled from, so
++## no mesh is read back. Writes wait for idle turns.
++extends RefCounted
++
++const Descriptor := preload("res://ui/home_preview_descriptor.gd")
++const Projected := preload("res://render/projected_shadow.gd")
++const Catalog := preload("res://app_state/aircraft_catalog.gd")
++const PreviewResources := preload("res://ui/home_preview_resources.gd")
++const VehiclePreview := preload("res://ui/home_vehicle_preview.gd")
++const SOURCE_DIGEST := "res://addons/home_preview_export/source_digest.gd"
++const BUILD_INFO := "res://build_info.json"
++const DIRECTORY := "user://home_preview_geometry"
++const INDEX := "index.cfg"
++const FORMAT := 2
++const ENTRY_LIMIT := 96
++const BYTE_LIMIT := 192 * 1024 * 1024
++const PENDING_LIMIT := 8
++
++## Headless runs (tests and tools) never touch the player profile; OPENRC_HOME_GEOMETRY_CACHE=off disables it.
++static var enabled := DisplayServer.get_name() != "headless" and OS.get_environment("OPENRC_HOME_GEOMETRY_CACHE") != "off"
++static var directory := DIRECTORY
++static var hits := 0
++static var _identity := ""
++static var _loaded := false
++static var _index: Dictionary = {} # key -> {file, bytes}
++static var _order: Array[String] = [] # least recently used first
++static var _pending: Array[Dictionary] = [] # {key, bytes}
++
++
++## Build, renderer-independent code and engine identity. Empty disables the cache.
++## A package uses its Home cook stamp, or else the clean commit its build info records (an export
++## with stale cook inputs carries no stamp); a dirty or manual export keeps the cache off.
++static func identity() -> String:
++	if not _identity.is_empty():
++		return _identity
++	var stamp: Variant = JSON.parse_string(FileAccess.get_file_as_string(Descriptor.STAMP)) if FileAccess.file_exists(Descriptor.STAMP) else null
++	var packaged := FileAccess.file_exists("res://project.binary") or OS.has_feature("template")
++	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUILD_INFO)) if packaged and FileAccess.file_exists(BUILD_INFO) else null
++	var derive := ""
++	if stamp == null and not packaged and ResourceLoader.exists(SOURCE_DIGEST):
++		var digest := load(SOURCE_DIGEST) as Script
++		if digest != null and digest.has_method("derive_digest"):
++			derive = digest.derive_digest()
++	var code := code_identity(stamp, packaged, info, derive)
++	if code.is_empty():
++		return ""
++	_identity = "%d|%s|%s|%s" % [FORMAT, Descriptor.format_key(), code, str(ProjectSettings.get_setting("application/config/version", ""))]
++	return _identity
++
++
++## The derivation-code part of the identity, from the cook stamp, a package's build info or a checkout digest.
++static func code_identity(stamp: Variant, packaged: bool, info: Variant, derive: String) -> String:
++	if stamp is Dictionary and not str(stamp.get("source", "")).is_empty():
++		return "cook:" + str(stamp.source)
++	if packaged:
++		if info is Dictionary and info.get("dirty") == false and str(info.get("commit", "")).length() >= 7:
++			return "commit:" + str(info.commit)
++		return ""
++	return "source:" + derive if not derive.is_empty() else ""
++
++
++## The appearance key for a freshly built model. Empty when the inputs cannot be identified.
++static func key_for(id: String, paint: String, model: Dictionary, rotor: bool, share: bool) -> String:
++	if not enabled or identity().is_empty() or Descriptor.built_is_custom(model):
++		return ""
++	var source := str(model.get("model_manifest_sha256", ""))
++	if source.is_empty():
++		# RC vehicles have no model manifest: identify their scene and paint data by file stamp.
++		var scene := PreviewResources.path_for(id, paint)
++		if scene.is_empty() or not FileAccess.file_exists(scene):
++			return ""
++		source = _stamp(scene) + "|" + _stamp(scene + ".import") + "|" + _stamp("res://data/vehicle_paints.json")
++	var structure := Descriptor.geometry_key(model, rotor, false)
++	if structure.is_empty():
++		return ""
++	var root := model.root as Node
++	var inputs := [identity(), id, paint, source, str(root.get_meta("asset_sha256", "")), structure, share]
++	return Descriptor._digest(var_to_bytes(inputs))
++
++
++## Recreate a stored geometry for `model`, or {} on any mismatch.
++static func lookup(key: String, model: Dictionary) -> Dictionary:
++	if key.is_empty():
++		return {}
++	_load()
++	var entry: Dictionary = _index.get(key, {})
++	if entry.is_empty():
++		return {}
++	var start := Time.get_ticks_usec()
++	var path := directory.path_join(str(entry.file))
++	var bytes := FileAccess.get_file_as_bytes(path)
++	if bytes.is_empty() or bytes.size() > Descriptor.MAX_RECORD_BYTES or bytes.size() != int(entry.bytes) \
++			or Descriptor._digest(bytes) != str(entry.sha256):
++		_forget(key) # a damaged vertex array can still decode; only the recorded digest proves the bytes
++		return {}
++	var record: Variant = bytes_to_var(bytes) # no objects: a profile file never creates one
++	var geometry := _restore(record, key, model.root as Node3D)
++	if geometry.is_empty():
++		_forget(key)
++		return {}
++	_order.erase(key)
++	_order.append(key)
++	hits += 1
++	geometry.descriptor_route = "profile"
++	geometry.descriptor_lookup_usec = Time.get_ticks_usec() - start
++	return geometry
++
++
++## Queue a live geometry for an idle write. Drops the CPU arrays from the live shape either way.
++static func remember(key: String, geometry: Dictionary) -> void:
++	var shape: Dictionary = geometry.get("shape", {})
++	var vertices: Variant = shape.get("vertices")
++	var parts: Array = shape.get("parts", [])
++	var record := {}
++	if not key.is_empty():
++		_load()
++	if not key.is_empty() and _index.get(key, {}).is_empty() and _pending.size() < PENDING_LIMIT and vertices is PackedVector3Array \
++			and shape.get("bounds") is AABB and geometry.get("presentation") is Dictionary and geometry.get("extent") is Vector2:
++		var stored_parts := []
++		var complete := true
++		for part: Dictionary in parts:
++			var local: Variant = part.get("vertices")
++			if part.get("shared", false):
++				stored_parts.append({path = part.path, rest = part.rest, bounds = part.bounds, triangles = part.triangles, shared = true})
++			elif local is PackedVector3Array:
++				stored_parts.append({path = part.path, rest = part.rest, bounds = part.bounds, triangles = part.triangles, vertices = local})
++			else:
++				complete = false
++				break
++		if complete:
++			record = {format = FORMAT, key = key, presentation = _plain_presentation(geometry.presentation), extent = geometry.extent,
++				shape = {bounds = shape.bounds, triangles = shape.triangles, vertices = vertices, parts = stored_parts,
++					representation = str(shape.get("representation", ""))}}
++	shape.erase("vertices")
++	for part: Dictionary in parts:
++		part.erase("vertices")
++	if record.is_empty():
++		return
++	var bytes := var_to_bytes(record)
++	if bytes.size() <= Descriptor.MAX_RECORD_BYTES:
++		_pending.append({key = key, bytes = bytes})
++
++
++## Write one queued record. Returns whether one was written.
++static func flush_one() -> bool:
++	if not enabled or _pending.is_empty():
++		return false
++	_load()
++	var item: Dictionary = _pending.pop_front()
++	if not _index.get(item.key, {}).is_empty():
++		return false
++	DirAccess.make_dir_recursive_absolute(directory)
++	var name: String = str(item.key).substr(0, 32) + ".bin"
++	var temporary := directory.path_join(name + ".tmp")
++	var file := FileAccess.open(temporary, FileAccess.WRITE)
++	if file == null or not file.store_buffer(item.bytes):
++		return false
++	file.close()
++	if DirAccess.rename_absolute(temporary, directory.path_join(name)) != OK:
++		DirAccess.remove_absolute(temporary)
++		return false
++	_index[item.key] = {file = name, bytes = (item.bytes as PackedByteArray).size(), sha256 = Descriptor._digest(item.bytes)}
++	_order.append(item.key)
++	_prune()
++	_save_index()
++	return true
++
++
++static func pending() -> int:
++	return _pending.size()
++
++
++static func clear() -> void:
++	_loaded = false
++	_identity = ""
++	_index = {}
++	_order = []
++	_pending = []
++	hits = 0
++
++
++static func _restore(record: Variant, key: String, root: Node3D) -> Dictionary:
++	if not record is Dictionary or record.get("format") != FORMAT or record.get("key") != key:
++		return {}
++	var pose: Variant = record.get("presentation")
++	var extent: Variant = record.get("extent")
++	var shape: Variant = record.get("shape")
++	if not pose is Dictionary or not extent is Vector2 or not extent.is_finite() or not shape is Dictionary:
++		return {}
++	if not pose.has_all(["alignment", "bounds", "lift", "contacts", "grounded"]) or not pose.alignment is Basis \
++			or not pose.alignment.is_finite() or not pose.bounds is AABB or not pose.bounds.is_finite() \
++			or typeof(pose.lift) != TYPE_FLOAT or not is_finite(pose.lift):
++		return {}
++	var vertices: Variant = shape.get("vertices")
++	if not vertices is PackedVector3Array or vertices.is_empty() or vertices.size() % 3 != 0 \
++			or not shape.get("bounds") is AABB or not shape.bounds.is_finite() or typeof(shape.get("triangles")) != TYPE_INT:
++		return {}
++	var parts: Array[Dictionary] = []
++	for item: Variant in shape.get("parts", []):
++		if not item is Dictionary or not item.get("path") is NodePath or not item.get("rest") is Transform3D \
++				or not item.get("bounds") is AABB or typeof(item.get("triangles")) != TYPE_INT:
++			return {}
++		var node := root.get_node_or_null(item.path)
++		if not node is Node3D:
++			return {}
++		var mesh: Mesh
++		if item.get("shared", false):
++			if not node is MeshInstance3D or (node as MeshInstance3D).mesh == null:
++				return {}
++			mesh = (node as MeshInstance3D).mesh
++		else:
++			var local: Variant = item.get("vertices")
++			if not local is PackedVector3Array or local.is_empty() or local.size() % 3 != 0:
++				return {}
++			mesh = Projected._mesh(local)
++		var part := {path = item.path, mesh = mesh, rest = item.rest, bounds = item.bounds, triangles = item.triangles}
++		if item.get("shared", false):
++			part.shared = true
++		parts.append(part)
++	var restored := {mesh = Projected._mesh(vertices), bounds = shape.bounds, triangles = shape.triangles}
++	if not parts.is_empty():
++		restored.parts = parts
++	if not str(shape.get("representation", "")).is_empty():
++		restored.representation = str(shape.representation)
++	return {presentation = (pose as Dictionary).duplicate(true), extent = extent, shape = restored}
++
++
++static func _plain_presentation(pose: Dictionary) -> Dictionary:
++	var plain := {}
++	for key: String in ["alignment", "bounds", "lift", "contacts", "grounded", "propeller_angle"]:
++		if pose.has(key):
++			plain[key] = pose[key]
++	return plain
++
++
++static func _stamp(path: String) -> String:
++	if not FileAccess.file_exists(path):
++		return "absent"
++	return "%d:%d" % [FileAccess.get_size(path), FileAccess.get_modified_time(path)]
++
++
++static func _load() -> void:
++	if _loaded:
++		return
++	_loaded = true
++	_index = {}
++	_order = []
++	var cfg := ConfigFile.new()
++	var path := directory.path_join(INDEX)
++	if identity().is_empty() or not FileAccess.file_exists(path):
++		return
++	if cfg.load(path) != OK or cfg.get_value("cache", "identity", "") != identity():
++		# Another build, engine or derivation: its records can never match. Release them.
++		for name in DirAccess.get_files_at(directory):
++			if name.ends_with(".bin") or name.ends_with(".tmp"):
++				DirAccess.remove_absolute(directory.path_join(name))
++		DirAccess.remove_absolute(path)
++		return
++	var stored: Variant = cfg.get_value("cache", "entries", [])
++	if not stored is Array or (stored as Array).size() > ENTRY_LIMIT:
++		return
++	for item: Variant in stored:
++		if item is Array and (item as Array).size() == 4 and item[0] is String and item[1] is String \
++				and typeof(item[2]) == TYPE_INT and item[3] is String and str(item[1]).is_valid_filename() and str(item[1]).ends_with(".bin"):
++			_index[item[0]] = {file = item[1], bytes = item[2], sha256 = item[3]}
++			_order.append(item[0])
++
++
++static func _save_index() -> void:
++	var entries := []
++	for key: String in _order:
++		entries.append([key, _index[key].file, _index[key].bytes, _index[key].sha256])
++	var cfg := ConfigFile.new()
++	cfg.set_value("cache", "identity", identity())
++	cfg.set_value("cache", "entries", entries)
++	cfg.save(directory.path_join(INDEX))
++
++
++static func _prune() -> void:
++	var total := 0
++	for key: String in _order:
++		total += int(_index[key].bytes)
++	while not _order.is_empty() and (_order.size() > ENTRY_LIMIT or total > BYTE_LIMIT):
++		var key: String = _order[0]
++		total -= int(_index[key].bytes)
++		_forget(key)
++
++
++static func _forget(key: String) -> void:
++	var entry: Dictionary = _index.get(key, {})
++	_index.erase(key)
++	_order.erase(key)
++	if not entry.is_empty():
++		DirAccess.remove_absolute(directory.path_join(str(entry.file)))
++		_save_index()
+--- /dev/null
++++ b/app/ui/home_preview_geometry_cache.gd.uid
+@@ -0,0 +1 @@
++uid://bnk3mpwi7nab0
+--- /dev/null
++++ b/app/tests/test_home_preview_geometry_cache.gd
+@@ -0,0 +1,169 @@
++extends SceneTree
++## UI-39-S6: a later session reuses the parked geometry of an unchanged appearance, equal to the live result,
++## and refuses missing, corrupted or foreign records without leaving files behind.
++
++const GeometryCache := preload("res://ui/home_preview_geometry_cache.gd")
++const DIRECTORY := "user://test_home_preview_geometry_cache"
++const CASES := [["guaro3d-twin-porter", "", true], ["gp-extra-300s-60", "", true], ["rc-blimp-5m", "tiburon-blanco", true],
++	["jensen-das-ugly-stik-60", "", false]]
++
++var _checks := 0
++var _failures := 0
++
++
++func _initialize() -> void:
++	_run.call_deferred()
++
++
++func _run() -> void:
++	GeometryCache.enabled = true
++	GeometryCache.directory = DIRECTORY
++	_remove_directory()
++	GeometryCache.clear()
++	var home: Node3D = load("res://ui/home_scene.gd").new()
++	root.add_child(home)
++	await process_frame
++	_check("the source checkout has a derivation identity", not GeometryCache.identity().is_empty())
++	# Home construction stores its own first model. Start every case from an empty profile.
++	_check("Home construction queues its first model", GeometryCache.pending() == 1)
++	_remove_directory()
++	GeometryCache.clear()
++	for case: Array in CASES:
++		_round_trip(home, case[0], case[1], case[2])
++	_code_identity()
++	_corruption(home)
++	_foreign_identity(home)
++	home.free()
++	load("res://ui/home_scene.gd").discard_parked_preview()
++	_remove_directory()
++	GeometryCache.clear()
++	GeometryCache.directory = GeometryCache.DIRECTORY
++	GeometryCache.enabled = false
++	print("Home preview geometry cache: %d checks, %d failed" % [_checks, _failures])
++	quit(1 if _failures else 0)
++
++
++func _build(home: Node3D, id: String, paint: String, share: bool) -> Dictionary:
++	var built: Dictionary = home._build_model(id, paint)
++	var source: Dictionary = home._parked_inputs(id, built, paint, share)
++	var pose: Dictionary = home._parked_pose(id, built, source)
++	var geometry: Dictionary = home._parked_geometry(built, pose, source, share)
++	return {built = built, source = source, geometry = geometry}
++
++
++func _round_trip(home: Node3D, id: String, paint: String, share: bool) -> void:
++	var live := _build(home, id, paint, share)
++	_check(id + " misses on the first visit", live.source.is_empty())
++	_check(id + " live shape no longer holds its CPU arrays", not live.geometry.shape.has("vertices")
++		and live.geometry.shape.get("parts", []).all(func(part: Dictionary) -> bool: return not part.has("vertices")))
++	_check(id + " queues one record", GeometryCache.pending() == 1)
++	_check(id + " writes it on an idle turn", GeometryCache.flush_one() and GeometryCache.pending() == 0)
++	GeometryCache.clear() # a new session: no state but the profile
++	var again := _build(home, id, paint, share)
++	_check(id + " a later session reuses the record", again.source.get("descriptor_route", "") == "profile")
++	var a: Dictionary = live.geometry
++	var b: Dictionary = again.geometry
++	_check(id + " keeps the pose", a.presentation.alignment.is_equal_approx(b.presentation.alignment)
++		and is_equal_approx(a.presentation.lift, b.presentation.lift) and a.presentation.grounded == b.presentation.grounded
++		and a.presentation.bounds.is_equal_approx(b.presentation.bounds))
++	_check(id + " keeps the parked transform", live.built.root.transform.is_equal_approx(again.built.root.transform))
++	_check(id + " keeps the shadow extent", a.extent.is_equal_approx(b.extent))
++	_check(id + " keeps the shadow bounds and triangle count", a.shape.bounds.is_equal_approx(b.shape.bounds)
++		and a.shape.triangles == b.shape.triangles and a.shape.get("representation", "") == b.shape.get("representation", ""))
++	_check(id + " keeps the static caster triangles", _vertices(a.shape.mesh) == _vertices(b.shape.mesh))
++	var parts_a: Array = a.shape.get("parts", [])
++	var parts_b: Array = b.shape.get("parts", [])
++	var same_parts := parts_a.size() == parts_b.size()
++	for index in mini(parts_a.size(), parts_b.size()):
++		var pa: Dictionary = parts_a[index]
++		var pb: Dictionary = parts_b[index]
++		same_parts = same_parts and pa.path == pb.path and pa.rest.is_equal_approx(pb.rest) and pa.triangles == pb.triangles
++		if pa.get("shared", false):
++			same_parts = same_parts and pb.mesh == (again.built.root.get_node(pb.path) as MeshInstance3D).mesh
++		else:
++			same_parts = same_parts and _vertices(pa.mesh) == _vertices(pb.mesh)
++	_check(id + " keeps every part, rebinding shared meshes to the new model", same_parts)
++	live.built.root.free()
++	again.built.root.free()
++
++
++func _code_identity() -> void:
++	_check("a cook stamp identifies the code", GeometryCache.code_identity({"source": "abc"}, true, null, "") == "cook:abc")
++	_check("a clean package commit identifies the code", GeometryCache.code_identity(null, true,
++		{"commit": "2d76dd4de0", "dirty": false}, "") == "commit:2d76dd4de0")
++	_check("a dirty package keeps the cache off", GeometryCache.code_identity(null, true, {"commit": "2d76dd4de0", "dirty": true}, "").is_empty())
++	_check("a manual export keeps the cache off", GeometryCache.code_identity(null, true, {"commit": "", "dirty": false}, "").is_empty()
++		and GeometryCache.code_identity(null, true, null, "").is_empty())
++	_check("a checkout uses its derivation digest", GeometryCache.code_identity(null, false, null, "f00d") == "source:f00d"
++		and GeometryCache.code_identity(null, false, null, "").is_empty())
++
++
++func _corruption(home: Node3D) -> void:
++	var id := "openrc-fpv5-x1"
++	var first := _build(home, id, "", true)
++	GeometryCache.flush_one()
++	first.built.root.free()
++	var files := Array(DirAccess.get_files_at(DIRECTORY)).filter(func(name: String) -> bool: return name.ends_with(".bin"))
++	var written := files.size()
++	var key: String = GeometryCache._order.back()
++	var path := DIRECTORY.path_join(str(GeometryCache._index[key].file))
++	var bytes := FileAccess.get_file_as_bytes(path)
++	bytes[bytes.size() / 2] = bytes[bytes.size() / 2] ^ 0x5a
++	var file := FileAccess.open(path, FileAccess.WRITE)
++	file.store_buffer(bytes)
++	file.close()
++	GeometryCache.clear()
++	var again := _build(home, id, "", true)
++	_check("a corrupted record is refused", again.source.is_empty())
++	_check("a refused record is removed", not FileAccess.file_exists(path)
++		and Array(DirAccess.get_files_at(DIRECTORY)).filter(func(name: String) -> bool: return name.ends_with(".bin")).size() == written - 1)
++	GeometryCache.flush_one()
++	again.built.root.free()
++	var truncated := FileAccess.open(DIRECTORY.path_join(str(GeometryCache._index[GeometryCache._order.back()].file)), FileAccess.WRITE)
++	truncated.store_buffer(PackedByteArray([1, 2, 3]))
++	truncated.close()
++	GeometryCache.clear()
++	var third := _build(home, id, "", true)
++	_check("a record of the wrong size is refused", third.source.is_empty())
++	third.built.root.free()
++	GeometryCache._pending.clear()
++
++
++func _foreign_identity(home: Node3D) -> void:
++	var cfg := ConfigFile.new()
++	cfg.load(DIRECTORY.path_join(GeometryCache.INDEX))
++	cfg.set_value("cache", "identity", "another build")
++	cfg.save(DIRECTORY.path_join(GeometryCache.INDEX))
++	GeometryCache.clear()
++	var other := _build(home, "guaro3d-twin-porter", "", true)
++	_check("another build's records are never used", other.source.is_empty())
++	_check("another build's records are released", Array(DirAccess.get_files_at(DIRECTORY)).filter(
++		func(name: String) -> bool: return name.ends_with(".bin")).is_empty())
++	other.built.root.free()
++	GeometryCache._pending.clear()
++	GeometryCache.enabled = false
++	GeometryCache.clear()
++	var disabled := _build(home, "guaro3d-twin-porter", "", true)
++	_check("a disabled cache stores nothing", disabled.source.is_empty() and GeometryCache.pending() == 0
++		and not (disabled.built.root as Node).has_meta(home.GEOMETRY_CACHE_META))
++	disabled.built.root.free()
++	GeometryCache.enabled = true
++
++
++func _vertices(mesh: Mesh) -> PackedVector3Array:
++	return mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if mesh != null and mesh.get_surface_count() > 0 else PackedVector3Array()
++
++
++func _remove_directory() -> void:
++	if not DirAccess.dir_exists_absolute(DIRECTORY):
++		return
++	for name in DirAccess.get_files_at(DIRECTORY):
++		DirAccess.remove_absolute(DIRECTORY.path_join(name))
++	DirAccess.remove_absolute(DIRECTORY)
++
++
++func _check(label: String, ok: bool) -> void:
++	_checks += 1
++	if not ok:
++		_failures += 1
++		push_error("FAIL: " + label)
+--- /dev/null
++++ b/app/tests/test_home_preview_geometry_cache.gd.uid
+@@ -0,0 +1 @@
++uid://wu2tb6alj7bm
+--- /dev/null
++++ b/app/tests/test_home_preview_lifetime.gd
+@@ -0,0 +1,149 @@
++extends SceneTree
++## UI-39-S5/S7/S8: recently shown models survive a Home's replacement where memory allows; a cached miss
++## resumes right after its feedback frame is drawn; a predicted detached model joins the tree hidden.
++
++const Capacity := preload("res://ui/home_preview_capacity.gd")
++const SEQUENCE := ["guaro3d-twin-porter", "moonrunner-x99", "openrc-fpv5-x1", "rc-blimp-5m", "sebart-avanti-s-a200-p100rx"]
++
++var _checks := 0
++var _failures := 0
++var _pressure := false
++
++
++func _initialize() -> void:
++	_run.call_deferred()
++
++
++func _run() -> void:
++	var script: Script = load("res://ui/home_scene.gd")
++	Capacity.pressure_probe = func() -> bool: return _pressure
++	await process_frame # the shelf is added deferred by the first Home
++	await _shelf(script)
++	await _after_draw(script)
++	await _warm(script)
++	script.discard_parked_preview()
++	Capacity.override = -1
++	Capacity.park_override = -1
++	Capacity.pressure_probe = Callable()
++	print("Home preview lifetime: %d checks, %d failed" % [_checks, _failures])
++	quit(1 if _failures else 0)
++
++
++func _shelf(script: Script) -> void:
++	_check("headless devices park only the model on show", Capacity.park_limit() == 1)
++	Capacity.override = 8
++	Capacity.park_override = 4
++	var first: Node3D = script.new()
++	root.add_child(first)
++	await process_frame
++	await process_frame
++	var roots := {}
++	for id: String in SEQUENCE:
++		first.show_aircraft(id)
++		roots[id] = first.airplane.root
++	first.free()
++	await process_frame
++	_check("the model on show is parked", script._parked.get("key", "") == SEQUENCE[4])
++	_check("the next most recent models are parked up to the limit",
++		script._parked_extra_order == [SEQUENCE[1], SEQUENCE[2], SEQUENCE[3]])
++	_check("older models are released", not script._parked_extra.has(SEQUENCE[0]) and not is_instance_valid(roots[SEQUENCE[0]]))
++	_check("parked extras wait hidden on the shelf", (roots[SEQUENCE[2]] as Node3D).get_parent().name == script.PREVIEW_SHELF
++		and not (roots[SEQUENCE[2]] as Node3D).visible)
++	var second: Node3D = script.new(SEQUENCE[4])
++	root.add_child(second)
++	await process_frame
++	_check("the next Home adopts the model on show", second.airplane.root == roots[SEQUENCE[4]])
++	_check("parked models count as prepared for prediction", second.preview_cached(SEQUENCE[2], ""))
++	_check("prediction does not rebuild a parked model", second.stage_idle_preview(SEQUENCE[2], "", 60_000) == "skip")
++	second.show_aircraft(SEQUENCE[2])
++	_check("a parked model returns without a rebuild", second.airplane.root == roots[SEQUENCE[2]] and second.airplane.root.visible
++		and second.airplane.root.get_parent() == second)
++	_check("an adopted model leaves the shelf", not script._parked_extra.has(SEQUENCE[2]) and script._parked_extra_order.size() == 2)
++	second.show_aircraft(SEQUENCE[0])
++	second.free()
++	await process_frame
++	_check("a second replacement keeps the most recent models", script._parked.get("key", "") == SEQUENCE[0]
++		and script._parked_extra_order.size() == 3 and script._parked_extra_order.back() == SEQUENCE[2])
++	var released: Array[WeakRef] = []
++	for key: String in script._parked_extra_order:
++		released.append(weakref((script._parked_extra[key].model as Dictionary).root))
++	_pressure = true
++	script._release_extras_under_pressure()
++	await process_frame
++	_check("memory pressure releases the parked extras", script._parked_extra.is_empty()
++		and released.all(func(ref: WeakRef) -> bool: return ref.get_ref() == null))
++	_check("memory pressure keeps the model on show", not script._parked.is_empty())
++	_pressure = false
++	var shelf := root.get_node_or_null(NodePath(String(script.PREVIEW_SHELF)))
++	var check: Timer = shelf.get_node_or_null("PressureCheck") if shelf != null else null
++	_check("the shelf checks memory during a flight", check != null and not check.is_stopped()
++		and check.process_mode == Node.PROCESS_MODE_ALWAYS)
++	var pressured: Node3D = script.new(SEQUENCE[0])
++	root.add_child(pressured)
++	await process_frame
++	pressured.show_aircraft(SEQUENCE[1])
++	pressured.show_aircraft(SEQUENCE[3])
++	_pressure = true
++	pressured.free()
++	await process_frame
++	_check("a Home replaced under pressure parks only the model on show", script._parked_extra.is_empty()
++		and script._parked.get("key", "") == SEQUENCE[3])
++	_pressure = false
++	script.discard_parked_preview()
++	_check("discarding frees every parked model", script._parked.is_empty() and script._parked_extra.is_empty())
++
++
++func _after_draw(script: Script) -> void:
++	var home: Node3D = script.new()
++	root.add_child(home)
++	await process_frame
++	var resumed := {frame = -1}
++	var wait := func() -> void:
++		await home._after_draw()
++		resumed.frame = Engine.get_process_frames()
++	var frame := Engine.get_process_frames()
++	wait.call()
++	RenderingServer.frame_post_draw.emit()
++	_check("a drawn frame resumes the wait in the same step", resumed.frame == frame)
++	resumed.frame = -1
++	frame = Engine.get_process_frames()
++	wait.call()
++	await process_frame
++	_check("without a draw the next step resumes it", resumed.frame == frame + 1)
++	resumed.frame = -1
++	wait.call()
++	home._preview_drawn.emit() # a relay from the same step: nothing was drawn yet
++	_check("a same-step relay does not end the wait", resumed.frame == -1)
++	home.free()
++	_check("leaving the tree ends the wait", resumed.frame != -1)
++
++
++func _warm(script: Script) -> void:
++	Capacity.override = 4
++	var home: Node3D = script.new()
++	root.add_child(home)
++	await process_frame
++	_check("nothing to warm without a detached model", not home.warm_detached_preview())
++	var built: Dictionary = home._build_model(SEQUENCE[2], "")
++	var source: Dictionary = home._parked_inputs(SEQUENCE[2], built, "", true)
++	var pose: Dictionary = home._parked_pose(SEQUENCE[2], built, source)
++	home._preview_models[SEQUENCE[2]] = built
++	home._preview_geometry[SEQUENCE[2]] = home._parked_geometry(built, pose, source, true)
++	home._preview_order.push_front(SEQUENCE[2])
++	home.preview_pending = true
++	_check("a pending selection defers warming", not home.warm_detached_preview() and built.root.get_parent() == null)
++	home.preview_pending = false
++	_check("a detached prediction joins the tree", home.warm_detached_preview() and built.root.get_parent() == home)
++	_check("it stays hidden and disabled", not built.root.visible and built.root.process_mode == Node.PROCESS_MODE_DISABLED)
++	_check("the model on show is unchanged", home.airplane.root != built.root and home.airplane.root.visible)
++	home.show_aircraft(SEQUENCE[2])
++	_check("selecting a warmed model shows it without a rebuild", home.airplane.root == built.root and built.root.visible)
++	home.free()
++	await process_frame
++
++
++func _check(label: String, ok: bool) -> void:
++	_checks += 1
++	if not ok:
++		_failures += 1
++		push_error("FAIL: " + label)
+--- /dev/null
++++ b/app/tests/test_home_preview_lifetime.gd.uid
+@@ -0,0 +1 @@
++uid://b4dpr34voixoo

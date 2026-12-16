@@ -224,6 +224,18 @@ static func low_rpm_transition(model: Dictionary, crossflow_m_s: float) -> Packe
 	return PackedFloat64Array([0.5 * upper, upper])
 
 
+## Require strictly positive pole margin at the lower join. For fixed hub
+## flow, mu squared decreases as the shaft accelerates through the blend.
+## A valid join alone says nothing about identification or tail authority.
+static func has_startup_overlap(model: Dictionary, hub_air_velocity: PackedFloat64Array) -> bool:
+	if not _prepared(model) or not _vector(hub_air_velocity):
+		return false
+	var crossflow := sqrt(hub_air_velocity[0] * hub_air_velocity[0] + hub_air_velocity[1] * hub_air_velocity[1])
+	var lower := low_rpm_transition(model, crossflow)[0]
+	var join := domain_diagnostics(model, lower, hub_air_velocity)
+	return join.get("standard_algebraic_mu_valid") == true
+
+
 ## Inspect the transition without evaluating either aerodynamic member. The
 ## velocity must be air-relative at the hub, in body FRD (CG-relative airflow
 ## alone omits the body-rate cross hub-arm contribution). This is a diagnostic,

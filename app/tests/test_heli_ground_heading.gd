@@ -52,7 +52,8 @@ func _comparison(session: Node, start: PackedFloat64Array, slope: PackedFloat64A
  if tracks:
   expected[17]=M.q_to_euler(M.q_normalized(expected.slice(6,10)))[0]
   expected[18]=0.0
- check(label+" respects loaded skid criterion", loaded==tracks if start[13]==0.0 and session.aircraft.context.electronics_model.law==Session.Electronics.TRAINER_LAW else loaded)
+ var tracking_case: bool=(start[13]==0.0 or slope[17]!=0.0) and session.aircraft.context.electronics_model.law==Session.Electronics.TRAINER_LAW
+ check(label+" respects loaded skid criterion", loaded==tracks if tracking_case else loaded)
  check(label+" preserves every other integrated value and events", actual.state.to_byte_array()==expected.to_byte_array() and actual.events==plain.events)
  check(label+" does not publish trial state", before==var_to_bytes([session.sim.state,session.sim.continuous,session.sim.tick]))
 
@@ -124,7 +125,9 @@ func _synthetic_boundaries(session: Node) -> void:
   _comparison(session,state,slope,true,"first zero-to-spooling interval "+str(sign_value))
   state[13]=1.0
   slope[13]=0.0
-  _comparison(session,state,slope,false,"rotating rotor on ground "+str(sign_value))
+  _comparison(session,state,slope,false,"centered rotating heading hold "+str(sign_value))
+  slope[17]=sign_value*1.5
+  _comparison(session,state,slope,true,"rotating manual yaw across wrap "+str(sign_value))
  var air: PackedFloat64Array=base.slice(0,19)
  air[2]=-3.0
  air[17]=2.0
@@ -140,6 +143,12 @@ func _synthetic_boundaries(session: Node) -> void:
  takeoff.resize(19)
  takeoff[2]=-3.0
  _comparison(session,ground_without_bristles,takeoff,false,"first unloaded liftoff")
+ ground_without_bristles[13]=100.0
+ takeoff[17]=1.5
+ _comparison(session,ground_without_bristles,takeoff,false,"rotating manual yaw on liftoff")
+ air[13]=100.0
+ contact_delta[17]=-1.5
+ _comparison(session,air,contact_delta,true,"rotating manual yaw at recontact")
  var unweighted: PackedFloat64Array=base.duplicate()
  unweighted[5]=-100.0
  var unloading:=PackedFloat64Array()
@@ -151,6 +160,16 @@ func _synthetic_boundaries(session: Node) -> void:
 func _set_yaw(session: Node,value: float) -> void:
  session.commands.yaw=value
  session.sim.inputs[2]=value
+
+func _powered_replay(session: Node) -> void:
+ var saved: Dictionary=session.checkpoint()
+ var start_tick: int=session.sim.tick
+ for i: int in 24: session.sim.step()
+ var expected:=var_to_bytes([session.sim.state,session.sim.continuous,session.shaft_phase])
+ check("powered manual turn restores",not saved.is_empty() and session.restore_checkpoint(saved).ok)
+ session.resume()
+ for i: int in 24: session.sim.step()
+ check("powered manual turn replays exactly",session.sim.tick==start_tick+24 and expected==var_to_bytes([session.sim.state,session.sim.continuous,session.shaft_phase]))
 
 func _real_case(sign_value: float) -> void:
  var session: Node=_session("ground")
@@ -176,6 +195,9 @@ func _real_case(sign_value: float) -> void:
  check("centering cancels stale yaw command "+str(sign_value),absf(controls.heading_error_rad)<1e-10 and absf(controls.target_yaw_rate_rad_s)<1e-10 and session.sim.continuous[5]==0.0)
  var saved: Dictionary=session.checkpoint()
  check("candidate checkpoint identifies the law "+str(sign_value),saved.get("heading_memory_law")==Session.HEADING_MEMORY_LAW)
+ var legacy: Dictionary=saved.duplicate(true)
+ legacy.heading_memory_law="stopped-rotor-loaded-skid-tracking-v1"
+ check("older heading law refuses atomically",not session.restore_checkpoint(legacy).ok and var_to_bytes(saved)==var_to_bytes(session.checkpoint()))
  _set_yaw(session,sign_value)
  for i: int in 24: session.sim.step()
  var endpoint: PackedByteArray=var_to_bytes([session.sim.state,session.sim.continuous,session.shaft_phase])
@@ -197,9 +219,20 @@ func _real_case(sign_value: float) -> void:
  session.resume()
  check("arm and release hold "+str(sign_value),session.toggle_motor_arm() and session.set_drive_hold(false),session.pause_reason)
  var transition_seen:=false
+ var tracking:=true
+ var powered_ticks:=0
+ _set_yaw(session,sign_value)
  for i: int in 3200:
+  if i==960:
+   _set_yaw(session,0.0)
+   var centered: Dictionary=session.telemetry().controls
+   check("no stored turn after powered restraint "+str(sign_value),powered_ticks>720 and tracking and absf(centered.heading_error_rad)<1e-10 and absf(centered.target_yaw_rate_rad_s)<1e-10,str(centered))
   var old_omega: float=session.sim.continuous[0]
   session.sim.step()
+  if i<960 and old_omega>0.0:
+   powered_ticks+=1
+   var actual: float=M.q_to_euler(M.q_normalized(session.sim.state.slice(6,10)))[0]
+   tracking=tracking and session.sim.continuous[4]==actual and session.sim.continuous[5]==0.0
   if old_omega==0.0 and session.sim.continuous[0]>0.0:
    transition_seen=true
    var heading: float=M.q_to_euler(M.q_normalized(session.sim.state.slice(6,10)))[0]
@@ -210,13 +243,15 @@ func _real_case(sign_value: float) -> void:
  session.commands.throttle=.32
  session.sim.inputs[3]=.32
  _set_yaw(session,sign_value)
- for i: int in 960:
+ _powered_replay(session)
+ for i: int in 960-24:
   session.sim.step()
   if not session.is_flyable(): break
  var heading_after: float=M.q_to_euler(session.sim.state.slice(6,10))[0]
  var turn: float=wrapf(heading_after-heading_before,-PI,PI)
  check("powered ground turn stays available "+str(sign_value),session.is_flyable() and _loaded(session,_frame(session)) and signf(turn)==sign_value and absf(turn)>.1,"turn="+str(turn))
  _set_yaw(session,0.0)
+ check("centering captures achieved ground turn before pickup",absf(session.telemetry().controls.target_yaw_rate_rad_s)<1e-10)
  session.commands.throttle=.55
  session.sim.inputs[3]=.55
  var before_liftoff: float=session.sim.continuous[4]
@@ -249,5 +284,5 @@ func _run() -> void:
  _real_case(1.0)
  _real_case(-1.0)
  _airborne_coast()
- print("HELI H01 stopped-rotor heading: %d checks, %d failures"%[checks,failures])
+ print("HELI H01 loaded-skid heading: %d checks, %d failures"%[checks,failures])
  quit(1 if failures else 0)

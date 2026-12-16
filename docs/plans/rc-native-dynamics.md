@@ -8,6 +8,23 @@ records the builds, trajectory comparisons and open platform checks.
 The [RCV-47 measurements](../research/rc-monster-truck/RCV-47/README.md)
 cover the subsequent CPU and graphics work.
 
+## Shared car physics
+
+RCV-46 and RCV-48 use one chassis for both installations. The [comparison and suspension audit](../research/rc-monster-truck/RCV-48-chassis/README.md) records the behavior change for loaded springs and the limits of the measurements.
+
+| Owner | Shared contract | What varies |
+| --- | --- | --- |
+| [VehicleData](../../app/physics/ground_vehicle/vehicle_data.gd) | Normalize SI quantities and reject invalid mass, inertia, lengths and forces | Geometry, mass distribution, spring and tire parameters, brake split, steering limits and power source |
+| [VehicleDynamics](../../app/physics/ground_vehicle/vehicle_dynamics.gd) | One 31-value state layout, four moving hubs, arm geometry, spring and stop loads, steering, rotor coupling and wheel torque allocation | Drive command or signed torque from a coupled power source |
+| [Native kernel](../../research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp) and script reference | Solve the same 14 generalized accelerations. Each wheel uses compliant contact, combined friction, slip relaxation, rolling resistance and a brake constraint. Apply the same hull and [water](../../app/physics/ground_vehicle/vehicle_environment.gd) laws | Wheel positions, radii, hull probe inventory and the actual surface at each point |
+| [GroundVehicleSession](../../app/sim/ground_vehicle/session.gd) | One 240 Hz transaction, spawn selection, damage observer, recording and rollback | Installed state width, powertrain telemetry and service actions |
+
+For compression `x`, the spring and damper report `F₀ + kx + cẋ`. The preload contributes `−F₀` to the compression coordinate and `F₀x` to potential energy relative to the authored rest datum. The static initializer balances the spring and compliant stops against one quarter of sprung weight, including when `F₀ = 0`. The travel limit allows at most 5 mm of stop deflection during the loaded terrain fit. An omitted preload stays absent in the normalized model and acts as zero.
+
+The shared adapter adds corner loads to a private copy of any caller forces before combining water loads. This preserves force order and the existing native interface. Positive electric drive depends on the individual wheel speed at each stage and permits reverse. [NitroDynamics](../../app/physics/ground_vehicle/nitro_dynamics.gd) computes engine speed, fuel use and signed clutch output once per tick by midpoint integration. Positive clutch torque keeps the existing finite speed fade. Negative torque back-drives the engine. The chassis holds that torque during RK4. The two proposed engine values are appended only to a successful body result. Endpoint telemetry independently evaluates instantaneous engine rates and includes flywheel energy.
+
+Keep the 31-state electric and 33-state nitro layouts, including the historical electric steering names in recordings. Stock sessions use the installed native integrator when available. With an evaluator-only library, a script reference or wrapped callbacks, Simulation supplies the first stage and observes each trial. A rejected trial cannot publish body motion or fuel use. Use the same backend and implementation identities for checkpoint restore and replay.
+
 ## Starting point
 
 Both installations can already select the separate ground GDExtension.

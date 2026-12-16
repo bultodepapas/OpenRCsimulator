@@ -93,6 +93,7 @@ func _run() -> void:
 	_test_coverage()
 	_test_pacing()
 	_test_changing_load()
+	_test_marginal_reduction()
 	_test_rejected_level()
 	_test_full_resolution()
 	_test_prepared_entry()
@@ -362,6 +363,92 @@ func _test_changing_load() -> void:
 	_check("one late frame per three with an on-budget mean cannot drive a reduction",
 		_at(0.75) and _reason() == "holding")
 	_controller.stop(_view)
+
+
+func _borderline_trial() -> void:
+	_start(0.75)
+	_config.dynamic_resolution_fps = 60
+	_until_reason("testing_lower_scale", 215, 20_000)
+	_frames(25, 19_800) # 495 ms of settling
+	# First window has 6% p75 gain and 4.28% mean gain.
+	_frames(40, 18_800)
+	_frames(13, 20_200)
+
+
+func _test_marginal_reduction() -> void:
+	_start(0.75)
+	_config.dynamic_resolution_fps = 60
+	_until_reason("testing_lower_scale", 215, 20_000)
+	_frames(25, 19_800)
+	_frames(53, 19_200)
+	_check("two 4% gains get one more observation", _at(0.67) and _reason() == "testing_lower_scale")
+	_frames(54, 18_600)
+	_check("a pooled mean gain cannot override a weak pooled p75",
+		_at(0.75) and _reason() == "no_measured_gain" and _view.get_meta(Controller.STATUS_META).window.p75_usec == 19_200)
+	_controller.stop(_view)
+
+	_borderline_trial()
+	_check("borderline mean keeps collecting at the requested scale",
+		_at(0.67) and _reason() == "testing_lower_scale")
+	_frames(54, 18_600)
+	var result: Dictionary = _view.get_meta(Controller.STATUS_META)
+	_check("one resize, pooled rank and raw mean against the original reference",
+		_at(0.67) and _reason() == "trial_kept" and result.window.accepted == 107
+		and result.window.p75_usec == 18_800 and result.window.elapsed_usec == 2_019_000
+		and result.window.confirmation.first_count == 53 and result.window.confirmation.first_p75_usec == 18_800
+		and result.window.reference_mean_usec == 20_000 and result.transition.complete)
+	_controller.stop(_view)
+
+	_borderline_trial()
+	_frames(52, 19_400)
+	_check("a second marginal window cannot renew the comparison",
+		_at(0.75) and _reason() == "no_measured_gain")
+	_controller.stop(_view)
+
+	_borderline_trial()
+	_frames(130, 8_000)
+	_check("sudden unrelated relief cannot rescue a near miss", _at(0.75) and _reason() == "trial_interrupted")
+	_controller.stop(_view)
+
+	_borderline_trial()
+	_frames(1, 101_000)
+	_frames(54, 18_600)
+	_check("discarded time cannot be diluted by the first window",
+		_at(0.75) and _reason() == "trial_interrupted")
+	_controller.stop(_view)
+
+	_borderline_trial()
+	Reconstruction.request_history_reset(_view, "camera_view_changed")
+	_frames(1, 18_000)
+	_check("a cut cancels both windows", _at(0.75) and _reason() == "workload_changed")
+	_controller.stop(_view)
+
+	_borderline_trial()
+	_controller.tick(_view, 1, false, _config)
+	_frames(1, 18_000)
+	_check("pause restores the ceiling and drops the confirmation", _at(0.75) and _reason() == "warming")
+	_controller.stop(_view)
+
+	_borderline_trial()
+	_frames(1, 19_000, 2)
+	_check("a draw gap cancels confirmation", _at(0.75) and _reason() == "trial_interrupted")
+	_controller.stop(_view)
+
+	_borderline_trial()
+	_frames(1, 4_100_000, 0)
+	_check("confirmation cannot extend the original deadline", _at(0.75) and _reason() == "trial_timeout")
+	_controller.stop(_view)
+
+	var cap := Engine.max_fps
+	_borderline_trial()
+	Engine.max_fps = 60
+	_frames(1, 18_000)
+	_check("a new cap starts clean observations", _at(0.75) and _reason() == "warming")
+	_controller.stop(_view)
+	_borderline_trial()
+	_check("capped pacing keeps the single-window decision", _at(0.75) and _reason() == "no_measured_gain")
+	_controller.stop(_view)
+	Engine.max_fps = cap
 
 
 func _test_full_resolution() -> void:

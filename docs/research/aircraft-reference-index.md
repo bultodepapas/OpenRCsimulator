@@ -14,6 +14,10 @@ The selected airframe is GPMA0236, 64 in. [Current aircraft guide](../EXTRA-300-
 
 The .40 kit, full-size Extra 300L/330 and electric Extra 300 EXP are comparisons, not interchangeable geometry or coefficients. Original downloads/photo/gallery: local only, `references/extra-300/`. [Aircraft tooling investigations](extra-aircraft-tooling/README.md) retain CAD/rigging/material/inspection experiments; a tool survey does not imply adoption.
 
+## Big Gasser
+
+The [v19 Blender inspection](big-gasser/2026-12-16-delivery.md) records the four electric donor finishes, control clearances and geometry used in the [experimental gasoline aircraft plan](../plans/big-gasser.md).
+
 ## Separate Ultra Stick 120 and MoJo references
 
 The owner-supplied RHB/Horizon Ultra Stick 120 material differs from the Jensen in dimensions and equipment. [Package findings](ugly-stik-new-files.md), [CAD audit](ugly-stik-new-files-cad.md), [inventory hashes](../../research/ugly-stik/new-files/inventory.json) and [CAD metadata](../../research/ugly-stik/new-files/metadata.json) preserve it separately. Original package: local only, `references/ultra-stick-120/Ultrastick V3/`; the redraw/manual relationship remains unconfirmed.

@@ -48,7 +48,7 @@ const BRAKE_CONVERGENCE_TORQUE_TOLERANCE_N_M := 0.000001
 const MIN_SLIP_SPEED_M_PER_S := 0.05
 const MATRIX_PIVOT_RELATIVE_TOLERANCE := 1.0e-12
 const MAX_WALL_CONTACT_BOXES := 8
-const PRELOADED_STATIC_STOP_TOLERANCE_M := 0.005
+const STATIC_STOP_TOLERANCE_M := 0.005
 const WALL_FRICTION_REGULARIZATION_M_PER_S := 0.05
 const BACKEND_GDSCRIPT_REFERENCE := "gdscript_reference"
 const BACKEND_NATIVE := "native"
@@ -75,15 +75,15 @@ static var native_contact_batches := 0
 ## Session's frozen-backend guard still rejects an in-session switch.
 static var _backend_override_for_tests := ""
 
-const STATE_LAYOUT := [
+const BODY_AND_WHEEL_LAYOUT := [
 	"north_m", "east_m", "down_m", "u_m_per_s", "v_m_per_s", "w_m_per_s",
 	"qw", "qx", "qy", "qz", "p_rad_per_s", "q_rad_per_s", "r_rad_per_s",
 	"travel_fl_m", "travel_fr_m", "travel_rl_m", "travel_rr_m",
 	"travel_rate_fl_m_per_s", "travel_rate_fr_m_per_s", "travel_rate_rl_m_per_s", "travel_rate_rr_m_per_s",
 	"wheel_spin_fl_rad_per_s", "wheel_spin_fr_rad_per_s", "wheel_spin_rl_rad_per_s", "wheel_spin_rr_rad_per_s",
 	"wheel_angle_fl_rad", "wheel_angle_fr_rad", "wheel_angle_rl_rad", "wheel_angle_rr_rad",
-	"steering_right_rad", "steering_rate_right_rad_per_s",
 ]
+const STATE_LAYOUT := BODY_AND_WHEEL_LAYOUT + ["steering_right_rad", "steering_rate_right_rad_per_s"]
 
 const DEFAULT_CONTROLS := {"throttle": 0.0, "steering": 0.0, "brake": 0.0, "reverse": false}
 
@@ -530,11 +530,9 @@ static func make_terrain_state(model: Dictionary, pose: Dictionary, road: Callab
 		for corner in CORNER_COUNT:
 			if absf(hub_heights[corner] - mean_height) > 0.02: return PackedFloat64Array()
 			var fitted_travel := travel + hub_heights[corner] - mean_height
-			# A preloaded spring can settle a fraction beyond a travel limit against
-			# the model's compliant stop. Permit that small equilibrium deflection
-			# for Nitro vehicles while retaining the strict legacy Bisonte gate.
-			var stop_allowance := PRELOADED_STATIC_STOP_TOLERANCE_M \
-				if float(model.get("suspension_preload_n", 0.0)) > 0.0 else 0.0
+			# Both spring setups can settle just beyond a compliant stop.
+			# Keep the same bounded deflection for every installation.
+			var stop_allowance := STATIC_STOP_TOLERANCE_M
 			if fitted_travel < -float(model.travel_droop_m) - stop_allowance \
 				or fitted_travel > float(model.travel_bump_m) + stop_allowance:
 				return PackedFloat64Array()
@@ -572,7 +570,7 @@ class ContactRoad extends RefCounted:
 ## generalized mass matrix so a Session can reject the tick transactionally.
 ## SF-03: validate one tick's inputs and resolve its integration plan: the initial road sample is cached for
 ## every stage that lands on the start position, and the substep count follows the wet zone and wall boxes.
-## Returns {ok: true, substeps, road} or {ok: false}. The road closure is valid for this one tick only.
+## The returned model, controls, road closure and substep count describe this tick only.
 static func begin_tick(
 	state: PackedFloat64Array,
 	model: Dictionary,
@@ -611,7 +609,49 @@ static func begin_tick(
 		return scalar.call(north, east)
 	if not provider.is_empty():
 		integration_road = ContactRoad.create(integration_road, provider.batch, cached_north, cached_east, provider.lake_batch)
-	return {"ok": true, "substeps": step_substeps, "road": integration_road}
+	return {"ok": true, "substeps": step_substeps, "road": integration_road,
+		"model": model, "controls": controls}
+
+
+## Translate a coupled power source's signed total wheel torque to the same
+## four-wheel drive and brake solver used by a throttle-controlled motor.
+## Positive torque uses the coupling's speed fade at each stage. Overrun is
+## already limited by the coupling and enters as a held wheel load.
+static func coupled_drive(model: Dictionary, controls: Dictionary, wheel_torque_nm: float,
+		fade_rad_s: float) -> Dictionary:
+	var driven := model.duplicate()
+	driven.drive_torque_per_wheel_nm = maxf(0.0, wheel_torque_nm / CORNER_COUNT)
+	driven.drive_torque_fade_rad_s = fade_rad_s
+	driven.reverse_torque_fraction = 0.0
+	var command := controls.duplicate()
+	command.throttle = 1.0 if wheel_torque_nm > 0.0 else 0.0
+	command.reverse = false
+	if wheel_torque_nm < 0.0:
+		_add_corner_load(command, 10, wheel_torque_nm / CORNER_COUNT)
+	return {"model": driven, "controls": command}
+
+
+## Write only to a private command. Never mutate the caller's force vector.
+static func _add_corner_load(command: Dictionary, offset: int, load: float) -> void:
+	var external := PackedFloat64Array()
+	if command.has("external_generalized_force"):
+		external = command.external_generalized_force.duplicate()
+	else:
+		external.resize(GENERALIZED_SIZE)
+	for corner in CORNER_COUNT:
+		external[offset + corner] += load
+	command.external_generalized_force = external
+
+
+## Compression is positive. The constant part of the restoring force goes
+## through the existing generalized-load channel before water forces merge.
+static func _with_preload(model: Dictionary, controls: Dictionary) -> Dictionary:
+	var preload_n := float(model.get("suspension_preload_n", 0.0))
+	if preload_n == 0.0:
+		return controls
+	var command := controls.duplicate()
+	_add_corner_load(command, 6, -preload_n)
+	return command
 
 
 ## Both the session policy and standalone integrator use this capability check.
@@ -644,7 +684,10 @@ static func _integrate_native(
 			var rate := _derivative_core(point, model, controls, road, cache)
 			return {"ok": rate.size() == STATE_SIZE, "rate": rate}
 		return _contact_samples(provider, cached, coordinates, point)
-	var result: Variant = native.call("integrate_body", state, model, controls, stage, dt, substeps, first)
+	# The callback above receives the original controls. Specialist stages
+	# assemble their own loads and must never receive the preload twice.
+	var result: Variant = native.call("integrate_body", state, model, _with_preload(model, controls),
+		stage, dt, substeps, first)
 	if typeof(result) != TYPE_PACKED_FLOAT64_ARRAY or result.size() != STATE_SIZE or not _finite_array(result):
 		return PackedFloat64Array()
 	native_body_steps += 1
@@ -663,11 +706,36 @@ static func step(
 	var plan := begin_tick(state, model, controls, dt, road)
 	if not bool(plan.get("ok", false)):
 		return PackedFloat64Array()
-	return integrate_plan(state, model, controls, dt, plan.road, plan.substeps)
+	return integrate_tick(state, plan, dt)
 
 
-## Keep dispatch in the same fingerprinted implementation for both entry points.
-## Simulation supplies its first stage and the reference callback for the session.
+## Integrate only the chassis. A coupled power source proposes its own next
+## values at the tick boundary. Never integrate them a second time in RK4.
+static func integrate_tick(state: PackedFloat64Array, plan: Dictionary, dt: float,
+		t := 0.0, stage := Callable(), first := PackedFloat64Array()) -> PackedFloat64Array:
+	var coupled := plan.has("powertrain_next")
+	var chassis := state.slice(0, STATE_SIZE) if coupled else state
+	var next: PackedFloat64Array
+	if stage.is_valid():
+		# Simulation validates the full layout. Hold powertrain state fixed
+		# for every reference or wrapped call, including any rejected stage.
+		var body_stage := stage
+		if coupled:
+			var held := state.slice(STATE_SIZE)
+			body_stage = func(point: PackedFloat64Array, stage_t: float) -> PackedFloat64Array:
+				var full := point.duplicate()
+				full.append_array(held)
+				var rate: PackedFloat64Array = stage.call(full, stage_t)
+				return rate.slice(0, STATE_SIZE)
+		next = tick_policy(chassis, t, dt, body_stage, first.slice(0, STATE_SIZE), plan.substeps)
+	else:
+		next = integrate_plan(chassis, plan.model, plan.controls, dt, plan.road, plan.substeps)
+	if coupled and next.size() == STATE_SIZE:
+		next.append_array(plan.powertrain_next)
+	return next
+
+
+## A standalone solve or a stock session with native integration owns all stages.
 static func integrate_plan(
 	state: PackedFloat64Array, model: Dictionary, controls: Dictionary,
 	dt: float, integration_road: Callable, substeps: int,
@@ -908,14 +976,14 @@ static func _evaluate_active(
 ) -> Dictionary:
 	var result: Dictionary
 	var provider := ContactRoad.from_road(road)
-	var stage_center_cached := not road_cache.is_empty()
 	var evaluation_road := _evaluation_road(provider.get("point", road), road_cache)
 	var center_value: Variant = evaluation_road.call(state[POS], state[POS + 1])
 	if typeof(center_value) != TYPE_DICTIONARY or not WetPhysics.surface_is_valid(center_value):
 		return _failure("Malformed environmental road sample")
 	var prime := Callable()
 	var environmental: Dictionary = {}
-	var applied_controls := controls
+	if not _valid_external_force(controls): return _failure("Malformed external generalized force")
+	var applied_controls := _with_preload(model, controls)
 	if bool(center_value.get("wet_zone", false)):
 		var geometry := _corner_geometry(state, model, state[STEER], state[STEER_RATE], 0.0, true)
 		if not geometry.ok: return geometry
@@ -924,11 +992,10 @@ static func _evaluate_active(
 				return _prime_wet_cache(provider, road_cache, xy)
 		environmental = WetPhysics.evaluate(state, model, geometry, evaluation_road, center_value, prime)
 		if not environmental.ok: return environmental
-		applied_controls = controls.duplicate()
+		applied_controls = applied_controls.duplicate()
 		var external: PackedFloat64Array = environmental.generalized_force.duplicate()
-		if controls.has("external_generalized_force"):
-			if not _valid_external_force(controls): return _failure("Malformed external generalized force")
-			for index in GENERALIZED_SIZE: external[index] += controls.external_generalized_force[index]
+		if applied_controls.has("external_generalized_force"):
+			for index in GENERALIZED_SIZE: external[index] += applied_controls.external_generalized_force[index]
 		applied_controls["external_generalized_force"] = external
 		environmental.erase("generalized_force")
 	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE:
@@ -941,7 +1008,10 @@ static func _evaluate_active(
 			var road_batch := func(coordinates_xy: PackedFloat64Array) -> Dictionary:
 				if prime.is_valid() and not prime.call(coordinates_xy):
 					return _failure("Invalid prepared wet contact samples")
-				if stage_center_cached or not environmental.is_empty():
+				# A dry wall stage arrives with its center already sampled.
+				# _contact_samples guards that point and the initial center.
+				# Other cached points (including wet cells) need ordered reuse.
+				if not environmental.is_empty() or road_cache.size() != 1 or road_cache[state[POS]].size() != 1:
 					return _sample_road_batch(evaluation_road, coordinates_xy)
 				return _contact_samples(provider, evaluation_road, coordinates_xy, state)
 			var native_result: Variant = native.call("evaluate", state, model, applied_controls, road_batch,
@@ -956,21 +1026,31 @@ static func _evaluate_active(
 	if not bool(result.get("ok", false)):
 		return result
 	if not environmental.is_empty(): result["environment"] = environmental
-	return _apply_wall_contacts(state, model, evaluation_road, result, calculate_energy, center_value)
+	result = _apply_wall_contacts(state, model, evaluation_road, result, calculate_energy, center_value)
+	var preload_n := float(model.get("suspension_preload_n", 0.0))
+	if result.ok and calculate_energy and preload_n > 0.0:
+		# Potential relative to the authored zero-travel datum, U = kx²/2 + F₀x.
+		var preload_energy := 0.0
+		for corner in CORNER_COUNT:
+			result.suspension_force_n[corner] += preload_n
+			preload_energy += preload_n * state[TRAVEL + corner]
+		result.energy_j += preload_energy
+	return result
 
 
 ## Optional static AABBs are sampled once at the sprung-body center, shared by
 ## both solver backends, and applied as additive generalized forces. The road
-## callback remains the source of truth; an absent `walls` field means no boxes.
+## callback remains the source of truth. An absent `walls` field means no boxes.
+## Both evaluators return a fresh result per stage. Complete that result in place
+## before publication, without copying the tire, suspension and water arrays.
 static func _apply_wall_contacts(
 	state: PackedFloat64Array,
 	model: Dictionary,
 	road: Callable,
-	base_result: Dictionary,
+	result: Dictionary,
 	calculate_energy: bool,
 	cached_center: Dictionary = {},
 ) -> Dictionary:
-	var result := base_result.duplicate(true)
 	var hull_radii: PackedFloat64Array = model["hull_probe_radii_m"]
 	var wheel_wall_load := PackedFloat64Array()
 	wheel_wall_load.resize(CORNER_COUNT)
@@ -995,7 +1075,7 @@ static func _apply_wall_contacts(
 	if walls.is_empty():
 		return result
 
-	var servo_acceleration := float(base_result.get("steering_acceleration_rad_per_s2", 0.0))
+	var servo_acceleration := float(result.get("steering_acceleration_rad_per_s2", 0.0))
 	var geometry := _corner_geometry(state, model, state[STEER], state[STEER_RATE], servo_acceleration)
 	if not bool(geometry.get("ok", false)):
 		return geometry
@@ -2422,13 +2502,8 @@ static func _static_travel(model: Dictionary) -> float:
 	var stiffness := float(model["suspension_stiffness_n_per_m"])
 	var preload_n := float(model.get("suspension_preload_n", 0.0))
 	var corner_load := float(model["sprung_mass_kg"]) * gravity / 4.0
-	if preload_n <= 0.0:
-		if gravity <= 0.0:
-			return 0.0
-		return corner_load / stiffness
-	# The source ride datum includes a fixed spring preload. Solve the linear
-	# spring equilibrium against the same compliant stops used during integration
-	# so lab gravity/spring changes still initialize inside the represented range.
+	# Solve kx + preload + stop(x) = corner weight for every spring,
+	# including a soft unpreloaded spring already resting on the bump stop.
 	var free_travel := (corner_load - preload_n) / stiffness
 	if free_travel > float(model["travel_bump_m"]):
 		var bump_k := float(model["bump_stop_stiffness_n_per_m"])

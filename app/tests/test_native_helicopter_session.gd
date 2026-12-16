@@ -221,7 +221,7 @@ func _native_lifecycle(start: String) -> void:
 	reference.free()
 
 
-func _native_stopped_heading() -> void:
+func _native_ground_heading() -> void:
 	for sign_value: float in [-1.0, 1.0]:
 		var native := _session(NativeStage.BACKEND_NATIVE, "ground")
 		var reference := _session(NativeStage.BACKEND_REFERENCE, "ground")
@@ -265,19 +265,27 @@ func _native_stopped_heading() -> void:
 		same = true
 		covered = true
 		previous = native._native_stage.stage_stats()
-		for _i: int in 200:
+		var powered_ticks := 0
+		for i: int in 961:
 			var old_omega: float = native.sim.continuous[0]
-			native.sim.step()
-			reference.sim.step()
+			for session: Node in [native, reference]:
+				session.commands.yaw = sign_value if i < 960 else 0.0
+				session.sim.inputs[2] = session.commands.yaw
+				session.sim.step()
 			if not native.is_flyable() or not reference.is_flyable() or native._native_stage == null: break
 			var stats: Dictionary = native._native_stage.stage_stats()
 			covered = covered and int(stats.get("stage_calls", 0)) - int(previous.get("stage_calls", 0)) >= 4 \
 				and int(stats.get("context_calls", 0)) - int(previous.get("context_calls", 0)) >= 1
 			previous = stats
 			same = same and _physical(native) == _physical(reference)
+			if old_omega > 0.0 and i < 960: powered_ticks += 1
 			if old_omega == 0.0 and native.sim.continuous[0] > 0.0: transition = true
 		check("first spool interval native/reference parity " + str(sign_value), armed and transition and same and covered \
 			and native.is_flyable() and reference.is_flyable())
+		native_controls = native.telemetry().controls
+		check("powered spool centers without stored demand " + str(sign_value), powered_ticks > 720 \
+			and native_controls == reference.telemetry().controls and absf(native_controls.target_yaw_rate_rad_s) < 0.001 \
+			and native.sim.continuous[5] == 0.0)
 		native.free()
 		reference.free()
 
@@ -677,7 +685,7 @@ func _run() -> void:
 	if native_available:
 		_native_lifecycle("airborne")
 		_native_lifecycle("ground")
-		_native_stopped_heading()
+		_native_ground_heading()
 		_transitions()
 		_guard()
 	else:

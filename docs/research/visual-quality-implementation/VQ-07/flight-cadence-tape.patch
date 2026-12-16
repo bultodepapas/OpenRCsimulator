@@ -1,0 +1,63 @@
+--- a/app/debug/godtest_driver.gd
++++ b/app/debug/godtest_driver.gd
+@@ -584,2 +584,3 @@
+-	pilot = pilot_script.new()
++	pilot = pilot_script.new()
++	pilot.open_tape(output_dir)
+-	var scenery: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/scenery/default.json"))
++	var scenery: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/scenery/default.json"))
+@@ -1629,2 +1630,4 @@
+ func _unbind() -> void:
++	if pilot != null and pilot.has_method("flush_tape"):
++		pilot.flush_tape(output_dir)
+-	if original_shell_reader.is_valid() and is_instance_valid(app) and pilot != null and not _is_vehicle_activity() and app._keyboard_reader == pilot.read_raw:
++	if original_shell_reader.is_valid() and is_instance_valid(app) and pilot != null and not _is_vehicle_activity() and app._keyboard_reader == pilot.read_raw:
+--- a/research/performance/godtest/pilot.gd
++++ b/research/performance/godtest/pilot.gd
+@@ -15,2 +15,18 @@
+ var session: Node
++const LIMIT := 20480
++var replay := PackedFloat64Array()
++var raw_log := PackedFloat64Array()
++var proof := PackedFloat64Array()
++
++func open_tape(root: String) -> void:
++	raw_log.resize(4 * LIMIT)
++	proof.resize(17 * (LIMIT - 32))
++	if root.get_file() != "stik-75-0-tape":
++		replay = FileAccess.get_file_as_bytes(root.get_base_dir().path_join("stik-75-0-tape/raw.bin")).to_float64_array()
++		assert(replay.size() == raw_log.size())
++
++func flush_tape(root: String) -> void:
++	FileAccess.open(root.path_join("raw.bin"), FileAccess.WRITE).store_buffer(raw_log.to_byte_array())
++	FileAccess.open(root.path_join("proof.bin"), FileAccess.WRITE).store_buffer(proof.to_byte_array())
++
+ var config: Dictionary = {}
+@@ -152,5 +168,25 @@
+-		return neutral
++		return neutral
+-	return converted.raw
++	if tick >= LIMIT:
++		return converted.raw
++	var idx := tick * 4
++	var raw: Dictionary = converted.raw
++	if not replay.is_empty():
++		raw = {roll = replay[idx], pitch = replay[idx+1], yaw = replay[idx+2], throttle = replay[idx+3]}
++	raw_log[idx] = raw.roll
++	raw_log[idx+1] = raw.pitch
++	raw_log[idx+2] = raw.yaw
++	raw_log[idx+3] = raw.throttle
++	if tick >= 32:
++		var pos := (tick-32) * 17
++		var state: PackedFloat64Array = session.sim.state
++		for i in 13:
++			proof[pos+i] = state[i]
++		var command: Dictionary = session.commands
++		proof[pos+13] = command.roll
++		proof[pos+14] = command.pitch
++		proof[pos+15] = command.yaw
++		proof[pos+16] = command.throttle
++	return raw
+
+
+ func _update(dt: float) -> void:

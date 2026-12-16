@@ -31,17 +31,50 @@ func _check(label: String, ok: bool, detail := "") -> void:
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	_glare_spread()
 	_veil_mapping()
 	_illuminance()
 	_disc()
 	_aureole()
 	_afterimage()
+	_afterimage_draw()
 	_clouds()
 	_source()
 	_eyewear()
 	print("SUN optics: %d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _afterimage_draw() -> void:
+	var glare := SunGlare.new()
+	root.add_child(glare)
+	var camera := Camera3D.new()
+	var sample := SubViewport.new()
+	glare.intensity = 0.0
+	glare.prepare_afterimage(sample)
+	_check("disabled glare skips warmup", sample.get_child_count() == 0)
+	glare.intensity = 1.0
+	var far_ray := Vector3(10.0, 0.0, -1.0).normalized()
+	glare._afterimage = {patches = [{dir = far_ray, dose = 1.0}]}
+	_check("no draw for an offscreen cell", not glare._show_afterimage(camera, Vector3.FORWARD, 0.0))
+	glare._afterimage.patches.append({dir = Vector3.FORWARD, dose = 0.001})
+	_check("global strength gate includes a faint visible cell",
+		glare._show_afterimage(camera, Vector3.FORWARD, 0.0)
+		and glare._after_rect.get_rect().has_point(root.get_visible_rect().get_center()))
+	var state := glare._afterimage.duplicate(true)
+	var bounds := glare._after_rect.get_rect()
+	glare.prepare_afterimage(sample)
+	_check("warmup shares only the material", sample.get_child_count() == 1
+		and sample.get_child(0).material == glare._after_rect.material)
+	sample.free()
+	_check("warmup preserves the pilot overlay", glare._afterimage == state and glare._after_clock == -1.0
+		and not glare._after_layer.visible and glare._after_rect.get_rect() == bounds)
+	camera.free()
+	glare.free()
 
 
 func _glare_spread() -> void:

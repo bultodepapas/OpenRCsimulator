@@ -2,7 +2,7 @@
 
 **VQ-07d · PT1h-R15 · 16 December 2026** · [Controller contract](../../../plans/dynamic-resolution.md#feedback-and-transition-contracts) · [Pre-change audit](flight-frame-pacing-2026-12-16.md) · [Phase data and source identities](flight-pacing-implementation-2026-12-16.csv)
 
-**Result.** In 16,089 active intervals across six launches with the daylight fix there were two above 50 ms and none above 100 ms. Both returns to native finished without the earlier second-long spike. The long circuit still failed the p95 target and delivered more late frames than the historical control. Retain the narrow stutter fixes and keep the performance gate open.
+**Result.** In 16,089 active intervals across six launches with the daylight fix there were two above 50 ms and none above 100 ms. Both returns to native finished without the earlier second-long spike. The long circuit still failed the p95 target and delivered more late frames than the historical control. The [sun crossing follow-up](#sun-crossing-optimization) reduced the adaptive circuit’s late share from 32.29% to 9.70% in a separate comparison. The performance gate remains open.
 
 ## What changed
 
@@ -35,7 +35,7 @@ Rows with two values are successive flights in one process. The table covers the
 
 **Remaining circuit pressure.** The 50.74 ms spike at tick 12,708 coincided with a canvas shader cache write, about 1.45 s before the reduction. The bracket attributed 41.16 ms to rendering. The earlier problem region at ticks 7,800–7,920 peaked at 18.47 ms. The controller retained 67% after the mean moved from 21.49 to 20.34 ms and p75 from 21.92 to 20.73 ms. Its settling maximum was 21.15 ms.
 
-Across the circuit, 22.52% of callbacks exceeded 17.5 ms with a run of 194 consecutive misses. The prior ineligible circuit had 12.60% late with 219 consecutive misses. Throughput fell from 66.41 to 61.09 FPS and total positive excess rose from 2.10 to 2.53 s. Across entry and circuit together, excess fell from 3.59 to 2.55 s. The new circuit still missed the 18 ms p95 target. GPU monitoring was incomplete. Repeat on matched inputs with fixed 67% and 75% controls before attributing the circuit difference or changing the trigger. Trace the canvas event and the separate airship scene-cache event before adding any further preparation.
+Across the circuit, 22.52% of callbacks exceeded 17.5 ms with a run of 194 consecutive misses. The prior ineligible circuit had 12.60% late with 219 consecutive misses. Throughput fell from 66.41 to 61.09 FPS and total positive excess rose from 2.10 to 2.53 s. Across entry and circuit together, excess fell from 3.59 to 2.55 s. The new circuit still missed the 18 ms p95 target. GPU monitoring was incomplete. The follow-up below covers the canvas event and both fixed scales. The separate airship scene-cache event remains open.
 
 ## First visible reflection
 
@@ -44,6 +44,62 @@ The [rendered control](../../../../research/performance/flight_reflection_probe.
 On Primis, waiting two process frames for the probe followed by the three horizon passes showed blue and black on the first frame, then blue and red on the second. Waiting **four** process frames for the probe showed blue and red on the first frame. The center pixel changed from (1, 0, 0) to (0, 1, 0) after refresh. Both samples used the real GLES renderer. This tests timing and layer routing with a simple mirror. The animated water material and pilot visibility still need visual review. Reproduce with the pinned engine, rendered Compatibility and OpenGL at 1920×1080 using `--script` with the absolute path of the control. Do not run pixel readbacks during a timing run.
 
 **Final flight repeat.** The final and previous fresh-cache source manifests differ only in `app/render/flight_draw_warmup.gd`. Two more Ugly Stik flights at 75% with a 30 FPS target held 75% throughout. Loading took 27.57 s and 2.75 s. Across 2,741 motion intervals the first and second flights had p95 of 16.70 and 16.81 ms, maxima of 19.20 and 18.66 ms and no intervals over budget. The first five simulated seconds peaked at 15.01 and 14.40 ms. The 100% return, circuit and airship measurements above used the earlier probe wait. The additional wait only runs under cover.
+
+## Sun crossing optimization
+
+The [afterimage](../../../../app/render/landscape_upgrade/sun_glare.gd) previously shaded the full output even for a single small patch. Lowering the 3D scale leaves that canvas at output resolution. The [shader](../../../../app/render/sun/sun_afterimage.gdshader) samples screen coordinates. Its blur falls to zero beyond two radii and its mask is at most exp(−128) at four radii. Round the combined four-radius bounds outward and clip to the view. A single draw avoids double blending. Keep every positive visible patch when any cell passes the global strength gate, even if the strongest cell is offscreen. The full screen copy and mipmaps remain.
+
+The Compatibility warmup draws the enabled overlay material on a 4×4 rectangle in its existing disposable viewport. It adds no waiting frames and never advances the pilot's eye state. This only covers routes that already prepare the horizon. The shader, exposure, simulation and scale controller are unchanged.
+
+**Matched settings on Primis.** The [six launches in order](flight-sun-crossing-2026-12-16.csv) use the Ugly Stik setup below. Each set ran fixed 75%, fixed 67%, then adaptive 75% with a 60 FPS target. Start each set with a fresh private Mesa cache, reuse it within the set and give each process a new Godot profile. Only the warmup, glare controller and rendered test differ in the two source manifests. All six runs completed on the native backend with zero engine errors, the same three UID warnings and incomplete GPU monitoring. GOD TEST reports valid data and `not_qualified` for performance. Two initial state vectors differed by about 8.6 cm along the east axis. The fixed 75% pair used different vectors. The adaptive and fixed 67% pairs each matched within the pair. One pass per condition, in blocks, cannot isolate driver warmth, thermal drift or pilot variation.
+
+**Whole 67.2 s circuit, control → optimized.** Late means longer than 17.5 ms. Excess sums positive time above 16.667 ms. The CSV includes the preceding recovery phase separately. The circuit's simulated/wall ratio stayed within 0.00005 of 1.
+
+| Mode | p95 ms | p99 ms | Peak ms | Late % | Longest late run | Excess ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed 75% | 21.56 → 18.52 | 23.47 → 20.44 | 53.01 → 23.09 | 35.66 → 8.94 | 422 → 174 | 4470.5 → 1024.6 |
+| Fixed 67% | 19.37 → 16.59 | 20.88 → 18.07 | 23.15 → 22.90 | 17.09 → 2.19 | 275 → 7 | 1843.2 → 208.1 |
+| Adaptive | 21.01 → 18.19 | 22.53 → 19.80 | 28.49 → 23.72 | 32.29 → 9.70 | 429 → 71 | 3780.0 → 922.3 |
+
+**First use.** The isolated [glare fixture](../../../../app/tests/check_glare_coverage.gd) emitted the same `CanvasShaderGLES3/…/1771b8b5813de6f70b962b27173a152cb15b98fb.cache` as the flight. Following the cache alignment method below, its final write fell in motion at ticks 12,719, 12,672 and 12,728 in the controls. Only the fresh-cache control spiked there, with 42.32 ms in the rendering bracket. The three optimized writes fell in loading, 1.20, 0.30 and 0.31 s before recovery. No shader cache file had a final write during motion in those flights. Fresh-cache loading took 27.62 → 27.66 s. These timestamps cannot separate compilation from cache I/O.
+
+**Sustained cost.** Select circuit callbacks by their recorded simulation tick, lower bound inclusive and upper exclusive. At fixed 75%, mean time at ticks 5,000–12,000 was 15.33 → 15.12 ms. At ticks 13,000–19,000 it fell from 18.86 to 15.81 ms, including 12.19 → 9.62 ms in the render bracket. Late callbacks there fell from 73.08% to 16.75%. This is consistent with cheaper shading over many draws. The two changes were tested together.
+
+**Remaining controller problem.** Both adaptive trials returned to 75%. The optimized trial reduced p75 from 19.376 to 18.240 ms, but mean time fell from 18.909 to 17.989 ms, just short of the required 5%. Match the start and end of the controller window to the first frame end at or after each timestamp. At ticks [13,422, 13,664), the optimized fixed flights averaged 20.35 and 17.91 ms at 75% and 67%. The earlier 75% reference at [13,062, 13,302) averaged only 18.87 ms. The changing view can hide the benefit of fewer pixels. Fixed 67% was the only mode below 18 ms p95. Adaptive had slightly more late callbacks than fixed 75% despite lower excess. The [next experiment](#borderline-reductions-on-a-shared-input-tape) controls the pilot input by tick.
+
+**Rendered regression.** On the same UHD 630, run `res://tests/check_glare_coverage.gd` separately with Compatibility/OpenGL and Mobile/Vulkan. Each passed seven spatial views and six afterimage cases. The latter compare the entire RGB8 image against a full-output rectangle over a striped backdrop. Both 1920×1080 at 75% and 721×963 at 67% included overlapping lit cells, a center just outside the left edge and a clipped corner. The centered 1080p draw covered 215×186 pixels (1.93% of output). Actual coverage depends on the cells. The readbacks ran separately from the timing runs.
+
+The original spatial fixture compiled two different programs. On Vulkan, five views differed by at most two RGB8 levels. The revised fixture toggles the final clip position in one program and still requires exact equality. Deliberately shrinking both draws under test in a disposable copy failed all 13 Vulkan comparisons. This fixture change and the additional headless assertions followed the timing runs. The two runtime scripts match the measured hashes.
+
+Primis passed the full-project headless optics (123), skyline (23), flight (39), moon glare (20), activity resolution, loading cancellation (48) and cadence (141) checks. Ángela repeated optics, skyline and cadence on M1 in a minimal headless project. Headless skyline skips the MultiMesh tree checks. These tests supply no Metal timing evidence.
+
+## Borderline reductions on a shared input tape
+
+**Why compare the same ticks?** In the original controller's instrumented run, 75% averaged 18.93 ms with p75 of 19.48 ms before the switch. After settling, 67% averaged 18.07 ms with p75 of 18.41 ms. The 4.54% mean improvement triggered rollback. At those same trial ticks [13,408, 13,651), fixed 75% averaged 20.45 ms and fixed 67% averaged 18.02 ms. Their p75 values were 20.84 and 18.48 ms. The rising cost of this view concealed a gain. Comparing only adjacent observations cannot establish pixel sensitivity.
+
+**Intervention.** For an uncapped, unsynced 75% → 67% reduction, collect one more observation on the same rung when the first gain is borderline. Keep the original timeout and [5% decision rule](../../../plans/dynamic-resolution.md#feedback-and-transition-contracts). A first experiment (`pair1`, `pair2`) required one metric to meet 5% immediately. Neither flight entered confirmation. Both metrics improved by more than 2.5% but less than 5%. The revised rule (`confirm1`, `confirm2`) covers that case too. It pools the individual intervals, checks a further sudden drop in cost separately and makes no extra scale request.
+
+**Circuit results.** The [phase data in launch order](flight-cadence-confirmation-2026-12-16.csv) include the recovery and every transition. Excess is total positive time above the 60 FPS budget. Late runs count consecutive callbacks over 17.5 ms.
+
+| Shared tape | p95 ms | p99 ms | Peak ms | Late % | Longest late run | Excess ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed 75% | 18.81 | 20.58 | 22.88 | 11.67 | 179 | 1270 |
+| Fixed 67% | 16.87 | 18.42 | 24.52 | 2.97 | 18 | 302 |
+| Original adaptive | 18.30 | 19.91 | 22.47 | 9.08 | 82 | 943 |
+| Narrow experiment, first / second | 18.75 / 18.35 | 20.11 / 19.86 | 24.05 / 21.72 | 13.86 / 10.05 | 113 / 84 | 1353 / 994 |
+| Revised, first / second | 18.30 / 18.02 | 19.54 / 19.33 | 22.28 / 22.89 | 10.73 / 8.02 | 48 / 41 | 997 / 776 |
+
+**Decision.** Retain the bounded observation for the shorter late streak during the turn. Whole-circuit improvements were mixed. Both replays still exceeded the 18 ms p95 goal and returned to 75%. The old trial lasted 1.50 s. The two new trials lasted 2.50 and 2.51 s including settling. Their pooled mean/p75 were 18.14/18.55 and 17.87/18.25 ms across 111 and 113 intervals. None of the first ten complete intervals after the two returns exceeded 20.29 ms. At ticks [13,200, 14,200), positive excess fell from 447 ms to 389 and 325 ms. At ticks [14,200, 20,480), it moved from 229 ms to 304 and 203 ms. These are descriptive comparisons. Fixed 67% remains the smoothest by late share, with a higher worst frame. Do not infer a new default or a reliable GPU bottleneck from these runs.
+
+**Diagnostic procedure.** Use the Primis configuration below and apply the [temporary input recorder](flight-cadence-tape.patch) in an isolated copy with `git apply --unidiff-zero`. The two patched inputs match revision `45ea30258`. The small context is specific to these files. Verify the patch output against the source manifest. The patch is specific to one Ugly Stik circuit per launch. Name the first fixed 75% output directory `stik-75-0-tape`. Keep it in place and run the remaining cases as siblings, each with a private profile, reusing a single initially empty Mesa cache. The pilot still computes its normal feedback. Replays substitute the recorded keyboard sample at the same simulation tick before conditioning. The recorder writes files on unbind, after motion. Use these as diagnostic runs only.
+
+Check the 20,480 four-double slots in `raw.bin` (zero-filled before pilot attachment) and compare `proof.bin` byte for byte. Each proof row captures the 13 body state values and four current conditioned commands at pilot sampling for ticks 32 through 20,479 inclusive. Confirm all 20,448 rows are populated. This covers the sun crossing. Camera updates still depend on render cadence and the pilot resumes live feedback at tick 20,480. The whole-phase scores include both ends outside the proof interval. This is separate from exact flight-log replay and from physical display testing.
+
+All seven instrumented runs matched byte for byte over the recorded slots. SHA-256 for `raw.bin` was `a876f2b3410773f3f0e9eec06c345d43202162df676828a4c1cef7b6e15a0476`. For `proof.bin` it was `fe05f82e9e5a2f7a99c06004e1619145d93c94ffe7d82445181ad7fa3e310504`. The three original controls shared one source identity. Only the cadence controller and its test changed for each experiment. The runs were sequential with no focus losses. A larger interleaved comparison is needed to quantify run-to-run variation. For a future controller, measure whether a shorter comparison immediately after a clean transition reduces the reference bias. Retest gradual CPU relief before broadening eligibility.
+
+**Normal pilot.** The final `stock` launch removed the recorder and restored the original driver and pilot. Those two files are the entire manifest difference from the revised diagnostic flights. The lower trial averaged 18.32 then 18.09 ms. Its pooled mean of 18.205 ms cleared the threshold against 19.169 ms, but p75 of 18.733 ms missed against 19.652 ms. The controller returned to 75%. Circuit p95 was 18.42 ms, peak 21.52 ms and the longest late run was 78. Across the two revised diagnostic flights and this normal launch, all 16,989 recovery and circuit intervals were below 23 ms.
+
+All eight runs used native physics and finished without engine errors. The three existing UID warnings recurred. GPU monitoring was incomplete throughout, leaving GOD TEST performance `not_qualified`. The full-project headless checks on Primis passed cadence (154), activity resolution, GPU policy, synthetic AMD (28), presentation cadence (3,538) and Settings. Ángela passed the 154 controller checks in a minimal headless project. Four GOD TEST cadence evidence unit tests passed. No hardware or physics defaults changed.
 
 ## Focused checks
 

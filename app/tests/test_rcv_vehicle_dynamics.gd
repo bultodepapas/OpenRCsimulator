@@ -6,6 +6,7 @@ extends SceneTree
 const M := preload("res://physics/math3d.gd")
 const Data := preload("res://physics/ground_vehicle/vehicle_data.gd")
 const Course := preload("res://physics/ground_vehicle/course.gd")
+const Nitro := preload("res://physics/ground_vehicle/nitro_dynamics.gd")
 const Vehicle := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 const Integrator := preload("res://physics/integrator.gd")
 const Session := preload("res://sim/ground_vehicle/session.gd")
@@ -239,6 +240,17 @@ func _test_terrain_spawn(model: Dictionary) -> void:
 	var on_flat := Vehicle.make_terrain_state(model, pose, flat)
 	var flat_support := Vehicle.initialize(model, flat, 15.0, 0.0)
 	_check("terrain initializer retains flat support altitude", on_flat.size() == Vehicle.STATE_SIZE and absf(on_flat[2] - flat_support.state[2]) < 1.0e-12)
+	var soft := model.duplicate()
+	soft.suspension_stiffness_n_per_m = 225.0
+	var resting := Vehicle.make_terrain_state(soft, pose, flat)
+	var balanced := false
+	if resting.size() == Vehicle.STATE_SIZE:
+		var compression := resting[TRAVEL]
+		var support := float(soft.suspension_stiffness_n_per_m) * compression \
+			+ float(soft.bump_stop_stiffness_n_per_m) * (compression - float(soft.travel_bump_m))
+		var weight_per_spring := float(soft.sprung_mass_kg) * float(soft.gravity_m_per_s2) / 4.0
+		balanced = compression > float(soft.travel_bump_m) and absf(support - weight_per_spring) < 1.0e-9
+	_check("soft spring and bump stop balance corner weight without preload", balanced)
 	var bad := func(_n: float, _e: float) -> Dictionary:
 		return {"height_m": NAN, "normal_ned": PackedFloat64Array([0.0, 0.0, -1.0]), "mu": 0.7, "rolling": 0.05}
 	_check("terrain spawn refuses nonfinite road data", Vehicle.make_terrain_state(model, pose, bad).is_empty())
@@ -251,6 +263,46 @@ func _test_terrain_spawn(model: Dictionary) -> void:
 	_check("zero-gravity laboratory starts remain finite", zero_state.size() == Vehicle.STATE_SIZE and _max_abs(Vehicle.derivative(zero_state, zero_g, _controls(), road)) < 1.0e-5)
 
 
+## At the supported lab limits both cars rest on their compliant bump stops.
+## The practice spawn sets an explicit altitude, so allow it to settle.
+func _test_loaded_stops() -> void:
+	var settings := {"gravity_scale": 2.0, "grip_scale": 1.0, "spring_scale": 0.5,
+		"damper_scale": 1.0, "ballast_kg": 1.5, "ballast_height_m": 0.1}
+	var neutral := _controls()
+	neutral.armed = true
+	for id in ["mt8-bisonte", "monster-car-2"]:
+		var session := Session.new()
+		var ready := session.prepare_default(settings, id) and session.tick_once(neutral) and session.resume()
+		_check(id + " accepts loaded practice setup", ready)
+		if not ready:
+			session.free()
+			continue
+		var model := session.model_snapshot()
+		var start := session.state_snapshot()
+		var travel := start[TRAVEL]
+		var support := float(model.suspension_stiffness_n_per_m) * travel + float(model.get("suspension_preload_n", 0.0)) \
+			+ float(model.bump_stop_stiffness_n_per_m) * (travel - float(model.travel_bump_m))
+		var weight := float(model.sprung_mass_kg) * float(model.gravity_m_per_s2) / 4.0
+		_check(id + " initially balances spring, preload and bump stop", travel > float(model.travel_bump_m)
+			and absf(support - weight) < 1.0e-9)
+		for i in 60:
+			if not session.tick_once(neutral): break
+		_check(id + " settles near loaded travel", session.tick == 60
+			and absf(session.state_snapshot()[TRAVEL] - travel) < 0.001)
+		var dynamics := Nitro if id == "monster-car-2" else Vehicle
+		start[VEL_DOWN] += 0.1
+		var ends: Array[PackedFloat64Array] = []
+		for refinement in [1, 2, 4]:
+			var state := start.duplicate()
+			for i in (24 * refinement):
+				state = dynamics.step(state, model, neutral, DT / refinement, session._road)
+				if state.is_empty(): break
+			if not state.is_empty(): ends.append(state.slice(TRAVEL, TRAVEL + 4))
+		_check(id + " loaded travel converges at 240/480/960 Hz", ends.size() == 3
+			and _max_abs_difference(ends[1], ends[2], 4) < _max_abs_difference(ends[0], ends[1], 4))
+		session.free()
+
+
 func _initialize() -> void:
 	var loaded := Data.load_default()
 	_check("strict vehicle source loads", bool(loaded.get("ok", false)), str(loaded.get("errors", [])))
@@ -259,6 +311,7 @@ func _initialize() -> void:
 		return
 	var model: Dictionary = loaded["model"]
 	_test_terrain_spawn(model)
+	_test_loaded_stops()
 	var flat := Callable(self, "_flat_road")
 	var reset := Vehicle.initialize(model, flat, 0.0, 0.0)
 	_check("flat reset produces a 31-value state", bool(reset.get("ok", false)) and reset.get("state", PackedFloat64Array()).size() == Vehicle.STATE_SIZE, str(reset.get("error", "")))

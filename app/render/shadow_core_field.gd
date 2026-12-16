@@ -24,6 +24,7 @@ var _fit := Core.new()
 var _rows := PackedVector4Array()
 var _opacity := 0.0
 var _screen: ShaderMaterial
+var _fit_area := AREA
 var _bounds := AREA
 var _pending_draw := false
 var _in_view := false
@@ -65,10 +66,10 @@ func setup(scenery: Node3D, carrier: MeshInstance3D, options: Dictionary) -> voi
 	_scenery = scenery
 	_carrier = carrier
 	viewport = Core.depth_viewport(self, profile.field)
-	if profile.grass > 0 or profile.traffic > 0:
-		detail = Detail.new()
-		add_child(detail)
-		detail.setup(scenery.get_parent(), carrier.get_parent(), profile)
+	detail = Detail.new()
+	add_child(detail)
+	detail.setup(scenery.get_parent(), carrier.get_parent(), profile)
+	detail.add_flag(scenery.get_meta("flag_cues", []))
 	receiver = MeshInstance3D.new()
 	receiver.top_level = true
 	receiver.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -129,7 +130,7 @@ func _sync_receiver() -> void:
 # Distance and filtering change the receiver only. A different allocation
 # still goes through the normal rebuild, including contact ownership.
 func reuse_maps(options: Dictionary) -> bool:
-	if profile.field != options.field or profile.traffic != options.traffic or profile.grass != options.grass:
+	if profile.field != options.field or profile.wind != options.wind or profile.traffic != options.traffic or profile.grass != options.grass:
 		return false
 	profile = options
 	if detail != null:
@@ -139,7 +140,7 @@ func reuse_maps(options: Dictionary) -> bool:
 
 
 func update(direction: Vector3, opacity: float) -> bool:
-	var rows := _fit.fit(_scenery.global_transform, AREA, direction, profile.field)
+	var rows := _fit.fit(_scenery.global_transform, _fit_area, direction, profile.field)
 	if rows.size() != 3 or _materials.is_empty():
 		return false
 	_sun = direction
@@ -196,6 +197,7 @@ func _collect() -> void:
 			_mesh(source)
 		elif source.name == "ImportedVegetationBatches":
 			_vegetation(source)
+	_collect_hardware(_carrier.get_parent())
 	# Each contact mesh has a shared owner. Retire complete near groups only.
 	if not _materials.is_empty():
 		_hide(_scenery.get_node_or_null("PopulationContacts"))
@@ -211,7 +213,10 @@ func _collect() -> void:
 		var source: Node3D = projector.source
 		if not is_instance_valid(source):
 			continue
-		if source.get_parent() == _scenery:
+		if source.has_meta("windsock_motion"):
+			if detail.add_sock(projector):
+				replaced[projector] = true
+		elif source.get_parent() == _scenery:
 			if replaced.has(source):
 				replaced[projector] = true
 		elif projector.has_meta("static_cue_mesh"):
@@ -220,6 +225,37 @@ func _collect() -> void:
 			if AREA.encloses(local * mesh.get_aabb()):
 				_proxy(source, mesh, local)
 				replaced[projector] = true
+
+
+# These solids live beside the field. Exclude luminous cards, light cones,
+# ground spills, flames and particles. Field-only previews may have none.
+func _collect_hardware(world: Node) -> void:
+	var lights := world.get_node_or_null("FieldLights")
+	if lights != null:
+		for pole in lights.get_children():
+			if pole is MeshInstance3D and pole.get_meta("physical_structure", false):
+				_mesh(pole)
+	var lighting := world.get_node_or_null("AirfieldLighting")
+	if lighting != null:
+		for head in lighting.get_children():
+			if str(head.name).ends_with("_housing"):
+				var housing := head.get_node_or_null("LampHead/HousingAndArm") as MeshInstance3D
+				if housing != null:
+					_mesh(housing)
+		# The crossarm and runway edge posts share one indivisible batch.
+		# Extend only its light fit, never admission of more scenery cells.
+		var posts := lighting.get_node_or_null("RunwayFixtureHardware") as MeshInstance3D
+		if posts != null and posts.mesh != null:
+			var local := _scenery.global_transform.affine_inverse() * posts.global_transform
+			var box := local * posts.mesh.get_aabb()
+			var runway := AREA.expand(Vector3(0, 0, -22))
+			if runway.encloses(box):
+				_fit_area = AREA.merge(box)
+				_proxy(posts, posts.mesh, local)
+	var pit := world.get_node_or_null("Campfire/ScaledVisuals/CampfireBase")
+	if pit != null:
+		for solid in pit.find_children("*", "MeshInstance3D", true, false):
+			_mesh(solid)
 
 
 func _mesh(source: MeshInstance3D) -> void:

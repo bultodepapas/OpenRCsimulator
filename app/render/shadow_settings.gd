@@ -30,10 +30,10 @@ const TIERS := {
 # Separate depth-map budgets. Current follows the active graphics profile.
 # Grass is a small near-camera pass. Companions have at most three live maps.
 const CORE_TIERS := {
-	"low":    {player = 512, field = 1024, grass = 0, traffic = 0, range_m = 100.0},
-	"medium": {player = 768, field = 1536, grass = 0, traffic = 256, range_m = 300.0},
-	"high":   {player = 1024, field = 2048, grass = 1024, traffic = 384, range_m = 300.0},
-	"ultra":  {player = 1536, field = 3072, grass = 1536, traffic = 512, range_m = 600.0},
+	"low":    {player = 512, field = 1024, wind = 192, grass = 0, traffic = 0, range_m = 100.0},
+	"medium": {player = 768, field = 1536, wind = 256, grass = 0, traffic = 256, range_m = 300.0},
+	"high":   {player = 1024, field = 2048, wind = 384, grass = 1024, traffic = 384, range_m = 300.0},
+	"ultra":  {player = 1536, field = 3072, wind = 512, grass = 1536, traffic = 512, range_m = 600.0},
 }
 const ATLAS_SETTING := "rendering/lights_and_shadows/directional_shadow/size"
 const DEPTH_SETTING := "rendering/lights_and_shadows/directional_shadow/16_bits"
