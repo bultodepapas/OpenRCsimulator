@@ -267,27 +267,54 @@ inline bool unshadowedFlight(std::string_view mode) {
 inline bool flightMode(std::string_view mode) {
     return unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
 }
+inline bool fittedApron(std::string_view mode) {
+    return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop";
+}
+inline bool movingApron(std::string_view mode) {
+    return mode=="apron-fade" || fittedApron(mode);
+}
 inline bool pairedApron(std::string_view mode) {
-    return mode=="apron-split" || mode=="apron-fade";
+    return mode=="apron-split" || movingApron(mode);
 }
 inline unsigned apronViews(std::string_view mode) {
-    return mode=="apron-fade" ? 44 : mode=="apron-split" ? 22 : 10;
+    return movingApron(mode) ? 44 : mode=="apron-split" ? 22 : 10;
 }
 inline bool apronPair(std::string_view mode, unsigned view) {
-    return mode=="apron-fade" || (mode=="apron-split" && view>=10);
+    return movingApron(mode) || (mode=="apron-split" && view>=10);
 }
 inline bool splitFault(std::string_view mode, std::string_view fault) {
+    if (mode=="apron-mask" || mode=="apron-crop") return fault=="cull";
+    if (mode=="apron-grid") return fault=="origin" || fault=="shared";
     if (mode=="apron-fade") return fault=="lag";
     return fault=="strut" || fault=="joint" || fault=="swap" || fault=="duplicate" || fault=="unfit" || fault=="clipped";
 }
 
-// The two maps deliberately share a lattice in the first split control.
+// Install only on the local depth-pass copy. The eye still needs both grids.
+inline void actorProjection(Draw& draw) {
+    draw.light[2]=draw.inset[2];
+    if (draw.flags[3]!=13) {
+        draw.cascade[0]=draw.inset[0];
+        draw.cascade[1]=draw.inset[1];
+    }
+}
+
+// The authored roof is the first quad of the apron batch. Omit its six
+// indices in the eye pass only. Fault 12 also culls its light contribution.
+inline void maskRoof(stik::Surface& range, const Draw& draw, bool eye) {
+    if (!draw.flags[0] || range.first!=draw.flags[0]) return;
+    if (draw.flags[3]!=12 && !(eye && draw.flags[3]==11)) return;
+    if (range.count<=6) throw std::runtime_error("missing apron after roof");
+    range.first+=6;
+    range.count-=6;
+}
+
 // No actor draw may cross the field boundary, even with equal cull modes.
 inline bool selected(const stik::Surface& range, const Draw& draw, bool actor) {
     if (!draw.flags[0]) return true;
     const auto first = draw.flags[0];
     if (range.first<first && range.first+range.count>first)
         throw std::runtime_error("Stik draw straddles map owners");
+    if (actor && draw.flags[3]==15) return false; // Incorrectly use eye culling for the light.
     if (actor && draw.flags[3]==8) return true; // Duplicate the shelter into the actor pass.
     return (range.first<first)==actor;
 }
@@ -323,14 +350,23 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                     std::string_view mode, std::string_view fault) {
     const bool split = mode == "split" || mode == "half" || mode == "undersized";
     if (model) {
-        const unsigned orientation = mode=="apron-fade" ? view/22 :
+        const unsigned orientation = movingApron(mode) ? view/22 :
                                      mode=="apron-split" && view>=10 ? (view-10)/6 : view;
         projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model,i,orientation,lowSunFlight(mode));
         auto &draw = trial.draw;
-        if (mode=="apron-fade") {
+        if (movingApron(mode)) {
             // Sweep the end of world coverage across the stationary field.
             // Reverse the motion and the band together on the return pass.
             projection.sweep = true;
+            projection.hideRoof = mode=="apron-mask";
+            projection.crop = mode=="apron-crop";
+            if (projection.crop) {
+                // Look at the ramp and adjacent runway. A 122 mm clearance
+                // lets the shadow reach past the lower edge of the ramp.
+                projection.lift += .12f;
+                projection.width = 1.5f;
+                projection.center = -1.67f; // Right edge at -0.92 m.
+            }
             const int step = int(view/2)%11 - 5;
             projection.travel = -step*projection.heading/64;
             const int offset = fault=="lag" && step>-5 ? step-1 : step;
@@ -402,7 +438,14 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         if (!projection.sweep)
             projection.fade = trial.draw.inset[3] = .5f*(view>=10 ? ((view-10)/2)%3 : (stamp-1)%3);
         const bool small = apronPair(mode,view) && view%2;
-        trial.draw.inset[2] = stik::fitApron(*model,i,projection,small,fault=="unfit");
+        projection.actor = stik::fitApron(*model,i,projection,fittedApron(mode),small,fault=="unfit");
+        trial.draw.inset[0] = projection.actor.u;
+        trial.draw.inset[1] = projection.actor.v;
+        trial.draw.inset[2] = projection.actor.span;
+        if (projection.hideRoof) trial.draw.flags[3] = fault=="cull" ? 12u : 11u;
+        if (projection.crop && fault=="cull") trial.draw.flags[3] = 15u;
+        if (fault=="origin") trial.draw.flags[3] = 13u;
+        if (fault=="shared") trial.draw.flags[3] = 14u;
         if (fault=="clipped") trial.draw.inset[2] = 1;
         return true;
     }

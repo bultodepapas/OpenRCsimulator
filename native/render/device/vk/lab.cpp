@@ -238,7 +238,7 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
     if (batch) {
         if (pass==Pass::LightPlane) draw.vertices[1][3]=float(tile.width);
         if (pass==Pass::Ground) draw.flags[3]=10;
-        if (pass==Pass::Actor) draw.light[2] = draw.inset[2];
+        if (pass==Pass::Actor) actorProjection(draw);
         cmd.bindVertexBuffers(0, *batch->buffer, DeviceSize(0));
         cmd.bindIndexBuffer(*batch->buffer, batch->offset, IndexType::eUint32);
         cmd.pushConstants(layout, stages, 0, sizeof(draw), &draw);
@@ -246,6 +246,7 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
         for (auto range : batch->ranges) {
             if (batch->withdrawn) break;
             if (lightPass && !selected(range,draw,pass==Pass::Actor)) continue;
+            maskRoof(range,draw,!lightPass);
             ++issued;
             cmd.setCullMode(range.twoSided ? CullModeFlagBits::eNone :
                 draw.flags[3]==(lightPass ? 4u : 3u) ? CullModeFlagBits::eFront : CullModeFlagBits::eBack);
@@ -614,7 +615,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     HorizonCheck lighting;
     stik::FadePair fallback;
     uint32_t stamp = 0;
-    const auto frames = wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases : mode=="apron-fade" ? 1 : model ? model->frames.size() : tape.frames.size();
+    const auto frames = wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases : movingApron(mode) ? 1 : model ? model->frames.size() : tape.frames.size();
     const Frame empty{};
     const bool keyboard = feed && feed->controller().enabled();
     auto pump = [&] {
