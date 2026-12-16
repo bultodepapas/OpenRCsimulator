@@ -981,24 +981,11 @@ func cycle_throttle_limit() -> void:
 ## pilot chose another throttle limit), no stale camera history, OSD timer or crash cause. Refusal keeps the flight.
 func restart_on_pad() -> bool:
 	# The session's `resetting` signal closes a recording on success; a refused restart keeps flight and log.
-	_race_action = RaceDirector.ACTION_NONE
-	var ok: bool
 	var reconfigure: bool = _input_policy() != str(session.options.throttle_policy) \
-		or absf(input.throttle_limit() - _session_limit()) > 1.0e-9 or _race_option != str(session.options.get("race_track", "")) 		or crash_model != str(session.options.get("crash_model", "strict"))
-	if reconfigure:
-		# A fresh prepare publishes no race record: abort an attempt in progress through the pad reset first.
-		ok = true
-		var reset_race: bool = session.race != null and str(_race_phase()) in ["COUNTDOWN", "RACING"]
-		if reset_race:
-			ok = session.reset_to_pad()
-		if ok and not session.prepare(field, _session_options()):
-			var reason := str(session.load_error)
-			if reset_race:
-				_after_pad_reset()
-			hud.flash(tr("Restart refused: %s") % reason)
-			return false
-	else:
-		ok = session.reset_to_pad()
+		or absf(input.throttle_limit() - _session_limit()) > 1.0e-9 \
+		or _race_option != str(session.options.get("race_track", "")) \
+		or crash_model != str(session.options.get("crash_model", "strict"))
+	var ok: bool = session.prepare(field, _session_options()) if reconfigure else session.reset_to_pad()
 	if not ok:
 		hud.flash(tr("Restart refused: %s") % str(session.load_error))
 		return false

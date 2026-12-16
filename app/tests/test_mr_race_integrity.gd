@@ -6,6 +6,8 @@
 # folders; graceful-session guarantees only (no fsync, power-loss or native OS rename qualification).
 extends SceneTree
 
+const Fixtures := preload("res://tests/mr_fixtures.gd")
+const FlightLog := preload("res://sim/multirotor/flight_log.gd")
 const Session := preload("res://sim/multirotor/session.gd")
 const Activity := preload("res://vehicles/multirotor/multirotor_scene.gd")
 const Hud := preload("res://vehicles/multirotor/multirotor_hud.gd")
@@ -61,6 +63,7 @@ func _run() -> void:
 	_field = FieldLoader.load_from(FieldLoader.DEFAULT_PATH).field
 	_same_tick_crash()
 	_pad_reset_context()
+	_reconfigure_attempt()
 	_publication_identity()
 	_book_replacement()
 	_book_entries()
@@ -167,6 +170,76 @@ func _pad_reset_context() -> void:
 	_check("A14 reason and reason code agree", str(record.get("reason", "")) == "pad_reset"
 		and int(record.get("reason_code", -1)) == Director.REASON_PAD_RESET
 		and Director.REASON_NAMES[int(record.reason_code)] == str(record.reason))
+
+
+func _reconfigure_attempt() -> void:
+	var activity := Activity.new()
+	activity.enable_world = false
+	activity.enable_audio = false
+	activity.results_directory = DIR + "/replace"
+	root.add_child(activity)
+	_nodes.append(activity)
+	activity.set_physics_process(false)
+	activity.set_process(false)
+	var s: Node = activity.session
+	var published := []
+	s.race_result.connect(func(record: Dictionary) -> void: published.append(record))
+	var pilot := Fixtures.pilot(0.0, 0.0, 0.0, 0.0, 0, 1, activity.input.source_generation)
+	var old_key: String = s.records_identity()
+	var old_course: String = s.course.identity
+	activity.flight_log = FlightLog.new(s)
+	var log_path := DIR + "/replacement.orfl"
+	var ready: bool = activity.flight_log.start({field_path = activity.field_path}, log_path) == OK \
+		and s.resume() and s.tick_once(pilot, Director.ACTION_START)
+	_check("a recorded countdown starts", ready and s.sim.modes[RaceModel.MODE_PHASE] == Director.PHASE_COUNTDOWN)
+	for phase in [Director.PHASE_COUNTDOWN, Director.PHASE_RACING]:
+		if phase == Director.PHASE_RACING:
+			pilot[FC.IN_ARM] = 1.0
+			for i in 720:
+				if not s.tick_once(pilot):
+					break
+		_check("recorded attempt reaches phase %d" % phase, s.sim.modes[RaceModel.MODE_PHASE] == phase)
+		var before: PackedByteArray = var_to_bytes(s.checkpoint())
+		var tape: PackedFloat64Array = s.tape()
+		activity._race_action = Director.ACTION_CANCEL
+		activity._race_option = DIR + "/missing-track.json"
+		var rejected: bool = not activity.restart_on_pad()
+		_check("refused replacement keeps phase %d, tape, queued action and recording" % phase,
+			rejected and not s.load_error.is_empty() and var_to_bytes(s.checkpoint()) == before and s.tape() == tape
+			and activity.flight_log.recording and activity._race_action == Director.ACTION_CANCEL and published.is_empty())
+		if not activity.flight_log.recording:
+			return
+		activity._race_action = Director.ACTION_NONE
+		_check("the refused flight continues", s.tick_once(pilot))
+	var previous_tick: int = s.sim.tick
+	for i in Session.MAX_PENDING_RESULTS:
+		s.results.append({sequence = i})
+	_check("a full outbox also refuses a direct replacement", not s.prepare(_field, {race_track = TRACK})
+		and s.sim.tick == previous_tick and activity.flight_log.recording and published.is_empty())
+	s.results.clear()
+	var nested := []
+	s.race_result.connect(func(_record: Dictionary) -> void:
+		nested.append(not s.checkpoint().is_empty())
+		nested.append(s.prepare(_field, {race_track = TRACK}))
+		nested.append(s.reset_to_pad()), CONNECT_ONE_SHOT)
+	activity._race_option = Activity.RACE_TRACKS[1]
+	_check("valid replacement closes the recording and returns to a new pad", activity.restart_on_pad()
+		and s.paused and s.sim.tick == 0 and s.course.identity != old_course and not activity.flight_log.recording
+		and FlightLog.inspect(log_path).complete)
+	_check("a synchronous abort observer cannot replace the same race twice", nested == [false, false, false])
+	_check("the previous attempt aborts exactly once with its original identity", published.size() == 1
+		and published[0].reason == "pad_reset" and published[0].terminal_tick == previous_tick
+		and published[0].records_identity == old_key and published[0].course_identity == old_course)
+	var saved: Dictionary = RaceRecords.load_file(activity.records_path())
+	var files := DirAccess.get_files_at(activity.results_directory)
+	var attempts := []
+	for name: String in files:
+		if name.begins_with("race-"):
+			attempts.append(JSON.parse_string(FileAccess.get_file_as_string(activity.results_directory.path_join(name))))
+	_check("the old course receives one abort and the new pad stays clear", saved.ok and saved.records.size() == 1
+		and saved.records.get(old_key, {}).get("track_id") == "openrc-practice-oval-1"
+		and attempts.size() == 1 and attempts[0].records_identity == old_key and attempts[0].terminal_tick == previous_tick
+		and s.results.is_empty() and activity.hud.race_card_text().title == "")
 
 
 ## A12/A13 (results): two sessions with the same course, second and sequence never share a file; a retry keeps its id

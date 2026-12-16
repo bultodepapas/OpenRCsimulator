@@ -116,6 +116,9 @@ var _body_radius := 0.0
 ## True while the kernel steps inside tick_once: session state (tape, crash record) is then mid-transition, so a
 ## checkpoint taken by an observer of the kernel's own signals would be incomplete (CR-AUD-17).
 var _stepping := false
+## During replacement the old identity is still readable by synchronous reset
+## and result observers. They cannot replace or advance that same attempt.
+var _replacing := false
 
 
 func _init() -> void:
@@ -132,11 +135,21 @@ static func default_options() -> Dictionary:
 ## Build every derived object detached, then replace the running configuration. Refusal keeps the old session,
 ## its tape and its recorder untouched. An empty `field` is flat fixture ground at height 0. Starts paused.
 func prepare(field: Dictionary, requested: Dictionary = {}) -> bool:
+	if _replacing or _stepping:
+		return false
+	var abort_plan := _prepare_pad_abort()
+	if not abort_plan.ok:
+		return false
 	var built := _build(field, requested)
 	if not built.ok:
 		load_error = str(built.error)
 		return false
+	_replacing = true
 	resetting.emit()
+	# The detached kernel is already committed. Stamp and signal the abort
+	# while the old course, aircraft and impact law still own the session.
+	if not abort_plan.record.is_empty():
+		_publish_result(abort_plan.record)
 	var old: Node = sim
 	remove_child(old)
 	old.queue_free()
@@ -159,6 +172,7 @@ func prepare(field: Dictionary, requested: Dictionary = {}) -> bool:
 	load_error = ""
 	prepared = true
 	_set_paused(true, "prepared")
+	_replacing = false
 	return true
 
 
@@ -443,10 +457,29 @@ func _on_events(_tick: int, events: Array[Dictionary]) -> void:
 		_pending_events.append(event.duplicate(true))
 
 
+## Both reset paths must retain the old clock and attempt, or refuse
+## before closing a recording. A refused candidate never publishes this record.
+func _prepare_pad_abort() -> Dictionary:
+	if race == null or sim.modes[RaceModel.MODE_PHASE] not in [RaceDirector.PHASE_COUNTDOWN, RaceDirector.PHASE_RACING]:
+		return {ok = true, record = {}}
+	if results.size() >= MAX_PENDING_RESULTS:
+		load_error = "multirotor reset refused: the race result outbox is full; save or discard results first"
+		return {ok = false}
+	var aborted: Dictionary = race.result(self.frame())
+	aborted.terminal = true
+	aborted.phase = "ABORTED"
+	aborted.valid = false
+	aborted.reason = RaceDirector.REASON_NAMES[RaceDirector.REASON_PAD_RESET]
+	aborted.reason_code = RaceDirector.REASON_PAD_RESET
+	aborted.terminal_tick = int(sim.tick)
+	aborted.terminal_time_s = float(sim.time())
+	return {ok = true, record = aborted}
+
+
 ## Same configuration, fresh start frame (the configured pad or air start): disarmed, tape and crash cleared, the
 ## sticky kernel fault cleared. A held-high arm switch is not a fresh request. Refusal keeps the flight.
 func reset_to_pad() -> bool:
-	if not prepared:
+	if _replacing or not prepared:
 		return false
 	var frame := _start_frame(race if race != null else plant, data, environment, _start)
 	var input := FC.neutral_input(int(_start.source_generation))
@@ -455,22 +488,9 @@ func reset_to_pad() -> bool:
 	if not _frame_is_valid(frame, 0):
 		load_error = "multirotor reset refused: the start frame is outside the model's domain"
 		return false
-	# A pad reset aborts a race attempt in progress; its terminal record is kept before the frame is replaced.
-	var aborted: Dictionary = {}
-	if race != null and sim.modes[RaceModel.MODE_PHASE] in [RaceDirector.PHASE_COUNTDOWN, RaceDirector.PHASE_RACING]:
-		if results.size() >= MAX_PENDING_RESULTS:
-			load_error = "multirotor reset refused: the race result outbox is full; save or discard results first"
-			return false
-		aborted = race.result(self.frame())
-		aborted.terminal = true
-		aborted.phase = "ABORTED"
-		aborted.valid = false
-		# Audit A14: the reset's own reason code, and the terminal clock of the accepted frame being left (the record
-		# is published after the new tick-zero frame is committed).
-		aborted.reason = RaceDirector.REASON_NAMES[RaceDirector.REASON_PAD_RESET]
-		aborted.reason_code = RaceDirector.REASON_PAD_RESET
-		aborted.terminal_tick = int(sim.tick)
-		aborted.terminal_time_s = float(sim.time())
+	var abort_plan := _prepare_pad_abort()
+	if not abort_plan.ok:
+		return false
 	var candidate: Dictionary = sim.prepare_reset_frame(frame, input)
 	if not candidate.ok:
 		load_error = "multirotor reset refused: " + str(candidate.message)
@@ -487,8 +507,8 @@ func reset_to_pad() -> bool:
 	crash = {}
 	fault_reason = ""
 	load_error = ""
-	if not aborted.is_empty():
-		_publish_result(aborted)
+	if not abort_plan.record.is_empty():
+		_publish_result(abort_plan.record)
 	_set_paused(true, READY)
 	return true
 
@@ -630,7 +650,7 @@ func _set_paused(value: bool, reason: String) -> void:
 ## In a race session `race_action` (RaceDirector.ACTION_START or ACTION_CANCEL) is sampled with this tick; pulse it
 ## for one tick. A start is refused, with nothing changed, while the result outbox is full.
 func tick_once(pilot: PackedFloat64Array, race_action: int = 0) -> bool:
-	if not prepared or paused or not fault_reason.is_empty():
+	if _replacing or not prepared or paused or not fault_reason.is_empty():
 		return false
 	if _tape.size() >= MAX_TAPE_TICKS * input_size():
 		_set_paused(true, TAPE_FULL)
@@ -702,7 +722,7 @@ func tick_input(row: PackedFloat64Array) -> bool:
 ## Install the field obstacle inventory; refused while a flight is under way. A changed inventory on a prepared
 ## session closes recorders (`resetting`): accepted physics after it uses the new obstacles.
 func set_collision_world(world: Dictionary) -> bool:
-	if prepared and sim.tick > 0 and not paused:
+	if _replacing or (prepared and sim.tick > 0 and not paused):
 		return false
 	if not world.is_empty():
 		if not CollisionWorld._world_header_is_valid(world):
@@ -1146,7 +1166,7 @@ func identity() -> Dictionary:
 ## Full envelope: the kernel checkpoint (body, shafts, pack, controller block, modes, inputs, clock) plus the session
 ## crash record, pause flag and identities. {} when not prepared or faulted.
 func checkpoint() -> Dictionary:
-	if not prepared or _stepping:
+	if not prepared or _stepping or _replacing:
 		return {}
 	var kernel: Dictionary = sim.checkpoint()
 	if kernel.is_empty():
@@ -1159,7 +1179,7 @@ func checkpoint() -> Dictionary:
 ## Validates format, identity, obstacle identity and the kernel checkpoint before changing anything. The tape
 ## restarts empty; the pause flag and crash record come from the envelope.
 func restore_checkpoint(envelope: Dictionary) -> bool:
-	if not prepared or envelope.size() != ENVELOPE_KEYS.size() or not envelope.has_all(ENVELOPE_KEYS):
+	if _replacing or not prepared or envelope.size() != ENVELOPE_KEYS.size() or not envelope.has_all(ENVELOPE_KEYS):
 		return false
 	if typeof(envelope.format) != TYPE_STRING or envelope.format != FORMAT or typeof(envelope.identity) != TYPE_DICTIONARY \
 			or var_to_bytes(envelope.identity) != var_to_bytes(identity()) or typeof(envelope.paused) != TYPE_BOOL \
