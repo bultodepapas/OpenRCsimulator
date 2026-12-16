@@ -62,6 +62,25 @@ func run() -> void:
 	var pixels := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	pixels.fill(Color.CORNFLOWER_BLUE)
 	editor.get("_thumbnail").get("_cache").put_image(str(thumbnail_identity.get("sha256", "")), pixels)
+	editor.call("_retry_library_scan")
+	await process_frame
+	check("Retry restores a formerly unavailable thumbnail for the same revision", editor.get("_thumbnail_image").visible)
+	var path: String = editor.variants_root.path_join(id).path_join("revisions/%08d.json" % source_revision)
+	var saved := FileAccess.get_file_as_string(path)
+	var modified: Dictionary = JSON.parse_string(saved)
+	modified.presentation_profile.paint[0].color = "#EE3311FF"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(modified, "\t", true, true))
+	file.close()
+	editor.call("_retry_library_scan")
+	editor.call("_receive_thumbnail", thumbnail_identity, ImageTexture.create_from_image(pixels))
+	await process_frame
+	check("Retry rejects old pixels when the same revision is replaced", editor.get("_selected_variant_id") == id
+		and not editor.get("_thumbnail_identity").is_empty() and editor.get("_thumbnail_identity") != thumbnail_identity
+		and not editor.get("_thumbnail_image").visible)
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(saved)
+	file.close()
 	editor.call("_close_library")
 	editor.call("_open_library")
 	await process_frame

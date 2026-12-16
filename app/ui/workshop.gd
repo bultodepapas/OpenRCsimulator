@@ -1166,6 +1166,9 @@ func _refresh_variants(reload := true) -> void:
 	_variant_selector.add_item(tr("Choose a saved build…"))
 	_variant_selector.set_item_metadata(0, "")
 	if reload:
+		# A repaired library may replace the same revision or restore a dependency.
+		# Invalidate pending work too, even if the selection survives this scan.
+		_cancel_thumbnail()
 		var scan := _scan_variant_library()
 		_library_scan_ok = scan.ok
 		_library_scan_errors = scan.errors
