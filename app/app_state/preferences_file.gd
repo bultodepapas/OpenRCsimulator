@@ -70,7 +70,9 @@ static func _sha256(payload: PackedByteArray) -> String:
 	return hashing.finish().hex_encode()
 
 
-static func _check_current(config: ConfigFile) -> Error:
+static func _check_current(config: ConfigFile, validator := Callable()) -> Error:
+	if validator.is_valid():
+		return validator.call(config)
 	var schema: Variant = config.get_value("meta", "schema", 0)
 	if typeof(schema) != TYPE_INT:
 		# Preserve the pre-schema-7 guard for coercible malformed/future version markers.
@@ -125,24 +127,24 @@ static func recover(path: String) -> Error:
 	return error
 
 
-static func _recover_locked(path: String) -> Error:
+static func _recover_locked(path: String, validator := Callable()) -> Error:
 	var previous := path + PREVIOUS_SUFFIX
 	if not FileAccess.file_exists(previous):
 		return OK
 	var current := ConfigFile.new()
 	if FileAccess.file_exists(path) and current.load(path) == OK:
-		var current_error := _check_current(current)
+		var current_error := _check_current(current, validator)
 		if current_error != OK:
 			return current_error
-	return _restore_locked(path)
+	return _restore_locked(path, validator)
 
 
-static func _restore_locked(path: String) -> Error:
+static func _restore_locked(path: String, validator := Callable()) -> Error:
 	var previous := path + PREVIOUS_SUFFIX
 	var checked := ConfigFile.new()
 	if checked.load(previous) != OK:
 		return ERR_FILE_CORRUPT
-	var previous_error := _check_current(checked)
+	var previous_error := _check_current(checked, validator)
 	if previous_error != OK:
 		return previous_error
 	var bytes := FileAccess.get_file_as_bytes(previous)
@@ -161,45 +163,53 @@ static func save(path: String, config: ConfigFile, publish := Callable()) -> Err
 	return error
 
 
-static func _save_locked(path: String, config: ConfigFile, publish: Callable) -> Error:
-	var current := ConfigFile.new()
-	if FileAccess.file_exists(path) and current.load(path) == OK:
-		var current_error := _check_current(current)
-		if current_error != OK:
-			return current_error
-	var candidate_error := _check_current(config)
-	if candidate_error != OK:
-		return candidate_error
-	var error := _recover_locked(path)
+static func _save_locked(path: String, config: ConfigFile, publish: Callable, validator := Callable()) -> Error:
+	var error := _check_current(config, validator)
+	if error == OK:
+		error = _recover_locked(path, validator)
 	if error != OK:
 		return error
+	var accepted := ConfigFile.new()
+	if FileAccess.file_exists(path):
+		if accepted.load(path) != OK:
+			return ERR_FILE_CORRUPT
+		error = _check_current(accepted, validator)
+		if error != OK:
+			return error
 	_serial += 1
 	var temporary := "%s.tmp-%d-%d" % [path, OS.get_process_id(), _serial]
 	if FileAccess.file_exists(temporary) or DirAccess.dir_exists_absolute(temporary):
 		return ERR_ALREADY_EXISTS
-	error = config.save(temporary)
+	# A short write can still parse. Compare the entire closed candidate before publication.
+	var expected := config.encode_to_text().to_utf8_buffer()
+	var writer := FileAccess.open(temporary, FileAccess.WRITE)
+	if writer == null:
+		return FileAccess.get_open_error()
+	if not writer.store_buffer(expected):
+		error = ERR_FILE_CANT_WRITE
+	writer.flush()
+	if error == OK:
+		error = writer.get_error()
+	writer.close()
+	if error == OK and FileAccess.get_file_as_bytes(temporary) != expected:
+		error = ERR_FILE_CORRUPT
 	if error == OK:
 		var checked := ConfigFile.new()
 		error = checked.load(temporary)
-		if error == OK and checked.encode_to_text() != config.encode_to_text():
+		if error == OK and checked.encode_to_text().to_utf8_buffer() != expected:
 			error = ERR_FILE_CORRUPT
 		if error == OK:
-			error = _check_current(checked)
+			error = _check_current(checked, validator)
 	var previous := path + PREVIOUS_SUFFIX
 	var previous_temporary := temporary + ".previous"
 	if error == OK and FileAccess.file_exists(path):
-		var accepted := ConfigFile.new()
-		if accepted.load(path) != OK:
+		var original := FileAccess.get_file_as_bytes(path)
+		error = DirAccess.copy_absolute(path, previous_temporary)
+		if error == OK and FileAccess.get_file_as_bytes(previous_temporary) != original:
 			error = ERR_FILE_CORRUPT
-		else:
-			var original := FileAccess.get_file_as_bytes(path)
-			error = DirAccess.copy_absolute(path, previous_temporary)
-			if error == OK and FileAccess.get_file_as_bytes(previous_temporary) != original:
-				error = ERR_FILE_CORRUPT
-			if error == OK:
-				# Publish only a complete verified backup, to a destination that does not exist.
-				error = DirAccess.rename_absolute(previous_temporary, previous)
-	var expected := FileAccess.get_file_as_bytes(temporary) if error == OK else PackedByteArray()
+		if error == OK:
+			# Publish only a complete verified backup, to a destination that does not exist.
+			error = DirAccess.rename_absolute(previous_temporary, previous)
 	if error == OK:
 		# The callable exercises the Windows failure after destination removal in disposable profiles.
 		error = publish.call(temporary, path) if publish.is_valid() else DirAccess.rename_absolute(temporary, path)
@@ -210,7 +220,7 @@ static func _save_locked(path: String, config: ConfigFile, publish: Callable) ->
 		if error != OK and FileAccess.file_exists(previous):
 			# This writer owns the attempted publication; restore its verified previous bytes directly.
 			# If rollback fails, retain that copy for recover() on next load.
-			_restore_locked(path)
+			_restore_locked(path, validator)
 	if FileAccess.file_exists(temporary):
 		DirAccess.remove_absolute(temporary)
 	if FileAccess.file_exists(previous_temporary):

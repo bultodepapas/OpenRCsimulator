@@ -11,6 +11,7 @@ var _failures := 0
 
 func _initialize() -> void:
 	_run()
+	_test_transaction()
 	_test_gpu_defaults()
 	_test_independent_field_details()
 	_test_dynamic_resolution_gpu_defaults()
@@ -249,6 +250,44 @@ func _run() -> void:
 	_exhausted_backup_slots()
 	_relative_backup_symlink()
 	_directory_backup_symlinks()
+
+
+func _test_transaction() -> void:
+	_reset()
+	var previous := PREFS + DisplayPreferences.PreferencesFile.PREVIOUS_SUFFIX
+	var lock := PREFS + DisplayPreferences.PreferencesFile.LOCK_SUFFIX
+	var store := DisplayPreferences.new(PREFS)
+	var saved := store.config.duplicate(true)
+	saved.master_volume = 0.35
+	saved.ui_scale = 1.75
+	saved.reduced_motion = true
+	_check("save transaction baseline", store.save(saved) == OK)
+	var baseline := FileAccess.get_file_as_bytes(PREFS)
+	var changed := saved.duplicate(true)
+	changed.master_volume = 0.25
+	_check("hold display lock", DirAccess.make_dir_absolute(lock) == OK)
+	_check("busy read and write preserve accepted bytes", not DisplayPreferences.load_from(PREFS).writable
+		and store.save(changed) == ERR_BUSY and store.config.master_volume == 0.35
+		and FileAccess.get_file_as_bytes(PREFS) == baseline)
+	DirAccess.remove_absolute(lock)
+	_check("simulate interrupted publication", DirAccess.rename_absolute(PREFS, previous) == OK)
+	var partial := ConfigFile.new()
+	partial.set_value("meta", "schema", DisplayPreferences.SCHEMA)
+	_check("a partial file can still parse", partial.save(PREFS) == OK)
+	var recovered := DisplayPreferences.load_from(PREFS)
+	_check("load restores the full accepted file before reading", recovered.master_volume == 0.35
+		and recovered.ui_scale == 1.75 and recovered.reduced_motion and not FileAccess.file_exists(previous)
+		and FileAccess.get_file_as_bytes(PREFS) == baseline)
+	_check("save can retry after recovery", store.save(changed) == OK and DisplayPreferences.load_from(PREFS).master_volume == 0.25)
+	_check("retain previous bytes beside a future schema", DirAccess.rename_absolute(PREFS, previous) == OK)
+	partial.set_value("meta", "schema", DisplayPreferences.SCHEMA + 1)
+	_check("publish future fixture", partial.save(PREFS) == OK)
+	var future := FileAccess.get_file_as_bytes(PREFS)
+	_check("recovery respects display schema independently of flight schema", not DisplayPreferences.load_from(PREFS).writable
+		and store.save(saved) == ERR_FILE_NO_PERMISSION and FileAccess.file_exists(previous)
+		and FileAccess.get_file_as_bytes(PREFS) == future)
+	DirAccess.remove_absolute(previous)
+	_reset()
 
 
 func _bad_file_preservation() -> void:

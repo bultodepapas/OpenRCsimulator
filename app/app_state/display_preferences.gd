@@ -3,6 +3,7 @@
 extends RefCounted
 
 const BadSettingsBackup := preload("res://app_state/bad_settings_backup.gd")
+const PreferencesFile := preload("res://app_state/preferences_file.gd")
 const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const LensSettings := preload("res://render/lens/lens_settings.gd")
@@ -331,9 +332,19 @@ static func load_from(file_path: String, owned_gpu_defaults: Dictionary = {}, gp
 		result.advanced_glass = glass_default
 	result.writable = true
 	result.note = ""
-	if not FileAccess.file_exists(file_path):
-		return _with_first_run_defaults(result) if first_run_applies else result
-	return _load_existing(file_path, result, owned_gpu_defaults, gpu_review)
+	var error := PreferencesFile._acquire(file_path)
+	if error == OK:
+		error = PreferencesFile._recover_locked(file_path, _check_schema)
+		if error == OK:
+			if FileAccess.file_exists(file_path):
+				result = _load_existing(file_path, result, owned_gpu_defaults, gpu_review)
+			elif first_run_applies:
+				result = _with_first_run_defaults(result)
+		PreferencesFile._release(file_path)
+	if error != OK:
+		result.writable = false
+		result.note = "Display settings are in use or unavailable. Saved settings were kept."
+	return result
 
 
 ## VQ-07h: per-GPU recommendations (render/gpu_capability.gd first_run_settings). They replace DEFAULTS when no
@@ -535,13 +546,28 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 	var checked := validate(candidate)
 	if not checked.ok:
 		return ERR_INVALID_DATA
-	# Never overwrite a settings file from a future build, even if the caller skipped load_from().
-	if FileAccess.file_exists(file_path):
+	var error := PreferencesFile._acquire(file_path)
+	if error != OK:
+		return error
+	error = PreferencesFile._recover_locked(file_path, _check_schema)
+	if error == OK:
+		error = _save_locked(file_path, checked, owned_gpu_defaults, gpu_review)
+	PreferencesFile._release(file_path)
+	return error
+
+
+static func _check_schema(cfg: ConfigFile) -> Error:
+	var schema: Variant = cfg.get_value("meta", "schema", -1)
+	if typeof(schema) != TYPE_INT or schema < 1:
+		return ERR_FILE_CORRUPT
+	return ERR_FILE_NO_PERMISSION if schema > SCHEMA else OK
+
+
+static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defaults: Variant, gpu_review: Variant) -> Error:
+	# Preserve GPU metadata from the recovered file under the same lock as publication.
+	if (owned_gpu_defaults == null or gpu_review == null) and FileAccess.file_exists(file_path):
 		var existing := ConfigFile.new()
 		if existing.load(file_path) == OK:
-			var current_schema: Variant = existing.get_value("meta", "schema", -1)
-			if typeof(current_schema) == TYPE_INT and current_schema > SCHEMA:
-				return ERR_FILE_NO_PERMISSION
 			if owned_gpu_defaults == null:
 				owned_gpu_defaults = existing.get_value("meta", GPU_DEFAULTS_KEY, {})
 			if gpu_review == null:
@@ -599,7 +625,7 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 		cfg.set_value("shadows", SHADOW_FILE_KEYS[key], checked.config[key])
 	for key: String in LENS_FILE_KEYS:
 		cfg.set_value("lens", LENS_FILE_KEYS[key], checked.config[key])
-	return cfg.save(file_path)
+	return PreferencesFile._save_locked(file_path, cfg, Callable(), _check_schema)
 
 
 ## UI scale accepts any 5% increment from 100% through 200%.
