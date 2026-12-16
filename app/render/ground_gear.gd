@@ -14,6 +14,8 @@ var _rest: Dictionary = {}
 var _angles: Dictionary = {}
 var _previous_speeds := PackedFloat64Array()
 var _last_tick := -1
+var _steering_contacts: Array = []
+var _steering_index := -1
 ## VQ-01c-R1: wheel spin is visible motion, so it advances every rendered frame at most (never less often).
 var _cadence := Cadence.new(mini(Cadence.configured_every_frames(), 1))
 ## F1: `Retraction.apply` poses every rig node from the extension alone (about 90 us per frame). Only this observer
@@ -148,10 +150,6 @@ func present_at(fraction: float) -> void:
 		var builder: Script = _airplane.get("_model_builder")
 		if builder != null and builder.has_method("set_gear"):
 			builder.call("set_gear", _airplane, extension)
-	# P51-V13: night-kit lights anchored on moving parts follow them; gear-gated lamps work only down and locked.
-	var model: Node3D = _airplane.get("root")
-	if model != null and model.has_node("NightKit"):
-		NightKit.update_dynamic(model.get_node("NightKit"), model, extension if retractable else 1.0)
 	# Far above the ground no wheel can be compressed: skip the per-wheel terrain/lake/track queries and leave the
 	# axles at rest. The bound (reach + highest surface + margin + 0.5 s of travel) also covers the interpolated
 	# pose between two accepted ticks. Same conservative test as ground audio (VQ-01c-R1).
@@ -160,13 +158,21 @@ func present_at(fraction: float) -> void:
 	if not clear:
 		fraction = 1.0 if _session.sim.paused else fraction
 		compression = _session.gear_compressions(_session.sim.interpolated(fraction))
-	var steer: float = _session.sim.aux[_session.AUX_SERVO + 2]
 	var gear: Dictionary = _airplane.get("gear", {})
+	if gear.has("steering"):
+		# Bind to the original contacts once per aircraft load. The posed limit
+		# drops to zero as soon as the gear unlocks, centering the parent pivot.
+		var original: Array = _session.aircraft.model.landing_gear.contacts
+		if not is_same(original, _steering_contacts):
+			_steering_contacts = original
+			_steering_index = -1
+			for i in original.size():
+				if original[i].max_steering != 0.0:
+					_steering_index = i
+		var limit: float = contacts[_steering_index].max_steering if _steering_index >= 0 else 0.0
+		gear.steering.rotation.y = -_session.sim.aux[_session.AUX_SERVO + 2] * limit
 	for i in contacts.size():
 		var key := _key(contacts[i].name)
-		# Update the parent steering transform before converting world-up compression.
-		if float(contacts[i].max_steering) != 0.0 and gear.has("steering"):
-			gear.steering.rotation.y = -steer * float(contacts[i].max_steering)
 		if gear.has(key):
 			var wheel: Node3D = gear[key]
 			wheel.rotation.x = float(_angles.get(key, 0.0))
@@ -184,3 +190,7 @@ func present_at(fraction: float) -> void:
 			# mesh is not a multibody strut; do not scale or rewrite model geometry.
 			var up_local: Vector3 = wheel.get_parent().global_basis.inverse() * Vector3.UP
 			wheel.position = _rest[key] + up_local * maxf(0.0, compression[i])
+	# P51-V13: night-kit lights anchored on moving parts follow them; gear-gated lamps work only down and locked.
+	var model: Node3D = _airplane.get("root")
+	if model != null and model.has_node("NightKit"):
+		NightKit.update_dynamic(model.get_node("NightKit"), model, extension if retractable else 1.0)

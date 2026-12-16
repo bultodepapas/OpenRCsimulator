@@ -8,6 +8,8 @@ extends SceneTree
 const Session := preload("res://sim/flight_session.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const GroundGear := preload("res://render/ground_gear.gd")
+const FieldLoader := preload("res://data/field_loader.gd")
+const GroundStart := preload("res://physics/ground_start.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const M := preload("res://physics/math3d.gd")
 
@@ -28,8 +30,60 @@ func _initialize() -> void:
 func _run() -> void:
 	for case: Array in CASES:
 		await _case(str(case[0]), str(case[1]))
+	for case: Array in CASES + [
+			["p51d-mustang-120", "res://data/aircraft/p51d_mustang_120.json"],
+			["guaro3d-twin-porter", "res://data/aircraft/guaro3d_twin_porter.json"]]:
+		await _steering(case[0], case[1])
 	print("ground gear pose cache: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _steering(id: String, path: String) -> void:
+	var session := Session.new()
+	session.setup(path, id)
+	root.add_child(session)
+	session.input_enabled = false
+	var field: Dictionary = FieldLoader.load_from().field
+	var spot := GroundStart.threshold(field)
+	_check(id + " field setup", spot.ok and session.set_field(field))
+	var model: Dictionary = AirplaneBuilder.build(id)
+	root.add_child(model.root)
+	var observer := GroundGear.attach(model, session)
+	var pivot: Node3D = model.gear.steering
+	var contacts: Array = session.aircraft.model.landing_gear.contacts
+	var contact: Dictionary = contacts.filter(func(c: Dictionary) -> bool: return c.max_steering != 0.0).front()
+	var wheel: Node3D = model.gear[GroundGear._key(contact.name)]
+	var servo := session.AUX_SERVO + 2
+	observer.present_at(1.0)
+	var airborne: Dictionary = session.sim.checkpoint()
+	var resting := pivot.transform
+	var axle := wheel.global_transform
+	for turn: float in [-0.45, 0.45]:
+		_check(id + " runway start", session.reset_on_runway(spot.north, spot.east, spot.heading))
+		session.sim.aux[servo] = turn
+		observer.present_at(1.0)
+		_check(id + " downlocked steering", is_equal_approx(pivot.rotation.y, -turn * contact.max_steering))
+		if session.gear_is_retractable():
+			var index := session.gear_aux_index()
+			session.sim.aux[index] = 0.75
+			session.sim.aux[index + 1] = 0.0
+			observer.present_at(1.0)
+			_check(id + " centers before stow", is_zero_approx(pivot.rotation.y))
+			session.sim.aux[index] = 1.0
+			session.sim.aux[index + 1] = 1.0
+			observer.present_at(1.0)
+		if turn < 0.0:
+			_check(id + " airborne seek", session.sim.restore_checkpoint(airborne))
+		else:
+			session.reset()
+		var before: Dictionary = session.sim.checkpoint()
+		observer.present_at(1.0)
+		_check(id + " previous turn cannot change airborne pivot or axle",
+			pivot.transform.is_equal_approx(resting) and wheel.global_transform.is_equal_approx(axle))
+		_check(id + " presentation preserves the simulation", session.sim.checkpoint() == before)
+	model.root.queue_free()
+	session.queue_free()
+	await process_frame
 
 
 func _case(id: String, path: String) -> void:
