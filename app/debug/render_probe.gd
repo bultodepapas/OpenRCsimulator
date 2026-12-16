@@ -22,6 +22,8 @@ const TimingLease := preload("res://render/render_timing_lease.gd")
 
 var viewport: Viewport
 var measuring := false
+var _tracked: Array[SubViewport] = []
+var _tree: SceneTree
 var _leases: Dictionary = {} # viewport RID -> TimingLease token held by this probe
 
 
@@ -47,9 +49,18 @@ func set_measure(on: bool) -> void:
 
 ## Releases every lease this probe holds, including detached or freed SubViewports. Idempotent.
 func _release_all() -> void:
-	for token: int in _leases.values():
+	if is_instance_valid(_tree):
+		_tree.node_added.disconnect(_added)
+		_tree.node_removed.disconnect(_removed)
+	_tree = null
+	_tracked.clear()
+	_release_tokens(_leases)
+
+
+static func _release_tokens(leases: Dictionary) -> void:
+	for token: int in leases.values():
 		TimingLease.release(token)
-	_leases.clear()
+	leases.clear()
 
 
 func _hold(target: Viewport) -> void:
@@ -80,7 +91,41 @@ func root_gpu_ms() -> float:
 	return value if is_finite(value) and value > 0.0 else -1.0
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		# Godot disconnects the signal receiver. A dying RefCounted cannot
+		# call its own instance methods, but the lease tokens are still live.
+		_release_tokens(_leases)
+
+
+func _added(node: Node) -> void:
+	if node is SubViewport and viewport.is_ancestor_of(node) and not _tracked.has(node):
+		_tracked.append(node)
+
+
+func _removed(node: Node) -> void:
+	if node == viewport:
+		set_measure(false)
+	elif node is SubViewport:
+		_tracked.erase(node)
+
+
+## Seed once per measurement. The tree signals include internal nodes and
+## every descendant of a reparented branch. Detached probes still scan.
 func subviewports() -> Array[SubViewport]:
+	if not is_instance_valid(viewport):
+		return []
+	if measuring and viewport.is_inside_tree():
+		if _tree == null:
+			_tree = viewport.get_tree()
+			_tracked = _scan_subviewports()
+			_tree.node_added.connect(_added)
+			_tree.node_removed.connect(_removed)
+		return _tracked.duplicate()
+	return _scan_subviewports()
+
+
+func _scan_subviewports() -> Array[SubViewport]:
 	var found: Array[SubViewport] = []
 	var stack: Array[Node] = [viewport]
 	while not stack.is_empty():
