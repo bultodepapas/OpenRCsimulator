@@ -2,7 +2,7 @@
 
 **VQ-04b-S00–S12 · Flight integration and standalone experiment · Reviewed 16 December 2026**
 
-**[ShadowCore in Club](../shadows.md#shadowcore-in-club) is the first in-game integration.** The simulator can use the C++ light-space fit for the player aircraft with Godot GPU passes. Check aircraft and runway coverage here before tuning. The menu keeps Automatic as the default.
+**[ShadowCore in Club](../shadows.md#shadowcore-in-club) is the first in-game integration.** The simulator can use independent C++ light-space fits for the player aircraft and nearby Club scenery with Godot GPU passes. Qualify moving contact and performance in the game before tuning. The menu keeps Automatic as the default.
 
 **One Jensen Ugly Stik can also fly in a separate C++20 viewer.** The [ONE-4d producer](../../../research/one-engine/stik/README.md) owns the 240 Hz session. The viewer consumes accepted poses and draws the articulated aircraft and a flat runway on Vulkan or Metal. Flight uses hard shadows or Off. Manual 2×2 PCF runs in the [procedural shelter](../../../native/README.md#what-to-inspect).
 

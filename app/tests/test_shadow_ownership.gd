@@ -447,6 +447,15 @@ func _club_policy(field: Node3D, policy: Node, scenery: Node3D) -> void:
 	_check("partial coverage preserves the shared contact batch", manager.club_map == null
 		and contacts.layers == original and contacts.visible)
 	groups.pop_back()
+	var crossing := _box_node("cell_0_123")
+	crossing.position.x = 61.5
+	scenery.add_child(crossing)
+	groups.append({transform = crossing.transform, owner_cell = Vector2i(0, 123)})
+	policy.refresh_club_geometry()
+	_check("low-detail person in a partial cell retains the shared contacts", manager.club_map == null
+		and contacts.layers == original)
+	groups.pop_back()
+	crossing.free()
 	_set_route("auto")
 	_check("Automatic restores contact layers", contacts.visible and contacts.layers == original)
 

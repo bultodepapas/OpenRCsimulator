@@ -779,8 +779,10 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		var shadow_source := {transform = shadow_xf, size = shadow_size, mode = shadow_mode, damage_id = damage_id}
 		var population_shadow := shadow_mode == "person" or shadow_mode == "vehicle"
 		if population_shadow:
-			# These props live in MultiMeshes, outside the static cell mask.
-			# Keep their compact contact/hull shadow in its own batch.
+			# Low-detail people share a static cell. A replacement for the
+			# whole contact batch must cover that cell as well as the MultiMeshes.
+			if kit != null:
+				shadow_source["owner_cell"] = shadow_cell
 			population_shadow_groups.append(shadow_source)
 		else:
 			if not shadow_groups.has(shadow_cell):

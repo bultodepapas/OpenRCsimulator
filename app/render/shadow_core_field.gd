@@ -28,8 +28,15 @@ static func supports_layout(scenery: Node3D, projectors: Array[Node]) -> bool:
 	for item: Dictionary in scenery.get_meta("directional_population_shadow_groups", []):
 		if not AREA.has_point(item.transform.origin):
 			return false
+		if item.has("owner_cell"):
+			var key: Vector2i = item.owner_cell
+			var cell := scenery.get_node_or_null("cell_%d_%d" % [key.x, key.y]) as MeshInstance3D
+			if cell == null or not _local_mesh(cell):
+				return false
 	for projector in projectors:
 		var source: Node3D = projector.source
+		if not is_instance_valid(source):
+			continue
 		if source.get_parent() == scenery and int(projector.get_meta("population_placements", 0)) > 0:
 			if not _local_mesh(source):
 				return false
@@ -76,7 +83,8 @@ func setup(scenery: Node3D, carrier: MeshInstance3D) -> void:
 
 func _exit_tree() -> void:
 	bind_aircraft(null)
-	if is_instance_valid(_carrier) and _carrier.has_meta("club_shadow_map") and _carrier.get_meta("club_shadow_map") == self:
+	if is_instance_valid(_carrier) and _carrier.has_meta("club_shadow_map") \
+			and _carrier.get_meta("club_shadow_map") == self:
 		_carrier.remove_meta("club_shadow_map")
 	for contact in _contacts:
 		if is_instance_valid(contact):
@@ -159,6 +167,8 @@ func _collect() -> void:
 				_hide(nodes.get(key))
 	for projector: Node in get_parent().projectors:
 		var source: Node3D = projector.source
+		if not is_instance_valid(source):
+			continue
 		if source.get_parent() == _scenery:
 			if replaced.has(source):
 				replaced[projector] = true

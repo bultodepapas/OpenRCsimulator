@@ -3,6 +3,7 @@
 extends SceneTree
 
 const Scenery := preload("res://scenery/scenery.gd")
+const Detail := preload("res://render/field_detail_preferences.gd")
 const Population := preload("res://scenery/population.gd")
 const Flight := preload("res://main.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
@@ -10,6 +11,11 @@ const Settings := preload("res://render/shadow_settings.gd")
 const Preferences := preload("res://app_state/display_preferences.gd")
 const Screen := preload("res://ui/settings_screen.gd")
 const PREFS := "user://check_shadow_core_club.cfg"
+const CLUB_VIEWS := [
+	["pits", Vector3(-32, 9, 4), Vector3(-32, 1, 21)],
+	["parked", Vector3(-52, 3, 12), Vector3(-48, 0.6, 19)],
+	["parking", Vector3(0, 12, 28), Vector3(-10, 0, 42)],
+	["fence", Vector3(9, 4, -8), Vector3(7, 0, 1)]]
 var _out := ""
 var _failed := false
 
@@ -134,6 +140,17 @@ func _run() -> void:
 	await _check_scenery(flight, projector)
 	_select(screen, "auto")
 	await _capture("restored")
+	if not _out.is_empty():
+		var camera: Camera3D = flight._camera
+		var pose := camera.transform
+		var fov := camera.fov
+		camera.fov = 54
+		for view in CLUB_VIEWS:
+			camera.position = view[1]
+			camera.look_at(view[2])
+			await _capture(view[0] + "_automatic")
+		camera.transform = pose
+		camera.fov = fov
 	_check(projector.shadow_core == null and projector.receiver.mesh is PlaneMesh and Settings.effective().native,
 		"automatic restored the original receiver and sun")
 	_check(not flight._shadow.has_meta("club_shadow_map"), "Automatic releases Club depth")
@@ -176,11 +193,7 @@ func _check_scenery(flight: Node, projector: Node) -> void:
 	projector.receiver.visible = false
 	_check(field.receiver.visible, "Club survives hidden aircraft")
 	camera.fov = 54
-	for view in [
-			["pits", Vector3(-32, 9, 4), Vector3(-32, 1, 21)],
-			["parked", Vector3(-52, 3, 12), Vector3(-48, 0.6, 19)],
-			["parking", Vector3(0, 12, 28), Vector3(-10, 0, 42)],
-			["fence", Vector3(9, 4, -8), Vector3(7, 0, 1)]]:
+	for view in CLUB_VIEWS:
 		camera.position = view[1]
 		camera.look_at(view[2])
 		var shaded := await _capture(view[0])
@@ -215,7 +228,7 @@ func _check_groups(field: Node) -> void:
 			&"ParkedAircraft": group = "parked"
 			&"Population": group = "people" if source.get_meta("source_asset") in Population.HUMAN_POSES else "vehicles"
 			&"ImportedVegetationBatches":
-				if source.multimesh.mesh.get_aabb().size.y > 0.0:
+				if source.is_in_group(Detail.TREES):
 					group = "trees"
 		if str(source.name).begins_with("PitShelter_"):
 			group = "shelters"
@@ -236,6 +249,16 @@ func _check_groups(field: Node) -> void:
 	for source: Node in field._copies:
 		field._visibility(source)
 	await _frames()
+	for source: Node3D in field._copies:
+		if source.is_in_group(Detail.TREES) and source.is_visible_in_tree():
+			source.visible = false
+			_check(field._copies[source].all(func(node: Node3D) -> bool: return not node.visible),
+				"hidden tree batch retires every shadow copy")
+			source.visible = true
+			_check(field._copies[source].all(func(node: Node3D) -> bool: return node.visible),
+				"visible tree batch restores every shadow copy")
+			await _frames()
+			break
 
 
 func _check_damage(field_node: Node3D, manager: Node) -> void:
