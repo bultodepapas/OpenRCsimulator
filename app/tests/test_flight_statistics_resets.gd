@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_test_alias_migration(source, reducer, schema)
 	_test_service_alias(source)
 	_test_reducer_rollups(source, reducer, schema)
+	_test_crash_order(source, reducer)
 	_test_account_and_aircraft_epochs(source, reducer, schema)
 	_test_session_reset(source, reducer, schema)
 	_test_invalid_resets_are_unchanged(source, reducer, schema)
@@ -112,6 +113,29 @@ func _test_service_alias(source: Dictionary) -> void:
 	_check("summary tracks active legacy observation under new ID", is_equal_approx(after.airborne_seconds, before.airborne_seconds + 2.0))
 	service.detector = null
 	service.free()
+
+
+func _test_crash_order(source: Dictionary, reducer: Script) -> void:
+	var data := source.duplicate(true)
+	var crash := _event("impact", 4, "session-old", "stock:a", "A", "crash")
+	var flight := _flight("second", 3, 5, "session-old", "stock:a", "A", "crashed", 70.0, 0)
+	data.records = [data.records[0], flight, crash]
+	var result: Dictionary = reducer.query(data, "", "lifetime")
+	_check("old terminal record retains full run", result.best_clean_seconds == 115.0
+		and result.current_clean_seconds == 0.0 and result.crashes == 1)
+	flight.rules_version = "flight-statistics-rules-v3"
+	_check("ambiguous recent accident is a separate break", reducer.query(data, "", "lifetime").best_clean_seconds == 70.0)
+	crash.metadata.terminal = true
+	flight.complete_observation = false
+	_check("partial flight cannot extend the best", reducer.query(data, "", "lifetime").best_clean_seconds == 45.0)
+	flight.complete_observation = true
+	crash.metadata = {"terminal": true, "terminal_event_id": "escalation"}
+	_check("escalation cannot join all seconds across the first accident",
+		reducer.query(data, "", "lifetime").best_clean_seconds < 115.0)
+	data.records = [data.records[0], crash]
+	var ground: Dictionary = reducer.query(data, "", "lifetime")
+	_check("a ground accident still ends the run", ground.best_clean_seconds == 45.0
+		and ground.current_clean_seconds == 0.0 and ground.current_streak == 0)
 
 
 func _test_reducer_rollups(source: Dictionary, reducer: Script, schema: Script) -> void:

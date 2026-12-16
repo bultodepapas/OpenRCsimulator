@@ -38,6 +38,7 @@ func _initialize() -> void:
 	_test_touch_and_go_then_full_stop()
 	_test_incident_and_unresolved_episode()
 	_test_duplicate_terminal_and_ground_crash()
+	_test_best_before_impact()
 	_test_gap_marks_partial_and_freezes_time()
 	_test_speed_window_filters_spikes()
 	_test_speed_window_restore_and_eviction()
@@ -400,6 +401,53 @@ func _test_incident_and_unresolved_episode() -> void:
 	_check("unresolved unmapped contact becomes unknown on end",
 		unknown.get("outcome", "") == "unknown" and unknown.flight.unknown_landings == 1)
 	_check("unknown contact closes as interrupted", _first_event(ended, "closed").outcome == "interrupted")
+
+
+func _test_best_before_impact() -> void:
+	var path := "user://test_clean_run_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var service: Node = load("res://statistics/service.gd").new()
+	_check("clean run profile opens", service.setup(path, true))
+	service._ensure_session()
+	service._aircraft_id = "jensen-das-ugly-stik-60"
+	service._aircraft_name = "Ugly Stik"
+	service._generation = "test"
+	service.detector = Detector.new()
+	service.detector.configure(_profile())
+	var tick := 0
+	for seconds: int in [60, 70]:
+		for i: int in seconds * 240:
+			tick += 1
+			var batch: Array = service.detector.observe(_sample(tick, {"clearance_ok": true}))
+			if not batch.is_empty():
+				service._ingest(batch)
+		if seconds == 60:
+			for i: int in 605:
+				tick += 1
+				var contact := _sample(tick, {"ground_contact": true, "supported": true,
+					"intended_support": true, "stop_support": true})
+				service._ingest(service.detector.observe(contact))
+	var before: Dictionary = service.summary()
+	_check("completed sortie and active time count together", before.completed == 1
+		and before.active == 1 and is_equal_approx(before.best_clean_seconds, 130.0))
+	service._ingest(service.detector.observe(_sample(tick + 1, {"terminal": true,
+		"ground_contact": true, "supported": true})))
+	var after: Dictionary = service.summary()
+	_check("terminal contact preserves best and ends current run", after.crashes == 1
+		and after.current_clean_seconds == 0.0 and is_equal_approx(after.best_clean_seconds, 130.0))
+	_check("clean run history saved", service.flush())
+	service.close()
+	service.free()
+	var reopened: Node = load("res://statistics/service.gd").new()
+	_check("reopen clean run history", reopened.setup(path, true))
+	var history: Dictionary = reopened.query("jensen-das-ugly-stik-60", "lifetime")
+	_check("one crash and 130 seconds survive reopening", history.crashes == 1
+		and history.current_clean_seconds == 0.0 and is_equal_approx(history.airborne_seconds, 130.0)
+		and is_equal_approx(history.best_clean_seconds, 130.0))
+	reopened.close()
+	reopened.free()
+	for file: String in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(file))
+	DirAccess.remove_absolute(path)
 
 
 func _test_duplicate_terminal_and_ground_crash() -> void:

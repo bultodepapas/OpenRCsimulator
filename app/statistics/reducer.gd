@@ -249,6 +249,18 @@ static func _finalize_averages(result: Dictionary) -> void:
 	result.landing_rate = float(result.landings) / float(denominator) if denominator > 0 else -1.0
 
 
+## A terminal impact is recorded just before the flight closes. Its duration belongs
+## to the run ending at that impact. An earlier survivable accident is a separate break.
+static func _closes_at_impact(crash: Dictionary, flight: Dictionary) -> bool:
+	if flight.kind != "flight" or flight.outcome != "crashed" or not flight.complete_observation:
+		return false
+	var metadata: Dictionary = crash.get("metadata", {})
+	var terminal_only: bool = flight.rules_version == "flight-statistics-v1"
+	return metadata.get("terminal", terminal_only) == true and not metadata.has("terminal_event_id") \
+		and flight.session_id == crash.session_id and flight.aircraft_id == crash.aircraft_id \
+		and int(flight.seq) < int(crash.seq) and int(flight.end_seq) == int(crash.seq) + 1
+
+
 static func _compute_runs(result: Dictionary, selected: Array[Dictionary]) -> void:
 	var ordered: Array[Dictionary] = []
 	for record: Dictionary in selected:
@@ -265,9 +277,11 @@ static func _compute_runs(result: Dictionary, selected: Array[Dictionary]) -> vo
 	var best_streak: int = 0
 	var clean_seconds: float = 0.0
 	var best_clean: float = 0.0
-	for item: Dictionary in ordered:
-		var record: Dictionary = item.record
+	for index: int in ordered.size():
+		var record: Dictionary = ordered[index].record
 		var kind: String = str(record.get("kind", ""))
+		if kind == "crash" and index + 1 < ordered.size() and _closes_at_impact(record, ordered[index + 1].record):
+			continue # The crashed flight below credits the elapsed seconds and ends both runs.
 		if kind == "gap" or kind == "crash" or kind == "restart":
 			running_streak = 0
 			clean_seconds = 0.0
