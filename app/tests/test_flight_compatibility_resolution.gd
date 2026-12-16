@@ -115,6 +115,10 @@ func _test_recovery() -> void:
 	for i in 160:
 		_frames(1, 120_000 if i % 4 == 3 else 20_000)
 	_check("a misleading p75 cannot keep a recovery trial", _at(0.67))
+	_frames(2000, 20_000)
+	_check("cooldown alone cannot repeat a failed recovery", _at(0.67))
+	_frames(1000, 16_000)
+	_check("a lighter workload permits a new trial", _at(0.75))
 	_controller.stop(_view)
 	_lower()
 	_frames(350, 20_000)
@@ -125,6 +129,18 @@ func _test_recovery() -> void:
 
 
 func _test_coverage() -> void:
+	_start(0.75)
+	_frames(180, 40_000)
+	Reconstruction.request_history_reset(_view, "camera_view_changed")
+	_frames(1, 20_000)
+	_check("a camera cut cancels a lower trial", _at(0.75) and _reason() == "workload_changed")
+	_controller.stop(_view)
+	_start(0.85)
+	_frames(180, 45_000)
+	_frames(380, 40_000)
+	_check("second reduction restores only the previous proven level", _at(0.75) and _reason() == "no_measured_gain")
+	_controller.stop(_view)
+	_check("stop restores the saved ceiling after a failed second reduction", _at(0.85))
 	_start(0.75)
 	_frames(300, 200_000)
 	_check("sustained discarded draws report insufficient coverage without descending",

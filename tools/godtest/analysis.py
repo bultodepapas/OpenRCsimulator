@@ -28,6 +28,22 @@ REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_byte
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 
 
+def _cadence_window(window) -> bool:
+    if not isinstance(window, dict):
+        return False
+    if any(type(window.get(key)) is not int or window[key] < 0
+           for key in ("accepted", "accepted_usec", "discarded", "discarded_usec", "elapsed_usec", "p75_usec")):
+        return False
+    elapsed = window["elapsed_usec"]
+    count = window["accepted"] + window["discarded"]
+    return (window["accepted"] >= 60 and window["accepted_usec"] >= 2_000_000 and window["p75_usec"] >= 1000
+            and elapsed == window["accepted_usec"] + window["discarded_usec"]
+            and window["discarded_usec"] <= 0.05 * elapsed
+            and type(window.get("draw_fps")) in (int, float)
+            and math.isclose(window["draw_fps"], count * 1_000_000 / elapsed, rel_tol=1e-5)
+            and type(window.get("excess_ratio")) in (int, float) and 0 <= window["excess_ratio"] <= 1)
+
+
 def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
     """Validate configured scale and active cadence. validate_rendering independently checks raw draws."""
     session = phase.get("dynamic_resolution_session_id")
@@ -62,6 +78,8 @@ def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
                 or state.get("output_size") != manifest["resolution"] or "completed_frame" in state
                 or not state.get("reason") or state["reason"] in ("insufficient_coverage", "trial_timeout")):
             return f"inactive or mismatched cadence controller ({state.get('reason', 'unknown')})"
+        if state["reason"] not in ("warming", "workload_changed") and not _cadence_window(state.get("window")):
+            return "missing or invalid cadence decision window"
         event, drawn = state.get("observed_usec"), state.get("draw_count")
         if (type(event) is not int or type(drawn) is not int or not last_event < event <= at
                 or drawn < max(last_draw, 0) or (scale is not None and event < start)):
@@ -691,6 +709,8 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         problems.append("frame samples are assigned to phases without a runtime record: " + ", ".join(unknown))
     graphics = validate_graphics(manifest, runtime.get("identity", {}), phase_records) if manifest_valid else {"status": "unavailable", "issues": []}
     problems.extend(graphics["issues"])
+    cadence_sessions = set()
+    measured_sessions = set()
     for phase in phase_records:
         if type(phase.get("requested")) is not bool:
             problems.append("phase requested flags must be explicit booleans")
@@ -706,6 +726,15 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
             issue = _dynamic_resolution_problem(phase, manifest)
             if issue:
                 problems.append(f"dynamic resolution not verified at {phase.get('id')}: {issue}")
+            elif manifest.get("dynamic_resolution_source") == "rendered_frame_interval":
+                session = phase["dynamic_resolution_session_id"]
+                cadence_sessions.add(session)
+                # A short recovery phase can end during warmup. Demand at least one
+                # usable decision in measured flight for each bound session.
+                if any(row["status"].get("reason") not in ("warming", "workload_changed")
+                       and row["status"].get("observed_usec", -1) >= phase["start_usec"]
+                       and _cadence_window(row["status"].get("window")) for row in phase["dynamic_resolution"]):
+                    measured_sessions.add(session)
         elif measured_flight and ("render_scale" in manifest or graphics.get("status") == "complete"):
             expected_scale = manifest.get("render_scale", graphics.get("expected", {}).get("render_scale", 100)) / 100
             for boundary in ("start", "end"):
@@ -734,6 +763,8 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                 continue
             if type(value) not in (float, int) or not math.isfinite(value) or value < 0:
                 problems.append("invalid phase frame distribution")
+    if cadence_sessions - measured_sessions:
+        problems.append("dynamic resolution has no complete in-flight cadence window for a session")
     rendering = validate_rendering(requested_manifest, manifest, runtime, phase_records,
                                    integrity.get("phase_rendering", {}), execution)
     problems.extend(rendering["issues"])
@@ -741,6 +772,8 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         problems.append("render scale differs between requested and resolved manifests")
     if isinstance(requested_manifest, dict) and requested_manifest.get("dynamic_resolution_fps") != manifest.get("dynamic_resolution_fps"):
         problems.append("dynamic resolution target differs between requested and resolved manifests")
+    if isinstance(requested_manifest, dict) and requested_manifest.get("dynamic_resolution_source") != manifest.get("dynamic_resolution_source"):
+        problems.append("dynamic resolution source differs between requested and resolved manifests")
     if manifest_valid and "dynamic_resolution_fps" in manifest:
         effective = runtime.get("identity", {}).get("effective_display", {})
         if not isinstance(effective, dict) or effective.get("dynamic_resolution_fps") != manifest["dynamic_resolution_fps"]:

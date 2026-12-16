@@ -15206,3 +15206,54 @@ msgstr "Улучшенный эффект стекла"
 
 msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
 msgstr "Отрисовывает многослойное объёмное флуоресцентное стекло на кнопках, панелях и уведомлениях. Отключите на слабых устройствах для более простого и мягкого стиля."
+
+msgid "Dynamic resolution (experimental)"
+msgstr "Динамическое разрешение (экспериментально)"
+
+msgid "Dynamic resolution is unavailable on this renderer and GPU."
+msgstr "Динамическое разрешение недоступно при таком сочетании рендерера и графического процессора."
+
+msgid "Dynamic resolution requires Native reconstruction."
+msgstr "Для динамического разрешения выберите режим реконструкции «Нативный»."
+
+msgid "Choose a 3D render scale above %d%% to allow dynamic resolution."
+msgstr "Чтобы включить динамическое разрешение, выберите масштаб 3D-рендеринга выше %d %%."
+
+msgid "Draw intervals"
+msgstr "Интервалы между отрисованными кадрами"
+
+msgid "Completed GPU frames"
+msgstr "Кадры, обработанные графическим процессором"
+
+msgid "%s. Flight target %s. Maximum 3D scale %d%%."
+msgstr "%s. Цель в полёте — %s. Максимальный масштаб 3D-рендеринга — %d %%."
+
+msgid "Raise the frame limit to at least %d FPS or choose a lower target."
+msgstr "Повысьте ограничение частоты кадров как минимум до %d FPS или выберите цель ниже."
+
+msgid "This target exceeds the display refresh rate with VSync on."
+msgstr "При включённой вертикальной синхронизации эта цель превышает частоту обновления экрана."
+
+msgid "The last reduction did not improve pacing. The previous scale was restored."
+msgstr "Последнее снижение не сделало вывод кадров равномернее. Восстановлен прежний масштаб."
+
+msgid "The last trial timed out without enough draws. The previous scale was restored."
+msgstr "За время последней проверки отрисовано недостаточно кадров. Восстановлен прежний масштаб."
+
+msgid "The last output size left no distinct lower resolution."
+msgstr "При последнем размере выходного изображения снизить разрешение ещё больше было нельзя."
+
+msgid "The last flight was limited by the frame cap."
+msgstr "В последнем полёте действовало ограничение частоты кадров."
+
+msgid "VSync limited the last flight to the display refresh rate."
+msgstr "В последнем полёте вертикальная синхронизация ограничила частоту кадров частотой обновления экрана."
+
+msgid "Another graphics setting took control of the 3D scale."
+msgstr "Теперь масштабом 3D-рендеринга управляет другая настройка графики."
+
+msgid "The renderer did not confirm the requested resolution in time."
+msgstr "Рендерер не подтвердил запрошенное разрешение вовремя."
+
+msgid "The last flight lacked reliable GPU timing. Dynamic resolution stopped."
+msgstr "В последнем полёте не было надёжных замеров времени работы графического процессора. Динамическое изменение разрешения остановлено."

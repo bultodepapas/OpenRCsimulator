@@ -616,9 +616,14 @@ func _tick_flight_dynamic_resolution() -> void:
 		return
 	var config: Dictionary = display_preferences.config
 	var target := int(config.get("dynamic_resolution_fps", 0))
+	if target <= 0:
+		if _flight_dynamic_resolution != null:
+			_flight_dynamic_resolution.stop(get_viewport())
+			_flight_dynamic_resolution = null
+			if get_viewport().has_meta(FlightDynamicResolution.Policy.LAST_STATUS_META):
+				get_viewport().remove_meta(FlightDynamicResolution.Policy.LAST_STATUS_META)
+		return
 	if _flight_dynamic_resolution == null:
-		if target == 0:
-			return
 		if FlightDynamicResolution.supports(get_viewport()):
 			_flight_dynamic_resolution = FlightDynamicResolution.new()
 		elif FlightDynamicResolution.supports_compatibility(get_viewport()):

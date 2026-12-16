@@ -14456,3 +14456,54 @@ msgstr "高度なガラス効果"
 
 msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
 msgstr "ボタン、パネル、警告に立体的な多層蛍光ガラスを描画します。低スペック環境ではオフにすると、よりシンプルで柔らかな表示になります。"
+
+msgid "Dynamic resolution (experimental)"
+msgstr "動的解像度（実験的機能）"
+
+msgid "Dynamic resolution is unavailable on this renderer and GPU."
+msgstr "このレンダラーとGPUの組み合わせでは動的解像度を利用できません。"
+
+msgid "Dynamic resolution requires Native reconstruction."
+msgstr "動的解像度を使うには、再構成モードで「ネイティブ」を選択してください。"
+
+msgid "Choose a 3D render scale above %d%% to allow dynamic resolution."
+msgstr "動的解像度を有効にするには、3D描画スケールを%d%%より大きくしてください。"
+
+msgid "Draw intervals"
+msgstr "フレームの描画間隔"
+
+msgid "Completed GPU frames"
+msgstr "GPUが描画を完了したフレーム"
+
+msgid "%s. Flight target %s. Maximum 3D scale %d%%."
+msgstr "%s。飛行中の目標は%s。3D描画スケールの上限は%d%%です。"
+
+msgid "Raise the frame limit to at least %d FPS or choose a lower target."
+msgstr "フレームレートの上限を%d FPS以上にするか、目標を下げてください。"
+
+msgid "This target exceeds the display refresh rate with VSync on."
+msgstr "垂直同期が有効なため、この目標は画面のリフレッシュレートを超えています。"
+
+msgid "The last reduction did not improve pacing. The previous scale was restored."
+msgstr "前回スケールを下げても描画間隔は安定しませんでした。元のスケールに戻しました。"
+
+msgid "The last trial timed out without enough draws. The previous scale was restored."
+msgstr "前回の試行では制限時間内に十分なフレームを描画できませんでした。元のスケールに戻しました。"
+
+msgid "The last output size left no distinct lower resolution."
+msgstr "前回の出力サイズでは、これ以上解像度を下げられませんでした。"
+
+msgid "The last flight was limited by the frame cap."
+msgstr "前回の飛行ではフレームレートが設定した上限に制限されました。"
+
+msgid "VSync limited the last flight to the display refresh rate."
+msgstr "前回の飛行では垂直同期によりフレームレートが画面のリフレッシュレートに制限されました。"
+
+msgid "Another graphics setting took control of the 3D scale."
+msgstr "別のグラフィック設定が3D描画スケールを制御するようになりました。"
+
+msgid "The renderer did not confirm the requested resolution in time."
+msgstr "レンダラーが要求された解像度を制限時間内に確認できませんでした。"
+
+msgid "The last flight lacked reliable GPU timing. Dynamic resolution stopped."
+msgstr "前回の飛行ではGPUの処理時間を正確に測定できなかったため、動的解像度を停止しました。"

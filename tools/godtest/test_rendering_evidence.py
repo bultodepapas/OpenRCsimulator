@@ -35,6 +35,8 @@ class RenderingEvidenceTests(unittest.TestCase):
             scale = dict(scale=0.75, bilinear=True)
             status = dict(target_fps=30, configured_scale=0.75, saved_ceiling=0.75, session_id=7,
                           state="observing", source="rendered_frame_interval", reason="holding",
+                          window=dict(accepted=100, accepted_usec=2000000, discarded=0, discarded_usec=0,
+                                      elapsed_usec=2000000, p75_usec=20000, draw_fps=50.0, excess_ratio=0.0),
                           draw_count=1, observed_usec=1015000, output_size=[1920, 1080])
             first = dict(phase_id=phase["id"], observed_usec=1016000, status=status, flight_3d_scaling=scale)
             end = dict(draw_count=2, engine_draw_count=2, observed_usec=1032900, flight_3d_scaling=scale)
@@ -47,6 +49,8 @@ class RenderingEvidenceTests(unittest.TestCase):
 
             check(True)  # A stable ceiling needs no transitions or synthetic GPU receipts.
             for changes in (dict(session_id=8), dict(source="completed_gpu"), dict(state="fixed"),
+                            dict(reason="warming", window=None), dict(window=dict(status["window"], accepted=0)),
+                            dict(window=dict(status["window"], draw_fps=60.0)), dict(window=None),
                             dict(configured_scale=0.67), dict(output_size=[1280, 720]), dict(completed_frame={}),
                             dict(reason="insufficient_coverage"), dict(reason="trial_timeout")):
                 with self.subTest(changes=changes):

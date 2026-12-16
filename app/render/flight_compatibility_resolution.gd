@@ -11,6 +11,7 @@ const _SAMPLE_USEC := 2_000_000
 const _SETTLE_USEC := 2_000_000
 const _RECOVERY_DWELL_USEC := 12_000_000
 const _RECOVERY_RETRY_USEC := 25_000_000
+const _AFFORDABILITY_USEC := 60_000_000
 const _SLOW_RATIO := 1.05
 const _HEADROOM_RATIO := 0.8
 const _GAIN_RATIO := 0.95
@@ -30,7 +31,9 @@ var _excess_usec := 0.0
 var _gaps := 0
 var _summary: Dictionary = {}
 var _trial_mean_usec := 0.0
-var _affordable_level := -1
+var _retry_mean_usec := 0.0
+var _affordable_until: Dictionary = {}
+var _history_notifications := 0
 var _viewport: WeakRef
 var _flight_id := 0
 var _target := 0
@@ -82,6 +85,22 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 		_written = -1.0
 		_park(viewport, "viewport_owner_changed")
 		return
+	var notifications := _history_count(viewport)
+	if notifications != _history_notifications:
+		_history_notifications = notifications
+		_retry_mean_usec = 0.0
+		_affordable_until.clear()
+		_reset_window()
+		_summary = {}
+		if _trial_from >= 0:
+			var from := _trial_from
+			_trial_from = -1
+			_apply(viewport, from, now, "workload_changed")
+		else:
+			_settle_until = now + _SETTLE_USEC
+			_deadline = _settle_until + _COVERAGE_USEC
+			_publish(viewport, "observing", "workload_changed")
+		return
 	_sample(viewport, now)
 
 
@@ -97,7 +116,8 @@ func stop(_current_viewport: Viewport) -> void:
 	_status = {}
 	_summary = {}
 	_gaps = 0
-	_affordable_level = -1
+	_retry_mean_usec = 0.0
+	_affordable_until.clear()
 	_scales.clear()
 	_written = -1.0
 	_parked = false
@@ -107,7 +127,15 @@ func stop(_current_viewport: Viewport) -> void:
 	_reset_window()
 
 
+func _history_count(viewport: Viewport) -> int:
+	if not viewport.has_meta(Reconstruction.HISTORY_RESET_META):
+		return 0
+	var history: Dictionary = viewport.get_meta(Reconstruction.HISTORY_RESET_META)
+	return int(history.get("notifications", 0))
+
+
 func _begin(viewport: Viewport, now: int) -> void:
+	_history_notifications = _history_count(viewport)
 	if (
 		not _reconstruction is Dictionary or _reconstruction.get("provider") != "native"
 		or viewport.scaling_3d_mode != Viewport.SCALING_3D_MODE_BILINEAR
@@ -159,6 +187,7 @@ func _sample(viewport: Viewport, now: int) -> void:
 		_last_usec = now
 	# A trial must end even when no usable interval arrives. Gaps cannot renew it.
 	if now >= _deadline:
+		_affordable_until.clear()
 		_summary = _window_summary(0)
 		_reset_window()
 		_deadline = now + _COVERAGE_USEC
@@ -171,6 +200,7 @@ func _sample(viewport: Viewport, now: int) -> void:
 		return
 	if drawn != previous + 1 or interval <= 0:
 		_gaps += 1
+		_affordable_until.clear()
 		_reset_window()
 		return
 	var budget := 1_000_000.0 / _target
@@ -227,13 +257,15 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 		_publish(viewport, "observing", "trial_kept")
 		return
 	if on_target:
-		_affordable_level = maxi(_affordable_level, _level)
+		_affordable_until[_level] = now + _AFFORDABILITY_USEC
 	# A limiter can hide headroom. Require prior successful delivery at the next
 	# level in this same session and display configuration before probing it.
 	var paced := _pacing.cap == _target or (_pacing.vsync and ceili(_pacing.refresh) == _target)
-	var can_probe := paced and _affordable_level > _level
+	var can_probe := paced and int(_affordable_until.get(_level + 1, 0)) >= now
+	# Cooldown alone would repeat the same failed trial throughout a long flight.
+	var retry_ready: bool = _retry_mean_usec == 0.0 or _summary.mean_usec <= _retry_mean_usec * _GAIN_RATIO
 	_slow_windows = _slow_windows + 1 if reliable and p75 > budget * _SLOW_RATIO else 0
-	_fast_windows = _fast_windows + 1 if on_target and (p75 < budget * _HEADROOM_RATIO or can_probe) else 0
+	_fast_windows = _fast_windows + 1 if retry_ready and on_target and (p75 < budget * _HEADROOM_RATIO or can_probe) else 0
 	if _slow_windows >= 2 and _level > 0:
 		_trial_from = _level
 		_trial_reference_usec = p75
@@ -241,6 +273,7 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 		_apply(viewport, _level - 1, now, "testing_lower_scale")
 	elif _fast_windows >= 3 and _level < _scales.size() - 1 and now >= _recover_after:
 		_trial_from = _level
+		_trial_mean_usec = _summary.mean_usec
 		_apply(viewport, _level + 1, now, "testing_higher_scale")
 	else:
 		var holding := "holding" if reliable else "insufficient_coverage"
@@ -251,16 +284,18 @@ func _rollback(viewport: Viewport, now: int, reason: String) -> void:
 	var from := _trial_from
 	var reduction := _level < from
 	_trial_from = -1
-	_affordable_level = -1
+	_affordable_until.clear()
 	_apply(viewport, from, now, reason)
 	if reduction:
 		_park(viewport, reason)
 	else:
 		_recover_after = now + _RECOVERY_RETRY_USEC
+		_retry_mean_usec = _trial_mean_usec
 
 
 func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
 	_level = level
+	_retry_mean_usec = 0.0
 	viewport.scaling_3d_scale = _scales[level]
 	_written = _scales[level]
 	_settle_until = now + _SETTLE_USEC

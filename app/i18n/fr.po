@@ -15377,3 +15377,54 @@ msgstr "Effet de verre avancé"
 
 msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
 msgstr "Affiche un verre fluorescent 3D en couches sur les boutons, panneaux et alertes. Désactivez sur les appareils modestes pour un style plus simple et doux."
+
+msgid "Dynamic resolution (experimental)"
+msgstr "Résolution dynamique (expérimentale)"
+
+msgid "Dynamic resolution is unavailable on this renderer and GPU."
+msgstr "La résolution dynamique est indisponible avec cette combinaison de moteur de rendu et de GPU."
+
+msgid "Dynamic resolution requires Native reconstruction."
+msgstr "Pour utiliser la résolution dynamique, sélectionnez le mode de reconstruction Natif."
+
+msgid "Choose a 3D render scale above %d%% to allow dynamic resolution."
+msgstr "Pour activer la résolution dynamique, choisissez une échelle de rendu 3D supérieure à %d %%."
+
+msgid "Draw intervals"
+msgstr "Intervalles entre les images rendues"
+
+msgid "Completed GPU frames"
+msgstr "Images terminées par le GPU"
+
+msgid "%s. Flight target %s. Maximum 3D scale %d%%."
+msgstr "%s. Objectif en vol de %s. Échelle 3D maximale de %d %%."
+
+msgid "Raise the frame limit to at least %d FPS or choose a lower target."
+msgstr "Relevez la limite à au moins %d FPS ou choisissez un objectif plus bas."
+
+msgid "This target exceeds the display refresh rate with VSync on."
+msgstr "Avec la VSync activée, cet objectif dépasse la fréquence de rafraîchissement de l’écran."
+
+msgid "The last reduction did not improve pacing. The previous scale was restored."
+msgstr "La dernière réduction n’a pas amélioré la régularité des images. L’échelle précédente a été rétablie."
+
+msgid "The last trial timed out without enough draws. The previous scale was restored."
+msgstr "Le dernier essai a expiré avant le rendu d’un nombre suffisant d’images. L’échelle précédente a été rétablie."
+
+msgid "The last output size left no distinct lower resolution."
+msgstr "Les dernières dimensions de sortie ne permettaient pas de réduire davantage la résolution."
+
+msgid "The last flight was limited by the frame cap."
+msgstr "Le plafond de FPS a limité la cadence des images lors du dernier vol."
+
+msgid "VSync limited the last flight to the display refresh rate."
+msgstr "Lors du dernier vol, la VSync a limité la cadence des images à la fréquence de rafraîchissement de l’écran."
+
+msgid "Another graphics setting took control of the 3D scale."
+msgstr "Un autre réglage graphique a pris le contrôle de l’échelle 3D."
+
+msgid "The renderer did not confirm the requested resolution in time."
+msgstr "Le moteur de rendu n’a pas confirmé la résolution demandée à temps."
+
+msgid "The last flight lacked reliable GPU timing. Dynamic resolution stopped."
+msgstr "Les mesures de temps du GPU n’étaient pas fiables lors du dernier vol. La résolution dynamique s’est arrêtée."

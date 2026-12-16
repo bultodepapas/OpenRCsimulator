@@ -132,6 +132,7 @@ func _run() -> void:
 	test_viewport.add_child(default_settings)
 	await process_frame
 	await process_frame
+	_check_resolution_controls(default_settings, test_viewport)
 	_check("default 1080p/4K Settings Display page fits without scrolling",
 		not default_settings._scroll.get_v_scroll_bar().visible,
 		"scrollbar=%s viewport=%s surface=%s page=%s panel=%s" % [
@@ -422,6 +423,33 @@ func _run() -> void:
 	await process_frame
 	ScreenTheme.text_scale = 1.0
 	_clean()
+
+
+func _check_resolution_controls(settings: SettingsScreen, viewport: SubViewport) -> void:
+	var original := settings._draft.duplicate(true)
+	var picker := settings._dynamic_resolution_picker
+	var target := DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES.find(60)
+	var off := DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES.find(0)
+	settings._draft.dynamic_resolution_fps = 60
+	settings._draft.render_scale = 75
+	settings._draft.max_fps = 30
+	settings._update_resolution_targets(viewport, "", true, 120.0)
+	_check("a low cap blocks 60 FPS but preserves Off", picker.is_item_disabled(target)
+		and not picker.disabled and not picker.is_item_disabled(off) and picker.tooltip_text.contains("60"))
+	settings._draft.max_fps = 0
+	settings._draft.vsync_mode = "enabled"
+	settings._update_resolution_targets(viewport, "", true, 50.0)
+	_check("known VSync refresh blocks a higher target", picker.is_item_disabled(target))
+	viewport.set_meta(SettingsScreen.FlightDynamicResolution.Policy.LAST_STATUS_META,
+		{target_fps = 60, saved_ceiling = 0.75, source = "rendered_frame_interval", reason = "no_measured_gain"})
+	settings._update_resolution_targets(viewport, "", true, 59.94)
+	_check("matching last flight reason survives a suspended controller", not picker.is_item_disabled(target)
+		and picker.tooltip_text.contains(settings._resolution_result_text("no_measured_gain")))
+	settings._update_resolution_targets(viewport, "Unsupported", true, 60.0)
+	_check("an unsupported saved option can always be disabled", not picker.disabled and not picker.is_item_disabled(off))
+	viewport.remove_meta(SettingsScreen.FlightDynamicResolution.Policy.LAST_STATUS_META)
+	settings._draft = original
+	settings._sync_reconstruction_controls()
 
 
 func _display_trial_recovery(store: DisplayPreferences, viewport: SubViewport) -> void:

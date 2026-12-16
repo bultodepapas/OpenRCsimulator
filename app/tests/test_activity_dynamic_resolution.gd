@@ -24,6 +24,9 @@ class Shell extends AppRoot:
 class TickRecorder extends RefCounted:
 	var session_id := -1
 	var active := false
+	var stops := 0
+	func stop(_viewport: Viewport) -> void:
+		stops += 1
 	func tick(_viewport: Viewport, identity: int, enabled: bool, _config: Dictionary) -> void:
 		session_id = identity
 		active = enabled
@@ -46,6 +49,7 @@ func run() -> void:
 	root.add_child(shell)
 	shell.has_home = true
 	shell.display_preferences = DisplayPrefs.new("user://dynamic-resolution-route-fixture.cfg")
+	shell.display_preferences.config.dynamic_resolution_fps = 30
 	shell._flight_dynamic_resolution = recorder
 
 	var plane := PlaneRoute.new()
@@ -59,7 +63,12 @@ func run() -> void:
 	test_activity(Airship.new(), Airship.Session.new(), "hud", "airship")
 	test_activity(Drone.new(), Drone.Session.new(), "hud", "drone")
 
-	shell._flight_dynamic_resolution = null
+	shell.display_preferences.config.dynamic_resolution_fps = 0
+	shell._tick_flight_dynamic_resolution()
+	shell._tick_flight_dynamic_resolution()
+	if shell._flight_dynamic_resolution != null or recorder.stops != 1:
+		printerr("Off must release exactly once")
+		failures += 1
 	shell.free()
 	print("Activity dynamic resolution: %d failed" % failures)
 	quit(failures)

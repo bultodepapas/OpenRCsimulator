@@ -1860,7 +1860,7 @@ func _sync_dynamic_resolution_controls(viewport: Viewport, policy: Dictionary) -
 	var compatibility := not completed_gpu and FlightDynamicResolution.supports_compatibility(viewport)
 	var floor_percent := FlightCompatibilityResolution.MIN_SCALE_PERCENT if compatibility else FlightDynamicResolution.MIN_SCALE_PERCENT
 	if not completed_gpu and not compatibility:
-		reason = tr("Dynamic resolution requires a compatible experimental renderer.")
+		reason = tr("Dynamic resolution is unavailable on this renderer and GPU.")
 	elif str(policy.provider) != "native":
 		reason = tr("Dynamic resolution requires Native reconstruction.")
 	elif int(_draft.render_scale) <= floor_percent:
@@ -1884,7 +1884,7 @@ func _update_resolution_targets(viewport: Viewport, reason: String, compatibilit
 			var limit := FlightDynamicResolution.Policy.pacing_reason(target, int(_draft.max_fps),
 				_draft.vsync_mode == "enabled", refresh)
 			if limit == "target_exceeds_frame_cap":
-				blocker = tr("Raise the frame limit above %d FPS or choose a lower target.") % int(_draft.max_fps)
+				blocker = tr("Raise the frame limit to at least %d FPS or choose a lower target.") % target
 			elif limit == "target_exceeds_refresh_rate":
 				blocker = tr("This target exceeds the display refresh rate with VSync on.")
 		var unavailable := target > 0 and not blocker.is_empty()
