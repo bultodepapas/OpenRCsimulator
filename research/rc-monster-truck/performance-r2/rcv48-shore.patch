@@ -1,0 +1,39 @@
+--- a/app/physics/ground_vehicle/vehicle_dynamics.gd
++++ b/app/physics/ground_vehicle/vehicle_dynamics.gd
+@@ -65,0 +66 @@
++static var shore_clock := PackedInt64Array([0, 0, 0, 0, 0, 0, 0, 0])
+@@ -244,0 +246 @@
++	var clock_2 := Time.get_ticks_usec()
+@@ -245,0 +248,2 @@
++	shore_clock[2] += Time.get_ticks_usec() - clock_2
++	shore_clock[3] += 1
+@@ -826,0 +831 @@
++		var clock_0 := Time.get_ticks_usec()
+@@ -827,0 +833,2 @@
++		shore_clock[0] += Time.get_ticks_usec() - clock_0
++		shore_clock[1] += 1
+@@ -853,0 +861,3 @@
++		var clock_wet := Time.get_ticks_usec()
++		var clock_road: int = shore_clock[0]
++		var count_road: int = shore_clock[1]
+@@ -864,0 +875,4 @@
++		shore_clock[4] += Time.get_ticks_usec() - clock_wet
++		shore_clock[5] += 1
++		shore_clock[6] += shore_clock[0] - clock_road
++		shore_clock[7] += shore_clock[1] - count_road
+--- a/research/rc-monster-truck/native/session_observations.gd
++++ b/research/rc-monster-truck/native/session_observations.gd
+@@ -36,2 +36,2 @@
+-	for vehicle_id in ["mt8-bisonte", "monster-car-2"]:
+-		for spawn in ["track_technical", "track_rollers", "lake_shore"]:
++	for vehicle_id in ["mt8-bisonte"]:
++		for spawn in ["lake_shore"]:
+@@ -100,0 +101 @@
++	var steps := []
+@@ -108,0 +110 @@
++		Vehicle.shore_clock.fill(0)
+@@ -111,0 +114 @@
++		steps.append([session._tick_substeps, Array(Vehicle.shore_clock)])
+@@ -121 +124 @@
+-	print("RCV48_CASE ", JSON.stringify([vehicle_id, spawn, elapsed, totals, immersed, touching, airborne]))
++	print("RCV48_CASE ", JSON.stringify([vehicle_id, spawn, elapsed, totals, immersed, touching, airborne, steps]))

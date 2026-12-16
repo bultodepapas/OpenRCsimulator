@@ -1,0 +1,1142 @@
+{
+  "date_utc": "2026-12-16",
+  "host": "Ángela, M1 arm64",
+  "editor": "Godot 4.8.beta2.official.cafc17a19",
+  "builds": {
+    "control": {
+      "binary_sha256": "a98133a21ef27142ff74eb8109541c68495151dddaf5b1ab51873fedd140a9d8",
+      "source_sha256": "cea1672444a4a930edb01c32ec3d6917b07e872a2107ffaf600f692d6f3bc2c1",
+      "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d",
+      "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+      "nitro_source_identities": {
+        "airfield_course_script_sha256": "d3ef4f0b567bd60c7cad70daeafcc655e575d0fb4db1ba4f8e868cae0367a6ae",
+        "airfield_track_script_sha256": "5ad7d2f65ef9204b83769b5b04fec38a858a0ec64a2465685fa3fe62262ee3f3",
+        "damage_observer_script_sha256": "a2d8eae35336dc4453a6e2b64e09289d9a024061119d6b8effa045638b987046",
+        "field_data_sha256": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d",
+        "field_loader_script_sha256": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
+        "native_kernel_source_sha256": "46a7a6260af620f3ac2448d8be58d4475ff8b38e5ad690d7f914b2981907c34f",
+        "native_wrapper_source_sha256": "901bd5b555729a4d0944b40ce4499a2cce109afc951e457caf8448b4e64a4dba",
+        "nitro_dynamics_script_sha256": "fe8ee08ff04a2ad06d93c48f2de770c7c02572310edbfe303a49ac68c114ec77",
+        "profile_script_sha256": "7512d5c3356a682a4674b3e98010f073d744665dbbc4df38b1477ab8ba560220",
+        "session_script_sha256": "296ede8908d884dda59f5c9cbe77a8426baa73570e659ae16fd289cce3f0b802",
+        "vehicle_data_script_sha256": "d83ac301435403fba95317e5b691f93c249ba105a224201a5978b3723421c7ae",
+        "vehicle_data_sha256": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c",
+        "vehicle_dynamics_script_sha256": "8ea145e0e69da1fb3622f465456b20d4c8ebf6f929d0ab1fe76929f5df4157ab",
+        "vehicle_environment_script_sha256": "06cc677241aae081be431ec4348fa8366cffb5cdf8b234262fe6d964910c38ad"
+      },
+      "bisonte_probe_sha256": "26241b8e99c34ce9423f6890d701966c695e66c9f9f097bbf8735d3dd3e913e4",
+      "body_solver": "openrc-ground-vehicle-dynamics-rk4-v6",
+      "composite_solver": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+      "abi": 1
+    },
+    "profile": {
+      "binary_sha256": "f10c5c2d3d3d2173a94c1299a918034c68afc409f3ed5b4bd4d9f9b92237cbcd",
+      "source_sha256": "7ed362f5012e0dda4bc4edfe7fc3378c338734772bf300e572fe27bdcaca5d15",
+      "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d",
+      "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+      "nitro_source_identities": {
+        "airfield_course_script_sha256": "d3ef4f0b567bd60c7cad70daeafcc655e575d0fb4db1ba4f8e868cae0367a6ae",
+        "airfield_track_script_sha256": "5ad7d2f65ef9204b83769b5b04fec38a858a0ec64a2465685fa3fe62262ee3f3",
+        "damage_observer_script_sha256": "a2d8eae35336dc4453a6e2b64e09289d9a024061119d6b8effa045638b987046",
+        "field_data_sha256": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d",
+        "field_loader_script_sha256": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
+        "native_kernel_source_sha256": "0e199a8747b82a68af3ce7c030f6ed892988c57cd0b34a1a8881d27ab1015fb5",
+        "native_wrapper_source_sha256": "e41c123f7eaa3601e8c0e77dd7a505c5e1ddc098ba1601f25c4dd83c59d2316c",
+        "nitro_dynamics_script_sha256": "fe8ee08ff04a2ad06d93c48f2de770c7c02572310edbfe303a49ac68c114ec77",
+        "profile_script_sha256": "90f34415ee8e28410ccaa6e694a0bb541b119a1014e209612c15ef7fd1891fb0",
+        "session_script_sha256": "dd5ba75d6ee1ca8b79bd756879afb7d52587968fcecd3e156f992fed633bd601",
+        "vehicle_data_script_sha256": "d83ac301435403fba95317e5b691f93c249ba105a224201a5978b3723421c7ae",
+        "vehicle_data_sha256": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c",
+        "vehicle_dynamics_script_sha256": "8ea145e0e69da1fb3622f465456b20d4c8ebf6f929d0ab1fe76929f5df4157ab",
+        "vehicle_environment_script_sha256": "06cc677241aae081be431ec4348fa8366cffb5cdf8b234262fe6d964910c38ad"
+      },
+      "bisonte_probe_sha256": "f109094a21ae6bba6d64a41a21a2dcee133d61bed891e5f04e65590410b2c83c",
+      "body_solver": "openrc-ground-vehicle-dynamics-rk4-v6",
+      "composite_solver": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+      "abi": 1
+    }
+  },
+  "drive": {
+    "Bisonte": {
+      "trajectory_sha256": "6312bd798235e5bf554e9f3ed8d4b04fb578b5aa853c99ed85205649b91e7def",
+      "vehicle_data_sha256": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96",
+      "friction_sweep_cap_hits": 0,
+      "course_identity": {
+        "format": "openrc-airfield-course",
+        "id": "airfield-default",
+        "sha256": "4da67993b913514d604b2567047b24ff81cf65276697f0ce560e6e129ebedfbb",
+        "version": "1"
+      },
+      "control": [
+        {
+          "n": 480,
+          "mean_us": 832.39,
+          "p50_us": 821,
+          "p95_us": 902,
+          "p99_us": 1288,
+          "max_us": 1534,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 843.22,
+          "p50_us": 816,
+          "p95_us": 915,
+          "p99_us": 1298,
+          "max_us": 1539,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 836.27,
+          "p50_us": 819,
+          "p95_us": 903,
+          "p99_us": 1293,
+          "max_us": 1533,
+          "over_240hz": 0
+        }
+      ],
+      "profile": [
+        {
+          "n": 480,
+          "mean_us": 825.74,
+          "p50_us": 790,
+          "p95_us": 896,
+          "p99_us": 1292,
+          "max_us": 1538,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 839.66,
+          "p50_us": 821,
+          "p95_us": 907,
+          "p99_us": 1293,
+          "max_us": 1541,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 841.88,
+          "p50_us": 821,
+          "p95_us": 916,
+          "p99_us": 1313,
+          "max_us": 1564,
+          "over_240hz": 0
+        }
+      ],
+      "counts": {
+        "body_steps": 480,
+        "stages": 2414,
+        "specialists": 14,
+        "endpoints": 480,
+        "probes": 24140,
+        "sweeps": 13368,
+        "caps": 0,
+        "endpoint_caps": 0,
+        "capped_changing": 0,
+        "projections": 46857,
+        "saturated": 33530,
+        "dry_calls": 26400
+      },
+      "timers": [
+        {
+          "damage_us": 20948,
+          "dry_ns": 9989037,
+          "endpoint_friction_ns": 3245545,
+          "endpoint_us": 80547,
+          "friction_ns": 16277682,
+          "integrated_us": 288499,
+          "road_ns": 220202404,
+          "solve_ns": 19631206
+        },
+        {
+          "damage_us": 21476,
+          "dry_ns": 10022209,
+          "endpoint_friction_ns": 3304000,
+          "endpoint_us": 81945,
+          "friction_ns": 16355009,
+          "integrated_us": 293204,
+          "road_ns": 223877302,
+          "solve_ns": 19770145
+        },
+        {
+          "damage_us": 21504,
+          "dry_ns": 10035681,
+          "endpoint_friction_ns": 3308663,
+          "endpoint_us": 82244,
+          "friction_ns": 16603048,
+          "integrated_us": 293819,
+          "road_ns": 223507113,
+          "solve_ns": 20015553
+        }
+      ]
+    },
+    "Nitro": {
+      "tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4",
+      "trajectory_sha256": "1211f5858b80099c384f64e2914b878f44c548e849618cbf8d85fe9df505820d",
+      "vehicle_data_sha256": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c",
+      "friction_sweep_cap_hits": 754,
+      "course_identity": {
+        "format": "openrc-airfield-course",
+        "id": "airfield-default",
+        "sha256": "4da67993b913514d604b2567047b24ff81cf65276697f0ce560e6e129ebedfbb",
+        "version": "1"
+      },
+      "control": [
+        {
+          "n": 960,
+          "mean_us": 1222.85,
+          "p50_us": 1141,
+          "p95_us": 1616,
+          "p99_us": 2191,
+          "max_us": 2340,
+          "over_240hz": 0
+        },
+        {
+          "n": 960,
+          "mean_us": 1234.43,
+          "p50_us": 1148,
+          "p95_us": 1629,
+          "p99_us": 2222,
+          "max_us": 2343,
+          "over_240hz": 0
+        },
+        {
+          "n": 960,
+          "mean_us": 1239.58,
+          "p50_us": 1150,
+          "p95_us": 1623,
+          "p99_us": 2183,
+          "max_us": 2518,
+          "over_240hz": 0
+        }
+      ],
+      "profile": [
+        {
+          "n": 960,
+          "mean_us": 1237.06,
+          "p50_us": 1144,
+          "p95_us": 1615,
+          "p99_us": 2172,
+          "max_us": 2330,
+          "over_240hz": 0
+        },
+        {
+          "n": 960,
+          "mean_us": 1227.95,
+          "p50_us": 1145,
+          "p95_us": 1623,
+          "p99_us": 2178,
+          "max_us": 2524,
+          "over_240hz": 0
+        },
+        {
+          "n": 960,
+          "mean_us": 1235.88,
+          "p50_us": 1144,
+          "p95_us": 1632,
+          "p99_us": 2173,
+          "max_us": 2674,
+          "over_240hz": 0
+        }
+      ],
+      "counts": {
+        "body_steps": 960,
+        "midpoints": 960,
+        "stages": 4800,
+        "specialists": 0,
+        "endpoints": 960,
+        "probes": 62400,
+        "sweeps": 516891,
+        "caps": 3746,
+        "endpoint_caps": 754,
+        "capped_changing": 3740,
+        "projections": 2067564,
+        "saturated": 264735,
+        "dry_calls": 67200
+      },
+      "timers": [
+        {
+          "damage_us": 45365,
+          "dry_ns": 25451386,
+          "endpoint_friction_ns": 39132898,
+          "endpoint_us": 293761,
+          "friction_ns": 194971648,
+          "integrated_us": 833578,
+          "road_ns": 575718341,
+          "solve_ns": 202249938
+        },
+        {
+          "damage_us": 44955,
+          "dry_ns": 26191148,
+          "endpoint_friction_ns": 38936615,
+          "endpoint_us": 291786,
+          "friction_ns": 194146381,
+          "integrated_us": 827262,
+          "road_ns": 568798087,
+          "solve_ns": 201334626
+        },
+        {
+          "damage_us": 45335,
+          "dry_ns": 25542354,
+          "endpoint_friction_ns": 39266687,
+          "endpoint_us": 293859,
+          "friction_ns": 195549445,
+          "integrated_us": 832336,
+          "road_ns": 572942128,
+          "solve_ns": 202804612
+        }
+      ]
+    }
+  },
+  "recorded": {
+    "mt8-bisonte/track_technical": {
+      "immersed": 0,
+      "wall_contact": 21,
+      "airborne": 0,
+      "control": [
+        {
+          "n": 480,
+          "mean_us": 1251.13,
+          "p50_us": 1087,
+          "p95_us": 1784,
+          "p99_us": 2029,
+          "max_us": 2054,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1251.41,
+          "p50_us": 1065,
+          "p95_us": 1820,
+          "p99_us": 2055,
+          "max_us": 2093,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1240.27,
+          "p50_us": 1062,
+          "p95_us": 1787,
+          "p99_us": 2030,
+          "max_us": 2058,
+          "over_240hz": 0
+        }
+      ],
+      "profile": [
+        {
+          "n": 480,
+          "mean_us": 1244.77,
+          "p50_us": 1081,
+          "p95_us": 1784,
+          "p99_us": 2019,
+          "max_us": 2056,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1227.47,
+          "p50_us": 1051,
+          "p95_us": 1776,
+          "p99_us": 2011,
+          "max_us": 2046,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1260.43,
+          "p50_us": 1082,
+          "p95_us": 1826,
+          "p99_us": 2065,
+          "max_us": 2100,
+          "over_240hz": 0
+        }
+      ],
+      "snapshot_sha256": {
+        "damage_sha256": "a3993ac159f63338f41acaa14ec6b91bcfaca1cd38fbb5d06699c67829a0d46b",
+        "events_sha256": "44ef0d3ed05d57ca0d65f86b577bd50b4c64fdd6306ae2c11cd5dc8b73267882",
+        "state_sha256": "9f411ffb5e8b1fc4f367559ce02e050b7bfc8819341ff704b7aa7891fed64c1c",
+        "telemetry_sha256": "749166d968188547d0c833f3a84a712de8d71d43aa9ca62f6f2f5a080170fa38"
+      },
+      "recording_samples_sha256": "86c1d653d346d64237d35e42bb0fcac8e60db46c6bfe7a02915d7c7f02a4044c",
+      "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+      "counts": {
+        "stages": 2902,
+        "specialists": 502,
+        "endpoints": 480,
+        "probes": 29020,
+        "sweeps": 64932,
+        "caps": 177,
+        "endpoint_caps": 36,
+        "capped_changing": 177,
+        "projections": 243156,
+        "saturated": 92411,
+        "dry_calls": 26397
+      },
+      "timers": [
+        {
+          "dry_ns": 10329381,
+          "endpoint_friction_ns": 9658798,
+          "friction_ns": 48746179,
+          "road_ns": 247362970,
+          "solve_ns": 52264601
+        },
+        {
+          "dry_ns": 9988241,
+          "endpoint_friction_ns": 9592472,
+          "friction_ns": 48409892,
+          "road_ns": 242846042,
+          "solve_ns": 51881029
+        },
+        {
+          "dry_ns": 10149035,
+          "endpoint_friction_ns": 9812570,
+          "friction_ns": 49536977,
+          "road_ns": 249459333,
+          "solve_ns": 53082262
+        }
+      ]
+    },
+    "mt8-bisonte/track_rollers": {
+      "immersed": 0,
+      "wall_contact": 0,
+      "airborne": 26,
+      "control": [
+        {
+          "n": 480,
+          "mean_us": 972.76,
+          "p50_us": 955,
+          "p95_us": 1132,
+          "p99_us": 1198,
+          "max_us": 1276,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 987.88,
+          "p50_us": 968,
+          "p95_us": 1169,
+          "p99_us": 1217,
+          "max_us": 1299,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 974.46,
+          "p50_us": 953,
+          "p95_us": 1135,
+          "p99_us": 1212,
+          "max_us": 1285,
+          "over_240hz": 0
+        }
+      ],
+      "profile": [
+        {
+          "n": 480,
+          "mean_us": 979.04,
+          "p50_us": 960,
+          "p95_us": 1140,
+          "p99_us": 1245,
+          "max_us": 1351,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 963.33,
+          "p50_us": 943,
+          "p95_us": 1122,
+          "p99_us": 1194,
+          "max_us": 1265,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 990.66,
+          "p50_us": 971,
+          "p95_us": 1169,
+          "p99_us": 1235,
+          "max_us": 1301,
+          "over_240hz": 0
+        }
+      ],
+      "snapshot_sha256": {
+        "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+        "events_sha256": "7730a321264c91e499ad9e7b610a8303e60304606637f4c6249766fbbdbdcb5a",
+        "state_sha256": "9241dd8d2a68c37b58af5507905f8f4ff5165937d794f59b381215d2b6be4ddf",
+        "telemetry_sha256": "bf95311b78be32c45426368af840d28a419c9ce7ff0daf4a566f4a9fb6ef5869"
+      },
+      "recording_samples_sha256": "1741f6704be90f8fafa2482ed8580052598d98fc3d6166efcb7caee1307b2d72",
+      "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+      "counts": {
+        "stages": 2400,
+        "specialists": 0,
+        "endpoints": 480,
+        "probes": 24000,
+        "sweeps": 63970,
+        "caps": 50,
+        "endpoint_caps": 10,
+        "capped_changing": 49,
+        "projections": 239975,
+        "saturated": 96732,
+        "dry_calls": 26397
+      },
+      "timers": [
+        {
+          "dry_ns": 10057829,
+          "endpoint_friction_ns": 10207031,
+          "friction_ns": 50402169,
+          "road_ns": 239741107,
+          "solve_ns": 53875814
+        },
+        {
+          "dry_ns": 9906340,
+          "endpoint_friction_ns": 10120287,
+          "friction_ns": 49977509,
+          "road_ns": 235539587,
+          "solve_ns": 53417076
+        },
+        {
+          "dry_ns": 10215154,
+          "endpoint_friction_ns": 10326867,
+          "friction_ns": 51087119,
+          "road_ns": 242758585,
+          "solve_ns": 54593854
+        }
+      ]
+    },
+    "mt8-bisonte/lake_shore": {
+      "immersed": 0,
+      "wall_contact": 0,
+      "airborne": 0,
+      "control": [
+        {
+          "n": 480,
+          "mean_us": 2182.65,
+          "p50_us": 1622,
+          "p95_us": 4932,
+          "p99_us": 5065,
+          "max_us": 5296,
+          "over_240hz": 104
+        },
+        {
+          "n": 480,
+          "mean_us": 2199.79,
+          "p50_us": 1656,
+          "p95_us": 4931,
+          "p99_us": 5168,
+          "max_us": 5289,
+          "over_240hz": 104
+        },
+        {
+          "n": 480,
+          "mean_us": 2211.58,
+          "p50_us": 1646,
+          "p95_us": 5031,
+          "p99_us": 5162,
+          "max_us": 5264,
+          "over_240hz": 104
+        }
+      ],
+      "profile": [
+        {
+          "n": 480,
+          "mean_us": 2193.81,
+          "p50_us": 1631,
+          "p95_us": 4946,
+          "p99_us": 5068,
+          "max_us": 5368,
+          "over_240hz": 104
+        },
+        {
+          "n": 480,
+          "mean_us": 2175.6,
+          "p50_us": 1622,
+          "p95_us": 4903,
+          "p99_us": 5000,
+          "max_us": 5381,
+          "over_240hz": 104
+        },
+        {
+          "n": 480,
+          "mean_us": 2265.55,
+          "p50_us": 1674,
+          "p95_us": 5164,
+          "p99_us": 5455,
+          "max_us": 5478,
+          "over_240hz": 104
+        }
+      ],
+      "snapshot_sha256": {
+        "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+        "events_sha256": "d31255c512919b37e73cd0d74e366639819e3b1abc3f4e3a94c03a5cbc1c4210",
+        "state_sha256": "d2d91a75879470c6ff1c824f45cdd6aa36757c3053436005cbf21dad0b370552",
+        "telemetry_sha256": "04c9ec983a0db7c19678a6e02b60353cc60b0a9983ecc92e7e274db48ebf906b"
+      },
+      "recording_samples_sha256": "b8675dea86bd6f9a8ea9bb8d6f378563547c0262d341e0c3cb47eb7445851849",
+      "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+      "counts": {
+        "stages": 3547,
+        "specialists": 731,
+        "endpoints": 480,
+        "probes": 35470,
+        "sweeps": 119534,
+        "caps": 313,
+        "endpoint_caps": 40,
+        "capped_changing": 313,
+        "projections": 478136,
+        "saturated": 169109,
+        "dry_calls": 5560
+      },
+      "timers": [
+        {
+          "dry_ns": 1550871,
+          "endpoint_friction_ns": 14556070,
+          "friction_ns": 88556212,
+          "road_ns": 488647931,
+          "solve_ns": 92657316
+        },
+        {
+          "dry_ns": 1534751,
+          "endpoint_friction_ns": 14529010,
+          "friction_ns": 88444235,
+          "road_ns": 485487923,
+          "solve_ns": 92509685
+        },
+        {
+          "dry_ns": 1583119,
+          "endpoint_friction_ns": 14958416,
+          "friction_ns": 91194186,
+          "road_ns": 503280222,
+          "solve_ns": 95438501
+        }
+      ],
+      "control_substep_check": [
+        {
+          "1": {
+            "n": 376,
+            "mean_us": 1507.21,
+            "p50_us": 1638,
+            "p95_us": 1899,
+            "p99_us": 2199,
+            "max_us": 2588,
+            "over_240hz": 0
+          },
+          "2": {
+            "n": 104,
+            "mean_us": 4867.05,
+            "p50_us": 4839,
+            "p95_us": 5074,
+            "p99_us": 5164,
+            "max_us": 5178,
+            "over_240hz": 104
+          },
+          "two_step_ranges_1_based": [
+            [
+              377,
+              480
+            ]
+          ]
+        },
+        {
+          "1": {
+            "n": 376,
+            "mean_us": 1501.3,
+            "p50_us": 1631,
+            "p95_us": 1882,
+            "p99_us": 2189,
+            "max_us": 2592,
+            "over_240hz": 0
+          },
+          "2": {
+            "n": 104,
+            "mean_us": 4810.29,
+            "p50_us": 4755,
+            "p95_us": 5121,
+            "p99_us": 5226,
+            "max_us": 5261,
+            "over_240hz": 104
+          },
+          "two_step_ranges_1_based": [
+            [
+              377,
+              480
+            ]
+          ]
+        },
+        {
+          "1": {
+            "n": 376,
+            "mean_us": 1506.44,
+            "p50_us": 1641,
+            "p95_us": 1923,
+            "p99_us": 2188,
+            "max_us": 2610,
+            "over_240hz": 0
+          },
+          "2": {
+            "n": 104,
+            "mean_us": 4871.52,
+            "p50_us": 4865,
+            "p95_us": 5099,
+            "p99_us": 5180,
+            "max_us": 5197,
+            "over_240hz": 104
+          },
+          "two_step_ranges_1_based": [
+            [
+              377,
+              480
+            ]
+          ]
+        }
+      ],
+      "control_road_check": [
+        {
+          "1": {
+            "road_us": 312367,
+            "misses": 20694,
+            "lake_us": 78350,
+            "lake_calls": 15133,
+            "wet_us": 1049,
+            "wet_calls": 4,
+            "wet_road_us": 674,
+            "wet_misses": 32,
+            "n": 376,
+            "mean_us": 1573.9,
+            "p50_us": 1667,
+            "p95_us": 1962,
+            "p99_us": 2307,
+            "max_us": 2750,
+            "over_240hz": 0
+          },
+          "2": {
+            "road_us": 278379,
+            "misses": 14040,
+            "lake_us": 79971,
+            "lake_calls": 14040,
+            "wet_us": 232434,
+            "wet_calls": 936,
+            "wet_road_us": 149030,
+            "wet_misses": 7488,
+            "n": 104,
+            "mean_us": 4916.61,
+            "p50_us": 4896,
+            "p95_us": 5366,
+            "p99_us": 5438,
+            "max_us": 5883,
+            "over_240hz": 104
+          }
+        },
+        {
+          "1": {
+            "road_us": 311705,
+            "misses": 20694,
+            "lake_us": 78987,
+            "lake_calls": 15133,
+            "wet_us": 1000,
+            "wet_calls": 4,
+            "wet_road_us": 638,
+            "wet_misses": 32,
+            "n": 376,
+            "mean_us": 1561.68,
+            "p50_us": 1670,
+            "p95_us": 2001,
+            "p99_us": 2243,
+            "max_us": 2653,
+            "over_240hz": 0
+          },
+          "2": {
+            "road_us": 283092,
+            "misses": 14040,
+            "lake_us": 81118,
+            "lake_calls": 14040,
+            "wet_us": 236534,
+            "wet_calls": 936,
+            "wet_road_us": 151587,
+            "wet_misses": 7488,
+            "n": 104,
+            "mean_us": 5010.94,
+            "p50_us": 4969,
+            "p95_us": 5538,
+            "p99_us": 5792,
+            "max_us": 5811,
+            "over_240hz": 104
+          }
+        },
+        {
+          "1": {
+            "road_us": 306292,
+            "misses": 20694,
+            "lake_us": 77190,
+            "lake_calls": 15133,
+            "wet_us": 996,
+            "wet_calls": 4,
+            "wet_road_us": 634,
+            "wet_misses": 32,
+            "n": 376,
+            "mean_us": 1532.06,
+            "p50_us": 1671,
+            "p95_us": 1940,
+            "p99_us": 2241,
+            "max_us": 2663,
+            "over_240hz": 0
+          },
+          "2": {
+            "road_us": 283456,
+            "misses": 14040,
+            "lake_us": 80156,
+            "lake_calls": 14040,
+            "wet_us": 236351,
+            "wet_calls": 936,
+            "wet_road_us": 151441,
+            "wet_misses": 7488,
+            "n": 104,
+            "mean_us": 5002.47,
+            "p50_us": 4961,
+            "p95_us": 5269,
+            "p99_us": 5300,
+            "max_us": 5372,
+            "over_240hz": 104
+          }
+        }
+      ]
+    },
+    "monster-car-2/track_technical": {
+      "immersed": 0,
+      "wall_contact": 0,
+      "airborne": 0,
+      "control": [
+        {
+          "n": 480,
+          "mean_us": 1219.84,
+          "p50_us": 1229,
+          "p95_us": 1321,
+          "p99_us": 1336,
+          "max_us": 1394,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1222.55,
+          "p50_us": 1232,
+          "p95_us": 1323,
+          "p99_us": 1336,
+          "max_us": 1404,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1249.14,
+          "p50_us": 1253,
+          "p95_us": 1359,
+          "p99_us": 1383,
+          "max_us": 1486,
+          "over_240hz": 0
+        }
+      ],
+      "profile": [
+        {
+          "n": 480,
+          "mean_us": 1226.05,
+          "p50_us": 1234,
+          "p95_us": 1328,
+          "p99_us": 1344,
+          "max_us": 1391,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1213.49,
+          "p50_us": 1222,
+          "p95_us": 1322,
+          "p99_us": 1367,
+          "max_us": 1422,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1280.24,
+          "p50_us": 1277,
+          "p95_us": 1377,
+          "p99_us": 1432,
+          "max_us": 1731,
+          "over_240hz": 0
+        }
+      ],
+      "snapshot_sha256": {
+        "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+        "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+        "state_sha256": "325c53c03b6274d34b0ab0293a1a49ac7bab87509177a46797f91d3f12ec0610",
+        "telemetry_sha256": "19d5d81e9e0254ed87436eedc2f698d5a5676dea96fe2b03b3a06fb4d0cacb09"
+      },
+      "recording_samples_sha256": "b34f53760e706a746759c2ff873c91d33a51e2f10d17ffaa4512c336b65f8ce4",
+      "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+      "counts": {
+        "stages": 2400,
+        "specialists": 0,
+        "endpoints": 480,
+        "probes": 31200,
+        "sweeps": 185014,
+        "caps": 1235,
+        "endpoint_caps": 263,
+        "capped_changing": 1234,
+        "projections": 740056,
+        "saturated": 375,
+        "dry_calls": 33599
+      },
+      "timers": [
+        {
+          "dry_ns": 13900760,
+          "endpoint_friction_ns": 7126080,
+          "friction_ns": 36966940,
+          "road_ns": 312224746,
+          "solve_ns": 40515837
+        },
+        {
+          "dry_ns": 12505761,
+          "endpoint_friction_ns": 7126383,
+          "friction_ns": 36528384,
+          "road_ns": 307401436,
+          "solve_ns": 40072952
+        },
+        {
+          "dry_ns": 13190095,
+          "endpoint_friction_ns": 7452670,
+          "friction_ns": 38206791,
+          "road_ns": 323936692,
+          "solve_ns": 41962190
+        }
+      ]
+    },
+    "monster-car-2/track_rollers": {
+      "immersed": 0,
+      "wall_contact": 0,
+      "airborne": 0,
+      "control": [
+        {
+          "n": 480,
+          "mean_us": 1175.48,
+          "p50_us": 1146,
+          "p95_us": 1303,
+          "p99_us": 1318,
+          "max_us": 1443,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1171.45,
+          "p50_us": 1146,
+          "p95_us": 1296,
+          "p99_us": 1314,
+          "max_us": 1414,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1200.23,
+          "p50_us": 1176,
+          "p95_us": 1327,
+          "p99_us": 1365,
+          "max_us": 1465,
+          "over_240hz": 0
+        }
+      ],
+      "profile": [
+        {
+          "n": 480,
+          "mean_us": 1175.78,
+          "p50_us": 1147,
+          "p95_us": 1313,
+          "p99_us": 1374,
+          "max_us": 1535,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1168.04,
+          "p50_us": 1144,
+          "p95_us": 1291,
+          "p99_us": 1307,
+          "max_us": 1427,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1216.61,
+          "p50_us": 1190,
+          "p95_us": 1348,
+          "p99_us": 1403,
+          "max_us": 1705,
+          "over_240hz": 0
+        }
+      ],
+      "snapshot_sha256": {
+        "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+        "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+        "state_sha256": "67f666b4a3527cb3ee5a15738101d62991788378ab0f04fc69dea54f1341d2b4",
+        "telemetry_sha256": "4350226005ad60b37ae81ddd61566efe492b1fc878500216cbd4ee99fa31e26c"
+      },
+      "recording_samples_sha256": "2e49c0411b14d2f3667e9b0290d331698b48b88354fa3df479c99663a5d20664",
+      "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+      "counts": {
+        "stages": 2400,
+        "specialists": 0,
+        "endpoints": 480,
+        "probes": 31200,
+        "sweeps": 97366,
+        "caps": 612,
+        "endpoint_caps": 109,
+        "capped_changing": 612,
+        "projections": 389464,
+        "saturated": 37,
+        "dry_calls": 33599
+      },
+      "timers": [
+        {
+          "dry_ns": 14002609,
+          "endpoint_friction_ns": 3637039,
+          "friction_ns": 20301141,
+          "road_ns": 304888801,
+          "solve_ns": 23876057
+        },
+        {
+          "dry_ns": 12585573,
+          "endpoint_friction_ns": 3612469,
+          "friction_ns": 19910420,
+          "road_ns": 302031584,
+          "solve_ns": 23468743
+        },
+        {
+          "dry_ns": 13058157,
+          "endpoint_friction_ns": 3746079,
+          "friction_ns": 20661572,
+          "road_ns": 313973794,
+          "solve_ns": 24374391
+        }
+      ]
+    },
+    "monster-car-2/lake_shore": {
+      "immersed": 0,
+      "wall_contact": 0,
+      "airborne": 0,
+      "control": [
+        {
+          "n": 480,
+          "mean_us": 1141.61,
+          "p50_us": 1138,
+          "p95_us": 1169,
+          "p99_us": 1201,
+          "max_us": 1287,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1144.04,
+          "p50_us": 1137,
+          "p95_us": 1190,
+          "p99_us": 1258,
+          "max_us": 1358,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1186.66,
+          "p50_us": 1178,
+          "p95_us": 1241,
+          "p99_us": 1299,
+          "max_us": 1525,
+          "over_240hz": 0
+        }
+      ],
+      "profile": [
+        {
+          "n": 480,
+          "mean_us": 1150.12,
+          "p50_us": 1145,
+          "p95_us": 1180,
+          "p99_us": 1231,
+          "max_us": 1348,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1139.52,
+          "p50_us": 1135,
+          "p95_us": 1167,
+          "p99_us": 1194,
+          "max_us": 1281,
+          "over_240hz": 0
+        },
+        {
+          "n": 480,
+          "mean_us": 1201.62,
+          "p50_us": 1184,
+          "p95_us": 1278,
+          "p99_us": 1554,
+          "max_us": 1788,
+          "over_240hz": 0
+        }
+      ],
+      "snapshot_sha256": {
+        "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+        "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+        "state_sha256": "6431d97e2eb81779c89cfa7d37cf6857e200fe757e4388e6022885b3ae81c11d",
+        "telemetry_sha256": "55b0682be1645ffa1f1602ba0df55ea4f1f16362b23ba526e6645b1f7b44dfd3"
+      },
+      "recording_samples_sha256": "1ddfe9b569dffa999a07e1e9c2000f468e1e5c6189c5f008127abac99906541f",
+      "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+      "counts": {
+        "stages": 2400,
+        "specialists": 0,
+        "endpoints": 480,
+        "probes": 31200,
+        "sweeps": 24683,
+        "caps": 67,
+        "endpoint_caps": 0,
+        "capped_changing": 67,
+        "projections": 98732,
+        "saturated": 2872,
+        "dry_calls": 33599
+      },
+      "timers": [
+        {
+          "dry_ns": 10513362,
+          "endpoint_friction_ns": 1354427,
+          "friction_ns": 8179365,
+          "road_ns": 304947674,
+          "solve_ns": 11770605
+        },
+        {
+          "dry_ns": 9196381,
+          "endpoint_friction_ns": 1354786,
+          "friction_ns": 8065130,
+          "road_ns": 301214989,
+          "solve_ns": 11659574
+        },
+        {
+          "dry_ns": 9658203,
+          "endpoint_friction_ns": 1408832,
+          "friction_ns": 8392960,
+          "road_ns": 316557776,
+          "solve_ns": 12188085
+        }
+      ]
+    }
+  },
+  "base": "4c02e3438f08b02e9e497ce00eafd6c4172434b2",
+  "local_tree": "004e74afca8f49d66c86e823a6d42be26b983176",
+  "frozen_truck_changes": {
+    "app/physics/ground_vehicle/airfield_course.gd": "d3ef4f0b567bd60c7cad70daeafcc655e575d0fb4db1ba4f8e868cae0367a6ae",
+    "app/physics/ground_vehicle/airfield_track.gd": "5ad7d2f65ef9204b83769b5b04fec38a858a0ec64a2465685fa3fe62262ee3f3",
+    "app/physics/ground_vehicle/vehicle_dynamics.gd": "8ea145e0e69da1fb3622f465456b20d4c8ebf6f929d0ab1fe76929f5df4157ab",
+    "app/render/rc_ground_detail.gdshaderinc": "33ebd44113e99009857205db2d0a9b81e29443f9bd1a34b734b34b994c58ac17",
+    "app/tests/test_rcv_nitro_visual.gd": "e5b2e6787a4af58b4daf4d19f5f82f6cf47342a538bdf8d694fb69b0b91e117d",
+    "app/tests/test_rcv_prepared_road.gd": "05302c686e831238b26ac7cad0ce6cf48d565a2e8f0224948996ffc3cfe96c1c",
+    "app/vehicles/ground/monster_car_2_model.gd": "4c485f2be0e4243d7a2a8404140dd301d491dfea0c325691f63c57148aedd21b",
+    "app/vehicles/ground/track_surface_detail.gdshaderinc": "06a5d008778cbb06a6e03b305577b6bcd1f362d925dd48d17d4a3cd43457aa68",
+    "research/rc-monster-truck/native/geometry_parity.gd": "5e5d2c2665b26b0264835ddc5ae5d4174b1dd920cc36906a3b0cb24df7fa2caa",
+    "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp": "46a7a6260af620f3ac2448d8be58d4475ff8b38e5ad690d7f914b2981907c34f",
+    "research/rc-monster-truck/native/src/ground_vehicle_native.cpp": "901bd5b555729a4d0944b40ce4499a2cce109afc951e457caf8448b4e64a4dba"
+  }
+}

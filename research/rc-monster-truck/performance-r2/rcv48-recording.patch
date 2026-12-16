@@ -1,0 +1,23 @@
+--- a/research/rc-monster-truck/native/session_observations.gd
++++ b/research/rc-monster-truck/native/session_observations.gd
+@@ -99,0 +100,6 @@
++	var elapsed := PackedInt64Array()
++	var immersed := 0
++	var touching := 0
++	var airborne := 0
++	var native := Vehicle.native_method(&"take_cost")
++	if native != null: native.call("take_cost")
+@@ -103 +109,4 @@
+-		if not session.tick_once(controls) or session.tick != i + 1 or not session.recording \
++		var start_us := Time.get_ticks_usec()
++		var accepted: bool = session.tick_once(controls)
++		elapsed.append(Time.get_ticks_usec() - start_us)
++		if not accepted or session.tick != i + 1 or not session.recording \
+@@ -105,0 +115,4 @@
++		var sample: Dictionary = session.last_telemetry
++		if float(sample.environment.body_submersion) > 0.0 or Array(sample.environment.wheel_submersion).max() > 0.0: immersed += 1
++		if sample.wall_contact_count > 0: touching += 1
++		if sample.airborne: airborne += 1
+@@ -106,0 +120,2 @@
++	var totals: Dictionary = native.call("take_cost") if native != null else {}
++	print("RCV48_CASE ", JSON.stringify([vehicle_id, spawn, elapsed, totals, immersed, touching, airborne]))
