@@ -493,7 +493,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (model && model->receive && props.limits.subPixelPrecisionBits<8)
         throw std::runtime_error("Stik self-shadow requires 8 subpixel bits");
     std::cout << "device=" << props.deviceName.data() << " driver=" << props.driverVersion << " mode=" << mode
-              << " screen=1920x1080 depth=D32F " << (off ? "camera only" : model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : zoom ? "two_layers fitted_range" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
+              << " screen=1920x1080 depth=D32F " << (off ? "camera only" : mode=="apron-flight-span" ? "span=variable range=4m" :
+                 model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : zoom ? "two_layers fitted_range" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
     const float priority = 1;
     DeviceQueueCreateInfo queueInfo({}, family, 1, &priority);
     PhysicalDeviceVulkan13Features features;

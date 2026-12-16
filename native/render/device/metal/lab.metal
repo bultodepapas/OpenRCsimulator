@@ -251,18 +251,19 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                 float receiver = 0.5-(u*d.light.x-altitude)/(d.light.y*d.light.w);
                 float z = map.read(uint2(texel));
                 v = z < 1 && z < receiver ? 0 : 1;
-                if (d.flags.x) {
-                    float2 at = apronTexel(float2(ground.x*d.light.y,ground.y),d.inset,size);
-                    at.y = apronRow(at.y,distanceM,delta.y,extent.x,d.inset.y,d.inset.z,size);
-                    if (d.flags.w==14) at=texel;
-                    float a = 1;
-                    if (apronInside(at,size)) {
-                        float stored = aircraft.read(uint2(at));
-                        a = stored<1 && stored<apronRunway(at.x,d.inset,d.light,size) ? 0 : 1;
-                    }
-                    float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM);
-                    v = fieldVisibility(v,a,fade,d.flags.w==7);
+            }
+            // Field and aircraft footprints can end on different pixels.
+            if (d.flags.x) {
+                float2 at = apronTexel(float2(ground.x*d.light.y,ground.y),d.inset,size);
+                at.y = apronRow(at.y,distanceM,delta.y,extent.x,d.inset.y,d.inset.z,size);
+                if (d.flags.w==14) at=texel;
+                float a = 1;
+                if (apronInside(at,size)) {
+                    float stored = aircraft.read(uint2(at));
+                    a = stored<1 && stored<apronRunway(at.x,d.inset,d.light,size) ? 0 : 1;
                 }
+                float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM);
+                v = fieldVisibility(v,a,fade,d.flags.w==7);
             }
         }
     } else {
@@ -272,14 +273,17 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             float2 address = q.xy*size;
             if (d.vertices[1].z>0)
                 address.y=flightRow(in.clip.y,d.vertices[1].xy,d.vertices[0].w,d.light.z,size);
-            if (!(all(address>=0) && all(address<size)))
+            bool covered = all(address>=0) && all(address<size);
+            if (!covered && !d.flags.x)
                 return {float4(1,0,1,0),float4(1,0,1,0),float2(-1)};
-            // The screen row selects the texel. Offset its centre from the
-            // interpolated receiver used for q.z, even on an exact row tie.
-            float2 shift = (floor(address)+0.5f-q.xy*size)*d.light.z/size;
-            float stored = map.read(uint2(address));
             float nu = n.x*d.light.y-n.y*d.light.x;
-            v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
+            if (covered) {
+                // The screen row selects the texel. Offset its centre from the
+                // interpolated receiver used for q.z, even on an exact row tie.
+                float2 shift = (floor(address)+0.5f-q.xy*size)*d.light.z/size;
+                float stored = map.read(uint2(address));
+                v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
+            }
             if (d.flags.x) {
                 float2 at = apronTexel(plane(in.world,d),d.inset,size);
                 if (d.flags.w==14) at=address;

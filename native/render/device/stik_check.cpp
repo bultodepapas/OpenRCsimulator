@@ -81,8 +81,8 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
         int(std::floor(side/2+int64_t(2*y+1-height)*std::lround(view.width*1000)*side/(4000.*width))) :
         int(std::floor(side/2+(p.z-tile.v)/pitch));
     if (i<0 || j<0 || i>=side || j>=side) {
-        if (tile.span==2) throw std::runtime_error("Stik receiver outside map");
-        // The preflight checked every actor vertex plus a hard-tap guard.
+        if (view.field==view.actor) throw std::runtime_error("Stik receiver outside map");
+        // Preflight checked every caster in its own map plus a hard-tap guard.
         // No caster can cover this virtual border. Do not fetch the edge.
         texel=side*side;
         return 0;
@@ -121,8 +121,8 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
     projected.reserve(fixture.frames[pose].size());
     if (eye && snap && plane==EyePlane::Projected) original.reserve(fixture.frames[pose].size());
     for (auto p : fixture.frames[pose]) {
-        if (layer==Layer::Aircraft && p.role>7) {
-            projected.emplace_back(); // Preserve indices for the aircraft-only raster.
+        if ((layer==Layer::Aircraft && p.role>7) || (layer==Layer::Field && p.role<7)) {
+            projected.emplace_back(); // Preserve indices while projecting only this layer.
             continue;
         }
         const double x = p.role>7 ? p.x : double(p.x)*view.heading;
@@ -135,9 +135,9 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         if (fixture.shadows) {
             const double u = x*double(view.light_y) - y*view.light_x;
             const double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
-            if (std::abs(u-view.field.u) > .99 || std::abs(zWorld-view.field.v) > .99 || z <= 0 || z >= 1)
+            const auto tile = p.role<7 && (eye || layer==Layer::Aircraft) && view.sweep ? view.actor : view.field;
+            if (std::max(std::abs(u-tile.u),std::abs(zWorld-tile.v)) > tile.span*.5-.01 || z <= 0 || z >= 1)
                 throw std::runtime_error("incomplete Stik coverage");
-            const auto tile = layer==Layer::Aircraft ? view.actor : view.field;
             q = {side/2+(u-tile.u)*side/tile.span, side/2+(zWorld-tile.v)*side/tile.span, z};
         }
         if (runway) {
@@ -788,7 +788,7 @@ ApronTile fitApron(const Fixture& fixture, unsigned pose, const View& v, bool fi
         const double y = moving ? double(p.y)+v.lift : p.y;
         const double z = moving ? double(p.z)*v.heading+v.travel : p.z;
         const double u = x*v.light_y-y*v.light_x;
-        if (!(std::abs(u-v.field.u)<=.99 && std::abs(z-v.field.v)<=.99 && std::abs(x*v.light_x+y*v.light_y)<=1.99))
+        if (std::abs(x*v.light_x+y*v.light_y)>1.99)
             throw std::runtime_error("Stik outside 2 m control");
         if (moving) {
             left=std::min(left,u);
@@ -800,7 +800,8 @@ ApronTile fitApron(const Fixture& fixture, unsigned pose, const View& v, bool fi
         radius = std::max({radius,std::abs(u-v.field.u),std::abs(z-v.field.v)});
     }
     if (!(actor>0 && field>0 && left<right && bottom<top)) throw std::runtime_error("invalid Stik split control");
-    // Fit the aircraft independently of the 2 m field grid in 125 mm
+    if (field+.01>v.field.span*.5) throw std::runtime_error("clipped Stik field caster");
+    // Fit the aircraft independently of the field grid in 125 mm
     // buckets. Recheck the actual snapped upload, including the hard tap guard.
     auto tile = [&](double span) {
         const double pitch=span/side;
@@ -1065,8 +1066,10 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         if (!directory.empty()) save(directory/("view-"+std::to_string(stamp)+".ppm"), color);
         return;
     }
-    const bool fitted = view.actor.span!=2;
-    if (fitted && !(paired && view.sweep)) throw std::runtime_error("unexpected aircraft tile");
+    const bool fitted = view.actor!=view.field;
+    // Only independent layer comparisons handle virtual border taps.
+    // Combined and tail checks index one real texel for every receiver.
+    if (fitted && (!paired || !view.sweep || tail)) throw std::runtime_error("unexpected aircraft tile");
     // Only identical grids admit the combined-map depth check. Keep the
     // actor raster as the per-part depth reference on unequal grids.
     std::vector<Hit> full, snappedFull, field, actor, gridField, gridActor;
@@ -1107,10 +1110,13 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 std::cout << " perspective=1 lens_m=" << view.width;
             }
             if (view.pan) {
+                const float span=view.varyingField ? (65-std::abs(step))/32.f : 2.f;
+                const float pitch=span/1024;
                 if (!fitted || view.center!=step/32.f || view.hideRoof!=(std::abs(step)<=2) ||
-                    view.field.u!=step*10/512.f || view.field.v!=-step/512.f)
+                    view.field.span!=span || view.field.u!=step*10*pitch ||
+                    view.field.v!=-(step+(view.varyingField ? 96 : 0))*pitch)
                     throw std::runtime_error("wrong Stik camera or field trajectory");
-                std::cout << " pan=1 field_u=" << view.field.u << " field_v=" << view.field.v;
+                std::cout << " pan=1 field_u=" << view.field.u << " field_v=" << view.field.v << " field_span=" << span;
             }
             std::cout << " step=" << step << " travel_m=" << view.travel << " eye_x=" << view.center;
         } else if (stamp>=11 && stamp<=22) {
@@ -1150,12 +1156,17 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         if (fitted) depth = actorDepth;
         else depth = combined;
     }
+    // Infer the expected fade from station order, including the reverse
+    // sweep through the edge. The span trial ends at +/- 1.5 m.
+    constexpr double reverseBand[]{-1.5,-.75,-.5625,-.375,-.1875,0,.1875,.375,.5625,.75,1.5};
+    const double shift = view.varyingField ? reverseBand[step+5] : -.3*step;
+    auto inBand = [&](double axial) { return std::abs(axial-16-shift)<.24; };
     // Evaluate the four binary cases independently of the shader formula.
     auto visibility = [&](bool worldBlocked, bool actorBlocked, double depth) {
         if (actorBlocked) return 0.f;
         if (!worldBlocked) return 1.f;
         if (!view.sweep) return view.fade;
-        const double t = std::clamp(.5+2*(depth-16+.3*step),0.,1.);
+        const double t = std::clamp(.5+2*(depth-16-shift),0.,1.);
         return float(t*t*(3-2*t));
     };
     // The signed stamp includes the direct fraction. Its largest magnitude
@@ -1164,6 +1175,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         return view.sweep && b>0 && b<1 ? std::abs(a-b)<=.00005f : a==b;
     };
     unsigned both=0, fieldOnly=0, actorOnly=0, border=0, roofPixels=0;
+    unsigned outsideRunway=0, outsideMesh=0, bandRunway=0, bandMesh=0;
     int snappedDiff = 0, eyeErrors = 0, snappedEyeErrors = 0, snappedGround = 0;
     int missed = 0, extra = 0, wrongDepth = 0, visible = 0, blocked = 0, wrongGround = 0;
     unsigned extraSelf=0, missingSelf=0, gridErrors=0, deviceErrors=0;
@@ -1195,7 +1207,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const double row = (y+.5-height/2)*view.width/width;
         const double ratio = view.perspective ? 12/(12+row) : 1;
         const double groundZ = row*ratio/.6;
-        const int v = view.perspective ? int(std::floor(side/2+(groundZ-view.field.v)*side/2)) :
+        const double fieldPitch = double(view.field.span)/side;
+        const int v = view.perspective ? int(std::floor(side/2+(groundZ-view.field.v)/fieldPitch)) :
             int(std::floor(side/2 - view.field.v*side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
         const double actorPitch = double(view.actor.span)/side;
         const int actorRow = view.perspective ? int(std::floor(side/2+(groundZ-view.actor.v)/actorPitch)) :
@@ -1247,14 +1260,18 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                         const bool inside = at<actor.size();
                         const bool a = inside && blocks(actor[at].depth);
                         const bool deviceA = inside && blocks(actorDepth[at]);
-                        const bool expectedShadow = paired ? occludes(field[tap].depth) || a : occludes(reference[tap].depth);
+                        const bool onField = tap<field.size();
+                        const bool world = onField && occludes(field[tap].depth);
+                        const bool worldGrid = onField && occludes(gridField[tap].depth);
+                        const bool worldDevice = onField && occludes(fieldDepth[tap]);
+                        const bool expectedShadow = paired ? world || a : occludes(reference[tap].depth);
                         // Keep the ideal fade independent of device depth.
                         const double axial = axialDepth(view,face.depth);
-                        const auto ideal = paired ? visibility(occludes(field[tap].depth),a,axial)
+                        const auto ideal = paired ? visibility(world,a,axial)
                                                   : float(!expectedShadow);
-                        const auto rounded = paired ? visibility(occludes(gridField[tap].depth),inside && blocks(gridActor[at].depth),axialDepth(view,snappedEye[y*width+x].depth))
+                        const auto rounded = paired ? visibility(worldGrid,inside && blocks(gridActor[at].depth),axialDepth(view,snappedEye[y*width+x].depth))
                                                     : float(!occludes(snapped[tap].depth));
-                        const auto sampled = paired ? visibility(occludes(fieldDepth[tap]),deviceA,axialDepth(view,sample[1]))
+                        const auto sampled = paired ? visibility(worldDevice,deviceA,axialDepth(view,sample[1]))
                                                     : float(!occludes(depth[tap]));
                         const bool correct = matches(direct,ideal);
                         extraSelf += !correct && direct<ideal;
@@ -1266,22 +1283,26 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                         if (fixture.fieldStart && expectedShadow && correct && matches(direct,sampled)) {
                             const bool common = !fitted && reference[tap].role==snapped[tap].role &&
                                 occludes(depth[tap]) && std::abs(depth[tap]-reference[tap].depth)<.00025;
-                            const bool fieldMatch = fitted ? field[tap].role==gridField[tap].role &&
+                            const bool fieldMatch = fitted ? onField && field[tap].role==gridField[tap].role &&
                                 std::abs(fieldDepth[tap]-field[tap].depth)<.00025 : common;
                             const bool actorMatch = fitted ? inside && actor[at].role==gridActor[at].role &&
                                 std::abs(actorDepth[at]-actor[at].depth)<.00025 : common;
-                            const auto caster = fitted ? field[tap].role : reference[tap].role;
+                            const auto caster = fitted ? (onField ? field[tap].role : 7u) : reference[tap].role;
                             const bool onlyField = fieldMatch && caster>7 && (!paired || (!a && !deviceA &&
-                                occludes(field[tap].depth) && occludes(fieldDepth[tap])));
-                            const bool onlyActor = actorMatch && (paired ? a && deviceA && !occludes(field[tap].depth) &&
-                                !occludes(fieldDepth[tap]) : caster<7);
+                                world && worldDevice));
+                            const bool onlyActor = actorMatch && (paired ? a && deviceA && !world &&
+                                !worldDevice : caster<7);
                             if (paired && face.role<7 && onlyField) {
                                 ++fieldHits;
                                 fieldShadows += direct<1;
                                 partialHits += direct>.01f && direct<.99f;
                             }
+                            if (paired && !onField && onlyActor && face.role<7) {
+                                ++outsideMesh;
+                                bandMesh += inBand(axial);
+                            }
                             jointHits += paired && actorMatch && fieldMatch && a && deviceA &&
-                                occludes(field[tap].depth) && occludes(fieldDepth[tap]);
+                                world && worldDevice;
                             roof += onlyField && caster==8 && face.role<7;
                             wall += onlyField && caster==10 && face.role<7;
                             ramp += onlyActor && face.role==9;
@@ -1308,12 +1329,12 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             }
             const double worldX = view.center + (x+.5-width/2)*view.width/width*ratio;
             const double receiverX = view.altitude > 0 ? worldX*std::hypot(1.,view.slope)-double(view.slope)*view.altitude : worldX;
-            const int u = int(std::floor((1-view.field.u+receiverX*view.light_y+double(view.altitude)*view.light_x)*side/2));
+            const int u = int(std::floor(side/2+(receiverX*view.light_y+double(view.altitude)*view.light_x-view.field.u)/fieldPitch));
             const bool inside = u >= 0 && u < side && v >= 0 && v < side;
-            const double tapX = (view.field.u+(2*u+1.)/side-1.)/view.light_y;
+            const double tapX = (view.field.u+(u+.5-side/2)*fieldPitch)/view.light_y;
             const double plane = std::min(1., .5-(tapX*view.light_x-view.altitude/view.light_y)/4);
             float ideal=1, rounded=1;
-            if (inside) {
+            if (paired || inside) {
                 const auto tap = v*side+u;
                 if (paired) {
                     const int col = fitted ? int(std::floor(side/2+(receiverX*view.light_y-view.actor.u)/actorPitch)) : u;
@@ -1321,15 +1342,19 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                     const int at = actorRow*side+col;
                     const double centerU = view.actor.u+(col+.5-side/2)*actorPitch;
                     const double actorPlane = fitted ? std::min(1.,.5-centerU*view.light_x/(4*view.light_y)) : plane;
-                    const bool w = field[tap].depth<plane, a = covered && actor[at].depth<actorPlane;
+                    const bool w = inside && field[tap].depth<plane, a = covered && actor[at].depth<actorPlane;
                     const double axial = 16-.8*groundZ;
                     ideal = visibility(w,a,axial);
-                    rounded = visibility(gridField[tap].depth<plane,covered && gridActor[at].depth<actorPlane,axial);
-                    if (matches(sample[1],ideal) && ideal==rounded && (fieldDepth[tap]<plane)==w &&
+                    rounded = visibility(inside && gridField[tap].depth<plane,covered && gridActor[at].depth<actorPlane,axial);
+                    if (matches(sample[1],ideal) && ideal==rounded && (inside && fieldDepth[tap]<plane)==w &&
                         (covered && actorDepth[at]<actorPlane)==a) {
                         border += !covered && w;
                         both += w && a;
                         fieldOnly += w && !a;
+                        if (!inside && a) {
+                            ++outsideRunway;
+                            bandRunway += inBand(axial);
+                        }
                         actorOnly += a && !w;
                     }
                 } else {
@@ -1363,6 +1388,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     if (paired)
         std::cout << " field_actor_active=" << fieldShadows << "/" << fieldHits
                   << " joint_mesh=" << jointHits << " both=" << both << " field_only=" << fieldOnly << " actor_only=" << actorOnly;
+    if (view.varyingField)
+        std::cout << " outside_runway=" << outsideRunway << " outside_mesh=" << outsideMesh
+                  << " band_runway=" << bandRunway << " band_mesh=" << bandMesh;
     if (fixture.fieldStart)
         std::cout << " roof_actor=" << roof << " panel_actor=" << wall << " actor_ramp=" << ramp
                   << " actor_actor=" << aircraft;
@@ -1396,7 +1424,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const bool low = view.light_y<.1f;
         const bool requireRoof = view.travel==0 || view.sweep;
         const bool endpoint = !view.sweep || std::abs(step)==5;
-        const bool clear = view.sweep ? step==5 : view.fade==1;
+        const bool clear = view.sweep ? step==(view.varyingField ? -5 : 5) : view.fade==1;
         if (paired && requireRoof && (fieldHits<1000 || (endpoint && fieldShadows!=(clear ? 0 : fieldHits)) ||
             (view.sweep && (!jointHits || (step==0 && partialHits<1000)))))
             throw std::runtime_error("missing Stik field fade witness");

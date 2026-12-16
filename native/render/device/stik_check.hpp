@@ -39,12 +39,13 @@ struct GearAudit {
 };
 struct ApronTile {
     float u = 0, v = 0, span = 2;
+    bool operator==(const ApronTile&) const = default;
 };
 struct View {
     float light_x, light_y, center, width, lift, heading, travel, altitude = 0, slope = 0, fade = 0;
     bool ground = false, sweep = false, hideRoof = false, crop = false;
     ApronTile actor{}, field{};
-    bool pan = false, perspective = false, flightSweep = false;
+    bool pan = false, perspective = false, flightSweep = false, varyingField = false;
     bool omitRudder = false;
     GearAudit* gear = nullptr;
     bool gearArea = false;

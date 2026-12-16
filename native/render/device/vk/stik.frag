@@ -56,19 +56,20 @@ void main() {
                 float receiver = 0.5 - (u * draw.light.x - height) / (draw.light.y * draw.light.w);
                 float depth = texelFetch(depthMap, tap, 0).r;
                 v = depth < 1.0 && depth < receiver ? 0.0 : 1.0;
-#ifdef STIK_SPLIT
-                vec2 at = apronTexel(vec2(ground.x*draw.light.y,ground.y),draw.inset,size.x);
-                at.y = apronRow(at.y,distanceM,delta.y,extent.x,draw.inset.y,draw.inset.z,size.y);
-                if (draw.flags.w==14u) at=texel;
-                float a = 1.0;
-                if (apronInside(at,size.x)) {
-                    float stored = texelFetch(aircraftMap,ivec2(at),0).r;
-                    a = stored<1.0 && stored<apronRunway(at.x,draw.inset,draw.light,size.x) ? 0.0 : 1.0;
-                }
-                float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM);
-                v = fieldVisibility(v,a,fade,draw.flags.w==7u);
-#endif
             }
+            // Field and aircraft footprints can end on different pixels.
+#ifdef STIK_SPLIT
+            vec2 at = apronTexel(vec2(ground.x*draw.light.y,ground.y),draw.inset,size.x);
+            at.y = apronRow(at.y,distanceM,delta.y,extent.x,draw.inset.y,draw.inset.z,size.y);
+            if (draw.flags.w==14u) at=texel;
+            float a = 1.0;
+            if (apronInside(at,size.x)) {
+                float stored = texelFetch(aircraftMap,ivec2(at),0).r;
+                a = stored<1.0 && stored<apronRunway(at.x,draw.inset,draw.light,size.x) ? 0.0 : 1.0;
+            }
+            float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM);
+            v = fieldVisibility(v,a,fade,draw.flags.w==7u);
+#endif
         }
 #endif
         color = clubGround(gl_FragCoord.xy,draw.eye,draw.vertices[1],draw.vertices[2].xy,
@@ -92,7 +93,9 @@ void main() {
             vec2 address = q.xy*size;
             if (draw.vertices[1].z>0.0)
                 address.y=flightRow(gl_FragCoord.y,draw.vertices[1].xy,draw.vertices[0].w,draw.light.z,size.y);
-            if (!(all(greaterThanEqual(address,vec2(0))) && all(lessThan(address,size)))) {
+            bool covered = all(greaterThanEqual(address,vec2(0))) && all(lessThan(address,size));
+#ifndef STIK_SPLIT
+            if (!covered) {
                 display = vec4(1,0,1,0);
 #ifndef PRESENT_ONLY
                 linearSample = display;
@@ -100,13 +103,16 @@ void main() {
 #endif
                 return;
             }
-            ivec2 tap = ivec2(floor(address));
-            // The screen row selects the texel. Offset its centre from the
-            // interpolated receiver used for q.z, even on an exact row tie.
-            vec2 shift = (vec2(tap)+0.5-q.xy*size)*draw.light.z/size;
-            float stored = texelFetch(depthMap,tap,0).r;
+#endif
             float nu = n.x*draw.light.y-n.y*draw.light.x;
-            v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
+            if (covered) {
+                ivec2 tap = ivec2(floor(address));
+                // The screen row selects the texel. Offset its centre from the
+                // interpolated receiver used for q.z, even on an exact row tie.
+                vec2 shift = (vec2(tap)+0.5-q.xy*size)*draw.light.z/size;
+                float stored = texelFetch(depthMap,tap,0).r;
+                v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
+            }
 #ifdef STIK_SPLIT
             vec2 at = apronTexel(planeCoordinates(world),draw.inset,size.x);
             if (draw.flags.w==14u) at=address;

@@ -337,6 +337,21 @@ Run `ctest --test-dir "$build" -V -R '_apron_flight$'` with the built-in produce
 
 **Limits.** The longer roof and shorter ramp keep all transfer directions observable. In a prior crop with the ramp toe at −1.095 m, only 909 isolated runway samples remained at east tick 4692 on Ángela, below the required 1,000. The final toe is −1.05 m and crop centre −1.625 m. The [shader](render/device/zoom.inc) retains raster depth when the absolute ray and normal dot product is below 0.01. Test both sides of that threshold. These scripted cameras do not establish pilot visibility, touchdown, installed scenery or real allocation recovery.
 
+### Crossing the field map edge
+
+The same runner adds `apron-flight-span`. Change the field width from 1.875 to 2.03125 m and back, shift its second axis by 96 texels and keep the camera and aircraft fit from the full view. Reverse the fade so the moving band intersects the exposed aircraft shadow. Check each caster against its own map with a 10 mm margin. An out-of-bounds field tap is clear only because the entire field caster set fits. Always test the aircraft map independently on runway and mesh receivers. Reject an undersized field before drawing and a stale field width at submission 3.
+
+16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `ea3354c98929c7876dfcd20d9aceacad73e8535c2da234b4729c45a5a3e55fa3`. The original shaders rejected the first west view as an invalid surface and skipped aircraft shadows on runway samples beyond the field. Both corrected paths passed all 22 additional fallback pairs, the 44 earlier pairs and seven negative cases. Each device found isolated aircraft shadows outside the field in seven of the 22 primary runway views.
+
+| Device | Outside field on runway, west 4683 / east 4693 | Outside field on aircraft, west 4683 | Min roof → aircraft / aircraft → aircraft / aircraft → ramp | Max runway differences, ideal / snapped |
+| --- | ---: | ---: | ---: | ---: |
+| Uranio · Vulkan 1920×1080 | 12,782 / 5,441 | 3,024 | 11,626 / 2,499 / 3,512 | 3 / 0 |
+| Ángela · Metal 2560×1600 | 22,848 / 9,735 | 5,457 | 21,645 / 4,591 / 6,240 | 4 / 1 |
+
+At west tick 4684 Uranio confirmed 6,965 runway and 1,278 self-shadow samples outside the field and inside the fade band simultaneously. Ángela confirmed 12,270 and 2,337. At east tick 4692 the same runway control counted 2,453 and 4,303 respectively.
+
+Use the west endpoint for the outside self-shadow check. At east tick 4693 only seven such samples were confirmed on Ángela and none on Uranio. These counters qualify one procedural light and the two recorded resolutions. An incomplete field inventory still requires a conservative fallback.
+
 ## Stik phase search
 
 Run `BUILD/tests/shadows/shadow_stik_phases native/assets/stik.asset` in a release build for the offline part of [3.2a](../docs/plans/native-shadows/math.md#joint-phase-and-local-refinement). Add `--all` for every sample. The [part table](render/device/phase_grid.hpp) uses the pinned intact index order. It isolates eight straight nose wire segments between the coil and the axle bend, the left main axle sleeve, the aluminum nose hub and the rubber nose tire. Keep the wire triangles fixed by identity through 60 mm nose compression. The left sleeve is stationary.

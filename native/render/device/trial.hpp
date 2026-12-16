@@ -294,7 +294,7 @@ inline std::string_view gearDirectory(std::string_view mode, std::string_view op
     return option;
 }
 inline bool flightApron(std::string_view mode) {
-    return mode=="apron-flight" || mode=="apron-flight-crop";
+    return mode=="apron-flight" || mode=="apron-flight-crop" || mode=="apron-flight-span";
 }
 inline bool fittedApron(std::string_view mode) {
     return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan" ||
@@ -313,6 +313,7 @@ inline bool apronPair(std::string_view mode, unsigned view) {
     return movingApron(mode) || (mode=="apron-split" && view>=10);
 }
 inline bool splitFault(std::string_view mode, std::string_view fault) {
+    if (mode=="apron-flight-span") return fault=="span-lag" || fault=="field-clip";
     if (mode=="apron-flight-crop") return fault=="cull";
     if (mode=="apron-flight") return fault=="depth-lag" || fault=="bad-backup";
     if (mode=="apron-zoom") return fault=="lens-lag" || fault=="lag" || fault=="bad-backup";
@@ -417,9 +418,14 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                 // midpoint, keeping its contribution to field depth.
                 projection.pan = true;
                 projection.center = step*projection.heading/32;
-                // Move the 2 m field grid ten texels across and one along.
-                projection.field.u = 10*projection.center/16;
-                projection.field.v = -projection.center/16;
+                // Move ten texels across and one along. Keep every field
+                // caster inside even when the aircraft crosses the border.
+                projection.varyingField = mode=="apron-flight-span";
+                if (projection.varyingField)
+                    projection.field.span = fault=="field-clip" ? 1.5f : 2.03125f-std::abs(step)/32.f;
+                const float unit = projection.center*projection.field.span/32;
+                projection.field.u = 10*unit;
+                projection.field.v = -unit-(projection.varyingField ? 96*projection.field.span/1024 : 0.f);
                 draw.cascade[0] = projection.field.u;
                 draw.cascade[1] = projection.field.v;
                 if (fault=="field-lag" && view==2) draw.cascade[0] = -50.f/512;
@@ -427,13 +433,16 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
             }
             projection.travel = projection.flightSweep ? 0.f : -step*projection.heading/64;
             const int offset = fault=="lag" && step>-5 ? step-1 : step;
-            const float centre = 16.f - .3f*offset*projection.heading;
+            // Reverse the span trial's band so it crosses the part of the
+            // aircraft outside the field. Keep fully faded and opaque ends.
+            const float stride = projection.varyingField ? (std::abs(step)==5 ? .3f : .1875f) : -.3f;
+            const float centre = 16.f + stride*offset*projection.heading;
             draw.vertices[2][2] = centre-.25f;
             draw.vertices[2][3] = centre+.25f;
         }
         draw.light[0] = projection.light_x;
         draw.light[1] = projection.light_y;
-        draw.light[2] = 2;
+        draw.light[2] = fault=="span-lag" && view==2 ? 1.875f : projection.field.span;
         draw.light[3] = 4;
         draw.vertices[0][0] = projection.heading;
         draw.vertices[0][1] = projection.lift;

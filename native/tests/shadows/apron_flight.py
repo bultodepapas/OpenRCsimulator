@@ -39,8 +39,8 @@ def main(producer, host, asset, device):
     env = dict(os.environ, MTL_DEBUG_LAYER="1") if device == "metal" else None
     marker = "Metal API Validation Enabled" if device == "metal" else "Khronos validation active with synchronization"
 
-    def render(records, fault="", error="", crop=False):
-        args = [host, asset, "apron-flight-crop" if crop else "apron-flight"]
+    def render(records, fault="", error="", suffix=""):
+        args = [host, asset, "apron-flight"+suffix]
         if fault:
             args.append("--fault="+fault)
         result = subprocess.run(args, input="".join(records), text=True, stdout=subprocess.PIPE,
@@ -64,8 +64,9 @@ def main(producer, host, asset, device):
             "submitted with a missing endpoint")
     require(not render(frames[12:]+frames[:12], error="wrong apron approach site"),
             "submitted reversed approaches")
-    for crop in (False, True):
-        rows = render(frames, crop=crop)
+    for suffix in ("", "-crop", "-span"):
+        crop = suffix == "-crop"
+        rows = render(frames, suffix=suffix)
         require(len(rows) == len(expected), "lost a fitted draw or fallback")
         tiles = set()
         for i, (heading, tick, backup) in enumerate(expected):
@@ -76,6 +77,19 @@ def main(producer, host, asset, device):
             transfers = ("actor_ramp", "actor_only") if crop else ("roof_actor", "actor_actor", "actor_ramp", "actor_only")
             require(row["requested_m"] == ("1" if backup else row["fitted_span"]) and
                     all(int(row[key]) > 0 for key in transfers), "missing transfer or fit")
+            if suffix == "-span":
+                span = (65-abs(tick-4688))/32
+                require(float(row["field_span"]) == span and float(row["field_radius_m"])+.01 <= span/2,
+                        "missing field coverage")
+                if (heading, tick) in (("west", 4683), ("east", 4693)):
+                    require(float(row["actor_radius_m"]) > span/2 and int(row["outside_runway"]) > 1000,
+                            "lost aircraft shadow outside field")
+                if heading == "west" and tick == 4683:
+                    require(int(row["outside_mesh"]) > 1000, "lost self-shadow outside field")
+                if (heading, tick) in (("west", 4684), ("east", 4692)):
+                    require(int(row["band_runway"]) > 1000, "lost outside runway shadow during fade")
+                if heading == "west" and tick == 4684:
+                    require(int(row["band_mesh"]) > 500, "lost outside self-shadow during fade")
             tile = tuple(row[k] for k in ("fitted_span", "tile_u", "tile_v"))
             if backup:
                 require(tile == primary, "fallback grid moved")
@@ -83,7 +97,9 @@ def main(producer, host, asset, device):
                 primary = tile
                 tiles.add(tile)
         require(len(tiles) == 22, "frozen flight fit")
-    require(len(render(frames, "cull", "missing or duplicate caster draw", crop=True)) == 1,
+    require(not render(frames, "field-clip", "clipped Stik field caster", "-span"), "submitted clipped field")
+    require(len(render(frames, "span-lag", "Stik map ownership mismatch", "-span")) == 3, "late width rejection")
+    require(len(render(frames, "cull", "missing or duplicate caster draw", "-crop")) == 1,
             "late off-camera rejection")
     require(len(render(frames, "depth-lag", "Stik map ownership mismatch")) == 3, "late depth rejection")
     require(len(render(frames, "bad-backup", "Stik split fallback changed color")) == 2, "late backup rejection")
