@@ -43,6 +43,9 @@ def parser():
         command = sub.add_parser(name, help=description, description=description, allow_abbrev=False)
         if name == "run": command.add_argument("scenario", choices=sorted(catalog.SCENARIOS))
         if name == "campaign":
+            command.add_argument("--cadence-pair", type=int, choices=catalog.DYNAMIC_RESOLUTION_TARGETS[1:],
+                                 help="Run each case twice on Compatibility/OpenGL, first fixed then adaptive "
+                                      "at the given FPS target. Defaults to automatic graphics, low detail, classic sky and a 75%% ceiling.")
             command.add_argument("scenarios", nargs="+", choices=sorted(catalog.SCENARIOS), metavar="SCENARIO")
         if name in ("run", "campaign"):
             photos = command.add_mutually_exclusive_group()
@@ -75,7 +78,7 @@ def parser():
         command.add_argument("--dynamic-resolution-source", choices=catalog.DYNAMIC_RESOLUTION_SOURCES,
                              help="default completed_gpu needs the patched engine, rendered_frame_interval needs stock Compatibility")
         command.add_argument("--graphics", choices=("fixed", "automatic"),
-                             help="fixed: the comparison workload (default); automatic: the product's first-run recommendation for this GPU")
+                             help="fixed: the comparison workload (default except --cadence-pair); automatic: the product's first-run recommendation for this GPU")
         command.add_argument("--phase", choices=sorted(catalog.PHASES))
         command.add_argument("--entry", choices=("continuous", "isolated"))
         command.add_argument("--seed", type=int)
@@ -494,6 +497,23 @@ def _install_cancellation_handlers() -> None:
             pass  # not the main thread, or unsupported on this platform
 
 
+def _cadence_pairs(args, overrides: dict) -> list[dict]:
+    if args.dynamic_resolution_fps is not None or args.dynamic_resolution_source is not None or args.captures:
+        raise ValueError("--cadence-pair sets both dynamic resolution controls and requires captures off")
+    if args.rendering_method not in (None, "gl_compatibility") or args.rendering_driver not in (None, "opengl3"):
+        raise ValueError("--cadence-pair requires Compatibility/OpenGL")
+    settings = dict(graphics="automatic", scene_detail="low", sky="classic", render_scale=75,
+                    rendering_method="gl_compatibility", rendering_driver="opengl3",
+                    dynamic_resolution_source="rendered_frame_interval")
+    settings.update(overrides)
+    cases = []
+    for name in args.scenarios:
+        fixed = catalog.scenario(name, dict(settings, dynamic_resolution_fps=0))
+        fixed["require_native"] = fixed["aircraft"] != catalog.AIRSHIP
+        cases.extend((fixed, dict(fixed, dynamic_resolution_fps=args.cadence_pair)))
+    return cases
+
+
 def plan(args) -> list[dict]:
     overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
     if args.resolution:
@@ -531,7 +551,10 @@ def plan(args) -> list[dict]:
             raise ValueError("campaign accepts up to 32 scenarios per repeat")
         if args.aircraft:
             raise ValueError("campaign uses each named scenario's vehicle; use run to override one vehicle")
-        cases = [catalog.scenario(name, overrides) for name in args.scenarios]
+        if args.cadence_pair is None:
+            cases = [catalog.scenario(name, overrides) for name in args.scenarios]
+        else:
+            cases = _cadence_pairs(args, overrides)
     elif args.command == "quick":
         if args.aircraft or args.phase:
             raise ValueError("quick runs all three flights; use run <scenario> to select an aircraft or phase")

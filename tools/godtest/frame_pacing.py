@@ -224,7 +224,8 @@ def compact(data):
                  if row["active"] == active for event in row["peaks"]]
         return sorted(peaks, key=lambda item: -item["peak_ms"])[:count]
     return dict(status=data.get("status", "unavailable"), clock=data.get("clock"), active=data.get("active"),
-                peaks=worst(True, 3), other_peaks=worst(False, 1))
+                peaks=worst(True, 3), other_peaks=worst(False, 1),
+                **({"cadence": data["cadence"]} if "cadence" in data else {}))
 
 
 COLUMNS = ("Frames", "Min", "Mean", "Max", "99% floor", "P99 FPS", "1% low", "0.1% low",
@@ -264,7 +265,33 @@ def peak_text(event):
     return f"{kind} {frames} at +{event['at_s']:.3f} s · {event['peak_ms']:.2f} ms{base} · {detail}"
 
 
+def _cadence_text(info):
+    target = info["target_fps"]
+    mode = f"{target} FPS target" if target else "off"
+    status = info["status"].replace("_", ", ")
+    text = f"DRS      {mode} · {status}"
+    if info["ceiling_pct"] is not None:
+        text += f" · {info['ceiling_pct']}% ceiling"
+    if "physics_backend" in info:
+        text += " · physics " + info["physics_backend"]
+    if "recommended_fps" in info:
+        recommended = info["recommended_fps"]
+        text += " · auto recommends " + (f"{recommended} FPS" if recommended else "off")
+    if info["status"] == "verified":
+        text += (f" · viewport min/end {info['min_pct']}%/{info['final_pct']}%"
+                 f" · scale changes {info['changes']}")
+        if "last_trial" in info:
+            text += " · last trial " + info["last_trial"].removeprefix("trial_").replace("_", " ")
+    if window := info.get("insufficient_window"):
+        text += f" · insufficient window ({window['accepted']} accepted, {window['discarded']} discarded)"
+        if "discarded_time_pct" in window:
+            text += f" · {window['discarded_time_pct']}% of time discarded"
+    return text
+
+
 def lines(data, detailed=False):
+    if "cadence" in data:
+        yield _cadence_text(data["cadence"])
     active = data.get("active")
     if not detailed:
         if active:
@@ -310,11 +337,12 @@ def _chart(row):
 
 
 def section(data):
+    cadence = f"<p>{escape(_cadence_text(data['cadence']))}</p>" if "cadence" in data else ""
     if not data.get("phases"):
-        return "<p>Callback FPS unavailable for this case.</p>"
+        return cadence + "<p>Callback FPS unavailable for this case.</p>"
     def tr(label, row):
         return f"<tr><th>{escape(label)}</th>" + "".join(f"<td>{v}</td>" for v in _cells(row)) + "</tr>"
-    body = ["<section><h3>Callback FPS &amp; frame pacing</h3><div style='overflow:auto'><table><thead><tr><th>Phase</th>",
+    body = [cadence, "<section><h3>Callback FPS &amp; frame pacing</h3><div style='overflow:auto'><table><thead><tr><th>Phase</th>",
             *(f"<th>{escape(k)}</th>" for k in COLUMNS), "</tr></thead><tbody>"]
     if data["active"]:
         body.append(tr("Active", data["active"]))

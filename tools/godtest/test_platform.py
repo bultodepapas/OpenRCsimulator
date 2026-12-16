@@ -107,6 +107,32 @@ class PlatformTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.scenario("blimp-cruise", dict(options, dynamic_resolution_fps=30, require_native=True))
 
+    def test_cadence_campaign_expands_adjacent_fixed_adaptive_pairs(self):
+        args = ["campaign", "bisonte-drive", "nitro-drive", "blimp-cruise", "--cadence-pair", "30"]
+        cases = plan(parser().parse_args(args + ["--sample-s", "8", "--repeats", "2"]))
+        self.assertEqual([c["id"] for c in cases], [name for name in args[1:4] for _ in range(2)] * 2)
+        for fixed, adaptive in zip(cases[::2], cases[1::2]):
+            self.assertEqual(fixed["dynamic_resolution_fps"], 0)
+            self.assertEqual(fixed["render_scale"], 75)
+            self.assertEqual((fixed["graphics"], fixed["scene_detail"], fixed["sky"]), ("automatic", "low", "classic"))
+            self.assertEqual(fixed["require_native"], fixed["aircraft"] != catalog.AIRSHIP)
+            self.assertEqual(fixed["dynamic_resolution_source"], "rendered_frame_interval")
+            self.assertEqual(adaptive, dict(fixed, dynamic_resolution_fps=30))
+        fixed, adaptive = plan(parser().parse_args(["campaign", "bisonte-drive", "--cadence-pair", "60",
+                                                   "--render-scale", "85", "--graphics", "fixed"]))
+        self.assertTrue(fixed["require_native"])
+        self.assertEqual(fixed["graphics"], "fixed")
+        self.assertEqual((adaptive["render_scale"], adaptive["dynamic_resolution_fps"]), (85, 60))
+        with self.assertRaises(ValueError):
+            plan(parser().parse_args(args[:-1] + ["60", "--max-fps", "30"]))
+        for flags in (["--headless"], ["--render-scale", "67"], ["--rendering-method", "mobile"],
+                      ["--rendering-driver", "vulkan"], ["--dynamic-resolution-fps", "0"],
+                      ["--dynamic-resolution-source", "completed_gpu"], ["--phase", "loading"]):
+            with self.subTest(flags=flags), self.assertRaises(ValueError):
+                plan(parser().parse_args(args + flags))
+        with self.assertRaises(ValueError):
+            plan(parser().parse_args(["campaign", "stik-club", "--cadence-pair", "30", "--captures"]))
+
     def test_native_panel_requires_borderless_and_product_vsync_values(self):
         with self.assertRaisesRegex(ValueError, "borderless"):
             catalog.scenario("runway-menus", {"resolution": [3024, 1964]})

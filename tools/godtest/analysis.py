@@ -164,6 +164,64 @@ def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
     return ""
 
 
+def _cadence_summary(manifest, result, measured_sessions):
+    """Separate an observed controller from an admitted run and a retained scale change."""
+    target = manifest["dynamic_resolution_fps"]
+    flights = [p for p in result["phases"] if p.get("requested") and p.get("name") in catalog.PILOT_PHASES]
+    verified = (result["rendered"] and result["data"] == "valid" and result["coverage"] == "complete"
+                and bool(flights) and all(p.get("status") == "complete" for p in flights))
+    ceiling = manifest.get("render_scale")
+    if ceiling is None and result["graphics"].get("status") == "complete":
+        ceiling = result["graphics"]["expected"].get("render_scale", 100)
+    info = dict(target_fps=target, ceiling_pct=ceiling, status="unverified")
+    backend = result.get("physics_backend")
+    if isinstance(backend, dict) and backend.get("backend") in ("native", "gdscript_reference"):
+        info["physics_backend"] = backend["backend"]
+    if not target:
+        if verified and ceiling is not None:
+            info["status"] = "fixed"
+        return info
+
+    minimum = final = None
+    changes = 0
+    for phase in flights:
+        previous = None
+        trace = phase.get("dynamic_resolution")
+        session = phase.get("dynamic_resolution_session_id")
+        if not isinstance(trace, list) or type(session) is not int or session <= 0:
+            continue
+        for row in trace:
+            if not isinstance(row, dict) or row.get("phase_id") != phase.get("id"):
+                continue
+            state = row.get("status")
+            if (not isinstance(state, dict) or state.get("state") != "observing"
+                    or state.get("source") != "rendered_frame_interval" or state.get("target_fps") != target
+                    or type(state.get("session_id")) is not int or state["session_id"] != session
+                    or state.get("output_size") != manifest["resolution"] or "completed_frame" in state):
+                continue
+            info["status"] = "observed_unverified"
+            if state.get("reason") == "insufficient_coverage" and "insufficient_window" not in info:
+                window = state.get("window")
+                if isinstance(window, dict) and all(type(window.get(k)) is int and window[k] >= 0
+                                                    for k in ("accepted", "discarded")):
+                    info["insufficient_window"] = {k: window[k] for k in ("accepted", "discarded")}
+                    elapsed, lost = window.get("elapsed_usec"), window.get("discarded_usec")
+                    if type(elapsed) is int and type(lost) is int and elapsed > 0 and 0 <= lost <= elapsed:
+                        info["insufficient_window"]["discarded_time_pct"] = round(100 * lost / elapsed, 1)
+            if verified and session in measured_sessions:
+                scale = round(state["configured_scale"] * 100)
+                if previous is not None and scale != previous:
+                    changes += 1
+                minimum = min(scale, minimum) if minimum is not None else scale
+                previous = final = scale
+                if (state["observed_usec"] >= phase["start_usec"] and state["reason"] in
+                        ("trial_kept", "no_measured_gain", "workload_relief", "recovery_no_headroom")):
+                    info["last_trial"] = state["reason"]
+    if final is not None:
+        info.update(status="verified", min_pct=minimum, final_pct=final, changes=changes)
+    return info
+
+
 def _dynamic_resolution_problem(phase: dict, manifest: dict) -> str:
     trace = phase.get("dynamic_resolution")
     if not isinstance(trace, list) or not trace:
@@ -782,6 +840,10 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
             problems.append(f"requested phase has no verified frame samples: {phase.get('id')}")
         measured_flight = (manifest_valid and phase.get("requested") and phase["status"] == "complete"
                            and phase.get("name") in catalog.PILOT_PHASES)
+        if (measured_flight and manifest.get("dynamic_resolution_source") == "rendered_frame_interval"
+                and manifest["dynamic_resolution_fps"] == 0
+                and any(phase.get(k) for k in ("dynamic_resolution", "dynamic_resolution_end", "dynamic_resolution_session_id"))):
+            problems.append(f"unexpected controller evidence in fixed control at {phase.get('id')}")
         if measured_flight and manifest.get("dynamic_resolution_fps", 0):
             issue = _dynamic_resolution_problem(phase, manifest)
             if issue:
@@ -836,7 +898,8 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         problems.append("dynamic resolution source differs between requested and resolved manifests")
     if manifest_valid and "dynamic_resolution_fps" in manifest:
         effective = runtime.get("identity", {}).get("effective_display", {})
-        if not isinstance(effective, dict) or effective.get("dynamic_resolution_fps") != manifest["dynamic_resolution_fps"]:
+        if (not isinstance(effective, dict) or type(effective.get("dynamic_resolution_fps")) not in (int, float)
+                or effective["dynamic_resolution_fps"] != manifest["dynamic_resolution_fps"]):
             problems.append("runtime dynamic resolution preference differs from the manifest")
         elif manifest["dynamic_resolution_fps"] and effective.get("render_scale") != manifest.get("render_scale", 100):
             problems.append("runtime adaptive ceiling differs from the manifest")
@@ -994,6 +1057,13 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         result["club"]["visual"] = "review_required" if result["club"]["captures"] else "not_collected"
     result["frame_pacing"] = (pacing.summary(result, runtime.get("identity", {}).get("frame_phases"))
                               if pacing else {"status": "unavailable"})
+    if manifest_valid and manifest.get("dynamic_resolution_source") == "rendered_frame_interval":
+        cadence = _cadence_summary(manifest, result, measured_sessions)
+        if graphics["status"] == "complete":
+            recommended = runtime["identity"]["graphics"]["recommendation"].get("dynamic_resolution_fps")
+            if type(recommended) in (int, float) and recommended in catalog.DYNAMIC_RESOLUTION_TARGETS:
+                cadence["recommended_fps"] = int(recommended)
+        result["frame_pacing"]["cadence"] = cadence
     if write:
         write_json(directory / "report.json", result)
         def number(value):

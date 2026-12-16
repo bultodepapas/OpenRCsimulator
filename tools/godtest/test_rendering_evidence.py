@@ -7,7 +7,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from analysis import _dynamic_resolution_problem, report
+import frame_pacing
+from analysis import _cadence_summary, _dynamic_resolution_problem, report
 from godtest import _case_success, _tour_success
 from runner import write_json
 from test_godtest import artifacts, replace_stream
@@ -47,8 +48,23 @@ class RenderingEvidenceTests(unittest.TestCase):
                 write_json(path / "runtime.json", runtime)
                 result = report(path, write=False)
                 self.assertEqual(result["data"] == "valid", valid, result["issues"])
+                return result["frame_pacing"]["cadence"]
 
-            check(True)  # A stable ceiling needs no transitions or synthetic GPU receipts.
+            # A stable ceiling needs no transitions or synthetic GPU receipts.
+            info = check(True)
+            self.assertEqual(info, dict(target_fps=30, ceiling_pct=75, status="verified", min_pct=75, final_pct=75, changes=0))
+            self.assertIn("auto recommends 30 FPS", frame_pacing.section(dict(cadence=dict(info, recommended_fps=30))))
+            incomplete = dict(status, reason="insufficient_coverage",
+                              window=dict(accepted=3, discarded=16, elapsed_usec=5000000, discarded_usec=4500000))
+            phase["dynamic_resolution"] = [dict(first, status=incomplete)]
+            info = check(False)
+            self.assertEqual(info["status"], "observed_unverified")
+            self.assertNotIn("final_pct", info)
+            pacing = dict(cadence=info)
+            self.assertIn("3 accepted, 16 discarded", frame_pacing.section(pacing))
+            self.assertIn("90.0% of time discarded", next(frame_pacing.lines(frame_pacing.compact(pacing))))
+            phase["dynamic_resolution"] = [dict(first, status=dict(status, session_id=8))]
+            self.assertEqual(check(False)["status"], "unverified")
             short = dict(status["window"], accepted=50, accepted_usec=1000000, elapsed_usec=1000000)
             for version, valid in ((1, False), (2, True), (3, False)):
                 phase["dynamic_resolution"] = [dict(first, status=dict(status, window=dict(short, version=version)))]
@@ -87,10 +103,31 @@ class RenderingEvidenceTests(unittest.TestCase):
                 move = dict(status, draw_count=2, observed_usec=1032910, configured_scale=lower, reason="testing_lower_scale")
                 phase["dynamic_resolution"] = [first, dict(first, observed_usec=1033000, status=move, flight_3d_scaling=scaled)]
                 phase["dynamic_resolution_end"] = dict(end, flight_3d_scaling=scaled)
-                check(valid)
+                info = check(valid)
+                if valid:
+                    self.assertEqual((info["min_pct"], info["final_pct"], info["changes"]), (67, 67, 1))
             phase.update(dynamic_resolution=[first], dynamic_resolution_end=end)
             replace_stream(path, frames, [16000], [0])  # No complete draw interval inside the phase.
             check(False)
+
+            replace_stream(path, frames, [16000, 17000], [0, 0])
+            for name in ("manifest.requested.json", "manifest.resolved.json"):
+                fixed = json.loads((path / name).read_text())
+                fixed["dynamic_resolution_fps"] = 0
+                write_json(path / name, fixed)
+            runtime["identity"]["effective_display"]["dynamic_resolution_fps"] = 0
+            phase.update(start_flight_3d_scaling=scale, end_flight_3d_scaling=scale)
+            self.assertEqual(check(False)["status"], "unverified")
+            for key in ("dynamic_resolution", "dynamic_resolution_end", "dynamic_resolution_session_id"):
+                del phase[key]
+            runtime["identity"]["backend"] = dict(backend="native")
+            info = check(True)
+            self.assertEqual((info["status"], info["physics_backend"]), ("fixed", "native"))
+            runtime["identity"]["effective_display"]["dynamic_resolution_fps"] = False
+            self.assertEqual(check(False)["status"], "unverified")
+            runtime["identity"]["effective_display"]["dynamic_resolution_fps"] = 0
+            phase["end_flight_3d_scaling"] = dict(scale=0.67, bilinear=True)
+            self.assertEqual(check(False)["status"], "unverified")
 
     def test_cadence_restores_a_rejected_step_then_recovers(self):
         manifest = dict(resolution=[1920, 1080], dynamic_resolution_source="rendered_frame_interval",
@@ -122,6 +159,12 @@ class RenderingEvidenceTests(unittest.TestCase):
         event(33, "testing_higher_scale", 0.75, 0.85, 20_000)
         event(38, "trial_kept", 0.85, 0.85, 20_000, trial_from=0.75)
         self.assertEqual(_dynamic_resolution_problem(phase, manifest), "")
+        result = dict(rendered=True, data="valid", coverage="complete", graphics={},
+                      phases=[dict(phase, requested=True, name="recover", status="complete")])
+        info = _cadence_summary(manifest, result, {7})
+        self.assertEqual((info["last_trial"], info["min_pct"], info["final_pct"], info["changes"]),
+                         ("trial_kept", 67, 85, 4))
+        self.assertIn("last trial kept", frame_pacing.section(dict(cadence=info)))
         for changes in (dict(trial_from=0.85), dict(reference_usec=None), dict(version=1),
                         dict(reference_usec=45_000, reference_mean_usec=45_000)):
             with self.subTest(changes=changes):

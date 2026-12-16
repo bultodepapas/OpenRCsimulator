@@ -182,6 +182,39 @@ On the dirt circuit the Nitro pilot targets 3.3 m/s on the short approach to
 the tabletop ramp. Its default runway test targets 2.0 m/s. Both require the
 same continuous-motion interval and final braking speed.
 
+### Compare fixed and adaptive resolution
+
+On a [supported Compatibility/OpenGL device](PERFORMANCE_TOUR.md#dynamic-resolution-flight-comparisons),
+run the same maneuver first with dynamic resolution off, then with a target of 30 FPS.
+
+```sh
+godtest campaign bisonte-drive nitro-drive blimp-cruise --cadence-pair 30 --sample-s 6
+godtest fps --latest --fps 30
+```
+
+`--cadence-pair` accepts 30, 60, 90 or 120. Both runs use the same render scale
+(default 75%, adjustable to 85% or 100%), automatic graphics, low scene detail
+and classic sky by default. The adaptive run may lower the scale to 67%.
+Keep the default uncapped rate and VSync off to measure throughput. The target
+guides the controller. The separate `fps --fps` option sets the offline frame budget.
+The pair requires rendering with captures off and native physics for planes and cars.
+The airship uses the reference backend. Rotor flights are unsupported.
+
+Read the DRS line or `frame_pacing.cadence` in the JSON report. When available,
+`recommended_fps` records the automatic policy before the test overrides it.
+The pair does not test first launch with untouched settings.
+
+- `fixed` confirms the off preference and viewport scale at both phase boundaries.
+- `verified` confirms controller, draw and decision evidence. Check the minimum and
+  final scales, change count and last trial outcome. Zero changes can be valid.
+- `observed_unverified` identifies a matching controller with incomplete or invalid
+  evidence. For insufficient coverage, inspect the first affected window's interval
+  counts and discarded share of elapsed time. `unverified` lacks confirmation.
+  Exclude both from performance comparisons.
+
+These runs describe rendered frame intervals. A trial rollback, a stable scale
+or a single pair cannot establish a speedup or qualify hardware.
+
 ### Inspect standalone native shadow pairs
 
 Use the [native pair workflow](../shadows/README.md#native-pair-admission) to produce
