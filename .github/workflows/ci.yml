@@ -64,6 +64,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          # With the default tag ref, checkout v4 can overwrite its annotation with GITHUB_SHA.
+          ref: ${{ github.ref_type == 'tag' && github.sha || '' }}
           fetch-depth: 0 # Tag/version preflight and multi-commit push comparison.
       - name: Report all guarded source identities
         shell: bash
@@ -1299,6 +1301,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          # Preserve the annotated object selected by scope for the export identity check.
+          ref: ${{ github.ref_type == 'tag' && github.sha || '' }}
           fetch-depth: 0 # verify tags and bind branch/PR candidates to the checked-out commit
       - name: Install export dependencies
         timeout-minutes: 15

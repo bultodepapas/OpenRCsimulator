@@ -114,6 +114,15 @@ class PolicyTests(unittest.TestCase):
                     self.assertEqual(selected["required"][name], expected, path)
         self.assertTrue(all(self.receipt(event="pull_request", payload={})["required"].values()))
 
+    def test_tag_validators_check_out_the_commit_without_overwriting_the_tag(self):
+        source = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text()
+        for job in ("scope", "export"):
+            with self.subTest(job=job):
+                checkout = source.split(f"\n  {job}:\n", 1)[1].split(
+                    "      - uses: actions/checkout@", 1)[1].split("\n      - ", 1)[0]
+                self.assertIn("ref: ${{ github.ref_type == 'tag' && github.sha || '' }}", checkout)
+                self.assertRegex(checkout, r"(?m)^          fetch-depth: 0(?: |$)")
+
     def test_release_requires_a_real_push_and_successful_qualification(self):
         source = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text()
         job = source.split("\n  release:\n")[1]
