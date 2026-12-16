@@ -128,7 +128,7 @@ public:
                         bool motion = true, WreckGround support = WreckGround::PreparedBox, std::string_view mode = {})
         : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled),
           lowSun(mode.starts_with("flight-low")), sideView(mode.starts_with("flight-contact-side")),
-          station(lab::stationMode(mode)), stationDetail(mode=="flight-station-detail-north"),
+          station(lab::stationMode(mode)), stationDetail(lab::detailMode(mode)),
           stationAA(lab::stationAA(mode)), elevation(lab::stationSun(mode)) {
         input.exceptions(std::ios::badbit);
     }

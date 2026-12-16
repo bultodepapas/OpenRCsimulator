@@ -40,7 +40,7 @@ void main() {
     if (role == 7u) {
         bool station=draw.inset.w<0.0;
         vec2 screen=(gl_FragCoord.xy-0.5*draw.vertices[1].xy)*draw.vertices[0].w;
-        vec3 hit=station ? stationGround(screen/draw.vertices[1].x,draw.eye.xy,draw.vertices[2]) : vec3(0);
+        vec3 hit=station ? stationGround(screen/draw.vertices[1].x,draw.eye.xy,draw.vertices[2],draw.vertices[1].z) : vec3(0);
 #ifndef STIK_OFF
         if (station) {
             v=stationVisibility(depthMap,float(textureSize(depthMap,0).x),screen/draw.vertices[1].x,

@@ -392,7 +392,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool gear = flight==FlightOutput::gear;
     const bool tailFlight = flight==FlightOutput::tail;
     const bool flightAudit = gear || tailFlight || flight==FlightOutput::audit || flight==FlightOutput::auditDirect ||
-                             ((stationAA(mode) || mode=="flight-station-detail-north") && !directory.empty());
+                             ((stationAA(mode) || detailMode(mode)) && !directory.empty());
     const bool audit = capture.audit() || flightAudit;
     const bool headless = capture.headless() || flightAudit || flight==FlightOutput::colorOnly;
     if (capture.buffered() && !headless)

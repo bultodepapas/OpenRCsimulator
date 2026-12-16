@@ -223,7 +223,7 @@ Pixel stikColor(Varying in, constant Draw& d, float incident, float v) {
     float3 color;
     if (in.role == 7) {
         float2 delta=(in.clip.xy-0.5f*d.vertices[1].xy)*(d.vertices[0].w/d.vertices[1].x);
-        float3 hit=d.inset.w<0 ? stationGround(delta,d.eye.xy,d.vertices[2]) : float3(0);
+        float3 hit=d.inset.w<0 ? stationGround(delta,d.eye.xy,d.vertices[2],d.vertices[1].z) : float3(0);
         if (d.inset.w<0 && hit.z==0) {
             color=float3(0.42,0.65,0.90);
             v=1;
@@ -359,7 +359,7 @@ fragment float4 stationFineOff(Varying in [[stage_in]], constant Draw& d [[buffe
 }
 Pixel stationPixel(Varying in,constant Draw& d,STATION_COLOR fine,Pixel pixel) {
     float2 delta=(in.clip.xy-0.5f*d.vertices[1].xy)*(d.vertices[0].w/d.vertices[1].x);
-    bool sky=in.role==7 && stationGround(delta,d.eye.xy,d.vertices[2]).z==0;
+    bool sky=in.role==7 && stationGround(delta,d.eye.xy,d.vertices[2],d.vertices[1].z).z==0;
     float4 result=stationResolve(fine,in.clip.xy,d.vertices[1].xy,d.inset.w,in.role!=7,sky,
                                  float4(pixel.display.xyz,in.role==7 ? 1.0f-pixel.diagnostic.y : 0.0f));
     pixel.display.xyz=result.xyz;

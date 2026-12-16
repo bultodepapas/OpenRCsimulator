@@ -1043,10 +1043,7 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view, double ba
     const auto first=pilot ? 0u : view.gear->firstIndex;
     const auto count=pilot ? f.fieldStart : phases::features[view.gear->arm-1].count;
     int left=width, right=0, top=height, bottom=0;
-    for (unsigned i=0; i<count; ++i) {
-        const auto& p=f.frames[pose][f.indices[first+i]];
-        const auto q=runwayPoint(view,double(p.x)*view.heading,double(p.y)+view.lift,
-                                 double(p.z)*view.heading+view.travel);
+    auto include=[&](const Point& q) {
         if (!std::isfinite(q.x) || !std::isfinite(q.y))
             throw std::runtime_error("nonfinite runway crop");
         const int x=int(std::floor(std::clamp(q.x,-2.,double(width+1))));
@@ -1055,6 +1052,19 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view, double ba
         top=std::min(top,y-1);
         right=std::max(right,x+2);
         bottom=std::max(bottom,y+2);
+    };
+    for (unsigned i=0; i<count; ++i) {
+        const auto& p=f.frames[pose][f.indices[first+i]];
+        const double x=double(p.x)*view.heading, y=double(p.y)+view.lift;
+        const double z=double(p.z)*view.heading+view.travel;
+        if (view.station) {
+            // One light cell can span several magnified screen pixels at
+            // grazing angles. Include its footprint and a snap guard, but
+            // keep the geometric reference itself at the original vertices.
+            const double pad=(.5+1./128)*view.field.span/side;
+            for (double u:{-pad,pad}) for (double v:{-pad,pad})
+                include(runwayPoint(view,x+u/view.light_y,y,z+v));
+        } else include(runwayPoint(view,x,y,z));
     }
     // Compare only visible output. An empty crop still has to explain
     // every changed ground pixel in the entire image (stationGear).
@@ -1208,7 +1218,15 @@ static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const
     if (!audit.arm) return;
 
     const bool detail=f.camera.detail;
-    const auto a=footprint(f,pose,view,0,detail ? 32 : 83), b=footprint(f,pose,view,0,detail ? 41 : 127);
+    auto a=footprint(f,pose,view,0,detail ? 32 : 83), b=footprint(f,pose,view,0,detail ? 41 : 127);
+    // At high magnification a single contour pixel can straddle the
+    // half-coverage threshold. Retest the crop on two finer lattices.
+    const bool refine=detail && !std::equal(a.visible.begin(),a.visible.end(),b.visible.begin(),
+        [](double x,double y) { return (x>=.5)==(y>=.5); });
+    if (refine) {
+        a=footprint(f,pose,view,0,83);
+        b=footprint(f,pose,view,0,127);
+    }
     const auto& c=b.crop;
     double reference=0,disagreement=0,recovered=0,extra=0;
     double isolated=0,hidden=0,samplingLoss=0;
@@ -1237,6 +1255,7 @@ static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const
     std::cout << " gear=" << phases::features[audit.arm-1].name
               << " area_crop=" << c.x << "," << c.y << "," << c.w << "," << c.h
               << " area_mask=" << matched << "/" << critical << " area_ambiguous=" << ambiguous
+              << " area_refined=" << refine
               << " area_outside=" << unexpected
               << " area_isolated=" << isolated << " area_mesh_deficit=" << hidden << " area_ground_deficit=" << samplingLoss
               << " area_reference=" << reference << " area_disagreement=" << disagreement
@@ -1457,14 +1476,25 @@ struct PilotResolve {
 // origin in physical coordinates. This does not use the shader edge bound.
 struct StationRunway {
     double x0=width,x1=0,y0=height,y1=0,loss=0,error=0;
+    double d=0,down=0,forward=0,axisX=0,axisZ=0;
     unsigned pixels=0;
-    void prepare(const View& v) {
+    void prepare(const Fixture::Club& site,const View& v) {
+        // Reconstruct the physical ray from the original Club coordinates.
+        // Rounded camera axes no longer intersect the exact tracking point.
+        const bool north=site.x==Fixture::Club::North;
+        const double range=std::hypot(site.north,site.east);
+        const double up=1.7-double(v.altitude)*site.metres;
+        d=std::hypot(range,up);
+        down=up/d;
+        forward=range/d;
+        axisX=-(north ? site.north : site.east)/range;
+        axisZ=-(north ? site.east : -site.north)/range;
         for (const double u:{-1.,1.}) for (const double z:{-1.,1.}) {
             const double x=(u-v.altitude*v.light_x)/v.light_y;
             const double along=x*v.axisX+z*v.axisZ;
-            const double d=v.distance-v.forward*along+v.down*v.altitude;
-            if (!(d>0)) throw std::runtime_error("Club tile behind camera");
-            const double scale=width*v.distance/(v.width*d);
+            const double depth=v.distance-v.forward*along+v.down*v.altitude;
+            if (!(depth>0)) throw std::runtime_error("Club tile behind camera");
+            const double scale=width*v.distance/(v.width*depth);
             const double px=width/2+scale*(x*v.axisZ-z*v.axisX);
             const double py=height/2+scale*(along*v.down+v.forward*v.altitude);
             x0=std::min(x0,px-1);
@@ -1478,19 +1508,18 @@ struct StationRunway {
         unsigned hits=0;
         if (x>=x0 && x<=x1 && y>=y0 && y<=y1) {
             const double pitch=double(v.width)*site.metres/width;
-            const double d=v.distance*site.metres;
             for (int j=0;j<16;++j) for (int i=0;i<16;++i) {
                 const double sy=(j*16+(7*i+5*j)%16+.5)/256;
                 const double sx=(i*16+(7*j+3*i)%16+.5)/256;
                 const double row=(y-height/2+sy)*pitch;
-                const double den=d*v.down+row*v.forward;
+                const double den=d*down+row*forward;
                 if (den<=d*(1.7/21000)) continue;
                 const double scale=1.7/den;
                 const double right=(x-width/2+sx)*pitch*scale;
-                const double radial=(row*v.down-d*v.forward)*scale;
+                const double radial=(row*down-d*forward)*scale;
                 const bool north=site.x==Fixture::Club::North;
-                const double along=(v.axisX*radial+v.axisZ*right-(north ? site.north : site.east))/site.metres;
-                const double across=(v.axisZ*radial-v.axisX*right-(north ? site.east : -site.north))/site.metres;
+                const double along=(axisX*radial+axisZ*right-(north ? site.north : site.east))/site.metres;
+                const double across=(axisZ*radial-axisX*right-(north ? site.east : -site.north))/site.metres;
                 const int col=int(std::floor(side/2*(1+along*v.light_y+v.altitude*v.light_x)));
                 const int line=int(std::floor(side/2*(1+across)));
                 if (col<0 || col>=side || line<0 || line>=side) continue;
@@ -1671,7 +1700,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     const int spanMM = int(std::lround(view.width*1000));
     unsigned aircraftPixels=0, uncertainLighting=0;
     StationRunway runway;
-    if (view.station && fixture.shadows) runway.prepare(view);
+    if (view.station && fixture.shadows) runway.prepare(fixture.club,view);
     PilotResolve resolve;
     if (view.resolve && !view.fieldOnly) resolve.prepare(fixture,pose,view,shift);
     std::vector<unsigned char> observed;

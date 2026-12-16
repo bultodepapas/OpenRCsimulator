@@ -986,7 +986,7 @@ The [flight camera](render/device/flight_pipe.hpp) looks from the Club origin at
 
 Run `ctest --test-dir "$build" -V -R '_station_gear$'`. For each [Club final](#club-pilot-station), replay initialization and each wheel's first compression. Repeat with the [pilot silhouette resolve](#pilot-silhouette-resolve) and `flight-station-detail-north`, a central crop at the same target and sun (8× at contact). The initial airborne shadow is outside the enlarged view. Compare the intact image with direct output. In six further draws exclude one [gear component](#moving-gear-contributions) at a time from the single depth map. Require identical camera roles and mesh depths. Score only ground changes. The shared map can also change self-shadow on aircraft pixels.
 
-The [independent projection](render/device/stik_check.cpp) casts the triangles onto the plane and projects them through the pilot lens. On the CPU, test first camera hits and exclude below-ground fragments. A vertical test face crosses the ground halfway through a pixel and must cover exactly 128 of 256 samples. Compare 83² and 127² samples per output pixel at normal size and 32² and 41² at 8×. Limit each of three temporary rasters to 4,194,304 samples. Their combined storage can reach 192 MiB with 16-byte hits, excluding full-frame resources.
+The [independent projection](render/device/stik_check.cpp) casts the triangles onto the plane and projects them through the pilot lens. On the CPU, test first camera hits and exclude below-ground fragments. A vertical test face crosses the ground halfway through a pixel and must cover exactly 128 of 256 samples. Compare 83² and 127² samples per output pixel at normal size and 32² and 41² at 8×. If the magnified grids disagree on any half-covered pixel, repeat the entire crop at 83² and 127² and report `area_refined=1`. Limit each of three temporary rasters to 4,194,304 samples. Their combined storage can reach 192 MiB with 16-byte hits, excluding full-frame resources.
 
 - `area_isolated` measures ground uniquely blocked by the part before camera occlusion. `area_reference` keeps only visible ground. `area_mesh_deficit` and `area_ground_deficit` sum per-pixel shortfalls against the fine reference separately where the centre sees mesh or ground. Both can include camera, shadow map and integration errors.
 - `area_recovered` sums the smaller of the visible reference and the device change per pixel. Report excess separately. Require a positive nose tyre control through all six contact poses in both views. With at least four agreed half-covered pixels, require 90% to contribute at least 0.25 each. Report disputed votes and grid differences above 10% of visible area as uncertain. Empty, hidden and small features cannot qualify [3.2a](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance).
@@ -1044,7 +1044,20 @@ Run `ctest --test-dir "$build" -V -R '_station_east$'`. The modes `flight-statio
 
 16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `4c4a94f5b56e52a0310ea7c6407e444a7bba9ba8ad26122a517761a0447581da`. Each device completed 112 checked draws and matched direct images. At 5° all six compression poses on Primis, Uranio and Ángela exposed the **left main sleeve**. Its footprint was below 0.04 equivalent pixel. Excess reached 27% of the reference on Metal. At 12° west tick 2211 the sleeve lost its isolated reference. An empty mask cannot validate a part.
 
-Apply the same tyre area limits to both mains and to the nose at first nose compression under 5° east light. Require a visible sleeve and nose contribution even before nose compression. Report shortfalls separately. At west tick 2163 the still airborne nose recovered only 84.5% on both Vulkan devices and 85.6% on Metal. Inspect this pose with magnified samples before changing depth bias. The 12° case records occlusion and loss without qualifying contact.
+Apply the same tyre area limits to both mains and to the nose at first nose compression under 5° east light. Require a visible sleeve and nose contribution even before nose compression. Report shortfalls separately. At west tick 2163 the still airborne nose recovered only 84.5% on both Vulkan devices and 85.6% on Metal. The [magnified check](#low-sun-nose-detail) isolates the remaining deficit. The 12° case records occlusion and loss without qualifying contact.
+
+### Low-sun nose detail
+
+Run `ctest --test-dir "$build" -V -R '_station_detail$'`. Pair `flight-station-aa-5-east` with `flight-station-detail-5-east` at 8× magnification on both approaches. Keep the station, sun, full 1024² light map and geometry fixed. Use the [same omissions](#gear-from-the-pilot-station) and compare each full image to direct rendering. The crop includes the projected half-texel footprint plus a 1/128 texel snap guard. This expands the search for excess without dilating the reference mask. Require every changed ground sample to lie inside the crop.
+
+16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `50c76535593b55fd915e9c519af8d9a26c529bec690621f0f9e5bf93d57a83af`. At eastbound nose compression on Ángela, the original ground reconstruction differed from the CPU by 0.1172 equivalent pixel summed over the magnified runway. Evaluate the local intersection relative to the tracked point and reconstruct the independent ray from the physical Club coordinates in double precision. The error fell to 0.0234, below the unchanged 0.1 limit. Keep this numerical check separate from the tyre contribution.
+
+The westbound nose remains airborne at ticks 2163 and 2166. Its area at 2163 is 0.052 pixel on Uranio and 0.113 on Ángela. The values below are recovered fractions at 8×. At 2211 the agreed half-coverage masks recovered 19/19 and 53/53 pixels respectively. Neither earlier pose has four agreed pixels. The deficit persists with magnification, including on pixels whose centres see only ground.
+
+| Offscreen | 2163 | 2166 | 2211 |
+| --- | ---: | ---: | ---: |
+| Uranio · Vulkan 1080p | 83.2% | 85.6% | 95.9% |
+| Ángela · Metal 2560×1600 | 83.1% | 84.8% | 96.2% |
 
 ## Neutral Stik asset
 

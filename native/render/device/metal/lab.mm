@@ -842,7 +842,7 @@ int main(int argc, char** argv) {
             const bool gear = option=="--audit-gear" || !gearFrames.empty();
             const bool tailFlight = (option=="--audit-tail" || option=="--audit-tail-stale");
             const bool audit = gear || tailFlight || capture.audit() || option=="--audit" || option=="--audit-direct" ||
-                               ((stationAA(argv[2]) || std::string_view(argv[2])=="flight-station-detail-north") && !output.empty());
+                               ((stationAA(argv[2]) || detailMode(argv[2])) && !output.empty());
             const bool direct = capture.direct() || recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
             if (argc == 4 && !capture && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
             run(argv[1],argv[2],option=="--audit-tail-stale" ? "stale-hinge"sv : fault,recover || overlap || option=="--window" || option=="--present",

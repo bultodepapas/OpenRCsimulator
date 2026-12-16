@@ -176,11 +176,13 @@ H4 stationClip(H3 p,H4 eye,H4 axes,bool ground) {
 
 // Return local ground XZ and the slope scale at the intersection.
 // A zero scale denotes sky beyond the field's 21 km far plane.
-H3 stationGround(H2 delta,H2 az,H4 axes) {
+H3 stationGround(H2 delta,H2 az,H4 axes,float altitude) {
     float divisor=axes.z*axes.x+delta.y*axes.y;
     if (divisor<=axes.z*(1.7f/21000.0f)) return H3(0.0f);
     float f=axes.w/divisor;
-    float along=(1.0f-f)*axes.z*axes.y+f*delta.y*axes.x;
+    // Expand the ray about the tracked point. Subtracting two nearly
+    // equal distances to the pilot loses local precision at touchdown.
+    float along=(axes.z*(delta.y-altitude*axes.y)+altitude*delta.y*axes.x)/divisor;
     return H3(az*along+H2(az.y,-az.x)*(delta.x*f),f);
 }
 
@@ -191,7 +193,7 @@ float stationVisibility(PILOT_DEPTH depths, float size, H2 delta, float pitch, H
     // tile edges linear in screen coordinates even at the horizon.
     float den=axes.z*axes.x+delta.y*axes.y;
     if (den<=axes.z*(1.7f/21000.0f)) return 1.0f;
-    H2 p=az*((den-axes.w)*axes.z*axes.y+axes.w*delta.y*axes.x)
+    H2 p=az*(axes.z*(delta.y-altitude*axes.y)+altitude*delta.y*axes.x)
          +H2(az.y,-az.x)*delta.x*axes.w;
     // Upper bound on the change in either edge function over half a pixel.
     float radius=0.5f*light.z;
@@ -199,7 +201,7 @@ float stationVisibility(PILOT_DEPTH depths, float size, H2 delta, float pitch, H
     if (max(abs(p.x*light.y+altitude*light.x*den),abs(p.y))>radius*den+pad) return 1.0f;
     float occluded=0.0f;
     for (int j=0; j<16; ++j) for (int i=0; i<16; ++i) {
-        H3 hit=stationGround(delta+pilotOffset(i,j,pitch),az,axes);
+        H3 hit=stationGround(delta+pilotOffset(i,j,pitch),az,axes,altitude);
         H2 at=(H2(hit.x*light.y+altitude*light.x,hit.y)/light.z+0.5f)*size;
         if (hit.z>0.0f && apronInside(at,size)) {
             float u=((floor(at.x)+0.5f)/size-0.5f)*light.z;

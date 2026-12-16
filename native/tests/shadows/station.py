@@ -90,11 +90,11 @@ def check_view(report, frames, off, dense=False):
         check_camera(view, n, e, down)
 
 
-def check_camera(view, n, e, down):
+def check_camera(view, n, e, down, zoom=1):
     h = math.hypot(n, e)
     d = math.hypot(h, down+1.7)
     angle = min(50, max(6, math.degrees(2*math.atan(1.524*1080/(60*d)))))
-    half = float(view["target_width"])*int(view["height_px"])/(2*d*int(view["width_px"]))
+    half = zoom*float(view["target_width"])*int(view["height_px"])/(2*d*int(view["width_px"]))
     require(abs(float(view["distance_m"])-d)<.001 and
             abs(float(view["pitch_sin"])-(1.7+down)/d)<1e-6 and
             abs(float(view["az_n"])+n/h)<1e-6 and abs(float(view["az_e"])+e/h)<1e-6 and
@@ -129,7 +129,7 @@ def continuous(producer, host, asset, device, tape):
 
 
 def gear(producer, host, asset, device, tape, interval):
-    east = interval == "east"
+    east = interval in ("east", "detail")
     elevations = interval != "gear"
     adapters = set()
     for heading, ticks in TOUCH.items():
@@ -139,11 +139,13 @@ def gear(producer, host, asset, device, tape, interval):
         modes = (MODES[0], "flight-station-aa-north", "flight-station-detail-north")
         if interval == "sun":
             modes = tuple(f"flight-station-aa-{angle}-north" for angle in (90, 30, 12, 5, 2))
+        elif interval == "detail":
+            modes = ("flight-station-aa-5-east", "flight-station-detail-5-east")
         elif east:
             modes = ("flight-station-aa-12-east", "flight-station-aa-5-east")
         base = None
         for mode in modes:
-            detail = mode == "flight-station-detail-north"
+            detail = mode.startswith("flight-station-detail-")
             adapter, checks, _, _, _ = grouped(host, asset, device, mode, rows)
             adapters.add(adapter)
             degrees = int(mode.split("-")[-2]) if elevations else 45
@@ -154,10 +156,10 @@ def gear(producer, host, asset, device, tape, interval):
                             abs(float(row["sun_up"])-math.sin(angle)) < 1e-6 for row in checks),
                         "wrong station light")
                 for tick, full in zip(rows, checks[::STRIDE]):
-                    check_camera(full, *map(float, rows[tick].split()[7:10]))
+                    check_camera(full, *map(float, rows[tick].split()[7:10]), zoom=8 if detail else 1)
             if base is None:
                 base = checks
-            elif elevations:
+            elif elevations and not detail:
                 require(all(all(a[key] == b[key] for key in ("target_width", "distance_m", "eye_px",
                                                               "az_n", "az_e", "pitch_sin"))
                             for a, b in zip(base, checks)), "sun changed pilot camera")
@@ -211,7 +213,7 @@ def gear(producer, host, asset, device, tape, interval):
                         # The nose can still be above ground at first main compression.
                         # Report every loss. Gate both mains and the loaded nose.
                         if tire and (part != "tire_nose" or tick >= ticks[2]):
-                            require(area_ok and status != "uncertain", f"unresolved loaded {part} at {heading} {tick}")
+                            require(area_ok and status != "uncertain", f"unresolved loaded {part} at {heading} {tick} {status} {diff=} {ref=} {hit=} {extra=} {disputed=}")
                     if not east and tick and degrees <= 12 and part != "sleeve_left":
                         require(ref > 0 and hit > 0, f"missing {part} at {heading} {tick} {degrees}")
                         if tire:
@@ -295,7 +297,7 @@ def check_display(target, stamp, rate):
 
 
 def main(producer, host, asset, device, tape, interval="selected"):
-    if interval in ("gear", "sun", "east"):
+    if interval in ("gear", "sun", "east", "detail"):
         gear(producer, host, asset, device, tape, interval)
         return
     if interval == "continuous":
