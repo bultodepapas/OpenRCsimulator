@@ -148,6 +148,28 @@ func _run() -> void:
 	check("sunglasses slow the bleaching", shaded < 0.5 * bare, "%f vs %f" % [shaded, bare])
 	glare.eyewear = {cap = false, sunglasses = false}
 
+	# A level gaze can bleach the eye even with the whole patch above the view.
+	glare.rest()
+	rig.look = Vector2(sun_az, 0.0)
+	_frames(flight, glare, 60)
+	check("offscreen bleaching keeps history without a fullscreen blur",
+		float(glare.get_meta("afterimage", 0.0)) > 0.5 and not layer.visible)
+	var camera: Camera3D = flight._camera
+	var size: Vector2 = glare.get_viewport().get_visible_rect().size
+	var aspect: float = size.x / size.y
+	var tan_half := SunOptics.view_tan_half_height(camera.fov, camera.keep_aspect == Camera3D.KEEP_WIDTH, aspect)
+	var radius := 0.02
+	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var edge := tan_half * (aspect if direction.x != 0.0 else 1.0)
+		for radii in [5.0, 1.07]:
+			var offset := direction * (edge + float(radii) * tan(radius))
+			var ray := Vector3(offset.x, offset.y, -1.0).normalized()
+			glare._afterimage = {patches = [{dir = ray, dose = 1.0, radius = radius}]}
+			check("edge %s at %s radii" % [direction, radii],
+				glare._show_afterimage(camera, ray, 1.0) == (radii < 4.0))
+			glare._afterimage.patches.append({dir = Vector3.FORWARD, dose = 0.001})
+			check("a faint overlapping patch still contributes", glare._show_afterimage(camera, ray, 1.0))
+
 	# --sun-glare=off: the node stays (one code path), draws and bleaches nothing.
 	glare.rest()
 	glare.intensity = 0.0

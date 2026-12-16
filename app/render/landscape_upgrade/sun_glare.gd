@@ -297,6 +297,7 @@ func _show_afterimage(camera: Camera3D, sun_view: Vector3, dose: float) -> bool:
 	var packed := PackedVector4Array()
 	var lit := PackedFloat32Array()
 	var any := false
+	var overlaps := false
 	for i in SunOptics.AFTER_PATCHES:
 		var patch: Dictionary = patches[i] if i < patches.size() else {}
 		var d: Vector3 = patch.get("dir", Vector3(0.0, 0.0, -1.0))
@@ -306,12 +307,22 @@ func _show_afterimage(camera: Camera3D, sun_view: Vector3, dose: float) -> bool:
 		# View space to screen uv (top-left origin, as SCREEN_UV): x right, y up in view space.
 		var uv := Vector2(0.5 + d.x / -d.z / tan_half_height * 0.5 * size.y / size.x, 0.5 - d.y / -d.z / tan_half_height * 0.5) \
 			if d.z < -0.05 else Vector2(-10.0, -10.0)
-		packed.append(Vector4(uv.x, uv.y, tan(radius) / tan_half_height * 0.5, alpha))
+		var patch_uv := Vector4(uv.x, uv.y, tan(radius) / tan_half_height * 0.5, alpha)
+		packed.append(patch_uv)
+		# At four radii the shader's mask is at most exp(-128). Its
+		# strength gate is global, so even faint overlapping patches count.
+		if alpha > 0.0 and not overlaps:
+			var gap := uv - uv.clamp(Vector2.ZERO, Vector2.ONE)
+			gap.x *= size.x / size.y
+			var reach := 4.0 * maxf(patch_uv.z, 1e-4)
+			overlaps = gap.length_squared() <= reach * reach
 		lit.append(SunOptics.afterimage_lit(d, radius, sun_view, dose))
 		any = any or alpha > 0.002
+	if not any or not overlaps:
+		return false
 	_after_material.set_shader_parameter("patches", packed)
 	_after_material.set_shader_parameter("lit", lit)
-	return any
+	return true
 
 
 ## The bleached patches follow simulation time (ShaderClock: pauses and replays hold them); a jump starts the eye
