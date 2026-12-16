@@ -117,13 +117,22 @@ func _crash_plume(id: String) -> void:
 		flight._process(1.0 / 60.0)
 	check(id + " menu holds residuals", smoke._last_tick == before)
 	session.release("menu")
+	flight._process(1.0 / 60.0)
+	var linkages: Dictionary = flight._airplane.get("controls", {})
+	var closure: Dictionary = linkages.get("errors", {})
 	for frame in 80:
 		flight._process(0.1)
 	check(id + " flight smoke expires while the crash tick stays frozen",
 		sim.tick == accepted and smoke._emitters.values().all(
 			func(pool: GPUParticles3D) -> bool: return not pool.visible and not pool.emitting))
+	if id == "jensen-das-ugly-stik-60":
+		check("the hidden Stik reuses its last control pose after wreck handoff", not flight._airplane.root.visible
+			and linkages.has("errors") and is_same(closure, linkages.errors))
 	session.reset()
 	check(id + " restart clears residual history", smoke._history.is_empty() and smoke._last_tick == -1)
+	flight._process(1.0 / 60.0)
+	if id == "jensen-das-ugly-stik-60":
+		check("restart presents the live controls again", flight._airplane.root.visible and not is_same(closure, linkages.errors))
 	flight.queue_free()
 	await process_frame
 

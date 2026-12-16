@@ -4133,8 +4133,11 @@ func _present_aircraft_root(pose: Dictionary, held_stik: bool) -> void:
 
 func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_camera_cut := false) -> void:
 	_last_render_pose = pose
-	var held_stik: bool = not _scripted and _airplane.has("controls") and session.holds.has("menu") \
-			and session.sim.paused and session.crash.is_empty()
+	# The director copies the final live pose before hiding the original.
+	# Water impacts can keep the source visible, and still need fresh poses.
+	var held_stik: bool = not _scripted and _airplane.has("controls") and session.sim.paused \
+			and (session.holds.has("menu") if session.crash.is_empty() else
+				_crash_director != null and _crash_director.active and not _airplane.root.visible)
 	_present_aircraft_root(pose, held_stik)
 	_airplane.propeller.rotation.z = prop_angle * float(_airplane.get("propeller_spin_sign", 1.0))
 	_present_controls(c, held_stik)
