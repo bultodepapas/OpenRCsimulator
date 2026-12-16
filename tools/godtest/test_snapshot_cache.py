@@ -185,16 +185,19 @@ class SnapshotCacheTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             cache = root / "cache"
-            now = time.time()
-            for index, name in enumerate(["aaaa-1111", "bbbb-2222", "cccc-3333"]):
+            for name in ["aaaa-1111", "bbbb-2222", "cccc-3333"]:
                 entry = cache / name
                 (entry / "source").mkdir(parents=True)
                 (entry / "source/project.godot").write_bytes(b"x")
                 runner.write_json(entry / "snapshot.json", {"root": str(entry / "source")})
-                os.utime(entry, (now - index * 3600, now - index * 3600))
             live = runner.lease_snapshot(cache / "cccc-3333", root / "run")
             (cache / "bbbb-2222/leases").mkdir()
             runner.write_json(cache / "bbbb-2222/leases/dead.json", {"pid": 2 ** 22 + 12345, "run_dir": "gone"})
+            # Creating leases/ updates the parent mtime. Age every entry afterwards
+            # so filesystem clock skew cannot protect an entry instead of its lease.
+            past = time.time() - 3600
+            for entry in cache.iterdir():
+                os.utime(entry, (past, past))
             self.assertIsNone(runner.lease_snapshot(cache / "absent", root / "run"))
             removed = runner.prune_snapshots(cache, 0)
             self.assertCountEqual([item["key"] for item in removed], ["aaaa-1111", "bbbb-2222"])
