@@ -14,10 +14,10 @@ index 0000000..3abe052
 +env_openrc_fireflies.add_source_files(env.modules_sources, "*.cpp")
 diff --git a/modules/openrc_fireflies/ambient_fireflies.hpp b/modules/openrc_fireflies/ambient_fireflies.hpp
 new file mode 100644
-index 0000000..4ae303f
+index 0000000..79eb8d7
 --- /dev/null
 +++ b/modules/openrc_fireflies/ambient_fireflies.hpp
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,252 @@
 +// SC-FIREFLY-RT. A sparse, deterministic firefly population for presentation only, in render metres
 +// (x east, y up, z south) and 240 Hz simulation ticks. A pure function of (seed, sites, tick, eye, weather):
 +// no history, no random source, no allocation per call. Nothing here feeds the simulation.
@@ -50,6 +50,13 @@ index 0000000..4ae303f
 +constexpr int header = 2;                   // count, activity
 +constexpr double visible_m = 450.0;         // a flash farther away is below what the display can show
 +constexpr double reply_delay_s = 2.0;
++constexpr double min_period_s = 5.4;
++constexpr double max_jitter_s = 0.15;
++constexpr double reply_jitter_s = 0.2;
++constexpr double reply_width_s = 0.25;
++constexpr double min_strength = 0.003;
++// Even the latest reply ends before the earliest possible next call.
++static_assert(2 * max_jitter_s + reply_delay_s + reply_jitter_s + reply_width_s < min_period_s);
 +
 +enum Kind : int { meadow = 0, edge = 1, canopy = 2, reeds = 3 };
 +
@@ -137,11 +144,11 @@ index 0000000..4ae303f
 +};
 +// The male call whose window may contain t: call k = floor((t - phase) / period), with onset jitter and skips.
 +inline Flash male_call(std::uint32_t seed, int id, double t, std::int64_t shift = 0) {
-+	const double period = 5.4 + 1.5 * unit(seed, id, 0, 5);
++	const double period = min_period_s + 1.5 * unit(seed, id, 0, 5);
 +	const double phase = period * unit(seed, id, 0, 6);
 +	const std::int64_t k = static_cast<std::int64_t>(std::floor((t - phase) / period)) + shift;
 +	Flash f;
-+	f.onset = phase + double(k) * period + 0.30 * (unit(seed, id, k, 7) - 0.5);
++	f.onset = phase + double(k) * period + 2 * max_jitter_s * (unit(seed, id, k, 7) - 0.5);
 +	f.width = 0.30 + 0.20 * unit(seed, id, 0, 8);
 +	f.gain = 0.7 + 0.3 * unit(seed, id, k, 9);
 +	f.valid = unit(seed, id, k, 10) >= 0.15; // about one call in seven is skipped
@@ -177,7 +184,7 @@ index 0000000..4ae303f
 +};
 +
 +inline void emit(std::vector<Lit> &lit, const Point &at, double strength, bool female, const Point &eye) {
-+	if (strength <= 0.003)
++	if (strength <= min_strength)
 +		return;
 +	const double d = std::hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z);
 +	if (d <= visible_m)
@@ -227,20 +234,17 @@ index 0000000..4ae303f
 +			                      site.at.z + 0.6 * (unit(seed_, base, 0, 17) - 0.5) * site.radius};
 +			for (int j = perch ? 1 : 0; j < residents; ++j) {
 +				const int id = base + j;
-+				// The current call and the previous one (a reply 2 s later may still be lit).
-+				for (std::int64_t shift = -1; shift <= 0; ++shift) {
-+					const Flash f = male_call(seed_, id, t, shift);
-+					if (!f.valid || !in_bout(seed_, id, f.onset, share))
-+						continue;
-+					const double u = (t - f.onset) / f.width;
-+					if (shift == 0)
-+						emit(lit_, flyer(seed_, id, site, t, f, in.wind), f.gain * pulse(u), false, in.eye);
-+					if (perch && residents > 1) {
-+						const auto call = static_cast<std::int64_t>(std::floor(f.onset * 4.0));
-+						if (unit(seed_, id, call, 18) < 0.35) {
-+							const double onset = f.onset + reply_delay_s + 0.2 * unit(seed_, id, call, 19);
-+							emit(lit_, female_at, 0.6 * pulse((t - onset) / 0.25), true, in.eye);
-+						}
++				const Flash f = male_call(seed_, id, t);
++				if (!f.valid || !in_bout(seed_, id, f.onset, share))
++					continue;
++				const double strength = f.gain * pulse((t - f.onset) / f.width);
++				if (strength > min_strength)
++					emit(lit_, flyer(seed_, id, site, t, f, in.wind), strength, false, in.eye);
++				if (perch) {
++					const auto call = static_cast<std::int64_t>(std::floor(f.onset * 4.0));
++					if (unit(seed_, id, call, 18) < 0.35) {
++						const double onset = f.onset + reply_delay_s + reply_jitter_s * unit(seed_, id, call, 19);
++						emit(lit_, female_at, 0.6 * pulse((t - onset) / reply_width_s), true, in.eye);
 +					}
 +				}
 +			}
