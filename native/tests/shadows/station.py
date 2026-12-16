@@ -51,10 +51,25 @@ def recovery(producer):
     return take
 
 
-def check_view(report, frames, off):
+def check_view(report, frames, off, dense=False):
     views = [dict(w.split("=") for w in line.split()) for line in report.splitlines()
              if line.startswith("submitted=") and "distance_m=" in line]
     require(len(views) == len(frames), "lost pilot view")
+    if not off:
+        # Selected controls must have a sun-facing witness in every frame.
+        # In a 60 Hz sweep require one in every second, excluding replay.
+        gap = longest = missing = 0
+        hits = clear = 0
+        for view in (views[:-2] if dense else views):
+            total = int(view["self_errors"].split("/")[1])
+            shaded = int(view["self"])
+            hits += shaded
+            clear += total-shaded
+            gap = 0 if total else gap+1
+            longest = max(longest, gap)
+            missing += int(not total)
+        print(f"station_self_missing={missing} longest_gap={longest} shaded={hits} clear={clear}")
+        require(hits and clear and longest < (60 if dense else 1), "insufficient self-shadow witnesses")
     for view, frame in zip(views, frames):
         require((int(view["runway_pixels"]) == 0) == off and
                 (float(view["runway_loss"]) == 0) == off, "missing or unexpected runway shadow")
@@ -87,7 +102,7 @@ def continuous(producer, host, asset, device, tape):
         if adapter is None:
             adapter = flight_adapter(checked.stdout, device)
         reference = check_offscreen(checked, MODES[0], frames, False, device, adapter=adapter)
-        check_view(checked.stdout, frames, False)
+        check_view(checked.stdout, frames, False, dense=True)
         images = []
         for mode in MODES:
             run = run_offscreen(host, asset, mode, frames, True, device, timeout=900)

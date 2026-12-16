@@ -1740,11 +1740,11 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     if (fixture.shadows && !hits[5] && !view.gear) throw std::runtime_error("no observable nose strut");
     if (snappedEyeErrors > 150) throw std::runtime_error("Stik camera mismatch");
     if (view.station) {
-        // An unzoomed aircraft can cover just a handful of pixels,
-        // with no sun-facing interior sample. Report that loss explicitly.
-        if (fixture.receive && !tested && fixture.camera.wide)
-            std::cout << "station_wide_self=unobserved\n";
-        if (!aircraftPixels || runway.error>.1 || (fixture.receive && !tested && !fixture.camera.wide) || snappedEyeErrors>8 ||
+        // At pilot scale all reliable face centres can point away from
+        // the light. Report the gap and check observability over the tape.
+        if (fixture.receive && !tested)
+            std::cout << "station_self=unobserved\n";
+        if (!aircraftPixels || runway.error>.1 || snappedEyeErrors>8 ||
             extraSelf+missingSelf>4+tested/1000 || wrongGround>4)
             throw std::runtime_error("Club pilot mismatch");
     } else if (view.pilotLens) {

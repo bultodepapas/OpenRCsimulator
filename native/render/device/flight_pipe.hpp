@@ -50,7 +50,7 @@ class FlightPipe : private std::streambuf {
             return {high ? .5f : .70710678f,high ? .8660254f : .70710678f,0,
                     float(height*lab::outputWidth/lab::outputHeight/site.metres),0,
                     float(range/site.metres),float(-site.north/ground),float(-site.east/ground),
-                    float(up/range),float(ground/range),wide};
+                    float(up/range),float(ground/range)};
         }
         if (lowSun && !high) {
             // Keep the projected separation bounded at grazing incidence.
