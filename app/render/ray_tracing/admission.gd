@@ -152,7 +152,7 @@ static func open_latch(info: Dictionary = {}) -> Error:
 
 
 ## The guard covers only the file transaction. A crashed process releases its loopback
-## lease automatically. No packets are sent, and no socket is needed on the Off path.
+## lease automatically. No packets are sent. Starting a flight with RT Off does no work here.
 static func close_latch(owner := "") -> Error:
 	var dir := state_dir()
 	if not Capabilities.latch_open(dir):

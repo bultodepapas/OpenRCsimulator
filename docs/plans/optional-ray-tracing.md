@@ -171,11 +171,13 @@ F5 requires a test that moves a registered node after the other presentation upd
 - **Eligibility.** [Settings](../../app/render/ray_tracing/settings.gd) requires Forward+, the main viewport, native directional shadows and a supported activity (fixed wing, helicopter, ground vehicle, multirotor or airship). The [UI](../../app/ui/settings_screen.gd) previews a fixed-wing request. Check the flight receipt for actual activation, including shell refusal and magnifier handoff.
 - **Device.** [Capabilities](../../app/render/ray_tracing/capabilities.gd) checks ray queries, pipeline support for the hit-SBT workaround, adapter type, deny patterns and comparable driver versions against [policy](../../app/data/gpu/ray_tracing_policy.json). A pending [self-test](../../app/render/ray_tracing/self_test.gd) can start the test. A failed result or open crash marker blocks activation. The key includes adapter, driver and build.
 
+The player route records a random session token and holds an ephemeral UDP lease on loopback. It sends no packets. Saving Off leaves a held lease alone. Clean retirement checks the token before removing the marker. A busy file transaction or unavailable lease blocks acquisition. A crash during the short file transaction can leave a `.lock` directory beside the marker. Remove an abandoned directory only after closing all simulator instances. Older markers lack ownership data, so close older builds before using Off to recover them.
+
 **F3/F4 audit findings.** These are code paths to exercise before qualification.
 
 | Gap in the current path | Closure check |
 | --- | --- |
-| [Flight setup](../../app/render/ray_tracing/flight_session.gd) continues to configure the controller if writing the crash marker fails. | Inject a write failure. Require raster fallback with a reason and the request preserved. Then force an interrupted launch and verify recovery on restart. |
+| [Flight setup](../../app/render/ray_tracing/flight_session.gd) requires a verified marker before creating the controller. Settings can clear an abandoned marker when the player saves Off. | Exercise write failure, competing launches, interrupted ownership and recovery on each packaged platform. Check that the request survives raster fallback. |
 | `device_facts()` supplies zero for VRAM and required MiB. `evaluate()` skips the memory check at zero. The [policy tests](../../app/tests/test_rt_capabilities.gd) allow unknown memory and driver versions. | Supply measured requirements and available device facts. Test unknown, insufficient and sufficient memory and unreadable drivers. Report unknown coverage explicitly. |
 | `tested_hardware` uses an adapter substring and a comparable driver. The sole policy entry covers a Linux RTX 3060 Ti extension probe. Its OS, exact driver and scope are ignored. | Distinguish a probe from a qualified configuration. Vary OS and driver for the same model and verify the untested warning. |
 
