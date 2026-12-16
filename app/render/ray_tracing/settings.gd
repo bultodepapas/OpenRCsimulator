@@ -139,7 +139,7 @@ static func profile(mode: String, quality: String) -> Dictionary:
 ## renderer (String "forward_plus"), activity (String, one of ACTIVITIES), main_viewport (bool),
 ## native_sun_shadow_effective (bool), capability (Dictionary from Capabilities.evaluate), scene_queries (bool,
 ## the lane engine's scene queries; missing means not offered).
-## Every applicable reason is listed in evaluation order; the first is the primary one. An Off request lists only
+## Every applicable reason is listed in evaluation order. The receipt prioritizes blockers. An Off request lists only
 ## `off_requested`. The request is never rewritten: `requested` always echoes the normalized request.
 ## "full" on an engine without scene queries is effective as "aircraft_shadows", when that mode is delivered, and
 ## says so in `notes`; a note never blocks.
@@ -200,10 +200,17 @@ static func describe(resolved: Dictionary) -> Dictionary:
 	var effective: Variant = resolved.get("effective", {})
 	var reasons: Variant = resolved.get("reasons", [])
 	var notes: Variant = resolved.get("notes", [])
+	# Only a pending self-test on its own permits startup. Keep diagnostic order intact.
+	var reason := ""
+	if reasons is Array:
+		for code: Variant in reasons:
+			reason = str(code)
+			if reason != "self_test_pending":
+				break
 	return {
 		"requested_mode": str(requested.get("ray_tracing", "off")) if requested is Dictionary else "off",
 		"effective_mode": str(effective.get("mode", "off")) if effective is Dictionary else "off",
-		"reason": str(reasons[0]) if reasons is Array and not reasons.is_empty() else "",
+		"reason": reason,
 		"note": str(notes[0]) if notes is Array and not notes.is_empty() else "",
 		"tested_hardware": bool(resolved.get("tested_hardware", false)),
 	}

@@ -148,6 +148,21 @@ func _test_receipt() -> void:
 	var refused := Settings.describe(Settings.resolve({"ray_tracing": "aircraft_shadows"}, {}, []))
 	check("refused receipt keeps the request and names the primary reason", refused == {"requested_mode": "aircraft_shadows",
 		"effective_mode": "off", "reason": "effect_unavailable", "note": "", "tested_hardware": false})
+	for mode: String in ["aircraft_shadows", "full"]:
+		var facts := good_facts()
+		facts.capability = {"admitted": false, "reasons": ["self_test_pending"]}
+		var delivered := ["aircraft_shadows", "full"]
+		var request := {"ray_tracing": mode}
+		check(mode + " pending alone announces the self-test",
+			Settings.describe(Settings.resolve(request, facts, delivered)).reason == "self_test_pending")
+		facts.capability.reasons.append("crash_latch_open")
+		var blocked := Settings.resolve(request, facts, delivered)
+		check(mode + " shows the blocking latch without losing diagnostics",
+			Settings.describe(blocked).reason == "crash_latch_open"
+			and blocked.reasons == ["self_test_pending", "crash_latch_open"])
+		facts.renderer = "gl_compatibility"
+		check(mode + " keeps an earlier renderer refusal",
+			Settings.describe(Settings.resolve(request, facts, delivered)).reason == "renderer_unsupported")
 	check("off receipt", Settings.describe(Settings.resolve({}, {})).reason == "off_requested")
 	check("empty receipt is safe", Settings.describe({}) == {"requested_mode": "off", "effective_mode": "off",
 		"reason": "", "note": "", "tested_hardware": false})
