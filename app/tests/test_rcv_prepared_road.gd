@@ -19,6 +19,12 @@ func _initialize() -> void:
 		var session := Session.new()
 		_check("prepare accepted session", session.prepare(vehicle, course))
 		var accepted := var_to_bytes(session.checkpoint())
+		for key in ["mu", "rolling"]:
+			for value: Variant in [{}, NAN]:
+				var invalid: Dictionary = course.duplicate(true)
+				invalid.course.track[key] = value
+				_check("reject malformed track " + key, not session.prepare(vehicle, invalid))
+				_check("retain session after invalid track factor", var_to_bytes(session.checkpoint()) == accepted)
 		for mutation in [
 			{"key": "surface_rects", "value": "bad"},
 			{"key": "surface_rects", "value": PackedFloat64Array([NAN])},

@@ -48,6 +48,14 @@ void rc_uvs(vec2 p, float tile_size_m, out vec2 a, out vec2 b, out float blend) 
 
 void rc_grass_sample(vec2 a, vec2 b, vec2 gx, vec2 gy, float blend,
 		out vec3 color, out vec3 normal_map, out float roughness) {
+	// At either smoothstep endpoint only one tile contributes. Keep explicit gradients.
+	if (rc_surface_enabled && (blend == 0.0 || blend == 1.0)) {
+		vec2 uv = blend == 0.0 ? a : b;
+		color = textureGrad(rc_grass_albedo, uv, gx, gy).rgb;
+		normal_map = textureGrad(rc_grass_normal, uv, gx, gy).rgb;
+		roughness = textureGrad(rc_grass_roughness, uv, gx, gy).r;
+		return;
+	}
 	color = mix(textureGrad(rc_grass_albedo, a, gx, gy).rgb, textureGrad(rc_grass_albedo, b, gx, gy).rgb, blend);
 	normal_map = mix(textureGrad(rc_grass_normal, a, gx, gy).rgb, textureGrad(rc_grass_normal, b, gx, gy).rgb, blend);
 	roughness = mix(textureGrad(rc_grass_roughness, a, gx, gy).r, textureGrad(rc_grass_roughness, b, gx, gy).r, blend);
@@ -55,6 +63,14 @@ void rc_grass_sample(vec2 a, vec2 b, vec2 gx, vec2 gy, float blend,
 
 void rc_dirt_sample(vec2 a, vec2 b, vec2 gx, vec2 gy, float blend,
 		out vec3 color, out vec3 normal_map, out float roughness) {
+	// At either smoothstep endpoint only one tile contributes. Keep explicit gradients.
+	if (rc_surface_enabled && (blend == 0.0 || blend == 1.0)) {
+		vec2 uv = blend == 0.0 ? a : b;
+		color = textureGrad(rc_dirt_albedo, uv, gx, gy).rgb;
+		normal_map = textureGrad(rc_dirt_normal, uv, gx, gy).rgb;
+		roughness = textureGrad(rc_dirt_roughness, uv, gx, gy).r;
+		return;
+	}
 	color = mix(textureGrad(rc_dirt_albedo, a, gx, gy).rgb, textureGrad(rc_dirt_albedo, b, gx, gy).rgb, blend);
 	normal_map = mix(textureGrad(rc_dirt_normal, a, gx, gy).rgb, textureGrad(rc_dirt_normal, b, gx, gy).rgb, blend);
 	roughness = mix(textureGrad(rc_dirt_roughness, a, gx, gy).r, textureGrad(rc_dirt_roughness, b, gx, gy).r, blend);

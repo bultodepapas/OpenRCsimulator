@@ -34,6 +34,8 @@ class NativeProbe extends RefCounted:
 	var native: Object
 	var prepare_calls := 0
 	var geometry_calls := 0
+	var dry_calls := 0
+	var dry_override: Array = []
 	var geometry_refusals := 0
 
 	func prepare_airfield_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Variant:
@@ -55,6 +57,12 @@ class NativeProbe extends RefCounted:
 class CountingContext extends RefCounted:
 	var native: Object
 	var probe: NativeProbe
+
+	func sample_dry(north: float, east: float, pavement: float, mu: float, rolling: float) -> Variant:
+		probe.dry_calls += 1
+		probe.geometry_calls += 1
+		if not probe.dry_override.is_empty(): return probe.dry_override
+		return native.call("sample_dry", north, east, pavement, mu, rolling)
 
 	func sample(north: float, east: float) -> Variant:
 		probe.geometry_calls += 1
@@ -304,7 +312,7 @@ class GeometrySuite extends RefCounted:
 				_fail("%s %s N=%s E=%s %s" % [label, point.label, _number(point.n), _number(point.e), diff])
 		VehicleDynamics._native_backend_instance = _native
 		_checks += 1
-		if probe.prepare_calls != 1 or probe.geometry_calls != points.size() or probe.geometry_refusals != 0:
+		if probe.prepare_calls != 1 or probe.dry_calls == 0 or probe.geometry_calls != points.size() or probe.geometry_refusals != 0:
 			_fail("%s prepared %d times and dispatched %d calls for %d samples; %d refusals" % [
 				label, probe.prepare_calls, probe.geometry_calls, points.size(), probe.geometry_refusals])
 		probe.native = null
@@ -319,6 +327,22 @@ class GeometrySuite extends RefCounted:
 		VehicleDynamics._native_backend_instance = old
 		var old_road: Callable = course_script.call("prepare_road", course)
 		_equal("old extension fallback", expected, old_road.call(39.0, -4.0))
+		var probe := NativeProbe.new()
+		probe.native = _native
+		VehicleDynamics._native_backend_instance = probe
+		var dry_road: Callable = course_script.call("prepare_road", course)
+		for invalid: Array in [
+			[PackedFloat64Array([0.0]), ""],
+			[PackedFloat64Array([NAN, 0, 0, -1, 1, 1, 1, 0]), ""],
+			[PackedFloat64Array([0, 0, 0, 0, 1, 1, 1, 0]), ""],
+			[PackedFloat64Array([0, 0, 0, -1, 1, 1, 1, course.surface_rows.size()]), ""],
+			[PackedFloat64Array([0, 0, 0, -1, 1, 1, 1, 0.5]), ""],
+		]:
+			probe.dry_override = invalid
+			_equal("malformed dry sample fallback", expected, dry_road.call(39.0, -4.0))
+		_checks += 1
+		if probe.dry_calls == 0 or probe.geometry_calls != 2 * probe.dry_calls:
+			_fail("malformed dry queries must use the full geometry once each")
 		var good_overlay := {"height_m": 0.0, "dn": 0.0, "de": 0.0, "coverage": 0.0, "feature_id": ""}
 		var bad_coverage: Dictionary = good_overlay.duplicate()
 		bad_coverage.coverage = 1.5

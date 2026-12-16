@@ -319,7 +319,11 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 ### Visual quality and landscape
 
+[Dynamic resolution and long frames in flight, 16 December 2026](visual-quality-implementation/VQ-07/flight-frame-pacing-2026-12-16.md) compares fixed and adaptive UHD 630 flights, first and repeated launches, scene shader cache activity, delayed transition stalls and controller blind spots.
+
 [Dynamic resolution audit, 16 December 2026](visual-quality-implementation/VQ-07/dynamic-resolution-audit-2026-12-16.md) covers device support, raster checks, recovery failures and 32 research questions applied to flight.
+
+[Intel and AMD integrated graphics, 16 December 2026](visual-quality-implementation/VQ-07/integrated-graphics-2026-12-16.md) covers pauses at 100% scale, staged draws, Mesa timing, CAS and target reuse on the UHD 630, plus AMD policy checks.
 
 The [external 3D environment survey, 2 December 2026](3d-environment-research-2026-12-02.md) catalogs 79 candidates and their source and license evidence. [Kyoto · Pontocho](../LANDSCAPES.md#kyoto-pontocho) adapts entry A07.
 

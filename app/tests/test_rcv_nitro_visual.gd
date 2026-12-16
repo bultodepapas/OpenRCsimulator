@@ -146,18 +146,27 @@ func _check_track_sharing() -> bool:
 	var track := {"offset": 0, "float_count": 12, "correction": matrix,
 		"axes": ["steer"], "ranges": [[0.0, 0.0, 0.0, 1]]}
 	var pool := {}
-	var original := Adapter._compile_track(track, bytes, pool)
+	var grids := {}
+	var original := Adapter._compile_track(track, bytes, pool, grids)
 	var duplicate := track.duplicate(true)
 	duplicate.offset = 48
-	if Adapter._compile_track(duplicate, bytes, pool) != original:
+	if Adapter._compile_track(duplicate, bytes, pool, grids) != original:
 		return false
 	for change in [{"offset": 96}, {"axes": ["h_FL"]}, {"ranges": [[1.0, 1.0, 0.0, 1]]},
 			{"correction": matrix.slice(0, 11) + [0.1]}]:
 		var changed := track.duplicate(true)
 		changed.merge(change, true)
-		if Adapter._compile_track(changed, bytes, pool) == original:
+		if Adapter._compile_track(changed, bytes, pool, grids) == original:
 			return false
-	return true
+	# Sample and correction changes share interpolation weights. Axes and ranges do not.
+	if pool.size() != 5 or grids.size() != 3:
+		return false
+	var sampled := 0
+	for grid in grids.values():
+		if not Adapter._sample_grid(grid, {}):
+			return false
+		sampled += grid.samplers.size()
+	return sampled == pool.size()
 
 
 func _fail(message: String) -> void:

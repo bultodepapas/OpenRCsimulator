@@ -604,15 +604,21 @@ inline bool solve_tangent_friction(const Factor &factor, Vec14 &acceleration,
 	std::array<std::array<std::size_t, 2>, kMaximumContacts> row_indexes{};
 	std::array<double, kMaximumContactRows> forces{};
 	std::array<std::array<double, 5>, kMaximumContacts> mobilities{};
+	// The contact law fixes these for the entire solve, including adaptive sweeps.
+	std::array<double, kMaximumContactRows> targets;
+	std::array<double, kMaximumContacts> limits;
 	std::size_t row_count = 0;
 	for (std::size_t c = 0; c < contact_count; ++c) {
 		const std::size_t count = contacts[c].brake ? 1 : 2;
+		const double tau = maxf(contacts[c].tau, 1.0e-5);
+		limits[c] = maxf(0.0, contacts[c].mu_load);
 		for (std::size_t i = 0; i < count; ++i) {
 			if (row_count >= kMaximumContactRows) {
 				error = "Too many tangent contact rows";
 				return false;
 			}
 			row_indexes[c][i] = row_count;
+			targets[row_count] = -contacts[c].slip[i] / tau;
 			rows[row_count] = contacts[c].rows[i];
 			if (!solve_generalized(factor, rows[row_count], columns[row_count])) {
 				error = "Could not solve generalized contact mobility";
@@ -650,11 +656,10 @@ inline bool solve_tangent_friction(const Factor &factor, Vec14 &acceleration,
 			const std::size_t i0 = row_indexes[contact_index][0];
 			if (contact.brake) {
 				const double brake_mobility = mobilities[contact_index][0];
-				const double brake_tau = maxf(contact.tau, 1.0e-5);
 				const double current_brake = dot14(rows[i0], acceleration);
-				const double target_brake = -contact.slip[0] / brake_tau;
+				const double target_brake = targets[i0];
 				double delta_brake = (target_brake - current_brake) / brake_mobility;
-				const double brake_limit = maxf(0.0, contact.mu_load);
+				const double brake_limit = limits[contact_index];
 				double trial_brake = clampf(forces[i0] + delta_brake, -brake_limit, brake_limit);
 				if (contact.slip[0] > 0.0) trial_brake = minf(trial_brake, 0.0);
 				else if (contact.slip[0] < 0.0) trial_brake = maxf(trial_brake, 0.0);
@@ -671,16 +676,13 @@ inline bool solve_tangent_friction(const Factor &factor, Vec14 &acceleration,
 			const double determinant = w[4];
 			const double current_long = dot14(rows[i0], acceleration) + contact.bias[0];
 			const double current_lateral = dot14(rows[i1], acceleration) + contact.bias[1];
-			const double tau = maxf(contact.tau, 1.0e-5);
-			const double target_long = -contact.slip[0] / tau;
-			const double target_lateral = -contact.slip[1] / tau;
-			const double error_long = target_long - current_long;
-			const double error_lateral = target_lateral - current_lateral;
+			const double error_long = targets[i0] - current_long;
+			const double error_lateral = targets[i1] - current_lateral;
 			double delta_long = (w11 * error_long - w01 * error_lateral) / determinant;
 			double delta_lateral = (-w10 * error_long + w00 * error_lateral) / determinant;
 			double trial_long = forces[i0] + delta_long;
 			double trial_lateral = forces[i1] + delta_lateral;
-			const double force_limit = maxf(0.0, contact.mu_load);
+			const double force_limit = limits[contact_index];
 			const auto projected = project_passive_tire(w00, w01, w10, w11, trial_long, trial_lateral,
 				force_limit, contact.slip[0], contact.slip[1]);
 			trial_long = projected[0];

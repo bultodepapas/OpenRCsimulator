@@ -1,0 +1,1263 @@
+--- a/app/app_root.gd
++++ b/app/app_root.gd
+@@ -192,6 +192,11 @@
+ var home_preview_lookahead := DisplayServer.get_name() != "headless" and OS.get_environment("OPENRC_HOME_PREVIEW_STREAM") != "off"
+ var home_cover_warmup_usec := HomePreviewStream.COVER_BUDGET_USEC
+ var _next_preview_poll_msec := 0
++## UI-39-S9: the first helicopter selection compiled the rotorcraft session to check its weather admission
++## (0.4–0.8 s before the card updated on a 5900X). Load that script on a loader thread once Home is idle.
++const ROTORCRAFT_SESSION := "res://sim/helicopter_flight_session.gd"
++var _rotorcraft_prewarm := 0 # 0 not started, 1 loading, 2 finished
++var _rotorcraft_session_script: Script
+ var _home_preview_startup := {}
+ var _startup_targets := Callable()
+ var _startup_selected_resource := ""
+@@ -710,6 +715,40 @@
+ 		if direction == 0: direction = home.preview_direction
+ 		var key := "%d|%s|%s|%d" % [home_scene.get_instance_id(), vehicle, focus, direction]
+ 		_preview_stream.tick(_home_preview_resources, key, _next_roster_target.bind(vehicle, direction, focus), now)
++	_stage_idle_preview(now)
++	_prewarm_rotorcraft_session(now)
++
++
++func _prewarm_rotorcraft_session(now: int) -> void:
++	if _rotorcraft_prewarm == 2:
++		return
++	if _rotorcraft_prewarm == 0:
++		if ResourceLoader.has_cached(ROTORCRAFT_SESSION):
++			_rotorcraft_prewarm = 2
++		elif now - _preview_stream.context_since_msec >= 1000 and not home_scene.preview_pending:
++			_rotorcraft_prewarm = 1 if ResourceLoader.load_threaded_request(ROTORCRAFT_SESSION, "Script") == OK else 2
++		return
++	var status := ResourceLoader.load_threaded_get_status(ROTORCRAFT_SESSION)
++	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
++		return
++	_rotorcraft_prewarm = 2
++	if status == ResourceLoader.THREAD_LOAD_LOADED:
++		_rotorcraft_session_script = ResourceLoader.load_threaded_get(ROTORCRAFT_SESSION) as Script
++
++
++## UI-39-S4: build at most one predicted model per turn once its inputs are loaded and Home has stayed
++## on the same intent long enough. HomeScene decides capacity, residency and the idle time it needs.
++func _stage_idle_preview(now: int) -> void:
++	while not _preview_stream.ready.is_empty():
++		var target: Dictionary = _preview_stream.ready[0]
++		var outcome: String = home_scene.stage_idle_preview(str(target.vehicle), str(target.paint), now - _preview_stream.context_since_msec)
++		if outcome == "wait":
++			return
++		_preview_stream.ready.pop_front()
++		if outcome == "built":
++			return
++
++
+ 
+ 
+ func _next_gallery_target(cursor: Dictionary, vehicle: String, index: int) -> Dictionary:
+@@ -4937,6 +4976,9 @@
+ 
+ func _exit_tree() -> void:
+ 	_flush_first_flight_hint()
++	if _rotorcraft_prewarm == 1:
++		ResourceLoader.load_threaded_get(ROTORCRAFT_SESSION) # drain the UI-39-S9 loader thread before release
++		_rotorcraft_prewarm = 2
+ 	if _flight_dynamic_resolution != null:
+ 		_flight_dynamic_resolution.stop(get_viewport())
+ 	if is_instance_valid(statistics_service):
+diff --git a/app/render/airplane.gd b/app/render/airplane.gd
+index e4276bc92..67d226d76 100644
+--- a/app/render/airplane.gd
++++ b/app/render/airplane.gd
+@@ -19,6 +19,7 @@ const AircraftFlightShell := preload("res://render/aircraft_flight_shell.gd")
+ const CustomSkin := preload("res://aircraft/custom_skin.gd")
+ const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
+ const VehiclePaint := preload("res://render/vehicle_paint.gd")
++const InputMemo := preload("res://render/presentation_input_memo.gd") # UI-39-S1
+ const AIRSHIP_VISUAL_PATH := "res://vehicles/airship/airship_visual.gd"
+ 
+ const STIK_ID := "jensen-das-ugly-stik-60"
+@@ -77,7 +78,8 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
+ 		helicopter.root.set_meta("aircraft_id", id)
+ 		return helicopter
+ 	var registry: Script = load("res://aircraft/model_registry.gd")
+-	var resolved: Dictionary = registry.describe(family)
++	# UI-39-S1: the owners' checks run in full once per unchanged input set in this process.
++	var resolved: Dictionary = InputMemo.model(family)
+ 	if not resolved.get("ok", false):
+ 		push_error("Aircraft model contract: " + str(resolved.get("errors", [])))
+ 		return {}
+@@ -99,7 +101,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
+ 	var paint_skin: String = livery_id if not custom_livery and not livery_id.is_empty() \
+ 			and VehiclePaint.contains(family, livery_id) else ""
+ 	var stock_livery: String = "" if custom_livery or not paint_skin.is_empty() else livery_id
+-	var livery: Dictionary = registry.livery(manifest, stock_livery)
++	var livery: Dictionary = InputMemo.livery(str(resolved.manifest_sha256), manifest, stock_livery)
+ 	if not livery.get("ok", false):
+ 		push_error("Aircraft livery: " + str(livery.get("errors", [])))
+ 		return {}
+@@ -118,7 +120,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
+ 	var data_path: String = str(Catalog.entry(id).get("data", ""))
+ 	var model: Dictionary = {}
+ 	if not data_path.is_empty():
+-		var loaded: Dictionary = AircraftData.load_file(data_path)
++		var loaded: Dictionary = InputMemo.aircraft_data(data_path) # the propulsion record of AircraftData.load_file
+ 		if not loaded.get("ok", false):
+ 			airplane.root.free()
+ 			push_error("Aircraft data for presentation: " + str(loaded.get("errors", [])))
+@@ -143,21 +145,12 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
+ 		if is_finite(propeller_diameter_m) and propeller_diameter_m > 0.0:
+ 			shaft_diameter = propeller_diameter_m
+ 	airplane._scaled_propeller_visual = not glow.is_empty() or is_finite(shaft_diameter)
+-	var customization: Dictionary
+-	if registry.OVERLAY_FAMILIES.has(family):
+-		var overlay_path := "res://aircraft/customization_overlay.gd"
+-		if not ResourceLoader.exists(overlay_path):
+-			airplane.root.free()
+-			push_warning("Overlay customization resolver is unavailable.")
+-			return {}
+-		var overlay: Script = load(overlay_path)
+-		if overlay == null or not overlay.has_method("describe_for_model"):
+-			airplane.root.free()
+-			push_warning("Overlay customization resolver cannot be loaded.")
+-			return {}
+-		customization = overlay.describe_for_model(family, str(resolved.manifest_sha256))
+-	else:
+-		customization = AircraftCustomization.describe_for_model(id, str(resolved.manifest_sha256))
++	var overlay_family: bool = registry.OVERLAY_FAMILIES.has(family)
++	var customization: Dictionary = InputMemo.customization(id, family, str(resolved.manifest_sha256), overlay_family)
++	if customization.get("resolver_missing", false):
++		airplane.root.free()
++		push_warning(str(customization.errors[0]))
++		return {}
+ 	if not customization.get("ok", false):
+ 		airplane.root.free()
+ 		push_error("Aircraft customization bindings: " + str(customization.get("errors", [])))
+diff --git a/app/ui/home_preview_stream.gd b/app/ui/home_preview_stream.gd
+index 40d859224..7032c912c 100644
+--- a/app/ui/home_preview_stream.gd
++++ b/app/ui/home_preview_stream.gd
+@@ -21,7 +21,10 @@ var _retry: Array[Dictionary] = []
+ var _waiting := false
+ var offered := 0
+ var completed := 0
++## Known stock targets whose inputs finished loading, oldest first. UI-39-S4 builds them while Home is idle.
+ var ready: Array[Dictionary] = []
++## When the current intent began: the last selection, focus or direction change.
++var context_since_msec := 0
+ 
+ 
+ func stop(broker: Node, release := false) -> void:
+@@ -54,6 +57,7 @@ func tick(broker: Node, key: String, target: Callable, now_msec: int, dwell_msec
+ 	if key != _context:
+ 		stop(broker)
+ 		_context = key
++		context_since_msec = now_msec
+ 		_due_msec = now_msec + dwell_msec
+ 		_idle_due_msec = now_msec + IDLE_MSEC
+ 		_pressure_due_msec = now_msec + PRESSURE_MSEC
+@@ -90,7 +94,7 @@ func tick(broker: Node, key: String, target: Callable, now_msec: int, dwell_msec
+ 		_waiting = false
+ 		if ok:
+ 			completed += 1
+-			if next.known and not idle:
++			if next.known:
+ 				ready.append(next)
+ 		elif not idle and key != "startup":
+ 			_retry.append(next)
+diff --git a/app/ui/home_scene.gd b/app/ui/home_scene.gd
+index 90130f232..4268866d5 100644
+--- a/app/ui/home_scene.gd
++++ b/app/ui/home_scene.gd
+@@ -32,6 +32,10 @@ const VehiclePaint := preload("res://render/vehicle_paint.gd")
+ const VehiclePreview := preload("res://ui/home_vehicle_preview.gd") # UI-39: RC cars, FPV quad, RC blimp
+ const Conditions := preload("res://render/world/conditions.gd")
+ const HomeRenderBudget := preload("res://render/home_render_budget.gd") # VQ-07h I2
++const Capacity := preload("res://ui/home_preview_capacity.gd") # UI-39-S2
++const BuildCosts := preload("res://ui/home_preview_build_costs.gd") # UI-39-S3
++const PreviewResources := preload("res://ui/home_preview_resources.gd")
++const CustomSkin := preload("res://aircraft/custom_skin.gd")
+ 
+ ## Render-only parked presentation. Contact points come from the visual wheels/skids;
+ ## the simulator's start state and aircraft configuration remain independent.
+@@ -47,9 +51,16 @@ var sky_config: Dictionary = SkyConfig.defaults()
+ var _lighting: Dictionary = {}
+ var field_errors: PackedStringArray = PackedStringArray()
+ 
+-# Bound retained geometry to the current Home: one visible model and two recent selections.
+-const PREVIEW_MODEL_LIMIT := 3
++# Bound retained geometry to the current Home. Every device keeps at least this many models, one of them
++# visible; UI-39-S2 keeps more where memory allows (Capacity.limit()) and returns here under pressure.
++const PREVIEW_MODEL_LIMIT := Capacity.BASE
+ const POSE_BUDGET_USEC := 2000
++## UI-39-S4: idle time before a predicted build. A build measured below QUICK_BUILD_USEC may start
++## after IDLE_QUICK_MSEC; any other, including an unmeasured one, waits IDLE_SLOW_MSEC.
++const QUICK_BUILD_USEC := 80_000
++const IDLE_QUICK_MSEC := 250
++const IDLE_SLOW_MSEC := 1200
++const IDLE_BUILD_LIMIT_USEC := 3_000_000
+ var _preview_models: Dictionary = {}
+ var _preview_geometry: Dictionary = {}
+ var _preview_order: Array[String] = []
+@@ -234,6 +245,8 @@ func preview_cached(id: String, paint: String) -> bool:
+ ## also keeps their scripts, render callbacks and first draw out of startup.
+ func stage_startup_preview(id: String, paint: String, deadline_usec: int) -> bool:
+ 	var cost := Descriptor.startup_cost_usec(id, paint)
++	if cost <= 0:
++		cost = BuildCosts.usec(id, paint) # UI-39-S3: measured on this device in an earlier session
+ 	if cost <= 0 or deadline_usec - Time.get_ticks_usec() < 2 * cost + 250000:
+ 		return false
+ 	var memory := OS.get_memory_info()
+@@ -248,9 +261,10 @@ func stage_startup_preview(id: String, paint: String, deadline_usec: int) -> boo
+ 
+ func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
+ 	var key := _preview_key(id, paint)
+-	if _preview_models.size() >= PREVIEW_MODEL_LIMIT or _preview_models.has(key) or preview_pending or presentation_pending:
++	if _preview_models.size() >= Capacity.limit() or _preview_models.has(key) or preview_pending or presentation_pending:
+ 		return false
+ 	var before := OS.get_static_memory_usage()
++	var started := Time.get_ticks_usec()
+ 	var built := _build_model(id, paint)
+ 	if built.is_empty(): return false
+ 	var source := _parked_inputs(id, built, paint)
+@@ -258,7 +272,9 @@ func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
+ 		built.root.free()
+ 		return false
+ 	var pose := _parked_pose(id, built, source)
+-	var geometry := _parked_geometry(built, pose, source)
++	# The same parked shadow route as an interactive build of this appearance.
++	var geometry := _parked_geometry(built, pose, source, _shares_meshes(built))
++	BuildCosts.record(id, paint, Time.get_ticks_usec() - started)
+ 	if OS.get_static_memory_usage() - before > 64 * 1024 * 1024 or Time.get_ticks_usec() >= deadline_usec:
+ 		built.root.free()
+ 		return false
+@@ -268,6 +284,36 @@ func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
+ 	return true
+ 
+ 
++## UI-39-S4: build a predicted stock appearance while Home is idle, so selecting it is a retained hit.
++## Returns "built", "wait" (not idle long enough yet) or "skip". It never loads a file on this thread,
++## never evicts a model to make room for a guess and stops under memory pressure. The build itself is
++## one synchronous call; the idle requirement grows with its measured cost.
++func stage_idle_preview(id: String, paint: String, idle_msec: int) -> String:
++	var key := _preview_key(id, paint)
++	if not is_inside_tree() or _preview_models.has(key) or CustomSkin.is_custom_id(paint) \
++			or _preview_models.size() >= Capacity.limit() or Capacity.pressure():
++		return "skip"
++	if preview_pending or presentation_pending:
++		return "wait"
++	var cost := BuildCosts.usec(id, paint)
++	if idle_msec < (IDLE_QUICK_MSEC if cost > 0 and cost <= QUICK_BUILD_USEC else IDLE_SLOW_MSEC):
++		return "wait"
++	if not inputs_resident(id, paint):
++		return "skip"
++	return "built" if _stage_detached(id, paint, Time.get_ticks_usec() + IDLE_BUILD_LIMIT_USEC) else "skip"
++
++
++## Whether building this appearance would read no file: its scene and stock paint maps are loaded.
++static func inputs_resident(id: String, paint: String) -> bool:
++	var scene := PreviewResources.home_path_for(id, paint)
++	if not scene.is_empty() and not ResourceLoader.has_cached(scene):
++		return false
++	for path: String in VehiclePaint.resource_paths(PreviewResources._paint_family(id), paint):
++		if not ResourceLoader.has_cached(path):
++			return false
++	return true
++
++
+ func _release_detached_previews() -> void:
+ 	for key: String in _preview_models.keys():
+ 		var model: Node = _preview_models[key].root
+@@ -284,6 +330,7 @@ func _release_detached_previews() -> void:
+ func show_aircraft(id: String, livery := "") -> bool:
+ 	var key := _preview_key(id, livery)
+ 	var retained := _has_preview(key)
++	var started := Time.get_ticks_usec()
+ 	var built: Dictionary = _preview_models[key] if retained else _build_model(id, livery)
+ 	if built.is_empty():
+ 		return false
+@@ -302,14 +349,7 @@ func show_aircraft(id: String, livery := "") -> bool:
+ 	airplane.root.process_mode = Node.PROCESS_MODE_INHERIT
+ 	_preview_order.erase(key)
+ 	_preview_order.append(key)
+-	if _preview_order.size() > PREVIEW_MODEL_LIMIT:
+-		var evicted: String = _preview_order.pop_front()
+-		var obsolete: Node3D = _preview_models[evicted].root
+-		_preview_models.erase(evicted)
+-		_preview_geometry.erase(evicted)
+-		if obsolete.get_parent() == self:
+-			remove_child(obsolete)
+-		obsolete.queue_free()
++	_evict_previews()
+ 	var rotorcraft: bool = Catalog.is_rotorcraft(id)
+ 	if retained:
+ 		_presentation = _preview_geometry[key].presentation
+@@ -318,6 +358,7 @@ func show_aircraft(id: String, livery := "") -> bool:
+ 		var source := _parked_inputs(id, built, livery)
+ 		_presentation = _parked_pose(id, built, source)
+ 		_preview_geometry[key] = _parked_geometry(built, _presentation, source)
++		BuildCosts.record(id, livery, Time.get_ticks_usec() - started)
+ 	Shadow.bind_model(_shadow, airplane.root, _preview_geometry[key].shape)
+ 	if not retained:
+ 		if rotorcraft:
+@@ -326,6 +367,24 @@ func show_aircraft(id: String, livery := "") -> bool:
+ 	return true
+ 
+ 
++## Least recently shown first, down to the device limit, or to the base limit under memory pressure.
++## The model on show is always the most recent entry and is never evicted.
++func _evict_previews(limit := Capacity.limit()) -> void:
++	if _preview_order.size() > PREVIEW_MODEL_LIMIT and Capacity.pressure():
++		limit = PREVIEW_MODEL_LIMIT
++	while _preview_order.size() > maxi(1, limit):
++		var evicted: String = _preview_order.pop_front()
++		if evicted == _shown_key:
++			_preview_order.append(evicted)
++			continue
++		var obsolete: Node3D = _preview_models[evicted].root
++		_preview_models.erase(evicted)
++		_preview_geometry.erase(evicted)
++		if obsolete.get_parent() == self:
++			remove_child(obsolete)
++		obsolete.queue_free()
++
++
+ ## Time and sky changes affect the parked model and its bound shadow, even while a new paint is loading.
+ func _refresh_shown_presentation() -> void:
+ 	var model: Node3D = airplane.root
+@@ -568,6 +627,8 @@ static func discard_parked_preview() -> void:
+ 
+ 
+ func _notification(what: int) -> void:
++	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _preview_order.size() > PREVIEW_MODEL_LIMIT and Capacity.pressure():
++		_evict_previews(PREVIEW_MODEL_LIMIT) # UI-39-S2: release extra models when memory is short
+ 	if what == NOTIFICATION_PREDELETE:
+ 		_live_homes -= 1
+ 		_release_detached_previews()
+@@ -694,6 +755,7 @@ func _release_navigation(deferred := false) -> void:
+ 
+ 
+ func _exit_tree() -> void:
++	BuildCosts.save()
+ 	_release_navigation(true)
+ 	_preview_generation += 1
+ 	_presentation_generation += 1
+@@ -754,7 +816,9 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
+ 		await _preview_frame
+ 		if not _current_preview(id, livery, generation): return
+ 	_trace_preview_stage(generation, "build")
++	var build_started := Time.get_ticks_usec()
+ 	var built: Dictionary = _build_model(id, livery)
++	var blocked_usec := Time.get_ticks_usec() - build_started
+ 	if built.is_empty():
+ 		_finish_preview(false)
+ 		return
+@@ -770,6 +834,7 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
+ 	var pose_started := Time.get_ticks_usec()
+ 	var source := _parked_inputs(id, built, livery)
+ 	var presentation := _parked_pose(id, built, source)
++	blocked_usec += Time.get_ticks_usec() - pose_started
+ 	if Time.get_ticks_usec() - pose_started >= POSE_BUDGET_USEC:
+ 		_trace_preview_stage(generation, "after_pose_wait")
+ 		await _preview_frame
+@@ -777,8 +842,9 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
+ 			_release_candidate(built.get("root"))
+ 			return
+ 	_trace_preview_stage(generation, "geometry")
+-	var share := not Descriptor.built_is_custom(built) and OS.get_environment("OPENRC_HOME_MERGED_SHADOW") != "1"
+-	var geometry := _parked_geometry(built, presentation, source, share)
++	var geometry_started := Time.get_ticks_usec()
++	var geometry := _parked_geometry(built, presentation, source, _shares_meshes(built))
++	BuildCosts.record(id, livery, blocked_usec + Time.get_ticks_usec() - geometry_started)
+ 	if Catalog.is_rotorcraft(id): HeliNightLights.attach(built)
+ 	if not geometry.has("prepared_light_layout") and not geometry.has("light_layout") and not vehicle and not Catalog.is_rotorcraft(id) and _needs_night_layout(lighting_config, Conditions.resolve()):
+ 		_trace_preview_stage(generation, "night_fit")
+@@ -802,6 +868,10 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
+ 	_finish_preview(show_aircraft(id, livery))
+ 
+ 
++func _shares_meshes(built: Dictionary) -> bool:
++	return not Descriptor.built_is_custom(built) and OS.get_environment("OPENRC_HOME_MERGED_SHADOW") != "1"
++
++
+ func _prepare_light_layout(model: Node3D, current: Callable) -> Dictionary:
+ 	while preview_geometry.busy():
+ 		await _preview_frame
+diff --git a/app/render/presentation_input_memo.gd b/app/render/presentation_input_memo.gd
+new file mode 100644
+index 000000000..d52239d3f
+--- /dev/null
++++ b/app/render/presentation_input_memo.gd
+@@ -0,0 +1,199 @@
++## UI-39-S1: verify unchanged presentation inputs once per process.
++## A Home switch re-ran the model manifest, livery, customization and aircraft-data checks on every
++## build and hashed the same files each time: 13–244 ms of a 20–280 ms imported-model build
++## (docs/research/menu-investigations/2026-12-16-switch-loading-rtx3090/README.md).
++## The owners' validators are unchanged and run in full on first use and whenever an input changes.
++## An entry is reused only while every input file keeps the size and modification time it had when
++## it was checked, and that time is at least STABLE_SEC older than the start of the check. Any later
++## write therefore changes the stamp, including on two-second filesystems. An exported pack cannot
++## change while the game runs. Only successful results are kept. Callers receive a deep copy.
++extends RefCounted
++
++const ModelRegistry := preload("res://aircraft/model_registry.gd")
++const AircraftData := preload("res://physics/aircraft_data.gd")
++const AircraftCustomization := preload("res://render/aircraft_customization.gd")
++const PresentationSources := preload("res://render/presentation_sources.gd")
++const WheelProfiles := preload("res://physics/wheel_profiles.gd")
++const OVERLAY_CUSTOMIZATION := "res://aircraft/customization_overlay.gd"
++const OVERLAY_PROOF := "res://aircraft/overlay_source_proof.gd"
++const OVERLAY_MODEL_DIRECTORY := "res://data/aircraft_model_overlays"
++const OVERLAY_CUSTOMIZATION_DIRECTORY := "res://data/aircraft_customization_overlays"
++const STABLE_SEC := 2
++const ENTRY_LIMIT := 128
++
++## Tests and A/B measurements can disable reuse; OPENRC_PRESENTATION_MEMO=off does the same at launch.
++static var enabled := OS.get_environment("OPENRC_PRESENTATION_MEMO") != "off"
++static var hits := 0
++static var misses := 0
++static var _entries: Dictionary = {}
++static var _packed := -1
++
++
++static func clear() -> void:
++	_entries.clear()
++	hits = 0
++	misses = 0
++
++
++## ModelRegistry.describe(family).
++static func model(family: String) -> Dictionary:
++	return _value("model|" + family, ModelRegistry.describe.bind(family), _model_inputs.bind(family))
++
++
++## ModelRegistry.livery() for a manifest this memo accepted. The default livery needs no file.
++static func livery(manifest_sha256: String, manifest: Dictionary, livery_id: String) -> Dictionary:
++	if livery_id.is_empty():
++		return ModelRegistry.livery(manifest, livery_id)
++	return _value("livery|%s|%s" % [manifest_sha256, livery_id], ModelRegistry.livery.bind(manifest, livery_id),
++		_livery_inputs.bind(manifest, livery_id))
++
++
++## AircraftData.load_file(path), reduced to the propulsion record the presentation reads.
++static func aircraft_data(path: String) -> Dictionary:
++	return _value("data|" + path, _load_propulsion.bind(path),
++		func(_result: Dictionary) -> Array: return [path, WheelProfiles.DEFAULT_PATH])
++
++
++## The customization companion for an accepted model, from the same owner AirplaneBuilder uses.
++## `resolver_missing` marks an unavailable overlay resolver, which AirplaneBuilder reports as a warning.
++static func customization(aircraft_id: String, family: String, manifest_sha256: String, overlay: bool) -> Dictionary:
++	var compute := func() -> Dictionary:
++		if not overlay:
++			return AircraftCustomization.describe_for_model(aircraft_id, manifest_sha256)
++		if not ResourceLoader.exists(OVERLAY_CUSTOMIZATION):
++			return {ok = false, resolver_missing = true, errors = PackedStringArray(["Overlay customization resolver is unavailable."])}
++		var resolver: Script = load(OVERLAY_CUSTOMIZATION)
++		if resolver == null or not resolver.has_method("describe_for_model"):
++			return {ok = false, resolver_missing = true, errors = PackedStringArray(["Overlay customization resolver cannot be loaded."])}
++		return resolver.describe_for_model(family, manifest_sha256)
++	return _value("custom|%s|%s|%s" % [aircraft_id, family, manifest_sha256], compute,
++		_customization_inputs.bind(family, overlay))
++
++
++static func _load_propulsion(path: String) -> Dictionary:
++	var loaded: Dictionary = AircraftData.load_file(path)
++	if not loaded.get("ok", false):
++		return loaded
++	return {ok = true, errors = PackedStringArray(), model = {propulsion = loaded.model.get("propulsion", {})}}
++
++
++static func _value(key: String, compute: Callable, inputs: Callable) -> Dictionary:
++	if enabled:
++		var entry: Dictionary = _entries.get(key, {})
++		if not entry.is_empty() and _current(entry.stamps):
++			hits += 1
++			return (entry.value as Dictionary).duplicate(true)
++	misses += 1
++	var started := int(Time.get_unix_time_from_system())
++	var result: Dictionary = compute.call()
++	if not enabled or not result.get("ok", false):
++		return result
++	var stamps := {}
++	for path: String in inputs.call(result):
++		var stamp := _stamp(path, started)
++		if stamp.is_empty():
++			return result # recently written or unreadable: verify it again next time
++		stamps[path] = stamp
++	if _entries.size() >= ENTRY_LIMIT:
++		_entries.clear()
++	_entries[key] = {stamps = stamps, value = result.duplicate(true)}
++	return result
++
++
++static func _current(stamps: Dictionary) -> bool:
++	for path: String in stamps:
++		if _stamp(path, -1) != stamps[path]:
++			return false
++	return true
++
++
++## "" while a file may still be changing. `before` (unix seconds) is the start of the check;
++## -1 compares an existing stamp. Directories are stamped by their sorted listing.
++static func _stamp(path: String, before: int) -> String:
++	var target := _filesystem_path(path)
++	if target.is_empty():
++		return ""
++	if _is_packed():
++		return "pack"
++	if DirAccess.dir_exists_absolute(target):
++		var directory := DirAccess.open(target)
++		if directory == null:
++			return ""
++		var names := Array(directory.get_files()) + Array(directory.get_directories()).map(func(name: String) -> String: return name + "/")
++		names.sort()
++		return "dir:" + "|".join(names)
++	if not FileAccess.file_exists(target):
++		return "absent"
++	var modified := FileAccess.get_modified_time(target)
++	if modified <= 0 or before >= 0 and modified > before - STABLE_SEC:
++		return ""
++	return "%d:%d" % [FileAccess.get_size(target), modified]
++
++
++## Registry authoring records are relative to the repository root; resources use res://.
++## user:// is accepted for focused tests; presentation inputs never live there.
++static func _filesystem_path(path: String) -> String:
++	if path.begins_with("res://") or path.begins_with("user://"):
++		return path
++	if path.is_empty() or path.begins_with("/") or path.contains("\\") or path.contains(":") or path.contains(".."):
++		return ""
++	return ProjectSettings.globalize_path("res://").path_join("../" + path)
++
++
++static func _is_packed() -> bool:
++	if _packed < 0:
++		_packed = 1 if FileAccess.file_exists("res://project.binary") or OS.has_feature("template") else 0
++	return _packed == 1
++
++
++static func _model_inputs(result: Dictionary, family: String) -> Array:
++	var paths := [ModelRegistry.MANIFEST_ROOT + family + ".json", ModelRegistry.PACKAGE_PROOF_PATH]
++	if ModelRegistry.OVERLAY_FAMILIES.has(family):
++		paths.append_array([OVERLAY_MODEL_DIRECTORY, OVERLAY_MODEL_DIRECTORY + "/" + family + ".json"])
++		var proof: Script = load(OVERLAY_PROOF) if ResourceLoader.exists(OVERLAY_PROOF) else null
++		if proof != null and proof.has_method("source_paths"):
++			paths.append_array(proof.source_paths(family))
++		for registered: String in ModelRegistry.OVERLAY_FAMILIES:
++			paths.append(ModelRegistry.MANIFEST_ROOT + registered + ".json")
++	var manifest: Dictionary = result.get("manifest", {})
++	_collect_paths(manifest, paths)
++	var asset: Dictionary = manifest.get("asset", {})
++	if asset.get("kind") == "imported_glb":
++		paths.append(str(asset.get("path", "")) + ".import")
++	return paths
++
++
++static func _livery_inputs(_result: Dictionary, manifest: Dictionary, livery_id: String) -> Array:
++	var paths := [ModelRegistry.PACKAGE_PROOF_PATH]
++	for record: Variant in manifest.get("liveries", []):
++		if record is Dictionary and record.get("id") == livery_id:
++			paths.append_array([str(record.path), str(record.path) + ".import"])
++	return paths
++
++
++static func _customization_inputs(_result: Dictionary, family: String, overlay: bool) -> Array:
++	var paths := [AircraftCustomization.REGISTRY_PATH, PresentationSources.PACKAGE_PATH]
++	for path: String in PresentationSources.SOURCE_PATHS + PresentationSources.SOURCE_PATHS_V2 + PresentationSources.SOURCE_PATHS_V3:
++		if not paths.has(path):
++			paths.append(path)
++	if overlay:
++		paths.append_array([OVERLAY_CUSTOMIZATION_DIRECTORY, OVERLAY_CUSTOMIZATION_DIRECTORY + "/" + family + ".json"])
++		# The overlay resolver describes its model again; that check reads the model inputs.
++		var described: Dictionary = _entries.get("model|" + family, {})
++		if described.is_empty():
++			return [""] # unknown model inputs: never reuse
++		paths.append_array(described.stamps.keys())
++	return paths
++
++
++static func _collect_paths(value: Variant, into: Array) -> void:
++	if value is Dictionary:
++		for key: Variant in value:
++			var item: Variant = value[key]
++			if str(key) == "path" and item is String:
++				into.append(item)
++			else:
++				_collect_paths(item, into)
++	elif value is Array:
++		for item: Variant in value:
++			_collect_paths(item, into)
+diff --git a/app/ui/home_preview_build_costs.gd b/app/ui/home_preview_build_costs.gd
+new file mode 100644
+index 000000000..bbe52b10c
+--- /dev/null
++++ b/app/ui/home_preview_build_costs.gd
+@@ -0,0 +1,89 @@
++## UI-39-S3: Home build costs measured on this device.
++## Startup staging and idle preparation need the time a detached build blocks the main thread. The cooked
++## table covers only the device it was cooked on, so other devices staged nothing at startup
++## (docs/research/menu-investigations/2026-12-16-switch-loading-rtx3090/README.md). Home records the
++## synchronous build, pose and geometry time of each appearance it builds, keyed by build, renderer,
++## adapter and scene detail, and keeps it in the player profile for later sessions.
++## The estimate is conservative: a slower sample replaces it at once; a faster one lowers it gradually.
++extends RefCounted
++
++const Descriptor := preload("res://ui/home_preview_descriptor.gd")
++const Detail := preload("res://render/scene_detail.gd")
++const PATH := "user://home_preview_costs.cfg"
++const FORMAT := 1
++const MAX_USEC := 10_000_000
++const ENTRY_LIMIT := 256
++## A faster sample moves the estimate this far toward itself.
++const DECAY := 0.25
++
++## Headless runs (tests and tools) never read or write the player profile.
++static var enabled := DisplayServer.get_name() != "headless"
++static var path := PATH
++static var _loaded := false
++static var _identity := ""
++static var _rows: Dictionary = {}
++static var _dirty := false
++
++
++static func identity() -> String:
++	return "%d|%s|%s|%s|%s" % [FORMAT, Descriptor.format_key(), Descriptor.platform_key(), Detail.level(),
++		str(ProjectSettings.get_setting("application/config/version", ""))]
++
++
++## Measured microseconds for one appearance, or -1.
++static func usec(id: String, paint: String) -> int:
++	if not enabled:
++		return -1
++	_load()
++	return int(_rows.get(id + "#" + paint, -1))
++
++
++static func record(id: String, paint: String, measured_usec: int) -> void:
++	if not enabled or measured_usec <= 0 or measured_usec > MAX_USEC:
++		return
++	_load()
++	var key := id + "#" + paint
++	var previous := int(_rows.get(key, -1))
++	var estimate := measured_usec if previous <= 0 or measured_usec >= previous \
++		else int(round(previous + (measured_usec - previous) * DECAY))
++	if estimate == previous:
++		return
++	if not _rows.has(key) and _rows.size() >= ENTRY_LIMIT:
++		_rows.clear()
++	_rows[key] = estimate
++	_dirty = true
++
++
++## Writes only after a change. A failed write keeps the measurements for this session.
++static func save() -> void:
++	if not enabled or not _dirty:
++		return
++	var cfg := ConfigFile.new()
++	cfg.set_value("costs", "identity", _identity)
++	cfg.set_value("costs", "usec", _rows)
++	if cfg.save(path) == OK:
++		_dirty = false
++
++
++static func clear() -> void:
++	_loaded = false
++	_rows = {}
++	_dirty = false
++
++
++static func _load() -> void:
++	if _loaded:
++		return
++	_loaded = true
++	_identity = identity()
++	_rows = {}
++	var cfg := ConfigFile.new()
++	if not FileAccess.file_exists(path) or cfg.load(path) != OK or cfg.get_value("costs", "identity", "") != _identity:
++		return
++	var stored: Variant = cfg.get_value("costs", "usec", {})
++	if not stored is Dictionary or (stored as Dictionary).size() > ENTRY_LIMIT:
++		return
++	for key: Variant in stored:
++		var value: Variant = stored[key]
++		if key is String and typeof(value) == TYPE_INT and int(value) > 0 and int(value) <= MAX_USEC:
++			_rows[key] = int(value)
+diff --git a/app/ui/home_preview_capacity.gd b/app/ui/home_preview_capacity.gd
+new file mode 100644
+index 000000000..356883800
+--- /dev/null
++++ b/app/ui/home_preview_capacity.gd
+@@ -0,0 +1,84 @@
++## UI-39-S2: how many built Home models a device keeps.
++## Home kept three models on every device. The roster has 15 vehicles, so arrow navigation never
++## returned to a kept model: 0 hits in 30 steps on a 64 GB / 24 GB desktop. Keeping all 15 default
++## models there cost about 0.9 GB of video and 0.45 GB of system memory, and every later step drew in
++## 15–42 ms (docs/research/menu-investigations/2026-12-16-switch-loading-rtx3090/README.md).
++## The tier raises the limit only where memory is plentiful. Under memory pressure Home returns to the
++## base limit. Headless runs and unknown devices keep the base limit.
++extends RefCounted
++
++const GpuCapability := preload("res://render/gpu_capability.gd")
++const GIB := 1024 * 1024 * 1024
++const BASE := 3
++const MEDIUM := 8
++## All default vehicles plus a few recent paints.
++const HIGH := 20
++## Keeping more than BASE stops when free system memory or graphics headroom falls below these.
++const RAM_FLOOR := 2 * GIB
++const VIDEO_FLOOR := 3 * GIB / 2
++
++## Tests set a limit; OPENRC_HOME_PREVIEW_MODELS=<n> does the same at launch for A/B measurements.
++static var override := -1
++## Tests replace the pressure reading.
++static var pressure_probe := Callable()
++static var _limit := -1
++static var _gpu := {}
++
++
++static func limit() -> int:
++	if override > 0:
++		return override
++	if _limit < 0:
++		var requested := OS.get_environment("OPENRC_HOME_PREVIEW_MODELS")
++		if requested.is_valid_int() and int(requested) >= 1:
++			_limit = clampi(int(requested), 1, 64)
++		elif DisplayServer.get_name() == "headless":
++			_limit = BASE
++		else:
++			_limit = tier_limit(OS.get_memory_info(), _device_gpu())
++	return _limit
++
++
++## The retained-model limit for a device. Unified-memory Macs report an integrated GPU.
++static func tier_limit(memory: Dictionary, gpu: Dictionary) -> int:
++	var physical := int(memory.get("physical", 0))
++	if physical <= 0 or not gpu.get("matched", false) or gpu.get("family_only", false):
++		return BASE
++	var vram := int(gpu.get("vram_gb", 0))
++	match str(gpu.get("class", "")):
++		"discrete", "laptop":
++			if vram >= 8 and physical >= 16 * GIB:
++				return HIGH
++			if vram >= 4 and physical >= 12 * GIB:
++				return MEDIUM
++		"integrated":
++			if physical >= 16 * GIB:
++				return MEDIUM
++	return BASE
++
++
++static func pressure() -> bool:
++	if pressure_probe.is_valid():
++		return bool(pressure_probe.call())
++	if DisplayServer.get_name() == "headless":
++		return false
++	return under_pressure(OS.get_memory_info(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED),
++		_device_gpu())
++
++
++## True when retaining models beyond BASE would leave too little memory. Integrated graphics share
++## system memory, so the system floor covers them.
++static func under_pressure(memory: Dictionary, video_used: int, gpu: Dictionary) -> bool:
++	var available := int(memory.get("available", -1))
++	if available < 0:
++		available = int(memory.get("free", -1))
++	if available >= 0 and available < RAM_FLOOR:
++		return true
++	var vram := int(gpu.get("vram_gb", 0)) * GIB
++	return str(gpu.get("class", "")) in ["discrete", "laptop"] and vram > 0 and video_used > 0 and vram - video_used < VIDEO_FLOOR
++
++
++static func _device_gpu() -> Dictionary:
++	if _gpu.is_empty():
++		_gpu = GpuCapability.lookup(RenderingServer.get_video_adapter_name())
++	return _gpu
+diff --git a/app/tests/test_presentation_input_memo.gd b/app/tests/test_presentation_input_memo.gd
+new file mode 100644
+index 000000000..be6b2f26a
+--- /dev/null
++++ b/app/tests/test_presentation_input_memo.gd
+@@ -0,0 +1,141 @@
++extends SceneTree
++## UI-39-S1: presentation inputs are verified once while they stay unchanged, never reused after an edit,
++## and a reused build carries the same identities as a fully verified one.
++
++const Memo := preload("res://render/presentation_input_memo.gd")
++const AirplaneBuilder := preload("res://render/airplane.gd")
++const DIRECTORY := "user://test_presentation_input_memo"
++const IMPORTED := "f4u-corsair-250"
++const PROCEDURAL := "jensen-das-ugly-stik-60"
++const OVERLAY := "stik-electric-6s"
++
++var _checks := 0
++var _failures := 0
++var _calls := 0
++
++
++func _initialize() -> void:
++	_run.call_deferred()
++
++
++func _run() -> void:
++	await _generic_rules()
++	_builder_parity()
++	_cleanup()
++	print("Presentation input memo: %d checks, %d failed" % [_checks, _failures])
++	quit(1 if _failures else 0)
++
++
++func _compute(ok: bool) -> Dictionary:
++	_calls += 1
++	return {ok = ok, errors = PackedStringArray(), nested = {value = _calls}}
++
++
++func _generic_rules() -> void:
++	Memo.clear()
++	Memo.enabled = true
++	DirAccess.make_dir_recursive_absolute(DIRECTORY)
++	var path := DIRECTORY.path_join("input.json")
++	_write(path, "{\"a\": 1}")
++	var inputs := func(_result: Dictionary) -> Array: return [path]
++	var first := Memo._value("test|fresh", _compute.bind(true), inputs)
++	var again := Memo._value("test|fresh", _compute.bind(true), inputs)
++	_check("a just-written input is verified again", _calls == 2 and first.ok and again.ok)
++	# An input is reused only once its modification time predates the check by STABLE_SEC.
++	await create_timer(float(Memo.STABLE_SEC) + 1.2).timeout
++	_calls = 0
++	var stored := Memo._value("test|stable", _compute.bind(true), inputs)
++	var reused := Memo._value("test|stable", _compute.bind(true), inputs)
++	_check("an unchanged input is verified once", _calls == 1 and reused.nested.value == stored.nested.value)
++	reused.nested.value = -7
++	var copy := Memo._value("test|stable", _compute.bind(true), inputs)
++	_check("callers receive an independent copy", _calls == 1 and copy.nested.value == 1)
++	_write(path, "{\"a\": 2}")
++	var changed := Memo._value("test|stable", _compute.bind(true), inputs)
++	var after := Memo._value("test|stable", _compute.bind(true), inputs)
++	_check("an edited input is verified again until it settles", _calls == 3 and changed.nested.value == 2 and after.nested.value == 3)
++	_calls = 0
++	var missing := DIRECTORY.path_join("missing.json")
++	Memo._value("test|absent", _compute.bind(true), func(_result: Dictionary) -> Array: return [missing])
++	_write(missing, "x")
++	Memo._value("test|absent", _compute.bind(true), func(_result: Dictionary) -> Array: return [missing])
++	_check("a file that appears invalidates an absent stamp", _calls == 2)
++	_calls = 0
++	Memo._value("test|failed", _compute.bind(false), inputs)
++	Memo._value("test|failed", _compute.bind(false), inputs)
++	_check("failed checks are never reused", _calls == 2)
++	_calls = 0
++	Memo._value("test|unknown", _compute.bind(true), func(_result: Dictionary) -> Array: return [""])
++	Memo._value("test|unknown", _compute.bind(true), func(_result: Dictionary) -> Array: return [""])
++	_check("an unresolvable input is never reused", _calls == 2)
++	_calls = 0
++	Memo.enabled = false
++	Memo._value("test|stable", _compute.bind(true), inputs)
++	_check("disabled reuse always verifies", _calls == 1)
++	Memo.enabled = true
++	_check("a traversal path is refused", Memo._filesystem_path("assets/../../etc/passwd").is_empty()
++		and Memo._filesystem_path("/etc/passwd").is_empty() and Memo._filesystem_path("C:/x").is_empty())
++
++
++func _builder_parity() -> void:
++	for id: String in [IMPORTED, PROCEDURAL, OVERLAY]:
++		Memo.enabled = false
++		var reference := AirplaneBuilder.build(id)
++		Memo.enabled = true
++		Memo.clear()
++		var first := AirplaneBuilder.build(id)
++		var misses := Memo.misses
++		var second := AirplaneBuilder.build(id)
++		_check(id + " builds with and without reuse", not reference.is_empty() and not first.is_empty() and not second.is_empty())
++		if reference.is_empty() or first.is_empty() or second.is_empty():
++			continue
++		# A repository checkout older than STABLE_SEC yields hits on the second build; a fresh checkout may not.
++		_check(id + " second build reuses verified inputs or verifies them again",
++			Memo.hits >= 3 or Memo.misses > misses)
++		for key: String in ["model_manifest_sha256", "customization_slots_sha256", "physical_propulsion_id",
++				"physical_propulsion_kind", "visual_family"]:
++			_check("%s keeps %s" % [id, key], reference.get(key) == second.get(key) and first.get(key) == second.get(key),
++				"%s / %s" % [reference.get(key), second.get(key)])
++		_check(id + " keeps its customization bindings", reference.customization_bindings == second.customization_bindings)
++		_check(id + " keeps its root identity", reference.root.get_meta("asset_sha256", "") == second.root.get_meta("asset_sha256", "")
++			and _skin_targets(reference.root) == _skin_targets(second.root))
++		var propeller_a: Node3D = reference.get("propeller")
++		var propeller_b: Node3D = second.get("propeller")
++		_check(id + " keeps the propeller scale", propeller_a == null and propeller_b == null
++			or propeller_a.scale.is_equal_approx(propeller_b.scale))
++		second.customization_bindings["mutated_by_test"] = true
++		var third := AirplaneBuilder.build(id)
++		_check(id + " a caller's change does not reach the next build", not third.customization_bindings.has("mutated_by_test"))
++		for built: Dictionary in [reference, first, second, third]:
++			(built.root as Node).free()
++
++
++## Lighting skin bindings hold node references; compare them by node path.
++func _skin_targets(root: Node) -> Array:
++	var result := []
++	for zone: Dictionary in root.get_meta("lighting_skin_bindings", []):
++		var targets := []
++		for target: Dictionary in zone.get("targets", []):
++			targets.append([target.get("target_id"), root.get_path_to(target.mesh) if target.get("mesh") is Node else NodePath(), target.get("surface")])
++		result.append([zone.get("zone_id"), zone.get("mask_profile_id"), targets])
++	return result
++
++
++func _write(path: String, text: String) -> void:
++	var file := FileAccess.open(path, FileAccess.WRITE)
++	file.store_string(text)
++	file.close()
++
++
++func _cleanup() -> void:
++	for name in DirAccess.get_files_at(DIRECTORY):
++		DirAccess.remove_absolute(DIRECTORY.path_join(name))
++	DirAccess.remove_absolute(DIRECTORY)
++	Memo.clear()
++
++
++func _check(label: String, ok: bool, detail := "") -> void:
++	_checks += 1
++	if not ok:
++		_failures += 1
++		push_error("FAIL: " + label + ("" if detail.is_empty() else " — " + detail))
+diff --git a/app/tests/test_home_preview_capacity.gd b/app/tests/test_home_preview_capacity.gd
+new file mode 100644
+index 000000000..89968cae0
+--- /dev/null
++++ b/app/tests/test_home_preview_capacity.gd
+@@ -0,0 +1,105 @@
++extends SceneTree
++## UI-39-S2: the device decides how many built Home models stay, memory pressure returns Home to the
++## base limit, eviction follows recency and the model on show is never released.
++
++const Capacity := preload("res://ui/home_preview_capacity.gd")
++const GIB := 1024 * 1024 * 1024
++const SEQUENCE := ["guaro3d-twin-porter", "moonrunner-x99", "openrc-fpv5-x1", "mt8-bisonte", "rc-blimp-5m",
++	"sebart-avanti-s-a200-p100rx"]
++
++var _checks := 0
++var _failures := 0
++var _pressure := false
++
++
++func _initialize() -> void:
++	_run.call_deferred()
++
++
++func _run() -> void:
++	_tiers()
++	_pressure_rules()
++	await _eviction()
++	Capacity.override = -1
++	Capacity.pressure_probe = Callable()
++	print("Home preview capacity: %d checks, %d failed" % [_checks, _failures])
++	quit(1 if _failures else 0)
++
++
++func _gpu(kind: String, vram: int, matched := true) -> Dictionary:
++	return {"matched": matched, "class": kind, "vram_gb": vram, "family_only": false}
++
++
++func _tiers() -> void:
++	var memory := func(gib: int) -> Dictionary: return {"physical": gib * GIB, "available": gib * GIB / 2}
++	_check("a 64 GB desktop with a 24 GB card keeps every default model", Capacity.tier_limit(memory.call(64), _gpu("discrete", 24)) == Capacity.HIGH)
++	_check("16 GB with an 8 GB card is high", Capacity.tier_limit(memory.call(16), _gpu("discrete", 8)) == Capacity.HIGH)
++	_check("16 GB with a 6 GB laptop card is medium", Capacity.tier_limit(memory.call(16), _gpu("laptop", 6)) == Capacity.MEDIUM)
++	_check("8 GB of system memory keeps the base limit", Capacity.tier_limit(memory.call(8), _gpu("discrete", 8)) == Capacity.BASE)
++	_check("an 8 GB unified-memory Mac keeps the base limit", Capacity.tier_limit(memory.call(8), _gpu("integrated", 0)) == Capacity.BASE)
++	_check("16 GB of shared memory is medium", Capacity.tier_limit(memory.call(16), _gpu("integrated", 0)) == Capacity.MEDIUM)
++	_check("an unknown adapter keeps the base limit", Capacity.tier_limit(memory.call(64), _gpu("discrete", 24, false)) == Capacity.BASE)
++	var family := _gpu("discrete", 24)
++	family.family_only = true
++	_check("a family-only match keeps the base limit", Capacity.tier_limit(memory.call(64), family) == Capacity.BASE)
++	_check("a software renderer keeps the base limit", Capacity.tier_limit(memory.call(64), _gpu("software", 0)) == Capacity.BASE)
++	_check("missing memory information keeps the base limit", Capacity.tier_limit({}, _gpu("discrete", 24)) == Capacity.BASE)
++	_check("headless runs keep the base limit", Capacity.limit() == Capacity.BASE)
++
++
++func _pressure_rules() -> void:
++	_check("plenty of memory is no pressure", not Capacity.under_pressure({"available": 32 * GIB}, 2 * GIB, _gpu("discrete", 24)))
++	_check("little free system memory is pressure", Capacity.under_pressure({"available": GIB}, 2 * GIB, _gpu("discrete", 24)))
++	_check("free memory falls back to the free reading", Capacity.under_pressure({"free": GIB}, 0, _gpu("discrete", 24)))
++	_check("a nearly full graphics card is pressure", Capacity.under_pressure({"available": 32 * GIB}, 7 * GIB, _gpu("discrete", 8)))
++	_check("shared graphics memory counts only against system memory",
++		not Capacity.under_pressure({"available": 8 * GIB}, 7 * GIB, _gpu("integrated", 0)))
++
++
++func _eviction() -> void:
++	Capacity.override = 5
++	Capacity.pressure_probe = func() -> bool: return _pressure
++	var home: Node3D = load("res://ui/home_scene.gd").new()
++	root.add_child(home)
++	await process_frame
++	var first: Node3D = home.airplane.root
++	var first_ref: WeakRef = weakref(first)
++	for id: String in SEQUENCE:
++		_check(id + " shows", home.show_aircraft(id))
++	await process_frame
++	await process_frame
++	_check("the device limit is kept", home._preview_models.size() == 5 and home._preview_order.size() == 5)
++	_check("the least recently shown model is released", first_ref.get_ref() == null)
++	_check("the second model is released next", not home._preview_models.has(SEQUENCE[0]))
++	var kept: Node3D = home._preview_models[SEQUENCE[1]].root
++	home.show_aircraft(SEQUENCE[1])
++	_check("a kept model returns without a rebuild", home.airplane.root == kept and kept.visible)
++	_check("the returning model becomes the most recent", home._preview_order.back() == SEQUENCE[1])
++	_pressure = true
++	home.show_aircraft(SEQUENCE[2])
++	await process_frame
++	_check("memory pressure returns to the base limit", home._preview_models.size() == Capacity.BASE)
++	_check("pressure keeps the model on show", home.airplane.root.visible and home._shown_key == SEQUENCE[2]
++		and home._preview_models.has(SEQUENCE[2]))
++	_pressure = false
++	home.show_aircraft(SEQUENCE[3])
++	home.show_aircraft(SEQUENCE[4])
++	home.show_aircraft(SEQUENCE[0])
++	_check("without pressure the device limit applies again", home._preview_models.size() == 5)
++	_pressure = true
++	home.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
++	_check("losing focus under pressure trims to the base limit", home._preview_models.size() == Capacity.BASE
++		and home._shown_key == SEQUENCE[0] and home._preview_order.back() == SEQUENCE[0])
++	_pressure = false
++	home.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
++	_check("losing focus without pressure keeps the models", home._preview_models.size() == Capacity.BASE)
++	home.free()
++	load("res://ui/home_scene.gd").discard_parked_preview()
++	await process_frame
++
++
++func _check(label: String, ok: bool) -> void:
++	_checks += 1
++	if not ok:
++		_failures += 1
++		push_error("FAIL: " + label)
+diff --git a/app/tests/test_home_preview_build_costs.gd b/app/tests/test_home_preview_build_costs.gd
+new file mode 100644
+index 000000000..094095f24
+--- /dev/null
++++ b/app/tests/test_home_preview_build_costs.gd
+@@ -0,0 +1,94 @@
++extends SceneTree
++## UI-39-S3: measured Home build costs are conservative, survive a restart only for the same build and
++## device, and admit startup staging when no cooked cost covers the device.
++
++const BuildCosts := preload("res://ui/home_preview_build_costs.gd")
++const PATH := "user://test_home_preview_costs.cfg"
++
++var _checks := 0
++var _failures := 0
++
++
++func _initialize() -> void:
++	_run.call_deferred()
++
++
++func _run() -> void:
++	BuildCosts.enabled = true
++	BuildCosts.path = PATH
++	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
++	BuildCosts.clear()
++	_estimates()
++	_persistence()
++	await _staging()
++	BuildCosts.clear()
++	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
++	BuildCosts.path = BuildCosts.PATH
++	BuildCosts.enabled = false
++	print("Home preview build costs: %d checks, %d failed" % [_checks, _failures])
++	quit(1 if _failures else 0)
++
++
++func _estimates() -> void:
++	_check("an unmeasured appearance has no cost", BuildCosts.usec("mt8-bisonte", "") == -1)
++	BuildCosts.record("mt8-bisonte", "", 40_000)
++	_check("a first sample is the estimate", BuildCosts.usec("mt8-bisonte", "") == 40_000)
++	BuildCosts.record("mt8-bisonte", "", 90_000)
++	_check("a slower sample replaces the estimate at once", BuildCosts.usec("mt8-bisonte", "") == 90_000)
++	BuildCosts.record("mt8-bisonte", "", 10_000)
++	_check("a faster sample lowers it gradually", BuildCosts.usec("mt8-bisonte", "") == 70_000)
++	BuildCosts.record("mt8-bisonte", "", -5)
++	BuildCosts.record("mt8-bisonte", "", BuildCosts.MAX_USEC + 1)
++	_check("implausible samples are ignored", BuildCosts.usec("mt8-bisonte", "") == 70_000)
++	BuildCosts.record("mt8-bisonte", "azul_glaciar", 25_000)
++	_check("each paint has its own cost", BuildCosts.usec("mt8-bisonte", "azul_glaciar") == 25_000)
++
++
++func _persistence() -> void:
++	BuildCosts.save()
++	_check("the profile file is written", FileAccess.file_exists(PATH))
++	BuildCosts.clear()
++	_check("a restart reads the same build's costs", BuildCosts.usec("mt8-bisonte", "") == 70_000)
++	var cfg := ConfigFile.new()
++	cfg.load(PATH)
++	cfg.set_value("costs", "identity", "another build")
++	cfg.save(PATH)
++	BuildCosts.clear()
++	_check("another build, renderer or device starts empty", BuildCosts.usec("mt8-bisonte", "") == -1)
++	cfg.set_value("costs", "identity", BuildCosts.identity())
++	cfg.set_value("costs", "usec", {"mt8-bisonte#": "fast", "openrc-fpv5-x1#": 0, "rc-blimp-5m#tiburon-blanco": 1234})
++	cfg.save(PATH)
++	BuildCosts.clear()
++	_check("malformed rows are dropped", BuildCosts.usec("mt8-bisonte", "") == -1 and BuildCosts.usec("openrc-fpv5-x1", "") == -1
++		and BuildCosts.usec("rc-blimp-5m", "tiburon-blanco") == 1234)
++	BuildCosts.enabled = false
++	_check("disabled costs read nothing", BuildCosts.usec("rc-blimp-5m", "tiburon-blanco") == -1)
++	BuildCosts.enabled = true
++
++
++func _staging() -> void:
++	var home: Node3D = load("res://ui/home_scene.gd").new()
++	root.add_child(home)
++	await process_frame
++	var deadline := Time.get_ticks_usec() + 4_000_000
++	_check("an unmeasured appearance is not staged", not home.stage_startup_preview("openrc-fpv5-x1", "", deadline))
++	BuildCosts.record("openrc-fpv5-x1", "", 30_000)
++	_check("a measured appearance is staged under the cover", home.stage_startup_preview("openrc-fpv5-x1", "", deadline))
++	var staged: Dictionary = home._preview_models.get("openrc-fpv5-x1", {})
++	_check("the staged model stays detached until selected", not staged.is_empty() and staged.root.get_parent() == null)
++	_check("staging records its own cost", BuildCosts.usec("openrc-fpv5-x1", "") > 0)
++	BuildCosts.record("mt8-bisonte", "", 3_000_000)
++	_check("a cost beyond the remaining cover is refused",
++		not home.stage_startup_preview("mt8-bisonte", "", Time.get_ticks_usec() + 2_000_000))
++	home.show_aircraft("openrc-fpv5-x1")
++	_check("selecting a staged model reuses it", home.airplane.root == staged.root and staged.root.get_parent() == home)
++	home.free()
++	load("res://ui/home_scene.gd").discard_parked_preview()
++	await process_frame
++
++
++func _check(label: String, ok: bool) -> void:
++	_checks += 1
++	if not ok:
++		_failures += 1
++		push_error("FAIL: " + label)
+diff --git a/app/tests/test_home_idle_preview.gd b/app/tests/test_home_idle_preview.gd
+new file mode 100644
+index 000000000..aad287439
+--- /dev/null
++++ b/app/tests/test_home_idle_preview.gd
+@@ -0,0 +1,126 @@
++extends SceneTree
++## UI-39-S4: Home builds a predicted model only from loaded inputs, after enough idle time, into a free
++## slot and without memory pressure; the stream reports every known completion as ready.
++
++const Capacity := preload("res://ui/home_preview_capacity.gd")
++const BuildCosts := preload("res://ui/home_preview_build_costs.gd")
++const Stream := preload("res://ui/home_preview_stream.gd")
++const PreviewResources := preload("res://ui/home_preview_resources.gd")
++const VehiclePaint := preload("res://render/vehicle_paint.gd")
++const CustomSkin := preload("res://aircraft/custom_skin.gd")
++const TRUCK := "mt8-bisonte"
++const QUAD := "openrc-fpv5-x1"
++const PATH := "user://test_home_idle_preview_costs.cfg"
++
++var _checks := 0
++var _failures := 0
++var _pressure := false
++var _held: Array[Resource] = []
++
++
++func _initialize() -> void:
++	_run.call_deferred()
++
++
++func _run() -> void:
++	_stream()
++	await _home()
++	print("Home idle preview: %d checks, %d failed" % [_checks, _failures])
++	quit(1 if _failures else 0)
++
++
++class FakeBroker:
++	extends Node
++	var completions: Array[Callable] = []
++	func warm_vehicle(_vehicle: String, _paint: String, done: Callable, _known: bool, _idle: bool, _part: StringName) -> bool:
++		completions.append(done)
++		return true
++	func cancel_warm(_release := false) -> void:
++		pass
++	func trim_warm(_suspended := false) -> void:
++		pass
++
++
++func _stream() -> void:
++	var stream := Stream.new()
++	var broker := FakeBroker.new()
++	var targets := [{vehicle = TRUCK, paint = "", known = true}, {vehicle = QUAD, paint = "", known = true},
++		{vehicle = "rc-blimp-5m", paint = "tiburon-blanco", known = true}, {vehicle = "monster-car-2", paint = "", known = false}]
++	var next := func(_cursor: Dictionary) -> Dictionary: return targets.pop_front() if not targets.is_empty() else {}
++	var t := 10_000
++	stream.tick(broker, "home|a", next, t)
++	_check("a new intent records when it began", stream.context_since_msec == t)
++	for step in 40:
++		t += 40
++		stream.tick(broker, "home|a", next, t)
++		while not broker.completions.is_empty():
++			broker.completions.pop_front().call(true)
++	_check("near and idle completions with a known paint are ready",
++		stream.ready.map(func(row: Dictionary) -> String: return row.vehicle) == [TRUCK, QUAD, "rc-blimp-5m"])
++	_check("the intent start is unchanged while it lasts", stream.context_since_msec == 10_000)
++	stream.tick(broker, "home|b", next, t + 40)
++	_check("a new intent clears the ready list", stream.ready.is_empty() and stream.context_since_msec == t + 40)
++	broker.free()
++
++
++func _hold_inputs(id: String) -> void:
++	var scene := PreviewResources.home_path_for(id, "")
++	if not scene.is_empty():
++		_held.append(load(scene))
++	for path: String in VehiclePaint.resource_paths(PreviewResources._paint_family(id), ""):
++		_held.append(load(path))
++
++
++func _home() -> void:
++	BuildCosts.enabled = true
++	BuildCosts.path = PATH
++	BuildCosts.clear()
++	Capacity.override = 3
++	Capacity.pressure_probe = func() -> bool: return _pressure
++	var home: Node3D = load("res://ui/home_scene.gd").new()
++	root.add_child(home)
++	await process_frame
++	_check("unloaded inputs are never built here", home.stage_idle_preview(TRUCK, "", 60_000) == "skip"
++		or home.inputs_resident(TRUCK, ""))
++	_hold_inputs(TRUCK)
++	_hold_inputs(QUAD)
++	_check("loaded inputs are resident", home.inputs_resident(TRUCK, "") and home.inputs_resident(QUAD, ""))
++	_check("an unmeasured build waits for a long pause", home.stage_idle_preview(TRUCK, "", home.IDLE_QUICK_MSEC) == "wait")
++	BuildCosts.record(TRUCK, "", 20_000)
++	_check("a quick measured build waits for the short pause", home.stage_idle_preview(TRUCK, "", home.IDLE_QUICK_MSEC - 1) == "wait")
++	_check("a quick measured build starts after the short pause", home.stage_idle_preview(TRUCK, "", home.IDLE_QUICK_MSEC) == "built")
++	var truck: Dictionary = home._preview_models.get(TRUCK, {})
++	_check("the predicted model stays detached", not truck.is_empty() and truck.root.get_parent() == null)
++	_check("a model already kept is skipped", home.stage_idle_preview(TRUCK, "", 60_000) == "skip")
++	var custom: String = CustomSkin.ID_PREFIX + "0".repeat(CustomSkin.HASH_PREFIX_LENGTH)
++	_check("the custom paint fixture has the installed-paint form", CustomSkin.is_custom_id(custom))
++	_check("a custom paint is never predicted", home.stage_idle_preview(QUAD, custom, 60_000) == "skip")
++	_pressure = true
++	_check("memory pressure skips predictions", home.stage_idle_preview(QUAD, "", 60_000) == "skip")
++	_pressure = false
++	home.preview_pending = true
++	_check("a pending selection makes a prediction wait", home.stage_idle_preview(QUAD, "", 60_000) == "wait")
++	home.preview_pending = false
++	_check("an unmeasured build starts after the long pause", home.stage_idle_preview(QUAD, "", home.IDLE_SLOW_MSEC) == "built")
++	_check("the prediction records its cost", BuildCosts.usec(QUAD, "") > 0)
++	_check("a full cache skips predictions instead of evicting", home._preview_models.size() == 3
++		and home.stage_idle_preview("rc-blimp-5m", "tiburon-blanco", 60_000) == "skip" and home._preview_models.size() == 3)
++	home.show_aircraft(TRUCK)
++	_check("selecting a predicted model reuses it", home.airplane.root == truck.root and truck.root.get_parent() == home)
++	home.free()
++	load("res://ui/home_scene.gd").discard_parked_preview()
++	_held.clear()
++	Capacity.override = -1
++	Capacity.pressure_probe = Callable()
++	BuildCosts.clear()
++	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
++	BuildCosts.path = BuildCosts.PATH
++	BuildCosts.enabled = false
++	await process_frame
++
++
++func _check(label: String, ok: bool) -> void:
++	_checks += 1
++	if not ok:
++		_failures += 1
++		push_error("FAIL: " + label)

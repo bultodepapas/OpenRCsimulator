@@ -21,7 +21,10 @@ var _retry: Array[Dictionary] = []
 var _waiting := false
 var offered := 0
 var completed := 0
+## Known stock targets whose inputs finished loading, oldest first. UI-39-S4 builds them while Home is idle.
 var ready: Array[Dictionary] = []
+## When the current intent began: the last selection, focus or direction change.
+var context_since_msec := 0
 
 
 func stop(broker: Node, release := false) -> void:
@@ -54,6 +57,7 @@ func tick(broker: Node, key: String, target: Callable, now_msec: int, dwell_msec
 	if key != _context:
 		stop(broker)
 		_context = key
+		context_since_msec = now_msec
 		_due_msec = now_msec + dwell_msec
 		_idle_due_msec = now_msec + IDLE_MSEC
 		_pressure_due_msec = now_msec + PRESSURE_MSEC
@@ -90,7 +94,7 @@ func tick(broker: Node, key: String, target: Callable, now_msec: int, dwell_msec
 		_waiting = false
 		if ok:
 			completed += 1
-			if next.known and not idle:
+			if next.known:
 				ready.append(next)
 		elif not idle and key != "startup":
 			_retry.append(next)

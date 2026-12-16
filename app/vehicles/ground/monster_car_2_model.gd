@@ -19,6 +19,14 @@ const TRAVEL_INPUT_NAMES := ["h_FL", "h_FR", "h_RL", "h_RR"]
 
 
 class TrackSampler extends RefCounted:
+	var samples := PackedFloat32Array()
+	var correction := Transform3D.IDENTITY
+	var values := PackedFloat32Array()
+	var pose := Transform3D.IDENTITY
+
+
+## Tracks with the same axes and grid use the same corners and interpolation weights.
+class TrackGrid extends RefCounted:
 	var axis_names := PackedStringArray()
 	var low_values := PackedFloat64Array()
 	var steps := PackedFloat64Array()
@@ -26,10 +34,9 @@ class TrackSampler extends RefCounted:
 	var low_indices := PackedInt32Array()
 	var high_indices := PackedInt32Array()
 	var fractions := PackedFloat64Array()
-	var offset := 0
-	var correction := Transform3D.IDENTITY
-	var values := PackedFloat32Array()
-	var pose := Transform3D.IDENTITY
+	var offsets := PackedInt32Array()
+	var weights := PackedFloat64Array()
+	var samplers: Array[TrackSampler] = []
 
 
 ## `skin` is a stock paint id from data/vehicle_paints.json ("" or unknown = the delivered livery).
@@ -122,14 +129,15 @@ static func build(skin := "") -> Dictionary:
 	for name: String in mesh_nodes:
 		base_transforms[name] = (mesh_nodes[name] as MeshInstance3D).transform
 	var samplers := {}
-	var draw_tracks: Array[Dictionary] = []
+	var grids := {}
+	var animated := {}
 	for name: String in track_nodes:
 		if name.begins_with("@wheel_"):
 			continue
-		draw_tracks.append({
-			"mesh": mesh_nodes[name] as MeshInstance3D,
-			"sampler": _compile_track(track_nodes[name], rig_bytes, samplers),
-		})
+		animated[name] = _compile_track(track_nodes[name], rig_bytes, samplers, grids)
+	# A spinning part consumes the sampled pose directly. Writing that pose to the
+	# mesh first would invalidate the same transform twice in a single frame.
+	var spinning := {}
 	var draw_wheel_groups: Array[Dictionary] = []
 	var wheel_groups: Dictionary = bindings.get("wheel_groups", {})
 	for corner in CORNERS:
@@ -138,26 +146,32 @@ static func build(skin := "") -> Dictionary:
 		var draw_meshes: Array[Dictionary] = []
 		for name_value in group.get("mesh_nodes", []):
 			var name := str(name_value)
+			spinning[name] = true
 			draw_meshes.append({
 				"mesh": mesh_nodes[name] as MeshInstance3D,
-				"animated": track_nodes.has(name),
+				"sampler": animated.get(name),
 				"base": base_transforms[name],
 			})
 		draw_wheel_groups.append({
-			"sampler": _compile_track(track_nodes[pivot_track], rig_bytes, samplers),
+			"sampler": _compile_track(track_nodes[pivot_track], rig_bytes, samplers, grids),
 			"spin_sign": float(group.get("spin_sign", 1.0)),
 			"meshes": draw_meshes,
 		})
 	var draw_engine_nodes: Array[Dictionary] = []
 	for engine_mesh: MeshInstance3D in engine_nodes:
 		var name := str(engine_mesh.name)
+		spinning[name] = true
 		draw_engine_nodes.append({
 			"mesh": engine_mesh,
-			"animated": track_nodes.has(name),
+			"sampler": animated.get(name),
 			"base": base_transforms[name],
 			"bell": name == "Campana_Embrague",
 		})
-	var engine_pivot := _transform_from_floats(bindings.engine_pivot_gltf)
+	var draw_tracks: Array[Dictionary] = []
+	for name: String in animated:
+		if not spinning.has(name):
+			draw_tracks.append({"mesh": mesh_nodes[name], "sampler": animated[name]})
+	var engine_pivot := _transform_from_floats(PackedFloat32Array(bindings.engine_pivot_gltf))
 	var headlight_positions: Array[Vector3] = []
 	for raw_position: Array in bindings.get("headlight_positions", []):
 		if raw_position.size() != 3:
@@ -193,7 +207,6 @@ static func build(skin := "") -> Dictionary:
 		"_default_cg_forward": cg_source.y,
 		ENGINE_PHASE_KEY: 0.0,
 		"_manifest": manifest,
-		"_rig_bytes": rig_bytes,
 		"_mesh_nodes": mesh_nodes,
 		"_imported": imported,
 		"_base_transforms": base_transforms,
@@ -202,6 +215,7 @@ static func build(skin := "") -> Dictionary:
 		"_engine_pivot_inverse": engine_pivot.affine_inverse(),
 		"_draw_tracks": draw_tracks,
 		"_draw_samplers": samplers.values(),
+		"_draw_grids": grids.values(),
 		"_draw_wheel_groups": draw_wheel_groups,
 		"_draw_engine_nodes": draw_engine_nodes,
 		"_draw_inputs": {"h_FL": 0.0, "h_FR": 0.0, "h_RL": 0.0, "h_RR": 0.0, "steer": 0.0},
@@ -396,9 +410,8 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 	outside = outside or absf(source_angle_limit - requested_source_wheel_angle) > 0.000001
 	visual.travel_outside_art = outside
 
-	var rig_bytes: PackedByteArray = visual.get("_rig_bytes", PackedByteArray())
-	for sampler: TrackSampler in visual._draw_samplers:
-		if not _sample_compiled_track(sampler, rig_bytes, inputs):
+	for grid: TrackGrid in visual._draw_grids:
+		if not _sample_grid(grid, inputs):
 			return false
 	for track_item: Dictionary in visual._draw_tracks:
 		var mesh: MeshInstance3D = track_item.mesh
@@ -415,7 +428,7 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 		var wheel_spin := pivot * Transform3D(Basis(Vector3.FORWARD, angle), Vector3.ZERO) * pivot.affine_inverse()
 		for mesh_item: Dictionary in group.meshes:
 			var wheel_mesh := mesh_item.mesh as MeshInstance3D
-			var base: Transform3D = wheel_mesh.transform if mesh_item.animated else mesh_item.base
+			var base: Transform3D = mesh_item.sampler.pose if mesh_item.sampler != null else mesh_item.base
 			wheel_mesh.transform = wheel_spin * base
 
 	var engine_phase := float(visual.get(ENGINE_PHASE_KEY, 0.0))
@@ -432,12 +445,12 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 	var bell_spin := engine_pivot * Transform3D(Basis(Vector3.FORWARD, fposmod(bell_phase, TAU)), Vector3.ZERO) * engine_pivot_inverse
 	for engine_item: Dictionary in visual.get("_draw_engine_nodes", []):
 		var engine_mesh := engine_item.mesh as MeshInstance3D
-		var base: Transform3D = engine_mesh.transform if engine_item.animated else engine_item.base
+		var base: Transform3D = engine_item.sampler.pose if engine_item.sampler != null else engine_item.base
 		engine_mesh.transform = (bell_spin if engine_item.bell else engine_spin) * base
 	return true
 
 
-static func _compile_track(track: Dictionary, bytes: PackedByteArray, samplers: Dictionary) -> TrackSampler:
+static func _compile_track(track: Dictionary, bytes: PackedByteArray, samplers: Dictionary, grids: Dictionary = {}) -> TrackSampler:
 	# Flattened meshes often follow exactly the same baked transform as their wheel or linkage.
 	# Compare complete sample bytes and sampling metadata once while binding the imported model.
 	var offset := int(track.offset)
@@ -450,66 +463,86 @@ static func _compile_track(track: Dictionary, bytes: PackedByteArray, samplers: 
 		return existing
 	var sampler := TrackSampler.new()
 	samplers[key] = sampler
-	sampler.axis_names.resize(axes.size())
-	sampler.low_values.resize(axes.size())
-	sampler.steps.resize(axes.size())
-	sampler.counts.resize(axes.size())
-	sampler.low_indices.resize(axes.size())
-	sampler.high_indices.resize(axes.size())
-	sampler.fractions.resize(axes.size())
-	for axis_index in axes.size():
-		var range_values: Array = ranges[axis_index]
-		sampler.axis_names[axis_index] = str(axes[axis_index])
-		sampler.low_values[axis_index] = float(range_values[0])
-		sampler.steps[axis_index] = float(range_values[2])
-		sampler.counts[axis_index] = int(range_values[3])
-	sampler.offset = offset
-	sampler.correction = _transform_from_floats(track.get("correction", []))
+	sampler.samples = samples.to_float32_array()
+	sampler.correction = _transform_from_floats(PackedFloat32Array(track.correction))
 	sampler.values.resize(12)
+	var grid_key := var_to_bytes([axes, ranges])
+	var grid: TrackGrid = grids.get(grid_key)
+	if grid == null:
+		grid = _compile_grid(axes, ranges)
+		grids[grid_key] = grid
+	grid.samplers.append(sampler)
 	return sampler
 
 
-static func _sample_compiled_track(sampler: TrackSampler, bytes: PackedByteArray, inputs: Dictionary) -> bool:
-	if sampler == null or bytes.is_empty():
-		return false
-	var axis_count := sampler.axis_names.size()
-	sampler.values.fill(0.0)
+static func _compile_grid(axes: Array, ranges: Array) -> TrackGrid:
+	var grid := TrackGrid.new()
+	grid.offsets.resize(1 << axes.size())
+	grid.weights.resize(1 << axes.size())
+	grid.axis_names.resize(axes.size())
+	grid.low_values.resize(axes.size())
+	grid.steps.resize(axes.size())
+	grid.counts.resize(axes.size())
+	grid.low_indices.resize(axes.size())
+	grid.high_indices.resize(axes.size())
+	grid.fractions.resize(axes.size())
+	for axis_index in axes.size():
+		var range_values: Array = ranges[axis_index]
+		grid.axis_names[axis_index] = str(axes[axis_index])
+		grid.low_values[axis_index] = float(range_values[0])
+		grid.steps[axis_index] = float(range_values[2])
+		grid.counts[axis_index] = int(range_values[3])
+	return grid
+
+
+static func _sample_grid(grid: TrackGrid, inputs: Dictionary) -> bool:
+	var axis_count := grid.axis_names.size()
+	var used := 0
 	for axis_index in axis_count:
-		var count := sampler.counts[axis_index]
+		var count := grid.counts[axis_index]
 		if count < 1:
 			return false
 		if count == 1:
-			sampler.low_indices[axis_index] = 0
-			sampler.high_indices[axis_index] = 0
-			sampler.fractions[axis_index] = 0.0
+			grid.low_indices[axis_index] = 0
+			grid.high_indices[axis_index] = 0
+			grid.fractions[axis_index] = 0.0
 			continue
-		var value := float(inputs.get(sampler.axis_names[axis_index], 0.0))
+		var value := float(inputs.get(grid.axis_names[axis_index], 0.0))
 		var grid_position := clampf(
-			(value - sampler.low_values[axis_index]) / sampler.steps[axis_index],
+			(value - grid.low_values[axis_index]) / grid.steps[axis_index],
 			0.0,
 			float(count - 1),
 		)
 		var lower := int(floor(grid_position))
 		var upper := mini(lower + 1, count - 1)
-		sampler.low_indices[axis_index] = lower
-		sampler.high_indices[axis_index] = upper
-		sampler.fractions[axis_index] = grid_position - float(lower)
+		grid.low_indices[axis_index] = lower
+		grid.high_indices[axis_index] = upper
+		grid.fractions[axis_index] = grid_position - float(lower)
 	for mask in (1 << axis_count):
 		var weight := 1.0
 		var flat_index := 0
 		for axis_index in axis_count:
 			var choose_upper := (mask & (1 << axis_index)) != 0
-			var sample_index := sampler.high_indices[axis_index] if choose_upper else sampler.low_indices[axis_index]
-			weight *= sampler.fractions[axis_index] if choose_upper else 1.0 - sampler.fractions[axis_index]
-			flat_index = flat_index * sampler.counts[axis_index] + sample_index
+			var sample_index := grid.high_indices[axis_index] if choose_upper else grid.low_indices[axis_index]
+			weight *= grid.fractions[axis_index] if choose_upper else 1.0 - grid.fractions[axis_index]
+			flat_index = flat_index * grid.counts[axis_index] + sample_index
 		if weight <= 0.0:
 			continue
-		var sample_offset := sampler.offset + flat_index * 12 * 4
-		if sample_offset < 0 or sample_offset + 48 > bytes.size():
-			return false
-		for component in 12:
-			sampler.values[component] += bytes.decode_float(sample_offset + component * 4) * weight
-	sampler.pose = sampler.correction * _transform_from_floats(sampler.values)
+		grid.offsets[used] = flat_index * 12
+		grid.weights[used] = weight
+		used += 1
+	for sampler in grid.samplers:
+		var values := sampler.values
+		var samples := sampler.samples
+		values.fill(0.0)
+		for index in used:
+			var offset := grid.offsets[index]
+			if offset < 0 or offset + 12 > samples.size():
+				return false
+			var weight := grid.weights[index]
+			for component in 12:
+				values[component] += samples[offset + component] * weight
+		sampler.pose = sampler.correction * _transform_from_floats(values)
 	return true
 
 
@@ -538,7 +571,7 @@ static func _matrix_is_valid(values: Variant) -> bool:
 	return true
 
 
-static func _transform_from_floats(values: Array) -> Transform3D:
+static func _transform_from_floats(values: PackedFloat32Array) -> Transform3D:
 	var basis := Basis(
 		Vector3(float(values[0]), float(values[1]), float(values[2])),
 		Vector3(float(values[3]), float(values[4]), float(values[5])),

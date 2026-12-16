@@ -19,12 +19,12 @@ static func load_default() -> Dictionary:
 
 static func valid(track: Dictionary) -> bool:
 	if track.get("format") != FORMAT or str(track.get("id", "")).is_empty(): return false
-	for key in ["center_north_m", "center_east_m", "half_straight_m", "radius_m", "lane_width_m", "shoulder_m", "pad_height_m", "bank_height_m", "mu", "rolling", "technical_width_m"]:
+	for key in ["center_north_m", "center_east_m", "half_straight_m", "radius_m", "lane_width_m", "shoulder_m", "pad_height_m", "bank_height_m", "technical_width_m"]:
 		if not _number(track.get(key)): return false
 	for key in ["half_straight_m", "radius_m", "lane_width_m", "shoulder_m", "technical_width_m"]:
 		if float(track[key]) <= 0.0 or float(track[key]) > 100.0: return false
 	if float(track.pad_height_m) < 0.0 or float(track.pad_height_m) > 0.2 or float(track.bank_height_m) < 0.0 or float(track.bank_height_m) > 2.0: return false
-	if float(track.mu) <= 0.0 or float(track.mu) > 2.0 or float(track.rolling) < 0.0 or float(track.rolling) > 20.0: return false
+	if not surface_factors_are_valid(track): return false
 	if typeof(track.get("access")) != TYPE_DICTIONARY: return false
 	for key in ["north_min_m", "north_max_m", "east_m", "width_m"]:
 		if not _number(track.access.get(key)): return false
@@ -150,6 +150,12 @@ static func composed(terrain: PackedFloat64Array, track: Dictionary, north: floa
 	var overlay := sample(track, north, east)
 	return PackedFloat64Array([terrain[0] + float(overlay.height_m), terrain[1] + float(overlay.dn),
 		terrain[2] + float(overlay.de), float(overlay.coverage)])
+
+
+static func surface_factors_are_valid(track: Dictionary) -> bool:
+	return _number(track.get("mu")) and _number(track.get("rolling")) \
+		and float(track.mu) > 0.0 and float(track.mu) <= 2.0 \
+		and float(track.rolling) >= 0.0 and float(track.rolling) <= 20.0
 
 
 ## Tyre friction and rolling factors on the dirt, in the field surface table's units (ground_surfaces.gd).

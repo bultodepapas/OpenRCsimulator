@@ -206,6 +206,11 @@ native display size. The simulator chooses scene detail, antialiasing and shadow
 the active GPU. On basic graphics, Home shows where to raise the quality. Kept manual
 choices survive a GPU change. Restore graphics defaults reapplies the recommendation.
 VSync's effective state is displayed because the driver/compositor may override it.
+
+**Settings → Display → Dynamic resolution** adjusts the 3D image during flight while keeping menus and instruments at the output resolution. Choose **30 FPS** to favor detail or **60 FPS** to favor smoother motion. These are targets. The separate frame rate limit in Graphics caps the frame rate. The **3D render scale** above the selector sets the maximum. **Off (fixed scale)** keeps that scale throughout flight.
+
+On a fresh installation with recognized low-end Compatibility hardware, start with the recommended **30 FPS and 75%**. Choose **Native (100%)** for a higher ceiling if the GPU has headroom. The first change can cause a pause. If a target is unavailable, check the explanation below the selector, the frame limit, VSync and Native reconstruction. Use **Keep changes** within 15 seconds to save your choice. [Supported configurations](plans/dynamic-resolution.md#current-controllers-and-player-controls)
+
 **Scene detail** (Automatic, Low, Medium, High, Extreme) sets trees, props and model detail
 from the next flight. With **Tree detail Full** in ordinary Club field views, Low and Medium draw field trees as cards with fewer props and simpler
 parked-model engines, High

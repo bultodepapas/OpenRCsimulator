@@ -5,6 +5,8 @@ The [ground vehicle track](rc-monster-truck.md) owns this work. The
 [backend policy](../STACK.md#native-backend-policy) governs promotion.
 The [qualification report](../research/rc-monster-truck/RCV-46/README.md)
 records the builds, trajectory comparisons and open platform checks.
+The [RCV-47 measurements](../research/rc-monster-truck/RCV-47/README.md)
+cover the subsequent CPU and graphics work.
 
 ## Starting point
 
@@ -70,3 +72,19 @@ tape, measure the friction residual and cost at the sweep cap before changing
 the solver. Check passivity and slip under braking and acceleration. Do not lower
 the clock, reduce friction sweeps or quantize terrain to meet a timing target.
 Physical calibration and driver acceptance require separate evidence.
+
+## RCV-47 frame time and road cost
+
+1. Compare the force evaluator, RCV-46 and the candidate under the same
+   God Test drives. Hold output at 1920×1080 and check the actual library
+   and render scale. Use an independent 67% scale run to locate pixel cost.
+2. Move dry road composition into the prepared native context. Preserve the
+   lake stencil, material order, contact channels, feature IDs, walls and
+   reference path. Hoist only values that are invariant over friction sweeps.
+3. Share rig interpolation weights and avoid redundant spin transforms.
+   Skip texture samples only when their color contribution is zero. Compare
+   every fixture pose and matched paused images before accepting these changes.
+4. Report FPS, slow frames and whole-tick costs separately. Require exact
+   trajectory and session comparisons, an installed native execution check
+   on each tested platform and unchanged aircraft goldens. Keep graphics
+   presets and simulation frequency fixed in the main comparison.

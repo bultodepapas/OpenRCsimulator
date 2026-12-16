@@ -259,6 +259,22 @@ static func prepare_airfield_geometry(surfaces: PackedFloat64Array, track: Dicti
 	return prepared
 
 
+## The prepared dry surface contains height, normal, friction, rolling, coverage and row, plus a feature id.
+static func sample_dry_geometry(prepared: Object, north: float, east: float,
+		pavement_mu: float, track_mu: float, track_rolling: float, row_count: int) -> Array:
+	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE: return []
+	var dry: Variant = prepared.call("sample_dry", north, east, pavement_mu, track_mu, track_rolling)
+	if typeof(dry) != TYPE_ARRAY or dry.size() != 2 or typeof(dry[1]) != TYPE_STRING \
+			or typeof(dry[0]) != TYPE_PACKED_FLOAT64_ARRAY or dry[0].size() != 8:
+		return []
+	var v: PackedFloat64Array = dry[0]
+	if not _finite_array(v) or v[4] <= 0.0 or v[5] < 0.0 or v[6] < 0.0 or v[6] > 1.0 \
+			or v[7] < 0.0 or v[7] >= row_count or v[7] != floor(v[7]) \
+			or v[3] >= 0.0 or absf(sqrt(v[1]*v[1] + v[2]*v[2] + v[3]*v[3]) - 1.0) > 1.0e-5:
+		return []
+	return dry
+
+
 ## Lake composition and road metadata stay with the caller. Never retain sampled values.
 static func sample_airfield_geometry(prepared: Object, north: float, east: float) -> Dictionary:
 	if prepared == null or _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE: return {}

@@ -133,6 +133,20 @@ bool read_airfield_geometry(const godot::Variant &surfaces_value, const godot::V
 	return read_airfield_track(static_cast<godot::Dictionary>(track_value), track, ids);
 }
 
+godot::String track_feature_id(const openrc::airfield_geometry::Overlay &overlay, const AirfieldIds &ids) {
+	using openrc::airfield_geometry::FeatureId;
+	godot::String feature_id;
+	switch (overlay.feature) {
+		case FeatureId::NONE: break;
+		case FeatureId::DIRT_LOOP: feature_id = "dirt_loop"; break;
+		case FeatureId::WALL_SLALOM: feature_id = "wall_slalom"; break;
+		case FeatureId::ACCESS: feature_id = "access"; break;
+		case FeatureId::BANKED_TURN: feature_id = "banked_turn"; break;
+		case FeatureId::CUSTOM: feature_id = ids[overlay.custom_feature]; break;
+	}
+	return feature_id;
+}
+
 godot::Dictionary airfield_geometry_result(double north, double east, const double *values, std::size_t size,
 		const openrc::airfield_geometry::Track &track, const AirfieldIds &ids) {
 	using namespace openrc::airfield_geometry;
@@ -144,15 +158,7 @@ godot::Dictionary airfield_geometry_result(double north, double east, const doub
 	if (!std::isfinite(base[0]) || !std::isfinite(base[1]) || !std::isfinite(base[2]) ||
 			!std::isfinite(overlay.height) || !std::isfinite(overlay.dn) || !std::isfinite(overlay.de) ||
 			!std::isfinite(overlay.coverage)) return {};
-	godot::String feature_id;
-	switch (overlay.feature) {
-		case FeatureId::NONE: break;
-		case FeatureId::DIRT_LOOP: feature_id = "dirt_loop"; break;
-		case FeatureId::WALL_SLALOM: feature_id = "wall_slalom"; break;
-		case FeatureId::ACCESS: feature_id = "access"; break;
-		case FeatureId::BANKED_TURN: feature_id = "banked_turn"; break;
-		case FeatureId::CUSTOM: feature_id = ids[overlay.custom_feature]; break;
-	}
+	const auto feature_id = track_feature_id(overlay, ids);
 	godot::Dictionary overlay_result;
 	overlay_result["height_m"] = overlay.height;
 	overlay_result["dn"] = overlay.dn;
@@ -815,9 +821,46 @@ private:
 protected:
 	static void _bind_methods() {
 		godot::ClassDB::bind_method(godot::D_METHOD("sample", "north", "east"), &OpenRCAirfieldGeometry::sample);
+		godot::ClassDB::bind_method(godot::D_METHOD("sample_dry", "north", "east", "pavement_mu", "track_mu",
+				"track_rolling"), &OpenRCAirfieldGeometry::sample_dry);
 	}
 
 public:
+	// AirfieldCourse checks the lake bounds first and adds metadata and wall observations afterwards.
+	// Return the same six physical channels as a road batch, then coverage and the surface row.
+	godot::Array sample_dry(double north, double east, double pavement_mu, double track_mu, double track_rolling) const {
+		using namespace openrc::airfield_geometry;
+		if (!prepared_ || surfaces_.empty() || !std::isfinite(north) || !std::isfinite(east)) return {};
+		try {
+			const auto terrain = sample_terrain(north, east, surfaces_.data(), surfaces_.size(),
+					godot::UtilityFunctions::sin, godot::UtilityFunctions::cos);
+			const auto overlay = sample_track(track_, north, east);
+			const double height = terrain[0] + overlay.height;
+			const double x = -(terrain[1] + overlay.dn), y = -(terrain[2] + overlay.de);
+			const double length = std::sqrt(x*x + y*y + 1.0);
+			// GroundContact.surface_at uses closed boundaries, first match and a final outside row.
+			std::size_t i = 0;
+			while (i + kSurfaceStride < surfaces_.size()) {
+				if (north >= surfaces_[i] && north <= surfaces_[i+1] &&
+						east >= surfaces_[i+2] && east <= surfaces_[i+3]) break;
+				i += kSurfaceStride;
+			}
+			double mu = pavement_mu * surfaces_[i+4];
+			double rolling = surfaces_[i+5];
+			const double coverage = overlay.coverage;
+			if (coverage > 0.0) {
+				mu = godot::UtilityFunctions::lerpf(mu, track_mu, coverage);
+				rolling = godot::UtilityFunctions::lerpf(rolling, track_rolling, coverage);
+			}
+			if (!std::isfinite(height) || !std::isfinite(length) || !(coverage >= 0.0 && coverage <= 1.0) ||
+					!std::isfinite(mu) || mu <= 0.0 || !std::isfinite(rolling) || rolling < 0.0) return {};
+			return godot::Array::make(godot::PackedFloat64Array{height, x / length, y / length, -1.0 / length,
+					mu, rolling, coverage, static_cast<double>(i / kSurfaceStride)}, track_feature_id(overlay, ids_));
+		} catch (...) {
+			return {};
+		}
+	}
+
 	godot::Dictionary sample(const godot::Variant &north_value, const godot::Variant &east_value) const {
 		try {
 			double north = 0.0;

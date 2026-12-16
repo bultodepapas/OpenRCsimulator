@@ -92,6 +92,7 @@ func _run() -> void:
 	_test_changing_load()
 	_test_rejected_level()
 	_test_full_resolution()
+	_test_prepared_entry()
 	_view.queue_free()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
@@ -407,6 +408,63 @@ func _test_full_resolution() -> void:
 	_frames(1300, 16_000)
 	_check("a lower user ceiling remains binding even with ample headroom", _at(0.85))
 	_controller.stop(_view)
+
+
+func _test_prepared_entry() -> void:
+	var cap := Engine.max_fps
+	Engine.max_fps = 0
+	_start(0.75)
+	_check("the automatic ceiling needs no second draw", not _controller.prepare_entry(_view, 1, _config) and _at(0.75))
+	_start(1.0)
+	_config.dynamic_resolution_fps = 0
+	_check("Off never warms", not _controller.prepare_entry(_view, 1, _config) and _at(1.0))
+	_config.dynamic_resolution_fps = 30
+	_view.set_meta(Reconstruction.POLICY_META, {provider = "fsr2", scale = 1.0})
+	_check("a different reconstruction mode owns the viewport", not _controller.prepare_entry(_view, 1, _config))
+	_start(1.0)
+	_check("loading prepares exactly one scaled draw", _controller.prepare_entry(_view, 1, _config)
+		and not _controller.prepare_entry(_view, 1, _config) and _at(0.92)
+		and not _controller.restore_paced_entry(_view) and not _view.has_meta(Controller.STATUS_META))
+	_time_usec += 12_000_000
+	_draws += 1
+	_frames(1, 20_000)
+	_check("entry keeps the prepared scale and starts a fresh observation", _at(0.92)
+		and _reason() == "warming" and not _controller.entry_prepared()
+		and _view.get_meta(Controller.STATUS_META).observed_usec == _time_usec)
+	_controller.stop(_view)
+	_check("the prepared scale restores on stop", _at(1.0))
+	_start(1.0)
+	_controller.prepare_entry(_view, 1, _config)
+	_controller.tick(_view, 1, false, _config)
+	_check("cancel restores before a first sample", _at(1.0) and not _view.has_meta(Controller.STATUS_META))
+	_start(1.0)
+	_controller.prepare_entry(_view, 1, _config)
+	_view.scaling_3d_scale = 0.8
+	_frames(1, 20_000)
+	_check("a new viewport owner wins during loading", _at(0.8) and _reason() == "viewport_owner_changed")
+	_controller.stop(_view)
+	_check("stop preserves the new owner", _at(0.8))
+	Engine.max_fps = 30
+	_start(1.0)
+	_check("a capped entry warms its next legal step", _controller.prepare_entry(_view, 1, _config) and _at(0.85))
+	_check("paced restoration happens under cover", _controller.restore_paced_entry(_view)
+		and _at(1.0) and not _view.has_meta(Controller.STATUS_META))
+	_frames(1, 33_333)
+	_check("a capped flight begins at native size", _at(1.0) and _reason() == "warming")
+	_controller.stop(_view)
+	Engine.max_fps = 0
+	_start(1.0)
+	_until_reason("testing_higher_scale", 400, 20_000)
+	_frames(1, 320_000)
+	_until_reason("recovery_no_headroom", 140, 40_000)
+	_check("a costly native transition still rolls back", _at(0.92)
+		and _view.get_meta(Controller.STATUS_META).has("retry_native_after_usec"))
+	_frames(2400, 16_000)
+	_check("a costly native transition delays an optional repeat", _at(0.92))
+	_until_reason("testing_higher_scale", 1500, 16_000)
+	_check("native is available again after the cooldown", _at(1.0))
+	_controller.stop(_view)
+	Engine.max_fps = cap
 
 
 func _start(scale: float) -> void:

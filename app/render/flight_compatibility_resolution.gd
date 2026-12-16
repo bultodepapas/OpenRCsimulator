@@ -49,6 +49,9 @@ var _scales: Array[float] = []
 var _level := 0
 var _upper_steps := false
 var _awaiting_scaled_draw := false
+var _prepared := false
+var _crossing_native := false
+var _retry_native_after := 0
 var _written := -1.0
 var _parked := false
 var _last_draw := -1
@@ -67,6 +70,48 @@ var _trial_from := -1
 var _trial_reference_usec := 0.0
 
 
+## Stage one real scaled draw under the loading cover. No flight samples or
+## decision receipts until the same session actually becomes active.
+func prepare_entry(viewport: Viewport, flight_id: int, config: Dictionary) -> bool:
+	var target := int(config.get("dynamic_resolution_fps", 0))
+	if _viewport != null or flight_id == 0 or target <= 0 or not is_instance_valid(viewport) \
+			or viewport.scaling_3d_scale != 1.0:
+		return false
+	var now := int(clock_usec.call())
+	_pacing.changed(viewport, now, true)
+	_bind(viewport, flight_id, target)
+	if not _configure(viewport).is_empty() or _scales[-1] != 1.0:
+		stop(viewport)
+		return false
+	_prepared = true
+	_level = _scales.size() - 2
+	_written = _scales[_level]
+	viewport.scaling_3d_scale = _written
+	return true
+
+
+func entry_prepared() -> bool:
+	return _prepared
+
+
+## A paced session must return to full size before the loading cover goes away.
+## Report whether the caller should wait for a draw at the restored size.
+func restore_paced_entry(viewport: Viewport) -> bool:
+	if not _prepared or _starts_scaled():
+		return false
+	var restore: bool = is_instance_valid(viewport) and _viewport.get_ref() == viewport and _owns_write(viewport)
+	stop(viewport)
+	return restore
+
+
+func _bind(viewport: Viewport, flight_id: int, target: int) -> void:
+	_viewport = weakref(viewport)
+	_flight_id = flight_id
+	_target = target
+	_output = Reconstruction.viewport_output_size(viewport)
+	_reconstruction = viewport.get_meta(Reconstruction.POLICY_META, {})
+
+
 func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) -> void:
 	var target := int(config.get("dynamic_resolution_fps", 0))
 	if not is_instance_valid(viewport) or not active or flight_id == 0 or target <= 0:
@@ -82,11 +127,18 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 	)
 	if _pacing.changed(viewport, now, restart) or restart:
 		stop(viewport)
-		_viewport = weakref(viewport)
-		_flight_id = flight_id
-		_target = target
-		_output = output
-		_reconstruction = reconstruction
+		_bind(viewport, flight_id, target)
+		var reason := _configure(viewport)
+		if not reason.is_empty():
+			_park(viewport, reason)
+			return
+		_begin(viewport, now)
+	elif _prepared:
+		_prepared = false
+		if not _owns_write(viewport):
+			_written = -1.0
+			_park(viewport, "viewport_owner_changed")
+			return
 		_begin(viewport, now)
 	if _parked:
 		return
@@ -145,6 +197,9 @@ func stop(_current_viewport: Viewport) -> void:
 	_affordable_until.clear()
 	_scales.clear()
 	_upper_steps = false
+	_prepared = false
+	_crossing_native = false
+	_retry_native_after = 0
 	_awaiting_scaled_draw = false
 	_written = -1.0
 	_parked = false
@@ -180,22 +235,18 @@ func _clear_rejection_hint(viewport: Viewport) -> void:
 	_rejection = {}
 
 
-func _begin(viewport: Viewport, now: int) -> void:
-	_history_notifications = _history_count(viewport)
+func _configure(viewport: Viewport) -> String:
 	if (
 		not _reconstruction is Dictionary or _reconstruction.get("provider") != "native"
 		or viewport.scaling_3d_mode != Viewport.SCALING_3D_MODE_BILINEAR
 	):
-		_park(viewport, "native_bilinear_required")
-		return
+		return "native_bilinear_required"
 	var reason := Policy.pacing_reason(_target, _pacing.cap, _pacing.vsync, _pacing.refresh)
 	if not reason.is_empty():
-		_park(viewport, reason)
-		return
+		return reason
 	var ceiling := float(_reconstruction.get("scale", 0.0))
 	if not is_equal_approx(viewport.scaling_3d_scale, ceiling):
-		_park(viewport, "viewport_owner_changed")
-		return
+		return "viewport_owner_changed"
 	# If a limiter hides the required headroom, keep the original ladder.
 	# In particular a capped recovery needs evidence at the exact next size.
 	var headroom_fps := _target / _HEADROOM_RATIO
@@ -213,14 +264,22 @@ func _begin(viewport: Viewport, now: int) -> void:
 	if not _scales.is_empty():
 		_scales[-1] = ceiling
 	if _scales.size() < 2:
-		_park(viewport, "no_legal_scale_range")
-		return
+		return "no_legal_scale_range"
+	return ""
+
+
+func _starts_scaled() -> bool:
+	return _upper_steps and not _pacing.vsync and _scales[-2] == 0.92
+
+
+func _begin(viewport: Viewport, now: int) -> void:
+	_history_notifications = _history_count(viewport)
 	_level = _scales.size() - 1
 	_last_draw = int(draw_count.call())
 	_last_usec = now
 	# Move the first scaled draw to entry. With VSync, even a faster display
 	# can lock to a multiple of its refresh interval and hide spare capacity.
-	if _upper_steps and not _pacing.vsync and _scales[_level - 1] == 0.92:
+	if _starts_scaled():
 		_apply(viewport, _level - 1, now, "warming")
 		_awaiting_scaled_draw = true
 		return
@@ -240,6 +299,12 @@ func _sample(viewport: Viewport, now: int) -> void:
 	var previous := _last_draw
 	var interval := now - _last_usec
 	if drawn != previous:
+		# A large interval on the first draw across native can be setup work.
+		# Defer only discretionary returns to native. Never block a reduction,
+		# a rollback or recovery to a lower rung.
+		if _crossing_native and drawn == previous + 1 and interval > _interval_limit():
+			_retry_native_after = now + _AFFORDABILITY_USEC
+		_crossing_native = false
 		_last_draw = drawn
 		_last_usec = now
 	# A trial must end even when no usable interval arrives. Gaps cannot renew it.
@@ -274,7 +339,7 @@ func _sample(viewport: Viewport, now: int) -> void:
 	var budget := 1_000_000.0 / _target
 	_excess_usec += maxf(0.0, interval - budget)
 	# Filter the estimator only. Raw time still governs confidence and recovery.
-	if interval < 1000 or interval > maxf(100_000.0, budget * 4.0):
+	if interval < 1000 or interval > _interval_limit():
 		_discarded += 1
 		_discarded_usec += interval
 	else:
@@ -291,6 +356,10 @@ func _sample(viewport: Viewport, now: int) -> void:
 	_clear_samples()
 	_deadline = now + _COVERAGE_USEC
 	_decide(viewport, now, p75, budget)
+
+
+func _interval_limit() -> float:
+	return maxf(100_000.0, 4_000_000.0 / _target)
 
 
 func _window_summary(p75: int) -> Dictionary:
@@ -368,7 +437,8 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 		if _scales[_level] == 1.0 and next > _rejected_floor and _scales[next] == 0.92:
 			next -= 1
 		_apply(viewport, next, now, "testing_lower_scale")
-	elif _fast_windows >= recovery_windows and _level < _scales.size() - 1 and now >= _recover_after:
+	elif _fast_windows >= recovery_windows and _level < _scales.size() - 1 and now >= _recover_after \
+			and (_scales[_level + 1] != 1.0 or now >= _retry_native_after):
 		_trial_from = _level
 		_trial_mean_usec = _summary.mean_usec
 		_apply(viewport, _level + 1, now, "testing_higher_scale")
@@ -394,6 +464,7 @@ func _rollback(viewport: Viewport, now: int, reason: String) -> void:
 
 
 func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
+	_crossing_native = reason != "warming" and (_scales[_level] == 1.0 or _scales[level] == 1.0)
 	_level = level
 	_retry_mean_usec = 0.0
 	viewport.scaling_3d_scale = _scales[level]
@@ -442,6 +513,8 @@ func _publish(viewport: Viewport, state: String, reason: String) -> void:
 		saved_ceiling = _reconstruction.get("scale", 0.0) if _reconstruction is Dictionary else 0.0}
 	if not _summary.is_empty():
 		value.window = _summary
+	if _retry_native_after > value.observed_usec:
+		value.retry_native_after_usec = _retry_native_after
 	_status = value
 	viewport.set_meta(STATUS_META, value)
 	if reason == "no_measured_gain":

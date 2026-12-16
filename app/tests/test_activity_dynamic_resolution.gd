@@ -15,10 +15,17 @@ const Drone := preload("res://vehicles/multirotor/multirotor_scene.gd")
 
 class Shell extends AppRoot:
 	var drawable := true
+	var lose_focus_during_draw := false
+	var covered_scale := 0.0
 	func _ready() -> void:
 		set_process(false)
 	func _dynamic_resolution_window_ready() -> bool:
 		return drawable
+	func _flight_loading_draw() -> void:
+		_tick_flight_dynamic_resolution()
+		covered_scale = get_viewport().scaling_3d_scale
+		if lose_focus_during_draw:
+			_loading_focus_lost = true
 
 
 class TickRecorder extends RefCounted:
@@ -69,9 +76,47 @@ func run() -> void:
 	if shell._flight_dynamic_resolution != null or recorder.stops != 1:
 		printerr("Off must release exactly once")
 		failures += 1
+	await test_covered_entry()
 	shell.free()
 	print("Activity dynamic resolution: %d failed" % failures)
 	quit(failures)
+
+
+func test_covered_entry() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(1920, 1080)
+	root.add_child(view)
+	var launch := Shell.new()
+	view.add_child(launch)
+	launch.display_preferences = shell.display_preferences
+	var camera := Camera3D.new()
+	view.add_child(camera)
+	camera.make_current()
+	view.set_meta(AppRoot.Reconstruction.POLICY_META, {provider = "native", scale = 1.0})
+	var controller := AppRoot.FlightCompatibilityResolution.new()
+	launch._flight_dynamic_resolution = controller
+	launch.display_preferences.config.dynamic_resolution_fps = 30
+	launch._loading_active = true
+	launch.lose_focus_during_draw = true
+	var previous_cap := Engine.max_fps
+	Engine.max_fps = 0
+	var session := Node.new()
+	await launch._prepare_scaled_entry(session)
+	if not is_equal_approx(launch.covered_scale, 0.92) or view.scaling_3d_scale != 1.0 \
+			or controller.entry_prepared() or view.has_meta(controller.STATUS_META):
+		printerr("Focus loss during a covered draw must restore the scale without sampling")
+		failures += 1
+	launch.lose_focus_during_draw = false
+	launch._loading_focus_lost = false
+	Engine.max_fps = 30
+	await launch._prepare_scaled_entry(session)
+	if not launch.last_flight_loading.get("scaled_draw", {}).has("restore_usec") \
+			or launch.covered_scale != 1.0 or controller.entry_prepared():
+		printerr("The loading cover must remain through the capped native draw")
+		failures += 1
+	Engine.max_fps = previous_cap
+	session.free()
+	view.free()
 
 
 func test_flight(route: Node, session: Node, label: String) -> void:

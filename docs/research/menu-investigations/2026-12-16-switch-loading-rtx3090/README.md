@@ -24,7 +24,7 @@ The time goes to four places, in this order of importance:
 3. **Each build repeats work that cannot change during a session.** Instantiating a loaded scene takes 0.1–1.6 ms. The build around it takes 57–590 ms: SHA-256 of the model's dependency closure on every call (3–160 ms), procedural airframe generation (160–590 ms per build) and mesh readback for the parked shadow (30–290 ms).
 4. **Scene loads are slow and serialized.** Embedded Basis Universal textures are transcoded at load: 1.3–1.6 s for the Corsair, 2.0–2.3 s for Monster Car 2. One scene loads at a time and a load cannot be cancelled.
 
-The [optimization plan](#optimization-plan) orders the work by measured gain per effort. Steps A1–A3 and B1–B2 need no asset or engine change and should bring every revisit and every predicted neighbour to the retained-model class on desktop hardware.
+The [optimization plan](#optimization-plan) orders the work by measured gain per effort. The [first implemented steps](#first-implemented-steps) were measured on the same host the same day. Steps A1–A3 and B1–B2 need no asset or engine change and should bring every revisit and every predicted neighbour to the retained-model class on desktop hardware.
 
 ## Measurement boundary
 
@@ -253,6 +253,26 @@ Trim to the Low set on memory pressure, focus loss, minimise and before ray-trac
 
 Stop on a route once it meets the owning plan's targets.
 
+## First implemented steps
+
+The owning plan tracks these as [UI-39-S1 to S4 and S9](../../../plans/instant-home-vehicle-switching.md#7-desktop-follow-up-steps): verified presentation inputs reused within a process (B1, B2), a device-sized model cache (A1), build costs measured on the device (A3), idle builds of predicted models (A2) and a background load of the helicopter session script (E4).
+
+**Method.** The baseline was `4c02e3438`. The candidate was the same commit with these steps applied ([patch](bench/candidate-s1-s4-s9.patch)). Host, engine, renderer, probe, 60 FPS cap and VSync setting matched the study above. Every run used a fresh process and an empty private profile. A *returning* run started with the measured-cost file that the candidate's first run wrote, as a player's second session would. Runs executed once each in this order: baseline arrows, jumps and stock tour, then candidate arrows, arrows (returning), jumps (returning) and stock tour (returning). [Runs](ab-runs.csv) · [All timed inputs](ab-samples.csv)
+
+| Schedule | Baseline: hits, median, p95, total | Candidate, first session | Candidate, returning |
+| --- | --- | --- | --- |
+| 30 arrow steps, 400 ms dwell | 0/30 · 419 ms · 2,335 ms · 18.7 s | 16/30 · 36 ms · 1,917 ms · 10.5 s | 20/30 · 29 ms · 973 ms · 8.0 s |
+| 30 list jumps, 400 ms dwell | 7/30 · 325 ms · 3,084 ms · 17.7 s | – | 23/30 · 28 ms · 1,193 ms · 6.9 s |
+| 67 stock appearances, 200 ms dwell | 0/67 · 224 ms · 3,038 ms · 51.1 s | – | 2/67 · 168 ms · 1,694 ms · 33.6 s |
+
+- **Kept models.** The device limit resolved to 20. Every second-lap arrow step was a hit at 15–38 ms. Peak video memory at a matching draw rose from 1.9 to 2.5 GB on the arrow runs and from 2.2 to 4.0 GB on the stock tour, where twelve 180 MiB Corsair liveries stay resident.
+- **Startup.** The returning runs staged both neighbours under the loading cover (`ready_models` 2, 0.9 s of additional covered work). Their first two arrow steps drew in 65 ms. First Home took 7.5–7.9 s against 7.5 s in the baseline arrow run.
+- **Idle builds.** The first session measured cold builds of 49 ms to 1.06 s. Only the FPV quad and the MT8 truck fell under the 80 ms threshold, so only they were built during the 400 ms pauses. The other predictions need a 1.2 s pause. A first visit to an unpredicted vehicle still costs what it did.
+- **Verification reuse.** The stock tour reused 66 verified checks. The twelve alternate Corsair liveries fell from a 2.35 s to a 1.51 s median. Their remaining wait is the scene load. The arrow runs build each aircraft once and then keep it, so they reused none.
+- **Helicopter card.** The X-Cell card still took 447–498 ms. The background load waited for one second of idle time, which these schedules never allowed. The threshold was lowered afterwards to the stream's 400 ms idle step; that change is unmeasured.
+
+**Not covered.** One process per arm and schedule; no repeated pairs. Daytime only: at night, aircraft without a prepared light layout are not built in advance. No memory-pressure run on this 24 GB card; the fallback to three models is covered only by its focused test. No Compatibility, Linux, M1 or smaller-GPU runs. The full stock tour visits each appearance once, so it mainly measures verification reuse, not the cache.
+
 ## Limits
 
 - One host, one process per schedule, no paired baseline/candidate repetition. Use these numbers to rank costs, not as release percentiles.
@@ -274,5 +294,6 @@ The [bench directory](bench/) holds the disposable adapter used here. Its paths 
 3. Snapshot the clone with `testctl.py snapshot` and submit each script as a `checked` job with `"headless": false` and `"workload": "performance"`. [`drive.py`](bench/drive.py) wraps both. Without `--imports` every attempt imports the project first, which took several minutes here. This study copied the first attempt's `.godot` directory into the clone and used `--imports` afterwards.
 4. The running authority predated the `.cmd` snapshot fix (`5e9129ae3`), so `tools/godtest/godtest.cmd` was removed from the clone. With no native extension installed, an empty `app/.godot/extension_list.cfg` satisfies the snapshot.
 5. [`analyze.py`](bench/analyze.py) prints one report with stage intervals. [`export.py`](bench/export.py) writes the three CSV files from the reports in `out/`.
+6. For the [implemented-step comparison](#first-implemented-steps), [`setup_bench_ab.py`](bench/setup_bench_ab.py) adds returning-player variants that seed `user://home_preview_costs.cfg`. [`drive_ab.py`](bench/drive_ab.py) submits each arm with its own tree's client; the queue refuses a snapshot from another tree. [`export_ab.py`](bench/export_ab.py) writes the A/B CSV files.
 
 Each attempt copies the 4 GB snapshot. A failed attempt keeps that copy: the per-asset bench fails its verdict on the MT8 engine error above even though its report is complete. Two such copies filled the scratch volume during this study. Remove the `source` directory of your own failed attempts when you finish.

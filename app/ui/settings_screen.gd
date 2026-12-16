@@ -1942,8 +1942,8 @@ func _update_resolution_targets(viewport: Viewport, reason: String, compatibilit
 		if selected == 0:
 			explanation = tr("3D scale stays at %d%%. Choose an FPS target to let it adjust in flight.") % _draft.render_scale
 		else:
-			explanation = tr("In flight, the 3D scale adjusts up to %d%% to target %d FPS.") % [_draft.render_scale, selected]
-		if highest_available >= 60:
+			explanation = tr("In flight, the 3D scale changes automatically up to a maximum of %d%%.") % _draft.render_scale
+		if highest_available >= 60 and selected <= 60:
 			explanation += " " + tr("30 FPS favors detail. 60 FPS favors smoother motion.")
 	else:
 		hint = explanation

@@ -19,12 +19,14 @@ void rc_track_surface_finish(vec2 p, vec2 gx, vec2 gy, float view_distance_m,
 		* (1.0 - smoothstep(0.022, 0.13, footprint))
 		* smoothstep(0.18, 0.72, coverage);
 	vec2 fine_uv = (p + vec2(7.31, -3.74)) / 0.38;
-	vec3 fine_color = textureGrad(rc_dirt_albedo, fine_uv, gx / 0.38, gy / 0.38).rgb;
-	// Asset luminance is approximately 0.34 in sRGB, 0.10 in linear space.
-	float neutral = OUTPUT_IS_SRGB ? 0.34 : 0.10;
-	float gain = OUTPUT_IS_SRGB ? 0.68 : 1.2;
-	float grain = dot(fine_color, vec3(0.2126, 0.7152, 0.0722)) - neutral;
-	albedo *= clamp(1.0 + grain * gain * near_detail, 0.79, 1.22);
+	if (near_detail > 0.0) {
+		vec3 fine_color = textureGrad(rc_dirt_albedo, fine_uv, gx / 0.38, gy / 0.38).rgb;
+		// Asset luminance is approximately 0.34 in sRGB, 0.10 in linear space.
+		float neutral = OUTPUT_IS_SRGB ? 0.34 : 0.10;
+		float gain = OUTPUT_IS_SRGB ? 0.68 : 1.2;
+		float grain = dot(fine_color, vec3(0.2126, 0.7152, 0.0722)) - neutral;
+		albedo *= clamp(1.0 + grain * gain * near_detail, 0.79, 1.22);
+	}
 	if (near_detail > 0.001) {
 		vec3 fine_normal = textureGrad(rc_dirt_normal, fine_uv, gx / 0.38, gy / 0.38).rgb;
 		vec3 mapped = rc_project_normal(surface_normal, fine_normal, view_matrix, 0.30);

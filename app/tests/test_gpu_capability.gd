@@ -286,6 +286,21 @@ func _test_first_run() -> void:
 	for raw: String in cases:
 		_check("first-run settings for %s" % raw, AutoGraphicsPolicy.first_run(raw) == cases[raw], AutoGraphicsPolicy.first_run(raw))
 	var compatibility := {compatibility_adaptation_supported = true}
+	for adapter: String in ["Mesa Intel(R) UHD Graphics 630 (CFL GT2)", "NVIDIA GeForce RTX 3090", "AMD Radeon(TM) 890M Graphics"]:
+		_check("identified hardware offers manual Compatibility targets: " + adapter,
+			AutoGraphicsPolicy.compatibility_adaptation(GpuCapability.lookup(adapter)))
+	for adapter: String in ["Unknown GPU", "llvmpipe", "AMD Radeon Graphics (radeonsi, gfx9999, LLVM 21.0.0)"]:
+		_check("unverified and software devices keep fixed scale: " + adapter,
+			not AutoGraphicsPolicy.compatibility_adaptation(GpuCapability.lookup(adapter)))
+	_check("family matches alone do not enable manual adaptation",
+		not AutoGraphicsPolicy.compatibility_adaptation({"matched": true, "family_only": true, "class": "integrated"}))
+	for facts: Dictionary in [compatibility, {dynamic_resolution_supported = true}]:
+		var limited := AutoGraphicsPolicy.first_run("Intel(R) UHD Graphics 630", "Linux", 1.0, 24.0, facts)
+		_check("a 24 Hz screen keeps a usable fixed scale with default VSync",
+			limited.get("render_scale") == 75 and not limited.has("dynamic_resolution_fps"))
+		for hz: float in [29.97, -1.0]:
+			var allowed := AutoGraphicsPolicy.first_run("Intel(R) UHD Graphics 630", "Linux", 1.0, hz, facts)
+			_check("fractional or unknown refresh permits the 30 FPS recommendation", allowed.get("dynamic_resolution_fps") == 30)
 	for adapter: String in ["Mesa Intel(R) UHD Graphics 630 (CFL GT2)", "Intel HD Graphics 4600", "AMD Radeon RX Vega 11 Graphics", "NVIDIA GeForce GT 710"]:
 		var recommended := AutoGraphicsPolicy.first_run(adapter, "Linux", 1.0, 60.0, compatibility)
 		_check("identified lightweight hardware starts at independent low detail and 30 FPS adaptation: " + adapter,

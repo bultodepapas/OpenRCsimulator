@@ -19,6 +19,7 @@ const AircraftFlightShell := preload("res://render/aircraft_flight_shell.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
+const InputMemo := preload("res://render/presentation_input_memo.gd") # UI-39-S1
 const AIRSHIP_VISUAL_PATH := "res://vehicles/airship/airship_visual.gd"
 
 const STIK_ID := "jensen-das-ugly-stik-60"
@@ -77,7 +78,8 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 		helicopter.root.set_meta("aircraft_id", id)
 		return helicopter
 	var registry: Script = load("res://aircraft/model_registry.gd")
-	var resolved: Dictionary = registry.describe(family)
+	# UI-39-S1: the owners' checks run in full once per unchanged input set in this process.
+	var resolved: Dictionary = InputMemo.model(family)
 	if not resolved.get("ok", false):
 		push_error("Aircraft model contract: " + str(resolved.get("errors", [])))
 		return {}
@@ -99,7 +101,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	var paint_skin: String = livery_id if not custom_livery and not livery_id.is_empty() \
 			and VehiclePaint.contains(family, livery_id) else ""
 	var stock_livery: String = "" if custom_livery or not paint_skin.is_empty() else livery_id
-	var livery: Dictionary = registry.livery(manifest, stock_livery)
+	var livery: Dictionary = InputMemo.livery(str(resolved.manifest_sha256), manifest, stock_livery)
 	if not livery.get("ok", false):
 		push_error("Aircraft livery: " + str(livery.get("errors", [])))
 		return {}
@@ -118,7 +120,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	var data_path: String = str(Catalog.entry(id).get("data", ""))
 	var model: Dictionary = {}
 	if not data_path.is_empty():
-		var loaded: Dictionary = AircraftData.load_file(data_path)
+		var loaded: Dictionary = InputMemo.aircraft_data(data_path) # the propulsion record of AircraftData.load_file
 		if not loaded.get("ok", false):
 			airplane.root.free()
 			push_error("Aircraft data for presentation: " + str(loaded.get("errors", [])))
@@ -143,21 +145,12 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 		if is_finite(propeller_diameter_m) and propeller_diameter_m > 0.0:
 			shaft_diameter = propeller_diameter_m
 	airplane._scaled_propeller_visual = not glow.is_empty() or is_finite(shaft_diameter)
-	var customization: Dictionary
-	if registry.OVERLAY_FAMILIES.has(family):
-		var overlay_path := "res://aircraft/customization_overlay.gd"
-		if not ResourceLoader.exists(overlay_path):
-			airplane.root.free()
-			push_warning("Overlay customization resolver is unavailable.")
-			return {}
-		var overlay: Script = load(overlay_path)
-		if overlay == null or not overlay.has_method("describe_for_model"):
-			airplane.root.free()
-			push_warning("Overlay customization resolver cannot be loaded.")
-			return {}
-		customization = overlay.describe_for_model(family, str(resolved.manifest_sha256))
-	else:
-		customization = AircraftCustomization.describe_for_model(id, str(resolved.manifest_sha256))
+	var overlay_family: bool = registry.OVERLAY_FAMILIES.has(family)
+	var customization: Dictionary = InputMemo.customization(id, family, str(resolved.manifest_sha256), overlay_family)
+	if customization.get("resolver_missing", false):
+		airplane.root.free()
+		push_warning(str(customization.errors[0]))
+		return {}
 	if not customization.get("ok", false):
 		airplane.root.free()
 		push_error("Aircraft customization bindings: " + str(customization.get("errors", [])))

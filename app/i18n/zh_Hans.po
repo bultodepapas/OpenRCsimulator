@@ -14517,8 +14517,8 @@ msgstr "%d FPS（推荐）"
 msgid "3D scale stays at %d%%. Choose an FPS target to let it adjust in flight."
 msgstr "3D 渲染比例固定为 %d%%。选择目标帧率后，飞行时将自动调整比例。"
 
-msgid "In flight, the 3D scale adjusts up to %d%% to target %d FPS."
-msgstr "飞行时会自动调整 3D 渲染比例，最高为 %d%%，以尽量保持 %d FPS。"
+msgid "In flight, the 3D scale changes automatically up to a maximum of %d%%."
+msgstr "飞行时会自动调整 3D 渲染比例，最高为 %d%%。"
 
 msgid "30 FPS favors detail. 60 FPS favors smoother motion."
 msgstr "30 FPS 优先保留细节，60 FPS 优先保证流畅度。"

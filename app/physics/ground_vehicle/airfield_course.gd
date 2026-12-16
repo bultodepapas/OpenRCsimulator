@@ -199,8 +199,31 @@ static func prepare_road(course: Dictionary) -> Callable:
 	var geometry: Object
 	var rects: Variant = frozen.get("surface_rects", PackedFloat64Array())
 	var track: Variant = frozen.get("track", {})
+	if typeof(track) == TYPE_DICTIONARY and not track.is_empty() and not Track.surface_factors_are_valid(track):
+		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
 	if typeof(rects) == TYPE_PACKED_FLOAT64_ARRAY and typeof(track) == TYPE_DICTIONARY:
 		geometry = VehicleDynamics.prepare_airfield_geometry(rects, track)
+	# Only immutable, validated inputs can skip the per-point decoding of the terrain and overlay.
+	var lake: Variant = frozen.get("lake", {})
+	var wet: Variant = frozen.get("wet_bounds", PackedFloat64Array())
+	var rows: Variant = frozen.get("surface_rows")
+	var can_sample_dry: bool = geometry != null and geometry.has_method("sample_dry") \
+		and typeof(lake) == TYPE_DICTIONARY and typeof(wet) == TYPE_PACKED_FLOAT64_ARRAY \
+		and typeof(rows) == TYPE_ARRAY and rows.size() * GroundTerrain.SURFACE_STRIDE == rects.size() \
+		and GroundTerrain.is_valid_surface_table(rects)
+	if can_sample_dry:
+		var row_count: int = rows.size()
+		var track_mu := float(track.get("mu", 0.0))
+		var track_rolling := float(track.get("rolling", 0.0))
+		return func(north: float, east: float) -> Dictionary:
+			if (lake.is_empty() or _outside_lake_bank(lake, north, east)) and _outside_wet_bounds(wet, north, east):
+				var dry := VehicleDynamics.sample_dry_geometry(geometry, north, east,
+					DRY_PAVEMENT_MU, track_mu, track_rolling, row_count)
+				if not dry.is_empty():
+					var channels: PackedFloat64Array = dry[0]
+					return _road_result(frozen, north, east, track, int(channels[7]), channels[0], channels.slice(1, 4),
+						channels[4], channels[5], channels[6], dry[1], {})
+			return _sample(frozen, north, east, VehicleDynamics.sample_airfield_geometry(geometry, north, east))
 	return func(north: float, east: float) -> Dictionary:
 		return _sample(frozen, north, east, VehicleDynamics.sample_airfield_geometry(geometry, north, east))
 
@@ -268,11 +291,6 @@ static func _sample(course: Dictionary, north_m: float, east_m: float, geometry:
 	if offset < 0 or offset + GroundTerrain.SURFACE_STRIDE > rects.size():
 		return _invalid_sample()
 	var row_index := int(offset / GroundTerrain.SURFACE_STRIDE)
-	var surface_rows: Variant = course.get("surface_rows", [])
-	if typeof(surface_rows) != TYPE_ARRAY or row_index >= surface_rows.size() \
-			or typeof(surface_rows[row_index]) != TYPE_DICTIONARY:
-		return _invalid_sample()
-	var row: Dictionary = surface_rows[row_index]
 	var mu := DRY_PAVEMENT_MU * rects[offset + 4]
 	# The kernel applies model.rolling_resistance_coefficient before this surface multiplier.
 	var rolling := rects[offset + 5]
@@ -286,6 +304,19 @@ static func _sample(course: Dictionary, north_m: float, east_m: float, geometry:
 		rolling = lerpf(rolling, WetPhysics.MUD_ROLLING, float(wet.mud_fraction))
 	if not is_finite(mu) or mu <= 0.0 or not is_finite(rolling) or rolling < 0.0:
 		return _invalid_sample()
+	return _road_result(course, north_m, east_m, track, row_index, terrain[0], normal, mu, rolling,
+		coverage, str(overlay.feature_id), wet)
+
+
+## Both sampling paths use identical surface metadata, wall queries and overflow accounting.
+static func _road_result(course: Dictionary, north_m: float, east_m: float, track: Dictionary, row_index: int,
+		height: float, normal: PackedFloat64Array, mu: float, rolling: float, coverage: float,
+		feature_id: String, wet: Dictionary) -> Dictionary:
+	var surface_rows: Variant = course.get("surface_rows", [])
+	if typeof(surface_rows) != TYPE_ARRAY or row_index >= surface_rows.size() \
+			or typeof(surface_rows[row_index]) != TYPE_DICTIONARY:
+		return _invalid_sample()
+	var row: Dictionary = surface_rows[row_index]
 	var bounds_value: Variant = course.get("bounds", {})
 	var in_bounds := false
 	if typeof(bounds_value) == TYPE_DICTIONARY:
@@ -294,14 +325,14 @@ static func _sample(course: Dictionary, north_m: float, east_m: float, geometry:
 			and east_m >= float(bounds_value.get("east_min_m", INF)) \
 			and east_m <= float(bounds_value.get("east_max_m", -INF))
 	var result := {
-		"height_m": terrain[0],
+		"height_m": height,
 		"normal_ned": normal,
 		"mu": mu,
 		"rolling": rolling,
 		"surface_id": "rc_dirt" if coverage >= 0.5 else str(row.get("id", "outside")),
 		"in_bounds": in_bounds,
-		"feature_id": str(overlay.feature_id),
-		"feature_ids": [] if str(overlay.feature_id).is_empty() else [str(overlay.feature_id)],
+		"feature_id": feature_id,
+		"feature_ids": [] if feature_id.is_empty() else [feature_id],
 		"track_coverage": coverage,
 		"walls": Track.nearby_walls(track, north_m, east_m),
 	}
@@ -368,10 +399,14 @@ static func _wet_bounds(lake: Dictionary) -> PackedFloat64Array:
 	return bounds
 
 
+static func _outside_wet_bounds(bounds: PackedFloat64Array, north: float, east: float) -> bool:
+	return bounds.size() != 4 or north < bounds[0] or north > bounds[1] or east < bounds[2] or east > bounds[3]
+
+
 ## The same mean water datum and bed used by lake rendering. Waves are visual only.
 static func _wet_sample(course: Dictionary, north: float, east: float, ground_up: float, sampled_distance: float = NAN) -> Dictionary:
 	var bounds: PackedFloat64Array = course.get("wet_bounds", PackedFloat64Array())
-	if bounds.size() != 4 or north < bounds[0] or north > bounds[1] or east < bounds[2] or east > bounds[3]: return {}
+	if _outside_wet_bounds(bounds, north, east): return {}
 	var lake: Dictionary = course.lake
 	var distance := sampled_distance if is_finite(sampled_distance) else LakeSurface.shore_distance_validated(lake, north, east)
 	if distance < -WetPhysics.WET_QUERY_MARGIN_M: return {}

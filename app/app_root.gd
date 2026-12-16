@@ -192,6 +192,11 @@ var _preview_stream := HomePreviewStream.new()
 var home_preview_lookahead := DisplayServer.get_name() != "headless" and OS.get_environment("OPENRC_HOME_PREVIEW_STREAM") != "off"
 var home_cover_warmup_usec := HomePreviewStream.COVER_BUDGET_USEC
 var _next_preview_poll_msec := 0
+## UI-39-S9: the first helicopter selection compiled the rotorcraft session to check its weather admission
+## (0.4–0.8 s before the card updated on a 5900X). Load that script on a loader thread once Home is idle.
+const ROTORCRAFT_SESSION := "res://sim/helicopter_flight_session.gd"
+var _rotorcraft_prewarm := 0 # 0 not started, 1 loading, 2 finished
+var _rotorcraft_session_script: Script
 var _home_preview_startup := {}
 var _startup_targets := Callable()
 var _startup_selected_resource := ""
@@ -630,6 +635,9 @@ func _tick_flight_dynamic_resolution() -> void:
 			_flight_dynamic_resolution = FlightCompatibilityResolution.new()
 		else:
 			return
+	if _loading_active and _flight_dynamic_resolution is FlightCompatibilityResolution \
+			and _flight_dynamic_resolution.entry_prepared():
+		return
 	var session: Node
 	var running := false
 	if has_home and is_instance_valid(flight):
@@ -651,6 +659,31 @@ func _dynamic_resolution_window_ready() -> bool:
 	var window := get_window()
 	return window != null and window.mode != Window.MODE_MINIMIZED \
 		and DisplayServer.window_can_draw(window.get_window_id()) and bool(window_focus_probe.call())
+
+
+## Draw the scaled scene and sky once behind the opaque cover, while the
+## session is still held. Leave cadence measurement to the first active tick.
+func _prepare_scaled_entry(session: Node) -> void:
+	var controller := _flight_dynamic_resolution as FlightCompatibilityResolution
+	if controller == null or not is_instance_valid(session) or not _loading_active \
+			or _loading_cancelled or _loading_focus_lost or _loading_quit_requested \
+			or is_instance_valid(_flight_graphics_calibration) or not _dynamic_resolution_window_ready():
+		return
+	var viewport := get_viewport()
+	var camera := viewport.get_camera_3d()
+	if camera == null or not controller.prepare_entry(viewport, session.get_instance_id(), display_preferences.config):
+		return
+	var started := Time.get_ticks_usec()
+	var scale := viewport.scaling_3d_scale
+	await _flight_loading_draw()
+	last_flight_loading.scaled_draw = {scale = scale, wait_usec = Time.get_ticks_usec() - started,
+		same_camera = is_instance_valid(camera) and camera == viewport.get_camera_3d()}
+	if _loading_cancelled or _loading_focus_lost or _loading_quit_requested or not is_inside_tree():
+		controller.stop(viewport)
+	elif controller.restore_paced_entry(viewport):
+		var restored := Time.get_ticks_usec()
+		await _flight_loading_draw()
+		last_flight_loading.scaled_draw.restore_usec = Time.get_ticks_usec() - restored
 
 
 func _frame_generation_boundary(reason: String) -> void:
@@ -710,6 +743,38 @@ func _tick_preview_stream() -> void:
 		if direction == 0: direction = home.preview_direction
 		var key := "%d|%s|%s|%d" % [home_scene.get_instance_id(), vehicle, focus, direction]
 		_preview_stream.tick(_home_preview_resources, key, _next_roster_target.bind(vehicle, direction, focus), now)
+	_stage_idle_preview(now)
+	_prewarm_rotorcraft_session(now)
+
+
+func _prewarm_rotorcraft_session(now: int) -> void:
+	if _rotorcraft_prewarm == 2:
+		return
+	if _rotorcraft_prewarm == 0:
+		if ResourceLoader.has_cached(ROTORCRAFT_SESSION):
+			_rotorcraft_prewarm = 2
+		elif now - _preview_stream.context_since_msec >= HomePreviewStream.IDLE_MSEC and not home_scene.preview_pending:
+			_rotorcraft_prewarm = 1 if ResourceLoader.load_threaded_request(ROTORCRAFT_SESSION, "Script") == OK else 2
+		return
+	var status := ResourceLoader.load_threaded_get_status(ROTORCRAFT_SESSION)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	_rotorcraft_prewarm = 2
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		_rotorcraft_session_script = ResourceLoader.load_threaded_get(ROTORCRAFT_SESSION) as Script
+
+
+## UI-39-S4: build at most one predicted model per turn once its inputs are loaded and Home has stayed
+## on the same intent long enough. HomeScene decides capacity, residency and the idle time it needs.
+func _stage_idle_preview(now: int) -> void:
+	while not _preview_stream.ready.is_empty():
+		var target: Dictionary = _preview_stream.ready[0]
+		var outcome: String = home_scene.stage_idle_preview(str(target.vehicle), str(target.paint), now - _preview_stream.context_since_msec)
+		if outcome == "wait":
+			return
+		_preview_stream.ready.pop_front()
+		if outcome == "built":
+			return
 
 
 func _next_gallery_target(cursor: Dictionary, vehicle: String, index: int) -> Dictionary:
@@ -1301,6 +1366,8 @@ func _attach_activity_candidate(candidate: Node3D, departing_home: Control, stag
 	if staged:
 		if candidate.has_method("prepare_activity"):
 			await candidate.prepare_activity()
+		if is_inside_tree() and "session" in candidate and str(candidate.get("startup_error")).is_empty():
+			await _prepare_scaled_entry(candidate.session)
 		if not is_inside_tree():
 			return false
 		if _loading_cancelled:
@@ -2384,6 +2451,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	if staged:
 		# Let disposal and the fully configured paused candidate draw behind the opaque layer.
 		await _flight_loading_draw()
+		if not lesson:
+			await _prepare_scaled_entry(flight.session)
 		_remove_flight_loading_screen()
 		if flight.session != null:
 			flight.session.release("loading")
@@ -4937,6 +5006,9 @@ func _commit_return_to_workshop() -> void:
 
 func _exit_tree() -> void:
 	_flush_first_flight_hint()
+	if _rotorcraft_prewarm == 1:
+		ResourceLoader.load_threaded_get(ROTORCRAFT_SESSION) # drain the UI-39-S9 loader thread before release
+		_rotorcraft_prewarm = 2
 	if _flight_dynamic_resolution != null:
 		_flight_dynamic_resolution.stop(get_viewport())
 	if is_instance_valid(statistics_service):

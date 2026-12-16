@@ -700,11 +700,15 @@ func _test_adapter_review() -> void:
 	manual.max_fps = 60
 	manual.tree_detail = "off"
 	_check("manual cap and trees release ownership", store.save(manual) == OK)
-	DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run("NVIDIA GeForce RTX 3090", "Windows")
+	DisplayPreferences.first_run_defaults = AutoGraphicsPolicy.first_run("NVIDIA GeForce RTX 3090", "Windows", 1.0, 60.0,
+		{compatibility_adaptation_supported = true})
 	var original := FileAccess.get_file_as_string(PREFS)
 	store = DisplayPreferences.new(PREFS)
 	_check("different GPU keeps disk and running choices until review", store.apply_gpu_defaults(false, "rtx 3090") == OK
 		and store.config == manual and FileAccess.get_file_as_string(PREFS) == original)
+	_check("manual Compatibility support preserves the old target until the new GPU recommendation is kept",
+		store.config.dynamic_resolution_fps == 30 and store.config.render_scale == 75
+		and DisplayPreferences.recommended_defaults().dynamic_resolution_fps == 0)
 	var changes := store.adapter_review_changes()
 	_check("preview proposes the untouched GPU bundle and preserves manual settings", changes.get("render_scale") == 100
 		and changes.get("dynamic_resolution_fps") == 0 and changes.get("scene_detail") == "auto"

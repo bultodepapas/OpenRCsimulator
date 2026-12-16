@@ -32,6 +32,10 @@ const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const VehiclePreview := preload("res://ui/home_vehicle_preview.gd") # UI-39: RC cars, FPV quad, RC blimp
 const Conditions := preload("res://render/world/conditions.gd")
 const HomeRenderBudget := preload("res://render/home_render_budget.gd") # VQ-07h I2
+const Capacity := preload("res://ui/home_preview_capacity.gd") # UI-39-S2
+const BuildCosts := preload("res://ui/home_preview_build_costs.gd") # UI-39-S3
+const PreviewResources := preload("res://ui/home_preview_resources.gd")
+const CustomSkin := preload("res://aircraft/custom_skin.gd")
 
 ## Render-only parked presentation. Contact points come from the visual wheels/skids;
 ## the simulator's start state and aircraft configuration remain independent.
@@ -47,9 +51,16 @@ var sky_config: Dictionary = SkyConfig.defaults()
 var _lighting: Dictionary = {}
 var field_errors: PackedStringArray = PackedStringArray()
 
-# Bound retained geometry to the current Home: one visible model and two recent selections.
-const PREVIEW_MODEL_LIMIT := 3
+# Bound retained geometry to the current Home. Every device keeps at least this many models, one of them
+# visible; UI-39-S2 keeps more where memory allows (Capacity.limit()) and returns here under pressure.
+const PREVIEW_MODEL_LIMIT := Capacity.BASE
 const POSE_BUDGET_USEC := 2000
+## UI-39-S4: idle time before a predicted build. A build measured below QUICK_BUILD_USEC may start
+## after IDLE_QUICK_MSEC; any other, including an unmeasured one, waits IDLE_SLOW_MSEC.
+const QUICK_BUILD_USEC := 80_000
+const IDLE_QUICK_MSEC := 250
+const IDLE_SLOW_MSEC := 1200
+const IDLE_BUILD_LIMIT_USEC := 3_000_000
 var _preview_models: Dictionary = {}
 var _preview_geometry: Dictionary = {}
 var _preview_order: Array[String] = []
@@ -234,6 +245,8 @@ func preview_cached(id: String, paint: String) -> bool:
 ## also keeps their scripts, render callbacks and first draw out of startup.
 func stage_startup_preview(id: String, paint: String, deadline_usec: int) -> bool:
 	var cost := Descriptor.startup_cost_usec(id, paint)
+	if cost <= 0:
+		cost = BuildCosts.usec(id, paint) # UI-39-S3: measured on this device in an earlier session
 	if cost <= 0 or deadline_usec - Time.get_ticks_usec() < 2 * cost + 250000:
 		return false
 	var memory := OS.get_memory_info()
@@ -248,9 +261,10 @@ func stage_startup_preview(id: String, paint: String, deadline_usec: int) -> boo
 
 func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
 	var key := _preview_key(id, paint)
-	if _preview_models.size() >= PREVIEW_MODEL_LIMIT or _preview_models.has(key) or preview_pending or presentation_pending:
+	if _preview_models.size() >= Capacity.limit() or _preview_models.has(key) or preview_pending or presentation_pending:
 		return false
 	var before := OS.get_static_memory_usage()
+	var started := Time.get_ticks_usec()
 	var built := _build_model(id, paint)
 	if built.is_empty(): return false
 	var source := _parked_inputs(id, built, paint)
@@ -258,13 +272,45 @@ func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
 		built.root.free()
 		return false
 	var pose := _parked_pose(id, built, source)
-	var geometry := _parked_geometry(built, pose, source)
+	# The same parked shadow route as an interactive build of this appearance.
+	var geometry := _parked_geometry(built, pose, source, _shares_meshes(built))
+	BuildCosts.record(id, paint, Time.get_ticks_usec() - started)
 	if OS.get_static_memory_usage() - before > 64 * 1024 * 1024 or Time.get_ticks_usec() >= deadline_usec:
 		built.root.free()
 		return false
 	_preview_models[key] = built
 	_preview_geometry[key] = geometry
 	_preview_order.push_front(key)
+	return true
+
+
+## UI-39-S4: build a predicted stock appearance while Home is idle, so selecting it is a retained hit.
+## Returns "built", "wait" (not idle long enough yet) or "skip". It never loads a file on this thread,
+## never evicts a model to make room for a guess and stops under memory pressure. The build itself is
+## one synchronous call; the idle requirement grows with its measured cost.
+func stage_idle_preview(id: String, paint: String, idle_msec: int) -> String:
+	var key := _preview_key(id, paint)
+	if not is_inside_tree() or _preview_models.has(key) or CustomSkin.is_custom_id(paint) \
+			or _preview_models.size() >= Capacity.limit() or Capacity.pressure():
+		return "skip"
+	if preview_pending or presentation_pending:
+		return "wait"
+	var cost := BuildCosts.usec(id, paint)
+	if idle_msec < (IDLE_QUICK_MSEC if cost > 0 and cost <= QUICK_BUILD_USEC else IDLE_SLOW_MSEC):
+		return "wait"
+	if not inputs_resident(id, paint):
+		return "skip"
+	return "built" if _stage_detached(id, paint, Time.get_ticks_usec() + IDLE_BUILD_LIMIT_USEC) else "skip"
+
+
+## Whether building this appearance would read no file: its scene and stock paint maps are loaded.
+static func inputs_resident(id: String, paint: String) -> bool:
+	var scene := PreviewResources.home_path_for(id, paint)
+	if not scene.is_empty() and not ResourceLoader.has_cached(scene):
+		return false
+	for path: String in VehiclePaint.resource_paths(PreviewResources._paint_family(id), paint):
+		if not ResourceLoader.has_cached(path):
+			return false
 	return true
 
 
@@ -284,6 +330,7 @@ func _release_detached_previews() -> void:
 func show_aircraft(id: String, livery := "") -> bool:
 	var key := _preview_key(id, livery)
 	var retained := _has_preview(key)
+	var started := Time.get_ticks_usec()
 	var built: Dictionary = _preview_models[key] if retained else _build_model(id, livery)
 	if built.is_empty():
 		return false
@@ -302,14 +349,7 @@ func show_aircraft(id: String, livery := "") -> bool:
 	airplane.root.process_mode = Node.PROCESS_MODE_INHERIT
 	_preview_order.erase(key)
 	_preview_order.append(key)
-	if _preview_order.size() > PREVIEW_MODEL_LIMIT:
-		var evicted: String = _preview_order.pop_front()
-		var obsolete: Node3D = _preview_models[evicted].root
-		_preview_models.erase(evicted)
-		_preview_geometry.erase(evicted)
-		if obsolete.get_parent() == self:
-			remove_child(obsolete)
-		obsolete.queue_free()
+	_evict_previews()
 	var rotorcraft: bool = Catalog.is_rotorcraft(id)
 	if retained:
 		_presentation = _preview_geometry[key].presentation
@@ -318,12 +358,31 @@ func show_aircraft(id: String, livery := "") -> bool:
 		var source := _parked_inputs(id, built, livery)
 		_presentation = _parked_pose(id, built, source)
 		_preview_geometry[key] = _parked_geometry(built, _presentation, source)
+		BuildCosts.record(id, livery, Time.get_ticks_usec() - started)
 	Shadow.bind_model(_shadow, airplane.root, _preview_geometry[key].shape)
 	if not retained:
 		if rotorcraft:
 			HeliNightLights.attach(airplane)
 	_refresh_shown_presentation()
 	return true
+
+
+## Least recently shown first, down to the device limit, or to the base limit under memory pressure.
+## The model on show is always the most recent entry and is never evicted.
+func _evict_previews(limit := Capacity.limit()) -> void:
+	if _preview_order.size() > PREVIEW_MODEL_LIMIT and Capacity.pressure():
+		limit = PREVIEW_MODEL_LIMIT
+	while _preview_order.size() > maxi(1, limit):
+		var evicted: String = _preview_order.pop_front()
+		if evicted == _shown_key:
+			_preview_order.append(evicted)
+			continue
+		var obsolete: Node3D = _preview_models[evicted].root
+		_preview_models.erase(evicted)
+		_preview_geometry.erase(evicted)
+		if obsolete.get_parent() == self:
+			remove_child(obsolete)
+		obsolete.queue_free()
 
 
 ## Time and sky changes affect the parked model and its bound shadow, even while a new paint is loading.
@@ -568,6 +627,8 @@ static func discard_parked_preview() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _preview_order.size() > PREVIEW_MODEL_LIMIT and Capacity.pressure():
+		_evict_previews(PREVIEW_MODEL_LIMIT) # UI-39-S2: release extra models when memory is short
 	if what == NOTIFICATION_PREDELETE:
 		_live_homes -= 1
 		_release_detached_previews()
@@ -694,6 +755,7 @@ func _release_navigation(deferred := false) -> void:
 
 
 func _exit_tree() -> void:
+	BuildCosts.save()
 	_release_navigation(true)
 	_preview_generation += 1
 	_presentation_generation += 1
@@ -754,7 +816,9 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 		await _preview_frame
 		if not _current_preview(id, livery, generation): return
 	_trace_preview_stage(generation, "build")
+	var build_started := Time.get_ticks_usec()
 	var built: Dictionary = _build_model(id, livery)
+	var blocked_usec := Time.get_ticks_usec() - build_started
 	if built.is_empty():
 		_finish_preview(false)
 		return
@@ -770,6 +834,7 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 	var pose_started := Time.get_ticks_usec()
 	var source := _parked_inputs(id, built, livery)
 	var presentation := _parked_pose(id, built, source)
+	blocked_usec += Time.get_ticks_usec() - pose_started
 	if Time.get_ticks_usec() - pose_started >= POSE_BUDGET_USEC:
 		_trace_preview_stage(generation, "after_pose_wait")
 		await _preview_frame
@@ -777,8 +842,9 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 			_release_candidate(built.get("root"))
 			return
 	_trace_preview_stage(generation, "geometry")
-	var share := not Descriptor.built_is_custom(built) and OS.get_environment("OPENRC_HOME_MERGED_SHADOW") != "1"
-	var geometry := _parked_geometry(built, presentation, source, share)
+	var geometry_started := Time.get_ticks_usec()
+	var geometry := _parked_geometry(built, presentation, source, _shares_meshes(built))
+	BuildCosts.record(id, livery, blocked_usec + Time.get_ticks_usec() - geometry_started)
 	if Catalog.is_rotorcraft(id): HeliNightLights.attach(built)
 	if not geometry.has("prepared_light_layout") and not geometry.has("light_layout") and not vehicle and not Catalog.is_rotorcraft(id) and _needs_night_layout(lighting_config, Conditions.resolve()):
 		_trace_preview_stage(generation, "night_fit")
@@ -800,6 +866,10 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 	_preview_geometry[key] = geometry
 	_preview_candidate = null
 	_finish_preview(show_aircraft(id, livery))
+
+
+func _shares_meshes(built: Dictionary) -> bool:
+	return not Descriptor.built_is_custom(built) and OS.get_environment("OPENRC_HOME_MERGED_SHADOW") != "1"
 
 
 func _prepare_light_layout(model: Node3D, current: Callable) -> Dictionary:

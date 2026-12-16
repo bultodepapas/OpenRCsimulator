@@ -6,6 +6,7 @@ extends RefCounted
 ## this consolidation must reproduce it exactly; a policy change regenerates it and is reviewed as a diff.
 
 const GpuCapability := preload("res://render/gpu_capability.gd")
+const FlightResolutionPolicy := preload("res://render/flight_resolution_policy.gd")
 
 # --- Renderer: Automatic High (Forward+) ---------------------------------------------------------------------
 ## Extrapolated High GPU time at the screen's resolution (at least 1080p) must stay within this budget: rel 0.25
@@ -63,8 +64,10 @@ static func is_lightweight(gpu: Dictionary) -> bool:
 		or (kind == "integrated" and not str(gpu.get("id", "")).begins_with("apple_") and rel < MSAA_OFF_BELOW)
 
 
+## Manual Compatibility controls are available on identified hardware GPUs.
+## first_run() separately limits automatic enrollment to lightweight devices.
 static func compatibility_adaptation(gpu: Dictionary) -> bool:
-	return is_lightweight(gpu) and str(gpu.get("class", "")) != "software"
+	return not needs_fallback(gpu) and gpu.get("class", "") in ["integrated", "discrete", "laptop"]
 
 
 static func basic_settings_active(recommended: Dictionary, current: Dictionary) -> bool:
@@ -228,17 +231,22 @@ static func first_run(adapter: String, os_name: String = "", screen_scale: float
 	var low_end_discrete := gpu_class in ["discrete", "laptop"] and not needs_fallback(gpu) \
 		and float(gpu.rel) < SCENE_MEDIUM_BELOW
 	var uses_retina_metalfx := retina and bool(facts.get("metalfx_spatial_available", false))
+	# Fresh profiles and Restore use VSync. Do not suggest a target the menu blocks.
+	var target_available := FlightResolutionPolicy.pacing_reason(
+		LOW_GPU_DYNAMIC_TARGET, int(settings.get("max_fps", 0)), true, refresh_hz).is_empty()
 	if is_lightweight(gpu) and not retina:
 		settings.merge(BASIC_SETTINGS, true)
 		settings.merge(LIGHTWEIGHT_SETTINGS, true)
 		settings["render_scale"] = LOW_GPU_RENDER_SCALE
-		if bool(facts.get("dynamic_resolution_supported", false)) and compatibility_adaptation(gpu):
+		if not target_available or not compatibility_adaptation(gpu):
+			return settings
+		if bool(facts.get("dynamic_resolution_supported", false)):
 			settings["dynamic_resolution_fps"] = LOW_GPU_DYNAMIC_TARGET
 			settings["render_scale"] = LOW_GPU_DYNAMIC_CEILING
-		elif bool(facts.get("compatibility_adaptation_supported", false)) and compatibility_adaptation(gpu):
+		elif bool(facts.get("compatibility_adaptation_supported", false)):
 			settings["dynamic_resolution_fps"] = LOW_GPU_DYNAMIC_TARGET
 		return settings
-	if bool(facts.get("dynamic_resolution_supported", false)) and not uses_retina_metalfx \
+	if target_available and bool(facts.get("dynamic_resolution_supported", false)) and not uses_retina_metalfx \
 			and (gpu_class == "integrated" or low_end_discrete):
 		settings.merge({"dynamic_resolution_fps": LOW_GPU_DYNAMIC_TARGET, "render_scale": LOW_GPU_DYNAMIC_CEILING})
 	if needs_fallback(gpu) or gpu_class == "software" or float(gpu.rel) < SCENE_LOW_BELOW:

@@ -15344,8 +15344,8 @@ msgstr "%d FPS (consigliato)"
 msgid "3D scale stays at %d%%. Choose an FPS target to let it adjust in flight."
 msgstr "La scala 3D resta al %d%%. Scegli un obiettivo di FPS per adattarla in volo."
 
-msgid "In flight, the 3D scale adjusts up to %d%% to target %d FPS."
-msgstr "In volo la scala 3D varia fino al %d%% per cercare di mantenere %d FPS."
+msgid "In flight, the 3D scale changes automatically up to a maximum of %d%%."
+msgstr "In volo, la scala 3D si regola automaticamente fino a un massimo del %d%%."
 
 msgid "30 FPS favors detail. 60 FPS favors smoother motion."
 msgstr "30 FPS privilegia i dettagli. 60 FPS privilegia la fluidità."
