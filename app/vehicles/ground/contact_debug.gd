@@ -2,6 +2,7 @@
 extends MeshInstance3D
 const Frames = preload("res://render/frames.gd")
 var lines := ImmediateMesh.new()
+var _circle_offsets := {}
 
 func _init() -> void:
 	mesh = lines
@@ -21,6 +22,7 @@ func update_snapshot(state: PackedFloat64Array, model: Dictionary, telemetry: Di
 	lines.surface_begin(Mesh.PRIMITIVE_LINES)
 	for axis in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
 		_line(-axis * 0.025, axis * 0.025, Color.YELLOW)
+	var inverse := body.inverse()
 	var loads = telemetry.get("wheel_load_n", [0, 0, 0, 0])
 	var wall_contact = telemetry.get("wheel_wall_in_contact", PackedByteArray())
 	for i in 4:
@@ -29,12 +31,13 @@ func update_snapshot(state: PackedFloat64Array, model: Dictionary, telemetry: Di
 		var lateral: float = model.corner_y_m[i] + signf(model.corner_y_m[i]) * (sqrt(maxf(0, arm * arm - travel * travel)) - arm)
 		var down: float = model.cg_height_above_chassis_datum_m + model.wheel_center_rest_below_chassis_datum_m - travel
 		var hub := Vector3(lateral, -down, -model.corner_x_m[i])
-		var normal: Vector3 = body.inverse() * Vector3.UP
+		var normal := Vector3.UP
 		if road.is_valid():
 			var world_hub: Vector3 = global_transform * hub
 			var sample: Dictionary = road.call(-world_hub.z, world_hub.x)
 			var ned: PackedFloat64Array = sample.normal_ned
-			normal = body.inverse() * Vector3(ned[1], -ned[2], -ned[0])
+			normal = Vector3(ned[1], -ned[2], -ned[0])
+		normal = inverse * normal
 		var contact: Vector3 = hub - normal * model.tire_radius_m
 		_line(contact, contact + normal * minf(loads[i] * 0.006, 0.7), Color("74efcd"))
 		_circle(hub, model.tire_radius_m, Color("ff654d") if i < wall_contact.size() and wall_contact[i] else Color("7d9296"))
@@ -47,19 +50,28 @@ func update_snapshot(state: PackedFloat64Array, model: Dictionary, telemetry: Di
 	lines.surface_end()
 
 func _circle(center: Vector3, radius: float, color: Color) -> void:
-	for axis in 3:
+	if not _circle_offsets.has(radius):
+		# Bound the per-display cache even for changing experimental models.
+		if _circle_offsets.size() >= 32:
+			_circle_offsets.clear()
+		var offsets := PackedVector3Array()
+		offsets.resize(96)
+		var previous := Vector3(radius, 0, 0)
 		for i in 16:
-			var a := float(i) * TAU / 16.0
-			var b := float(i + 1) * TAU / 16.0
-			var p := Vector3(cos(a) * radius, sin(a) * radius, 0)
-			var q := Vector3(cos(b) * radius, sin(b) * radius, 0)
-			if axis == 1:
-				p = Vector3(p.x, 0, p.y)
-				q = Vector3(q.x, 0, q.y)
-			elif axis == 2:
-				p = Vector3(0, p.x, p.y)
-				q = Vector3(0, q.x, q.y)
-			_line(center + p, center + q, color)
+			var angle := float(i + 1) * TAU / 16.0
+			var point := Vector3(cos(angle) * radius, sin(angle) * radius, 0)
+			var j := i * 2
+			offsets[j] = previous
+			offsets[j + 1] = point
+			offsets[j + 32] = Vector3(previous.x, 0, previous.y)
+			offsets[j + 33] = Vector3(point.x, 0, point.y)
+			offsets[j + 64] = Vector3(0, previous.x, previous.y)
+			offsets[j + 65] = Vector3(0, point.x, point.y)
+			previous = point
+		_circle_offsets[radius] = offsets
+	lines.surface_set_color(color)
+	for offset: Vector3 in _circle_offsets[radius]:
+		lines.surface_add_vertex(center + offset)
 
 func _line(a: Vector3, b: Vector3, color: Color) -> void:
 	lines.surface_set_color(color)

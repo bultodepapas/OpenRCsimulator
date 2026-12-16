@@ -9,6 +9,65 @@ var checks := 0
 const NEUTRAL := {"throttle": 0.0, "steering": 0.0, "brake": 0.0, "reverse": false, "armed": true}
 var activity: Node3D
 
+const ContactDebug := preload("res://vehicles/ground/contact_debug.gd")
+const Session := preload("res://sim/ground_vehicle/session.gd")
+
+# Keep the original segment arithmetic as a byte-level mesh oracle.
+class DirectContacts extends ContactDebug:
+	func _circle(center: Vector3, radius: float, color: Color) -> void:
+		for axis in 3:
+			for i in 16:
+				var a := float(i) * TAU / 16.0
+				var b := float(i + 1) * TAU / 16.0
+				var p := Vector3(cos(a) * radius, sin(a) * radius, 0)
+				var q := Vector3(cos(b) * radius, sin(b) * radius, 0)
+				if axis == 1:
+					p = Vector3(p.x, 0, p.y)
+					q = Vector3(q.x, 0, q.y)
+				elif axis == 2:
+					p = Vector3(0, p.x, p.y)
+					q = Vector3(0, q.x, q.y)
+				_line(center + p, center + q, color)
+
+func _test_contacts() -> void:
+	var display := ContactDebug.new()
+	var direct := DirectContacts.new()
+	root.add_child(display)
+	root.add_child(direct)
+	for id in ["mt8-bisonte", "monster-car-2"]:
+		var session := Session.new()
+		var prepared := session.prepare_default({}, id)
+		check(prepared, id + " contacts fixture")
+		if prepared:
+			var model := session.model_snapshot()
+			var state := session.state_snapshot()
+			var telemetry := session.telemetry_snapshot()
+			for stage in 4:
+				if stage == 1:
+					display.visible = false
+					display.update_snapshot(state, model, telemetry)
+					check(display.lines.get_surface_count() == 0, id + " hidden display clears")
+					display.visible = true
+					telemetry.wheel_wall_in_contact = PackedByteArray([0, 1, 0, 1])
+					telemetry.hull_in_contact = [true]
+					telemetry.wheel_load_n = [0.0, 55.0, 8.0, 120.0]
+					state[13] += 0.002
+					state[0] += 1.2
+				if stage == 2:
+					model.hull_probe_radii_m[0] += 0.001
+					model.tire_radius_m += 0.003
+				var road := session._road if stage != 3 else Callable()
+				direct.update_snapshot(state, model, telemetry, road)
+				display.update_snapshot(state, model, telemetry, road)
+				var actual := display.lines.surface_get_arrays(0)
+				var expected := direct.lines.surface_get_arrays(0)
+				check(display.global_transform == direct.global_transform and var_to_bytes(actual) == var_to_bytes(expected)
+					and (DisplayServer.get_name() == "headless" or actual[Mesh.ARRAY_VERTEX].size() > 900),
+					"%s contact positions and colors match at stage %d" % [id, stage])
+		session.free()
+	display.free()
+	direct.free()
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -20,6 +79,7 @@ func check(ok: bool, description: String) -> void:
 
 func _run() -> void:
 	TranslationServer.set_locale("en")
+	_test_contacts()
 	activity = Activity.new()
 	activity.use_practice_fixture = true # Historical jump regression; production opens the shared airfield.
 	activity.enable_audio = false
