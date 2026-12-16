@@ -431,7 +431,7 @@ struct Host {
         if (batch.vertices) {
             if (precise && !display && !actor) params.vertices[1][3]=side;
             if (!display && actor) {
-                if (params.flags[0]) params.light[2] = params.inset[2];
+                if (params.flags[0]) actorProjection(params);
                 else params.flags[3]=10;
             }
             [encoder setVertexBuffer:batch.vertices offset:0 atIndex:1];
@@ -441,6 +441,7 @@ struct Host {
             for (auto range : batch.ranges) {
                 if (batch.withdrawn) break;
                 if (!display && !selected(range,params,actor)) continue;
+                maskRoof(range,params,display);
                 [encoder setCullMode:range.twoSided ? MTLCullModeNone :
                     params.flags[3]==(display ? 3u : 4u) ? MTLCullModeFront : MTLCullModeBack];
                 [encoder drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:range.count
@@ -596,7 +597,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     unsigned stamp = 0;
     const Frame empty{};
     const auto frames = wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases :
-                        mode=="apron-fade" ? 1 : model ? model->frames.size() : tape.frames.size();
+                        movingApron(mode) ? 1 : model ? model->frames.size() : tape.frames.size();
     for (unsigned pass=0; feed || pass<frames*capture.repetitions(); ++pass) {
         const unsigned i = feed || atlas || wreck ? 0 : capture ? pass%16 : pass;
         if (wreck && pass) {

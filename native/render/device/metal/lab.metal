@@ -234,9 +234,16 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                 float z = map.read(uint2(texel));
                 v = z < 1 && z < receiver ? 0 : 1;
                 if (d.flags.x) {
-                    float a = aircraft.read(uint2(texel));
+                    float2 at = apronTexel(float2(ground.x*d.light.y,ground.y),d.inset,size);
+                    if (abs(at.y-round(at.y))<1.0f/4096.0f) at.y=round(at.y);
+                    if (d.flags.w==14) at=texel;
+                    float a = 1;
+                    if (apronInside(at,size)) {
+                        float stored = aircraft.read(uint2(at));
+                        a = stored<1 && stored<apronRunway(at.x,d.inset,d.light,size) ? 0 : 1;
+                    }
                     float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w);
-                    v = fieldVisibility(v,a<1 && a<receiver ? 0 : 1,fade,d.flags.w==7);
+                    v = fieldVisibility(v,a,fade,d.flags.w==7);
                 }
             }
         }
@@ -256,7 +263,13 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             float nu = n.x*d.light.y-n.y*d.light.x;
             v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
             if (d.flags.x) {
-                float a = actorDepth(q.z,aircraft.read(uint2(address)),incident,shift.x,shift.y,nu,n.z);
+                float2 at = apronTexel(plane(in.world,d),d.inset,size);
+                if (d.flags.w==14) at=address;
+                float a = 1;
+                if (apronInside(at,size)) {
+                    float2 delta = (floor(at)+0.5f-at)*d.inset.z/size;
+                    a = actorDepth(q.z,aircraft.read(uint2(at)),incident,delta.x,delta.y,nu,n.z);
+                }
                 float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w);
                 v = fieldVisibility(v,a,fade,d.flags.w==7);
             }

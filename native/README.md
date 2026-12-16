@@ -253,7 +253,23 @@ Require the roof, ramp, self-shadow, dual mesh blockers and all three ground cas
 
 15 December 2026 · VQ-04b-S05 / 3.2. [Input digest](#regression-evidence) `4a1aa99f37ef4f36069afd01c153765533324382001e0f9315b0ead656322e63`. The full suites passed on Ángela (140/140, M1 Metal 2560×1600 offscreen) and Debian (145/145, Vulkan lavapipe 1920×1080 under Xvfb). On Ángel the 1080p Metal apron and horizon selection passed 17/17. On Uranio the RTX 3060 Ti passed 30/30 selected 1080p Vulkan checks with synchronization validation, including the apron sweep and matched incident. The two midpoints had 7,471 and 14,175 partially lit aircraft pixels on Ángela and 4,094 and 6,532 on lavapipe. Both backends rejected the lagged band.
 
-This prescribed sweep isolates a moving cutoff on identical grids. Independent fits, perspective, camera masks, live flight, contact quality, resource pressure and display performance remain open.
+This sweep isolates the cutoff on identical grids. Keep it as the baseline for the independent fit.
+
+### Independent apron grids
+
+Run `ctest --test-dir <build> -R '_apron_' --output-on-failure` on a device build. Each mode below repeats both headings of the [moving fade](#moving-field-fade). At each station compare the fitted image with the fallback from a forced 1 m request. Require identical linear RGB within every pair.
+
+- `apron-grid` keeps the 2 m field fixed. Project the final aircraft vertices, round the centre to the nearest texel and try spans in 125 mm increments. Recheck the uploaded fit with 10 mm to spare. These poses select 1.375 m at 22 distinct positions. Both D32 maps use 1024² texels and the same 4 m depth interval. Compute each tap, receiver plane and runway depth on its own grid. Outside the proven aircraft footprint and guard, skip the actor fetch. Still require 1,000 confirmed field-only ground samples outside the actor map per draw.
+- `apron-mask` removes the roof from the camera draw only. Require zero roof pixels and keep testing its shadow on the aircraft.
+- `apron-crop` raises clearance from 2 to 122 mm so the shadow extends past the ramp. Centre a 1.5 m orthographic view at X = −1.67 m. All aircraft vertices must lie beyond its right edge. Require zero aircraft pixels and at least 1,000 confirmed aircraft shadow samples each on the ramp and on runway clear of field shadows. This crop tests those two transfers only.
+
+Inject a missing actor origin, shared tap addresses, a roof missing from depth or an aircraft culled from depth. Require the corresponding ownership, visibility or draw failure. A startup error cannot pass a fault test.
+
+16 December 2026 · VQ-04b-S05 / 3.2 · [Input digest](#regression-evidence) `75578a4f209e7a8d583105ecbb0f1998c8424dc5c29fdb577d906d71a970eae0`. Ángela passed 147/147 Metal tests at 2560×1600. At 1920×1080 Ángel passed 24/24 selected Metal tests. On Uranio 63/63 selected tests passed with lavapipe and 27/27 with the RTX 3060 Ti. The runs used Metal API validation or Vulkan synchronization validation. These are correctness checks.
+
+On Ángel (M1 Metal) and Uranio (Vulkan lavapipe), at 1920×1080, the roof went from 33,698 visible pixels to zero. Both modes retained at least 12,313 roof-to-aircraft samples per image. With the aircraft out of view, the minima were 1,363 on the runway and 59,075 on the ramp across all 44 images on each device.
+
+This single directional light and fixed field do not cover moving world splits, perspective, changing camera masks during flight, contact quality, resource pressure or display performance.
 
 ## Stik phase search
 

@@ -56,9 +56,16 @@ void main() {
                 float depth = texelFetch(depthMap, tap, 0).r;
                 v = depth < 1.0 && depth < receiver ? 0.0 : 1.0;
 #ifdef STIK_SPLIT
-                float a = texelFetch(aircraftMap,tap,0).r;
+                vec2 at = apronTexel(vec2(ground.x*draw.light.y,ground.y),draw.inset,size.x);
+                if (abs(at.y-round(at.y))<1.0/4096.0) at.y=round(at.y);
+                if (draw.flags.w==14u) at=texel;
+                float a = 1.0;
+                if (apronInside(at,size.x)) {
+                    float stored = texelFetch(aircraftMap,ivec2(at),0).r;
+                    a = stored<1.0 && stored<apronRunway(at.x,draw.inset,draw.light,size.x) ? 0.0 : 1.0;
+                }
                 float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w);
-                v = fieldVisibility(v, a<1.0 && a<receiver ? 0.0 : 1.0, fade,draw.flags.w==7u);
+                v = fieldVisibility(v,a,fade,draw.flags.w==7u);
 #endif
             }
         }
@@ -99,7 +106,13 @@ void main() {
             float nu = n.x*draw.light.y-n.y*draw.light.x;
             v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
 #ifdef STIK_SPLIT
-            float a = actorDepth(q.z,texelFetch(aircraftMap,tap,0).r,incident,shift.x,shift.y,nu,n.z);
+            vec2 at = apronTexel(planeCoordinates(world),draw.inset,size.x);
+            if (draw.flags.w==14u) at=address;
+            float a = 1.0;
+            if (apronInside(at,size.x)) {
+                vec2 delta = (floor(at)+0.5-at)*draw.inset.z/size;
+                a = actorDepth(q.z,texelFetch(aircraftMap,ivec2(at),0).r,incident,delta.x,delta.y,nu,n.z);
+            }
             float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w);
             v = fieldVisibility(v,a,fade,draw.flags.w==7u);
 #endif

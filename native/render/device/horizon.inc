@@ -4,6 +4,19 @@ float reflectedCosine(float geometry, float shading) {
     return geometry > 0.0f ? max(0.0f, shading) : 0.0f;
 }
 
+// Both hard maps share the depth range, but each tap and receiver-plane
+// correction belong to that map's own snapped light-plane grid.
+H2 apronTexel(H2 point, H4 tile, float size) {
+    return ((point-tile.xy)/tile.z+0.5f)*size;
+}
+bool apronInside(H2 t, float size) {
+    return t.x>=0.0f && t.y>=0.0f && t.x<size && t.y<size;
+}
+float apronRunway(float column, H4 tile, H4 light, float size) {
+    float u = tile.x+((floor(column)+0.5f)/size-0.5f)*tile.z;
+    return 0.5f-u*light.x/(light.y*light.w);
+}
+
 // Orthographic apron depth runs from 0 to 32 m along the view axis.
 // A zero interval selects the fixed-fraction split control.
 float apronFade(float depth, H2 band, float fixedFade) {

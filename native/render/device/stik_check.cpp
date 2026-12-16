@@ -35,7 +35,7 @@ Point normal(View view, Vertex a, Vertex b, Vertex c) {
 // Intersect a ray through the actual map texel with the deformed triangle
 // plane. Recover the receiver from the independent camera raster and invert
 // each projection explicitly. Coordinates are relative to the same model CG.
-double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n, size_t& texel) {
+double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n, size_t& texel, ActorTile tile={}) {
     const double scale = double(view.width)/width;
     const double u = view.center+(x+.5-width/2)*scale, v = (y+.5-height/2)*scale;
     const double t = (.5-face.depth)*(view.altitude>0 ? 4 : 32);
@@ -45,15 +45,23 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
         p = {c*(u+view.slope*t), c*(t-view.slope*u),v};
     }
     const double lx = view.light_x, ly = view.light_y;
-    const int i = int(std::floor((1+p.x*ly-p.y*lx)*side/2));
+    const double pitch = double(tile.span)/side;
+    const int i = int(std::floor(side/2+(p.x*ly-p.y*lx-tile.u)/pitch));
     const int j = view.altitude>0 ?
         int(std::floor(side/2+int64_t(2*y+1-height)*std::lround(view.width*1000)*side/(4000.*width))) :
-        int(std::floor((1+p.z)*side/2));
-    if (i<0 || j<0 || i>=side || j>=side) throw std::runtime_error("Stik receiver outside map");
+        int(std::floor(side/2+(p.z-tile.v)/pitch));
+    if (i<0 || j<0 || i>=side || j>=side) {
+        if (tile.span==2) throw std::runtime_error("Stik receiver outside map");
+        // The preflight checked every actor vertex plus a hard-tap guard.
+        // No caster can cover this virtual border. Do not fetch the edge.
+        texel=side*side;
+        return 0;
+    }
     const double at = a.role>7 ? double(a.x)*n.x+double(a.y)*n.y+double(a.z)*n.z :
                       (double(a.x)*n.x+double(a.z)*n.z)*view.heading + n.y*(double(a.y)+view.lift) +
                       n.z*view.travel;
-    const double along = (at-(n.x*ly-n.y*lx)*((2*i+1.)/side-1)-n.z*((2*j+1.)/side-1))/(n.x*lx+n.y*ly);
+    const double U = tile.u+(i+.5-side/2)*pitch, V = tile.v+(j+.5-side/2)*pitch;
+    const double along = (at-(n.x*ly-n.y*lx)*U-n.z*V)/(n.x*lx+n.y*ly);
     const double z = .5-along/4;
     texel=j*side+i;
     return z;
@@ -71,6 +79,10 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
     projected.reserve(fixture.frames[pose].size());
     if (eye && snap && plane==EyePlane::Projected) original.reserve(fixture.frames[pose].size());
     for (auto p : fixture.frames[pose]) {
+        if (layer==Layer::Aircraft && p.role>7) {
+            projected.emplace_back(); // Preserve indices for the aircraft-only raster.
+            continue;
+        }
         const double x = p.role>7 ? p.x : double(p.x)*view.heading;
         const double zWorld = p.role>7 ? p.z : double(p.z)*view.heading + view.travel;
         const double y = p.role>7 ? p.y : double(p.y) + view.lift;
@@ -83,7 +95,8 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             const double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
             if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1)
                 throw std::runtime_error("incomplete Stik coverage");
-            q = {(1+u)*side/2, (1+zWorld)*side/2, z};
+            const auto tile = layer==Layer::Aircraft ? view.actor : ActorTile{};
+            q = {side/2+(u-tile.u)*side/tile.span, side/2+(zWorld-tile.v)*side/tile.span, z};
         }
         if (runway) {
             const double ground=x-(y+view.altitude)*view.light_x/view.light_y;
@@ -113,7 +126,10 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             q.x = quantize(q.x);
             q.y = quantize(q.y);
         }
-        if (!runway && !(q.x >= 0 && q.x < w && q.y >= 0 && q.y < h))
+        if (eye && view.crop) {
+            if (!std::isfinite(q.x+q.y) || (p.role<7 && q.x<w))
+                throw std::runtime_error("Stik caster intersects cropped camera");
+        } else if (!runway && !(q.x >= 0 && q.x < w && q.y >= 0 && q.y < h))
             throw std::runtime_error("clipped Stik projection");
         projected.push_back(q);
     }
@@ -136,6 +152,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
     const auto& idx = fixture.indices;
     auto range = fixture.surfaces.begin();
     for (size_t i = 0; i < idx.size(); i += 3) {
+        if (eye && view.hideRoof && fixture.frames[pose][idx[i]].role==8) continue;
         if (!runway && layer!=Layer::Combined && (fixture.frames[pose][idx[i]].role<7)!=(layer==Layer::Aircraft)) continue;
         auto a = projected[idx[i]], b = projected[idx[i+1]], c = projected[idx[i+2]];
         const double bx = b.x-a.x, by = b.y-a.y, cx = c.x-a.x, cy = c.y-a.y;
@@ -434,7 +451,8 @@ View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowS
 
 // Project every final caster before recording. Leave 10 mm for a hard fetch,
 // raster rounding and depth clear. The ground is receiver-only.
-float fitApron(const Fixture& fixture, unsigned pose, View v, bool small, bool noBackup) {
+ActorTile fitApron(const Fixture& fixture, unsigned pose, const View& v, bool fit, bool small, bool noBackup) {
+    double left=1, right=-1, bottom=1, top=-1;
     double actor = 0, field = 0;
     for (const auto& p : fixture.frames.at(pose)) {
         const bool moving = p.role<7;
@@ -444,17 +462,42 @@ float fitApron(const Fixture& fixture, unsigned pose, View v, bool small, bool n
         const double u = x*v.light_y-y*v.light_x;
         if (!(std::abs(u)<=.99 && std::abs(z)<=.99 && std::abs(x*v.light_x+y*v.light_y)<=1.99))
             throw std::runtime_error("Stik outside 2 m control");
+        if (moving) {
+            left=std::min(left,u);
+            right=std::max(right,u);
+            bottom=std::min(bottom,z);
+            top=std::max(top,z);
+        }
         auto& radius = moving ? actor : field;
         radius = std::max({radius,std::abs(u),std::abs(z)});
     }
-    const double requested = noBackup || small ? 1 : 2;
-    const bool failed = actor+.01>requested/2;
+    if (!(actor>0 && field>0 && left<right && bottom<top)) throw std::runtime_error("invalid Stik split control");
+    // Keep the field at the world origin. Fit the aircraft alone in 125 mm
+    // buckets. Recheck the actual snapped upload, including the hard tap guard.
+    auto tile = [&](double span) {
+        const double pitch=span/side;
+        auto snap = [&](double c) { return fit ? float(std::round(c/pitch)*pitch) : 0.f; };
+        return ActorTile{snap(std::midpoint(left,right)),snap(std::midpoint(bottom,top)),float(span)};
+    };
+    auto covers = [&](ActorTile t) {
+        const double radius = std::max({t.u-left,right-t.u,t.v-bottom,top-t.v});
+        return radius+.01<=t.span*.5;
+    };
+    double span = 2;
+    if (fit) {
+        span=1;
+        while (span<2 && !covers(tile(span))) span+=.125;
+    }
+    const auto request=tile(noBackup || small ? 1 : span);
+    const bool failed=!covers(request);
     if (failed && noBackup) throw std::runtime_error("1 m Stik map too small with no backup");
-    const double chosen = failed ? 2 : requested;
-    if (!(actor>0 && field>0 && chosen==2)) throw std::runtime_error("invalid Stik split control");
-    std::cout << "requested_m=" << requested << " backup=" << (chosen!=requested)
+    const auto chosen=failed ? tile(span) : request;
+    if (!covers(chosen) || (fit && !(chosen.span>1 && chosen.span<2)))
+        throw std::runtime_error("invalid Stik actor bucket");
+    std::cout << "requested_m=" << request.span << " backup=" << failed
               << " actor_radius_m=" << actor << " field_radius_m=" << field << ' ';
-    return float(chosen);
+    if (fit) std::cout << "fitted_span=" << chosen.span << " tile_u=" << chosen.u << " tile_v=" << chosen.v << ' ';
+    return chosen;
 }
 
 // Compare every linear RGB value in consecutive primary and fallback views.
@@ -555,18 +598,24 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         if (!directory.empty()) save(directory/("view-"+std::to_string(stamp)+".ppm"), color);
         return;
     }
-    auto reference = fixture.shadows ? raster(fixture, pose, view, false) : std::vector<Hit>{};
+    const bool fitted = view.actor.span!=2;
+    if (fitted && !(paired && view.sweep)) throw std::runtime_error("unexpected aircraft tile");
+    // Only identical grids admit the combined-map depth check. Keep the
+    // actor raster as the per-part depth reference on unequal grids.
+    std::vector<Hit> full, snappedFull, field, actor, gridField, gridActor;
+    if (fixture.shadows && !fitted) full=raster(fixture,pose,view,false);
+    const auto& reference = fitted ? actor : full;
     const double grid = std::ldexp(1., int(std::min(24u, subpixelBits)));
     const auto camera = raster(fixture, pose, view, true);
     const auto snappedEye = raster(fixture,pose,view,true,grid,Layer::Combined,PhaseSnap::Reference,eyePlane);
-    const auto snapped = fixture.shadows ? raster(fixture, pose, view, false, grid) : std::vector<Hit>{};
+    if (fixture.shadows && !fitted) snappedFull=raster(fixture,pose,view,false,grid);
+    const auto& snapped = fitted ? gridActor : snappedFull;
     std::vector<Hit> ground,gridGround;
     unsigned originalErrors=0;
     if (view.ground) {
         ground=raster(fixture,pose,view,false,0,Layer::Runway);
         gridGround=raster(fixture,pose,view,false,grid,Layer::Runway);
     }
-    std::vector<Hit> field, actor, gridField, gridActor;
     std::vector<float> combined;
     auto depth = fieldDepth;
     // Derive the expected station from submission order, independently
@@ -589,7 +638,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         gridActor = raster(fixture,pose,view,false,grid,Layer::Aircraft);
         unsigned badField=0, badActor=0;
         std::array<unsigned,7> seen{}, lostActor{};
-        combined.resize(depth.size());
+        if (!fitted) combined.resize(depth.size());
         for (size_t i=0; i<depth.size(); ++i) {
             if (!(fieldDepth[i]>=0 && fieldDepth[i]<=1 && actorDepth[i]>=0 && actorDepth[i]<=1))
                 throw std::runtime_error("invalid split depth");
@@ -600,6 +649,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 ++seen[actor[i].role];
                 lostActor[actor[i].role] += wrong;
             }
+            if (fitted) continue;
             combined[i] = std::min(fieldDepth[i],actorDepth[i]);
             if (std::min(field[i].depth,actor[i].depth)!=reference[i].depth)
                 throw std::runtime_error("inconsistent Stik split oracle");
@@ -611,7 +661,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         if (!seen[5]) throw std::runtime_error("missing independent strut witness");
         for (size_t r=1; r<seen.size(); ++r)
             if (lostActor[r]>4+seen[r]/20) throw std::runtime_error("Stik isolated part depth mismatch");
-        depth = combined;
+        if (fitted) depth = actorDepth;
+        else depth = combined;
     }
     // Evaluate the four binary cases independently of the shader formula.
     auto visibility = [&](bool worldBlocked, bool actorBlocked, double depth) {
@@ -626,7 +677,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     auto matches = [&](float a, float b) {
         return view.sweep && b>0 && b<1 ? std::abs(a-b)<=.00005f : a==b;
     };
-    unsigned both=0, fieldOnly=0, actorOnly=0;
+    unsigned both=0, fieldOnly=0, actorOnly=0, border=0, roofPixels=0;
     int snappedDiff = 0, eyeErrors = 0, snappedEyeErrors = 0, snappedGround = 0;
     int missed = 0, extra = 0, wrongDepth = 0, visible = 0, blocked = 0, wrongGround = 0;
     unsigned extraSelf=0, missingSelf=0, gridErrors=0, deviceErrors=0;
@@ -656,6 +707,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const int64_t numer = int64_t(2*y+1-height)*spanMM*side*5;
         const int64_t denom = 4LL*1000*3*width;
         const int v = int(std::floor(side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
+        const double actorPitch = double(view.actor.span)/side;
+        const int actorRow = fitted ? int(std::floor(side/2-view.actor.v/actorPitch+
+            double(numer)/(denom*view.actor.span*.5))) : v;
         for (int x = 0; x < width; ++x) {
             const auto sample = diagnostics.subspan(2*(y*width+x), 2);
             const bool shaded = fixture.receive && sample[0]<0;
@@ -677,6 +731,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             eyeErrors += mismatch(camera[y*width+x]);
             snappedEyeErrors += mismatch(snappedEye[y*width+x]);
             if (role != 7) {
+                if (view.crop && role<7) throw std::runtime_error("visible aircraft in cropped view");
+                roofPixels += role==8;
                 const auto& face = camera[y*width+x];
                 if (face.witness>=0 && !mismatch(face) && !mismatch(snappedEye[y*width+x])) {
                     ++lighting;
@@ -693,14 +749,21 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                         const double slope = (std::abs(n.x*view.light_y-n.y*view.light_x)+std::abs(n.z))/cosine;
                         const double ref = plane-(8e-6+4e-6*slope)/4;
                         auto occludes = [ref](double z) { return z<1 && z<ref; };
-                        const bool expectedShadow = occludes(reference[tap].depth);
+                        size_t at = tap;
+                        const double actorRef = fitted ?
+                            receiverPlane(view,x,y,face,point(0),n,at,view.actor)-(8e-6+4e-6*slope)/4 : ref;
+                        auto blocks = [&](double z) { return z<1 && z<actorRef; };
+                        const bool inside = at<actor.size();
+                        const bool a = inside && blocks(actor[at].depth);
+                        const bool deviceA = inside && blocks(actorDepth[at]);
+                        const bool expectedShadow = paired ? occludes(field[tap].depth) || a : occludes(reference[tap].depth);
                         // Keep the ideal fade independent of device depth.
                         const double axial = 32.*face.depth;
-                        const auto ideal = paired ? visibility(occludes(field[tap].depth),occludes(actor[tap].depth),axial)
+                        const auto ideal = paired ? visibility(occludes(field[tap].depth),a,axial)
                                                   : float(!expectedShadow);
-                        const auto rounded = paired ? visibility(occludes(gridField[tap].depth),occludes(gridActor[tap].depth),32.*snappedEye[y*width+x].depth)
+                        const auto rounded = paired ? visibility(occludes(gridField[tap].depth),inside && blocks(gridActor[at].depth),32.*snappedEye[y*width+x].depth)
                                                     : float(!occludes(snapped[tap].depth));
-                        const auto sampled = paired ? visibility(occludes(fieldDepth[tap]),occludes(actorDepth[tap]),32.*sample[1])
+                        const auto sampled = paired ? visibility(occludes(fieldDepth[tap]),deviceA,32.*sample[1])
                                                     : float(!occludes(depth[tap]));
                         const bool correct = matches(direct,ideal);
                         extraSelf += !correct && direct<ideal;
@@ -709,20 +772,25 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                         deviceErrors += !matches(direct,sampled);
                         errors[face.role] += !correct;
                         self += expectedShadow;
-                        if (fixture.fieldStart && expectedShadow && correct && matches(direct,sampled) && reference[tap].role==snapped[tap].role &&
-                            occludes(depth[tap]) && std::abs(depth[tap]-reference[tap].depth)<.00025) {
-                            const auto caster = reference[tap].role;
-                            const bool onlyField = caster>7 && (!paired || (!occludes(actor[tap].depth) &&
-                                !occludes(actorDepth[tap]) && occludes(fieldDepth[tap])));
-                            const bool onlyActor = caster<7 && (!paired || (!occludes(field[tap].depth) &&
-                                !occludes(fieldDepth[tap]) && occludes(actorDepth[tap])));
+                        if (fixture.fieldStart && expectedShadow && correct && matches(direct,sampled)) {
+                            const bool common = !fitted && reference[tap].role==snapped[tap].role &&
+                                occludes(depth[tap]) && std::abs(depth[tap]-reference[tap].depth)<.00025;
+                            const bool fieldMatch = fitted ? field[tap].role==gridField[tap].role &&
+                                std::abs(fieldDepth[tap]-field[tap].depth)<.00025 : common;
+                            const bool actorMatch = fitted ? inside && actor[at].role==gridActor[at].role &&
+                                std::abs(actorDepth[at]-actor[at].depth)<.00025 : common;
+                            const auto caster = fitted ? field[tap].role : reference[tap].role;
+                            const bool onlyField = fieldMatch && caster>7 && (!paired || (!a && !deviceA &&
+                                occludes(field[tap].depth) && occludes(fieldDepth[tap])));
+                            const bool onlyActor = actorMatch && (paired ? a && deviceA && !occludes(field[tap].depth) &&
+                                !occludes(fieldDepth[tap]) : caster<7);
                             if (paired && face.role<7 && onlyField) {
                                 ++fieldHits;
                                 fieldShadows += direct<1;
                                 partialHits += direct>.01f && direct<.99f;
                             }
-                            jointHits += paired && occludes(actor[tap].depth) && occludes(field[tap].depth)
-                                && occludes(actorDepth[tap]) && occludes(fieldDepth[tap]);
+                            jointHits += paired && actorMatch && fieldMatch && a && deviceA &&
+                                occludes(field[tap].depth) && occludes(fieldDepth[tap]);
                             roof += onlyField && caster==8 && face.role<7;
                             wall += onlyField && caster==10 && face.role<7;
                             ramp += onlyActor && face.role==9;
@@ -757,11 +825,18 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             if (inside) {
                 const auto tap = v*side+u;
                 if (paired) {
-                    const bool w = field[tap].depth<plane, a = actor[tap].depth<plane;
+                    const int col = fitted ? int(std::floor(side/2+(receiverX*view.light_y-view.actor.u)/actorPitch)) : u;
+                    const bool covered = col>=0 && col<side && actorRow>=0 && actorRow<side;
+                    const int at = actorRow*side+col;
+                    const double centerU = view.actor.u+(col+.5-side/2)*actorPitch;
+                    const double actorPlane = fitted ? std::min(1.,.5-centerU*view.light_x/(4*view.light_y)) : plane;
+                    const bool w = field[tap].depth<plane, a = covered && actor[at].depth<actorPlane;
                     const double axial = 16-.8*(y+.5-height/2)*view.width/(.6*width);
                     ideal = visibility(w,a,axial);
-                    rounded = visibility(gridField[tap].depth<plane,gridActor[tap].depth<plane,axial);
-                    if (matches(sample[1],ideal) && ideal==rounded && (fieldDepth[tap]<plane)==w && (actorDepth[tap]<plane)==a) {
+                    rounded = visibility(gridField[tap].depth<plane,covered && gridActor[at].depth<actorPlane,axial);
+                    if (matches(sample[1],ideal) && ideal==rounded && (fieldDepth[tap]<plane)==w &&
+                        (covered && actorDepth[at]<actorPlane)==a) {
+                        border += !covered && w;
                         both += w && a;
                         fieldOnly += w && !a;
                         actorOnly += a && !w;
@@ -787,6 +862,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         std::cout << " run=" << pose/6+1 << " tick=" << sample.tick << " east_m=" << sample.east << " height_m=" << -sample.down;
     }
     if (view.sweep) std::cout << " partial_actor=" << partialHits;
+    if (view.crop) std::cout << " off_camera=1";
+    if (fitted) std::cout << " outside_actor=" << border << " roof_pixels=" << roofPixels;
     if (view.ground) std::cout << " tile_reference_errors=" << originalErrors;
     if (paired)
         std::cout << " field_actor_active=" << fieldShadows << "/" << fieldHits
@@ -811,11 +888,16 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     // Account for subpixel snapping and ties independently of total silhouette area.
     if (fixture.shadows && !hits[5]) throw std::runtime_error("no observable nose strut");
     if (snappedEyeErrors > 150) throw std::runtime_error("Stik camera mismatch");
-    if (paired && (extraSelf+missingSelf>5+tested/1000 || wrongGround>500 || actorOnly<1000 || fieldOnly<1000 || both<1000))
+    if (paired && (extraSelf+missingSelf>5+tested/1000 || wrongGround>500 || actorOnly<1000 ||
+                   (!view.crop && (fieldOnly<1000 || both<1000))))
         throw std::runtime_error("Stik split visibility mismatch");
+    if (view.crop && (!fitted || roofPixels || visible<1000 || ramp<1000))
+        throw std::runtime_error("missing off-camera Stik shadow");
+    if (fitted && !view.crop && (border<1000 || (view.hideRoof ? roofPixels!=0 : roofPixels<1000)))
+        throw std::runtime_error("missing independent Stik coverage");
     if (fixture.receive && (tested<100 || extraSelf+missingSelf>5+tested/1000))
         throw std::runtime_error("Stik self-shadow mismatch");
-    if (fixture.fieldStart) {
+    if (fixture.fieldStart && !view.crop) {
         const bool low = view.light_y<.1f;
         const bool requireRoof = view.travel==0 || view.sweep;
         const bool endpoint = !view.sweep || std::abs(step)==5;

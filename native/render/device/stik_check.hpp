@@ -6,12 +6,16 @@
 
 namespace shadows::stik {
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron);
+struct ActorTile {
+    float u = 0, v = 0, span = 2;
+};
 struct View {
     float light_x, light_y, center, width, lift, heading, travel, altitude = 0, slope = 0, fade = 0;
-    bool ground = false, sweep = false;
+    bool ground = false, sweep = false, hideRoof = false, crop = false;
+    ActorTile actor{};
 };
 View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowSun=false);
-float fitApron(const Fixture&, unsigned pose, View view, bool small, bool noBackup);
+ActorTile fitApron(const Fixture&, unsigned pose, const View&, bool fit, bool small, bool noBackup);
 struct FadePair {
     std::vector<float> rgb;
     void check(bool backup, std::span<const float> color);
