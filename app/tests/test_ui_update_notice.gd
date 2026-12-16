@@ -386,33 +386,40 @@ func _route() -> void:
 	settings.close()
 	await ui.settle()
 	await ui.close_app(app)
-	# Opt-out in the settings file: no checker at all.
-	var prefs: Dictionary = Preferences.load_from(PREFS)
-	prefs.check_updates = false
-	_check("preference saved", Preferences.save_to(PREFS, prefs) == OK and Preferences.load_from(PREFS).check_updates == false)
+	# Neither saved choice is trusted until the startup read succeeds.
 	var lock := PREFS + Preferences.PreferencesFile.LOCK_SUFFIX
-	var accepted := FileAccess.get_file_as_bytes(PREFS)
-	var before_lock := server.requests.size()
-	_check("hold the profile lock during Home startup", DirAccess.make_dir_absolute(lock) == OK)
-	var busy: Node = _new_app()
-	busy.update_check_url = server.url()
-	busy.update_running_version = "0.1.0-rc6"
-	root.add_child(busy)
-	await ui.settle()
-	for frame: int in 12:
-		server.poll()
-		await process_frame
-	_check("busy startup never opts into automatic checks or cached notices", busy.update_checker == null
-		and server.requests.size() == before_lock and busy.home.update_notice == null
-		and not busy.preferences.writable and not busy._update_settings_state().check_automatically)
-	busy.check_updates_now()
-	await _wait_idle(busy, server)
-	_check("busy startup allows just the explicit manual request", not busy.update_checker.automatic
-		and server.requests.size() == before_lock + 1)
-	await ui.close_app(busy)
-	DirAccess.remove_absolute(lock)
-	_check("contention preserves the opt-out bytes", FileAccess.get_file_as_bytes(PREFS) == accepted
-		and not Preferences.load_from(PREFS).check_updates)
+	for automatic in [true, false]:
+		var prefs: Dictionary = Preferences.load_from(PREFS)
+		prefs.check_updates = automatic
+		_check("automatic preference saved", Preferences.save_to(PREFS, prefs) == OK
+			and Preferences.load_from(PREFS).check_updates == automatic)
+		var accepted := FileAccess.get_file_as_bytes(PREFS)
+		var before_lock := server.requests.size()
+		_check("hold the profile lock during Home startup", DirAccess.make_dir_absolute(lock) == OK)
+		var busy: Node = _new_app()
+		busy.update_check_url = server.url()
+		busy.update_running_version = "0.1.0-rc6"
+		root.add_child(busy)
+		await ui.settle()
+		for frame: int in 12:
+			server.poll()
+			await process_frame
+		_check("busy startup never opts into automatic checks or cached notices", busy.update_checker == null
+			and server.requests.size() == before_lock and busy.home.update_notice == null
+			and not busy.preferences.writable and not busy._update_settings_state().check_automatically)
+		_check("startup leaves the unknown owner's lock intact", DirAccess.dir_exists_absolute(lock))
+		DirAccess.remove_absolute(lock)
+		_check("release cannot make session defaults overwrite the saved profile",
+			Preferences.save_to(PREFS, busy.preferences) == ERR_FILE_NO_PERMISSION)
+		busy.check_updates_now()
+		await _wait_idle(busy, server)
+		_check("busy startup allows just the explicit manual request", not busy.update_checker.automatic
+			and server.requests.size() == before_lock + 1)
+		await ui.close_app(busy)
+		var reopened := Preferences.load_from(PREFS, true)
+		_check("the next startup recovers the saved update choice byte for byte",
+			FileAccess.get_file_as_bytes(PREFS) == accepted and reopened.writable and reopened.check_updates == automatic)
+
 	var requests_before := server.requests.size()
 	var quiet: Node = _new_app()
 	quiet.update_check_url = server.url()
