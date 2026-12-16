@@ -87,7 +87,7 @@ python3 tools/ci/schedule_model.py \
 
 ### Compact capture diagnostics
 
-Every full visual run also attempts a separate `capture-diagnostics` artifact, including failures. The helper prioritizes failed checked reports/logs, UI comparison images/sidecars and lighting metrics before other reports/logs and JSON/TSV. It excludes the same mutation/history/cache trees as the shadow inventory and caps payload at 64 MiB and each file at 4 MiB; `diagnostics-index.json` lists included hashes and size omissions. This is a best-effort review aid, never a complete receipt or qualification result. Preparation/upload are optional; the full raw capture upload below remains required. Hosted transfer/extraction and reconstruction still require a real artifact round trip.
+Every full visual run also attempts a separate `capture-diagnostics` artifact, including failures. Open `index.html` locally for [paired review](../../docs/tools/graphics.md#visual-capture-suite). The helper prioritizes failed checked reports/logs, timings, paired images/sidecars and lighting metrics before other reports/logs and JSON/TSV. It excludes the same mutation/history/cache trees as the shadow inventory and caps payload at 64 MiB and each file at 4 MiB; `diagnostics-index.json` lists included hashes and size omissions. This is a best-effort review aid, never a complete receipt or qualification result. Preparation/upload are optional; the full raw capture upload below remains required. Hosted transfer/extraction and reconstruction still require a real artifact round trip.
 
 ### Capture artifact reconstruction
 

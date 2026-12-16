@@ -142,6 +142,10 @@ elif args:
                 write(Path(target) / summaries[script], json.dumps(data))
             else:
                 write(Path(target) / summaries[script])
+        if target and script in ('check_surfaces.py', 'check_stripes.py'):
+            names = ('disabled-surface-app', 'unfiltered-stripe-app') if script == 'check_surfaces.py' else ('raw-app',)
+            for name in names:
+                write(Path(target) / f'{name}-import-mode.log', 'seeded\n' if env.get('L9C_SEED_IMPORTS') == '1' else 'cold\n')
         if target and script == 'check_grass_seam.py':
             write(target)
         if script == 'scenario.sh':
@@ -212,6 +216,13 @@ class InventoryVolatilityTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding='utf-8')
         return receipts.tree_inventory(root)
+
+    def test_mutation_import_mode_uses_exact_log_bytes(self):
+        import hashlib
+        files = {f"{app}-import-mode.log": {"sha256": hashlib.sha256(mode).hexdigest()}
+                 for app, mode in zip(receipts.MUTATION_APPS, (b"seeded\n", b"fallback\n", b"cold\n"))}
+        self.assertEqual(list(receipts.mutation_modes(files).values()), ["seeded", "fallback", "cold"])
+        self.assertEqual(set(receipts.mutation_modes({}).values()), {"unknown"})
 
     def test_volatile_paths_keys_and_trees_are_declared_and_normalized(self):
         with tempfile.TemporaryDirectory() as left_dir, tempfile.TemporaryDirectory() as right_dir:
@@ -386,7 +397,7 @@ class CaptureGroupsTests(unittest.TestCase):
         self.log = self.root / "commands.jsonl"
         excluded = ('OPENRC_', 'GODOT_', 'MESA_', 'LIBGL_', 'GALLIUM_', 'LP_', 'VK_')
         self.env = {key: value for key, value in os.environ.items() if not key.startswith(excluded)}
-        self.env.update(PATH=f"{self.bin}:{os.environ['PATH']}", FAKE_ROOT=str(self.root),
+        self.env.update(L9C_SEED_IMPORTS="0", PATH=f"{self.bin}:{os.environ['PATH']}", FAKE_ROOT=str(self.root),
                         OPENRC_TESTQUEUE_ROOT=str(self.root / "private-queue-state"),
                         FAKE_APP=str(self.app), FAKE_LOG=str(self.log),
                         FAKE_TEST_PYTHON=sys.executable, FAKE_STUB=str(stub),
@@ -460,6 +471,8 @@ class CaptureGroupsTests(unittest.TestCase):
         self.assertFalse((output / 'run-manifest.json').exists())
         self.assertIn('ground\t', (output / 'timings.tsv').read_text())
         self.assertIn('fail (12)', (output / 'timings.tsv').read_text())
+        self.assertIn('ground:stripes', result.stderr)
+        self.assertRegex((output / 'check-times.tsv').read_text(), r'ground:stripes\t[0-9]+\tfail \(12\)')
 
     def test_pixel_suite_with_zero_checks_fails_the_quality_group(self):
         self.env['FAKE_PIXEL_CHECKS'] = '0'
@@ -741,7 +754,7 @@ assert capture_groups.TREELINE_CASES == [case.case_id for case in treeline_reada
         final = self.reduce(parts, commit, results / 'restored.json')
         self.assertEqual(final.returncode, 0, final.stderr)
 
-    def inventory(self, root, output, group='all', run_id=''):
+    def inventory(self, root, output, group='all', run_id='shadow-1'):
         return subprocess.run([sys.executable, str(self.root / 'tools/ci/capture_groups.py'), 'inventory',
             '--repo', str(self.root), '--root', str(root), '--group', group, '--run-id', run_id,
             '--godot', str(self.bin / 'godot'), '--visual-python', str(self.bin / 'python3'),
@@ -755,7 +768,8 @@ assert capture_groups.TREELINE_CASES == [case.case_id for case in treeline_reada
     def test_shadow_groups_compare_every_output_with_the_full_run(self):
         commit = self.prepare_receipts()
         results = self.root / 'results'
-        full, full_out, _ = self.run_capture(self.current)
+        with mock.patch.dict(self.env, L9C_SEED_IMPORTS="1"):
+            full, full_out, _ = self.run_capture(self.current)
         self.assertEqual(full.returncode, 0, full.stderr + full.stdout)
         result = self.inventory(full_out, results / 'full.json')
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -764,22 +778,24 @@ assert capture_groups.TREELINE_CASES == [case.case_id for case in treeline_reada
         for group in GROUPS:
             run, output, _ = self.run_capture(self.current, group, run_id='shadow-1')
             self.assertEqual(run.returncode, 0, f'{group}: {run.stderr}{run.stdout}')
-            shadow = results / group
+            lane = 'a' if group in ('ground', 'quality', 'scenario') else 'b'
+            shadow = results / lane / group
             shadow.mkdir(parents=True)
             shutil.copyfile(output / receipts.RECEIPT, shadow / receipts.RECEIPT)
             result = self.inventory(output, shadow / receipts.INVENTORY, group, 'shadow-1')
             self.assertEqual(result.returncode, 0, result.stderr)
             shadows.append(shadow)
         self.assertNotIn('landscape-counters.txt',
-                         json.loads((results / 'ui' / receipts.INVENTORY).read_text())['files'])
+                         json.loads((results / 'b' / 'ui' / receipts.INVENTORY).read_text())['files'])
 
         accepted = self.compare(results / 'full.json', shadows, results / 'accepted.json', commit)
         self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
         report = json.loads((results / 'accepted.json').read_text())
         self.assertIs(report['equivalent'], True)
         self.assertIs(report['production_qualified'], False)
+        self.assertTrue(report['seeded_vs_cold'])
         self.assertGreater(report['counts']['log']['normalized'], 0, 'absolute output paths must normalize')
-        self.assertEqual(sum(c['different'] for c in report['counts'].values()), 0)
+        self.assertEqual(sum(c['different'] for c in report['counts'].values()), len(receipts.MUTATION_APPS))
 
         def rejected(label, groups=shadows, commit=commit, run_id='shadow-1', code=1, contains=None):
             destination = results / f'{label}.json'
@@ -793,6 +809,20 @@ assert capture_groups.TREELINE_CASES == [case.case_id for case in treeline_reada
         rejected('duplicate', shadows + [shadows[0]], code=2, contains='duplicated group')
         rejected('wrong-commit', commit='0' * 40, contains='clean expected commit')
         rejected('stale-run', run_id='shadow-2', contains='wrong run ID')
+        timings = report['timings_seconds']
+        self.assertEqual(timings['slowest_lane'], max(timings['lanes'].values()))
+        self.assertEqual(set(timings['lanes']), {'a', 'b'})
+        self.assertEqual(sum(timings['lanes'].values()), sum(timings['groups'].values()))
+        full_file = results / 'full.json'
+        saved = full_file.read_text()
+        data = json.loads(saved)
+        data['run_id'] = 'shadow-0'
+        full_file.write_text(json.dumps(data))
+        rejected('stale-full', contains='full capture has wrong run ID')
+        for bad in ([], [['setup', -1, 'pass']], data['timings'][:-1], data['timings'] * 2):
+            full_file.write_text(json.dumps(dict(json.loads(saved), timings=bad)))
+            rejected('bad-phases', code=2, contains='unexpected phases')
+        full_file.write_text(saved)
 
         core = shadows[0] / receipts.INVENTORY
         original = core.read_text()
@@ -820,13 +850,12 @@ assert capture_groups.TREELINE_CASES == [case.case_id for case in treeline_reada
         receipt_path.write_text(json.dumps(receipt))
         logs = self.compare(results / 'full.json', shadows, results / 'log-drift.json', commit)
         self.assertEqual(logs.returncode, 0, logs.stdout + logs.stderr)
-        self.assertEqual(json.loads((results / 'log-drift.json').read_text())['different']['log'],
-                         [f'core: {log_name}'])
+        self.assertIn(f'core: {log_name}', json.loads((results / 'log-drift.json').read_text())['different']['log'])
         receipt_path.write_text(original_receipt)
         core.write_text(original)
         # Semantic measurements are data even when images and checked logs agree.
-        quality = results / 'quality' / receipts.INVENTORY
-        quality_receipt = results / 'quality' / receipts.RECEIPT
+        quality = results / 'a' / 'quality' / receipts.INVENTORY
+        quality_receipt = results / 'a' / 'quality' / receipts.RECEIPT
         original_quality, original_quality_receipt = quality.read_text(), quality_receipt.read_text()
         for metric_path in (receipts.SEGMENT_METRICS, receipts.SKIN_METRICS):
             data, receipt = json.loads(original_quality), json.loads(original_quality_receipt)

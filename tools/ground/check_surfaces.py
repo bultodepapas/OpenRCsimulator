@@ -19,6 +19,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from typing import Any
 
 import numpy as np
@@ -131,7 +133,9 @@ def _retry_log_path(log_path: Path) -> Path:
 def import_mutation_project(godot: Path, project: Path, log_path: Path,
                             env: dict[str, str], timeout_s: int) -> list[str]:
     command = [str(godot), "--headless", "--path", str(project), "--audio-driver", "Dummy", "--import"]
+    started = time.monotonic()
     returncode, log = _run_logged(command, log_path, env, timeout_s)
+    print(f"L9c {project.name} import: {time.monotonic() - started:.1f}s (exit {returncode})", flush=True)
     if not returncode and not GODOT_ERROR.search(log):
         return command
     if _completed_import_abort(returncode, log):
@@ -559,6 +563,32 @@ def main() -> int:
     return 0
 
 
+def seed_imports(source: Path, target: Path) -> str:
+    """Copy only import products and the pinned editor's scan indexes, never compiled shaders."""
+    cache = source / ".godot"
+    # Hosted jobs start from a fresh checkout and have already checked this project's import.
+    # Stage privately so a missing index or interrupted copy leaves the normal cold path intact.
+    try:
+        with tempfile.TemporaryDirectory(dir=target) as scratch:
+            staged = Path(scratch) / ".godot"
+            if any(path.is_symlink() for path in (cache, cache / "editor", cache / "imported")):
+                raise ValueError("linked cache directory")
+            (staged / "editor").mkdir(parents=True)
+            (staged / "imported").mkdir()
+            (staged / ".gdignore").touch()
+            for item in (cache / "editor/filesystem_cache10", cache / "uid_cache.bin",
+                         cache / "global_script_class_cache.cfg", *(cache / "imported").iterdir()):
+                if item.is_symlink() or not item.is_file():
+                    raise ValueError(f"unexpected cache entry {item.name}")
+                shutil.copy2(item, staged / item.relative_to(cache))
+            staged.rename(target / ".godot")
+    except (OSError, ValueError) as exc:
+        print(f"L9c {target.name}: cold import ({exc})", flush=True)
+        return "fallback"
+    print(f"L9c {target.name}: private import copy from this job", flush=True)
+    return "seeded"
+
+
 def make_mutation_app(source: Path, target: Path, mutation: str) -> None:
     shutil.copytree(source, target, ignore=shutil.ignore_patterns(
         ".godot", ".tools", "captures", "build", "dist", "__pycache__"
@@ -578,6 +608,8 @@ def make_mutation_app(source: Path, target: Path, mutation: str) -> None:
     else:
         raise RuntimeError(f"unknown shader mutation: {mutation}")
     shader_path.write_text(shader)
+    mode = seed_imports(source, target) if os.environ.get("L9C_SEED_IMPORTS") == "1" else "cold"
+    (target.parent / f"{target.name}-import-mode.log").write_text(mode + "\n", encoding="ascii")
 
 
 if __name__ == "__main__":

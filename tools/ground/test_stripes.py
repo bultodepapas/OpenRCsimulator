@@ -2,6 +2,7 @@
 """GPU-independent regression checks for L9c measurements and import recovery."""
 from io import BytesIO
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 import unittest
@@ -11,7 +12,51 @@ import numpy as np
 from PIL import Image
 import check_stripes as stripes
 from check_stripes import errors, mask_for, SIZE, verify_projection
-from check_surfaces import checked_run, import_mutation_project, parse_args
+from check_surfaces import checked_run, import_mutation_project, make_mutation_app, parse_args
+
+
+class MutationImportTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.source = self.root / "app"
+        self.cache = self.source / ".godot"
+        (self.source / "render").mkdir(parents=True)
+        (self.source / "render/ground.gdshader").write_text("} else if (surface_count > 0) {")
+        for name in ("editor/filesystem_cache10", "uid_cache.bin", "global_script_class_cache.cfg",
+                     "imported/test.ctex", "editor/project_metadata.cfg", "shader_cache/test"):
+            path = self.cache / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"original")
+
+    @patch.dict(os.environ, L9C_SEED_IMPORTS="1")
+    def test_private_copy_keeps_mutation_and_excludes_compiled_shaders(self):
+        target = self.root / "disabled"
+        make_mutation_app(self.source, target, "disabled")
+        self.assertIn("if (false)", (target / "render/ground.gdshader").read_text())
+        self.assertEqual((self.root / "disabled-import-mode.log").read_text(), "seeded\n")
+        cache = target / ".godot"
+        self.assertFalse((cache / "shader_cache").exists())
+        self.assertFalse((cache / "editor/project_metadata.cfg").exists())
+        for name in ("editor/filesystem_cache10", "imported/test.ctex", "uid_cache.bin"):
+            self.assertEqual((cache / name).read_bytes(), b"original")
+            (cache / name).write_bytes(b"changed")
+            self.assertEqual((self.cache / name).read_bytes(), b"original")
+
+    def test_default_and_incomplete_or_linked_seed_start_cold(self):
+        with patch.dict(os.environ, L9C_SEED_IMPORTS="0"):
+            make_mutation_app(self.source, self.root / "default", "disabled")
+        with patch.dict(os.environ, L9C_SEED_IMPORTS="1"):
+            (self.cache / "imported/link").symlink_to(self.cache / "uid_cache.bin")
+            make_mutation_app(self.source, self.root / "linked", "disabled")
+            (self.cache / "imported/link").unlink()
+            (self.cache / "editor/filesystem_cache10").unlink()
+            make_mutation_app(self.source, self.root / "missing", "disabled")
+        for name in ("default", "linked", "missing"):
+            self.assertFalse((self.root / name / ".godot").exists())
+            self.assertEqual((self.root / f"{name}-import-mode.log").read_text().strip(),
+                             "cold" if name == "default" else "fallback")
 
 
 class StripeLinearRgbTests(unittest.TestCase):

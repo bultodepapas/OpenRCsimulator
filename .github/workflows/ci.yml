@@ -890,6 +890,8 @@ jobs:
           python3 tools/godot/run_checked.py --timeout 1800 --out-dir tmp/visual-resource-import --label visual-resource-import -- \
             "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
       - run: app/capture.sh
+        env:
+          L9C_SEED_IMPORTS: '1' # Private copies of this job's checked asset import.
       - name: Report visual phase timings
         if: always()
         run: |
@@ -897,6 +899,11 @@ jobs:
             {
               printf '### Visual phase timings\n\n```text\n'
               cat app/captures/timings.tsv
+              if [[ -s app/captures/check-times.tsv ]]; then
+                printf '\nFailed checks and ten slowest successful checks (seconds)\n'
+                awk 'NR > 1 && $3 != "pass"' app/captures/check-times.tsv
+                awk '$3 == "pass"' app/captures/check-times.tsv | sort -k2,2nr | sed -n '1,10p'
+              fi
               printf '```\n'
             } | tee -a "$GITHUB_STEP_SUMMARY"
           else
@@ -908,14 +915,14 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p "$RUNNER_TEMP/visual-shadow"
-          python3 tools/ci/capture_groups.py inventory --repo . --root app/captures --group all \
+          python3 tools/ci/capture_groups.py inventory --repo . --root app/captures --group all --run-id "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
             --godot "$(app/get-godot.sh)" --visual-python "$(app/tests/visual-env.sh)" \
             --out "$RUNNER_TEMP/visual-shadow/inventory.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name == 'workflow_dispatch' && inputs.visual_shadow == true
         continue-on-error: true
         with:
-          name: visual-shadow-full
+          name: visual-shadow-full-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/visual-shadow/inventory.json
           if-no-files-found: error
           retention-days: 14
@@ -964,7 +971,7 @@ jobs:
           retention-days: 7
 
   # PT1-CI-03 shadow evidence, not a gate: run the seven capture groups on two runners and
-  # compare every output with the unchanged full job above. `CI required` does not depend on these
+  # compare against the full job above. Keep cold imports as a control. `CI required` does not depend on these
   # jobs, and continue-on-error keeps a shadow difference from marking the run failed. Manual opt-in only.
   visual-groups:
     needs: scope
@@ -1007,11 +1014,11 @@ jobs:
           for group in $CAPTURE_GROUPS; do
             capture="$RUNNER_TEMP/capture-group/$group"
             evidence="$RUNNER_TEMP/visual-shadow/$group"
-            app/capture.sh --group "$group" --out "$capture" --run-id "gh-$GITHUB_RUN_ID"
+            app/capture.sh --group "$group" --out "$capture" --run-id "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             mkdir -p "$evidence"
             cp "$capture/capture-group-receipt.json" "$evidence/"
             python3 tools/ci/capture_groups.py inventory --repo . --root "$capture" --group "$group" \
-              --run-id "gh-$GITHUB_RUN_ID" --godot "$(app/get-godot.sh)" \
+              --run-id "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --godot "$(app/get-godot.sh)" \
               --visual-python "$(app/tests/visual-env.sh)" --out "$evidence/inventory.json"
           done
       - name: Report group phase timings
@@ -1026,15 +1033,16 @@ jobs:
             fi
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
         with:
-          name: visual-shadow-lane-${{ matrix.lane }}
+          name: visual-shadow-lane-${{ matrix.lane }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/visual-shadow/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() # Group outputs for diagnosing a reported difference.
         with:
-          name: visual-group-lane-${{ matrix.lane }}
+          name: visual-group-lane-${{ matrix.lane }}-attempt-${{ github.run_attempt }}
           include-hidden-files: true # receipt start and milestone records
           path: |
             ${{ runner.temp }}/capture-group/
@@ -1042,6 +1050,18 @@ jobs:
             !${{ runner.temp }}/capture-group/*/l9c/disabled-surface-app/**
             !${{ runner.temp }}/capture-group/*/l9c/unfiltered-stripe-app/**
             !${{ runner.temp }}/capture-group/*/l9c/stripes/raw-app/**
+          if-no-files-found: ignore
+          retention-days: 5
+
+      - name: Retain mutation sources when a shadow lane fails
+        if: failure() && matrix.lane == 'a'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-mutation-failure-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/capture-group/ground/l9c/disabled-surface-app/
+            ${{ runner.temp }}/capture-group/ground/l9c/unfiltered-stripe-app/
+            ${{ runner.temp }}/capture-group/ground/l9c/stripes/raw-app/
           if-no-files-found: ignore
           retention-days: 5
 
@@ -1060,7 +1080,7 @@ jobs:
             tools/grass
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: visual-shadow-*
+          pattern: visual-shadow-*-attempt-${{ github.run_attempt }}
           path: tmp/visual-shadow
       - name: Compare every group output with the full visual run
         run: |
@@ -1068,13 +1088,13 @@ jobs:
           shopt -s nullglob
           groups=(tmp/visual-shadow/visual-shadow-lane-*/*/)
           if (( ${#groups[@]} != 7 )); then echo 'Incomplete group evidence' | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
-          python3 tools/ci/capture_groups.py compare --run-id "gh-$GITHUB_RUN_ID" \
-            --expect-commit "$GITHUB_SHA" --full tmp/visual-shadow/visual-shadow-full/inventory.json \
+          python3 tools/ci/capture_groups.py compare --run-id "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --expect-commit "$GITHUB_SHA" --full "tmp/visual-shadow/visual-shadow-full-attempt-$GITHUB_RUN_ATTEMPT/inventory.json" \
             --out tmp/visual-shadow-comparison.json --groups "${groups[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: visual-shadow-comparison
+          name: visual-shadow-comparison-${{ github.run_attempt }}
           path: tmp/visual-shadow-comparison.json
           if-no-files-found: ignore
           retention-days: 30

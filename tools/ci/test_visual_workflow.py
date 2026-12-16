@@ -33,6 +33,17 @@ class VisualWorkflowTests(unittest.TestCase):
         self.assertIn("visual-shadow-lane-*/*/", source)
         self.assertIn("tools/grass", source.split("\n  visual-shadow:")[1])
 
+    def test_shadow_evidence_is_bound_to_one_attempt_with_a_cold_control(self):
+        visual = WORKFLOW.read_text().split("\n  visuals:")[1].split("\n  vulkan-captures:")[0]
+        full, experiment = visual.split("\n  visual-groups:")
+        self.assertIn("L9C_SEED_IMPORTS: '1'", full)
+        self.assertNotIn("L9C_SEED_IMPORTS", experiment)
+        self.assertEqual(visual.count('--run-id "gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"'), 4)
+        self.assertIn("pattern: visual-shadow-*-attempt-${{ github.run_attempt }}", experiment)
+        self.assertIn("visual-shadow-full-attempt-$GITHUB_RUN_ATTEMPT/inventory.json", experiment)
+        self.assertIn("visual-shadow-lane-${{ matrix.lane }}-attempt-${{ github.run_attempt }}", experiment)
+        self.assertIn("check-times.tsv", full)
+
     def test_shadow_campaign_requires_explicit_manual_opt_in(self):
         source = WORKFLOW.read_text(encoding='utf-8')
         self.assertRegex(source, r'workflow_dispatch:\s+inputs:\s+visual_shadow:')

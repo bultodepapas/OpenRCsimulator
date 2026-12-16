@@ -31,7 +31,9 @@ while (($#)); do
   case "$1" in
     --group) (($# >= 2)) || { usage >&2; exit 2; }; GROUP="$2"; shift 2 ;;
     --out) (($# >= 2)) || { usage >&2; exit 2; }; OUTPUT="$2"; shift 2 ;;
-    --run-id) (($# >= 2)) && [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$ ]] || { usage >&2; exit 2; }; RUN_ID="$2"; shift 2 ;;
+    --run-id)
+      if (($# < 2)) || [[ ! "$2" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$ ]]; then usage >&2; exit 2; fi
+      RUN_ID="$2"; shift 2 ;;
     --help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
@@ -67,6 +69,19 @@ includes() { [[ "$GROUP" == all || "$GROUP" == "$1" ]]; }
 PHASE=""
 PHASE_START=0
 printf 'phase\tseconds\tresult\n' > "$CAPTURES/timings.tsv"
+printf 'check\tseconds\tresult\n' > "$CAPTURES/check-times.tsv"
+timed() {
+  local check="$1" started=$SECONDS status=0
+  shift
+  "$@" || status=$?
+  local result=pass
+  if (( status )); then
+    result="fail ($status)"
+    echo "Visual check failed: $check (exit $status)" >&2
+  fi
+  printf '%s\t%d\t%s\n' "$check" "$((SECONDS - started))" "$result" >> "$CAPTURES/check-times.tsv"
+  return "$status"
+}
 start_phase() { PHASE="$1"; PHASE_START=$SECONDS; }
 finish_phase() { printf '%s\t%d\tpass\n' "$PHASE" "$((SECONDS - PHASE_START))" >> "$CAPTURES/timings.tsv"; PHASE=""; }
 trap 'status=$?; if [[ -n "$PHASE" ]]; then printf "%s\t%d\tfail (%d)\n" "$PHASE" "$((SECONDS - PHASE_START))" "$status" >> "$CAPTURES/timings.tsv"; fi; if [[ -n "${OPENRC_TESTQUEUE_CONTEXT:-}" ]]; then python3 "$HERE/../tools/testqueue/entry.py" receipt capture "$status"; fi; exit "$status"' EXIT
@@ -121,7 +136,7 @@ shot() { # shot <file suffix> <user args...>
     counters="$CAPTURES/field/landscape-counters.txt"
     entry=()
   fi
-  "$VPY" "$HERE/tests/capture_runner.py" --out "$out" --kind flight --scene "$scene" \
+  timed "core:$name" "$VPY" "$HERE/tests/capture_runner.py" --out "$out" --kind flight --scene "$scene" \
     --timeout "$((60 + EXTRA_TIMEOUT))" --exit-grace "$EXIT_GRACE" -- \
     xvfb-run -a -s "-screen 0 1280x720x24" \
     "$GODOT" --path "$HERE" "${RENDER_ARGS[@]}" --audio-driver Dummy "${entry[@]}" -- --capture "$@" --out="$out"
@@ -196,7 +211,7 @@ for lang in en es; do
     ui_timeout=60
     if [[ "$screen" == pause || "$screen" == hint ]]; then ui_timeout=120; fi
     ui_timeout=$((ui_timeout + EXTRA_TIMEOUT))
-    "$VPY" "$HERE/tests/capture_runner.py" --out "$out" --kind ui --scene "$screen" --timeout "$ui_timeout" -- \
+    timed "ui:$screen-$lang" "$VPY" "$HERE/tests/capture_runner.py" --out "$out" --kind ui --scene "$screen" --timeout "$ui_timeout" -- \
       xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path "$HERE" "${RENDER_ARGS[@]}" --audio-driver Dummy \
       --script res://tests/capture_ui.gd -- --out="$out" --lang="$lang" --screen="$screen"
     CAPTURE_NAMES+=("${out#"$CAPTURES/"}")
@@ -238,9 +253,9 @@ fi
 if includes quality; then
 start_phase quality
 # VQ-01b extends this same guarded producer: 66 fixed images, metadata/parity/readability checks.
-"$VPY" "$HERE/tests/test_visual_quality_cases.py"
+timed quality:tests "$VPY" "$HERE/tests/test_visual_quality_cases.py"
 record_check quality:tests
-"$VPY" "$HERE/tests/visual_quality_cases.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/vq01b"
+timed quality:cases "$VPY" "$HERE/tests/visual_quality_cases.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/vq01b"
 record_check quality:cases
 # FW-62-R1: the night kit must add light, retain its underside cue, and stay bounded under camera zoom.
 mkdir -p "$CAPTURES/aircraft-lights"
@@ -264,7 +279,7 @@ for suite in "skin_patterns:Lighting skin patterns: " "segment_filter:Lighting s
       rm -f "$metrics"
       pixel_args=(-- "--lighting-metrics-out=$metrics") ;;
   esac
-  xvfb-run -a -s "-screen 0 1920x1080x24" python3 "$HERE/../tools/godot/run_checked.py" --timeout 300 \
+  timed "quality:lighting-${suite%%:*}" xvfb-run -a -s "-screen 0 1920x1080x24" python3 "$HERE/../tools/godot/run_checked.py" --timeout 300 \
     --out-dir "$CAPTURES/lighting-pixels" --label "lighting-${suite%%:*}" \
     --require-text "${suite#*:}" --require-text " checks, 0 failed" -- \
     "$GODOT" --path "$HERE" "${RENDER_ARGS[@]}" --audio-driver Dummy --resolution 1920x1080 \
@@ -279,7 +294,7 @@ python3 "$HERE/../tools/godot/summarize.py" "$CAPTURES/lighting-pixels"
 python3 "$HERE/../tools/ci/capture_groups.py" verify-metrics --root "$CAPTURES"
 record_check quality:lighting-pixels
 # CAM-FPV-02a: compare the whole normal stock nose image to the same view with the model hidden.
-xvfb-run -a -s "-screen 0 1920x1080x24" python3 "$HERE/../tools/godot/run_checked.py" --timeout "$((300 + EXTRA_TIMEOUT))" \
+timed quality:fpv-nose xvfb-run -a -s "-screen 0 1920x1080x24" python3 "$HERE/../tools/godot/run_checked.py" --timeout "$((300 + EXTRA_TIMEOUT))" \
   --out-dir "$CAPTURES/fpv-nose" --label fpv-nose --require-text "FPV nose pixels passed at 1920x1080" -- \
   "$GODOT" --path "$HERE" "${RENDER_ARGS[@]}" --audio-driver Dummy --resolution 1920x1080 \
   --script res://tests/check_fpv_nose_pixels.gd -- --out="$CAPTURES/fpv-nose"
@@ -290,54 +305,54 @@ if includes terrain-atmosphere; then
 start_phase terrain-atmosphere
 # L6b real GPU path: custom-data packing, sector bounds/draws and deterministic tree views.
 "$VPY" "$HERE/../tools/trees/fpv_profiles.py" --check
-python3 "$HERE/../tools/trees/check_review.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l6b"
+timed terrain-atmosphere:tree-review python3 "$HERE/../tools/trees/check_review.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l6b"
 record_check terrain-atmosphere:tree-review
 # The guarded landscape tools require fresh outputs. Replace only these generated directories under the capture lock.
 rm -rf "$CAPTURES/l7" "$CAPTURES/l4b" "$CAPTURES/l9c" "$CAPTURES/l10a" "$CAPTURES/l10b" "$CAPTURES/l10c" "$CAPTURES/l10d" "$CAPTURES/l11a" "$CAPTURES/l15b"
 # L7: combined forest/hill A/B at three heights, repeated bytes and all visibility-preset rim checks.
-"$VPY" "$HERE/../tools/terrain/check_horizon.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l7"
+timed terrain-atmosphere:horizon "$VPY" "$HERE/../tools/terrain/check_horizon.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l7"
 record_check terrain-atmosphere:horizon
 # L4b/L15d: production sky/shadow A/B, sim-time drift, repeated bytes and periodic cloud projection.
-"$VPY" "$HERE/../tools/atmosphere/check_phase6.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l4b"
+timed terrain-atmosphere:phase6 "$VPY" "$HERE/../tools/atmosphere/check_phase6.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l4b"
 record_check terrain-atmosphere:phase6
-"$VPY" "$HERE/../tools/atmosphere/check_cloud_probe.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l15d"
+timed terrain-atmosphere:cloud-probe "$VPY" "$HERE/../tools/atmosphere/check_cloud_probe.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l15d"
 record_check terrain-atmosphere:cloud-probe
 finish_phase
 fi
 if includes ground; then
 start_phase ground
 # L9c: ground-pass runway/mown coverage, repeated frames, overlap priority and filtering controls.
-"$VPY" "$HERE/../tools/ground/check_surfaces.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l9c"
+timed ground:surfaces "$VPY" "$HERE/../tools/ground/check_surfaces.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l9c"
 record_check ground:surfaces
-"$VPY" "$HERE/../tools/ground/test_stripes.py"
+timed ground:stripe-tests "$VPY" "$HERE/../tools/ground/test_stripes.py"
 record_check ground:stripe-tests
-"$VPY" "$HERE/../tools/ground/check_stripes.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l9c/stripes"
+timed ground:stripes "$VPY" "$HERE/../tools/ground/check_stripes.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l9c/stripes"
 record_check ground:stripes
-"$VPY" "$HERE/../tools/ground/check_windsock.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l10a"
+timed ground:windsock "$VPY" "$HERE/../tools/ground/check_windsock.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l10a"
 record_check ground:windsock
-"$VPY" "$HERE/../tools/ground/check_windsock.py" --cue pilot_station --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l10b"
+timed ground:pilot-station "$VPY" "$HERE/../tools/ground/check_windsock.py" --cue pilot_station --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l10b"
 record_check ground:pilot-station
-"$VPY" "$HERE/../tools/ground/check_windsock.py" --cue flightline_barrier --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l10c"
+timed ground:flightline-barrier "$VPY" "$HERE/../tools/ground/check_windsock.py" --cue flightline_barrier --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l10c"
 record_check ground:flightline-barrier
-"$VPY" "$HERE/../tools/ground/check_windsock.py" --cue contact_shadows --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l10d"
+timed ground:contact-shadows "$VPY" "$HERE/../tools/ground/check_windsock.py" --cue contact_shadows --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l10d"
 record_check ground:contact-shadows
 finish_phase
 fi
 if includes vegetation; then
 start_phase vegetation
 # L11a: grass budget, seam, wind wrap and reuse of existing opt-in scenery flowers.
-"$VPY" "$HERE/../tools/grass/check_grass.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l11a" --timeout 600
+timed vegetation:grass "$VPY" "$HERE/../tools/grass/check_grass.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l11a" --timeout 600
 record_check vegetation:grass
-"$VPY" "$HERE/../tools/grass/check_grass_seam.py" --captures "$CAPTURES/l11a/candidate-repeat-1" --out "$CAPTURES/l11a/seam-summary.json" --self-test
+timed vegetation:grass-seam "$VPY" "$HERE/../tools/grass/check_grass_seam.py" --captures "$CAPTURES/l11a/candidate-repeat-1" --out "$CAPTURES/l11a/seam-summary.json" --self-test
 record_check vegetation:grass-seam
 # L15b: rooted tree sway, calm parity, fixed-clock repeats and GPU geometry readback.
-"$VPY" "$HERE/../tools/trees/check_wind.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l15b" --timeout 1200
+timed vegetation:tree-wind "$VPY" "$HERE/../tools/trees/check_wind.py" --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l15b" --timeout 1200
 record_check vegetation:tree-wind
 # L6c: the airplane against trees, treetop edge, sky and grass at 100 m (numbers recorded for Gate L, case guards
 # only) and the blinded 24-image attitude kit for the human playtest (captures/l6c/kit).
-"$VPY" "$HERE/tests/test_treeline_readability.py"
+timed vegetation:treeline-tests "$VPY" "$HERE/tests/test_treeline_readability.py"
 record_check vegetation:treeline-tests
-"$VPY" "$HERE/tests/treeline_readability.py" capture --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l6c"
+timed vegetation:treeline "$VPY" "$HERE/tests/treeline_readability.py" capture --app "$HERE" --godot "$GODOT" --out "$CAPTURES/l6c"
 record_check vegetation:treeline
 finish_phase
 fi
@@ -346,7 +361,7 @@ start_phase scenario
 # Runway scenario (SCENERY-PLAN): the airplane at the runway threshold, a scripted takeoff from five cameras at fixed
 # times, automatic physics-render sync checks, and a frame-by-frame comparison with the previous run
 # (captures/scenario/latest/report.html; history in captures/scenario/history/index.html).
-"$HERE/../tools/scenery/scenario.sh" "$CAPTURES/scenario"
+timed scenario:run "$HERE/../tools/scenery/scenario.sh" "$CAPTURES/scenario"
 record_check scenario:run
 finish_phase
 fi
