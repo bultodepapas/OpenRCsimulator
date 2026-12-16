@@ -2,10 +2,12 @@
 import gzip
 from hashlib import sha256
 import math
+import os
 from pathlib import Path
 from struct import Struct
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from flight import require
 from gear_flight import PARTS, STRIDE, grouped
@@ -129,31 +131,37 @@ def gear(producer, host, asset, device, tape):
                 if row.startswith("STIKW1 ") and int(row.split()[1]) in (0, *ticks)}
         require(len(rows) == 4, "missing first compression")
         base = None
-        for mode in (MODES[0], "flight-station-detail-north"):
+        for mode in (MODES[0], "flight-station-aa-north", "flight-station-detail-north"):
+            detail = mode == "flight-station-detail-north"
             adapter, checks, _, _, _ = grouped(host, asset, device, mode, rows)
             adapters.add(adapter)
             if base is None:
                 base = checks
-            else:
+            elif detail:
                 require(all(abs(float(a["target_width"])-8*float(b["target_width"])) < .002 and
                             a["distance_m"] == b["distance_m"] for a, b in zip(base, checks)),
                         "moved magnified station")
+            else:
+                require(all((a["target_width"], a["distance_m"], a["eye_px"], a["runway_loss"]) ==
+                            (b["target_width"], b["distance_m"], b["eye_px"], b["runway_loss"])
+                            for a, b in zip(base, checks)), "changed station input")
             for i, tick in enumerate(rows):
                 full = checks[i*STRIDE]
                 require(full["world_draws"] == "5", "missing intact map")
                 for j, part in enumerate(PARTS, 1):
                     row = checks[i*STRIDE+j]
                     require(row["eye_px"] == full["eye_px"], "station gear identity changed")
-                    ref, diff, hit, extra, hidden, isolated = (float(row["area_"+key]) for key in
-                        ("reference", "disagreement", "recovered", "extra", "hidden", "isolated"))
-                    change = float(full["runway_loss"])-float(row["runway_loss"])
+                    ref, diff, hit, extra, mesh, ground, isolated = (float(row["area_"+key]) for key in
+                        ("reference", "disagreement", "recovered", "extra", "mesh_deficit", "ground_deficit", "isolated"))
+                    change = float(full["gear_loss"])-float(row["gear_loss"])
                     # Totals are printed at six significant digits.
-                    require(0 <= hit <= ref <= isolated and 0 <= hidden <= ref and extra >= 0 and diff >= 0
-                            and abs(change-hit-extra) < .00002*max(1, float(full["runway_loss"]))
+                    require(0 <= hit <= ref <= isolated and 0 <= mesh <= ref and 0 <= ground <= ref and extra >= 0 and diff >= 0
+                            and abs(mesh+ground+hit-ref) < .00002*max(1, ref)
+                            and abs(change-hit-extra) < .00002*max(1, float(full["gear_loss"]))
                             and (int(row["changed_px"]) > 0) == (hit+extra > 0), "unaccounted station change")
                     recovered, expected = map(int, row["area_mask"].split("/"))
                     require(0 <= recovered <= expected, "invalid gear mask")
-                    if tick == 0 and mode != MODES[0]:
+                    if tick == 0 and detail:
                         require(row["area_crop"] == "0,0,0,0" and not isolated, "expected airborne crop outside detail")
                         continue
                     require(row["area_crop"] != "0,0,0,0", "lost contact crop")
@@ -171,12 +179,81 @@ def gear(producer, host, asset, device, tape):
                     # Each heading needs a positive geometric and device
                     # control. Other parts can be inside the wing shadow.
                     if part == "tire_nose" and tick:
-                        require(ref > 0 and hit > 0 and (mode == MODES[0] or ref >= 4),
+                        require(ref > 0 and hit > 0 and (not detail or ref >= 4),
                                 "missing nose tire contribution")
+                        if mode == "flight-station-aa-north":
+                            require(hit >= .9*ref and extra <= .1*ref+diff, "unresolved nose shadow")
                     if expected >= 4:
                         require(10*recovered >= 9*expected, "missing resolved gear shadow")
-                    print("contact", heading, tick, mode, part, status, ref, diff, hit, extra, hidden, row["area_mask"])
+                    print("contact", heading, tick, mode, part, status, ref, diff, hit, extra, mesh, row["area_mask"])
     require(len(adapters) == 1, "station adapter changed")
+
+
+AA_MODES = ("flight-station-aa-north", "flight-off-station-aa-north")
+
+
+def rates(report):
+    return [int(line.split()[0].split("=")[1]) for line in report.splitlines()
+            if line.startswith("station_grid=")]
+
+
+def capture_station(host, asset, device, adapter, frames, target):
+    for mode in (AA_MODES[0], "flight-station-detail-north"):
+        output = target/mode
+        result = subprocess.run([host, asset, mode, "--frames="+str(output)], input="".join(frames),
+                                env=dict(os.environ, MTL_DEBUG_LAYER="1") if device == "metal" else None,
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=40)
+        print(result.stdout, flush=True)
+        check_offscreen(result, mode, frames, False, device, adapter=adapter)
+        if mode == AA_MODES[0]:
+            grids = rates(result.stdout)
+    require(len(grids) == len(frames) and grids[1] == 8 and len(set(grids)) > 1, "lost detail transition")
+    return grids
+
+
+def check_display(target, stamp, rate):
+    # Decode both captures to linear light. Use the separately rasterized
+    # full-size 8x view as the reference for large silhouette changes.
+    def read(name, prefix="view"):
+        data = (target/name/f"{prefix}-{stamp}.ppm").read_bytes()
+        magic, shape, maximum, pixels = data.split(b"\n", 3)
+        w, h = map(int, shape.split())
+        require(magic == b"P6" and maximum == b"255" and len(pixels)==3*w*h, "bad station image")
+        return w, h, pixels
+    w, h, base = read(AA_MODES[0])
+    wo, ho, display = read(AA_MODES[0], "display")
+    wf, hf, fine = read("flight-station-detail-north")
+    require((w,h) == (wo,ho) == (wf,hf), "changed station viewport")
+    linear = [v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4 for v in (i/255 for i in range(256))]
+    error = changed = missed = dark = dark_missed = 0
+    for y in range(-48, 48):
+        for x in range(-48, 48):
+            k = 3*((h//2+y)*w+w//2+x)
+            at = 3*((h//2+y*rate)*w+w//2+x*rate)
+            patch = [fine[at+i*3*w:at+i*3*w+3*rate] for i in range(rate)]
+            # The horizon also has a high red byte. Identify paint by
+            # channel dominance, and check pure sky against the base.
+            bright = (base[k] >= 150 and base[k] > base[k+1] or
+                      any(r >= 150 and r > g for row in patch for r, g in zip(row[::3], row[1::3])))
+            if min(min(row[2::3]) for row in patch) > 230:
+                require(max(abs(display[k+c]-base[k+c]) for c in range(3)) <= 1,
+                        "modified sky outside pilot silhouette")
+            tire = (not bright and min(min(row[1::3]) for row in patch) <= 55 and
+                    max(max(row[1::3]) for row in patch) >= 100)
+            if not (bright or tire):
+                continue
+            ref = [sum(linear[v] for row in patch for v in row[c::3])/(rate*rate) for c in range(3)]
+            if max(abs(linear[base[k+c]]-v) for c,v in enumerate(ref)) < .05:
+                continue
+            delta = max(abs(linear[display[k+c]]-v) for c,v in enumerate(ref))
+            error += delta
+            changed += 1
+            missed += delta > .03
+            dark += tire
+            dark_missed += tire and delta > .03
+    print(f"station_display={stamp} grid={rate} changed={changed} missed={missed} error={error} dark={dark_missed}/{dark}")
+    require(changed >= 8 and missed*10 <= changed and error < .02*changed, "station colour resolve mismatch")
+    return dark, dark_missed
 
 
 def main(producer, host, asset, device, tape, interval="selected"):
@@ -186,13 +263,14 @@ def main(producer, host, asset, device, tape, interval="selected"):
     if interval == "continuous":
         continuous(producer, host, asset, device, tape)
         return
-    require(interval == "selected", "unexpected interval")
+    require(interval in ("aa", "selected"), "unexpected interval")
     adapter = None
     for heading in ("east", "west", "impact"):
+        grids = []
         wreck = heading == "impact"
         frames = recovery(producer) if wreck else approach(producer, heading, tape)
         images = []
-        for mode in MODES:
+        for mode in (AA_MODES if interval == "aa" else MODES):
             checked = run_offscreen(host, asset, mode, frames, False, device)
             if adapter is None:
                 adapter = flight_adapter(checked.stdout, device)
@@ -204,6 +282,12 @@ def main(producer, host, asset, device, tape, interval="selected"):
                 require(checked.stdout.count("floor=mesh") == 6, "missing posed wreck")
             check_view(checked.stdout, frames, off)
             direct = run_offscreen(host, asset, mode, frames, True, device)
+            if interval == "aa":
+                grid = rates(checked.stdout)
+                require(len(grid) == len(frames) and grid == rates(direct.stdout) and
+                        set(grid) <= {2, 4, 8} and (wreck or len(set(grid)) > 1),
+                        "lost station coverage or scale transition")
+                grids.append(grid)
             reuse = [i in (5, 8) for i in range(10)] if wreck else None
             require(check_offscreen(direct, mode, frames, True, device, reuse, adapter=adapter) == hashes,
                     "direct station mismatch")
@@ -215,6 +299,17 @@ def main(producer, host, asset, device, tape, interval="selected"):
                         "stale camera or failed hold and reset")
             images.append(hashes)
         require(all(a != b for a, b in zip(*images)), "no aircraft shadow contribution")
+        if grids:
+            require(grids[0] == grids[1], "changed Off sample grid")
+        if interval == "aa" and heading == "east":
+            with TemporaryDirectory() as scratch:
+                target = Path(scratch).resolve()
+                cuts = [s for s in frames if s.startswith("STIKW1 ") and
+                        int(s.split()[1]) in (0, 2209, 2600, 3000, 3300)]
+                grids = capture_station(host, asset, device, adapter, cuts, target)
+                scores = [check_display(target, i, rate) for i, rate in enumerate(grids, 1) if i > 1]
+                require(sum(d for d, _ in scores) >= 4 and sum(m for _, m in scores)*10 <=
+                        sum(d for d, _ in scores), "missing dark edge control")
 
 
 if __name__ == "__main__":

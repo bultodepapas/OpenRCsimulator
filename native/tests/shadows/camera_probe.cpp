@@ -21,6 +21,27 @@ void reject(Check check) {
 }
 
 int main() {
+    // At a 45 degree azimuth both horizontal components fit the old
+    // 2.5 m square yet the projected corner falls outside the 8x tile.
+    using shadows::lab::stationRate;
+    shadows::stik::Fixture::Camera lens{};
+    lens.north=lens.east=.70710678f;
+    lens.horizontal=1;
+    lens.distance=20;
+    lens.width=shadows::lab::outputWidth*.020f;
+    shadows::stik::Box box;
+    require(stationRate(lens,box)==1);
+    box.include({.97f,0,0});
+    require(stationRate(lens,box)==8);
+    box.include({.97f,0,-.97f});
+    require(stationRate(lens,box)==4);
+    lens.width*=.5f;
+    require(stationRate(lens,box)==2);
+    lens.width*=.5f;
+    require(stationRate(lens,box)==1);
+    box.include({30,0,30});
+    reject([&]{ stationRate(lens,box); });
+
     for (unsigned bits : {8,9,10}) {
         const CameraProbe probe(bits);
         // Independent barycentric interpolation at the four interior pixels.

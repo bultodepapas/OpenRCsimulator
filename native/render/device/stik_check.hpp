@@ -5,6 +5,7 @@
 #include <string_view>
 
 namespace shadows::stik {
+void saveDisplay(const std::filesystem::path&,unsigned stamp,std::span<const std::uint8_t> bgra,bool srgb);
 Fixture articulate(const std::filesystem::path& path, bool sided, bool apron);
 Fixture apronFlight(const std::filesystem::path&, std::istream&);
 Fixture tailFixture(const std::filesystem::path&);
@@ -32,6 +33,8 @@ struct GearAudit {
     static constexpr unsigned views = 7;
     unsigned arm{};
     unsigned firstIndex{};
+    bool resolved=false;
+    std::vector<float> baseline;
     std::vector<Surface> ranges;
     struct Pixel { float value; unsigned char role; bool blocked; };
     std::vector<Pixel> full;

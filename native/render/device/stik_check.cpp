@@ -466,6 +466,27 @@ void save(const std::filesystem::path& path, std::span<const float> color) {
 }
 } // namespace
 
+// Keep the checked linear preview and the actual composited image separate.
+void saveDisplay(const std::filesystem::path& directory,unsigned stamp,std::span<const std::uint8_t> bgra,bool srgb) {
+    if (bgra.size()!=width*height*4) throw std::runtime_error("wrong display readback size");
+    std::ofstream file(directory/("display-"+std::to_string(stamp)+".ppm"),std::ios::binary);
+    file.exceptions(std::ios::badbit | std::ios::failbit);
+    file << "P6\n" << width << " " << height << "\n255\n";
+    std::array<unsigned char,256> curve;
+    for (unsigned i=0;i<256;++i) {
+        const double v=i/255.;
+        curve[i]=static_cast<unsigned char>(srgb ? i :
+            std::lround(255*(v<=.0031308 ? 12.92*v : 1.055*std::pow(v,1/2.4)-.055)));
+    }
+    std::array<unsigned char,width*3> row;
+    for (int y=0;y<height;++y) {
+        for (int x=0;x<width;++x) for (int j=0;j<3;++j)
+            row[x*3+j]=curve[bgra[4*(y*width+x)+2-j]];
+        file.write(reinterpret_cast<const char*>(row.data()),row.size());
+    }
+    file.close();
+}
+
 // 16 x 16 disjoint crops, each 64 x 64 actual D32 taps. Project the
 // isolated part once per setting and move only the grid phase per crop.
 PhaseAtlas::PhaseAtlas(const std::filesystem::path& path, std::string_view mode, Fixture& mesh) : asset(path) {
@@ -1116,8 +1137,16 @@ static void checkStationClip() {
 static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const float> samples,
                         std::span<const float> color,unsigned stamp) {
     auto& audit=*view.gear;
-    if (stamp==1) checkStationClip();
+    if (stamp==1) {
+        checkStationClip();
+        if (audit.resolved) audit.baseline.resize(width*height);
+    }
+    auto visibility=[&](int k) {
+        const float code=color[4*k+3];
+        return audit.resolved ? 1-2*(code-std::floor(code)) : samples[2*k+1];
+    };
     unsigned changed=0;
+    double loss=0;
     for (int k=0;k<width*height;++k) {
         auto& full=audit.full[k];
         const auto role=static_cast<unsigned char>(color[4*k+3]-16*stamp);
@@ -1125,11 +1154,20 @@ static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const
         if (!audit.arm) full={value,role,false};
         else if (role!=full.role || (role!=7 && value!=full.value))
             throw std::runtime_error("station omission moved a receiver");
-        else if (role==7) {
-            if (value<full.value) throw std::runtime_error("station omission darkened ground");
-            changed+=value>full.value;
+        if (role==7 || audit.resolved) {
+            const float v=visibility(k);
+            if (!(v>=0 && v<=1)) throw std::runtime_error("invalid station ground loss");
+            loss+=1-v;
+            if (!audit.arm) {
+                if (audit.resolved) audit.baseline[k]=v;
+            } else {
+                const float original=audit.resolved ? audit.baseline[k] : full.value;
+                if (v<original) throw std::runtime_error("station omission darkened ground");
+                changed+=v>original;
+            }
         }
     }
+    std::cout << " gear_loss=" << loss;
     if (!audit.arm) return;
 
     const bool detail=f.camera.detail;
@@ -1140,7 +1178,7 @@ static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const
     unsigned found=0,critical=0,matched=0,ambiguous=0,unexpected=0;
     for (int y=0;y<c.h;++y) for (int x=0;x<c.w;++x) {
         const int k=(c.y+y)*width+c.x+x, j=y*c.w+x;
-        const double delta=samples[2*k+1]-audit.full[k].value;
+        const double delta=visibility(k)-(audit.resolved ? audit.baseline[k] : audit.full[k].value);
         found+=delta>0;
         if ((a.visible[j]>=.5)!=(b.visible[j]>=.5)) ++ambiguous;
         else if (b.visible[j]>=.5) {
@@ -1149,10 +1187,11 @@ static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const
         } else unexpected+=delta>=.25;
         reference+=b.visible[j];
         isolated+=b.isolated[j];
-        // Separate loss under a centre-sampled silhouette from loss in
-        // depth and output sampling, using the same whole-pixel eye mask.
-        if (audit.full[k].role!=7) hidden+=b.visible[j];
-        else samplingLoss+=std::max(0.,b.isolated[j]-delta);
+        // Keep the remaining deficit at mesh centres separate. On a
+        // mixed pixel either camera coverage or light sampling can err.
+        const double missing=std::max(0.,b.visible[j]-delta);
+        if (audit.full[k].role!=7) hidden+=missing;
+        else samplingLoss+=missing;
         disagreement+=std::abs(a.visible[j]-b.visible[j]);
         recovered+=std::min(delta,b.visible[j]);
         extra+=std::max(0.,delta-b.visible[j]);
@@ -1162,7 +1201,7 @@ static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const
               << " area_crop=" << c.x << "," << c.y << "," << c.w << "," << c.h
               << " area_mask=" << matched << "/" << critical << " area_ambiguous=" << ambiguous
               << " area_outside=" << unexpected
-              << " area_isolated=" << isolated << " area_hidden=" << hidden << " area_sampling_loss=" << samplingLoss
+              << " area_isolated=" << isolated << " area_mesh_deficit=" << hidden << " area_ground_deficit=" << samplingLoss
               << " area_reference=" << reference << " area_disagreement=" << disagreement
               << " area_recovered=" << recovered << " area_extra=" << extra << " changed_px=" << changed;
 }
@@ -1627,7 +1666,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 throw std::runtime_error("invalid Stik visibility");
             if (!(role >= 0 && role <= (fixture.fieldStart ? 10 : 7) && role == std::floor(role)))
                 throw std::runtime_error("wrong Stik surface or stale stamp");
-            if (rgb[3] != 16*stamp+role || !std::isfinite(rgb[0]+rgb[1]+rgb[2]))
+            const float identity=view.gear && view.gear->resolved ? std::floor(rgb[3]) : rgb[3];
+            if (identity != 16*stamp+role || !std::isfinite(rgb[0]+rgb[1]+rgb[2]))
                 throw std::runtime_error("invalid Stik color");
             auto mismatch = [&](Hit expected) {
                 return role != expected.role || (role != 7 && !(std::abs(sample[1]-expected.depth) < .00004));

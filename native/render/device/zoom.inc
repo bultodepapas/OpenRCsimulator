@@ -211,3 +211,23 @@ float stationVisibility(PILOT_DEPTH depths, float size, H2 delta, float pitch, H
     return 1.0f-occluded/256.0f;
 }
 #endif
+
+#ifdef STATION_COLOR
+// Resolve colour in linear space where the centre or at least one fine
+// sample sees the aircraft. Keep the ordinary sky and turf elsewhere.
+// Alpha is the loss of direct light on visible ground. Mesh texels
+// carry -1 in the tile so they cannot contribute any ground shadow.
+H4 stationResolve(STATION_COLOR fine,H2 pixel,H2 extent,float strength,bool mesh,H4 base) {
+    if (strength>=-1.0f) return base;
+    int rate=int(-strength);
+    H2 origin=H2(512.0f,512.0f)+float(rate)*floor(pixel-0.5f*extent);
+    if (min(origin.x,origin.y)<0.0f || max(origin.x,origin.y)>=1024.0f) return base;
+    H4 color=H4(0.0f,0.0f,0.0f,0.0f);
+    for (int y=0;y<rate;++y) for (int x=0;x<rate;++x) {
+        H4 sampleColor=STATION_FETCH(fine,origin+H2(float(x),float(y)));
+        mesh=mesh || sampleColor.w<0.0f;
+        color+=H4(sampleColor.xyz,max(0.0f,sampleColor.w));
+    }
+    return mesh ? color/float(rate*rate) : base;
+}
+#endif

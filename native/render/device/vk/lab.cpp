@@ -125,11 +125,11 @@ UniqueShaderModule shader(Device device, const char *name) {
     return device.createShaderModuleUnique({{}, words.size_bytes(), words.data()});
 }
 
-enum class Pass { Eye, World, LightPlane, Actor, Ground };
+enum class Pass { Eye, Fine, World, LightPlane, Actor, Ground };
 
 UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pass pass,
                         const char *fragment = nullptr, bool indexed = false, bool direct = false) {
-    const bool lightPass = pass != Pass::Eye;
+    const bool lightPass = pass != Pass::Eye && pass != Pass::Fine;
     const auto name = pass == Pass::Actor ? "actor" : lightPass ? "light" : "eye";
     const bool plane = pass == Pass::LightPlane;
     auto vert = shader(device, plane ? "stik_plane" : indexed ? (lightPass ? "stik_depth" : "stik_eye") : name);
@@ -139,7 +139,7 @@ UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pa
         frag = shader(device, plane ? "plane_depth" : fragment);
         modules.emplace_back(PipelineShaderStageCreateFlags{}, ShaderStageFlagBits::eFragment, *frag, "main");
     }
-    const auto extent = pass == Pass::Ground ? screen : pass == Pass::Actor && !indexed ? actorTile : lightPass ? tile : screen;
+    const auto extent = pass == Pass::Ground ? screen : pass == Pass::Actor && !indexed ? actorTile : (lightPass || pass==Pass::Fine) ? tile : screen;
     Rect2D scissor({}, extent);
     Viewport viewport(0, 0, float(extent.width), float(extent.height), 0, 1);
     VertexInputBindingDescription binding(0, sizeof(stik::Vertex), VertexInputRate::eVertex);
@@ -228,14 +228,14 @@ struct MeshBatch {
 uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layout, const Frame &frame, Draw draw,
             ImageView zBuffer, const std::vector<ImageView> &outputs, Pass pass = Pass::Eye, const MeshBatch *batch = nullptr,
             const std::vector<stik::Surface>* casterRanges = nullptr) {
-    const bool lightPass = pass != Pass::Eye;
+    const bool lightPass = pass != Pass::Eye && pass != Pass::Fine;
     RenderingAttachmentInfo z(zBuffer, ImageLayout::eDepthStencilAttachmentOptimal, {}, {}, {},
                               AttachmentLoadOp::eClear, AttachmentStoreOp::eStore, ClearDepthStencilValue(1, 0));
     std::vector<RenderingAttachmentInfo> colours;
     for (auto output : outputs)
         colours.emplace_back(output, ImageLayout::eColorAttachmentOptimal, ResolveModeFlagBits::eNone, ImageView{},
                              ImageLayout::eUndefined, AttachmentLoadOp::eClear, AttachmentStoreOp::eStore);
-    cmd.beginRendering({{}, {{}, pass == Pass::Ground ? screen : pass == Pass::Actor && !batch ? actorTile : lightPass ? tile : screen}, 1, 0, uint32_t(colours.size()), colours.data(), &z});
+    cmd.beginRendering({{}, {{}, pass == Pass::Ground ? screen : pass == Pass::Actor && !batch ? actorTile : (lightPass || pass==Pass::Fine) ? tile : screen}, 1, 0, uint32_t(colours.size()), colours.data(), &z});
     cmd.bindPipeline(PipelineBindPoint::eGraphics, pipelineHandle);
     if (batch) {
         if (pass==Pass::LightPlane) draw.vertices[1][3]=float(tile.width);
@@ -391,7 +391,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool direct = capture.direct() || directFlight(flight);
     const bool gear = flight==FlightOutput::gear;
     const bool tailFlight = flight==FlightOutput::tail;
-    const bool flightAudit = gear || tailFlight || flight==FlightOutput::audit || flight==FlightOutput::auditDirect;
+    const bool flightAudit = gear || tailFlight || flight==FlightOutput::audit || flight==FlightOutput::auditDirect ||
+                             ((stationAA(mode) || mode=="flight-station-detail-north") && !directory.empty());
     const bool audit = capture.audit() || flightAudit;
     const bool headless = capture.headless() || flightAudit || flight==FlightOutput::colorOnly;
     if (capture.buffered() && !headless)
@@ -504,7 +505,13 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     auto queue = device->getQueue(family, 0);
     Output output(gpu,*device,*surface,capture,flightAudit);
     if (headless && feed) std::cout << "target=1920x1080 window=0 format=bgra8-unorm\n";
-    Target camera, record, diagnostics, map, actor;
+    const bool aa=stationAA(mode);
+    Target camera, record, diagnostics, map, actor, fine, fineDepth;
+    constexpr auto fineFormat=Format::eR16G16B16A16Sfloat;
+    if (aa) {
+        fine.create(gpu,*device,fineFormat,tile,ImageUsageFlagBits::eSampled);
+        fineDepth.create(gpu,*device,depth,tile);
+    }
     camera.create(gpu, *device, depth, screen);
     if (!direct) {
         record.create(gpu, *device, linear, screen, ImageUsageFlagBits::eTransferSrc);
@@ -520,28 +527,37 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         ImageUsageFlags usage = ImageUsageFlagBits::eSampled;
         if (!direct && (model || sectors)) usage |= ImageUsageFlagBits::eTransferSrc;
         map.create(gpu, *device, depth, tile, usage);
-        sampler = device->createSamplerUnique({});
         if (split)
             actor.create(gpu, *device, depth, ground ? screen : paired ? tile : actorTile, usage);
-        const uint32_t n = split ? 2 : 1;
+    }
+    if (!off || aa) {
+        sampler = device->createSamplerUnique({});
+        const uint32_t n = off ? 1 : split || aa ? 2 : 1;
         constexpr auto type = DescriptorType::eCombinedImageSampler;
         std::vector<DescriptorSetLayoutBinding> bindings;
         for (uint32_t i = 0; i < n; ++i)
-            bindings.emplace_back(i, type, 1, ShaderStageFlagBits::eFragment);
+            bindings.emplace_back(off ? 1u : i, type, 1, ShaderStageFlagBits::eFragment);
         setLayout = device->createDescriptorSetLayoutUnique({{}, n, bindings.data()});
         DescriptorPoolSize size(type, n);
         descriptors = device->createDescriptorPoolUnique({{}, 1, 1, &size});
         set = device->allocateDescriptorSets({*descriptors, 1, &*setLayout}).front();
         for (uint32_t i = 0; i < n; ++i) {
-            DescriptorImageInfo sampled(*sampler, i ? *actor.view : *map.view, ImageLayout::eDepthStencilReadOnlyOptimal);
-            device->updateDescriptorSets(WriteDescriptorSet(set, i, 0, 1, type, &sampled), {});
+            const auto binding=bindings[i].binding;
+            const bool color=aa && binding==1;
+            DescriptorImageInfo sampled(*sampler,color ? *fine.view : binding ? *actor.view : *map.view,
+                color ? ImageLayout::eShaderReadOnlyOptimal : ImageLayout::eDepthStencilReadOnlyOptimal);
+            device->updateDescriptorSets(WriteDescriptorSet(set,binding,0,1,type,&sampled),{});
         }
     }
     PushConstantRange range(stages, 0, sizeof(Draw));
-    auto layout = device->createPipelineLayoutUnique({{}, off ? 0u : 1u, off ? nullptr : &*setLayout, 1, &range});
+    auto layout = device->createPipelineLayoutUnique({{}, setLayout ? 1u : 0u, setLayout ? &*setLayout : nullptr, 1, &range});
     if (fault == "pipeline")
         throw std::runtime_error("injected missing pipeline");
+    UniquePipeline fineEye;
+    if (aa) fineEye=pipeline(*device,*layout,fineFormat,Pass::Fine,off ? "stik_tile_off" : "stik_tile",true,true);
     const char* fragment =
+                        aa && off ? (direct ? "stik_aa_off_present" : "stik_aa_off") :
+                        aa ? (direct ? "stik_aa_present" : "stik_aa") :
                         capture.direct() ? (off ? "off_present" : "lit_present") :
                         model && off ? (direct ? "stik_off_present" : "stik_off") :
                         ground ? (direct ? "stik_ground_present" : "stik_ground") :
@@ -599,7 +615,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     }
     const auto readBytes = resultBytes+(probe ? CameraProbe::bytes : 0);
     if ((model || capture) && off) {
-        if (map.image || actor.image || sampler || descriptors || shadow || inset || setLayout)
+        if (map.image || actor.image || shadow || inset || (!aa && (sampler || descriptors || setLayout)))
             throw std::runtime_error("unexpected shadow resources");
         std::cout << "shadow_maps=0 shadow_bytes=0 camera_depth=D32F\n";
     }
@@ -695,6 +711,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (gear) {
                 gearAudit.prepare(*model,mesh.ranges,view);
                 projection.gear=&gearAudit;
+                if (stationAA(mode)) stationGearStamp(trial.draw,gearAudit,stamp);
             }
             if (tailFlight) projection.omitRudder = view==1;
             const auto* controls = gear && view && ground ? &gearAudit.ranges : nullptr;
@@ -743,7 +760,20 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                         if (fault == "omit") trial.draw.inset[2] = 0;
                     }
                 }
-                cmd.bindDescriptorSets(PipelineBindPoint::eGraphics, *layout, 0, set, {});
+            }
+            if (setLayout) cmd.bindDescriptorSets(PipelineBindPoint::eGraphics,*layout,0,set,{});
+            if (aa) {
+                attachment(cmd,*fine.image,false);
+                attachment(cmd,*fineDepth.image,true);
+                const auto params=stationTile(trial.draw,model->camera.grid);
+                if (audit) std::cout << "station_grid=" << -trial.draw.inset[3] << " stamp=" << stamp << '\n';
+                const auto draws=render(cmd,*fineEye,*layout,frame,params,*fineDepth.view,{*fine.view},Pass::Fine,&mesh);
+                if (draws!=(mesh.withdrawn ? 1u : mesh.ranges.size()+1))
+                    throw std::runtime_error("incomplete station tile");
+                transition(cmd,*fine.image,colourAspect,ImageLayout::eColorAttachmentOptimal,
+                           ImageLayout::eShaderReadOnlyOptimal,PipelineStageFlagBits::eColorAttachmentOutput,
+                           AccessFlagBits::eColorAttachmentWrite,PipelineStageFlagBits::eFragmentShader,
+                           AccessFlagBits::eShaderRead);
             }
             attachment(cmd, *camera.image, true);
             if (!direct) {
@@ -823,6 +853,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 auto data = static_cast<const uint8_t*>(device->mapMemory(*colorMemory,0,colorBytes));
                 std::cout << "audit=" << stamp << " bytes=" << colorBytes << " bgra_sha256="
                           << sha256({data,colorBytes}) << '\n';
+                if (aa && !directory.empty()) stik::saveDisplay(directory,stamp,{data,colorBytes},false);
                 device->unmapMemory(*colorMemory);
             }
             if (direct) {

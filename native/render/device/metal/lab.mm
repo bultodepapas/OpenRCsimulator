@@ -48,13 +48,14 @@ id<MTLTexture> texture(id<MTLDevice> device, MTLPixelFormat format, unsigned w, 
 }
 
 id<MTLRenderPipelineState> pipeline(id<MTLDevice> device, id<MTLLibrary> library,
-                                    NSString* vertex, NSString* fragment, bool direct=false, bool depthOnly=false) {
+                                    NSString* vertex, NSString* fragment, bool direct=false, bool depthOnly=false,
+                                    MTLPixelFormat target=colorFormat) {
     MTLRenderPipelineDescriptor* desc = [MTLRenderPipelineDescriptor new];
     desc.vertexFunction = [library newFunctionWithName:vertex];
     desc.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
     if (fragment) desc.fragmentFunction = [library newFunctionWithName:fragment];
     if (fragment && !depthOnly) {
-        desc.colorAttachments[0].pixelFormat = colorFormat;
+        desc.colorAttachments[0].pixelFormat = target;
         if (!direct) {
             desc.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA32Float;
             desc.colorAttachments[2].pixelFormat = MTLPixelFormatRG32Float;
@@ -353,7 +354,8 @@ struct Host {
     id<MTLCommandQueue> queue = [device newCommandQueue];
     id<MTLDepthStencilState> test;
     NSString *fragment;
-    id<MTLRenderPipelineState> eye, shadow = nil, precise = nil;
+    id<MTLRenderPipelineState> eye, shadow = nil, precise = nil, fineEye = nil;
+    id<MTLTexture> fine = nil, fineDepth = nil;
     id<MTLTexture> camera, record, diagnostic, map = nil, inset = nil;
     id<MTLBuffer> readback;
     Mesh mesh;
@@ -363,7 +365,7 @@ struct Host {
     static constexpr size_t actorOffset = recordOffset+pixels*4*sizeof(float);
 
     Host(const stik::Fixture* model, bool off, bool split, bool ground, bool sectors, bool horizon,
-         std::string_view fault, bool direct, bool flight) {
+         std::string_view fault, bool direct, bool flight, bool aa) {
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
         auto source = [NSString stringWithUTF8String:metalSource];
@@ -377,6 +379,14 @@ struct Host {
                        model && off ? (direct ? @"stikOffPresent" : @"stikOff") :
                        direct ? @"stikPresent" : model ? @"stikLight" : horizon ? @"horizonLight" :
                        off ? @"noShadow" : @"shelterLight";
+        if (aa) {
+            fragment=off ? (direct ? @"stationAAOffPresent" : @"stationAAOff") :
+                           (direct ? @"stationAAPresent" : @"stationAA");
+            fineEye=pipeline(device,library,@"stikEye",off ? @"stationFineOff" : @"stationFine",
+                             true,false,MTLPixelFormatRGBA16Float);
+            fine=texture(device,MTLPixelFormatRGBA16Float,side,side,true);
+            fineDepth=texture(device,MTLPixelFormatDepth32Float,side,side);
+        }
         eye = pipeline(device,library,model ? @"stikEye" : @"shelterEye",fragment,direct);
         auto depth = [MTLDepthStencilDescriptor new];
         depth.depthCompareFunction = MTLCompareFunctionLess;
@@ -410,8 +420,9 @@ struct Host {
         pass.depthAttachment.loadAction = MTLLoadActionClear;
         pass.depthAttachment.storeAction = display ? MTLStoreActionDontCare : MTLStoreActionStore;
         pass.depthAttachment.clearDepth = 1;
+        const bool tile=display && display==fine;
         if (display) {
-            for (int i=0; i<(record ? 3 : 1); ++i) {
+            for (int i=0; i<(record && !tile ? 3 : 1); ++i) {
                 auto attachment = pass.colorAttachments[i];
                 attachment.texture = i == 0 ? display : i == 1 ? record : diagnostic;
                 attachment.loadAction = MTLLoadActionClear;
@@ -422,7 +433,8 @@ struct Host {
         }
         auto encoder = [commands renderCommandEncoderWithDescriptor:pass];
         require(encoder != nil,"missing render encoder");
-        [encoder setRenderPipelineState:display ? eye : precise && !actor ? precise : shadow];
+        [encoder setRenderPipelineState:tile ? fineEye : display ? eye : precise && !actor ? precise : shadow];
+        if (display && fine && !tile) [encoder setFragmentTexture:fine atIndex:2];
         [encoder setDepthStencilState:test];
         [encoder setCullMode:MTLCullModeNone];
         if (display && map) {
@@ -568,7 +580,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
-    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,airborne);
+    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,airborne,stationAA(mode));
     auto eyePlane = stik::EyePlane::Snapped;
     std::optional<CameraProbe> probe;
     Mesh ramps, controlLight;
@@ -648,6 +660,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             if (gear) {
                 gearAudit.prepare(*model,host.mesh.ranges,view);
                 projection.gear=&gearAudit;
+                if (stationAA(mode)) stationGearStamp(trial.draw,gearAudit,stamp);
             }
             if (tailFlight) projection.omitRudder = view==1;
             const auto* controls = gear && view && ground ? &gearAudit.ranges : nullptr;
@@ -681,6 +694,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                         worldDraws+actorDraws == (stationCut ? stationCut->size() : controls ? required+controls->size() : (cascade || ground) ? 2*required : required)),
                         "missing or duplicate caster draw");
                 if (dark) trial.draw.flags[2] = 1;
+                if (host.fine) {
+                    const auto params=stationTile(trial.draw,model->camera.grid);
+                    if (audit) std::cout << "station_grid=" << -trial.draw.inset[3] << " stamp=" << stamp << '\n';
+                    const auto draws=host.draw(commands,frame,params,host.fineDepth,host.fine);
+                    require(draws==required+1,"incomplete station tile");
+                }
                 if (probe && stamp==1) {
                     host.draw(commands,empty,probe->draw,host.camera,
                               visible ? drawable.texture : window.offscreen,actor,&ramps);
@@ -720,6 +739,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                         throw std::runtime_error(commands.error.localizedDescription.UTF8String);
                 }
             }
+            if (host.fine && !directory.empty())
+                stik::saveDisplay(directory,stamp,{static_cast<const uint8_t*>(pixels.contents),colorBytes},true);
             if (audit)
                 std::cout << "audit=" << stamp << " bytes=" << colorBytes << " bgra_sha256="
                           << sha256({static_cast<const uint8_t*>(pixels.contents),colorBytes}) << '\n';
@@ -820,7 +841,8 @@ int main(int argc, char** argv) {
             const bool recover = !pilot.empty() || option=="--resume-window";
             const bool gear = option=="--audit-gear" || !gearFrames.empty();
             const bool tailFlight = (option=="--audit-tail" || option=="--audit-tail-stale");
-            const bool audit = gear || tailFlight || capture.audit() || option=="--audit" || option=="--audit-direct";
+            const bool audit = gear || tailFlight || capture.audit() || option=="--audit" || option=="--audit-direct" ||
+                               ((stationAA(argv[2]) || std::string_view(argv[2])=="flight-station-detail-north") && !output.empty());
             const bool direct = capture.direct() || recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
             if (argc == 4 && !capture && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
             run(argv[1],argv[2],option=="--audit-tail-stale" ? "stale-hinge"sv : fault,recover || overlap || option=="--window" || option=="--present",

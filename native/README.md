@@ -972,11 +972,11 @@ The [flight camera](render/device/flight_pipe.hpp) looks from the Club origin at
 
 ### Gear from the pilot station
 
-Run `ctest --test-dir "$build" -V -R '_station_gear$'`. For each [Club final](#club-pilot-station), replay initialization and each wheel's first compression. Repeat with `flight-station-detail-north`, an 8× central crop at the same target and sun. The initial airborne shadow is outside the enlarged view. Compare the intact image with direct output. In six further draws exclude one [gear component](#moving-gear-contributions) at a time from the single depth map. Require identical camera roles and mesh depths. Score only ground changes. The shared map can also change self-shadow on aircraft pixels.
+Run `ctest --test-dir "$build" -V -R '_station_gear$'`. For each [Club final](#club-pilot-station), replay initialization and each wheel's first compression. Repeat with the [pilot silhouette resolve](#pilot-silhouette-resolve) and `flight-station-detail-north`, a central crop at the same target and sun (8× at contact). The initial airborne shadow is outside the enlarged view. Compare the intact image with direct output. In six further draws exclude one [gear component](#moving-gear-contributions) at a time from the single depth map. Require identical camera roles and mesh depths. Score only ground changes. The shared map can also change self-shadow on aircraft pixels.
 
 The [independent projection](render/device/stik_check.cpp) casts the triangles onto the plane and projects them through the pilot lens. On the CPU, test first camera hits and exclude below-ground fragments. A vertical test face crosses the ground halfway through a pixel and must cover exactly 128 of 256 samples. Compare 83² and 127² samples per output pixel at normal size and 32² and 41² at 8×. Limit each of three temporary rasters to 4,194,304 samples. Their combined storage can reach 192 MiB with 16-byte hits, excluding full-frame resources.
 
-- `area_isolated` measures ground uniquely blocked by the part before camera occlusion. `area_reference` keeps only visible ground. `area_hidden` counts visible fractions lost under the single camera centre hit. `area_sampling_loss` combines depth and output sampling loss on centre-visible ground.
+- `area_isolated` measures ground uniquely blocked by the part before camera occlusion. `area_reference` keeps only visible ground. `area_mesh_deficit` and `area_ground_deficit` sum per-pixel shortfalls against the fine reference separately where the centre sees mesh or ground. Both can include camera, shadow map and integration errors.
 - `area_recovered` sums the smaller of the visible reference and the device change per pixel. Report excess separately. Require a positive nose tyre control through all six contact poses in both views. With at least four agreed half-covered pixels, require 90% to contribute at least 0.25 each. Report disputed votes and grid differences above 10% of visible area as uncertain. Empty, hidden and small features cannot qualify [3.2a](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance).
 
 16 December 2026 · VQ-04b-S05 / 3.2a · [Input digest](#regression-evidence) `8c8874dd2c33ad87337da236e2e31351ccd5e771445c5294185ad9b9e9a11caa`. All three devices passed the 46 station pairs and 112 gear submissions, including initialization. Primis ran the Uranio executables on the Intel UHD 630. Values below are the range of recovered **nose tyre area** divided by the finer grid estimate over six contact poses. They include uncertain and subpixel estimates.
@@ -988,6 +988,26 @@ The [independent projection](render/device/stik_check.cpp) casts the triangles o
 | Ángela · Metal 2560×1600 | 59.08–94.72% | 92.67–98.31% |
 
 No nose tyre contribution reached half a pixel at an individual sample in the ordinary view. The main tyres contributed no isolated ground samples at this light angle. At east tick 2209 on Metal, the nose tyre contributed 0.2524 equivalent pixel in the reference. The camera centre hid 0.1009 pixel. Recovery rose from 0.1491/0.2524 to 15.8546/16.1874 in the enlarged view, where the grids still disputed the half-coverage classification. The enlarged view changes sampling and does not repair normal output. Keep the [side views](#visible-wheel-separation) as positive controls.
+
+### Pilot silhouette resolve
+
+Run `ctest --test-dir "$build" -V -R '^camera_probe$|_station_aa$|_station_gear$'`. Select `flight-station-aa-north` or `flight-off-station-aa-north` for the optional lab pass. Both add one 1024² camera draw of ground and aircraft (12 MiB of RGBA16F and D32F attachments before allocation overhead). Hard reuses the same shadow map. Off needs none. Keep the ordinary station as the cost and image control.
+
+[Project the pose bounds](render/device/station.hpp) through the same lens. Fit the largest 8×, 4× or 2× grid per axis that contains the silhouette and one output pixel of guard. Keep at least 1.25 m on each side at target depth. Align the fine grid to output pixel edges. At 1× retain the ordinary result and report the view as unresolved. [Average linear colour](render/device/zoom.inc) when the centre or any fine hit sees aircraft. Else retain the original ground or sky. Only ground samples contribute to the visible ground loss.
+
+- `--frames=ABSOLUTE_NEW_DIRECTORY` on the offscreen AA and detail paths writes the centre image (`view-N.ppm`) and the final colour attachment (`display-N.ppm`) in sRGB. The detail camera renders the matching grid separately. Normal presentation needs no capture.
+- Compare 46 paired poses including both approaches and crash recovery. Require matching grids across Off, Hard, direct and checked draws. At east ticks 2209, 2600, 3000 and 3300 average the detail capture on CPU. Check high-contrast paint and dark edges in the central 96² pixels where the centre differs by ≥0.05 in linear RGB. Require ≥8 samples per view, mean maximum channel error <0.02 and ≤10% above 0.03. Check dark edges separately across views and preserve pure sky.
+- The gear run now checks 168 submissions. For each first compression require estimated nose tyre recovery ≥90% and excess ≤10% of visible reference area plus grid disagreement in the AA arm. This subpixel diagnostic cannot satisfy the [per-part mask gate](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance).
+
+16 December 2026 · VQ-04b-S03/S05/S11 · [Input digest](#regression-evidence) `d822f8401864fa21ff440c6b5e88aeecff96b09fcbc60bfdf09df3d75cf928eb`. All three devices passed offscreen. No selected colour exceeded 0.03. Substituting the centre image for the resolved capture at Uranio tick 2209 failed all 122 selected pixels. The table compares recovered nose tyre area at first nose compression. The other four compression poses were unchanged.
+
+| Device | East 2209 · centre → AA | West 2211 · centre → AA | Selected pixels (dark) |
+| --- | ---: | ---: | ---: |
+| Ángela · Metal 2560×1600 | 59.08 → 99.04% | 90.22 → 94.64% | 1031 (401) |
+| Uranio · Vulkan 1920×1080 | 97.56 → 97.56% | 97.87 → 92.00% | 817 (324) |
+| Primis · Vulkan 1920×1080 | 97.56 → 97.56% | 97.87 → 92.06% | 817 (324) |
+
+On Metal east, excess rose from 0.0071 to 0.0141 equivalent pixel. On Uranio west the reference was only 0.1134 pixel and recovered area fell from 0.1110 to 0.1043. Inspect the fine hit mask there before tuning the filter. The main tyres remain inside other shadows at this sun angle. Changes of grid in motion, cost and physical display timing remain open.
 
 ## Neutral Stik asset
 

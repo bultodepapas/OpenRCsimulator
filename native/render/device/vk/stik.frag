@@ -9,6 +9,11 @@
 #define PILOT_DEPTH sampler2D
 #define PILOT_READ(map, at) texelFetch(map,ivec2(at),0).r
 #endif
+#ifdef STATION_AA
+#define STATION_COLOR sampler2D
+#define STATION_FETCH(map,at) texelFetch(map,ivec2(at),0)
+layout(binding = 1) uniform sampler2D fineEye;
+#endif
 #include "../zoom.inc"
 #include "../club.inc"
 
@@ -157,5 +162,17 @@ void main() {
     linearSample = vec4(color, float(16u * draw.flags.y + role));
     diagnostics = vec2(role!=7u && v<1.0 ? -linearSample.a-v : linearSample.a, role == 7u ? v : gl_FragCoord.z);
 #endif
+#ifdef STATION_AA
+    vec4 result=stationResolve(fineEye,gl_FragCoord.xy,draw.vertices[1].xy,draw.inset.w,
+                               role!=7u,vec4(color,role==7u ? 1.0-v : 0.0));
+    color=result.xyz;
+#ifndef PRESENT_ONLY
+    if (draw.flags.w==17u) linearSample.a+=0.5*result.w;
+#endif
+#endif
+#ifdef STATION_TILE
+    display=vec4(color,role==7u ? 1.0-v : -1.0);
+#else
     display = vec4(color, 1.0);
+#endif
 }

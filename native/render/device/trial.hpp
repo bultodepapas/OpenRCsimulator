@@ -1,7 +1,7 @@
 #pragma once
 #include "scene_v1.hpp"
 #include "../shadows/core/cascades.hpp"
-#include "extent.hpp"
+#include "station.hpp"
 #include "stik_check.hpp"
 #include <string_view>
 #include <algorithm>
@@ -278,15 +278,34 @@ inline bool groundPass(std::string_view mode) {
            mode=="flight-contact-mesh" || mode=="flight-contact-side" ||
            mode=="flight-contact-side-north" || lowSunFlight(mode);
 }
+// A second eye raster shares the pose, light map, lens and output pixel
+// boundaries. The negative strength field also carries the grid rate.
+inline Draw stationTile(Draw& main,unsigned rate) {
+    const float pitch=main.vertices[0][3]/outputWidth;
+    main.inset[3]=-float(rate);
+    Draw tile=main;
+    tile.vertices[1][0]=tile.vertices[1][1]=1024;
+    tile.vertices[0][3]=1024*pitch/rate;
+    tile.eye[2]=tile.eye[3]=1/tile.vertices[0][3];
+    return tile;
+}
 inline bool unshadowedFlight(std::string_view mode) {
-    return mode=="flight-off-station-north" || mode=="flight-off" || mode=="flight-off-north" || mode=="flight-off-mesh";
+    return mode=="flight-off-station-aa-north" || mode=="flight-off-station-north" || mode=="flight-off" || mode=="flight-off-north" || mode=="flight-off-mesh";
+}
+// The grouped audit packs half the visible ground loss in the
+// fractional part of the independent linear colour stamp. Below 512
+// the binary32 step is at most 1/32768, exact for 64 x 256 hard taps.
+inline void stationGearStamp(Draw& draw,stik::GearAudit& audit,unsigned stamp) {
+    audit.resolved=true;
+    if (stamp>31) throw std::runtime_error("station gear stamp exhausted");
+    draw.flags[3]=17;
 }
 inline bool gearPass(std::string_view mode) {
-    return mode=="flight-station-north" || mode=="flight-station-detail-north" ||
+    return mode=="flight-station-aa-north" || mode=="flight-station-north" || mode=="flight-station-detail-north" ||
            (mode!="contact" && groundPass(mode));
 }
 inline bool flightMode(std::string_view mode) {
-    return gearPass(mode) || unshadowedFlight(mode) || mode=="flight-launch" ||
+    return stationAA(mode) || gearPass(mode) || unshadowedFlight(mode) || mode=="flight-launch" ||
            mode=="flight-mesh" || mode=="flight" || mode=="flight-north";
 }
 // Gear captures use the same grouped audit as --audit-gear. They must

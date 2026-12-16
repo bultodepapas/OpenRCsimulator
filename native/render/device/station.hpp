@@ -1,0 +1,33 @@
+#pragma once
+#include "extent.hpp"
+#include "stik_fixture.hpp"
+#include <stdexcept>
+#include <string_view>
+
+namespace shadows::lab {
+inline bool stationAA(std::string_view mode) {
+    return mode=="flight-station-aa-north" || mode=="flight-off-station-aa-north";
+}
+inline unsigned stationRate(const stik::Fixture::Camera& lens,const stik::Box& bounds) {
+    // The extrema of each perspective coordinate over a box in front
+    // of the eye occur at corners. Keep a full output pixel of guard.
+    if (bounds.empty()) return 1;
+    double reach=1.25;
+    for (unsigned i=0;i<8;++i) {
+        const auto p=bounds.corner(i);
+        const double along=double(p[0])*lens.north+double(p[2])*lens.east;
+        const double across=double(p[0])*lens.east-double(p[2])*lens.north;
+        const double distance=lens.distance-lens.horizontal*along-double(lens.down)*p[1];
+        if (!(distance>0)) throw std::runtime_error("station bounds behind eye");
+        const double vertical=lens.down*along-double(lens.horizontal)*p[1];
+        reach=std::max(reach,std::max(std::abs(across),std::abs(vertical))*lens.distance/distance);
+    }
+    for (unsigned rate:{8u,4u,2u})
+        if ((reach*outputWidth/lens.width+1)*rate<=512) return rate;
+    return 1;
+}
+inline bool stationMode(std::string_view mode) {
+    return stationAA(mode) || mode=="flight-station-north" ||
+           mode=="flight-station-detail-north" || mode=="flight-off-station-north";
+}
+} // namespace shadows::lab

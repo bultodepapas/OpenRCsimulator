@@ -1,6 +1,6 @@
 #pragma once
 #include "stik_stream.hpp"
-#include "extent.hpp"
+#include "station.hpp"
 #include "../../apps/shadow_lab/pilot.hpp"
 #include <algorithm>
 #include <cmath>
@@ -15,12 +15,9 @@
 #endif
 
 namespace shadows::stik {
-inline bool pilotStation(std::string_view mode) {
-    return mode=="flight-station-north" || mode=="flight-station-detail-north" || mode=="flight-off-station-north";
-}
 inline WreckGround flightSupport(std::string_view mode) {
     return mode=="flight-mesh" || mode=="flight-off-mesh" || mode=="flight-contact-mesh" ||
-           pilotStation(mode) || mode=="flight-low-mesh-north"
+           lab::stationMode(mode) || mode=="flight-low-mesh-north"
         ? WreckGround::PosedMesh : WreckGround::PreparedBox;
 }
 
@@ -29,7 +26,7 @@ class FlightPipe : private std::streambuf {
     FlightInput feed;
     lab::Pilot pilot;
     std::function<void()> pump;
-    const bool coalesce, shadows, lowSun, sideView, station, stationDetail;
+    const bool coalesce, shadows, lowSun, sideView, station, stationDetail, stationAA;
     Fixture::Camera current{};
     Fixture::Camera camera(const Fixture& model) const {
         const float h=model.altitude;
@@ -51,7 +48,7 @@ class FlightPipe : private std::streambuf {
             const double height=wide ? base : std::clamp(1.524*1080/30,
                 2*range*std::tan(3*std::numbers::pi/180),base);
             return {high ? .5f : .70710678f,high ? .8660254f : .70710678f,0,
-                    float(height*lab::outputWidth/lab::outputHeight/site.metres/(stationDetail ? 8 : 1)),0,
+                    float(height*lab::outputWidth/lab::outputHeight/site.metres),0,
                     float(range/site.metres),float(-site.north/ground),float(-site.east/ground),
                     float(up/range),float(ground/range),stationDetail};
         }
@@ -125,14 +122,22 @@ public:
                         bool motion = true, WreckGround support = WreckGround::PreparedBox, std::string_view mode = {})
         : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled),
           lowSun(mode.starts_with("flight-low")), sideView(mode.starts_with("flight-contact-side")),
-          station(pilotStation(mode)), stationDetail(mode=="flight-station-detail-north") {
+          station(lab::stationMode(mode)), stationDetail(mode=="flight-station-detail-north"),
+          stationAA(lab::stationAA(mode)) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {
         if (!readPose(model,std::move(events))) return false;
         if (++issued>UINT32_MAX) throw std::runtime_error("flight submission stamp exhausted");
         completed = false;
-        const auto next = camera(model);
+        auto next = camera(model);
+        if (stationAA || stationDetail) {
+            // Use identical visible vertices even when Off skips caster bounds.
+            stik::Box bounds;
+            for (const auto& p:model.frames.at(0)) bounds.include({p.x,p.y,p.z});
+            next.grid=lab::stationRate(next,bounds);
+            if (stationDetail) next.width/=float(next.grid);
+        }
         // A paused camera edit keeps the mesh but changes the projected
         // runway. A changed light also invalidates the aircraft map.
         if (!feed.reusesPose() || next!=current) depthSource = 0;

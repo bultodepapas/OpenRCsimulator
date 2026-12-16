@@ -7,6 +7,8 @@ using namespace metal;
 #include "../club.inc"
 #define PILOT_DEPTH depth2d<float,access::read>
 #define PILOT_READ(map, at) map.read(uint2(at))
+#define STATION_COLOR texture2d<float,access::read>
+#define STATION_FETCH(map,at) map.read(uint2(at))
 #include "../zoom.inc"
 
 // Same byte layout and metre convention as trial.hpp and the Vulkan push block.
@@ -343,4 +345,38 @@ fragment float4 stikPresent(Varying in [[stage_in]], constant Draw& d [[buffer(0
                             depth2d<float,access::read> map [[texture(0)]],
                          depth2d<float,access::read> aircraft [[texture(1)]]) {
     return shadeStik(in,d,map,aircraft).display;
+}
+
+// A fine pass stores linear radiance and a separate aircraft mask.
+// Diagnostic attachments keep the original, single-sample receiver.
+fragment float4 stationFine(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                            depth2d<float,access::read> map [[texture(0)]]) {
+    Pixel p=shadeStik(in,d,map,map);
+    return float4(p.display.xyz,in.role==7 ? 1.0f-p.diagnostic.y : -1.0f);
+}
+fragment float4 stationFineOff(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
+    return float4(stikColor(in,d,dot(stikNormal(in,d).xy,d.light.xy),1).display.xyz, in.role==7 ? 0.0f : -1.0f);
+}
+Pixel stationPixel(Varying in,constant Draw& d,STATION_COLOR fine,Pixel pixel) {
+    float4 result=stationResolve(fine,in.clip.xy,d.vertices[1].xy,d.inset.w,in.role!=7,
+                                 float4(pixel.display.xyz,in.role==7 ? 1.0f-pixel.diagnostic.y : 0.0f));
+    pixel.display.xyz=result.xyz;
+    if (d.flags.w==17) pixel.linear.w+=0.5f*result.w;
+    return pixel;
+}
+fragment Pixel stationAA(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                         depth2d<float,access::read> map [[texture(0)]],STATION_COLOR fine [[texture(2)]]) {
+    return stationPixel(in,d,fine,shadeStik(in,d,map,map));
+}
+fragment float4 stationAAPresent(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                                 depth2d<float,access::read> map [[texture(0)]],STATION_COLOR fine [[texture(2)]]) {
+    return stationPixel(in,d,fine,shadeStik(in,d,map,map)).display;
+}
+fragment Pixel stationAAOff(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                            STATION_COLOR fine [[texture(2)]]) {
+    return stationPixel(in,d,fine,stikColor(in,d,dot(stikNormal(in,d).xy,d.light.xy),1));
+}
+fragment float4 stationAAOffPresent(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                                    STATION_COLOR fine [[texture(2)]]) {
+    return stationPixel(in,d,fine,stikColor(in,d,dot(stikNormal(in,d).xy,d.light.xy),1)).display;
 }
