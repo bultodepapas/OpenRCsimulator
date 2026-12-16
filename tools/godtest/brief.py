@@ -10,6 +10,7 @@ hardware monitoring (GOD-14i) and a failure; `passed` and exit codes are unchang
 from __future__ import annotations
 
 import json
+import catalog
 import frame_pacing
 from pathlib import Path
 
@@ -258,6 +259,8 @@ def render(summary: dict, *, compact: bool = False, monitor: bool = True) -> str
     lines = [f"RESULT   {label}  {summary.get('scenario')} / {summary.get('aircraft')}  execution={summary.get('execution')} "
              f"data={summary.get('data')} coverage={summary.get('coverage')} flight={summary.get('flight')} "
              f"performance={summary.get('performance')} rendering={summary['setup'].get('rendering_status') or 'unavailable'}"]
+    if note := catalog.VEHICLE_NOTES.get(summary.get("aircraft")):
+        lines.append(f"MODEL    {note}. This scenario checks operation only.")
     cause = summary.get("root_cause")
     if cause and cause["kind"] == "monitoring" and not monitor:
         lines.append("CAUSE    [monitoring] shared by all cases; see MONITOR (all cases) above")

@@ -605,7 +605,11 @@ def add_v2_overlay(schema: dict, spec: dict):
     max_throw = controls["properties"]["max_throw"]
     max_throw["properties"]["elevon"] = x8_quantity("deg", {"type": "number", "minimum": 1.0, "maximum": 60.0})
     max_throw["required"] = ["aileron", "elevator"]
-    rates_normal = controls["properties"]["rates"]["properties"]["normal"]
+    rate_profiles = controls["properties"]["rates"]["properties"]
+    rates_normal = rate_profiles["normal"]
+    rate_profiles["sport"] = {
+        "type": "object", "additionalProperties": False, "required": ["aileron_expo"],
+        "properties": {"aileron_expo": copy.deepcopy(rates_normal["properties"]["aileron_expo"])}}
     rates_normal["required"] = ["aileron", "elevator", "aileron_expo", "elevator_expo"]
     surfaces = aero_props["surfaces"]
     surfaces["required"] = [name for name in surfaces["required"] if name not in ("wing_aileron_effectiveness", "horizontal")]

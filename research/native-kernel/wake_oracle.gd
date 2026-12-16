@@ -30,7 +30,7 @@ func _checks() -> void:
 		_failures.append("wake states must be positive")
 		return
 	var cases: Array[Dictionary] = []
-	for id: String in ["gp-extra-300s-60", "p51d-mustang-120", "f4u-corsair-250"]:
+	for id: String in ["gp-extra-300s-60", "p51d-mustang-120", "f4u-corsair-250", "big-gasser-123"]:
 		var loaded: Dictionary = AircraftData.load_file(Catalog.data_for(id))
 		if not loaded.ok or not loaded.model.propulsion.has("slipstream"):
 			_failures.append("catalog wake data failed: " + id)

@@ -35,6 +35,7 @@ EXPECTED_FLEET = {
     "synthetic_stik_electric_6s",
     "stik_electric_6s",
     "extra_300_electric",
+    "big_gasser_123",
     "guaro3d_twin_porter",
     "synthetic_stik_electric_4s_battery",
     "synthetic_stik_electric_6s_battery",
@@ -131,6 +132,16 @@ def build_cases(app: Path) -> list[Case]:
         Case(f"fleet-positive:{name}", data, True, True, "positive")
         for name, data in sorted(fleet.items())
     ]
+    sport = fleet["big_gasser_123"]
+    cases.append(Case("sport-default", without(sport, ("controls", "rates", "sport")), True, True, "optional"))
+    for key, value in (("missing", {}), ("unknown", {"elevator": 1}), ("malformed", 1)):
+        candidate = deepcopy(sport)
+        candidate["controls"]["rates"]["sport"] = value
+        cases.append(Case("sport-" + key, candidate, False, False, "contract"))
+    for value in (-0.01, 0.91):
+        candidate = deepcopy(sport)
+        candidate["controls"]["rates"]["sport"]["aileron_expo"]["value"] = value
+        cases.append(Case("sport-expo-" + str(value), candidate, False, False, "contract"))
 
     def add(name: str, source: dict[str, Any], *, schema_ok: bool, loader_ok: bool,
             classification: str = "v2-structural") -> dict[str, Any]:

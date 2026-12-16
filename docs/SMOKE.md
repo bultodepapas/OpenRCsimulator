@@ -10,6 +10,7 @@ Stock show smoke starts off. Press **H** in an unpaused flight with no radio con
 
 | Aircraft | Stock smoke and authored capability |
 | --- | --- |
+| Big Gasser 123 | Light exhaust and show smoke share a provisional outlet. The stock pump stays armed at idle and ramps from 8% to 28% throttle with a running engine. Workshop profiles keep their authored behavior. [Installation and controls](research/big-gasser/2026-12-16-realism.md) |
 | Ugly Stick, including the 61FX, 55AX and FS-64V glow variants | Ordinary exhaust and the requested show pump share the estimated muffler outlet. The configurations share the visual model and identify their own propulsion installation. |
 | P-51D Mustang | Faint gasoline exhaust and the show pump share the estimated RC canister opening at the radiator exit. The decorative stacks supply no source. [Installation evidence](research/p51-realism/P51-11a/README.md#engine-smoke-p51-v12) |
 | F4U Corsair | Gasoline appearance and a requested pump share the estimated left middle stack exit. Its direction and the smoke preset are presentation estimates. [Corsair outlet](research/f4u-corsair/F4U-10/README.md) |

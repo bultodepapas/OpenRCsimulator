@@ -100,6 +100,10 @@
 /app/aircraft/extra_300_electric_geometry.gd text eol=lf
 /app/assets/aircraft/extra-300-electric/*.glb.import text eol=lf
 /assets/aircraft/extra-300-electric/geometry.json text eol=lf
+/app/data/ground/big_gasser_123/wheel_profiles.json text eol=lf
+/app/aircraft/big_gasser_123_geometry.gd text eol=lf
+/app/assets/aircraft/big-gasser-123/*.glb.import text eol=lf
+/assets/aircraft/big-gasser-123/*.json text eol=lf
 /app/data/glow/*_candidate.json text eol=lf
 /app/data/glow/profile_contract.json text eol=lf
 /app/data/glow/*.schema.json text eol=lf

@@ -21,6 +21,7 @@ var _started: bool = false
 var _rpm: float = 0.0
 var _primed: bool = false
 var _bus: StringName
+var overrun_band_ratio := 1.0
 
 
 ## Installed identity, independent of visual mesh and the legacy glow_prop schema name.
@@ -31,7 +32,7 @@ static func profile_for(aircraft_id: String, propulsion: Dictionary) -> Dictiona
 		family = "electric"
 	elif kind == "turbine":
 		family = "turbine"
-	elif aircraft_id == "p51d-mustang-120" or str(propulsion.get("fuel_consumption", {}).get("law", "")) == "gasoline_bsfc_v1":
+	elif aircraft_id == "p51d-mustang-120" or str(propulsion.get("liquid_fuel", propulsion.get("fuel_consumption", {})).get("law", "")) == "gasoline_bsfc_v1":
 		family = "gasoline"
 	elif aircraft_id == "xcell-60-research":
 		family = "rotor"
@@ -47,6 +48,8 @@ static func profile_for(aircraft_id: String, propulsion: Dictionary) -> Dictiona
 func configure(voice_profile: Dictionary, bus: StringName) -> bool:
 	profile = voice_profile.duplicate(true)
 	_bus = bus
+	if profile.get("id", "") == "big-gasser-123" and profile.get("family", "") == "gasoline":
+		overrun_band_ratio = 0.72
 	if not FileAccess.file_exists(MANIFEST_PATH):
 		return false
 	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
@@ -141,6 +144,13 @@ func update_sound(snapshot: Dictionary, delta: float, mix_gain: float = 1.0, dop
 	var load_amount: float = clampf(float(snapshot.get("load", throttle)), 0.0, 1.0)
 	var spin: float = smoothstep(25.0, 450.0 if family != "turbine" else 18000.0, accepted_rpm)
 	# Running combustion depends on power, not windmilling RPM alone. Electric has no combustion idle.
+	# BG-08. At idle a static prop still reads full normalized aerodynamic load.
+	# Use the accepted throttle to distinguish loaded combustion from overrun.
+	# Only crossfade the 120 cc takeoff loops. Pitch stays tied to shaft speed.
+	var blend_rpm := _rpm
+	if overrun_band_ratio < 1.0:
+		load_amount *= sqrt(throttle)
+		blend_rpm *= lerpf(overrun_band_ratio, 1.0, load_amount)
 	var drive: float = (0.24 + 0.76 * sqrt(ratio)) * (0.28 + 0.42 * throttle + 0.30 * load_amount)
 	var level: float = 0.5 * drive * spin if running else 0.0
 	if family == "electric":
@@ -156,7 +166,7 @@ func update_sound(snapshot: Dictionary, delta: float, mix_gain: float = 1.0, dop
 	var references := PackedFloat64Array()
 	for layer: Dictionary in layers:
 		references.append(float(layer.get("rpm", maximum * 0.65)))
-	var weights: PackedFloat64Array = band_weights(maxf(_rpm, 1.0), references)
+	var weights: PackedFloat64Array = band_weights(maxf(blend_rpm, 1.0), references)
 	var path_gain: float = distance_gain(source.distance_to(listener))
 	level *= db_to_linear(float(profile.get("trim_db", 0.0))) * path_gain
 	var scene_gain: float = clampf(mix_gain, 0.0, 1.0)

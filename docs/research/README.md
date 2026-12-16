@@ -281,6 +281,8 @@ Start with the [current model guide and remaining acceptance](../UGLY-STIK-PLAN.
 
 ### Extra 300S
 
+The experimental **Big Gasser 123** has a [flight and God Test guide](big-gasser/2026-12-16-realism.md), [research register](big-gasser/2026-12-16-evidence.md), [delivery and Blender audit](big-gasser/2026-12-16-delivery.md), [first engineering flight](big-gasser/2026-12-16-flight.md) and [integration plan](../plans/big-gasser.md).
+
 Read the [family research](extra-300-family-research.md), [integration audit](extra-300-integration-audit.md), [realism audit](extra-300-realism/README.md), and [generated physics derivation](../../research/extra-300/ex05/derivation.md). Shared authoring tools are in [extra-aircraft-tooling](extra-aircraft-tooling/README.md). The [Extra guide/plan](../EXTRA-300-PLAN.md) owns current implemented scope, verification gaps and remaining work.
 
 <a id="avanti-s"></a>

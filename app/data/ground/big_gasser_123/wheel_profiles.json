@@ -1,0 +1,92 @@
+{
+  "format": "openrc-wheel-profiles v1",
+  "description": "Big Gasser 123 wheels",
+  "profiles": {
+    "big-gasser-123": {
+      "description": "Big Gasser estimated wheel inertia and friction",
+      "contacts": {
+        "main_left": {
+          "wheel_radius": {
+            "value": 0.06760596307094267,
+            "unit": "m",
+            "kind": "derived",
+            "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+          },
+          "wheel_inertia": {
+            "value": 0.00020567548092373492,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, disk, main 90 g or tail 25 g"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 shared tire relaxation"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+          },
+          "brake_availability": "unspecified"
+        },
+        "main_right": {
+          "wheel_radius": {
+            "value": 0.06760596307094267,
+            "unit": "m",
+            "kind": "derived",
+            "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+          },
+          "wheel_inertia": {
+            "value": 0.00020567548092373492,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, disk, main 90 g or tail 25 g"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 shared tire relaxation"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+          },
+          "brake_availability": "unspecified"
+        },
+        "tail": {
+          "wheel_radius": {
+            "value": 0.025671525753158408,
+            "unit": "m",
+            "kind": "derived",
+            "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+          },
+          "wheel_inertia": {
+            "value": 8.237840431188443e-06,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, disk, main 90 g or tail 25 g"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 shared tire relaxation"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+          },
+          "brake_availability": "unspecified"
+        }
+      }
+    }
+  }
+}

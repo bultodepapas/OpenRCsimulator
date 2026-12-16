@@ -128,8 +128,8 @@ func _initialize() -> void:
 		_check("auxiliary layout", JSON.parse_string(meta.aux_layout) == Trace.COLUMNS.slice(30))
 		_check("initial auxiliary snapshot", _aux_matches(meta.recording_start_aux, session.sim.aux.slice(0, Session.AUX_LAYOUT.size())))
 		_check("powered start", meta.recording_start_engine_running == "true")
-		if entry.id in ["p51d-mustang-120", "f4u-corsair-250"]:
-			# The gasoline shaft warbirds (P-51, F4U-09 Corsair) share the coupled shaft law and the tail slipstream.
+		if entry.id in ["p51d-mustang-120", "f4u-corsair-250", "big-gasser-123"]:
+			# These gasoline installations share the coupled shaft law and the tail slipstream.
 			_check("%s records the configured coupled shaft law" % entry.id,
 				meta.propulsion_model == "propeller-shaft-coupled-rk4-v1" and meta.shaft_integrator == "coupled-rk4")
 			_check("%s slipstream" % entry.id, meta.propwash_model == "tail-slipstream-increment-v1")
@@ -176,6 +176,10 @@ func _initialize() -> void:
 		if session.liquid_fuel_is_active():
 			var current_fill: float = recorder.trace.value(0, "fuel_fill_fraction") if trace_row_ok else NAN
 			var recorded_meta: Dictionary = recorder.trace.meta
+			var liquid_csv: String = recorder.trace.to_csv()
+			for key: String in ["fuel_capacity_kg", "fuel_unusable_kg"]:
+				var exact := JSON.stringify(recorded_meta[key], "", true, true)
+				_check(entry.id + " CSV preserves " + key, liquid_csv.contains("# " + key + ": " + exact + "\n"))
 			_check("mid-flight trace separates reset preference from accepted fuel inventory",
 				trace_row_ok and recorded_meta.recording_start_tick == 12 and recorded_meta.fuel_start_fill_known == true
 				and recorded_meta.fuel_start_fill == 1.0 and is_finite(current_fill) and current_fill < 1.0,

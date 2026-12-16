@@ -9,6 +9,8 @@ from pathlib import Path
 
 SCHEMA = "openrc-godtest-scenario-v1"
 STIK = "jensen-das-ugly-stik-60"
+BIG_GASSER = "big-gasser-123"
+VEHICLE_NOTES = {BIG_GASSER: "Experimental aircraft"}
 JET = "sebart-avanti-s-a200-p100rx"
 CORSAIR = "f4u-corsair-250"
 HELICOPTER = "xcell-60-research"
@@ -34,6 +36,7 @@ SCENARIOS = {
     "startup": dict(phases=["startup", "shutdown"]),
     "loading": dict(phases=["startup", "selection", "loading", "home", "shutdown"], start="airborne"),
     "smoke": dict(phases=["startup", "selection", "loading", "recover", "pause", "home", "shutdown"], start="airborne", timeout_s=240),
+    "big-gasser-pass": dict(aircraft=BIG_GASSER, start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "porter-pass": dict(aircraft="guaro3d-twin-porter", start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "mustang-pass": dict(aircraft="p51d-mustang-120", start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "bisonte-drive": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
@@ -59,7 +62,7 @@ SCENARIOS = {
 }
 ALL_V1 = ["ugly-standard", "ugly-night", "jet-circuit", "transitions", "green-paradise", "memory"]
 QUICK = ("smoke", "helicopter-hover", "drone-hover")
-AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "guaro3d-twin-porter", "p51d-mustang-120", CORSAIR, JET, "turbo-lumber-evolution", "moonrunner-x99"]
+AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", BIG_GASSER, "guaro3d-twin-porter", "p51d-mustang-120", CORSAIR, JET, "turbo-lumber-evolution", "moonrunner-x99"]
 FAMILIES = {"plane": tuple(AIRCRAFT), "helicopter": (HELICOPTER,), "drone": (DRONE,), "car": CARS, "airship": (AIRSHIP,)}
 VEHICLES = tuple(vehicle for family in FAMILIES.values() for vehicle in family)
 TIMES = {"day", "dawn", "golden_hour", "sunset", "blue_hour", "evening", "moonrise", "night", "night_dark"}

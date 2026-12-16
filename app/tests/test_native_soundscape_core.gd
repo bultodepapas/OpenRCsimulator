@@ -44,6 +44,8 @@ func _run() -> void:
 		{label = "turbine", kind = "turbine", family = "", profile = {}},
 		{label = "glow voice", kind = "glow_prop", family = "glow_2t", profile = {}},
 		{label = "gasoline bank", kind = "glow_prop", family = "", profile = gasoline},
+		{label = "load-sensitive gasoline bank", kind = "glow_prop", family = "",
+			profile = {id = "big-gasser-123", family = "gasoline", max_rpm = 6702.0, blades = 2, trim_db = 6.0}},
 		{label = "turbine bank", kind = "turbine", family = "", profile = turbine},
 		{label = "electric bank", kind = "electric_prop", family = "", profile = electric},
 		{label = "rotor bank", kind = "glow_prop", family = "", profile = rotor},

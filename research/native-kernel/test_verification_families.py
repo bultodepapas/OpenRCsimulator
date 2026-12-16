@@ -69,6 +69,8 @@ def make_family_stage(family):
             elif family == "liquid":
                 row.update(family="turbine" if name.startswith("sebart-") else "gas",
                            gear_down=1, gear_partial=1, gear_up=1, source_off=1)
+                if name not in builder.RETRACTABLE_IDS:
+                    row.update(gear_down=row["states"], gear_partial=0, gear_up=0)
             else:
                 row["family"] = "glow_4t" if name.startswith("stik-glow-fs64v-4t") else "glow_2t"
             rows.append(row)
@@ -172,8 +174,8 @@ def make_source(family):
     comparisons(data, (family + "_mass_validity",), len(ids) * 1000)
     comparisons(data, (family + "_mass_values",), len(ids) * 900)
     if family == "liquid":
-        comparisons(data, ("liquid_gas_laws", "liquid_gas_coupling_validity"), 2000)
-        comparisons(data, ("liquid_gas_coupling_values", "liquid_gas_body_derivative"), 1800)
+        comparisons(data, ("liquid_gas_laws", "liquid_gas_coupling_validity"), 3000)
+        comparisons(data, ("liquid_gas_coupling_values", "liquid_gas_body_derivative"), 2700)
         comparisons(data, ("liquid_turbine_validity",), 1000)
         comparisons(data, ("liquid_turbine_values",), 900)
     else:
@@ -243,7 +245,7 @@ def make_other(key):
         comparisons(data, ("propeller_velocity", "propeller_thrust_torque", "propeller_loads", "propeller_rotor",
                            "propeller_normal", "propeller_pfactor", "propeller_flow_validity"), len(ids) * 1000)
     elif key == "wake":
-        names = {"f4u-corsair-250", "p51d-mustang-120", "gp-extra-300s-60", "manufactured_legacy",
+        names = {"f4u-corsair-250", "p51d-mustang-120", "big-gasser-123", "gp-extra-300s-60", "manufactured_legacy",
                  "manufactured_smooth", "manufactured_smooth_swirl", "manufactured_transport"}
         coverage.update({"wake_" + name: dict(states=1000, held_wake=1, hub_delta=1, nonzero_load=1,
             reverse_flow=1, stopped=1, transport=1) for name in names})
@@ -267,12 +269,12 @@ def make_other(key):
     elif key == "gear":
         data["format"] = "openrc-nk3-gear-hull-oracle v1"
         data["gear_cases"] = [dict(name=name, states=1000, loaded_down=1, unlocked=1, contacts=1, air_free=1,
-                                   spatial_invalid=1, spatial_nonzero=1, path_points=1) for name in builder.LIQUID_IDS]
+                                   spatial_invalid=1, spatial_nonzero=1, path_points=1) for name in builder.RETRACTABLE_IDS]
         data["live_hull_cases"] = [dict(name=name, states_per_terrain=1000, valid_mass_samples=1, bank_loaded=1,
             flat_loaded=1, lake_loaded=1, unloaded=1) for name in builder.LIQUID_IDS | {"stik-glow-61fx-2t", "gp-extra-300s-60"}]
         comparisons(data, ("gear_pose", "gear_drag", "gear_advance", "gear_wheel_derivative", "gear_wheel_loads"), 3000)
         comparisons(data, ("gear_actuator_edges", "gear_invalid_pose", "gear_invalid_drag", "gear_invalid_advance"), 1)
-        comparisons(data, ("live_hull_status", "live_hull_loads"), 5000)
+        comparisons(data, ("live_hull_status", "live_hull_loads"), 6000)
     return finish(data)
 
 

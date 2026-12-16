@@ -134,6 +134,12 @@ func _run() -> void:
 		and not home.fly_button.disabled and Catalog.default_battery_mode(home.aircraft_id) == "pack")
 	await ui.tap(KEY_ENTER)
 	await _preview(app)
+	_check("Big Gasser loads its own experimental gasoline Home preview",
+		home.aircraft_id == "big-gasser-123" and app.home_scene.airplane.aircraft_id == home.aircraft_id
+		and not home.fly_button.disabled and Catalog.has_finite_fuel(home.aircraft_id)
+		and home.aircraft_status_label.text.begins_with("Experimental"), home.aircraft_id)
+	await ui.tap(KEY_ENTER)
+	await _preview(app)
 	_check("Twin Porter: experimental, flyable Home preview defaults to a finite pack",
 		home.aircraft_id == "guaro3d-twin-porter" and app.home_scene.airplane.aircraft_id == home.aircraft_id
 		and not home.fly_button.disabled and home.aircraft_status_label.text.begins_with("Experimental")

@@ -5302,8 +5302,9 @@ func flown_commands() -> Dictionary:
 		var with_expo := not (radio.connected and radio.is_gamepad())
 		c = Commands.shape_sticks(c, profile, with_expo)
 		if rate_profile == "sport":
-			# Preserve the centre response and device expo; only the roll travel limit changes.
-			c.roll = Commands.expo(commands.roll, profile.aileron_expo if with_expo else 0.0)
+			# Sport opens roll travel. An installation may specify its own full-travel curve.
+			var roll_profile: Dictionary = aircraft.model.controls.rates.get("sport", profile)
+			c.roll = Commands.expo(commands.roll, roll_profile.aileron_expo if with_expo else 0.0)
 		# Short gamepad sticks may have aircraft-specific normal pitch/yaw travel.
 		# This is a fixed device setting; trim and physical radio travel remain independent.
 		if radio.connected and radio.is_gamepad():

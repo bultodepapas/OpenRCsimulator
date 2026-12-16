@@ -1760,7 +1760,11 @@ func _csv_header() -> PackedStringArray:
 		if meta.has(visual_key):
 			written_meta[visual_key] = meta[visual_key]
 	for key in written_meta:
-		var encoded: String = JSON.stringify(written_meta[key], "", true, true) if (_weather != null or _continuous_turbine or _glow or _flaps) and key == "dt_s" else str(written_meta[key])
+		# Match the precision of recording_start_continuous. Rounding either tank
+		# bound can put a full store above the capacity reconstructed by readers.
+		var precise: bool = ((_weather != null or _continuous_turbine or _glow or _flaps) and key == "dt_s") \
+			or (_liquid_trace and key in ["fuel_capacity_kg", "fuel_unusable_kg"])
+		var encoded: String = JSON.stringify(written_meta[key], "", true, true) if precise else str(written_meta[key])
 		lines.append("# %s: %s" % [key, encoded])
 	lines.append(",".join(_columns))
 	return lines

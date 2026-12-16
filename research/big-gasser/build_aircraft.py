@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Build the fictional 104-inch Big Gasser installation. See docs/plans/big-gasser.md."""
+import argparse
+import hashlib
+import json
+import math
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "research/aircraft-standardization"))
+sys.path.insert(0, str(ROOT / "research/p51/p51-06"))
+from physical_identity import validate_physical_identity
+from bem import bem_tables
+
+ID = "big-gasser-123"
+DATA = ROOT / "app/data"
+SPAN = 2.6416
+SCALE = SPAN / 1.029
+SPEED = 22.0
+DIAMETER = 28 * .0254
+HUB = [(-.210 + .05982472) * SCALE, 0., 0.]
+RHO = 1.225
+CAPACITY = .90
+EST = "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+GEO = "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+AERO = "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+PROP = "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map"
+SHAFT = "BG-03: hypothetical twin brake curve, GP123 class (https://www.gpengine.world/product/17/25), no dynamometer data"
+
+
+def q(value, unit, kind="estimated", source=EST):
+    return dict(value=value, unit=unit, kind=kind, source=source)
+
+
+def inventory():
+    """Grouped estimates in kg and mm from BG-02b. Use finite boxes for intrinsic inertia."""
+    items = []
+
+    def add(key, name, kg, x, y, z, size, source=EST):
+        items.append(dict(id=key, name=name, mass=q(kg, "kg", source=source),
+                          position=q([x/1000, y/1000, z/1000], "m"),
+                          size=q([v/1000 for v in size], "m")))
+
+    gp = EST + ", BG-02b assumes GP123 listing excludes mufflers and ignition"
+    servo = EST + ", BG-04 Savox SB-2290SG nominal mass"
+    add("engine", "123 cc opposed twin", 2.300, -273, 0, 0, [195, 295, 155], gp)
+    add("ignition", "Ignition", .202, -100, 0, -60, [90, 50, 30], gp)
+    add("propeller", "28x10 two-blade and spinner", .250, -386, 0, 0, [60, 415, 415])
+    add("cowl", "Mount and cowl", .430, -215, 0, 0, [280, 330, 340])
+    # Accumulate mirrored parts consecutively so the loaded first moments
+    # and products of inertia cancel even with JSON decimal round-off.
+    def pair(key, name, kg, x, y, z, size, source=EST):
+        for side, sign in (("left", -1), ("right", 1)):
+            add(key + "_" + side, side + " " + name, kg, x, sign*y, z, size, source)
+
+    pair("muffler", "muffler", .165, -180, 130, -135, [190, 52, 55], gp)
+    pair("wing", "wing, tube and aileron", 1.210, 200, 630, -88, [480, 1240, 70])
+    pair("gear", "main gear and wheel", .400, 20, 245, -304, [180, 115, 210])
+    for station, y in (("inner", 500), ("outer", 1000)):
+        pair("aileron_" + station, station + " aileron servo", .081, 291, y, -100, [40, 20, 40], servo)
+    pair("elevator", "elevator servo", .081, 1360, 80, 36, [40, 20, 40], servo)
+    pair("pack", "avionics battery", .205, -120, 85, -60, [110, 45, 28])
+    add("fuselage", "Fuselage structure", 2.950, 255, 0, -5, [1360, 275, 304])
+    add("horizontal_tail", "Stabilizer and elevator", .440, 1470, 0, 10, [350, 1088, 30])
+    add("vertical_tail", "Fin and rudder", .220, 1470, 0, 220, [412, 24, 473])
+    add("tailwheel", "Tailwheel assembly", .075, 1600, 0, -128, [100, 30, 60])
+    add("rudder", "Rudder servo", .081, 390, 0, -30, [40, 20, 40], servo)
+    add("throttle", "Throttle servo", .062, -142, 0, -30, [40, 20, 40], EST + ", BG-04 Savox SB-2262SG")
+    add("fuel_tank", "Tank, plumbing and mounts", .140, 178, 0, -40, [160, 90, 85])
+    add("canopy", "Pilot and canopy", .374, 417, 0, 132, [430, 235, 160])
+    add("radio", "Receiver, switches, wiring and linkages", .330, 144, 0, -40, [550, 170, 100])
+    add("fuel_flight", "40:1 premix, full", CAPACITY*(40*745+862)/41000, 178, 0, -40, [150, 80, 75])
+    items[-1]["energy_source"] = "gasoline"
+    items[-1]["mass"].update(kind="derived", source="BG-02b: 0.90 L x gasoline_premix_40_1 in app/data/fuels/openrc-fuel-registry.json")
+    return items
+
+
+def geometry(donor, mass, cg):
+    ref = donor["reference"]
+    aero = donor["aero"]
+
+    def rescale(obj, key, power=1):
+        v = obj[key]["value"]
+        value = [a*SCALE for a in v] if isinstance(v, list) else v*SCALE**power
+        obj[key] = q(value, obj[key]["unit"], "derived", GEO)
+
+    for key in ("wing_span", "root_chord", "tip_chord", "mean_chord", "aero_reference_point"):
+        rescale(ref, key)
+    rescale(ref, "wing_area", 2)
+    aero["source"] = AERO
+    surfaces = aero["surfaces"]
+    for group in (aero["coefficients"], aero["reference_coefficients"], aero["envelope"],
+                  surfaces, surfaces["horizontal"], surfaces["vertical"]):
+        for value in group.values():
+            if isinstance(value, dict) and "value" in value:
+                value.update(kind="borrowed", source=AERO)
+    for tail in ("horizontal", "vertical"):
+        rescale(surfaces[tail], "position")
+        rescale(surfaces[tail], "area", 2)
+    rescale(surfaces, "body_crossflow_area", 2)
+    # Dimensionless strip derivatives survive similarity. Re-evaluate terms
+    # depending on loading, speed or the moment arm about the wet CG.
+    h, v = surfaces["horizontal"], surfaces["vertical"]
+    area, chord = ref["wing_area"]["value"], ref["mean_chord"]["value"]
+    cl = mass*9.80665 / (.5*RHO*SPEED**2*area)
+    ah = h["lift_slope"]["value"] / (1-h["downwash_gradient"]["value"]) * h["area"]["value"]/area
+    arm = (h["position"]["value"][0]-cg[0])/chord
+    cy = -v["lift_slope"]["value"] * v["area"]["value"]/area
+    vx, _, vz = v["position"]["value"]
+    yaw = (vx-cg[0])/SPAN
+    coeff = aero["coefficients"]
+    adverse = .30*cl*coeff["Clda_right"]["value"]
+    surfaces["wing_body_cl_beta"] = q(-.034*cl, "1/rad", "derived", AERO + ", 22 m/s reference")
+    changes = dict(CLq=2*ah*arm, Cmq=-2*ah*arm**2, CYp=2*cy*(vz-cg[2])/SPAN,
+                   CYr=-2*cy*yaw, Cnr=2*cy*yaw**2-.03, Clr=cl/4, Cnp=-cl/8,
+                   Clb=cy*(vz-ref["aero_reference_point"]["value"][2])/SPAN-.034*cl,
+                   Cnda_right=-adverse, Cnda_left=adverse)
+    for key, value in changes.items():
+        coeff[key] = q(value, coeff[key]["unit"], "derived", AERO + ", wet CG and 22 m/s reference")
+    return ref, aero
+
+
+def wake(surfaces):
+    # Area-equivalent trapezoids. Each half-tail integrates to half the
+    # horizontal reference area. Fit neither wake width nor swirl to handling.
+    def piece(key, span, direction, root_z):
+        x = surfaces[key]["position"]["value"][0]
+        area = surfaces[key]["area"]["value"] / (2 if key == "horizontal" else 1)
+        return dict(surface=key, area=q(area, "m2", "derived", GEO),
+                    root=q([x, 0., root_z], "m"), span_dir=q(direction, "1"), span=q(span, "m"),
+                    chords=q([1.25*area/span, .75*area/span], "m", "derived", GEO + ", assumed 0.6 taper"))
+
+    pieces = [piece("vertical", .201*SCALE, [0., 0., 1.], -.02075*SCALE)]
+    pieces += [piece("horizontal", .212*SCALE, [0., sign, 0.], .02765*SCALE) for sign in (-1., 1.)]
+    source = "BG-05: borrowed P51-12/26 tail wash estimates, unmeasured in hover"
+    return dict(hub=q(HUB, "m", "derived", GEO), pieces=pieces,
+                wash_factor=q([.8, 1.8], "1", "borrowed", source), swirl_factor=q(.6, "1", "borrowed", source),
+                vertical_drift=q(.56, "1", "borrowed", source), propeller_sidewash=q(1., "1", "borrowed", source))
+
+
+def disc_loads(planform, ct):
+    """McCormick normal force and P-factor as in P51-05, using this blade's solidity."""
+    pi = math.pi
+    solidity = sum((b[0]-a[0])*(a[1]+b[1]) for a, b in zip(planform, planform[1:])) / pi
+    normal, moment = [[0., 0.]], [[0., 0.]]
+    for j, thrust in ct[1:]:
+        log = math.log1p((pi/j)**2)
+        lift = 3*j/(2*pi) * (16*thrust/(solidity*pi*pi*j)+.02)
+        n = solidity*pi*j*j/16 * (lift+.9*j*log+pi/j*.02)
+        m = solidity*pi*j*j/32 * (2*pi/(3*j)*lift+.9*pi*(1-(j/pi)**2*log)-pi/j*.02)
+        normal.append([j, round(max(0., n), 6)])
+        moment.append([j, round(max(0., m), 6)])
+    return normal, moment
+
+
+def propulsion(cg, surfaces):
+    # Two blades, dimensionless stations r/R and chord/R. Effective pitch is
+    # provisional. Keep braking knots past zero thrust and zero power.
+    blade = [[.2, .11], [.4, .16], [.6, .15], [.8, .12], [1., .045]]
+    ct, cp = bem_tables(DIAMETER, .254, 2, blade, pitch_factor=1.16)
+    normal, moment = disc_loads(blade, ct)
+    # Estimate an installed peak near the static operating point. A peak at
+    # the catalog speed ceiling exhausted the shared admission range by 76%
+    # stick. Preserve low-speed torque and check the entire throttle sweep.
+    curve = [[1000., 700.], [1500., 1100.], [2000., 1550.], [3000., 2440.],
+             [4000., 3500.], [5000., 4620.], [6000., 5760.], [6700., 6470.],
+             [7000., 6350.], [7600., 6010.], [8200., 5180.], [8900., 2950.], [9600., 820.]]
+
+    def friction(rpm):
+        return (.5+.14*rpm/1000)*math.tau*rpm/60
+
+    def static_load(rpm):
+        return cp[0][1]*RHO*(rpm/60)**3*DIAMETER**5
+
+    low, high = curve[0][0], curve[-1][0]
+    for _ in range(50):
+        r = (low+high)/2
+        brake = next(p+(r-a)*(t-p)/(b-a) for (a, p), (b, t) in zip(curve, curve[1:]) if a <= r <= b)
+        if brake > static_load(r):
+            low = r
+        else:
+            high = r
+    idle = 1500.
+    peak_rpm, peak_w = max(curve, key=lambda pair: pair[1])
+    shaft = dict(power_curve=q(curve, "rpm, W", source=SHAFT),
+                 friction_torque=q([.5, .14], "N·m, N·m/krpm", "borrowed", "P51-05 gasoline twin surrogate"),
+                 idle_power=q(friction(idle)+static_load(idle), "W", "derived", SHAFT + ", static idle equilibrium"),
+                 peak_indicated_power=q(max(w+friction(rpm) for rpm, w in curve), "W", "derived", SHAFT + ", brake plus friction"))
+    engine = dict(name="Big Gasser 123 cc twin (GP123 class)", shaft=shaft,
+                  peak_power=q(peak_w, "W", source=SHAFT), peak_power_rpm=q(peak_rpm, "rpm", source=SHAFT),
+                  max_rpm_static=q(round(low, 5), "rpm", "derived", PROP + ", WOT torque balance at 1.225 kg/m3"),
+                  idle_rpm=q(idle, "rpm", source=SHAFT), lag_time_constant=q(.4, "s", source=EST + ", fallback only"))
+    mc = PROP + ", P51-05 McCormick estimate"
+    prop = dict(name="28x10 carbon two-blade (estimated)", diameter=q(DIAMETER, "m", "derived", PROP),
+                rotation="clockwise_from_rear", ct_table=q(ct, "1", "derived", PROP), cp_table=q(cp, "1", "derived", PROP),
+                rotating_inertia=q(.165*DIAMETER**2/12+.001, "kg·m2", "derived", EST + ", 165 g slender blade pair plus spinner and crank"),
+                thrust_angles=q([0., 0.], "deg", source=GEO), thrust_line_offset=q([a-b for a, b in zip(HUB, cg)], "m", "derived", GEO + ", wet CG"),
+                normal_force=q(normal, "1", "derived", mc), pfactor_moment=q(moment, "1", "derived", mc), slipstream=wake(surfaces))
+    fuel = dict(law="gasoline_bsfc_v1", tank_id="main_tank", bsfc=q(.50, "kg/kWh", "borrowed", "P51 FUEL-05c"),
+                idle_flow=q(.00008, "kg/s", "borrowed", "P51 FUEL-05c"))
+    return dict(id="propulsion_main", kind="glow_prop", engine=engine, propeller=prop, fuel_consumption=fuel,
+                description="Single axial gasoline twin with shaft balance, normal force, P-factor and tail wash.")
+
+
+def ground(mass, cg):
+    main = [(.05982472-.0574)*SCALE, .0988*SCALE, -.171385*SCALE]
+    tail = [(.05982472+.567)*SCALE, 0., -.06215*SCALE]
+    pitch = math.atan2(tail[2]-main[2], tail[0]-main[0])
+
+    def arm(p):
+        return math.cos(pitch)*(cg[0]-p[0]) + math.sin(pitch)*(cg[2]-p[2])
+
+    share = arm(main)/(arm(main)-arm(tail))
+    total = mass*(.36*240)**2
+    contacts, wheels = [], {}
+    for name in ("main_left", "main_right", "tail"):
+        aft = name == "tail"
+        point = tail if aft else [main[0], main[1]*(-1 if name == "main_left" else 1), main[2]]
+        k = total*(share if aft else (1-share)/2)
+        radius = (.010 if aft else .026335)*SCALE
+        inertia = .5*(.025 if aft else .090)*radius**2
+        contacts.append(dict(id="contact_"+name, name=name, position=q(point, "m", "derived", GEO + ", tire bottom"),
+                             stiffness=q(k, "N/m", source=EST + ", EP frequency with static load split"),
+                             damping=q(.6*math.sqrt(k*mass/3), "N·s/m", source=EST + ", 0.3 damping ratio"),
+                             max_compression=q(.025 if aft else .040, "m"),
+                             max_steering=q(-35. if aft else 0., "deg")))
+        wheels[name] = dict(wheel_radius=q(radius, "m", "derived", GEO),
+                            wheel_inertia=q(inertia, "kg·m2", source=EST + ", disk, main 90 g or tail 25 g"),
+                            spin_relaxation=q(.03, "s", "borrowed", "GP-02 shared tire relaxation"),
+                            brake_torque=q(0., "N·m"), brake_availability="unspecified")
+    gear = dict(description="Fixed gear with rudder-linked tailwheel, estimated compliance", contacts=contacts,
+                rolling_resistance=q(.04, "1"), side_friction=q(.8, "1"), peak_slip_angle=q(6., "deg"),
+                breakaway_factor=q(1.25, "1"))
+    profile = dict(description="Big Gasser estimated wheel inertia and friction", contacts=wheels)
+    return gear, dict(format="openrc-wheel-profiles v1", description="Big Gasser 123 wheels", profiles={ID: profile})
+
+
+def build():
+    donor = json.loads((DATA / "aircraft/extra_300_electric.json").read_text(encoding="utf-8"))
+    items = inventory()
+    mass = sum(item["mass"]["value"] for item in items)
+    cg = [sum(i["mass"]["value"]*i["position"]["value"][k] for i in items)/mass for k in range(3)]
+    ref, aero = geometry(donor, mass, cg)
+    gear, wheels = ground(mass, cg)
+    axes = ("aileron", "elevator", "rudder")
+    throws = (30., 35., 35.)
+    rates = {k: q(low/high, "1", source=EST + ", BG-04 precision travel") for k, low, high in zip(axes, (20., 11., 20.), throws)}
+    rates.update({k+"_expo": q(e, "1", source=EST + ", BG-04 precision curve") for k, e in zip(axes, (.20, .20, .55))})
+    # Match neutral slope d(delta)/dx = travel * (1 - expo) when selecting full roll travel.
+    sport = dict(aileron_expo=q(1. - rates["aileron"]["value"] * (1. - rates["aileron_expo"]["value"]),
+                               "1", "derived", EST + ", BG-04 Sport matches Normal centre slope"))
+    controls = dict(surface_ids=donor["controls"]["surface_ids"], rates=dict(normal=rates, sport=sport),
+                    max_throw={k: q(t, "deg", source=GEO + ", audited linkage limit") for k, t in zip(axes, throws)},
+                    servo_full_throw_time=q(.100, "s", source=EST + ", BG-04 46 deg shaft travel at 0.13 s/60 deg, unloaded"))
+    tank = dict(id="main_tank", fuel="gasoline_premix_40_1", liquid_inventory_id="fuel_flight",
+                shell_inventory_id="fuel_tank", capacity=q(CAPACITY, "l"), unusable=q(.01, "l"),
+                pickup="felt_clunk", feed="pumped_diaphragm")
+    probes = [[v*SCALE for v in p] for p in donor["crash_hull"]["value"]]
+    ids, components = donor["crash_hull_ids"], donor["crash_hull_components"]
+    probes[ids.index("probe_propeller_bottom")] = [HUB[0], 0., -DIAMETER/2]
+    for sign, side in ((-1, "left"), (1, "right")):
+        r = DIAMETER/math.sqrt(8)
+        probes.append([HUB[0], sign*r, -r])
+        ids.append("probe_propeller_" + side)
+        components.append("propeller")
+    data = dict(format="openrc-aircraft v2", physical_identity_version=1, id=ID,
+                description="EXPERIMENTAL Big Gasser 123. Fictional 104-inch aerobat, estimated mass, power and control response.",
+                convention_id="openrc-le-frd-v1",
+                frames=dict(le_frame="Root LE at thrust-line height, aft/right/up in metres",
+                            body="FRD about inventory CG"),
+                capabilities=dict(controls="conventional", gear="fixed_taildragger", propulsion_layout="single_tractor",
+                                  energy="finite_liquid_fuel", damage="terminal_hull", flaps="not_simulated"),
+                reference=ref, start=dict(level_speed=q(SPEED, "m/s")),
+                balance=dict(plan_cg=q(cg, "m", "derived", EST + ", full tank first moments"),
+                             firewall=q([-.175, 0., 0.], "m"), configuration="estimated-full-tank-v1",
+                             cg_tolerance=q(.001, "m")),
+                inventory=items, fuel_system=dict(tanks=[tank]),
+                plausibility=dict(mass_range=q([11., 15.], "kg"), inertia_reference=donor["plausibility"]["inertia_reference"]),
+                crash_hull=q(probes, "m", "derived", GEO + ", scaled stations and 28 inch prop disk"),
+                crash_hull_ids=ids, crash_hull_components=components, controls=controls, aero=aero,
+                propulsion=propulsion(cg, aero["surfaces"]), landing_gear=gear)
+    validate_physical_identity(data)
+    return data, wheels
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    aircraft, registry = build()
+    for path, obj, eol in ((DATA / "aircraft/big_gasser_123.json", aircraft, "\r\n"),
+                           (DATA / "ground/big_gasser_123/wheel_profiles.json", registry, "\n")):
+        blob = (json.dumps(obj, indent=2, ensure_ascii=False, allow_nan=False)+"\n").replace("\n", eol).encode()
+        if args.check:
+            if not path.exists() or path.read_bytes() != blob:
+                raise SystemExit("stale: " + str(path))
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(blob)
+        print(hashlib.sha256(blob).hexdigest(), path)

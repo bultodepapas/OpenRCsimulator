@@ -66,7 +66,7 @@ func _initialize() -> void:
 			prop.observe(_snapshot(1, [Events.strike_event(strike, 1, Hull.law(), bindings)]), bindings, false)
 			prop.evaluate_pending()
 			_check(id + " prop bill with explicit pending scope", prop.report.get("known_subtotal_minor", 0) > 0 and prop.report.get("errors", []).is_empty())
-	_check("all thirteen fixed-wing configurations exercised", route_count == 13)
+	_check("all fourteen fixed-wing configurations exercised", route_count == 14)
 	print("crash cost fleet: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 

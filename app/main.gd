@@ -2087,7 +2087,7 @@ func _status() -> String:
 	if _smoke != null:
 		line += "\n" + tr("[H] smoke pump %s  [J] assign radio AUX") % ("on" if _smoke.levels.pump > 0.0 else "off")
 	elif _supports_show_smoke():
-		line += "\n" + tr("[H] show smoke %s  [J] assign radio AUX") % ("on" if _profile_last_request > 0.0 else "off")
+		line += "\n" + tr("[H] show smoke %s  [J] assign radio AUX") % ("on" if _profile_smoke_request() > 0.0 else "off")
 	if session.calibration != null:
 		line += "\nCALIBRATION %s  [Esc] cancel" % session.calibration.prompt()
 		if session.calibration.error != "":
@@ -4727,6 +4727,12 @@ func _sample_profile_smoke_at(tick: int, _time: float, _state: PackedFloat64Arra
 	_profile_last_accepted_tick = tick
 	var request := _profile_smoke_request()
 	var running: bool = session.propulsion_source_running() and session.crash.is_empty() and session.sim.fault_reason.is_empty()
+	# The stock Big Gasser uses a throttle-linked oil pump. The switch stays
+	# armed through idle. Only the delivered level enters the presentation tape.
+	if _stock_smoke_profile and aircraft_id == "big-gasser-123" and request > 0.0:
+		var prop: Dictionary = session.aircraft.model.propulsion
+		request = EngineSmoke.operating_levels(prop.get("kind", "glow_prop"), _aux[0], prop.idle_rpm,
+			prop.max_rpm, session.sim.inputs[3], request, running).pump
 	if request != _profile_last_request:
 		_profile_request_tape.append({tick = tick, level = request})
 		_profile_last_request = request

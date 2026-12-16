@@ -1,0 +1,2585 @@
+{
+  "format": "openrc-aircraft v2",
+  "physical_identity_version": 1,
+  "id": "big-gasser-123",
+  "description": "EXPERIMENTAL Big Gasser 123. Fictional 104-inch aerobat, estimated mass, power and control response.",
+  "convention_id": "openrc-le-frd-v1",
+  "frames": {
+    "le_frame": "Root LE at thrust-line height, aft/right/up in metres",
+    "body": "FRD about inventory CG"
+  },
+  "capabilities": {
+    "controls": "conventional",
+    "gear": "fixed_taildragger",
+    "propulsion_layout": "single_tractor",
+    "energy": "finite_liquid_fuel",
+    "damage": "terminal_hull",
+    "flaps": "not_simulated"
+  },
+  "reference": {
+    "wing_area": {
+      "value": 1.2556294683717664,
+      "unit": "m2",
+      "kind": "derived",
+      "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+    },
+    "wing_span": {
+      "value": 2.6416,
+      "unit": "m",
+      "kind": "derived",
+      "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+    },
+    "mean_chord": {
+      "value": 0.4753291445986396,
+      "unit": "m",
+      "kind": "derived",
+      "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+    },
+    "root_chord": {
+      "value": 0.6216737845986394,
+      "unit": "m",
+      "kind": "derived",
+      "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+    },
+    "tip_chord": {
+      "value": 0.3289845045986398,
+      "unit": "m",
+      "kind": "derived",
+      "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+    },
+    "aero_reference_point": {
+      "value": [
+        0.13548075835957243,
+        -0.0,
+        -0.08766826044703596
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+    },
+    "planform": "tapered"
+  },
+  "start": {
+    "level_speed": {
+      "value": 22.0,
+      "unit": "m/s",
+      "kind": "estimated",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+    }
+  },
+  "balance": {
+    "plan_cg": {
+      "value": [
+        0.16051670345958738,
+        0.0,
+        -0.04133121938545106
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, full tank first moments"
+    },
+    "firewall": {
+      "value": [
+        -0.175,
+        0.0,
+        0.0
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+    },
+    "configuration": "estimated-full-tank-v1",
+    "cg_tolerance": {
+      "value": 0.001,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+    }
+  },
+  "inventory": [
+    {
+      "id": "engine",
+      "name": "123 cc opposed twin",
+      "mass": {
+        "value": 2.3,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b assumes GP123 listing excludes mufflers and ignition"
+      },
+      "position": {
+        "value": [
+          -0.273,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.195,
+          0.295,
+          0.155
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "ignition",
+      "name": "Ignition",
+      "mass": {
+        "value": 0.202,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b assumes GP123 listing excludes mufflers and ignition"
+      },
+      "position": {
+        "value": [
+          -0.1,
+          0.0,
+          -0.06
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.09,
+          0.05,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "propeller",
+      "name": "28x10 two-blade and spinner",
+      "mass": {
+        "value": 0.25,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          -0.386,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.06,
+          0.415,
+          0.415
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "cowl",
+      "name": "Mount and cowl",
+      "mass": {
+        "value": 0.43,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          -0.215,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.28,
+          0.33,
+          0.34
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "muffler_left",
+      "name": "left muffler",
+      "mass": {
+        "value": 0.165,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b assumes GP123 listing excludes mufflers and ignition"
+      },
+      "position": {
+        "value": [
+          -0.18,
+          -0.13,
+          -0.135
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.19,
+          0.052,
+          0.055
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "muffler_right",
+      "name": "right muffler",
+      "mass": {
+        "value": 0.165,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-02b assumes GP123 listing excludes mufflers and ignition"
+      },
+      "position": {
+        "value": [
+          -0.18,
+          0.13,
+          -0.135
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.19,
+          0.052,
+          0.055
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "wing_left",
+      "name": "left wing, tube and aileron",
+      "mass": {
+        "value": 1.21,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          0.2,
+          -0.63,
+          -0.088
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.48,
+          1.24,
+          0.07
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "wing_right",
+      "name": "right wing, tube and aileron",
+      "mass": {
+        "value": 1.21,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          0.2,
+          0.63,
+          -0.088
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.48,
+          1.24,
+          0.07
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "gear_left",
+      "name": "left main gear and wheel",
+      "mass": {
+        "value": 0.4,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          0.02,
+          -0.245,
+          -0.304
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.18,
+          0.115,
+          0.21
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "gear_right",
+      "name": "right main gear and wheel",
+      "mass": {
+        "value": 0.4,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          0.02,
+          0.245,
+          -0.304
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.18,
+          0.115,
+          0.21
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "aileron_inner_left",
+      "name": "left inner aileron servo",
+      "mass": {
+        "value": 0.081,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Savox SB-2290SG nominal mass"
+      },
+      "position": {
+        "value": [
+          0.291,
+          -0.5,
+          -0.1
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "aileron_inner_right",
+      "name": "right inner aileron servo",
+      "mass": {
+        "value": 0.081,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Savox SB-2290SG nominal mass"
+      },
+      "position": {
+        "value": [
+          0.291,
+          0.5,
+          -0.1
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "aileron_outer_left",
+      "name": "left outer aileron servo",
+      "mass": {
+        "value": 0.081,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Savox SB-2290SG nominal mass"
+      },
+      "position": {
+        "value": [
+          0.291,
+          -1.0,
+          -0.1
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "aileron_outer_right",
+      "name": "right outer aileron servo",
+      "mass": {
+        "value": 0.081,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Savox SB-2290SG nominal mass"
+      },
+      "position": {
+        "value": [
+          0.291,
+          1.0,
+          -0.1
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "elevator_left",
+      "name": "left elevator servo",
+      "mass": {
+        "value": 0.081,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Savox SB-2290SG nominal mass"
+      },
+      "position": {
+        "value": [
+          1.36,
+          -0.08,
+          0.036
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "elevator_right",
+      "name": "right elevator servo",
+      "mass": {
+        "value": 0.081,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Savox SB-2290SG nominal mass"
+      },
+      "position": {
+        "value": [
+          1.36,
+          0.08,
+          0.036
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "pack_left",
+      "name": "left avionics battery",
+      "mass": {
+        "value": 0.205,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          -0.12,
+          -0.085,
+          -0.06
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.11,
+          0.045,
+          0.028
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "pack_right",
+      "name": "right avionics battery",
+      "mass": {
+        "value": 0.205,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          -0.12,
+          0.085,
+          -0.06
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.11,
+          0.045,
+          0.028
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "fuselage",
+      "name": "Fuselage structure",
+      "mass": {
+        "value": 2.95,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          0.255,
+          0.0,
+          -0.005
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          1.36,
+          0.275,
+          0.304
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "horizontal_tail",
+      "name": "Stabilizer and elevator",
+      "mass": {
+        "value": 0.44,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          1.47,
+          0.0,
+          0.01
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.35,
+          1.088,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "vertical_tail",
+      "name": "Fin and rudder",
+      "mass": {
+        "value": 0.22,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          1.47,
+          0.0,
+          0.22
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.412,
+          0.024,
+          0.473
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "tailwheel",
+      "name": "Tailwheel assembly",
+      "mass": {
+        "value": 0.075,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          1.6,
+          0.0,
+          -0.128
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.1,
+          0.03,
+          0.06
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "rudder",
+      "name": "Rudder servo",
+      "mass": {
+        "value": 0.081,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Savox SB-2290SG nominal mass"
+      },
+      "position": {
+        "value": [
+          0.39,
+          0.0,
+          -0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "throttle",
+      "name": "Throttle servo",
+      "mass": {
+        "value": 0.062,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Savox SB-2262SG"
+      },
+      "position": {
+        "value": [
+          -0.142,
+          0.0,
+          -0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "fuel_tank",
+      "name": "Tank, plumbing and mounts",
+      "mass": {
+        "value": 0.14,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          0.178,
+          0.0,
+          -0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.16,
+          0.09,
+          0.085
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "canopy",
+      "name": "Pilot and canopy",
+      "mass": {
+        "value": 0.374,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          0.417,
+          0.0,
+          0.132
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.43,
+          0.235,
+          0.16
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "radio",
+      "name": "Receiver, switches, wiring and linkages",
+      "mass": {
+        "value": 0.33,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "position": {
+        "value": [
+          0.144,
+          0.0,
+          -0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.55,
+          0.17,
+          0.1
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      }
+    },
+    {
+      "id": "fuel_flight",
+      "name": "40:1 premix, full",
+      "mass": {
+        "value": 0.6730682926829268,
+        "unit": "kg",
+        "kind": "derived",
+        "source": "BG-02b: 0.90 L x gasoline_premix_40_1 in app/data/fuels/openrc-fuel-registry.json"
+      },
+      "position": {
+        "value": [
+          0.178,
+          0.0,
+          -0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "size": {
+        "value": [
+          0.15,
+          0.08,
+          0.075
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+      },
+      "energy_source": "gasoline"
+    }
+  ],
+  "fuel_system": {
+    "tanks": [
+      {
+        "id": "main_tank",
+        "fuel": "gasoline_premix_40_1",
+        "liquid_inventory_id": "fuel_flight",
+        "shell_inventory_id": "fuel_tank",
+        "capacity": {
+          "value": 0.9,
+          "unit": "l",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        },
+        "unusable": {
+          "value": 0.01,
+          "unit": "l",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        },
+        "pickup": "felt_clunk",
+        "feed": "pumped_diaphragm"
+      }
+    ]
+  },
+  "plausibility": {
+    "mass_range": {
+      "value": [
+        11.0,
+        15.0
+      ],
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+    },
+    "inertia_reference": {
+      "value": [
+        0.07151,
+        0.08636,
+        0.15364
+      ],
+      "unit": "kg·m2",
+      "kind": "borrowed",
+      "source": "UltraStick25e Jxx Jyy Jzz (1.959 kg, 1.27 m span); compared after scaling by m·b²"
+    }
+  },
+  "crash_hull": {
+    "value": [
+      [
+        0.028529331343051394,
+        -1.3208,
+        -0.08766826044703596
+      ],
+      [
+        0.028529331343051394,
+        1.3208,
+        -0.08766826044703596
+      ],
+      [
+        -0.4535524000466474,
+        0.0,
+        0.0
+      ],
+      [
+        1.765751001313897,
+        0.0,
+        -0.027596890184645288
+      ],
+      [
+        1.6425276776987365,
+        -0.5442363459669582,
+        0.07098176870748299
+      ],
+      [
+        1.6425276776987365,
+        0.5442363459669582,
+        0.07098176870748299
+      ],
+      [
+        1.6707663560272108,
+        0.0,
+        0.4627292517006803
+      ],
+      [
+        -0.38552285680077747,
+        0.0,
+        -0.35559999999999997
+      ],
+      [
+        -0.18246108809329453,
+        0.0,
+        -0.17007385811467446
+      ],
+      [
+        0.09710182735860048,
+        0.0,
+        -0.1856051311953353
+      ],
+      [
+        0.45650318790281824,
+        0.0,
+        -0.15236050534499515
+      ],
+      [
+        0.8415760742001943,
+        0.0,
+        -0.11672842759961127
+      ],
+      [
+        1.2266489604975706,
+        0.0,
+        -0.08109634985422741
+      ],
+      [
+        -0.38552285680077747,
+        -0.2514471713899363,
+        -0.2514471713899363
+      ],
+      [
+        -0.38552285680077747,
+        0.2514471713899363,
+        -0.2514471713899363
+      ]
+    ],
+    "unit": "m",
+    "kind": "derived",
+    "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, scaled stations and 28 inch prop disk"
+  },
+  "crash_hull_ids": [
+    "probe_wing_left_tip",
+    "probe_wing_right_tip",
+    "probe_spinner_tip",
+    "probe_tail_rudder_edge",
+    "probe_stabilizer_left_tip",
+    "probe_stabilizer_right_tip",
+    "probe_fin_top",
+    "probe_propeller_bottom",
+    "probe_belly_cowl",
+    "probe_belly_wing",
+    "probe_belly_cabin",
+    "probe_belly_rear",
+    "probe_belly_tail",
+    "probe_propeller_left",
+    "probe_propeller_right"
+  ],
+  "crash_hull_components": [
+    "left_wing_tip",
+    "right_wing_tip",
+    "spinner",
+    "tail_end",
+    "left_stab_tip",
+    "right_stab_tip",
+    "fin_top",
+    "propeller",
+    "belly",
+    "belly",
+    "belly",
+    "belly",
+    "belly",
+    "propeller",
+    "propeller"
+  ],
+  "controls": {
+    "surface_ids": {
+      "aileron_left": "surface_aileron_left",
+      "aileron_right": "surface_aileron_right",
+      "elevator": "surface_elevator",
+      "rudder": "surface_rudder"
+    },
+    "rates": {
+      "normal": {
+        "aileron": {
+          "value": 0.6666666666666666,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 precision travel"
+        },
+        "elevator": {
+          "value": 0.3142857142857143,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 precision travel"
+        },
+        "rudder": {
+          "value": 0.5714285714285714,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 precision travel"
+        },
+        "aileron_expo": {
+          "value": 0.2,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 precision curve"
+        },
+        "elevator_expo": {
+          "value": 0.2,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 precision curve"
+        },
+        "rudder_expo": {
+          "value": 0.55,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 precision curve"
+        }
+      },
+      "sport": {
+        "aileron_expo": {
+          "value": 0.4666666666666667,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Sport matches Normal centre slope"
+        }
+      }
+    },
+    "max_throw": {
+      "aileron": {
+        "value": 30.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, audited linkage limit"
+      },
+      "elevator": {
+        "value": 35.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, audited linkage limit"
+      },
+      "rudder": {
+        "value": 35.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, audited linkage limit"
+      }
+    },
+    "servo_full_throw_time": {
+      "value": 0.1,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 46 deg shaft travel at 0.13 s/60 deg, unloaded"
+    }
+  },
+  "aero": {
+    "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale",
+    "envelope": {
+      "CL_max": {
+        "value": 1.05,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CL_min": {
+        "value": -1.05,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "stall_blend_width": {
+        "value": 6.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CD90": {
+        "value": 1.2100334200844123,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "sideslip_blend": {
+        "value": [
+          15.0,
+          25.0
+        ],
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      }
+    },
+    "conventions": {
+      "alpha_beta": "rad",
+      "rates": "p_hat = p·b/(2V), q_hat = q·c/(2V), r_hat = r·b/(2V)",
+      "elevator": "per radian, positive = trailing edge DOWN (dCm/dElev < 0)",
+      "aileron": "per radian per surface, positive = trailing edge DOWN; right and left listed separately",
+      "rudder": "per radian, positive = trailing edge LEFT (dCn/dRud < 0)",
+      "drag": "CD = CD0 + k·(CL - CL_minD)² + sum |dCD/dδ·δ|",
+      "axes": "lift, drag, side force in wind axes; roll, pitch, yaw moments in body axes about the aero reference point"
+    },
+    "coefficients": {
+      "CL0": {
+        "value": 0.0,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CLa": {
+        "value": 4.544624764244442,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CLq": {
+        "value": 4.35324926799505,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "CLde": {
+        "value": 0.512959326177963,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CLda_each": {
+        "value": 0.676290566350863,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CD0": {
+        "value": 0.045,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CL_minD": {
+        "value": 0.0,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "k_induced": {
+        "value": 0.07343158668262026,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CDda_each": {
+        "value": 0.0151,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CDdr": {
+        "value": 0.0303,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CDde": {
+        "value": 0.0135,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CYb": {
+        "value": -0.5015143210539755,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "CYp": {
+        "value": -0.06359068567742131,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "CYr": {
+        "value": 0.3235473419490252,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "CYdr": {
+        "value": 0.2540667715556136,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Clb": {
+        "value": -0.04899598364658004,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "Clp": {
+        "value": -0.5799062787505128,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Clr": {
+        "value": 0.08544574372653332,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "Clda_right": {
+        "value": -0.19581757908284023,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Clda_left": {
+        "value": 0.19581757908284023,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Cldr": {
+        "value": 0.029850993859158098,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Cm0": {
+        "value": 0.0,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Cma": {
+        "value": -1.1739702055827208,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Cmq": {
+        "value": -11.597910680606015,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "Cmde": {
+        "value": -1.3936423043927224,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Cmda_each": {
+        "value": -0.08115486796210357,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Cnb": {
+        "value": 0.1647885606327808,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "Cnp": {
+        "value": -0.04272287186326666,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "Cnr": {
+        "value": -0.19453988502416195,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "Cnda_right": {
+        "value": 0.020078134415355046,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "Cnda_left": {
+        "value": -0.020078134415355046,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+      },
+      "Cndr": {
+        "value": -0.13161350104734676,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      }
+    },
+    "surfaces": {
+      "wing_body_cl_beta": {
+        "value": -0.011620621146808533,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, 22 m/s reference"
+      },
+      "wing_aileron_effectiveness": {
+        "value": 0.5356813600664524,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "body_cy_beta": {
+        "value": -0.1834063970484761,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "body_crossflow_area": {
+        "value": 0.4485866579761079,
+        "unit": "m2",
+        "kind": "derived",
+        "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+      },
+      "attached_limit": {
+        "value": 8.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "tail_local_limit": {
+        "value": 12.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "tail_stall_end": {
+        "value": 24.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "tail_CD0": {
+        "value": 0.012,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "tail_k": {
+        "value": 0.08,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "tail_CD90": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      },
+      "horizontal": {
+        "area": {
+          "value": 0.3237863410661582,
+          "unit": "m2",
+          "kind": "derived",
+          "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+        },
+        "position": {
+          "value": [
+            1.4268868613722059,
+            0.0,
+            0.07098176870748299
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+        },
+        "lift_slope": {
+          "value": 1.6756822129359559,
+          "unit": "1/rad",
+          "kind": "borrowed",
+          "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        },
+        "control_effectiveness": {
+          "value": 1.187118972666741,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "borrowed",
+          "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        },
+        "downwash_gradient": {
+          "value": 0.4711026776583919,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        }
+      },
+      "vertical": {
+        "area": {
+          "value": 0.15843047668623336,
+          "unit": "m2",
+          "kind": "derived",
+          "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+        },
+        "position": {
+          "value": [
+            1.5039014386316814,
+            0.0,
+            0.2227004859086492
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+        },
+        "lift_slope": {
+          "value": 2.5211417137557546,
+          "unit": "1/rad",
+          "kind": "borrowed",
+          "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        },
+        "control_effectiveness": {
+          "value": 0.7986810525072657,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "borrowed",
+          "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+        }
+      }
+    },
+    "reference_coefficients": {
+      "CLadot": {
+        "value": 2.091371931673263,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
+      }
+    }
+  },
+  "propulsion": {
+    "id": "propulsion_main",
+    "kind": "glow_prop",
+    "engine": {
+      "name": "Big Gasser 123 cc twin (GP123 class)",
+      "shaft": {
+        "power_curve": {
+          "value": [
+            [
+              1000.0,
+              700.0
+            ],
+            [
+              1500.0,
+              1100.0
+            ],
+            [
+              2000.0,
+              1550.0
+            ],
+            [
+              3000.0,
+              2440.0
+            ],
+            [
+              4000.0,
+              3500.0
+            ],
+            [
+              5000.0,
+              4620.0
+            ],
+            [
+              6000.0,
+              5760.0
+            ],
+            [
+              6700.0,
+              6470.0
+            ],
+            [
+              7000.0,
+              6350.0
+            ],
+            [
+              7600.0,
+              6010.0
+            ],
+            [
+              8200.0,
+              5180.0
+            ],
+            [
+              8900.0,
+              2950.0
+            ],
+            [
+              9600.0,
+              820.0
+            ]
+          ],
+          "unit": "rpm, W",
+          "kind": "estimated",
+          "source": "BG-03: hypothetical twin brake curve, GP123 class (https://www.gpengine.world/product/17/25), no dynamometer data"
+        },
+        "friction_torque": {
+          "value": [
+            0.5,
+            0.14
+          ],
+          "unit": "N·m, N·m/krpm",
+          "kind": "borrowed",
+          "source": "P51-05 gasoline twin surrogate"
+        },
+        "idle_power": {
+          "value": 184.07097785228285,
+          "unit": "W",
+          "kind": "derived",
+          "source": "BG-03: hypothetical twin brake curve, GP123 class (https://www.gpengine.world/product/17/25), no dynamometer data, static idle equilibrium"
+        },
+        "peak_indicated_power": {
+          "value": 7478.932952675874,
+          "unit": "W",
+          "kind": "derived",
+          "source": "BG-03: hypothetical twin brake curve, GP123 class (https://www.gpengine.world/product/17/25), no dynamometer data, brake plus friction"
+        }
+      },
+      "peak_power": {
+        "value": 6470.0,
+        "unit": "W",
+        "kind": "estimated",
+        "source": "BG-03: hypothetical twin brake curve, GP123 class (https://www.gpengine.world/product/17/25), no dynamometer data"
+      },
+      "peak_power_rpm": {
+        "value": 6700.0,
+        "unit": "rpm",
+        "kind": "estimated",
+        "source": "BG-03: hypothetical twin brake curve, GP123 class (https://www.gpengine.world/product/17/25), no dynamometer data"
+      },
+      "max_rpm_static": {
+        "value": 6701.5795,
+        "unit": "rpm",
+        "kind": "derived",
+        "source": "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map, WOT torque balance at 1.225 kg/m3"
+      },
+      "idle_rpm": {
+        "value": 1500.0,
+        "unit": "rpm",
+        "kind": "estimated",
+        "source": "BG-03: hypothetical twin brake curve, GP123 class (https://www.gpengine.world/product/17/25), no dynamometer data"
+      },
+      "lag_time_constant": {
+        "value": 0.4,
+        "unit": "s",
+        "kind": "estimated",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, fallback only"
+      }
+    },
+    "propeller": {
+      "name": "28x10 carbon two-blade (estimated)",
+      "diameter": {
+        "value": 0.7111999999999999,
+        "unit": "m",
+        "kind": "derived",
+        "source": "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map"
+      },
+      "rotation": "clockwise_from_rear",
+      "ct_table": {
+        "value": [
+          [
+            0.0,
+            0.06815
+          ],
+          [
+            0.05,
+            0.064
+          ],
+          [
+            0.1,
+            0.05934
+          ],
+          [
+            0.15,
+            0.05411
+          ],
+          [
+            0.2,
+            0.0483
+          ],
+          [
+            0.25,
+            0.042
+          ],
+          [
+            0.3,
+            0.03525
+          ],
+          [
+            0.35,
+            0.02809
+          ],
+          [
+            0.4,
+            0.02053
+          ],
+          [
+            0.45,
+            0.01261
+          ],
+          [
+            0.5,
+            0.00407
+          ],
+          [
+            0.55,
+            -0.00623
+          ],
+          [
+            0.6,
+            -0.01818
+          ],
+          [
+            0.65,
+            -0.03038
+          ],
+          [
+            0.7,
+            -0.04195
+          ],
+          [
+            0.75,
+            -0.05251
+          ],
+          [
+            0.8,
+            -0.06189
+          ],
+          [
+            0.85,
+            -0.06984
+          ],
+          [
+            0.9,
+            -0.07626
+          ],
+          [
+            0.95,
+            -0.0811
+          ],
+          [
+            1.0,
+            -0.08447
+          ],
+          [
+            1.05,
+            -0.08655
+          ],
+          [
+            1.1,
+            -0.08795
+          ],
+          [
+            1.15,
+            -0.08939
+          ],
+          [
+            1.2,
+            -0.09089
+          ],
+          [
+            1.25,
+            -0.09245
+          ],
+          [
+            1.3,
+            -0.09406
+          ],
+          [
+            1.35,
+            -0.09573
+          ],
+          [
+            1.4,
+            -0.09745
+          ],
+          [
+            1.45,
+            -0.09922
+          ],
+          [
+            1.5,
+            -0.10105
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map"
+      },
+      "cp_table": {
+        "value": [
+          [
+            0.0,
+            0.02083
+          ],
+          [
+            0.05,
+            0.02086
+          ],
+          [
+            0.1,
+            0.02067
+          ],
+          [
+            0.15,
+            0.0202
+          ],
+          [
+            0.2,
+            0.01939
+          ],
+          [
+            0.25,
+            0.0182
+          ],
+          [
+            0.3,
+            0.01659
+          ],
+          [
+            0.35,
+            0.0145
+          ],
+          [
+            0.4,
+            0.01188
+          ],
+          [
+            0.45,
+            0.00869
+          ],
+          [
+            0.5,
+            0.00474
+          ],
+          [
+            0.55,
+            -0.00073
+          ],
+          [
+            0.6,
+            -0.00799
+          ],
+          [
+            0.65,
+            -0.01633
+          ],
+          [
+            0.7,
+            -0.02512
+          ],
+          [
+            0.75,
+            -0.03401
+          ],
+          [
+            0.8,
+            -0.04249
+          ],
+          [
+            0.85,
+            -0.05042
+          ],
+          [
+            0.9,
+            -0.05739
+          ],
+          [
+            0.95,
+            -0.06315
+          ],
+          [
+            1.0,
+            -0.06743
+          ],
+          [
+            1.05,
+            -0.07112
+          ],
+          [
+            1.1,
+            -0.07527
+          ],
+          [
+            1.15,
+            -0.07953
+          ],
+          [
+            1.2,
+            -0.08391
+          ],
+          [
+            1.25,
+            -0.08841
+          ],
+          [
+            1.3,
+            -0.09303
+          ],
+          [
+            1.35,
+            -0.09779
+          ],
+          [
+            1.4,
+            -0.10267
+          ],
+          [
+            1.45,
+            -0.10768
+          ],
+          [
+            1.5,
+            -0.11283
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map"
+      },
+      "rotating_inertia": {
+        "value": 0.0079548248,
+        "unit": "kg·m2",
+        "kind": "derived",
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 165 g slender blade pair plus spinner and crank"
+      },
+      "thrust_angles": {
+        "value": [
+          0.0,
+          0.0
+        ],
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+      },
+      "thrust_line_offset": {
+        "value": [
+          -0.5460395602603648,
+          0.0,
+          0.04133121938545106
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, wet CG"
+      },
+      "normal_force": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            7.6e-05
+          ],
+          [
+            0.1,
+            0.000249
+          ],
+          [
+            0.15,
+            0.00054
+          ],
+          [
+            0.2,
+            0.000958
+          ],
+          [
+            0.25,
+            0.001504
+          ],
+          [
+            0.3,
+            0.002176
+          ],
+          [
+            0.35,
+            0.002962
+          ],
+          [
+            0.4,
+            0.00385
+          ],
+          [
+            0.45,
+            0.004823
+          ],
+          [
+            0.5,
+            0.005851
+          ],
+          [
+            0.55,
+            0.006851
+          ],
+          [
+            0.6,
+            0.007765
+          ],
+          [
+            0.65,
+            0.008613
+          ],
+          [
+            0.7,
+            0.009426
+          ],
+          [
+            0.75,
+            0.010228
+          ],
+          [
+            0.8,
+            0.011041
+          ],
+          [
+            0.85,
+            0.011913
+          ],
+          [
+            0.9,
+            0.012887
+          ],
+          [
+            0.95,
+            0.014012
+          ],
+          [
+            1.0,
+            0.015325
+          ],
+          [
+            1.05,
+            0.016848
+          ],
+          [
+            1.1,
+            0.018521
+          ],
+          [
+            1.15,
+            0.020223
+          ],
+          [
+            1.2,
+            0.021941
+          ],
+          [
+            1.25,
+            0.023663
+          ],
+          [
+            1.3,
+            0.02538
+          ],
+          [
+            1.35,
+            0.027078
+          ],
+          [
+            1.4,
+            0.028746
+          ],
+          [
+            1.45,
+            0.030373
+          ],
+          [
+            1.5,
+            0.031944
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map, P51-05 McCormick estimate"
+      },
+      "pfactor_moment": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.000534
+          ],
+          [
+            0.1,
+            0.001084
+          ],
+          [
+            0.15,
+            0.001633
+          ],
+          [
+            0.2,
+            0.002164
+          ],
+          [
+            0.25,
+            0.002664
+          ],
+          [
+            0.3,
+            0.00312
+          ],
+          [
+            0.35,
+            0.003518
+          ],
+          [
+            0.4,
+            0.003845
+          ],
+          [
+            0.45,
+            0.00409
+          ],
+          [
+            0.5,
+            0.00422
+          ],
+          [
+            0.55,
+            0.004115
+          ],
+          [
+            0.6,
+            0.003739
+          ],
+          [
+            0.65,
+            0.003194
+          ],
+          [
+            0.7,
+            0.002567
+          ],
+          [
+            0.75,
+            0.001915
+          ],
+          [
+            0.8,
+            0.001278
+          ],
+          [
+            0.85,
+            0.000717
+          ],
+          [
+            0.9,
+            0.000274
+          ],
+          [
+            0.95,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.05,
+            0.0
+          ],
+          [
+            1.1,
+            0.000129
+          ],
+          [
+            1.15,
+            0.000281
+          ],
+          [
+            1.2,
+            0.000407
+          ],
+          [
+            1.25,
+            0.000503
+          ],
+          [
+            1.3,
+            0.000568
+          ],
+          [
+            1.35,
+            0.000594
+          ],
+          [
+            1.4,
+            0.000582
+          ],
+          [
+            1.45,
+            0.000529
+          ],
+          [
+            1.5,
+            0.000428
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map, P51-05 McCormick estimate"
+      },
+      "slipstream": {
+        "hub": {
+          "value": [
+            -0.38552285680077747,
+            0.0,
+            0.0
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+        },
+        "pieces": [
+          {
+            "surface": "vertical",
+            "area": {
+              "value": 0.15843047668623336,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+            },
+            "root": {
+              "value": [
+                1.5039014386316814,
+                0.0,
+                -0.0532684159378037
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "unit": "1",
+              "kind": "estimated",
+              "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+            },
+            "span": {
+              "value": 0.5159976676384841,
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+            },
+            "chords": {
+              "value": [
+                0.383796494205358,
+                0.23027789652321481
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, assumed 0.6 taper"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.1618931705330791,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+            },
+            "root": {
+              "value": [
+                1.4268868613722059,
+                0.0,
+                0.070981768707483
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "estimated",
+              "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+            },
+            "span": {
+              "value": 0.5442363459669582,
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+            },
+            "chords": {
+              "value": [
+                0.3718356274180831,
+                0.2231013764508499
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, assumed 0.6 taper"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.1618931705330791,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
+            },
+            "root": {
+              "value": [
+                1.4268868613722059,
+                0.0,
+                0.070981768707483
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "estimated",
+              "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+            },
+            "span": {
+              "value": 0.5442363459669582,
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+            },
+            "chords": {
+              "value": [
+                0.3718356274180831,
+                0.2231013764508499
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, assumed 0.6 taper"
+            }
+          }
+        ],
+        "wash_factor": {
+          "value": [
+            0.8,
+            1.8
+          ],
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "BG-05: borrowed P51-12/26 tail wash estimates, unmeasured in hover"
+        },
+        "swirl_factor": {
+          "value": 0.6,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "BG-05: borrowed P51-12/26 tail wash estimates, unmeasured in hover"
+        },
+        "vertical_drift": {
+          "value": 0.56,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "BG-05: borrowed P51-12/26 tail wash estimates, unmeasured in hover"
+        },
+        "propeller_sidewash": {
+          "value": 1.0,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "BG-05: borrowed P51-12/26 tail wash estimates, unmeasured in hover"
+        }
+      }
+    },
+    "fuel_consumption": {
+      "law": "gasoline_bsfc_v1",
+      "tank_id": "main_tank",
+      "bsfc": {
+        "value": 0.5,
+        "unit": "kg/kWh",
+        "kind": "borrowed",
+        "source": "P51 FUEL-05c"
+      },
+      "idle_flow": {
+        "value": 8e-05,
+        "unit": "kg/s",
+        "kind": "borrowed",
+        "source": "P51 FUEL-05c"
+      }
+    },
+    "description": "Single axial gasoline twin with shaft balance, normal force, P-factor and tail wash."
+  },
+  "landing_gear": {
+    "description": "Fixed gear with rudder-linked tailwheel, estimated compliance",
+    "contacts": [
+      {
+        "id": "contact_main_left",
+        "name": "main_left",
+        "position": {
+          "value": [
+            0.006224626192419821,
+            -0.2536346744412051,
+            -0.43997144412050543
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, tire bottom"
+        },
+        "stiffness": {
+          "value": 41855.08375041114,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, EP frequency with static load split"
+        },
+        "damping": {
+          "value": 255.26195013516144,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 0.3 damping ratio"
+        },
+        "max_compression": {
+          "value": 0.04,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        }
+      },
+      {
+        "id": "contact_main_right",
+        "name": "main_right",
+        "position": {
+          "value": [
+            0.006224626192419821,
+            0.2536346744412051,
+            -0.43997144412050543
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, tire bottom"
+        },
+        "stiffness": {
+          "value": 41855.08375041114,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, EP frequency with static load split"
+        },
+        "damping": {
+          "value": 255.26195013516144,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 0.3 damping ratio"
+        },
+        "max_compression": {
+          "value": 0.04,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        }
+      },
+      {
+        "id": "contact_tail",
+        "name": "tail",
+        "position": {
+          "value": [
+            1.6091546942196306,
+            0.0,
+            -0.1595485325558795
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, tire bottom"
+        },
+        "stiffness": {
+          "value": 13133.268381324033,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, EP frequency with static load split"
+        },
+        "damping": {
+          "value": 142.98760265857317,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, 0.3 damping ratio"
+        },
+        "max_compression": {
+          "value": 0.025,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        },
+        "max_steering": {
+          "value": -35.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        }
+      }
+    ],
+    "rolling_resistance": {
+      "value": 0.04,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+    },
+    "side_friction": {
+      "value": 0.8,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+    },
+    "peak_slip_angle": {
+      "value": 6.0,
+      "unit": "deg",
+      "kind": "estimated",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+    },
+    "breakaway_factor": {
+      "value": 1.25,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+    }
+  }
+}

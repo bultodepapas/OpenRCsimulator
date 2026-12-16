@@ -306,7 +306,17 @@
         "normal"
       ],
       "allowed": [
-        "normal"
+        "normal",
+        "sport"
+      ]
+    },
+    {
+      "path": "/controls/rates/sport",
+      "required": [
+        "aileron_expo"
+      ],
+      "allowed": [
+        "aileron_expo"
       ]
     },
     {

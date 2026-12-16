@@ -1,4 +1,4 @@
-## NK-3 finite-liquid component qualification: actual P-51, Corsair and Avanti
+## NK-3 finite-liquid component qualification: P-51, Corsair, Big Gasser and Avanti
 ## prepared gas/turbine source, fuel inventory and fixed-datum response. Does
 ## not admit a full aircraft stage, flight backend or physical validation.
 extends "oracle.gd"
@@ -9,7 +9,7 @@ const LiquidPropulsion := preload("res://physics/propulsion.gd")
 const LiquidTurbine := preload("res://physics/turbine.gd")
 const FixedDatum := preload("res://physics/fixed_datum_body.gd")
 
-const LIQUID_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx"]
+const LIQUID_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "big-gasser-123"]
 const MASS_FIELDS := ["reference_mass_kg", "reference_inertia_kgm2", "references", "capacities", "centers", "tensors"]
 const TURBINE_FIELDS := ["max_rpm", "axis", "offset", "intake_offset", "throttle_map", "accel_limit", "decel_limit",
 	"static_thrust", "mass_flow", "fuel_flow", "governor_tau", "installed_factor", "rotor_inertia", "rotor_sense"]
@@ -20,6 +20,7 @@ func _source_hashes() -> Dictionary:
 	for path: String in ["res://physics/liquid_fuel.gd", "res://sim/liquid_fuel_flight.gd",
 			"res://physics/mass_inventory.gd", "res://physics/fixed_datum_body.gd", "res://physics/rigid_body.gd",
 			"res://physics/rotor_coupling.gd", "res://physics/turbine.gd", "res://app_state/aircraft_catalog.gd",
+			"res://data/aircraft/big_gasser_123.json", "res://data/ground/big_gasser_123/wheel_profiles.json",
 			"res://data/aircraft/p51d_mustang_120.json", "res://data/aircraft/f4u_corsair_250.json",
 			"res://data/aircraft/sebart_avanti_s_a200.json", "res://data/fuels/openrc-fuel-registry.json"]:
 		out[path] = FileAccess.get_sha256(path)

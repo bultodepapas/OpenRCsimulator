@@ -202,6 +202,37 @@ func _main_checks() -> void:
 		check("crash gates new show requests", stock._profile_smoke_request() == 0.0)
 	stock.queue_free()
 	await process_frame
+	await _gasser_smoke()
+
+
+func _gasser_smoke() -> void:
+	var stock: Node = load("res://main.tscn").instantiate()
+	stock.set_user_args(PackedStringArray(["--aircraft=big-gasser-123", "--scenery=off",
+		"--birds=off", "--soundscape=off", "--smoke-pump=on"]))
+	stock.crash_effects_enabled = false
+	root.add_child(stock)
+	await process_frame
+	stock.set_process(false)
+	stock.session.set_physics_process(false)
+	stock.session.sim.set_physics_process(false)
+	check("Big Gasser uses stock show smoke", stock._stock_smoke_profile and stock._profile_smoke != null, stock.startup_error)
+	var sim = stock.session.sim
+	stock._smoke_key_on = true
+	for throttle: float in [0., .18, .35, 1., 0.]:
+		sim.inputs[3] = throttle
+		sim.step()
+		stock._sample_profile_smoke_at(sim.tick, sim.time(), sim.state, sim.aux)
+		var expected := 0. if throttle == 0. else (.5 if throttle == .18 else 1.)
+		check("armed pump follows accepted throttle " + str(throttle),
+			stock._profile_smoke_request() == 1. and is_equal_approx(stock._profile_last_request, expected)
+			and stock._profile_last_level > 0., str(stock._profile_last_request))
+	stock._smoke_key_on = false
+	sim.inputs[3] = .8
+	sim.step()
+	stock._sample_profile_smoke_at(sim.tick, sim.time(), sim.state, sim.aux)
+	check("pump off at power", stock._profile_last_request == 0.)
+	stock.queue_free()
+	await process_frame
 
 
 func check(label: String, passed: bool, detail: String = "") -> void:

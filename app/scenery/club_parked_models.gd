@@ -5,7 +5,7 @@ const Stock = preload("res://scenery/parked_aircraft.gd")
 const Catalog = preload("res://app_state/aircraft_catalog.gd")
 const DIR := "res://assets/scenery/parked-shells"
 const EXTRA_INFO := {
-	"stik-electric-6s": true, "extra-300-electric": true, "guaro3d-twin-porter": true,
+	"stik-electric-6s": true, "extra-300-electric": true, "big-gasser-123": true, "guaro3d-twin-porter": true,
 	"f4u-corsair-250": true, "moonrunner-x99": true,
 }
 

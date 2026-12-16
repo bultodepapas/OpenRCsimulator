@@ -11,13 +11,14 @@ const ProceduralSkin := preload("res://aircraft/procedural_skin.gd")
 const SourceBudget := preload("res://tests/scene_source_budget.gd")
 const Collision := preload("res://sim/scenery_collision.gd")
 const RigidBody := preload("res://physics/rigid_body.gd")
+const AircraftData := preload("res://physics/aircraft_data.gd")
 const LIMITS := {"lightweight": 40000, "standard": 300000, "detailed": 620000}
 
 var failures := 0
 var triangle_counts := {}
 var inspected_tails := {}
 const PRINT_PANELS := {
-	"extra-300-electric": 4, "sebart-avanti-s-a200-p100rx": 4,
+	"extra-300-electric": 4, "big-gasser-123": 4, "sebart-avanti-s-a200-p100rx": 4,
 	"f4u-corsair-250": 1, "moonrunner-x99": 1,
 }
 
@@ -192,6 +193,7 @@ func _check_roster() -> Array[String]:
 		check(seen.has(item.id), "waiting bay includes " + str(item.id))
 		var info := Pits.Models.info(item.id)
 		check(info.has("size") and not info.get("collision_parts", []).is_empty(), "contact metadata " + str(item.id))
+		if item.id == "big-gasser-123": _check_gasser_support(info)
 		if not info.has("size"): continue
 		var dimensions: Array = info.size
 		# A circle of this radius clears both neighboring pilot stations, the barrier opening
@@ -200,6 +202,27 @@ func _check_roster() -> Array[String]:
 			"admitted ready footprint " + str(item.id))
 	check(cargoes.size() == 2, "both cargoes selected")
 	return catalog
+
+
+## A rigid pose and re-centring cannot change distances between the three tire contacts.
+## Compare the baked geometry with the separately authored flight installation.
+func _check_gasser_support(info: Dictionary) -> void:
+	var parked: Array = info.get("ground_wheel_contacts", [])
+	var loaded: Dictionary = AircraftData.load_file(str(Pits.Catalog.entry("big-gasser-123").data))
+	check(bool(loaded.get("ok", false)) and parked.size() == 3, "Big Gasser parked and flight supports are available")
+	if not loaded.get("ok", false) or parked.size() != 3: return
+	var flight: Array = loaded.model.landing_gear.contacts
+	if flight.size() != 3:
+		check(false, "Big Gasser flight data has three wheel contacts")
+		return
+	for pair: Array in [[0, 1], [0, 2], [1, 2]]:
+		var a: Array = parked[pair[0]]
+		var b: Array = parked[pair[1]]
+		var p: PackedFloat64Array = flight[pair[0]].position
+		var q: PackedFloat64Array = flight[pair[1]].position
+		var parked_distance := Vector3(a[0], a[1], a[2]).distance_to(Vector3(b[0], b[1], b[2]))
+		var flight_distance := Vector3(p[0], p[1], p[2]).distance_to(Vector3(q[0], q[1], q[2]))
+		check(absf(parked_distance - flight_distance) < 0.01, "Big Gasser wheel spacing matches flight data " + str(pair))
 
 
 func _check_contacts(world: Dictionary, cargo: String) -> void:
@@ -276,6 +299,10 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 		triangle_counts[key] = Population.triangles(mesh) if mesh != null else 0
 		if mesh and paint.is_empty():
 			if PRINT_PANELS.has(id): _check_print(mesh, id, tier)
+			if id == "big-gasser-123":
+				var contacts: Array = Pits.Models.info(id).get("ground_wheel_contacts", [])
+				check(contacts.size() == 3, "Big Gasser has three posed wheel contacts " + tier)
+				if contacts.size() == 3: _check_wheels(mesh, contacts)
 			if id == "p51d-mustang-120" and tier != "lightweight":
 				check(mesh.get_surface_count() == 7, "Mustang panels, canopy and batched fittings " + tier)
 		if stik and mesh != null and not inspected_tails.has(mesh.resource_path):
@@ -322,7 +349,7 @@ func _check_print(mesh: ArrayMesh, id: String, tier: String) -> void:
 	var texture := material.get_shader_parameter("artwork") as Texture2D
 	var width: int = {"lightweight": 512, "standard": 1024, "detailed": 1536}[tier]
 	check(texture != null and texture.get_width() == width and texture.get_height() == width, "print size " + key)
-	check(material.get_shader_parameter("blue_film") == (id != "extra-300-electric"), "club dye " + key)
+	check(material.get_shader_parameter("blue_film") == (id not in ["extra-300-electric", "big-gasser-123"]), "club dye " + key)
 	var arrays := mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
@@ -487,4 +514,4 @@ func _check_wheels(mesh: ArrayMesh, contacts: Array) -> void:
 				for edge: Array in [[p,q], [q,r], [r,p]]:
 					var closest := Geometry3D.get_closest_point_to_segment(contact, edge[0], edge[1])
 					distance[wheel] = minf(distance[wheel], contact.distance_to(closest))
-	for d in distance: check(d < 0.009, "Stik rests on its installed wheel contact")
+	for d in distance: check(d < 0.009, "parked aircraft rests on its installed wheel contact")

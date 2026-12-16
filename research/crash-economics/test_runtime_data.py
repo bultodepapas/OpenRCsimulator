@@ -147,11 +147,36 @@ class RuntimeEconomicsTests(unittest.TestCase):
             self.assertTrue(dossier["missing"], aircraft_id)
             if aircraft_id in {"gp-extra-300s-60", "turbo-lumber-evolution", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx",
                                "f4u-corsair-250", "moonrunner-x99", "stik-electric-6s", "extra-300-electric",
-                               "guaro3d-twin-porter"}:
+                               "guaro3d-twin-porter", "big-gasser-123"}:
                 continue
             self.assertEqual(dossier["components"], [], aircraft_id)
             self.assertEqual(dossier["propeller_component_id"], "", aircraft_id)
             self.assertEqual(dossier["propeller_inspection_ids"], [], aircraft_id)
+
+    def test_big_gasser_has_unpriced_inventory_and_separate_game_propeller_children(self) -> None:
+        aircraft_id = "big-gasser-123"
+        dossier = self.dossiers[aircraft_id]
+        source = self.context["route_sources"][aircraft_id]["source"]
+        self.assertFalse(dossier["complete"])
+        self.assertTrue(dossier["missing"])
+        physical = [pid for row in dossier["components"] for pid in row["physical_inventory_ids"]]
+        self.assertEqual(set(physical), {row["id"] for row in source["inventory"]})
+        self.assertEqual(len(physical), len(set(physical)))
+        for row in dossier["components"]:
+            for field in ("unit_minor", "low_unit_minor", "high_unit_minor", "offer_id"):
+                self.assertIsNone(row[field], (row["id"], field))
+        self.assertEqual(dossier["propeller_component_id"], "")
+        self.assertEqual(dossier["contact_components"]["propeller/propulsion_main"], ["propeller"])
+        self.assertEqual(set(dossier["contact_components"]), build_runtime._source_contact_ids(source))
+        profile_source = json.loads((build_runtime.ROOT / "research/crash-economics/cost-profiles.json").read_bytes())
+        profile = profile_source["aircraft"][aircraft_id]
+        parts = {row["id"]: row for row in profile["components"]}
+        self.assertEqual(profile["shared_parent_children"], {"propeller": ["propeller_blade", "spinner"]})
+        for ident in ("propeller_blade", "spinner"):
+            self.assertEqual(parts[ident]["physical_inventory_ids"], ["propeller"])
+        self.assertEqual(profile["propeller_component_id"], "propeller_blade")
+        self.assertTrue(all(row["price_basis"] == "estimated" and row["offer_id"] is None for row in parts.values()))
+        self.assertEqual(profile["source_hashes"], [self.context["route_sources"][aircraft_id]["source_sha256"]])
 
     def test_stik_electric_inventory_is_independent_and_entirely_unpriced(self) -> None:
         aircraft_id = "stik-electric-6s"

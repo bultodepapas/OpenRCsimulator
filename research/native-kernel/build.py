@@ -115,6 +115,7 @@ REFERENCE_SOURCES = [
     "app/data/field_loader.gd", "app/data/lake_loader.gd",
     "app/data/fields/default.json", "app/data/fields/lake.json", "app/data/ground/wheel_profiles.json",
     "app/data/ground/extra_300_electric/wheel_profiles.json",
+    "app/data/ground/big_gasser_123/wheel_profiles.json",
     "app/data/ground/guaro3d_twin_porter/wheel_profiles.json",
     "app/data/fuels/openrc-fuel-registry.json",
     "app/data/aircraft/f4u_corsair_250.json", "app/data/aircraft/gp_extra_300s_60.json",
@@ -122,7 +123,7 @@ REFERENCE_SOURCES = [
     "app/data/aircraft/sebart_avanti_s_a200.json", "app/data/aircraft/moonrunner_x99.json",
     "app/data/aircraft/stik_glow_55ax_2t.json", "app/data/aircraft/stik_glow_61fx_2t.json",
     "app/data/aircraft/stik_glow_fs64v_4t.json", "app/data/aircraft/turbo_lumber_evolution.json",
-    "app/data/aircraft/stik_electric_6s.json",
+    "app/data/aircraft/stik_electric_6s.json", "app/data/aircraft/big_gasser_123.json",
     "app/data/aircraft/extra_300_electric.json", "app/data/aircraft/battery/extra_300_electric_pack.json",
     "app/data/aircraft/guaro3d_twin_porter.json", "app/data/aircraft/battery/guaro3d_twin_porter_pack.json",
     "app/data/aircraft/xcell_60_research.json",
@@ -238,7 +239,8 @@ WEATHER_PRESETS = {
 FAMILY_WEATHER = {"calm", "gusty", "turbulent", "hot-high", "standard-column", "spatial-gusty-v1",
                   "spatial-thermal-soaring-v2"}
 ELECTRIC_IDS = {"turbo-lumber-evolution", "moonrunner-x99", "extra-300-electric"}
-LIQUID_IDS = {"p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx"}
+RETRACTABLE_IDS = {"p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx"}
+LIQUID_IDS = RETRACTABLE_IDS | {"big-gasser-123"}
 GLOW_IDS = {"stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t", "gp-extra-300s-60"}
 PRESCRIBED_MODES = {"shaft-split", "shaft-coupled", "shaft-split-transport", "shaft-coupled-transport",
                     "turbine-sampled", "turbine-continuous"}
@@ -514,7 +516,10 @@ def _family_stage_verification(key: str, data: dict, components: dict) -> None:
                      "wrong electric state layout: " + name)
         elif family == "liquid":
             _require(row["family"] == ("turbine" if name.startswith("sebart-") else "gas")
-                     and all(_positive(row[field]) for field in ("gear_down", "gear_partial", "gear_up", "source_off")),
+                     and _positive(row["source_off"]) and _positive(row["gear_down"])
+                     and ((_positive(row["gear_partial"]) and _positive(row["gear_up"]))
+                          if name.split("/")[0] in RETRACTABLE_IDS else
+                          (row["gear_partial"] == row["gear_up"] == 0 and row["gear_down"] == row["states"])),
                      "missing liquid source/gear conditions: " + name)
         else:
             _require(row["family"] == ("glow_4t" if name.startswith("stik-glow-fs64v-4t/") else "glow_2t"),
@@ -882,7 +887,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
         elif key in {"liquid", "glow"}:
             ids = LIQUID_IDS if key == "liquid" else GLOW_IDS
             rows = _named(data[key + "_cases"], ids)
-            kinds = {"liquid": {"p51d-mustang-120": "gas", "f4u-corsair-250": "gas",
+            kinds = {"liquid": {"p51d-mustang-120": "gas", "f4u-corsair-250": "gas", "big-gasser-123": "gas",
                                   "sebart-avanti-s-a200-p100rx": "turbine"},
                      "glow": {name: "glow_4t" if name == "stik-glow-fs64v-4t" else "glow_2t" for name in GLOW_IDS}}[key]
             for name, row in rows.items():
@@ -937,7 +942,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
         elif key in {"weather", "weather_stage"}:
             _weather_verification(key, data, components)
         elif key == "wake":
-            names = {"f4u-corsair-250", "p51d-mustang-120", "gp-extra-300s-60", "manufactured_legacy",
+            names = {"f4u-corsair-250", "p51d-mustang-120", "big-gasser-123", "gp-extra-300s-60", "manufactured_legacy",
                      "manufactured_smooth", "manufactured_smooth_swirl", "manufactured_transport"}
             _require(set(coverage) == {"wake_" + name for name in names}, "incomplete wake models")
             for row in coverage.values():
@@ -975,7 +980,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
                           "spatial_boundary_loads", "spatial_boundary_validity", "spatial_flow_quaternion_validity")),
                      "missing spatial comparisons")
         elif key == "gear":
-            gear = _named(data["gear_cases"], LIQUID_IDS)
+            gear = _named(data["gear_cases"], RETRACTABLE_IDS)
             for row in gear.values():
                 _require(_positive(row["states"], MIN_COMPONENT_STATES) and all(_positive(row[name]) for name in
                          ("loaded_down", "unlocked", "contacts", "air_free", "spatial_invalid", "spatial_nonzero", "path_points")),

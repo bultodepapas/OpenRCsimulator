@@ -1856,6 +1856,46 @@
       }
     },
     {
+      "visual_family": "big-gasser-123",
+      "paint_slots": [],
+      "marking_slots": [],
+      "smoke_slots": [
+        {
+          "id": "source_exhaust",
+          "label": "Engine exhaust",
+          "kind": "source",
+          "pair": "",
+          "role": "exhaust",
+          "source_kind": "glow_prop",
+          "radius_m": 0.008,
+          "emissions_preset": "gasoline_two_stroke",
+          "activation_policy": "source_running",
+          "provenance": "estimated",
+          "source_id": "$propulsion",
+          "anchor_id": "physical_exit"
+        },
+        {
+          "id": "show_exhaust",
+          "label": "Exhaust smoke pump",
+          "kind": "show",
+          "pair": "",
+          "role": "exhaust",
+          "source_kind": "glow_prop",
+          "radius_m": 0.008,
+          "emissions_preset": "gasoline_two_stroke",
+          "activation_policy": "source_and_request",
+          "provenance": "estimated",
+          "source_id": "$propulsion",
+          "anchor_id": "physical_exit"
+        }
+      ],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
+    },
+    {
       "visual_family": "guaro3d-twin-porter",
       "paint_slots": [
         {

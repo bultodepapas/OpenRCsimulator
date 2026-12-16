@@ -48,6 +48,24 @@ class VehicleCampaignTests(unittest.TestCase):
             args = godtest.parser().parse_args(["run", "bisonte-drive", alias, catalog.CARS[1], "--sample-s", "8"])
             self.assertEqual(godtest.plan(args)[0]["aircraft"], catalog.CARS[1])
 
+    def test_big_gasser_discovery_and_experimental_pass(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(godtest.main(["list", "--family", "plane"]), 0)
+        family = json.loads(output.getvalue())
+        aircraft = "big-gasser-123"
+        self.assertIn(aircraft, family["vehicles"])
+        self.assertIn("Experimental", family["vehicle_notes"][aircraft])
+        self.assertEqual(family["scenarios"]["big-gasser-pass"]["aircraft"], aircraft)
+        for args in (["run", "big-gasser-pass"], ["run", "smoke", "--vehicle", aircraft]):
+            case, = godtest.plan(godtest.parser().parse_args(args + ["--headless", "--dry-run"]))
+            self.assertEqual((case["aircraft"], case["start"]), (aircraft, "airborne"))
+            self.assertIn("recover", case["phases"])
+        fleet = godtest.plan(godtest.parser().parse_args(["fleet", "--dry-run"]))
+        self.assertEqual(sum(case["aircraft"] == aircraft for case in fleet), 1)
+        with self.assertRaisesRegex(ValueError, "profile"):
+            catalog.scenario("ugly-standard", {"aircraft": aircraft})
+
     def test_invalid_combinations_are_refused_before_launch(self):
         for name, override in [
                 ("nitro-drive", {"aircraft": catalog.AIRSHIP}), ("blimp-cruise", {"start": "track"}),

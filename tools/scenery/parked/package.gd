@@ -121,7 +121,8 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 			if not atlas: return false
 			material.set_shader_parameter("artwork", atlas)
 			material.set_shader_parameter("tile_scale", 0.5 if FileAccess.file_exists(panels + ".panel1.png") else 1.0)
-			material.set_shader_parameter("blue_film", not stem.begins_with("extra-300-electric_"))
+			material.set_shader_parameter("blue_film", not stem.begins_with("extra-300-electric_") \
+				and not stem.begins_with("big-gasser-123_"))
 			# Keep the sash clear of MoonRunner lettering and Corsair gear doors.
 			var stripe := 0.91 if is_wing else (0.24 if stem.begins_with("f4u-corsair-250_") else 0.37)
 			material.set_shader_parameter("stripe_center", stripe)
@@ -148,6 +149,8 @@ func _package(scratch: String, name: String, refit_contacts: bool, input_name :=
 			for pad: Array in CRADLE_PADS:
 				parts.append({part="cradle", center=[0, float(pad[1])/2, pad[0]], size=[0.34, pad[1], 0.06]})
 		var record := {size = size, collision_parts = parts}
+		if info.has("ground_wheel_contacts"):
+			record.ground_wheel_contacts = info.ground_wheel_contacts
 		var target_file := FileAccess.open(contact_path, FileAccess.WRITE)
 		if target_file == null:
 			return false

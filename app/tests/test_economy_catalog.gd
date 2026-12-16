@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_rejects_unknown_or_stale_sources()
 	_test_registered_battery_variant()
 	_test_twin_porter_inventory()
+	_test_big_gasser_inventory()
 	_test_document_integrity_checks()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -44,8 +45,8 @@ func _raw_catalog() -> Dictionary:
 
 func _test_all_routes_and_baseline() -> void:
 	var routes: PackedStringArray = AircraftCatalog.ids()
-	_check("all fourteen technical aircraft routes represented", routes.size() == 14
-		and routes.has("guaro3d-twin-porter") and routes.has("extra-300-electric") and routes.has("stik-electric-6s") and routes.has("stik-glow-61fx-2t")
+	_check("all fifteen technical aircraft routes represented", routes.size() == 15
+		and routes.has("big-gasser-123") and routes.has("guaro3d-twin-porter") and routes.has("extra-300-electric") and routes.has("stik-electric-6s") and routes.has("stik-glow-61fx-2t")
 		and routes.has("stik-glow-55ax-2t") and routes.has("stik-glow-fs64v-4t"))
 	var loaded_by_id: Dictionary = {}
 	var offer_sources_by_id: Dictionary = {}
@@ -133,7 +134,7 @@ func _test_missing_prices_do_not_gate_routes() -> void:
 					if component.unit_minor == null:
 						null_count += 1
 				_check("partial fleet dossier preserves unknown prices " + aircraft_id, null_count > 0)
-	_check("other ten fleet routes remain economically incomplete", incomplete_count == 10, str(incomplete_count))
+	_check("other eleven fleet routes remain economically incomplete", incomplete_count == 11, str(incomplete_count))
 
 
 func _test_rejects_unknown_or_stale_sources() -> void:
@@ -225,6 +226,39 @@ func _test_twin_porter_inventory() -> void:
 	_check("virtual strike does not name a physical propeller", dossier.propeller_component_id == "propeller_pair"
 		and dossier.contact_components.get("propeller/propulsion_main") == ["propeller_pair"]
 		and dossier.propeller_inspection_ids == ["motor_pair", "spinner_pair"])
+
+
+func _test_big_gasser_inventory() -> void:
+	var legacy: Dictionary = Catalog.load_legacy_for("big-gasser-123")
+	_check("Big Gasser has an independent unpriced retail dossier", legacy.get("ok", false) and not legacy.get("dossier", {}).get("complete", true), str(legacy.get("errors", [])))
+	if not legacy.get("ok", false):
+		return
+	var dossier: Dictionary = legacy.dossier
+	var covered := {}
+	var distinct := true
+	for component: Dictionary in dossier.components:
+		for physical: String in component.physical_inventory_ids:
+			distinct = distinct and not covered.has(physical)
+			covered[physical] = true
+		_check("Big Gasser retail component remains unpriced " + component.id, component.unit_minor == null and component.offer_id == null)
+	var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AircraftCatalog.entry("big-gasser-123").data))
+	var inventory_ids := {}
+	for item: Dictionary in source.inventory:
+		inventory_ids[item.id] = true
+	_check("Big Gasser maps physical inventory once", distinct and covered == inventory_ids)
+	_check("combined propeller and spinner cannot trigger a propeller-only legacy charge", dossier.propeller_component_id == ""
+		and dossier.contact_components.get("propeller/propulsion_main") == ["propeller"])
+	var game: Dictionary = Catalog.load_for("big-gasser-123")
+	_check("Big Gasser game profile loads for the exact physical source", game.get("ok", false), str(game.get("errors", [])))
+	if not game.get("ok", false):
+		return
+	var parts := {}
+	for component: Dictionary in game.dossier.components:
+		parts[component.id] = component
+	_check("game propeller and spinner are separate financial children of the same physical item",
+		parts.get("propeller_blade", {}).get("physical_inventory_ids") == ["propeller"]
+		and parts.get("spinner", {}).get("physical_inventory_ids") == ["propeller"]
+		and game.dossier.propeller_component_id == "propeller_blade")
 
 
 func _test_document_integrity_checks() -> void:

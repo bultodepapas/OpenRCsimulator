@@ -16,6 +16,7 @@ const CATALOG_AIRPLANE_TAGS := {
 	"stik-electric-6s": "lipo",
 	"gp-extra-300s-60": "glow_fuel",
 	"extra-300-electric": "lipo",
+	"big-gasser-123": "gasoline",
 	"guaro3d-twin-porter": "lipo",
 	"p51d-mustang-120": "gasoline",
 	"f4u-corsair-250": "gasoline",

@@ -15,9 +15,9 @@ from runner import environment, write_json
 import runner
 
 
-def artifacts(directory: Path, *, rendered=True, complete=True):
+def artifacts(directory: Path, *, rendered=True, complete=True, aircraft=catalog.STIK):
     directory.mkdir(parents=True)
-    manifest = catalog.scenario("startup", {"headless": not rendered})
+    manifest = catalog.scenario("startup", {"headless": not rendered, "aircraft": aircraft})
     write_json(directory / "manifest.requested.json", manifest)
     manifest["output_dir"] = str(directory)
     write_json(directory / "manifest.resolved.json", manifest)
@@ -293,6 +293,15 @@ class ArtifactTests(unittest.TestCase):
             self.assertEqual(value["data"], "valid")
             self.assertFalse(value["hardware_qualified"])
             self.assertTrue((directory / "report.html").is_file())
+
+    def test_experimental_aircraft_report(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root) / "run"
+            artifacts(directory, aircraft=catalog.BIG_GASSER)
+            value = report(directory)
+            self.assertEqual(value["data"], "valid")
+            self.assertEqual(value["vehicle_note"], "Experimental aircraft")
+            self.assertIn("Experimental aircraft", (directory / "report.html").read_text())
 
     def test_corruption_and_truncated_prefix_are_rejected(self):
         with tempfile.TemporaryDirectory() as root:

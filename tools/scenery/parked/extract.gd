@@ -18,8 +18,23 @@ func _run() -> void:
 		quit(1)
 		return
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [1, 2] or not args[0].is_absolute_path() or (args.size() == 2 and args[1] not in ["honeybee", "factory-stik"]):
-		printerr("expected one absolute scratch directory")
+	if args.size() not in [1, 2] or not args[0].is_absolute_path() or (args.size() == 2 \
+			and args[1] not in ["honeybee", "factory-stik"] and not args[1].begins_with("--aircraft=")):
+		printerr("expected one absolute scratch directory and an optional --aircraft=<catalog-id>")
+		quit(1)
+		return
+	# A targeted cook keeps existing parked assets and contact records untouched.
+	if args.size() == 2 and args[1].begins_with("--aircraft="):
+		var requested := args[1].trim_prefix("--aircraft=")
+		for entry: Dictionary in Catalog.player_entries():
+			if str(entry.id) == requested and not Catalog.is_rotorcraft(requested):
+				if not await _write(requested, "assembled", args[0]):
+					quit(1)
+					return
+				print("PARKED SHELL EXTRACTION COMPLETE")
+				quit()
+				return
+		printerr("unknown or unselectable parked aircraft: ", requested)
 		quit(1)
 		return
 	# Optional single-shell references remain available for comparing the historical cook.
@@ -68,6 +83,8 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 		var box := mesh.get_aabb()
 		shift = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
 		info = {size = [box.size.x, box.size.y, box.size.z], collision_parts = snapshot.collision_parts}
+		if snapshot.ground_wheel_contacts.size() == 3:
+			info.ground_wheel_contacts = snapshot.ground_wheel_contacts
 	if mesh == null:
 		return false
 	var stem := scratch.path_join(id + "_" + config + ("_" + paint if not paint.is_empty() else ""))

@@ -21,6 +21,9 @@ const NOSES := {
 	# Measured foremost spinner vertex of the owner's Extra 300 EP visual, in model coordinates.
 	"extra-300-electric": {sha = "8ab44abe7f2a3b3ed4d05d04fd61753fc1ed4f76fc1e2b3b66a0203e84f4496f",
 		station = Vector3(0.000000075, 0.034150, -0.176575273)},
+	# Foremost spinner vertex measured from the Big Gasser's own imported visual.
+	"big-gasser-123": {sha = "4abf75a995daffb0c9dc4ef4a13d0d8ebf7e5a344a30fb72a7d95bd31e3ce02f",
+		station = Vector3(0.0003830773, 0.0895671508, -0.4530747968)},
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
 	"gp-extra-300s-60": {sha = "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",
 		station = Vector3(0.002548, -0.000637, -0.443653)},

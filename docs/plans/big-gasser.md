@@ -1,6 +1,8 @@
 # Big Gasser · Experimental 104-inch Extra 300
 
-**Proposal for OpenRC Simulator · AS-VF / BG-00…10 · 16 December 2026**
+**OpenRC Simulator · AS-VF / BG-00…10 · 16 December 2026**
+
+**Experimental build.** Select **Big Gasser 123** in Home → Aircraft or run `tools/godtest/godtest run big-gasser-pass --headless`. [Current flight instructions and measurements](../research/big-gasser/2026-12-16-realism.md) cover all four finishes, Sport response, gasoline and servo audio, throttle-linked show smoke and native verification. [Research findings](../research/big-gasser/2026-12-16-evidence.md) explain the open questions. Stationary roll authority, loaded servo response and pilot acceptance remain open.
 
 Build one original, experimental 3D aerobat around the owner's Extra 300 v19 artwork and a **GP123-class gasoline twin turning a 28×10 two-blade propeller**. Start with a 2.6416 m span and about 13 kg ready for takeoff. Keep the short fuselage and four finishes. Give the aircraft its own mass distribution, controls, propeller tables, sound and smoke. The real aircraft below are references for the design. No manufacturer replica or validated GP123 performance is claimed.
 
@@ -14,7 +16,7 @@ Build one original, experimental 3D aerobat around the owner's Extra 300 v19 art
 
 | Phase | Output | Dependency and exit |
 | --- | --- | --- |
-| [BG-00](../research/big-gasser/2026-12-16-delivery.md) | Verified local sources and Blender measurements | Inspected. Distribution rights and runtime import remain open |
+| [BG-00](../research/big-gasser/2026-12-16-delivery.md) | Verified local sources and Blender measurements | Owner confirmed public repository use of all four variants and their LOD2 sources |
 | [BG-01](#bg-01--choose-the-reference-aircraft-and-equipment) | Reference installation and evidence register | Select one prop, fuel state, linkage hypothesis and calibration set |
 | [BG-02](#bg-02--derive-the-airframe-and-mass-model) | Scale, balance, inertia, contact and prop clearance | Close the inventory and verify geometry before fitting forces |
 | [BG-03](#bg-03--build-the-gasoline-installation) | Finite gasoline shaft and thrust | Match available operating points and identify extrapolation |
@@ -165,7 +167,7 @@ Keep the donor limits until the real rig can follow the new geometry. An offline
 Trace device sample → calibrated axis → selected owner of travel/expo → trim and saturation → tick command → failure policy → actual servo position → achieved surface deflection → aerodynamic moment → body rate → accepted visual and audio state. Give each channel a timestamp or tick. For roll, positive command raises the right aileron. Verify elevator-up and rudder-right against [surface conversion](../../app/physics/control_surfaces.gd) and FRD signs.
 
 - [Commands](../../app/input/commands.gd) uses `u = travel × ((1−e)x + e x³)`. With precision aileron and 20% expo, half stick commands 8.5°. With 38° and 55% expo, it commands 11.16° up. Centre slopes are 16 and 17.1° per unit stick respectively. This gives similar fine roll control while allowing a much faster last third. On pitch the equivalent slopes are **8.8 vs 22.5**. Evaluate that difference explicitly during hover corrections. Test 60% and 70% pitch expo as controlled alternatives. Do not make every axis feel alike.
-- [FlightSession](../../app/sim/flight_session.gd) applies Normal, Sport or Full. Sport opens roll travel with Normal expo and leaves pitch/yaw reduced. Full omits aircraft expo. A transmitter-owned profile supplies shaped commands. A simulator-owned radio sends linear axes. A gamepad already has device expo. Preserve external-driver semantics and add trims after rates. Record which mode actually ran.
+- [FlightSession](../../app/sim/flight_session.gd) applies Normal, Sport or Full. Sport opens roll travel and leaves pitch/yaw reduced. The stock Big Gasser uses the optional `controls.rates.sport.aileron_expo` value of 46.67% to match Normal roll slope at centre for simulator-shaped linear inputs. Omitting the override preserves the Normal roll expo. Full omits aircraft expo. A transmitter-owned profile supplies shaped commands. A simulator-owned radio sends linear axes. A gamepad already has device expo. Preserve external-driver semantics and add trims after rates. Record which mode actually ran.
 - For the first comparison use a calibrated physical radio with documented output curves and no simulator reshaping. For equivalent selectable 3D behavior on other devices, propose an **optional shared** high-rate profile through D6 and AS, with explicit ownership, UI, switch pairing, descriptor validation and backward-compatible Normal/Sport/Full. Keep a device-specific curve single-applied. Do not invent unsupported fields in this aircraft JSON.
 - Verify both directions at 0, 5, 10, 25, 50, 75 and 100% stick, trim extremes, reversals, mid-stick rate changes, off-centre reconnect, loss of focus, polarity, endpoints, AUX conflicts and recovery. Check requested vs flown travel on keyboard, short-stick gamepad, calibrated joystick and representative physical radio. No attitude assist, speed-dependent input attenuation or automatic hover stabilization.
 

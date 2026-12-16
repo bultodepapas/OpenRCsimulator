@@ -7,7 +7,7 @@ const LiquidAdapter := preload("res://sim/native/liquid_stage_adapter.gd")
 const LiquidWeather := preload("res://physics/wind_config.gd")
 const LiquidTurbine := preload("res://physics/turbine.gd")
 
-const AIRCRAFT_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx"]
+const AIRCRAFT_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "big-gasser-123"]
 
 
 func _extra_option_names() -> PackedStringArray:
@@ -23,6 +23,7 @@ func _source_hashes() -> Dictionary:
 			"res://physics/rotor_coupling.gd", "res://data/field_loader.gd", "res://data/lake_loader.gd",
 			"res://data/fields/default.json", "res://data/fields/lake.json", "res://data/fuels/openrc-fuel-registry.json",
 			"res://app_state/aircraft_catalog.gd", "res://data/aircraft/p51d_mustang_120.json",
+			"res://data/aircraft/big_gasser_123.json", "res://data/ground/big_gasser_123/wheel_profiles.json",
 			"res://data/aircraft/f4u_corsair_250.json", "res://data/aircraft/sebart_avanti_s_a200.json"]:
 		out[path] = FileAccess.get_sha256(path)
 	return out
@@ -192,16 +193,19 @@ func _check_case(id: String, scenario: Dictionary) -> void:
 				body[2] = -float(scenario.config.spatial_wind.thermal_field.cells[0].top_agl_m) * 0.5
 		var aux := _stage_aux(context, session, body)
 		var gear_index: int = session.gear_aux_index()
-		var fraction: float = [0.0, 0.35, 1.0, 0.7][i % 4]
-		aux[gear_index] = fraction
-		aux[gear_index + 1] = 1.0 if i % 2 == 0 else 0.0
+		var fraction := 1.0
+		if gear_index >= 0:
+			fraction = [0.0, 0.35, 1.0, 0.7][i % 4]
+			aux[gear_index] = fraction
+			aux[gear_index + 1] = 1.0 if i % 2 == 0 else 0.0
 		if fraction == 0.0: gear_up += 1
 		elif fraction == 1.0: gear_down += 1
 		else: gear_partial += 1
 		if session.flaps_available(): aux[session.flap_aux_index()] = _rng.randf_range(0.0, 1.0)
 		session.sim.aux = aux
 		session.sim.inputs[3] = _rng.randf_range(0.0, 1.0)
-		session.sim.inputs[5] = _rng.randf_range(0.0, 1.0)
+		var brake: int = session.wheel_brake_input_index()
+		if brake >= 0: session.sim.inputs[brake] = _rng.randf_range(0.0, 1.0)
 		session.engine_running = i % 5 != 0
 		if not session.engine_running: source_off += 1
 		if not LiquidAdapter.set_context(session, _native, aux, session.sim.inputs, session.sim.time()):
@@ -231,7 +235,8 @@ func _check_case(id: String, scenario: Dictionary) -> void:
 		_liquid_compare("liquid_stage", reference, native, [label, i, body, aux, values, stage_time, session.sim.inputs, session.engine_running])
 		if _finite_stage(reference, values.size()): finite += 1
 		else: refused += 1
-	if finite == 0 or refused == 0 or gear_down == 0 or gear_partial == 0 or gear_up == 0 or source_off == 0:
+	if finite == 0 or refused == 0 or gear_down == 0 or source_off == 0 \
+			or (session.gear_is_retractable() and (gear_partial == 0 or gear_up == 0)):
 		_failures.append("liquid stage %s missed a required branch" % label)
 	_report.liquid_stage.cases.append({name = label, states = _states, finite = finite, refused = refused,
 		gear_up = gear_up, gear_partial = gear_partial, gear_down = gear_down, source_off = source_off,
@@ -297,14 +302,15 @@ func _check_snapshot_refusals(id: String, session: Node, config: Dictionary) -> 
 	bad = config.duplicate(true)
 	bad.model.inertia[0] *= 1.01
 	tests.append({name = "model_inertia_changed", config = bad})
-	bad = config.duplicate(true)
-	bad.gear.retraction.extension_time *= 1.01
-	tests.append({name = "retraction_changed", config = bad})
-	bad = config.duplicate(true)
-	var path: PackedFloat64Array = bad.gear.contacts[0].retraction_path.duplicate()
-	path[0] += 0.0001
-	bad.gear.contacts[0].retraction_path = path
-	tests.append({name = "gear_path_changed", config = bad})
+	if session.gear_is_retractable():
+		bad = config.duplicate(true)
+		bad.gear.retraction.extension_time *= 1.01
+		tests.append({name = "retraction_changed", config = bad})
+		bad = config.duplicate(true)
+		var path: PackedFloat64Array = bad.gear.contacts[0].retraction_path.duplicate()
+		path[0] += 0.0001
+		bad.gear.contacts[0].retraction_path = path
+		tests.append({name = "gear_path_changed", config = bad})
 	for test: Dictionary in tests:
 		var valid: Dictionary = _native.prepare_stage(config)
 		if not valid.get("ok", false) or not LiquidAdapter.set_context(session, _native, session.sim.aux,
@@ -379,8 +385,10 @@ func _check_trajectory(id: String, start: String, scenario: Dictionary, ticks: i
 		inputs[0] = 0.02 if i % 40 < 20 else -0.02
 		inputs[1] = 0.03 if i % 60 < 30 else -0.03
 		inputs[3] = [0.2, 0.5, 0.8][(i / 16) % 3]
-		inputs[4] = 1.0 if start == "runway" else (0.0 if i < ticks / 2 else 1.0)
-		inputs[5] = 0.15 if start == "runway" else 0.0
+		if reference.gear_is_retractable():
+			inputs[4] = 1.0 if start == "runway" else (0.0 if i < ticks / 2 else 1.0)
+		var brake: int = reference.wheel_brake_input_index()
+		if brake >= 0: inputs[brake] = 0.15 if start == "runway" else 0.0
 		if reference.flaps_available(): inputs[reference.flap_input_index()] = 0.3 if i >= ticks / 2 else 0.0
 		reference.sim.inputs = inputs.duplicate()
 		native.sim.inputs = inputs.duplicate()

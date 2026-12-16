@@ -107,6 +107,7 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `controls.rates.normal.elevator_expo` | 1 | ≥0, ≤0.9 | AircraftData._controls → Commands surface mapping, session servo integration, rendering |
 | `controls.rates.normal.rudder` | 1 | ≥0.05, ≤1 | AircraftData._controls → Commands surface mapping, session servo integration, rendering |
 | `controls.rates.normal.rudder_expo` | 1 | ≥0, ≤0.9 | AircraftData._controls → Commands surface mapping, session servo integration, rendering |
+| `controls.rates.sport.aileron_expo` | 1 | ≥0, ≤0.9 | AircraftData._controls → FlightSession.flown_commands, Sport full-travel roll curve before trim for simulator-owned linear sticks |
 | `controls.servo_full_throw_time` | s | ≥0.01, ≤2 | AircraftData._controls → Commands surface mapping, session servo integration, rendering |
 | `crash_hull` | m | length 4…unbounded, each(length 3…3, each(≥-3, ≤3)) | AircraftData._hull_body → hull_crossing / ImpactSnapshot / FlightSession crash |
 | `crash_tolerance.crash_depth` | m | ≥0.08, ≤0.3 | AircraftData._crash_tolerance → HullContact.prepare terminal thresholds / crash director durability |
@@ -255,4 +256,4 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `reference.wing_span` | m | ≥0.3, ≤4 | AircraftData reference/strip derivation → Aero.loads, trim, render datum checks |
 | `start.level_speed` | m/s | ≥5, ≤60 | FlightSession._prepare_aircraft → Scenarios.trimmed_level_across_view |
 
-Total: 241 distinct quantity paths. Shared paths retain branch-dependent ranges.
+Total: 242 distinct quantity paths. Shared paths retain branch-dependent ranges.

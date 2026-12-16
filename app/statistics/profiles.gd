@@ -11,6 +11,18 @@ const _GEOMETRY_TOLERANCE_M := 0.000001
 # Each profile stores the accepted datum span and model-local support points from the
 # current aircraft JSON. A changed/missing support ID or geometry disables landing credit.
 const _PROFILES := {
+	# Estimated Big Gasser installation: main and tail roles reviewed against the
+	# authored full-tank contacts. This is not a physical landing test.
+	"big-gasser-123": {
+		"span_m": 2.6416,
+		"main_ids": ["contact_main_left", "contact_main_right"],
+		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
+		"points": {
+			"contact_main_left": [0.15429207726716757, -0.2536346744412051, 0.39864022473505434],
+			"contact_main_right": [0.15429207726716757, 0.2536346744412051, 0.39864022473505434],
+			"contact_tail": [-1.4486379907600433, 0.0, 0.11821731317042844],
+		},
+	},
 	# Estimated Extra 300 EP installation: support roles and datum-relative points
 	# reviewed against its authored main and tail contacts, not a landing test.
 	"extra-300-electric": {

@@ -30,6 +30,7 @@ FAMILIES = {
     "jensen-das-ugly-stik-60",
     "gp-extra-300s-60",
     "extra-300-electric",
+    "big-gasser-123",
     "guaro3d-twin-porter",
     "p51d-mustang-120",
     "sebart-avanti-s-a200-p100rx",
@@ -62,7 +63,7 @@ class AircraftModelManifestTests(unittest.TestCase):
         self.assertEqual(set(self.by_family), FAMILIES)
         self.assertEqual(set(self.manifests), FAMILIES)
         self.assertEqual(self.registry["version"], 2)
-        imported = {"turbo-lumber-evolution", "sebart-avanti-s-a200-p100rx", "f4u-corsair-250", "skywalker-x8", "extra-300-electric"}
+        imported = {"turbo-lumber-evolution", "sebart-avanti-s-a200-p100rx", "f4u-corsair-250", "skywalker-x8", "extra-300-electric", "big-gasser-123"}
         for family_id, manifest in self.manifests.items():
             self.assertEqual(manifest["version"], 2 if family_id in imported else 1)
         self.assertFalse(validate_registry(self.registry))
@@ -79,6 +80,7 @@ class AircraftModelManifestTests(unittest.TestCase):
             "f4u-corsair-250": (0.0, 0.0, 0.9003021457332075, "imported_glb"),
             # X8-02: the r4 pusher's measured 12 in propeller; D0 is the physics LE datum.
             "skywalker-x8": (0.0, 0.0, 0.3049, "imported_glb"),
+            "big-gasser-123": (0.0, 0.08766826044703596, 0.7112, "imported_glb"),
         }
         for family_id, (datum_z, datum_y, diameter, adapter) in expected.items():
             with self.subTest(family=family_id):

@@ -790,16 +790,19 @@ def main(argv=None) -> int:
             vehicles = catalog.FAMILIES[args.family] if args.family else catalog.VEHICLES
             scenarios = {name: spec for name, spec in catalog.SCENARIOS.items()
                          if spec.get("aircraft", catalog.STIK) in vehicles}
+            notes = {key: label for key, label in catalog.VEHICLE_NOTES.items() if key in vehicles}
             if args.brief:
                 for name in scenarios:
                     case = catalog.scenario(name)
                     flight = ", ".join(p for p in case["phases"] if p in catalog.PILOT_PHASES)
-                    print(f"{name:18} {case['aircraft']:29} {flight or 'startup / transitions'}")
+                    note = notes.get(case["aircraft"])
+                    suffix = f" [{note}]" if note else ""
+                    print(f"{name:18} {case['aircraft']:29} {flight or 'startup / transitions'}{suffix}")
                 return 0
             if args.family:
-                print(json.dumps({"family": args.family, "vehicles": vehicles, "scenarios": scenarios}, indent=2))
+                print(json.dumps({"family": args.family, "vehicles": vehicles, "scenarios": scenarios, "vehicle_notes": notes}, indent=2))
                 return 0
-            print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "graphics-standard": [case["id"] for case in catalog.graphics_standard()], "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": scenarios, "aircraft": [*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT], "families": catalog.FAMILIES, "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
+            print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "graphics-standard": [case["id"] for case in catalog.graphics_standard()], "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": scenarios, "aircraft": [*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT], "families": catalog.FAMILIES, "vehicle_notes": notes, "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
             return 0
         if args.command == "runs":
             _print_runs(list_runs((args.root or runner.default_output_root()).resolve(), args.limit))
@@ -849,6 +852,10 @@ def main(argv=None) -> int:
             except ValueError as error:
                 budget = {"status": "rejected", "execution_budget_seconds": None, "reason": str(error)}
             preview = {}
+            notes = {case["aircraft"]: catalog.VEHICLE_NOTES[case["aircraft"]]
+                     for case in cases if case["aircraft"] in catalog.VEHICLE_NOTES}
+            if notes:
+                preview["vehicle_notes"] = notes
             if any("club_pass" in case["phases"] for case in cases):
                 from club_evidence import LEGS, SHOTS
                 preview["club_pass"] = dict(profile="experimental-god-stik-club-v1", gates=LEGS,

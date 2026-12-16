@@ -349,16 +349,24 @@ public:
 	}
 
 	// NK-7c: the soundscape's recorded powertrain bank. layers: [has_rpm (1/0), rpm, gain] per player, as GDScript read
-	// them; state: [rpm, primed, started, levels...]. False leaves the core without a bank (the soundscape refuses it).
+	// them, optionally followed by a single overrun band ratio. State: [rpm, primed, started, levels...].
+	// Invalid layouts leave the core without a bank and the soundscape falls back to its reference.
 	bool bind_bank(const godot::Array &players, const godot::PackedFloat64Array &layers, int64_t family,
 			double profile_max_rpm, double trim_db, const godot::PackedFloat64Array &state) {
 		has_bank_ = false;
 		const EngineBinds &b = engine_binds();
 		const int64_t count = players.size();
-		if (!bound_ || count < 1 || count > kBankLayers || layers.size() != count * 3 || state.size() != 3 + count) {
+		const bool has_overrun = layers.size() == count * 3 + 1;
+		if (!bound_ || count < 1 || count > kBankLayers || (!has_overrun && layers.size() != count * 3)
+				|| state.size() != 3 + count) {
 			return false;
 		}
 		Bank bank;
+		if (has_overrun) {
+			const double ratio = layers[count * 3];
+			if (family != kBankOther || !(ratio > 0.0 && ratio < 1.0)) return false;
+			bank.overrun_band_ratio = ratio;
+		}
 		bank.count = static_cast<int>(count);
 		for (int i = 0; i < bank.count; ++i) {
 			if (!bind_object(players[i], b.player_tag, bank.players[i])) return false;
@@ -832,7 +840,12 @@ private:
 		if (!paused) k.rpm = lerpf(k.rpm, accepted, R(1.0) - R(e_exp((R(-dt.v) / R(0.055)).v)));
 		const R ratio = clampf(k.rpm / maximum, 0.0, 1.3);
 		const R throttle = clampf(h.has(kKeyThrottle) ? R(h.scalar[kKeyThrottle]) : R(0.0), 0.0, 1.0);
-		const R load = clampf(h.has(kKeyLoad) ? R(h.scalar[kKeyLoad]) : throttle, 0.0, 1.0);
+		R load = clampf(h.has(kKeyLoad) ? R(h.scalar[kKeyLoad]) : throttle, 0.0, 1.0);
+		R blend_rpm = k.rpm;
+		if (k.overrun_band_ratio.v < 1.0) {
+			load = load * sqrt_(throttle);
+			blend_rpm = blend_rpm * lerpf(k.overrun_band_ratio, 1.0, load);
+		}
 		const R spin = smoothstep(25.0, k.family == kBankTurbine ? 18000.0 : 450.0, accepted);
 		// Running combustion depends on power, not windmilling RPM alone. Electric has no combustion idle.
 		const R drive = (R(0.24) + R(0.76) * sqrt_(ratio)) * (R(0.28) + R(0.42) * throttle + R(0.30) * load);
@@ -848,7 +861,7 @@ private:
 		}
 		R references[kBankLayers];
 		for (int i = 0; i < k.count; ++i) references[i] = k.has_rpm[i] ? k.rpm_reference[i] : maximum * R(0.65);
-		band_weights(maxf(k.rpm, 1.0), references, k.count, k.weights);
+		band_weights(maxf(blend_rpm, 1.0), references, k.count, k.weights);
 		const R path_gain = distance_gain(R(double(distance(source, listener))));
 		level = level * (db_to_linear(k.trim_db) * path_gain); // level *= db_to_linear(trim_db) * path_gain
 		const R scene_gain = clampf(mix_gain, 0.0, 1.0);
@@ -936,6 +949,7 @@ private:
 		R rpm_reference[kBankLayers] = {};
 		R gain[kBankLayers] = {};
 		int family = kBankOther;
+		R overrun_band_ratio = 1.0;
 		R profile_max_rpm = 12000.0;
 		R trim_db = 0.0;
 		R rpm = 0.0;

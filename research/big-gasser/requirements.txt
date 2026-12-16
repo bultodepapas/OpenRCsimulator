@@ -1,0 +1,4 @@
+# Generator additionally pins libwebp 1.5.0, zlib 1.3 and the Blender 5.2.2
+# Linux meshopt bridge binary by SHA-256; see build_visual.py.
+numpy==1.26.4
+Pillow==11.3.0

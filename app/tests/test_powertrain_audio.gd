@@ -4,6 +4,7 @@ extends SceneTree
 const Catalog = preload("res://app_state/aircraft_catalog.gd")
 const AircraftData = preload("res://physics/aircraft_data.gd")
 const Powertrain = preload("res://audio/powertrain_audio.gd")
+const FlightAudio = preload("res://audio/flight_audio.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
 
 var _checks := 0
@@ -31,6 +32,9 @@ func _run() -> void:
 		_check("profile has usable RPM reference: " + id,
 			float(profile.get("max_rpm", 0.0)) > 0.0 and int(profile.get("blades", 0)) >= 2)
 	_check("P-51 maps to gasoline bank", Powertrain.profile_for("p51d-mustang-120", {}).family == "gasoline")
+	for gas_id: String in ["big-gasser-123", "p51d-mustang-120", "f4u-corsair-250"]:
+		var loaded := AircraftData.load_file(Catalog.data_for(gas_id))
+		_check(gas_id + " installed fuel law selects gasoline audio", loaded.ok and Powertrain.profile_for(gas_id, loaded.model.propulsion).family == "gasoline")
 	_check("Vantage Jet maps to turbine bank", Powertrain.profile_for("sebart-avanti-s-a200-p100rx", {"kind": "turbine"}).family == "turbine")
 	_check("Lumber maps to electric bank", Powertrain.profile_for("turbo-lumber-evolution", {"kind": "electric_prop"}).family == "electric")
 	var extra: Dictionary = Catalog.entry("extra-300-electric")
@@ -51,6 +55,7 @@ func _run() -> void:
 				installed.family == "electric" and installed.blades == 3 and installed.max_rpm > 0.0, str(installed))
 	_check("X-Cell maps to rotor bank", Powertrain.profile_for("xcell-60-research", {}).family == "rotor")
 	_test_imported_banks()
+	_test_gasser_load()
 
 	var bands := Powertrain.band_weights(sqrt(6000.0 * 12000.0), PackedFloat64Array([6000.0, 12000.0]))
 	_check("adjacent RPM layers use an equal-power midpoint",
@@ -363,3 +368,45 @@ func _wait_mix_time(msec: int) -> void:
 	var end := Time.get_ticks_msec() + msec
 	while Time.get_ticks_msec() < end:
 		await process_frame
+
+
+func _test_gasser_load() -> void:
+	_check("stock Big Gasser uses high torque servo audio",
+		FlightAudio.mechanical_profile_for("big-gasser-123", {}).servo_type == "high_torque")
+	var standard := FlightAudio.mechanical_profile_for("jensen-das-ugly-stik-60", {})
+	standard.servo_level = 0.4
+	var trial := {presentation_profile = {mechanical_audio = standard}}
+	_check("Workshop can override the installed voice", standard.servo_type == "standard"
+		and FlightAudio.mechanical_profile_for("big-gasser-123", trial) == standard)
+	for id: String in ["big-gasser-123", "p51d-mustang-120"]:
+		var aircraft := AircraftData.load_file(Catalog.data_for(id))
+		var voice := Powertrain.new()
+		root.add_child(voice)
+		var profile := Powertrain.profile_for(id, aircraft.model.propulsion)
+		_check(id + " recorded gasoline pair", voice.configure(profile, &"Master") and voice.players.size() == 2)
+		if voice.players.size() != 2:
+			voice.free()
+			continue
+		var shot := {running = true, source = Vector3(0, 0, -8), rpm = 5200., throttle = 1., load = 1.}
+		voice.update_sound(shot, 0.1)
+		var loaded: Dictionary = voice.last_targets
+		var pitch: float = voice.players[1].pitch_scale
+		shot.load = 0.5
+		voice.update_sound(shot, 0.1)
+		var unloaded: Dictionary = voice.last_targets
+		shot.load = 1.
+		shot.throttle = 0.
+		voice.update_sound(shot, 0.1)
+		var coast: Dictionary = voice.last_targets
+		_check(id + " throttle chop lowers drive at equal pitch", coast.level < loaded.level
+			and is_equal_approx(pitch, voice.players[1].pitch_scale))
+		if id == "big-gasser-123":
+			_check("load sweeps the recorded bands", loaded.weights[1] > unloaded.weights[1]
+				and unloaded.weights[1] > coast.weights[1] and coast.weights[1] > 0.)
+			_check("equal power while coasting", is_equal_approx(pow(coast.weights[0], 2) + pow(coast.weights[1], 2), 1.))
+		else:
+			_check("Mustang retains RPM-only blend", coast.weights == loaded.weights)
+		shot.running = false
+		voice.update_sound(shot, 0.1)
+		_check(id + " ignition cut silences combustion target", voice.last_targets.level == 0.)
+		voice.free()

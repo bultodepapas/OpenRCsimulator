@@ -48,6 +48,16 @@ var last_mechanical_update_usec: int = 0
 var touchdown_gate_enabled := true
 
 
+## Stock installations choose a voice for actual servo travel. Workshop owns its profile.
+static func mechanical_profile_for(aircraft_id: String, trial: Dictionary) -> Dictionary:
+	if not trial.is_empty():
+		return MechanicalProfile.resolve(trial.get("presentation_profile", {}))
+	var profile := MechanicalProfile.defaults()
+	if aircraft_id == "big-gasser-123":
+		profile.servo_type = "high_torque"
+	return profile
+
+
 func configure(scene: Node3D) -> void:
 	_disconnect_mechanical_observer()
 	# Reconfiguration replaces a rig, rather than leaving duplicate bus/player
@@ -82,7 +92,7 @@ func configure(scene: Node3D) -> void:
 	ground_audio.bind_soundscape(soundscape)
 	mechanical_audio = MechanicalAudio.new()
 	mechanical_audio.configure(self, soundscape.output_bus(),
-		MechanicalProfile.resolve(flight.workshop_trial.get("presentation_profile", {})))
+		mechanical_profile_for(flight.aircraft_id, flight.workshop_trial))
 	mechanical_audio.bind_soundscape(soundscape)
 	_bind_mechanical_channels()
 	var field_node: Node3D = flight.get("_field_node") as Node3D

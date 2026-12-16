@@ -45,6 +45,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | --- | --- |
 | [ugly-stik](ugly-stik/) | [Stik sources and model history](../docs/research/README.md#ugly-stik), [current guide](../docs/UGLY-STIK-PLAN.md) |
 | [extra-300](extra-300/) | [Extra research](../docs/research/README.md#extra-300s), [current guide](../docs/EXTRA-300-PLAN.md) |
+| [Big Gasser generators](big-gasser/) | [Engineering flight and reproduction steps](../docs/research/big-gasser/2026-12-16-flight.md) |
 | [avanti-s](avanti-s/) | [Ventage Jet research](../docs/research/README.md#ventage-jet), [current guide](../docs/AVANTI-S-PLAN.md) |
 | [p51](p51/) | [P-51 research](../docs/research/README.md#p-51d), [current guide](../docs/P51-PLAN.md) |
 | [timber](timber/) | [Timber integration evidence](../docs/research/timber-integration/), [current guide](../docs/TIMBER-INTEGRATION-PLAN.md) |

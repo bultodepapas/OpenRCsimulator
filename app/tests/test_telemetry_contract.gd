@@ -135,6 +135,11 @@ func _rejections() -> void:
 	for key: String in ["takeoffs", "landings", "aircraft_crashes"]:
 		unsupported.events[2][key] = null
 	_check("accepts an unsupported activity with null counts", Contract.check_batch(unsupported) == "")
+	var gasser := base.duplicate(true)
+	gasser.events[1].vehicle_id = Contract.vehicle_id("big-gasser-123")
+	gasser.events[2].vehicle_id = Contract.vehicle_id("big-gasser-123")
+	_check("Big Gasser keeps its own identity in performance and fixed-wing activity",
+		gasser.events[1].vehicle_id == "big-gasser-123" and Contract.check_batch(gasser) == "")
 	var big := base.duplicate(true)
 	big.events = []
 	for i: int in 16:

@@ -1893,6 +1893,28 @@
                 }
               },
               "additionalProperties": false
+            },
+            "sport": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "aileron_expo"
+              ],
+              "properties": {
+                "aileron_expo": {
+                  "$ref": "#/$defs/evidence",
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0.0,
+                      "maximum": 0.9
+                    },
+                    "unit": {
+                      "const": "1"
+                    }
+                  }
+                }
+              }
             }
           },
           "additionalProperties": false

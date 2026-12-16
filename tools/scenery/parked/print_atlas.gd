@@ -6,6 +6,7 @@ const Stock := preload("res://scenery/parked_aircraft.gd")
 const JET := "sebart-avanti-s-a200-p100rx"
 const PANELS := {
 	"extra-300-electric": ["Film_Ala", "Film_Fuselaje", "Film_Estabilizador", "Film_Deriva_Timon"],
+	"big-gasser-123": ["Film_Ala", "Film_Fuselaje", "Film_Estabilizador", "Film_Deriva_Timon"],
 	"f4u-corsair-250": ["paint_wing", "paint_body", "paint_tail", "paint_wing_tip"],
 	"moonrunner-x99": ["x8_livery"],
 	JET: ["paint_wing", "paint_fuselage", "paint_stab", "paint_fin"],

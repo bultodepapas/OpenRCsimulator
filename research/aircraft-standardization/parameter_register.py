@@ -94,6 +94,8 @@ def consumer(path: str) -> str:
     if path in intended_hull_consumers:
         return intended_hull_consumers[path]
 
+    if path == "controls.rates.sport.aileron_expo":
+        return "AircraftData._controls → FlightSession.flown_commands, Sport full-travel roll curve before trim for simulator-owned linear sticks"
     if path.startswith("controls.keyboard."):
         return "AircraftData._controls → Commands.keyboard_pitch; keyboard normal-profile virtual stick only, before expo/rates; no aerodynamic or servo change"
     if path.startswith("controls.gamepad."):

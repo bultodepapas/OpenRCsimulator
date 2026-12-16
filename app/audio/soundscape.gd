@@ -646,6 +646,10 @@ func _bind_core() -> bool:
 		var layers := PackedFloat64Array()
 		for layer: Dictionary in powertrain.layers:
 			layers.append_array([1.0 if layer.has("rpm") else 0.0, float(layer.get("rpm", 0.0)), float(layer.get("gain", 1.0))])
+		# Optional trailing calibration. Older cores reject this extended layout
+		# and let the reference mixer take over without changing other banks.
+		if powertrain.overrun_band_ratio < 1.0:
+			layers.append(powertrain.overrun_band_ratio)
 		var bank_state := PackedFloat64Array([powertrain._rpm, 1.0 if powertrain._primed else 0.0,
 			1.0 if powertrain._started else 0.0])
 		bank_state.append_array(powertrain.levels)

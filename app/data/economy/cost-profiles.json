@@ -12,8 +12,8 @@
     "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
   ],
   "generated_from": {
-    "source_sha256": "75aecd8fd6031fd1858b3fb2e773768f9b4e1a652e175bd1c87295bcf4086af7",
-    "legacy_catalog_sha256": "b4540aee1930ca2bbcf7144e108b264a9faefc4e5f98c6defb4caf191461a7ab",
+    "source_sha256": "bb3858413526becedf751409d776e52e46d12343e8a06df06e75a38d02d0692b",
+    "legacy_catalog_sha256": "aa3fce13c45bb23f58e3575d40cc80cca99a4b8001dec15a23c43a6ca28c2e5c",
     "generator_sha256": "263b6ef3eb3829e97056ce0bfd525bdab20da7f8f79fb85461ffc8f0eea4c9c8"
   },
   "aircraft": {
@@ -11103,6 +11103,1334 @@
         "shared_setup_minutes": 5,
         "basis": "authored_game_policy",
         "evidence": "Authored 2026-11-30 game scenario: $45/hour, ten or twenty minutes per affected group and one shared five-minute setup. Not a repair quote or measured work duration."
+      }
+    },
+    "big-gasser-123": {
+      "components": [
+        {
+          "id": "engine",
+          "quantity": 1,
+          "unit_minor": 175000,
+          "low_unit_minor": 175000,
+          "high_unit_minor": 175000,
+          "physical_inventory_ids": [
+            "engine"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for engine; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "muffler_left",
+          "quantity": 1,
+          "unit_minor": 22000,
+          "low_unit_minor": 22000,
+          "high_unit_minor": 22000,
+          "physical_inventory_ids": [
+            "muffler_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for muffler_left; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "muffler_right",
+          "quantity": 1,
+          "unit_minor": 22000,
+          "low_unit_minor": 22000,
+          "high_unit_minor": 22000,
+          "physical_inventory_ids": [
+            "muffler_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for muffler_right; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "ignition",
+          "quantity": 1,
+          "unit_minor": 26000,
+          "low_unit_minor": 26000,
+          "high_unit_minor": 26000,
+          "physical_inventory_ids": [
+            "ignition"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for ignition; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "propeller_blade",
+          "quantity": 1,
+          "unit_minor": 18000,
+          "low_unit_minor": 18000,
+          "high_unit_minor": 18000,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for propeller_blade; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "spinner",
+          "quantity": 1,
+          "unit_minor": 7000,
+          "low_unit_minor": 7000,
+          "high_unit_minor": 7000,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for spinner; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "cowl",
+          "quantity": 1,
+          "unit_minor": 22000,
+          "low_unit_minor": 22000,
+          "high_unit_minor": 22000,
+          "physical_inventory_ids": [
+            "cowl"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for cowl; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": 50000,
+          "low_unit_minor": 50000,
+          "high_unit_minor": 50000,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for wing_left; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": 50000,
+          "low_unit_minor": 50000,
+          "high_unit_minor": 50000,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for wing_right; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "fuselage",
+          "quantity": 1,
+          "unit_minor": 95000,
+          "low_unit_minor": 95000,
+          "high_unit_minor": 95000,
+          "physical_inventory_ids": [
+            "fuselage"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for fuselage; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "horizontal_tail",
+          "quantity": 1,
+          "unit_minor": 14000,
+          "low_unit_minor": 14000,
+          "high_unit_minor": 14000,
+          "physical_inventory_ids": [
+            "horizontal_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for horizontal_tail; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "vertical_tail",
+          "quantity": 1,
+          "unit_minor": 11000,
+          "low_unit_minor": 11000,
+          "high_unit_minor": 11000,
+          "physical_inventory_ids": [
+            "vertical_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for vertical_tail; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "gear_left",
+          "quantity": 1,
+          "unit_minor": 7500,
+          "low_unit_minor": 7500,
+          "high_unit_minor": 7500,
+          "physical_inventory_ids": [
+            "gear_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for gear_left; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "gear_right",
+          "quantity": 1,
+          "unit_minor": 7500,
+          "low_unit_minor": 7500,
+          "high_unit_minor": 7500,
+          "physical_inventory_ids": [
+            "gear_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for gear_right; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "tailwheel",
+          "quantity": 1,
+          "unit_minor": 6000,
+          "low_unit_minor": 6000,
+          "high_unit_minor": 6000,
+          "physical_inventory_ids": [
+            "tailwheel"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for tailwheel; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "aileron_inner_left",
+          "quantity": 1,
+          "unit_minor": 13500,
+          "low_unit_minor": 13500,
+          "high_unit_minor": 13500,
+          "physical_inventory_ids": [
+            "aileron_inner_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for aileron_inner_left; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "aileron_inner_right",
+          "quantity": 1,
+          "unit_minor": 13500,
+          "low_unit_minor": 13500,
+          "high_unit_minor": 13500,
+          "physical_inventory_ids": [
+            "aileron_inner_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for aileron_inner_right; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "aileron_outer_left",
+          "quantity": 1,
+          "unit_minor": 13500,
+          "low_unit_minor": 13500,
+          "high_unit_minor": 13500,
+          "physical_inventory_ids": [
+            "aileron_outer_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for aileron_outer_left; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "aileron_outer_right",
+          "quantity": 1,
+          "unit_minor": 13500,
+          "low_unit_minor": 13500,
+          "high_unit_minor": 13500,
+          "physical_inventory_ids": [
+            "aileron_outer_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for aileron_outer_right; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "elevator_left",
+          "quantity": 1,
+          "unit_minor": 13500,
+          "low_unit_minor": 13500,
+          "high_unit_minor": 13500,
+          "physical_inventory_ids": [
+            "elevator_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for elevator_left; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "elevator_right",
+          "quantity": 1,
+          "unit_minor": 13500,
+          "low_unit_minor": 13500,
+          "high_unit_minor": 13500,
+          "physical_inventory_ids": [
+            "elevator_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for elevator_right; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "rudder",
+          "quantity": 1,
+          "unit_minor": 15000,
+          "low_unit_minor": 15000,
+          "high_unit_minor": 15000,
+          "physical_inventory_ids": [
+            "rudder"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for rudder; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "throttle",
+          "quantity": 1,
+          "unit_minor": 5000,
+          "low_unit_minor": 5000,
+          "high_unit_minor": 5000,
+          "physical_inventory_ids": [
+            "throttle"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for throttle; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "pack_left",
+          "quantity": 1,
+          "unit_minor": 8500,
+          "low_unit_minor": 8500,
+          "high_unit_minor": 8500,
+          "physical_inventory_ids": [
+            "pack_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for pack_left; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "pack_right",
+          "quantity": 1,
+          "unit_minor": 8500,
+          "low_unit_minor": 8500,
+          "high_unit_minor": 8500,
+          "physical_inventory_ids": [
+            "pack_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for pack_right; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "fuel_tank",
+          "quantity": 1,
+          "unit_minor": 7500,
+          "low_unit_minor": 7500,
+          "high_unit_minor": 7500,
+          "physical_inventory_ids": [
+            "fuel_tank"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for fuel_tank; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "canopy",
+          "quantity": 1,
+          "unit_minor": 9000,
+          "low_unit_minor": 9000,
+          "high_unit_minor": 9000,
+          "physical_inventory_ids": [
+            "canopy"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for canopy; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "radio",
+          "quantity": 1,
+          "unit_minor": 22000,
+          "low_unit_minor": 22000,
+          "high_unit_minor": 22000,
+          "physical_inventory_ids": [
+            "radio"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for radio; no matched offer, installation fit or real replacement price is established."
+        },
+        {
+          "id": "fuel_flight",
+          "quantity": 1,
+          "unit_minor": 1000,
+          "low_unit_minor": 1000,
+          "high_unit_minor": 1000,
+          "physical_inventory_ids": [
+            "fuel_flight"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Authored game allowance, 2026-12-16, for fuel_flight; no matched offer, installation fit or real replacement price is established."
+        }
+      ],
+      "zones": [
+        {
+          "source": "hull",
+          "probe_id": "probe_wing_left_tip",
+          "component_ids": [
+            "wing_left",
+            "aileron_inner_left",
+            "aileron_outer_left"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "wing_left": 1200,
+              "aileron_inner_left": 1200,
+              "aileron_outer_left": 1200
+            }
+          },
+          "component_responses": {
+            "wing_left": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "wing_left": 1200
+              }
+            },
+            "aileron_inner_left": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "aileron_inner_left": 1200
+              }
+            },
+            "aileron_outer_left": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "aileron_outer_left": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_wing_right_tip",
+          "component_ids": [
+            "wing_right",
+            "aileron_inner_right",
+            "aileron_outer_right"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "wing_right": 1200,
+              "aileron_inner_right": 1200,
+              "aileron_outer_right": 1200
+            }
+          },
+          "component_responses": {
+            "wing_right": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "wing_right": 1200
+              }
+            },
+            "aileron_inner_right": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "aileron_inner_right": 1200
+              }
+            },
+            "aileron_outer_right": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "aileron_outer_right": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_spinner_tip",
+          "component_ids": [
+            "spinner",
+            "engine",
+            "cowl",
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "spinner": 1200,
+              "engine": 1200,
+              "cowl": 1200,
+              "fuselage": 1200
+            }
+          },
+          "component_responses": {
+            "spinner": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "spinner": 1200
+              }
+            },
+            "engine": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "engine": 1200
+              }
+            },
+            "cowl": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "cowl": 1200
+              }
+            },
+            "fuselage": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "fuselage": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_tail_rudder_edge",
+          "component_ids": [
+            "vertical_tail",
+            "rudder",
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "vertical_tail": 1200,
+              "rudder": 1200,
+              "fuselage": 1200
+            }
+          },
+          "component_responses": {
+            "vertical_tail": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "vertical_tail": 1200
+              }
+            },
+            "rudder": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "rudder": 1200
+              }
+            },
+            "fuselage": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "fuselage": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_stabilizer_left_tip",
+          "component_ids": [
+            "horizontal_tail",
+            "elevator_left"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "horizontal_tail": 1200,
+              "elevator_left": 1200
+            }
+          },
+          "component_responses": {
+            "horizontal_tail": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "horizontal_tail": 1200
+              }
+            },
+            "elevator_left": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "elevator_left": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_stabilizer_right_tip",
+          "component_ids": [
+            "horizontal_tail",
+            "elevator_right"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "horizontal_tail": 1200,
+              "elevator_right": 1200
+            }
+          },
+          "component_responses": {
+            "horizontal_tail": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "horizontal_tail": 1200
+              }
+            },
+            "elevator_right": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "elevator_right": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_fin_top",
+          "component_ids": [
+            "vertical_tail",
+            "rudder"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "vertical_tail": 1200,
+              "rudder": 1200
+            }
+          },
+          "component_responses": {
+            "vertical_tail": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "vertical_tail": 1200
+              }
+            },
+            "rudder": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "rudder": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_propeller_bottom",
+          "component_ids": [
+            "propeller_blade"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller_blade": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_propeller_left",
+          "component_ids": [
+            "propeller_blade"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller_blade": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_propeller_right",
+          "component_ids": [
+            "propeller_blade"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller_blade": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_belly_cowl",
+          "component_ids": [
+            "cowl",
+            "engine",
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "cowl": 1200,
+              "engine": 1200,
+              "fuselage": 1200
+            }
+          },
+          "component_responses": {
+            "cowl": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "cowl": 1200
+              }
+            },
+            "engine": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "engine": 1200
+              }
+            },
+            "fuselage": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "fuselage": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_belly_wing",
+          "component_ids": [
+            "wing_left",
+            "wing_right",
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "wing_left": 1200,
+              "wing_right": 1200,
+              "fuselage": 1200
+            }
+          },
+          "component_responses": {
+            "wing_left": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "wing_left": 1200
+              }
+            },
+            "wing_right": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "wing_right": 1200
+              }
+            },
+            "fuselage": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "fuselage": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_belly_cabin",
+          "component_ids": [
+            "fuselage",
+            "canopy",
+            "radio",
+            "pack_left",
+            "pack_right"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "fuselage": 1200,
+              "canopy": 1200,
+              "radio": 1200,
+              "pack_left": 1200,
+              "pack_right": 1200
+            }
+          },
+          "component_responses": {
+            "fuselage": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "fuselage": 1200
+              }
+            },
+            "canopy": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "canopy": 1200
+              }
+            },
+            "radio": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "radio": 1200
+              }
+            },
+            "pack_left": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "pack_left": 1200
+              }
+            },
+            "pack_right": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "pack_right": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_belly_rear",
+          "component_ids": [
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "fuselage": 1200
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_belly_tail",
+          "component_ids": [
+            "fuselage",
+            "tailwheel"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "fuselage": 1200,
+              "tailwheel": 1200
+            }
+          },
+          "component_responses": {
+            "fuselage": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "fuselage": 1200
+              }
+            },
+            "tailwheel": {
+              "kind": "channel_bands",
+              "channel": "depth_m",
+              "clear_below": 0.003,
+              "replace_at": 0.025,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "tailwheel": 1200
+              }
+            }
+          }
+        },
+        {
+          "source": "gear",
+          "probe_id": "contact_main_left",
+          "component_ids": [
+            "gear_left",
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "compression_ratio",
+            "clear_below": 0.8,
+            "replace_at": 1.0,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "gear_left": 700,
+              "fuselage": 700
+            }
+          },
+          "component_responses": {
+            "gear_left": {
+              "kind": "channel_bands",
+              "channel": "compression_ratio",
+              "clear_below": 0.8,
+              "replace_at": 1.0,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "gear_left": 700
+              }
+            },
+            "fuselage": {
+              "kind": "channel_bands",
+              "channel": "compression_ratio",
+              "clear_below": 0.8,
+              "replace_at": 1.0,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "fuselage": 700
+              }
+            }
+          }
+        },
+        {
+          "source": "gear",
+          "probe_id": "contact_main_right",
+          "component_ids": [
+            "gear_right",
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "compression_ratio",
+            "clear_below": 0.8,
+            "replace_at": 1.0,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "gear_right": 700,
+              "fuselage": 700
+            }
+          },
+          "component_responses": {
+            "gear_right": {
+              "kind": "channel_bands",
+              "channel": "compression_ratio",
+              "clear_below": 0.8,
+              "replace_at": 1.0,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "gear_right": 700
+              }
+            },
+            "fuselage": {
+              "kind": "channel_bands",
+              "channel": "compression_ratio",
+              "clear_below": 0.8,
+              "replace_at": 1.0,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "fuselage": 700
+              }
+            }
+          }
+        },
+        {
+          "source": "gear",
+          "probe_id": "contact_tail",
+          "component_ids": [
+            "tailwheel",
+            "fuselage"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "compression_ratio",
+            "clear_below": 0.8,
+            "replace_at": 1.0,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "tailwheel": 700,
+              "fuselage": 700
+            }
+          },
+          "component_responses": {
+            "tailwheel": {
+              "kind": "channel_bands",
+              "channel": "compression_ratio",
+              "clear_below": 0.8,
+              "replace_at": 1.0,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "tailwheel": 700
+              }
+            },
+            "fuselage": {
+              "kind": "channel_bands",
+              "channel": "compression_ratio",
+              "clear_below": 0.8,
+              "replace_at": 1.0,
+              "terminal_replace": true,
+              "middle_action": "repair",
+              "service_minor_by_component": {
+                "fuselage": 700
+              }
+            }
+          }
+        },
+        {
+          "source": "propeller",
+          "probe_id": "propeller/propulsion_main",
+          "component_ids": [
+            "propeller_blade"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.003,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "propeller_blade": 1200
+            }
+          },
+          "component_responses": {}
+        }
+      ],
+      "propeller_component_id": "propeller_blade",
+      "propeller_inspection_ids": [
+        "engine",
+        "spinner",
+        "cowl",
+        "fuselage"
+      ],
+      "assumptions": [
+        "The propeller and spinner share one physical inventory row. The two financial children are distinct purchase assumptions, not independent simulated parts.",
+        "Amounts, contact targets and thresholds are provisional game assumptions, not observations or real damage predictions.",
+        "The fuel allowance assumes the reference fill rather than an incident's remaining fuel. Service cash excludes labor and does not certify serviceability."
+      ],
+      "shared_parent_children": {
+        "propeller": [
+          "propeller_blade",
+          "spinner"
+        ]
+      },
+      "source_hashes": [
+        "dbd4d2aa633ecde6986ebf1437a2107808ab11c0d59903300863b5be52fe82a2"
+      ],
+      "construction_class": "wood",
+      "propeller_followups": [
+        {
+          "component_id": "engine",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 12.0,
+          "clear_rpm": 6000.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 10000.0,
+          "middle_action": "repair",
+          "service_minor": 1200
+        },
+        {
+          "component_id": "spinner",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 12.0,
+          "clear_rpm": 6000.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 10000.0,
+          "middle_action": "repair",
+          "service_minor": 1200
+        },
+        {
+          "component_id": "cowl",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 12.0,
+          "clear_rpm": 6000.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 10000.0,
+          "middle_action": "repair",
+          "service_minor": 1200
+        },
+        {
+          "component_id": "fuselage",
+          "kind": "powered_envelope_bands",
+          "clear_speed_mps": 12.0,
+          "clear_rpm": 6000.0,
+          "replace_speed_mps": 45.0,
+          "replace_rpm": 10000.0,
+          "middle_action": "repair",
+          "service_minor": 1200
+        }
+      ],
+      "packages": [],
+      "labor_policy": {
+        "format": "openrc-game-labor-policy v1",
+        "currency": "USD",
+        "paid_rate_minor_per_hour": 4500,
+        "minutes_by_component": {
+          "engine": 10,
+          "muffler_left": 10,
+          "muffler_right": 10,
+          "ignition": 10,
+          "propeller_blade": 10,
+          "spinner": 10,
+          "cowl": 10,
+          "wing_left": 20,
+          "wing_right": 20,
+          "fuselage": 20,
+          "horizontal_tail": 10,
+          "vertical_tail": 10,
+          "gear_left": 10,
+          "gear_right": 10,
+          "tailwheel": 10,
+          "aileron_inner_left": 10,
+          "aileron_inner_right": 10,
+          "aileron_outer_left": 10,
+          "aileron_outer_right": 10,
+          "elevator_left": 10,
+          "elevator_right": 10,
+          "rudder": 10,
+          "throttle": 10,
+          "pack_left": 10,
+          "pack_right": 10,
+          "fuel_tank": 10,
+          "canopy": 10,
+          "radio": 10,
+          "fuel_flight": 10
+        },
+        "shared_setup_minutes": 5,
+        "basis": "authored_game_policy",
+        "evidence": "Authored game scenario, 2026-12-16: $45/hour, ten or twenty minutes per affected group and one shared five-minute setup; not a repair quote or measured duration."
       }
     }
   }

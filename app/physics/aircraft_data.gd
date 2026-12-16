@@ -2198,6 +2198,11 @@ static func _controls(errors: PackedStringArray, node: Variant, elevon := false)
 			profile.rudder_expo = 0.0
 		if profile.size() == 6:
 			out.rates = { normal = profile }
+		if rates.has("sport"):
+			var sport := _dictionary(errors, "controls.rates.sport", rates.sport)
+			var roll_expo = _q(errors, "controls.rates.sport.aileron_expo", sport.get("aileron_expo"), "1", 0.0, 0.9)
+			if roll_expo != null and out.has("rates"):
+				out.rates.sport = {aileron_expo = float(roll_expo)}
 	# Optional device response, never a servo or aerodynamic coefficient. Full/radio modes bypass it.
 	if node.has("keyboard"):
 		var keyboard := _dictionary(errors, "controls.keyboard", node.get("keyboard"))

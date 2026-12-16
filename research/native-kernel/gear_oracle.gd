@@ -8,7 +8,7 @@ const LiquidFlight := preload("res://sim/liquid_fuel_flight.gd")
 const GlowFlight := preload("res://physics/glow/flight.gd")
 
 const RETRACTABLE_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx"]
-const LIVE_HULL_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx",
+const LIVE_HULL_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "big-gasser-123",
 	"stik-glow-61fx-2t", "gp-extra-300s-60"]
 
 
@@ -18,6 +18,7 @@ func _source_hashes() -> Dictionary:
 			"res://physics/mass_inventory.gd", "res://physics/liquid_fuel.gd", "res://sim/liquid_fuel_flight.gd",
 			"res://physics/glow/flight.gd", "res://physics/glow/fuel_mass.gd", "res://data/field_loader.gd",
 			"res://data/lake_loader.gd", "res://data/fields/default.json", "res://data/fields/lake.json",
+			"res://data/aircraft/big_gasser_123.json", "res://data/ground/big_gasser_123/wheel_profiles.json",
 			"res://data/aircraft/p51d_mustang_120.json", "res://data/aircraft/f4u_corsair_250.json",
 			"res://data/aircraft/sebart_avanti_s_a200.json", "res://data/aircraft/stik_glow_61fx_2t.json",
 			"res://data/aircraft/gp_extra_300s_60.json", "res://data/fuels/openrc-fuel-registry.json"]:
