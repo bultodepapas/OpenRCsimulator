@@ -143,6 +143,32 @@ func _check_visibility() -> void:
 	flight._present(0.0)
 	check("the first visible presentation samples changes without a new tick",
 		flight._hud.text.contains(session.pause_reason) and flight._hud.text.contains(flight._collective_hud_line()))
+	check("unchanged help is reused while the HUD updates", flight.prompt_reads == reads + 1)
+	session.radio.profile.actions.helicopter_arm.button = 26
+	flight._present(0.0)
+	check("in-place remap is visible on the next frame", flight._hud.text.contains("26")
+		and flight.prompt_reads == reads + 2)
+	session.radio.profile.presentation.glyph_family = "playstation"
+	flight._present(0.0)
+	check("glyph changes rebuild prompts", flight.prompt_reads == reads + 3
+		and flight._hud.text.contains(FlightMain.controller_help(session.radio.profile, {"name": session.radio.device_name})))
+	session.radio.device_name = "Replacement"
+	flight._present(0.0)
+	check("device name changes rebuild prompts", flight.prompt_reads == reads + 4)
+	var profile: Dictionary = session.radio.profile.duplicate(true)
+	session.radio.disconnect_device()
+	session.radio.connect_device(42, {"known": true, "name": "Replacement"}, profile)
+	flight._present(0.0)
+	check("reconnecting rebuilds prompts", flight.prompt_reads == reads + 5)
+	flight.notification(Node.NOTIFICATION_TRANSLATION_CHANGED)
+	flight._present(0.0)
+	check("same-locale translation reload rebuilds prompts", flight.prompt_reads == reads + 6)
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("es" if locale != "es" else "en")
+	flight._present(0.0)
+	check("language change immediately updates prompts", flight.prompt_reads == reads + 7
+		and flight._hud.text.contains(FlightMain.controller_help(session.radio.profile, {"name": session.radio.device_name})))
+	TranslationServer.set_locale(locale)
 	flight.free()
 
 

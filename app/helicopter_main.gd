@@ -87,6 +87,11 @@ var _field_world_lighting: bool=false
 var _overlays: RefCounted
 var _hud_layer: CanvasLayer
 var _hud: Label
+var _help_profile: Dictionary
+var _help_device: String
+var _help_locale: String
+var _help_generation := -1
+var _help_text: String
 var _capture: bool=false
 var _rotor_state: Dictionary={}
 var _rotor_state_previous: Dictionary={}
@@ -450,7 +455,7 @@ func _update_hud(s: PackedFloat64Array,wreck_active: bool) -> void:
  text+=tr("Altitude %.2f m  Speed %.2f m/s  Rotor %.0f / %.0f rpm")%[-s[2],speed,session.sim.aux[0],session.aircraft.context.drive_model.governor_target_main_rad_s*60.0/(2.0*PI)]+"\n"
  text+=_collective_hud_line()+"\n"
  if session.radio.connected:
-  text+=controller_controls_text()+"\n"
+  text+=_current_controller_help()+"\n"
  else:
   text+=tr("Arrows: cyclic · A/D: yaw · W/S: collective")+"\n"
   text+=tr("B: arm/disarm · H: hold/start · I: flight mode · G: trainer")+"\n"
@@ -633,6 +638,23 @@ func set_overlays_visible(on: bool) -> void:
 
 func controller_capabilities() -> Dictionary:
  return ControllerActions.HELICOPTER_CAPABILITIES.duplicate()
+
+func _notification(what: int) -> void:
+ if what==NOTIFICATION_TRANSLATION_CHANGED:
+  _help_generation=-1
+
+## Only the help is static. The profile may be edited in place, even with the HUD hidden.
+func _current_controller_help() -> String:
+ var radio=session.radio
+ var locale:=TranslationServer.get_locale()
+ if _help_generation!=radio.connection_generation or _help_device!=radio.device_name \
+   or _help_locale!=locale or _help_profile!=radio.profile:
+  _help_text=controller_controls_text()
+  _help_profile=radio.profile.duplicate(true)
+  _help_generation=radio.connection_generation
+  _help_device=radio.device_name
+  _help_locale=locale
+ return _help_text
 
 ## Show the saved bindings, including raw radio channels, instead of keyboard-only instructions.
 func controller_controls_text() -> String:
