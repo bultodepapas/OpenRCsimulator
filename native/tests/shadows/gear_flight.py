@@ -1,8 +1,10 @@
 """Q03 centre samples. Measure each gear blocker through accepted wheel contact."""
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from flight import require
 from runway import approach
@@ -16,10 +18,31 @@ TOUCH = range(4692, 4700)
 FIRST = {"tire_left": (0, 4698), "tire_right": (1, 4697), "tire_nose": (2, 4694)}
 
 
-def measure(host, asset, device, mode, rows):
+def previews(directory, width, height, checks):
+    paths = [directory/f"view-{i+1}.ppm" for i in range(STRIDE)]
+    require(set(directory.iterdir()) == set(paths), "incomplete gear previews")
+    header = f"P6\n{width} {height}\n255\n".encode("ascii")
+    for i, path in enumerate(paths):
+        data = path.read_bytes()
+        require(data.startswith(header) and len(data) == len(header)+3*width*height, "bad gear PPM")
+        if not i:
+            full = data
+            continue
+        # Skip identical scanlines. Count RGB pixels, not changed channels.
+        changed = 0
+        for start in range(len(header), len(data), 3*width):
+            a, b = full[start:start+3*width], data[start:start+3*width]
+            if a != b:
+                changed += sum(a[x:x+3] != b[x:x+3] for x in range(0, len(a), 3))
+        expected = int(checks[i]["recovered"].split("/")[0])+int(checks[i]["false_px"])
+        require(changed == expected, f"wrong contribution in {path.name}")
+
+
+def measure(host, asset, device, mode, rows, directory=None):
     frames = list(rows.values())
     env = dict(os.environ, MTL_DEBUG_LAYER="1") if device == "metal" else None
-    result = subprocess.run([host, asset, mode, "--audit-gear"], text=True, input="".join(frames),
+    option = "--audit-gear" if directory is None else f"--audit-gear={directory}"
+    result = subprocess.run([host, asset, mode, option], text=True, input="".join(frames),
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=135, env=env)
     report = result.stdout
     print(report, flush=True)
@@ -43,6 +66,13 @@ def measure(host, asset, device, mode, rows):
     checks = [dict(pair.split("=") for pair in line.split()) for line in report.splitlines()
               if line.startswith("submitted=")]
     require(len(checks) == n, "missing gear submissions")
+    if directory is not None:
+        require(n == STRIDE, "expected a single launch for previews")
+        previews(directory, int(size[1]), int(size[2]), checks)
+        retry = subprocess.run([host, asset, mode, option], text=True, input=frames[0],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30, env=env)
+        require(retry.returncode == 1 and "expected fresh absolute frames directory" in retry.stdout
+                and "submitted=" not in retry.stdout, "reused gear directory")
     positive, measured = set(), set()
     for i, tick in enumerate(rows):
         for arm, name in enumerate((None, *PARTS)):
@@ -93,7 +123,9 @@ def main(producer, host, asset, device, heading):
     if heading == "east":
         cases.append(("flight-contact", {0: rows[0]}))
     for mode, poses in cases:
-        adapter, positive, measured = measure(host, asset, device, mode, poses)
+        with TemporaryDirectory() as scratch:
+            directory = Path(scratch).resolve()/"gear" if mode == "flight-contact" else None
+            adapter, positive, measured = measure(host, asset, device, mode, poses, directory)
         adapters.add(adapter)
         observed.update(positive)
         if mode.startswith("flight-contact-side"):

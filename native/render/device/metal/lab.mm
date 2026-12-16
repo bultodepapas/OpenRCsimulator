@@ -801,12 +801,13 @@ int main(int argc, char** argv) {
             Samples capture(option,argv[2]);
             require(!capture.headless(),"explicit offscreen switch is Vulkan only");
             const auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
-            const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
+            const auto gearFrames = gearDirectory(argv[2],option);
+            const auto output = option.starts_with("--frames=") ? option.substr(9) : gearFrames;
             const auto pilot = option.starts_with("--pilot") ? option : ""sv;
             if (argc==5 && (pilot.empty() || !*argv[4])) return 2;
             const bool overlap = option=="--overlap";
             const bool recover = !pilot.empty() || option=="--resume-window";
-            const bool gear = option=="--audit-gear";
+            const bool gear = option=="--audit-gear" || !gearFrames.empty();
             const bool audit = gear || capture.audit() || option=="--audit" || option=="--audit-direct";
             const bool direct = capture.direct() || recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
             if (argc == 4 && !capture && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;

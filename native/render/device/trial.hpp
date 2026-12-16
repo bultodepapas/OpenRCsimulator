@@ -283,6 +283,16 @@ inline bool unshadowedFlight(std::string_view mode) {
 inline bool flightMode(std::string_view mode) {
     return unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight-mesh" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
 }
+// Gear captures use the same grouped audit as --audit-gear. They must
+// never select the ordinary single-view path on an unsupported mode.
+inline std::string_view gearDirectory(std::string_view mode, std::string_view option) {
+    constexpr std::string_view prefix="--audit-gear=";
+    if (!option.starts_with(prefix)) return {};
+    option.remove_prefix(prefix.size());
+    if (!flightMode(mode) || !groundPass(mode) || option.empty())
+        throw std::runtime_error("expected runway flight and gear frames directory");
+    return option;
+}
 inline bool fittedApron(std::string_view mode) {
     return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan" ||
            mode=="apron-zoom" || mode=="apron-zoom-crop";

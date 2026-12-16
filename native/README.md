@@ -396,6 +396,22 @@ Primis (Intel UHD 630, Vulkan driver 104857607, 1080p) used the Debian binaries 
 
 At 5° eastbound tick 4694 on Ángela, the wire recovered 165/165 and the nose tire 811/811. Both still gained a pixel. Retain these edge cases and compare individual receiver hits under supersampling. These pixel centres do not establish signed separation from the wheel, continuous motion outside the eight ticks, a displayed result or [Q03 acceptance](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance).
 
+### Visible wheel separation
+
+Run the [gear tests](#moving-gear-contributions) for both headings. The side modes retain the launch and each first compression. At 45° sunlight, `flight-contact-side` uses the east beam and `flight-contact-side-north` uses north. Below 0.35 m the inspection camera looks across the runway from about 15° above it. By 2.1 m it returns to the tracking view.
+
+For each wheel, [scan](tests/shadows/contact_edge.hpp) from right to left. Count clear runway pixel centres between its silhouette (including the hub) and the first isolated tire shadow. Reject ambiguous depth, interference, clipped edges and disconnected spans. Keep missing and unobservable rows separate. Compare the device and CPU projection on the same eligible rows. Zero clear centres does not measure physical clearance or hidden overlap.
+
+16 December 2026 · 3.2a · [Input digest](#regression-evidence) `45426872823b1eecc7c18dc67270a0f5e54872e4db1a13665841797bcd9597f2`. Eight selected tests passed on each device and both builds passed 37 strict compiler checks. Each cell gives usable / total rows and minimum clear pixels. Every eligible row in these views had a signed device minus reference difference of zero.
+
+| First compression · heading · beam | Uranio 1920×1080 | Ángela 2560×1600 |
+| --- | ---: | ---: |
+| Nose 4694 · west · north | 12/26 · 2 px | 14/34 · 1 px |
+| Right 4697 · west · east | 1/21 · 11 px | 2/28 · 6 px |
+| Left 4698 · east · north | 15/28 · 0 px | 17/37 · 0 px |
+
+Only one or two rows support the right-wheel result. Vary the azimuth and subpixel phase before setting limits. To inspect an omission use `--audit-gear=/absolute/new/directory` on a short input. Each group writes seven P6 previews, starting at `view-1.ppm` in the order above. For launch followed by a compression, compare view 8 with 12 (nose), 13 (left) or 14 (right). Ordinary `--frames` still requires a visible nose strut and stops at west launch under the east side light. Keep these captures outside timed runs.
+
 ### Low sun in flight
 
 All shadowed flight modes use the aircraft depth correction below. A [moving wreck at 45°](../docs/plans/native-shadows/stik.md#motion-control-for-1a2) reproduced the same sampling problem first seen at 5°. Each regenerated aircraft map now incurs fragment work even in intact flight. Its cost on target hardware is unmeasured. Off allocates neither a shadow map nor a depth correction pipeline.
@@ -892,6 +908,24 @@ In the readback, `missed`, `extra`, `eye_errors`, `depth_errors` and `ground_err
 The test rejects more than 100 ideal-map coverage differences, 200 depth differences over 1 mm or 500 ideal ground pixel differences. After snapping, its limits are 8 map texels, 80 ground pixels and 150 camera identity or depth differences (1.28 mm). The gear check allows at most four errors plus 5% of each role's light-side hits. These tolerances leave room for edge ties on this diagnostic fixture. They carry no production quality or performance guarantee.
 
 Inject one fault at a time with `--fault=wire` (remove just the straight wire section from the light pass), `wheel` (remove the left wheel from the eye), `color` (leave shadowed ground bright) or `stale` (freeze translation). The verifier requires each failure to name its intended cause. See the [landing gates](../docs/plans/native-shadows/stik.md) for real flight, self-shadow, material coverage, damage and device work still required.
+
+### Complete circuit replay
+
+Run the long [direct replay](tests/shadows/flight_circuit.py) separately from timed work. Use `device=metal` on macOS or `device=vk` on Linux with a [device build](#device-test-coverage). The [pose tape](../docs/research/native-shadows-2026-12-16/README.md#replay-inputs) samples every fourth recorded tick. The STIKA1 sequence rebases tick 4588 to zero. It adds a held redraw and a reset to the first sample.
+
+```bash
+python3 -B native/tests/shadows/flight_circuit.py "$build/render/device/$device/shadow_lab" \
+  native/assets/stik.asset research/native-shadows/stik-circuit-2026-12-16.txt.gz "$device"
+```
+
+16 December 2026 · S04/S11 · [Input digest](#regression-evidence) `a567b314cc0b14cd33d9b6614064d5440921c6730bec0e44d1b7c36cd987587c`. Each arm produced 4,035 distinct images. Every pair differed. Hard drew both depth passes per pose and reused them for the hold. Off drew neither. Each hold preserved the last color and each reset restored the first. The table hashes the ordered binary BGRA digests before hold and reset. Compare arms on the same adapter at the same size.
+
+| Device | Hard with runway projection | Off |
+| --- | --- | --- |
+| Uranio · RTX 3060 Ti · Vulkan 1920×1080 | `5724dcc79ac1afab0c12cf7c4252993881697643ea4e006672b43154ff576a1f` | `38f04ec03fc3349897a155bf1e58f16bb4ddbbcb0b73de4d7607caf827d1a509` |
+| Ángela · M1 · Metal 2560×1600 | `05a35bb9e0e47d058a9320e3325d6ac915098ea3dcf194631a300cd1429602bc` | `1ddf8ab23690288c08566255c1e3b2f1c952fe7c37bd043bd54a05f011da23e6` |
+
+Both logs rejected seven changes to disposable copies covering input identity, missing, repeated and equal images, stale reset, extra Off work and adapter identity. This offscreen control detects frozen output and loss of all visible shadow differences. It cannot establish per-part accuracy, performance, physical input or display delivery. Keep the separate occlusion checks below.
 
 ### Circuit strut visibility
 

@@ -885,7 +885,8 @@ static int execute(int argc, char **argv) try {
     std::string_view option = argc > 3 ? argv[3] : "";
     shadows::lab::Samples capture(option,mode);
     auto fault = option.starts_with("--fault=") ? option.substr(8) : ""sv;
-    const auto output = option.starts_with("--frames=") ? option.substr(9) : ""sv;
+    const auto gearFrames = gearDirectory(mode,option);
+    const auto output = option.starts_with("--frames=") ? option.substr(9) : gearFrames;
     if (mode=="wreck") {
         if (argc!=3 && !(argc==4 && fault=="frozen")) return 2;
         shadows::stik::Fixture model;
@@ -904,7 +905,7 @@ static int execute(int argc, char **argv) try {
     const bool pilot = option.starts_with("--pilot");
     const auto flight = option=="--present" || pilot ? FlightOutput::present :
                         option=="--color-only" ? FlightOutput::colorOnly :
-                        option=="--audit-gear" ? FlightOutput::gear :
+                        (option=="--audit-gear" || !gearFrames.empty()) ? FlightOutput::gear :
                         option=="--audit-direct" ? FlightOutput::auditDirect :
                         option=="--audit" ? FlightOutput::audit : FlightOutput::checked;
     if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || flight!=FlightOutput::checked)) ||
@@ -950,6 +951,7 @@ static int execute(int argc, char **argv) try {
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre|tangent]\n";
         std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north|flight-off|flight-off-north|flight-mesh|flight-contact-mesh|flight-off-mesh|flight-low-mesh-north [--present|--frames=DIR|--color-only|--audit|--audit-direct]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE flight-contact-side|flight-contact-side-north --audit-gear[=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE tail [--fault=stale-hinge or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE self [--fault=no-self or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE sided [--fault=reverse|reverse-depth or --frames=DIR]\n";

@@ -92,13 +92,22 @@ def flight_adapter(report, device):
 
 
 def offscreen(host, source, mode, frames, direct, device, redraws=None, batches=None, adapter=None):
+    result = run_offscreen(host, source, mode, frames, direct, device)
+    return check_offscreen(result, mode, frames, direct, device, redraws, batches, adapter)
+
+
+def run_offscreen(host, source, mode, frames, direct, device, timeout=40):
     require(device in ("vk","metal"),"unknown graphics API")
-    apple = device=="metal"
     result = subprocess.run([host, source, mode, "--audit-direct" if direct else "--audit"],
-                            input="".join(frames), env=dict(os.environ, MTL_DEBUG_LAYER="1") if apple else None,
-                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=40)
+                            input="".join(frames), env=dict(os.environ, MTL_DEBUG_LAYER="1") if device=="metal" else None,
+                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+    print(result.stdout, flush=True)
+    return result
+
+
+def check_offscreen(result, mode, frames, direct, device, redraws=None, batches=None, adapter=None):
+    apple = device=="metal"
     report = result.stdout
-    print(report)
     if adapter is not None:
         require(flight_adapter(report,device)==adapter,"changed flight device")
     marker = "Metal API Validation Enabled" if apple else "Khronos validation active with synchronization"

@@ -13,14 +13,14 @@ INDICES = (0, 768, 891, 1629, 1953, 2017, 4034)
 FIRST_HITS = ((81, 0, 0, 0, 0, 0, 27), (142, 13, 47, 133, 46, 29, 0))
 
 
-def circuit(tape):
+def circuit(tape, indices=INDICES):
     data = gzip.decompress(Path(tape).read_bytes())
     if sha256(data).hexdigest() != "8d2981f6c56c8344315698ddf4c1fd710592651f7d4c6b88d81552370be817aa":
         raise ValueError("unreviewed Stik circuit")
     poses = data.decode("ascii").splitlines()
     return [
         f"STIKA1 {i} 1 1 {4*i+1} {4*i} {'step' if i else 'initialize'} {poses[i]}\n"
-        for i in INDICES
+        for i in indices
     ]
 
 
