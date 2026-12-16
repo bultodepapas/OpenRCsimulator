@@ -147,6 +147,23 @@ func _test_requests(variant: Dictionary) -> void:
 			successful.get("cache_hit", false) and ready_textures.size() == 1 and ready_textures[0] is ImageTexture)
 		_check("headless cached publication creates no temporary viewport resources",
 			not cached_service.active_resources().viewport and not cached_service.active_resources().stage)
+		_check("validated A-B-A reuses only the original pixel identity", successful.get("reused_identity", false)
+			and successful.identity == identity_result.identity and not replacement.get("reused_identity", false))
+		var tampered := variant.duplicate(true)
+		tampered.compiler_version += "-unavailable"
+		_check("a changed compiler cannot reuse warm pixels", not cached_service.request(tampered).ok)
+		tampered = variant.duplicate(true)
+		var files: Dictionary = tampered.dependencies.files
+		files[files.keys().front()] = "0".repeat(64)
+		_check("a changed dependency cannot reuse warm pixels", not cached_service.request(tampered).ok)
+		var warm: Dictionary = cached_service.request(variant)
+		cached_service.cancel()
+		await process_frame
+		_check("cancel suppresses a warm publication", warm.get("reused_identity", false) and ready_textures.size() == 1)
+		cache.clear()
+		var evicted: Dictionary = cached_service.request(variant)
+		_check("an evicted image requires a fresh compile", evicted.ok and not evicted.cache_hit
+			and not evicted.get("reused_identity", false) and evicted.identity == successful.identity)
 		cached_service.queue_free()
 	service.queue_free()
 	await process_frame

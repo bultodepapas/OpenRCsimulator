@@ -12,6 +12,14 @@ const AirplaneBuilder := preload("res://render/airplane.gd")
 const Customization := preload("res://render/aircraft_customization.gd")
 const ThumbnailCache := preload("res://workshop/thumbnail_cache.gd")
 
+# Shared compiler inputs outside the per-aircraft dependency manifest.
+const COMPILER_FILES := [
+	preload("res://physics/aircraft_contract.gd").SPEC_PATH,
+	preload("res://physics/aircraft_modules.gd").REGISTRY_PATH,
+	preload("res://physics/glow/profile.gd").CONTRACT,
+	preload("res://physics/fuel_properties.gd").DEFAULT_PATH,
+]
+
 const CAMERA_SPEC := "workshop-thumbnail-camera-v1"
 const WIDTH := 320
 const HEIGHT := 192
@@ -24,6 +32,8 @@ const FIT_FILL := 0.89
 const SAFE_FILL := 0.93
 
 var _cache: Variant
+# Only SHA-256 strings, bounded like the pixel cache. Never retain trial data.
+var _validated: Dictionary = {}
 var _generation := 0
 var _has_pending := false
 var _pending_identity: Dictionary = {}
@@ -42,10 +52,39 @@ func _init(cache_override: Variant = null) -> void:
 		_cache = ThumbnailCache.new()
 
 
+func _compiler_stamp() -> String:
+	var stamp := ""
+	for path: String in COMPILER_FILES:
+		var digest := FileAccess.get_sha256(path)
+		if digest.length() != 64:
+			return ""
+		stamp += digest
+	return stamp
+
+
 ## Requests only a complete persisted Store record. Work is deferred and cancellable.
 func request(variant: Dictionary) -> Dictionary:
 	cancel()
 	_has_pending = true
+	var record := _sha256(var_to_bytes(variant)) if _looks_like_saved_record(variant) else ""
+	var stamp := _compiler_stamp() if not record.is_empty() else ""
+	if _validated.has(record):
+		var prior: Dictionary = _validated[record]
+		_validated.erase(record)
+		var texture: ImageTexture = _cache.get_texture(prior.key)
+		if texture != null and prior.stamp == stamp:
+			# Re-read dependency files and the current appearance contract. The two
+			# output hashes are reusable only for these exact, previously compiled inputs.
+			var inputs := Trial.thumbnail_inputs(_payload(variant))
+			if inputs.ok:
+				inputs.identity.resolved_sha256 = prior.raw
+				inputs.identity.resolved_model_sha256 = prior.model
+				var current := _identity_for_frozen(inputs)
+				if current.get("sha256", "") == prior.key and stamp == _compiler_stamp():
+					_validated[record] = prior
+					_pending_identity = current.duplicate(true)
+					call_deferred("_publish_cached", _generation, current, texture)
+					return {ok = true, cache_hit = true, reused_identity = true, identity = current.duplicate(true), errors = PackedStringArray()}
 	var prepared := _prepare_saved_variant(variant)
 	if not bool(prepared.get("ok", false)):
 		_schedule_unavailable(_generation, str(prepared.get("reason", "Saved variant is invalid.")))
@@ -57,6 +96,10 @@ func request(variant: Dictionary) -> Dictionary:
 		return {ok = false, cache_hit = false, identity = {}, errors = PackedStringArray(["Thumbnail identity could not be constructed."])}
 	_pending_identity = identity.duplicate(true)
 	var key := str(identity.get("sha256", ""))
+	if not stamp.is_empty() and not key.is_empty() and stamp == _compiler_stamp():
+		_validated[record] = {key = key, stamp = stamp, raw = frozen.identity.resolved_sha256, model = frozen.identity.resolved_model_sha256}
+		if _validated.size() > ThumbnailCache.MAX_ENTRIES:
+			_validated.erase(_validated.keys().front())
 	var cached: Variant = _cache.get_texture(key)
 	if cached != null:
 		call_deferred("_publish_cached", _generation, identity, cached)
@@ -121,13 +164,17 @@ static func render_availability() -> Dictionary:
 		reason = "GPU thumbnail rendering is unavailable in headless mode." if _is_headless_static() else ""}
 
 
-static func _prepare_saved_variant(variant: Dictionary) -> Dictionary:
-	if not _looks_like_saved_record(variant):
-		return {ok = false, reason = "Thumbnail requests require a complete saved Workshop variant record."}
+static func _payload(variant: Dictionary) -> Dictionary:
 	var payload := variant.duplicate(true)
 	payload["variant_id"] = str(variant.get("id", ""))
 	payload["variant_revision"] = int(variant.get("revision", 0))
-	var frozen: Dictionary = Trial.freeze(payload)
+	return payload
+
+
+static func _prepare_saved_variant(variant: Dictionary) -> Dictionary:
+	if not _looks_like_saved_record(variant):
+		return {ok = false, reason = "Thumbnail requests require a complete saved Workshop variant record."}
+	var frozen: Dictionary = Trial.freeze(_payload(variant))
 	if not bool(frozen.get("ok", false)):
 		return {ok = false, reason = "Saved variant cannot be frozen: " + "; ".join(frozen.get("errors", PackedStringArray()))}
 	return {ok = true, frozen = frozen}

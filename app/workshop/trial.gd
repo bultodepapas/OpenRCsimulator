@@ -6,6 +6,16 @@ const Store := preload("res://workshop/store.gd")
 const AirshipFamily := preload("res://workshop/airship_family.gd")
 
 static func freeze(payload: Dictionary) -> Dictionary:
+	return _freeze(payload, false)
+
+
+## Only for locating previously rendered pixels. Verify current inputs just as for
+## flight, but never return flyable data or claim the compiled output hashes.
+static func thumbnail_inputs(payload: Dictionary) -> Dictionary:
+	return _freeze(payload, true)
+
+
+static func _freeze(payload: Dictionary, inputs_only: bool) -> Dictionary:
 	if payload.has("battery_mode") and (typeof(payload.battery_mode) != TYPE_STRING or payload.battery_mode != "ideal"):
 		return {ok = false, errors = PackedStringArray(["Workshop battery selection supports ideal fixed voltage only; finite-pack trials are not supported."])}
 	var base_bytes_value: Variant = payload.get("base_bytes", null)
@@ -154,9 +164,25 @@ static func freeze(payload: Dictionary) -> Dictionary:
 	var trial_id: String = "workshop-" + _sha((base_sha + ":" + recipe_sha + ":" + descriptor_sha \
 		+ ":" + visual_family + ":" + model_manifest_sha + ":" + dependency_sha + ":" + compiler_version).to_utf8_buffer()).substr(0, 32)
 	recipe.id = trial_id
-	var result: Dictionary = compiler.compile(base, recipe)
-	if not result.get("ok", false):
-		return result
+	var presentation_binding: Dictionary = {visual_family = visual_family,
+		model_manifest_sha256 = model_manifest_sha}
+	var identity := {format = AirshipFamily.TRIAL_FORMAT if airship else "openrc-aircraft-trial v1", trial_id = trial_id, base_id = base_id,
+		base_sha256 = base_sha, recipe_sha256 = recipe_sha, resolved_sha256 = "",
+		resolved_model_sha256 = "",
+		descriptor_sha256 = descriptor_sha, presentation = presentation_binding.duplicate(true),
+		dependencies = dependencies.duplicate(true), dependencies_sha256 = dependency_sha,
+		ancestor_variant_id = ancestor_id, ancestor_revision = ancestor_revision,
+		compiler = compiler_version, experimental = true}
+	var result: Dictionary = {}
+	if inputs_only:
+		# A finite battery has separate pack and cell files. Leave these builds
+		# on the full path so their transitive pins are checked by AircraftData.
+		if not airship and base.get("propulsion", {}).get("battery", {}).has("pack"):
+			return {ok = false}
+	else:
+		result = compiler.compile(base, recipe)
+		if not result.get("ok", false):
+			return result
 	# Detect a dependency replacement while compiling, before any live flight can be touched.
 	var unchanged: Dictionary = dependency_loader.verify(base, dependencies)
 	if not unchanged.get("ok", false):
@@ -166,24 +192,19 @@ static func freeze(payload: Dictionary) -> Dictionary:
 		return model_unchanged
 	if model_unchanged.manifest_sha256 != model_manifest_sha:
 		return {ok = false, errors = PackedStringArray(["Model presentation changed while compiling the trial."])}
-	var presentation_binding: Dictionary = {visual_family = visual_family,
-		model_manifest_sha256 = model_manifest_sha}
+	if inputs_only:
+		return {ok = true, identity = identity, presentation_identity = presentation_identity, scale = float(recipe.get("scale", 1.0))}
 	var resolved_bytes: PackedByteArray = JSON.stringify(result.raw, "", true, true).to_utf8_buffer()
 	var resolved_sha: String = _sha(resolved_bytes)
 	result.data.input_identity = {format = str(base.get("format", "openrc-aircraft v2")), sha256 = resolved_sha}
-	var model_sha: String = _sha(var_to_bytes(result.data.model))
+	identity.resolved_sha256 = resolved_sha
+	identity.resolved_model_sha256 = _sha(var_to_bytes(result.data.model))
 	var frozen := {ok = true, errors = PackedStringArray(), data = result.data.duplicate(true),
 		scale = float(recipe.get("scale", 1.0)), raw_bytes = resolved_bytes, presentation = presentation_binding.duplicate(true),
 		presentation_profile = normalized_profile.duplicate(true),
 		presentation_identity = presentation_identity.duplicate(true),
 		vehicle = "airship" if airship else "airplane",
-		identity = {format = AirshipFamily.TRIAL_FORMAT if airship else "openrc-aircraft-trial v1", trial_id = trial_id, base_id = base_id,
-			base_sha256 = base_sha, recipe_sha256 = recipe_sha, resolved_sha256 = resolved_sha,
-			resolved_model_sha256 = model_sha,
-			descriptor_sha256 = descriptor_sha, presentation = presentation_binding.duplicate(true),
-			dependencies = dependencies.duplicate(true), dependencies_sha256 = dependency_sha,
-			ancestor_variant_id = ancestor_id, ancestor_revision = ancestor_revision,
-			compiler = compiler_version, experimental = true}}
+		identity = identity}
 	if not display_result.context.is_empty():
 		# UI-only context must not participate in the physical or trace identity.
 		frozen["display_context"] = display_result.context.duplicate(true)
