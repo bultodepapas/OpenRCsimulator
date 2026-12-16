@@ -4,6 +4,7 @@ extends Node3D
 ## An accepted reset or state replacement has reached the activity scene.
 signal activity_reset
 
+const LANDING_SETTLE_TICKS := 120
 const Session = preload("res://sim/ground_vehicle/session.gd")
 const Driver = preload("res://input/ground_vehicle_input.gd")
 const Registry = preload("res://input/controller_registry.gd")
@@ -181,7 +182,6 @@ var _checkpoint_writer: CheckpointWriter
 signal checkpoint_save_finished(saved: bool)
 var _checkpoint_backup_path := ""
 var _jump_time := -1.0
-var _jump_origin := Vector2.ZERO
 var _airtime := 0.0
 var _best_jump := 0.0
 var _landing_pending := false
@@ -599,7 +599,7 @@ func _physics_process(_delta: float) -> void:
 		_update_landing_award()
 
 func _update_landing_award() -> void:
-	if not _landing_pending or session.tick < _landing_tick + 120:
+	if not _landing_pending or session.tick < _landing_tick + LANDING_SETTLE_TICKS:
 		return
 	_landing_pending = false
 	var state: PackedFloat64Array = session.state_snapshot()
@@ -1130,8 +1130,6 @@ func handle_action(action: String) -> void:
 			if info.get("status") != "compatible": return
 			if not _finish_recording(): return
 			if _commit_checkpoint(info):
-				_after_reset()
-				_run_was_driven = true
 				var message := tr("Saved run restored from a recovery backup. Press Enter to continue.") if info.get("source") == "backup" else tr("Saved run restored. Press Enter to continue.")
 				dashboard.message(message, message)
 			else:
@@ -1158,6 +1156,7 @@ func _commit_checkpoint(info: Dictionary) -> bool:
 			_checkpoint_backup_path = path
 			if not FileAccess.file_exists(destination) and _move_checkpoint_file(path, destination) == OK:
 				_checkpoint_backup_path = ""
+	_after_reset(true)
 	return true
 
 
@@ -1282,7 +1281,7 @@ func _on_recording_interrupted(reason: String, _sample_count: int) -> void:
 	dashboard.record_button.text = dashboard.words("Save interrupted recording", "Guardar grabación interrumpida")
 	dashboard.message("Recording interrupted; data kept: " + reason, "Grabación interrumpida; datos conservados: " + reason)
 
-func _after_reset() -> void:
+func _after_reset(restored := false) -> void:
 	_clear_spawn_proposal()
 	_capture_initial_spawn()
 	_snapshot = session.state_snapshot()
@@ -1299,6 +1298,10 @@ func _after_reset() -> void:
 		_damage_view.update(session.damage_visual_state())
 	_jump_time = -1.0
 	_landing_pending = false
+	_airtime = 0.0
+	if restored:
+		_run_was_driven = true
+		_restore_jump()
 	dashboard.plot.clear_history()
 	dashboard.select_spawn(session.spawn_id)
 	if camera_rig.mode == CameraRig.OVERVIEW: camera_rig.mode = 0
@@ -1336,20 +1339,46 @@ func _event(event: Dictionary) -> void:
 			dashboard.message("Drive damaged. Recover with R to repair.", "Propulsión averiada. Pulsa R para recuperar y reparar.")
 		elif event.stage == "damaged":
 			dashboard.message("Impact damage. Check the truck or recover with R.", "Daños por impacto. Revisa el carro o recupéralo con R.")
-	elif event.type == "jump":
-		# A bounce starts a new flight; the previous landing is no longer settled.
-		_landing_pending = false
-		_jump_time = event.time_s
-		var state: PackedFloat64Array = session.state_snapshot()
-		_jump_origin = Vector2(state[0], state[1])
-	elif event.type == "landing" and _jump_time >= 0.0:
-		_airtime = float(event.time_s) - _jump_time
-		_jump_time = -1.0
-		if _airtime > 0.08:
-			_landing_pending = true
-			_landing_tick = session.tick
 	elif event.type == "braking_distance":
 		dashboard.message("Braking distance %.2f m" % event.distance_m, "Distancia de frenado %.2f m" % event.distance_m)
+	else:
+		_track_jump(event)
+
+
+## Reuse the validated tape captured on reset. Only the last jump can still
+## be live. Never replay effects or award historical landings.
+func _restore_jump() -> void:
+	var landing := {}
+	for i in range(_initial_spawn_events.size() - 1, -1, -1):
+		var event: Dictionary = _initial_spawn_events[i]
+		match event.type:
+			"manual_recovery":
+				return
+			"landing":
+				landing = event
+			"jump":
+				_track_jump(event)
+				if not landing.is_empty():
+					_track_jump(landing)
+				return
+
+
+func _track_jump(event: Dictionary) -> void:
+	if event.type == "jump":
+		# A bounce starts a new flight; the previous landing is no longer settled.
+		_landing_pending = false
+		_jump_time = _jump_event_time(event)
+	elif event.type == "landing" and _jump_time >= 0.0:
+		_airtime = _jump_event_time(event) - _jump_time
+		_jump_time = -1.0
+		if _airtime > 0.08:
+			_landing_tick = int(event.get("tick", session.tick))
+			_landing_pending = session.tick < _landing_tick + LANDING_SETTLE_TICKS
+
+## The tick is exact even for checkpoints whose JSON timestamps were rounded.
+func _jump_event_time(event: Dictionary) -> float:
+	return float(event.tick) * Session.DT if event.has("tick") else float(event.time_s)
+
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:

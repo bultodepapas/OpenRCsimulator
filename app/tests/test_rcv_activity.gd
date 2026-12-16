@@ -150,8 +150,73 @@ func _run() -> void:
 	check(activity.session.event_tape_snapshot().all(func(event: Dictionary) -> bool: return str(event.get("type", "")) != "manual_recovery"), "jump test does not use manual recovery")
 	activity.free()
 	await process_frame
+	_test_jump_restore()
+	activity.free()
+	await process_frame
 	print("RCV activity: %d checks, %d failures" % [checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _test_jump_restore() -> void:
+	activity = Activity.new()
+	activity.enable_audio = false
+	activity.enable_course_visual = false
+	root.add_child(activity)
+	activity.set_physics_process(false)
+	activity.set_process(false)
+	if not activity.startup_error.is_empty() or not activity.session.reset("track_start"):
+		check(false, "production circuit ramp fixture prepares")
+		return
+	activity._after_reset()
+	activity.scripted_controls = Callable(self, "_jump_controls")
+	activity.handle_action("resume")
+	var checkpoints := []
+	var takeoff_tick := -1
+	var landing_tick := -1
+	for i in 900:
+		activity._physics_process(TICK_DT)
+		if activity.session.tick in [280, 375]:
+			checkpoints.append(activity.session.checkpoint())
+		if activity._jump_time >= 0.0 and takeoff_tick < 0:
+			takeoff_tick = activity.session.tick
+		if activity._landing_pending:
+			landing_tick = activity.session.tick
+			break
+	print("Circuit jump takeoff ", takeoff_tick, " landing ", landing_tick)
+	check(landing_tick > 0, "circuit jump reaches touchdown")
+	if landing_tick > 0:
+		var award_tick := landing_tick + 120
+		var airtime := float(landing_tick) * TICK_DT - float(takeoff_tick) * TICK_DT
+		for i in range(landing_tick + 1, award_tick + 1):
+			activity._physics_process(TICK_DT)
+			if activity.session.tick == 486:
+				checkpoints.append(activity.session.checkpoint())
+		var reference: PackedByteArray = activity.session.state_snapshot().to_byte_array()
+		check(activity._best_jump == airtime and activity.dashboard.toast.text.contains("Landed!"),
+			"uninterrupted run scores the exact flight interval")
+		checkpoints.append(activity.session.checkpoint())
+		check(checkpoints.size() == 4 and takeoff_tick > 280 and takeoff_tick < 375 and landing_tick > 375 and landing_tick < 486,
+			"checkpoints bracket takeoff, flight, settling and completed award")
+		for saved: Dictionary in checkpoints:
+			activity._best_jump = 0.0
+			activity.open_garage()
+			activity._checkpoint = saved
+			activity.handle_action("restore")
+			check(activity.session.tick == saved.tick, "restore jump checkpoint at %d" % saved.tick)
+			activity.handle_action("resume")
+			for i in range(saved.tick, award_tick):
+				activity._physics_process(TICK_DT)
+				if activity.session.tick < award_tick and activity._best_jump != 0.0:
+					check(false, "no early award")
+					break
+			check(activity.session.run_valid and activity.session.state_snapshot().to_byte_array() == reference,
+				"restoring at %d reproduces the same truck state" % saved.tick)
+			if saved.tick == award_tick:
+				activity._update_landing_award()
+				check(not activity._landing_pending and activity._best_jump == 0.0, "a completed landing never scores twice")
+			else:
+				check(activity._best_jump == airtime and not activity._landing_pending,
+					"restoring at %d scores once at %d" % [saved.tick, award_tick])
 
 
 func _jump_controls(_tick: int) -> Dictionary:
