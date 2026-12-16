@@ -549,15 +549,51 @@ def strip_volatile(value, markers: list[str]):
     return value
 
 
-def normalized_sha256(path: Path, markers: list[str]) -> str | None:
+def normalize_capture_metadata(path: Path, relative: str, value: dict) -> None:
+    """Only the incidental fields observed in the paired v0.6.6 capture."""
+    if relative == "l15d/summary.json" and value.get("format") == "openrc-cloud-density-probe-review v1":
+        # Keep the checker identity, order and existence of both referenced files.
+        runs = value.get("checked_runs")
+        if isinstance(runs, list):
+            for i, name in enumerate(runs):
+                match = re.fullmatch(r"checks/(engine-version|repeat-[12])-[a-z0-9_]{8}/report.json", str(name))
+                report = path.parent / str(name)
+                if not match or not report.is_file() or not report.with_name("engine.log").is_file():
+                    fail(f"{relative}: unexpected or missing checked run {name}")
+                runs[i] = f"checks/{match[1]}/report.json"
+    if relative == "sun-alignment/report.json" and isinstance(value.get("cases"), dict):
+        sun = value["cases"].get("sun_alignment")
+        if not isinstance(sun, dict):
+            return
+        frames = sun.get("frame_ms_raw")
+        stats = ("median_ms", "p95_ms", "p99_ms")
+        if isinstance(frames, list) and frames and all(
+                type(t) in (int, float) and math.isfinite(t) and t >= 0
+                for t in [value.get("field_build_ms"), *(sun.get(k) for k in stats), *frames]):
+            value["field_build_ms"] = 0
+            sun["frame_ms_raw"] = [0] * len(frames)
+            for key in stats:
+                sun[key] = 0
+
+
+def normalized_sha256(path: Path, markers: list[str], relative: str = "") -> str | None:
     data = path.read_bytes()
+    if relative == "trace-physics.csv" and data.startswith(b"# format: openrc-trace v14\n"):
+        stamp = rb"(?m)^# created_utc: [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+        if len(re.findall(stamp, data)) == 1:
+            return hashlib.sha256(re.sub(stamp, b"# created_utc: <time>", data)).hexdigest()
     if path.suffix.lower() == ".json":
         try:
             # Recorded run clocks/IDs and log digests are not rendered evidence.
             value = json.loads(data)
+        except (ValueError, UnicodeDecodeError, RecursionError):
+            pass
+        else:
             if path.name in {Path(SEGMENT_METRICS).name, Path(SKIN_METRICS).name}:
                 # No run-clock/path rules apply inside semantic measurements.
                 return canonical_sha256(value)
+            if isinstance(value, dict):
+                normalize_capture_metadata(path, relative, value)
             own_output_paths = None
             if (isinstance(value, dict) and value.get("format") == "openrc-godot-check v1"
                     and path.name == "report.json" and CHECKED_RUN.search(path.parent.name)):
@@ -574,8 +610,6 @@ def normalized_sha256(path: Path, markers: list[str]) -> str | None:
                 # data, so a literal normalization token cannot impersonate it.
                 value = {"report": value, "own_output_paths": own_output_paths}
             return canonical_sha256(value)
-        except (ValueError, UnicodeDecodeError, RecursionError):
-            pass
     normalized = data
     for marker in markers:
         normalized = normalized.replace(os.fsencode(marker), b"<CAPTURES>")
@@ -617,7 +651,7 @@ def tree_inventory(root: Path) -> dict:
             if raw != relative:
                 entry["path"] = raw
             if path.suffix.lower() in TEXT_SUFFIXES and entry["bytes"] <= MAX_NORMALIZED_BYTES:
-                normalized = normalized_sha256(path, markers)
+                normalized = normalized_sha256(path, markers, raw)
                 if normalized:
                     entry["normalized_sha256"] = normalized
             files[relative] = entry
@@ -773,6 +807,8 @@ def compare_groups(args) -> int:
         "cpu_mismatch_groups": sorted(g for g, inv in groups.items() if inv.get("cpu") != full.get("cpu")),
         "volatility_model": {"skipped_parts": sorted(SKIPPED_PARTS), "volatile_trees": list(VOLATILE_TREES),
                              "volatile_json_keys": sorted(VOLATILE_KEYS),
+                             "capture_metadata": ["v14 trace-physics.csv created_utc", "l15d checked_runs suffixes",
+                                                  "sun_alignment frame and build timings, retaining sample count"],
                              "checked_report_paths": {"log": "engine.log", "report": "report.json"},
                              "checked_report_path_validation": "exact own file paths; validity retained"},
         "metric_policy": {"absolute_tolerance": 0.0, "relative_tolerance": 0.0,

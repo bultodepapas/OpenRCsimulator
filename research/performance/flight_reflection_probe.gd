@@ -1,5 +1,5 @@
 extends SceneTree
-## Compatibility rendered control. Only the probe sees the colored card.
+## Compatibility rendered control. Only the probe sees the colored box.
 ## A successful covered capture must retain its old color until refreshed.
 const Lake := preload("res://render/lake/lake_reflection.gd")
 const Warmup := preload("res://render/flight_draw_warmup.gd")
@@ -60,6 +60,7 @@ func _run() -> void:
 	target.layers = 8
 	field.add_child(target)
 	root.scaling_3d_scale = 0.75
+	# A blue patch confirms the first readback includes the layer change.
 	var marker := MeshInstance3D.new()
 	var patch := QuadMesh.new()
 	patch.size = Vector2(0.2, 0.2)
@@ -74,17 +75,19 @@ func _run() -> void:
 	var result := await Warmup.prepare(candidate, candidate.is_inside_tree, false)
 	color.albedo_color = Color.GREEN
 	camera.cull_mask = 3
-	var first := await _center()
-	for i in 2:
-		print("look ", i+2, " ", await _center())
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	var visible := image.get_pixel(image.get_width() / 4, image.get_height() / 2)
+	var first := image.get_pixelv(image.get_size() / 2)
 	probe.request_refresh()
 	probe._process(0.0)
-	for i in 16:
+	for i in 17:
 		await RenderingServer.frame_post_draw
-	var refreshed := await _center()
+	image = root.get_texture().get_image()
+	var refreshed := image.get_pixelv(image.get_size() / 2)
 	var ok: bool = result.get("passes") == 3 and root.get_camera_3d() == camera \
 		and root.scaling_3d_scale == 0.75 and probe.get_meta("refreshes") == 2 \
-		and first.r > 0.5 and first.g < 0.1 and refreshed.g > 0.5 and refreshed.r < 0.1
+		and visible.b > 0.9 and first.r > 0.5 and first.g < 0.1 and refreshed.g > 0.5 and refreshed.r < 0.1
 	print("Covered reflection ", first, " refreshed ", refreshed, " ", result, " passed=", ok)
 	candidate.queue_free()
 	quit(0 if ok else 1)
@@ -100,10 +103,3 @@ func _card(parent: Node, label: String, z: float, layers: int, material: Materia
 	card.layers = layers
 	card.position.z = z
 	parent.add_child(card)
-
-
-func _center() -> Color:
-	await RenderingServer.frame_post_draw
-	var image := root.get_texture().get_image()
-	print("marker ", image.get_pixel(image.get_width()/4,image.get_height()/2), " mirror ",image.get_pixelv(image.get_size()/2))
-	return image.get_pixelv(image.get_size() / 2)

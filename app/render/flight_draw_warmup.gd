@@ -2,6 +2,7 @@ extends RefCounted
 ## Disposable Compatibility draws during staged launch. No camera changes,
 ## viewport writes or particle simulation on the live flight.
 const LakeReflection := preload("res://render/lake/lake_reflection.gd")
+const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 
 
 static func prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictionary:
@@ -20,8 +21,9 @@ static func _prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictio
 	if capture == null and smoke == null and not adaptive:
 		return {}
 	if capture != null:
-		# Queue the real probe. Its six faces render on a later draw.
-		var finished := await _draw(capture, ready)
+		# Queue the cube and start filtering before the horizon draws.
+		# Two turns here left the first visible reflection black on UHD 630.
+		var finished := await _draw(capture, ready, 4)
 		if is_instance_valid(capture):
 			capture.free()
 		if not finished:
@@ -35,6 +37,9 @@ static func _prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictio
 	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	viewport.msaa_3d = output.msaa_3d
 	candidate.add_child(viewport)
+	var glare := candidate.get_node_or_null("SunGlare") as SunGlare
+	if glare != null:
+		glare.prepare_afterimage(viewport)
 	var camera := Camera3D.new()
 	camera.cull_mask = source.cull_mask
 	camera.far = source.far
@@ -75,12 +80,12 @@ static func _prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictio
 	return {passes = passes, wait_usec = Time.get_ticks_usec() - started}
 
 
-static func _draw(viewport: SubViewport, ready: Callable) -> bool:
+static func _draw(viewport: SubViewport, ready: Callable, frames := 2) -> bool:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var tree := viewport.get_tree()
 	# A minimized window may stop emitting frame_post_draw. Always bound
 	# the wait and let the loading owner handle focus loss and cancellation.
-	for i in 2:
+	for i in frames:
 		await tree.process_frame
 		if not is_instance_valid(viewport) or not viewport.is_inside_tree() or not ready.is_valid() or not ready.call():
 			return false

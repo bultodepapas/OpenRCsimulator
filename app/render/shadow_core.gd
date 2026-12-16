@@ -30,10 +30,10 @@ func native_fit() -> bool:
 	return _fitter != null
 
 
-func _fit(pose: Transform3D, box: AABB, sun: Vector3) -> PackedVector4Array:
+func fit(pose: Transform3D, box: AABB, sun: Vector3, pixels := SIZE) -> PackedVector4Array:
 	var relative := Transform3D(pose.basis, Vector3.ZERO) * box
 	if native_fit():
-		return _fitter.call("fit_aircraft", sun, pose.origin, relative, SIZE)
+		return _fitter.call("fit_aircraft", sun, pose.origin, relative, pixels)
 	# Source checkouts without the extension still use the same depth passes.
 	# A conservative unsnapped sphere replaces the C++ cascade fit.
 	var w := -sun.normalized()
@@ -58,23 +58,34 @@ func _install(projector: Node) -> void:
 	viewport.msaa_3d = Viewport.MSAA_DISABLED # averaging encoded depth destroys it
 	viewport.size = Vector2i(SIZE, SIZE)
 	projector.set_mask_shader(DepthShader)
-	_screen = ShaderMaterial.new()
-	_screen.shader = ScreenShader
+	_screen = install_screen(receiver)
 	_screen.set_shader_parameter("light_map", viewport.get_texture())
-	_screen.render_priority = -100
+	var carrier := projector.get_parent()
+	if carrier.has_meta("club_shadow_map"):
+		carrier.get_meta("club_shadow_map").bind_aircraft(receiver)
+
+
+static func install_screen(receiver: MeshInstance3D) -> ShaderMaterial:
+	var screen := ShaderMaterial.new()
+	screen.shader = ScreenShader
+	screen.render_priority = -100
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2, 2)
 	receiver.mesh = quad
 	receiver.transform = Transform3D.IDENTITY
-	receiver.material_override = _screen
+	receiver.material_override = screen
 	receiver.ignore_occlusion_culling = true
 	receiver.custom_aabb = AABB(-Vector3.ONE * 50000.0, Vector3.ONE * 100000.0)
+	return screen
 
 
 func restore(projector: Node) -> void:
 	if _screen == null:
 		return
 	var receiver: MeshInstance3D = projector.receiver
+	var carrier := projector.get_parent()
+	if carrier.has_meta("club_shadow_map"):
+		carrier.get_meta("club_shadow_map").bind_aircraft(null)
 	receiver.mesh = _plane
 	receiver.material_override = _planar_material
 	receiver.custom_aabb = AABB()
@@ -86,7 +97,7 @@ func restore(projector: Node) -> void:
 
 
 func update(projector: Node, pose: Transform3D, box: AABB, sun: Vector3, opacity: float) -> bool:
-	var rows := _fit(pose, box, sun)
+	var rows := fit(pose, box, sun)
 	if rows.size() != 3:
 		return false
 	if _screen == null:

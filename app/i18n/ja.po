@@ -14586,5 +14586,5 @@ msgstr "自動設定では目標を%d FPS、3D倍率の上限を%d%%に設定し
 msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
 msgstr "動的解像度を使う軽量なグラフィック設定を選択しました。目標FPSは「設定 > 画面」で変更できます。"
 
-msgid "Experimental aircraft shadows in flight. Select Sun for self-shadowing. Some objects do not cast shadows."
-msgstr "飛行中の機体の影を試せます。「太陽」を選ぶと機体自身にも影が落ちます。影を落とさない物もあります。"
+msgid "Experimental shadows for the aircraft and nearby Club scenery. Select Sun for aircraft self-shadowing."
+msgstr "機体とクラブ飛行場の近くの物体に影を付ける実験機能です。「太陽」を選ぶと機体自身にも影が落ちます。"

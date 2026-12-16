@@ -43,6 +43,7 @@ var _veil_mesh: QuadMesh
 ## The eye's bleached patches: their canvas overlay, the state (SunOptics.afterimage_step) and the shader clock it last
 ## advanced at (−1 = rested).
 var _after_layer: CanvasLayer
+var _after_rect: ColorRect
 var _after_material: ShaderMaterial
 var _afterimage: Dictionary = SunOptics.afterimage_rest()
 var _after_clock := -1.0
@@ -85,17 +86,28 @@ func _ready() -> void:
 	_after_layer = CanvasLayer.new()
 	_after_layer.name = "Afterimage"
 	_after_layer.layer = AFTERIMAGE_LAYER
-	var rect := ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_after_rect = ColorRect.new()
+	_after_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_after_material = ShaderMaterial.new()
 	_after_material.shader = AFTERIMAGE_SHADER
 	_after_material.set_shader_parameter("tint", SunOptics.AFTER_TINT)
-	rect.material = _after_material
-	_after_layer.add_child(rect)
+	_after_rect.material = _after_material
+	_after_layer.add_child(_after_rect)
 	_after_layer.visible = false
 	add_child(_after_layer)
 	_process(0.0)
+
+
+## Exercise the screen-texture variant in the disposable loading viewport.
+## Sharing the material leaves the pilot's cells, clock and live overlay alone.
+func prepare_afterimage(viewport: SubViewport) -> void:
+	if intensity <= 0.0 or _after_material == null:
+		return
+	var sample := ColorRect.new()
+	sample.size = Vector2(4, 4)
+	sample.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sample.material = _after_material
+	viewport.add_child(sample)
 
 
 static func _quad() -> QuadMesh:
@@ -297,7 +309,7 @@ func _show_afterimage(camera: Camera3D, sun_view: Vector3, dose: float) -> bool:
 	var packed := PackedVector4Array()
 	var lit := PackedFloat32Array()
 	var any := false
-	var overlaps := false
+	var bounds := Rect2()
 	for i in SunOptics.AFTER_PATCHES:
 		var patch: Dictionary = patches[i] if i < patches.size() else {}
 		var d: Vector3 = patch.get("dir", Vector3(0.0, 0.0, -1.0))
@@ -311,15 +323,24 @@ func _show_afterimage(camera: Camera3D, sun_view: Vector3, dose: float) -> bool:
 		packed.append(patch_uv)
 		# At four radii the shader's mask is at most exp(-128). Its
 		# strength gate is global, so even faint overlapping patches count.
-		if alpha > 0.0 and not overlaps:
+		if alpha > 0.0:
 			var gap := uv - uv.clamp(Vector2.ZERO, Vector2.ONE)
 			gap.x *= size.x / size.y
 			var reach := 4.0 * maxf(patch_uv.z, 1e-4)
-			overlaps = gap.length_squared() <= reach * reach
+			if gap.length_squared() <= reach * reach:
+				# The shader uses SCREEN_UV, so the blur still reads the whole
+				# scene. Draw one union to blend overlapping cells exactly once.
+				var extent := Vector2.ONE * (reach * size.y)
+				var area := Rect2(uv * size - extent, extent * 2.0)
+				bounds = bounds.merge(area) if bounds.has_area() else area
 		lit.append(SunOptics.afterimage_lit(d, radius, sun_view, dose))
 		any = any or alpha > 0.002
-	if not any or not overlaps:
+	if not any or not bounds.has_area():
 		return false
+	var start := bounds.position.floor().max(Vector2.ZERO)
+	var end := bounds.end.ceil().min(size)
+	_after_rect.position = start
+	_after_rect.size = end - start
 	_after_material.set_shader_parameter("patches", packed)
 	_after_material.set_shader_parameter("lit", lit)
 	return true

@@ -2,6 +2,8 @@
 ## C++ fitter. --out=<directory> saves the runway and depth map for inspection.
 extends SceneTree
 
+const Scenery := preload("res://scenery/scenery.gd")
+const Population := preload("res://scenery/population.gd")
 const Flight := preload("res://main.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
 const Settings := preload("res://render/shadow_settings.gd")
@@ -129,10 +131,12 @@ func _run() -> void:
 		_check(map.get_used_rect().has_area(), "nonempty depth map")
 		if not _out.is_empty():
 			_check(map.save_png(_out.path_join("depth.png")) == OK, "depth capture")
+	await _check_scenery(flight, projector)
 	_select(screen, "auto")
 	await _capture("restored")
 	_check(projector.shadow_core == null and projector.receiver.mesh is PlaneMesh and Settings.effective().native,
 		"automatic restored the original receiver and sun")
+	_check(not flight._shadow.has_meta("club_shadow_map"), "Automatic releases Club depth")
 	_check(flight.session.sim.tick == tick, "no simulation steps during held preview")
 	screen._revert()
 	await _frames()
@@ -149,3 +153,104 @@ func _run() -> void:
 	await process_frame
 	print("ShadowCore Club ", "FAIL" if _failed else "PASS")
 	quit(1 if _failed else 0)
+
+
+func _check_scenery(flight: Node, projector: Node) -> void:
+	var manager: Node = flight._field_node.get_node("ProjectedFieldShadows")
+	var field: Node = manager.club_map
+	_check(field != null, "Club scenery depth active")
+	if field == null:
+		return
+	var camera: Camera3D = flight._camera
+	var pose := camera.transform
+	var fov := camera.fov
+	_check(field._fit.native_fit() == projector.shadow_core.native_fit(), "same fitter for aircraft and Club")
+	for item in manager.projectors:
+		if not item.source.has_meta("windsock_motion"):
+			_check(field.replaced.has(item) and not item.receiver.visible, "retire " + item.name)
+	var map: Image = field.viewport.get_texture().get_image()
+	_check(map.get_used_rect().has_area(), "nonempty Club depth")
+	if not _out.is_empty():
+		_check(map.save_png(_out.path_join("club_depth.png")) == OK, "Club depth capture")
+	_check(not field.receiver.visible and projector.receiver.visible, "aircraft and Club share one receiver")
+	projector.receiver.visible = false
+	_check(field.receiver.visible, "Club survives hidden aircraft")
+	camera.fov = 54
+	for view in [
+			["pits", Vector3(-32, 9, 4), Vector3(-32, 1, 21)],
+			["parked", Vector3(-52, 3, 12), Vector3(-48, 0.6, 19)],
+			["parking", Vector3(0, 12, 28), Vector3(-10, 0, 42)],
+			["fence", Vector3(9, 4, -8), Vector3(7, 0, 1)]]:
+		camera.position = view[1]
+		camera.look_at(view[2])
+		var shaded := await _capture(view[0])
+		field.receiver.visible = false
+		var base := await _capture(view[0] + "_without")
+		field.receiver.visible = true
+		var shadow := 0
+		var lit := 0
+		for y in range(0, base.get_height(), 4):
+			for x in range(0, base.get_width(), 4):
+				var delta := base.get_pixel(x, y).get_luminance() - shaded.get_pixel(x, y).get_luminance()
+				if delta > 0.04:
+					shadow += 1
+				elif absf(delta) < 0.01:
+					lit += 1
+		print("Club ", view[0], " shaded=", shadow, " lit=", lit)
+		_check(shadow > 100 and lit > shadow, view[0] + " scenery and lit controls")
+	camera.transform = pose
+	camera.fov = fov
+	projector.receiver.visible = true
+	await _check_groups(field)
+	await _check_damage(flight._field_node, manager)
+
+
+# Isolate depth draws. A wide shot alone can pass even if a whole class
+# (especially the aircraft parked under the shelter) contributes no depth.
+func _check_groups(field: Node) -> void:
+	var groups := {"trees": [], "shelters": [], "parked": [], "people": [], "vehicles": [], "fence": []}
+	for source: Node in field._copies:
+		var group := ""
+		match source.get_parent().name:
+			&"ParkedAircraft": group = "parked"
+			&"Population": group = "people" if source.get_meta("source_asset") in Population.HUMAN_POSES else "vehicles"
+			&"ImportedVegetationBatches":
+				if source.multimesh.mesh.get_aabb().size.y > 0.0:
+					group = "trees"
+		if str(source.name).begins_with("PitShelter_"):
+			group = "shelters"
+		elif source.name == "flightline_barrier":
+			group = "fence"
+		if not group.is_empty() and source.is_visible_in_tree():
+			groups[group].append_array(field._copies[source])
+	for key in groups:
+		for proxy in field.viewport.get_children():
+			if proxy is GeometryInstance3D:
+				proxy.visible = proxy in groups[key]
+		field.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var rect: Rect2i = field.viewport.get_texture().get_image().get_used_rect()
+		print("Club ", key, " draws=", groups[key].size(), " depth=", rect)
+		_check(not groups[key].is_empty() and rect.has_area(), key + " cast depth")
+	for source: Node in field._copies:
+		field._visibility(source)
+	await _frames()
+
+
+func _check_damage(field_node: Node3D, manager: Node) -> void:
+	var scenery := field_node.get_node("Scenery")
+	var shelter := scenery.find_child("PitShelter_*", false, false)
+	var ranges: Array = shelter.get_meta("damage_ranges", [])
+	_check(not ranges.is_empty(), "destructible shelter")
+	if ranges.is_empty():
+		return
+	var before: Image = manager.club_map.viewport.get_texture().get_image()
+	Scenery.apply_damage(field_node, {ranges[0].id: {"state": "broken"}})
+	await _frames()
+	var damaged: Image = manager.club_map.viewport.get_texture().get_image()
+	_check(before.get_data() != damaged.get_data(), "damage changes Club depth")
+	Scenery.apply_damage(field_node, {})
+	await _frames()
+	var restored: Image = manager.club_map.viewport.get_texture().get_image()
+	_check(before.get_data() == restored.get_data(), "repair restores Club depth")

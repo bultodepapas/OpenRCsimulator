@@ -1193,6 +1193,8 @@ static func apply_damage(field_node: Node3D, damage: Dictionary, force_shadows: 
 		for roof: Node3D in roofs.get_children():
 			roof.visible = damage.get(roof.get_meta("damage_motion_id"), {}).get("state", "") != "broken"
 	commit_lighting(field_node, prepare_lighting(field_node, root.get_meta("damage_lighting", {}), true))
+	if changed and field_node.has_meta("shadow_field_policy"):
+		field_node.get_meta("shadow_field_policy").refresh_club_geometry()
 
 static func _find_scenery(field_node: Node3D) -> Node3D:
 	if field_node == null:

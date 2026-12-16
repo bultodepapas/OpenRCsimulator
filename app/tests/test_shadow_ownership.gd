@@ -408,11 +408,47 @@ func _production_field() -> void:
 			restored = restored and int((casters[index] as GeometryInstance3D).cast_shadow) == initial[index]
 		_check("default field restores every source mode", restored and not bool(stats.active))
 		print("Native field source inventory: %s" % str(active_stats))
+		_club_policy(field, policy, scenery)
 	field.free()
 	if had_scenery:
 		OS.set_environment("OPENRC_SCENERY", original_scenery)
 	else:
 		OS.unset_environment("OPENRC_SCENERY")
+
+
+func _club_policy(field: Node3D, policy: Node, scenery: Node3D) -> void:
+	var manager := field.get_node("ProjectedFieldShadows")
+	var contacts := scenery.get_node("PopulationContacts") as MeshInstance3D
+	var original := contacts.layers
+	_set_route("shadowcore")
+	_check("unbound field preview stays planar", manager.club_map == null and contacts.layers == original)
+	var carrier := Shadow.create(field, "sun", true)
+	policy.bind_club_aircraft(carrier)
+	_check("Club depth replaces nearby contacts", manager.club_map != null and contacts.layers == 0)
+	if manager.club_map != null:
+		var map: Node = manager.club_map
+		map.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		manager.apply(manager.snapshot)
+		_check("unchanged light reuses Club depth", manager.club_map == map
+			and map.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+		var night: Dictionary = manager.snapshot.duplicate(true)
+		night.shadow_strength = 0.0
+		var day: Dictionary = manager.snapshot
+		manager.apply(night)
+		_check("night releases the field map", manager.club_map == null and contacts.layers == original)
+		manager.apply(day)
+		_check("daylight restores Club depth", manager.club_map != null and contacts.layers == 0)
+	_set_route("off")
+	_check("Off releases Club targets and keeps contacts hidden", manager.club_map == null
+		and contacts.layers == original and not contacts.visible and not carrier.has_meta("club_shadow_map"))
+	var groups: Array = scenery.get_meta("directional_population_shadow_groups")
+	groups.append({transform = Transform3D(Basis.IDENTITY, Vector3(120, 0, 0))})
+	_set_route("shadowcore")
+	_check("partial coverage preserves the shared contact batch", manager.club_map == null
+		and contacts.layers == original and contacts.visible)
+	groups.pop_back()
+	_set_route("auto")
+	_check("Automatic restores contact layers", contacts.visible and contacts.layers == original)
 
 
 func _aircraft_policy() -> void:

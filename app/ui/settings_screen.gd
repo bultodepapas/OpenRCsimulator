@@ -37,7 +37,7 @@ const AutoGraphicsReport := preload("res://render/auto_graphics_report.gd")
 const RcTrackOption := preload("res://scenery/rc_track_option.gd")
 const RC_TRACK_TOOLTIP := "The RC car dirt circuit north of the runway, with its jumps, banked turns and barriers. It is physical: wheels roll over its relief and the airframe can hit it. Automatic leaves it off regardless of graphics settings or hardware. Applies at the next flight."
 const ShadowSettings := preload("res://render/shadow_settings.gd")
-const SHADOW_CORE_INFO := "Experimental aircraft shadows in flight. Select Sun for self-shadowing. Some objects do not cast shadows."
+const SHADOW_CORE_INFO := "Experimental shadows for the aircraft and nearby Club scenery. Select Sun for aircraft self-shadowing."
 const NATIVE_SHADOW_LIMITATION := "Native shadow coverage is experimental; some objects do not cast shadows."
 ## SA-01: Projected suppresses native maps, so it cannot give aircraft self-shadowing.
 const PROJECTED_SHADOW_LIMITATION := "Projected shadows are ground cues only: aircraft do not shade themselves, and roofs and other raised surfaces do not receive them."

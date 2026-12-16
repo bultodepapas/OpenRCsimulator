@@ -217,6 +217,49 @@ class InventoryVolatilityTests(unittest.TestCase):
             path.write_text(content, encoding='utf-8')
         return receipts.tree_inventory(root)
 
+    def test_only_trace_timestamp_and_valid_sun_timings_normalize(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            def normalized(name, text):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+                return receipts.normalized_sha256(path, [], name)
+            def trace(seconds, tick):
+                return f"# format: openrc-trace v14\n# created_utc: 2026-12-16T12:00:{seconds}\n{tick}\n"
+            name = "trace-physics.csv"
+            digest = normalized(name, trace(10, 1))
+            self.assertEqual(digest, normalized(name, trace(15, 1)))
+            self.assertNotEqual(digest, normalized(name, trace(15, 2)))
+            self.assertNotEqual(digest, normalized(name, trace("broken", 1)))
+            def sun(time, count=3, draws=2):
+                return normalized("sun-alignment/report.json", json.dumps({
+                    "field_build_ms": time, "cases": {"sun_alignment": {"frame_ms_raw": [time] * count,
+                    "median_ms": time, "p95_ms": time, "p99_ms": time, "draws": draws}}}))
+            self.assertEqual(sun(1), sun(3))
+            for changed in (sun(-1), sun(1, count=2), sun(2, draws=3)):
+                self.assertNotEqual(sun(1), changed)
+
+    def test_probe_normalizes_only_real_checked_references(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            def probe(folder, create=True):
+                path = root / "summary.json"
+                ref = root / "checks" / folder
+                if create:
+                    ref.mkdir(parents=True)
+                    (ref / "report.json").touch()
+                    (ref / "engine.log").touch()
+                path.write_text(json.dumps({"format": "openrc-cloud-density-probe-review v1",
+                                            "checked_runs": [f"checks/{folder}/report.json"]}))
+                return receipts.normalized_sha256(path, [], "l15d/summary.json")
+            first = probe("repeat-1-aaaaaaaa")
+            self.assertEqual(first, probe("repeat-1-bbbbbbbb"))
+            self.assertNotEqual(first, probe("repeat-2-bbbbbbbb"))
+            for invalid in ("repeat-1", "repeat-1-cccccccc"):
+                with self.assertRaises(ValueError):
+                    probe(invalid, create=False)
+
     def test_mutation_import_mode_uses_exact_log_bytes(self):
         import hashlib
         files = {f"{app}-import-mode.log": {"sha256": hashlib.sha256(mode).hexdigest()}

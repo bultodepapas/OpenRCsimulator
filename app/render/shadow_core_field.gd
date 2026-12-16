@@ -1,0 +1,248 @@
+## Club flight only. Reuse local meshes and instance buffers in one cached depth
+## pass. Keep the aircraft fit independent of the much larger scenery bounds.
+extends Node
+
+const Core = preload("res://render/shadow_core.gd")
+const SIZE := 2048
+# Local metres around the Club pilot, through the trees behind the car park.
+const AREA := AABB(Vector3(-62, -2, -10), Vector3(124, 28, 88))
+const BATCHES := ["ParkedAircraft", "Population", "BuildingRoofs"]
+
+var viewport: SubViewport
+var receiver: MeshInstance3D
+var replaced: Dictionary = {}
+var _materials: Dictionary = {}
+var _contacts: Dictionary = {}
+var _copies: Dictionary = {}
+var _scenery: Node3D
+var _carrier: MeshInstance3D
+var _aircraft: MeshInstance3D
+var _fit := Core.new()
+var _rows := PackedVector4Array()
+var _opacity := 0.0
+
+
+# PopulationContacts is indivisible. Also, some static projectors already
+# contain people. Keep their whole previous route for incompatible layouts.
+static func supports_layout(scenery: Node3D, projectors: Array[Node]) -> bool:
+	for item: Dictionary in scenery.get_meta("directional_population_shadow_groups", []):
+		if not AREA.has_point(item.transform.origin):
+			return false
+	for projector in projectors:
+		var source: Node3D = projector.source
+		if source.get_parent() == scenery and int(projector.get_meta("population_placements", 0)) > 0:
+			if not _local_mesh(source):
+				return false
+	return true
+
+
+static func _local_mesh(source: MeshInstance3D) -> bool:
+	# A fully destroyed caster may be empty. Its pristine bounds still
+	# determine which route must retire the original, intact silhouette.
+	var mesh: Mesh = source.get_meta("damage_pristine_mesh") if source.has_meta("damage_pristine_mesh") else source.mesh
+	return mesh != null and AREA.encloses(source.transform * mesh.get_aabb())
+
+
+func setup(scenery: Node3D, carrier: MeshInstance3D) -> void:
+	name = "ShadowCoreField"
+	_scenery = scenery
+	_carrier = carrier
+	viewport = SubViewport.new()
+	viewport.size = Vector2i(SIZE, SIZE)
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(viewport)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 180.0
+	camera.position = Vector3(0, 50, 34)
+	camera.rotation_degrees.x = -90.0
+	camera.environment = Environment.new()
+	camera.environment.background_mode = Environment.BG_COLOR
+	camera.environment.background_color = Color.BLACK
+	viewport.add_child(camera)
+	receiver = MeshInstance3D.new()
+	receiver.top_level = true
+	receiver.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Core.install_screen(receiver)
+	add_child(receiver)
+	_carrier.set_meta("club_shadow_map", self)
+	var projector := carrier.get_node_or_null("ProjectedShadow")
+	if projector != null and projector.shadow_core != null:
+		bind_aircraft(projector.receiver)
+	_collect()
+
+
+func _exit_tree() -> void:
+	bind_aircraft(null)
+	if is_instance_valid(_carrier) and _carrier.has_meta("club_shadow_map") and _carrier.get_meta("club_shadow_map") == self:
+		_carrier.remove_meta("club_shadow_map")
+	for contact in _contacts:
+		if is_instance_valid(contact):
+			contact.layers = _contacts[contact]
+
+
+# Only one screen pass, including when the aircraft is hidden or the pilot
+# switches to the vertical aid. The shader takes the stronger occlusion.
+func bind_aircraft(target: MeshInstance3D) -> void:
+	if is_instance_valid(_aircraft):
+		_aircraft.visibility_changed.disconnect(_sync_receiver)
+		_aircraft.tree_exiting.disconnect(bind_aircraft.bind(null))
+		_aircraft.material_override.set_shader_parameter("field_opacity", 0.0)
+		_aircraft.material_override.set_shader_parameter("field_map", null)
+	_aircraft = target
+	if target != null:
+		target.visibility_changed.connect(_sync_receiver)
+		target.tree_exiting.connect(bind_aircraft.bind(null))
+	_sync_receiver()
+
+
+func _sync_receiver() -> void:
+	if _rows.is_empty():
+		return
+	receiver.visible = not is_instance_valid(_aircraft) or not _aircraft.is_visible_in_tree()
+	var screen: ShaderMaterial = (receiver if receiver.visible else _aircraft).material_override
+	screen.set_shader_parameter("field_map", viewport.get_texture())
+	screen.set_shader_parameter("field_origin", _scenery.global_position)
+	screen.set_shader_parameter("field_opacity", _opacity)
+	screen.set_shader_parameter("field_u", _rows[0])
+	screen.set_shader_parameter("field_v", _rows[1])
+	screen.set_shader_parameter("field_z", _rows[2])
+
+
+func update(direction: Vector3, opacity: float) -> bool:
+	var rows := _fit.fit(_scenery.global_transform, AREA, direction, SIZE)
+	if rows.size() != 3 or _materials.is_empty():
+		return false
+	if rows != _rows:
+		_rows = rows
+		for material: ShaderMaterial in _materials.values():
+			material.set_shader_parameter("light_u", rows[0])
+			material.set_shader_parameter("light_v", rows[1])
+			material.set_shader_parameter("light_z", rows[2])
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_opacity = opacity
+	_sync_receiver()
+	return true
+
+
+func _hide(contact: MeshInstance3D) -> void:
+	if contact != null and not _contacts.has(contact):
+		_contacts[contact] = contact.layers
+		contact.layers = 0
+
+
+func _collect() -> void:
+	for source in _scenery.get_children():
+		if source.name in BATCHES:
+			for child in source.get_children():
+				if child is MultiMeshInstance3D:
+					_batch(child)
+				elif child is MeshInstance3D:
+					_mesh(child)
+		elif source is MeshInstance3D and (str(source.name).begins_with("PitShelter_")
+				or str(source.name).begins_with("ClubPit_") or str(source.name).begins_with("cell_")):
+			_mesh(source)
+		elif source.name == "ImportedVegetationBatches":
+			_vegetation(source)
+	# Each contact mesh has a shared owner. Retire complete near groups only.
+	if not _materials.is_empty():
+		_hide(_scenery.get_node_or_null("PopulationContacts"))
+		var groups: Dictionary = _scenery.get_meta("directional_shadow_groups", {})
+		var nodes: Dictionary = _scenery.get_meta("directional_shadow_nodes", {})
+		for key in groups:
+			var cell := _scenery.get_node_or_null("cell_%d_%d" % [key.x, key.y])
+			if cell != null and not replaced.has(cell):
+				continue
+			if groups[key].all(func(item: Dictionary) -> bool: return AREA.has_point(item.transform.origin)):
+				_hide(nodes.get(key))
+	for projector: Node in get_parent().projectors:
+		var source: Node3D = projector.source
+		if source.get_parent() == _scenery:
+			if replaced.has(source):
+				replaced[projector] = true
+		elif projector.has_meta("static_cue_mesh"):
+			var local := _scenery.global_transform.affine_inverse() * source.global_transform
+			var mesh: Mesh = projector.get_meta("static_cue_mesh")
+			if AREA.encloses(local * mesh.get_aabb()):
+				_proxy(source, mesh, local)
+				replaced[projector] = true
+
+
+func _mesh(source: MeshInstance3D) -> void:
+	if str(source.name).begins_with("cell_") and _local_mesh(source):
+		replaced[source] = true
+	if source.mesh == null:
+		return
+	var local := _scenery.global_transform.affine_inverse() * source.global_transform
+	var box := local * source.mesh.get_aabb()
+	if box.size.y > 0.04 and AREA.encloses(box):
+		_proxy(source, source.mesh, local)
+
+
+func _batch(source: MultiMeshInstance3D) -> void:
+	var batch := source.multimesh
+	if batch == null or batch.mesh == null or batch.instance_count == 0:
+		return
+	var proxy := MultiMeshInstance3D.new()
+	proxy.multimesh = batch
+	proxy.material_override = _material(null)
+	_attach(source, proxy, _scenery.global_transform.affine_inverse() * source.global_transform)
+
+
+func _vegetation(root: Node3D) -> void:
+	var state: Dictionary = root.get_meta("_imported_vegetation_state", {})
+	for source in root.get_children():
+		if not source is MultiMeshInstance3D:
+			continue
+		for index in source.get_meta("vegetation_bounds_indices", []):
+			var record: Dictionary = state.bounds[index]
+			if record.hidden or not AREA.has_point(record.transform.origin):
+				continue
+			_proxy(source, source.multimesh.mesh, record.transform, true)
+
+
+func _proxy(source: Node3D, mesh: Mesh, local: Transform3D, foliage := false) -> void:
+	var proxy := MeshInstance3D.new()
+	proxy.mesh = mesh
+	if foliage:
+		for surface in mesh.get_surface_count():
+			proxy.set_surface_override_material(surface, _material(mesh.surface_get_material(surface)))
+	else:
+		proxy.material_override = _material(null)
+	_attach(source, proxy, local)
+
+
+func _attach(source: Node3D, proxy: GeometryInstance3D, local: Transform3D) -> void:
+	proxy.name = source.name
+	proxy.transform = local
+	proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	viewport.add_child(proxy, true)
+	proxy.visible = source.is_visible_in_tree()
+	if not _copies.has(source):
+		_copies[source] = []
+		source.visibility_changed.connect(_visibility.bind(source))
+	_copies[source].append(proxy)
+
+
+func _visibility(source: Node3D) -> void:
+	for proxy: GeometryInstance3D in _copies[source]:
+		proxy.visible = source.is_visible_in_tree()
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _material(base: Material) -> ShaderMaterial:
+	if _materials.has(base):
+		return _materials[base]
+	var material := ShaderMaterial.new()
+	material.shader = Core.DepthShader
+	material.set_shader_parameter("field_geometry", true)
+	if base is BaseMaterial3D and base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+		material.set_shader_parameter("leaf_texture", base.albedo_texture)
+		material.set_shader_parameter("leaf_cutoff", base.alpha_scissor_threshold)
+	elif base is ShaderMaterial and base.get_shader_parameter("use_alpha_scissor"):
+		material.set_shader_parameter("leaf_texture", base.get_shader_parameter("albedo_texture"))
+		material.set_shader_parameter("leaf_cutoff", base.get_shader_parameter("alpha_scissor_threshold"))
+	_materials[base] = material
+	return material

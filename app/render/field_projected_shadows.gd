@@ -2,6 +2,7 @@
 ## Uses the same projection as the aircraft, without changing scenery ownership.
 extends Node
 
+const CoreField = preload("res://render/shadow_core_field.gd")
 const Projected = preload("res://render/projected_shadow.gd")
 const WindsockProjected = preload("res://render/windsock_projected_shadow.gd")
 const Atmosphere = preload("res://render/atmosphere.gd")
@@ -12,6 +13,8 @@ const MAX_TARGET_PIXELS := 8 * 1024 * 1024 # <=64 MiB nominal RGBA8 + 32-bit dep
 const OPACITY := 0.40 # artistic direct-light reduction, before time-of-day strength
 const MIN_STATIC_RESOLUTION := 256 # smallest static caster target chosen by add_caster()
 
+var club_aircraft: MeshInstance3D
+var club_map: Node
 var projectors: Array[Node] = []
 var skipped_collections := 0 # SA-12 diagnostics: candidate cells not collected because nothing more fits
 var snapshot: Dictionary = {}
@@ -140,6 +143,8 @@ func add_caster(model: Node3D, collected_shape: Dictionary = {}) -> bool:
 	projector.set("release_when_hidden", true) # SA-11: Off/Native and night keep no field render targets
 	add_child(projector)
 	projector.setup(model, shape, resolution, Viewport.MSAA_DISABLED)
+	if not moving_sock and not str(model.name).begins_with("cell_"):
+		projector.set_meta("static_cue_mesh", shape.mesh)
 	projector.set_meta("soft_height", maxf(shape.bounds.size.y * 0.5, 0.0))
 	projector.set_meta("population_placements", int(shape.get("population_placements", 0)))
 	projector.set_meta("population_triangles", int(shape.get("population_triangles", 0)))
@@ -281,6 +286,27 @@ func _process(_delta: float) -> void:
 		apply(snapshot)
 
 
+func clear_club_map() -> void:
+	if is_instance_valid(club_map):
+		club_map.free()
+	club_map = null
+
+
+func _update_club_map(direction: Vector3, opacity: float) -> void:
+	if not is_instance_valid(club_aircraft) or opacity <= 0.0 or not is_inside_tree():
+		clear_club_map()
+		return
+	if club_map == null:
+		var scenery := get_parent().get_node_or_null("Scenery") as Node3D
+		if scenery == null or not CoreField.supports_layout(scenery, projectors):
+			return
+		club_map = CoreField.new()
+		add_child(club_map)
+		club_map.setup(scenery, club_aircraft)
+	if not club_map.update(direction, opacity):
+		clear_club_map()
+
+
 func apply(lighting: Dictionary) -> void:
 	snapshot = lighting.duplicate(true)
 	var direction := Atmosphere.shadow_direction(lighting)
@@ -290,6 +316,8 @@ func apply(lighting: Dictionary) -> void:
 	if flowing:
 		strength *= clampf(Atmosphere.light_energy() / float(Atmosphere.Spec.ATMOSPHERE.sun_energy), 0.0, 1.0)
 	_light_signature = [direction, Atmosphere.light_energy(lighting), Atmosphere.shadow_strength(lighting)]
+	_update_club_map(direction, OPACITY * strength)
 	for projector in projectors:
+		var covered: bool = club_map != null and club_map.replaced.has(projector)
 		projector.refresh(float(projector.get_meta("soft_height")), direction,
-			OPACITY * strength, strength > 0.0)
+			OPACITY * strength, strength > 0.0 and not covered)

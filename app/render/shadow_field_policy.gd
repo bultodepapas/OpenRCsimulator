@@ -17,6 +17,7 @@ const OPAQUE_CUE_SHADERS := [
 const RT_WORLD_OWNERS := &"ray_tracing_world_owners"
 
 var _manager: Node
+var _club_aircraft: MeshInstance3D
 var _pilot: Dictionary = {}
 var _planes: Array[MeshInstance3D] = []
 var _prior_visibility: Array[bool] = []
@@ -52,6 +53,17 @@ func _process(_delta: float) -> void:
 		apply_shadow_policy()
 
 
+func bind_club_aircraft(carrier: MeshInstance3D) -> void:
+	_club_aircraft = carrier
+	apply_shadow_policy(true)
+
+
+func refresh_club_geometry() -> void:
+	if is_instance_valid(_manager) and is_instance_valid(_club_aircraft) and ShadowSettings.shadow_core_enabled():
+		_manager.clear_club_map()
+		_manager.apply(_manager.snapshot)
+
+
 func apply_shadow_policy(force: bool = false) -> void:
 	var enabled := ShadowSettings.projected_enabled()
 	if not force and _revision == ShadowSettings.revision:
@@ -62,6 +74,13 @@ func apply_shadow_policy(force: bool = false) -> void:
 	_notify_world_owners(&"yield_world_casters")
 	var effective := ShadowSettings.effective()
 	_set_native_casters(str(effective.technique) == "native" and bool(effective.native))
+	var changed := false
+	if is_instance_valid(_manager) and is_instance_valid(_club_aircraft):
+		var carrier := _club_aircraft if enabled and ShadowSettings.shadow_core_enabled() else null
+		changed = _manager.club_aircraft != carrier
+		if changed:
+			_manager.clear_club_map()
+			_manager.club_aircraft = carrier
 	if not enabled:
 		if _enabled:
 			_prior_visibility.clear()
@@ -71,8 +90,9 @@ func apply_shadow_policy(force: bool = false) -> void:
 			if is_instance_valid(plane):
 				plane.visible = false
 		_disable_projectors()
-	elif not _enabled:
-		_restore_planes()
+	elif not _enabled or changed:
+		if not _enabled:
+			_restore_planes()
 		if is_instance_valid(_manager):
 			_manager.apply(_manager.snapshot)
 	_enabled = enabled

@@ -82,12 +82,54 @@ func _run() -> void:
 		var passed := not expected.is_empty() and expected == result and expected != clear
 		print("Glare coverage ", view, ": ", passed)
 		ok = ok and passed
+	var afterimage_ok := await _afterimage_coverage(camera)
+	ok = ok and afterimage_ok
 	quit(0 if ok else 1)
+
+
+## The canvas blur uses SCREEN_UV. Compare the bounded draw against the same
+## material at full output size, including overlapping and clipped patches.
+func _afterimage_coverage(camera: Camera3D) -> bool:
+	var glare := Glare.new()
+	root.add_child(glare)
+	glare.set_process(false)
+	camera.set_perspective(50, 0.05, 500)
+	var ok := true
+	for output: Vector2i in [Vector2i(1920, 1080), Vector2i(721, 963)]:
+		root.size = output
+		camera.keep_aspect = Camera3D.KEEP_HEIGHT if output.x > output.y else Camera3D.KEEP_WIDTH
+		root.scaling_3d_scale = 0.75 if output.x > output.y else 0.67
+		glare._after_layer.visible = false
+		var clear := await _pixels()
+		var size := root.get_visible_rect().size
+		var aspect := size.x / size.y
+		var height := Glare.SunOptics.view_tan_half_height(camera.fov, camera.keep_aspect == Camera3D.KEEP_WIDTH, aspect)
+		for center: Vector2 in [Vector2(0.5, 0.5), Vector2(-0.005, 0.4), Vector2(0.99, 0.995)]:
+			var offset := (center * 2.0 - Vector2.ONE) * Vector2(aspect, -1.0) * height
+			var ray := Vector3(offset.x, offset.y, -1.0).normalized()
+			glare._afterimage = {patches = [{dir = ray, dose = 1.0},
+				{dir = ray.rotated(Vector3.UP, 0.025), dose = 0.7}]}
+			glare._after_layer.visible = glare._show_afterimage(camera, ray, 0.0)
+			var bounded := glare._after_rect.get_rect()
+			var result := await _pixels()
+			glare._after_rect.position = Vector2.ZERO
+			glare._after_rect.size = size
+			var expected := await _pixels()
+			var passed := result == expected and result != clear and size == Vector2(output) \
+				and bounded.has_area() and bounded.get_area() < size.x * size.y * 0.1
+			print("Afterimage ", output, " ", center, " ", bounded, " matched=", passed)
+			ok = ok and passed
+	glare.free()
+	return ok
 
 
 func _capture(overlay: MeshInstance3D, material: ShaderMaterial) -> PackedByteArray:
 	overlay.material_override = material
 	overlay.visible = material != null
+	return await _pixels()
+
+
+func _pixels() -> PackedByteArray:
 	for i in 6:
 		await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()

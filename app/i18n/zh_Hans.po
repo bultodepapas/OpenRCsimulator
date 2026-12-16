@@ -14535,5 +14535,5 @@ msgstr "自动设置的目标为 %d FPS，3D 渲染比例上限为 %d%%。可在
 msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
 msgstr "已选择启用动态分辨率的轻量画质设置。可在“设置 > 显示”中更改目标帧率。"
 
-msgid "Experimental aircraft shadows in flight. Select Sun for self-shadowing. Some objects do not cast shadows."
-msgstr "实验性飞行阴影。选择“太阳”可让飞机在自身表面投下阴影。部分物体不会投射阴影。"
+msgid "Experimental shadows for the aircraft and nearby Club scenery. Select Sun for aircraft self-shadowing."
+msgstr "为飞机和俱乐部飞行场附近的物体启用实验性阴影。选择“太阳”可让飞机在自身表面投下阴影。"

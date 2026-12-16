@@ -266,6 +266,8 @@ static func build(batches: Dictionary, enable_wind: bool = false, options: Dicti
 				if int(group.get("cell_size", 0)) > 0:
 					instance.name += "_Cell_%d_%d" % [cell.x, cell.y]
 				instance.multimesh = multi_mesh
+				if role in ["tree", "shrub"]:
+					instance.set_meta("vegetation_bounds_indices", bounds_indices)
 				instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 				if world_lod and lod_scale > 0.0:
 					# LOD error is authored in source units; the largest instance keeps the batch conservative.
