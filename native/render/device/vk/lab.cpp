@@ -938,7 +938,7 @@ static int execute(int argc, char **argv) try {
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre|tangent]\n";
-        std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north|flight-off|flight-off-north|flight-mesh|flight-off-mesh|flight-low-mesh-north [--present|--frames=DIR|--color-only|--audit|--audit-direct]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north|flight-off|flight-off-north|flight-mesh|flight-contact-mesh|flight-off-mesh|flight-low-mesh-north [--present|--frames=DIR|--color-only|--audit|--audit-direct]\n";
         std::cerr << "usage: shadow_lab STIK_FILE tail [--fault=stale-hinge or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE self [--fault=no-self or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE sided [--fault=reverse|reverse-depth or --frames=DIR]\n";

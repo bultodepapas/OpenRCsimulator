@@ -118,6 +118,10 @@ def offscreen(host, source, mode, frames, direct, device, redraws=None, batches=
         receipts = [s for s in report.splitlines() if s.startswith(tag+"=")]
         require(["floor=mesh" in s.split() for s in receipts]==["roster=wreck" in s.split() for s in receipts]
                 and any("floor=mesh" in s.split() for s in receipts), "missing mesh floor evidence")
+    if mode=="flight-contact-mesh" and not direct:
+        comparisons = re.findall(r"tile_reference_errors=(\d+).* ground_errors=(\d+)", report)
+        require(len(comparisons)==len(frames) and all(int(tile)>2*int(ground) for tile,ground in comparisons),
+                "missing runway projection improvement")
     count = int(size[1])*int(size[2])*4
     samples = re.findall(r"^audit=(\d+) bytes=(\d+) bgra_sha256=([0-9a-f]{64})$", report, re.M)
     require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,len(frames)+1)],

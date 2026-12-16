@@ -145,13 +145,18 @@ if(SHADOW_FLIGHT_STREAM)
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}"
             "$<TARGET_FILE:shadow_flight_input>")
         set_tests_properties(shadow_${SHADOW_DEVICE}_moving_session PROPERTIES RUN_SERIAL TRUE TIMEOUT 180)
-        add_test(NAME shadow_${SHADOW_DEVICE}_moving_mesh COMMAND Python3::Interpreter -B
-            "${PROJECT_SOURCE_DIR}/tests/shadows/moving_session.py" "${SHADOW_FLIGHT_STREAM}"
-            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" --color-only
-            "$<TARGET_FILE:shadow_flight_input>" flight-mesh)
-        set_tests_properties(shadow_${SHADOW_DEVICE}_moving_mesh PROPERTIES RUN_SERIAL TRUE TIMEOUT 180
-            ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=")
-        require_cases(shadow_${SHADOW_DEVICE}_moving_session shadow_${SHADOW_DEVICE}_moving_mesh)
+        foreach(support IN ITEMS mesh contact-mesh)
+            string(REPLACE "-" "_" suffix "${support}")
+            set(case shadow_${SHADOW_DEVICE}_moving_${suffix})
+            add_test(NAME ${case} COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/moving_session.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" --color-only
+                "$<TARGET_FILE:shadow_flight_input>" flight-${support})
+            set_tests_properties(${case} PROPERTIES RUN_SERIAL TRUE TIMEOUT 180
+                ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=")
+            require_cases(${case})
+        endforeach()
+        require_cases(shadow_${SHADOW_DEVICE}_moving_session)
         if(SHADOW_DEVICE STREQUAL "vk")
             add_test(NAME shadow_vk_moving_offscreen COMMAND Python3::Interpreter -B
                 "${PROJECT_SOURCE_DIR}/tests/shadows/moving_session.py" "${SHADOW_FLIGHT_STREAM}"

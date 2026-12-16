@@ -273,7 +273,8 @@ inline bool lowSunFlight(std::string_view mode) {
     return mode=="flight-low" || mode=="flight-low-north" || mode=="flight-low-mesh-north";
 }
 inline bool groundPass(std::string_view mode) {
-    return mode=="contact" || mode=="flight-contact" || mode=="flight-contact-north" || lowSunFlight(mode);
+    return mode=="contact" || mode=="flight-contact" || mode=="flight-contact-north" ||
+           mode=="flight-contact-mesh" || lowSunFlight(mode);
 }
 inline bool unshadowedFlight(std::string_view mode) {
     return mode=="flight-off" || mode=="flight-off-north" || mode=="flight-off-mesh";

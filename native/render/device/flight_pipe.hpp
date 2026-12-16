@@ -14,7 +14,8 @@
 
 namespace shadows::stik {
 inline WreckGround flightSupport(std::string_view mode) {
-    return mode=="flight-mesh" || mode=="flight-off-mesh" || mode=="flight-low-mesh-north"
+    return mode=="flight-mesh" || mode=="flight-off-mesh" || mode=="flight-contact-mesh" ||
+           mode=="flight-low-mesh-north"
         ? WreckGround::PosedMesh : WreckGround::PreparedBox;
 }
 

@@ -731,7 +731,7 @@ Keep previous and current caster bounds in the impact frame. Centre and scale th
 
 #### Posed mesh floor
 
-For the standalone [articulated transfer](#articulated-transfer), select `flight-mesh` (45°), `flight-low-mesh-north` (5° with runway projection) or `flight-off-mesh` (shadows disabled). Supply the same `--articulated` incident stream to each. Check for `articulation=live floor=mesh` on the wreck receipts. A prepared classified packet fails this mode. The original flight modes keep their box support.
+For the standalone [articulated transfer](#articulated-transfer), select `flight-mesh` (45°), [`flight-contact-mesh`](#articulated-runway-recovery) (45° with runway projection), `flight-low-mesh-north` (5° with runway projection) or `flight-off-mesh` (shadows disabled). Supply the same `--articulated` incident stream to each. Check for `articulation=live floor=mesh` on the wreck receipts. A prepared classified packet fails this mode. The original flight modes keep their box support.
 
 The [support tree](presentation/stik_floor.cpp) freezes the indexed moving parts and all scheduled fracture faces during the first mesh emission at impact or restore. Combine adjacent vertex ranges from the leaves up. Cache each ordered release prefix, including intermediate releases within one frame. Keep hidden cuts out of the submitted indices until their release. Project the lowest actual vertex through the owner's visible transform. Lift just enough to clear the flat runway. Reject a required correction over 350 mm. Check existing owners again when a cut exposes its other face.
 
@@ -766,6 +766,22 @@ python3 -B native/tests/shadows/moving_session.py "$build/stik_stream" \
   "$build/render/device/metal/shadow_lab" native/assets/stik.asset metal --resume-window \
   "$build/tests/shadows/shadow_flight_input"
 ```
+
+#### Articulated runway recovery
+
+Use `flight-contact-mesh` for [runway projection](#runway-projection) with the articulated wreck floor. The hard light map still supplies aircraft self-shadow. The ground pass projects all five intact or fourteen wreck batches. Only an unchanged held view can reuse both depths.
+
+Run `ctest --test-dir "$build" -V -R '_moving_contact_mesh$'` on a device build with the producer. The [live test](tests/shadows/moving_session.py) adds four paused redraws to [moving recovery](#live-moving-recovery) before the final reset. Widen the view, raise the sun, hold, then return to the original view. Require five distinct images across eleven submissions, an exact return to the saved image and the initial pixels after reset. Replay the same records under `flight-mesh` and `flight-off-mesh`. Require direct and checked hashes to match within each mode and a visible change from each alternative on every frame. The journal covers all commands and 805 operations. The delayed CPU completion test keeps the seven geometry endpoints.
+
+16 December 2026 · VQ-04b-S05/S11 · [Input digest](#regression-evidence) `15b3dec0030969cbde4119e6230f1420eb327e25881260b53c33673ef65d1bf5`. All three runs paused at visual frame 42 and resumed through 120. Each projected image had less than half the runway disagreement of the ideal 1024² map. Ranges below are pixel counts against continuous projection, including repeated frames.
+
+| Device | Ideal map | Device projection | Selected tests passed |
+| --- | ---: | ---: | ---: |
+| Uranio · Vulkan 1920×1080 | 255–718 | 1–2 | 7/7 |
+| Ángel · Metal 1920×1080 | 255–718 | 0–4 | 15/15 |
+| Ángela · Metal 2560×1600 | 457–1,377 | 1–4 | 47/47 |
+
+Ángela also repeated the [perspective test](#moving-stik-perspective). The 251 snapped disagreements at submission 11 fell to zero. The offscreen checks cover scripted recovery on a flat runway. Physical input, final wreck trajectories and observed display remain open.
 
 ### Club weather receipts
 
