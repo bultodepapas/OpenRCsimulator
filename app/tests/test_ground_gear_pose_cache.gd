@@ -19,6 +19,16 @@ const CASES := [
 	["f4u-corsair-250", "res://data/aircraft/f4u_corsair_250.json"],
 ]
 
+class HookFlight extends "res://main.gd":
+	var calls := 0
+	var floor_y := 0.0
+	var slope := 0.0
+
+	func _ground_height(x: float, z: float) -> float:
+		calls += 1
+		return floor_y + slope * (x - z)
+
+
 var _checks := 0
 var _failures := 0
 
@@ -86,6 +96,43 @@ func _steering(id: String, path: String) -> void:
 	await process_frame
 
 
+func _tailhook(model: Dictionary) -> void:
+	var flight := HookFlight.new()
+	flight._airplane = model
+	var part: Dictionary = model.mechanisms.tailhook.parts[0]
+	var hook: Node3D = part.members[0].node
+	var placement: Transform3D = model.root.transform
+	var exact := true
+	var sampled := 0
+	var direct := 0
+	for frame in 120:
+		model.root.position = Vector3(21.0 + frame * 0.002, 0.0, 17.0)
+		flight.floor_y = part.ground_point.y - 0.15
+		flight.slope = 0.01 if frame % 2 else -0.01
+		var request := 1.0 if frame % 3 else 0.8
+		flight.calls = 0
+		var reference := AirplaneBuilder.ground_limited_fraction(model, "tailhook", request, flight._ground_height)
+		direct += flight.calls
+		AirplaneBuilder.apply_mechanisms(model, {"tailhook": reference})
+		var transform_bytes := var_to_bytes(hook.transform)
+		flight.calls = 0
+		var candidate := flight._ground_limited_tailhook(request)
+		sampled += flight.calls
+		AirplaneBuilder.apply_mechanisms(model, {"tailhook": candidate})
+		exact = exact and reference == candidate and transform_bytes == var_to_bytes(hook.transform)
+	_check("Corsair tailhook matches every direct solve and pose", exact)
+	_check("Corsair repeated terrain points are sampled once per solve", sampled < direct, "%d / %d" % [sampled, direct])
+	for height in [NAN, -30.0, 30.0]:
+		flight.floor_y = height
+		flight.calls = 0
+		var fraction := flight._ground_limited_tailhook(1.0)
+		_check("Corsair new surface sampled without a pose change", flight.calls > 0
+			and fraction == (0.0 if height > 0.0 else 1.0))
+	model.root.transform = placement
+	AirplaneBuilder.apply_mechanisms(model, {"tailhook": 0.0})
+	flight.free()
+
+
 func _case(id: String, path: String) -> void:
 	var session := Session.new()
 	session.setup(path)
@@ -96,6 +143,8 @@ func _case(id: String, path: String) -> void:
 	var reference: Dictionary = AirplaneBuilder.build(id)
 	root.add_child(cached.root)
 	root.add_child(reference.root)
+	if id == "f4u-corsair-250":
+		_tailhook(cached)
 	var cached_observer: Node = GroundGear.attach(cached, session)
 	var reference_observer: Node = GroundGear.attach(reference, session)
 	_check(id + " has a sampled retraction rig", not cached.get("gear_retraction", {}).is_empty())

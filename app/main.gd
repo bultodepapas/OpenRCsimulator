@@ -2746,6 +2746,22 @@ func _ground_height(x: float, z: float) -> float:
 	return terrain[0] if _rc_track.is_empty() else RcTrack.composed(terrain, _rc_track, -z, x)[0]
 
 
+func _ground_limited_tailhook(request: float) -> float:
+	# The installed terrain and track are fixed for this synchronous solve.
+	# Bisection can revisit the exact same render-space point. Never carry
+	# a height across solves or infer a surface where none was reported.
+	var heights: Dictionary[Vector2, float] = {}
+	var sample := func(x: float, z: float) -> float:
+		var point := Vector2(x, z)
+		if heights.has(point):
+			return heights[point]
+		var height := _ground_height(x, z)
+		if is_finite(height):
+			heights[point] = height
+		return height
+	return AirplaneBuilder.ground_limited_fraction(_airplane, "tailhook", request, sample)
+
+
 ## What the flight overlays show this frame; {} when there is no physics flight to describe.
 func _overlay_snapshot() -> Dictionary:
 	if _scripted or not _visual_pose.is_empty() or session == null:
@@ -4147,7 +4163,7 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_came
 	if float(_mechanisms.get("tailhook", 0.0)) > 0.0:
 		# The lowered hook rides on the runway, as the real one rides the deck.
 		mechanisms = _mechanisms.duplicate()
-		mechanisms.tailhook = AirplaneBuilder.ground_limited_fraction(_airplane, "tailhook", _mechanisms.tailhook, _ground_height)
+		mechanisms.tailhook = _ground_limited_tailhook(_mechanisms.tailhook)
 	AirplaneBuilder.apply_mechanisms(_airplane, mechanisms)
 	var snapshot_lighting: bool = lighting_config.get("mode", "legacy") != "legacy"
 	var paused: bool = session != null and session.sim.paused and not _scripted
