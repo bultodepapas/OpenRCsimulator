@@ -749,6 +749,8 @@ func _touch_feedback() -> void:
 	if tick < _touch_feedback_tick:
 		_touch_marks.clear()
 	_touch_feedback_tick = tick
+	var candidates: Array[Dictionary]
+	var sampled := false
 	var now := Time.get_ticks_msec() / 1000.0
 	for contact: Dictionary in contacts:
 		var point := Frames.ned_to_render(Array(contact.point_ned))
@@ -759,7 +761,11 @@ func _touch_feedback() -> void:
 			var strength := clampf(float(contact.normal_speed_mps) / 3.0, 0.1, 1.0)
 			effects.touch(point, velocity, strength, surface)
 			if not contact.has("normal_ned"):
-				scuffs.add(context.model_bindings.root, point, velocity, strength, surface)
+				var aircraft: Node3D = context.model_bindings.root
+				if not sampled:
+					candidates = scuffs.pose_candidates(aircraft)
+					sampled = true
+				scuffs.add_at_pose(aircraft, candidates, point, velocity, strength, surface)
 			if _audio_enabled and (slide <= TOUCH_SLIDE_MPS or not audio.accepted_hull_observation_enabled()):
 				audio.touch(point, strength, slide > TOUCH_SLIDE_MPS, surface)
 			_touch_marks[contact.index] = now

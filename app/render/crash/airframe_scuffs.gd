@@ -60,14 +60,25 @@ func prepare(root: Node3D) -> void:
 		_cache_mesh(mi.mesh)
 
 
+## Valid for one synchronous contact batch at a single displayed pose.
+func pose_candidates(root: Node3D) -> Array[Dictionary]:
+	if not is_instance_valid(root):
+		return []
+	if _prepared_root_id != root.get_instance_id():
+		prepare(root)
+	return _candidate_entries(root, _bvh_by_mesh, self)
+
+
 ## Marks the airframe under `root` where a contact touched at world `point`, sliding with world `velocity`, with
 ## `strength` 0..1 on `surface`. Returns the scuff, or null when no airframe surface lies over the contact.
 func add(root: Node3D, point: Vector3, velocity: Vector3, strength: float, surface: String) -> MeshInstance3D:
-	if not is_instance_valid(root):
+	return add_at_pose(root, pose_candidates(root), point, velocity, strength, surface)
+
+
+func add_at_pose(root: Node3D, candidates: Array[Dictionary], point: Vector3, velocity: Vector3,
+		strength: float, surface: String) -> MeshInstance3D:
+	if candidates.is_empty():
 		return null
-	if _prepared_root_id != root.get_instance_id():
-		prepare(root)
-	var candidates := _candidate_entries(root, _bvh_by_mesh, self)
 	var hit := _surface_hit(candidates, root, point)
 	if hit.is_empty():
 		return null

@@ -9,6 +9,14 @@ const M = preload("res://physics/math3d.gd")
 const RB = preload("res://physics/rigid_body.gd")
 const STIK := "jensen-das-ugly-stik-60"
 
+class CountingScuffs extends "res://render/crash/airframe_scuffs.gd":
+	var scans := 0
+
+	func pose_candidates(aircraft: Node3D) -> Array[Dictionary]:
+		scans += 1
+		return super.pose_candidates(aircraft)
+
+
 var _count := 0
 var _failures := 0
 
@@ -36,6 +44,8 @@ func _run() -> void:
 	if session == null or director == null:
 		_finish(main)
 		return
+	var marks := CountingScuffs.new()
+	director.scuffs = marks
 	session.input_enabled = false
 	session.set_physics_process(false)
 	# Bank 40°, 15 m/s, sinking 0.5 m/s, the low wingtip 1 cm above the field.
@@ -60,6 +70,24 @@ func _run() -> void:
 		director.update(session.sim.dt())
 		if not repeated_checked and session.soft_contacts.any(func(c): return bool(c.new)):
 			repeated_checked = true
+			var original: Array = session.soft_contacts
+			var contact: Dictionary = original.filter(func(c): return bool(c.new))[0]
+			var scans := marks.scans
+			director.reset()
+			session.soft_contacts = [contact, contact, contact, contact]
+			director.update(session.sim.dt())
+			_check("four simultaneous contacts use one pose and create four scuffs",
+				marks.scans == scans + 1 and marks.marks.size() == 4)
+			director.reset()
+			var wet := contact.duplicate()
+			wet.normal_ned = PackedFloat64Array([0.0, 0.0, -1.0])
+			session.soft_contacts = [wet]
+			director.update(session.sim.dt())
+			_check("water skips the airframe scan", marks.scans == scans + 1 and marks.marks.is_empty())
+			director.reset()
+			session.soft_contacts = original
+			director.update(session.sim.dt())
+			_check("fresh observations resample the pose", marks.scans == scans + 2)
 			var checkpoint: Dictionary = session.sim.checkpoint()
 			var serial: int = director.scuffs._serial
 			var marks_before: int = director.effects._mark_index
