@@ -41,7 +41,6 @@ Mask trace(const Asset& asset,const std::vector<Vertex>& vertices,const std::arr
         return q>0 || (q==0 && (a.v>b.v || (a.v==b.v && a.u<b.u)));
     };
     const auto idx=asset.indices();
-    const auto gearBegin=asset.surfaces()[77].first,gearEnd=asset.surfaces()[95].first;
     for (auto s:asset.surfaces()) for (unsigned k=s.first;k<s.first+s.count;k+=3) {
         auto a=points[idx[k]],b=points[idx[k+1]],c=points[idx[k+2]];
         const int left=std::max(0,int(std::floor(std::min({a.u,b.u,c.u}))));
@@ -52,7 +51,7 @@ Mask trace(const Asset& asset,const std::vector<Vertex>& vertices,const std::arr
         const double det=(b.u-a.u)*(c.v-a.v)-(c.u-a.u)*(b.v-a.v);
         if (det==0 || (det<0 && !s.twoSided)) continue;
         if (det<0) std::swap(b,c);
-        unsigned bit=camera ? eye : (k>=gearBegin && k<gearEnd ? other : body);
+        unsigned bit=camera ? eye : (gearSurface(s) ? other : body);
         if (!camera) for (unsigned r=0;r<first.size();++r)
             if (k>=first[r] && k<first[r]+features[r].count) bit=1u<<r;
         for (int y=top;y<=bottom;++y) for (int x=left;x<=right;++x)
@@ -73,8 +72,7 @@ struct Scene {
         for (auto p:vertices) minY=std::min(minY,double(p.y));
         for (unsigned i=0;i<4;++i) {
             const auto f=features[i];
-            const auto s=asset.surfaces()[f.surface];
-            require(s.count==f.size && s.count>=f.offset+f.count,"wrong contact roster");
+            const auto s=f.bind(asset.surfaces());
             first[i]=s.first+f.offset;
         }
         constexpr std::pair<int,bool> lights[]{{90,false},{2,false},{5,false},{12,false},{30,false},{5,true}};
@@ -136,7 +134,7 @@ unsigned cast(const Scene& scene,Vec origin,Vec direction) {
         const auto q=cross(m,u);
         const auto y=dot(direction,q)/det;
         if (y<0 || x+y>1 || dot(v,q)/det<=0) continue;
-        unsigned bit=k>=scene.asset.surfaces()[77].first && k<scene.asset.surfaces()[95].first ? other : body;
+        unsigned bit=gearSurface(s) ? other : body;
         for (unsigned r=0;r<4;++r)
             if (k>=scene.first[r] && k<scene.first[r]+features[r].count) bit=1u<<r;
         mask|=bit;
@@ -184,8 +182,8 @@ shadows::core::GearWork refine(const Scene& scene,const Trial& t,Crop c,int ss,M
     if (cap.triangles<triangles || cap.bytes<triangles*sizeof(GearTriangle)+output.samples.size()) return {};
     std::vector<GearTriangle> gear;
     gear.reserve(triangles);
-    for (unsigned index=77;index<95;++index) {
-        const auto s=scene.asset.surfaces()[index];
+    for (const auto s:scene.asset.surfaces()) {
+        if (!gearSurface(s)) continue;
         for (auto k=s.first;k<s.first+s.count;k+=3) {
             std::uint8_t tag=other;
             for (unsigned r=0;r<4;++r)

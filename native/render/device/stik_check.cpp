@@ -23,14 +23,6 @@ constexpr int side = 1024, width = lab::outputWidth, height = lab::outputHeight;
 // Exclude the moving skin only, retaining the fixed fin, horn and pushrod.
 bool rudder(const Surface& s) { return s.slot==53 || s.slot==54; }
 constexpr unsigned elevator = 45;
-// Index in the intact draw roster differs from the original installation
-// slot. Two propeller stub surfaces are absent while the blades are intact.
-constexpr phases::Feature gearParts[]{
-    phases::features[0], phases::features[1], phases::features[2], phases::features[3],
-    {"tire_left",77,2400,0,2400,1}, {"tire_right",81,2400,0,2400,2}
-};
-constexpr unsigned gearSlots[]{95,88,91,89,79,83};
-static_assert(std::size(gearSlots)==std::size(gearParts));
 struct Point { double x, y, z; };
 struct Hit { double depth = 1; unsigned role = 7; int witness = -1; };
 
@@ -250,8 +242,8 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             if (range==fixture.surfaces.end() || range->first>i) throw std::runtime_error("missing Stik surface");
             if (layer==Layer::WithoutElevator && range->slot==elevator) continue;
             if ((runway || (view.station && !eye)) && view.gear && view.gear->arm) {
-                const auto& part = gearParts[view.gear->arm-1];
-                if (range->slot==gearSlots[view.gear->arm-1] && i-range->first>=part.offset &&
+                const auto& part = phases::features[view.gear->arm-1];
+                if (range->slot==part.slot && i-range->first>=part.offset &&
                     i-range->first<part.offset+part.count) continue;
             }
             if (!eye && !runway && view.omitRudder && rudder(*range)) continue;
@@ -498,7 +490,9 @@ PhaseAtlas::PhaseAtlas(const std::filesystem::path& path, std::string_view mode,
     if (feature==std::size(phases::features)) throw std::runtime_error("unknown phase feature");
     Pose pose;
     asset.positions(pose,poses[0]);
-    pose.compression[2] = 60*.001f;
+    if (phases::features[feature].role<=2)
+        pose.compression={20*.001f,20*.001f,0};
+    else pose.compression[2] = 60*.001f;
     asset.positions(pose,poses[1]);
     const auto count = 256*phases::features[feature].count;
     mesh.indices.resize(count);
@@ -558,7 +552,7 @@ void PhaseAtlas::pack(Fixture& mesh, unsigned pass, bool collapse) {
             throw std::runtime_error("collapsed Stik phase");
         visited[key]=true;
     }
-    std::cout << "part=" << f.name << " compression_mm=" << 60*(pass/30) << " size=" << size
+    std::cout << "part=" << f.name << " compression_mm=" << (f.role<=2 ? 20 : 60)*(pass/30) << " size=" << size
               << " sun=" << sun << " grid=" << 45*(pass%2) << ' ';
 }
 
@@ -657,7 +651,7 @@ Fixture tailFixture(const std::filesystem::path& path) {
 }
 
 void GearAudit::prepare(const Fixture& fixture, std::span<const Surface> batches, unsigned view) {
-    static_assert(std::size(gearParts)+1==views);
+    static_assert(std::size(phases::features)+1==views);
     if (view>=views || fixture.withdrawn || fixture.digest!=Asset::digest || fixture.fieldStart)
         throw std::runtime_error("expected installed Stik for gear audit");
     arm=view;
@@ -666,15 +660,11 @@ void GearAudit::prepare(const Fixture& fixture, std::span<const Surface> batches
         full.resize(width*height);
         return;
     }
-    const auto& part=gearParts[arm-1];
-    const auto belongs = [armIndex=arm-1](Surface s) { return s.slot==gearSlots[armIndex]; };
-    const auto it=std::find_if(fixture.surfaces.begin(),fixture.surfaces.end(),belongs);
-    if (it==fixture.surfaces.end() || std::any_of(it+1,fixture.surfaces.end(),belongs))
-        throw std::runtime_error("missing or split gear audit surface");
-    const auto& s=*it;
-    if (s.twoSided || s.count!=part.size || part.offset+part.count>s.count ||
-        fixture.frames.at(0).at(fixture.indices.at(s.first+part.offset)).role!=part.role)
-        throw std::runtime_error("wrong gear audit binding");
+    const auto& part=phases::features[arm-1];
+    const auto s=part.bind(fixture.surfaces);
+    for (unsigned k=0;k<part.count;++k)
+        if (fixture.frames.at(0).at(fixture.indices.at(s.first+part.offset+k)).role!=part.role)
+            throw std::runtime_error("wrong gear audit binding");
     const unsigned begin=s.first+part.offset, end=begin+part.count;
     firstIndex=begin;
     bool removed=false;
@@ -1051,7 +1041,7 @@ static Footprint stationArea(const Fixture& f,unsigned pose,View view,Crop crop,
 static Footprint footprint(const Fixture& f, unsigned pose, View view, double bandShift=0, int refinement=0) {
     const bool pilot=view.pilotLens;
     const auto first=pilot ? 0u : view.gear->firstIndex;
-    const auto count=pilot ? f.fieldStart : gearParts[view.gear->arm-1].count;
+    const auto count=pilot ? f.fieldStart : phases::features[view.gear->arm-1].count;
     int left=width, right=0, top=height, bottom=0;
     for (unsigned i=0; i<count; ++i) {
         const auto& p=f.frames[pose][f.indices[first+i]];
@@ -1244,7 +1234,7 @@ static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const
         extra+=std::max(0.,delta-b.visible[j]);
     }
     if (found!=changed) throw std::runtime_error("station gear outside reference crop");
-    std::cout << " gear=" << gearParts[audit.arm-1].name
+    std::cout << " gear=" << phases::features[audit.arm-1].name
               << " area_crop=" << c.x << "," << c.y << "," << c.w << "," << c.h
               << " area_mask=" << matched << "/" << critical << " area_ambiguous=" << ambiguous
               << " area_outside=" << unexpected
@@ -1263,7 +1253,7 @@ static unsigned scoreGear(GearAudit& audit, std::span<const Hit> camera, std::sp
     using Gap=edges::WheelGap;
     Gap gap;
     const bool tire=audit.arm>=4;
-    const unsigned wheel=tire ? gearParts[audit.arm-1].role : 0;
+    const unsigned wheel=tire ? phases::features[audit.arm-1].role : 0;
     std::array<unsigned char,width> line{};
     for (int y=0; y<height; ++y) {
         for (int x=0; x<width; ++x) {
@@ -1307,7 +1297,7 @@ static unsigned scoreGear(GearAudit& audit, std::span<const Hit> camera, std::sp
         const char* status = ambiguous ? "ambiguous" : !expected ? (extra ? "extra" : "unobserved") :
             expected<4 ? "small" : 10*recovered<9*expected ? "loss" :
             scan.rejected() || scan.unpaired ? "edge" : "matched";
-        std::cout << " gear=" << gearParts[audit.arm-1].name << " centre=" << status << " recovered=" << recovered
+        std::cout << " gear=" << phases::features[audit.arm-1].name << " centre=" << status << " recovered=" << recovered
                   << "/" << expected << " false_px=" << extra << " ambiguous=" << ambiguous
                   << " edge_rows=" << scan.matched << " delta_px=" << scan.low << "," << scan.high
                   << " lost_rows=" << scan.missing << " unpaired=" << scan.unpaired

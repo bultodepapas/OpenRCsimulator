@@ -19,7 +19,7 @@ function(device_case name mode)
     set_tests_properties(shadow_${SHADOW_DEVICE}_${name} PROPERTIES
         FIXTURES_REQUIRED ${required} RUN_SERIAL TRUE TIMEOUT 90)
 endfunction()
-foreach(part wire sleeve_left hub_nose tire_nose)
+foreach(part wire sleeve_left hub_nose tire_nose tire_left tire_right)
     device_case(phase_${part} phase-${part})
 endforeach()
 device_case(phase_collapse phase-wire collapse "collapsed Stik phase")

@@ -18,6 +18,40 @@ void wireControl(const Sweep& r, double pitch) {
     }
 }
 
+// A blade swap compacts two different surface lists. Every test must
+// still remove exactly the same installed gear triangles in either list.
+void checkRosters(const Asset& asset) {
+    std::vector<Vertex> intact,broken;
+    Pose pose;
+    pose.compression={.020f,.008f,.060f};
+    pose.steering=-.2f;
+    asset.positions(pose,intact);
+    pose.broken=true;
+    asset.positions(pose,broken);
+    for (const auto& part:features) {
+        const auto a=part.bind(asset.surfaces()),b=part.bind(asset.surfaces(true));
+        require(a.first!=b.first,"missing roster compaction control");
+        for (unsigned k=part.offset;k<part.offset+part.count;++k) {
+            const auto& v=intact.at(asset.indices()[a.first+k]);
+            const auto& w=broken.at(asset.indices(true)[b.first+k]);
+            require(v.role==part.role && v==w,"changed gear triangles after blade swap");
+        }
+        auto reject=[&](std::span<const Surface> roster) {
+            try { (void)part.bind(roster); }
+            catch (const std::runtime_error&) { return; }
+            throw std::runtime_error("accepted invalid gear binding");
+        };
+        reject({});
+        reject(std::array{a,b});
+        auto bad=a;
+        bad.twoSided=true;
+        reject(std::array{bad});
+        bad=a;
+        bad.count-=3;
+        reject(std::array{bad});
+    }
+}
+
 void control() {
     // Quarter-texel vertical rectangle across two rows. Duplicate faces,
     // negative coordinates, reversed winding and half-open grid boundaries.
@@ -42,14 +76,19 @@ int main(int argc,char** argv) try {
     require(argc==2 || all,"expected Stik asset [--all]");
     control();
     Asset asset(argv[1]);
+    checkRosters(asset);
     std::cout<<"sha256="<<Asset::digest<<'\n';
     unsigned cases=0, empty=0, lost=0;
-    for (int compressed:{0,60}) {
+    // Append the mains after the original 240 cases so retained sample
+    // numbers and poses still identify exactly the same geometry.
+    for (bool mains:{false,true}) for (int compressed:{0,mains ? 20 : 60}) {
         Pose pose;
-        pose.compression={0,0,compressed*.001f};
+        if (mains) pose.compression={compressed*.001f,compressed*.001f,0};
+        else pose.compression[2]=compressed*.001f;
+        auto parts=std::span(features).subspan(mains ? 4 : 0,mains ? 2 : 4);
         std::vector<Vertex> vertices;
         asset.positions(pose,vertices);
-        for (auto f:features) for (int size:{256,512,1024}) for (int sun:{2,5,12,30,90}) for (bool rotated:{false,true}) {
+        for (auto f:parts) for (int size:{256,512,1024}) for (int sun:{2,5,12,30,90}) for (bool rotated:{false,true}) {
             const double pitch=(size==1024 ? 2. : 3.)/size;
             const auto r=sweep(project(asset,vertices,f,pitch,sun,rotated));
             if (std::string_view(f.name)=="wire" && !compressed && !rotated && sun<90)
@@ -72,11 +111,12 @@ int main(int argc,char** argv) try {
                      <<" excess="<<r.excess(widest)<<" at="<<widest/n<<","<<widest%n<<'\n';
             const bool endOn=!compressed && sun==90 && std::string_view(f.name)=="wire";
             require((r.reference==0)==endOn,"unresolved critical part");
+            if (mains) require(!missing,"main tyre vanished in phase sweep");
             empty+=r.reference==0;
             lost+=missing>0;
         }
     }
-    require(cases==240 && lost>0 && empty==6,"inconclusive joint phase sweep");
+    require(cases==360 && lost>0 && empty==6,"inconclusive joint phase sweep");
     std::cout<<"PASS cases="<<cases<<" no_area="<<empty<<" with_misses="<<lost<<'\n';
 } catch (const std::exception& e) {
     std::cerr<<"FAIL "<<e.what()<<'\n';

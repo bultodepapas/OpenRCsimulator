@@ -44,8 +44,8 @@ struct Strut {
     explicit Strut(const Fixture& f) : model(f) {
         using namespace shadows::oracle;
         constexpr auto feature=phases::features[0];
-        const auto stem=f.surfaces.at(feature.surface);
-        const auto sleeve=f.surfaces.at(feature.surface+1);
+        const auto stem=feature.bind(f.surfaces);
+        const auto sleeve=phases::installed(f.surfaces,96);
         require(stem.count==feature.size && sleeve.count==360 &&
                 stem.first+stem.count==sleeve.first,"unexpected nose strut binding");
         begin=stem.first;

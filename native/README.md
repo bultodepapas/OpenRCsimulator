@@ -383,7 +383,9 @@ This diagnostic estimates the **whole aircraft** contribution. The GPU tests cam
 
 ## Stik phase search
 
-Run `BUILD/tests/shadows/shadow_stik_phases native/assets/stik.asset` in a release build for the offline part of [3.2a](../docs/plans/native-shadows/math.md#joint-phase-and-local-refinement). Add `--all` for every sample. The [part table](render/device/phase_grid.hpp) uses the pinned intact index order. It isolates eight straight nose wire segments between the coil and the axle bend, the left main axle sleeve, the aluminum nose hub and the rubber nose tire. Keep the wire triangles fixed by identity through 60 mm nose compression. The left sleeve is stationary.
+Run `BUILD/tests/shadows/shadow_stik_phases native/assets/stik.asset` in a release build for the offline part of [3.2a](../docs/plans/native-shadows/math.md#joint-phase-and-local-refinement). Add `--all` for every sample. The [part table](render/device/phase_grid.hpp) binds six features by stable installation slot before compaction. Cases 0–239 retain their original order and geometry. They isolate eight straight nose wire segments between coil and bend, the left main axle sleeve, the aluminum nose hub and the nose tire with 0 and 60 mm nose compression. Cases 240–359 isolate the left and right main tires with both mains at 0 or 20 mm and the nose unloaded.
+
+The sweep uses the intact roster. A separate loaded, steered pose requires identical selected triangles after swapping propeller blades for stubs, despite the change in index offsets. Reject duplicate, absent, wrong-sized and two-sided replacements. The [manifest check](tests/shadows/asset_admission.py) verifies critical paths, culling and flex channel order against the installed roles. These controls depend on the pinned Stik asset.
 
 For each unloaded and compressed part use 2°, 5°, 12°, 30° and overhead light toward +X, both 0° and 45° light-grid rotations, and 3 m / 256, 3 m / 512 and 2 m / 1024. The grid origin is the model datum. A tap samples position `(k + ½ + i/64, l + ½ + j/64)` in texels. Evaluate the union of front-facing projected triangles. Compute covered area by quadrature on a separate half-step lattice with a summed-area table for each reconstructed cell. Each area unit is 1/4096 texel². A quarter-texel rectangle tests negative coordinates, both edges, overlap and ties. The neutral wire has a separate analytical 4 mm strip check.
 
@@ -391,9 +393,19 @@ Each `sample` row gives case number, i, j, occupied taps, missed area and excess
 
 At 5° with zero compression and rotation the isolated wire has 2,688, 1,280 and zero empty phases in increasing resolution order. Even the 1024² case loses projected area. These counts measure isolated hard taps before depth competition, bias, receiver visibility or filtering. They cannot certify a contact gap, a temporal streak or a quality tier.
 
+16 December 2026 · VQ-04b-S05 · [Input digest](#regression-evidence) `bbb141c35354974a09928dd0981037df6fb8198b9099e1094d6a6c214188a21a`. Neither main tire disappeared across 120 settings × 4,096 phases. The worst losses and excesses below are independent maxima over 40 settings per row, relative to reference area. Even a surviving silhouette can lose substantial area.
+
+| Span and depth grid | Worst loss | Worst excess |
+| --- | ---: | ---: |
+| 3 m / 256² | 32.70% | 46.78% |
+| 3 m / 512² | 16.33% | 21.55% |
+| 2 m / 1024² | 4.77% | 6.37% |
+
+All 120 main tire [atlas](#stik-phase-atlas) submissions per device matched the snapped reference on Primis and Uranio Vulkan and Ángela Metal. The separate static contact masks still isolate four features.
+
 ## Stik phase atlas
 
-Run `shadow_lab native/assets/stik.asset phase-wire`. Repeat with `phase-sleeve_left`, `phase-hub_nose` and `phase-tire_nose`. Each run covers 60 [phase search](#stik-phase-search) settings. The host reuses one vertex buffer after command completion. Every submission packs 256 disjoint 64² crops in the 1024² D32 map. The first 252 use each axial pair exactly once. The next two repeat the CPU-selected maximum loss and excess, even if already axial. The last two straddle a texel centre at the minimum V vertex by ±1/128 texel. `crossing` reports total occupied taps per crop. The contours can also change elsewhere in the crop.
+Run `shadow_lab native/assets/stik.asset phase-wire`. Repeat with `phase-sleeve_left`, `phase-hub_nose`, `phase-tire_nose`, `phase-tire_left` and `phase-tire_right`. Each run covers 60 [phase search](#stik-phase-search) settings. The host reuses one vertex buffer after command completion. Every submission packs 256 disjoint 64² crops in the 1024² D32 map. The first 252 use each axial pair exactly once. The next two repeat the CPU-selected maximum loss and excess, even if already axial. The last two straddle a texel centre at the minimum V vertex by ±1/128 texel. `crossing` reports total occupied taps per crop. The contours can also change elsewhere in the crop.
 
 The CPU places projected triangles at constant depth to isolate raster coverage. Recover the axial and worst phases from the packed binary32 vertices before drawing. Read every depth sample after rendering. `changed` counts axial crops whose tap counts differ from ideal unsnapped geometry. `loss` and `excess` report the selected (i,j) and device/ideal tap counts. An empty crop is a sampling result. Only agreement with the raster reference passes this check.
 

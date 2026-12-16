@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <span>
 #include <stdexcept>
 #include <vector>
 
@@ -88,18 +89,37 @@ inline Sweep sweep(const std::vector<Face>& triangles) {
     return result;
 }
 
-struct Feature { const char* name; unsigned surface, size, offset, count, role; };
-// Intact roster pinned by Asset::digest. The wire is the exact straight
-// eight-segment interval selected by the depth-only fault in the neutral pose.
+// Stable asset slots survive removal of either the blade or stub surfaces.
+// Never use the index of a compacted draw as a part identity.
+inline Surface installed(std::span<const Surface> roster,unsigned slot) {
+    const auto same=[slot](Surface s){ return s.slot==slot; };
+    auto it=std::find_if(roster.begin(),roster.end(),same);
+    require(it!=roster.end() && std::none_of(it+1,roster.end(),same),"missing or split gear surface");
+    return *it;
+}
+inline bool gearSurface(Surface s) { return s.slot>=79 && s.slot<=96; }
+
+struct Feature {
+    const char* name;
+    unsigned slot, size, offset, count, role;
+    Surface bind(std::span<const Surface> roster) const {
+        const auto s=installed(roster,slot);
+        require(!s.twoSided && s.count==size && offset<=size && count<=size-offset &&
+                count && !(offset%3) && !(count%3),"wrong gear surface binding");
+        return s;
+    }
+};
+// The first four entries retain the contact fixture's four mask bits.
+// Wire selects the straight eight-segment interval between coil and bend.
 inline constexpr Feature features[] = {
-    {"wire",93,3552,2760,480,5}, {"sleeve_left",86,1884,1296,144,4},
-    {"hub_nose",89,960,0,960,3}, {"tire_nose",87,2400,0,2400,3}
+    {"wire",95,3552,2760,480,5}, {"sleeve_left",88,1884,1296,144,4},
+    {"hub_nose",91,960,0,960,3}, {"tire_nose",89,2400,0,2400,3},
+    {"tire_left",79,2400,0,2400,1}, {"tire_right",83,2400,0,2400,2}
 };
 
 inline std::vector<Face> project(const Asset& asset, const std::vector<Vertex>& vertices, Feature f,
                           double pitch, int degrees, bool rotated) {
-    const auto range=asset.surfaces()[f.surface];
-    require(!range.twoSided && range.count==f.size && f.offset+f.count<=range.count,"changed phase binding");
+    const auto range=f.bind(asset.surfaces());
     const double a=degrees*std::numbers::pi/180, ly=std::sin(a), lx=degrees==90 ? 0 : std::cos(a);
     auto point=[&](unsigned k) {
         const auto p=vertices[asset.indices()[range.first+f.offset+k]];
