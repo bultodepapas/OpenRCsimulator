@@ -17,6 +17,7 @@ const LightingConfig = preload("res://environment/time_of_day_config.gd")
 const TimeOfDayLighting = preload("res://render/time_of_day_lighting.gd")
 const SkyAppearance = preload("res://environment/sky_appearance_config.gd")
 const Atmosphere = preload("res://render/atmosphere.gd")
+const M = preload("res://physics/math3d.gd")
 const Frames = preload("res://render/frames.gd")
 const CameraRig = preload("res://render/camera/camera_rig.gd")
 const CameraSettings = preload("res://render/camera/camera_settings.gd")
@@ -815,7 +816,7 @@ func _process(delta: float) -> void:
 	var fraction := Engine.get_physics_interpolation_fraction() if not session.paused else 1.0
 	var drawn: PackedFloat64Array = session.interpolated(fraction)
 	visual.pose(drawn, session.sim.continuous, delta if not session.paused else 0.0)
-	_update_lights(drawn, delta)
+	_update_lights(drawn, delta, fraction)
 	var pose: Transform3D = visual.root.transform
 	var target := pose.origin
 	var body_basis := pose.basis
@@ -966,17 +967,32 @@ func _configure_lights() -> void:
 		push_warning("Blimp lighting: " + "; ".join(result.get("errors", PackedStringArray())))
 
 
-func _update_lights(drawn: PackedFloat64Array, delta: float) -> void:
+static func _velocity_ned(state: PackedFloat64Array) -> PackedFloat64Array:
+	return M.q_rotate(state.slice(6, 10), state.slice(3, 6))
+
+
+func _update_lights(drawn: PackedFloat64Array, delta: float, fraction: float) -> void:
 	if not visual.has_method("update_lighting"):
+		return
+	var elapsed := 0.0 if session.paused else delta
+	if not visual.needs_light_telemetry():
+		visual.update_lighting(elapsed, session.sim.time())
 		return
 	var throttle := 0.0
 	var sticks: Variant = _last_input.get("sticks", PackedFloat64Array())
 	if sticks is PackedFloat64Array and sticks.size() == 4:
 		throttle = sticks[3]
-	var speed := sqrt(drawn[3] * drawn[3] + drawn[4] * drawn[4] + drawn[5] * drawn[5])
+	# The drawn state interpolates attitude but carries the latest body velocity.
+	# Blend velocities in a common frame before removing the admitted steady wind.
+	var velocity := _velocity_ned(session.sim.state)
+	if fraction < 1.0:
+		var previous := _velocity_ned(session.sim.previous)
+		for i in 3:
+			velocity[i] = lerpf(previous[i], velocity[i], fraction)
+	var wind: PackedFloat64Array = session.environment.wind(0.0)
 	var distance := camera.global_position.distance_to(visual.root.global_position) if camera != null else 0.0
-	visual.update_lighting(delta if not session.paused else 0.0, session.sim.time(), {throttle = throttle, speed_mps = speed,
-		airspeed = speed, roll_rate = drawn[10], pitch_rate = drawn[11], distance_m = distance})
+	visual.update_lighting(elapsed, session.sim.time(), {throttle = throttle, speed_mps = M.norm(velocity),
+		airspeed = M.norm(M.sub(velocity, wind)), roll_rate = drawn[10], pitch_rate = drawn[11], distance_m = distance})
 
 
 ## Accepted actuator angles only (degrees), as the fixed-wing mechanical snapshot. The blimp has fixed gear.

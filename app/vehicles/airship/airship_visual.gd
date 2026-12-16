@@ -236,6 +236,10 @@ func configure_lighting(profile: Dictionary, context: Dictionary = {}) -> Dictio
 	return {"ok": true, "errors": PackedStringArray(), "warnings": warnings}
 
 
+func needs_light_telemetry() -> bool:
+	return is_instance_valid(_light_rig)
+
+
 ## Per rendered frame, after pose(). clock_s is the displayed presentation clock (sim time, as main.gd uses); NAN
 ## advances an internal clock by delta. Telemetry is forwarded to the rig (throttle, speed_mps, airspeed, roll_rate,
 ## pitch_rate, maneuver, distance_m, effects_allowed); optional overrides: exposure (default World.Exposure.last),

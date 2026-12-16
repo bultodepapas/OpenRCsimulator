@@ -41,10 +41,62 @@ func _run() -> void:
 	_test_expected_presentation()
 	_test_activity_views_and_skin()
 	_test_rotors()
+	_test_wind_lighting()
 	await _test_lighting()
 	await _test_preview()
 	print("airship presentation: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_wind_lighting() -> void:
+	var activity := Activity.new()
+	activity.enable_audio = false
+	activity.enable_world = false
+	root.add_child(activity)
+	var profile := Lighting.preset("classic_rc")
+	profile.selection = "custom"
+	for zone: Dictionary in profile.zones:
+		zone.reactive = {"source": "airspeed", "gain": 1.0}
+		zone.brightness = 1.0
+	var visual = activity.visual
+	var configured: Dictionary = visual.configure_lighting(profile, {"mode": "all", "rig_parent": activity})
+	_check("airspeed profile admitted", configured.ok, str(configured.errors))
+	if configured.ok:
+		var rig: Node = visual._light_rig
+		for start in 2:
+			for wind in 3:
+				activity.start_index = start
+				activity.wind_index = wind
+				_check("wind start ready", activity._restart())
+				visual.set_light_mode("all")
+				activity._process(0.0)
+				var telemetry: Dictionary = activity.session.telemetry()
+				var expected: float = telemetry.air_speed_mps
+				var label := "start %d, wind %d" % [start, wind]
+				_check(label + " separates ground and air speeds",
+					is_equal_approx(rig._last_telemetry.speed_mps, telemetry.ground_speed_mps)
+					and is_equal_approx(rig._last_telemetry.airspeed, expected))
+				var lamps := 0
+				var correct := true
+				for binding: Dictionary in rig._materials:
+					if binding.get("material") is ShaderMaterial and binding.node.is_visible_in_tree():
+						lamps += 1
+						var gain: float = binding.material.get_shader_parameter("effect_gain")
+						correct = correct and is_equal_approx(gain, rig._zone_gain(binding.zone_id) * (1.0 + expected / 40.0))
+				_check(label + " reactive lamps match accepted airspeed", lamps > 0 and correct, str(lamps))
+		# From 4 m/s north to 2 m/s east in a 3 m/s easterly drift.
+		var sim: Node = activity.session.sim
+		sim.previous = PackedFloat64Array(REST)
+		sim.previous[3] = 4.0
+		sim.state = PackedFloat64Array(REST)
+		sim.state[3] = 2.0
+		sim.state[6] = sqrt(0.5)
+		sim.state[9] = sqrt(0.5)
+		activity._update_lights(sim.interpolated(0.5), 0.0, 0.5)
+		_check("mid-frame velocity uses each endpoint attitude",
+			is_equal_approx(rig._last_telemetry.speed_mps, sqrt(5.0))
+			and is_equal_approx(rig._last_telemetry.airspeed, sqrt(8.0)))
+	activity.free()
 
 
 func _test_rotors() -> void:
