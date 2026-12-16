@@ -137,6 +137,23 @@ func _test_dynamic_shadow() -> void:
 		viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED
 		and int(projector.get("redraw_count")) == redraws)
 
+	var original_layers := receiver.layers
+	manager.suppress_sources([sock])
+	for frame in 120:
+		model_material.set_shader_parameter("cue_clock", 2.1 + frame / 60.0)
+		projector.call("_process", 0.0)
+	FieldShadows.apply_lighting(field_node, lighting)
+	_check("suppressed flutter and lighting request no mask", receiver.layers == 0
+		and viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED and int(projector.get("redraw_count")) == redraws)
+	manager.suppress_sources([])
+	_check("handback immediately uses the current pose", receiver.layers == original_layers
+		and int(projector.get("redraw_count")) == redraws + 1 and viewport.render_target_update_mode == SubViewport.UPDATE_ONCE
+		and is_equal_approx(float(fabric_shadow_material.get_shader_parameter("cue_clock")), 2.1 + 119.0 / 60.0))
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	redraws = int(projector.get("redraw_count"))
+	projector.call("_process", 0.0)
+	_check("handback only redraws once", redraws == int(projector.get("redraw_count")))
+
 	# Change only the uniform, not the shape, so this isolates the cache key.
 	model_material.set_shader_parameter("cue_clock", 2.5)
 	projector.call("_process", 0.0)
@@ -207,7 +224,9 @@ func _test_dynamic_shadow() -> void:
 	var receiver_mat := receiver.material_override as ShaderMaterial
 	var dark := lighting.duplicate(true)
 	dark.shadow_strength = 0.0
+	manager.suppress_sources([sock])
 	FieldShadows.apply_lighting(field_node, dark)
+	manager.suppress_sources([])
 	_check("zero-strength night snapshot hides and disables the moving map",
 		not receiver.visible and viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 	FieldShadows.apply_lighting(field_node, lighting)

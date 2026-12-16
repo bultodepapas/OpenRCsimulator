@@ -13,6 +13,7 @@ var _fabric_material: ShaderMaterial
 var _moving_materials: Array[ShaderMaterial] = []
 var _pose_signature: Array = []
 var _projection_signature: Array = []
+var _cue_suppressed := false
 
 
 func setup(model: Node3D, shape: Dictionary, resolution: int = 512, antialias: int = Viewport.MSAA_DISABLED) -> void:
@@ -45,12 +46,27 @@ func _add_proxy(mesh: Mesh, fabric: bool, basket: bool) -> void:
 	_moving_materials.append(material)
 
 
+## Preserve lighting requests while RT owns the receiver. Handback can
+## happen in pre-draw, after the regular pose update for this frame.
+func set_cue_suppressed(hidden: bool) -> void:
+	_cue_suppressed = hidden
+	if hidden:
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_last_signature.clear()
+	elif not _last_request.is_empty() and _desired_shown:
+		refresh(_last_request[0], _last_request[1], _last_request[2], true)
+
+
 func _process(_delta: float) -> void:
-	if not _last_request.is_empty() and bool(_last_request[3]):
+	if not _cue_suppressed and not _last_request.is_empty() and bool(_last_request[3]):
 		refresh(_last_request[0], _last_request[1], _last_request[2], _last_request[3])
 
 
 func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> void:
+	if _cue_suppressed and shown:
+		_desired_shown = true
+		_last_request = [height, direction, opacity, shown]
+		return
 	if is_instance_valid(source) and _fabric_material != null and shown:
 		var signature: Array = []
 		for parameter: String in POSE_UNIFORMS:

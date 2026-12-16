@@ -106,7 +106,11 @@ func suppress_sources(sources: Array) -> int:
 		if hide and not _suppressed.has(projector):
 			_suppressed[projector] = receiver.layers
 			receiver.layers = 0
+			if projector is WindsockProjected:
+				projector.set_cue_suppressed(true)
 		elif not hide and _suppressed.has(projector):
+			if projector is WindsockProjected:
+				projector.set_cue_suppressed(false)
 			receiver.layers = int(_suppressed[projector])
 			_suppressed.erase(projector)
 	return _suppressed.size()
