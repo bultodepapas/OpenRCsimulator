@@ -7,7 +7,7 @@ const Archive := preload("res://workshop/creator/clearview/archive.gd")
 const Objects := preload("res://landscapes/phoenix_objects.gd")
 const Zip64 := preload("res://landscapes/phoenix_zip64.gd")
 const MAX_DESCRIPTOR := 32 * 1024 * 1024
-const MAX_MEMBER := 32 * 1024 * 1024
+const MAX_MEMBER := Zip64.MAX_MEMBER
 const MAX_ENTRIES := 20000
 const MAX_DEPTH := 16
 const MAX_POSITIONS := 4096
@@ -131,6 +131,19 @@ static func resolve_site(site: Dictionary, cancel := Callable()) -> Dictionary:
 		failed.error = "The scenery descriptor could not be read."
 		return failed
 	return _site(read.value, str(site.source), str(site.descriptor), archive, site._index)
+
+
+## Error detail only. Never use this query to authorize an actual read.
+static func member_size(site: Dictionary, member: String) -> int:
+	if member not in site.get("_members", []):
+		return -1
+	var archive = site.get("_archive")
+	if archive != null:
+		var info: Dictionary = archive.member_info(member)
+		return int(info.get("size", info.get("expanded", -1)))
+	if _is_link(member) or _is_link(member.get_base_dir()):
+		return -1
+	return FileAccess.get_size(member)
 
 
 ## The member must have been resolved during discovery for this site.
@@ -394,9 +407,11 @@ static func _cancelled(cancel: Callable) -> bool:
 
 static func _read_file(path: String, limit: int, cancel := Callable()) -> PackedByteArray:
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() <= 0 or file.get_length() > limit:
+	if file == null:
 		return PackedByteArray()
 	var length := file.get_length()
+	if length <= 0 or length > limit:
+		return PackedByteArray()
 	var data := PackedByteArray()
 	while data.size() < length:
 		if _cancelled(cancel):

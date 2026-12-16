@@ -45,6 +45,7 @@ func _run() -> void:
 		_check(from_zip.get("id") == preview.id, "ZIP and loose files publish the same preview content")
 	DirAccess.remove_absolute(zip_path)
 	_test_panel_names(file, site.panels)
+	_test_panel_limit(file, site)
 	var calls := [0]
 	var stop := func() -> bool:
 		calls[0] += 1
@@ -168,6 +169,28 @@ func _run() -> void:
 		"remove retires the installed preview")
 	DirAccess.remove_absolute(library)
 	_finish(input_dir, file)
+
+
+func _test_panel_limit(descriptor: String, site: Dictionary) -> void:
+	var path: String = site.panels[0]
+	var original := FileAccess.get_file_as_bytes(path)
+	var zip := _folder.path_join("oversize.zip")
+	var limit := Source.MAX_MEMBER
+	var panel := FileAccess.open(path, FileAccess.WRITE)
+	var resized := panel.resize(limit + 1)
+	panel.close()
+	_check(resized == OK and _zip_fixture(zip, descriptor, site.panels), "write an oversized loose and archived panel")
+	var archived := Source.scan(zip)
+	for sample: Dictionary in [site, archived.sites[0]]:
+		var refusal := Library.prepare(sample, _never_cancel)
+		_check(refusal.get("sizes") == [path.get_file(), limit + 1, limit],
+			"oversized panel identifies the member, actual bytes and ceiling")
+	DirAccess.remove_absolute(zip)
+	panel = FileAccess.open(path, FileAccess.WRITE)
+	resized = panel.resize(limit)
+	panel.close()
+	_check(resized == OK and Source.read_member(site, path, limit).size() == limit, "exactly the allowed panel bytes can be read")
+	_write(path, original)
 
 
 func _test_panel_names(template: String, panels: Array) -> void:

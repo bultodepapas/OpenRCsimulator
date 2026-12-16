@@ -268,7 +268,10 @@ func _process(_delta: float) -> void:
 	var error := str(result.get("error", ""))
 	if not error.is_empty():
 		var message := tr(error)
-		_status.text = message % result.panel if result.has("panel") else message
+		if result.has("sizes"):
+			_status.text = message % result.sizes
+		else:
+			_status.text = message % result.panel if result.has("panel") else message
 	elif _job == "install":
 		_installed_sites = Library.entries(library_root)
 		if not _preview.is_empty():

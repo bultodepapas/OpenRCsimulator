@@ -6,7 +6,8 @@ their contents. Select a result to load its six faces. Drag to look
 around if the seams match, or use the numbered buttons to inspect the individual faces. Choose
 **Install preview** to keep the scenery in the local library. Installed previews reopen even if the
 source folder is disconnected. Removal asks for confirmation. Preview conversion uses up to
-1024 pixels per face and rejects source panels that exceed the decoder's size limits.
+1024 pixels per face. Each source panel can be up to 32 MiB (33,554,432 bytes) before image decoding.
+For ZIP members this limit applies to the extracted file. Image dimensions and formats are checked separately.
 
 For the calibrated revisions of Airfield, Aircraft Carrier X98, Frönäs, Farmland and Aero Club
 Dolores, install the preview and choose **Fly calibrated runway**. The importer verifies the site's

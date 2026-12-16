@@ -14528,3 +14528,6 @@ msgstr "中断したレッスン：%d"
 
 msgid "Preview only. This airplane cannot start on this runway. Choose another airplane."
 msgstr "プレビューのみ。この機体はこの滑走路から開始できません。別の機体を選んでください。"
+
+msgid "%s is %d bytes. Maximum per panel is %d bytes."
+msgstr "%s は %d バイトです。パネルごとの上限は %d バイトです。"

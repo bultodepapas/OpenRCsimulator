@@ -15278,3 +15278,6 @@ msgstr "Прерванные уроки: %d"
 
 msgid "Preview only. This airplane cannot start on this runway. Choose another airplane."
 msgstr "Только просмотр. Этот самолёт не может стартовать с этой полосы. Выберите другой самолёт."
+
+msgid "%s is %d bytes. Maximum per panel is %d bytes."
+msgstr "Размер %s — %d байт. Предел для одной панели — %d байт."

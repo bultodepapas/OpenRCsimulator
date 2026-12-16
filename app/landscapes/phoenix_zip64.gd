@@ -7,7 +7,7 @@ const Archive := preload("res://workshop/creator/clearview/archive.gd")
 const Deflate := preload("res://workshop/creator/clearview/deflate.gd")
 const MAX_ENTRIES := 20000
 const MAX_DIRECTORY := 16 * 1024 * 1024
-const MAX_MEMBER := 32 * 1024 * 1024
+const MAX_MEMBER := Archive.MAX_MEMBER
 const MAX_NAME := 1024
 const CP437 := "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ "
 

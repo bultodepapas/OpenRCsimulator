@@ -5,7 +5,7 @@ const Source = preload("res://landscapes/phoenix_source.gd")
 const Images = preload("res://landscapes/phoenix_images.gd")
 const ROOT := "user://landscapes/phoenix"
 const PANEL_EDGE := 1024
-const PANEL_LIMIT := 64 * 1024 * 1024
+const PANEL_LIMIT := Source.MAX_MEMBER
 const PNG_LIMIT := 5 * 1024 * 1024
 const SCHEMA := 1
 const ID_LENGTH := 64
@@ -25,7 +25,7 @@ static func prepare(site: Dictionary, cancelled: Callable) -> Dictionary:
 		return {error = "Six panorama panels are required."}
 	var descriptor_hash := str(site.descriptor_sha256)
 	if not resolved_on_demand:
-		var descriptor := Source.read_member(site, str(site.descriptor), 32 * 1024 * 1024, cancelled)
+		var descriptor := Source.read_member(site, str(site.descriptor), Source.MAX_DESCRIPTOR, cancelled)
 		if cancelled.call():
 			return {error = "Cancelled."}
 		if descriptor.is_empty():
@@ -41,6 +41,10 @@ static func prepare(site: Dictionary, cancelled: Callable) -> Dictionary:
 		if cancelled.call():
 			return {error = "Cancelled."}
 		if data.is_empty():
+			var size := Source.member_size(site, panels[index])
+			if size > PANEL_LIMIT:
+				return {error = "%s is %d bytes. Maximum per panel is %d bytes.",
+					sizes = [str(panels[index]).get_file(), size, PANEL_LIMIT]}
 			return {error = "Panorama panel %d is missing or exceeds the import limit.", panel = index + 1}
 		var image := Images.decode_panel(data, PANEL_EDGE, cancelled)
 		if cancelled.call():

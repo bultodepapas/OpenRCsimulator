@@ -14067,3 +14067,6 @@ msgstr "Lecciones interrumpidas: %d"
 
 msgid "Preview only. This airplane cannot start on this runway. Choose another airplane."
 msgstr "Solo vista previa. Este avión no puede arrancar en esta pista. Elige otro avión."
+
+msgid "%s is %d bytes. Maximum per panel is %d bytes."
+msgstr "%s ocupa %d bytes. El máximo por panel es de %d bytes."
