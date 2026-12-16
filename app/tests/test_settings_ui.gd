@@ -148,6 +148,13 @@ func _run() -> void:
 		_check("default Settings category %d fits without scrolling" % category,
 			not default_settings._scroll.get_v_scroll_bar().visible,
 			"surface=%s body=%s page=%s" % [default_settings._surface.size, default_settings._scroll.size, default_settings._pages[category].size])
+	UiInput.set_gamepad(15)
+	default_settings._category_buttons[0].grab_focus()
+	await _tap_joy(test_viewport, JOY_BUTTON_A, 15)
+	await _tap_joy(test_viewport, JOY_BUTTON_DPAD_DOWN, 15)
+	_check("D-pad enters the selected Display page from its tab",
+		default_settings._pages[0].is_ancestor_of(test_viewport.gui_get_focus_owner()))
+	UiInput.isolate_joypads()
 	default_settings._show_category(3)
 	await process_frame
 	await process_frame

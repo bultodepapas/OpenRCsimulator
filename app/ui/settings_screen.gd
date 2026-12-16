@@ -319,7 +319,8 @@ func _build() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.focus_mode = Control.FOCUS_ALL
+	# Let directional focus enter the page. The scroll container can follow it without taking it.
+	_scroll.focus_mode = Control.FOCUS_NONE
 	_layout_shell.add_child(_scroll)
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
