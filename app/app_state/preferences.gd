@@ -99,12 +99,23 @@ const DEFAULTS := {
 ## could not be preserved) and `note` (what happened to an unusable file, "" when all is well).
 static func load_from(path: String, starting_home := false) -> Dictionary:
 	var lock_error := PreferencesFile._acquire(path)
+	# Only at startup, allow a short concurrent publication to finish. Never reclaim a lock.
+	if starting_home and lock_error == ERR_BUSY:
+		for delay: int in [2, 4, 8]:
+			OS.delay_msec(delay)
+			lock_error = PreferencesFile._acquire(path)
+			if lock_error != ERR_BUSY:
+				break
 	if lock_error != OK:
 		var unavailable := DEFAULTS.duplicate(true)
 		unavailable.writable = false
+		unavailable.check_updates = false
 		unavailable.note = "Settings are in use or unavailable. Saved settings were kept."
 		return unavailable
 	var loaded := _load_locked(path)
+	# A protected or unreadable profile is not a first launch. Manual checks remain available.
+	if not loaded.writable:
+		loaded.check_updates = false
 	if starting_home:
 		_resolve_home_sky(path, loaded)
 	PreferencesFile._release(path)
@@ -142,6 +153,9 @@ static func _load_locked(path: String) -> Dictionary:
 	var cfg := ConfigFile.new()
 	var schema: Variant = cfg.get_value("meta", "schema", -1) if cfg.load(path) == OK else -1
 	if typeof(schema) != TYPE_INT or schema < 1:
+		prefs.check_updates = false
+		if not prefs.writable:
+			return prefs
 		var preserved := BadSettingsBackup.preserve(path)
 		var backup: String = preserved.backup
 		var err: int = preserved.error
@@ -169,8 +183,7 @@ static func _load_locked(path: String) -> Dictionary:
 	if prefs.first_flight_hint_seen and prefs.first_flight_hints.is_empty():
 		prefs.first_flight_hints = {"airplane/keyboard": true, "rotorcraft/keyboard": true}
 	var check_updates: Variant = cfg.get_value("updates", "check", DEFAULTS.check_updates)
-	if typeof(check_updates) == TYPE_BOOL:
-		prefs.check_updates = check_updates
+	prefs.check_updates = typeof(check_updates) == TYPE_BOOL and check_updates
 	var update_channel: Variant = cfg.get_value("updates", "channel", DEFAULTS.update_channel)
 	if typeof(update_channel) == TYPE_STRING and update_channel in ["", "stable", "preview"]:
 		prefs.update_channel = update_channel
