@@ -23,6 +23,7 @@ const WeatherSettings := preload("res://physics/wind_config.gd")
 const UpdateCheck := preload("res://app_state/update_check.gd")
 const TARGET_FLIGHT_TIME_S: float = 1.5
 const FLIGHT_PREFERENCES_PATH: String = "user://capture_ui_flight_settings.cfg"
+const INTERACTIVE_PREFERENCES_PATH: String = "user://capture_ui_interactive_settings.cfg"
 const WEATHER_PREFERENCES_PATH: String = "user://capture_ui_weather_settings.cfg"
 const FLIGHT_LOADING_TIMEOUT_MSEC: int = 100000 # inside capture.sh's 120 s Pause/Hint process bound
 
@@ -113,8 +114,7 @@ func _run() -> void:
 	if screen == "flight":
 		# The capture still follows the interactive route: no CLI args reach app_root, and the real Home Fly button
 		# emits its normal signal. A private settings file fixes language and suppresses only the first-flight hint.
-		var prefs: Dictionary = Preferences.DEFAULTS.duplicate()
-		prefs.language = lang
+		var prefs: Dictionary = _capture_preferences(lang)
 		prefs.first_flight_hint_seen = true
 		prefs.aircraft = aircraft
 		prefs.start_choice = start_choice
@@ -236,8 +236,7 @@ func _run() -> void:
 		visual_state = flight.call("capture_evidence")
 		route = "interactive-home-fly"
 	elif screen == "weather":
-		var prefs: Dictionary = Preferences.DEFAULTS.duplicate(true)
-		prefs.language = lang
+		var prefs: Dictionary = _capture_preferences(lang)
 		prefs.first_flight_hint_seen = true
 		prefs.weather_config = WeatherPresets.preset(weather_preset) if weather_preset != "" else WeatherPresets.preset("turbulent")
 		if prefs.weather_config.is_empty():
@@ -303,42 +302,37 @@ func _run() -> void:
 			await process_frame # let the error row reduce the body before asking scroll-follow to expose the focused field
 		focus_control.grab_focus()
 		route = "interactive-home-weather"
-	elif screen == "help" or screen == "hint":
-		app = _new_app(PackedStringArray(), "user://capture_ui_hint_settings.cfg")
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://capture_ui_hint_settings.cfg")) # first flight: the hint shows
+	elif screen in ["help", "hint", "pause"]:
+		# Start every route from a known private profile, including the unseen first-flight hint.
+		var prefs_error: Error = Preferences.save_to(INTERACTIVE_PREFERENCES_PATH, _capture_preferences(lang))
+		if prefs_error != OK:
+			push_error("Cannot write interactive capture preferences: %s" % error_string(prefs_error))
+			quit(1)
+			return
+		app = _new_app(PackedStringArray(), INTERACTIVE_PREFERENCES_PATH)
 		root.add_child(app)
 		await process_frame
 		await process_frame # Home drawn once before it is freed, as in the interactive route
 		TranslationServer.set_locale(lang)
 		if screen == "help":
 			app.call("open_help", app.get("home").get("help_button"))
+			route = "interactive-home-help"
 		else:
+			if screen == "pause":
+				print("UI_PAUSE load msec=", Time.get_ticks_msec())
 			app.call("start_flight")
 			flight = await _await_staged_flight(app)
 			if flight == null:
 				quit(1)
 				return
+			if screen == "pause":
+				RenderingServer.frame_post_draw.connect(_first_flight_drawn, CONNECT_ONE_SHOT)
 			await create_timer(1.0).timeout
-			route = "interactive-home-fly-first-flight-hint"
-		if screen == "help":
-			route = "interactive-home-help"
-	elif screen == "pause":
-		# The real app: Home, Fly, one second of flight, then the pause menu over the frozen flight.
-		app = _new_app(PackedStringArray(), "user://capture_ui_settings.cfg") # never the player's own settings
-		root.add_child(app)
-		await process_frame
-		await process_frame
-		TranslationServer.set_locale(lang)
-		print("UI_PAUSE load msec=", Time.get_ticks_msec())
-		app.call("start_flight")
-		flight = await _await_staged_flight(app)
-		if flight == null:
-			quit(1)
-			return
-		RenderingServer.frame_post_draw.connect(_first_flight_drawn, CONNECT_ONE_SHOT)
-		await create_timer(1.0).timeout
-		app.call("open_pause")
-		route = "interactive-home-fly-pause"
+			if screen == "pause":
+				app.call("open_pause")
+				route = "interactive-home-fly-pause"
+			else:
+				route = "interactive-home-fly-first-flight-hint"
 	else:
 		if not "--no-scene" in args:
 			home_field = HomeScene.new(aircraft)
@@ -387,6 +381,10 @@ func _run() -> void:
 		visual_state = flight.call("capture_evidence")
 		visual_state["route"] = "live-input-snapshot" # CLI-style physics-fixed would misstate this interactive state.
 
+	if flight != null and visual_state.get("sky", {}).get("config", {}).get("preset") != "classic":
+		push_error("Interactive flight capture did not use the fixed classic sky")
+		quit(1)
+		return
 	await process_frame
 	await process_frame # deferred initial focus, then a frame drawn with it
 	await RenderingServer.frame_post_draw
@@ -570,6 +568,14 @@ func _await_staged_flight(app: Node) -> Node:
 		push_error("Home Fly did not finish loading the flight scene: loading=%s" % str(app.get("last_flight_loading")))
 		return null
 	return flight
+
+
+func _capture_preferences(lang: String) -> Dictionary:
+	var prefs: Dictionary = Preferences.DEFAULTS.duplicate(true)
+	prefs.language = lang
+	# Home otherwise rolls a new sky on every launch, even with saved flight preferences.
+	prefs.random_sky_on_start = false
+	return prefs
 
 
 func _new_app(user_args: PackedStringArray, preferences_path: String) -> Node:
