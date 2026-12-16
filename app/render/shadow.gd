@@ -128,11 +128,8 @@ static func create(parent: Node3D, cue_override: String = "auto") -> MeshInstanc
 	return m
 
 
-## Bind the built model without modifying its meshes, materials or hinges.
-## A precomputed shape is valid only for the same unchanged neutral model (e.g. a static Home preview).
-## Only an explicitly admitted stock flight context may select the qualified aircraft proxy.
-## Cached Home geometry and callers without that context retain full collection.
-static func bind_model(shadow: MeshInstance3D, model: Node3D, shape: Dictionary = {}, proxy_context: Dictionary = {}, cue_override: String = "auto") -> void:
+## Retire a previous source even if its replacement is not ready to draw.
+static func unbind_model(shadow: MeshInstance3D) -> void:
 	var policy := shadow.get_meta("shadow_cue_policy", null) as _CuePolicy
 	if policy != null:
 		policy.clear_pending()
@@ -140,6 +137,16 @@ static func bind_model(shadow: MeshInstance3D, model: Node3D, shape: Dictionary 
 	if old != null:
 		shadow.remove_child(old)
 		old.queue_free()
+	shadow.remove_meta("projected_shadow_geometry")
+
+
+## Bind the built model without modifying its meshes, materials or hinges.
+## A precomputed shape is valid only for the same unchanged neutral model (e.g. a static Home preview).
+## Only an explicitly admitted stock flight context may select the qualified aircraft proxy.
+## Cached Home geometry and callers without that context retain full collection.
+static func bind_model(shadow: MeshInstance3D, model: Node3D, shape: Dictionary = {}, proxy_context: Dictionary = {}, cue_override: String = "auto") -> void:
+	unbind_model(shadow)
+	var policy := shadow.get_meta("shadow_cue_policy", null) as _CuePolicy
 	var mode := AircraftShadowProxy.requested()
 	if shape.is_empty():
 		if AircraftShadowProxy.qualified(model, proxy_context):

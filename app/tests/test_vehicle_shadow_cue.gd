@@ -74,6 +74,10 @@ func _vehicle_cue() -> void:
 	cue._process(0.0)
 	_check("SA-08: Auto keeps the vehicle on native shadows and collects nothing",
 		not cue.carrier.visible and cue.carrier.get_node_or_null("ProjectedShadow") == null)
+	_select("projected", "off")
+	cue._process(0.0)
+	_check("Off leaves the model and rotor geometry uncollected", cue._bound == null
+		and not cue.carrier.has_meta("projected_shadow_geometry") and not rotor.has_meta(Projected.ROTOR_META))
 	_select("projected")
 	cue._process(0.0)
 	var projected: Node = cue.carrier.get_node_or_null("ProjectedShadow")
@@ -101,14 +105,22 @@ func _vehicle_cue() -> void:
 	cue._process(0.0)
 	_check("SA-08: the saved Off cue hides the vehicle cue", not cue.carrier.visible
 		or float((cue.carrier.material_override as StandardMaterial3D).albedo_color.a) == 0.0)
-	_select("projected")
 	var replacement := Node3D.new()
 	host.add_child(replacement)
 	_box(replacement, "Hull", Vector3(4, 1, 8), Vector3.ZERO)
 	cue.set_vehicle(replacement)
 	cue._process(0.0)
+	_check("replacement while Off retires the old source and defers the new one", cue._bound == null
+		and not cue.carrier.has_meta("projected_shadow_geometry") and not cue.carrier.has_node("ProjectedShadow"))
+	replacement.visible = false
+	_select("projected", "vertical")
+	cue._process(0.0)
+	_check("hidden replacement still defers collection", cue._bound == null)
+	replacement.visible = true
+	cue._process(0.0)
 	projected = cue.carrier.get_node_or_null("ProjectedShadow")
-	_check("SA-08: a replaced vehicle visual is rebound", projected != null and projected.get("source") == replacement)
+	_check("SA-08: a replaced vehicle visual is rebound", projected != null and projected.get("source") == replacement
+		and projected.receiver.visible and is_equal_approx(projected.receiver_height, 1.5 + Spec.SHADOW.height))
 	replacement.visible = false
 	cue._process(0.0)
 	_check("SA-08: a hidden vehicle hides its cue", not cue.carrier.visible)
@@ -122,7 +134,10 @@ func _helicopter_rotors() -> void:
 		return
 	var host := Node3D.new()
 	root.add_child(host)
+	_select("projected", "vertical")
+	host.add_child(heli.root)
 	var cue := VehicleShadowCue.attach(host, heli.root, {}, Callable(), VehicleShadowCue.helicopter_rotors(heli))
+	cue._process(0.0)
 	var static_rotor := 0
 	var blades := 0
 	for entry: Dictionary in Projected.mesh_entries(heli.root):
@@ -138,8 +153,7 @@ func _helicopter_rotors() -> void:
 	_check("SA-19: helicopter rotor meshes enter only as live blade parts, never the static silhouette",
 		static_rotor == 0 and blades > 0 and not Projected.mesh_entries(heli.root).is_empty(),
 		"%d static rotor meshes, %d blades" % [static_rotor, blades])
-	host.free() # also frees the cue
-	heli.root.free()
+	host.free() # also frees the cue and model
 
 
 func _run() -> void:

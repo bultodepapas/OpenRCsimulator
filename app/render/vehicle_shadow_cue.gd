@@ -17,6 +17,7 @@ var vehicle: Node3D
 var lighting: Dictionary = {}
 ## Render x, z -> terrain y (NAN when unknown); invalid keeps the historical flat field.
 var ground_height := Callable()
+var _rotors: Array = []
 var _bound: Node3D = null
 var _stock_vehicle_id := ""
 var _extent := Vector2.ZERO
@@ -52,19 +53,24 @@ static func active() -> bool:
 func set_vehicle(vehicle_root: Node3D, rotors: Array = [], stock_vehicle_id := "") -> void:
 	vehicle = vehicle_root
 	_stock_vehicle_id = stock_vehicle_id
-	for node: Variant in rotors:
-		if node is Node3D and is_instance_valid(node):
-			Projected.tag_rotor(node as Node3D)
+	_rotors = rotors.duplicate()
+	if _bound != null or carrier.has_meta("projected_shadow_geometry"):
+		carrier.visible = false
+		Shadow.unbind_model(carrier)
 	_bound = null
 
 
 func _process(_delta: float) -> void:
-	var drawn := active() and is_instance_valid(vehicle) and vehicle.is_visible_in_tree()
+	var drawn := active() and ShadowSettings.aircraft_cue() != "off" and is_instance_valid(vehicle) \
+			and vehicle.is_visible_in_tree() and is_visible_in_tree()
 	if not drawn:
 		if carrier.visible:
 			carrier.visible = false
 		return
 	if _bound != vehicle:
+		for node: Variant in _rotors:
+			if is_instance_valid(node) and node is Node3D:
+				Projected.tag_rotor(node as Node3D)
 		_extent = Shadow.model_extent(vehicle)
 		Shadow.bind_model(carrier, vehicle, {}, {stock_session = not _stock_vehicle_id.is_empty(),
 			stock_vehicle_id = _stock_vehicle_id})
@@ -73,7 +79,7 @@ func _process(_delta: float) -> void:
 	var cue := ShadowSettings.aircraft_cue()
 	var strength := Shadow.cue_strength("auto", Atmosphere.shadow_strength(lighting))
 	var direction := Atmosphere.shadow_direction(lighting)
-	carrier.visible = cue != "off" and strength > 0.0
+	carrier.visible = strength > 0.0
 	# Terrain queries only for a cue that will draw.
 	var receiving := Shadow.receiving_ground(pose.origin, Vector3.UP if cue == "vertical" else direction,
 		ground_height if carrier.visible else Callable(), maxf(_extent.x, _extent.y))
