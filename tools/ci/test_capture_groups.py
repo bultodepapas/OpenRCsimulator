@@ -487,6 +487,10 @@ class CaptureGroupsTests(unittest.TestCase):
         checkers = [Path(call[1]).name for call in new_calls if call[0] == 'python3'
                     and Path(call[1]).name not in ('capture_runner.py', '-')]
         self.assertEqual(checkers, EXPECTED_CHECKERS)
+        fixed = [call for call in new_calls if "--fixed-fps" in call]
+        self.assertCountEqual([call[-1] for call in fixed], ["--screen=pause", "--screen=hint"] * 2)
+        for call in fixed:
+            self.assertEqual(call[call.index("--fixed-fps") + 1], "20")
         self.assertEqual(sum(call[0] == 'python3' and Path(call[1]).name == 'capture_runner.py'
                              for call in new_calls), len(EXPECTED_IMAGES))
         self.assertEqual((new_out / 'timings.tsv').read_text().splitlines()[-1].split('\t')[0], 'scenario')
