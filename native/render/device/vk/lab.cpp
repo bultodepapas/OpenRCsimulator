@@ -833,7 +833,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 if (!feed->rendered(std::cout,stamp,required,worldDraws,eyeDraws,ground,actorDraws,audit ? colorBytes : 0))
                     throw std::runtime_error("unexpected flight completion stamp");
                 if (keyboard) {
-                    feed->controller().pollWindow();
+                    // Drain startup focus changes before arming the first
+                    // command, even if the first fence completed immediately.
+                    if (stamp==1) pump();
+                    else feed->controller().pollWindow();
                     feed->armPilot();
                 }
                 continue;

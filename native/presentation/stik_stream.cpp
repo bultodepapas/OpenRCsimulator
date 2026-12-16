@@ -127,8 +127,12 @@ bool FlightInput::next(std::istream& input, Fixture& model, std::ostream& notice
         case Record::end: return false;
         case Record::replaced: ++replaced; continue;
         case Record::pose:
-            if (replaced) notices << "coalesced=" << replaced << " input=" << request
-                                  << " operation=" << operation << " tick=" << tick << '\n';
+            if (replaced) {
+                if (wreck && wreck->visualFrame)
+                    notices << "coalesced_visual=" << replaced << " visual_frame=" << wreck->visualFrame;
+                else notices << "coalesced=" << replaced;
+                notices << " input=" << request << " operation=" << operation << " tick=" << tick << '\n';
+            }
             return true;
         }
     }
@@ -536,6 +540,26 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         const auto plan = layout->resolve(hit,pose.broken,local);
         incoming->scheduled = plan.scheduled;
         incoming->released = plan.at(double(frame)/impact::visualHz);
+        // Keep the first moving frame, controls and both sides of every
+        // ownership change. Only skip mesh emission when the next complete
+        // packet differs solely by a consecutive age. advance() still
+        // integrates every intervening contact and release at fixed cadence.
+        // Limit the extra integration before returning to the window pump
+        // to a group of 16 ages. A source gap can itself be larger.
+        if (buffered && update && motion && frame>wreck->visualFrame && wreck->visualFrame &&
+            frame-wreck->visualFrame<16 &&
+            frame<impact::lastMotionFrame && id==request && nextEdit==ViewEdit::Default &&
+            edit==ViewEdit::Default && incoming->released==wreck->released &&
+            plan.at(double(frame+1)/impact::visualHz)==incoming->released) {
+            const std::string age=" "+kind.substr(0,1)+std::to_string(frame)+" ";
+            std::string next(buffer);
+            const auto pos=next.find(age);
+            if (pos!=std::string::npos) {
+                next.replace(pos+2,age.size()-3,std::to_string(frame+1));
+                next.push_back('\n');
+                if (next.size()<=512 && buffered().starts_with(next)) return Record::replaced;
+            }
+        }
         if (update && (motion ? frame==wreck->visualFrame || wreck->launch->sleeping :
                                   incoming->released==wreck->released)) {
             // No body has moved or changed ownership in this interval.

@@ -160,6 +160,14 @@ def rigid_recovery(program, reader, asset, policy):
     recovery(reader,asset,wires)
     if policy=="--articulated":
         subprocess.run([reader,asset,"--mesh-recovery"],input="".join(wires),text=True,check=True,timeout=30)
+        # Continue the restored wreck through rest. Keep the complete
+        # visual queue, plus all control boundaries, for the two readers.
+        tape = script.removesuffix("C11 reset\n")+"C11 resume\n"+"V\n"*(1920-84)+"C12 reset\n"
+        run = subprocess.run(args,input=tape,capture_output=True,text=True,check=True,timeout=15)
+        replay(program,digest,run.stderr,run.stdout.splitlines())
+        dense = [s for s in run.stdout.splitlines(True)
+                 if s.startswith(("STIKD","STIKV")) or s.split()[1] in ("0","8","12")]
+        subprocess.run([reader,asset,"--visual-backlog"],input="".join(dense),text=True,check=True,timeout=45)
 
 
 def cpu(program, reader, asset):

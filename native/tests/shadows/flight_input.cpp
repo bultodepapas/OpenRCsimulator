@@ -164,6 +164,36 @@ void articulated(const char* path) {
     std::istringstream input(start+packet);
     require(off.next(input,clear,std::cout) && off.next(input,clear,std::cout) &&
             clear.frames==model.frames && clear.indices==model.indices && clear.current==PoseBounds{});
+
+    // Keep an unbuffered reference through the decimal age transition.
+    auto visual=[&](unsigned age,unsigned request=1) {
+        return "STIKVA "+std::to_string(request)+" 1 1 2 1 s"+std::to_string(age)+" 92 0 @"+data+" "+tag+"\n";
+    };
+    std::string bytes;
+    for (unsigned i=1; i<=11; ++i) bytes+=visual(i);
+    bytes+=visual(11,2)+visual(12,3)+visual(14,3)+visual(15,3);
+    std::istringstream pending(bytes), all(bytes);
+    std::ostringstream notices;
+    auto next=[&] {
+        return feed.next(pending,model,notices,[&]{return std::string_view(bytes).substr(size_t(pending.tellg()));});
+    };
+    for (unsigned age : {1,11,11,12,15}) {
+        require(next() && feed.impact()->visualFrame==age);
+        do { require(off.next(all,clear,std::cout)); } while (off.impact()->visualFrame<age);
+        require(model.frames==clear.frames && model.indices==clear.indices && model.map==clear.map &&
+                feed.impact()->launch->frame==age && feed.reusesPose()==off.reusesPose());
+    }
+    require(!next() && notices.str()=="coalesced_visual=9 visual_frame=11 input=1 operation=2 tick=1\n"
+                                     "coalesced_visual=1 visual_frame=15 input=3 operation=2 tick=1\n");
+    auto bad=visual(17,3);
+    bad[bad.size()-2]='!';
+    bytes=visual(16,3)+bad+visual(18,3);
+    pending.clear();
+    pending.str(bytes);
+    require(next() && feed.impact()->visualFrame==16);
+    bool rejected=false;
+    try { next(); } catch (const std::runtime_error&) { rejected=true; }
+    require(rejected && feed.impact()->visualFrame==16);
 }
 
 void backlog(const char* path) {
@@ -577,6 +607,63 @@ void resumePose(const char* path) {
     measure(feed,model,1,"--contacts");
 }
 
+void visualBacklog(const char* path) {
+    std::ostringstream stream;
+    stream << std::cin.rdbuf();
+    const auto bytes = stream.str();
+    for (auto ground : {WreckGround::PreparedBox,WreckGround::PosedMesh}) {
+        FlightInput grouped(path,false,true,true,ground), reference(path,false,false,true,ground);
+        Fixture model,clear;
+        std::istringstream pending(bytes), all(bytes);
+        std::ostringstream notices;
+        unsigned largest=0, changes=0, skipped=0;
+        bool finalAge=false, sleep=false;
+        auto buffered = [&] { return std::string_view(bytes).substr(size_t(pending.tellg()),65536); };
+        while (grouped.next(pending,model,notices,buffered)) {
+            const auto end=pending.tellg();
+            unsigned count=0;
+            do {
+                const auto mask=reference.impact() ? reference.impact()->released : 0;
+                const auto request=reference.requestId();
+                require(reference.next(all,clear,notices) && ++count<=16);
+                if (reference.impact() && mask!=reference.impact()->released) {
+                    require(count==1 && all.tellg()==end);
+                    ++changes;
+                }
+                if (request!=reference.requestId()) require(count==1 && all.tellg()==end);
+            } while (all.tellg()<end);
+            largest=std::max(largest,count);
+            skipped+=count-1;
+            if (all.tellg()!=end || grouped.requestId()!=reference.requestId() ||
+                bool(grouped.impact())!=bool(reference.impact()) || model.frames!=clear.frames ||
+                model.indices!=clear.indices || model.surfaces!=clear.surfaces || model.map!=clear.map)
+                throw std::runtime_error("wreck output mismatch at byte "+std::to_string(end));
+            if (grouped.impact()) {
+                if (*grouped.impact()->launch!=*reference.impact()->launch)
+                    throw std::runtime_error("wreck motion mismatch at byte "+std::to_string(end));
+                const auto& state=*grouped.impact()->launch;
+                if (state.frame==shadows::impact::lastMotionFrame) {
+                    finalAge=true;
+                    sleep=state.sleeping;
+                    if (!sleep) for (unsigned i=0; i<state.bodies.size(); ++i) {
+                        const auto& body=state.bodies[i];
+                        const auto& v=body.velocity;
+                        const auto& w=body.angular;
+                        if (body.kg) std::cout << "final group=" << i << " m/s=" << std::hypot(v[0],v[1],v[2])
+                            << " rad/s=" << std::hypot(w[0],w[1],w[2]) << " contacts=" << state.contacts[1][i] << '\n';
+                    }
+                }
+            }
+        }
+        std::cout << "wreck backlog, skipped=" << skipped << " ownership changes=" << changes
+                  << " sleeping=" << sleep << " largest=" << largest << '\n';
+        // The prepared reference sleeps within eight seconds. A mesh
+        // can still be moving at cutoff. Require equal states either way.
+        require(finalAge && largest==16 && changes==9 && skipped>700 && (sleep || ground==WreckGround::PosedMesh) &&
+                grouped.requestId()==12 && !grouped.impact() && !reference.next(all,clear,notices));
+    }
+}
+
 void breakup(const char* path) {
     FlightInput feed(path);
     Fixture model;
@@ -605,6 +692,10 @@ void breakup(const char* path) {
 
 int main(int argc, char** argv) try {
     const std::string_view mode = argc==3 ? argv[2] : "";
+    if (mode=="--visual-backlog") {
+        visualBacklog(argv[1]);
+        return 0;
+    }
     if (mode=="--measure" || mode=="--probe" || mode=="--contacts" || mode=="--clearance" || mode=="--mesh-floor") {
         const bool moving = mode!="--measure";
         FlightInput feed(argv[1],false,true,moving,

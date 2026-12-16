@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -15,9 +16,11 @@ from replay_trace import identity
 from window_clock import calibrate
 
 
-def check(program, digest, journal, text, bounds):
+def check(program, digest, journal, text, bounds, off=False):
     marker = "Metal API Validation Enabled" if bounds else "Khronos validation active with synchronization"
-    require(marker in text and "pilot_source=scripted" in text and "mode=flight-contact-mesh" in text and
+    mode = "flight-off-mesh" if off else "flight-contact-mesh"
+    require(marker in text and "pilot_source=scripted" in text and f"mode={mode} " in text and
+            ("shadow_maps=0 shadow_bytes=0 camera_depth=D32F" in text) == off and
             not re.search("MTLDebug|Metal Validation|VUID-|Validation Error|SYNC-HAZARD|pilot_hold=", text),
             "invalid rehearsal")
     poses = []
@@ -39,7 +42,12 @@ def check(program, digest, journal, text, bounds):
     for frame, draw in zip(receipts, draws):
         request = int(frame["input"])
         require(draw["readback_bytes"] == "0" and draw["color_targets"] == "1" and
-                draw["caster_draws"] == draw["ground_draws"], "unexpected pilot draw")
+                int(draw["eye_draws"]) > 1, "unexpected pilot draw")
+        if off:
+            require(draw["caster_draws"] == draw["depth_source"] == "0" and "ground_draws" not in draw,
+                    "shadow work while disabled")
+        else:
+            require(draw["caster_draws"] == draw["ground_draws"], "missing ground shadows")
         seen.setdefault(request, (frame, draw))
     require({3, 6, 7, 8, 9, 10, 11, 13, 15, 18, 19, 20, 21, 23, 24} <= first.keys(),
             "missing displayed command")
@@ -53,26 +61,27 @@ def check(program, digest, journal, text, bounds):
             require(frame["visual_frame"] == saved["visual_frame"], "changed held wreck age")
     require(int(saved["visual_frame"]) > 0 and int(seen[11][0]["visual_frame"]) > int(saved["visual_frame"]),
             "restored motion froze")
-    require(seen[9][1]["depth_source"] == seen[9][0]["rendered"] == seen[10][1]["depth_source"] and
-            seen[10][1]["caster_draws"] == "0" and int(seen[9][1]["caster_draws"]) > 0,
-            "wrong checkpoint depth")
+    if not off:
+        require(seen[9][1]["depth_source"] == seen[9][0]["rendered"] == seen[10][1]["depth_source"] and
+                seen[10][1]["caster_draws"] == "0" and int(seen[9][1]["caster_draws"]) > 0,
+                "wrong checkpoint depth")
     require(seen[19][0]["tick"] == seen[21][0]["tick"] and
             int(seen[23][0]["tick"]) > int(seen[21][0]["tick"]) and
             all(seen[i][0]["tick"] == "0" and "roster" not in seen[i][0] for i in (8, 13, 20, 24)),
             "lost intact restore or reset")
     label = "Metal display" if bounds else "Vulkan viewer receipt only"
-    print("PASS scripted recovery", label, len(results), "frames", len(poses), "publications")
+    print("PASS scripted recovery", mode, label, len(results), "frames", len(poses), "publications")
     print("dispatch upper bounds in ms", {i: round(ns/1e6, 3) for i, ns in first.items()})
 
 
-def run(prefix, directory, panel):
+def run(prefix, directory, panel, off=False):
     prefix = prefix.resolve(strict=True)
     directory = directory.resolve()
     directory.mkdir()
     program = prefix/"bin/stik_stream"
     digest = identity(program)
     journal, log = directory/"flight", directory/"window.log"
-    command = [prefix/"bin/shadow_lab", prefix/"share/openrc/stik.asset", "flight-contact-mesh",
+    command = [prefix/"bin/shadow_lab", prefix/"share/openrc/stik.asset", "flight-off-mesh" if off else "flight-contact-mesh",
                "--pilot-rehearsal="+str(program), "--journal="+str(journal)]
     env = dict(os.environ)
     if panel:
@@ -85,7 +94,7 @@ def run(prefix, directory, panel):
         command = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", *command]
     bounds = [calibrate()] if panel else None
     with log.open("x") as output, subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=output,
-            stderr=subprocess.STDOUT, env=env) as child:
+            stderr=subprocess.STDOUT, env=env, start_new_session=True) as child:
         try:
             deadline = time.monotonic()+25
             while child.poll() is None:
@@ -95,14 +104,18 @@ def run(prefix, directory, panel):
                 time.sleep(.25)
         finally:
             if child.poll() is None:
-                child.kill()
+                # Include the private X server, viewer and stream on timeout.
+                try:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
     if panel:
         bounds.append(calibrate())
         (directory/"clocks").write_text("".join(f"{a} {b}\n" for a, b in bounds))
     text = log.read_text()
     print(text, flush=True)
     require(child.returncode == 0, "pilot rehearsal failed")
-    check(program, digest, journal.read_bytes(), text, bounds)
+    check(program, digest, journal.read_bytes(), text, bounds, off)
 
 
 if __name__ == "__main__":
