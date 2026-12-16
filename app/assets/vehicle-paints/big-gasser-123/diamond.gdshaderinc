@@ -2,7 +2,7 @@
 // Open film meshes have no reliable second intersection. A virtual pavilion
 // supplies the far face, returning light from the sky or the opaque backdrop.
 uniform mat4 paint_to_model;
-uniform int part = 0; // fittings, film, transparent cover, GP123, propeller
+uniform int part = 0; // fittings, film, transparent cover, GP123, propeller, engine window
 uniform bool fine_detail = true;
 uniform float rotor_opacity = 1.0;
 uniform bool swept_disc = false;
@@ -62,14 +62,16 @@ void fragment() {
 	vec3 n = normalize(NORMAL);
 	vec3 axis = normalize(rest_normal);
 	vec2 uv = abs(axis.y) > max(abs(axis.x),abs(axis.z)) ? rest.xz : (abs(axis.x)>abs(axis.z) ? rest.zy : rest.xy);
-	float pitch = part == 1 ? 0.184 : (part == 2 ? 0.153 : (part == 3 ? 0.028 : 0.071));
+	// A wider, shallow table lets the opaque engine read through the cowl.
+	bool window = part == 5;
+	float pitch = window ? 0.245 : part == 1 ? 0.184 : (part == 2 ? 0.153 : (part == 3 ? 0.028 : 0.071));
 	float ridge;
 	vec3 cut = facet(uv/pitch, ridge);
 	vec3 t = cross(n, cut_axis);
 	t *= inversesqrt(max(dot(t,t), 0.0001));
 	vec3 b = cross(n,t);
 	vec3 tilt = t*cut.x + b*cut.y;
-	vec3 crown = normalize(n + tilt*(part == 2 ? 0.17 : 0.38));
+	vec3 crown = normalize(n + tilt*(window ? 0.10 : part == 2 ? 0.17 : 0.38));
 	float incidence = clamp(dot(crown,VIEW),0.0,1.0);
 	float fresnel = 0.172 + 0.828*pow(1.0-incidence,5.0);
 	vec3 inside = refract(-VIEW,crown,1.0/2.417);
@@ -93,7 +95,7 @@ void fragment() {
 		vec3 spectrum = world * (t*cut.y-b*cut.x)*0.066;
 		interior.r = mix(interior.r,reflection_field(normalize(outgoing-spectrum)).r,0.69);
 		interior.b = mix(interior.b,reflection_field(normalize(outgoing+spectrum)).b,0.69);
-		float thickness = part == 1 ? 0.07 : (part == 2 ? 0.103 : 0.027);
+		float thickness = window ? 0.009 : part == 1 ? 0.07 : (part == 2 ? 0.103 : 0.027);
 		vec2 offset = (inside.xy + pavilion.xy*0.32)*thickness;
 		offset *= vec2(PROJECTION_MATRIX[0][0],PROJECTION_MATRIX[1][1]) / max(0.36,-VERTEX.z);
 		vec2 at = SCREEN_UV+offset;
@@ -110,6 +112,7 @@ void fragment() {
 	float opacity = mix(0.37,0.84,max(tir,fresnel));
 	if (part == 2) { opacity *= 0.54; }
 	if (part == 3) { opacity = 0.86; }
+	if (window) { opacity *= mix(0.28, 0.76, rim); }
 	if (swept_disc) {
 		// Average around the shaft. Never strobe the blade facets at full RPM.
 		float ring = length(rest.xy);

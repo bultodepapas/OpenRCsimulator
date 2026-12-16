@@ -36,7 +36,8 @@ func _run() -> void:
 	_check_big_gasser_paint("blackbird", "blackbird.png")
 	_check_big_gasser_paint("fauxrari", "fauxrari.png")
 	_check_big_gasser_paint("monza", "monza.png")
-	_check_big_gasser_diamond()
+	_check_big_gasser_diamond("diamond")
+	_check_big_gasser_diamond("diamond_gp123")
 	_check_helicopter()
 	_check_inspection_layer()
 	_check_suspension()
@@ -227,14 +228,15 @@ func _check_big_gasser_paint(skin: String, atlas: String) -> void:
 	plane.free()
 
 
-func _check_big_gasser_diamond() -> void:
+func _check_big_gasser_diamond(skin: String) -> void:
 	var family := "big-gasser-123"
 	var assets := "res://assets/vehicle-paints/big-gasser-123/"
-	var paths := VehiclePaint.resource_paths(family, "diamond")
+	var metal := skin == "diamond_gp123"
+	var paths := VehiclePaint.resource_paths(family, skin)
 	check("only Diamond requests the GP123 insert", assets + "gp123.glb" in paths
 		and assets + "diamond.tres" in paths and assets + "gp123.glb" not in VehiclePaint.resource_paths(family, "monza"))
-	var built := AirplaneBuilder.build(family, NAN, {}, "diamond")
-	check("Diamond builds", not built.is_empty())
+	var built := AirplaneBuilder.build(family, NAN, {}, skin)
+	check(skin + " builds", not built.is_empty() and built.root.get_meta("vehicle_paint") == skin)
 	if built.is_empty(): return
 	var plane: Node3D = built.root
 	var engine := plane.get_node_or_null("DiamondGP123") as Node3D
@@ -248,25 +250,43 @@ func _check_big_gasser_diamond() -> void:
 		and engine.position.is_equal_approx(hub) and not built.propeller.is_ancestor_of(engine))
 	check("Diamond needs a full rebuild for parked repaint", not VehiclePaint.can_repaint(plane, family, ""))
 	var shader := load(assets + ("diamond.gdshader" if VehiclePaint.detail_enabled() else "diamond_low.gdshader")) as Shader
-	var special := {"GP123_Crystal": 3, "Helice_Nylon_Carbono": 4, "Canopy_PETG_Claro": 2, "Film_Ala": 1}
+	var special := {"Helice_Nylon_Carbono": 4, "Canopy_PETG_Claro": 2, "Film_Ala": 1}
+	var finishes := {"GP123_Cast": true, "GP123_Machined": true, "GP123_Insulators": false}
 	var wheels := 0
 	for node: MeshInstance3D in plane.find_children("*", "MeshInstance3D", true, false):
 		if node.name.begins_with("Giro_Rueda_"): wheels += 1
 		for slot in node.mesh.get_surface_count():
+			var source := node.mesh.surface_get_material(slot) as StandardMaterial3D
 			var paint := node.get_active_material(slot) as ShaderMaterial
+			if node.name == "GP123":
+				check("GP123 has original vertex colours and opaque metal or insulation", source != null
+					and source.vertex_color_use_as_albedo and source.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+					and finishes.get(source.resource_name) == (source.metallic > 0.4))
+				finishes.erase(source.resource_name)
+				if metal:
+					check("GP123 keeps the stock finish", node.get_active_material(slot) == source)
+					continue
+				check("experimental engine remains diamond", paint != null and paint.get_shader_parameter("part") == 3)
+			if node.name == "Capota_mesh":
+				check("each cowl has the intended cut", paint != null and paint.get_shader_parameter("part") == (5 if metal else 2))
 			check("diamond on %s surface %d" % [node.name, slot], paint != null and paint.shader == shader
 				and node.mesh.surface_get_material(slot) is StandardMaterial3D)
 			if paint != null and paint.resource_name in special:
 				check("diamond cut for " + paint.resource_name, paint.get_shader_parameter("part") == special[paint.resource_name])
 				special.erase(paint.resource_name)
-	check("all three wheels and special cuts present", wheels == 3 and special.is_empty())
+	check("all three wheels and special cuts present", wheels == 3 and special.is_empty() and finishes.is_empty())
 	var previous := SceneDetail._preference
+	var insert := plane.find_child("GP123", true, false) as MeshInstance3D
+	VehiclePaint.apply(plane, family, "diamond" if metal else "diamond_gp123")
+	check("switching Diamond variants changes only the finish on the same insert",
+		is_instance_valid(insert) and (insert.get_active_material(0) is ShaderMaterial) == metal)
 	SceneDetail.set_preference("low")
-	VehiclePaint.apply(plane, family, "diamond")
+	VehiclePaint.apply(plane, family, skin)
 	SceneDetail.set_preference(previous)
 	var wing := plane.find_child("Film_Ala_L_mesh", true, false) as MeshInstance3D
 	var low := wing.get_active_material(0) as ShaderMaterial
 	check("Low retains one GP123 and simplifies facets", plane.find_children("GP123", "MeshInstance3D", true, false).size() == 1
+		and (insert.get_active_material(0) is StandardMaterial3D) == metal
 		and low != null and low.shader == load(assets + "diamond_low.gdshader") and not low.get_shader_parameter("fine_detail"))
 	VehiclePaint.apply(plane, family)
 	check("leaving Diamond removes the insert and restores film", not plane.has_node("DiamondGP123")

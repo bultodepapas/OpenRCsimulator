@@ -1811,8 +1811,42 @@
 					"label": "DIAMOND · EXPERIMENTAL",
 					"materials": {},
 					"display_engine": "res://assets/vehicle-paints/big-gasser-123/gp123.glb",
+					"node_layer": "diamond",
 					"nodes": {
-						"*": {
+						"GP123": {
+							"*": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/diamond.tres",
+								"shader_part": 3
+							}
+						},
+						"Capota_mesh": {
+							"*": {
+								"shader_part": 2,
+								"render_priority": 1
+							}
+						}
+					}
+				},
+				{
+					"id": "diamond_gp123",
+					"label": "DIAMOND · GP123",
+					"materials": {},
+					"display_engine": "res://assets/vehicle-paints/big-gasser-123/gp123.glb",
+					"node_layer": "diamond",
+					"nodes": {
+						"Capota_mesh": {
+							"*": {
+								"shader_part": 5,
+								"render_priority": 1
+							}
+						}
+					}
+				}
+			],
+			"layers": {
+				"diamond": {
+					"nodes": {
+						"*_mesh": {
 							"*": {
 								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/diamond.tres"
 							},
@@ -1834,20 +1868,11 @@
 							},
 							"Helice_Nylon_Carbono": {
 								"shader_part": 4
-							},
-							"GP123_Crystal": {
-								"shader_part": 3
-							}
-						},
-						"Capota_mesh": {
-							"*": {
-								"shader_part": 2,
-								"render_priority": 1
 							}
 						}
 					}
 				}
-			]
+			}
 		},
 		"p51d-mustang-120": {
 			"default_label": "Factory",

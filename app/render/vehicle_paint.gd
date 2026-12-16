@@ -131,6 +131,9 @@ static func _bindings(family: String, skin: Dictionary, layers: Array) -> Dictio
 	# bindings, so they should set finish (metallic, roughness, coating) rather than colours a skin changes.
 	if entry.has("base_nodes"):
 		node_layers.append(entry.base_nodes)
+	# Stock variants can share an airframe layer and finish individual parts below.
+	if skin.has("node_layer"):
+		node_layers.append(entry.layers[skin.node_layer].nodes)
 	# A skin may give individual parts their own colours (for example shock bodies apart from the chassis).
 	var skin_nodes: Dictionary = skin.get("nodes", {}) if not skin.is_empty() else entry.get("default_nodes", {})
 	if not skin_nodes.is_empty():
