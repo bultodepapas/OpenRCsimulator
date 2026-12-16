@@ -1563,7 +1563,11 @@ func _apply_race_result(result: Dictionary, raced_course: Dictionary) -> void:
 	var summary: Dictionary = RaceRecords.apply(_records, raced_course, result, not left)
 	_records = summary.records
 	_book_revision = int(result.sequence)
-	if str(result.get("reason", "")) == "pad_reset" or result.records_identity != session.records_identity():
+	# The book owns every publication. A deferred card belongs only to the
+	# terminal attempt still on screen, even after a reset on the same course.
+	var current: Dictionary = _current_telemetry().get("race", {}) if session.race != null else {}
+	if result.records_identity != session.records_identity() or str(result.get("reason", "")) == "pad_reset" \
+			or current.get("phase") != result.phase or current.get("attempt") != result.get("attempt"):
 		_push_race_info()
 		return
 	var card: Dictionary = result.duplicate(true)

@@ -1207,6 +1207,11 @@ func _tone(severity: int) -> Color:
 
 ## A fresh pad has no previous arm transition, home point or accumulated flight samples.
 func reset_flight() -> void:
+	if not _race_result.is_empty():
+		_race_result = {}
+		_refresh_race_card()
+	if race_card != null:
+		race_card.visible = false
 	_was_armed = false
 	_ever_armed = false
 	_armed_notice_until = -1.0

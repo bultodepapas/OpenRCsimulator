@@ -83,6 +83,38 @@ func _test_crash_records() -> void:
 	_check("empty graded record replaces the strict best", note.text.begins_with("No finish yet."), note.text)
 
 
+## Model a terminal publication just before pause or reset. No simulation step uses the synthetic frame.
+func _publish_finish(attempt: int, total: float) -> void:
+	var s: Node = _scene.session
+	s.sim.modes[RaceModel.MODE_PHASE] = Director.PHASE_FINISHED
+	s.sim.modes[RaceModel.MODE_ATTEMPT] = attempt
+	_scene._invalidate_telemetry()
+	var lap := {duration_s = total / 3.0, valid = true}
+	s._publish_result({phase = "FINISHED", attempt = attempt, valid = true, total_s = total, laps = [lap, lap, lap]})
+
+
+func _test_result_reset() -> void:
+	var hud: CanvasLayer = _scene.hud
+	var identity: String = _scene.session.records_identity()
+	_publish_finish(1, 65.25)
+	_scene._open_menu("Flight paused")
+	_check("pause immediately after the finish keeps its title", hud.menu_reason.text.contains("FIRST FINISH!"))
+	_check("pad restart clears the result but keeps the record", _scene.restart_on_pad()
+		and not hud.menu_reason.text.contains("FIRST FINISH!") and hud.race_card_text().title == ""
+		and not hud.race_card.visible and hud.race_note.text.begins_with("Best 1:05.25"))
+	_publish_finish(1, 64.5)
+	_check("a same-course reset before deferred publication keeps only the new best", _scene.restart_on_pad()
+		and hud.race_card_text().title == "" and hud.race_note.text.begins_with("Best 1:04.50"))
+	_publish_finish(1, 63.0)
+	_scene._open_menu("Flight paused")
+	_scene.cycle_course()
+	var saved: Dictionary = RaceRecords.load_file(_scene.records_path()).records[identity]
+	_check("the next course starts without a previous result", _scene.session.records_identity() != identity
+		and hud.race_card_text().title == "" and not hud.menu_reason.text.contains("NEW RECORD!")
+		and hud.race_note.text.begins_with("No finish yet."))
+	_check("all finishes reached the original book once", saved.finishes == 3 and saved.best_total_s == 63.0)
+
+
 func _run() -> void:
 	_clean()
 	_scene = Scene.new()
@@ -238,6 +270,7 @@ func _run() -> void:
 	await process_frame
 	_check("T again returns to the practice oval", str(s.course.track_id) == "openrc-practice-oval-1" and _scene._gate_views.size() == 6
 		and _scene.find_children("RaceCourse", "Node3D", false, false).size() == 1)
+	_test_result_reset()
 	_scene.race_track = ""
 	_check("without a course the activity falls back to plain free flight", _scene._load_field() and _scene._race_option.is_empty())
 	_finish()
