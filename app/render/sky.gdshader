@@ -250,17 +250,18 @@ void sky() {
 				}
 				vec4 layer = appearance_layer_parameters[layer_index];
 				float optical = clamp(layer.w, 0.0, 1.0) * clamp(appearance_cloud_density, 0.0, 1.0);
-				if (optical == 0.0) {
+				vec4 layer_motion = appearance_layer_motion[layer_index];
+				int shape = int(floor(layer_motion.w + 0.5));
+				float layer_horizon_fade = shape == 3 ? smoothstep(0.005, 0.11, EYEDIR.y) : horizon_fade;
+				if (optical == 0.0 || layer_horizon_fade == 0.0) {
 					// Audit 2026-11-19 F31: an exactly transparent deck has alpha 0, so col = mix(col, c, 0) is unchanged.
 					// Skip its density/relief work; keep the composite's own rounding of the density.
 					density = 1.0 - (1.0 - density);
 					continue;
 				}
-				vec4 layer_motion = appearance_layer_motion[layer_index];
 				uint layer_seed = uint(max(appearance_layer_seeds[layer_index], 0));
 				vec2 deck = (EYEDIR.xz / max(EYEDIR.y, 0.02)) * (layer.x / max(layer.y, 1.0));
 				vec2 cells = mod(deck + layer_motion.xy, float(CLOUD_FIELD_PERIOD));
-				int shape = int(floor(layer_motion.w + 0.5));
 				float body;
 				if (shape == 1) {
 					body = cloud_stretched_density(cells, layer_seed, layer.z, vec2(3.0, 51.0) / 64.0);
@@ -273,7 +274,6 @@ void sky() {
 					float ceiling = smoothstep(0.02, 0.13, EYEDIR.y) * smoothstep(0.52, 0.94, layer.z);
 					body = max(body, 0.90 * ceiling);
 				}
-				float layer_horizon_fade = shape == 3 ? smoothstep(0.005, 0.11, EYEDIR.y) : horizon_fade;
 				float tower_height = shape == 4 ? mix(0.68, 1.0, smoothstep(0.025, 0.52, EYEDIR.y)) : 1.0;
 				float alpha = clamp(body * optical * layer_horizon_fade * tower_height, 0.0, 0.98);
 				float lighting = 0.68 + 0.32 * (light1_weight * max(dot(EYEDIR, sun_dir), 0.0) + light2_weight * max(dot(EYEDIR, light2_dir), 0.0));
@@ -309,27 +309,29 @@ void sky() {
 				density = 1.0 - (1.0 - density) * (1.0 - alpha);
 			}
 		}
-	} else if (EYEDIR.y > 0.0 && cloud_coverage > 0.0) {
+	} else if (EYEDIR.y > 0.02 && cloud_coverage > 0.0) {
 		vec2 deck = EYEDIR.xz / max(EYEDIR.y, 0.02);                    // flat layer
 		vec2 cells = mod(deck * cloud_scale + cloud_offset, float(CLOUD_FIELD_PERIOD));
-		float body;
-		// Twilight and the solar disc share the analytic mask with stars and the CPU glare mirror.
-		if (!AT_CUBEMAP_PASS && classic_cloud_body_cached && cloud_shadow_map_enabled && cloud_shadow_map_detail_enabled
-				&& cloud_seed == cloud_shadow_map_seed && disc_dir.y > 0.035 && dot(EYEDIR, disc_dir) < cos(1.25 * sun_radius)) {
-			body = cloud_tile_density(cells, cloud_seed, cloud_coverage, cluster_strength);
-		} else {
-			body = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength);
+		if (EYEDIR.y > 0.03) {
+			float body;
+			// Twilight and the solar disc share the analytic mask with stars and the CPU glare mirror.
+			if (!AT_CUBEMAP_PASS && classic_cloud_body_cached && cloud_shadow_map_enabled && cloud_shadow_map_detail_enabled
+					&& cloud_seed == cloud_shadow_map_seed && disc_dir.y > 0.035 && dot(EYEDIR, disc_dir) < cos(1.25 * sun_radius)) {
+				body = cloud_tile_density(cells, cloud_seed, cloud_coverage, cluster_strength);
+			} else {
+				body = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength);
+			}
+			density = body * smoothstep(0.03, 0.25, EYEDIR.y); // thin out into the horizon haze
+			vec3 cloud_color = cloud_lin * mix(1.0, 0.82, density);
+			// Background-only detail preserves the calibrated IBL. Fade relief before
+			// the deck becomes subpixel at the horizon; coverage itself is unchanged.
+			float relief_weight = clamp(cloud_relief_strength, 0.0, 1.0) * smoothstep(0.12, 0.40, EYEDIR.y) * relief_directionality();
+			if (!AT_CUBEMAP_PASS && relief_weight > 0.0 && density > 0.0) {
+				vec3 relief = cloud_relief(cells, body, EYEDIR, relief_light(), cloud_lin, cloud_seed, cloud_coverage, cluster_strength);
+				cloud_color = mix(cloud_color, relief, relief_weight);
+			}
+			col = mix(col, cloud_color, density);
 		}
-		density = body * smoothstep(0.03, 0.25, EYEDIR.y); // thin out into the horizon haze
-		vec3 cloud_color = cloud_lin * mix(1.0, 0.82, density);
-		// Background-only detail preserves the calibrated IBL. Fade relief before
-		// the deck becomes subpixel at the horizon; coverage itself is unchanged.
-		float relief_weight = clamp(cloud_relief_strength, 0.0, 1.0) * smoothstep(0.12, 0.40, EYEDIR.y) * relief_directionality();
-		if (!AT_CUBEMAP_PASS && relief_weight > 0.0 && density > 0.0) {
-			vec3 relief = cloud_relief(cells, body, EYEDIR, relief_light(), cloud_lin, cloud_seed, cloud_coverage, cluster_strength);
-			cloud_color = mix(cloud_color, relief, relief_weight);
-		}
-		col = mix(col, cloud_color, density);
 
 		// A higher, very thin deck: noise stretched along the horizon, with an exact 64-cell period.
 		if (cirrus_strength > 0.0) {
