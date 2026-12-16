@@ -317,7 +317,9 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 		for group: Dictionary in groups:
 			group.enabled = powered
 			group.incumbent = _grants.has(group.id)
-			if powered and group.has("light"):
+			# Keep every group for validation, receiver charges and denial receipts.
+			# Only eligible fixtures need a camera coverage estimate.
+			if powered and group.has("light") and group.get("minimum") is int and group.minimum <= ScenePolicy.level:
 				_occupancy.rank_light(group, point, datum, views)
 		var envelope := ScenePolicy.field_limits(_occupancy.counts)
 		if envelope.paired > 0:

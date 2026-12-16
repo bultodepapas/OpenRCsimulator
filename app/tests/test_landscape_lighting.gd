@@ -433,14 +433,29 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 	_check("only the near marker replaces its painted turf pool",
 		near_edge.visible and near_edge.position.is_equal_approx(edge) and pool.get_shader_parameter("direct_index") == 0)
 	var previous_level := ScenePolicy.level
+	var ranking_camera := Camera3D.new()
+	view.add_child(ranking_camera)
+	ranking_camera.current = true
+	var details := helper._capture_budget_details
+	helper._capture_budget_details = true
 	ScenePolicy.level = 1
 	ScenePolicy.revision += 1
 	helper.update_marker_target(edge)
+	var essential: Dictionary = helper.get_meta("scene_light_budget")
+	_check("Essential records tier denials without projecting excluded lights",
+		essential.ok and essential.fixtures.get("veranda/0", {}).get("decision") == "tier"
+		and helper._occupancy._patches.is_empty())
 	_check("Essential restores edge paint at a stationary target", not near_edge.visible
 		and pool.get_shader_parameter("direct_index") == -1 and is_zero_approx(float(pool.get_shader_parameter("direct_mix"))))
 	_check("denied floods withdraw both exposure terms", is_zero_approx(helper.metered_light(edge, 0.5)))
 	ScenePolicy.level = 3
 	ScenePolicy.revision += 1
+	helper.update_marker_target(edge)
+	_check("a tier promotion projects eligible lights at the same target",
+		helper._occupancy._patches.has("veranda/0")
+		and helper.get_meta("scene_light_budget").fixtures["veranda/0"].has("rank"))
+	helper._capture_budget_details = details
+	ranking_camera.free()
 	helper.update_marker_target(threshold)
 	var receipt: Dictionary = helper.get_meta("scene_light_budget")
 	_check("threshold grant is atomic", receipt.ok and receipt.grants.has("marker/threshold"))
