@@ -444,11 +444,11 @@ The existing helicopter reference rejects spatial/OU/column weather, and its hot
 Shared pre-tick/discrete supervision may remain GDScript under the existing kernel contract. Continuous laws
 claimed as native must execute in C++; matching reference fallbacks cannot establish native coverage.
 
-Helicopter native admission requires an empty published lake context. The session and both direct preparation
-paths refuse lake terrain; a successful stock Club lake attachment therefore selects the reference evaluator.
-The [H03/H05 correction](../../docs/research/helicopter/HELI-33/README.md) carries composed bank/bed terrain
-through the reference consumers and defines the unsupported-water policy. The historical fleet evidence
-above predates this admission boundary; reference fallback does not establish native lake coverage.
+The helicopter stage accepts a validated lake snapshot matching the installed environment. It samples
+the solid bank and bed at the skids and main hub. The session owns [water-contact refusal](../../docs/HELICOPTER.md)
+on both backends. A mismatched terrain identity fails admission. The macOS native path still excludes helicopters.
+For lake coverage use [the activity route check](../../app/tests/test_native_helicopter_route.gd) on a qualified
+build and confirm native calls with the lake active. The historical fleet results above cannot establish this.
 
 ## Normal-flight backend selection
 
@@ -464,7 +464,7 @@ unsupported or unverified configurations report reference fallback. The interact
 requested/actual backend and refusal reason.
 A stale or missing build is also an engine warning on normal flights (`app/app_state/native_fallback.gd`):
 a refused source/package identity on any host except the macOS release, and a missing library on Windows/Linux
-x86_64. Expected domain refusals (lakes, weather, custom spawn) stay a log line. The debug bridge `state` reports
+x86_64. Expected domain refusals (unsupported terrain, weather, custom spawn) stay a log line. The debug bridge `state` reports
 `flight.physics_backend` as `{backend, requested, kind, reason}`; check `kind == "native"` before measuring.
 Native traces record the identity in metadata; its absence denotes reference and preserves pre-integration
 reference CSV bytes. In source builds, the exact verified Godot executable, binary and mirrored source/data hashes must match.

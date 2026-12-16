@@ -8,7 +8,7 @@ Scope: consequential choices and trade-offs for ground contact and terrain. [Dec
 
 ## Helicopter terrain follows the accepted scene context
 
-**HELI-33 / A15 H03/H05.** Adopt the successfully published lake context for contact and its presentation consumers, rather than loading a second terrain selection. Keep the composed solid bank/bed input to the existing inflow law; over-water ground effect remains unqualified. Unsupported water contact and unresolved mixed-event order refuse before tick publication. Native helicopter lake sessions use the reference evaluator until their native terrain path supports that context. Bind checkpoints to the changed contact law and terrain identity so an older collision policy cannot claim exact continuation. [Contract and evidence](../research/helicopter/HELI-33/README.md), [helicopter guide](../HELICOPTER.md).
+**HELI-33 / A15 H03/H05.** Adopt the successfully published lake context for contact and its presentation consumers, rather than loading a second terrain selection. Keep the composed solid bank/bed input to the existing inflow law; over-water ground effect remains unqualified. Unsupported water contact and unresolved mixed-event order refuse before tick publication. Require the [native helicopter stage](../../research/native-kernel/README.md#normal-flight-backend-selection) to match the published lake identity and use the same solid terrain and session water guard. Bind checkpoints to the changed contact law and terrain identity so an older collision policy cannot claim exact continuation. [Contract and evidence](../research/helicopter/HELI-33/README.md), [helicopter guide](../HELICOPTER.md).
 
 ## The RC circuit is terrain under aircraft, never decoration
 
