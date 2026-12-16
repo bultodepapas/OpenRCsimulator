@@ -774,10 +774,15 @@ static void checkGround(const Fixture::Club& club, View view, int x, int y,
 
 // One binary sample per output pixel. The CPU ground mask and the
 // rendered omission are independent. Never credit an aircraft pixel as road.
-static void scoreGear(GearAudit& audit, std::span<const Hit> camera, std::span<const Hit> ground,
+static void scoreGear(GearAudit& audit, std::span<const Hit> camera, std::span<const Hit> snappedEye,
+                      std::span<const Hit> ground,
                       std::span<const float> diagnostics, std::span<const float> color, unsigned stamp) {
     unsigned expected=0, recovered=0, extra=0, ambiguous=0;
     edges::Scan scan;
+    using Gap=edges::WheelGap;
+    Gap gap;
+    const bool tire=audit.arm>=4;
+    const unsigned wheel=tire ? gearParts[audit.arm-1].role : 0;
     std::array<unsigned char,width> line{};
     for (int y=0; y<height; ++y) {
         for (int x=0; x<width; ++x) {
@@ -801,8 +806,20 @@ static void scoreGear(GearAudit& audit, std::span<const Hit> camera, std::span<c
             expected+=visible;
             recovered+=visible && changed;
             extra+=!visible && changed;
-            line[width-1-x]=unsigned(visible) | (unsigned(changed)<<1);
+            auto& bits=line[width-1-x];
+            bits=(visible ? Gap::reference : 0) | (changed ? Gap::device : 0);
+            if (tire) {
+                if (role==wheel || camera[k].role==wheel || snappedEye[k].role==wheel) bits|=Gap::wheel;
+                if (role==7) bits|=Gap::runway;
+                if (camera[k].role!=role || snappedEye[k].role!=role ||
+                    (role!=7 && (std::abs(camera[k].depth-value)>=.00004 ||
+                                 std::abs(snappedEye[k].depth-value)>=.00004)))
+                    bits|=Gap::uncertain;
+                if (full.blocked) bits|=Gap::cpuDark;
+                if (full.value==0) bits|=Gap::gpuDark;
+            }
         }
+        if (tire) gap.line(line);
         if (audit.arm) scan.line(width,[&](int x){ return line[x]; },2,1);
     }
     if (audit.arm) {
@@ -814,6 +831,14 @@ static void scoreGear(GearAudit& audit, std::span<const Hit> camera, std::span<c
                   << " edge_rows=" << scan.matched << " delta_px=" << scan.low << "," << scan.high
                   << " lost_rows=" << scan.missing << " unpaired=" << scan.unpaired
                   << " detached=" << scan.detached << " split=" << scan.split;
+        if (tire) {
+            std::cout << " wheel_rows=" << gap.rows << " gap_rows=" << gap.paired
+                      << " gap_missing=" << gap.missing << " gap_ambiguous=" << gap.ambiguous
+                      << " gap_unobserved=" << gap.unobserved;
+            if (gap.paired)
+                std::cout << " min_clear_px=" << gap.closest << " min_reference_px=" << gap.referenceGap
+                          << " gap_delta_px=" << gap.low << "," << gap.high;
+        }
     }
 }
 
@@ -1125,7 +1150,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     if (view.sweep) std::cout << " partial_actor=" << partialHits;
     if (view.crop) std::cout << " off_camera=1";
     if (fitted) std::cout << " outside_actor=" << border << " roof_pixels=" << roofPixels;
-    if (view.gear) scoreGear(*view.gear,camera,ground,diagnostics,color,stamp);
+    if (view.gear) scoreGear(*view.gear,camera,snappedEye,ground,diagnostics,color,stamp);
     if (view.ground) std::cout << " tile_reference_errors=" << originalErrors;
     if (paired)
         std::cout << " field_actor_active=" << fieldShadows << "/" << fieldHits

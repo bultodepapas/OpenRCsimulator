@@ -76,11 +76,12 @@ static func facts(activity: String, native_sun_shadow_effective: bool) -> Dictio
 
 
 ## Off resolves without querying the device or reading any file.
-static func resolve(config: Dictionary, activity: String, native_sun_shadow_effective: bool) -> Dictionary:
+static func resolve(config: Dictionary, activity: String, native_sun_shadow_effective: bool, flight_shell := false) -> Dictionary:
 	if RayTracingSettings.normalize(config).ray_tracing == "off":
 		return RayTracingSettings.resolve(config, {})
-	return RayTracingSettings.resolve(config, facts(activity, native_sun_shadow_effective),
-		RayTracingSettings.delivered_modes())
+	var current := facts(activity, native_sun_shadow_effective)
+	current.flight_shell = flight_shell
+	return RayTracingSettings.resolve(config, current, RayTracingSettings.delivered_modes())
 
 
 ## A flight may start the controller when the request is admitted, or when the only missing step is the runtime

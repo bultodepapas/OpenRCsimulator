@@ -173,13 +173,16 @@ func _test_off_paths() -> void:
 	var session := Session.new()
 	for lane: bool in [false, true]:
 		Settings.test_scene_queries = lane
+		session.route = "menu"
+		session.note_admission(Settings.normalize({"ray_tracing": "full"}), ["flight_shell"], false, 0)
 		check("--rt=off starts nothing (lane %s)" % lane, session.start(request(host, {"args": {"rt": "off"}})) == null
 			and host.get_child_count() == 0 and session.admission.is_empty() and not Admission.latch_open()
-			and not session.active())
+			and not session.active() and session.route.is_empty() and session.status().reason.is_empty())
 	Settings.test_scene_queries = false
 	check("official engine: a direct launch without --rt stays Off and notes nothing", session.start(request(host)) == null
 		and host.get_child_count() == 0 and session.admission.is_empty() and session.route == "default")
 	Admission.set_preference({})
+	session.note_admission(Settings.normalize({"ray_tracing": "full"}), ["flight_shell"], false, 0)
 	check("a menu launch with Off applied starts nothing", session.start(request(host, {"interactive": true})) == null
 		and host.get_child_count() == 0 and session.admission.is_empty() and session.route == "menu")
 	check("the status of an activity that never asked", session.status() == {"state": "NOT_STARTED", "reason": "",

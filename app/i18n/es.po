@@ -13654,8 +13654,11 @@ msgstr "Más calidad traza más rayos para bordes de sombra más suaves y usa m�
 msgid "This graphics card has not been tested with ray tracing; it may not work."
 msgstr "Esta tarjeta gráfica no se ha probado con trazado de rayos; puede que no funcione."
 
-msgid "Ray tracing: Requested %s → Active %s"
-msgstr "Trazado de rayos: solicitado %s → activo %s"
+msgid "Ray tracing: Requested %s → Expected %s"
+msgstr "Trazado de rayos: solicitado %s → previsto %s"
+
+msgid "This aircraft requires Full mode and the ray-tracing build."
+msgstr "Este avión requiere el modo Completo y la versión con trazado de rayos."
 
 msgid "Changes apply at the next flight."
 msgstr "Los cambios se aplican en el próximo vuelo."

@@ -15009,8 +15009,11 @@ msgstr "Höhere Qualität verfolgt mehr Strahlen für weichere Schattenkanten un
 msgid "This graphics card has not been tested with ray tracing; it may not work."
 msgstr "Diese Grafikkarte wurde nicht mit Raytracing getestet; es funktioniert möglicherweise nicht."
 
-msgid "Ray tracing: Requested %s → Active %s"
-msgstr "Raytracing: angefordert %s → aktiv %s"
+msgid "Ray tracing: Requested %s → Expected %s"
+msgstr "Raytracing: angefordert %s → erwartet %s"
+
+msgid "This aircraft requires Full mode and the ray-tracing build."
+msgstr "Dieses Flugzeug benötigt den vollständigen Modus und die Version mit Raytracing."
 
 msgid "Changes apply at the next flight."
 msgstr "Änderungen gelten ab dem nächsten Flug."

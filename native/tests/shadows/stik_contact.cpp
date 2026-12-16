@@ -286,6 +286,27 @@ Counts score(const Scene& scene,const Trial& t,unsigned feature,const std::vecto
 }
 
 void checkEdges() {
+    using Gap=shadows::edges::WheelGap;
+    auto measure=[](int ref,int gpu,int change=-1,unsigned char flag=0) {
+        std::array<unsigned char,16> row{};
+        for (int i=0;i<16;++i) {
+            row[i]=i>=1 && i<4 ? Gap::wheel : Gap::runway;
+            if (i>=ref && i<ref+2) row[i]|=Gap::reference|Gap::cpuDark;
+            if (i>=gpu && i<gpu+2) row[i]|=Gap::device|Gap::gpuDark;
+            if (i==change) row[i]|=flag;
+        }
+        Gap result;
+        result.line(row);
+        return result;
+    };
+    const auto touching=measure(4,4),late=measure(5,8),earlyGap=measure(8,5);
+    require(touching.paired && !touching.closest && !touching.referenceGap &&
+            late.high==3 && late.closest==4 && late.referenceGap==1 && earlyGap.low==-3,
+            "incorrect visible wheel gap");
+    require(measure(7,7,5,Gap::cpuDark).ambiguous && measure(7,7,4,Gap::gpuDark).ambiguous &&
+            measure(7,7,3,Gap::uncertain).ambiguous && measure(7,7,11,Gap::device).ambiguous &&
+            measure(7,14).ambiguous && measure(7,17).missing && measure(17,7).unobserved,
+            "invalid wheel gap credited");
     using shadows::edges::Scan;
     auto trial=[](unsigned candidate) {
         Scan result;

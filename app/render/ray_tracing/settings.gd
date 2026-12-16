@@ -44,7 +44,7 @@ const NOTES: Array[String] = ["scene_queries_unavailable"]
 ## Reason codes produced by `resolve`, in evaluation order, then the capability reasons of
 ## render/ray_tracing/capabilities.gd. `capability_unknown` covers missing or malformed capability facts.
 const SETTINGS_REASONS: Array[String] = ["off_requested", "effect_unavailable", "renderer_unsupported",
-	"activity_unsupported", "viewport_unsupported", "native_shadows_inactive", "capability_unknown"]
+	"activity_unsupported", "viewport_unsupported", "native_shadows_inactive", "flight_shell", "capability_unknown"]
 const CAPABILITY_REASONS: Array[String] = ["policy_invalid", "ray_query_unsupported", "pipeline_unsupported",
 	"software_adapter", "adapter_type_unsupported", "driver_too_old", "memory_insufficient", "self_test_pending",
 	"self_test_failed", "crash_latch_open"]
@@ -135,10 +135,15 @@ static func profile(mode: String, quality: String) -> Dictionary:
 		"trace_whole_field": false, "ambient_range_m": DEFAULT_AMBIENT_RANGE_M}
 
 
+## The script registry has no per-part meshes for a batched flight shell.
+static func supports_flight_shell(caster_scene: String, scene_queries: bool) -> bool:
+	return caster_scene == "engine" and scene_queries
+
+
 ## Pure. `facts` keys are optional; a missing or wrongly typed fact is unknown and therefore not admitted:
 ## renderer (String "forward_plus"), activity (String, one of ACTIVITIES), main_viewport (bool),
 ## native_sun_shadow_effective (bool), capability (Dictionary from Capabilities.evaluate), scene_queries (bool,
-## the lane engine's scene queries; missing means not offered).
+## the lane engine's scene queries; missing means not offered), flight_shell (optional bool).
 ## Every applicable reason is listed in evaluation order. The receipt prioritizes blockers. An Off request lists only
 ## `off_requested`. The request is never rewritten: `requested` always echoes the normalized request.
 ## "full" on an engine without scene queries is effective as "aircraft_shadows", when that mode is delivered, and
@@ -167,6 +172,9 @@ static func resolve(raw: Dictionary, facts: Dictionary, delivered_modes: Array =
 			reasons.append("viewport_unsupported")
 		if not _fact_is(facts, "native_sun_shadow_effective", true):
 			reasons.append("native_shadows_inactive")
+		if _fact_is(facts, "flight_shell", true) and not supports_flight_shell(
+				profile(effective_mode, requested.ray_tracing_quality).caster_scene, _fact_is(facts, "scene_queries", true)):
+			reasons.append("flight_shell")
 		var capability: Variant = facts.get("capability", null)
 		if capability is Dictionary and capability.get("admitted") is bool:
 			tested = capability.get("tested_hardware") is bool and bool(capability.tested_hardware)
@@ -211,7 +219,7 @@ static func describe(resolved: Dictionary) -> Dictionary:
 		"requested_mode": str(requested.get("ray_tracing", "off")) if requested is Dictionary else "off",
 		"effective_mode": str(effective.get("mode", "off")) if effective is Dictionary else "off",
 		"reason": reason,
-		"note": str(notes[0]) if notes is Array and not notes.is_empty() else "",
+		"note": str(notes[0]) if notes is Array and not notes.is_empty() and not (reasons is Array and reasons.has("flight_shell")) else "",
 		"tested_hardware": bool(resolved.get("tested_hardware", false)),
 	}
 
@@ -234,6 +242,8 @@ static func reason_text(code: String) -> String:
 			return "This ray-tracing mode is not available in this build yet."
 		"renderer_unsupported":
 			return "Ray tracing needs the Forward+ renderer."
+		"flight_shell":
+			return "This aircraft requires Full mode and the ray-tracing build."
 		"activity_unsupported":
 			return "Ray tracing is not available for this activity yet."
 		"viewport_unsupported":

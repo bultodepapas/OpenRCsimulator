@@ -205,7 +205,7 @@ func start(request: Dictionary) -> Node:
 	var samples := clampi(int(args.rt_samples), 1, 32) if args.has("rt_samples") else int(profile.samples)
 	var vehicle: Dictionary = request.get("vehicle", {})
 	var root := vehicle.get("root") as Node3D
-	if FlightShell.of(root) != null and (caster_scene != "engine" or not Settings.engine_offers_scene_queries()):
+	if FlightShell.of(root) != null and not Settings.supports_flight_shell(caster_scene, Settings.engine_offers_scene_queries()):
 		# The script scene cannot trace the batched shell, which has no per-part meshes to take out of the shadow
 		# maps. With the lane's engine scene the controller marks the shell's silhouettes, or refuses by itself.
 		if not developer:

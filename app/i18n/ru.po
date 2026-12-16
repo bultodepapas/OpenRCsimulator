@@ -14865,8 +14865,11 @@ msgstr "Более высокое качество трассирует боль
 msgid "This graphics card has not been tested with ray tracing; it may not work."
 msgstr "Эта видеокарта не проверялась с трассировкой лучей; она может не работать."
 
-msgid "Ray tracing: Requested %s → Active %s"
-msgstr "Трассировка лучей: запрошено %s → активно %s"
+msgid "Ray tracing: Requested %s → Expected %s"
+msgstr "Трассировка лучей: запрошено %s → ожидается %s"
+
+msgid "This aircraft requires Full mode and the ray-tracing build."
+msgstr "Для этого самолёта нужны полный режим и сборка с трассировкой лучей."
 
 msgid "Changes apply at the next flight."
 msgstr "Изменения вступят в силу со следующего полёта."

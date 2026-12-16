@@ -266,7 +266,8 @@ func _run() -> void:
 		var valid_start := CAR_SPAWNS.has(config.start) if aircraft in CARS else str(config.start) == "airborne"
 		if requested_phases.any(func(value: Variant) -> bool: return value not in allowed) \
 				or not valid_start or config.landscape != "club_field" \
-				or config.weather != "calm" or config.entry != "continuous" or config.has("dynamic_resolution_fps") \
+				or config.weather != "calm" or config.entry != "continuous" \
+				or (config.has("dynamic_resolution_fps") and not cadence_requested) \
 				or config.camera not in ["chase", "pilot", "orbit"] or (aircraft == AIRSHIP and config.get("require_native", false)):
 			_fail("incompatible vehicle activity profile")
 			return

@@ -14064,8 +14064,11 @@ msgstr "质量越高，追踪的光线越多，阴影边缘越平滑，GPU 耗�
 msgid "This graphics card has not been tested with ray tracing; it may not work."
 msgstr "此显卡未经光线追踪测试，可能无法正常工作。"
 
-msgid "Ray tracing: Requested %s → Active %s"
-msgstr "光线追踪：请求 %s → 当前启用 %s"
+msgid "Ray tracing: Requested %s → Expected %s"
+msgstr "光线追踪：请求 %s → 预计 %s"
+
+msgid "This aircraft requires Full mode and the ray-tracing build."
+msgstr "此飞机需要完整模式和支持光线追踪的版本。"
 
 msgid "Changes apply at the next flight."
 msgstr "更改将在下次飞行时生效。"

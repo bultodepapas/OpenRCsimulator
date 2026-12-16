@@ -24,7 +24,7 @@ class FlightPipe : private std::streambuf {
     FlightInput feed;
     lab::Pilot pilot;
     std::function<void()> pump;
-    const bool coalesce, shadows, lowSun;
+    const bool coalesce, shadows, lowSun, sideView;
     Fixture::Camera current{};
     Fixture::Camera camera(float h) const {
         const auto edit = feed.viewEdit();
@@ -40,7 +40,9 @@ class FlightPipe : private std::streambuf {
         constexpr float diagonal = .70710678f;
         const float x = high ? .5f : diagonal, y = high ? .8660254f : diagonal;
         const float t = std::clamp((h-.35f)/1.75f,0.f,1.f);
-        const float slope = std::lerp(-.65f,.96f*(x/y),t*t*(3-2*t));
+        // Inspect the wheels from the shadow side at ~15 degrees above
+        // the runway. Return to the tracking view at approach height.
+        const float slope = std::lerp(sideView ? -3.75f : -.65f,.96f*(x/y),t*t*(3-2*t));
         return {x,y,-.5f*(x/y-slope)*h/std::hypot(1.f,slope),wide ? 6.f : 4.8f,slope};
     }
     // One receipt per accepted pose in this viewer. The submission stamp
@@ -95,8 +97,9 @@ class FlightPipe : private std::streambuf {
     }
 public:
     explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool allowCoalescing, bool enabled,
-                        bool motion = true, WreckGround support = WreckGround::PreparedBox, bool grazing = false)
-        : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled), lowSun(grazing) {
+                        bool motion = true, WreckGround support = WreckGround::PreparedBox, std::string_view mode = {})
+        : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled),
+          lowSun(mode.starts_with("flight-low")), sideView(mode.starts_with("flight-contact-side")) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {

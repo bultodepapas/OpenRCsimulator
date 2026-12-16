@@ -234,7 +234,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 		airplane.custom_skin = {id = paint.id, label = paint.label, sha256 = paint.sha256}
 	if manifest.asset.kind == "imported_glb":
 		AircraftDetail.bind(airplane.root, family)
-		if family == "extra-300-electric": _bind_flight_shell(airplane)
+		if uses_flight_shell(family): _bind_flight_shell(airplane)
 	_accepted_datums[id] = Vector2(float(manifest.datum.model_z_le), float(manifest.datum.model_y_thrust))
 	return airplane
 
@@ -247,6 +247,12 @@ static func prepare_flight_view(airplane: Dictionary) -> void:
 	if root == null or AircraftFlightShell.of(root) == null: return
 	AircraftDetail.conceal_enclosed_shadows(root)
 	AircraftFlightShell.prepare(root)
+
+
+## Stock preview can predict the shell without building a second model.
+## Flight checks the actual binding, including custom moving parts.
+static func uses_flight_shell(family: String) -> bool:
+	return family == "extra-300-electric"
 
 
 ## AS-VF-OPT-02: batch the rigid airframe for small on-screen views. Every node

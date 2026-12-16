@@ -14115,8 +14115,11 @@ msgstr "品質を上げるとより多くの光線を追跡し、影の輪郭が
 msgid "This graphics card has not been tested with ray tracing; it may not work."
 msgstr "このグラフィックカードはレイトレーシングでのテストが行われていません。正しく動作しない場合があります。"
 
-msgid "Ray tracing: Requested %s → Active %s"
-msgstr "レイトレーシング：要求 %s → 有効 %s"
+msgid "Ray tracing: Requested %s → Expected %s"
+msgstr "レイトレーシング：要求 %s → 予測 %s"
+
+msgid "This aircraft requires Full mode and the ray-tracing build."
+msgstr "この機体にはフルモードとレイトレーシング対応ビルドが必要です。"
 
 msgid "Changes apply at the next flight."
 msgstr "変更は次のフライトから反映されます。"

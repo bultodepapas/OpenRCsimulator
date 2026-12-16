@@ -161,7 +161,7 @@ func _wording_cases() -> void:
 		and tooltip.contains("it needs the ray-tracing build") and tooltip.contains("otherwise traces only the aircraft shadow"))
 	var sentences: Array[String] = ["Ray tracing (experimental)", "Aircraft shadows", "Full", "Ray-tracing quality", tooltip,
 		SettingsScreen.RAY_TRACING_QUALITY_TOOLTIP, SettingsScreen.RAY_TRACING_UNTESTED, "Maximum (experimental)",
-		"Ray tracing: Requested %s → Active %s", "Changes apply at the next flight."]
+		"Ray tracing: Requested %s → Expected %s", "Changes apply at the next flight."]
 	for code: String in RayTracingSettings.SETTINGS_REASONS + RayTracingSettings.CAPABILITY_REASONS:
 		sentences.append(RayTracingSettings.reason_text(code))
 	for code: String in RayTracingSettings.NOTES:
@@ -247,7 +247,7 @@ func _delivered_cases() -> void:
 	_check("the choices are Off, Aircraft shadows and Full", mode.item_count == 3 and mode.get_item_text(0) == "Off"
 		and mode.get_item_text(1) == "Aircraft shadows" and mode.get_item_text(2) == "Full" and quality.item_count == 3)
 	_check("Off: quality is disabled and the info states the request", quality.disabled
-		and info.text == "Ray tracing: Requested Off → Active Off")
+		and info.text == "Ray tracing: Requested Off → Expected Off")
 	_select(settings, "RayTracing", "aircraft_shadows")
 	_check("choosing Aircraft shadows previews without the display safety timer", settings._draft.ray_tracing
 		== "aircraft_shadows" and settings._trial_deadline_msec == 0 and not previews.is_empty()
@@ -258,8 +258,8 @@ func _delivered_cases() -> void:
 	var reason := str(RayTracingSettings.describe(resolved).reason)
 	_check("ray tracing cannot run in this headless session, for a stated reason",
 		not reason.is_empty() and reason != "effect_unavailable" and resolved.effective.mode == "off")
-	_check("the info shows requested versus active and the reason", info.text.begins_with(
-		"Ray tracing: Requested Aircraft shadows → Active Off") and info.text.contains(RayTracingSettings.reason_text(reason))
+	_check("the info shows requested versus expected and the reason", info.text.begins_with(
+		"Ray tracing: Requested Aircraft shadows → Expected Off") and info.text.contains(RayTracingSettings.reason_text(reason))
 		and info.text.contains("Changes apply at the next flight."))
 	if RenderingServer.get_current_rendering_method() != "forward_plus":
 		_check("a Compatibility or headless session names the renderer", reason == "renderer_unsupported"
@@ -280,7 +280,7 @@ func _delivered_cases() -> void:
 	settings._restore_graphics_defaults()
 	_check("Restore graphics defaults shows Off again", mode.get_item_metadata(mode.selected) == "off"
 		and quality.get_item_metadata(quality.selected) == "high" and quality.disabled
-		and info.text == "Ray tracing: Requested Off → Active Off")
+		and info.text == "Ray tracing: Requested Off → Expected Off")
 	settings.close()
 	_check("closing discards the unkept Restore", DisplayPreferences.load_from(PREFS).ray_tracing == "aircraft_shadows")
 	settings.queue_free()
@@ -381,8 +381,16 @@ func _full_cases() -> void:
 	_check("official engine: the saved default shows Off", mode.get_item_metadata(mode.selected) == "off")
 	_select(settings, "RayTracing", "full")
 	_check("choosing Full drafts it", settings._draft.ray_tracing == "full")
+	settings.ray_tracing_flight_shell = true
+	settings._refresh_ray_tracing_info()
+	_check("a shell cannot use the fallback shown for ordinary aircraft", info.text.contains("Expected Off")
+		and not info.text.contains("only the aircraft shadow is ray traced.")
+		and (RenderingServer.get_current_rendering_method() != "forward_plus"
+			or info.text.contains(RayTracingSettings.reason_text("flight_shell"))))
+	settings.ray_tracing_flight_shell = false
+	settings._refresh_ray_tracing_info()
 	_check("official engine: the info names Full as the request, never as active, and shows the note",
-		info.text.begins_with("Ray tracing: Requested Full → Active ") and not info.text.contains("Active Full")
+		info.text.begins_with("Ray tracing: Requested Full → Expected ") and not info.text.contains("Expected Full")
 		and info.text.contains("This build has no ray-tracing engine; only the aircraft shadow is ray traced."))
 	TranslationServer.set_locale("es")
 	await process_frame

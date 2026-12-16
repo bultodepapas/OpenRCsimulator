@@ -205,7 +205,8 @@ def validate(value: dict, *, resolved: bool = False) -> None:
             raise ValueError("car and airship cameras are chase, pilot and orbit")
         if not 2 <= value["sample_s"] <= 8 or (maneuver in phases and value["sample_s"] >= value["phase_timeout_s"]):
             raise ValueError("car and airship maneuvers require 2..8 sample seconds within the phase deadline")
-        if "dynamic_resolution_fps" in value or (not is_car and value.get("require_native")):
+        if ("dynamic_resolution_fps" in value and value.get("dynamic_resolution_source") != "rendered_frame_interval"
+                or not is_car and value.get("require_native")):
             raise ValueError("unsupported rendering or backend requirement for this activity")
     elif value["start"] == "track" or any(phase in ACTIVITY_PHASES for phase in phases):
         raise ValueError("track starts and car/airship maneuvers require their matching vehicle")

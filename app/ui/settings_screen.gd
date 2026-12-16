@@ -185,6 +185,8 @@ var _volume_value: Label
 var _master_slider: HSlider
 var _master_value: Label
 var _test_sound_button: Button
+var ray_tracing_activity := "fixed_wing"
+var ray_tracing_flight_shell := false
 var _latch_recovery_failed := false
 var _status_scroll: ScrollContainer
 var _status: Label
@@ -1366,9 +1368,9 @@ func _refresh_ray_tracing_info() -> void:
 	_select_metadata(_ray_tracing_quality_picker, request.ray_tracing_quality)
 	_ray_tracing_quality_picker.disabled = request.ray_tracing == "off"
 	var native := bool(ShadowSettings.resolve(_draft, RenderingServer.get_current_rendering_method(), false).effective.native)
-	var resolved := RayTracingAdmission.resolve(request, "fixed_wing", native)
+	var resolved := RayTracingAdmission.resolve(request, ray_tracing_activity, native, ray_tracing_flight_shell)
 	var receipt := RayTracingSettings.describe(resolved)
-	var lines := PackedStringArray([tr("Ray tracing: Requested %s → Active %s") % [
+	var lines := PackedStringArray([tr("Ray tracing: Requested %s → Expected %s") % [
 		_choice_caption("ray_tracing", receipt.requested_mode), _choice_caption("ray_tracing", receipt.effective_mode)]])
 	if request.ray_tracing != "off":
 		if not str(receipt.reason).is_empty():

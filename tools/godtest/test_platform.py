@@ -93,6 +93,20 @@ class PlatformTests(unittest.TestCase):
             with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, "dynamic resolution"):
                 catalog.validate({**cases[0], "render_scale": 75, "dynamic_resolution_fps": 60, **overrides})
 
+    def test_car_and_airship_accept_rendered_cadence_pairs_only(self):
+        options = dict(rendering_method="gl_compatibility", rendering_driver="opengl3", render_scale=75,
+                       dynamic_resolution_source="rendered_frame_interval")
+        for name in ("bisonte-drive", "nitro-drive", "blimp-cruise"):
+            for fps in (0, 30):
+                case = catalog.scenario(name, dict(options, dynamic_resolution_fps=fps))
+                self.assertEqual(case["dynamic_resolution_fps"], fps)
+                with self.assertRaises(ValueError):
+                    catalog.validate(dict(case, headless=True))
+                with self.assertRaises(ValueError):
+                    catalog.scenario(name, {"dynamic_resolution_fps": fps})
+        with self.assertRaises(ValueError):
+            catalog.scenario("blimp-cruise", dict(options, dynamic_resolution_fps=30, require_native=True))
+
     def test_native_panel_requires_borderless_and_product_vsync_values(self):
         with self.assertRaisesRegex(ValueError, "borderless"):
             catalog.scenario("runway-menus", {"resolution": [3024, 1964]})

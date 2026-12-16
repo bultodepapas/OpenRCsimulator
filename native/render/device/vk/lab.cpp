@@ -912,7 +912,7 @@ static int execute(int argc, char **argv) try {
         if (flight==FlightOutput::gear && !groundPass(mode)) return 2;
         const bool coalesce = flight==FlightOutput::present || flight==FlightOutput::colorOnly;
         stik::FlightPipe feed(argv[1],mode.ends_with("-north"),coalesce,!unshadowedFlight(mode),
-                              mode!="flight-launch",stik::flightSupport(mode),lowSunFlight(mode));
+                              mode!="flight-launch",stik::flightSupport(mode),mode);
         shadows::stik::Fixture model;
         if (pilot) feed.controller().start(option,argc==5 ? argv[4] : "");
         feed.next(model);

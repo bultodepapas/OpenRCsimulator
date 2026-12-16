@@ -536,7 +536,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     } else if (airborne) {
         require(fault.empty(),"unknown flight fault");
         feed.emplace(path,mode.ends_with("-north"),direct && !audit,!off,
-                     mode!="flight-launch",stik::flightSupport(mode),lowSunFlight(mode));
+                     mode!="flight-launch",stik::flightSupport(mode),mode);
         if (!pilot.empty()) feed->controller().start(pilot,recording);
         feed->next(model.emplace());
         model->receive = model->shadows;

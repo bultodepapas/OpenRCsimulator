@@ -12,6 +12,8 @@ from window_pair import flight_adapter, offscreen
 PARTS = ("wire", "sleeve_left", "hub_nose", "tire_nose", "tire_left", "tire_right")
 STRIDE = 1+len(PARTS)
 TOUCH = range(4692, 4700)
+# Index in the accepted compression triplet and first positive tick.
+FIRST = {"tire_left": (0, 4698), "tire_right": (1, 4697), "tire_nose": (2, 4694)}
 
 
 def measure(host, asset, device, mode, rows):
@@ -41,7 +43,7 @@ def measure(host, asset, device, mode, rows):
     checks = [dict(pair.split("=") for pair in line.split()) for line in report.splitlines()
               if line.startswith("submitted=")]
     require(len(checks) == n, "missing gear submissions")
-    positive = set()
+    positive, measured = set(), set()
     for i, tick in enumerate(rows):
         for arm, name in enumerate((None, *PARTS)):
             index = STRIDE*i+arm
@@ -53,6 +55,19 @@ def measure(host, asset, device, mode, rows):
                 continue
             hits, expected_px = map(int, row["recovered"].split("/"))
             require(0 <= hits <= expected_px, "invalid gear totals")
+            if name.startswith("tire_"):
+                total = sum(int(row["gap_"+key]) for key in ("rows", "missing", "ambiguous", "unobserved"))
+                require(total == int(row["wheel_rows"]), "incomplete wheel scans")
+                if int(row["gap_rows"]):
+                    low, high = map(int, row["gap_delta_px"].split(","))
+                    shift = int(row["min_clear_px"])-int(row["min_reference_px"])
+                    require(-2 <= low <= shift <= high <= 2, f"{mode} tick {tick} excessive gap under {name}")
+                    wheel, first = FIRST[name]
+                    if tick == first and row["centre"] == "matched" and not int(row["gap_missing"]):
+                        require(float(rows[tick].split()[-3+wheel]) > 0, "unloaded wheel")
+                        measured.add(name)
+                else:
+                    require("gap_delta_px" not in row, "unobservable gap reported as zero")
             if expected_px >= 4:
                 require(10*hits >= 9*expected_px and int(row["delta_px"].split(",")[1]) <= 2,
                         f"{mode} tick {tick} lost {name}")
@@ -61,7 +76,7 @@ def measure(host, asset, device, mode, rows):
                     positive.add(name)
             if row["centre"] != "matched":
                 print("unqualified", mode, tick, name, row["centre"], row["recovered"])
-    return adapter, positive
+    return adapter, positive, measured
 
 
 def main(producer, host, asset, device, heading):
@@ -69,19 +84,27 @@ def main(producer, host, asset, device, heading):
     contact = {t: rows[t] for t in (0, *TOUCH)}
     touching = [tuple(i for i, d in enumerate(rows[t].split()[-3:]) if float(d)>0) for t in TOUCH]
     require(touching == [(), (), (2,), (2,), (2,), (1, 2), (0, 1, 2), (0, 1, 2)], "shifted contact")
-    adapters, observed = set(), set()
-    # The north light gives no visible sleeve control here. Keep an
-    # independent transverse control at launch on the eastbound approach.
-    cases = [("flight-contact-north", contact), ("flight-low-north", contact)]
+    adapters, observed, gaps = set(), set(), set()
+    # Keep both tracking views. Only the low camera isolates all wheel
+    # gaps across the two headings. Freeze the same contact ticks in each.
+    side = {t: rows[t] for t in (0, 4694, 4697, 4698)}
+    cases = [("flight-contact-north", contact), ("flight-low-north", contact),
+             ("flight-contact-side-north", side), ("flight-contact-side", side)]
     if heading == "east":
         cases.append(("flight-contact", {0: rows[0]}))
     for mode, poses in cases:
-        adapter, positive = measure(host, asset, device, mode, poses)
+        adapter, positive, measured = measure(host, asset, device, mode, poses)
         adapters.add(adapter)
         observed.update(positive)
+        if mode.startswith("flight-contact-side"):
+            gaps.update(measured)
     require(len(adapters) == 1, "adapter changed during contact")
     required = set(PARTS) if heading == "east" else set(PARTS)-{"sleeve_left"}
     require(required <= observed, f"no positive control for {sorted(required-observed)}")
+    # A hidden wheel in one view needs a positive at that wheel's first
+    # compression in another. No credit for the prior airborne tick.
+    required_gaps = {"tire_left"} if heading == "east" else {"tire_nose", "tire_right"}
+    require(required_gaps <= gaps, f"missing first-contact scans {sorted(required_gaps-gaps)}")
     print("PASS gear controls", heading, sorted(observed), "centre samples only")
 
 

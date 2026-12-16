@@ -2616,11 +2616,24 @@ func _cancel_loading_before_candidate(departing_home: Control, error := "", rest
 	_finish_flight_loading("cancelled" if error.is_empty() else "failed")
 
 
+func _configure_ray_tracing_preview(settings: SettingsScreen, id: String) -> void:
+	var family := VehicleRoster.family(id)
+	match family:
+		VehicleRoster.AIRCRAFT:
+			settings.ray_tracing_activity = "helicopter" if Catalog.is_rotorcraft(id) else "fixed_wing"
+		VehicleRoster.GROUND:
+			settings.ray_tracing_activity = "ground_vehicle"
+		_:
+			settings.ray_tracing_activity = family
+	settings.ray_tracing_flight_shell = family == VehicleRoster.AIRCRAFT and AirplaneBuilder.uses_flight_shell(Catalog.visual_family(id))
+
+
 func open_settings(from: Control = null, review_gpu := false) -> void:
 	if not has_home or not (screens.is_top("home") or screens.is_top("pause")):
 		return
 	_automatic_window_size = get_window().size if _display_window_mode == "windowed" else _windowed_size
 	var settings := SettingsScreen.new(display_preferences, preferences.get("language", "en"))
+	_configure_ray_tracing_preview(settings, _context_vehicle_id())
 	settings.window_close_managed = true
 	settings.presentation_changed.connect(_apply_presentation)
 	if is_instance_valid(flight) and flight.has_method("create_zoom_preview"):

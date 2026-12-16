@@ -400,7 +400,6 @@ func _save_request(path: String, mode: String, quality: String) -> bool:
 
 ## One start of the capture's player route; returns its status line.
 func _settings_start(flight: TestFlight) -> Dictionary:
-	flight._ray_tracing_admission = {}
 	flight._start_ray_tracing()
 	return flight._ray_tracing_status()
 

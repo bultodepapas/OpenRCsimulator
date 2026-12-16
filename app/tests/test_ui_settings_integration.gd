@@ -87,6 +87,15 @@ func _run() -> void:
 	var settings: CanvasLayer = app.screens.get_screen("settings") as CanvasLayer
 	await ui.settle()
 	_check("Home Settings button opens the Settings screen", settings != null and app.screens.is_top("settings"))
+	_check("Home previews the Stik without a flight shell", settings.ray_tracing_activity == "fixed_wing"
+		and not settings.ray_tracing_flight_shell)
+	var activities := {"extra-300-electric": "fixed_wing", "xcell-60-research": "helicopter",
+		"mt8-bisonte": "ground_vehicle", "openrc-fpv5-x1": "multirotor", "rc-blimp-5m": "airship"}
+	for id: String in activities:
+		app._configure_ray_tracing_preview(settings, id)
+		_check("ray tracing preview for " + id, settings.ray_tracing_activity == activities[id]
+			and settings.ray_tracing_flight_shell == (id == "extra-300-electric"))
+	app._configure_ray_tracing_preview(settings, app.home.selected_id())
 	_check("opening Settings emits one open and no automatic press", app.menu_audio.cue_count(&"open") == 1
 		and app.menu_audio.cue_count(&"press") == 0)
 	settings._category_buttons[2].grab_focus()

@@ -179,6 +179,16 @@ func _test_receipt() -> void:
 ## on an engine without them.
 func _test_full() -> void:
 	var both := ["aircraft_shadows", "full"]
+	var shell := good_facts()
+	shell.flight_shell = true
+	for queries: bool in [false, true]:
+		shell.scene_queries = queries
+		for requested: String in both:
+			var plan := Settings.resolve({"ray_tracing": requested}, shell, both)
+			var supported := requested == "full" and queries
+			check("flight shell eligibility for %s with engine queries %s" % [requested, queries],
+				plan.effective.mode == ("full" if supported else "off")
+				and (plan.reasons.is_empty() if supported else plan.reasons == ["flight_shell"]))
 	var lane := good_facts()
 	lane.scene_queries = true
 	for quality: String in Settings.QUALITY:

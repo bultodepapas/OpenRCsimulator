@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <vector>
+#include <span>
 
 namespace shadows::edges {
 
@@ -52,6 +53,60 @@ struct Scan {
         if (tail<end) ++split;
     }
     bool rejected() const { return missing || detached || split || widened || (matched && high>2); }
+};
+
+// Pixel-centre gap on one horizontal scan, from the sun toward the shadow.
+// The wheel includes the hub. The blocker is the tire alone. An occluded
+// road cannot tell us how far the projection extends under the wheel.
+struct WheelGap {
+    enum : unsigned char {
+        reference=1, device=2, wheel=4, runway=8, uncertain=16, cpuDark=32, gpuDark=64
+    };
+    int rows=0, unobserved=0, ambiguous=0, missing=0, paired=0;
+    int closest=0, referenceGap=0, low=0, high=0;
+    void line(std::span<const unsigned char> pixels) {
+        struct Band {
+            int start=-1, end=-1;
+            bool split=false;
+            void add(int x) {
+                if (start<0) start=x;
+                else if (end!=x) split=true;
+                end=x+1;
+            }
+        } rim, expected, actual;
+        const auto length=int(pixels.size());
+        for (int x=0;x<length;++x) {
+            if (pixels[x]&wheel) rim.add(x);
+            if (pixels[x]&reference) expected.add(x);
+            if (pixels[x]&device) actual.add(x);
+        }
+        if (rim.start<0) return;
+        ++rows;
+        if (expected.start<0) { ++unobserved; return; }
+        if (actual.start<0) { ++missing; return; }
+        if (!rim.start || rim.split || expected.split || actual.split ||
+            std::min(expected.start,actual.start)<rim.end ||
+            std::max(expected.end,actual.end)>=length) {
+            ++ambiguous;
+            return;
+        }
+        // Include both boundaries. Another caster between the wheel and
+        // its contribution is not a clear gap. Do not bridge it.
+        for (int x=rim.start-1;x<=std::max(expected.end,actual.end);++x) {
+            const auto v=pixels[x];
+            if ((v&uncertain) || (x>=rim.end && (!(v&runway) ||
+                (x<expected.start && (v&cpuDark)) || (x<actual.start && (v&gpuDark))))) {
+                ++ambiguous;
+                return;
+            }
+        }
+        const int a=actual.start-rim.end, b=expected.start-rim.end;
+        if (!paired || a<closest) closest=a;
+        if (!paired || b<referenceGap) referenceGap=b;
+        low=paired ? std::min(low,a-b) : a-b;
+        high=paired ? std::max(high,a-b) : a-b;
+        ++paired;
+    }
 };
 
 struct Image {
