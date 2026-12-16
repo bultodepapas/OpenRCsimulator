@@ -25,7 +25,7 @@ def spirv(paths):
 
 def main():
     output, *sources = map(Path, sys.argv[1:])
-    if sources and sources[0].suffix == ".metal" and [p.name for p in sources[1:]] == ["horizon.inc", "club.inc"]:
+    if sources and sources[0].suffix == ".metal" and [p.name for p in sources[1:]] == ["horizon.inc", "club.inc", "zoom.inc"]:
         text = sources[0].read_text(encoding="utf-8")
         for source in sources[1:]:
             marker = f'#include "../{source.name}"'

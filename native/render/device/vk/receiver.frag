@@ -1,6 +1,10 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "frame.glsl"
+#define H2 vec2
+#define H3 vec3
+#define H4 vec4
+#include "../zoom.inc"
 
 layout(location = 0) in vec3 world;
 layout(location = 0) out vec4 display;
@@ -15,10 +19,10 @@ layout(binding = 0) uniform sampler2D depthMap;
 #ifdef SPLIT
 layout(binding = 1) uniform sampler2D actorMap;
 
-// Both orthographic layers cover every diagnostic probe. Read each one
+// Both fitted layers cover every diagnostic probe. Read each one
 // independently, including through the overlap, before mixing visibility.
-vec3 layers(vec3 p) {
-    vec2 uv = actorUV(world);
+vec3 layers(vec3 p, vec3 receiver) {
+    vec2 uv = actorUV(receiver);
     vec2 size = vec2(textureSize(actorMap, 0));
     vec2 texel = uv * size;
     ivec2 tap = ivec2(floor(texel));
@@ -28,8 +32,7 @@ vec3 layers(vec3 p) {
     if (draw.flags.w == 6u) farZ = depthVisibility.x;
     float dx = (float(tap.x) + 0.5 - texel.x) * draw.inset.z / size.x;
     float ref = p.z - dx * draw.light.x / (draw.light.y * draw.light.w);
-    float weight = smoothstep(draw.cascade.z, draw.cascade.w, 16.0 - world.y);
-    if (draw.flags.w == 7u) weight = step(0.5, weight);
+    float weight = layerWeight(receiver,draw.eye,draw.cascade.zw,draw.flags.w);
     return vec3(farZ, weight,
                 ref <= farZ + 0.000002 ? 1.0 : 0.0);
 }
@@ -52,6 +55,12 @@ float visibility(vec3 p) {
     vec2 size = vec2(textureSize(depthMap, 0));
     vec2 texel = p.xy * size;
     ivec2 centre = ivec2(floor(texel));
+#ifdef SPLIT
+    if (draw.flags.w >= 5u && (any(lessThan(centre, ivec2(0))) || any(greaterThanEqual(centre, ivec2(size))))) {
+        depthVisibility.x = -1.0;
+        return -1.0;
+    }
+#endif
 #ifndef PRESENT_ONLY
     depthVisibility.x = texelFetch(depthMap, centre, 0).r;
 #endif
@@ -83,6 +92,9 @@ void main() {
 #endif
 #ifndef OFF
     vec3 receiver = world;
+#ifdef SPLIT
+    if (draw.flags.w >= 8u) receiver = zoomReceiver(gl_FragCoord.xy,draw.eye,draw.vertices[2].w,draw.vertices[0].y);
+#endif
     if (draw.flags.w == 3u) receiver.y = 0.0;
     if (draw.flags.w == 4u) receiver.y = min(receiver.y, 4.0);
     vec3 p = lightPosition(receiver);
@@ -91,8 +103,8 @@ void main() {
 #ifdef SPLIT
     vec3 layer = vec3(0.0);
     if (draw.flags.w >= 5u) {
-        layer = layers(p);
-        v = mix(v, layer.z, layer.y);
+        layer = layers(p,receiver);
+        if (draw.flags.w != 11u) v = mix(v, layer.z, layer.y);
     } else v *= actorVisibility(p);
 #endif
 #endif
