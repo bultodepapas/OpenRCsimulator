@@ -485,3 +485,21 @@ report byte for byte; the aircraft and historical source strings were unchanged.
 The [qualification receipt](2026-12-16-release-v064/qualification.json) records
 the checks and the [candidate report](2026-12-16-release-v064/candidate-report.json).
 These establish sampled Linux model consistency, not physical or package validation.
+
+### 2026-12-16 release v0.6.5
+
+All 154 baseline source entries matched the retained v0.6.4 inventory, and a
+fresh pinned Linux derivation reproduced its report byte for byte. Before guard
+renewal, only the project version changed in the inventory; trim, unrounded and
+rounded derivatives, the four sensitivity rows, normalized aircraft input and
+generated provenance matched the baseline. Both unrenewed guards rejected the
+historical source leaves.
+
+The renewed aggregate is
+`7a207349cd4bf224c5014f19bf56b70c241da661730137ce57507600f9bdbbef`.
+Both guards passed, rejected separate disposable physics-comment and version
+changes, and passed after restoration. The restored report matched the renewed
+report byte for byte; the aircraft and historical source strings were unchanged.
+The [qualification receipt](2026-12-16-release-v065/qualification.json) records
+the checks and the [candidate report](2026-12-16-release-v065/candidate-report.json).
+This establishes sampled Linux model consistency, not physical or package validation.
