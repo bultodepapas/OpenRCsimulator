@@ -1,44 +1,62 @@
 #include "stik_wreck.hpp"
 #include "stik_input.hpp"
+#include <bit>
 
 namespace shadows::stik {
 using detail::check;
 
-WreckFloor::WreckFloor(const WreckLayout& layout, const Asset& asset, const WreckLayout::Plan& schedule,
-                       Pose source) : plan(schedule), pose(source) {
-    // Visit every possible fracture once. Use exactly the same compaction
-    // and posed fracture tabs as the draw, including parts still attached.
-    WreckMesh all(layout,asset,plan,plan.scheduled,pose,this);
-    check(points.size()==all.rest.size(),"missing wreck floor vertices");
+WreckFloor::WreckFloor(const WreckLayout::Plan& schedule, Pose source, size_t reserve)
+    : plan(schedule), pose(source) {
+    points.reserve(reserve);
+    nodes.reserve(reserve/6);
+    // One mask for each prefix of the ordered releases, including the
+    // intermediate owners when several sections detach on the same frame.
+    rosters.emplace_back();
+    unsigned mask = 0;
+    for (unsigned id : plan.activationOrder(impact::lastReleaseFrame)) {
+        mask |= 1u<<id;
+        rosters.emplace_back().released = mask;
+    }
+    check(mask==plan.scheduled,"incomplete wreck floor schedule");
 }
 
 void WreckFloor::add(unsigned chain, unsigned trigger, std::span<const Vertex> source) {
     const unsigned first = points.size();
     for (const auto& v : source) points.push_back({v.x,v.y,v.z});
-    parts.push_back({chain,trigger,build(first,unsigned(points.size()))});
+    const unsigned root = build(first,unsigned(points.size()));
+    for (auto& roster : rosters) {
+        if (trigger && !(roster.released&trigger)) continue;
+        roster.roots[plan.owner(chain,roster.released)].push_back(root);
+    }
+}
+
+std::span<const unsigned> WreckFloor::roots(unsigned released, unsigned group) const {
+    const auto i = size_t(std::popcount(released));
+    check(i<rosters.size() && rosters[i].released==released && group<WreckLayout::count &&
+          !rosters[i].roots[group].empty(),"inactive wreck floor owner");
+    return rosters[i].roots[group];
 }
 
 unsigned WreckFloor::build(unsigned first, unsigned end) {
     check(first<end,"empty wreck floor part");
     Node node{{},first,end};
-    for (unsigned i=first; i<end; ++i) node.box.include(points[i]);
+    // Compaction already visits adjacent triangle corners together.
+    // Preserve this order and combine child bounds in one linear pass.
     if (end-first>24) {
-        auto extent = [&](unsigned k) { return node.box.high[k]-node.box.low[k]; };
-        unsigned axis = 0;
-        for (unsigned k=1; k<3; ++k) if (extent(k)>extent(axis)) axis = k;
         const auto mid = first+(end-first)/2;
-        std::nth_element(points.begin()+first,points.begin()+mid,points.begin()+end,
-                         [axis](Coord a, Coord b) { return a[axis]<b[axis]; });
         node.left = build(first,mid);
         node.right = build(mid,end);
+        node.box = nodes[node.left].box;
+        node.box.include(nodes[node.right].box.low);
+        node.box.include(nodes[node.right].box.high);
+    } else {
+        for (unsigned i=first; i<end; ++i) node.box.include(points[i]);
     }
     nodes.push_back(node);
     return unsigned(nodes.size()-1);
 }
 
 WreckFloor::Support WreckFloor::lowest(unsigned released, unsigned group, Coord up) const {
-    check(!(released&~plan.scheduled) && group<WreckLayout::count && ((released|1u)&(1u<<group)),
-          "inactive wreck floor owner");
     Support best{};
     float height = Box::inf;
     const unsigned corner = (up[0]<0) | ((up[1]<0)<<1) | ((up[2]<0)<<2);
@@ -64,13 +82,11 @@ WreckFloor::Support WreckFloor::lowest(unsigned released, unsigned group, Coord 
             }
         }
     };
-    for (const auto& part : parts) {
-        if (part.trigger && !(released&part.trigger)) continue;
-        if (plan.owner(part.chain,released)!=group) continue;
-        const auto& box = nodes[part.root].box;
+    for (unsigned root : roots(released,group)) {
+        const auto& box = nodes[root].box;
         best.bounds.include(box.low);
         best.bounds.include(box.high);
-        search(search,part.root,lower(part.root));
+        search(search,root,lower(root));
     }
     check(std::isfinite(height),"missing wreck floor support");
     return best;
@@ -110,10 +126,7 @@ WreckFloor::Patch WreckFloor::patch(unsigned released, unsigned group, const std
                 }
         }
     };
-    for (const auto& part : parts) {
-        if (part.trigger && !(released&part.trigger)) continue;
-        if (plan.owner(part.chain,released)==group) search(search,part.root);
-    }
+    for (unsigned root : roots(released,group)) search(search,root);
     check(std::isfinite(scores[0]),"empty wreck contact patch");
     Patch result;
     result.points[result.count++] = low;

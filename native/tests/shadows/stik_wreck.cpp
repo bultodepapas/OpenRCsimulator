@@ -108,9 +108,12 @@ template<class F> void reject(F f) {
 // Check the accelerated minimum against every drawn corner in several
 // directions. Bounds alone cannot establish a point of contact.
 void floorChecks(const Asset& asset, const WreckLayout& layout, const WreckLayout::Plan& plan, Pose pose) {
-    auto support = std::make_shared<WreckFloor>(layout,asset,plan,pose);
-    for (double age : {0.,.08,.35}) {
-        const auto released = plan.at(age);
+    auto support = WreckMesh(layout,asset,plan,0,pose,true).floor;
+    // Include intermediate masks when several owners detach in one frame.
+    const auto order = plan.activationOrder(shadows::impact::lastReleaseFrame);
+    unsigned released = 0;
+    for (size_t n=0; n<=order.size(); ++n) {
+        if (n) released |= 1u<<order[n-1];
         WreckMesh mesh(layout,asset,plan,released,pose);
         std::vector<Vertex> points;
         mesh.evaluate({},points);
@@ -135,6 +138,8 @@ void floorChecks(const Asset& asset, const WreckLayout& layout, const WreckLayou
             }
         }
     }
+    if (order.size()>1)
+        reject([&]{ support->lowest(1u<<order[1],0,{0,1,0}); }); // Right count, wrong owner.
     reject([&]{ support->lowest(0,1,{0,1,0}); });
     shadows::impact::Contact hit{};
     hit.massKg = 2.8786621383897963;
@@ -143,7 +148,7 @@ void floorChecks(const Asset& asset, const WreckLayout& layout, const WreckLayou
 
 void floorMotion(const Asset& asset, const WreckLayout& layout) {
     const auto plan = layout.plan(1,false);
-    auto floor = std::make_shared<WreckFloor>(layout,asset,plan,Pose{});
+    auto floor = WreckMesh(layout,asset,plan,0,{},true).floor;
     shadows::impact::Contact hit{};
     hit.massKg = 2.8786621383897963;
     hit.ground = shadows::impact::Surface::Runway;

@@ -111,12 +111,16 @@ At tick 838 the closest role changes from the right main on the plane to the nos
 
 **Short CPU comparison.** Uranio, GCC 14.2 Release, [mesh floor input digest](work-packages.md#regression-coverage-for-03). Time `FlightInput::next` on the 47 records from [each scripted case](../../../native/tests/shadows/articulated.py). Use a fresh reader per arm. Warm up both options once, repeat box/box, then alternate box/mesh and mesh/box twice each. Subtract box time from mesh time within pairs and take the median. Motion uses the median per arm across visual frames 1–42. Restore rebuilds frame 42 after the held pose. Values in ms exclude the producer, rendering and display.
 
-| Profile | Impact A/A | Extra at impact | Extra per moving pose | Extra on restore |
-| --- | ---: | ---: | ---: | ---: |
-| Rigid · 801 | −0.018 | 35.848 | 0.537 | 51.694 |
-| East · 838 | +0.035 | 35.419 | 0.025 | 36.159 |
+| Profile | Support construction | Impact A/A | Extra at impact | Extra per moving pose | Extra on restore |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Rigid · 801 | Second mesh | −0.018 | 35.848 | 0.537 | 51.694 |
+| Rigid · 801 | Shared mesh | +0.003 | 2.579 | 0.474 | 14.585 |
+| East · 838 | Second mesh | +0.035 | 35.419 | 0.025 | 36.159 |
+| East · 838 | Shared mesh | −0.041 | 2.427 | 0.038 | 3.753 |
 
-First-impact overhead exceeded two 60 Hz intervals in all eight pairs. One east motion difference changed sign. The [tree](../../../native/presentation/stik_floor.cpp) builds from a second full mesh at impact and restore. Reduce this work, check memory and repeat before considering a default change. These short process trials do not qualify sustained performance. Result SHA-256 `3f6709e8f4c7a1c36003851123287970dc4254d84ae003253d5f6bbd3cc3b621`.
+Building the [tree](../../../native/presentation/stik_floor.cpp) during mesh emission removed about 93% of the extra impact time in both trials. The optimized reader still took 33.29 ms to restore the rigid case and 10.98 ms for east. The small east motion change is inconclusive. One original pair changed sign. Profile restore and memory before considering a default change. These short trials do not measure sustained frame delivery.
+
+Result SHA-256 for the second mesh was `3f6709e8f4c7a1c36003851123287970dc4254d84ae003253d5f6bbd3cc3b621` and for shared emission `6a7322a35636e21db04381d492a198007fa69d6965984d1dcbbeb1060b89211c`. The latter used the optimized runtime before the final test-only extension to all release prefixes.
 
 **Limits.** The viewer still draws a flat runway. Compare the actual tire patch, rendered field triangles and contact terrain in flight. For the two C4 cases the starting pose can change release order and contact partners. Keep the following detected control separate from these results.
 

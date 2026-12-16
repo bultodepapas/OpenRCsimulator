@@ -272,11 +272,7 @@ unsigned WreckLayout::Plan::owner(unsigned chain, unsigned released) const {
 }
 
 WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
-                     const WreckLayout::Plan& plan, unsigned released, Pose pose)
-    : WreckMesh(layout,asset,plan,released,pose,nullptr) {}
-
-WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
-                     const WreckLayout::Plan& plan, unsigned released, Pose pose, WreckFloor* floor)
+                     const WreckLayout::Plan& plan, unsigned released, Pose pose, bool freezeFloor)
     : active(released|1u) {
     pose.broken = plan.broken;
     check(!(plan.scheduled&~WreckLayout::all) && !(released&~plan.scheduled) &&
@@ -295,6 +291,8 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
     indices.reserve(source.size()+4096);
     rest.reserve(posed.size()+4096);
     body.reserve(rest.capacity());
+    std::unique_ptr<WreckFloor> support;
+    if (freezeFloor) support.reset(new WreckFloor(plan,pose,rest.capacity()));
     for (const auto& surface : asset.surfaces(pose.broken)) {
         auto remaining = source.subspan(surface.first,surface.count);
         for (auto range : layout.surfaces.at(surface.slot)) {
@@ -310,29 +308,37 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
                 }
                 indices.push_back(dest);
             }
-            if (floor) floor->add(range.chain,0,std::span(rest).subspan(first));
+            if (support) support->add(range.chain,0,std::span(rest).subspan(first));
             remaining = remaining.subspan(range.elements);
         }
         check(remaining.empty(),"incomplete wreck sections");
     }
     for (unsigned i=0; i<layout.reveals.size(); ++i) {
         const auto& face = layout.reveals[i];
-        if (!(released&face.trigger)) continue;
+        const bool visible = released&face.trigger;
+        if (!visible && !(support && (plan.scheduled&face.trigger))) continue;
         const auto id = plan.owner(face.chain,released);
-        surfaces.push_back({unsigned(indices.size()),unsigned(face.vertices.size()),face.twoSided,
-                            std::uint16_t(layout.surfaces.size()+i),std::uint8_t(id)});
+        if (visible) surfaces.push_back({unsigned(indices.size()),unsigned(face.vertices.size()),face.twoSided,
+                                        std::uint16_t(layout.surfaces.size()+i),std::uint8_t(id)});
         // The trigger reveals both sides. Only the side attached to the
         // moving surface rotates, even if another body still carries it.
         constexpr std::array hinges{"aileron_right","aileron_left","elevator","rudder"};
         const auto& key = layout.group(face.chain&31u).key;
         const auto hinge = std::find(hinges.begin(),hinges.end(),key);
+        const auto first = rest.size();
         for (auto v : face.vertices) {
-            indices.push_back(unsigned(rest.size()));
             if (hinge!=hinges.end()) v = asset.hingeTab(v,unsigned(hinge-hinges.begin()),pose);
-            append(id,v);
+            if (visible) {
+                indices.push_back(unsigned(rest.size()));
+                append(id,v);
+            } else {
+                rest.push_back(v); // Temporary span for a later release only.
+            }
         }
-        if (floor) floor->add(face.chain,face.trigger,std::span(rest).last(face.vertices.size()));
+        if (support) support->add(face.chain,face.trigger,std::span(rest).subspan(first));
+        if (!visible) rest.resize(first);
     }
+    floor = std::move(support);
 }
 
 std::array<Coord,3> WreckTransform::basis() const {

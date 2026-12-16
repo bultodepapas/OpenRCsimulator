@@ -122,13 +122,13 @@ class WreckMesh {
 public:
     using Transforms = WreckLayout::Transforms;
     using Bounds = std::array<Box,WreckLayout::count>;
-    WreckMesh(const WreckLayout&, const Asset&, const WreckLayout::Plan&, unsigned active, Pose pose = {});
+    WreckMesh(const WreckLayout&, const Asset&, const WreckLayout::Plan&, unsigned active,
+              Pose pose = {}, bool freezeFloor = false);
+    std::shared_ptr<const WreckFloor> floor;
     std::vector<std::uint32_t> indices;
     std::vector<Surface> surfaces;
     Bounds evaluate(const Transforms&, std::vector<Vertex>& output) const;
 private:
-    friend class WreckFloor;
-    WreckMesh(const WreckLayout&, const Asset&, const WreckLayout::Plan&, unsigned, Pose, WreckFloor*);
     std::vector<Vertex> rest;
     std::vector<unsigned> body;
     Bounds local;
@@ -142,16 +142,20 @@ class WreckFloor {
         Box box;
         unsigned first{}, end{}, left{}, right{};
     };
-    struct Part { unsigned chain, trigger, root; };
+    struct Roster {
+        unsigned released{};
+        std::array<std::vector<unsigned>,WreckLayout::count> roots;
+    };
     std::vector<Coord> points;
     std::vector<Node> nodes;
-    std::vector<Part> parts;
+    std::vector<Roster> rosters;
+    std::span<const unsigned> roots(unsigned released, unsigned group) const;
     WreckLayout::Plan plan;
     Pose pose;
     unsigned build(unsigned first, unsigned end);
     void add(unsigned chain, unsigned trigger, std::span<const Vertex>);
+    WreckFloor(const WreckLayout::Plan&, Pose, size_t reserve);
 public:
-    WreckFloor(const WreckLayout&, const Asset&, const WreckLayout::Plan&, Pose);
     // The installation and layout readers admit one digest each.
     bool sameSource(const WreckFloor& other) const { return pose==other.pose && plan==other.plan; }
     struct Support { Coord point; Box bounds; };
