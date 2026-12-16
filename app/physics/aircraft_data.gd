@@ -182,7 +182,7 @@ static func _virtual_domain_paths(raw: Dictionary) -> Dictionary:
 		"balance.cg_range.aft", "start.level_speed", "plausibility.mass_range", "crash_hull",
 		"propulsion.engine.max_rpm_static", "propulsion.engine.idle_rpm", "propulsion.propeller.diameter",
 		"propulsion.propeller.thrust_line_offset", "propulsion.propeller.rotating_inertia",
-		"propulsion.propeller.slipstream.hub"]:
+		"propulsion.propeller.slipstream.hub", "propulsion.propeller.slipstream.wing_stations"]:
 		allowed[path] = true
 	for name: String in ["horizontal", "vertical"]:
 		for field: String in ["area", "position"]: allowed["aero.surfaces." + name + "." + field] = true
@@ -213,6 +213,8 @@ static func _validate_with_domain(raw: Dictionary, domain: Dictionary) -> Dictio
 		if raw.get("controls") is Dictionary and raw.controls.has("servo_integration"):
 			return _fail("controls.servo_integration requires openrc-aircraft v2")
 		var legacy: Dictionary = _validate_legacy(raw, domain)
+		if legacy.get("ok", false) and legacy.model.propulsion.has("hover_h_force"):
+			return _fail("propulsion.propeller.hover_h_force requires openrc-aircraft v2")
 		if legacy.get("ok", false) and legacy.model.propulsion.get("battery", {}).get("kind") == "pack_ecm":
 			return _fail("propulsion.battery: pack_ecm requires openrc-aircraft v2 (inventory ids name the pack mount)")
 		return legacy
@@ -550,6 +552,20 @@ static func _validate_legacy(raw: Dictionary, domain: Dictionary = {}, layout: D
 		if not ground_effect.is_empty():
 			envelope.ground_effect = ground_effect
 	var prop := _propulsion(errors, raw.get("propulsion"), domain)
+	# Hover wing strips use the aircraft's trapezoid and measured control bounds.
+	# Append the two derived chords once, outside the force evaluator.
+	if errors.is_empty() and prop.get("slipstream", {}).has("wing_stations"):
+		var stations: PackedFloat64Array = prop.slipstream.wing_stations
+		var root: float = area/span if chords.is_empty() else float(chords[0])
+		if tailless or raw.has("flaps") or surfaces.has("station_incidence") \
+				or prop.get("kind", "glow_prop") != "glow_prop" or not prop.slipstream.has("propeller_sidewash") \
+				or prop.get("axis") != PackedFloat64Array([1., 0., 0.]) or prop.slipstream.hub[0] >= arp[0] \
+				or stations[0] >= stations[1] or stations[1] >= stations[2] or stations[2] > span * .5 \
+				or stations[3] <= arp[0] or stations[3] > root:
+			errors.append("slipstream.wing_stations: requires an axial tractor, segmented wake, conventional untwisted unflapped wing and ordered stations")
+		else:
+			stations.append_array(chords if not chords.is_empty() else PackedFloat64Array([area/span, area/span]))
+			prop.slipstream.wing_stations = stations
 	var hull := _crash_hull(errors, raw.get("crash_hull"), float(domain.get("crash_hull", 1.0)))
 	var hull_components := _crash_hull_components(errors, raw.get("crash_hull_components"), hull.size() / 3)
 	var controls := _controls(errors, raw.get("controls"), elevon)
@@ -1271,6 +1287,10 @@ static func _propulsion(errors: PackedStringArray, node: Variant, domain: Dictio
 		if not out.has("axis"):
 			errors.append("propulsion.propeller.normal_force: needs thrust_angles (give [0, 0] for an axial shaft)")
 		out.normal_force = _table(errors, "propulsion.propeller.normal_force", pr.get("normal_force"), 0.0, 1.0)
+	if pr.has("hover_h_force"):
+		if not out.has("shaft") or not out.has("normal_force"):
+			errors.append("propulsion.propeller.hover_h_force: requires shaft and normal_force")
+		out.hover_h_force = _q(errors, "propulsion.propeller.hover_h_force", pr.hover_h_force, "1", .001, .1)
 	if pr.has("pfactor_moment"):
 		if not out.has("axis"):
 			errors.append("propulsion.propeller.pfactor_moment: needs thrust_angles (give [0, 0] for an axial shaft)")
@@ -1982,6 +2002,8 @@ static func _slipstream(errors: PackedStringArray, node: Variant, domain: Dictio
 		if not smooth or out.swirl_factor != 0.0:
 			errors.append("slipstream.transport_speed_floor: axial transport requires smooth profiles and zero swirl (E0b5)")
 	# P51-26 opt-in: piecewise swirl quadrature and Ribner's sidewash on the legacy pieces (1 = the published relation).
+	if ss.has("wing_stations"):
+		out.wing_stations = _dq(domain, errors, "propulsion.propeller.slipstream.wing_stations", ss.wing_stations, "m", 0.0, 2.0, 4)
 	if ss.has("propeller_sidewash"):
 		out.propeller_sidewash = _dq(domain, errors, "slipstream.propeller_sidewash", ss.get("propeller_sidewash"), "1", 0.0, 1.0)
 		if smooth or ss.has("transport_speed_floor"):

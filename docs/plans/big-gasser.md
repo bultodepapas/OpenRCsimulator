@@ -2,20 +2,22 @@
 
 **OpenRC Simulator · AS-VF / BG-00…10 · 16 December 2026**
 
-**Experimental build.** Select **Big Gasser 123** in Home → Aircraft or run `tools/godtest/godtest run big-gasser-pass --headless`. [Flight instructions and initial measurements](../research/big-gasser/2026-12-16-realism.md) cover all four finishes, Sport response, gasoline and servo audio, throttle-linked show smoke and native verification. [Research findings](../research/big-gasser/2026-12-16-evidence.md) explain the open questions. Stationary roll authority, loaded servo response and pilot acceptance remain open.
+**Experimental build.** Select **Big Gasser 123** in Home → Aircraft or run `tools/godtest/godtest run big-gasser-pass --headless`. [Flight instructions and initial measurements](../research/big-gasser/2026-12-16-realism.md) cover all four finishes, Sport response, gasoline and servo audio, throttle-linked show smoke and native verification. [Research findings](../research/big-gasser/2026-12-16-evidence.md) explain the open questions. [Powered 3D results](../research/big-gasser/2026-12-16-powered-3d.md) cover hover, roll arrest, knife edge and spins. Real powered moments, loaded servo response and pilot acceptance remain open.
 
 Build one original, experimental 3D aerobat around the owner's Extra 300 v19 artwork and a **GP123-class gasoline twin turning a 28×10 two-blade propeller**. Start with a 2.6416 m span and about 13 kg ready for takeoff. Keep the short fuselage and four finishes. Give the aircraft its own mass distribution, controls, propeller tables, sound and smoke. The real aircraft below are references for the design. No manufacturer replica or validated GP123 performance is claimed.
 
 **Pilot outcome.** The pilot should be able to draw a straight fast line with small corrections, stop a roll on a chosen heading, feel the airframe carry through a throttle chop, then use a burst of power to catch the tail below stall. A stationary hover should demand active corrections. A free torque roll, a held hover and an accelerated vertical exit should feel distinctly different. Every effect must be traceable to a control, force, moment or sensory cue.
 
-**First decision.** Use the current surface and linkage limits for the first engineering flight. Test the larger throws separately. Blender found rudder/elevator intersections at ±40°. The simulator currently washes only the tail. Resolving those two limitations matters more for convincing 3D flight than adding detail to the cowling.
+**First decision.** Use the current surface and linkage limits for the first engineering flight. Test the larger throws separately. Blender found rudder/elevator intersections at ±40°. Use Full for the high-travel flight cards. Sport retains the reduced elevator and rudder limits.
 
 [Delivery and Blender evidence](../research/big-gasser/2026-12-16-delivery.md) · [Roadmap and acceptance](../../ROADMAP.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Track owners](../TRACKS.md) · [One-engine review rule](one-engine.md#decision)
+
+[BG-03 and BG-09 follow-up](../research/big-gasser/2026-12-16-hub-sources.md) covers hub damping, spin recovery and the remaining high-angle pitch deficit.
 
 ## 3D improvement sequence
 
 1. **BG-05b / BG-06** · Preserve a native flight tape. Fit ground effect to this planform and compare separated force positions against the same signed loads, stall and snap entries. Require exact native and reference state agreement near the ground and at high incidence.
-2. **BG-05c / BG-09** · Separate thrust support from roll balance at 0, 3, 6 and 9 m/s. Retain the measured deficit in the model until a resolved wake and real control geometry support a change.
+2. **BG-05c / BG-09** · Separate thrust support from roll balance at 0, 3, 6 and 9 m/s. Retain the tail-only control as a test and check sensitivity to the radial wake profile at the measured hinge.
 3. **BG-07** · Reduce contact preparation across all finishes. Preserve visible skin, moving controls and inverted canopy contact.
 4. **BG-09** · Prioritize loaded servo travel, powered roll balance and paired left/right snap and harrier traces. Then repeat pilot and target-device checks.
 
@@ -226,12 +228,12 @@ Build the level-speed curve from simultaneous zero longitudinal acceleration, ze
 
 ### 05c · Determine whether the pilot can arrest a torque roll
 
-[Slipstream](../../app/physics/slipstream.gd) adds washed-minus-free **tail** loads after the base [aerodynamic evaluation](../../app/physics/dynamics.gd). It excludes wing wash and fuselage scrubbing. At zero body rates and ambient relative speed the existing wing has no direct wash-driven aileron increment. This matters even with very large throws.
+[Slipstream](../../app/physics/slipstream.gd) now adds a low-speed wing increment for the Gasser alongside the existing tail increment. The [sensitivity comparison](../research/big-gasser/2026-12-16-powered-3d.md) brackets the unmeasured wake width. Fuselage scrubbing and feedback of the powered wing load into tail downwash remain open.
 
 - At ideal static thrust equal to weight, disk induction `sqrt(T/(2ρA))` is about 11.4 m/s. The inboard aileron reference is 0.309 m radially from the shaft, about 0.854 m (1.20 prop diameters) aft of the hub at the inboard hinge. Projecting the full disk onto the wing gives only 48 mm of potential overlap per side. An ideal contracted far wake of radius 0.251 m misses the aileron. Neither approximation determines the finite-distance velocity field.
 - [Deters, Ananda and Selig](https://commons.erau.edu/publication/957/) measured a wing splitting a small propeller wake. [Ol et al., Edge 540 tunnel tests, figs. 10–11](https://www.researchgate.net/publication/268468073_Wind_Tunnel_Evaluation_of_Powered_Static_Aerodynamics_of_an_Aerobatic_UAV) found much stronger powered pitch/yaw benefits than roll. [Selig's aerobatic simulation study](https://m-selig.ae.illinois.edu/pubs/Selig-2014-JofAC-FlightSim-FINAL.pdf) motivates local-flow treatment. These sources inform test design. The donor's actual powered moments remain unknown.
 - Hold attitude, air velocity and zero body rates fixed in a load evaluator. At idle, near support and full power sweep ±5/15/30° aileron with neutral tail. Extract `[Mx(+δ)−Mx(−δ)]/2` and the neutral moment separately. Repeat for elevator and rudder. Vary forward speed, crossflow and vertical descent. Record wing, each tail half, fin, shaft, gyro and offset contributions. Then release the body. Solve for simultaneous thrust, pitch, yaw and roll balance and plot remaining control travel both ways.
-- If evidence indicates missing powered roll authority, prototype an opt-in shared wing-wash increment. Intersect the wake with **actual aileron span** and integrate local axial/swirl velocities over covered fractions. Refine across the wake edge, replacing only corresponding free-stream loads. Include downwash coupling once. Test zero wash, static and advancing flow, edge crossings, side drift, partial coverage, decay after cut and power reversal between maneuvers. Compare the tail-only control and a second suitable tractor through both backends. Avoid counting the tail increment twice or adding an artificial rolling moment.
+- Check the wing increment against measured axial and swirl velocities across the hinge and signed rolling moments. Measure the tail response before adding wing-induced downwash to the powered increment. Exercise cut, restart, side drift and reverse flow. Qualify each additional tractor independently.
 
 **Exit.** Report separately whether the aircraft can hover with continuous torque roll, arrest that roll, reverse it and accelerate vertically. If a held hover requires saturated controls or unsupported physics, retain the limitation. Revisit the true inboard control area or balancing geometry in the next model revision instead of masking it with expo.
 
@@ -248,7 +250,7 @@ Build the level-speed curve from simultaneous zero longitudinal acceleration, ze
 | Change | Reference and data owner | Native boundary and proof |
 | --- | --- | --- |
 | Gas torque, prop inflow, acceleration and cutoff | [Propulsion](../../app/physics/propulsion.gd), [liquid adapter](../../app/sim/liquid_fuel_flight.gd), [fuel](../FUEL-SYSTEM.md) | [Liquid propulsion](../../research/native-kernel/src/nk_liquid_propulsion.hpp), [stage](../../research/native-kernel/src/nk_liquid_stage.hpp) and [prop](../../research/native-kernel/src/nk_prop.hpp). Match shaft torque, consumption and terminal event tick |
-| Local force and moment, tail and any future wing wash | [Aero](../../app/physics/aero.gd), [slipstream](../../app/physics/slipstream.gd), [body loads](../../app/physics/dynamics.gd) | [Aero](../../research/native-kernel/src/nk_aero.hpp) and [wake](../../research/native-kernel/src/nk_wake.hpp). Compare each contribution at identical trial state and flow |
+| Local force and moment, tail and wing wash | [Aero](../../app/physics/aero.gd), [slipstream](../../app/physics/slipstream.gd), [body loads](../../app/physics/dynamics.gd) | [Aero](../../research/native-kernel/src/nk_aero.hpp) and [wake](../../research/native-kernel/src/nk_wake.hpp). Compare each contribution at identical trial state and flow |
 | Surface and throttle state | [FlightSession](../../app/sim/flight_session.gd), [actuator law](../../app/physics/control_actuators.gd), [control surfaces](../../app/physics/control_surfaces.gd) | Keep sampled command preparation in its owner. A new integrated law needs prepared immutable data, native layout/decoder, stage evaluation, state/version guards and parity before production |
 | Model, camera, effects and audio | [Package bindings](../aircraft/model-packages.md), [presentation](../../app/render/airplane.gd), [audio](../AUDIO-PLAN.md) | Consume accepted detached values. No change to force calculation, physics clocks, seeds or command sampling |
 

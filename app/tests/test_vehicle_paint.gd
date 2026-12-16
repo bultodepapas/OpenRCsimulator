@@ -32,7 +32,10 @@ func _run() -> void:
 	_check_data()
 	_check_twin_porter_nuit_ivoire()
 	_check_twin_porter_jump_run()
-	_check_silver_mustang()
+	_check_big_gasser_paint("silver_mustang", "markings.png")
+	_check_big_gasser_paint("blackbird", "blackbird.png")
+	_check_big_gasser_paint("fauxrari", "fauxrari.png")
+	_check_big_gasser_paint("monza", "monza.png")
 	_check_helicopter()
 	_check_inspection_layer()
 	_check_suspension()
@@ -192,12 +195,12 @@ func _check_twin_porter_jump_run() -> void:
 	airframe.free()
 
 
-func _check_silver_mustang() -> void:
+func _check_big_gasser_paint(skin: String, atlas: String) -> void:
 	var family := "big-gasser-123"
-	var skin := "silver_mustang"
-	check("Big Gasser offers Silver Mustang", AirplaneBuilder.resolve_livery(family, skin) == skin)
+	var decals := load("res://assets/vehicle-paints/big-gasser-123/" + atlas) as Texture2D
+	check("Big Gasser offers " + skin, AirplaneBuilder.resolve_livery(family, skin) == skin)
 	var built := AirplaneBuilder.build(family, NAN, {}, skin)
-	check("Silver Mustang builds from the default Big Gasser", not built.is_empty())
+	check(skin + " builds from the default Big Gasser", not built.is_empty())
 	if built.is_empty():
 		return
 	var plane: Node3D = built.root
@@ -206,20 +209,20 @@ func _check_silver_mustang() -> void:
 	for node_name: String in expected:
 		var mesh := plane.find_child(node_name, true, false) as MeshInstance3D
 		var paint := mesh.get_active_material(0) as ShaderMaterial if mesh != null else null
-		check("Silver Mustang projects markings on " + node_name, paint != null
+		check(skin + " projects markings on " + node_name, paint != null
 			and paint.get_shader_parameter("part") == expected[node_name]
 			and paint.get_shader_parameter("paint_to_model") is Transform3D
-			and paint.get_shader_parameter("decals") is Texture2D)
+			and decals != null and paint.get_shader_parameter("decals") == decals)
 	var wing := plane.find_child("Film_Ala_L_mesh", true, false) as MeshInstance3D
 	var previous := SceneDetail._preference
 	SceneDetail.set_preference("low")
 	VehiclePaint.apply(plane, family, skin)
 	SceneDetail.set_preference(previous)
 	var low := wing.get_active_material(0) as ShaderMaterial
-	check("Low retains the insignia without rivet relief", low != null
-		and low.get_shader_parameter("decals") is Texture2D and not low.get_shader_parameter("fine_detail"))
+	check(skin + " at Low retains the insignia without fine detail", low != null
+		and low.get_shader_parameter("decals") == decals and not low.get_shader_parameter("fine_detail"))
 	VehiclePaint.apply(plane, family)
-	check("Big Gasser factory film restored", wing.get_active_material(0) == wing.mesh.surface_get_material(0))
+	check("Big Gasser factory film restored after " + skin, wing.get_active_material(0) == wing.mesh.surface_get_material(0))
 	plane.free()
 
 

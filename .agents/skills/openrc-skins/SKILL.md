@@ -61,7 +61,9 @@ Home lists fixed-wing registry paints after the delivered liveries.
   GLB. Home rebuilds spatial paints instead of using the parked repaint shortcut.
 - Mirror the **reading direction** per flank or wing face, and check directional
   emblems separately. A horse facing the nose on both sides and text reading
-  left to right need different projections. Keep atlas cells padded for mipmaps.
+  left to right need different projections. For a labelled arrow, draw separate
+  left and right cells with readable text, as in the [Blackbird stencils](../../../tools/skins/build_big_gasser_blackbird.py).
+  Check small legends inside warning symbols too. Pad atlas cells for mipmaps.
   Check propeller occlusion, underside cutouts, hinges and foreshortening.
 - Filter seams with screen derivatives and fade rivets as they become subpixel.
   Keep relief subtle under painted marks. At Low, skip fine work while retaining

@@ -1,0 +1,29 @@
+Big Gasser 123, Monza 27. Retrieved 2026-12-16.
+
+The project owner confirmed use of the RC brand logos in this livery.
+Marks belong to their owners and are outside the MIT code licence.
+Names in the contact strip do not establish sponsorship, an integration,
+or manufacturer validation. See site/BRANDS.md for project credits.
+
+Godot Engine logo by the Godot Engine contributors, CC BY 4.0.
+https://godotengine.org/press/  https://creativecommons.org/licenses/by/4.0/
+Engine credit only. Proportional reduction on a dark background.
+
+Original downloads are unchanged. KAVAN and KONTRONIK also have raster
+copies made at intrinsic size (850x126, 555x84) with librsvg 2.58.0
+(rsvg_handle_get_pixbuf, gdk_pixbuf_savev PNG). The atlas generator
+trims transparent borders, scales proportionally and adds contrast plates.
+
+File  SHA-256  source
+aloft.png  c6415ceee9452df84d2bd72881073676800efd8e0901fb224e49b84683ccd158  https://alofthobbies.com/cdn/shop/files/Aloft-oval-white-1000.png?v=1645119065
+feetech.png  13bcc96ff78bbb04d60e55be1624978789774db2bb8afa0a5a5a2fe17569b628  https://www.feetechrc.com/Data/feetechrc/template/en/images/logo.png
+gemfan.png  4b13652a4612693814ef445b918843500fea1456b531f7449156279b4809f98a  https://img03.71360.com/w3/5p3560/20251023/3bd8255a2faebfb9aa84e31300555ab5.png
+godot.png  40473ab2eea119829cfb5825d5ccb0e5692ba8fbe386f46676deded4e0faa8df  https://godotengine.org/assets/press/logo_small_color_dark.png
+hqprop.png  5cfab8f598ad3a4d5c9a7e37063a7477d632c2beb59c197b88f5e5507295e524  https://ueeshop.ly200-cdn.com/u_file/UPAJ/UPAJ828/1906/photo/bb33ddf09a.png
+kavan.svg  b809d20ff5423ca5c06698fcd909b2f5d8eb11382936d007f329591c8e456a8a  https://kavanrc.com/pictures/logo-kavan_w.svg
+kavan.png  e4d0dc2a9a70ceca5048e436af08ff902c7ffedbb27ff41167d9080e6e7f5583  rendered from kavan.svg
+kontronik.svg  9336aee45affefdbdf3a0e853407cc24de19385f78d4e227c4cffd05703a83d1  https://kontronik.com/wp-content/themes/kontronik/assets/kontronik-logo.svg
+kontronik.png  356153faceef3f74be6ec7b1c47bb23580163816910a89754fc389d2937de813  rendered from kontronik.svg
+kst.png  c523714c01172fd767a42412181a29859e0e24d9fe332b940c916210ffaf6f0e  https://kstservos.com/cdn/shop/files/KST-logo_x45@2x.png?v=1752042006
+leomotion.png  c87a2b03ee11846702c0920f229fc8ddf3be3407971c5a958d4335b526faf664  https://www.leomotion.com/shop/Bilder/shoplogo.png
+powerbox.png  58362c1ce622474d3f8f920352f7f72a79f87397477a0ab5e55e7d4230b53988  https://www.powerbox-systems.com/Content/Custom/img/PBS_Logo_01_ISO_DE_weiss.png

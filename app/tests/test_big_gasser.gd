@@ -8,6 +8,8 @@ const Log := preload("res://sim/flight_log.gd")
 const Native := preload("res://sim/native_stage.gd")
 const Prop := preload("res://physics/propulsion.gd")
 const Dynamics := preload("res://physics/dynamics.gd")
+const Wash := preload("res://physics/slipstream.gd")
+const Data := preload("res://physics/aircraft_data.gd")
 const Air := preload("res://physics/air_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const Controller := preload("res://input/controller_profile.gd")
@@ -105,6 +107,79 @@ func _installation(session: Node) -> void:
 	print("BG_STATIC_RPM_N ", JSON.stringify(points))
 	_static_control_authority(model)
 	_wing_loads(model)
+	_hover_wash(model)
+	_hub_loads(model)
+
+
+## BG-03. A moving hub in still air should lose mechanical power through
+## in-plane drag. Check only this contribution, excluding shaft and P-factor.
+func _hub_loads(model: Dictionary) -> void:
+	var prop: Dictionary = model.propulsion
+	var old := prop.duplicate()
+	old.erase("hover_h_force")
+	var rho := 1.225
+	var rpm := 4659.88
+	var zero := M.v3(0., 0., 0.)
+	var arm := M.v3(-prop.offset[0], prop.offset[1], -prop.offset[2])
+	var area: float = PI*prop.diameter*prop.diameter/4.
+	var tip: float = TAU*rpm/60.*prop.diameter/2.
+	var expected: float = .5*rho*area*tip*prop.hover_h_force
+	var lateral := M.v3(0., .001, 0.)
+	check("table alone loses the transverse force", M.norm(Prop.normal_force(lateral, rpm, old, rho)) == 0.)
+	check("small-crossflow slope", absf(Prop.normal_force(lateral, rpm, prop, rho)[1]/.001 + expected) < 1e-8)
+	check("no normal force on axis", M.norm(Prop.normal_force(M.v3(2., 0., 0.), rpm, prop, rho)) == 0.)
+	# With zero advance the old table is exactly zero. Check the transverse
+	# fade independently, including the flat tangent on both sides of its end.
+	for fraction: float in [.5, .999, .9995, 1., 1.01]:
+		var flow := M.v3(0., .3*tip*fraction, 0.)
+		var ratio := -Prop.normal_force(flow, rpm, prop, rho)[1]/(expected*flow[1])
+		var gap := maxf(0., 1. - fraction)
+		check("transverse fade %.4f" % fraction, absf(ratio - gap*gap*(1.+2.*fraction)) < 1e-12)
+	var tilted := prop.duplicate()
+	tilted.axis = M.v3(.96, .28, 0.)
+	var transverse := M.v3(-.28, .96, 0.)
+	var disk_force := Prop.normal_force(transverse, rpm, tilted, rho)
+	check("force in tilted disc", absf(M.dot(tilted.axis, disk_force)) < 1e-12 and M.dot(disk_force, transverse) < 0.)
+	for axial: float in [-2., 0., 2., 10., .1*tip, 35.]:
+		var v := M.v3(axial, 1., -2.)
+		var force := Prop.normal_force(v, rpm, prop, rho)
+		var opposite := Prop.normal_force(M.v3(axial, -1., 2.), rpm, prop, rho)
+		check("in-plane damping and mirror", force[0] == 0. and M.dot(v, force) < 0.
+			and M.norm(M.add(force, opposite)) == 0.)
+		if axial >= .1*tip:
+			check("cruise table unchanged", Prop.loads(v, rpm, prop, rho).to_byte_array()
+				== Prop.loads(v, rpm, old, rho).to_byte_array())
+	var d := {aileron_left = 0., aileron_right = 0., elevator = 0., rudder = 0.}
+	for rates: PackedFloat64Array in [M.v3(0., 1., 0.), M.v3(0., 0., -1.), M.v3(.8, -.4, .6)]:
+		var s := RB.make_state(M.v3(0., 0., -100.), zero, M.q_identity(), rates)
+		var air := Air.compute(s, zero)
+		var local := Prop.stage_air_velocity(s, air, prop)
+		var v := M.cross(rates, arm)
+		check("rigid hub velocity", local.ok and local.velocity_body == v)
+		var explicit := {v_air = zero, propulsion_air_body = v}
+		check("complete spatial sample used once", Prop.stage_air_velocity(s, explicit, prop).velocity_body == v)
+		var force := Prop.normal_force(v, rpm, prop, rho)
+		var loads := Prop.loads(v, rpm, prop, rho)
+		var bare := prop.duplicate()
+		bare.erase("normal_force")
+		var other := Prop.loads(v, rpm, bare, rho)
+		var moment := M.sub(loads.slice(3, 6), other.slice(3, 6))
+		var power := M.dot(moment, rates)
+		check("hub drag dissipates rotational power", power < 0. and absf(power - M.dot(force, v)) < 1e-10)
+		var joint := Dynamics.evaluate(s, model, d, rpm, rho, zero, 9.80665)
+		check("local propeller and wake share the point", joint.propulsion_loads == loads
+			and Wash.loads(s, air, d, model, rpm, rho) == Wash.stage_loads(s, air, d, model, rpm,
+				rho, NAN, PackedFloat64Array(), 1, Prop.thrust_torque(v, rpm, prop, rho)))
+		var stopped := Dynamics.evaluate(s, model, d, .5, rho, zero, 9.80665)
+		check("no loads below propeller cutoff", stopped.propulsion_loads == PackedFloat64Array([0., 0., 0., 0., 0., 0.]))
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.data_for(ID)))
+	var legacy := Data.legacy_v1_input(raw)
+	legacy.controls.erase("servo_integration")
+	var verdict := Data.validate_and_derive(legacy)
+	check("H-force requires v2", not verdict.ok and "propulsion.propeller.hover_h_force requires openrc-aircraft v2" in verdict.errors)
+	raw.propulsion.propeller.hover_h_force.value = -.1
+	check("negative H-force coefficient refused", not Data.validate_and_derive(raw).ok)
+	print("BG_HUB N_s_per_m ", expected)
 
 
 ## BG-05c. Freeze nose up in still air. Separate neutral torque from the
@@ -160,16 +235,54 @@ func _roll_margin(model: Dictionary, throttle: float) -> void:
 		var right := _control_loads(state, model, rpm, "roll", 1.)[3]
 		var authority := (right - left) * .5
 		check("increasing roll authority at %.1f m/s" % speed, authority > previous)
-		check("balanced aileron increments", absf((right + left) * .5 - neutral) < 1e-8)
+		check("net roll can be reversed", left < neutral and neutral < 0. and right > 0.)
 		if speed == 0.:
-			check("tail-only wake leaves a static torque deficit", neutral < 0. and is_zero_approx(authority))
-		if speed == 3.:
-			check("full right still short of neutral torque", right < 0.)
-		if speed >= 6.:
-			check("both roll directions available in axial climb", left < 0. and right > 0.)
+			var tail_only := model.duplicate(true)
+			tail_only.propulsion.slipstream.erase("wing_stations")
+			var reaction := _control_loads(state, tail_only, rpm, "roll", 1.)[3]
+			check("swirl partially recovers reaction torque", reaction < neutral and neutral < 0.)
+			check("tail alone has zero aileron increment", reaction == _control_loads(state, tail_only, rpm, "roll", -1.)[3])
 		previous = authority
 		print("BG_ROLL_MARGIN ", JSON.stringify({throttle = throttle, speed_mps = speed, rpm = rpm,
 			left_neutral_right_nm = [left, neutral, right]}))
+
+
+## Compare the immersed span integral against refined quadrature, then move
+## the hinge outside the jet while leaving the exposed fixed wing in place.
+func _hover_wash(model: Dictionary) -> void:
+	var zero := M.v3(0., 0., 0.)
+	var state := RB.make_state(M.v3(0., 0., -100.), zero, M.q_from_euler(0., PI/2., 0.), zero)
+	var air := Air.compute(state, zero)
+	var rpm := Prop.steady_rpm(.35, 0., model.propulsion, 1.225)
+	var d := Aero.deflections_from_surfaces(Commands.surface_deflections_deg(
+		{roll = 1., pitch = 0., yaw = 0.}, model.controls.throw_deg))
+	var refined := Wash.loads(state, air, d, model, rpm, 1.225, NAN, PackedFloat64Array(), 16)
+	for n in [1, 2, 4]:
+		var loads := Wash.loads(state, air, d, model, rpm, 1.225, NAN, PackedFloat64Array(), n)
+		var error := absf(loads[3] - refined[3])
+		print("BG_WASH_REFINEMENT ", n, " roll_error_Nm ", error)
+		check("hover roll integral within 0.01 Nm", error < .01)
+	var fixed := model.duplicate(true)
+	fixed.propulsion.slipstream.wing_stations[1] = .6
+	check("fixed skin cannot act as an aileron", _control_loads(state, fixed, rpm, "roll", 1.)[3]
+		== _control_loads(state, fixed, rpm, "roll", -1.)[3])
+	var symmetric := model.duplicate(true)
+	symmetric.propulsion.slipstream.swirl_factor = 0.
+	var plus := _control_loads(state, symmetric, rpm, "roll", 1.)
+	var minus := _control_loads(state, symmetric, rpm, "roll", -1.)
+	var neutral := _control_loads(state, symmetric, rpm, "roll", 0.)
+	check("zero swirl mirror symmetry", absf(plus[3]+minus[3]-2.*neutral[3]) < 1e-10
+		and absf(plus[2]-minus[2]) < 1e-10 and plus[0] < neutral[0])
+	var old := model.duplicate(true)
+	old.propulsion.slipstream.erase("wing_stations")
+	for speed: float in [-6., 22.]:
+		state[RB.VEL] = speed
+		check("outside hover range exact", _control_loads(state, old, rpm, "roll", 1.).to_byte_array()
+			== _control_loads(state, model, rpm, "roll", 1.).to_byte_array())
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.data_for(ID)))
+	for stations in [[.1, .09, 1., .4], [.1, .3, 1.5, .4], [.1, .3, 1., .05], [.1, .3, 1., 1.5], [.1, .3]]:
+		raw.propulsion.propeller.slipstream.wing_stations.value = stations
+		check("invalid wing geometry refused", not Data.validate_and_derive(raw).ok)
 
 
 ## Isolate separated pressure and ground proximity at the same body state.
@@ -210,7 +323,7 @@ func _native_wing_parity(native: Node, field: Dictionary) -> void:
 	check("request reference", reference.setup_stage_backend(Native.BACKEND_REFERENCE))
 	reference.setup(Catalog.data_for(ID), ID)
 	check("reference field", reference.set_field(field))
-	for degrees: float in [-45., 4., 45.]:
+	for degrees: float in [-45., 0., 4., 45.]:
 		var angle := deg_to_rad(degrees)
 		for flight: Node in [reference, native]:
 			flight.start_choice = Flight.START_AIRBORNE
@@ -218,6 +331,10 @@ func _native_wing_parity(native: Node, field: Dictionary) -> void:
 			flight.sim.state = RB.make_state(M.v3(0., 0., -.75 if degrees == 4. else -100.),
 				M.v3(15. * cos(angle), 0., 15. * sin(angle)), M.q_identity(), M.v3(0., 0., 0.))
 			flight.sim.inputs[3] = 1. if degrees > 4. else 0.
+			if degrees == 0.:
+				flight.sim.state = RB.make_state(M.v3(0., 0., -100.), M.v3(0., .2, -.3),
+					M.q_from_euler(0., PI/2., 0.), M.v3(-.2, .1, .1))
+				flight.sim.inputs = PackedFloat64Array([.7, .45, .16, .35])
 		var kernel: Object = native._native_stage._native
 		var before := int(kernel.tick_stats().answers)
 		for tick in 12:

@@ -412,6 +412,19 @@ def build_cases(app: Path) -> list[Case]:
             f"combustion-feature-mask:{mask:02d}:" + "+".join(sorted(enabled)),
             data, valid, valid, "v2-feature-dependency",
         ))
+    # BG-03. Exercise the optional hub law on a second shaft installation.
+    for variant in ("valid", "no-normal", "below-range", "above-range"):
+        data = deepcopy(p51)
+        prop = data["propulsion"]["propeller"]
+        prop["hover_h_force"] = {
+            "value": {"below-range": 0.0, "above-range": 0.11}.get(variant, 0.012),
+            "unit": "1", "kind": "estimated", "source": "BG-03 schema fixture",
+        }
+        if variant == "no-normal":
+            del prop["normal_force"]
+        valid = variant == "valid"
+        cases.append(Case(f"hub-h-force:{variant}", data, valid, valid, "v2-feature-dependency"))
+
     for include_angles in (False, True):
         data = deepcopy(stik)
         if include_angles:

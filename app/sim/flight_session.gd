@@ -6128,7 +6128,7 @@ func _coupled_response(s: PackedFloat64Array, values: PackedFloat64Array, time_s
 		var free_body: PackedFloat64Array = RB.inertia_mul(stage_inverse,
 			M.sub(external.slice(3, 6), M.cross(w, M.add(body_momentum, rotor_momentum))))
 		var required: float = float(prop.rotor_inertia) * M.dot(Propulsion.axis(prop), free_body)
-		var drive_air: PackedFloat64Array = prop_air if air.has(Propulsion.STAGE_PROPULSION_AIR_KEY) else air.v_air
+		var drive_air: PackedFloat64Array = prop_air if air.has(Propulsion.STAGE_PROPULSION_AIR_KEY) or prop.has("hover_h_force") else air.v_air
 		var drive: float = -Propulsion.prop_torque(rpm, M.dot(drive_air, Propulsion.axis(prop)), prop, air_density(s))
 		if not is_finite(friction_limit) or friction_limit < 0.0 or not is_finite(required) or not is_finite(drive):
 			return {ok = false}
@@ -6922,20 +6922,19 @@ func _pre_step(aux: PackedFloat64Array, inputs: PackedFloat64Array, dt: float) -
 		# AV-05: the turbine spools toward the ECU demand within its acceleration/deceleration schedules.
 		rpm = Turbine.spool_step(aux[AUX_RPM], inputs[3], dt, prop)
 	elif engine_running and Propulsion.has_shaft(prop):
-		# G2 first slice (P51-06): keep the sampled legacy inflow arithmetic unless an experimental stage Air
-		# supplies a complete point velocity. That override already includes body rotation and ambient spatial delta.
+		# Match the coupled hub law. Explicit point air already includes body rotation.
 		var s: PackedFloat64Array = sim.state
 		var stage_air: Dictionary = air_data(s, sim.time())
 		var u: float
-		var has_explicit_stage_air: bool = stage_air.has(Propulsion.STAGE_PROPULSION_AIR_KEY)
-		if has_explicit_stage_air:
+		var use_point_air: bool = prop.has("hover_h_force") or stage_air.has(Propulsion.STAGE_PROPULSION_AIR_KEY)
+		if use_point_air:
 			var propulsion_air: Dictionary = Propulsion.stage_air_velocity(s, stage_air, prop)
 			if not propulsion_air.get("ok", false):
 				return PackedFloat64Array([NAN])
 			u = M.dot(propulsion_air.velocity_body, Propulsion.axis(prop))
 		else:
 			u = M.dot(M.v3(s[RB.VEL], s[RB.VEL + 1], s[RB.VEL + 2]), Propulsion.axis(prop))
-		if not has_explicit_stage_air and not weather_is_calm():
+		if not use_point_air and not weather_is_calm():
 			u = M.dot(stage_air.v_air, Propulsion.axis(prop))
 		rpm = Propulsion.shaft_step(aux[AUX_RPM], inputs[3], u, dt, prop, air_density(), engine_charge_ratio())
 	elif engine_running:
@@ -7187,7 +7186,9 @@ func trace_meta() -> Dictionary:
 		wing_polar_model = ("tabulated-wing-v1 (experimental finite-wing strip reference)" + ("; spanwise stall progression g = %s" % model.envelope.wing_polar.spanwise_progression if model.envelope.wing_polar.has("spanwise_progression") else "")) if model.get("envelope", {}).has("wing_polar") else "legacy attached-to-flat-plate blend",
 		ground_effect_model = ("image-induced-factor-v1 (aero.ground_effect: strip induced angle/drag and tail downwash from the field terrain height, exact above %.1f spans)" % GroundEffect.FADE_SPAN_RATIO) if GroundEffect.enabled(model) else "none",
 		propulsion_model = propulsion_model,
+		propeller_h_force = "hub-h-force-v1" if prop.has("hover_h_force") else "none",
 		propwash_model = "tail-slipstream-axial-transport-v1" if WashTransport.enabled(prop) else (
+			"wing-hover-and-tail-v1" if prop.get("slipstream", {}).has("wing_stations") else
 			"none" if prop.get("slipstream", {}).is_empty() else "tail-slipstream-increment-v1"),
 		continuous_layout = "axial wash increment m/s, slipstream.pieces order; RK4 coupled; checkpoint only" if WashTransport.enabled(prop) else "none",
 		propulsion_features = JSON.stringify({

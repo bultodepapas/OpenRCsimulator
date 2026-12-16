@@ -60,7 +60,7 @@ inline PrescribedGasStage prescribed_gas_coupled_stage(const R *body, const R *e
 		const R free1 = inverse[3] * m0 + inverse[1] * m1 + inverse[5] * m2;
 		const R free2 = inverse[4] * m0 + inverse[5] * m1 + inverse[2] * m2;
 		const R required = prop.rotor_inertia * (axis[0] * free0 + axis[1] * free1 + axis[2] * free2);
-		const R *drive_air = explicit_air ? prop_air : datum_air;
+		const R *drive_air = (explicit_air || prop.hover_h_force > 0.0) ? prop_air : datum_air;
 		const R drive_u = drive_air[0] * axis[0] + drive_air[1] * axis[1] + drive_air[2] * axis[2];
 		const R drive = -prop_torque(rpm, drive_u, prop, rho);
 		if (!is_finite(friction) || friction.v < 0.0 || !is_finite(required) || !is_finite(drive)) return out;

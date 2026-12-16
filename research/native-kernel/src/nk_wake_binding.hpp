@@ -107,7 +107,7 @@ private:
 	static bool decode(WeatherSnapshotDecoder &dec, const godot::Dictionary &ss, const AeroModel &aero,
 			const PropModel &prop, WakeModel &out) {
 		if (!dec.keys(ss, "slipstream", {"hub", "wash_factor", "swirl_factor", "vertical_drift", "pieces",
-			"edge_fraction", "reverse_fade", "transport_speed_floor", "propeller_sidewash"})) return false;
+			"edge_fraction", "reverse_fade", "transport_speed_floor", "propeller_sidewash", "wing_stations"})) return false;
 		std::vector<R> hub, factors, fade;
 		if (!dec.packed(ss, "hub", hub, 3) || !dec.packed(ss, "wash_factor", factors, 2) ||
 			!dec.number(ss, "swirl_factor", out.swirl_factor) || !dec.number(ss, "vertical_drift", out.vertical_drift)) return false;
@@ -139,6 +139,15 @@ private:
 		}
 		if (out.segmented && (out.smooth || out.transport || !dec.number(ss, "propeller_sidewash", out.sidewash_gain) ||
 			out.sidewash_gain < 0.0 || out.sidewash_gain > 1.0)) return dec.fail("invalid segmented sidewash law");
+		if (ss.has("wing_stations")) {
+			auto &st = out.wing_stations;
+			if (!dec.packed(ss, "wing_stations", st, 6)) return false;
+			if (!out.segmented || aero.flaps.enabled || !aero.tailless.station_x.empty() || !aero.station_incidence.empty() ||
+					axis[0] != 1.0 || axis[1] != 0.0 || axis[2] != 0.0 || hub[0] >= aero.arp[0] ||
+					st[0] < 0.0 || st[0] >= st[1] || st[1] >= st[2] || st[2] > .5*aero.b ||
+					st[3] <= aero.arp[0] || st[3] > st[4] || st[4] <= 0.0 || st[5] <= 0.0 || st[5] > st[4] ||
+					aero.strip_slope <= 0.0 || aero.CD90 <= 0.0) return dec.fail("invalid hover wing geometry");
+		}
 		if (!ss.has("pieces") || ss["pieces"].get_type() != godot::Variant::ARRAY) return dec.fail("missing or non-array wake pieces");
 		const godot::Array pieces = ss["pieces"];
 		if (out.smooth && (pieces.is_empty() || pieces.size() > 8)) return dec.fail("invalid wake piece count");

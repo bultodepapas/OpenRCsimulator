@@ -145,7 +145,10 @@ def wake(surfaces):
     pieces = [piece("vertical", .201*SCALE, [0., 0., 1.], -.02075*SCALE)]
     pieces += [piece("horizontal", .212*SCALE, [0., sign, 0.], .02765*SCALE) for sign in (-1., 1.)]
     source = "BG-05: borrowed P51-12/26 tail wash estimates, unmeasured in hover"
+    # Exposed wing, start and end of moving film, then the inboard hinge x aft of LE.
+    wing = [v*SCALE for v in (.0384, .1155, .5135, .1225494 + .05982472)]
     return dict(hub=q(HUB, "m", "derived", GEO), pieces=pieces,
+                wing_stations=q(wing, "m", "derived", GEO + ", BG-05c wing film and aileron hinge"),
                 wash_factor=q([.8, 1.8], "1", "borrowed", source), swirl_factor=q(.6, "1", "borrowed", source),
                 vertical_drift=q(.56, "1", "borrowed", source), propeller_sidewash=q(1., "1", "borrowed", source))
 
@@ -207,11 +210,14 @@ def propulsion(cg, surfaces):
                 rotation="clockwise_from_rear", ct_table=q(ct, "1", "derived", PROP), cp_table=q(cp, "1", "derived", PROP),
                 rotating_inertia=q(.165*DIAMETER**2/12+.001, "kg·m2", "derived", EST + ", 165 g slender blade pair plus spinner and crank"),
                 thrust_angles=q([0., 0.], "deg", source=GEO), thrust_line_offset=q([a-b for a, b in zip(HUB, cg)], "m", "derived", GEO + ", wet CG"),
-                normal_force=q(normal, "1", "derived", mc), pfactor_moment=q(moment, "1", "derived", mc), slipstream=wake(surfaces))
+                normal_force=q(normal, "1", "derived", mc), pfactor_moment=q(moment, "1", "derived", mc),
+                hover_h_force=q(.012, "1", "borrowed", "BG-03: Gill and D'Andrea 2019 table A5, grc-10x4 k4, "
+                                "nearby pitch ratio, isolated propeller estimate for 28x10"),
+                slipstream=wake(surfaces))
     fuel = dict(law="gasoline_bsfc_v1", tank_id="main_tank", bsfc=q(.50, "kg/kWh", "borrowed", "P51 FUEL-05c"),
                 idle_flow=q(.00008, "kg/s", "borrowed", "P51 FUEL-05c"))
     return dict(id="propulsion_main", kind="glow_prop", engine=engine, propeller=prop, fuel_consumption=fuel,
-                description="Single axial gasoline twin with shaft balance, normal force, P-factor and tail wash.")
+                description="Single axial gasoline twin with shaft balance, normal force, P-factor, low-speed wing wash and tail wash.")
 
 
 def ground(mass, cg):

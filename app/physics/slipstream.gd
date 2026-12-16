@@ -11,7 +11,7 @@
 # INCREMENT  F(local tail law with the washed flow) − F(same law with the free stream), so the free-stream tail
 # (oracle or local model) is untouched. A stopped propeller adds nothing in the quasi-static path;
 # E0b5 can supply a decaying residual axial speed from its continuous state.
-# Not modelled: wing in the slipstream, fuselage scrubbing drag, transported direction/radius. 64-bit floats only (guarded).
+# BG-05c adds optional wing wash. Fuselage scrubbing and transported direction/radius remain open. 64-bit floats only (guarded).
 # P51-26 opt-in (propeller_sidewash, legacy path): each immersed piece is split at the swirl core crossings and the jet
 # centre; every segment gets its own area, centroid and chord-weighted Gauss mean swirl, and the jet crossflow follows
 # Ribner's far-wake relation instead of keeping the free-stream crossflow.
@@ -79,7 +79,7 @@ static func stage_loads(state: PackedFloat64Array, air: Dictionary, d: Dictionar
 		return PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	var tq := stage_thrust_torque
 	if tq.size() < 2:
-		if air.has("propulsion_air_body"):
+		if air.has("propulsion_air_body") or prop.has("hover_h_force"):
 			var point := Propulsion.stage_air_velocity(state, air, prop)
 			if not point.ok:
 				return _invalid_loads()
@@ -261,7 +261,94 @@ static func stage_loads(state: PackedFloat64Array, air: Dictionary, d: Dictionar
 			for component: int in 6:
 				result[component] += correction[component]
 		return result
-	return PackedFloat64Array([o0, o1, o2, o3, o4, o5])
+	var total := PackedFloat64Array([o0, o1, o2, o3, o4, o5])
+	if ss.has("wing_stations"):
+		_wing_increment(total, state, v, d, model, w, source, rho, sampler, swirl_subdivisions)
+	return total
+
+
+## BG-05c. Increment on exposed wing strips in the low-speed jet. The pressure
+## normal rotates with the effective control angle. A bounded normal coefficient
+## matches the section slope at zero incidence and CD90 in broadside flow.
+static func _wing_pressure(u: float, z: float, sine: float, cosine: float, slope: float, limit: float) -> float:
+	var speed2 := u*u + z*z
+	if speed2 <= 0.: return 0.
+	var normal := z*cosine + u*sine
+	var ratio := slope / limit
+	return -slope * normal * speed2 / sqrt(speed2 + (ratio*ratio - 1.)*normal*normal)
+
+
+## Equal-area static jet. Pressure occupancy is cubic in squared radius, with
+## mean area equal to the disk. At rest rho A (sqrt(2) w)^2 = thrust. Limit
+## this approximation to low advance, fading before reverse-flow recirculation.
+static func _wing_increment(out: PackedFloat64Array, state: PackedFloat64Array, v: PackedFloat64Array,
+		d: Dictionary, model: Dictionary, w: Dictionary, source: PackedFloat64Array,
+		rho: float, sampler: Callable, subdivisions: int) -> void:
+	var induced: float = w.w
+	if induced <= 0.: return
+	var speed := sqrt(source[0]*source[0] + source[1]*source[1] + source[2]*source[2])
+	var blend := maxf(speed / (1.5*induced), -source[0] / (.35*induced))
+	if blend >= 1.: return
+	var gain := 1. - blend*blend*(3. - 2.*blend)
+	var ss: Dictionary = model.propulsion.slipstream
+	var st: PackedFloat64Array = ss.wing_stations
+	var radius: float = .5*model.propulsion.diameter
+	var radius2 := radius*radius
+	var gamma: float = w.swirl
+	var travel: float = (st[3] - ss.hub[0]) / (w.u + induced)
+	var centre: float = ss.hub[1] - source[1]*travel
+	var arp: PackedFloat64Array = model.reference.arp_le
+	var dz: float = ss.hub[2] + source[2]*travel - arp[2]
+	var reach2 := 1.5*radius2 - dz*dz
+	if reach2 <= 0.: return
+	var reach := sqrt(reach2)
+	var cg: PackedFloat64Array = model.cg_le
+	var x := cg[0] - arp[0]
+	var z := cg[2] - arp[2]
+	var span: float = model.reference.b
+	var slope: float = model.envelope.get("strip_slope", model.aero.CLa)
+	var limit: float = model.envelope.CD90
+	var axial := sqrt(2.) * induced
+	for sign_y: float in [-1., 1.]:
+		var control: float = d.aileron_right if sign_y > 0. else d.aileron_left
+		for part in 3:
+			# Split at both ends of the hinge. Never credit fixed skin as aileron.
+			var lo := maxf(st[part], sign_y*centre - reach)
+			var hi := minf(st[part+1] if part < 2 else .5*span, sign_y*centre + reach)
+			if hi <= lo: continue
+			var angle: float = model.surfaces.wing_aileron_effectiveness*control if part == 1 else 0.
+			var sine := M.sin_(angle)
+			var cosine := M.cos_(angle)
+			var half := .5*(hi-lo)/subdivisions
+			for j in subdivisions:
+				var mid := lo + (2.*j + 1.)*half
+				for i in 5:
+					var eta := mid + half*PROFILE_X[i]
+					var y := sign_y*eta - cg[1]
+					var dy := sign_y*eta - centre
+					var r2 := dy*dy + dz*dz
+					var t := clampf(1.5 - r2/radius2, 0., 1.)
+					var chord := st[4] + (st[5]-st[4])*(2.*eta/span)
+					var area := half * PROFILE_W[i] * chord * t*t*(3.-2.*t)
+					var local := v
+					if sampler.is_valid():
+						local = _point_air(v, sampler, M.v3(x, y, z))
+						if not Aero._spatial_finite(local, 3):
+							out.fill(NAN)
+							return
+					var u := local[0] + (state[RB.RATE+1]*z - state[RB.RATE+2]*y)
+					var vz := local[2] + (state[RB.RATE]*y - state[RB.RATE+1]*x)
+					var swirl: float = gamma * dy / maxf(r2, w.core*w.core)
+					var free := _wing_pressure(u, vz, sine, cosine, slope, limit)
+					var washed := _wing_pressure(u+axial, vz-swirl, sine, cosine, slope, limit)
+					var load_n := .5*rho*area*gain*(washed-free)
+					var fx := load_n*sine
+					var fz := load_n*cosine
+					out[0] += fx
+					out[2] += fz
+					out[3] += y*fz
+					out[4] += z*fx - x*fz
+					out[5] -= y*fx
 
 
 ## W05c-R2 source closure: ambient at the hub, retaining the existing datum-flow convention.

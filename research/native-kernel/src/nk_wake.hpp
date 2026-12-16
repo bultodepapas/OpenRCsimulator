@@ -32,6 +32,7 @@ struct WakeModel {
 	R swirl_factor = 0.0, vertical_drift = 0.0, edge_fraction = 0.0;
 	R reverse_fade[2] = {0.0, 0.0};
 	R sidewash_gain = 0.0, transport_speed_floor = 0.0;
+	std::vector<R> wing_stations;
 	std::vector<WakePiece> pieces;
 };
 
@@ -476,10 +477,78 @@ inline Loads wake_swirl_correction(const R *state, const R *v, const Deflections
 	return result;
 }
 
+// BG-05c. Mirror Slipstream._wing_pressure and _wing_increment in operation order.
+inline R wake_wing_pressure(R u, R z, R sine, R cosine, R slope, R limit) {
+	const R speed2 = u*u + z*z;
+	if (speed2 <= 0.0) return 0.0;
+	const R normal = z*cosine + u*sine;
+	const R ratio = slope / limit;
+	return -slope * normal * speed2 / sqrt_(speed2 + (ratio*ratio - 1.0)*normal*normal);
+}
+
+inline void wake_wing_increment(Loads &out, const R *state, const R *v, const Deflections &d,
+		const AeroModel &m, const PropModel &prop, const WakeModel &ss, const WakeState &w,
+		const R *source, R rho, const WakePointSampler *sampler) {
+	if (w.w <= 0.0) return;
+	const R speed = sqrt_(source[0]*source[0] + source[1]*source[1] + source[2]*source[2]);
+	const R blend = maxf(speed / (1.5*w.w), -source[0] / (.35*w.w));
+	if (blend >= 1.0) return;
+	const R gain = 1.0 - blend*blend*(3.0 - 2.0*blend);
+	const auto &st = ss.wing_stations;
+	const R radius = .5*prop.diameter, radius2 = radius*radius;
+	const R travel = (st[3] - ss.hub[0]) / (w.u + w.w);
+	const R centre = ss.hub[1] - source[1]*travel;
+	const R dz = ss.hub[2] + source[2]*travel - m.arp[2];
+	const R reach2 = 1.5*radius2 - dz*dz;
+	if (reach2 <= 0.0) return;
+	const R reach = sqrt_(reach2);
+	const R x = m.cg[0] - m.arp[0], z = m.cg[2] - m.arp[2];
+	const R axial = sqrt_(2.0) * w.w;
+	static constexpr double nodes[5] = {-0.906179845938664, -0.538469310105683, 0.0, 0.538469310105683, 0.906179845938664};
+	static constexpr double weights[5] = {0.236926885056189, 0.478628670499366, 0.568888888888889, 0.478628670499366, 0.236926885056189};
+	for (double sign_y : {-1.0, 1.0}) {
+		const R control = sign_y > 0.0 ? d.aileron_right : d.aileron_left;
+		for (int part = 0; part < 3; ++part) {
+			const R lo = maxf(st[part], sign_y*centre - reach);
+			const R hi = minf(part < 2 ? st[part+1] : .5*m.b, sign_y*centre + reach);
+			if (hi <= lo) continue;
+			const R angle = part == 1 ? m.wing_aileron_effectiveness*control : R(0.0);
+			const R sine = sin_(angle), cosine = cos_(angle);
+			const R half = .5*(hi-lo), mid = lo + half;
+			for (int i = 0; i < 5; ++i) {
+				const R eta = mid + half*nodes[i];
+				const R y = sign_y*eta - m.cg[1], dy = sign_y*eta - centre;
+				const R r2 = dy*dy + dz*dz;
+				const R t = clampf(1.5 - r2/radius2, 0.0, 1.0);
+				const R chord = st[4] + (st[5]-st[4])*(2.0*eta/m.b);
+				const R area = half * weights[i] * chord * t*t*(3.0-2.0*t);
+				const R arm[3] = {x, y, z};
+				R local[3];
+				if (!wake_point_air(v, sampler, arm, local)) {
+					out = wake_invalid();
+					return;
+				}
+				const R u = local[0] + (state[11]*z - state[12]*y);
+				const R vz = local[2] + (state[10]*y - state[11]*x);
+				const R swirl = w.swirl * dy / maxf(r2, w.core*w.core);
+				const R free = wake_wing_pressure(u, vz, sine, cosine, m.strip_slope, m.CD90);
+				const R washed = wake_wing_pressure(u+axial, vz-swirl, sine, cosine, m.strip_slope, m.CD90);
+				const R load_n = .5*rho*area*gain*(washed-free);
+				const R fx = load_n*sine, fz = load_n*cosine;
+				out[0] += fx;
+				out[2] += fz;
+				out[3] += y*fz;
+				out[4] += z*fx - x*fz;
+				out[5] -= y*fx;
+			}
+		}
+	}
+}
+
 // Slipstream.stage_loads. The caller supplies actual same-stage thrust/torque;
 // lagged is either null or contains one value per piece. source_delta is an
 // optional hub ambient delta (without rotation). The point sampler is queried
-// only at tail force locations and remains native throughout this evaluation.
+// at immersed tail and wing locations and remains native throughout this evaluation.
 inline Loads wake_loads(const R *state, const Air &air, const Deflections &d, const AeroModel &m,
 		const PropModel &prop, const WakeModel &ss, R rpm, R rho, R thrust, R torque, R downwash = kNan,
 		const R *lagged = nullptr, const R *source_delta = nullptr, const WakePointSampler *sampler = nullptr) {
@@ -586,6 +655,7 @@ inline Loads wake_loads(const R *state, const Air &air, const Deflections &d, co
 			for (int c = 0; c < 6; ++c) out[c] += correction[c];
 		}
 	}
+	if (!ss.wing_stations.empty()) wake_wing_increment(out, state, air.v, d, m, prop, ss, w, source, rho, sampler);
 	return out;
 }
 

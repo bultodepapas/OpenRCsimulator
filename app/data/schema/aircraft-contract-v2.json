@@ -853,6 +853,7 @@
         "thrust_line_offset",
         "thrust_angles",
         "normal_force",
+        "hover_h_force",
         "pfactor_moment",
         "slipstream"
       ]
@@ -898,7 +899,8 @@
         "transport_speed_floor",
         "edge_fraction",
         "reverse_fade",
-        "propeller_sidewash"
+        "propeller_sidewash",
+        "wing_stations"
       ]
     },
     {

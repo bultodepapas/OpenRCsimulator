@@ -3220,7 +3220,7 @@
       ],
       "notes": "Independent unpriced gasoline inventory. Contact identifies inspection scope, not confirmed damage. The combined propeller/spinner is not an automatic propeller-only replacement.",
       "dossier": {
-        "expected_source_sha256": "cb9e590d4bb2a4389edc2c510f427235d48f6866c743a8b571d4acc249dc3a5b",
+        "expected_source_sha256": "bdebfedbd750b29a4ff83a321998783fe9e719f448e6190581846576f6d983ed",
         "lines": [
           {
             "id": "engine",

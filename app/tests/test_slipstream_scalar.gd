@@ -37,6 +37,9 @@ func _initialize() -> void:
 		model.surfaces.erase("wing_cm_ac")
 		# P51-26: the oracle is the legacy centroid swirl; the opt-in segmented law has its own test_slipstream_sidewash.gd.
 		model.propulsion.slipstream.erase("propeller_sidewash")
+		# BG-05c: restore the frozen tail-only geometry. test_big_gasser covers the powered wing.
+		model.propulsion.slipstream.erase("wing_stations")
+		model.propulsion.erase("hover_h_force") # BG-03: the frozen oracle samples thrust at the datum.
 		aircraft += 1
 		var state: PackedFloat64Array = flight.sim.state.duplicate()
 		var d: Dictionary = flight._deflections(flight.sim.aux).duplicate()

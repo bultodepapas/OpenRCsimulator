@@ -195,7 +195,7 @@ def check_metadata(metadata: dict, first: dict) -> None:
                              'turbine-rpm-governor-rk4-v1',
                              'propeller-shaft-coupled-rk4-v1', 'electric-fixed-bus-coupled-stop-v1',
                              'electric-ocv-resistance-coupled-events-v1', PACK_LAW) + GLOW_LAWS,
-        'propwash_model': ('none', 'tail-slipstream-increment-v1', 'tail-slipstream-axial-transport-v1'),
+        'propwash_model': ('none', 'tail-slipstream-increment-v1', 'tail-slipstream-axial-transport-v1', 'wing-hover-and-tail-v1'),
     }.items():
         if metadata.get(key) not in allowed:
             raise ValueError(f'missing or unsupported {key}')

@@ -589,7 +589,7 @@ bool decode_prop(Decoder &dec, const Dictionary &prop, nk::PropModel &out) {
 	out = nk::PropModel();
 	// Geometry-only decoder. Source, wake and shaft admission belongs to the complete stage decoder.
 	if (!dec.only(prop, "propulsion", {"max_rpm", "idle_rpm", "lag", "diameter", "offset", "ct", "cp", "rotor_inertia",
-				"id", "cp_min", "axis", "normal_force", "pfactor_moment"})) {
+				"id", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"})) {
 		return false;
 	}
 	std::vector<nk::R> offset;
@@ -620,6 +620,11 @@ bool decode_prop(Decoder &dec, const Dictionary &prop, nk::PropModel &out) {
 	if (!dec.vec(prop, "normal_force", out.normal_force, false) ||
 			!dec.vec(prop, "pfactor_moment", out.pfactor_moment, false)) {
 		return false;
+	}
+	if (prop.has("hover_h_force") &&
+			(!dec.number(prop, "hover_h_force", out.hover_h_force, true) || !is_finite(out.hover_h_force) ||
+				out.hover_h_force < .001 || out.hover_h_force > .1 || !out.has_axis || out.normal_force.empty())) {
+		return dec.fail("invalid hover H-force model");
 	}
 	for (const auto *table : {&out.normal_force, &out.pfactor_moment}) {
 		if (!table->empty() && (table->size() < 4 || table->size() % 2 != 0)) {
@@ -762,7 +767,7 @@ bool decode_stage(Decoder &dec, const Dictionary &config, nk::StageModel &m) {
 		if (!static_cast<bool>(prepared["ok"]) || !candidate.stage_model().ready) return dec.fail("invalid prepared glow lifecycle");
 		m.glow = candidate.stage_model();
 		Dictionary selected;
-		for (const char *key : {"diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment"}) {
+		for (const char *key : {"diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"}) {
 			if (propulsion.has(key)) selected[key] = propulsion[key];
 		}
 		prop_geometry = selected;
@@ -780,7 +785,7 @@ bool decode_stage(Decoder &dec, const Dictionary &config, nk::StageModel &m) {
 		if (static_cast<bool>(config["turbine"]) == m.liquid.gas) return dec.fail("liquid source family mismatch");
 		if (m.liquid.gas) {
 			Dictionary selected;
-			for (const char *key : {"diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment"}) {
+			for (const char *key : {"diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"}) {
 				if (propulsion.has(key)) selected[key] = propulsion[key];
 			}
 			prop_geometry = selected;
@@ -801,7 +806,7 @@ bool decode_stage(Decoder &dec, const Dictionary &config, nk::StageModel &m) {
 				static_cast<bool>(config["rotor_dynamics"]) != (m.prescribed.gas() || m.prescribed.continuous_turbine())) return dec.fail("prescribed source capability mismatch");
 		if (m.prescribed.gas()) {
 			Dictionary selected;
-			for (const char *key : {"diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment"}) {
+			for (const char *key : {"diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"}) {
 				if (propulsion.has(key)) selected[key] = propulsion[key];
 			}
 			prop_geometry = selected;
@@ -5022,7 +5027,7 @@ public:
 		return &OpenRCNativeKernel::nk_timed_const<Id, Method, R, A...>;
 	}
 
-	// Dynamics.loads_from_air's propeller part: Propulsion.stage_air_velocity (datum inflow) then Propulsion.loads.
+	// Dynamics.loads_from_air's propeller part: Propulsion.stage_air_velocity (gasoline) then Propulsion.loads.
 	PackedFloat64Array prop_component(const PackedFloat64Array &s, const PackedFloat64Array &wind, double rho, double rpm) const {
 		if (!stage_ready_ || !read_state(s) || wind.size() != 3) {
 			return PackedFloat64Array();
@@ -5036,7 +5041,9 @@ public:
 			const nk::R invalid[6] = {nk::kNan, nk::kNan, nk::kNan, nk::kNan, nk::kNan, nk::kNan};
 			return pack(invalid, 6);
 		}
-		const std::array<nk::R, 6> loads = nk::prop_loads(air.v, rpm, stage_.prop, rho);
+		const auto flow = nk::prop_stage_air_velocity(state, air.v, stage_.prop, false);
+		if (!flow.ok) return PackedFloat64Array();
+		const std::array<nk::R, 6> loads = nk::prop_loads(flow.velocity.data(), rpm, stage_.prop, rho);
 		return pack(loads.data(), 6);
 	}
 

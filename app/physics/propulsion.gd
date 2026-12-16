@@ -585,7 +585,7 @@ static func hub_air_velocity(body: PackedFloat64Array, datum_air: PackedFloat64A
 ## Resolve one stage's propulsion inflow. The explicit experimental field is a complete local velocity at the hub/intake:
 ## datum air-relative velocity + omega × r + the sampler's ambient spatial delta, in body FRD. It is used as-is, even
 ## when the sampled field is uniform; never add rotation to it again or toggle its use by gradient magnitude.
-## With no explicit field, preserve the existing Dynamics fallback exactly: turbine intake, glow/electric hub, or datum.
+## Otherwise use the turbine intake, glow/electric or H-force hub, or the legacy datum.
 static func stage_air_velocity(state: PackedFloat64Array, air: Dictionary, prop: Dictionary) -> Dictionary:
 	if air.has(STAGE_PROPULSION_AIR_KEY):
 		var explicit_value: Variant = air[STAGE_PROPULSION_AIR_KEY]
@@ -609,7 +609,7 @@ static func stage_air_velocity(state: PackedFloat64Array, air: Dictionary, prop:
 		if state.size() < RB.RATE + 3:
 			return {ok = false, message = "turbine stage inflow needs body rates"}
 		velocity = Turbine.local_intake_velocity(datum_air, state.slice(RB.RATE, RB.RATE + 3), prop)
-	elif is_glow(prop) or is_electric(prop):
+	elif is_glow(prop) or is_electric(prop) or prop.has("hover_h_force"):
 		if state.size() < RB.RATE + 3:
 			return {ok = false, message = "propeller stage inflow needs body rates"}
 		velocity = hub_air_velocity(state, datum_air, prop.offset)
@@ -645,7 +645,25 @@ static func _crossflow(v_air: PackedFloat64Array, rpm: float, prop: Dictionary, 
 	var D: float = prop.diameter
 	var n := rpm / 60.0
 	var J := maxf(along, 0.0) / (n * D)
-	return M.scale(cross, -coefficient(table, J, 0.0) * rho * n * n * M.pow_(D, power) / speed)
+	var scale := -coefficient(table, J, 0.0) * rho * n * n * M.pow_(D, power) / speed
+	if power == 4 and prop.has("hover_h_force"):
+		scale = _hub_force_scale(scale, along, speed, n, D, rho, prop.hover_h_force)
+	return M.scale(cross, scale)
+
+
+## BG-03. Gill & D'Andrea (2019), C_FH = k4 mu at zero axial inflow.
+## Replace the table's force per m/s near hover. Return to the table at
+## |axial|/tip >= .1 or speed/tip >= .3, outside the small-inflow estimate.
+static func _hub_force_scale(table: float, axial: float, speed: float, n: float, diameter: float,
+		rho: float, k4: float) -> float:
+	var tip := PI*n*diameter
+	# Ellipsoidal blend in axial and transverse advance, with a smooth join.
+	var radius := .3*tip
+	var t2 := (speed*speed + 8.*axial*axial)/(radius*radius)
+	if t2 >= 1.: return table
+	var t := sqrt(t2)
+	var hover := -.125*rho*PI*diameter*diameter*tip*k4
+	return hover + (table - hover)*t*t*(3. - 2.*t)
 
 
 ## Thrust (N, along the shaft), shaft torque (N·m) and advance ratio for air-relative body velocity v_air.
@@ -720,6 +738,8 @@ static func _tilted_loads(v_air: PackedFloat64Array, rpm: float, prop: Dictionar
 		var nf_table: PackedFloat64Array = prop.get("normal_force", PackedFloat64Array())
 		if not nf_table.is_empty():
 			var k: float = -coefficient(nf_table, J, 0.0) * rho * n * n * M.pow_(D, 4) / speed
+			if prop.has("hover_h_force"):
+				k = _hub_force_scale(k, along, speed, n, D, rho, prop.hover_h_force)
 			nf0 = c0 * k
 			nf1 = c1 * k
 			nf2 = c2 * k

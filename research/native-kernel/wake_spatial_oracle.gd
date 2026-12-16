@@ -197,7 +197,7 @@ func _check_spatial_boundaries(model: Dictionary, label: String) -> void:
 
 func _geometry(prop: Dictionary) -> Dictionary:
 	var out := {}
-	for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment"]:
+	for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"]:
 		if prop.has(key): out[key] = prop[key]
 	return out
 

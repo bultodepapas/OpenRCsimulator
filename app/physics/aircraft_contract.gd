@@ -286,9 +286,17 @@ static func _validate_slipstream_relations(propulsion: Dictionary, issues: Packe
 	var propeller: Variant = propulsion.get("propeller", {})
 	if not propeller is Dictionary:
 		return
+	if propeller.has("hover_h_force"):
+		var engine: Variant = propulsion.get("engine", {})
+		if not engine is Dictionary or not engine.has("shaft") or not propeller.has("normal_force") or not propeller.has("thrust_angles"):
+			_issue(issues, "/propulsion/propeller/hover_h_force", "requires shaft, normal_force and thrust_angles")
 	var slipstream: Variant = propeller.get("slipstream", null)
 	if not slipstream is Dictionary:
 		return
+	if propeller.has("hover_h_force") and slipstream.has("transport_speed_floor"):
+		_issue(issues, "/propulsion/propeller/hover_h_force", "transported slipstream does not support local shaft inflow")
+	if slipstream.has("wing_stations") and not slipstream.has("propeller_sidewash"):
+		_issue(issues, "/propulsion/propeller/slipstream/wing_stations", "requires propeller_sidewash")
 	var edge_active: bool = slipstream.has("edge_fraction")
 	if slipstream.has("transport_speed_floor") and not edge_active:
 		_issue(issues, "/propulsion/propeller/slipstream/transport_speed_floor", "requires edge_fraction")

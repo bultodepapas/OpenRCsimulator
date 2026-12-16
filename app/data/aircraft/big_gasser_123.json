@@ -2279,6 +2279,12 @@
         "kind": "derived",
         "source": "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map, P51-05 McCormick estimate"
       },
+      "hover_h_force": {
+        "value": 0.012,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-03: Gill and D'Andrea 2019 table A5, grc-10x4 k4, nearby pitch ratio, isolated propeller estimate for 28x10"
+      },
       "slipstream": {
         "hub": {
           "value": [
@@ -2424,6 +2430,17 @@
             }
           }
         ],
+        "wing_stations": {
+          "value": [
+            0.09857865889212827,
+            0.2965061224489796,
+            1.3182328474246843,
+            0.4681821918289602
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, BG-05c wing film and aileron hinge"
+        },
         "wash_factor": {
           "value": [
             0.8,
@@ -2469,7 +2486,7 @@
         "source": "P51 FUEL-05c"
       }
     },
-    "description": "Single axial gasoline twin with shaft balance, normal force, P-factor and tail wash."
+    "description": "Single axial gasoline twin with shaft balance, normal force, P-factor, low-speed wing wash and tail wash."
   },
   "landing_gear": {
     "description": "Fixed gear with rudder-linked tailwheel, estimated compliance",

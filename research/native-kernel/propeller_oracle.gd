@@ -19,7 +19,7 @@ func _checks() -> void:
 		if not prop.has("ct") or not prop.has("cp") or Propulsion.is_glow(prop):
 			continue # Turbine and glow blade-element laws require their own source oracle.
 		var geometry := {}
-		for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment"]:
+		for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"]:
 			if prop.has(key):
 				geometry[key] = prop[key]
 		var prepared: Dictionary = _native.prepare_propeller(geometry)

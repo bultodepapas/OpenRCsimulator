@@ -4450,6 +4450,19 @@
             },
             "rotation": {
               "const": "clockwise_from_rear"
+            },
+            "hover_h_force": {
+              "$ref": "#/$defs/evidence",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "maximum": 0.1,
+                  "minimum": 0.001
+                },
+                "unit": {
+                  "const": "1"
+                }
+              }
             }
           },
           "dependentRequired": {
@@ -4463,7 +4476,27 @@
               "thrust_angles"
             ]
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "hover_h_force"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "slipstream": {
+                    "not": {
+                      "required": [
+                        "transport_speed_floor"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ]
         },
         "kind": {
           "const": "glow_prop"
@@ -4548,6 +4581,32 @@
                     }
                   }
                 }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "propeller": {
+                "required": [
+                  "hover_h_force"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "engine": {
+                "required": [
+                  "shaft"
+                ]
+              },
+              "propeller": {
+                "required": [
+                  "normal_force",
+                  "thrust_angles"
+                ]
               }
             }
           }
@@ -4656,6 +4715,24 @@
             },
             "unit": {
               "const": "1"
+            }
+          }
+        },
+        "wing_stations": {
+          "$ref": "#/$defs/evidence",
+          "properties": {
+            "unit": {
+              "const": "m"
+            },
+            "value": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number",
+                "maximum": 2.0,
+                "minimum": 0.0
+              }
             }
           }
         }
@@ -4769,6 +4846,18 @@
                 }
               ]
             }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "wing_stations"
+            ]
+          },
+          "then": {
+            "required": [
+              "propeller_sidewash"
+            ]
           }
         }
       ],

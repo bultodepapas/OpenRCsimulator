@@ -296,6 +296,7 @@
           "diameter",
           "name",
           "normal_force",
+          "hover_h_force",
           "pfactor_moment",
           "rotating_inertia",
           "rotation",
@@ -616,6 +617,11 @@
     },
     {
       "family": "glow_prop",
+      "path": "propeller.hover_h_force",
+      "law": "propeller.hub_h_force.v1"
+    },
+    {
+      "family": "glow_prop",
       "path": "propeller.pfactor_moment",
       "law": "propeller.pfactor_moment.v1"
     },
@@ -623,6 +629,11 @@
       "family": "glow_prop",
       "path": "propeller.slipstream",
       "law": "propeller.slipstream.v1"
+    },
+    {
+      "family": "glow_prop",
+      "path": "propeller.slipstream.wing_stations",
+      "law": "propeller.slipstream.hover_wing.v1"
     }
   ],
   "optional_modules": [

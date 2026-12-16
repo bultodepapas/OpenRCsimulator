@@ -491,6 +491,16 @@ def add_v2_overlay(schema: dict, spec: dict):
     add_text_field(glow_prop["properties"], "name", nonempty=True)
     glow_prop["properties"]["rotation"] = {"const": "clockwise_from_rear"}
     merge_required(glow_prop, ["rotation"])
+    glow_prop["properties"]["hover_h_force"] = fuel_quantity("1", .001, .1)
+    glow_prop.setdefault("allOf", []).append({
+        "if": {"required": ["hover_h_force"]},
+        "then": {"properties": {"slipstream": {"not": {"required": ["transport_speed_floor"]}}}},
+    })
+    glow.setdefault("allOf", []).append({
+        "if": {"properties": {"propeller": {"required": ["hover_h_force"]}}},
+        "then": {"properties": {"engine": {"required": ["shaft"]},
+                                "propeller": {"required": ["normal_force", "thrust_angles"]}}},
+    })
 
     turbine = schema["$defs"]["turbinePropulsion"]
     turbine["properties"]["kind"] = {"const": "turbine"}
@@ -645,6 +655,14 @@ def add_v2_overlay(schema: dict, spec: dict):
     if isinstance(inertia_value.get("items"), dict):
         inertia_value["items"]["exclusiveMinimum"] = 0.0
 
+    slip = schema["$defs"]["slipstream"]
+    slip["properties"]["wing_stations"] = {
+        "$ref": "#/$defs/evidence",
+        "properties": {"unit": {"const": "m"}, "value": {
+            "type": "array", "minItems": 4, "maxItems": 4, "items": bounded(0.0, 2.0)}},
+    }
+    slip.setdefault("allOf", []).append({"if": {"required": ["wing_stations"]},
+                                         "then": {"required": ["propeller_sidewash"]}})
     add_ground_profile(schema)
     add_intended_hull_support(schema)
     prune_null_anyof(schema)

@@ -108,7 +108,7 @@ static func _components_from_air(state: PackedFloat64Array, model: Dictionary, d
 		aero_loads = Aero.loads(state, air, d, model, rho, downwash_cl, ground_up)
 	var washed: bool = not model.propulsion.get("slipstream", {}).is_empty()
 	var wake_thrust_torque: PackedFloat64Array = stage_thrust_torque
-	# Powered-device loads use their local inflow point: turbine intake and glow/electric propeller hub.
+	# Powered-device loads use their local inflow point: turbine intake or configured propeller hub.
 	# The stage-reuse route already evaluated that same point; other legacy routes retain their convention.
 	var propulsion_loads: PackedFloat64Array = stage_propulsion_loads
 	if propulsion_loads.is_empty():
@@ -116,7 +116,8 @@ static func _components_from_air(state: PackedFloat64Array, model: Dictionary, d
 		if not point.ok:
 			return _invalid_components(air, point.message)
 		var prop_air: PackedFloat64Array = point.velocity_body
-		if washed and (Propulsion.is_glow(model.propulsion) or air.has("propulsion_air_body")):
+		var local_hub: bool = model.propulsion.has("hover_h_force") or air.has("propulsion_air_body")
+		if washed and (Propulsion.is_glow(model.propulsion) or (local_hub and rpm >= Propulsion.STOPPED_RPM)):
 			# EX-14c: one hub evaluation feeds the shaft loads and the wake, exactly as the Glow stage route does.
 			wake_thrust_torque = Propulsion.thrust_torque(prop_air, rpm, model.propulsion, rho).slice(0, 2)
 			propulsion_loads = Propulsion.loads_from_thrust_torque(prop_air, rpm, model.propulsion, rho,

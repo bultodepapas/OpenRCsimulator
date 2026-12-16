@@ -25,6 +25,7 @@ struct PropModel {
 	R rotor_inertia = 0.0;
 	bool has_axis = false;
 	R axis[3] = {1.0, 0.0, 0.0};
+	R hover_h_force = 0.0;
 	std::vector<double> normal_force;
 	std::vector<double> pfactor_moment;
 };
@@ -56,7 +57,7 @@ struct PropAir {
 // Propulsion.stage_air_velocity for a propeller. The caller validates array shapes: body is the
 // 13-entry RB state and both air pointers, when present, contain three values. An explicit stage
 // velocity is already local and takes precedence even over invalid datum air. Otherwise only
-// electric/glow installations set local_hub; the legacy gasoline route retains datum inflow.
+// Electric/glow set local_hub. A shaft with a hover H-force law also samples the hub.
 inline PropAir prop_stage_air_velocity(const R *body, const R *datum_air, const PropModel &prop,
 		bool local_hub, const R *explicit_air = nullptr) {
 	PropAir out;
@@ -78,7 +79,7 @@ inline PropAir prop_stage_air_velocity(const R *body, const R *datum_air, const 
 			return out;
 		}
 	}
-	if (local_hub) {
+	if (local_hub || prop.hover_h_force > 0.0) {
 		if (body == nullptr) {
 			return out;
 		}
@@ -129,6 +130,18 @@ inline R prop_torque(R rpm, R axial_speed, const PropModel &prop, R rho) {
 	return prop_coefficient(prop.cp, J, minf(kCpFloor, prop.cp_min)) * rho * n * n * pow_(D, 5.0) / kTauConstant;
 }
 
+// BG-03. Mirror Propulsion._hub_force_scale. Both scales multiply the
+// transverse velocity at the hub. Use one force and one moment arm.
+inline R hub_force_scale(R table, R axial, R speed, R n, R diameter, R rho, R k4) {
+	const R tip = kPi*n*diameter;
+	const R radius = .3*tip;
+	const R t2 = (speed*speed + 8.0*axial*axial)/(radius*radius);
+	if (t2 >= 1.0) return table;
+	const R t = sqrt_(t2);
+	const R hover = -.125*rho*kPi*diameter*diameter*tip*k4;
+	return hover + (table - hover)*t*t*(3.0 - 2.0*t);
+}
+
 // Propulsion._crossflow as used by its public normal_force/pfactor_moment helpers. This has a
 // STOPPED_RPM cutoff distinct from the tilted-loads path's rpm != 0 test.
 inline std::array<R, 3> prop_crossflow(const R *v_air, R rpm, const PropModel &prop, R rho,
@@ -147,7 +160,9 @@ inline std::array<R, 3> prop_crossflow(const R *v_air, R rpm, const PropModel &p
 	const R D = prop.diameter;
 	const R n = rpm / 60.0;
 	const R J = maxf(along, 0.0) / (n * D);
-	const R scale = -prop_coefficient(table, J, 0.0) * rho * n * n * pow_(D, power) / speed;
+	R scale = -prop_coefficient(table, J, 0.0) * rho * n * n * pow_(D, power) / speed;
+	if (power == 4.0 && prop.hover_h_force > 0.0)
+		scale = hub_force_scale(scale, along, speed, n, D, rho, prop.hover_h_force);
 	return {cross0 * scale, cross1 * scale, cross2 * scale};
 }
 
@@ -190,7 +205,8 @@ inline std::array<R, 6> prop_loads_from_thrust_torque(const R *v_air, R rpm, con
 		const R n = rpm / 60.0;
 		const R J = maxf(along, 0.0) / (n * D);
 		if (!prop.normal_force.empty()) {
-			const R k = -prop_coefficient(prop.normal_force, J, 0.0) * rho * n * n * pow_(D, 4.0) / speed;
+			R k = -prop_coefficient(prop.normal_force, J, 0.0) * rho * n * n * pow_(D, 4.0) / speed;
+			if (prop.hover_h_force > 0.0) k = hub_force_scale(k, along, speed, n, D, rho, prop.hover_h_force);
 			nf0 = c0 * k;
 			nf1 = c1 * k;
 			nf2 = c2 * k;

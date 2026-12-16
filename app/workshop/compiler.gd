@@ -414,6 +414,8 @@ static func _transform_slipstream(node: Variant, base_id: String, scale: float) 
 		return
 	var slipstream: Dictionary = node
 	_transform_q(slipstream, "hub", scale, base_id, "slipstream hub position × s")
+	if slipstream.has("wing_stations"):
+		_transform_q(slipstream, "wing_stations", scale, base_id, "wing and hinge stations × s")
 	for piece_variant: Variant in slipstream.get("pieces", []):
 		if not piece_variant is Dictionary:
 			continue

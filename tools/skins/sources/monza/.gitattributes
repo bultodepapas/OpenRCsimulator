@@ -1,0 +1,3 @@
+# Preserve original logo bytes, including KAVAN’s CRLF and embedded spaces.
+*.svg -text
+kavan.svg -diff

@@ -40,7 +40,9 @@ func _initialize() -> void:
 		var flight := Flight.new()
 		flight.setup(Catalog.entry(id).data)
 		root.add_child(flight)
-		var prop: Dictionary = flight.aircraft.model.propulsion
+		var prop: Dictionary = flight.aircraft.model.propulsion.duplicate()
+		# Restore the frozen H14 normal-force table. BG-03 checks the blend separately.
+		prop.erase("hover_h_force")
 		# H14 freezes the historical Ct/Cp solver. The explicit glow annular law has
 		# independent passivity and carrier/shaft fixtures in test_glow_flight_physics.
 		if Propulsion.is_glow(prop):

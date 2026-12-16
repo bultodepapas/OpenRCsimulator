@@ -1661,6 +1661,150 @@
 							}
 						}
 					}
+				},
+				{
+					"id": "blackbird",
+					"label": "BLACKBIRD · SR-71",
+					"materials": {
+						"Film_Fuselaje": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/blackbird.tres",
+							"shader_part": 0
+						},
+						"Film_Ala": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/blackbird.tres",
+							"shader_part": 1
+						},
+						"Film_Estabilizador": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/blackbird.tres",
+							"shader_part": 2
+						},
+						"Film_Deriva_Timon": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/blackbird.tres",
+							"shader_part": 3
+						},
+						"Pintura_Roja": {
+							"albedo": "#17191e",
+							"roughness": 0.48,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"Canopy_Marco_Negro": {
+							"albedo": "#732420",
+							"roughness": 0.59,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						}
+					},
+					"nodes": {
+						"Capota_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/blackbird.tres",
+								"shader_part": 4
+							}
+						},
+						"Extra300_root__espejo_*_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/blackbird.tres",
+								"shader_part": 5
+							}
+						}
+					}
+				},
+				{
+					"id": "fauxrari",
+					"label": "FAUXRARI · #27",
+					"materials": {
+						"Film_Fuselaje": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/fauxrari.tres",
+							"shader_part": 0
+						},
+						"Film_Ala": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/fauxrari.tres",
+							"shader_part": 1
+						},
+						"Film_Estabilizador": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/fauxrari.tres",
+							"shader_part": 2
+						},
+						"Film_Deriva_Timon": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/fauxrari.tres",
+							"shader_part": 3
+						},
+						"Pintura_Roja": {
+							"albedo": "#e40819",
+							"roughness": 0.23,
+							"metallic": 0.0,
+							"clearcoat": 0.6
+						},
+						"Canopy_Marco_Negro": {
+							"albedo": "#16151b",
+							"roughness": 0.36,
+							"metallic": 0.0,
+							"clearcoat": 0.2
+						}
+					},
+					"nodes": {
+						"Capota_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/fauxrari.tres",
+								"shader_part": 4
+							}
+						},
+						"Extra300_root__espejo_*_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/fauxrari.tres",
+								"shader_part": 5
+							}
+						}
+					}
+				},
+				{
+					"id": "monza",
+					"label": "SCUDERIA OPENRC · MONZA 27",
+					"materials": {
+						"Film_Fuselaje": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/monza.tres",
+							"shader_part": 0
+						},
+						"Film_Ala": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/monza.tres",
+							"shader_part": 1
+						},
+						"Film_Estabilizador": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/monza.tres",
+							"shader_part": 2
+						},
+						"Film_Deriva_Timon": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/monza.tres",
+							"shader_part": 3
+						},
+						"Pintura_Roja": {
+							"albedo": "#d50519",
+							"roughness": 0.205,
+							"metallic": 0.0,
+							"clearcoat": 0.67
+						},
+						"Canopy_Marco_Negro": {
+							"albedo": "#ffcf02",
+							"roughness": 0.26,
+							"metallic": 0.0,
+							"clearcoat": 0.37
+						}
+					},
+					"nodes": {
+						"Capota_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/monza.tres",
+								"shader_part": 4
+							}
+						},
+						"Extra300_root__espejo_*_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/monza.tres",
+								"shader_part": 5
+							}
+						}
+					}
 				}
 			]
 		},

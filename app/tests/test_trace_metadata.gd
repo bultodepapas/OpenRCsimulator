@@ -132,7 +132,8 @@ func _initialize() -> void:
 			# These gasoline installations share the coupled shaft law and the tail slipstream.
 			_check("%s records the configured coupled shaft law" % entry.id,
 				meta.propulsion_model == "propeller-shaft-coupled-rk4-v1" and meta.shaft_integrator == "coupled-rk4")
-			_check("%s slipstream" % entry.id, meta.propwash_model == "tail-slipstream-increment-v1")
+			_check("%s propeller H-force" % entry.id, meta.propeller_h_force == ("hub-h-force-v1" if entry.id == "big-gasser-123" else "none"))
+			_check("%s slipstream" % entry.id, meta.propwash_model == ("wing-hover-and-tail-v1" if entry.id == "big-gasser-123" else "tail-slipstream-increment-v1"))
 		elif entry.id == "sebart-avanti-s-a200-p100rx":
 			_check("Vantage Jet continuous turbine governor", meta.propulsion_model == Turbine.CONTINUOUS_LAW
 				and meta.turbine_integrator == "rk4")

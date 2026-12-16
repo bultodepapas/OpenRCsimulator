@@ -356,19 +356,20 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 	if (!aero_valid || !prop_air.ok) {
 		total = {kNan, kNan, kNan, kNan, kNan, kNan}; // Propulsion.stage_air_velocity refuses: _invalid_components
 	} else {
-		const auto local_tq = !turbine && !m.glow.ready && m.spatial_weather && m.wake.enabled ?
+		const bool shared_hub = m.wake.enabled && (m.spatial_weather || m.prop.hover_h_force > 0.0);
+		const auto local_tq = !turbine && !m.glow.ready && shared_hub ?
 			prop_thrust_torque(prop_air.velocity.data(), rpm, m.prop, rho) : std::array<R, 3>{};
 		const std::array<R, 6> propulsion = m.prescribed.is_turbine() ? prescribed_turbine.loads : turbine ? turbine_point.loads : m.glow.ready ? glow_trial.blade_loads :
-			(m.spatial_weather && m.wake.enabled ? prop_loads_from_thrust_torque(prop_air.velocity.data(), rpm, m.prop, rho,
+			(shared_hub && rpm >= kStoppedRpm ? prop_loads_from_thrust_torque(prop_air.velocity.data(), rpm, m.prop, rho,
 				local_tq[0], local_tq[1]) : prop_loads(prop_air.velocity.data(), rpm, m.prop, rho));
 		total = aero;
 		for (int i = 0; i < 6; ++i) {
 			total[i] += propulsion[i];
 		}
 		if (m.wake.enabled) {
-			// Uniform Slipstream reads datum flow unless the stage explicitly supplies local propulsion air.
+			// Reuse the hub result. Wake drift still follows ambient flow at the source.
 			const auto tq = m.glow.ready ? std::array<R, 3>{glow_trial.blade.thrust_n, glow_trial.blade.torque_nm, 0.0} :
-				prop_thrust_torque(m.spatial_weather ? prop_air.velocity.data() : air.v, rpm, m.prop, rho);
+				shared_hub ? local_tq : prop_thrust_torque(air.v, rpm, m.prop, rho);
 			const WakePointSampler sampler = spatial_wake_sampler(point_context);
 			const auto wash = wake_loads(s, air, ctx.deflections, m.aero, m.prop, m.wake, rpm, rho,
 				tq[0], tq[1], downwash_cl, expected > 0 ? values : nullptr,
