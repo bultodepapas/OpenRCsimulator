@@ -266,6 +266,7 @@ func _ready() -> void:
 		FieldError.report(self, field_errors)
 		return
 	get_viewport().size_changed.connect(_frame_aircraft)
+	_bind_club_shadows()
 	if showcase != null and not _presentation.is_empty():
 		_seat_preview()
 		_refresh_shown_presentation()
@@ -276,6 +277,14 @@ func _ready() -> void:
 	_render_budget.name = "HomeRenderBudget"
 	_render_budget.idle_cap_eligible = idle_cap_eligible
 	add_child(_render_budget)
+
+
+func _bind_club_shadows() -> void:
+	if not is_inside_tree() or _source_landscape != "club_field" or not is_instance_valid(_shadow):
+		return
+	var landscape := get_node_or_null("Field")
+	if landscape != null and landscape.has_meta("shadow_field_policy"):
+		landscape.get_meta("shadow_field_policy").bind_club_aircraft(_shadow)
 
 
 func update_showcase(delta: float, travel: bool, area: Rect2) -> void:
@@ -965,6 +974,12 @@ func _release_navigation(deferred := false) -> void:
 
 func _exit_tree() -> void:
 	_exiting = true
+	# A detached field has already returned the screen and contact meshes.
+	# Retained Home must acquire a fresh map on re-entry, just like its bench.
+	var manager := get_node_or_null("Field/ProjectedFieldShadows")
+	if manager != null and manager.club_aircraft == _shadow:
+		manager.clear_club_map()
+		manager.club_aircraft = null
 	BuildCosts.save()
 	_release_navigation(true)
 	_preview_generation += 1
@@ -986,7 +1001,9 @@ func _exit_tree() -> void:
 func _enter_tree() -> void:
 	_exiting = false
 	get_tree().process_frame.connect(_relay_preview_frame)
-	if is_node_ready(): _frame_aircraft.call_deferred()
+	if is_node_ready():
+		_bind_club_shadows.call_deferred()
+		_frame_aircraft.call_deferred()
 	# Ground-vehicle/failed-flight routes may temporarily detach the same Home.
 	resume_preview()
 

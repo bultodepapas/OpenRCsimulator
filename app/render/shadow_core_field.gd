@@ -19,13 +19,13 @@ var _contacts: Dictionary = {}
 var _copies: Dictionary = {}
 var _scenery: Node3D
 var _carrier: MeshInstance3D
-var _aircraft: MeshInstance3D
+var _layers: Layers
 var _fit := Core.new()
 var _rows := PackedVector4Array()
 var _opacity := 0.0
 var _screen: ShaderMaterial
 var _fixtures: Dictionary = {}
-var _bias := 0.065
+var _slot := "field"
 var _fit_area := AREA
 var _bounds := AREA
 var _pending_draw := false
@@ -72,7 +72,7 @@ func setup(scenery: Node3D, carrier: MeshInstance3D, options: Dictionary) -> voi
 # The Home bench, including the equipment, is one opaque surface. Fit its
 # local bounds, rotate its vertices once and keep the translation receiver-relative.
 func setup_prop(prop: MeshInstance3D, carrier: MeshInstance3D, options: Dictionary) -> void:
-	_bias = 0.0015
+	_slot = "bench"
 	_setup_map(prop, carrier, options, options.player)
 	_fit_area = prop.mesh.get_aabb()
 	_proxy(prop, prop.mesh, Transform3D(prop.global_basis, Vector3.ZERO))
@@ -89,56 +89,95 @@ func _setup_map(scenery: Node3D, carrier: MeshInstance3D, options: Dictionary, p
 	viewport = Core.depth_viewport(self, pixels)
 	receiver = MeshInstance3D.new()
 	receiver.top_level = true
+	receiver.visible = false
 	receiver.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Core.install_screen(receiver)
 	add_child(receiver)
-	_carrier.set_meta("club_shadow_map", self)
+	if not carrier.has_meta("club_shadow_map"):
+		carrier.set_meta("club_shadow_map", Layers.new())
+	_layers = carrier.get_meta("club_shadow_map")
+	_layers.maps.append(self)
 	var projector := carrier.get_node_or_null("ProjectedShadow")
 	if projector != null and projector.shadow_core != null:
-		bind_aircraft(projector.receiver)
+		_layers.bind_aircraft(projector.receiver)
 
 
 func _exit_tree() -> void:
 	if detail != null:
 		detail.bind(null, _sun, 0.0)
 		detail = null
-	bind_aircraft(null)
-	if is_instance_valid(_carrier) and _carrier.has_meta("club_shadow_map") \
-			and _carrier.get_meta("club_shadow_map") == self:
-		_carrier.remove_meta("club_shadow_map")
+	_unbind_screen()
+	_layers.maps.erase(self)
+	if _layers.maps.is_empty():
+		_layers.bind_aircraft(null)
+		if is_instance_valid(_carrier):
+			_carrier.remove_meta("club_shadow_map")
+	else:
+		_layers.sync()
 	for contact in _contacts:
 		if is_instance_valid(contact):
 			contact.layers = _contacts[contact]
 
 
-# Only one screen pass, including when the aircraft is hidden or the pilot
-# switches to the vertical aid. The shader takes the stronger occlusion.
-func bind_aircraft(target: MeshInstance3D) -> void:
-	if is_instance_valid(_aircraft):
-		_aircraft.visibility_changed.disconnect(_sync_receiver)
-		_aircraft.tree_exiting.disconnect(bind_aircraft.bind(null))
-		_aircraft.material_override.set_shader_parameter("field_opacity", 0.0)
-		_aircraft.material_override.set_shader_parameter("field_map", null)
-	_aircraft = target
-	if target != null:
-		target.visibility_changed.connect(_sync_receiver)
-		target.tree_exiting.connect(bind_aircraft.bind(null))
-	_sync_receiver()
+# Home has two independent fits, while flight only has the field. All maps
+# follow one screen, including when a preview swap retires the aircraft.
+class Layers:
+	var maps: Array[Node] = []
+	var aircraft: MeshInstance3D
+	var fallback: MeshInstance3D
+
+	func bind_aircraft(target: MeshInstance3D) -> void:
+		if is_instance_valid(aircraft):
+			if aircraft == target:
+				return
+			aircraft.visibility_changed.disconnect(sync)
+			aircraft.tree_exiting.disconnect(bind_aircraft.bind(null))
+		aircraft = target
+		if target != null:
+			target.visibility_changed.connect(sync)
+			target.tree_exiting.connect(bind_aircraft.bind(null))
+		sync()
+
+	func sync() -> void:
+		if maps.is_empty():
+			return
+		var use_aircraft := is_instance_valid(aircraft) and aircraft.is_visible_in_tree()
+		fallback = null if use_aircraft else maps[0].receiver
+		var target := aircraft if use_aircraft else fallback
+		for layer in maps:
+			if layer.receiver != fallback:
+				layer.receiver.visible = false
+			layer._sync_receiver(target.material_override)
+
+	func update_visibility() -> void:
+		if fallback == null:
+			return
+		for layer in maps:
+			if layer._in_view or (layer.detail != null and layer.detail.has_layers()):
+				fallback.visible = true
+				return
+		fallback.visible = false
 
 
-func _sync_receiver() -> void:
+func _unbind_screen() -> void:
+	if _screen != null:
+		_screen.set_shader_parameter(_slot + "_opacity", 0.0)
+		_screen.set_shader_parameter(_slot + "_map", null)
+		_screen = null
+
+
+func _sync_receiver(screen: ShaderMaterial) -> void:
 	if _rows.is_empty():
 		return
-	var fallback := not is_instance_valid(_aircraft) or not _aircraft.is_visible_in_tree()
-	var screen: ShaderMaterial = (receiver if fallback else _aircraft).material_override
-	_screen = screen
+	if screen != _screen:
+		_unbind_screen()
+		_screen = screen
 	Core.configure_screen(screen, profile)
-	screen.set_shader_parameter("field_map", viewport.get_texture())
-	screen.set_shader_parameter("field_bias", _bias)
-	screen.set_shader_parameter("field_origin", _scenery.global_position)
-	screen.set_shader_parameter("field_u", _rows[0])
-	screen.set_shader_parameter("field_v", _rows[1])
-	screen.set_shader_parameter("field_z", _rows[2])
+	screen.set_shader_parameter(_slot + "_map", viewport.get_texture())
+	screen.set_shader_parameter(_slot + "_origin", _scenery.global_position)
+	screen.set_shader_parameter(_slot + "_u", _rows[0])
+	screen.set_shader_parameter(_slot + "_v", _rows[1])
+	screen.set_shader_parameter(_slot + "_z", _rows[2])
 	if detail != null:
 		detail.bind(screen, _sun, _opacity)
 	_update_view(true)
@@ -152,7 +191,7 @@ func reuse_maps(options: Dictionary) -> bool:
 	profile = options
 	if detail != null:
 		detail.set_profile(options)
-	_sync_receiver()
+	_layers.sync()
 	return true
 
 
@@ -170,7 +209,7 @@ func update(direction: Vector3, opacity: float) -> bool:
 			material.set_shader_parameter("light_z", rows[2])
 		_pending_draw = true
 	_opacity = opacity
-	_sync_receiver()
+	_layers.sync()
 	return true
 
 
@@ -194,8 +233,8 @@ func _update_view(force := false) -> void:
 		_pending_draw = not visible
 	if force or visible != _in_view:
 		_in_view = visible
-		_screen.set_shader_parameter("field_opacity", _opacity if visible else 0.0)
-	receiver.visible = _screen == receiver.material_override and (visible or (detail != null and detail.has_layers()))
+		_screen.set_shader_parameter(_slot + "_opacity", _opacity if visible else 0.0)
+	_layers.update_visibility()
 
 
 func _hide(contact: MeshInstance3D) -> void:

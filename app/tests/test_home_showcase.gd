@@ -168,6 +168,8 @@ func run() -> void:
 	prefs.first_flight_hint_seen = true
 	prefs.check_updates = false
 	prefs.time_of_day = "day"
+	prefs.random_sky_on_start = false
+	prefs.paint_favorites[prefs.aircraft] = ""
 	check(Preferences.save_to(PREFS, prefs) == OK, "isolated profile")
 	var app := Shell.new()
 	app.preferences_path = PREFS
@@ -249,16 +251,24 @@ func run() -> void:
 	check(bench._core != null and projector.shadow_core != null and projector.receiver.visible
 		and not bench._core.receiver.visible and not bench._shade.visible
 		and bench._finish.get_shader_parameter("shadow_strength") == 0.0, "one shared screen, no planar table shade")
+	var manager: Node = scene.get_node("Field/ProjectedFieldShadows")
+	var field: Node = manager.club_map
+	check(field != null and field._screen == bench._core._screen and not field.receiver.visible
+		and field._screen.get_shader_parameter("field_map") == field.viewport.get_texture()
+		and field._screen.get_shader_parameter("bench_map") == bench._core.viewport.get_texture(),
+		"the Club, workbench and aircraft share one screen with independent maps")
 	var depth := bench._core
 	var draws: int = projector.redraw_count
 	orbit.seek(42.0)
 	app._tick_home_showcase(0.02)
 	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "high", shadow_softness = "hard"})
-	check(bench._core == depth and projector.redraw_count == draws, "orbit and filtering reuse both maps")
+	check(manager.club_map == field and bench._core == depth and projector.redraw_count == draws,
+		"orbit and filtering reuse all three maps")
 	Settings.apply({shadow_technique = "shadowcore", shadow_aircraft_cue = "off"})
-	check(not projector.receiver.visible and bench._core.receiver.visible, "aircraft cue off leaves the bench")
+	check(not projector.receiver.visible and (bench._core.receiver.visible != manager.club_map.receiver.visible)
+		and bench._core._screen == manager.club_map._screen, "cue off keeps one screen for both scenery layers")
 	Settings.apply({shadow_technique = "shadowcore", shadow_aircraft_cue = "vertical"})
-	check(projector.shadow_core == null and bench._core.receiver.visible and not bench._shade.visible
+	check(projector.shadow_core == null and (bench._core.receiver.visible != manager.club_map.receiver.visible) and not bench._shade.visible
 		and bench._finish.get_shader_parameter("shadow_strength") > 0.0, "vertical aid with depth table")
 	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "low"})
 	check(bench._core.viewport.size.x == 512 and projector.viewport.size.x == 512, "low map budget")
@@ -266,7 +276,8 @@ func run() -> void:
 		"bench fit matches the allocated grid")
 	check(scene.show_aircraft("openrc-fpv5-x1") and not scene._bench.visible
 		and scene.airplane.root.position.y < Bench.HEIGHT and scene.camera.position.z < -9.0, "quad returns to ground without the bench")
-	check(bench._core == null and not scene._shadow.has_meta("club_shadow_map"), "ground preview releases table depth")
+	check(bench._core == null and manager.club_map != null and manager.club_map._layers.maps.size() == 1
+		and manager.club_map._screen.get_shader_parameter("bench_map") == null, "ground preview only releases table depth")
 	check(scene.show_aircraft("xcell-60-research") and on_bench(scene), "helicopter skids fit the worktop")
 	await driver.settle()
 	check(bench._core != null and bench._core._copies[bench][0].mesh == bench.mesh
@@ -280,11 +291,12 @@ func run() -> void:
 	parent.add_child(scene)
 	await driver.settle()
 	check(bench._core != null and bench._core.viewport.size.x == 1024 and not bench._core.receiver.visible
-		and bench._core._aircraft == scene._shadow.get_node("ProjectedShadow").receiver,
-		"retained Home rebinds both maps at the new quality")
+		and bench._core._layers.aircraft == scene._shadow.get_node("ProjectedShadow").receiver
+		and manager.club_map != null and manager.club_map._screen == bench._core._screen,
+		"retained Home rebinds all three maps at the new quality")
 	Settings.apply({shadow_technique = "off"})
-	check(bench._core == null and not bench._shade.visible and not scene._shadow.get_node("ProjectedShadow").receiver.visible,
-		"global off retires both shadows")
+	check(manager.club_map == null and bench._core == null and not bench._shade.visible and not scene._shadow.get_node("ProjectedShadow").receiver.visible,
+		"global off retires all three shadows")
 	Settings.apply({shadow_technique = "projected"})
 	check(bench._shade.visible and bench._finish.get_shader_parameter("shadow_strength") > 0.0,
 		"projected restores the original table and deck")
@@ -314,36 +326,55 @@ func shadow_views(app: Node, out: String) -> void:
 	app.set_process(false)
 	await capture(out, "automatic")
 	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "high"})
-	await capture(out, "menu")
+	var opening := await capture(out, "menu")
 	var projector: Node = scene._shadow.get_node("ProjectedShadow")
 	var native: bool = projector.shadow_core.native_fit()
 	print("Home ShadowCore native=", native)
 	check(native or not OS.get_cmdline_user_args().has("--require-native"), "Home C++ fit")
-	app.home.hide()
 	var screen: ShaderMaterial = projector.receiver.material_override
+	await isolate(out, "menu", opening, screen, "field_opacity")
+	var phase: float = scene.showcase.phase
+	scene.showcase.seek(12.0)
+	scene.update_showcase(0.0, false, app.home.showcase_area())
+	var orbit := await capture(out, "orbit")
+	await isolate(out, "orbit", orbit, screen, "field_opacity")
+	scene.showcase.seek(phase)
+	app.home.hide()
+	for view in [["pits", Vector3(46, 4, 10), Vector3(35, 1, 19)],
+			["club", Vector3(10, 7, 11), Vector3(0, 1.5, 22)],
+			["parking", Vector3(0, 12, 28), Vector3(-10, 0, 42)]]:
+		camera.position = view[1]
+		camera.look_at(view[2])
+		camera.fov = 54
+		var shot := await capture(out, view[0])
+		await isolate(out, view[0], shot, screen, "field_opacity")
 	var tools := Vector3(bench.deck_size.x * 0.5 - 0.162, Bench.HEIGHT, -bench.deck_size.y * 0.5 + 0.17)
 	for view in [
 			["deck", Vector3(1.5, 2.5, -1.2), Vector3(0, Bench.HEIGHT, 0), "opacity"],
-			["tools", tools + Vector3(0.2, 0.34, -0.16), tools, "field_opacity"],
-			["shelf", Vector3(0, 0.55, 1.5), Vector3(0, 0.38, 0), "field_opacity"],
-			["ground", Vector3(2, 1.8, 2), Vector3(0, 0.35, 0), "field_opacity"]]:
+			["tools", tools + Vector3(0.2, 0.34, -0.16), tools, "bench_opacity"],
+			["shelf", Vector3(0, 0.55, 1.5), Vector3(0, 0.38, 0), "bench_opacity"],
+			["ground", Vector3(2, 1.8, 2), Vector3(0, 0.35, 0), "bench_opacity"]]:
 		camera.position = bench.to_global(view[1])
 		camera.look_at(bench.to_global(view[2]))
 		camera.fov = 46.0
 		var shaded := await capture(out, view[0])
-		var strength: float = screen.get_shader_parameter(view[3])
-		screen.set_shader_parameter(view[3], 0.0)
-		var base := await capture(out, view[0] + "_without")
-		screen.set_shader_parameter(view[3], strength)
-		var samples := 0
-		for y in range(0, base.get_height(), 4):
-			for x in range(0, base.get_width(), 4):
-				if base.get_pixel(x, y).get_luminance() - shaded.get_pixel(x, y).get_luminance() > 0.025:
-					samples += 1
-		print("Home ", view[0], " shaded samples=", samples)
-		check(samples > 100, "isolated " + view[0] + " shadow")
+		await isolate(out, view[0], shaded, screen, view[3])
 	camera.transform = pose
 	camera.fov = fov
 	app.home.show()
 	Settings.apply({})
 	app.set_process(true)
+
+
+func isolate(out: String, label: String, shaded: Image, screen: ShaderMaterial, parameter: String) -> void:
+	var strength: float = screen.get_shader_parameter(parameter)
+	screen.set_shader_parameter(parameter, 0.0)
+	var base := await capture(out, label + "_without")
+	screen.set_shader_parameter(parameter, strength)
+	var samples := 0
+	for y in range(0, base.get_height(), 4):
+		for x in range(0, base.get_width(), 4):
+			if base.get_pixel(x, y).get_luminance() - shaded.get_pixel(x, y).get_luminance() > 0.025:
+				samples += 1
+	print("Home ", label, " shaded samples=", samples)
+	check(samples > 100, "isolated " + label + " shadow")
