@@ -392,6 +392,8 @@ Count a contribution only where removal exposes light at a runway sample. Record
 | Ángela · Metal 2560×1600 · 45° | 2,752 / 2,752 | 0 | 0 | 0 |
 | Ángela · Metal 2560×1600 · 5° | 51,485 / 51,489 | 13 | 2 | −1 to 0 |
 
+Primis (Intel UHD 630, Vulkan driver 104857607, 1080p) used the Debian binaries built on Uranio. After an initial thermal stop, five separate cooled runs covered the four heading/light combinations and the transverse control. All 222 contribution records matched Uranio, including extras and ambiguous samples. The full-color checks compared direct and checked paths **within** each device. This is the D32 projection control, with no timing or [L1/L2](../docs/plans/native-shadows/gpu-routing.md#raster-first-on-weak-devices) qualification.
+
 At 5° eastbound tick 4694 on Ángela, the wire recovered 165/165 and the nose tire 811/811. Both still gained a pixel. Retain these edge cases and compare individual receiver hits under supersampling. These pixel centres do not establish signed separation from the wheel, continuous motion outside the eight ticks, a displayed result or [Q03 acceptance](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance).
 
 ### Low sun in flight
