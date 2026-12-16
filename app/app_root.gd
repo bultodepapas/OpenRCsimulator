@@ -1686,6 +1686,17 @@ func _refresh_launch_paint(vehicle: String, departing_home: Control) -> String:
 	return departing_home.set_livery(_home_paint_for(vehicle, departing_home.livery_choices()))
 
 
+## A failed or cancelled launch can return to a retained model after an archive
+## disappeared. Lighting refresh alone does not change the displayed paint.
+func _restore_launch_paint(departing_home: Control, vehicle: String) -> void:
+	if departing_home.selected_id() != vehicle or not CustomSkin.supports(vehicle):
+		return
+	if CustomSkin.is_custom_id(departing_home.livery_id):
+		_launch_paint(vehicle, departing_home)
+	if home_scene != null and home_scene.requested_aircraft == vehicle and home_scene.requested_livery != departing_home.livery_id:
+		home_scene.request_aircraft(vehicle, departing_home.livery_id)
+
+
 ## Trying a paint changes the active selection. Only the gallery's favorite action pins a startup paint.
 func set_livery(livery: String) -> void:
 	if _loading_active: return
@@ -2287,10 +2298,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		add_child(home_scene)
 		home_scene.camera.make_current()
 		screens.push("home", departing_home)
-		# A selected archive can disappear between staged loading checkpoints.
-		if CustomSkin.is_custom_id(launch_livery) and departing_home.selected_id() == route_aircraft_id \
-				and not (staged and _loading_cancelled):
-			_refresh_launch_paint(route_aircraft_id, departing_home)
+		_restore_launch_paint(departing_home, route_aircraft_id)
 		# Any candidate World.build may change shared sky state, including a failed normal flight.
 		Conditions.session_preset = departing_home.time_of_day
 		_rebuild_home_scene()
@@ -2616,6 +2624,7 @@ func _cancel_loading_before_candidate(departing_home: Control, error := "", rest
 		home_scene.camera.make_current()
 	if home_scene != null:
 		home_scene.retain_resources_on_exit = false
+		_restore_launch_paint(departing_home, last_flight_loading.aircraft)
 		home_scene.resume_preview()
 		if restore_world:
 			Conditions.session_preset = departing_home.time_of_day

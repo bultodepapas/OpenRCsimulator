@@ -570,6 +570,16 @@ func _run_retained_main_finish_removal() -> void:
 	gate.free()
 
 
+func _shown_paint(app: TrackedApp, id: String, paint: String) -> bool:
+	var scene: Node3D = app.home_scene
+	for _frame in 600:
+		if not scene.preview_pending:
+			break
+		await process_frame
+	return scene.requested_aircraft == id and scene.requested_livery == paint \
+		and scene._shown_key == scene._preview_key(id, paint) and not scene.preview_pending
+
+
 func _vanishing_paint() -> void:
 	const Skins := preload("res://aircraft/custom_skin.gd")
 	const ID := "moonrunner-x99"
@@ -591,7 +601,7 @@ func _vanishing_paint() -> void:
 		app.use_world_gate = false
 		app.set_aircraft(ID)
 		app.set_livery(installed.id)
-		await _frames()
+		_check("the custom paint is visible before launch", await _shown_paint(app, ID, installed.id))
 		var home: Control = app.home
 		app.start_flight()
 		_check("selected custom paint enters staged launch", app._loading_active and home.livery_id == installed.id)
@@ -604,6 +614,18 @@ func _vanishing_paint() -> void:
 			and app.screens.is_top("home") and app.last_flight_loading.get("status") == "failed"
 			and app.flight == null and app._loading_scene_job == null and not home.note_label.text.is_empty()
 			and home.livery_id != installed.id and not home.livery_choices().any(func(row: Dictionary) -> bool: return row.id == installed.id))
+		_check("the restored preview matches the replacement card", await _shown_paint(app, ID, home.livery_id))
+		var reinstalled := Skins.import_file(archive, ID)
+		home.refresh_liveries()
+		app.set_livery(reinstalled.id)
+		_check("the custom paint is visible again", await _shown_paint(app, ID, reinstalled.id))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Skins._path_for(ID, reinstalled.id)))
+		app.start_flight()
+		app.cancel_flight_loading()
+		var cancelled := await _wait_idle(app)
+		_check("early cancellation restores the replacement paint too", cancelled
+			and app.last_flight_loading.get("status") == "cancelled" and home.livery_id != reinstalled.id
+			and await _shown_paint(app, ID, home.livery_id))
 		app.free()
 		await _wait_trim_drained()
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
