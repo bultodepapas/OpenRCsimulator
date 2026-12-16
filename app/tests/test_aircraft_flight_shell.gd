@@ -257,6 +257,28 @@ func _run() -> void:
 	_expect(not Shell.prepare(second_plane) and second_shell._batches.is_empty(), "a retired shell stays retired")
 	second_plane.free()
 
+	# A fresh activation validates everything. A repaint on the next call
+	# must retire at its slice, including the last mesh on call 120.
+	for fraction: float in [0.0, 0.5, 1.0]:
+		var rig := Builder.build("extra-300-electric")
+		var aircraft: Node3D = rig.root
+		root.add_child(aircraft)
+		Builder.prepare_flight_view(rig)
+		var live := Shell.of(aircraft)
+		live.forced = "flat"
+		live._process(0.0)
+		var count: int = live._covered.size()
+		var index := int((count - 1) * fraction)
+		var source: MeshInstance3D = live._covered[index]
+		source.set_surface_override_material(0, StandardMaterial3D.new())
+		var due := ceili(float((index + 1) * Shell.MATERIAL_CHECK_FRAMES) / count)
+		for frame in due - 1:
+			live._process(0.0)
+		_expect(live.active, "later slices wait for their turn at mesh %d" % index)
+		live._process(0.0)
+		_expect(not live._valid and not live.active, "rolling validation retires repaint at mesh %d" % index)
+		aircraft.free()
+
 	var jet := Builder.build("sebart-avanti-s-a200-p100rx")
 	var jet_root := jet.get("root") as Node3D
 	_expect(jet_root != null and Shell.of(jet_root) == null, "only the reviewed Extra rig is batched")

@@ -53,7 +53,7 @@ var _bound := false
 var _retired := false
 var _resync := false
 var _applied_layers := -1
-var _frames_to_check := MATERIAL_CHECK_FRAMES
+var _material_frame := 0
 var _scenario := RID()
 static var _shadow_material: StandardMaterial3D
 
@@ -470,11 +470,20 @@ func _process(_delta: float) -> void:
 	if _resync and not _sources_presented():
 		_retire()
 		return
-	_frames_to_check -= 1
-	if (active and _frames_to_check <= 0) and not _materials_current():
-		_retire()
-		return
-	if _frames_to_check <= 0: _frames_to_check = MATERIAL_CHECK_FRAMES
+	if active:
+		# Partition a complete sweep over the same 120 active calls, including
+		# any remainder. Entry still checks the whole aircraft before display.
+		@warning_ignore("integer_division")
+		var first := _covered.size() * _material_frame / MATERIAL_CHECK_FRAMES
+		_material_frame += 1
+		@warning_ignore("integer_division")
+		var end := _covered.size() * _material_frame / MATERIAL_CHECK_FRAMES
+		_material_frame %= MATERIAL_CHECK_FRAMES
+		if not _materials_current(first, end):
+			_retire()
+			return
+	else:
+		_material_frame = 0
 	var layers := _covered[0].layers
 	var want_on := forced != "separate"
 	var want_flat := forced == "flat"
@@ -575,8 +584,8 @@ func _sources_presented() -> bool:
 	return true
 
 
-func _materials_current() -> bool:
-	for index in _covered.size():
+func _materials_current(first := 0, end := -1) -> bool:
+	for index in range(first, _covered.size() if end < 0 else end):
 		var mi := _covered[index]
 		if not is_instance_valid(mi) or mi.mesh == null or mi.material_override != null \
 				or mi.mesh.get_surface_count() != _covered_materials[index].size():
