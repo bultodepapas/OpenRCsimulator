@@ -1,4 +1,4 @@
-## BG-05c / BG-09. Free flight from prepared starts. Only the test pilot reads
+## BG-05c / BG-05d / BG-09. Free flight from prepared starts. Only the test pilot reads
 ## exact state. After release it can change four radio commands only.
 extends SceneTree
 
@@ -42,6 +42,8 @@ func _run() -> void:
 		_vertical(false)
 		flight.reset()
 		_vertical(true)
+		flight.reset()
+		_inverted_harrier()
 		if flight.trim_at(15.24).ok:
 			flight.set_start_altitude(400.)
 			for sign_z: float in [1., -1.]:
@@ -116,6 +118,37 @@ func _result(label: String, data: Dictionary, before: int, ok: bool) -> void:
 	print(label, " ", JSON.stringify(data))
 	if not ok:
 		failures += 1
+
+
+## BG-05d. Inverted level root with alpha fixed at -40 deg and speed free.
+## Full fuel and steady wake at release. Hold the same commands for six seconds.
+func _inverted_harrier() -> void:
+	var c := PackedFloat64Array([.17867147708403, -.86484010046887, -.45957961388959, .29377463373133])
+	var start := Trim.state_for(12.2138211078465, deg_to_rad(-40.), 0., 0., M.v3(0., 0., -100.), .06491276581519, PI)
+	flight.sim.state = start
+	var rpm := Prop.steady_rpm(c[3], start[3], flight.aircraft.model.propulsion, flight.air_density())
+	flight.sim.continuous[0] = rpm
+	flight.sim.aux[Flight.AUX_RPM] = rpm
+	for i in 3:
+		flight.sim.aux[Flight.AUX_SERVO+i] = c[i]
+	flight.sim.aux[flight.downwash_index()] = flight._wing_cl(start, flight.sim.aux, 0.)
+	tape.start(HashingContext.HASH_SHA256)
+	var before := _answers()
+	var max_height := 0.
+	var max_alpha := 0.
+	var max_speed := 0.
+	var max_rate := 0.
+	for tick in 1440:
+		if not _step(c):
+			return
+		var s: PackedFloat64Array = flight.sim.state
+		max_height = maxf(max_height, absf(s[2]+100.))
+		max_alpha = maxf(max_alpha, absf(rad_to_deg(pilot.alpha(s))+40.))
+		max_speed = maxf(max_speed, absf(pilot.speed(s)-12.2138211078465))
+		max_rate = maxf(max_rate, rad_to_deg(maxf(absf(s[10]), maxf(absf(s[11]), absf(s[12])))))
+	_result("BG_INVERTED_HARRIER", {command = c, height_error_m = max_height,
+		alpha_error_deg = max_alpha, speed_error_mps = max_speed, rate_dps = max_rate}, before,
+		max_height < .25 and max_alpha < 1. and max_speed < .25 and max_rate < 3.)
 
 
 func _vertical(disturbed: bool) -> void:

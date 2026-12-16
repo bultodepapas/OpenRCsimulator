@@ -184,7 +184,7 @@ inline SpatialAeroResult spatial_aero_loads(const R *s, const Air &air, const De
 						const R control = vertical ? -d.rudder : d.elevator;
 						angle = wrapf(atan2_(flow[vertical ? 1 : 2], flow[0]) + tail.control_effectiveness * control + tail.incidence, -kPi, kPi);
 					}
-					if (absf(angle) >= m.tail_local_limit) return spatial_aero_failure("tail station is outside the attached domain");
+					if (tail_domain_angle(angle, tail.elevator_camber_gain * d.elevator) >= m.tail_local_limit) return spatial_aero_failure("tail station is outside the attached domain");
 				}
 			}
 		}

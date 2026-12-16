@@ -14,6 +14,8 @@ Build one original, experimental 3D aerobat around the owner's Extra 300 v19 art
 
 [BG-03 and BG-09 follow-up](../research/big-gasser/2026-12-16-hub-sources.md) covers hub damping, spin recovery and the remaining high-angle pitch deficit.
 
+[BG-05d elevator and inverted harrier](../research/big-gasser/2026-12-16-elevator.md) separates the elevator lift increment from the stall shift. Measure tail flow and pitch moment before revising upright high-angle trim or increasing travel.
+
 ## 3D improvement sequence
 
 1. **BG-05b / BG-06** · Preserve a native flight tape. Fit ground effect to this planform and compare separated force positions against the same signed loads, stall and snap entries. Require exact native and reference state agreement near the ground and at high incidence.

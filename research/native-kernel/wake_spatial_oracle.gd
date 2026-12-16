@@ -45,7 +45,9 @@ func _checks() -> void:
 			wake_models.append(row)
 	var smooth: Dictionary = SmoothFixture.combined_raw()
 	smooth.propulsion.propeller.slipstream.swirl_factor.value = 0.4
-	for row: Dictionary in [{name = "smooth_swirl", raw = smooth},
+	var cambered := smooth.duplicate(true)
+	cambered.aero.surfaces.horizontal.elevator_camber_fraction = SmoothFixture.quantity(0.5, "1")
+	for row: Dictionary in [{name = "smooth_swirl", raw = smooth}, {name = "smooth_camber", raw = cambered},
 			{name = "smooth_transport", raw = TransportFixture.raw_fixture()}]:
 		var loaded: Dictionary = AircraftData.validate_and_derive(row.raw)
 		if not loaded.ok:
@@ -89,6 +91,15 @@ func _check_direct_aero(models: Array[Dictionary]) -> void:
 	for row: Dictionary in models:
 		var model: Dictionary = row.model
 		var label := str(row.name)
+		if model.surfaces.get("horizontal", {}).has("elevator_camber_gain"):
+			for invalid: float in [INF, NAN, 0.0]:
+				var bad := model.duplicate(true)
+				bad.surfaces.horizontal.elevator_camber_fraction = 1.0
+				if not is_finite(invalid):
+					bad.surfaces.horizontal.elevator_tau = invalid
+				bad.surfaces.horizontal.elevator_camber_gain = invalid
+				if _native.prepare_aero(bad).ok:
+					_failures.append("accepted invalid camber gain: " + str(invalid))
 		var prepared: Dictionary = _native.prepare_aero(model)
 		if not prepared.ok:
 			_failures.append("spatial aero prepare %s: %s" % [label, str(prepared.error)])
@@ -138,6 +149,19 @@ func _check_spatial_boundaries(model: Dictionary, label: String) -> void:
 	var d := {elevator = 0.0, aileron_right = 0.0, aileron_left = 0.0, rudder = 0.0, flap = 0.0}
 	var zero := PackedFloat64Array()
 	zero.resize(3 * (model.envelope.station_ys.size() + 2))
+	if label == "big-gasser-123":
+		var up := d.duplicate()
+		up.elevator = deg_to_rad(-35.0)
+		var delta := zero.duplicate()
+		delta[delta.size() - 4] = 0.01
+		for rate: float in [4.0, 5.3]:
+			var body := base.duplicate()
+			body[3] = 15.0
+			body[11] = rate
+			var ref := Aero.ambient_spatial_loads(body, Air.compute(body, wind, 1.225), up, model, 1.225, delta, 0.0, NAN)
+			var got: Dictionary = _native.spatial_aero_component(body, wind, 1.225, _deflection_array(up), delta, 0.0, NAN, false)
+			if ref.ok != (rate == 4.0) or got.ok != ref.ok:
+				_failures.append("split-camber spatial boundary: " + str(rate) + " " + str(ref))
 	var cases: Array[Dictionary] = []
 	var invalid_body := base.duplicate()
 	invalid_body[3] = NAN

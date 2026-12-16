@@ -70,6 +70,9 @@ func _initialize() -> void:
 		session.aircraft_path = entry.data
 		_check("reload " + entry.id, session.reload().begins_with("aircraft reloaded:"))
 		var meta: Dictionary = session.trace_meta()
+		var tail_model := "none" if not session.aircraft.model.surfaces.has("horizontal") else (
+			"split-camber-v1" if entry.id == "big-gasser-123" else "effective-angle-v1")
+		_check("%s elevator law" % entry.id, meta.elevator_model == tail_model)
 		_check("active aircraft " + entry.id, meta.aircraft.begins_with(entry.id))
 		# The catalog can add installations or profiled wheels independently of the test.
 		# Metadata expectations follow the resolved aircraft model, not a fixed ID list.

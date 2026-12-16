@@ -7,6 +7,7 @@ const Field := preload("res://data/field_loader.gd")
 const Log := preload("res://sim/flight_log.gd")
 const Native := preload("res://sim/native_stage.gd")
 const Prop := preload("res://physics/propulsion.gd")
+const Trim := preload("res://physics/trim.gd")
 const Dynamics := preload("res://physics/dynamics.gd")
 const Wash := preload("res://physics/slipstream.gd")
 const Data := preload("res://physics/aircraft_data.gd")
@@ -82,6 +83,7 @@ func _run() -> void:
 
 func _installation(session: Node) -> void:
 	var model: Dictionary = session.aircraft.model
+	_elevator_polar(model)
 	check("wet mass and LE balance", absf(model.mass_kg - 12.9730683) < .00001 and absf(model.cg_le[0] - .160517) < .00001)
 	check("reference geometry", absf(model.reference.b - 2.6416) < 1e-6 and absf(model.reference.S - 1.25563) < .00002)
 	check("four gear substeps and liquid store", model.landing_gear.substeps == 4 and session.liquid_fuel_is_active())
@@ -109,6 +111,34 @@ func _installation(session: Node) -> void:
 	_wing_loads(model)
 	_hover_wash(model)
 	_hub_loads(model)
+
+
+func _elevator_polar(model: Dictionary) -> void:
+	var tail: Dictionary = model.surfaces.horizontal
+	var surfaces: Dictionary = model.surfaces
+	var gain: float = tail.elevator_camber_gain
+	check("split camber on free tail", gain > 0. and gain < tail.elevator_tau)
+	var limit: float = surfaces.tail_local_limit
+	var span: float = surfaces.tail_stall_end - limit
+	var slope: float = tail.free_slope
+	var cd: float = surfaces.tail_CD90
+	for incidence: float in [0., limit, limit+span, PI/2., PI]:
+		var camber := gain*deg_to_rad(30.)
+		var positive := Aero.tail_lift(incidence+camber, slope, limit, span, cd, camber)
+		var negative := Aero.tail_lift(-incidence-camber, slope, limit, span, cd, -camber)
+		check("mirrored tail lift", absf(positive+negative) < 1.e-12)
+		var left := Aero.tail_lift(incidence+camber-1.e-8, slope, limit, span, cd, camber)
+		var right := Aero.tail_lift(incidence+camber+1.e-8, slope, limit, span, cd, camber)
+		check("continuous tail lift", absf(left-right) < 1.e-6)
+	var zero := M.v3(0., 0., 0.)
+	for alpha: float in [4., 10., 25., 30., 43.]:
+		var state := Trim.state_for(12., deg_to_rad(alpha), 0., 0., M.v3(0., 0., -100.), 0.)
+		var previous := -INF
+		for up in range(0, 36, 5):
+			var d := {aileron_left = 0., aileron_right = 0., elevator = deg_to_rad(-up), rudder = 0.}
+			var moment: float = Dynamics.evaluate(state, model, d, 0., 1.225, zero, 9.80665).loads[4]
+			check("power-off pitch at alpha %s, elevator up %s" % [alpha, up], moment > previous)
+			previous = moment
 
 
 ## BG-03. A moving hub in still air should lose mechanical power through

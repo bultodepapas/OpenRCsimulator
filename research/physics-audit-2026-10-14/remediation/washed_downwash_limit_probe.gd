@@ -41,7 +41,8 @@ func _initialize() -> void:
 			var held_angle := Aero.downwash_angle(wake, float(tail.downwash_per_cl), free_plane)
 			# Compose the proposed effective angle explicitly; no production patch or frozen oracle is edited.
 			var effective := wrapf(atan2(washed_flow[2], washed_flow[0]) - held_angle + float(tail.free_incidence), -PI, PI)
-			var cl := Aero._tail_curve(effective, float(tail.free_slope), model.surfaces)
+			var cl := Aero.tail_lift(effective, tail.free_slope, model.surfaces.tail_local_limit,
+				model.surfaces.tail_stall_end - model.surfaces.tail_local_limit, model.surfaces.tail_CD90, 0.0)
 			var cd: float = model.surfaces.tail_CD0 + model.surfaces.tail_k * cl * cl \
 				+ model.surfaces.tail_CD90 * sin(effective) * sin(effective)
 			var proposed := Aero._surface_with_flow(washed_flow, arm, float(tail.area), cl, cd, false, 1.225)

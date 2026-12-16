@@ -412,6 +412,20 @@ def build_cases(app: Path) -> list[Case]:
             f"combustion-feature-mask:{mask:02d}:" + "+".join(sorted(enabled)),
             data, valid, valid, "v2-feature-dependency",
         ))
+    # BG-05d. Only the downwash-aware tail can split the elevator angle.
+    for variant, fraction in (("valid", 0.5), ("zero", 0.0), ("full", 1.0),
+                              ("negative", -0.01), ("above-range", 1.01), ("classic", 0.5)):
+        data = deepcopy(p51)
+        horizontal = data["aero"]["surfaces"]["horizontal"]
+        horizontal["elevator_camber_fraction"] = {
+            "value": fraction, "unit": "1", "kind": "estimated", "source": "BG-05d schema fixture",
+        }
+        if variant == "classic":
+            del horizontal["downwash_gradient"]
+            data["aero"].pop("ground_effect", None)
+        valid = variant in ("valid", "zero", "full")
+        cases.append(Case(f"elevator-camber:{variant}", data, valid, valid, "v2-feature-dependency"))
+
     # BG-03. Exercise the optional hub law on a second shaft installation.
     for variant in ("valid", "no-normal", "below-range", "above-range"):
         data = deepcopy(p51)

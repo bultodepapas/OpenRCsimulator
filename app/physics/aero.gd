@@ -373,6 +373,14 @@ static func _wing_flow(s: PackedFloat64Array, air: Dictionary, d: Dictionary, mo
 	return {angles = angles, speeds = speeds, sources = sources, flap_shifts = flap_shifts, reference_speed = reference_speed}
 
 
+## Attached-only callers must keep both the original control domain
+## and the local stall coordinate inside their envelope.
+static func _tail_domain_angle(effective: float, camber: float) -> float:
+	if camber == 0.0:
+		return absf(effective)
+	return maxf(absf(effective), absf(wrapf(effective - camber, -PI, PI)))
+
+
 ## BG-05d. The elevator shifts the zero-lift angle more than it shifts
 ## stall. Carry the remaining camber lift on the forward chordwise
 ## dynamic pressure. A zero camber share preserves the original polar.
@@ -885,7 +893,7 @@ static func local_flow_weight(s: PackedFloat64Array, air: Dictionary, d: Diction
 				+ float(tail.elevator_tau)*control + float(tail.free_incidence), -PI, PI)
 		else:
 			angle = wrapf(M.atan2_(component, flow_x) + tail.control_effectiveness*control + tail.incidence, -PI, PI)
-		blend = maxf(blend, _smoothstep((absf(angle)-limit)/tail_span))
+		blend = maxf(blend, _smoothstep((_tail_domain_angle(angle, tail.get("elevator_camber_gain", 0.0) * control)-limit)/tail_span))
 	return blend
 
 
@@ -1334,7 +1342,7 @@ static func _spatial_domain(s: PackedFloat64Array, air: Dictionary, d: Dictionar
 						+ float(tail.free_incidence), -PI, PI)
 				else:
 					angle = _tail_angle_from_flow(flow, d, tail, vertical)
-				if absf(angle) >= float(surfaces.tail_local_limit):
+				if _tail_domain_angle(angle, tail.get("elevator_camber_gain", 0.0) * float(d.elevator)) >= float(surfaces.tail_local_limit):
 					return _spatial_failure("tail station is outside the attached domain")
 	return {ok = true, max_alpha_change_rad = max_alpha, max_beta_change_rad = max_beta,
 		max_plane_pressure_fraction = max_pressure}

@@ -225,6 +225,7 @@ bool decode_tail(Decoder &dec, const Dictionary &tail, nk::Tail &out, bool verti
 		if (!out.free || !dec.number(tail, "elevator_camber_fraction", fraction, true) ||
 				!dec.number(tail, "elevator_tau", tau, true) ||
 				!dec.number(tail, "elevator_camber_gain", out.elevator_camber_gain, true) ||
+				!std::isfinite(tau) || !std::isfinite(out.elevator_camber_gain) ||
 				!(fraction >= 0.0 && fraction <= 1.0) || out.elevator_camber_gain != tau * fraction) {
 			return dec.fail("invalid elevator camber gain");
 		}

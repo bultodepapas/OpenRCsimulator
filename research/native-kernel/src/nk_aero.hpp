@@ -451,6 +451,10 @@ inline R wing_lift_coefficient_with(const R *s, const Air &air, const Deflection
 	return wing_cl;
 }
 
+inline R tail_domain_angle(R effective, R camber) {
+	return camber == 0.0 ? absf(effective) : maxf(absf(effective), absf(wrapf(effective - camber, -kPi, kPi)));
+}
+
 // aero.gd tail_lift. The attached slope uses the full elevator shift.
 inline R tail_lift(R effective, R slope, R limit, R span, R cd90, R camber) {
 	const R angle = camber != 0.0 ? wrapf(effective - camber, -kPi, kPi) : effective;
@@ -593,7 +597,7 @@ inline R local_flow_weight(const R *s, const Air &air, const Deflections &d, con
 		} else {
 			angle = wrapf(atan2_(component, flow_x) + tail.control_effectiveness * control + tail.incidence, -kPi, kPi);
 		}
-		blend = maxf(blend, aero_smoothstep((absf(angle) - limit) / tail_span));
+		blend = maxf(blend, aero_smoothstep((tail_domain_angle(angle, tail.elevator_camber_gain * control) - limit) / tail_span));
 	}
 	return blend;
 }
