@@ -95,9 +95,30 @@ The prepared minimum is the nose wheel in both cases. Changing only nose compres
 
 At tick 838 the closest role changes from the right main on the plane to the nose on the relief. Sampling terrain only under the lowest flat vertex misses this. All reported extrema lie in rough grass. A separate three-wave evaluation checked height at each extremum within 0.1 nm. Two runs produced identical samples (`floor-samples.txt` SHA-256 `ea63ade27ee061871c1889f3db0b5a8e8bcbb4067f2a6b50a25546710bf2c00c`).
 
-**Ground clearance remains open.** These vertical distances sample indexed vertices against contact terrain. They do not locate the continuous tire patch or measure the rendered ground. Compare both against the observed contact, then test a different placement against the prepared launch, release order and subsequent motion. Shadow bias cannot correct mesh placement.
+#### Posed mesh clearance
 
-**Scope.** These are horizontal CG-relative measurements on a flat plane. For the two C4 cases the release order and contact partners can change with the starting pose. Keep the following detected control separate. Its error figures cannot be used as a baseline for claiming better trajectory accuracy.
+16 December 2026 · 1a.2. [Mesh floor](../../../native/README.md#posed-mesh-floor) replaces the box floor test for both placement and movement in an opt-in diagnostic. These are the same first articulated poses with two support policies. All distances are vertical and in millimetres. The last two columns evaluate the submitted geometry against Club contact relief after launch.
+
+| Profile · tick | Box lift | Mesh lift | Minimum gap with box lift | Minimum gap with mesh lift |
+| --- | ---: | ---: | ---: | ---: |
+| East · 281 | 133.76 | 0.64 | 135.89 | 2.76 |
+| West · 419 | 255.03 | 6.31 | 250.33 | 1.61 |
+| East · 838 | 206.06 | 7.57 | 205.14 | 6.65 |
+
+**Surface check.** On Uranio, check the interior of all 176,002 submitted triangles per pose, including 1,576 per wheel. Each lies entirely in the rough region. For [the three waves](../../../research/native-kernel/src/nk_terrain.hpp) the sum of amplitude times squared spatial frequency bounds the height Hessian norm by 0.597 m⁻¹. Use 0.8 m⁻¹. For maximum horizontal edge length `d` metres the minimum vertex gap minus `0.4 d²` bounds the triangle gap from below by linear interpolation. Subdivide at edge midpoints until this lower bound is within 1 µm of the best sampled gap or higher. Repeat for each wheel separately. The interior check found no smaller gap than the vertices at this tolerance. Two runs gave identical results (`sample.txt` SHA-256 `615130083e524fa20641b5362a8c956a449b1317ece807f09a833e4bc229f61d`).
+
+**Motion.** All five [flight cases](../../../native/tests/shadows/articulated.py) start within 2 µm of the flat plane. No submitted owner crossed it by more than 2 µm over 43 ages through 350 ms. The release roster, masses, centres, collision boxes and allocated energy matched the prepared support control at each age. The effect of different impulses on trajectory accuracy remains open.
+
+**Short CPU comparison.** Uranio, GCC 14.2 Release, [mesh floor input digest](work-packages.md#regression-coverage-for-03). Time `FlightInput::next` on the 47 records from [each scripted case](../../../native/tests/shadows/articulated.py). Use a fresh reader per arm. Warm up both options once, repeat box/box, then alternate box/mesh and mesh/box twice each. Subtract box time from mesh time within pairs and take the median. Motion uses the median per arm across visual frames 1–42. Restore rebuilds frame 42 after the held pose. Values in ms exclude the producer, rendering and display.
+
+| Profile | Impact A/A | Extra at impact | Extra per moving pose | Extra on restore |
+| --- | ---: | ---: | ---: | ---: |
+| Rigid · 801 | −0.018 | 35.848 | 0.537 | 51.694 |
+| East · 838 | +0.035 | 35.419 | 0.025 | 36.159 |
+
+First-impact overhead exceeded two 60 Hz intervals in all eight pairs. One east motion difference changed sign. The [tree](../../../native/presentation/stik_floor.cpp) builds from a second full mesh at impact and restore. Reduce this work, check memory and repeat before considering a default change. These short process trials do not qualify sustained performance. Result SHA-256 `3f6709e8f4c7a1c36003851123287970dc4254d84ae003253d5f6bbd3cc3b621`.
+
+**Limits.** The viewer still draws a flat runway. Compare the actual tire patch, rendered field triangles and contact terrain in flight. For the two C4 cases the starting pose can change release order and contact partners. Keep the following detected control separate from these results.
 
 #### Motion control for 1a.2
 

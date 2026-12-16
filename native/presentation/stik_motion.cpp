@@ -61,6 +61,8 @@ void drift(Body& b, WreckTransform& visible, double dt, V velocity, V angular) {
     }
 }
 
+constexpr double patchTolerance = .001;
+
 // Oriented proxy. Inertia is that of a solid box shifted to the
 // inventory centre. The inverse includes the off-diagonal parallel-axis term.
 struct Proxy {
@@ -71,10 +73,17 @@ struct Proxy {
     bool offsetVisual{};
     std::array<Coord,3> visualBasis{};
     double denominator{};
-    Proxy(Body& body, WreckTransform& visual) : b(body), visible(visual) {
+    std::optional<WreckFloor::Support> mesh;
+    WreckFloor::Patch patch;
+    Proxy(Body& body, WreckTransform& visual, const WreckFloor* floor, unsigned released, unsigned owner)
+        : b(body), visible(visual) {
         const auto basis = b.pose.basis();
         offsetVisual = b.pose.origin!=visible.origin || b.pose.rotation!=visible.rotation;
-        if (offsetVisual) visualBasis = visible.basis();
+        if (offsetVisual || floor) visualBasis = visible.basis();
+        if (floor) {
+            mesh = floor->lowest(released,owner,visualBasis[1]);
+            patch = floor->patch(released,owner,visualBasis,mesh->point,float(patchTolerance));
+        }
         center = vector(b.pose.origin);
         const auto lo = vector(b.collision.low), hi = vector(b.collision.high);
         half = (hi-lo)*.5;
@@ -91,11 +100,14 @@ struct Proxy {
     // Reparenting can leave a mesh outside its collider. Use its own
     // support against the floor without modifying mass, inertia or the
     // box used for contacts with other bodies.
-    V visualCorner(unsigned c) const {
-        const auto p = vector(b.collision.corner(c));
+    V visualPoint(Coord local) const {
+        const auto p = vector(local);
         auto position = vector(visible.origin);
         for (unsigned k=0; k<3; ++k) position[k] += dot(vector(visualBasis[k]),p);
         return position;
+    }
+    V visualCorner(unsigned c) const {
+        return visualPoint((mesh ? mesh->bounds : b.collision).corner(c));
     }
     V boxCenter() const {
         return center+axis[0]*offset[0]+axis[1]*offset[1]+axis[2]*offset[2];
@@ -212,7 +224,6 @@ Patch facePatch(const Proxy& reference, unsigned face, const Proxy& incident, V 
 }
 
 constexpr double overlapSlop = .01;
-constexpr double patchTolerance = .001;
 
 // Use one constraint per point of the initial manifold. A stack may
 // press a body into the runway while separating it from another group.
@@ -365,15 +376,25 @@ bool collide(Proxy& a, Proxy& b, std::vector<Constraint>* initial, bool project)
 
 bool floorContact(Proxy& a, double y, impact::Surface surface, bool project) {
     constexpr V up{0,1,0};
+    const double friction = surface==impact::Surface::Rough ? .55 :
+                            surface==impact::Surface::Runway ? .40 : .45;
+    const double bounce = surface==impact::Surface::Rough ? .08 : .06;
+    if (a.mesh) {
+        const auto p = a.visualPoint(a.mesh->point);
+        if (p[1]>y) return false;
+        for (unsigned i=0; i<a.patch.count; ++i) {
+            const auto point = a.visualPoint(a.patch.points[i]);
+            if (point[1]<=y+patchTolerance) contact(a,nullptr,point,up,bounce,friction);
+        }
+        if (project) a.translate(up*(y-p[1]));
+        return true;
+    }
     const auto center = a.boxCenter();
     const double penetration = y+a.radius(up)-center[1];
     double visualDepth = -std::numeric_limits<double>::infinity();
     if (a.offsetVisual) for (unsigned c=0; c<8; ++c)
         visualDepth = std::max(visualDepth,y-a.visualCorner(c)[1]);
     if (penetration<0 && visualDepth<0) return false;
-    const double friction = surface==impact::Surface::Rough ? .55 :
-                            surface==impact::Surface::Runway ? .40 : .45;
-    const double bounce = surface==impact::Surface::Rough ? .08 : .06;
     if (penetration>=0) for (unsigned c=0; c<8; ++c) {
         auto p = center;
         for (unsigned k=0; k<3; ++k) p = p+a.axis[k]*((c&(1u<<k)) ? a.half[k] : -a.half[k]);
@@ -389,12 +410,11 @@ bool floorContact(Proxy& a, double y, impact::Surface surface, bool project) {
 
 // Bound the travel of every proxy corner relative to a common quiet
 // interval. Let the entire island sleep together after the last release.
-bool quiet(const Body& b, const WreckTransform& anchor) {
-    const auto before = anchor.basis(), now = b.pose.basis();
-    if (dot(b.velocity,b.velocity)>.25*.25) return false;
+bool quiet(const Box& box, const WreckTransform& pose, const WreckTransform& anchor) {
+    const auto before = anchor.basis(), now = pose.basis();
     for (unsigned c=0; c<8; ++c) {
-        const auto corner = vector(b.collision.corner(c));
-        auto shift = vector(b.pose.origin)-vector(anchor.origin);
+        const auto corner = vector(box.corner(c));
+        auto shift = vector(pose.origin)-vector(anchor.origin);
         for (unsigned k=0; k<3; ++k) shift[k] += dot(vector(now[k])-vector(before[k]),corner);
         if (dot(shift,shift)>.01*.01) return false;
     }
@@ -403,6 +423,7 @@ bool quiet(const Body& b, const WreckTransform& anchor) {
 } // namespace
 
 void WreckLayout::Launch::step(float groundY, impact::Surface surface) {
+    const auto& floor = support.mesh;
     contacts[0] = contacts[1];
     auto& partners = contacts[1];
     partners = {};
@@ -427,12 +448,19 @@ void WreckLayout::Launch::step(float groundY, impact::Surface surface) {
         for (unsigned i=0; i<count; ++i) if (bodies[i].kg) {
             auto& b = bodies[i];
             if (sub) drift(b,visible[i],dt/steps,b.velocity+bias[i]*(1/dt),b.angular+turn[i]*(1/dt));
-            proxies[i].emplace(b,visible[i]);
+            proxies[i].emplace(b,visible[i],floor.get(),active,i);
         }
         // Include the floor even across a small gap. A neighbouring
         // body can use up that clearance during the correction.
         if (!sub) for (auto& p : proxies) if (p) {
             constexpr V up{0,1,0};
+            if (p->mesh) {
+                for (unsigned i=0; i<p->patch.count; ++i) {
+                    const auto point = p->visualPoint(p->patch.points[i]);
+                    constraints.emplace_back(*p,nullptr,point,up,groundY-point[1]);
+                }
+                continue;
+            }
             const auto low = p->support(up*(-1),p->boxCenter());
             constraints.emplace_back(*p,nullptr,low,up,groundY-low[1]);
             if (p->offsetVisual) {
@@ -489,7 +517,7 @@ void WreckLayout::Launch::step(float groundY, impact::Surface surface) {
                 turn[i] = proxies[i]->turn;
                 const auto& a = *proxies[i];
                 double radius = norm(a.half)+norm(a.offset);
-                if (a.offsetVisual) for (unsigned c=0; c<8; ++c)
+                if (a.offsetVisual || a.mesh) for (unsigned c=0; c<8; ++c)
                     radius = std::max(radius,norm(a.visualCorner(c)-a.center));
                 const double distance = dt*norm(a.b.velocity)+norm(a.bias)+
                                         radius*(dt*norm(a.b.angular)+norm(a.turn));
@@ -501,8 +529,13 @@ void WreckLayout::Launch::step(float groundY, impact::Surface surface) {
     }
     if (frame<impact::lastReleaseFrame || !groundContacts) return;
     for (unsigned i=0; i<count; ++i) if (bodies[i].kg) {
-        if (!quietTicks) resting[i] = bodies[i].pose;
-        else if (!quiet(bodies[i],resting[i])) {
+        const auto& b = bodies[i];
+        if (!quietTicks) {
+            resting[i] = b.pose;
+            if (floor) restingVisual[i] = visible[i];
+        } else if (dot(b.velocity,b.velocity)>.25*.25 || !quiet(b.collision,b.pose,resting[i]) ||
+                   (floor && !quiet(floor->lowest(active,i,visible[i].basis()[1]).bounds,
+                                    visible[i],restingVisual[i]))) {
             quietTicks = 0;
             return;
         }

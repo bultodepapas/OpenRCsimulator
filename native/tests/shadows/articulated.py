@@ -145,11 +145,43 @@ def check(program, reader, asset):
             def bodies(text):
                 return [row[:2]+row[8:26]+row[27:] for row in map(str.split,text.splitlines())]
             require(bodies(a)==bodies(b), "render articulation changed body dynamics")
-        print("PASS articulated",case[:2])
+        # The alternate floor is a visual-only solver. Require the same
+        # actual releases, including when the first draw arrives at frame 42.
+        mesh = measure(["reject "+old[0],frames[0],"reject "+change(frames[1],4,.4),*frames[1:]],
+                       mode="--mesh-floor")
+        require(len(mesh)==46 and mesh[42:]==[mesh[42]]*4 and
+                measure([frames[42],frames[-1]],mode="--mesh-floor")==[mesh[42]]*2,
+                "mesh floor skipped a release or changed on replay")
+        def roster(block):
+            return [row[:2]+row[8:12]+row[18:25] for row in map(str.split,block.splitlines())]
+        require(list(map(roster,mesh))==list(map(roster,observed)),
+                "changed mass, centre, collision box or energy allocation")
+        low = [min(float(line.split()[3]) for line in frame.splitlines()) for frame in mesh]
+        require(abs(low[0])<2e-6 and min(low)>=-2e-6, "mesh did not start on the plane")
+        print("PASS articulated",case[:2],"mesh Y at launch and 350 ms",low[0],low[42])
+
+
+def floor_device(program,host,asset,device):
+    from window_pair import offscreen
+    for case,view,batches in ((CASES[0],"flight-mesh",14),
+                              (CASES[2],"flight-low-mesh-north",5),
+                              (CASES[3],"flight-low-mesh-north",5),
+                              (CASES[4],"flight-low-mesh-north",5),
+                              (CASES[4],"flight-off-mesh",5)):
+        initial,frames = sample(program,case,True)
+        rows = [row+"\n" for row in (initial,frames[0],*frames[42:])]
+        def draw(direct):
+            return offscreen(host,asset,view,rows,direct,device,
+                             [False,False,False,True,False,True],[5,5]+[batches]*4)
+        hashes = draw(False)
+        require(hashes==draw(True) and len(set(hashes[:3]))==3 and len(set(hashes[2:]))==1,
+                "mesh launch, motion or recovery pixels diverged")
 
 
 if __name__=="__main__":
     if len(sys.argv)==4:
         check(*sys.argv[1:])
+    elif len(sys.argv)==5:
+        floor_device(*sys.argv[1:])
     else:
         device_test(*sys.argv[1:],articulated=True)

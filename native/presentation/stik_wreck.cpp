@@ -259,22 +259,28 @@ WreckLayout::Plan WreckLayout::plan(unsigned level, bool broken, unsigned select
     return result;
 }
 
+unsigned WreckLayout::Plan::owner(unsigned chain, unsigned released) const {
+    for (; chain; chain>>=5) {
+        const auto group = chain&31u;
+        const auto carried = carrier.at(group);
+        check(!carried || (carried<count && (scheduled&(1u<<carried)) &&
+              !(scheduled&(1u<<group))),"invalid wreck carrier");
+        const auto effective = carried ? carried : group;
+        if (!effective || (released&(1u<<effective))) return effective;
+    }
+    return 0;
+}
+
 WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
-                     const WreckLayout::Plan& plan, unsigned released, Pose pose) : active(released|1u) {
+                     const WreckLayout::Plan& plan, unsigned released, Pose pose)
+    : WreckMesh(layout,asset,plan,released,pose,nullptr) {}
+
+WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
+                     const WreckLayout::Plan& plan, unsigned released, Pose pose, WreckFloor* floor)
+    : active(released|1u) {
     pose.broken = plan.broken;
     check(!(plan.scheduled&~WreckLayout::all) && !(released&~plan.scheduled) &&
           !(pose.broken && (plan.scheduled&(1u<<layout.id("propeller")))),"invalid wreck activation");
-    auto owner = [&](unsigned chain) {
-        for (; chain; chain>>=5) {
-            const auto group = chain&31u;
-            const auto carrier = plan.carrier[group];
-            check(!carrier || (carrier<WreckLayout::count && (plan.scheduled&(1u<<carrier)) &&
-                  !(plan.scheduled&(1u<<group))),"invalid wreck carrier");
-            const auto effective = carrier ? carrier : group;
-            if (active&(1u<<effective)) return effective;
-        }
-        return 0u;
-    };
     auto append = [&](unsigned id, Vertex v) {
         local[id].include({v.x,v.y,v.z});
         body.push_back(id);
@@ -293,7 +299,7 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
         auto remaining = source.subspan(surface.first,surface.count);
         for (auto range : layout.surfaces.at(surface.slot)) {
             check(range.elements<=remaining.size(),"overlapping wreck sections");
-            const auto id = owner(range.chain);
+            const auto id = plan.owner(range.chain,released);
             surfaces.push_back({unsigned(indices.size()),range.elements,surface.twoSided,surface.slot,std::uint8_t(id)});
             const auto first = rest.size();
             for (auto v : remaining.first(range.elements)) {
@@ -304,6 +310,7 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
                 }
                 indices.push_back(dest);
             }
+            if (floor) floor->add(range.chain,0,std::span(rest).subspan(first));
             remaining = remaining.subspan(range.elements);
         }
         check(remaining.empty(),"incomplete wreck sections");
@@ -311,7 +318,7 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
     for (unsigned i=0; i<layout.reveals.size(); ++i) {
         const auto& face = layout.reveals[i];
         if (!(released&face.trigger)) continue;
-        const auto id = owner(face.chain);
+        const auto id = plan.owner(face.chain,released);
         surfaces.push_back({unsigned(indices.size()),unsigned(face.vertices.size()),face.twoSided,
                             std::uint16_t(layout.surfaces.size()+i),std::uint8_t(id)});
         // The trigger reveals both sides. Only the side attached to the
@@ -324,6 +331,7 @@ WreckMesh::WreckMesh(const WreckLayout& layout, const Asset& asset,
             if (hinge!=hinges.end()) v = asset.hingeTab(v,unsigned(hinge-hinges.begin()),pose);
             append(id,v);
         }
+        if (floor) floor->add(face.chain,face.trigger,std::span(rest).last(face.vertices.size()));
     }
 }
 

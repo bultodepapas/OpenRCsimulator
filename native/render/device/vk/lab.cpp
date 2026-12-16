@@ -882,7 +882,8 @@ static int execute(int argc, char **argv) try {
     if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || flight!=FlightOutput::checked)) ||
                              (argc == 5 && pilot && *argv[4]))) {
         const bool coalesce = flight==FlightOutput::present || flight==FlightOutput::colorOnly;
-        shadows::stik::FlightPipe feed(argv[1],mode.ends_with("-north"),coalesce,!unshadowedFlight(mode),mode!="flight-launch");
+        stik::FlightPipe feed(argv[1],mode.ends_with("-north"),coalesce,!unshadowedFlight(mode),
+                              mode!="flight-launch",stik::flightSupport(mode));
         shadows::stik::Fixture model;
         if (pilot) feed.controller().start(option,argc==5 ? argv[4] : "");
         feed.next(model);
@@ -919,7 +920,7 @@ static int execute(int argc, char **argv) try {
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre|tangent]\n";
-        std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north|flight-off|flight-off-north [--present|--frames=DIR|--color-only|--audit|--audit-direct]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north|flight-off|flight-off-north|flight-mesh|flight-off-mesh|flight-low-mesh-north [--present|--frames=DIR|--color-only|--audit|--audit-direct]\n";
         std::cerr << "usage: shadow_lab STIK_FILE self [--fault=no-self or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE sided [--fault=reverse|reverse-depth or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab TAPE sectors [--fault=tap|behind]\n";

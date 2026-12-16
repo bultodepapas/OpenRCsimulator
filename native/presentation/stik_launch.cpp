@@ -129,15 +129,26 @@ bool place(const Plan& plan, Launch& out, unsigned i, WreckTransform model, floa
         extent += std::abs(vertical[k])*std::max(.035f,shape.high[k]-shape.low[k])*.5f;
     }
     const float height = center-groundY;
-    body.lift = std::clamp(extent+.015f-height,0.f,.35f);
     const auto ancestor = plan.parent[i];
     check(ancestor<WreckLayout::count,"invalid wreck parent");
     out.visible[i] = out.active&(1u<<ancestor) ? out.visible[ancestor] : model;
+    float gap = height-extent;
+    if (out.support.mesh) {
+        const auto& visual = out.visible[i];
+        const auto up = visual.basis()[1];
+        const auto p = out.support.mesh->lowest(out.active|(i ? 1u<<i : 0u),i,up).point;
+        gap = up[0]*p[0]+up[1]*p[1]+up[2]*p[2]+visual.origin[1]-groundY;
+        // Do not add the prepared box's 15 mm clearance to real geometry.
+        body.lift = std::max(0.f,-gap);
+        check(body.lift<=.35f,"wreck mesh launch exceeds lift limit");
+    } else {
+        body.lift = std::clamp(extent+.015f-height,0.f,.35f);
+    }
     out.visible[i].origin[1] += body.lift;
     body.pose = model;
     body.pose.origin[1] += body.lift;
     if (i) out.active |= 1u<<i;
-    return height<=extent+.15f;
+    return out.support.mesh ? gap<=.15f : height<=extent+.15f;
 }
 
 void rebound(WreckLayout::Body& body, impact::Surface surface) {
@@ -175,6 +186,21 @@ void release(Launch& out, const Plan& plan, unsigned i, float groundY, impact::S
     if (body.allocatedJ>0)
         out.usedJ += Scatter(out.randomState).apply(body,matrix,plan.coreBounds(0),plan.bounds[i]);
     if (near) rebound(body,surface);
+    // The other side of a fracture may be new on the parent or a
+    // previously released owner. Correct that pose before publishing it.
+    if (out.support.mesh) for (unsigned j=0; j<WreckLayout::count; ++j) {
+        if (j==i || !out.bodies[j].kg) continue;
+        auto& pose = out.visible[j];
+        const auto up = pose.basis()[1];
+        const auto p = out.support.mesh->lowest(out.active,j,up).point;
+        const float y = up[0]*p[0]+up[1]*p[1]+up[2]*p[2]+pose.origin[1];
+        if (y<groundY) {
+            const float delta = groundY-y;
+            check(delta<=.35f,"wreck reveal exceeds lift limit");
+            pose.origin[1] += delta;
+            out.bodies[j].pose.origin[1] += delta;
+        }
+    }
 }
 } // namespace
 
@@ -201,10 +227,12 @@ WreckLayout::Transforms WreckLayout::Plan::place(WreckTransform model, float gro
 
 WreckLayout::Launch WreckLayout::launch(const Plan& plan, WreckTransform model, float groundY,
                                         std::span<const unsigned> order, Coord cg, Vector velocity,
-                                        Vector rates, const impact::Contact& hit, const WreckTransform& detected) const {
+                                        Vector rates, const impact::Contact& hit, const WreckTransform& detected,
+                                        std::shared_ptr<const WreckFloor> floor) const {
     check(hit.massKg>=.1 && hit.massKg<=80 && std::isfinite(hit.normalJ) && hit.normalJ>=0,
           "invalid wreck launch inputs");
     Launch result;
+    result.support.mesh = std::move(floor);
     const bool near = place(plan,result,0,model,groundY);
     const auto matrix = model.basis();
     // Forward, right, down to model right, up, back and then to world.

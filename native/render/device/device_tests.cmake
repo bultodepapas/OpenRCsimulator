@@ -134,6 +134,11 @@ if(SHADOW_FLIGHT_STREAM)
         add_test(NAME shadow_${SHADOW_DEVICE}_crossing COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/crossing.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
+        add_test(NAME shadow_${SHADOW_DEVICE}_mesh_floor COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/articulated.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_mesh_floor PROPERTIES RUN_SERIAL TRUE TIMEOUT 180)
+        require_cases(shadow_${SHADOW_DEVICE}_mesh_floor)
         add_test(NAME shadow_${SHADOW_DEVICE}_articulated COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/articulated.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")

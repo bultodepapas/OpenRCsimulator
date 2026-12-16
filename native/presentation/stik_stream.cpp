@@ -40,15 +40,20 @@ T field(std::istream& row) {
 Fixture::Map installWreck(const WreckLayout& layout, const Asset& asset, const WreckLayout::Plan& plan,
                           Impact& hit, WreckTransform root, Coord cg, float altitude, bool northLight,
                           bool shadows, Fixture& model, std::optional<PoseBounds>& current, bool motion,
-                          const Impact* previous, std::unique_ptr<WreckMesh>& topology) {
+                          const Impact* previous, std::unique_ptr<WreckMesh>& topology, WreckGround ground) {
     const auto& contact = *hit.contact;
     if (previous) hit.previous = previous->current;
     if (motion && previous) {
         hit.launch = std::make_unique<WreckLayout::Launch>(*previous->launch);
     } else {
         const auto order = plan.activationOrder(motion ? 0 : std::min(hit.visualFrame,impact::lastReleaseFrame));
+        std::shared_ptr<const WreckFloor> floor;
+        if (ground==WreckGround::PosedMesh) {
+            require(motion && hit.articulation);
+            floor = std::make_shared<WreckFloor>(layout,asset,plan,*hit.articulation);
+        }
         hit.launch = std::make_unique<WreckLayout::Launch>(
-            layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,contact,hit.detected));
+            layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,contact,hit.detected,std::move(floor)));
     }
     if (motion) WreckLayout::advance(*hit.launch,plan,-altitude,contact.ground,hit.visualFrame);
     require(hit.launch->active==hit.released);
@@ -527,7 +532,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             return Record::pose;
         }
         map = installWreck(*layout,asset,plan,*incoming,root,cg,float(height),northLight,shadows,
-                           model,current,motion,update ? &*wreck : nullptr,topology);
+                           model,current,motion,update ? &*wreck : nullptr,topology,ground);
     } else {
         current = asset.evaluate(pose,points);
         auto transform = [&](Coord p) {
@@ -592,6 +597,7 @@ void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) co
             view << std::setprecision(17) << " display_fraction=" << wreck->display->fraction
                  << " articulation=" << (wreck->articulation ? "live" : "prepared");
             output << view.str();
+            if (wreck->launch && wreck->launch->support.mesh) output << " floor=mesh";
         }
     }
     if (withdrawn()) output << " roster=withdrawn";

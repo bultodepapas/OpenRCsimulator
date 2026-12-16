@@ -156,8 +156,10 @@ def rigid_recovery(program, reader, asset, policy):
               "V\n"*156+"C6 pause\nC7 redraw\nC8 reset\nC9 restore\nC10 redraw\nC11 reset\n")
     recovered = subprocess.run(args,input=script,capture_output=True,text=True,check=True,timeout=15)
     replay(program,digest,recovered.stderr,recovered.stdout.splitlines())
-    recovery(reader,asset,[s for s in recovered.stdout.splitlines(True)
-                           if int(s.split()[1]) in (0,4,7,8,9,10,11)])
+    wires = [s for s in recovered.stdout.splitlines(True) if int(s.split()[1]) in (0,4,7,8,9,10,11)]
+    recovery(reader,asset,wires)
+    if policy=="--articulated":
+        subprocess.run([reader,asset,"--mesh-recovery"],input="".join(wires),text=True,check=True,timeout=30)
 
 
 def cpu(program, reader, asset):

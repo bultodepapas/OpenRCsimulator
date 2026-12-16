@@ -15,6 +15,8 @@ struct WreckTransform {
     bool operator==(const WreckTransform&) const = default;
 };
 
+class WreckFloor;
+
 class WreckLayout {
 public:
     static constexpr unsigned count = 18;
@@ -39,7 +41,12 @@ public:
             Vector moment{};
             bool operator==(const Section&) const = default;
         };
-        Transforms visible{};
+        // Optional immutable geometry for the articulated floor experiment.
+        struct Support {
+            std::shared_ptr<const WreckFloor> mesh;
+            bool operator==(const Support&) const;
+        } support;
+        Transforms visible{}, restingVisual{};
         double usedJ{}; // Positive kinetic energy change before ground rebound.
         std::array<Body,count> bodies{};
         std::array<Section,count> pending{};
@@ -70,6 +77,8 @@ public:
         std::array<unsigned,count> carrier{}, parent{};
         std::array<Box,count> bounds{};
         std::array<double,count> due{};
+        bool operator==(const Plan&) const = default;
+        unsigned owner(unsigned chain, unsigned released) const;
         Box coreBounds(unsigned released) const;
         unsigned at(double age) const;
         std::vector<unsigned> activationOrder(unsigned visualFrame) const;
@@ -82,7 +91,7 @@ public:
     // owner converts them once and keeps them out of the flight solver.
     Launch launch(const Plan&, WreckTransform model, float groundY, std::span<const unsigned> order,
                   Coord cg, Vector velocity, Vector rates, const impact::Contact&,
-                  const WreckTransform& detected) const;
+                  const WreckTransform& detected, std::shared_ptr<const WreckFloor> floor = {}) const;
     static void advance(Launch&, const Plan&, float groundY, impact::Surface, unsigned frame);
     unsigned id(std::string_view key) const;
     const Group& group(unsigned i) const { return groups.at(i); }
@@ -118,9 +127,39 @@ public:
     std::vector<Surface> surfaces;
     Bounds evaluate(const Transforms&, std::vector<Vertex>& output) const;
 private:
+    friend class WreckFloor;
+    WreckMesh(const WreckLayout&, const Asset&, const WreckLayout::Plan&, unsigned, Pose, WreckFloor*);
     std::vector<Vertex> rest;
     std::vector<unsigned> body;
     Bounds local;
     unsigned active;
+};
+// Indexed support in the frozen pose. A release changes ownership and
+// exposes faces without mutating the data shared by a tentative replay.
+class WreckFloor {
+    friend class WreckMesh;
+    struct Node {
+        Box box;
+        unsigned first{}, end{}, left{}, right{};
+    };
+    struct Part { unsigned chain, trigger, root; };
+    std::vector<Coord> points;
+    std::vector<Node> nodes;
+    std::vector<Part> parts;
+    WreckLayout::Plan plan;
+    Pose pose;
+    unsigned build(unsigned first, unsigned end);
+    void add(unsigned chain, unsigned trigger, std::span<const Vertex>);
+public:
+    WreckFloor(const WreckLayout&, const Asset&, const WreckLayout::Plan&, Pose);
+    // The installation and layout readers admit one digest each.
+    bool sameSource(const WreckFloor& other) const { return pose==other.pose && plan==other.plan; }
+    struct Support { Coord point; Box bounds; };
+    struct Patch {
+        std::array<Coord,5> points{};
+        unsigned count{};
+    };
+    Patch patch(unsigned released, unsigned group, const std::array<Coord,3>& axes, Coord low, float tolerance) const;
+    Support lowest(unsigned released, unsigned group, Coord up) const;
 };
 } // namespace shadows::stik

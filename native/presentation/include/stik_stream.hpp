@@ -27,6 +27,8 @@ struct Impact {
     std::string payload; // Same endpoint on every update for this operation.
 };
 
+enum class WreckGround { PreparedBox, PosedMesh };
+
 // The first record fixes clear air (STIKA1), legacy (STIKG1) or soft
 // runway (STIKS1) or the Club crosswind (STIKW1). A strike changes ownership at the same physical tick.
 // One reused frame slot. Call next only after the previous GPU read retires.
@@ -37,6 +39,7 @@ class FlightInput {
     std::optional<WreckLayout> layout;
     std::unique_ptr<WreckMesh> topology;
     const bool northLight, shadows, motion;
+    const WreckGround ground;
     bool runway = false, held = false;
     std::optional<Impact> wreck;
     std::array<double,3> installedCg{};
@@ -53,8 +56,10 @@ class FlightInput {
     enum class Record { end, replaced, pose };
     Record read(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered);
 public:
-    explicit FlightInput(const std::filesystem::path& path, bool north = false, bool enabled = true, bool moveWreck = true)
-        : asset(path,enabled), layoutPath(path.parent_path()/"stik.wreck"), northLight(north), shadows(enabled), motion(moveWreck) {}
+    explicit FlightInput(const std::filesystem::path& path, bool north = false, bool enabled = true, bool moveWreck = true,
+                         WreckGround support = WreckGround::PreparedBox)
+        : asset(path,enabled), layoutPath(path.parent_path()/"stik.wreck"), northLight(north), shadows(enabled),
+          motion(moveWreck), ground(support) {}
     // If supplied, buffered() may only inspect bytes already in this stream.
     bool next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered = {});
     bool reusesPose() const { return redraw; }
