@@ -467,3 +467,21 @@ to the renewed report; the aircraft bytes and historical source strings are
 unchanged. The [qualification receipt](2026-12-16-ci-baseline/qualification.json)
 records the sparse reconstruction and checked results. The [candidate report](2026-12-16-ci-baseline/candidate-report.json)
 records sampled Linux model consistency, not physical validation or package qualification.
+
+### 2026-12-16 release v0.6.4
+
+The reconstructed baseline matched all 154 entries and reproduced the
+[glass-setting report](2026-12-16-ci-baseline/candidate-report.json) byte for
+byte. Only the project version changed in the candidate inventory. On pinned
+Linux Godot, trim, unrounded and rounded derivatives, four sensitivity rows,
+normalized aircraft input and generated provenance matched the baseline. Both
+unrenewed guards refused the historical source leaves.
+
+The renewed aggregate is
+`44ed4176cf70fb4406880e1250a1368852470ac6eaf538b1ccc3f3bf6194c733`.
+Both guards passed, rejected separate disposable physics-comment and version
+changes, and passed after restoration. The restored report matched the renewed
+report byte for byte; the aircraft and historical source strings were unchanged.
+The [qualification receipt](2026-12-16-release-v064/qualification.json) records
+the checks and the [candidate report](2026-12-16-release-v064/candidate-report.json).
+These establish sampled Linux model consistency, not physical or package validation.
