@@ -106,6 +106,8 @@ func _run() -> void:
 		return
 	var id: String = result.id
 	var stored := CustomPaint._path_for(X8, id)
+	_check("launch revalidates the selected archive across both Moonrunner families",
+		Builder.has_livery(X8, id) and Builder.has_livery("moonrunner-x99", id))
 	_check("stable ID fits existing preferences", CustomPaint.is_custom_id(id) and Manifest.is_livery_id(id))
 	_check("archive stored with exact source bytes", FileAccess.get_file_as_bytes(stored) == original)
 	_check("reimport is idempotent", CustomPaint.import_file(path, X8).get("id", "") == id)
@@ -213,6 +215,7 @@ func _run() -> void:
 	var target := FileAccess.open(stored, FileAccess.WRITE)
 	target.store_buffer("tampered".to_utf8_buffer())
 	target.close()
+	_check("launch rejects tampering under the same filename", not Builder.has_livery(X8, id))
 	_check("tampered installed paint is not offered", not CustomPaint.choices(X8).any(func(row: Dictionary) -> bool: return row.id == id))
 	var unpainted: Dictionary = Builder.build(X8)
 	if not unpainted.is_empty():
@@ -222,6 +225,7 @@ func _run() -> void:
 		_check("failed application leaves surfaces unchanged", not apply_result.ok and before.material == after.material and after.node.get_surface_override_material(after.surface) == null)
 		unpainted.root.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(stored))
+	_check("launch rejects a removed archive", not Builder.has_livery(X8, id))
 	var dummy_paths: Array[String] = []
 	for index in CustomPaint.INSTALLED_LIMIT:
 		var dummy_id := "custom_" + ("%024x" % (index + 1))

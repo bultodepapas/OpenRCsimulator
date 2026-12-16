@@ -570,8 +570,52 @@ func _run_retained_main_finish_removal() -> void:
 	gate.free()
 
 
+func _vanishing_paint() -> void:
+	const Skins := preload("res://aircraft/custom_skin.gd")
+	const ID := "moonrunner-x99"
+	var saved_root := Skins._root
+	Skins._root = "user://loading-skins-%d/" % Time.get_ticks_usec()
+	var archive := Skins._root.trim_suffix("/") + ".orskin"
+	var zip := ZIPPacker.new()
+	zip.open(archive)
+	zip.start_file("manifest.json")
+	zip.write_file(JSON.stringify({format = "openrc-skin", version = 1, aircraft_id = ID,
+		base_asset_sha256 = Skins.MOONRUNNER_DERIVATIVE_ASSET_SHA256, label = "Loading test",
+		materials = [{name = "x8_livery", base_color = [0.25, 0.5, 0.75, 1.0]}]}).to_utf8_buffer())
+	zip.close_file()
+	zip.close()
+	var installed := Skins.import_file(archive, ID)
+	_check("loading paint installed", installed.ok, str(installed.get("errors", [])))
+	if installed.ok:
+		var app := await _new_world_gate_app()
+		app.use_world_gate = false
+		app.set_aircraft(ID)
+		app.set_livery(installed.id)
+		await _frames()
+		var home: Control = app.home
+		app.start_flight()
+		_check("selected custom paint enters staged launch", app._loading_active and home.livery_id == installed.id)
+		var path := Skins._path_for(ID, installed.id)
+		_check("paint disappears during the loading checkpoint",
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) == OK)
+		var finished := await _wait_idle(app)
+		await _frames()
+		_check("vanished paint returns to an actionable Home without quitting", finished and app.home == home
+			and app.screens.is_top("home") and app.last_flight_loading.get("status") == "failed"
+			and app.flight == null and app._loading_scene_job == null and not home.note_label.text.is_empty()
+			and home.livery_id != installed.id and not home.livery_choices().any(func(row: Dictionary) -> bool: return row.id == installed.id))
+		app.free()
+		await _wait_trim_drained()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(archive))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Skins._root))
+	Skins._root = saved_root
+
+
 func _run() -> void:
 	TranslationServer.set_locale("en")
+	_clear_test_files()
+	await _vanishing_paint()
 	_clear_test_files()
 	var preferences: Dictionary = Preferences.DEFAULTS.duplicate(true)
 	preferences.first_flight_hint_seen = true

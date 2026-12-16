@@ -1672,6 +1672,20 @@ func _home_paint_for(vehicle: String, choices: Variant = null) -> String:
 	return _home_paints.choose(vehicle, choices, preferences.paint_favorites.get(vehicle))
 
 
+func _launch_paint(vehicle: String, departing_home: Control) -> String:
+	if departing_home.selected_id() != vehicle:
+		return _home_paint_for(vehicle)
+	var selected: String = departing_home.livery_id
+	if selected.is_empty() or AirplaneBuilder.has_livery(vehicle, selected):
+		return selected
+	return _refresh_launch_paint(vehicle, departing_home)
+
+
+func _refresh_launch_paint(vehicle: String, departing_home: Control) -> String:
+	departing_home.refresh_liveries()
+	return departing_home.set_livery(_home_paint_for(vehicle, departing_home.livery_choices()))
+
+
 ## Trying a paint changes the active selection. Only the gallery's favorite action pins a startup paint.
 func set_livery(livery: String) -> void:
 	if _loading_active: return
@@ -2057,7 +2071,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			departing_home.refuse_conditions()
 			_menu_feedback(&"reject")
 			return
-	var launch_livery := _home_paint_for(route_aircraft_id) if has_home else ""
+	var launch_livery := _launch_paint(route_aircraft_id, departing_home) if has_home else ""
 	var failure_config_for_flight: Dictionary = FailureConfig.defaults()
 	if has_home and not is_random and not lesson and not helicopter_route:
 		var checked_failures: Dictionary = FailureConfig.validate(
@@ -2273,6 +2287,10 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		add_child(home_scene)
 		home_scene.camera.make_current()
 		screens.push("home", departing_home)
+		# A selected archive can disappear between staged loading checkpoints.
+		if CustomSkin.is_custom_id(launch_livery) and departing_home.selected_id() == route_aircraft_id \
+				and not (staged and _loading_cancelled):
+			_refresh_launch_paint(route_aircraft_id, departing_home)
 		# Any candidate World.build may change shared sky state, including a failed normal flight.
 		Conditions.session_preset = departing_home.time_of_day
 		_rebuild_home_scene()

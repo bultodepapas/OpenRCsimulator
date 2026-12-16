@@ -340,6 +340,14 @@ static func livery_choices(id: String) -> Array:
 	return choices
 
 
+## Launch validates only the requested paint. CustomSkin.apply still validates
+## the archive against the actual built model before changing any materials.
+static func has_livery(id: String, paint: String) -> bool:
+	if CustomSkin.is_custom_id(paint):
+		return not Catalog.visual_family(id).is_empty() and CustomSkin.available(id, paint)
+	return stock_livery_choices(id).any(func(choice: Dictionary) -> bool: return choice.id == paint)
+
+
 ## Predicting a neighbor must never enumerate the user's skin archives.
 static func stock_livery_choices(id: String) -> Array:
 	var family: String = Catalog.visual_family(id)

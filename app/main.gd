@@ -962,11 +962,13 @@ func _prepare_flight() -> void:
 		return
 	if args.has("livery"):
 		livery = str(args.get("livery", ""))
-	if not livery.is_empty() and not AirplaneBuilder.livery_choices(aircraft_id).any(func(choice: Dictionary) -> bool: return choice.id == livery):
-		printerr("livery refused: '%s' is not a paint scheme of %s" % [livery, aircraft_id])
+	if not livery.is_empty() and not AirplaneBuilder.has_livery(aircraft_id, livery):
+		startup_error = tr("The paint settings cannot be read. Choose the paint again.")
 		set_process(false)
 		set_process_unhandled_input(false)
-		get_tree().quit(ERR_INVALID_PARAMETER)
+		if not interactive_start:
+			printerr("livery refused: '%s' is not a paint scheme of %s" % [livery, aircraft_id])
+			get_tree().quit(ERR_INVALID_PARAMETER)
 		return
 	if args.has("battery"):
 		battery_mode = str(args.get("battery", ""))

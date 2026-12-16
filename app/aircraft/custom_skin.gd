@@ -154,6 +154,23 @@ static func choices(aircraft_id: String) -> Array:
 	return result
 
 
+## Preserve inventory limits and duplicate-family checks without decoding every
+## unrelated archive. Beyond the limit, earlier invalid files can affect rank.
+static func available(aircraft_id: String, id: String) -> bool:
+	if not is_custom_id(id) or not supports(aircraft_id):
+		return false
+	var inventory := _inventory(aircraft_id)
+	if not inventory.ok:
+		return false
+	var index: int = inventory.files.find("custom-" + id.trim_prefix(ID_PREFIX) + ".orskin")
+	if index < 0:
+		return false
+	if index >= INSTALLED_LIMIT:
+		return choices(aircraft_id).any(func(row: Dictionary) -> bool: return row.id == id)
+	var base := _base(aircraft_id)
+	return base.ok and _load_id(aircraft_id, id, base, false).ok
+
+
 static func _storage_families(aircraft_id: String) -> Array[String]:
 	var visual_family := family(aircraft_id)
 	if visual_family in ["skywalker-x8", "moonrunner-x99"]:
