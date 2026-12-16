@@ -20,6 +20,27 @@ func check(ok: bool, message: String) -> void:
 		failures += 1
 		printerr("FAIL: " + message)
 
+func _test_track_lighting(car: Activity, id: String) -> void:
+	var track := Node3D.new()
+	Activity.TrackView.TRACK_FURNITURE.add(track, {access = {}},
+		func(_north, _east): return {height_m = 0.0})
+	var board := track.get_node("TrackFurniture/JumpsSign/ReusedBracedFrame") as MeshInstance3D
+	var labels := track.find_children("*", "Label3D", true, false)
+	var lights: Array[Node] = car.visual.root.find_children("*", "SpotLight3D", true, false)
+	car._configure_track_lighting(track)
+	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var visible := labels.size() == 8
+	var lit := not lights.is_empty()
+	for label: Label3D in labels:
+		visible = visible and (label.layers & car.camera.cull_mask) != 0
+		for light: SpotLight3D in lights:
+			lit = lit and (board.layers & light.light_cull_mask) != 0 \
+				and ((label.layers & light.light_cull_mask) == 0) == compatibility
+	check(visible, id + " camera sees both lines on all circuit signs")
+	check(lit, id + " car beams light boards and skip unshaded text on Compatibility")
+	track.free()
+
+
 func _test_drive_entry(id: String) -> void:
 	var car := Activity.new()
 	car.vehicle_id = id
@@ -32,6 +53,7 @@ func _test_drive_entry(id: String) -> void:
 	if not car.startup_error.is_empty():
 		car.free()
 		return
+	_test_track_lighting(car, id)
 	var state: PackedByteArray = car.session.state_snapshot().to_byte_array()
 	var inspection := car.camera.global_transform
 	var fov := car.camera.fov

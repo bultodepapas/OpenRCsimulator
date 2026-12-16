@@ -197,7 +197,7 @@ func prepare(vehicle_result: Dictionary, course_result: Dictionary,
 
 
 func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, requested_spawn: String,
-		baseline_vehicle_result: Dictionary, pose_up_delta_m: float) -> Dictionary:
+		baseline_vehicle_result: Dictionary, pose_up_delta_m: float, reuse_airfield := false) -> Dictionary:
 	var errors := PackedStringArray()
 	if not vehicle_result.get("ok", false):
 		return {"ok": false, "errors": _result_errors(vehicle_result, "vehicle data did not load")}
@@ -217,10 +217,12 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 		return {"ok": false, "errors": errors}
 
 	var model_copy: Dictionary = model_value.duplicate(true)
-	var course_copy: Dictionary = course_value.duplicate(true)
+	# A spawn reset keeps the session's private course and frozen road sampler.
+	# A new preparation always snapshots and validates its own geometry.
+	var course_copy: Dictionary = _course if reuse_airfield else course_value.duplicate(true)
 	var vehicle_copy: Dictionary = vehicle_result.duplicate(true)
 	var base_vehicle_copy: Dictionary = baseline_vehicle_result.duplicate(true)
-	var course_result_copy: Dictionary = course_result.duplicate(true)
+	var course_result_copy: Dictionary = _course_result if reuse_airfield else course_result.duplicate(true)
 	var backend_identity := _backend_identity_for_model(model_copy)
 	var body_backend_identity := VehicleDynamics.backend_identity()
 	if not _backend_identity_is_valid(backend_identity) or not _backend_identity_is_valid(body_backend_identity):
@@ -231,7 +233,7 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 	if not is_finite(pose_up_delta_m):
 		return {"ok": false, "errors": PackedStringArray(["spawn CG-height adjustment must be finite"])}
 	var spawn_pose: Dictionary = staged_spawn.pose.duplicate(true)
-	var road := SimEnvironment.course_road(course_copy, true)
+	var road := _road if reuse_airfield else SimEnvironment.course_road(course_copy, true)
 	var initial: Variant = _make_spawn_state(model_copy, course_copy, spawn_pose, road, pose_up_delta_m)
 	if not _state_is_valid_for_model(initial, model_copy):
 		return {"ok": false, "errors": PackedStringArray(["vehicle kernel could not initialize the selected course spawn"])}
@@ -328,7 +330,7 @@ func reset(selected_spawn_id: String = "") -> bool:
 		load_error = "vehicle dynamics backend changed during this session"
 		return false
 	var staged := _stage_session(_vehicle_result, _course_result, selected_spawn_id,
-		_base_vehicle_result, _spawn_up_delta_m)
+		_base_vehicle_result, _spawn_up_delta_m, _course.get("sampler", "") == AirfieldCourse.FORMAT)
 	if not staged.ok:
 		load_error = "; ".join(staged.errors)
 		return false

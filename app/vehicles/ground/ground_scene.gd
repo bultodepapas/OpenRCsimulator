@@ -532,12 +532,27 @@ func _attach_airfield(field_node: Node3D) -> void:
 	var ground_material := RcGroundMaterial.configure_field(field_node)
 	if _course.has("track"):
 		var track_view := TrackView.build(_course, _render_road, ground_material)
+		_configure_track_lighting(track_view)
 		add_child(track_view)
 		var surface := track_view.get_node_or_null("DirtLoopSurface") as MeshInstance3D
 		if surface != null and ground_material != null:
 			# Shared field lighting updates must reach the shoulder material too.
 			var materials: Array = field_node.get_meta("lighting_materials")
 			materials.append(surface.material_override)
+
+
+## Compatibility compiles a spotlight variant when a beam first overlaps a
+## sign, even for unshaded text. Keep the lettering visible to the camera
+## while only the board and its supports receive the vehicle lights.
+func _configure_track_lighting(track_view: Node3D) -> void:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		return
+	const SIGN_TEXT_LAYER := 1 << 15
+	for label: Label3D in track_view.find_children("*", "Label3D", true, false):
+		if not label.shaded:
+			label.layers = SIGN_TEXT_LAYER
+	for light: SpotLight3D in visual.root.find_children("*", "SpotLight3D", true, false):
+		light.light_cull_mask &= ~SIGN_TEXT_LAYER
 
 
 func _build_airfield_field(exclusions: Array) -> Node3D:
@@ -931,7 +946,7 @@ func _process(delta: float) -> void:
 	var telemetry: Dictionary = session.telemetry_snapshot()
 	telemetry.surface_id = _render_road.call(drawn[0], drawn[1]).surface_id
 	telemetry["service_stationary"] = session.nitro_service_stationary()
-	_damage_view.update(session.damage_visual_state())
+	_damage_view.update(session.damage_visual_state(), true)
 	var simulated_delta := maxf(0.0, session.time_s() - _effects_time_s)
 	_effects_time_s = session.time_s()
 	if _nitro_exhaust != null:
@@ -1495,6 +1510,8 @@ func _start_ray_tracing() -> void:
 
 
 func _exit_tree() -> void:
+	if _damage_view != null:
+		_damage_view.finish_pending()
 	if _checkpoint_writer != null:
 		# Managed navigation drains a requested save. A forced detach cancels publication and owns cleanup.
 		var job := _checkpoint_writer

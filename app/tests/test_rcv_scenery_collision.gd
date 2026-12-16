@@ -103,6 +103,15 @@ func _run() -> void:
 		_check(vehicle_id + " the same world gives the same course identity",
 			again.prepare_airfield(field_result, {}, {}, vehicle_id, world)
 			and again.identities_snapshot().course == s.identities_snapshot().course)
+		var road: Callable = again.environment.road
+		var initial := var_to_bytes(again.checkpoint())
+		var start: String = again.spawn_id
+		_check(vehicle_id + " spawn changes reuse the prepared airfield and preserve a fresh start",
+			again.reset("track_start") and again.spawn_id == "track_start" and again.environment.road == road
+			and again.reset(start) and again.environment.road == road and var_to_bytes(again.checkpoint()) == initial)
+		_check(vehicle_id + " a new preparation replaces the road and removes the old scenery",
+			again.prepare_airfield(field_result, {}, {}, vehicle_id) and again.environment.road != road
+			and again.environment.course(float(tyre.north), float(tyre.east)).get("walls", []).is_empty())
 		again.free()
 		var stopped: Dictionary = _drive_at(s, building)
 		var passed: Dictionary = _drive_at(plain, building)

@@ -7,6 +7,22 @@ const MAX_DENT_M := 0.014
 const FRONT_BUMPER_SHIFT_M := 0.018
 const REAR_BUMPER_SHIFT_M := 0.018
 
+## Only packed geometry and value types cross the worker boundary. Each job
+## owns its array slots. Vertex and normal buffers are replaced, never edited in place.
+class DentWork:
+	var surfaces: Array[Array] = []
+	var deformable: Array[bool]
+	var bounds: AABB
+	var basis: Basis
+	var inverse_basis: Basis
+	var damage: PackedFloat64Array
+	var signature: String
+
+const CHANNELS := ["body_front_damage", "body_rear_damage", "body_left_damage",
+	"body_right_damage", "body_bottom_damage"]
+
+var _pending: DentWork
+var _task := -1
 var _prepared := false
 var _body: MeshInstance3D
 var _front_bumper: Node3D
@@ -102,41 +118,67 @@ func prepare(visual: Dictionary) -> bool:
 	return true
 
 
-func update(damage: Dictionary) -> bool:
+## Live rendering polls once per frame. Restores and isolated callers can
+## still request the exact geometry synchronously.
+func update(damage: Dictionary, background := false) -> bool:
 	if not _prepared or not _damage_state_is_valid(damage):
 		return false
 	var signature := _signature(damage)
-	if signature == _last_signature:
+	if not background or signature == _last_signature:
+		_pending = null
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		var completed := _pending
+		finish_pending()
+		# A sustained impact can add damage every frame. Display the last
+		# completed dent while computing the next one, never a repaired dent.
+		if completed != null and _still_damaged(completed, damage):
+			_publish(completed)
+	if signature == _last_signature or (background and _task >= 0):
 		return true
-	var body_channels := PackedFloat64Array([
-		float(damage.get("body_front_damage", 0.0)),
-		float(damage.get("body_rear_damage", 0.0)),
-		float(damage.get("body_left_damage", 0.0)),
-		float(damage.get("body_right_damage", 0.0)),
-		float(damage.get("body_bottom_damage", 0.0)),
-	])
-	var deformed := _make_mesh(
-		_source_mesh, _base_arrays, _surface_primitives, _surface_formats,
-		_surface_names, _surface_materials, _surface_deformable, body_channels,
-	)
-	if deformed == null:
-		return false
-	_body.mesh = deformed
-	var front_damage := float(damage.get("body_front_damage", 0.0))
-	var rear_damage := float(damage.get("body_rear_damage", 0.0))
+	var work := DentWork.new()
+	work.signature = signature
+	work.bounds = _body_bounds
+	work.basis = _damage_basis
+	work.inverse_basis = _inverse_damage_basis
+	work.deformable = _surface_deformable.duplicate()
+	for arrays: Array in _base_arrays:
+		work.surfaces.append(arrays.duplicate())
+	for key in CHANNELS:
+		work.damage.append(float(damage.get(key, 0.0)))
+	if background:
+		_task = WorkerThreadPool.add_task(_deform.bind(work), false, "RC body deformation")
+		if _task >= 0:
+			_pending = work
+			return true
+	_deform(work)
+	_publish(work)
+	return true
+
+
+static func _still_damaged(work: DentWork, damage: Dictionary) -> bool:
+	for i in CHANNELS.size():
+		if float(damage.get(CHANNELS[i], 0.0)) < work.damage[i]:
+			return false
+	return true
+
+
+func _publish(work: DentWork) -> void:
+	_body.mesh = _make_mesh(work.surfaces)
+	var front_damage := work.damage[0]
+	var rear_damage := work.damage[1]
 	_front_bumper.transform = _bumper_transform(
 		_front_bumper_base, FRONT_BUMPER_SHIFT_M * front_damage, front_damage, _front_offset_basis,
 	)
 	_rear_bumper.transform = _bumper_transform(
 		_rear_bumper_base, -REAR_BUMPER_SHIFT_M * rear_damage, rear_damage, _rear_offset_basis,
 	)
-	_last_signature = signature
-	return true
+	_last_signature = work.signature
 
 
 func reset() -> void:
 	if not _prepared:
 		return
+	_pending = null
 	_body.mesh = _source_mesh
 	_front_bumper.transform = _front_bumper_base
 	_rear_bumper.transform = _rear_bumper_base
@@ -149,44 +191,48 @@ func reset() -> void:
 	})
 
 
-func _make_mesh(
-	source: ArrayMesh,
-	base_arrays: Array,
-	primitives: Array[int],
-	formats: Array[int],
-	names: Array[String],
-	materials: Array[Material],
-	deformable: Array[bool],
-	damage: PackedFloat64Array,
-) -> ArrayMesh:
+func finish_pending() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_pending = null
+
+
+static func _deform(work: DentWork) -> void:
+	for surface in work.surfaces.size():
+		if not work.deformable[surface]:
+			continue
+		var arrays := work.surfaces[surface]
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
+		for vertex_index in vertices.size():
+			vertices[vertex_index] = _dent_vertex(vertices[vertex_index], work)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+			var indices := PackedInt32Array()
+			if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
+				indices = arrays[Mesh.ARRAY_INDEX]
+			arrays[Mesh.ARRAY_NORMAL] = _recalculate_normals(vertices, indices)
+
+
+func _make_mesh(surfaces: Array[Array]) -> ArrayMesh:
 	var result := ArrayMesh.new()
-	result.resource_name = source.resource_name + " Damage Copy"
-	if source.custom_aabb.size.length_squared() > 0.0:
-		result.custom_aabb = source.custom_aabb.grow(MAX_DENT_M)
-	for surface in base_arrays.size():
-		var arrays: Array = base_arrays[surface].duplicate()
-		if deformable[surface]:
-			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
-			for vertex_index in vertices.size():
-				vertices[vertex_index] = _dent_vertex(vertices[vertex_index], damage)
-			arrays[Mesh.ARRAY_VERTEX] = vertices
-			if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
-				var indices := PackedInt32Array()
-				if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
-					indices = arrays[Mesh.ARRAY_INDEX]
-				arrays[Mesh.ARRAY_NORMAL] = _recalculate_normals(vertices, indices)
-		result.add_surface_from_arrays(primitives[surface], arrays, [], {}, formats[surface])
-		if not names[surface].is_empty():
-			result.surface_set_name(surface, names[surface])
-		result.surface_set_material(surface, materials[surface])
+	result.resource_name = _source_mesh.resource_name + " Damage Copy"
+	if _source_mesh.custom_aabb.size.length_squared() > 0.0:
+		result.custom_aabb = _source_mesh.custom_aabb.grow(MAX_DENT_M)
+	for surface in surfaces.size():
+		result.add_surface_from_arrays(_surface_primitives[surface], surfaces[surface], [], {}, _surface_formats[surface])
+		if not _surface_names[surface].is_empty():
+			result.surface_set_name(surface, _surface_names[surface])
+		result.surface_set_material(surface, _surface_materials[surface])
 	return result
 
 
-func _dent_vertex(vertex: Vector3, damage: PackedFloat64Array) -> Vector3:
-	vertex = _damage_basis * vertex
-	var min_corner := _body_bounds.position
-	var max_corner := _body_bounds.position + _body_bounds.size
-	var span := _body_bounds.size
+static func _dent_vertex(vertex: Vector3, work: DentWork) -> Vector3:
+	var damage := work.damage
+	vertex = work.basis * vertex
+	var min_corner := work.bounds.position
+	var max_corner := work.bounds.position + work.bounds.size
+	var span := work.bounds.size
 	var x_mid := 0.5 * (min_corner.x + max_corner.x)
 	var z_mid := 0.5 * (min_corner.z + max_corner.z)
 	var depth := MAX_DENT_M
@@ -213,10 +259,10 @@ func _dent_vertex(vertex: Vector3, damage: PackedFloat64Array) -> Vector3:
 	var magnitude := offset.length()
 	if magnitude > depth:
 		offset *= depth / magnitude
-	return _inverse_damage_basis * (vertex + offset)
+	return work.inverse_basis * (vertex + offset)
 
 
-func _recalculate_normals(vertices: PackedVector3Array, indices: PackedInt32Array) -> PackedVector3Array:
+static func _recalculate_normals(vertices: PackedVector3Array, indices: PackedInt32Array) -> PackedVector3Array:
 	var normals := PackedVector3Array()
 	normals.resize(vertices.size())
 	for vertex_index in normals.size():
@@ -233,7 +279,7 @@ func _recalculate_normals(vertices: PackedVector3Array, indices: PackedInt32Arra
 	return normals
 
 
-func _add_face_normal(
+static func _add_face_normal(
 	normals: PackedVector3Array,
 	vertices: PackedVector3Array,
 	index_a: int,
@@ -256,7 +302,7 @@ func _material_can_dent(material: Material, surface_name: String) -> bool:
 	return not identity.contains("glass") and not identity.contains("light")
 
 
-func _falloff(distance: float, radius: float) -> float:
+static func _falloff(distance: float, radius: float) -> float:
 	if radius <= 0.0:
 		return 0.0
 	var t := clampf(1.0 - maxf(distance, 0.0) / radius, 0.0, 1.0)
@@ -270,8 +316,7 @@ func _bumper_transform(base: Transform3D, local_z_offset: float, damage: float, 
 
 
 func _damage_state_is_valid(damage: Dictionary) -> bool:
-	for key in ["body_front_damage", "body_rear_damage", "body_left_damage",
-			"body_right_damage", "body_bottom_damage"]:
+	for key in CHANNELS:
 		var value: Variant = damage.get(key, 0.0)
 		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or typeof(value) == TYPE_BOOL \
 				or not is_finite(float(value)) or float(value) < 0.0 or float(value) > 1.0:

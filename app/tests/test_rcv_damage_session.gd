@@ -23,9 +23,9 @@ class ImpactSession extends Session:
 			return sample
 
 	func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, requested_spawn: String,
-			baseline_vehicle_result: Dictionary, pose_up_delta_m: float) -> Dictionary:
+			baseline_vehicle_result: Dictionary, pose_up_delta_m: float, reuse_airfield := false) -> Dictionary:
 		var staged: Dictionary = super._stage_session(vehicle_result, course_result, requested_spawn,
-			baseline_vehicle_result, pose_up_delta_m)
+			baseline_vehicle_result, pose_up_delta_m, reuse_airfield)
 		if not bool(staged.get("ok", false)):
 			return staged
 		var road: Callable = _make_road(staged.course)

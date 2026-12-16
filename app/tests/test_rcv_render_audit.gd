@@ -97,6 +97,13 @@ func _run() -> void:
 	check(body.mesh == source_mesh and front_bumper.transform == front_base \
 		and rear_bumper.transform == rear_base and body.visible == body_visible,
 		"repair restores original mesh and poses without changing visibility")
+	await _test_live_dents(visual, "Bisonte")
+	var nitro := preload("res://vehicles/ground/monster_car_2_model.gd").build()
+	check(nitro.ok, "Nitro visual builds")
+	if nitro.ok:
+		world.add_child(nitro.root)
+		await _test_live_dents(nitro, "Nitro")
+		nitro.root.free()
 
 	var effects_script := load("res://vehicles/ground/ground_effects.gd") as Script
 	check(effects_script != null, "ground effects script loads")
@@ -194,3 +201,44 @@ func _telemetry(speed: float, slip: float) -> Dictionary:
 
 func _sample_road(_north: float, _east: float) -> Dictionary:
 	return {"surface_id": "rc_dirt", "height_m": road_height}
+
+
+func _test_live_dents(visual: Dictionary, id: String) -> void:
+	var view := DamageView.new()
+	check(view.prepare(visual), id + " prepares live damage")
+	var body: MeshInstance3D = visual.nodes.Body
+	var front: Node3D = visual.nodes.Bumper_F
+	var rear: Node3D = visual.nodes.Bumper_R
+	var source := body.mesh
+	var base := front.transform
+	var damage := {body_front_damage = 0.9, body_bottom_damage = 0.2}
+	view.update(damage)
+	var expected := body.mesh
+	var expected_front := front.transform
+	var expected_rear := rear.transform
+	view.reset()
+	check(view.update(damage, true) and body.mesh == source, id + " queues without a mesh swap")
+	view.reset()
+	while view._task >= 0:
+		await process_frame
+		view.update({}, true)
+	check(body.mesh == source and front.transform == base, id + " repair discards an outstanding dent")
+
+	view.update({body_front_damage = 0.1}, true)
+	while view._task >= 0 and not WorkerThreadPool.is_task_completed(view._task):
+		await process_frame
+	view.update(damage, true)
+	check(body.mesh != source and front.transform != base and view._task >= 0,
+		id + " sustained impact shows the first dent while a deeper dent is pending")
+	while view._task >= 0:
+		await process_frame
+		view.update(damage, true)
+	var same := body.mesh.get_surface_count() == expected.get_surface_count()
+	for surface in expected.get_surface_count():
+		same = same and var_to_bytes(body.mesh.surface_get_arrays(surface)) == var_to_bytes(expected.surface_get_arrays(surface))
+	check(same and front.transform == expected_front and rear.transform == expected_rear,
+		id + " latest live damage matches synchronous surfaces and bumper poses")
+	view.reset()
+	view.update({body_rear_damage = 0.7}, true)
+	view.finish_pending()
+	check(view._task < 0 and body.mesh == source, id + " teardown drains without publishing")
