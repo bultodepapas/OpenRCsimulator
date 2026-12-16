@@ -2,7 +2,7 @@
 
 ## Current admission
 
-**Current source pins include the November 29 NK-8c renewal at `d57e8b44c`.** The [source comparison and qualification records](research/ai-companions/README.md#source-admission) distinguish the latest retained-tape candidate equality from the earlier November 28 bounded headless production probe. Aircraft, field, backend and session admission still apply; rendered journeys, audio, long-duration use and packages retain their own gates.
+The [source admission record](research/ai-companions/README.md#source-admission) tracks solver comparisons and behavior checks separately. Aircraft, field, engine and session admission still apply. Rendered journeys, audio, long-duration use and packages retain their own gates.
 
 ## Use
 
