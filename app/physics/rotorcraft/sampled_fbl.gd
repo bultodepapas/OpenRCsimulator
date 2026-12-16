@@ -62,10 +62,13 @@ static func begin(raw: Dictionary, generation: int, gyro_hz: float, servo_period
 ## are forward, right, yaw, collective. Gyro is roll, pitch, yaw in FRD.
 ## phase_end_rad is the prescribed shaft phase at the END of this interval.
 static func step(prior: Frame, generation: int, receiver_tick: int, sticks: PackedFloat64Array,
-		gyro_tick: int, gyro_rad_s: PackedFloat64Array, phase_end_rad: float) -> Dictionary:
+		gyro_tick: int, gyro_rad_s: PackedFloat64Array, phase_end_rad: float,
+		rate_scale: float = 1.0, yaw_i_enabled: bool = true) -> Dictionary:
 	if prior == null or prior._config.is_empty() or prior._config.generation != generation \
 			or receiver_tick != prior._tick or gyro_tick != prior._tick:
 		return {ok = false, message = "missing frame, replaced source or stale input"}
+	if not is_finite(rate_scale) or rate_scale <= 0.0 or rate_scale > 1.0:
+		return {ok = false, message = "invalid rate bank"}
 	if sticks.size() != 4 or gyro_rad_s.size() != 3:
 		return {ok = false, message = "invalid radio or gyro layout"}
 	for value: float in sticks:
@@ -88,12 +91,18 @@ static func step(prior: Frame, generation: int, receiver_tick: int, sticks: Pack
 	var limits: PackedFloat64Array = model.body_rate_max_rad_s
 	var desired := PackedFloat64Array([sticks[1] * limits[0], -sticks[0] * limits[1],
 		sticks[2] * limits[2] if absf(sticks[2]) > model.yaw_deadzone else 0.0])
+	# Apply the selected rate bank after the stick deadzone, before feedback.
+	for i: int in 3:
+		desired[i] *= rate_scale
 	var error := M.sub(desired, filtered)
+	# The radio stand clears memory on inhibition, including the first
+	# inhibited sample. Keep the proportional response visible for setup.
+	var memory := prior._integral if yaw_i_enabled else 0.0
 	var requested := PackedFloat64Array([pitch.value * model.linkage.collective_rad_per_unit,
 		model.body_rate_roll_cyclic_gain_rad_per_rad_s * error[0],
 		-model.body_rate_pitch_cyclic_gain_rad_per_rad_s * error[1],
 		model.tail_collective_trim_rad + model.yaw_control_sign * (
-			model.yaw_rate_kp_rad_per_rad_s * error[2] + model.yaw_rate_ki_rad_per_rad * prior._integral)])
+			model.yaw_rate_kp_rad_per_rad_s * error[2] + model.yaw_rate_ki_rad_per_rad * memory)])
 	var command := requested.duplicate()
 	for i: int in 4:
 		if not is_finite(requested[i]):
@@ -124,10 +133,10 @@ static func step(prior: Frame, generation: int, receiver_tick: int, sticks: Pack
 	var at_stop: bool = (requested[3] >= model.tail_collective_max_rad and push > 0.0) \
 		or (requested[3] <= model.tail_collective_min_rad and push < 0.0)
 	var blocked: bool = at_stop or ((config.rates[3] == 0.0 or slew) and residual * push > 0.0)
-	var integral := prior._integral + error[2] * DT
+	var integral := memory + error[2] * DT if yaw_i_enabled else 0.0
 	if blocked:
 		# Opposite-signed memory may unwind to zero, never cross it.
-		integral = clampf(integral, minf(prior._integral, 0.0), maxf(prior._integral, 0.0))
+		integral = clampf(integral, minf(memory, 0.0), maxf(memory, 0.0))
 	var next := Frame.new()
 	next._config = config
 	next._tick = prior._tick + 1

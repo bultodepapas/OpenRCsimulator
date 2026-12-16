@@ -26,6 +26,8 @@ Scope: consequential choices and trade-offs for flight sessions and controls. [D
 
 **HELI-15c.** The [sampled HX controller](../HELICOPTER.md#sampled-hx-700-controller-heli-15c) applies the laboratory angular demands directly to the articulated mixer. Reusing normalized servo outputs would impose another swash layout. Keep controller integration at 240 Hz across servo pulse rates. Waiting for a pulse is ordinary scheduling and must preserve unsaturated integral gain. Only a physical limit or a configured bound inhibits growth. Keep this experimental mapping and its in-memory state outside flight pending identification and transaction evidence.
 
+**HELI-15c / D6.** The [HX radio stand](../HELICOPTER.md#eight-channel-radio-monitor-heli-15c) accepts linear unmixed channels with simulator-owned shaping. Apply bank rates to setpoints so gyro feedback and the yaw deadzone remain independent of bank. Clear yaw memory whenever the drive preview is zero to prevent stored setup corrections on release. A rejected sample ends the monitor run even when the underlying pure controller can retry. Recovery requires a new generation and deliberate pickup. The playable four-stick contract stays unchanged.
+
 **D6-SRV-00, OD1–OD7 (2026-10-27).** The owner-approved boundaries remain in force:
 
 | Decision | Rationale and consequence |
