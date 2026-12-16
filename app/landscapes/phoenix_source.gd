@@ -304,12 +304,46 @@ static func _resolve_in_directory(index: Dictionary, directory: String, names: A
 	return panels
 
 
+## Descriptor names are Windows-1252. These are all canonical decompositions
+## of its lower-case characters plus canonical aliases of those characters
+## and combining marks (Unicode 15.0). Each letter takes at most one mark.
+## No transliteration or accent removal. Keep original paths for opening files.
+const PANEL_DECOMPOSITIONS := {
+	"à": "a\u0300", "á": "a\u0301", "â": "a\u0302", "ã": "a\u0303", "ä": "a\u0308", "å": "a\u030a",
+	"ç": "c\u0327", "è": "e\u0300", "é": "e\u0301", "ê": "e\u0302", "ë": "e\u0308",
+	"ì": "i\u0300", "í": "i\u0301", "î": "i\u0302", "ï": "i\u0308", "ñ": "n\u0303",
+	"ò": "o\u0300", "ó": "o\u0301", "ô": "o\u0302", "õ": "o\u0303", "ö": "o\u0308",
+	"ù": "u\u0300", "ú": "u\u0301", "û": "u\u0302", "ü": "u\u0308", "ý": "y\u0301", "ÿ": "y\u0308",
+	"š": "s\u030c", "ž": "z\u030c",
+	"\u0340": "\u0300", "\u0341": "\u0301", "\u037e": ";", "\u0387": "·",
+	"\u1fef": "`", "\u1ffd": "´", "\u212a": "k", "\u212b": "a\u030a",
+}
+
+
+static func _lookup_key(path: String) -> String:
+	var key := path.replace("\\", "/").simplify_path().to_lower()
+	if key.to_utf8_buffer().size() == key.length():
+		return key
+	var parts := PackedStringArray()
+	var start := 0
+	for i in key.length():
+		if key.unicode_at(i) < 128 or not PANEL_DECOMPOSITIONS.has(key[i]):
+			continue
+		parts.append(key.substr(start, i - start))
+		parts.append(PANEL_DECOMPOSITIONS[key[i]])
+		start = i + 1
+	if start == 0:
+		return key
+	parts.append(key.substr(start))
+	return "".join(parts)
+
+
 static func _lookup(index: Dictionary, path: String) -> Array:
-	return index.get(path.replace("\\", "/").simplify_path().to_lower(), [])
+	return index.get(_lookup_key(path), [])
 
 
 static func _add_index(index: Dictionary, path: String) -> void:
-	var key := path.replace("\\", "/").simplify_path().to_lower()
+	var key := _lookup_key(path)
 	if not index.has(key):
 		index[key] = []
 	index[key].append(path)

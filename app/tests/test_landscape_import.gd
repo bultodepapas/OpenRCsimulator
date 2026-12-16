@@ -44,6 +44,7 @@ func _run() -> void:
 		var from_zip := Library.prepare(zipped.sites[0], _never_cancel)
 		_check(from_zip.get("id") == preview.id, "ZIP and loose files publish the same preview content")
 	DirAccess.remove_absolute(zip_path)
+	_test_panel_names(file, site.panels)
 	var calls := [0]
 	var stop := func() -> bool:
 		calls[0] += 1
@@ -167,6 +168,59 @@ func _run() -> void:
 		"remove retires the installed preview")
 	DirAccess.remove_absolute(library)
 	_finish(input_dir, file)
+
+
+func _test_panel_names(template: String, panels: Array) -> void:
+	var folder := _folder.path_join("accent")
+	DirAccess.make_dir_absolute(folder)
+	var path := folder.path_join("test.pxf")
+	var descriptor := FileAccess.get_file_as_bytes(template)
+	for i in 6:
+		var at := 553 + i * 256
+		_put_text(descriptor, at, "Cafe%d.dds" % i)
+		descriptor[at + 3] = 0xe9 # Phoenix descriptor bytes use Windows-1252.
+		descriptor[at + 9] = 0
+	_write(path, descriptor)
+	var revision := ""
+	for stem: String in ["Café", "cAFE\u0301"]:
+		var names := []
+		for i in 6:
+			var name := folder.path_join(stem + "%d.dds" % i)
+			_write(name, FileAccess.get_file_as_bytes(panels[i]))
+			names.append(name)
+		var zip := _folder.path_join("accent.zip")
+		_check(_zip_fixture(zip, path, names), "write accented ZIP")
+		for source: String in [folder, zip]:
+			var scan := Source.scan(source)
+			var prepared := Library.prepare(scan.sites[0], _never_cancel) if scan.sites.size() == 1 else {}
+			if revision.is_empty():
+				revision = str(prepared.get("id", ""))
+			_check(not revision.is_empty() and prepared.get("id") == revision,
+				"accented panels have the same revision in " + source + " " + stem)
+		DirAccess.remove_absolute(zip)
+		if stem == "Café":
+			var duplicate := folder.path_join("Cafe\u03010.dds")
+			# Some filesystems already alias these names. Always test both in the archive.
+			if not FileAccess.file_exists(duplicate):
+				_write(duplicate, FileAccess.get_file_as_bytes(panels[1]))
+				var ambiguous := Source.scan(folder)
+				_check(ambiguous.sites.size() == 1 and ambiguous.sites[0].panels.is_empty(),
+					"ambiguous loose names never select an arbitrary file")
+				DirAccess.remove_absolute(duplicate)
+			var writer := ZIPPacker.new()
+			_check(writer.open(zip) == OK and _zip_file(writer, path, "test.pxf"), "start ambiguous ZIP")
+			for name: String in names:
+				_check(_zip_file(writer, name, name.get_file()), "store accented ZIP member")
+			_check(_zip_file(writer, panels[1], duplicate.get_file()) and writer.close() == OK,
+				"store a second spelling of the same name")
+			var scan := Source.scan(zip)
+			_check(scan.sites.size() == 1 and Source.resolve_site(scan.sites[0], _never_cancel).panels.is_empty(),
+				"ambiguous ZIP names never select an arbitrary member")
+			DirAccess.remove_absolute(zip)
+		for name: String in names:
+			DirAccess.remove_absolute(name)
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(folder)
 
 
 func _idle(browser: Browser) -> void:
