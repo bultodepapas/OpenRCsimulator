@@ -375,6 +375,18 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, std:
         require(bool(counts[i])==(body.kg>0));
         if (!counts[i]) continue;
         active |= 1u<<i;
+        if (mode=="--mesh-floor") {
+            const auto& state = *feed.impact()->launch;
+            require(bool(state.support.mesh));
+            const auto& pose = state.visible[i];
+            const auto up = pose.basis()[1];
+            const auto p = state.support.mesh->lowest(state.active,i,up).point;
+            const float y = up[0]*p[0]+up[1]*p[1]+up[2]*p[2]+pose.origin[1]
+                            +model.altitude*model.map.metres-model.map.origin[1];
+            // Independent minimum over the actual indexed draw, including
+            // every newly exposed fracture and every reparented group.
+            require(std::abs(y-boxes[i].low[1])<2e-6f && boxes[i].low[1]>=-2e-6f);
+        }
         if (mode=="--clearance") {
             // At launch the visual can inherit a parent's lift. The active
             // collision box can already have shrunk after a release.
@@ -406,7 +418,7 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, std:
                       << ' ' << body.pose.origin[2];
             for (auto x : body.pose.rotation) std::cout << ' ' << x;
             std::cout << ' ' << bool(state.pairContacts&(1u<<i)) << ' ' << bool(state.groundContacts&(1u<<i));
-            if (mode=="--contacts")
+            if (mode=="--contacts" || mode=="--mesh-floor")
                 for (const auto& tick : state.contacts) std::cout << ' ' << tick[i];
         }
         if (!i) std::cout << ' ' << feed.impact()->launch->usedJ;
@@ -417,8 +429,8 @@ void measure(const FlightInput& feed, const Fixture& model, unsigned stamp, std:
 
 // The checkpoint holds a fully released rigid wreck. Compare the actual
 // submitted geometry, independently of whether a different pose looks similar.
-void recovery(const char* path) {
-    FlightInput feed(path);
+void recovery(const char* path, bool mesh) {
+    FlightInput feed(path,false,true,true,mesh ? WreckGround::PosedMesh : WreckGround::PreparedBox);
     Fixture model;
     auto next = [&] {
         std::string row;
@@ -435,6 +447,7 @@ void recovery(const char* path) {
     next();
     require(feed.impact() && feed.impact()->launch && feed.impact()->released==WreckLayout::all && feed.rebuildMesh());
     const auto launch = *feed.impact()->launch;
+    require(bool(launch.support.mesh)==mesh);
     const Fixture saved = model;
     const auto owners = feed.impact()->current;
     const auto age = feed.impact()->visualFrame;
@@ -452,6 +465,15 @@ void recovery(const char* path) {
         require(feed.impact() && !feed.impact()->cursor && feed.impact()->visualFrame==age &&
                 feed.impact()->current==owners && feed.impact()->previous==WreckMesh::Bounds{} &&
                 feed.impact()->launch && *feed.impact()->launch==launch);
+        if (mesh) {
+            auto a = launch, b = *feed.impact()->launch;
+            require(a.support.mesh!=b.support.mesh);
+            const auto surface = feed.impact()->contact->ground;
+            const float ground = model.map.origin[1]-model.altitude*model.map.metres;
+            a.step(ground,surface);
+            b.step(ground,surface);
+            require(a==b);
+        }
     };
     next();
     restored();
@@ -556,10 +578,13 @@ void breakup(const char* path) {
 
 int main(int argc, char** argv) try {
     const std::string_view mode = argc==3 ? argv[2] : "";
-    if (mode=="--measure" || mode=="--probe" || mode=="--contacts" || mode=="--clearance") {
+    if (mode=="--measure" || mode=="--probe" || mode=="--contacts" || mode=="--clearance" || mode=="--mesh-floor") {
         const bool moving = mode!="--measure";
-        FlightInput feed(argv[1],false,true,moving);
-        Fixture model;
+        FlightInput feed(argv[1],false,true,moving,
+                         mode=="--mesh-floor" ? WreckGround::PosedMesh : WreckGround::PreparedBox);
+        std::optional<FlightInput> off;
+        Fixture model,clear;
+        if (mode=="--mesh-floor") off.emplace(argv[1],false,false,true,WreckGround::PosedMesh);
         std::string line;
         unsigned stamp = 0;
         while (std::getline(std::cin,line)) {
@@ -570,6 +595,12 @@ int main(int argc, char** argv) try {
             const auto previous = feed.impact() ? feed.impact()->current : WreckMesh::Bounds{};
             const auto mask = feed.impact() ? feed.impact()->released : 0;
             require(deliver(feed,model,line+"\n"));
+            if (off) {
+                std::istringstream row(line+"\n");
+                require(off->next(row,clear,std::cout) && !clear.shadows && clear.frames==model.frames &&
+                        clear.indices==model.indices && clear.surfaces==model.surfaces && clear.map==model.map &&
+                        clear.altitude==model.altitude && off->reusesPose()==feed.reusesPose());
+            }
             if (moving && !feed.reusesPose() && feed.impact() && feed.impact()->cursor && stamp>1) {
                 require(feed.impact()->previous==previous);
                 require(feed.rebuildMesh()==(mask!=feed.impact()->released));
@@ -591,8 +622,8 @@ int main(int argc, char** argv) try {
         resumePose(argv[1]);
         return 0;
     }
-    if (mode=="--recovery") {
-        recovery(argv[1]);
+    if (mode=="--recovery" || mode=="--mesh-recovery") {
+        recovery(argv[1],mode=="--mesh-recovery");
         return 0;
     }
     if (mode=="--breakup") {

@@ -652,7 +652,7 @@ The [CPU control](tests/shadows/stik_wreck.cpp) rolls the installed inventory 90
 
 The [presentation solver](presentation/stik_motion.cpp) advances the core and released groups twice at 240 Hz before each 120 Hz release update. Release from the current core pose, centre velocity and spin. Keep a carried member's visible offset when it separates. A late first packet or restore reconstructs every interval from the endpoint and seed. Subsequent packets on the same operation advance from the last accepted pose. No wreck state feeds back into the flight.
 
-Keep a section's prepared collision box when a child changes parent. Only the visible mesh inherits the parent's offset. Use both placements of the section box to test floor support. Enlarging the body itself to cover the visual offset changed its inertia and collisions with neighbouring pieces. The [observer](../research/one-engine/stik/README.md#classified-impact-packet) compares each active mass, centre and local collision box at every sampled age.
+Keep a section's prepared collision box when a child changes parent. Only the visible mesh inherits the parent's offset. The default uses both placements of the section box to test floor support. Enlarging the body itself to cover the visual offset changed its inertia and collisions with neighbouring pieces. The [observer](../research/one-engine/stik/README.md#classified-impact-packet) compares each active mass, centre and local collision box at every sampled age.
 
 Apply damping before gravity. At the start of each tick, build the contact patch once. Always check all separating axes. For penetration over 10 mm an edge within 1° of the best face normal can use the clipped face if at least three corners remain and every corner agrees with the edge depth within 1 mm. Otherwise retain the edge witness. This avoids applying the entire correction to one corner of nearly parallel faces.
 
@@ -663,6 +663,16 @@ Solve overlap separately. Keep the physical spin axis fixed when overlap correct
 After the release window and a ground contact, the wreck sleeps together if all centre speeds stay within 0.25 m/s and all box corners stay within 1 cm of their starting positions for 60 ticks. A sleeping redraw retains the last two contact masks at the same age. A later age clears them even when reusing the mesh. The clock stops at eight seconds even if motion continues.
 
 Keep previous and current caster bounds in the impact frame. Centre and scale the diagnostic view around the complete wreck and apply the same mapping to colour, depth and the Club ground with shadows on or off. This framing can change between draws. The [moving comparison](../docs/plans/native-shadows/stik.md#motion-control-for-1a2) measures differences from Godot. Terrain, changing fuel mass, [articulated ground clearance](../docs/plans/native-shadows/stik.md#first-contact-pose) and the final camera remain open.
+
+#### Posed mesh floor
+
+For the standalone [articulated transfer](#articulated-transfer), select `flight-mesh` (45°), `flight-low-mesh-north` (5° with runway projection) or `flight-off-mesh` (shadows disabled). Supply the same `--articulated` incident stream to each. Check for `articulation=live floor=mesh` on the wreck receipts. A prepared classified packet fails this mode. The original flight modes keep their box support.
+
+The [support tree](presentation/stik_floor.cpp) freezes the indexed moving parts and all scheduled fracture faces once per new impact or restore. Select owners and revealed faces at each release, including missed frames. Project the lowest actual vertex through the owner's visible transform. Lift just enough to clear the flat runway. Reject a required correction over 350 mm. Check existing owners again when a cut exposes its other face.
+
+For floor response, add up to four distinct diagonal extremes within 1 mm of the lowest point. Use the same points for overlap constraints. Include the visible bounds in sweep and sleep checks. Body-to-body collision, inertia and mass allocation retain the prepared boxes. Ground impulses can change subsequent velocities and contacts. This visual solver never changes the sealed flight.
+
+Run `ctest --test-dir "$build" -R 'stik_wreck|stik_articulated|mesh_floor' --no-tests=error --output-on-failure` with the built-in producer. The [CPU checks](tests/shadows/articulated.py) compare indexed minima with accelerated support at every drawn age and compare dense motion with a late first draw, pause and restore. They also require the same geometry with shadows off. The device case compares checked and direct offscreen color hashes for five sequences. See [first-frame distances and limits](../docs/plans/native-shadows/stik.md#posed-mesh-clearance).
 
 #### Live moving recovery
 

@@ -105,6 +105,79 @@ template<class F> void reject(F f) {
     throw std::runtime_error("invalid wreck accepted");
 }
 
+// Check the accelerated minimum against every drawn corner in several
+// directions. Bounds alone cannot establish a point of contact.
+void floorChecks(const Asset& asset, const WreckLayout& layout, const WreckLayout::Plan& plan, Pose pose) {
+    auto support = std::make_shared<WreckFloor>(layout,asset,plan,pose);
+    for (double age : {0.,.08,.35}) {
+        const auto released = plan.at(age);
+        WreckMesh mesh(layout,asset,plan,released,pose);
+        std::vector<Vertex> points;
+        mesh.evaluate({},points);
+        for (Coord up : {Coord{0,1,0},Coord{0,-1,0},Coord{0,.8f,.6f},Coord{-.6f,0,.8f}}) {
+            WreckMesh::Bounds bounds;
+            std::array<Coord,WreckLayout::count> low{};
+            auto height = [&](Coord p) { return p[0]*up[0]+p[1]*up[1]+p[2]*up[2]; };
+            for (const auto& range : mesh.surfaces) {
+                auto& box = bounds[range.owner];
+                auto& best = low[range.owner];
+                for (unsigned j=0; j<range.count; ++j) {
+                    const auto v = points.at(mesh.indices.at(range.first+j));
+                    Coord p{v.x,v.y,v.z};
+                    if (box.empty() || height(p)<height(best) || (height(p)==height(best) && p<best))
+                        best=p;
+                    box.include(p);
+                }
+            }
+            for (unsigned i=0; i<bounds.size(); ++i) if (!bounds[i].empty()) {
+                const auto selected = support->lowest(released,i,up);
+                check(selected.point==low[i] && selected.bounds==bounds[i],"wrong posed mesh support");
+            }
+        }
+    }
+    reject([&]{ support->lowest(0,1,{0,1,0}); });
+    shadows::impact::Contact hit{};
+    hit.massKg = 2.8786621383897963;
+    reject([&]{ layout.launch(plan,{},1,{}, {},{},{},hit,{},support); });
+}
+
+void floorMotion(const Asset& asset, const WreckLayout& layout) {
+    const auto plan = layout.plan(1,false);
+    auto floor = std::make_shared<WreckFloor>(layout,asset,plan,Pose{});
+    shadows::impact::Contact hit{};
+    hit.massKg = 2.8786621383897963;
+    hit.ground = shadows::impact::Surface::Runway;
+    auto state = layout.launch(plan,{},0,{},{},{},{},hit,{},floor);
+    const auto axes = state.visible[0].basis();
+    const auto low = floor->lowest(0,0,axes[1]);
+    const auto patch = floor->patch(0,0,axes,low.point,.001f);
+    Box footprint;
+    for (unsigned i=0; i<patch.count; ++i) {
+        const auto p = patch.points[i];
+        check(p[1]>=low.point[1] && p[1]<=low.point[1]+.001f,"off-plane support vertex");
+        footprint.include(p);
+    }
+    check(patch.count>=4 && footprint.low[0]<-.17f && footprint.high[0]>.17f &&
+          footprint.high[2]-footprint.low[2]>.005f,"missing main wheel contact patch");
+    auto falling = state;
+    falling.bodies[0].velocity[1]=-1;
+    auto verify = [&](const WreckLayout::Launch& current) {
+        const auto& pose = current.visible[0];
+        const auto up = pose.basis()[1];
+        const auto p = floor->lowest(0,0,up).point;
+        check(p[0]*up[0]+p[1]*up[1]+p[2]*up[2]+pose.origin[1]>=-2e-6f,"escaped mesh floor");
+    };
+    WreckLayout::advance(falling,plan,0,hit.ground,240);
+    verify(falling);
+    check(falling.sleeping && falling.visible[0].rotation[0]>.999f,"unstable mesh landing");
+    state.bodies[0].angular={23,0,11};
+    for (unsigned i=0; i<30; ++i) {
+        state.step(0,hit.ground);
+        verify(state);
+    }
+    check(state.groundContacts==1,"missed rotating mesh contact");
+}
+
 void articulationChecks(const Asset& asset, const WreckLayout& layout, bool broken) {
     Pose pose;
     pose.degrees = {8,-6,7,-9};
@@ -119,6 +192,8 @@ void articulationChecks(const Asset& asset, const WreckLayout& layout, bool brok
     asset.evaluate(pose,flying);
     const auto indices = asset.indices(broken);
     const auto plan = layout.plan(4,broken);
+    floorChecks(asset,layout,plan,pose);
+    if (!broken) floorChecks(asset,layout,layout.plan(3,false,2),pose);
     for (auto age : {0.,.08,.35}) {
         WreckMesh mesh(layout,asset,plan,plan.at(age),pose);
         mesh.evaluate({},wreck);
@@ -565,6 +640,7 @@ int main(int argc, char** argv) try {
     if (argc<3 || argc>4) return 2;
     Asset asset(argv[1]);
     WreckLayout layout(argv[2]);
+    floorMotion(asset,layout);
     articulationChecks(asset,layout,false);
     articulationChecks(asset,layout,true);
     launchChecks(layout);

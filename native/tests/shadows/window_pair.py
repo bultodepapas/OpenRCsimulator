@@ -114,6 +114,10 @@ def offscreen(host, source, mode, frames, direct, device, redraws=None, batches=
                        report,re.M)
     require(poses==[(tag,str(i),*row.split()[1:6]) for i,row in enumerate(frames,1)],
             "wrong flight audit path or pose")
+    if "-mesh" in mode:
+        receipts = [s for s in report.splitlines() if s.startswith(tag+"=")]
+        require(["floor=mesh" in s.split() for s in receipts]==["roster=wreck" in s.split() for s in receipts]
+                and any("floor=mesh" in s.split() for s in receipts), "missing mesh floor evidence")
     count = int(size[1])*int(size[2])*4
     samples = re.findall(r"^audit=(\d+) bytes=(\d+) bgra_sha256=([0-9a-f]{64})$", report, re.M)
     require([(int(i), int(n)) for i, n, _ in samples] == [(i, count) for i in range(1,len(frames)+1)],

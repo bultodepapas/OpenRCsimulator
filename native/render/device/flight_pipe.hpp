@@ -11,6 +11,11 @@
 #endif
 
 namespace shadows::stik {
+inline WreckGround flightSupport(std::string_view mode) {
+    return mode=="flight-mesh" || mode=="flight-off-mesh" || mode=="flight-low-mesh-north"
+        ? WreckGround::PosedMesh : WreckGround::PreparedBox;
+}
+
 // Keep event delivery alive when the producer is paused or a line is incomplete.
 class FlightPipe : private std::streambuf {
     FlightInput feed;
@@ -68,8 +73,9 @@ class FlightPipe : private std::streambuf {
 #endif
     }
 public:
-    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool allowCoalescing, bool enabled, bool motion = true)
-        : feed(path, northLight, enabled, motion), coalesce(allowCoalescing), shadows(enabled) {
+    explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool allowCoalescing, bool enabled,
+                        bool motion = true, WreckGround support = WreckGround::PreparedBox)
+        : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {

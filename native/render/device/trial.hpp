@@ -256,16 +256,16 @@ inline std::vector<stik::Surface> batches(const stik::Fixture& model) {
 }
 
 inline bool lowSunFlight(std::string_view mode) {
-    return mode=="flight-low" || mode=="flight-low-north";
+    return mode=="flight-low" || mode=="flight-low-north" || mode=="flight-low-mesh-north";
 }
 inline bool groundPass(std::string_view mode) {
     return mode=="contact" || mode=="flight-contact" || mode=="flight-contact-north" || lowSunFlight(mode);
 }
 inline bool unshadowedFlight(std::string_view mode) {
-    return mode=="flight-off" || mode=="flight-off-north";
+    return mode=="flight-off" || mode=="flight-off-north" || mode=="flight-off-mesh";
 }
 inline bool flightMode(std::string_view mode) {
-    return unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
+    return unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight-mesh" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
 }
 inline bool fittedApron(std::string_view mode) {
     return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop";
