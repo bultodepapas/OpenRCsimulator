@@ -138,6 +138,8 @@ func _initialize() -> void:
 	player.free()
 	reference.free()
 	_test_durable_service()
+	for scope in ["aircraft", "pilot", "context", "interrupted"]:
+		_test_discard_deletion(scope)
 	_test_checkpoint_scheduler()
 	print("Flight statistics lifecycle: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
@@ -209,6 +211,58 @@ func _test_durable_service() -> void:
 	var user_root := ProjectSettings.globalize_path("user://")
 	if absolute.begins_with(user_root) and absolute != user_root:
 		_remove_fixture(absolute)
+
+
+func _test_discard_deletion(scope: String) -> void:
+	var path := "user://statistics_discard_%s_%d_%d" % [scope, OS.get_process_id(), Time.get_ticks_usec()]
+	var script := preload("res://statistics/service.gd")
+	var service := script.new()
+	var player: Node = Session.new()
+	player.input_enabled = false
+	player.setup()
+	var aircraft := "jensen-das-ugly-stik-60"
+	check(scope + " discard fixture opens", service.setup(path, true))
+	service.begin_activity(player, aircraft, "Ugly Stick")
+	if scope != "context":
+		for i in 300: player.sim.step()
+	check(scope + " active checkpoint saved", service.flush())
+	var saved: float = service.query().airborne_seconds
+	var target := "" if scope == "pilot" else aircraft
+	check(scope + " real active flight cannot be deleted", not service.delete_history(target)
+		and not service.store.delete_history(target))
+	if scope != "context":
+		for i in 96: player.sim.step()
+		check(scope + " unsaved interval visible", is_equal_approx(saved, 1.25)
+			and service.summary().airborne_seconds > saved)
+		var blocker := path.path_join(service.store.NORMAL_TEMP)
+		check(scope + " block normal publication", DirAccess.make_dir_absolute(blocker) == OK)
+		check(scope + " failed end still offers discard", not service.end_activity() and service.end_activity("abandoned", true))
+		check(scope + " discard keeps only saved seconds", service.can_manage() and service.query().active == 0
+			and service.query().airborne_seconds == saved and service.query().partial == 1)
+		check(scope + " blocked reconciliation refuses deletion", not service.delete_history(target)
+			and service.can_manage() and service.last_delete_outcome.status == "refused"
+			and service.query().airborne_seconds == saved and service.store._fence.is_empty())
+		DirAccess.remove_absolute(blocker)
+	if scope == "interrupted":
+		service.store.interruption_hook = func(stage: String) -> bool: return stage == "after_snapshot_publish"
+		check("interruption after publication refuses deletion and requires reopen", not service.delete_history(target)
+			and not service.can_manage() and service.store._fence.is_empty())
+	if scope in ["context", "interrupted"]:
+		service.close()
+		service.free()
+		service = script.new()
+		check(scope + " reopen reconciles only the saved checkpoint", service.setup(path, true)
+			and service.store.data.active_context.is_empty() and service.query().airborne_seconds == saved)
+	check(scope + " deletion succeeds immediately after recovery: " + service.note, service.delete_history(target))
+	service.close()
+	service.free()
+	service = script.new()
+	check(scope + " deletion survives reopen", service.setup(path, true)
+		and service.query("", "lifetime").started == 0 and service.store.data.active_context.is_empty())
+	service.close()
+	service.free()
+	player.free()
+	_remove_fixture(ProjectSettings.globalize_path(path))
 
 
 func _scheduler_fixture() -> Dictionary:

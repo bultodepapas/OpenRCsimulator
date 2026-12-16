@@ -54,6 +54,7 @@ var _save_error := ""
 var _available := true
 var _opened_read_only := false
 var _deletion_session_close_needed := false
+var _discarded_generation := -1
 var _failure_seen_generation := ""
 var _pending_failure: Dictionary = {}
 var _last_closed_generation := ""
@@ -93,8 +94,8 @@ func _utc() -> String:
 	return Time.get_datetime_string_from_system(true)
 
 
-func _recover() -> void:
-	var recovered := false
+func _close_interrupted_checkpoint() -> bool:
+	var recovered: bool = not data.get("active_context", {}).is_empty()
 	for record: Dictionary in data.records:
 		if record.get("kind") == "flight" and record.get("outcome") == "active":
 			record.outcome = "interrupted"
@@ -103,6 +104,11 @@ func _recover() -> void:
 			record.ended_utc = _utc()
 			recovered = true
 	data.active_context = {}
+	return recovered
+
+
+func _recover() -> void:
+	var recovered := _close_interrupted_checkpoint()
 	if bool(data.get("clean_exit", true)):
 		data.current_session = ""
 	if recovered:
@@ -602,12 +608,9 @@ func end_activity(reason: String = "abandoned", discard_unsaved: bool = false, c
 		_dirty = false
 		if persistent:
 			data = store.data.duplicate(true)
-			for record: Dictionary in data.records:
-				if record.get("outcome") == "active":
-					record.outcome = "interrupted"
-					record.complete_observation = false
-					record.end_seq = _next_sequence()
-			data.active_context = {}
+			# Discard makes no write. Retain only the last committed checkpoint,
+			# closed in memory using the same rules as recovery on startup.
+			_discarded_generation = int(data.generation) if _close_interrupted_checkpoint() else -1
 	return true
 
 
@@ -830,7 +833,12 @@ func delete_history(aircraft_id: String = "") -> bool:
 	# The writer owns store.data until its thread has joined; it must not race
 	# the deletion fence with a snapshot captured before that fence.
 	_finish_write()
-	if not can_manage():
+	var ready := can_manage()
+	if ready and persistent and _discarded_generation == int(store.data.generation):
+		# The store still sees this exact checkpoint as live. Commit its closure
+		# before fencing. On failure the caller may retry or reopen after publication.
+		ready = flush(false)
+	if not ready:
 		revision += 1
 		last_delete_outcome = {status = "refused", note = note, available = _available, revision = revision}
 		_query_cache.clear()
