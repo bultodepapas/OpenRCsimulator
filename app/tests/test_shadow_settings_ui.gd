@@ -206,6 +206,12 @@ func _settings_cases() -> void:
 		and technique.get_item_text(technique.selected) == "ShadowCore"
 		and technique.get_item_tooltip(technique.selected) == SettingsScreen.SHADOW_CORE_INFO
 		and DisplayPreferences.load_from(PREFS).shadow_technique == "native")
+	_select(reopened, "ShadowQuality", "low")
+	_select(reopened, "ShadowDistance", "near")
+	_select(reopened, "ShadowSoftness", "soft")
+	_check("ShadowCore shows active controls", reopened._shadow_info.text.contains("100 m")
+		and reopened._shadow_info.text.contains("Low") and reopened._shadow_info.text.contains("PCF")
+		and not reopened._shadow_info.text.contains("Not active"))
 	reopened._revert()
 	_check("Revert leaves ShadowCore", not ShadowSettings.shadow_core_enabled())
 	_select(reopened, "ShadowTechnique", "shadowcore")

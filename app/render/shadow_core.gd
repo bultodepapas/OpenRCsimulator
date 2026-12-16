@@ -7,6 +7,7 @@ const ScreenShader := preload("res://render/shadow_core_receiver.gdshader")
 const EXTENSION := "res://native/shadow_core/shadow_core.gdextension"
 const SIZE := 1024
 
+var rows := PackedVector4Array()
 var _fitter: RefCounted
 var _plane: Mesh
 var _planar_material: Material
@@ -41,11 +42,34 @@ func fit(pose: Transform3D, box: AABB, sun: Vector3, pixels := SIZE) -> PackedVe
 		return PackedVector4Array()
 	var k := w.x / (1.0 - w.y)
 	var u := Vector3(1.0 - w.x * k, w.x, -w.z * k).normalized()
-	var rows := PackedVector4Array()
+	var result := PackedVector4Array()
 	for axis: Vector3 in [u, w.cross(u), w]:
 		var row := axis / (relative.size.length() + 0.04)
-		rows.append(Vector4(row.x, row.y, row.z, 0.5 - row.dot(relative.get_center())))
-	return rows
+		result.append(Vector4(row.x, row.y, row.z, 0.5 - row.dot(relative.get_center())))
+	return result
+
+
+# A caster outside the view can still shade a visible receiver. Test a
+# conservative volume extending along the light ray down to the ground.
+static func relevant(camera: Camera3D, bounds: AABB, sun: Vector3, range_m: float) -> bool:
+	if camera == null or sun.y < 0.001:
+		return true
+	var end := bounds.position - sun * (maxf(0.0, bounds.end.y + 2.0) / sun.y)
+	var swept := bounds.merge(AABB(end, bounds.size))
+	var half := swept.size * 0.5
+	var center := swept.get_center()
+	var distance := ((camera.global_position - center).abs() - half).max(Vector3.ZERO)
+	if distance.length_squared() >= range_m * range_m:
+		return false
+	for plane: Plane in camera.get_frustum():
+		if plane.distance_to(center) > plane.normal.abs().dot(half):
+			return false
+	return true
+
+
+static func configure_screen(screen: ShaderMaterial, profile: Dictionary) -> void:
+	screen.set_shader_parameter("range_m", profile.range_m)
+	screen.set_shader_parameter("soft_field", profile.soft)
 
 
 func _install(projector: Node) -> void:
@@ -56,13 +80,31 @@ func _install(projector: Node) -> void:
 	_msaa = viewport.msaa_3d
 	_size = viewport.size
 	viewport.msaa_3d = Viewport.MSAA_DISABLED # averaging encoded depth destroys it
-	viewport.size = Vector2i(SIZE, SIZE)
 	projector.set_mask_shader(DepthShader)
 	_screen = install_screen(receiver)
 	_screen.set_shader_parameter("light_map", viewport.get_texture())
 	var carrier := projector.get_parent()
 	if carrier.has_meta("club_shadow_map"):
 		carrier.get_meta("club_shadow_map").bind_aircraft(receiver)
+
+
+static func depth_viewport(parent: Node, pixels: int) -> SubViewport:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(pixels, pixels)
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	parent.add_child(viewport)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 180.0
+	camera.position = Vector3(0, 50, 34)
+	camera.rotation_degrees.x = -90.0
+	camera.environment = Environment.new()
+	camera.environment.background_mode = Environment.BG_COLOR
+	camera.environment.background_color = Color.BLACK
+	viewport.add_child(camera)
+	return viewport
 
 
 static func install_screen(receiver: MeshInstance3D) -> ShaderMaterial:
@@ -97,11 +139,16 @@ func restore(projector: Node) -> void:
 
 
 func update(projector: Node, pose: Transform3D, box: AABB, sun: Vector3, opacity: float) -> bool:
-	var rows := fit(pose, box, sun)
+	var profile: Dictionary = projector.core_profile
+	var pixels: int = profile.player
+	rows = fit(pose, box, sun, pixels)
 	if rows.size() != 3:
 		return false
 	if _screen == null:
 		_install(projector)
+	if projector.viewport.size.x != pixels:
+		projector.viewport.size = Vector2i(pixels, pixels)
+	configure_screen(_screen, profile)
 	for index in 3:
 		var key: StringName = [&"light_u", &"light_v", &"light_z"][index]
 		projector._set_mask_parameter(key, rows[index])

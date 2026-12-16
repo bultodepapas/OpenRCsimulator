@@ -3,7 +3,10 @@
 extends Node
 
 const Core = preload("res://render/shadow_core.gd")
-const SIZE := 2048
+const Detail = preload("res://render/shadow_core_detail.gd")
+var detail: Node
+var _sun := Vector3.UP
+var profile: Dictionary
 # Local metres around the Club pilot, through the trees behind the car park.
 const AREA := AABB(Vector3(-62, -2, -10), Vector3(124, 28, 88))
 const BATCHES := ["ParkedAircraft", "Population", "BuildingRoofs"]
@@ -50,25 +53,18 @@ static func _local_mesh(source: MeshInstance3D) -> bool:
 	return mesh != null and AREA.encloses(source.transform * mesh.get_aabb())
 
 
-func setup(scenery: Node3D, carrier: MeshInstance3D) -> void:
+func setup(scenery: Node3D, carrier: MeshInstance3D, options: Dictionary) -> void:
+	profile = options
+	process_mode = Node.PROCESS_MODE_ALWAYS # a paused preview may still move its camera
+	set_process(false)
 	name = "ShadowCoreField"
 	_scenery = scenery
 	_carrier = carrier
-	viewport = SubViewport.new()
-	viewport.size = Vector2i(SIZE, SIZE)
-	viewport.own_world_3d = true
-	viewport.transparent_bg = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(viewport)
-	var camera := Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 180.0
-	camera.position = Vector3(0, 50, 34)
-	camera.rotation_degrees.x = -90.0
-	camera.environment = Environment.new()
-	camera.environment.background_mode = Environment.BG_COLOR
-	camera.environment.background_color = Color.BLACK
-	viewport.add_child(camera)
+	viewport = Core.depth_viewport(self, profile.field)
+	if profile.grass > 0 or profile.traffic > 0:
+		detail = Detail.new()
+		add_child(detail)
+		detail.setup(scenery.get_parent(), carrier.get_parent(), profile)
 	receiver = MeshInstance3D.new()
 	receiver.top_level = true
 	receiver.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -82,6 +78,9 @@ func setup(scenery: Node3D, carrier: MeshInstance3D) -> void:
 
 
 func _exit_tree() -> void:
+	if detail != null:
+		detail.bind(null, _sun, 0.0)
+		detail = null
 	bind_aircraft(null)
 	if is_instance_valid(_carrier) and _carrier.has_meta("club_shadow_map") \
 			and _carrier.get_meta("club_shadow_map") == self:
@@ -111,28 +110,44 @@ func _sync_receiver() -> void:
 		return
 	receiver.visible = not is_instance_valid(_aircraft) or not _aircraft.is_visible_in_tree()
 	var screen: ShaderMaterial = (receiver if receiver.visible else _aircraft).material_override
+	Core.configure_screen(screen, profile)
 	screen.set_shader_parameter("field_map", viewport.get_texture())
 	screen.set_shader_parameter("field_origin", _scenery.global_position)
 	screen.set_shader_parameter("field_opacity", _opacity)
 	screen.set_shader_parameter("field_u", _rows[0])
 	screen.set_shader_parameter("field_v", _rows[1])
 	screen.set_shader_parameter("field_z", _rows[2])
+	if detail != null:
+		detail.bind(screen, _sun, _opacity)
 
 
 func update(direction: Vector3, opacity: float) -> bool:
-	var rows := _fit.fit(_scenery.global_transform, AREA, direction, SIZE)
+	var rows := _fit.fit(_scenery.global_transform, AREA, direction, profile.field)
 	if rows.size() != 3 or _materials.is_empty():
 		return false
+	_sun = direction
 	if rows != _rows:
 		_rows = rows
 		for material: ShaderMaterial in _materials.values():
 			material.set_shader_parameter("light_u", rows[0])
 			material.set_shader_parameter("light_v", rows[1])
 			material.set_shader_parameter("light_z", rows[2])
-		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_request_draw()
 	_opacity = opacity
 	_sync_receiver()
 	return true
+
+
+# Only a dirty map needs camera checks. Keep a deferred request until
+# a receiver can be seen, including at a camera cut while paused.
+func _request_draw() -> void:
+	var visible := Core.relevant(get_viewport().get_camera_3d(), _scenery.global_transform * AREA, _sun, profile.range_m)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if visible else SubViewport.UPDATE_DISABLED
+	set_process(not visible)
+
+
+func _process(_delta: float) -> void:
+	_request_draw()
 
 
 func _hide(contact: MeshInstance3D) -> void:
@@ -239,7 +254,8 @@ func _attach(source: Node3D, proxy: GeometryInstance3D, local: Transform3D) -> v
 func _visibility(source: Node3D) -> void:
 	for proxy: GeometryInstance3D in _copies[source]:
 		proxy.visible = source.is_visible_in_tree()
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if is_inside_tree() and _scenery.is_inside_tree():
+		_request_draw()
 
 
 func _material(base: Material) -> ShaderMaterial:

@@ -8427,8 +8427,8 @@ msgstr "自动保留当前原生阴影与投影阴影的组合。原生模式会
 msgid "The projected cue helps show the aircraft's height. Native shadows do not use this cue."
 msgstr "投影提示有助于显示飞机高度。原生阴影不使用此提示。"
 
-msgid "Softness changes native shadows; the projected blur stays the same."
-msgstr "柔和度会改变原生阴影；投影模糊保持不变。"
+msgid "Softness changes Native and ShadowCore shadows. Projected blur stays the same."
+msgstr "柔和度会影响原生阴影和 ShadowCore 阴影。投影阴影的模糊效果保持不变。"
 
 msgid "Projected"
 msgstr "投影"
@@ -14535,5 +14535,5 @@ msgstr "自动设置的目标为 %d FPS，3D 渲染比例上限为 %d%%。可在
 msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
 msgstr "已选择启用动态分辨率的轻量画质设置。可在“设置 > 显示”中更改目标帧率。"
 
-msgid "Experimental shadows for the aircraft and nearby Club scenery. Select Sun for aircraft self-shadowing."
-msgstr "为飞机和俱乐部飞行场附近的物体启用实验性阴影。选择“太阳”可让飞机在自身表面投下阴影。"
+msgid "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
+msgstr "实验功能。低画质优先考虑性能，中画质加入僚机阴影，高和超高画质还会加入附近草丛的阴影。选择“太阳”可让飞机在自身表面投下阴影。"

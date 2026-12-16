@@ -4,6 +4,7 @@ extends Node
 
 const ShadowCore := preload("res://render/shadow_core.gd")
 var depth_shadow := false
+var core_profile: Dictionary
 var shadow_core: ShadowCore
 
 const MaskShader = preload("res://render/projected_shadow_mask.gdshader")
@@ -569,6 +570,9 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 		_last_signature.clear()
 		return
 	shown = shown and (source.is_visible_in_tree() if source.is_inside_tree() else source.visible)
+	if shown and depth_shadow and source.is_inside_tree():
+		var volume := (source.global_transform * bounds).grow(0.5)
+		shown = ShadowCore.relevant(source.get_viewport().get_camera_3d(), volume, direction, core_profile.range_m)
 	receiver.visible = shown
 	if not shown:
 		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -590,8 +594,16 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 	if depth_shadow:
 		if shadow_core == null:
 			shadow_core = ShadowCore.new()
+		# Paused flight and stationary companions keep the exact depth result.
+		# A hidden/released viewport always clears this signature.
+		var inputs := [pose, direction, core_profile, opacity]
+		if inputs == _last_signature and part_poses == _drawn_parts and part_visibility == _drawn_part_visibility:
+			return
 		if shadow_core.update(self, pose, _live_bounds(part_poses, part_visibility), direction, opacity):
 			_draw_parts(part_poses, part_visibility)
+			_last_signature = inputs
+			_drawn_parts = part_poses
+			_drawn_part_visibility = part_visibility
 			return
 		_clear_core()
 	var frame: Rect2

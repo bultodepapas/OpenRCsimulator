@@ -8477,8 +8477,8 @@ msgstr "自動は現在のネイティブ影と投影影の組み合わせを維
 msgid "The projected cue helps show the aircraft's height. Native shadows do not use this cue."
 msgstr "投影された目印は機体の高さを把握する助けになります。ネイティブ影ではこの目印を使いません。"
 
-msgid "Softness changes native shadows; the projected blur stays the same."
-msgstr "柔らかさはネイティブ影に適用され、投影のぼかしは変わりません。"
+msgid "Softness changes Native and ShadowCore shadows. Projected blur stays the same."
+msgstr "柔らかさはネイティブと ShadowCore の影に適用されます。投影した影のぼかしは変わりません。"
 
 msgid "Projected"
 msgstr "投影"
@@ -14586,5 +14586,5 @@ msgstr "自動設定では目標を%d FPS、3D倍率の上限を%d%%に設定し
 msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
 msgstr "動的解像度を使う軽量なグラフィック設定を選択しました。目標FPSは「設定 > 画面」で変更できます。"
 
-msgid "Experimental shadows for the aircraft and nearby Club scenery. Select Sun for aircraft self-shadowing."
-msgstr "機体とクラブ飛行場の近くの物体に影を付ける実験機能です。「太陽」を選ぶと機体自身にも影が落ちます。"
+msgid "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
+msgstr "実験機能。低は速度を優先し、中では僚機、高とウルトラでは近くの草にも影を付けます。「太陽」を選ぶと自機にも影が落ちます。"

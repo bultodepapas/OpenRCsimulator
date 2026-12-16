@@ -27,6 +27,14 @@ const TIERS := {
 	"high": {"atlas_size": 4096, "use_16_bits": false, "cascades": 4, "filter_quality": 3},
 	"ultra": {"atlas_size": 8192, "use_16_bits": false, "cascades": 4, "filter_quality": 4},
 }
+# Separate depth-map budgets. Current follows the active graphics profile.
+# Grass is a small near-camera pass. Companions have at most three live maps.
+const CORE_TIERS := {
+	"low":    {player = 512, field = 1024, grass = 0, traffic = 0, range_m = 100.0},
+	"medium": {player = 768, field = 1536, grass = 0, traffic = 256, range_m = 300.0},
+	"high":   {player = 1024, field = 2048, grass = 1024, traffic = 384, range_m = 300.0},
+	"ultra":  {player = 1536, field = 3072, grass = 1536, traffic = 512, range_m = 600.0},
+}
 const ATLAS_SETTING := "rendering/lights_and_shadows/directional_shadow/size"
 const DEPTH_SETTING := "rendering/lights_and_shadows/directional_shadow/16_bits"
 const FILTER_SETTING := "rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"
@@ -84,6 +92,8 @@ static func resolve(raw: Dictionary, renderer: String, high_profile: bool,
 	if technique == "auto":
 		reasons.append("Native shadows own the aircraft's ground shadow in range; the planar cue takes over beyond it.")
 	var softness: String = requested.shadow_softness
+	if softness == "auto" and technique == "shadowcore":
+		softness = "hard" if quality == "low" else "soft"
 	if softness == "auto":
 		softness = "hard" if int(allocation.filter_quality) == 0 else "soft"
 	if softness == "hard":
@@ -93,15 +103,26 @@ static func resolve(raw: Dictionary, renderer: String, high_profile: bool,
 	# Angular size must also be zero for hard shadows; a Hard filter alone does not disable PCSS.
 	var angular_distance := 0.53 if high_profile and softness == "soft" else 0.0
 	var filter_technique := "pcss" if angular_distance > 0.0 else ("pcf" if softness == "soft" else "hard")
-	if softness == "soft" and not high_profile:
+	if native and softness == "soft" and not high_profile:
 		reasons.append("This profile uses PCF filtering; solar PCSS requires High.")
-	if not native:
+	if not native and technique != "shadowcore":
 		reasons.append("Native quality, distance and softness apply when native shadows are enabled.")
 	var effective := {"technique": technique, "quality": quality, "native": native, "projected": projected,
 		"aircraft_cue": cue, "distance_m": float(DISTANCE_METRES[requested.shadow_distance]),
 		"softness": softness, "filter_technique": filter_technique, "angular_distance": angular_distance,
 		"renderer": renderer, "high_profile": high_profile, "contact_shadows": false,
 		"cloud_shadows": requested.shadow_cloud == "on"}
+	if technique == "shadowcore":
+		var tier := ("high" if high_profile else "medium") if quality == "current" else quality
+		var profile: Dictionary = CORE_TIERS[tier].duplicate()
+		if requested.shadow_distance != "auto":
+			profile.range_m = effective.distance_m
+		profile["soft"] = softness == "soft"
+		effective.quality = tier
+		effective["core"] = profile
+		effective.distance_m = profile.range_m
+		effective.filter_technique = "pcf" if profile.soft else "hard"
+		effective.angular_distance = 0.0
 	effective.merge(allocation)
 	return {"requested": requested, "effective": effective, "reasons": reasons}
 
@@ -138,6 +159,8 @@ static func _commit(high_profile: bool) -> void:
 		return
 	var previous_native := bool(_receipt.effective.native) if not _receipt.is_empty() else bool(receipt.effective.native)
 	var previous_cloud := bool(_receipt.effective.cloud_shadows) if not _receipt.is_empty() else bool(receipt.effective.cloud_shadows)
+	if receipt.effective.has("core"):
+		receipt.effective.core.make_read_only()
 	_receipt = receipt
 	revision += 1
 	var state: Dictionary = _receipt.effective
@@ -145,8 +168,13 @@ static func _commit(high_profile: bool) -> void:
 	# changes. A disabled native route parks it at the minimum, so turning Native off returns that memory; this runs
 	# before the lights below, so re-enabling restores the selected size before any light casts again.
 	var native := bool(state.native)
+	# ShadowCore filtering is local to its receiver. Changing its quality
+	# must not rebuild the engine's native shadow shader permutations.
+	var engine_filter := int(state.filter_quality)
+	if state.technique == "shadowcore" and _global_signature.size() == 3:
+		engine_filter = int(_global_signature[2])
 	var signature: Array = [int(state.atlas_size) if native else PARKED_ATLAS_SIZE,
-		bool(state.use_16_bits) if native else true, int(state.filter_quality)]
+		bool(state.use_16_bits) if native else true, engine_filter]
 	if signature != _global_signature:
 		if DisplayServer.get_name() != "headless":
 			if _global_signature.size() != 3 or signature.slice(0, 2) != _global_signature.slice(0, 2):
@@ -259,6 +287,11 @@ static func shadow_core_enabled() -> bool:
 	if _receipt.is_empty():
 		ensure_configured(_high_active())
 	return _receipt.effective.technique == "shadowcore"
+
+
+## Immutable settings for the per-frame draw path.
+static func core_profile() -> Dictionary:
+	return _receipt.effective.core
 
 
 static func aircraft_cue() -> String:

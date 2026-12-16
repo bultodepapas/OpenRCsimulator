@@ -102,6 +102,9 @@ func _run() -> void:
 	print("Club focus=", focus, " mode=", flight._shadow_mode)
 	await _capture("automatic")
 	_select(screen, "shadowcore")
+	var quality: OptionButton = screen.find_child("ShadowQuality", true, false)
+	quality.select(Settings.QUALITY.find("high"))
+	quality.item_selected.emit(quality.selected)
 	screen.keep_changes()
 	_check(Preferences.new(PREFS).config.shadow_technique == "shadowcore", "saved ShadowCore")
 	var projector: Node = flight._shadow.get_node("ProjectedShadow")
@@ -138,6 +141,7 @@ func _run() -> void:
 		if not _out.is_empty():
 			_check(map.save_png(_out.path_join("depth.png")) == OK, "depth capture")
 	await _check_scenery(flight, projector)
+	await _check_detail(flight, projector, screen)
 	_select(screen, "auto")
 	await _capture("restored")
 	if not _out.is_empty():
@@ -277,3 +281,97 @@ func _check_damage(field_node: Node3D, manager: Node) -> void:
 	await _frames()
 	var restored: Image = manager.club_map.viewport.get_texture().get_image()
 	_check(before.get_data() == restored.get_data(), "repair restores Club depth")
+
+
+func _check_detail(flight: Node, projector: Node, screen: CanvasLayer) -> void:
+	var manager: Node = flight._field_node.get_node("ProjectedFieldShadows")
+	var camera: Camera3D = flight._camera
+	var pose := camera.transform
+	var fov := camera.fov
+	var detail: Node = manager.club_map.detail
+	var plants: Node3D = flight._field_node.get_node("NearGrass")
+	var tallest := 0.0
+	var target := Vector3.ZERO
+	for plant: Dictionary in plants.get_meta("placements", []):
+		if plant.height_m > tallest:
+			tallest = plant.height_m
+			target = plant.transform.origin
+	_check(tallest > 0.0, "real grass placement")
+	camera.position = target + Vector3(0.25, 0.46, 0.55)
+	camera.look_at(target)
+	await _frames()
+	_check(detail.grass != null and detail.grass.size.x == 1024, "high grass target")
+	if detail.grass != null:
+		await _isolated_layer(detail, "grass")
+		camera.look_at(camera.position + Vector3(0.1, 1.0, 0))
+		await _frames()
+		_check(detail.grass.size.x == 2, "sky view releases grass target")
+		camera.look_at(target)
+		await _frames()
+		_check(detail.grass.size.x == 1024, "returning to the ground restores the grass map")
+		camera.position.y += 30.0
+		await _frames()
+		_check(detail.grass.size.x == 2, "high camera releases grass target")
+	if OS.get_cmdline_user_args().has("--companions=1"):
+		_check(flight.companions != null, "requested companion admitted")
+	if flight.companions != null:
+		var model: Node3D = flight.companions.agents[0].view.root
+		var sun: Vector3 = manager.club_map._sun
+		target = model.global_position - sun * (model.global_position.y / sun.y)
+		camera.position = target + Vector3(0.4, 3.4, 2.6)
+		camera.look_at(target)
+		await _frames()
+		print("Traffic model=", model.global_position, " shadow=", target)
+		_check(not camera.is_position_in_frustum(model.global_position), "companion beyond the camera")
+		_check(detail.traffic.has(0), "offscreen companion projects into view")
+		await _isolated_layer(detail, "traffic0")
+		if detail.traffic.has(0):
+			var draws: int = detail.traffic[0].redraw_count
+			await _frames()
+			_check(detail.traffic[0].redraw_count == draws, "stationary traffic reuses depth")
+	camera.transform = pose
+	camera.fov = fov
+	var picker: OptionButton = screen.find_child("ShadowQuality", true, false)
+	for tier in ["low", "medium", "high", "ultra", "current"]:
+		var index := Settings.QUALITY.find(tier)
+		picker.select(index)
+		picker.item_selected.emit(index)
+		await _frames()
+		var budget: Dictionary = Settings.core_profile()
+		_check(manager.club_map.viewport.size.x == budget.field and projector.viewport.size.x == budget.player,
+			"live field and aircraft budget " + tier)
+		if tier == "low":
+			_check(manager.club_map.detail == null, "Low has no grass or companion pass")
+		if tier == "medium":
+			_check(manager.club_map.detail.grass == null, "Medium has no grass pass")
+		print("Club budget ", tier, " ", budget)
+		if not _out.is_empty() and tier != "current":
+			camera.position = Vector3(9, 2.4, -8)
+			camera.look_at(Vector3(7, 0.4, 1))
+			await _capture("quality_" + tier)
+			camera.transform = pose
+	_select(screen, "off")
+	_check(manager.club_map == null and projector.shadow_core == null, "Off releases every depth pass")
+	if not _out.is_empty():
+		camera.position = Vector3(9, 2.4, -8)
+		camera.look_at(Vector3(7, 0.4, 1))
+		await _capture("quality_off")
+		camera.transform = pose
+
+
+func _isolated_layer(detail: Node, layer: String) -> void:
+	var shaded := await _capture(layer)
+	detail.set_process(false)
+	var material: ShaderMaterial = detail._screen
+	var strength: float = material.get_shader_parameter(layer + "_opacity")
+	material.set_shader_parameter(layer + "_opacity", 0.0)
+	var base := await _capture(layer + "_without")
+	material.set_shader_parameter(layer + "_opacity", strength)
+	detail.set_process(true)
+	var count := 0
+	for y in range(0, base.get_height(), 2):
+		for x in range(0, base.get_width(), 2):
+			if base.get_pixel(x, y).get_luminance() - shaded.get_pixel(x, y).get_luminance() > 0.025:
+				count += 1
+	print("Club ", layer, " isolated shaded samples=", count)
+	_check(count > 40, layer + " contributes visible shade")

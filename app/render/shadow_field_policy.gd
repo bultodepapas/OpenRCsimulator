@@ -77,7 +77,9 @@ func apply_shadow_policy(force: bool = false) -> void:
 	var changed := false
 	if is_instance_valid(_manager) and is_instance_valid(_club_aircraft):
 		var carrier := _club_aircraft if enabled and ShadowSettings.shadow_core_enabled() else null
-		changed = _manager.club_aircraft != carrier
+		var profile: Dictionary = effective.get("core", {})
+		changed = _manager.club_aircraft != carrier or _manager.club_profile != profile
+		_manager.club_profile = profile
 		if changed:
 			_manager.clear_club_map()
 			_manager.club_aircraft = carrier

@@ -13,7 +13,27 @@ uniform vec4 field_u;
 uniform vec4 field_v;
 uniform vec4 field_z;
 uniform vec3 field_origin;
+uniform float range_m = 300.0;
+uniform bool soft_field = true;
 uniform float field_opacity = 0.0;
+
+uniform float grass_radius = 10.0;
+uniform sampler2D grass_map : repeat_disable, filter_nearest;
+uniform mat4 grass_fit;
+uniform vec3 grass_origin;
+uniform float grass_opacity = 0.0;
+uniform sampler2D traffic0_map : repeat_disable, filter_nearest;
+uniform mat4 traffic0_fit;
+uniform vec3 traffic0_origin;
+uniform float traffic0_opacity = 0.0;
+uniform sampler2D traffic1_map : repeat_disable, filter_nearest;
+uniform mat4 traffic1_fit;
+uniform vec3 traffic1_origin;
+uniform float traffic1_opacity = 0.0;
+uniform sampler2D traffic2_map : repeat_disable, filter_nearest;
+uniform mat4 traffic2_fit;
+uniform vec3 traffic2_origin;
+uniform float traffic2_opacity = 0.0;
 
 float compare_depth(sampler2D map, vec2 uv, float depth) {
 	vec4 texel = textureLod(map, uv, 0.0);
@@ -50,17 +70,36 @@ void fragment() {
 #endif
 	vec4 view = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
 	vec3 offset = mat3(INV_VIEW_MATRIX) * (view.xyz / view.w);
+	float fade = 1.0 - smoothstep(0.85 * range_m, range_m, length(offset));
+	if (fade <= 0.0) { discard; }
 	vec3 eye = INV_VIEW_MATRIX[3].xyz;
 	float shade = 0.0;
 	if (opacity > 0.0) {
 		shade = opacity * coverage(light_map, vec4(offset + (eye - aircraft_origin), 1.0),
-			light_u, light_v, light_z, 0.003, false);
+			light_u, light_v, light_z, 0.003, soft_field);
 	}
 	if (field_opacity > shade) {
 		shade = max(shade, field_opacity * coverage(field_map, vec4(offset + (eye - field_origin), 1.0),
-			field_u, field_v, field_z, 0.065, true));
+			field_u, field_v, field_z, 0.065, soft_field));
+	}
+	if (grass_opacity > shade && length(offset) < grass_radius) {
+		float blend = 1.0 - smoothstep(0.75 * grass_radius, grass_radius, length(offset));
+		shade = max(shade, grass_opacity * blend * coverage(grass_map, vec4(offset + (eye - grass_origin), 1.0),
+			grass_fit[0], grass_fit[1], grass_fit[2], 0.004, soft_field));
+	}
+	if (traffic0_opacity > shade) {
+		shade = max(shade, traffic0_opacity * coverage(traffic0_map, vec4(offset + (eye - traffic0_origin), 1.0),
+			traffic0_fit[0], traffic0_fit[1], traffic0_fit[2], 0.006, soft_field));
+	}
+	if (traffic1_opacity > shade) {
+		shade = max(shade, traffic1_opacity * coverage(traffic1_map, vec4(offset + (eye - traffic1_origin), 1.0),
+			traffic1_fit[0], traffic1_fit[1], traffic1_fit[2], 0.006, soft_field));
+	}
+	if (traffic2_opacity > shade) {
+		shade = max(shade, traffic2_opacity * coverage(traffic2_map, vec4(offset + (eye - traffic2_origin), 1.0),
+			traffic2_fit[0], traffic2_fit[1], traffic2_fit[2], 0.006, soft_field));
 	}
 	if (shade == 0.0) { discard; }
 	ALBEDO = vec3(0.0);
-	ALPHA = shade;
+	ALPHA = shade * fade;
 }

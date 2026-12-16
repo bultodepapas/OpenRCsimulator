@@ -290,6 +290,8 @@ static func update(shadow: MeshInstance3D, b: Basis, pos: Vector3, span: float, 
 	var projected := shadow.get_node_or_null("ProjectedShadow")
 	if projected != null:
 		projected.depth_shadow = depth_shadow and enabled
+		if projected.depth_shadow:
+			projected.core_profile = ShadowSettings.core_profile()
 		projected.receiver_height = ground + Spec.SHADOW.height
 		projected.refresh(height, direction.normalized(), opacity, enabled and shown and opacity > 0.0)
 

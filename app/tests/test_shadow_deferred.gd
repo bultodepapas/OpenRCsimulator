@@ -448,6 +448,24 @@ func _test_shadow_core_switch() -> void:
 		and projector.viewport.msaa_3d == Viewport.MSAA_DISABLED, "flight uses the single-sample depth pass")
 	_check(_projector(preview) != null and _projector(preview).shadow_core == null, "preview keeps the planar cue")
 	if projector != null:
+		var drawn: int = projector.redraw_count
+		_update(flight)
+		_check(projector.redraw_count == drawn, "stationary aircraft reuses depth")
+		for tier in ["low", "medium", "ultra", "current"]:
+			ShadowSettings.apply({shadow_technique = "shadowcore", shadow_quality = tier})
+			var size: int = {"low": 512, "medium": 768, "ultra": 1536, "current": 768}[tier]
+			_check(projector.viewport.size == Vector2i(size, size), "live player budget " + tier)
+		var camera := Camera3D.new()
+		host.add_child(camera)
+		camera.current = true
+		camera.fov = 40
+		var box := AABB(Vector3(9, 8, -11), Vector3(2, 2, 2))
+		_check(not Projected.ShadowCore.relevant(camera, box, Vector3.UP, 100.0), "offscreen caster and shade")
+		_check(Projected.ShadowCore.relevant(camera, box, Vector3(1, 1, 0).normalized(), 100.0),
+			"offscreen caster with visible shade")
+		_check(not Projected.ShadowCore.relevant(camera, AABB(Vector3(0, 1, -130), Vector3.ONE),
+			Vector3.UP, 100.0), "beyond range")
+		camera.free()
 		_update(flight, "vertical")
 		_check(projector.shadow_core == null and projector.receiver.mesh is PlaneMesh
 			and projector.viewport.size.x == Projected.RESOLUTION and projector.viewport.msaa_3d == Viewport.MSAA_4X,

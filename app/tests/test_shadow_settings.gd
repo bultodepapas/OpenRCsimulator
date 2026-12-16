@@ -36,6 +36,15 @@ func run() -> void:
 		check(technique + " projected ownership", result.projected == (technique in ["auto", "projected", "shadowcore"]))
 		if not result.projected:
 			check(technique + " disables aircraft cue", result.aircraft_cue == "off")
+	for tier in ["low", "medium", "high", "ultra"]:
+		var core: Dictionary = Settings.resolve({shadow_technique = "shadowcore", shadow_quality = tier}, "forward_plus", true).effective
+		check("ShadowCore " + tier + " controls", core.core.field == Settings.CORE_TIERS[tier].field
+			and core.filter_technique == ("hard" if tier == "low" else "pcf") and core.angular_distance == 0.0
+			and core.distance_m == Settings.CORE_TIERS[tier].range_m)
+	var explicit: Dictionary = Settings.resolve({shadow_technique = "shadowcore", shadow_quality = "low",
+		shadow_distance = "far", shadow_softness = "soft"}, "mobile", false).effective.core
+	check("independent field and filter overrides", explicit.range_m == 600.0 and explicit.soft
+		and explicit.grass == 0 and explicit.traffic == 0)
 	var unsupported := Settings.resolve({shadow_technique = "native"}, "unknown", false)
 	check("unknown renderer refuses native and reports fallback", not unsupported.effective.native and unsupported.effective.technique == "projected" and not unsupported.reasons.is_empty())
 	var hard: Dictionary = Settings.resolve({shadow_softness = "hard"}, "forward_plus", true).effective
@@ -44,6 +53,11 @@ func run() -> void:
 		var result: Dictionary = Settings.resolve({shadow_quality = quality}, "gl_compatibility", false).effective
 		check(quality + " bounds atlas", result.atlas_size in [2048, 4096, 8192])
 		check(quality + " never invents Compatibility PCSS", result.angular_distance == 0.0 and result.filter_technique != "pcss")
+	Settings.apply({})
+	var engine_filter: int = Settings.applied_global().filter_quality
+	for tier in ["low", "ultra"]:
+		Settings.apply({shadow_technique = "shadowcore", shadow_quality = tier})
+		check("core filter avoids native rebuild " + tier, Settings.applied_global().filter_quality == engine_filter)
 	Settings.apply({})
 	var first_revision := Settings.revision
 	Settings.apply({})

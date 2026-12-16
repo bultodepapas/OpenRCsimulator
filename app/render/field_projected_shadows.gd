@@ -15,6 +15,7 @@ const MIN_STATIC_RESOLUTION := 256 # smallest static caster target chosen by add
 
 var club_aircraft: MeshInstance3D
 var club_map: Node
+var club_profile: Dictionary
 var projectors: Array[Node] = []
 var skipped_collections := 0 # SA-12 diagnostics: candidate cells not collected because nothing more fits
 var snapshot: Dictionary = {}
@@ -302,7 +303,7 @@ func _update_club_map(direction: Vector3, opacity: float) -> void:
 			return
 		club_map = CoreField.new()
 		add_child(club_map)
-		club_map.setup(scenery, club_aircraft)
+		club_map.setup(scenery, club_aircraft, club_profile)
 	if not club_map.update(direction, opacity):
 		clear_club_map()
 

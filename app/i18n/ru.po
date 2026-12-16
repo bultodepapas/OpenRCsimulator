@@ -9227,8 +9227,8 @@ msgstr "Автоматический режим сохраняет текуще�
 msgid "The projected cue helps show the aircraft's height. Native shadows do not use this cue."
 msgstr "Проецируемая подсказка помогает оценить высоту самолёта. Встроенные тени её не используют."
 
-msgid "Softness changes native shadows; the projected blur stays the same."
-msgstr "Мягкость меняет встроенные тени; размытие проекции остаётся прежним."
+msgid "Softness changes Native and ShadowCore shadows. Projected blur stays the same."
+msgstr "Мягкость влияет на встроенные тени и ShadowCore. Размытие проецируемых теней не меняется."
 
 msgid "Projected"
 msgstr "Проекция"
@@ -15336,5 +15336,5 @@ msgstr "Автоматический режим нацелен на %d FPS пр�
 msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
 msgstr "Выбрана облегчённая графика с динамическим разрешением. Изменить целевой FPS можно в разделе «Настройки > Экран»."
 
-msgid "Experimental shadows for the aircraft and nearby Club scenery. Select Sun for aircraft self-shadowing."
-msgstr "Экспериментальные тени самолёта и ближайших объектов на поле клуба. Выберите «Солнце», чтобы самолёт отбрасывал тень на самого себя."
+msgid "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
+msgstr "Экспериментально. Низкое качество повышает скорость. Среднее добавляет тени других самолётов, высокое и ультра — травы вблизи. Выберите «Солнце» для самозатенения самолёта."

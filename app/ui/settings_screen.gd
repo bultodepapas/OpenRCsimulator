@@ -37,7 +37,7 @@ const AutoGraphicsReport := preload("res://render/auto_graphics_report.gd")
 const RcTrackOption := preload("res://scenery/rc_track_option.gd")
 const RC_TRACK_TOOLTIP := "The RC car dirt circuit north of the runway, with its jumps, banked turns and barriers. It is physical: wheels roll over its relief and the airframe can hit it. Automatic leaves it off regardless of graphics settings or hardware. Applies at the next flight."
 const ShadowSettings := preload("res://render/shadow_settings.gd")
-const SHADOW_CORE_INFO := "Experimental shadows for the aircraft and nearby Club scenery. Select Sun for aircraft self-shadowing."
+const SHADOW_CORE_INFO := "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
 const NATIVE_SHADOW_LIMITATION := "Native shadow coverage is experimental; some objects do not cast shadows."
 ## SA-01: Projected suppresses native maps, so it cannot give aircraft self-shadowing.
 const PROJECTED_SHADOW_LIMITATION := "Projected shadows are ground cues only: aircraft do not shade themselves, and roofs and other raised surfaces do not receive them."
@@ -513,7 +513,7 @@ func _build() -> void:
 	_set_localized_tooltip(_shadow_distance_picker, "Activities may use a shorter range.")
 	_shadow_softness_picker = _shadow_picker("ShadowSoftness", "shadow_softness", ShadowSettings.SOFTNESS)
 	_add_row(_shadow_group, "Shadow softness", _shadow_softness_picker)
-	_set_localized_tooltip(_shadow_softness_picker, "Softness changes native shadows; the projected blur stays the same.")
+	_set_localized_tooltip(_shadow_softness_picker, "Softness changes Native and ShadowCore shadows. Projected blur stays the same.")
 	_shadow_cloud_picker = _shadow_picker("ShadowCloud", "shadow_cloud", ShadowSettings.CLOUD)
 	_add_row(_shadow_group, "Cloud shadows", _shadow_cloud_picker)
 	_set_localized_tooltip(_shadow_cloud_picker, "Removes the moving cloud shade from the ground. Clouds stay visible.")
@@ -1330,13 +1330,14 @@ func _refresh_shadow_info() -> void:
 		_shadow_info.text = ""
 		return
 	var native := bool(effective.get("native", false))
+	var active_maps := native or effective.has("core")
 	var inactive := tr("Not active")
-	var quality := _choice_caption("shadow_quality", effective.get("quality", "current")) if native else inactive
-	var distance := tr("%.0f m") % float(effective.get("distance_m", 0.0)) if native else inactive
-	var softness := _choice_caption("shadow_softness", effective.get("softness", "auto")) if native else inactive
+	var quality := _choice_caption("shadow_quality", effective.get("quality", "current")) if active_maps else inactive
+	var distance := tr("%.0f m") % float(effective.get("distance_m", 0.0)) if active_maps else inactive
+	var softness := _choice_caption("shadow_softness", effective.get("softness", "auto")) if active_maps else inactive
 	# SA-24: name the filter Soft actually resolves to (PCF in Standard, solar PCSS only with High graphics).
 	var filter := str(effective.get("filter_technique", ""))
-	if native and filter in ["pcf", "pcss"]:
+	if active_maps and filter in ["pcf", "pcss"]:
 		softness += " (%s)" % filter.to_upper()
 	var technique := _choice_caption("shadow_technique", effective.get("technique", "auto"))
 	if effective.has("shadow_core_fit"):
@@ -1345,7 +1346,7 @@ func _refresh_shadow_info() -> void:
 	_shadow_info.text += "\n" + tr("Configured cue: %s · Distance limit: %s · Softness: %s") % [
 		_choice_caption("shadow_aircraft_cue", requested.get("shadow_aircraft_cue", "auto")), distance,
 		softness]
-	if native:
+	if active_maps:
 		_shadow_info.text += "\n" + tr("Activities may use a shorter range.")
 	if effective.get("technique", "") == "native":
 		_shadow_info.text += "\n" + tr(NATIVE_SHADOW_LIMITATION)

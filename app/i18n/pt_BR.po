@@ -9266,8 +9266,8 @@ msgstr "Automático mantém a combinação atual de sombras nativas e projetadas
 msgid "The projected cue helps show the aircraft's height. Native shadows do not use this cue."
 msgstr "O indicador projetado ajuda a mostrar a altura da aeronave. Sombras nativas não usam esse indicador."
 
-msgid "Softness changes native shadows; the projected blur stays the same."
-msgstr "A suavidade altera as sombras nativas; o desfoque projetado permanece igual."
+msgid "Softness changes Native and ShadowCore shadows. Projected blur stays the same."
+msgstr "A suavidade afeta as sombras nativas e o ShadowCore. O desfoque das sombras projetadas permanece igual."
 
 msgid "Projected"
 msgstr "Projetada"
@@ -15374,5 +15374,5 @@ msgstr "O modo automático busca manter %d FPS com escala 3D máxima de %d%%. Al
 msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
 msgstr "Escolhemos gráficos leves com resolução dinâmica. Você pode alterar a meta de FPS em Configurações > Tela."
 
-msgid "Experimental shadows for the aircraft and nearby Club scenery. Select Sun for aircraft self-shadowing."
-msgstr "Sombras experimentais para o avião e objetos próximos do clube. Escolha Sol para que o avião projete sombra sobre si mesmo."
+msgid "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
+msgstr "Experimental. Baixa prioriza o desempenho. Média inclui aviões acompanhantes. Alta e Ultra incluem a grama próxima. Escolha Sol para que o avião projete sombra sobre si mesmo."
