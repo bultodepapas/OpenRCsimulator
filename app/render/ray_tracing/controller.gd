@@ -1887,6 +1887,10 @@ func _restore_static() -> void:
 		manager.call(&"suppress_sources", [])
 	_static_manager = null
 	_static_hidden_cues = 0
+	_reset_cue_confirmation()
+
+
+func _reset_cue_confirmation() -> void:
 	for source_state: Dictionary in _source_states:
 		source_state.streak = 0
 		source_state.hidden = false
@@ -1999,6 +2003,13 @@ func _poll_traced() -> void:
 		_aircraft_traced = _aircraft_streak >= maxi(TRACED_CONFIRM, probes)
 	if _source_states.is_empty() or not _static_active or _world_held > 0:
 		return
+	if _exclusive_wanted():
+		# No projected field cues are drawn. Discard prior confirmation
+		# once so a policy switch without a hand-over also starts fresh.
+		if _source_burst_left != SOURCE_BURST_FRAMES:
+			_reset_cue_confirmation()
+			_apply_cue_suppression()
+		return
 	var queries := 1
 	if _source_burst_left > 0:
 		_source_burst_left -= 1
@@ -2016,7 +2027,7 @@ func _poll_traced() -> void:
 ## Capture support: true once every projected field cue has been handed over (hidden because its casters are traced)
 ## or the confirmation burst has ended, so a capture shows the steady state, not a traced shadow beside its cue.
 func cues_settled() -> bool:
-	if not _engine_ownership or _source_states.is_empty() or not _static_active or _world_held > 0 or _source_burst_left == 0:
+	if not _engine_ownership or _source_states.is_empty() or not _static_active or _world_held > 0 or _source_burst_left == 0 or _exclusive_wanted():
 		return true
 	return _source_states.all(func(entry: Dictionary) -> bool: return bool(entry.hidden))
 

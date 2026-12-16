@@ -431,8 +431,17 @@ func _test_controller() -> void:
 		and flag_pieces.all(func(piece: Variant) -> bool: return controller.marks.has(_instance(piece))))
 	check("native: the unmarked sock proxies are hidden (the sock casts natively)", sock_pieces.all(
 		func(piece: MeshInstance3D) -> bool: return not piece.visible))
+	var before_queries := int(controller.get("_traced_queries"))
+	_frames(controller, 24)
+	check("native: only aircraft ownership is queried while field projections are disabled",
+		int(controller.get("_traced_queries")) - before_queries == 24 and controller.owns_aircraft())
+	check("native: capture does not wait for disabled field cues", controller.cues_settled())
 	built.policy.cues_shown = true
 	_frames(controller, 1)
+	check("handback: the projected cue needs fresh confirmation",
+		not controller.cues_settled() and not manager.suppressed.has(built.sock))
+	_frames(controller, 60)
+	check("handback: fresh answers restore cue suppression", manager.suppressed.has(built.sock))
 	controller.yield_ownership()
 	check("yield: every mark is released and the cue shows", controller.marks.is_empty() and not manager.suppressed.has(built.sock))
 	check("yield: every proxy is hidden", (sock_pieces + flag_pieces).all(func(piece: Variant) -> bool:
