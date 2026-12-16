@@ -10,6 +10,7 @@ const Lighting := preload("res://render/lighting/lighting_profile.gd")
 const PreviewScript := preload("res://ui/workshop_preview.gd")
 const Activity := preload("res://vehicles/airship/airship_scene.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
 
 const REST := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -39,10 +40,54 @@ func _run() -> void:
 	_test_builds_and_paint()
 	_test_expected_presentation()
 	_test_activity_views_and_skin()
+	_test_rotors()
 	await _test_lighting()
 	await _test_preview()
 	print("airship presentation: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_rotors() -> void:
+	var previous: Dictionary = ShadowSettings.describe().requested
+	ShadowSettings.apply({"shadow_technique": "projected", "shadow_aircraft_cue": "vertical"})
+	var activity := Activity.new()
+	activity.enable_audio = false
+	activity.enable_world = false
+	root.add_child(activity)
+	var cue := activity.get_node("VehicleShadowCue")
+	var body := PackedFloat64Array(REST)
+	body[2] = -4.0
+	var controls := PackedFloat64Array()
+	controls.resize(10)
+	for skin: String in Catalog.SKIN_IDS:
+		if activity.skin_id != skin:
+			activity._swap_skin(skin)
+		var visual = activity.visual
+		controls.fill(0.0)
+		visual.pose(body, controls, 0.0)
+		cue._process(0.0)
+		var shadow := cue.carrier.get_node("ProjectedShadow") as Node
+		var tracked: bool = shadow.get("source") == visual.root
+		for key: String in visual.ROTOR_KEYS:
+			var pivot: Node3D = visual._bindings[key].node
+			tracked = tracked and shadow._parts.any(func(part: Dictionary) -> bool: return part.node == pivot)
+		_check(skin + " tracks all four shafts", tracked)
+		for speed: float in [0.125, -0.125, 0.25, 0.251, -0.25, -0.251, 0.0]:
+			for i in 4:
+				controls[i] = speed
+			var before: int = shadow.redraw_count
+			visual.pose(body, controls, 1.0 / 60.0)
+			cue._process(0.0)
+			var visible := absf(speed) > 0.25
+			var match_discs := true
+			for disc: MeshInstance3D in visual._discs:
+				var material := disc.material_override as StandardMaterial3D
+				match_discs = match_discs and disc.visible == visible and (material.albedo_color.a > 0.0) == visible
+			_check(skin + " blur at " + str(speed), match_discs)
+			if absf(speed) == 0.125 or visible:
+				_check(skin + " projects rotating blades at " + str(speed), shadow.redraw_count > before)
+	activity.free()
+	ShadowSettings.apply(previous)
 
 
 func _test_activity_views_and_skin() -> void:

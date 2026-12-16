@@ -5,6 +5,7 @@
 ## never call it load and allocate nothing extra.
 extends RefCounted
 
+const Projected := preload("res://render/projected_shadow.gd")
 const Frames := preload("res://render/frames.gd")
 const Catalog := preload("res://vehicles/airship/airship_catalog.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
@@ -89,6 +90,9 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 			return _refuse_build("Blimp binding axis is not a unit vector: " + key)
 		_bindings[key] = {node = node, rest = node.transform, axis = axis.normalized(), sign = float(binding.get("sign", 1.0))}
 	for key: String in ROTOR_KEYS:
+		# Blimp blades stay visible at speed. Track the entire shaft under
+		# its vector hinge, including when the blur is also visible.
+		_bindings[key].node.set_meta(Projected.ARTICULATED_META, true)
 		_discs.append(_make_disc(_bindings[key], presentation.get("disc_radius", {}).get(key, 0.09)))
 	active_skin = skin_id
 	return true
@@ -111,6 +115,7 @@ func _make_disc(binding: Dictionary, radius: float) -> MeshInstance3D:
 	mesh.bottom_radius = radius
 	mesh.height = 0.002
 	mesh.radial_segments = 32
+	disc.visible = false
 	disc.mesh = mesh
 	var material := StandardMaterial3D.new()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -142,8 +147,12 @@ func pose(body: PackedFloat64Array, continuous: PackedFloat64Array, frame_dt: fl
 		var n := continuous[i]
 		_phase[i] = fposmod(_phase[i] + TAU * FULL_SPEED_REV_S * n * frame_dt, TAU)
 		_turn(ROTOR_KEYS[i], _phase[i])
-		var material := _discs[i].material_override as StandardMaterial3D
-		material.albedo_color.a = clampf((absf(n) - 0.25) * 0.35, 0.0, 0.22)
+		var disc := _discs[i]
+		var alpha := clampf((absf(n) - 0.25) * 0.35, 0.0, 0.22)
+		if alpha > 0.0 or disc.visible:
+			var material := disc.material_override as StandardMaterial3D
+			material.albedo_color.a = alpha
+			disc.visible = alpha > 0.0
 	_follow_lights()
 
 
