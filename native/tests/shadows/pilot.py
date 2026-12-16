@@ -14,7 +14,7 @@ from flight import require
 from incidents import outcomes
 from recover_journal import recover
 from replay_trace import identity
-from window_pair import snapshot
+from window_pair import flight_adapter, render, snapshot
 
 
 def checkpoint_flight(keys, observe, settled):
@@ -41,6 +41,7 @@ def checkpoint_flight(keys, observe, settled):
     keys("key","Escape","keyup","Up")
     observe(r"^pilot_input=4 .* command=pause")
     held, saved = capture(6)
+    wreck_image = saved
     keys("key","r")
     observe(r"^rendered=\d+ input=8 run=2 branch=1 .* tick=0 ")
     reset = settled(saved)
@@ -81,7 +82,50 @@ def checkpoint_flight(keys, observe, settled):
             "intact restore or resume lost the saved flight")
     keys("key","r")
     observe(r"^rendered=\d+ input=24 run=5 branch=1 .* tick=0 ")
-    return held, restored, again
+    return (held, restored, again), (reset, wreck_image, saved)
+
+
+def replay_checkpoints(host, model, text, poses, screens, draws):
+    """Replay only sealed publications corresponding to observed checkpoint views."""
+    selected = (0, 8, 9, 10, 11, 13, 20, 21, 23, 24)
+    seen = {}
+    for line in text.splitlines():
+        if line.startswith("rendered="):
+            row = dict(word.split("=") for word in line.split())
+            seen.setdefault(int(row["input"]), row)
+    frames, batches = [], []
+    available = iter(poses)
+    for request in selected:
+        row = seen[request]
+        key = [row[name] for name in ("input", "run", "branch", "operation", "tick")]
+        for pose in available:
+            fields = pose.split()
+            if fields[1:6] != key:
+                continue
+            if "visual_frame" in row and (not fields[0].startswith("STIKV") or
+                    fields[6][1:].split(":")[0] != row["visual_frame"]):
+                continue
+            frames.append(pose+"\n")
+            batches.append(int(draws[row["rendered"]]["eye_draws"])-1)
+            break
+        else:
+            raise ValueError(f"unmatched keyboard publication {request}")
+    adapter = flight_adapter(text, "vk")
+
+    def compare(mode):
+        with TemporaryDirectory() as directory:
+            images = render(Path(directory), host, model, mode, frames, ["--present"],
+                            [r == 10 for r in selected], batches, adapter)
+        require(images[0] == images[1] == images[5] == images[6] == images[9] and
+                images[2] == images[3] and len(set(images)) == 5,
+                f"{mode} changed a hold or froze after resume")
+        return images
+
+    hard = compare("flight-contact-mesh")
+    require((hard[0], hard[2], hard[7]) == screens, "journal differs from held keyboard images")
+    off = compare("flight-off-mesh")
+    require(all(a != b for a, b in zip(hard, off)), "missing keyboard shadow difference")
+    print("PASS keyboard checkpoint images, 10 Hard/Off pairs")
 
 
 def exercise(host, model, producer, xdo):
@@ -228,7 +272,7 @@ def exercise(host, model, producer, xdo):
                 reader = threading.Thread(target=drain, args=(viewer,log,events), daemon=True)
                 reader.start()
                 try:
-                    held, restored, again = checkpoint_flight(keys, observe, settled)
+                    (held, restored, again), screens = checkpoint_flight(keys, observe, settled)
                     keys("key","q")
                     require(viewer.wait(timeout=10)==0, "checkpoint viewer failed to exit")
                 finally:
@@ -238,7 +282,9 @@ def exercise(host, model, producer, xdo):
                     print("".join(log))
             text = "".join(log)
             history = outcomes(text)
-            require(recover(producer,digest,checkpoint.read_bytes(),text)==(len(history),int(history[-1][8]),0),
+            poses = []
+            require(recover(producer,digest,checkpoint.read_bytes(),text,publications=poses)==
+                    (len(history),int(history[-1][8]),0),
                     "checkpoint journal mismatch")
             require([row[4] for row in history if row[3]=="command"]==
                     ["accepted","commit","commit","accepted","accepted","redraw","redraw","commit","commit","redraw",
@@ -257,6 +303,7 @@ def exercise(host, model, producer, xdo):
                     reused["ground_draws"]==reused["caster_draws"]=="0" and
                     "PASS " in text and not re.search("FAIL |VUID-|SYNC-HAZARD|Validation Error", text),
                     "stale depth after keyboard restore")
+            replay_checkpoints(host, model, text, poses, screens, draws)
 
             # Interrupt the viewer while a held key is still being sampled.
             # Only use bytes that were already present before termination.

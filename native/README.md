@@ -575,6 +575,12 @@ Join `pilot_input` to `input` in the rendered receipt, then the same submission 
 
 A pending frame that takes 350 ms without completing the display check pauses the pilot, even if the window continues to service events. Each retry belongs to the original frame. Once the picture returns, press P to resume. The [stall test](tests/shadows/pilot_hold.cpp) checks that a real producer stops sampling the held keys, rejects early starts and waits for a new key after recovery.
 
+#### Keyboard checkpoint replay
+
+On Linux run `ctest --test-dir "$build" -V -R '^shadow_vk_pilot$'`. After the 24-command run, [recover](tests/shadows/recover_journal.py) the sealed publications and verify the full history against the producer report. [Select ten settled or advancing endpoints](tests/shadows/pilot.py) by request, run, branch, operation, tick and wreck frame. Include the first rendered motion after each resume. Replay them with runway projection and Off in separate Xvfb displays on the same adapter. Require the Hard images of the reset, saved wreck and saved aircraft to reproduce their live keyboard snapshots. Check depth reuse, motion and resets in each arm. Off must issue zero caster draws and change the color in all ten pairs.
+
+16 December 2026 · 1a.1–1a.3 · [Input digest](#regression-evidence) `adabe207d6f8ba8c88d40bfef8fd108e6c4a06f8ccfacd0be6108256021aaeb3`. Three installed Vulkan runs on Uranio passed at 1920×1080. Each included a separate interrupted flight. The [Metal moving session](#articulated-runway-recovery) uses scripted input. Physical keyboard timing, panel response and replay of interrupted display history remain open.
+
 ### Restoring the Metal window
 
 The keyboard window and `--resume-window` drain drawable and command references before waiting for display feedback. A held layer can otherwise withhold the callback for a discarded drawable. A callback with time zero retires that drawable as `unpresented` and retries the eye pass up to six times. The frozen stamp, camera, mesh and depth sources remain unchanged. Only a new drawable with a strictly increasing positive time confirms presentation. An expired callback, identity mismatch or exhausted retry budget fails. The strict `--window`, `--present` and `--overlap` comparisons still reject any discarded flight frame.

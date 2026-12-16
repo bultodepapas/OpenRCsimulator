@@ -6,7 +6,7 @@ from flight import require
 from replay_trace import history, match_publications, regenerate
 
 
-def recover(program, digest, data, report=None, *, observed_through_seal=None):
+def recover(program, digest, data, report=None, *, observed_through_seal=None, publications=None):
     """Optionally require receipt through the last publication in the sealed prefix."""
     # Ignore an unterminated line and any unsealed tail. Never skip a damaged
     # batch in the middle to resume at a later synchronization marker.
@@ -57,6 +57,8 @@ def recover(program, digest, data, report=None, *, observed_through_seal=None):
             "different recovered decision, incident or state")
     if observed_through_seal is not None:
         match_publications(poses,rows,observed_through_seal)
+    if publications is not None:
+        publications.extend(poses)
     return count, int(rows[-1][8]), len(data)-sum(len(line)+1 for line in complete[:end+1])
 
 
