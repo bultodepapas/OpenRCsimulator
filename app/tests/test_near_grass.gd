@@ -161,7 +161,9 @@ func _test_blade_mesh() -> void:
 
 
 func _test_standalone_build() -> void:
-	var globals_before: Array = RenderingServer.global_shader_parameter_get_list()
+	# The real renderer only exposes the uniform list to the editor.
+	var dummy := DisplayServer.get_name() == "headless"
+	var globals_before: Array = RenderingServer.global_shader_parameter_get_list() if dummy else []
 	var ground: ShaderMaterial = Ground.grass_material()
 	ground.set_shader_parameter("tile_m", 2.375) # nondefault scale must reach every fallback chunk
 	var grass: Node3D = NearGrass.build(_field, ground)
@@ -169,10 +171,13 @@ func _test_standalone_build() -> void:
 		var material: ShaderMaterial = chunk.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 		_check("fallback grass inherits its ground's turf scale", material.get_shader_parameter("tile_m")
 			== ground.get_shader_parameter("tile_m"))
-	var globals_after: Array = RenderingServer.global_shader_parameter_get_list()
-	_check("standalone grass build registers sim_clock and wind_vec once",
-		globals_after.count(&"sim_clock") == 1 and globals_after.count(&"wind_vec") == 1
-		and globals_after.count(&"sim_clock") >= globals_before.count(&"sim_clock"))
+	if dummy:
+		var globals_after: Array = RenderingServer.global_shader_parameter_get_list()
+		_check("standalone grass build registers sim_clock and wind_vec once",
+			globals_after.count(&"sim_clock") == 1 and globals_after.count(&"wind_vec") == 1
+			and globals_after.count(&"sim_clock") >= globals_before.count(&"sim_clock"))
+	else:
+		_check("standalone grass registers the shader clock", NearGrass.ShaderClock._registered)
 	_check("standalone build has no physics or simulation nodes", _count_colliders(grass) == 0)
 	grass.free()
 
@@ -184,6 +189,19 @@ func _test_default_chunks_and_clearance() -> void:
 	_check("default build clips data into at most four MultiMesh chunks", chunks.size() <= 4 and not chunks.is_empty(), str(chunks.size()))
 	_check("default build stays within 42,000 blade triangles", primitive_count <= GRASS_COUNT * BLADES_PER_CLUMP, str(primitive_count))
 	_check("all grass chunks disable shadow casting", _shadows_off(chunks))
+	var layout := NearGrass.clipped_chunks(_field, _rows)
+	for chunk in chunks:
+		var bounds := chunk.custom_aabb
+		var material := chunk.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+		_check("fallback shader shares the batch fade distance", material.get_shader_parameter("fade_end_m") == 30.0)
+		if DisplayServer.get_name() == "headless" and not chunk.multimesh.get_aabb().has_volume():
+			_check("missing renderer bounds disable range culling", chunk.visibility_range_end == 0.0)
+			continue
+		var safe := chunk.visibility_range_end > 30.0 and chunk.visibility_range_end < 60.0
+		for point: Array in layout[int(chunk.name.trim_prefix("grass_"))]:
+			var origin := Frames.ned_to_render([point[0], point[1], 0.0])
+			safe = safe and bounds.get_center().distance_to(origin) + 30.0 < chunk.visibility_range_end
+		_check("batch stays visible until every clump fades, then culls by 60 m", safe, str(chunk.visibility_range_end))
 	_check("default build contains exactly the accepted field centers", _build_matches_field(grass, _field), str(grass.get_meta("clumps", -1)))
 	_check("every default clump and wind footprint clears runway and mown rectangles",
 		_build_has_surface_clearance(grass, _field, NearGrass.clump_mesh()), "minimum renderer clearance is 0.4 m")

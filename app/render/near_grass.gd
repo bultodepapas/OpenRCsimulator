@@ -237,6 +237,7 @@ static func build(field: Dictionary, ground: ShaderMaterial, exclusions: Array =
 	ShaderClock.register() # standalone field builds must work without main.gd's environment setup
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = SHADER
+	material.set_shader_parameter("fade_end_m", RADIUS_M)
 	result.set_meta("lighting_material", material)
 	for uniform: Dictionary in SHADER.get_shader_uniform_list():
 		var parameter: StringName = StringName(uniform.name)
@@ -268,7 +269,12 @@ static func build(field: Dictionary, ground: ShaderMaterial, exclusions: Array =
 		node.name = "grass_%d" % k
 		node.multimesh = mm
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.custom_aabb = mm.get_aabb().grow(0.05) # bounded 0.035 m wind sway; fade only shrinks the mesh
+		var bounds := mm.get_aabb()
+		node.custom_aabb = bounds.grow(0.05) # bounded 0.035 m wind sway; fade only shrinks the mesh
+		# Every clump root lies in the unscaled batch bounds. Beyond this
+		# sphere even the nearest root is fully collapsed for that camera.
+		if bounds.has_volume():
+			node.visibility_range_end = RADIUS_M + 0.5 * node.custom_aabb.size.length() + 0.1
 		result.add_child(node)
 		total += points.size()
 	result.set_meta("clumps", total)
