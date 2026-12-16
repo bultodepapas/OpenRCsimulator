@@ -175,7 +175,8 @@ inline Vec3 rotate(const Quat &q, const Vec3 &v) {
 inline bool finite(const Vec3 &a) {
 	return std::isfinite(a[0]) && std::isfinite(a[1]) && std::isfinite(a[2]);
 }
-inline bool finite(const Vec14 &a) {
+template <std::size_t N>
+inline bool finite(const std::array<double, N> &a) {
 	for (double value : a) {
 		if (!std::isfinite(value)) return false;
 	}
@@ -1043,7 +1044,13 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 	result.energy_j = calculate_energy
 		? energy(state, m, hub_kinetic, total_rotor_kinetic, gravity_potential, spring_energy, tire_energy, hull_energy)
 		: 0.0;
-	if (!std::isfinite(result.energy_j) || !finite(result.generalized_acceleration)) {
+	// A derivative-only stage must reject the same channels as the public evaluator.
+	if (!std::isfinite(result.energy_j) || !finite(result.generalized_acceleration) ||
+			!std::isfinite(result.steering_acceleration_rad_per_s2) || !finite(result.suspension_force_n) ||
+			!finite(result.wheel_load_n) || !finite(result.wheel_longitudinal_force_n) ||
+			!finite(result.wheel_lateral_force_n) || !finite(result.wheel_brake_torque_n_m) ||
+			!finite(result.wheel_slip_ratio) || !finite(result.wheel_slip_angle_rad) ||
+			!finite(result.wheel_slip_speed_m_per_s)) {
 		result.error = "Evaluation result became non-finite";
 		return false;
 	}

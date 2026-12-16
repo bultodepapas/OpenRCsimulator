@@ -14507,3 +14507,24 @@ msgstr "开始进近前，请松开飞行控制键。"
 
 msgid "You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier."
 msgstr "接地前的下降率为 %.1f 米/秒。下次请提前减小下降率。"
+
+msgid "Off (fixed scale)"
+msgstr "关闭（固定比例）"
+
+msgid "%d FPS (recommended)"
+msgstr "%d FPS（推荐）"
+
+msgid "3D scale stays at %d%%. Choose an FPS target to let it adjust in flight."
+msgstr "3D 渲染比例固定为 %d%%。选择目标帧率后，飞行时将自动调整比例。"
+
+msgid "In flight, the 3D scale adjusts up to %d%% to target %d FPS."
+msgstr "飞行时会自动调整 3D 渲染比例，最高为 %d%%，以尽量保持 %d FPS。"
+
+msgid "30 FPS favors detail. 60 FPS favors smoother motion."
+msgstr "30 FPS 优先保留细节，60 FPS 优先保证流畅度。"
+
+msgid "Automatic targets %d FPS with a maximum 3D scale of %d%%. Change this in Display."
+msgstr "自动设置的目标为 %d FPS，3D 渲染比例上限为 %d%%。可在“显示”中更改。"
+
+msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
+msgstr "已选择启用动态分辨率的轻量画质设置。可在“设置 > 显示”中更改目标帧率。"

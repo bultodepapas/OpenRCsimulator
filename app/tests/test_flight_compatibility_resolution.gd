@@ -91,6 +91,7 @@ func _run() -> void:
 	_test_pacing()
 	_test_changing_load()
 	_test_rejected_level()
+	_test_full_resolution()
 	_view.queue_free()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
@@ -194,7 +195,7 @@ func _until_reason(reason: String, limit: int, period: int) -> void:
 		_frames(1, period)
 		if _reason() == reason:
 			return
-	_check("expected a bounded transition to " + reason, false)
+	_check("expected %s within %d draws at %d us, got %s" % [reason, limit, period, _reason()], false)
 
 
 func _test_rejected_level() -> void:
@@ -281,6 +282,20 @@ func _test_pacing() -> void:
 		_frames(18 * fps, period)
 		_check("%d FPS cap allows one verified recovery at target" % fps, _at(0.75))
 		_controller.stop(_view)
+	Engine.max_fps = 30
+	_start(1.0)
+	_frames(180, 34_500)
+	_check("matching cap keeps the wider timing tolerance", _at(1.0))
+	_until_reason("testing_lower_scale", 120, 41_000)
+	_until_reason("trial_kept", 70, 33_333)
+	_until_reason("testing_higher_scale", 400, 33_333)
+	_check("capped recovery goes straight to the proven native size", _at(1.0))
+	_controller.stop(_view)
+	Engine.max_fps = 35
+	_start(1.0)
+	_frames(1, 29_000)
+	_check("a nearby limiter cannot strand the player below native", _at(1.0))
+	_controller.stop(_view)
 	Engine.max_fps = cap
 
 
@@ -333,6 +348,64 @@ func _test_changing_load() -> void:
 		_frames(1, 36_000 if i % 3 == 0 else 25_000)
 	_check("one late frame per three with an on-budget mean cannot drive a reduction",
 		_at(0.75) and _reason() == "holding")
+	_controller.stop(_view)
+
+
+func _test_full_resolution() -> void:
+	_start(1.0)
+	_frames(1, 32_000)
+	_check("an uncapped native ceiling starts one step below full size", _at(0.92))
+	_frames(1, 1_400_000)
+	_frames(115, 20_000)
+	_check("the first scaled draw does not consume settling time", _reason() == "warming")
+	_frames(200, 32_000)
+	_check("a useful intermediate size holds near budget", _at(0.92))
+	_until_reason("testing_higher_scale", 260, 20_000)
+	_check("clean headroom above 85 percent can return to native", _at(1.0))
+	_until_reason("recovery_no_headroom", 135, 40_000)
+	_frames(850, 16_000)
+	_check("a failed full-size probe still observes the long retry delay", _at(0.92))
+	_until_reason("testing_higher_scale", 880, 16_000)
+	_until_reason("trial_kept", 230, 20_000)
+	_check("a verified recovery reaches exactly 100 percent", _at(1.0) and _config.render_scale == 100)
+	_controller.stop(_view)
+
+	_start(1.0)
+	_until_reason("testing_higher_scale", 340, 20_000)
+	_until_reason("trial_kept", 230, 20_000)
+	_until_reason("testing_lower_scale", 130, 38_000)
+	_check("a mixed workload still tests a meaningful reduction", _at(0.85))
+	_until_reason("no_measured_gain", 65, 37_000)
+	_check("a failed direct drop restores full size", _at(1.0))
+	_controller.stop(_view)
+
+	_start(1.0)
+	_until_reason("testing_higher_scale", 340, 20_000)
+	_until_reason("trial_kept", 230, 20_000)
+	_until_reason("testing_lower_scale", 130, 46_000)
+	_check("large overruns retain the direct drop to 85 percent", _at(0.85))
+	_until_reason("trial_kept", 60, 32_000)
+	_until_reason("testing_higher_scale", 280, 20_000)
+	_check("recovery probes 92 percent before full size", _at(0.92))
+	_until_reason("trial_kept", 230, 20_000)
+	_until_reason("testing_higher_scale", 230, 20_000)
+	_check("a light scene can climb both upper steps", _at(1.0))
+	_controller.stop(_view)
+
+	_start(1.0)
+	_frames(160, 32_000)
+	_controller.stop(_view)
+	_check("suspension restores the saved native ceiling", _at(1.0))
+
+	_start(1.0)
+	_frames(1, 20_000)
+	_frames(1, 12_000_000, 0)
+	_check("a missing first draw still expires", _reason() == "insufficient_coverage")
+	_controller.stop(_view)
+
+	_start(0.85)
+	_frames(1300, 16_000)
+	_check("a lower user ceiling remains binding even with ample headroom", _at(0.85))
 	_controller.stop(_view)
 
 

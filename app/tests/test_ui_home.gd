@@ -80,6 +80,9 @@ func _run() -> void:
 	await ui.settle()
 	_check("Home shows basic graphics guidance alongside other notices", home.basic_graphics_notice.is_visible_in_tree()
 		and home.basic_graphics_notice.text.contains("Settings > Graphics") and home.note_label.text == "Session status")
+	home.set_basic_graphics_notice(true, false, true)
+	_check("Home points adaptive users to the FPS target", home.basic_graphics_notice.text.contains("Settings > Display")
+		and home.basic_graphics_notice.text.contains("FPS"))
 	home.set_basic_graphics_notice(false)
 	home.set_note("")
 	var scene: Node3D = app.home_scene

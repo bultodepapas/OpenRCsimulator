@@ -166,6 +166,26 @@ func _test_braking_checkpoint_events() -> void:
 	_check("checkpoint with a braking-distance event is restorable",
 		braking_event_seen and not expected_checkpoint.is_empty()
 		and source.can_restore_checkpoint(expected_checkpoint))
+	var corrupt_values := expected_checkpoint.duplicate(true)
+	corrupt_values.event_values_f64_base64 = "AAAA"
+	corrupt_values.checkpoint_sha256 = source._checkpoint_hash(corrupt_values)
+	_check("rehashed truncated event measurements are rejected", not source.can_restore_checkpoint(corrupt_values))
+	var boundary := expected_checkpoint.duplicate(true)
+	var threshold := 0.5000000000000001
+	for event: Dictionary in boundary.event_tape:
+		if event.type == "braking_distance":
+			event.initial_speed_m_per_s = threshold
+	boundary.event_values_f64_base64 = source._base64_bytes(PackedFloat64Array(
+		source._event_values(boundary.event_tape, boundary.braking_run)).to_byte_array())
+	for event: Dictionary in boundary.event_tape:
+		if event.type == "braking_distance":
+			event.initial_speed_m_per_s = 0.5
+	boundary.event_tape_sha256 = source._hash_variant(boundary.event_tape)
+	boundary.checkpoint_sha256 = source._checkpoint_hash(boundary)
+	_check("braking threshold uses exact bytes when the JSON mirror rounds down", source.can_restore_checkpoint(boundary))
+	boundary.erase("event_values_f64_base64")
+	boundary.checkpoint_sha256 = source._checkpoint_hash(boundary)
+	_check("legacy JSON still rejects an exact 0.5 m/s braking start", not source.can_restore_checkpoint(boundary))
 	var out_of_range_event_checkpoint: Dictionary = expected_checkpoint.duplicate(true)
 	var out_of_range_events: Array = out_of_range_event_checkpoint.event_tape.duplicate(true)
 	var changed_event := false
@@ -190,12 +210,13 @@ func _test_braking_checkpoint_events() -> void:
 		not extra_field_events.is_empty() and not source.can_restore_checkpoint(extra_field_checkpoint))
 	var fork = Session.new()
 	var fork_prepared: bool = fork.prepare_default()
-	var restored := fork_prepared and fork.restore_checkpoint(expected_checkpoint)
-	_check("braking checkpoint restores exact state, damage, controls, and event count", restored
+	var roundtrip: Variant = JSON.parse_string(JSON.stringify(expected_checkpoint, "", true, true))
+	var restored := fork_prepared and fork.restore_checkpoint(roundtrip)
+	_check("braking checkpoint restores exact state, damage, controls, and events", restored
 		and _arrays_equal(fork.state_snapshot(), expected_state)
 		and _arrays_equal(fork.damage_snapshot(), expected_damage)
 		and _arrays_equal(fork.control_tape_snapshot(), expected_tape)
-		and fork.event_tape_snapshot().size() == braking_events.size())
+		and fork.event_tape_snapshot() == braking_events)
 	var replayed := restored and fork.replay(expected_tape)
 	_check("braking-distance event survives exact replay", replayed
 		and _arrays_equal(fork.state_snapshot(), expected_state)

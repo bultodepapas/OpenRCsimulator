@@ -171,6 +171,43 @@ class RenderingEvidenceTests(unittest.TestCase):
                 trace[4]["status"]["window"] = dict(rejected, **changes)
                 self.assertTrue(_dynamic_resolution_problem(phase, manifest))
 
+    def test_native_cadence_ladder_and_large_drop(self):
+        manifest = dict(resolution=[1920, 1080], dynamic_resolution_source="rendered_frame_interval",
+                        dynamic_resolution_fps=30, render_scale=100)
+
+        def problem(reason, sampled, configured, period, version=2, **trial):
+            window = dict(version=2, scale=sampled, accepted=100, accepted_usec=100 * period, discarded=0,
+                          discarded_usec=0, elapsed_usec=100 * period, p75_usec=period, mean_usec=period,
+                          draw_fps=1_000_000 / period, excess_ratio=max(0, 1 - 1_000_000 / (30 * period)), **trial)
+            status = dict(state="observing", target_fps=30, session_id=7, source="rendered_frame_interval",
+                          saved_ceiling=manifest["render_scale"] / 100, configured_scale=configured,
+                          output_size=manifest["resolution"], observed_usec=0, draw_count=1, reason=reason, window=window)
+            if version is not None:
+                status["ladder_version"] = version
+            scale = dict(scale=configured, bilinear=True)
+            first = dict(phase_id="flight", observed_usec=0, status=status, flight_3d_scaling=scale)
+            end = dict(draw_count=101, engine_draw_count=101, observed_usec=4_000_000, flight_3d_scaling=scale)
+            phase = dict(id="flight", start_usec=0, end_usec=4_000_000, start_drawn=0, rendered=True,
+                         dynamic_resolution_session_id=7, dynamic_resolution=[first], dynamic_resolution_end=end)
+            return _dynamic_resolution_problem(phase, manifest)
+
+        self.assertEqual(problem("testing_lower_scale", 1.0, 0.85, 34_500, version=None), "")
+        self.assertTrue(problem("holding", 0.92, 0.92, 32_000, version=None))
+        self.assertTrue(problem("holding", 1.0, 1.0, 32_000, version=3))
+        self.assertEqual(problem("testing_lower_scale", 1.0, 0.92, 34_500), "")
+        self.assertTrue(problem("testing_lower_scale", 1.0, 0.85, 34_500))
+        self.assertEqual(problem("testing_lower_scale", 1.0, 0.85, 38_000), "")
+        self.assertTrue(problem("testing_higher_scale", 0.85, 1.0, 20_000))
+        self.assertEqual(problem("testing_higher_scale", 0.92, 1.0, 20_000), "")
+        trial = dict(trial_from=1.0, reference_usec=38_000, reference_mean_usec=38_000)
+        self.assertEqual(problem("trial_kept", 0.85, 0.85, 34_000, **trial), "")
+        self.assertEqual(problem("no_measured_gain", 0.85, 1.0, 37_000, **trial), "")
+        trial["reference_mean_usec"] = 34_500
+        self.assertTrue(problem("trial_kept", 0.85, 0.85, 32_000, **trial))
+        self.assertTrue(problem("no_measured_gain", 0.85, 1.0, 37_000, **trial))
+        manifest["render_scale"] = 85
+        self.assertTrue(problem("holding", 0.92, 0.92, 32_000))
+
     def test_cadence_decisions_distinguish_sampled_and_requested_scales(self):
         from analysis import _cadence_decision
         levels = [0.67, 0.75, 0.85, 1.0]

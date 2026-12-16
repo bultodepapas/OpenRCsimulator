@@ -31,6 +31,10 @@ const STATE_LAYOUT := [
 ]
 
 
+## Completed native engine updates, independent of body acceptance.
+static var native_midpoint_steps := 0
+
+
 ## Preserve the active body backend identity while pinning this adapter's source
 ## into the composite source digest. The base native extension is still used for
 ## body evaluations, but it only ever receives 31 state values.
@@ -103,16 +107,41 @@ static func step(
 	# neutral power; the owning UI maps its reverse input to the brake control.
 	var throttle := float(controls["throttle"]) if not bool(controls["reverse"]) else 0.0
 	var wheel_speed := _mean_wheel_speed(state)
+	var native := VehicleDynamics.native_method(&"nitro_midpoint")
+	var power: PackedFloat64Array
+	if native != null:
+		power = native.call("nitro_midpoint", model.powertrain, state[ENGINE_SPEED], state[FUEL_MASS],
+			throttle, controls.reverse, wheel_speed, dt, model.wheel_spin_inertia_kg_m2)
+		if power.size() != 3 or not _finite_array(power):
+			return PackedFloat64Array()
+		native_midpoint_steps += 1
+	else:
+		power = _midpoint(state, model, throttle, controls.reverse, wheel_speed, dt)
+	var torque := power[2]
+	var body_model := _body_model_with_drive_torque(model, torque)
+	var body_controls := _body_controls(controls, torque > 0.0,
+		float(model.get("suspension_preload_n", 0.0)), minf(0.0, torque))
+	var body_next := VehicleDynamics.step(_body_state(state), body_model, body_controls, dt, road)
+	if body_next.size() != BODY_STATE_SIZE:
+		return PackedFloat64Array()
+	body_next.append(power[0])
+	body_next.append(power[1])
+	return body_next if _finite_array(body_next) else PackedFloat64Array()
+
+
+## Reference midpoint returns engine speed, remaining fuel and signed total wheel torque.
+static func _midpoint(state: PackedFloat64Array, model: Dictionary, throttle: float,
+		reverse: bool, wheel_speed: float, dt: float) -> PackedFloat64Array:
 	var initial_rates := _engine_rates(
 		state[ENGINE_SPEED], state[FUEL_MASS], throttle, wheel_speed,
-		model.powertrain, not bool(controls["reverse"]), state[FUEL_MASS] / dt, dt,
+		model.powertrain, not reverse, state[FUEL_MASS] / dt, dt,
 		float(model.wheel_spin_inertia_kg_m2),
 	)
 	var middle_speed := clampf(state[ENGINE_SPEED] + 0.5 * dt * float(initial_rates.speed_rate_rad_s2), 0.0, float(model.powertrain.engine_max_speed_rad_s))
 	var middle_fuel := maxf(0.0, state[FUEL_MASS] - 0.5 * dt * float(initial_rates.fuel_flow_kg_per_s))
 	var middle_rates := _engine_rates(
 		middle_speed, middle_fuel, throttle, wheel_speed,
-		model.powertrain, not bool(controls["reverse"]), state[FUEL_MASS] / dt, dt,
+		model.powertrain, not reverse, state[FUEL_MASS] / dt, dt,
 		float(model.wheel_spin_inertia_kg_m2),
 	)
 	var engine_speed_next := clampf(
@@ -122,23 +151,7 @@ static func step(
 	)
 	var fuel_flow := minf(float(middle_rates.fuel_flow_kg_per_s), state[FUEL_MASS] / dt)
 	var fuel_next := maxf(0.0, state[FUEL_MASS] - fuel_flow * dt)
-	var body_model := _body_model_with_drive_torque(model, float(middle_rates.wheel_drive_torque_nm))
-	var body_controls := _body_controls(
-		controls,
-		float(middle_rates.wheel_drive_torque_nm) > 0.0,
-		float(model.get("suspension_preload_n", 0.0)),
-		minf(0.0, float(middle_rates.wheel_drive_torque_nm)),
-	)
-	var body_next: PackedFloat64Array = VehicleDynamics.step(_body_state(state), body_model, body_controls, dt, road)
-	if body_next.size() != BODY_STATE_SIZE:
-		return PackedFloat64Array()
-	var result := PackedFloat64Array()
-	result.resize(STATE_SIZE)
-	for index in BODY_STATE_SIZE:
-		result[index] = body_next[index]
-	result[ENGINE_SPEED] = engine_speed_next
-	result[FUEL_MASS] = fuel_next
-	return result if _finite_array(result) else PackedFloat64Array()
+	return PackedFloat64Array([engine_speed_next, fuel_next, middle_rates.wheel_drive_torque_nm])
 
 
 static func telemetry(
@@ -373,11 +386,7 @@ static func _mean_wheel_speed(state: PackedFloat64Array) -> float:
 static func _body_state(state: PackedFloat64Array) -> PackedFloat64Array:
 	if state.size() != STATE_SIZE:
 		return PackedFloat64Array()
-	var result := PackedFloat64Array()
-	result.resize(BODY_STATE_SIZE)
-	for index in BODY_STATE_SIZE:
-		result[index] = state[index]
-	return result
+	return state.slice(0, BODY_STATE_SIZE)
 
 
 static func _valid_model(model: Dictionary) -> bool:

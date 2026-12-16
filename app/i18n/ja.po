@@ -14558,3 +14558,24 @@ msgstr "進入を始める前に操縦キーを離してください。"
 
 msgid "You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier."
 msgstr "接地前の降下率は %.1f m/s でした。次はもう少し早く降下率を下げましょう。"
+
+msgid "Off (fixed scale)"
+msgstr "オフ（固定倍率）"
+
+msgid "%d FPS (recommended)"
+msgstr "%d FPS（推奨）"
+
+msgid "3D scale stays at %d%%. Choose an FPS target to let it adjust in flight."
+msgstr "3D倍率は%d%%で固定されます。目標FPSを選ぶと飛行中に自動調整されます。"
+
+msgid "In flight, the 3D scale adjusts up to %d%% to target %d FPS."
+msgstr "飛行中は3D倍率を最大%d%%まで調整し、%d FPSを目指します。"
+
+msgid "30 FPS favors detail. 60 FPS favors smoother motion."
+msgstr "30 FPSは細部の描写、60 FPSは動きの滑らかさを優先します。"
+
+msgid "Automatic targets %d FPS with a maximum 3D scale of %d%%. Change this in Display."
+msgstr "自動設定では目標を%d FPS、3D倍率の上限を%d%%に設定します。「画面」で変更できます。"
+
+msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
+msgstr "動的解像度を使う軽量なグラフィック設定を選択しました。目標FPSは「設定 > 画面」で変更できます。"

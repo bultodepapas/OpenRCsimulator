@@ -2,7 +2,7 @@
 
 VQ-07d / PT / UI · OpenRC Simulator main `a10ef84bb2bf40d9c6a7e4c9c28642ef433925ad` · [Implementation and improvement plan](../../../plans/dynamic-resolution.md)
 
-The audit through [Final assessment](#final-assessment) describes the pre-change build. The [implementation follow-up](#implementation-follow-up) records the first correction. The [low-end revision](#low-end-revision-on-primis) evaluates the stock option. The [game implementation review](#lessons-from-game-implementations) covers the subsequent retry and GPU changes.
+The audit through [Final assessment](#final-assessment) describes the pre-change build. The [implementation follow-up](#implementation-follow-up) records the first correction. The [low-end revision](#low-end-revision-on-primis) evaluates the stock option. The [game implementation review](#lessons-from-game-implementations) covers the subsequent retry and GPU changes. See the [six-vehicle screen](#six-vehicle-compatibility-comparison-on-primis) for the 75% comparison and the [upper-scale experiment](#upper-scale-experiment-on-primis) for a 100% ceiling.
 
 **Verdict.** The stock app can lower and restore 3D resolution on selected Compatibility devices. We verified both changes on an Intel UHD 630. On that same GPU, switching to stock Mobile/Vulkan eliminated adaptation. Stock Mobile/Metal on the M1 also used fixed resolution. The experimental engine supplied completed Vulkan frames on the Intel GPU. **No configuration in this audit passed a complete adaptive flight, readability and package comparison.**
 
@@ -360,3 +360,65 @@ The official Godot 4.8 beta 2 build (`cafc17a19`) on the same Intel device selec
 - Before the fixes, the added scenarios produced 12 failing cadence assertions (including dependent timeouts) and one GPU failure. The final checked run passed [95 cadence checks](../../../../app/tests/test_flight_compatibility_resolution.gd), the completed-frame policy suite and 31 timing-lease checks. Coverage includes one retry after clean headroom during continuous pilot tracking, ground-camera cuts, repeated zoom, missing draws, timeouts, partial recovery and a competing viewport owner. The [16 Python evidence tests](../../../../tools/godtest/test_rendering_evidence.py) include a rejected second reduction and later recovery. False gain claims, wrong rollback origins and incomplete evidence still fail validation.
 
 These checks exercised the candidate at `002a6d8eb` in isolated projects. The earlier aircraft circuits predate this revision. This series did not measure a pilot, physical display, packaged build, sustained power or a new complete flight. Retain the current hardware list and the fixed fallback.
+
+## Six-vehicle Compatibility comparison on Primis
+
+This short [GOD TEST](../../../../tools/godtest/PERFORMANCE_TOUR.md#dynamic-resolution-flight-comparisons) comparison asks whether the default 30 FPS controller helps on the UHD 630 relative to the **same 75% ceiling held fixed**. Neither mode caps the frame rate. Automatic graphics recommended 30 FPS and 75% on the actual adapter. The run profiles explicitly selected each treatment and left saved player settings alone.
+
+**Reproduction.** Primis CT 405, Linux x86-64, Mesa Intel UHD Graphics 630 (CFL GT2), Godot 4.8 beta 2 official, Compatibility/OpenGL, virtual Weston/Xwayland at 1920×1080. The source combines `793876eb7` with the activity admission changes in `2b9146e51` and installed Linux runtime extensions. GOD TEST recorded source digest `a38841b5e4faabb56f64e9e63fd11a499746460c94000a041025e7bb564ab151` and engine SHA-256 `34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564`.
+
+Run each case once per mode. Use the [activity scenarios](../../../../tools/godtest/README.md) with six seconds of motion for each car and eight seconds for the blimp. Use the stock track for the Bisonte, runway for the Nitro and airborne start for the blimp. Keep their chase cameras. For each aircraft, use a `smoke` manifest with the aircraft ID, airborne start, pilot view and the continuous phase list `startup, selection, loading, recover, recover, home, shutdown`. The pilot flies two successive stabilization segments. Keep Club Field, daytime, calm wind and seed 20261110. The common arguments are below. Change the target to 0 for the fixed control.
+
+```sh
+--graphics automatic --scene-detail low --sky classic --resolution 1920x1080 \
+  --window-mode borderless --rendering-method gl_compatibility --rendering-driver opengl3 \
+  --dynamic-resolution-source rendered_frame_interval --dynamic-resolution-fps 30 \
+  --render-scale 75 --vsync-mode disabled --max-fps 0
+```
+
+Alternate the order by vehicle, starting with adaptive on Bisonte, blimp and Corsair. Each launch has an isolated profile. A preliminary Bisonte run omitted the separate ground extension. It used reference physics and failed cadence coverage. Exclude it from both columns. The comparison uses the corrected frozen project for both treatments.
+
+**Reading the measurements.** Each cell lists **fixed → adaptive**. Count complete callback intervals wholly inside the motion segment, combining both consecutive recoveries for aircraft. FPS is the interval count divided by their total seconds. The full segment includes entry stalls. The second view starts two seconds after motion begins to separate initial settling. The p95, late counts and median physics callback bracket use this second view. Late means over 35 ms. The last column retains the worst interval from the full segment. Physics includes scene scripts and instrumentation. No physical monitor was connected.
+
+| Vehicle | Full motion FPS | After 2 s FPS | p95 ms | Late / total | Physics ms | Worst ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| MT8 Bisonte | 17.20 → 16.70 | 19.14 → 19.00 | 54.65 → 56.12 | 100/100 → 104/104 | 46.42 → 46.48 | 837.56 → 985.96 |
+| Nitro Monster Car 2 | 9.84 → 14.69 | 16.02 → 16.21 | 67.94 → 65.45 | 135/135 → 117/117 | 51.93 → 51.35 | 5396.40 → 927.86 |
+| 5 m blimp | 42.04 → 42.03 | 42.56 → 42.43 | 25.22 → 25.43 | 0/273 → 0/272 | 5.97 → 5.93 | 27.60 → 29.17 |
+| Extra 300 Electric | 68.77 → 70.02 | 69.43 → 70.90 | 17.69 → 17.73 | 5/1526 → 3/1528 | 2.90 → 2.84 | 664.23 → 688.63 |
+| F4U Corsair | 56.05 → 53.87 | 56.36 → 56.84 | 19.55 → 19.31 | 3/1303 → 4/1380 | 3.32 → 3.29 | 689.90 → 902.33 |
+| Avanti S jet | 56.07 → 56.33 | 56.05 → 56.28 | 19.27 → 19.38 | 2/1168 → 2/1166 | 3.26 → 3.30 | 684.47 → 680.10 |
+
+**Cars.** Both cars tried 67% and restored 75%. The Bisonte's raw mean and p75 improved by 2.9% and 4.0% during the lower trial. Both fell short of the required 5%. On the Nitro they worsened by 0.5% and 0.7%. Both cars spent more than the entire 33.33 ms budget in the median physics bracket alone. The initial 5.40 s Nitro stall with fixed resolution dominates its full-run average. Its adaptive counterpart also stalled before the scale change. Profile the [ground tick and entry stall](../../god-test/2026-12-03-three-host-frame-times.md) separately before lowering the graphics floor. The Bisonte covered 14.21 m and braked to 0.268 m/s in both runs. The Nitro covered 6.74 m and braked to 0.285 m/s in both.
+
+**Airship.** Both passes covered 17.02 m and kept at least 5.29 m ground clearance. The airship used its GDScript reference implementation. It maintained the 75% ceiling with no interval above 35 ms wholly inside the cruise.
+
+**Fixed wing.** All three aircraft used native physics and stayed at 75%. The adaptive Extra and Corsair had one and three unreliable windows respectively during initial stabilization. GOD TEST correctly excluded both full runs. Their numbers above are diagnostic only. Each second stabilization phase had five reliable adaptive windows, no interval over 35 ms and about five seconds of coverage. Fixed → adaptive FPS in those phases was 58.81 → 58.56 for the Extra, 54.71 → 55.12 for the Corsair and 55.22 → 54.98 for the Avanti. This separate check does not change the full-run verdicts.
+
+**Decision.** Keep the 30 FPS recommendation for recognized low-end Compatibility devices and retain saved overrides. The two cars avoided a sustained loss of detail when reducing resolution helped too little. The other vehicles had sufficient headroom at the ceiling. None of these six cases demonstrated a sustained adaptive FPS gain. The next priority is the car physics workload and the large entry stalls. The controller cannot recover time spent on those costs by drawing fewer pixels.
+
+All 12 cases completed without engine errors or loss of focus. Ten had valid data for a single-run screen. The paired manifests and effective graphics preferences matched after removing the target. The source, engine, backend and scenery identities matched within each pair. These short closed-loop passes do not establish statistical significance, native display pacing or aircraft readability.
+
+## Upper-scale experiment on Primis
+
+**VQ-07d, 2026-12-16.** Can an explicit 100% ceiling buy detail in light scenes while keeping a useful reduction under pressure? Repeat the previous 8 s blimp cruise and two consecutive Avanti S recovery phases with `--render-scale 100`. Use a 30 FPS target on both, then 60 on the jet. Keep the same 1920×1080 virtual Weston/Xwayland output, Compatibility/OpenGL, Native bilinear reconstruction, low detail, Classic sky, disabled VSync and no frame cap. Physics remained native for the jet and GDScript reference for the airship. Each launch used a private profile. These are short, ordered runs with different cache histories.
+
+**What failed.** In the original controller (source digest prefix `7e91d95e3a47`), the blimp held 100% at 29.22 FPS. The jet's 60 FPS attempt recorded a 9.30 s interval on its first 100% → 85% request and timed out. The 30 FPS jet run also lacked reliable initial coverage. A second candidate (`bb393d9b824c`) tried 92% for smaller misses above 102% of budget. The blimp hit a 1.99 s interval at that transition and restored 100%. The 60 FPS jet hit 1.22 s on its first 85% trial. Both comparisons were ineligible. The 30 FPS jet stayed at 100% and passed at 39.69 FPS. The smaller downstep did not solve the stall. The traces establish its timing, not a specific driver or shader cause.
+
+**Start scaled.** With the limiter open, try 92% at entry, then verify each increase. The first version (`fbad548772d0`) held 92% on the blimp at 32.63 FPS in motion. Its entry interval was 1.13 s. The jet reached 100% at the lower target and stepped down through 85%, 75% and 67% at the higher target. Both jet runs were ineligible. Their first scaled draws took 1.36 s and 0.93 s, leaving too little of the initial 2 s for the scene to settle. The final version starts that clock on the first new draw and keeps the existing coverage deadline, acceptance rules and raw frame stream.
+
+**Final candidate.** Source digest prefix `f716c1c4b01e5ce3`, controller SHA-256 prefix `c36ad60e4f71b88d`. The first timing column includes every interval tagged to motion, including the interval that crosses into the first pilot phase. The next column counts only intervals fully inside motion, following the six-vehicle comparison above. The p95 uses that second population. The final column includes the crossing interval. No frame cap, VSync or physical display was active.
+
+| Vehicle and target | 3D scale | FPS including entry | In-motion FPS | In-motion p95 ms | Worst ms | GOD TEST |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Blimp, 30 | 92% | 28.83 | 32.64 | 32.74 | 1144.47 | Valid |
+| Avanti, 30 | 92 → 100% | 38.38 | 39.57 | 27.55 | 733.88 | Valid |
+| Avanti, 60 | 92 → 85 → 75 → 67% | 50.55 | 53.32 | 21.79 | 1285.34 | Ineligible |
+
+The blimp again covered 17.02 m with at least 5.29 m ground clearance. Only one of 274 in-motion intervals exceeded 35 ms, versus 69 of 246 at the original 100% setting. Its entry cost erased that gain over the short run. On the jet at 30 FPS the controller requested 100% after 7.04 s and confirmed it after 11.06 s. The request coincided with a 324.82 ms frame. The last recovery phase held 100% at 38.38 FPS. The previous 75% screen delivered 42.03 FPS on the blimp and 56.33 FPS on the jet in motion. Raising the ceiling spends spare time on detail and can increase latency.
+
+**60 FPS diagnostic.** Three discarded intervals consumed 603.35 ms of the first 1620.34 ms window. GOD TEST correctly rejected the run. The controller later kept each reduction. Raw mean / p75 improved by 8.5% / 6.4%, 13.5% / 12.2% and 11.7% / 12.0% respectively in the local trial windows. The final five-second phase delivered 61.55 FPS at 67%, with p95 17.40 ms. This short phase cannot qualify the complete flight. All twelve launches finished without engine errors or lost focus. The final raw stream SHA-256 prefixes in table order are `06d63a861cc86cc9`, `d9c8b097ec7b93da` and `5451fbf1f5ba98de`.
+
+**Decision.** Keep the automatic 30 FPS / 75% recommendation. Offer the finer ladder through the existing 100% ceiling on eligible Compatibility devices. The controller can stay at 92% when the measured margin is too small to test full size, even if 100% might be affordable. See the [transition rules](../../../plans/dynamic-resolution.md#feedback-and-transition-contracts) for cap and VSync behavior. Before widening the default, isolate first-use costs, compare cold and warm transitions and inspect small aircraft on a physical display with VSync. No physical presentation or readability conclusion follows from these virtual runs.
+
+**Independent checks.** On the UHD 630 the [shader probe](../../../../research/performance/flight_resolution_audit.gd) verified 1920×1080 → 1766×993 → 1920×1080 with real draws and injected intervals. This checks pixel dimensions independently of GOD TEST's scale receipts. The optional real-time CPU delay control initially kept 67% after removing the delay when run after the VSync change. Running that control first, as in the original probe, restored 75% at 6.81 s with `workload_relief`. Both orders passed the upper grid checks. The delay control remains timing-sensitive. The checked run passed 112 controller checks, 31 timing-lease checks and the GPU policy test. The focused Python suite passed 89 tests. Rechecking the twelve archived traces with the working-tree reducer preserved all cadence verdicts.

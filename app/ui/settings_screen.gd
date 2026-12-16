@@ -120,6 +120,8 @@ var _msaa_picker: OptionButton
 ## GFX-IGPU-01: 3D render scale for Native reconstruction; available in every renderer.
 var _render_scale_picker: OptionButton
 var _dynamic_resolution_picker: OptionButton
+var _dynamic_resolution_caption: Label
+var _dynamic_resolution_help: Label
 var _reconstruction_picker: OptionButton
 var _reflex_picker: OptionButton
 var _reflex_poll_seconds := 0.0
@@ -364,9 +366,10 @@ func _build() -> void:
 	_add_row(display_page, "3D render scale", _render_scale_picker)
 	_dynamic_resolution_picker = _choice_picker("DynamicResolution", "dynamic_resolution_fps",
 		DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES)
-	var resolution_caption := "Dynamic resolution (experimental)" if FlightDynamicResolution.supports(get_viewport()) else "Dynamic resolution"
-	_add_row(display_page, resolution_caption, _dynamic_resolution_picker)
-
+	_dynamic_resolution_caption = _add_row(display_page, "Dynamic resolution", _dynamic_resolution_picker)
+	_dynamic_resolution_help = _label("", "SecondaryLabel", true)
+	_dynamic_resolution_help.name = "DynamicResolutionHelp"
+	display_page.add_child(_dynamic_resolution_help)
 
 	_scale_picker = OptionButton.new()
 	_scale_picker.name = "UiScale"
@@ -868,7 +871,7 @@ func _volume_text(level: float) -> String:
 	return tr("Muted") if level <= 0.0 else "%d%%" % roundi(level * 100.0)
 
 
-func _add_row(parent: Control, caption: String, input: Control) -> void:
+func _add_row(parent: Control, caption: String, input: Control) -> Label:
 	var row := BoxContainer.new()
 	row.vertical = _should_stack_rows()
 	row.add_theme_constant_override("separation", 12 if row.vertical else 20)
@@ -889,6 +892,7 @@ func _add_row(parent: Control, caption: String, input: Control) -> void:
 		_localized_controls.append({"control": input, "source": caption, "property": "accessibility_name"})
 	parent.add_child(row)
 	_rows.append(row)
+	return label
 
 
 func _reveal_focused_control() -> void:
@@ -974,8 +978,8 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"max_fps": return tr("Unlimited") if value == 0 else "%d FPS" % int(value)
 		"vsync_mode": return tr("On") if value == "enabled" else tr("Off")
 		"msaa_3d": return tr("Off") if value == 0 else "%d×" % (1 << int(value))
-		"render_scale": return tr("Native") if int(value) == 100 else "%d %%" % int(value)
-		"dynamic_resolution_fps": return tr("Off") if int(value) == 0 else "%d FPS" % int(value)
+		"render_scale": return tr("Native") + " (100%)" if int(value) == 100 else "%d %%" % int(value)
+		"dynamic_resolution_fps": return tr("Off (fixed scale)") if int(value) == 0 else "%d FPS" % int(value)
 		"reconstruction": return {auto = tr("Auto"), native = tr("Native"),
 			fsr2_native = tr("FSR2 · Native AA"), fsr2_85 = tr("FSR2 · 85%"), fsr2_quality = tr("FSR2 · Quality"),
 			fsr2_balanced = tr("FSR2 · Balanced"), fsr2_performance = tr("FSR2 · Performance"),
@@ -1419,6 +1423,8 @@ func _refresh_graphics_info() -> void:
 	var selected_lights := str(_draft.scene_lights)
 	var effective_lights := SceneLightPolicy.effective_level(selected_lights)
 	var detail := summary
+	if _draft.dynamic_resolution_fps > 0:
+		detail += "\n" + _dynamic_resolution_caption.text + " · " + _dynamic_resolution_picker.text
 	if effective_lights == 0:
 		detail += "\n" + tr("This session uses the original scene lighting.")
 	elif _draft.aircraft_lighting_quality_source != "inherited" and _draft.aircraft_lighting_quality == "low":
@@ -1481,6 +1487,10 @@ func _automatic_graphics_text() -> String:
 		"extrapolated": "extrapolated from a measured GPU"}.get(str(summary.estimate), "GPU not in the table")
 	var text := tr("Automatic for this GPU: %s mode, %s scene detail.") % [
 		tr("High") if summary.mode == "high" else tr("Standard"), tr(str(summary.scene_detail).capitalize())]
+	var recommended := DisplayPreferences.first_run_defaults
+	if int(recommended.get("dynamic_resolution_fps", 0)) > 0:
+		text += "\n" + tr("Automatic targets %d FPS with a maximum 3D scale of %d%%. Change this in Display.") % [
+			recommended.dynamic_resolution_fps, recommended.get("render_scale", 100)]
 	text += "\n" + tr("GPU estimate: %s.") % tr(estimate)
 	if AutoCalibration.retry_delayed(str(report.inputs.adapter), str(report.inputs.rendering_method),
 			int(workload.get("pixels", 0)), workload):
@@ -1876,6 +1886,9 @@ func _sync_reconstruction_controls(capabilities_override: Dictionary = {}) -> vo
 func _sync_dynamic_resolution_controls(viewport: Viewport, policy: Dictionary) -> void:
 	var reason := ""
 	var completed_gpu := FlightDynamicResolution.supports(viewport)
+	# The viewport is only available after the settings screen enters the tree.
+	_dynamic_resolution_caption.text = tr("Dynamic resolution (experimental)") if completed_gpu else tr("Dynamic resolution")
+	_dynamic_resolution_picker.accessibility_name = _dynamic_resolution_caption.text
 	var compatibility := not completed_gpu and FlightDynamicResolution.supports_compatibility(viewport)
 	var floor_percent := FlightCompatibilityResolution.MIN_SCALE_PERCENT if compatibility else FlightDynamicResolution.MIN_SCALE_PERCENT
 	if not completed_gpu and not compatibility:
@@ -1891,11 +1904,14 @@ func _sync_dynamic_resolution_controls(viewport: Viewport, policy: Dictionary) -
 
 func _update_resolution_targets(viewport: Viewport, reason: String, compatibility: bool, refresh: float) -> void:
 	var selected := int(_draft.dynamic_resolution_fps)
+	var recommended := int(DisplayPreferences.first_run_defaults.get("dynamic_resolution_fps", 0))
+	var explanation := reason
 	var source := "rendered_frame_interval" if compatibility else "completed_gpu"
 	var method := tr("Draw intervals") if compatibility else tr("Completed GPU frames")
 	var hint := tr("%s. Flight target %s. Maximum 3D scale %d%%.") % [
 		method, _choice_caption("dynamic_resolution_fps", selected), int(_draft.render_scale)]
-	var any_target := false
+	var highest_available := 0
+	var first_blocker := ""
 	for index: int in _dynamic_resolution_picker.item_count:
 		var target := int(_dynamic_resolution_picker.get_item_metadata(index))
 		var blocker := reason
@@ -1907,14 +1923,32 @@ func _update_resolution_targets(viewport: Viewport, reason: String, compatibilit
 			elif limit == "target_exceeds_refresh_rate":
 				blocker = tr("This target exceeds the display refresh rate with VSync on.")
 		var unavailable := target > 0 and not blocker.is_empty()
-		any_target = any_target or (target > 0 and not unavailable)
 		var caption := _choice_caption("dynamic_resolution_fps", target)
+		if not unavailable:
+			highest_available = maxi(highest_available, target)
+			if target > 0 and target == recommended:
+				caption = tr("%d FPS (recommended)") % target
 		_dynamic_resolution_picker.set_item_disabled(index, unavailable)
 		_dynamic_resolution_picker.set_item_text(index, caption + (" — " + tr("Unavailable") if unavailable else ""))
 		_dynamic_resolution_picker.set_item_tooltip(index, blocker if unavailable else "")
-		if selected == target and not blocker.is_empty():
-			hint = blocker
-	_dynamic_resolution_picker.disabled = not any_target and selected == 0
+		if unavailable and first_blocker.is_empty():
+			first_blocker = blocker
+		if unavailable and selected == target:
+			explanation = blocker
+	_dynamic_resolution_picker.disabled = highest_available == 0 and selected == 0
+	if _dynamic_resolution_picker.disabled:
+		explanation = first_blocker
+	if explanation.is_empty():
+		if selected == 0:
+			explanation = tr("3D scale stays at %d%%. Choose an FPS target to let it adjust in flight.") % _draft.render_scale
+		else:
+			explanation = tr("In flight, the 3D scale adjusts up to %d%% to target %d FPS.") % [_draft.render_scale, selected]
+		if highest_available >= 60:
+			explanation += " " + tr("30 FPS favors detail. 60 FPS favors smoother motion.")
+	else:
+		hint = explanation
+	_dynamic_resolution_help.text = explanation
+	_dynamic_resolution_picker.accessibility_description = explanation
 	if selected > 0 and reason.is_empty() and is_instance_valid(viewport):
 		var result: Dictionary = viewport.get_meta(FlightDynamicResolution.Policy.LAST_STATUS_META, {})
 		if result.get("target_fps") == selected and result.get("source") == source \

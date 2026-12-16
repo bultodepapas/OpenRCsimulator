@@ -1,0 +1,151 @@
+{
+  "date_utc": "2026-12-16",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "mode": "headless source editor, host-only ground extension",
+  "fixed_hz": 240,
+  "candidate_builds": {
+    "linux": {
+      "architecture": "x86_64",
+      "source_sha256": "0d1829f9e7ace395b1cadfb734d1125663dee6cd5f0de7c61aa6a06e2218ade1",
+      "toolchain_sha256": "bf9116708c7ce910029225e26ce544d63c46c83f4643d23ddf4324144995a072",
+      "binary_sha256": "ba13781a40f547357c5adb2725956d55f3e840b7e211a532d12d59d693cab145"
+    },
+    "macos": {
+      "architecture": "arm64",
+      "source_sha256": "0d1829f9e7ace395b1cadfb734d1125663dee6cd5f0de7c61aa6a06e2218ade1",
+      "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d",
+      "binary_sha256": "70e94a25a351babeb7d1e4069d96b20c2ed11d8b9d2778e89b6e03fb85d16643"
+    }
+  },
+  "timing_host": "Ángela, Apple M1",
+  "warmup_ticks": 60,
+  "probes": {
+    "bisonte": {
+      "trajectory_sha256": "6312bd798235e5bf554e9f3ed8d4b04fb578b5aa853c99ed85205649b91e7def",
+      "measured_ticks": 480,
+      "friction_sweep_cap_hits": 0,
+      "observed_maximum_friction_sweeps": 59,
+      "base": [
+        [
+          1258.1583,
+          1330,
+          1854,
+          0
+        ],
+        [
+          1244.7375,
+          1327,
+          1837,
+          0
+        ],
+        [
+          1247.9771,
+          1323,
+          1848,
+          0
+        ]
+      ],
+      "after": [
+        [
+          1090.9896,
+          1164,
+          1817,
+          0
+        ],
+        [
+          1091.5208,
+          1166,
+          1816,
+          0
+        ],
+        [
+          1094.2583,
+          1166,
+          1814,
+          0
+        ]
+      ]
+    },
+    "nitro": {
+      "trajectory_sha256": "1211f5858b80099c384f64e2914b878f44c548e849618cbf8d85fe9df505820d",
+      "measured_ticks": 960,
+      "friction_sweep_cap_hits": 754,
+      "observed_maximum_friction_sweeps": 128,
+      "accepted_control_tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4",
+      "base": [
+        [
+          1713.5635,
+          2150,
+          2868,
+          0
+        ],
+        [
+          1707.651,
+          2153,
+          2922,
+          0
+        ],
+        [
+          1700.9031,
+          2106,
+          2908,
+          0
+        ]
+      ],
+      "after": [
+        [
+          1533.0125,
+          1946,
+          2714,
+          0
+        ],
+        [
+          1537.1292,
+          1944,
+          2674,
+          0
+        ],
+        [
+          1539.2531,
+          1949,
+          2689,
+          0
+        ]
+      ]
+    }
+  },
+  "base_timed_native_identity": {
+    "abi_version": 1,
+    "backend": "native",
+    "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+    "binary_sha256": "759776af30dc7e1c0b42ce22766abad46604eab89202c991f005c5dd8110c95e",
+    "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+    "source_sha256": "280daebebc189d1f97a23f43288623e63c8806eb8a658764c484b017098648c7",
+    "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+  },
+  "after_timed_native_identity": {
+    "abi_version": 1,
+    "backend": "native",
+    "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+    "binary_sha256": "70e94a25a351babeb7d1e4069d96b20c2ed11d8b9d2778e89b6e03fb85d16643",
+    "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+    "source_sha256": "0d1829f9e7ace395b1cadfb734d1125663dee6cd5f0de7c61aa6a06e2218ade1",
+    "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+  },
+  "base_scripts": {
+    "session": "3e9647523d00489b60da4a9bd3bbbf76ff747616ef33194bdc5f1124d4b9e2bf",
+    "vehicle_dynamics": "36b7d6be85665139977ca542abfcb5693c9865429068dde4ebb4872276148974",
+    "nitro_dynamics": "4d63af121921040b267cead6da5ee3e95ee8edaee732c37fb2f7ff58978478aa"
+  },
+  "after_scripts": {
+    "session": "296ede8908d884dda59f5c9cbe77a8426baa73570e659ae16fd289cce3f0b802",
+    "vehicle_dynamics": "7e5cedf528c06cd954323d0758e209dfe677226b22dc8079627af00a6135122a",
+    "nitro_dynamics": "fe8ee08ff04a2ad06d93c48f2de770c7c02572310edbfe303a49ac68c114ec77"
+  },
+  "row_columns": [
+    "run_mean_us",
+    "run_p95_us",
+    "run_max_us",
+    "ticks_over_1_240_s"
+  ]
+}

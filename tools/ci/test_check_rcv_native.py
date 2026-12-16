@@ -91,6 +91,8 @@ class NativeChecks(unittest.TestCase):
             "    print('wrong.version' if mode == 'wrong_version' else '4.8.beta2.official.fixture')\n"
             "elif '--import' in sys.argv:\n"
             "    print('SCRIPT ERROR: import failed' if mode == 'bad_import' else 'import complete')\n"
+            "elif 'res://tests/test_rcv_native_steps.gd' in sys.argv:\n"
+            "    print('SKIP native steps' if mode == 'skip_steps' else 'RCV_NATIVE_STEPS verdict=pass')\n"
             "elif 'res://tests/test_rcv_session.gd' in sys.argv:\n"
             "    print('SKIP native Session backend-switch guard' if mode == 'skip_session' else 'RCV_NATIVE_SESSION_GUARDS verdict=pass')\n"
             "    if mode == 'session_error': print('SCRIPT ERROR: failed assertion')\n"
@@ -125,16 +127,18 @@ class NativeChecks(unittest.TestCase):
             result[report["label"]] = report
         return result
 
-    def test_success_requires_both_markers_and_retains_each_report(self):
+    def test_success_requires_all_markers_and_retains_each_report(self):
         self.assertTrue(self.run_case())
         reports = self.reports()
-        self.assertEqual(set(reports), {"rcv-editor-version", "rcv-native-import", "rcv-native-session", "rcv-native-trajectory"})
+        self.assertEqual(set(reports), {"rcv-editor-version", "rcv-native-import", "rcv-native-steps",
+                                        "rcv-native-session", "rcv-native-trajectory"})
         self.assertTrue(all(report["ok"] and Path(report["log"]).is_file() for report in reports.values()))
+        self.assertEqual(reports["rcv-native-steps"]["required_text"], ["RCV_NATIVE_STEPS verdict=pass"])
         self.assertEqual(reports["rcv-native-session"]["required_text"], ["RCV_NATIVE_SESSION_GUARDS verdict=pass"])
         self.assertEqual(reports["rcv-native-trajectory"]["required_text"], ["RCV_NATIVE_TRAJECTORY verdict=pass"])
 
-    def test_either_native_skip_fails_despite_zero_exit(self):
-        for mode, label in (("skip_session", "rcv-native-session"), ("skip_trajectory", "rcv-native-trajectory")):
+    def test_any_native_skip_fails_despite_zero_exit(self):
+        for mode, label in (("skip_steps", "rcv-native-steps"), ("skip_session", "rcv-native-session"), ("skip_trajectory", "rcv-native-trajectory")):
             with self.subTest(mode=mode):
                 self.out = self.root / mode
                 self.assertFalse(self.run_case(mode))
@@ -165,7 +169,7 @@ class NativeChecks(unittest.TestCase):
         self.assertIn("differs from the pinned editor", (self.out / "failure.txt").read_text())
         self.assertEqual(self.reports(), {})
 
-    def test_editor_change_during_checks_fails_after_both_cases(self):
+    def test_editor_change_during_checks_fails_after_all_cases(self):
         self.assertFalse(self.run_case("mutate_editor"))
         self.assertTrue(self.reports()["rcv-native-session"]["ok"])
         self.assertTrue(self.reports()["rcv-native-trajectory"]["ok"])

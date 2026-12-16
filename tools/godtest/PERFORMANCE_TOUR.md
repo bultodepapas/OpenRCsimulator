@@ -394,12 +394,24 @@ tools/godtest/godtest run runway-menus --rendering-method gl_compatibility --ren
   --dynamic-resolution-source rendered_frame_interval --dynamic-resolution-fps 30 --render-scale 75
 ```
 
+The same cadence controls work with `bisonte-drive`, `nitro-drive` and
+`blimp-cruise`. Use `--sample-s 6` or `--sample-s 8` to leave time for the
+controller to settle. Run the identical case with `--dynamic-resolution-fps 0`
+for a fixed comparison. Check the recorded backend in each result. The cars
+need the separate ground vehicle extension for native physics. The airship
+uses its reference implementation. These activities reject completed GPU
+timing requests.
+
 This mode requires the stock cadence source to own the viewport. The reducer
 checks the session, target, output, observed bilinear scale at controller events
 and phase end, and fresh draw progress. It recomputes the raw mean and draw
 rate from the complete interval. On a request, `window.scale` identifies the
-sampled level and `configured_scale` identifies the adjacent level just set.
-The direction must match the decision. An observing `no_measured_gain` event
+sampled level and `configured_scale` identifies the level just set.
+Use `--render-scale 100` to exercise the upper Compatibility steps.
+Ladder version 2 adds 92% between 85% and 100%. Only a reduction from
+100% with both p75 and raw mean above 105% of budget, or its rollback,
+can cross that step directly. Recovery visits 92%. Older traces use the
+original ladder. The direction must match the decision. An observing `no_measured_gain` event
 needs a version 2 lower trial, both positive comparison baselines and a
 restoration to the immediately preceding level. At least one of p75 and
 raw mean must have missed the required 5% gain. Each measured session

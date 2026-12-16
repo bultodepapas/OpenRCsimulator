@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 OpenRCsimulator contributors
 
-#include "ground_vehicle_kernel.hpp"
+#include "ground_vehicle_step.hpp"
+#include "nitro_step.hpp"
 #include "airfield_geometry.hpp"
 
 #include <godot_cpp/classes/ref_counted.hpp>
@@ -29,7 +30,9 @@
 
 namespace {
 
+using openrc::ground_vehicle::BodyState;
 using openrc::ground_vehicle::Controls;
+using openrc::ground_vehicle::NitroEngine;
 using openrc::ground_vehicle::EvalResult;
 using openrc::ground_vehicle::Model;
 using openrc::ground_vehicle::Surface;
@@ -386,9 +389,7 @@ bool parse_state(const godot::PackedFloat64Array &packed, std::array<double, kSt
 			return false;
 		}
 	}
-	const auto q = openrc::ground_vehicle::quaternion(state);
-	const double q_length = std::sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
-	if (!std::isfinite(q_length) || q_length <= 1.0e-10) {
+	if (!openrc::ground_vehicle::valid_attitude(state)) {
 		error = "Invalid vehicle attitude";
 		return false;
 	}
@@ -396,7 +397,8 @@ bool parse_state(const godot::PackedFloat64Array &packed, std::array<double, kSt
 }
 
 bool read_road_batch(const godot::Callable &road_batch, const std::vector<Vec3> &query_points,
-		std::vector<Surface> &surfaces, std::string &error) {
+		std::vector<Surface> &surfaces, std::string &error,
+		const BodyState &state, BodyState *specialist_rate) {
 	if (!road_batch.is_valid()) {
 		error = "Road batch Callable is invalid";
 		return false;
@@ -413,6 +415,7 @@ bool read_road_batch(const godot::Callable &road_batch, const std::vector<Vec3> 
 	}
 	godot::Array args;
 	args.push_back(coords);
+	if (specialist_rate) args.push_back(packed_array(state));
 	const godot::Variant response_variant = road_batch.callv(args);
 	if (response_variant.get_type() != godot::Variant::DICTIONARY) {
 		error = "Road batch Callable must return a Dictionary";
@@ -426,6 +429,14 @@ bool read_road_batch(const godot::Callable &road_batch, const std::vector<Vec3> 
 			? static_cast<godot::String>(error_variant).utf8().get_data()
 			: "Road batch Callable rejected the query";
 		return false;
+	}
+	// Wet loads and wall contacts retain their existing composition. In this
+	// case the adapter has already evaluated the stage through evaluate().
+	if (specialist_rate && response.has("rate")) {
+		godot::PackedFloat64Array rate;
+		if (!read_float64_array(response, "rate", rate, error) || rate.size() != kStateSize) return false;
+		std::copy_n(rate.ptr(), kStateSize, specialist_rate->begin());
+		return true;
 	}
 	const godot::Variant samples_variant = lookup(response, "samples");
 	if (samples_variant.get_type() != godot::Variant::PACKED_FLOAT64_ARRAY) {
@@ -448,6 +459,72 @@ bool read_road_batch(const godot::Callable &road_batch, const std::vector<Vec3> 
 		surfaces.push_back(sample);
 	}
 	return true;
+}
+
+bool evaluate_stage(const BodyState &state, const Model &model, const Controls &controls,
+		const godot::Callable &road_batch, bool calculate_energy, bool adaptive_friction,
+		const openrc::ground_vehicle::Vec14 *external, EvalResult &result, BodyState *rate = nullptr) {
+	std::string &error = result.error;
+	const double servo_target = controls.steering * model.max_steer_angle_rad;
+	const double frequency = model.steer_servo_natural_frequency_rad_s;
+	const double servo_acceleration = frequency * frequency * (servo_target - state[29])
+			- 2.0 * model.steer_servo_damping_ratio * frequency * state[30];
+	if (!std::isfinite(servo_acceleration)) {
+		error = "Steering servo acceleration is non-finite";
+		return false;
+	}
+	openrc::ground_vehicle::CornerGeometry geometry;
+	if (!openrc::ground_vehicle::corner_geometry(state, model, state[29], state[30], servo_acceleration, geometry, error))
+		return false;
+	const auto points = openrc::ground_vehicle::query_positions(state, model, geometry);
+	std::vector<Surface> surfaces;
+	if (!read_road_batch(road_batch, points, surfaces, error, state, rate)) return false;
+	if (rate && surfaces.empty()) return true; // Specialist supplied the derivative.
+	if (!openrc::ground_vehicle::evaluate(state, model, controls, surfaces,
+			calculate_energy, adaptive_friction, external, result)) return false;
+	if (rate) {
+		*rate = openrc::ground_vehicle::body_rate(state, result);
+		return openrc::ground_vehicle::finite(*rate);
+	}
+	return true;
+}
+
+bool read_engine(const godot::Dictionary &powertrain, NitroEngine &engine) {
+#define READ_ENGINE(field) if (!read_number(powertrain, #field, engine.field) || engine.field < 0.0) return false;
+	READ_ENGINE(engine_idle_speed_rad_s)
+	READ_ENGINE(engine_max_speed_rad_s)
+	READ_ENGINE(engine_rotor_inertia_kg_m2)
+	READ_ENGINE(engine_drag_torque_nm)
+	READ_ENGINE(engine_viscous_drag_nm_s_per_rad)
+	READ_ENGINE(idle_governor_gain_nm_s_per_rad)
+	READ_ENGINE(idle_torque_nm)
+	READ_ENGINE(clutch_engage_start_speed_rad_s)
+	READ_ENGINE(clutch_engage_full_speed_rad_s)
+	READ_ENGINE(clutch_capacity_nm)
+	READ_ENGINE(clutch_slip_stiffness_nm_s_per_rad)
+	READ_ENGINE(gear_ratio)
+	READ_ENGINE(gear_efficiency)
+	READ_ENGINE(fuel_specific_consumption_kg_per_j)
+	READ_ENGINE(initial_fuel_mass_kg)
+#undef READ_ENGINE
+	if (!(engine.engine_idle_speed_rad_s > 0.0 && engine.engine_idle_speed_rad_s < engine.clutch_engage_start_speed_rad_s &&
+			engine.clutch_engage_start_speed_rad_s < engine.clutch_engage_full_speed_rad_s &&
+			engine.clutch_engage_full_speed_rad_s < engine.engine_max_speed_rad_s &&
+			engine.engine_rotor_inertia_kg_m2 > 0.0 && engine.gear_ratio > 0.0 &&
+			engine.gear_efficiency > 0.0 && engine.gear_efficiency <= 1.0 && engine.clutch_capacity_nm > 0.0 &&
+			engine.clutch_slip_stiffness_nm_s_per_rad > 0.0 && engine.initial_fuel_mass_kg > 0.0 &&
+			engine.fuel_specific_consumption_kg_per_j > 0.0)) return false;
+	godot::PackedFloat64Array speeds, torques;
+	std::string error;
+	if (!read_float64_array(powertrain, "engine_torque_curve_speed_rad_s", speeds, error) ||
+			!read_float64_array(powertrain, "engine_torque_curve_nm", torques, error) ||
+			speeds.size() != static_cast<int64_t>(engine.speeds.size()) || speeds.size() != torques.size()) return false;
+	for (int64_t i = 0; i < speeds.size(); ++i) {
+		if ((i && speeds[i] <= speeds[i-1]) || torques[i] < 0.0) return false;
+		engine.speeds[i] = speeds[i];
+		engine.torques[i] = torques[i];
+	}
+	return engine.speeds.front() == 0.0 && engine.speeds.back() >= engine.engine_max_speed_rad_s;
 }
 
 constexpr double kLakeSampleEpsilon = 0.025;
@@ -764,6 +841,10 @@ protected:
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake_terrain", "lake", "north", "east", "base"), &OpenRCGroundVehicleNative::sample_lake_terrain);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_airfield_geometry", "north", "east", "surfaces", "track"), &OpenRCGroundVehicleNative::sample_airfield_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("prepare_airfield_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
+		godot::ClassDB::bind_method(godot::D_METHOD("integrate_body", "state", "model", "controls", "road_stage",
+				"dt", "substeps", "first"), &OpenRCGroundVehicleNative::integrate_body);
+		godot::ClassDB::bind_method(godot::D_METHOD("nitro_midpoint", "powertrain", "speed", "fuel", "throttle",
+				"reverse", "wheels", "dt", "wheel_inertia"), &OpenRCGroundVehicleNative::nitro_midpoint);
 		godot::ClassDB::bind_method(godot::D_METHOD("evaluate", "state", "model", "controls", "road_batch", "calculate_energy", "adaptive_friction"), &OpenRCGroundVehicleNative::evaluate);
 	}
 
@@ -845,6 +926,54 @@ public:
 		}
 	}
 
+	godot::PackedFloat64Array nitro_midpoint(const godot::Dictionary &powertrain, double speed, double fuel,
+			double throttle, bool reverse, double wheels, double dt, double wheel_inertia) const {
+		try {
+			NitroEngine engine;
+			if (!read_engine(powertrain, engine) || !std::isfinite(wheels) || !std::isfinite(wheel_inertia) ||
+					!(wheel_inertia > 0.0 && dt > 0.0 && dt <= 1.0 / 30.0 && throttle >= 0.0 && throttle <= 1.0 &&
+					speed >= 0.0 && speed <= engine.engine_max_speed_rad_s && fuel >= 0.0 &&
+					fuel <= engine.initial_fuel_mass_kg)) return {};
+			const auto result = engine.midpoint(speed, fuel, throttle, reverse, wheels, dt, wheel_inertia);
+			if (!openrc::ground_vehicle::finite(result)) return {};
+			return packed_array(result);
+		} catch (...) {
+			return {};
+		}
+	}
+
+	godot::PackedFloat64Array integrate_body(const godot::PackedFloat64Array &packed,
+			const godot::Dictionary &model_data, const godot::Dictionary &control_data,
+			const godot::Callable &road_stage, double dt, int64_t substeps,
+			const godot::PackedFloat64Array &first) const {
+		try {
+			BodyState state, k1;
+			Model model;
+			Controls controls;
+			openrc::ground_vehicle::Vec14 external{};
+			bool has_external = false;
+			std::string error;
+			if (!road_stage.is_valid() || !parse_state(packed, state, error) ||
+					!read_model(model_data, model, error) ||
+					!read_controls(control_data, controls, external, has_external, error)) return {};
+			if (!first.is_empty()) {
+				if (first.size() != kStateSize) return {};
+				std::copy_n(first.ptr(), kStateSize, k1.begin());
+				if (!openrc::ground_vehicle::finite(k1)) return {};
+			}
+			auto derivative = [&](const BodyState &point, BodyState &rate) {
+				EvalResult result;
+				return evaluate_stage(point, model, controls, road_stage, false, true,
+						has_external ? &external : nullptr, result, &rate);
+			};
+			if (!openrc::ground_vehicle::integrate_body(state, dt, substeps,
+					first.is_empty() ? nullptr : &k1, derivative)) return {};
+			return packed_array(state);
+		} catch (...) {
+			return {};
+		}
+	}
+
 	godot::Dictionary evaluate(const godot::Variant &state_value,
 			const godot::Variant &model_value, const godot::Variant &controls_value,
 			const godot::Variant &road_value, const godot::Variant &energy_value,
@@ -877,25 +1006,10 @@ public:
 				has_external_generalized_force, error)) return failure(error);
 		if (!parse_state(packed_state, state, error)) return failure(error);
 
-		const double servo_target = controls.steering * model.max_steer_angle_rad;
-		const double servo_acceleration = model.steer_servo_natural_frequency_rad_s * model.steer_servo_natural_frequency_rad_s
-			* (servo_target - state[29]) - 2.0 * model.steer_servo_damping_ratio
-			* model.steer_servo_natural_frequency_rad_s * state[30];
-		if (!std::isfinite(servo_acceleration)) return failure("Steering servo acceleration is non-finite");
-		openrc::ground_vehicle::CornerGeometry geometry;
-		if (!openrc::ground_vehicle::corner_geometry(state, model, state[29], state[30], servo_acceleration, geometry, error)) {
-			return failure(error);
-		}
-		const std::vector<Vec3> query_points = openrc::ground_vehicle::query_positions(state, model, geometry);
-		std::vector<Surface> surfaces;
-		if (!read_road_batch(road_batch, query_points, surfaces, error)) return failure(error);
 		EvalResult result;
-		const openrc::ground_vehicle::Vec14 *external_force = has_external_generalized_force
-			? &external_generalized_force : nullptr;
-		if (!openrc::ground_vehicle::evaluate(state, model, controls, surfaces,
-				calculate_energy, adaptive_friction, external_force, result)) {
+		if (!evaluate_stage(state, model, controls, road_batch, calculate_energy, adaptive_friction,
+				has_external_generalized_force ? &external_generalized_force : nullptr, result))
 			return failure(result.error);
-		}
 		return to_dictionary(result);
 	} catch (const std::exception &exception) {
 		return failure(std::string("Native evaluation failed safely: ") + exception.what());

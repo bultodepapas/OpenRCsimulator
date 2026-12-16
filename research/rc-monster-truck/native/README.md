@@ -10,11 +10,39 @@ This optional GDExtension accelerates the experimental monster-truck evaluator. 
 
 The numerical core stores simulation values as IEEE-754 `double`; it does not use Godot vector types as simulation state. Its identity is ABI `1`, backend version `openrc-ground-vehicle-native-evaluate-v3`, and solver version `openrc-ground-vehicle-dynamics-rk4-v6`. `backend_identity()` reads the current platform row from `build-receipt.json` and reports the backend, ABI/solver versions, and source, toolchain and binary SHA-256 values. A session freezes this identity and rejects a checkpoint or replay from another backend build.
 
-Session also binds the GDScript integration source or exported bytecode artifact, since native force evaluation does not replace the GDScript RK orchestration. The [2026-10-15 audit](../../../docs/research/rc-monster-truck/RCV-audit-2026-10-15/native/README.md) records Windows/Linux v5 builds, 733 evaluator parity checks per platform and exact lake-sampler parity. Those and the earlier release-package results below remain dated evidence for their original solver.
+Session also binds the integration adapter source or exported bytecode artifact. Both the adapter and the verified binary participate in the selected policy. The [2026-10-15 audit](../../../docs/research/rc-monster-truck/RCV-audit-2026-10-15/native/README.md) records Windows/Linux v5 builds, 733 evaluator parity checks per platform and exact lake-sampler parity. Those and the earlier release-package results below remain dated evidence for their original solver.
 
 The [v6 passivity evidence](../../../docs/research/rc-monster-truck/RCV-runtime/README.md#tire-and-brake-passivity-rcv-09-r3--a6-f6-2026-11-08) records the isolated Windows evaluator build and its scope.
 
 The [RCV-09-R2 handling revision](../../../docs/research/rc-monster-truck/RCV-handling/README.md) adds mobility-metric friction-circle projection, a 128-sweep cap with adaptive update tolerances, cached mobility blocks, corrected hub slip-angle telemetry and optional fixed axle brake allocation. Cap exhaustion remains a bounded result, not a convergence certificate.
+
+## Native integration for both trucks
+
+[RCV-46](../../../docs/plans/rc-native-dynamics.md) adds two methods to the existing ABI.
+Rebuild and install after updating the checkout. A valid older library can still
+report `native` for force evaluation alone.
+
+- `integrate_body` advances the shared 31 values. The Bisonte session supplies
+  its existing first derivative. The independent body step and the nitro adapter
+  request the first derivative inside C++. The stage callback returns a dry
+  road batch or the derivative composed by the existing water and wall handlers.
+  Wrapped Bisonte stages keep all their callbacks through the script policy.
+- `nitro_midpoint` advances engine speed and fuel and returns signed wheel
+  torque. Instantaneous telemetry still evaluates the script powertrain.
+- Empty results from either selected operation reject the tick. The selection
+  guard, transaction and checkpoint identity remain in the session.
+  The optional v4 checkpoint field `event_values_f64_base64` preserves event
+  and in-progress braking measurements across JSON conversion. The metadata
+  hash covers it. Older matching checkpoints retain their JSON path.
+
+Run [the installed check](../../../app/tests/test_rcv_native_steps.gd) through
+the [checked runner](../../../docs/tools/shared.md#one-godot-script) with
+`--require-text 'RCV_NATIVE_STEPS verdict=pass'`. It checks the changes in
+`VehicleDynamics.native_body_steps` and `NitroDynamics.native_midpoint_steps`
+for both cars under automatic and forced reference selection. These process
+counters count successful operations, including replay and standalone calls.
+The session tick counts accepted steps. A missing method produces a skip and
+fails the required marker check.
 
 ## Prepared airfield geometry
 

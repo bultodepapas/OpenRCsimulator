@@ -23,6 +23,7 @@ checked = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checked)
 
 CASES = (
+    ("rcv-native-steps", "res://tests/test_rcv_native_steps.gd", "RCV_NATIVE_STEPS verdict=pass"),
     ("rcv-native-session", "res://tests/test_rcv_session.gd", "RCV_NATIVE_SESSION_GUARDS verdict=pass"),
     ("rcv-native-trajectory", "res://tests/test_rcv_vehicle_dynamics.gd", "RCV_NATIVE_TRAJECTORY verdict=pass"),
 )
@@ -80,7 +81,7 @@ def _check(command: list[str], out: Path, *, label: str, timeout: int,
 
 
 def run(root: Path, godot: Path, out: Path, *, host: str = sys.platform, import_timeout: int = 600) -> bool:
-    """Create fresh evidence, then require import and both native-only branches."""
+    """Create fresh evidence, then require import and all native-only branches."""
     if type(import_timeout) is not int or not 1 <= import_timeout <= 1800:
         raise ValueError("import timeout must be an integer between 1 and 1800 seconds")
     root, godot, out = root.resolve(), godot.resolve(), out.resolve()

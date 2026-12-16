@@ -15452,3 +15452,24 @@ msgstr "Lass vor dem Anflug die Flugsteuerungstasten los."
 
 msgid "You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier."
 msgstr "Vor dem Aufsetzen betrug deine Sinkrate %.1f m/s. Verringere sie beim nächsten Versuch früher."
+
+msgid "Off (fixed scale)"
+msgstr "Aus (feste Skalierung)"
+
+msgid "%d FPS (recommended)"
+msgstr "%d FPS (empfohlen)"
+
+msgid "3D scale stays at %d%%. Choose an FPS target to let it adjust in flight."
+msgstr "Die 3D-Skalierung bleibt bei %d%%. Wähle ein FPS-Ziel für die Anpassung im Flug."
+
+msgid "In flight, the 3D scale adjusts up to %d%% to target %d FPS."
+msgstr "Im Flug passt sich die 3D-Skalierung bis zu %d%% an, um %d FPS zu erreichen."
+
+msgid "30 FPS favors detail. 60 FPS favors smoother motion."
+msgstr "30 FPS bevorzugt Details, 60 FPS flüssigere Bewegungen."
+
+msgid "Automatic targets %d FPS with a maximum 3D scale of %d%%. Change this in Display."
+msgstr "Die Automatik strebt %d FPS bei maximal %d%% 3D-Skalierung an. Änderungen sind unter Anzeige möglich."
+
+msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
+msgstr "Wir haben reduzierte Grafik mit dynamischer Auflösung gewählt. Das FPS-Ziel kannst du unter Einstellungen > Anzeige ändern."

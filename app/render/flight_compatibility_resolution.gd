@@ -14,6 +14,8 @@ const _LOWER_COVERAGE_USEC := 5_000_000
 const _RECOVERY_DWELL_USEC := 12_000_000
 const _RECOVERY_RETRY_USEC := 25_000_000
 const _RECOVERY_WINDOWS := 6
+const _UPPER_RECOVERY_WINDOWS := 4
+const _UPPER_DWELL_USEC := 6_000_000
 const _AFFORDABILITY_USEC := 60_000_000
 const _SLOW_RATIO := 1.05
 const _HEADROOM_RATIO := 0.8
@@ -45,6 +47,8 @@ var _reconstruction: Variant
 var _status: Dictionary = {}
 var _scales: Array[float] = []
 var _level := 0
+var _upper_steps := false
+var _awaiting_scaled_draw := false
 var _written := -1.0
 var _parked := false
 var _last_draw := -1
@@ -140,6 +144,8 @@ func stop(_current_viewport: Viewport) -> void:
 	_retry_mean_usec = 0.0
 	_affordable_until.clear()
 	_scales.clear()
+	_upper_steps = false
+	_awaiting_scaled_draw = false
 	_written = -1.0
 	_parked = false
 	_trial_from = -1
@@ -190,9 +196,14 @@ func _begin(viewport: Viewport, now: int) -> void:
 	if not is_equal_approx(viewport.scaling_3d_scale, ceiling):
 		_park(viewport, "viewport_owner_changed")
 		return
+	# If a limiter hides the required headroom, keep the original ladder.
+	# In particular a capped recovery needs evidence at the exact next size.
+	var headroom_fps := _target / _HEADROOM_RATIO
+	_upper_steps = ceiling == 1.0 and (_pacing.cap == 0 or _pacing.cap > headroom_fps) \
+		and (not _pacing.vsync or _pacing.refresh > headroom_fps)
 	var previous_size := Vector2i.ZERO
-	for scale: float in [MIN_SCALE_PERCENT / 100.0, 0.75, 0.85, ceiling]:
-		if scale > ceiling:
+	for scale: float in [MIN_SCALE_PERCENT / 100.0, 0.75, 0.85, 0.92, ceiling]:
+		if scale > ceiling or (scale == 0.92 and not _upper_steps):
 			continue
 		var size := Vector2i(Vector2(_output) * scale)
 		if size != previous_size and size.x > 0 and size.y > 0:
@@ -207,6 +218,12 @@ func _begin(viewport: Viewport, now: int) -> void:
 	_level = _scales.size() - 1
 	_last_draw = int(draw_count.call())
 	_last_usec = now
+	# Move the first scaled draw to entry. With VSync, even a faster display
+	# can lock to a multiple of its refresh interval and hide spare capacity.
+	if _upper_steps and not _pacing.vsync and _scales[_level - 1] == 0.92:
+		_apply(viewport, _level - 1, now, "warming")
+		_awaiting_scaled_draw = true
+		return
 	_recover_after = now + _RECOVERY_DWELL_USEC
 	_settle_until = now + _SETTLE_USEC
 	_deadline = _settle_until + _COVERAGE_USEC
@@ -236,7 +253,15 @@ func _sample(viewport: Viewport, now: int) -> void:
 		else:
 			_publish(viewport, "observing", "insufficient_coverage")
 		return
-	if drawn == previous or now < _settle_until or previous < 0:
+	if drawn == previous:
+		return
+	if _awaiting_scaled_draw:
+		# The first scaled draw may include setup. Start settling on delivery,
+		# without extending the coverage deadline or dropping raw flight time.
+		_awaiting_scaled_draw = false
+		_settle_until = now + _SETTLE_USEC
+		return
+	if now < _settle_until or previous < 0:
 		return
 	if drawn != previous + 1 or interval <= 0:
 		_gaps += 1
@@ -331,12 +356,19 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 		_rejected_floor = 0
 		_view_retry_used = true
 		_clear_rejection_hint(viewport)
+	var upper := _upper_steps and _scales[_level] >= 0.85
+	var recovery_windows := _UPPER_RECOVERY_WINDOWS if upper else _RECOVERY_WINDOWS
 	if _slow_windows >= 2 and _level > _rejected_floor and now >= _lower_after:
 		_trial_from = _level
 		_trial_reference_usec = p75
 		_trial_mean_usec = _summary.mean_usec
-		_apply(viewport, _level - 1, now, "testing_lower_scale")
-	elif _fast_windows >= _RECOVERY_WINDOWS and _level < _scales.size() - 1 and now >= _recover_after:
+		var next := _level - 1
+		# Preserve the old reduction for misses beyond the usual tolerance.
+		# A smaller step might fail the gain test and block a useful reduction.
+		if _scales[_level] == 1.0 and next > _rejected_floor and _scales[next] == 0.92:
+			next -= 1
+		_apply(viewport, next, now, "testing_lower_scale")
+	elif _fast_windows >= recovery_windows and _level < _scales.size() - 1 and now >= _recover_after:
 		_trial_from = _level
 		_trial_mean_usec = _summary.mean_usec
 		_apply(viewport, _level + 1, now, "testing_higher_scale")
@@ -369,7 +401,8 @@ func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
 	var lowering := _trial_from > level
 	_settle_until = now + (_LOWER_SETTLE_USEC if lowering else _SETTLE_USEC)
 	_deadline = _settle_until + (_LOWER_COVERAGE_USEC if lowering else _COVERAGE_USEC)
-	_recover_after = now + _RECOVERY_DWELL_USEC
+	var upper := _upper_steps and _scales[level] >= 0.85
+	_recover_after = now + (_UPPER_DWELL_USEC if upper else _RECOVERY_DWELL_USEC)
 	_reset_window()
 	_publish(viewport, "fixed" if _view_exhausted() else "observing", reason)
 
@@ -402,7 +435,7 @@ func _park(viewport: Viewport, reason: String) -> void:
 
 
 func _publish(viewport: Viewport, state: String, reason: String) -> void:
-	var value := {state = state, reason = reason, target_fps = _target,
+	var value := {state = state, reason = reason, target_fps = _target, ladder_version = 2 if _upper_steps else 1,
 		source = "rendered_frame_interval", session_id = _flight_id, observed_usec = int(clock_usec.call()),
 		draw_count = _last_draw, output_size = [_output.x, _output.y], cap = _pacing.cap,
 		vsync = _pacing.vsync, refresh_hz = _pacing.refresh, configured_scale = viewport.scaling_3d_scale,

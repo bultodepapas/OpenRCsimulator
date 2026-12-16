@@ -14097,3 +14097,24 @@ msgstr "Suelta las teclas de vuelo antes de iniciar la aproximación."
 
 msgid "You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier."
 msgstr "Descendías a %.1f m/s antes de la toma. En el próximo intento, reduce antes el descenso."
+
+msgid "Off (fixed scale)"
+msgstr "Desactivada (escala fija)"
+
+msgid "%d FPS (recommended)"
+msgstr "%d FPS (recomendado)"
+
+msgid "3D scale stays at %d%%. Choose an FPS target to let it adjust in flight."
+msgstr "La escala 3D se mantiene al %d%%. Elige un objetivo de FPS para que se ajuste en vuelo."
+
+msgid "In flight, the 3D scale adjusts up to %d%% to target %d FPS."
+msgstr "En vuelo, la escala 3D se ajusta hasta el %d%% para intentar mantener %d FPS."
+
+msgid "30 FPS favors detail. 60 FPS favors smoother motion."
+msgstr "30 FPS prioriza el detalle. 60 FPS prioriza la fluidez."
+
+msgid "Automatic targets %d FPS with a maximum 3D scale of %d%%. Change this in Display."
+msgstr "El modo automático busca mantener %d FPS con una escala 3D máxima del %d%%. Puedes cambiarlo en Pantalla."
+
+msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
+msgstr "Elegimos gráficos ligeros con resolución dinámica. Puedes cambiar el objetivo de FPS en Ajustes > Pantalla."

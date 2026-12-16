@@ -379,7 +379,7 @@ func _run() -> void:
 	_check("render scale picker offers every supported scale on the Display page", render_scale_picker != null
 		and render_scale_picker.item_count == DisplayPreferences.RENDER_SCALES.size()
 		and settings._pages[0].is_ancestor_of(render_scale_picker)
-		and render_scale_picker.get_item_text(0) == tr("Native"))
+		and render_scale_picker.get_item_text(0) == tr("Native") + " (100%)")
 	var scale_index := DisplayPreferences.RENDER_SCALES.find(75)
 	render_scale_picker.select(scale_index)
 	render_scale_picker.item_selected.emit(scale_index)
@@ -506,7 +506,33 @@ func _check_resolution_controls(settings: SettingsScreen, viewport: SubViewport)
 		_check("stock settings expose the regular dynamic resolution label",
 			picker.accessibility_name == settings.tr("Dynamic resolution"))
 	var target := DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES.find(60)
+	var low := DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES.find(30)
 	var off := DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES.find(0)
+	var previous := DisplayPreferences.first_run_defaults
+	DisplayPreferences.first_run_defaults = {dynamic_resolution_fps = 30, render_scale = 75}
+	var help := settings._dynamic_resolution_help
+	settings._draft.dynamic_resolution_fps = 0
+	settings._draft.render_scale = 100
+	settings._draft.max_fps = 0
+	settings._update_resolution_targets(viewport, "", true, 60.0)
+	_check("a recommendation never changes a player's fixed scale", picker.get_item_metadata(low) == 30
+		and picker.get_item_text(low) == settings.tr("%d FPS (recommended)") % 30
+		and picker.get_item_text(off) == settings.tr("Off (fixed scale)")
+		and help.text.contains("100%") and settings._draft.dynamic_resolution_fps == 0)
+	_check("Automatic describes its own target and ceiling independently of the draft",
+		settings._automatic_graphics_text().contains(settings.tr("Automatic targets %d FPS with a maximum 3D scale of %d%%. Change this in Display.") % [30, 75]))
+	settings._draft.max_fps = 20
+	settings._update_resolution_targets(viewport, "", true, 60.0)
+	_check("a blocked recommendation explains the lowest available target even with Off selected",
+		picker.disabled and help.text == picker.get_item_tooltip(low) and help.text.contains("30")
+		and not picker.get_item_text(low).contains(settings.tr("%d FPS (recommended)") % 30))
+	settings._draft.max_fps = 0
+	settings._draft.dynamic_resolution_fps = 30
+	settings._draft.render_scale = 75
+	settings._update_resolution_targets(viewport, "", true, 60.0)
+	_check("flight help shows the target and ceiling without a mouse", help.visible and help.text.contains("75%")
+		and help.text.contains("30 FPS") and help.text.contains("60 FPS") and picker.accessibility_description == help.text)
+	DisplayPreferences.first_run_defaults = previous
 	settings._draft.dynamic_resolution_fps = 60
 	settings._draft.render_scale = 75
 	settings._draft.max_fps = 30
@@ -516,14 +542,16 @@ func _check_resolution_controls(settings: SettingsScreen, viewport: SubViewport)
 	settings._draft.max_fps = 0
 	settings._draft.vsync_mode = "enabled"
 	settings._update_resolution_targets(viewport, "", true, 50.0)
-	_check("known VSync refresh blocks a higher target", picker.is_item_disabled(target))
+	_check("known VSync refresh blocks a higher target", picker.is_item_disabled(target)
+		and help.text == picker.get_item_tooltip(target))
 	viewport.set_meta(SettingsScreen.FlightDynamicResolution.Policy.LAST_STATUS_META,
 		{target_fps = 60, saved_ceiling = 0.75, source = "rendered_frame_interval", reason = "no_measured_gain"})
 	settings._update_resolution_targets(viewport, "", true, 59.94)
 	_check("matching last flight reason survives a suspended controller", not picker.is_item_disabled(target)
 		and picker.tooltip_text.contains(settings._resolution_result_text("no_measured_gain")))
 	settings._update_resolution_targets(viewport, "Unsupported", true, 60.0)
-	_check("an unsupported saved option can always be disabled", not picker.disabled and not picker.is_item_disabled(off))
+	_check("an unsupported saved option can always be disabled", not picker.disabled and not picker.is_item_disabled(off)
+		and help.text == "Unsupported")
 	viewport.remove_meta(SettingsScreen.FlightDynamicResolution.Policy.LAST_STATUS_META)
 	settings._draft = original
 	settings._sync_reconstruction_controls()

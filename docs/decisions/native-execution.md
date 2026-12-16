@@ -16,6 +16,18 @@ Platform exactness remains deliberate. The Windows port retained engine-matching
 
 The Apple port uses a screened domain rather than relabeling failed fleet rows as qualified. The [later default decision](native-execution.md#default-to-native-physics-on-supported-apple-silicon-flights) removes the initial performance marker requirement while retaining identity and runtime guards. A changed on-disk receipt cannot qualify a different library already loaded in the process. A separately prepared native Mac bundle binds the signed dylib, qualification manifest and final bundle receipt under a distinct identity; reusing a reference-only identity would make replay ambiguous. Generic universal Mac exports remain reference-only. Public native Developer ID distribution, sustained target-host acceptance and physical validation are separate gates; the [later source tour](../research/god-test/2026-11-28-m1-native-tour.md) provides scoped M1 performance evidence. The original [source-default evidence](../research/native-kernel/DT-MAC-04n4/README.md) and [later normal-route/R10 evidence](../research/desktop-delivery-investigations/DT-MAC-11a/README.md#2026-11-16-owner-directed-native-default) retain their actual audio, packaging and live-test scope.
 
+## Native integration for ground vehicles
+
+[RCV-46](../plans/rc-native-dynamics.md) keeps the existing ground evaluator ABI.
+Its C++ RK4 entry can reuse the session's first derivative only when the base
+ground session owns the installed stage and policy. Wrapped stages must see
+every evaluation so a later rejection can still abort the tick. Nitro retains
+its separate midpoint update and sends only body values to the shared solve.
+Both operations preserve the existing numerical policies. The integration
+adapter and binary digests distinguish builds. Keep the two desktop artifacts
+separate until [ONE-7c](../plans/one-engine-propulsion.md#native-cutover)
+qualifies their combined build and packaging.
+
 ## Default to native physics on supported Apple Silicon flights
 
 **DT-MAC-11a, 2026-11-16; explicit owner decision.** Normal macOS ARM64

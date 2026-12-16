@@ -2792,7 +2792,8 @@ static func apply_master_volume(level: float) -> void:
 func _refresh_basic_graphics_notice(config: Dictionary) -> void:
 	if home != null and home.is_node_ready():
 		home.set_basic_graphics_notice(_show_light_graphics_notice and
-				DisplayPreferences.graphics_profile(config) == "current_default", not display_preferences.adapter_review_changes().is_empty())
+				DisplayPreferences.graphics_profile(config) == "current_default",
+				not display_preferences.adapter_review_changes().is_empty(), config.dynamic_resolution_fps > 0)
 
 
 func _only_volume_changed(config: Dictionary) -> bool:

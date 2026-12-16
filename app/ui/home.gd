@@ -793,7 +793,7 @@ func _init() -> void:
 	_launch_notices.add_theme_constant_override("separation", 0)
 	primary_actions.add_child(_launch_notices)
 	_launch_notices.add_child(note_label)
-	basic_graphics_notice = _label("We selected lighter graphics settings for your GPU to help keep the simulator responsive. Visual detail starts at its lowest setting. In Settings > Graphics, raise one option at a time and check how smoothly the simulator runs.", "SecondaryLabel")
+	basic_graphics_notice = _label("", "SecondaryLabel")
 	basic_graphics_notice.name = "BasicGraphicsNotice"
 	basic_graphics_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	basic_graphics_notice.hide()
@@ -2412,7 +2412,10 @@ func set_note(text: String) -> void:
 		_queue_responsive_layout()
 
 
-func set_basic_graphics_notice(active: bool, review_gpu := false) -> void:
+func set_basic_graphics_notice(active: bool, review_gpu := false, dynamic_resolution := false) -> void:
+	if active:
+		basic_graphics_notice.text = "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display." \
+			if dynamic_resolution else "We selected lighter graphics settings for your GPU to help keep the simulator responsive. Visual detail starts at its lowest setting. In Settings > Graphics, raise one option at a time and check how smoothly the simulator runs."
 	if active != basic_graphics_notice.visible or review_gpu != gpu_review_button.visible:
 		basic_graphics_notice.visible = active
 		gpu_review_button.visible = review_gpu

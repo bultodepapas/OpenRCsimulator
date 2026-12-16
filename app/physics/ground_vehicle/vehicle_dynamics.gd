@@ -67,6 +67,8 @@ static var _native_backend_identity: Dictionary = {}
 static var _reference_backend_identity_cache: Dictionary = {}
 static var _native_backend_instance: Object
 static var _native_extension_checked := false
+## Completed adapter calls for diagnostics. Never used as simulation or replay inputs.
+static var native_body_steps := 0
 ## This selector exists only for isolated debug/test processes. It lets the
 ## production adapter run both implementations against identical inputs while
 ## Session's frozen-backend guard still rejects an in-session switch.
@@ -565,8 +567,42 @@ static func begin_tick(
 	return {"ok": true, "substeps": step_substeps, "road": integration_road}
 
 
-## One complete fixed tick for oracles, parity tests and source-only callers. The session integrates the same
-## plan through the Simulation kernel (SF-03); both paths share tick_policy and physics/integrator.gd.
+## Both the session policy and standalone integrator use this capability check.
+## Older verified builds still provide the force evaluator alone.
+static func native_method(method: StringName) -> Object:
+	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE:
+		return null
+	var native := _load_native_backend()
+	return native if native != null and native.has_method(method) else null
+
+
+static func _integrate_native(
+	native: Object, state: PackedFloat64Array, model: Dictionary, controls: Dictionary,
+	dt: float, road: Callable, substeps: int, first := PackedFloat64Array(),
+) -> PackedFloat64Array:
+	var stage := func(coordinates: PackedFloat64Array, point: PackedFloat64Array) -> Dictionary:
+		var cached := _evaluation_road(road)
+		var center: Variant = cached.call(point[POS], point[POS + 1])
+		if typeof(center) != TYPE_DICTIONARY or not WetPhysics.surface_is_valid(center):
+			return {"ok": false}
+		var walls: Variant = center.get("walls", [])
+		if typeof(walls) != TYPE_ARRAY:
+			return {"ok": false}
+		# Recheck every stage, including a crossing from dry ground. The specialist
+		# paths apply wet forces before the native solve and wall forces after it.
+		if center.get("wet_zone", false) or not walls.is_empty():
+			var rate := _derivative_core(point, model, controls, cached, true)
+			return {"ok": rate.size() == STATE_SIZE, "rate": rate}
+		return _sample_road_batch(cached, coordinates)
+	var result: Variant = native.call("integrate_body", state, model, controls, stage, dt, substeps, first)
+	if typeof(result) != TYPE_PACKED_FLOAT64_ARRAY or result.size() != STATE_SIZE or not _finite_array(result):
+		return PackedFloat64Array()
+	native_body_steps += 1
+	return result
+
+
+## One complete fixed tick for oracles, parity tests and the nitro adapter.
+## The session integrates the same plan through the Simulation kernel (SF-03).
 static func step(
 	state: PackedFloat64Array,
 	model: Dictionary,
@@ -577,7 +613,21 @@ static func step(
 	var plan := begin_tick(state, model, controls, dt, road)
 	if not bool(plan.get("ok", false)):
 		return PackedFloat64Array()
-	var integration_road: Callable = plan["road"]
+	return integrate_plan(state, model, controls, dt, plan.road, plan.substeps)
+
+
+## Keep dispatch in the same fingerprinted implementation for both entry points.
+## Simulation supplies its first stage and the reference callback for the session.
+static func integrate_plan(
+	state: PackedFloat64Array, model: Dictionary, controls: Dictionary,
+	dt: float, integration_road: Callable, substeps: int,
+	t := 0.0, stage := Callable(), first := PackedFloat64Array(),
+) -> PackedFloat64Array:
+	var native := native_method(&"integrate_body")
+	if native != null:
+		return _integrate_native(native, state, model, controls, dt, integration_road, substeps, first)
+	if stage.is_valid():
+		return tick_policy(state, t, dt, stage, first, substeps)
 	var failed := {"value": false}
 	var f := func(stage_state: PackedFloat64Array, _stage_t: float) -> PackedFloat64Array:
 		var stage_rate := _derivative_core(stage_state, model, controls, integration_road)
@@ -590,7 +640,7 @@ static func step(
 	var k1: PackedFloat64Array = f.call(state, 0.0)
 	if failed["value"]:
 		return PackedFloat64Array()
-	var next := tick_policy(state, 0.0, dt, f, k1, int(plan["substeps"]))
+	var next := tick_policy(state, 0.0, dt, f, k1, substeps)
 	if failed["value"]:
 		return PackedFloat64Array()
 	return next
@@ -657,13 +707,14 @@ static func _derivative_core(
 	model: Dictionary,
 	controls: Dictionary,
 	road: Callable,
+	road_is_cached := false,
 ) -> PackedFloat64Array:
 	if state.size() != STATE_SIZE or not _finite_array(state):
 		return PackedFloat64Array()
 	var quaternion_length := _quaternion_length(state)
 	if not is_finite(quaternion_length) or quaternion_length <= 1.0e-10:
 		return PackedFloat64Array()
-	var evaluated := _evaluate_active(state, model, controls, road, false)
+	var evaluated := _evaluate_active(state, model, controls, road, false, true, road_is_cached)
 	if not bool(evaluated["ok"]):
 		return PackedFloat64Array()
 	var acceleration: PackedFloat64Array = evaluated["generalized_acceleration"]
@@ -748,22 +799,12 @@ static func telemetry(
 	}
 
 
-## Runtime evaluation dispatch. `_evaluate` below remains the independent GDScript
-## oracle used by parity tests and source-only fallback installations.
-static func _evaluate_active(
-	state: PackedFloat64Array,
-	model: Dictionary,
-	controls: Dictionary,
-	road: Callable,
-	calculate_energy: bool = true,
-	adaptive_friction: bool = true,
-) -> Dictionary:
-	var result: Dictionary
+static func _evaluation_road(road: Callable) -> Callable:
 	# A road is a deterministic spatial function for the duration of one
 	# evaluation. Cache exact float coordinate pairs here only; never quantize,
 	# retain values across states/times, or expose callback-owned mutable samples.
 	var road_cache: Dictionary = {}
-	var evaluation_road: Callable = func(north_m: float, east_m: float) -> Variant:
+	return func(north_m: float, east_m: float) -> Variant:
 		var east_samples: Dictionary = road_cache.get(north_m, {})
 		if east_samples.has(east_m):
 			return east_samples[east_m]
@@ -773,6 +814,21 @@ static func _evaluate_active(
 		east_samples[east_m] = sample
 		road_cache[north_m] = east_samples
 		return sample
+
+
+## Runtime evaluation dispatch. `_evaluate` below remains the independent GDScript
+## oracle used by parity tests and source-only fallback installations.
+static func _evaluate_active(
+	state: PackedFloat64Array,
+	model: Dictionary,
+	controls: Dictionary,
+	road: Callable,
+	calculate_energy: bool = true,
+	adaptive_friction: bool = true,
+	road_is_cached := false,
+) -> Dictionary:
+	var result: Dictionary
+	var evaluation_road := road if road_is_cached else _evaluation_road(road)
 	var center_value: Variant = evaluation_road.call(state[POS], state[POS + 1])
 	if typeof(center_value) != TYPE_DICTIONARY or not WetPhysics.surface_is_valid(center_value):
 		return _failure("Malformed environmental road sample")

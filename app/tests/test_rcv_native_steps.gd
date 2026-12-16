@@ -1,0 +1,152 @@
+## Installed RCV-46 gate. Require real session execution, not just an evaluator receipt.
+extends SceneTree
+
+const Vehicle := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
+const Nitro := preload("res://physics/ground_vehicle/nitro_dynamics.gd")
+const Session := preload("res://sim/ground_vehicle/session.gd")
+const NEUTRAL := {"throttle": 0.0, "steering": 0.0, "brake": 0.0, "reverse": false, "armed": true}
+const DRIVE := {"throttle": 0.7, "steering": 0.15, "brake": 0.0, "reverse": false, "armed": true}
+
+var checks := 0
+var failures := 0
+
+
+func _check(label: String, passed: bool) -> void:
+	checks += 1
+	if not passed:
+		failures += 1
+		push_error(label)
+
+
+func _initialize() -> void:
+	if Vehicle.native_method(&"integrate_body") == null or Vehicle.native_method(&"nitro_midpoint") == null:
+		print("SKIP installed native ground integration unavailable")
+		quit(0)
+		return
+	for id in ["mt8-bisonte", "monster-car-2"]:
+		_session(id)
+	_wrapped_stage()
+	_body_parity()
+	_engine_parity()
+	print("RCV native steps: %d checks, %d failed" % [checks, failures])
+	if failures == 0:
+		print("RCV_NATIVE_STEPS verdict=pass")
+	quit(0 if failures == 0 else 1)
+
+
+func _session(id: String) -> void:
+	var native_states: Array[PackedFloat64Array] = []
+	for backend in ["", Vehicle.BACKEND_GDSCRIPT_REFERENCE]:
+		var native: bool = backend == ""
+		var session := Session.new()
+		var ready := Vehicle.set_backend_override_for_tests(backend) and session.prepare_default({}, id) \
+			and session.tick_once(NEUTRAL) and session.resume()
+		_check(id + " prepares and arms", ready)
+		if ready:
+			var identity: Dictionary = session.checkpoint().solver_identity.backend_identity
+			_check(id + " pins the selected backend", identity.backend == (Vehicle.BACKEND_NATIVE if native else backend))
+			var body_before := Vehicle.native_body_steps
+			var nitro_before := Nitro.native_midpoint_steps
+			var match_tape := true
+			for i in 48:
+				if not session.tick_once(DRIVE if i < 36 else NEUTRAL):
+					match_tape = false
+					break
+				var state := session.state_snapshot()
+				if native:
+					native_states.append(state)
+				elif i >= native_states.size() or state.size() != native_states[i].size():
+					match_tape = false
+				else:
+					for j in state.size():
+						if absf(state[j] - native_states[i][j]) > 1.0e-7:
+							match_tape = false
+			_check(id + " reference and native trajectories agree", match_tape and session.tick == 48)
+			_check(id + " uses the selected body integration on every tick",
+				Vehicle.native_body_steps - body_before == (48 if native else 0))
+			_check(id + " uses the selected engine on every tick",
+				Nitro.native_midpoint_steps - nitro_before == (48 if native and id == "monster-car-2" else 0))
+			var expected := session.state_snapshot().to_byte_array()
+			var saved := session.checkpoint()
+			_check(id + " restores the same build", session.tick_once(NEUTRAL) and session.restore_checkpoint(saved)
+				and session.state_snapshot().to_byte_array() == expected)
+			_check(id + " replays the accepted commands", session.replay(session.control_tape_snapshot())
+				and session.state_snapshot().to_byte_array() == expected)
+		session.free()
+	_check("restore automatic selection", Vehicle.set_backend_override_for_tests(""))
+
+
+func _wrapped_stage() -> void:
+	var session := Session.new()
+	if not session.prepare_default() or not session.tick_once(NEUTRAL) or not session.resume():
+		_check("wrapped stage fixture", false)
+		session.free()
+		return
+	var before := session.state_snapshot().to_byte_array()
+	var calls := [0]
+	var original: Callable = session.sim.model.stage
+	session.sim.model.stage = func(body, extra, t):
+		calls[0] += 1
+		return original.call(body, extra, t) if calls[0] == 1 else {}
+	_check("a wrapped stage can reject k2 without publication",
+		not session.tick_once(DRIVE) and calls[0] == 2 and session.tick == 0
+		and session.state_snapshot().to_byte_array() == before and session.control_tape_snapshot().is_empty())
+	session.free()
+
+
+func _flat(_n: float, _e: float) -> Dictionary:
+	return {"height_m": 0.0, "normal_ned": PackedFloat64Array([0.0, 0.0, -1.0]), "mu": 0.85, "rolling": 1.0}
+
+
+func _body_parity() -> void:
+	var session := Session.new()
+	_check("Bisonte fixture", session.prepare_default())
+	var model := session.model_snapshot()
+	var state: PackedFloat64Array = Vehicle.initialize(model, _flat).state
+	session.free()
+	state[Vehicle.VEL] = 0.8
+	state[Vehicle.RATE + 2] = 0.2
+	var crossing := func(n: float, e: float) -> Dictionary:
+		var sample := _flat(n, e)
+		if n > 0.001:
+			sample.merge({"wet_zone": true, "water_height_m": 0.04, "water_depth_m": 0.04, "mud_fraction": 1.0})
+		return sample
+	var wet := func(n: float, e: float) -> Dictionary: return crossing.call(n + 1.0, e)
+	for road: Callable in [_flat, crossing, wet]:
+		var plan := Vehicle.begin_tick(state, model, DRIVE, Session.DT, road)
+		var stage := func(point: PackedFloat64Array, _t: float) -> PackedFloat64Array:
+			return Vehicle.stage_derivative(point, model, DRIVE, plan.road)
+		var first: PackedFloat64Array = stage.call(state, 0.0)
+		var oracle := Vehicle.tick_policy(state, 0.0, Session.DT, stage, first, plan.substeps)
+		var actual := Vehicle.step(state, model, DRIVE, Session.DT, road)
+		_check("native RK4 matches script RK4 on the same evaluator", actual.size() == Vehicle.STATE_SIZE
+			and actual.to_byte_array() == oracle.to_byte_array())
+	var bad_road := func(n: float, e: float) -> Dictionary:
+		return {"walls": "bad"} if n > 0.001 and n < 0.003 else _flat(n, e)
+	_check("mid-tick road fault rejects the whole integration", Vehicle.step(state, model, DRIVE, Session.DT, bad_road).is_empty())
+	state[Vehicle.POS + 2] = -10.0
+	state[Vehicle.VEL] = 1.0e155
+	_check("nonfinite slip cannot pass through a derivative-only stage", Vehicle.step(state, model, DRIVE, Session.DT, _flat).is_empty())
+
+
+func _engine_parity() -> void:
+	var session := Session.new()
+	_check("nitro fixture", session.prepare_default({}, "monster-car-2"))
+	var model := session.model_snapshot()
+	var state := session.state_snapshot()
+	session.free()
+	var engine := Vehicle.native_method(&"nitro_midpoint")
+	var p: Dictionary = model.powertrain
+	for speed in [0.0, 1.0, p.engine_idle_speed_rad_s, p.clutch_engage_start_speed_rad_s,
+			p.clutch_engage_full_speed_rad_s, p.engine_max_speed_rad_s * 0.63, p.engine_max_speed_rad_s]:
+		for fuel in [0.0, 1.0e-12, p.initial_fuel_mass_kg]:
+			for wheels in [-1.0, 0.0, 800.0]:
+				state[Nitro.ENGINE_SPEED] = speed
+				state[Nitro.FUEL_MASS] = fuel
+				for reverse in [true, false]:
+					var throttle := 0.0 if reverse else 0.72
+					var reference := Nitro._midpoint(state, model, throttle, reverse, wheels, Session.DT)
+					var actual: PackedFloat64Array = engine.call("nitro_midpoint", p, speed, fuel, throttle, reverse,
+						wheels, Session.DT, model.wheel_spin_inertia_kg_m2)
+					_check("midpoint matches script bytes at stall, depletion and overrun",
+						actual.to_byte_array() == reference.to_byte_array())

@@ -58,7 +58,7 @@ def _cadence_window(window) -> bool:
             and type(window.get("excess_ratio")) in (int, float) and 0 <= window["excess_ratio"] <= 1)
 
 
-def _cadence_decision(reason, sampled, configured, levels) -> bool:
+def _cadence_decision(reason, sampled, configured, levels, large_drop=False) -> bool:
     """A request carries the previous window and the newly configured viewport."""
     def rung(value):
         if type(value) in (int, float):
@@ -72,6 +72,11 @@ def _cadence_decision(reason, sampled, configured, levels) -> bool:
         return before == after == 0
     if reason in ("holding", "trial_kept"):
         return before == after
+    if large_drop:
+        if reason == "testing_lower_scale" and levels[before] == 1.0:
+            return levels[after] in (0.85, 0.92)
+        if reason in ("workload_relief", "no_measured_gain") and levels[after] == 1.0:
+            return levels[before] in (0.85, 0.92)
     if reason in ("testing_lower_scale", "recovery_no_headroom"):
         return after == before - 1
     return reason in ("testing_higher_scale", "workload_relief", "no_measured_gain") and after == before + 1
@@ -86,7 +91,7 @@ def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
         return "missing cadence session or rendered phase bounds"
     target = manifest["dynamic_resolution_fps"]
     ceiling = manifest.get("render_scale", 100) / 100
-    levels = [scale for scale in (0.67, 0.75, 0.85, 1.0) if scale <= ceiling]
+    ladder_version = None
 
     def matches(receipt, scale):
         return (isinstance(receipt, dict) and receipt.get("bilinear") is True
@@ -106,6 +111,13 @@ def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
             return "cadence activation did not cover the start of the phase"
         if scale is None and state.get("state") == "awaiting_controller" and "completed_frame" not in state:
             continue
+        version = state.get("ladder_version", 1)
+        if type(version) is not int or version not in (1, 2) or ladder_version not in (None, version):
+            return "invalid cadence ladder version"
+        if ladder_version is None:
+            ladder_version = version
+            ladder = (0.67, 0.75, 0.85, 0.92, 1.0) if version == 2 else (0.67, 0.75, 0.85, 1.0)
+            levels = [step for step in ladder if step <= ceiling]
         if state.get("reason") in ("insufficient_coverage", "trial_timeout", "trial_interrupted"):
             return f"insufficient cadence evidence ({state['reason']})"
         if (state.get("state") != "observing" or state.get("source") != "rendered_frame_interval"
@@ -117,7 +129,16 @@ def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
             window = state.get("window")
             if not _cadence_window(window):
                 return f"missing or unreliable cadence window ({state['reason']})"
-            if not _cadence_decision(state["reason"], window.get("scale"), state.get("configured_scale"), levels):
+            if version == 2 and window.get("version") != 2:
+                return "missing cadence comparison window"
+            # Only a native downstep (or its reversal) may skip 92%. A failed
+            # 92 -> 85 trial can also block this shortcut during the same view.
+            metrics = (("p75_usec", "mean_usec") if state["reason"] == "testing_lower_scale"
+                       else ("reference_usec", "reference_mean_usec"))
+            large_drop = (version == 2 and 0.92 in levels and all(
+                type(window.get(k)) in (int, float) and math.isfinite(window[k])
+                and window[k] > (1_000_000 / target) * 1.05 for k in metrics))
+            if not _cadence_decision(state["reason"], window.get("scale"), state.get("configured_scale"), levels, large_drop):
                 return "cadence decision disagrees with sampled and requested scales"
             rejected = state["reason"] == "no_measured_gain"
             if rejected and window.get("version") != 2:
@@ -127,7 +148,7 @@ def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
                 prior = window.get("trial_from")
                 lower = type(prior) in (int, float) and prior > window["scale"]
                 direction = "testing_lower_scale" if lower else "testing_higher_scale"
-                if not _cadence_decision(direction, prior, window["scale"], levels):
+                if not _cadence_decision(direction, prior, window["scale"], levels, large_drop):
                     return "invalid cadence trial origin"
                 if state["reason"] != "trial_kept" and (lower != (state["reason"] != "recovery_no_headroom")
                         or not math.isclose(prior, state["configured_scale"], abs_tol=1e-6)):

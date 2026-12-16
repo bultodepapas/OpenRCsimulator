@@ -1,0 +1,10 @@
+run,renderer,schedule,dwell_ms,model_limit,lookahead,shader_cache_seeded,first_home_ms,inputs,hits,median_ms,p95_ms,max_ms,hit_median_ms,miss_median_ms,miss_p95_ms,sum_s,peak_static_mib,peak_video_mib,process_static_peak_mib,complete,report
+high/fwd3000,forward_plus,fwd3000,3000,3,True,False,6844,30,0,266,727,793,,266,727,10.44,695,2326,768,True,base-fwd3000-1797397186.json
+standard/fwd400,gl_compatibility,fwd400,400,3,True,False,43415,30,0,609,3221,5426,,609,3221,31.04,617,1176,695,True,base-fwd400-1797395008.json
+high/fwd400,forward_plus,fwd400,400,3,True,False,19788,30,0,640,5210,5528,,640,5210,38.53,689,1888,762,True,base-fwd400-1797396394.json
+high/fwd400nolook,forward_plus,fwd400nolook,400,3,False,False,6611,30,0,482,2219,2462,,482,2219,20.66,682,1867,755,True,base-fwd400nolook-1797397403.json
+high/jump400,forward_plus,jump400,400,3,True,False,6913,30,7,263,2672,3111,23,468,2672,15.6,691,2027,705,True,base-jump400-1797396787.json
+high/res96fwd400,forward_plus,res96fwd400,400,96,True,True,5692,30,16,38,1701,3052,23,550,3052,10.45,868,2497,882,True,base-res96fwd400-1797398177.json
+high/res96stock200,forward_plus,res96stock200,200,96,True,False,9974,67,0,321,2725,3145,,321,2725,55.3,1380,4729,1391,True,base-res96stock200-1797397759.json
+high/stock200,forward_plus,stock200,200,3,True,False,6863,67,0,1213,3028,3151,,1213,3028,83.07,662,2155,709,True,base-stock200-1797396953.json
+high/warmstock200,forward_plus,warmstock200,200,3,True,True,5706,67,0,197,2361,3267,,197,2361,43.23,662,2105,709,True,base-warmstock200-1797397986.json

@@ -74,10 +74,10 @@ func begin(view: Viewport) -> void:
 	view.set_meta(Reconstruction.POLICY_META, {provider = "native", scale = 0.75})
 
 
-func step(view: Viewport, interval: int) -> void:
+func step(view: Viewport, interval: int, config := CONFIG) -> void:
 	elapsed += interval
 	draws += 1
-	controller.tick(view, 1, true, CONFIG)
+	controller.tick(view, 1, true, config)
 
 
 func rendered() -> void:
@@ -135,6 +135,7 @@ void fragment() {
 		await camera_retry()
 		if "--delay-control" in OS.get_cmdline_user_args():
 			await delay_control()
+		await full_resolution()
 	root.scaling_3d_scale = 1.0
 	await witness(1.0)
 
@@ -165,6 +166,32 @@ func camera_retry() -> void:
 	await witness(0.67)
 	controller.stop(root)
 	await witness(0.75)
+
+
+## Check actual upper-rung pixels with controlled intervals and real draw counts.
+func full_resolution() -> void:
+	var config := {dynamic_resolution_fps = 30, render_scale = 100}
+	var vsync := DisplayServer.window_get_vsync_mode()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	root.scaling_3d_scale = 1.0
+	root.set_meta(Reconstruction.POLICY_META, {provider = "native", scale = 1.0})
+	await witness(1.0)
+	for phase: Array in [[32_000, "holding"], [20_000, "testing_higher_scale"], [20_000, "trial_kept"]]:
+		var reached := false
+		for i in 350:
+			await process_frame
+			step(root, phase[0], config)
+			if root.get_meta(Cadence.STATUS_META).reason == phase[1]:
+				reached = true
+				break
+		if not reached:
+			printerr("Missing upper ladder event ", phase[1], " at ", root.get_meta(Cadence.STATUS_META))
+			failed = true
+			break
+		if phase[1] in ["holding", "trial_kept"]:
+			await witness(0.92 if phase[0] == 32_000 else 1.0)
+	controller.stop(root)
+	DisplayServer.window_set_vsync_mode(vsync)
 
 
 ## Ending a large CPU delay as the trial starts must not earn a lower resolution.

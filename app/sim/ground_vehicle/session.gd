@@ -819,6 +819,7 @@ func checkpoint_snapshot() -> Dictionary:
 	# final canonical checkpoint below, after every nested value has normalized.
 	var canonical_events: Variant = _json_canonical_variant(_json_value(_event_tape))
 	var canonical_braking: Variant = _json_value(_braking_run)
+	var event_values := PackedFloat64Array(_event_values(_event_tape, _braking_run))
 	var candidate := {
 		"format": FORMAT,
 		"fixed_hz": FIXED_HZ,
@@ -844,6 +845,7 @@ func checkpoint_snapshot() -> Dictionary:
 		"applied_controls_f64_base64": _base64_bytes(applied_control_bytes),
 		"recovery_actions": _recovery_actions.duplicate(true),
 		"event_tape": canonical_events,
+		"event_values_f64_base64": _base64_bytes(event_values.to_byte_array()),
 		"event_tape_sha256": "",
 		"braking_run": canonical_braking,
 		"run_valid": run_valid,
@@ -932,9 +934,7 @@ func _validate_checkpoint(candidate: Variant, restored_tape: Variant) -> bool:
 			or not _checkpoint_controls_mirror_matches(candidate.get("last_controls"), parsed_last_controls) \
 			or not _last_controls_match_tape(parsed_last_controls, tape.last, actions_value, int(candidate.tick)):
 		return false
-	if not _actions_are_valid(actions_value, int(candidate.tick), str(candidate.spawn_id)) \
-			or not _events_are_valid(events_value, int(candidate.tick)) \
-			or not _recovery_history_is_consistent(actions_value, events_value):
+	if not _actions_are_valid(actions_value, int(candidate.tick), str(candidate.spawn_id)):
 		return false
 	if _hash_variant(events_value) != str(candidate.get("event_tape_sha256", "")):
 		return false
@@ -942,9 +942,9 @@ func _validate_checkpoint(candidate: Variant, restored_tape: Variant) -> bool:
 		return false
 	if bool(candidate.run_valid) and not actions_value.is_empty():
 		return false
-	if not _braking_state_is_valid(candidate.braking_run, int(candidate.tick)):
-		return false
 	if _checkpoint_hash(candidate) != str(candidate.get("checkpoint_sha256", "")):
+		return false
+	if not _restore_event_values(candidate, restored_tape):
 		return false
 	var applied_controls := _controls_from_packed(_decode_float64_blob(candidate.get("applied_controls_f64_base64"), 4))
 	var damage_candidate = Damage.new()
@@ -977,8 +977,8 @@ func restore_checkpoint(candidate: Variant) -> bool:
 	_last_controls = restored_controls
 	_last_effective_controls = restored_effective_controls
 	_recovery_actions = _event_array(candidate.recovery_actions)
-	_event_tape = _event_array(candidate.event_tape)
-	_braking_run = candidate.braking_run.duplicate(true)
+	_event_tape = restored_tape.events
+	_braking_run = restored_tape.braking
 	_last_telemetry = next_telemetry
 	run_valid = bool(candidate.run_valid)
 	fault_reason = ""
@@ -1728,6 +1728,52 @@ func _dictionary_array(value: Array) -> Array[Dictionary]:
 	return result
 
 
+## JSON conversion can move a measurement by one unit in its last place.
+## Store the float channels in fixed field order, including a braking run in progress.
+## The checkpoint digest covers the blob. Ticks and categorical fields stay in JSON.
+const EVENT_FLOAT_FIELDS := ["time_s", "speed_m_per_s", "body_damage", "suspension_damage",
+	"drive_scale", "distance_m", "initial_speed_m_per_s", "end_speed_m_per_s", "start_speed_m_per_s"]
+
+
+func _event_values(events: Array, braking: Dictionary) -> Array:
+	var values := []
+	for item: Dictionary in events + [braking]:
+		for key in EVENT_FLOAT_FIELDS:
+			if item.has(key):
+				values.append(item[key])
+	return values
+
+
+func _restore_event_values(candidate: Dictionary, restored: Variant) -> bool:
+	var events := _dictionary_array(candidate.event_tape)
+	if events.size() != candidate.event_tape.size():
+		return false
+	var braking: Dictionary = candidate.braking_run.duplicate(true)
+	# Earlier checkpoints have only the JSON observations.
+	if candidate.has("event_values_f64_base64"):
+		var mirror := _event_values(events, braking)
+		var encoded: Variant = candidate.event_values_f64_base64
+		if typeof(encoded) != TYPE_STRING or encoded.length() != 4 * ceili(float(mirror.size() * 8) / 3.0):
+			return false
+		var values := _decode_float64_blob(encoded, mirror.size())
+		if not _checkpoint_float_array_mirror_matches(mirror, values):
+			return false
+		var index := 0
+		for item: Dictionary in events + [braking]:
+			for key in EVENT_FLOAT_FIELDS:
+				if item.has(key):
+					item[key] = values[index]
+					index += 1
+	# Check strict thresholds on the authoritative floats before publishing anything.
+	if not _events_are_valid(events, int(candidate.tick)) or not _braking_state_is_valid(braking, int(candidate.tick)) \
+			or not _recovery_history_is_consistent(candidate.recovery_actions, events):
+		return false
+	if restored != null:
+		restored.events = _event_array(events)
+		restored.braking = braking
+	return true
+
+
 func _event_array(value: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for item in value:
@@ -2213,6 +2259,8 @@ func _event_number_in_range(value: Variant, minimum: float, maximum: float,
 func _braking_state_is_valid(braking: Dictionary, at_tick: int) -> bool:
 	if braking.is_empty():
 		return true
+	if braking.size() != 3:
+		return false
 	for key in ["start_tick", "start_speed_m_per_s", "distance_m"]:
 		if not braking.has(key):
 			return false
@@ -2377,7 +2425,11 @@ func _stage(body: PackedFloat64Array, continuous: PackedFloat64Array, _t: float)
 func _tick_policy(combined: PackedFloat64Array, t: float, dt: float, f: Callable, k1: PackedFloat64Array) -> PackedFloat64Array:
 	if _uses_nitro(_model):
 		return NitroDynamics.step(combined, _model, _tick_controls, dt, _tick_road)
-	return VehicleDynamics.tick_policy(combined, t, dt, f, k1, _tick_substeps)
+	# A wrapped or overridden stage must see every RK evaluation, including faults.
+	if get_script() != GroundVehicleSession or sim.model.callback_protocol != VehicleModel.PROTOCOL_LEGACY \
+			or sim.model.stage != Callable(self, &"_stage") or sim.model.step_policy != Callable(self, &"_tick_policy"):
+		return VehicleDynamics.tick_policy(combined, t, dt, f, k1, _tick_substeps)
+	return VehicleDynamics.integrate_plan(combined, _model, _tick_controls, dt, _tick_road, _tick_substeps, t, f, k1)
 
 
 func _set_paused(value: bool) -> void:
