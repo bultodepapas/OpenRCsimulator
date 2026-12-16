@@ -81,8 +81,16 @@ func _run() -> void:
 				if refresh_order == "before_close":
 					pause.refresh())
 			var frozen := var_to_bytes([session.sim.tick, session.sim.state, session.sim.continuous])
+			var immediate := {"focused": false}
+			if refresh_order == "on_show":
+				# Observe the stack transaction before the driver's two settle frames can repair focus.
+				app.screens.surface_closed.connect(func(id: String, restored: bool) -> void:
+					immediate.focused = id == "controls" and restored and not pause.controller_recovery_button.visible \
+						and pause.continue_button.has_focus(), CONNECT_ONE_SHOT)
 			setup.save_button.grab_focus()
 			await ui.joy_button(JOY_BUTTON_A)
+			if refresh_order == "on_show":
+				check("Resume has focus at Controls close (%s)" % replacement, immediate.focused)
 			check("Save recovers the flight role and retains the menu pad", app.screens.is_top("pause") and not session._controller_lost and app.controllers.registry.selected_device_id("flight") == replacement and app.controllers.registry.selected_device_id("ui") == 15)
 			if refresh_order == "after_return":
 				screen.visibility_changed.connect(on_show)
