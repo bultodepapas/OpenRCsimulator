@@ -26,7 +26,36 @@ static Input dusk(std::int64_t tick) {
 	return in;
 }
 
+// Seed 2063 has one resident here. Its call starts before the nominal
+// period boundary, including at the audit's fractional-tick witness.
+static void early_onset() {
+	Population p;
+	assert(p.configure(2063, {{{10., 0., 10.}, 2.5, edge}}));
+	Input in = dusk(32896);
+	in.fraction = 0.25;
+	const auto early = p.evaluate(in);
+	assert(early.count == 1 && std::abs(early.rows[3] - 0.122674628400) < 1e-10);
+	in.reduced_flashes = true;
+	assert(p.evaluate(in).count == 0);
+	const Flash event = male_call(2063, 0, 32896.25 / hz, 1);
+	assert(event.valid && in_bout(2063, 0, event.onset, 1.0));
+	// Span onset, nominal boundary, fall and extinction at both fixed and interpolated times.
+	for (int tick = 32880; tick <= 33020; ++tick) {
+		for (double fraction : {0.0, 0.25, 0.75, 1.0}) {
+			in = dusk(tick);
+			in.fraction = fraction;
+			const double t = (tick + fraction) / hz;
+			const double expected = event.gain * pulse((t - event.onset) / event.width);
+			const auto frame = p.evaluate(in);
+			assert(frame.count == (expected > min_strength ? 1 : 0));
+			if (frame.count)
+				assert(frame.rows[3] == expected && frame.rows[4] == 0.0);
+		}
+	}
+}
+
 int main() {
+	early_onset();
 	Population p;
 	assert(p.configure(7, club()));
 	assert(!p.configure(7, {{{0, 0, 0}, 0.1, meadow}}));      // radius too small

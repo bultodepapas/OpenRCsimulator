@@ -14,10 +14,10 @@ index 0000000..3abe052
 +env_openrc_fireflies.add_source_files(env.modules_sources, "*.cpp")
 diff --git a/modules/openrc_fireflies/ambient_fireflies.hpp b/modules/openrc_fireflies/ambient_fireflies.hpp
 new file mode 100644
-index 0000000..79eb8d7
+index 0000000..c99375e
 --- /dev/null
 +++ b/modules/openrc_fireflies/ambient_fireflies.hpp
-@@ -0,0 +1,252 @@
+@@ -0,0 +1,254 @@
 +// SC-FIREFLY-RT. A sparse, deterministic firefly population for presentation only, in render metres
 +// (x east, y up, z south) and 240 Hz simulation ticks. A pure function of (seed, sites, tick, eye, weather):
 +// no history, no random source, no allocation per call. Nothing here feeds the simulation.
@@ -234,7 +234,9 @@ index 0000000..79eb8d7
 +			                      site.at.z + 0.6 * (unit(seed_, base, 0, 17) - 0.5) * site.radius};
 +			for (int j = perch ? 1 : 0; j < residents; ++j) {
 +				const int id = base + j;
-+				const Flash f = male_call(seed_, id, t);
++				// Search as far ahead as jitter can advance the next onset.
++				// Pulse and reply ages still use the actual observation time.
++				const Flash f = male_call(seed_, id, t + max_jitter_s);
 +				if (!f.valid || !in_bout(seed_, id, f.onset, share))
 +					continue;
 +				const double strength = f.gain * pulse((t - f.onset) / f.width);

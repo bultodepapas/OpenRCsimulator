@@ -214,7 +214,9 @@ public:
 			                      site.at.z + 0.6 * (unit(seed_, base, 0, 17) - 0.5) * site.radius};
 			for (int j = perch ? 1 : 0; j < residents; ++j) {
 				const int id = base + j;
-				const Flash f = male_call(seed_, id, t);
+				// Search as far ahead as jitter can advance the next onset.
+				// Pulse and reply ages still use the actual observation time.
+				const Flash f = male_call(seed_, id, t + max_jitter_s);
 				if (!f.valid || !in_bout(seed_, id, f.onset, share))
 					continue;
 				const double strength = f.gain * pulse((t - f.onset) / f.width);
