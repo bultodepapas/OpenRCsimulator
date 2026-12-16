@@ -521,3 +521,16 @@ report byte for byte; the aircraft and historical source strings were unchanged.
 The [qualification receipt](2026-12-16-release-v066/qualification.json) records
 the checks and the [candidate report](2026-12-16-release-v066/candidate-report.json).
 This establishes sampled Linux model consistency, not physical or package validation.
+
+### 2026-12-16 release v0.6.7
+
+A fresh pinned Linux derivation reproduced the v0.6.6 report byte for byte.
+The 153 guarded inputs changed in seven ground vehicle scripts, the helicopter
+main rotor and the project version. The Stik's normalized input, trim, CG and
+ARP derivatives, rounded values, four sensitivity rows and generated provenance
+matched throughout. The [receipt](2026-12-16-release-v067/qualification.json)
+lists the complete delta and checks. Both exact guards refused the unrenewed
+candidate and independent disposable source and version changes. After
+restoration the [report](2026-12-16-release-v067/candidate-report.json)
+matched the renewed run byte for byte. This checks sampled Stik consistency
+only. It does not qualify car or helicopter handling.
