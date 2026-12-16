@@ -14519,3 +14519,6 @@ msgstr "前回の飛行ではGPUの処理時間を正確に測定できなかっ
 
 msgid "Settings changed in another session. Restart the simulator and reapply your changes."
 msgstr "別のセッションで設定が変更されました。シミュレーターを再起動して変更をもう一度適用してください。"
+
+msgid "Unsaved report · Retry and view"
+msgstr "未保存のレポートを再保存して表示"

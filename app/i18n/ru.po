@@ -15269,3 +15269,6 @@ msgstr "В последнем полёте не было надёжных зам
 
 msgid "Settings changed in another session. Restart the simulator and reapply your changes."
 msgstr "Настройки изменены в другом сеансе. Перезапустите симулятор и внесите изменения снова."
+
+msgid "Unsaved report · Retry and view"
+msgstr "Отчёт не сохранён · Повторить и открыть"

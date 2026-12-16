@@ -4,6 +4,7 @@ const UiTheme := preload("res://ui/ui_theme.gd")
 const KeyCap := preload("res://ui/key_cap.gd")
 const RepairDetails := preload("res://economy/repair_details.gd")
 
+signal archive_retry_requested
 signal restart_requested
 ## UI-40b: "More options" asks the flight for its Pause menu (the same request as Escape).
 signal options_requested
@@ -74,6 +75,7 @@ var _purchase_ids: Array[String] = []
 var _report: Dictionary = {}
 var _terminal := false
 var _archived := false
+var _archive_unsaved := false
 var _settled_report := false
 var _auto_settled := false
 var _reopen_only := false
@@ -207,7 +209,8 @@ static func _incident_id(value: Dictionary) -> String:
 
 
 ## Restores an immutable previous assessment behind a small reopen control, without taking focus or input.
-func show_archived(report: Dictionary) -> void:
+func show_archived(report: Dictionary, saved := true) -> void:
+	_archive_unsaved = not saved
 	_reveal_pending = {} # CR-22e: another presentation supersedes a held or counting card.
 	_count_up_elapsed = -1.0
 	if _surface == null:
@@ -234,6 +237,12 @@ func show_archived(report: Dictionary) -> void:
 	_apply_action_visibility()
 	_layout()
 	_layout_retry_frames = 2
+
+
+func mark_archive_saved() -> void:
+	if _archived and _archive_unsaved:
+		_archive_unsaved = false
+		_render_report()
 
 
 ## A failed saved report leaves a passive notice without taking flight input.
@@ -718,7 +727,10 @@ func _render_report() -> void:
 	_inspect_button.text = tr("Inspect aircraft") if _settled_report else tr("Inspect wreck")
 	_restart_button.text = tr("Restart flight")
 	_hide_archived_button.text = tr("Hide damage report") if _settled_report else tr("Hide accident report")
-	if _archived:
+	if _archived and _archive_unsaved:
+		_restore_button.text = tr("Unsaved report · Retry and view")
+		_caption_label.text = tr("Accident report could not be saved; it remains available for this session.")
+	elif _archived:
 		_restore_button.text = tr("View archived accident report")
 	elif _reopen_only:
 		_restore_button.text = tr("View damage report")
@@ -1372,6 +1384,8 @@ func _on_inspect_pressed() -> void:
 func _reopen_report() -> void:
 	if (not _terminal and not _reopen_only) or _suspended:
 		return
+	if _archived and _archive_unsaved:
+		archive_retry_requested.emit()
 	_auto_settled = false
 	_minimized = false
 	_restore_button.visible = false

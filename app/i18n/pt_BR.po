@@ -15307,3 +15307,6 @@ msgstr "No último voo, os tempos da GPU não eram confiáveis. A resolução di
 
 msgid "Settings changed in another session. Restart the simulator and reapply your changes."
 msgstr "As configurações foram alteradas em outra sessão. Reinicie o simulador e reaplique suas alterações."
+
+msgid "Unsaved report · Retry and view"
+msgstr "Relatório não salvo · Tentar salvar e ver"

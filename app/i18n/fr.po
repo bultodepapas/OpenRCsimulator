@@ -15440,3 +15440,6 @@ msgstr "Les mesures de temps du GPU n’étaient pas fiables lors du dernier vol
 
 msgid "Settings changed in another session. Restart the simulator and reapply your changes."
 msgstr "Les réglages ont changé dans une autre session. Redémarrez le simulateur et réappliquez vos modifications."
+
+msgid "Unsaved report · Retry and view"
+msgstr "Rapport non enregistré · Réessayer et voir"

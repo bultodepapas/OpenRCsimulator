@@ -37,6 +37,9 @@ const REGISTERED_VARIANT_NOTE := "This registered battery configuration preserve
 var dossier: Dictionary = {}
 var report: Dictionary = {}
 var last_report: Dictionary = {}
+## The last report belongs to the session, independently of the new flight's dirty state.
+var last_archive_error := OK
+var _retry_baseline := ""
 var journal: Array = []
 var archive_path := ARCHIVE_PATH
 var archive_load_error := ""
@@ -1636,19 +1639,36 @@ func _write_archive() -> Error:
 
 
 ## Encode, validate and atomically replace one archive. Pure: safe on a worker thread with a copied report.
-static func _store_archive(value: Dictionary, path: String) -> Error:
+static func _store_archive(value: Dictionary, path: String, expected := "") -> Error:
 	var encoded := ReportArchive.encode(value)
 	if not encoded.ok:
 		return ERR_INVALID_DATA
+	# Serialize all publishers, including the worker. A retry checks the destination
+	# inside the same critical section as publication. Never remove another writer's lock.
+	var lock := path + ".openrc-lock"
+	var error := DirAccess.make_dir_absolute(lock)
+	if error != OK:
+		return ERR_BUSY if DirAccess.dir_exists_absolute(lock) else error
+	if not expected.is_empty() and _archive_revision(path) != expected:
+		error = ERR_ALREADY_IN_USE
+	else:
+		error = _publish_archive(encoded.text.to_utf8_buffer(), path)
+	DirAccess.remove_absolute(lock)
+	return error
+
+
+static func _publish_archive(bytes: PackedByteArray, path: String) -> Error:
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_string(encoded.text)
+	var complete := file.store_buffer(bytes)
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
 	if write_error != OK:
 		return write_error
+	if not complete or FileAccess.get_file_as_bytes(path + ".tmp") != bytes:
+		return ERR_FILE_CANT_WRITE
 	return DirAccess.rename_absolute(path + ".tmp", path)
 
 
@@ -1686,13 +1706,41 @@ func _collect_archive_job(wait := false) -> void:
 
 
 func archive() -> Dictionary:
+	var result := archive_with_status()
+	return result.report if result.error == OK else {}
+
+
+static func _archive_revision(path: String) -> String:
+	var digest := FileAccess.get_sha256(path) if FileAccess.file_exists(path) else "missing"
+	return "" if digest.is_empty() else path + ":" + digest
+
+
+## Reset and exit get one synchronous attempt. A newer incident supersedes the
+## previous estimate in this single-report archive. Never retry during frame updates.
+func archive_with_status() -> Dictionary:
 	release_held_samples()
 	_collect_archive_job(true)
 	evaluate_pending()
 	if not report.is_empty():
-		flush(true) # Explicit reset/exit gets one retry; the per-frame path never spins on a failed disk.
+		last_archive_error = flush(true)
 		last_report = report.duplicate(true)
-	return last_report.duplicate(true)
+		_retry_baseline = _archive_revision(archive_path) if last_archive_error != OK else ""
+	elif last_archive_error != OK:
+		retry_last_archive()
+	return {report = last_report.duplicate(true), error = last_archive_error}
+
+
+func retry_last_archive() -> Error:
+	if last_archive_error == OK:
+		return OK
+	if not report.is_empty() or _archive_task_id >= 0 or _pending or last_report.is_empty():
+		return ERR_BUSY
+	if _retry_baseline.is_empty():
+		return ERR_ALREADY_IN_USE
+	last_archive_error = _store_archive(last_report, archive_path, _retry_baseline)
+	if last_archive_error == OK:
+		_retry_baseline = ""
+	return last_archive_error as Error
 
 
 func load_archive() -> Dictionary:
@@ -1752,8 +1800,9 @@ func load_archive() -> Dictionary:
 	if decoded.legacy:
 		value["archive_legacy_unverified"] = true
 	archive_load_error = ""
-	last_report = value.duplicate(true)
-	return last_report.duplicate(true)
+	if last_archive_error == OK:
+		last_report = value.duplicate(true)
+	return value
 
 
 static func _valid_comparison_archive(value: Variant, catalog_hash: Variant) -> bool:

@@ -514,8 +514,61 @@ func _test_terminal_determinism() -> void:
 		if expected.is_empty():
 			expected = report
 		check("terminal crash report is independent of effects and publication cadence (%s)" % label, report == expected)
+		if not spec[0]:
+			_test_failed_archive_reset(main, spec[1] == 1)
 		_retire_main(main)
 		await process_frame
+
+
+func _test_failed_archive_reset(main: Variant, reopen: bool) -> void:
+	var ledger: Variant = main._accident_incident
+	var card: Variant = main._accident_report
+	var reader := Incident.new()
+	reader.archive_path = ARCHIVE
+	check("DIY report stored before costing change", ledger.flush(true) == OK
+		and reader.load_archive().get("known_subtotal_minor") == 6000)
+	var guard := ARCHIVE + ".tmp"
+	check("obstruct the temporary archive", DirAccess.make_dir_absolute(guard) == OK)
+	main._on_accident_costing_mode_requested("paid")
+	check("shop labor revises the amount", ledger.report.get("known_subtotal_minor") == 7875)
+	main.session.reset()
+	main._update_accident_report()
+	check("restart retains the unsaved revision without claiming an archive", ledger.report.is_empty()
+		and card._report.get("known_subtotal_minor") == 7875 and card._restore_button.visible
+		and card._restore_button.text != tr("View archived accident report")
+		and main._accident_archive_error != OK and reader.load_archive().get("known_subtotal_minor") == 6000)
+	if reopen:
+		card._restore_button.pressed.emit()
+		check("a failed retry leaves the report readable with a warning", card._report_panel.visible
+			and card._caption_label.text == tr("Accident report could not be saved; it remains available for this session.")
+			and main._accident_archive_error != OK)
+		card._hide_archived_button.pressed.emit()
+	DirAccess.remove_absolute(guard)
+	if reopen:
+		var lock := ARCHIVE + ".openrc-lock"
+		check("another publisher owns the archive", DirAccess.make_dir_absolute(lock) == OK)
+		check("retry respects a busy writer", ledger.retry_last_archive() == ERR_BUSY and DirAccess.dir_exists_absolute(lock))
+		DirAccess.remove_absolute(lock)
+		var original := FileAccess.get_file_as_string(ARCHIVE)
+		var file := FileAccess.open(ARCHIVE, FileAccess.WRITE)
+		file.store_string(original + "\n")
+		file.close()
+		check("retry never replaces changed bytes", ledger.retry_last_archive() == ERR_ALREADY_IN_USE
+			and FileAccess.get_file_as_string(ARCHIVE) == original + "\n")
+		file = FileAccess.open(ARCHIVE, FileAccess.WRITE)
+		file.store_string(original)
+		file.close()
+		card._restore_button.pressed.emit()
+		check("reopening retries the frozen estimate and keeps it read-only", card._report_panel.visible
+			and not card._restart_button.visible and not card._cost_actions.visible
+			and card._restore_button.text == tr("View archived accident report") and main._accident_archive_error == OK)
+	else:
+		main.close_recorders()
+	var restored := reader.load_archive()
+	check("fresh reader loads the paid estimate", restored.get("known_subtotal_minor") == 7875
+		and restored.get("costing_mode") == "paid" and restored.get("revision") == card._report.revision)
+	check("archive bytes agree with the frozen card", FileAccess.get_file_as_string(ARCHIVE)
+		== Incident.ReportArchive.encode(card._report).text)
 
 
 func _retire_main(main: Node) -> void:

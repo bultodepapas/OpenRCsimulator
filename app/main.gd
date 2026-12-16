@@ -1492,6 +1492,7 @@ func _prepare_flight() -> void:
 		_accident_report.name = "AccidentReport"
 		add_child(_accident_report)
 		_accident_incident.assessment_changed.connect(_on_accident_assessment)
+		_accident_report.archive_retry_requested.connect(_retry_accident_archive)
 		_accident_report.restart_requested.connect(_request_restart)
 		_accident_report.options_requested.connect(func() -> void: pause_requested.emit()) # UI-40b: same as Escape
 		_accident_report.costing_mode_requested.connect(_on_accident_costing_mode_requested)
@@ -3362,11 +3363,7 @@ func _update_accident_report(live := false) -> void:
 		_note = tr("Accident cost evidence is incomplete; some contact observations were rejected.")
 		_accident_report.mark_evidence_unavailable()
 	if _accident_reload_pending:
-		var archived: Dictionary = _accident_incident.archive()
-		_begin_accident_ledger()
-		_accident_report.clear_report()
-		if not archived.is_empty():
-			_accident_report.show_archived(archived)
+		_rotate_accident_ledger()
 		_accident_restored = true # Earlier contacts under the changed identity were not retained.
 		_on_accident_contacts()
 	if live:
@@ -3374,14 +3371,41 @@ func _update_accident_report(live := false) -> void:
 		_accident_incident.evaluate_in_background()
 		_accident_presenting_live = false
 	var archive_result: int = _accident_incident.flush()
-	if archive_result != OK and archive_result != _accident_archive_error:
-		_note = tr("Accident report could not be saved; it remains available for this session.")
-	_accident_archive_error = archive_result
+	if _accident_incident.report.is_empty() and _accident_incident.last_archive_error != OK:
+		archive_result = _accident_incident.last_archive_error
+	_set_accident_archive_error(archive_result)
 	if _accident_settled_pending and not _accident_incident.terminal and not _accident_incident.valuation_in_flight():
 		_accident_report.show_settled(_accident_incident.report)
 		_accident_settled_pending = false
 	elif not _accident_ground_stable:
 		_accident_report.dismiss_settled()
+
+
+func _set_accident_archive_error(error: int) -> void:
+	if error == _accident_archive_error:
+		return
+	var warning := tr("Accident report could not be saved; it remains available for this session.")
+	if error != OK:
+		_note = warning
+	elif _note == warning:
+		_note = ""
+	_accident_archive_error = error
+
+
+func _retry_accident_archive() -> void:
+	var error: int = _accident_incident.retry_last_archive()
+	_set_accident_archive_error(error)
+	if error == OK:
+		_accident_report.mark_archive_saved()
+
+
+func _rotate_accident_ledger() -> void:
+	var previous: Dictionary = _accident_incident.archive_with_status()
+	_begin_accident_ledger()
+	_accident_report.clear_report()
+	_set_accident_archive_error(previous.error)
+	if not previous.report.is_empty():
+		_accident_report.show_archived(previous.report, previous.error == OK)
 
 
 func _begin_accident_ledger() -> void:
@@ -3466,7 +3490,10 @@ func close_recorders() -> void:
 	if _frame_diagnostics != null:
 		_frame_diagnostics.stop()
 	if _accident_incident != null:
-		_accident_incident.archive()
+		var previous: Dictionary = _accident_incident.archive_with_status()
+		_set_accident_archive_error(previous.error)
+		if previous.error == OK and is_instance_valid(_accident_report):
+			_accident_report.mark_archive_saved()
 	if flight_log != null:
 		flight_log.stop("flight closed")
 
@@ -3486,11 +3513,7 @@ func _on_resetting() -> void:
 	World.flow_to(0.0)
 	_update_aircraft_lights(0.0)
 	if _accident_incident != null and not _accident_checkpoint_restoring:
-		var archived: Dictionary = _accident_incident.archive()
-		_begin_accident_ledger()
-		_accident_report.clear_report()
-		if not archived.is_empty():
-			_accident_report.show_archived(archived)
+		_rotate_accident_ledger()
 	_sky_edits.clear()
 	Atmosphere.configure_appearance(sky_config, SkyConfig.mean_wind_ned(session.weather_configuration()))
 	if _storm_fx != null:

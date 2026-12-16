@@ -14468,3 +14468,6 @@ msgstr "上次飞行中未能可靠测量 GPU 处理时间。动态分辨率已�
 
 msgid "Settings changed in another session. Restart the simulator and reapply your changes."
 msgstr "设置已在其他会话中更改。请重启模拟器并重新应用更改。"
+
+msgid "Unsaved report · Retry and view"
+msgstr "报告未保存 · 重试并查看"

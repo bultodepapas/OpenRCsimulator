@@ -15413,3 +15413,6 @@ msgstr "Beim letzten Flug fehlten zuverlässige GPU-Zeitmessungen. Die dynamisch
 
 msgid "Settings changed in another session. Restart the simulator and reapply your changes."
 msgstr "Die Einstellungen wurden in einer anderen Sitzung geändert. Starte den Simulator neu und nimm deine Änderungen erneut vor."
+
+msgid "Unsaved report · Retry and view"
+msgstr "Ungespeicherter Bericht · Erneut speichern und anzeigen"
