@@ -7,6 +7,7 @@
 extends SceneTree
 
 const Osd := preload("res://vehicles/multirotor/osd_model.gd")
+const RaceRecords := preload("res://vehicles/multirotor/race_records.gd")
 const Hud := preload("res://vehicles/multirotor/multirotor_hud.gd")
 const Paint := preload("res://vehicles/multirotor/osd_painter.gd")
 const FC := preload("res://physics/multirotor/flight_controller.gd")
@@ -268,6 +269,31 @@ func _hud_c(hud: CanvasLayer, state: Dictionary) -> void:
 	await process_frame # draw the Custom layout with every new element path
 
 
+func _medal_cutoffs(hud: CanvasLayer) -> void:
+	var goals := {gold = 28.9, silver = 39.8, bronze = 63.6}
+	hud.set_course("Practice oval 1", true)
+	hud.show_race_result({finished = true, total_s = 63.606, next_medal = {medal = "bronze", total_s = 63.6}})
+	_check("the result card can disambiguate a miss before the book arrives",
+		hud.race_card_text().body.begins_with("Total 1:03.606\n"))
+	for row in [["gold", "0:28.90", "0:28.89"], ["silver", "0:39.80", "0:39.79"], ["bronze", "1:03.60", "1:03.59"]]:
+		for delta: float in [-0.006, 0.0, 0.0001, 0.006]:
+			var total: float = goals[row[0]] + delta
+			var medal := RaceRecords.medal_for(total, goals)
+			var next := RaceRecords.next_medal(medal, goals)
+			hud.set_race_info({best_total_s = total, medal = medal, targets = goals})
+			hud.show_race_result({finished = true, total_s = total, medal = medal, next_medal = next})
+			var shown: String = row[2] if delta < 0.0 else row[1]
+			if delta > 0.0:
+				shown = ">" + shown if delta < 0.001 else shown + "6"
+			var card: Dictionary = hud.race_card_text()
+			var target: String = "target " + row[1]
+			_check("%s cutoff %+f" % [row[0], delta], (card.medal == row[0]) == (delta <= 0.0)
+				and card.body.begins_with("Total " + shown + "\n") and hud.race_note.text.begins_with("Best " + shown)
+				and hud.race_text({phase = "FINISHED", elapsed_total_s = total}) == "Finished in " + shown
+				and (delta <= 0.0 or (card.body.contains(target) and hud.race_note.text.contains(target))),
+				card.body.get_slice("\n", 0) + " / " + hud.race_note.text)
+
+
 func _hud() -> void:
 	var hud: CanvasLayer = Hud.new()
 	root.add_child(hud)
@@ -387,5 +413,6 @@ func _hud() -> void:
 	hud.reset_flight()
 	hud._apply_config(Osd.DEFAULTS, false)
 	_battery_layouts(hud)
+	_medal_cutoffs(hud)
 	hud.queue_free()
 	await process_frame

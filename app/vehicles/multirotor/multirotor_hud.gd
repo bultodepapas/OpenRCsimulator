@@ -410,13 +410,13 @@ func _update_race_note() -> void:
 	var goals: Dictionary = _race_info.get("targets", {})
 	if best > 0.0:
 		var medal := str(_race_info.get("medal", ""))
-		race_note.text = _tr("Best %s") % format_lap(best) + ("   " + _tr(MEDAL_NAMES[medal]) if MEDAL_NAMES.has(medal) else "")
+		race_note.text = _tr("Best %s") % _format_total(best) + ("   " + _tr(MEDAL_NAMES[medal]) if MEDAL_NAMES.has(medal) else "")
 		for next: String in ["bronze", "silver", "gold"]:
 			if goals.has(next) and ["", "bronze", "silver", "gold"].find(next) > ["", "bronze", "silver", "gold"].find(medal):
-				race_note.text += "   " + _tr("%s target %s") % [_tr(MEDAL_NAMES[next]), format_lap(float(goals[next]))]
+				race_note.text += "   " + _tr("%s target %s") % [_tr(MEDAL_NAMES[next]), _format_target(float(goals[next]))]
 				break
 	elif goals.has("bronze"):
-		race_note.text = _tr("No finish yet. Bronze target %s") % format_lap(float(goals.bronze))
+		race_note.text = _tr("No finish yet. Bronze target %s") % _format_target(float(goals.bronze))
 	else:
 		race_note.text = ""
 
@@ -428,6 +428,7 @@ func race_card_text() -> Dictionary:
 	var rows := PackedStringArray()
 	var title: String
 	var medal := str(_race_result.get("medal", ""))
+	var next: Dictionary = _race_result.get("next_medal", {})
 	var laps: Array = _race_result.get("laps", [])
 	if bool(_race_result.get("finished", false)):
 		var previous := float(_race_result.get("previous_total_s", 0.0))
@@ -436,10 +437,10 @@ func race_card_text() -> Dictionary:
 			title = _tr("NEW RECORD!") if previous > 0.0 else _tr("FIRST FINISH!")
 		else:
 			title = _tr("FINISHED")
-		rows.append(_tr("Total %s") % format_lap(total))
+		rows.append(_tr("Total %s") % _format_total(total, float(next.get("total_s", 0.0))))
 		if previous > 0.0:
 			var delta := total - previous
-			rows.append(_tr("Previous best %s (%s)") % [format_lap(previous), ("+" if delta >= 0.0 else "-") + format_lap(absf(delta))])
+			rows.append(_tr("Previous best %s (%s)") % [_format_total(previous), ("+" if delta >= 0.0 else "-") + format_lap(absf(delta))])
 		if MEDAL_NAMES.has(medal):
 			rows.append(_tr("Medal: %s") % _tr(MEDAL_NAMES[medal]).to_upper())
 	else:
@@ -448,9 +449,8 @@ func race_card_text() -> Dictionary:
 	for i in laps.size():
 		var mark := "  < " + _tr("best lap") if i == int(_race_result.get("best_lap_index", -1)) and laps.size() > 1 else ""
 		rows.append(_tr("Lap %d  %s") % [i + 1, format_lap(float((laps[i] as Dictionary).get("duration_s", 0.0)))] + mark)
-	var next: Dictionary = _race_result.get("next_medal", {})
 	if not next.is_empty():
-		rows.append(_tr("%s target %s") % [_tr(MEDAL_NAMES.get(str(next.medal), "")), format_lap(float(next.total_s))])
+		rows.append(_tr("%s target %s") % [_tr(MEDAL_NAMES.get(str(next.medal), "")), _format_target(float(next.total_s))])
 	elif bool(_race_result.get("finished", false)) and medal == "gold":
 		rows.append(_tr("Top medal: beat your best time"))
 	rows.append("")
@@ -920,6 +920,32 @@ static func format_lap(seconds: float) -> String:
 	return "%d:%02d.%02d" % [hundredths / 6000, (hundredths / 100) % 60, hundredths % 100]
 
 
+## RaceRecords sets cutoffs in whole tenths. Multiplying 39.8 by 100 and
+## truncating would display 39.79, even for a silver medal at the exact cutoff.
+static func _format_target(seconds: float) -> String:
+	var tenths := roundi(seconds * 10.0)
+	return "%d:%02d.%d0" % [tenths / 600, (tenths / 10) % 60, tenths % 10]
+
+
+## Show extra precision only when a slower finish would look like a medal.
+## A sub-millisecond difference can be smaller than the last displayed digit.
+func _format_total(seconds: float, next_target := 0.0) -> String:
+	var tenths := roundi(seconds * 10.0)
+	var target := float(tenths) / 10.0
+	if seconds == target:
+		return _format_target(target)
+	if seconds < target or seconds >= target + 0.01:
+		return format_lap(seconds)
+	var goals: Dictionary = _race_info.get("targets", {})
+	if target <= 0.0 or (target != next_target and target != goals.get("gold") \
+			and target != goals.get("silver") and target != goals.get("bronze")):
+		return format_lap(seconds)
+	var millis := roundi(seconds * 1000.0)
+	if millis == tenths * 100:
+		return ">" + _format_target(target)
+	return "%d:%02d.%03d" % [millis / 60000, (millis / 1000) % 60, millis % 1000]
+
+
 ## The race line from the session's race telemetry ("" in free flight without a course). facts: {armed, on_pad,
 ## arm_key} of the frame. On the pad it says what to do next (arm, then G; or G to return to the pad) with the course
 ## best; during the countdown what the start needs (armed, throttle low until GO); while racing the lap and gate with
@@ -939,7 +965,7 @@ func race_text(race: Variant, facts: Dictionary = {}) -> String:
 				format_lap(float(race.get("elapsed_lap_s", 0.0)))]
 			return line + ("   " + _tr("PB lap %s") % format_lap(best_lap) if best_lap > 0.0 else "")
 		"FINISHED":
-			return _tr("Finished in %s") % format_lap(float(race.get("elapsed_total_s", 0.0)))
+			return _tr("Finished in %s") % _format_total(float(race.get("elapsed_total_s", 0.0)))
 		"ABORTED":
 			return _tr("Race aborted")
 	var hint: String
@@ -950,7 +976,7 @@ func race_text(race: Variant, facts: Dictionary = {}) -> String:
 	else:
 		hint = _tr("Race: press G to start, throttle low until GO")
 	var best := float(_race_info.get("best_total_s", 0.0))
-	return hint + ("   " + _tr("PB %s") % format_lap(best) if best > 0.0 else "")
+	return hint + ("   " + _tr("PB %s") % _format_total(best) if best > 0.0 else "")
 
 
 ## Whether the quad sits on the ground (the race start hint is offered only there).
