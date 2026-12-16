@@ -106,7 +106,9 @@ func _test() -> void:
 		kinds[int(sites[i + 4])] = true
 	_check(kinds.has(Fireflies.Kind.MEADOW) and kinds.has(Fireflies.Kind.EDGE) and kinds.has(Fireflies.Kind.REEDS),
 		"meadow, hedge and reed habitat all found: %s" % str(kinds.keys()))
-	_check(sites.size() / 5 == 5, "two close tussocks merge into one site; 5 sites in all, got %d" % (sites.size() / 5))
+	# The extra MultiMesh tussock at (30, 30) only exists with a real renderer.
+	var expected_sites := 5 if DisplayServer.get_name() == "headless" else 6
+	_check(sites.size() == expected_sites * 5, "two close tussocks merge into one site, got %d sites" % (sites.size() / 5))
 	_check(Fireflies.survey(field, {}, {}, 2).size() == 10, "max_sites is respected")
 	_check(Fireflies.survey(field, {}, {}, 48) == sites, "survey is deterministic")
 
