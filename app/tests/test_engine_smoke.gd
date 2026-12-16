@@ -130,6 +130,18 @@ func _integration() -> void:
 	key.echo = true
 	main._unhandled_input(key)
 	check("key repeat cannot toggle pump", main._smoke_key_on)
+	var pose: Transform3D = main._airplane.root.global_transform
+	main._smoke.reset()
+	for time_s: float in [2.0, 2.05]:
+		main._smoke.advance(time_s, pose, "glow_prop", 7000, 2000, 12000, 0.5, Vector3.ZERO, 1.0)
+	check("legacy fixture has live exhaust and pump", main._smoke.exhaust.emitting and main._smoke.pump.emitting)
+	main._advance_crash_smoke(0.1)
+	check("legacy crash stops births and keeps both plumes through a full aftermath interval",
+		not main._smoke.exhaust.emitting and not main._smoke.pump.emitting
+		and main._smoke.exhaust.visible and main._smoke.pump.visible)
+	for frame in 65:
+		main._advance_crash_smoke(0.1)
+	check("legacy plumes expire", not main._smoke.exhaust.visible and not main._smoke.pump.visible and main._crash_smoke_finished)
 	main.session.reset()
 	check("real reset clears request and births", not main._smoke_key_on and not main._smoke.pump.emitting)
 	# The simulated radio has a completed primary calibration before adding AUX.

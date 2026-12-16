@@ -9,6 +9,8 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Trial := preload("res://workshop/trial.gd")
 const AircraftData := preload("res://physics/aircraft_data.gd")
 const Propulsion := preload("res://physics/propulsion.gd")
+const M := preload("res://physics/math3d.gd")
+const RB := preload("res://physics/rigid_body.gd")
 const Cadence := preload("res://render/presentation_cadence.gd")
 var checks := 0
 var failures := 0
@@ -55,8 +57,75 @@ func _run() -> void:
 		and not capability.show_available and not str(capability.reason).is_empty())
 	heli.free()
 	await _main_checks()
+	for id: String in ["jensen-das-ugly-stik-60", "sebart-avanti-s-a200-p100rx"]:
+		await _crash_plume(id)
 	print("Unified smoke: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _crash_plume(id: String) -> void:
+	var flight: Node = load("res://main.tscn").instantiate()
+	flight.aircraft_id = id
+	flight.set_user_args(PackedStringArray(["--aircraft=" + id, "--start=airborne", "--scenery=off",
+		"--soundscape=off", "--accident-report=off", "--smoke-pump=on"]))
+	root.add_child(flight)
+	flight.set_process(false)
+	var session: Node = flight.session
+	var sim: Node = session.sim
+	session.input_enabled = false
+	session.set_physics_process(false)
+	sim.set_physics_process(false)
+	sim.set_paused(false)
+	for frame in 60:
+		for tick in 4:
+			sim.step()
+		flight._process(1.0 / 60.0)
+	var smoke: Node = flight._profile_smoke
+	var live := func(pool: GPUParticles3D) -> bool: return pool.visible and pool.emitting
+	check(id + " has an active plume before impact", smoke._emitters.values().all(live) and not smoke._emitters.is_empty())
+	var before: int = smoke._last_tick
+	session.hold("menu")
+	flight._process(1.0 / 60.0)
+	check(id + " menu freezes flight smoke", smoke._last_tick == before and smoke._emitters.values().all(live))
+	session.release("menu")
+	var state: PackedFloat64Array = sim.state.duplicate()
+	var q := state.slice(RB.ATT, RB.ATT + 4)
+	var hull: PackedFloat64Array = session.aircraft.model.crash_hull
+	var low := -INF
+	for index in range(0, hull.size(), 3):
+		low = maxf(low, M.q_rotate(q, hull.slice(index, index + 3))[2])
+	state[RB.POS + 2] = -low - 0.009
+	var velocity := M.q_rotate(M.q_conj(q), M.v3(0, 0, 20))
+	for axis in 3:
+		state[RB.VEL + axis] = velocity[axis]
+		state[RB.RATE + axis] = 0.0
+	sim.previous = state.duplicate()
+	sim.state = state
+	sim.set_paused(false)
+	sim.step()
+	if session.crash.is_empty():
+		session._physics_process(sim.dt())
+	var accepted: int = sim.tick
+	flight._process(1.0 / 60.0)
+	check(id + " accepted impact starts independent aftermath", not session.crash.is_empty() and sim.paused
+		and flight._crash_director.active)
+	check(id + " impact stops emission but retains residuals", smoke._emitters.values().all(
+		func(pool: GPUParticles3D) -> bool: return pool.visible and not pool.emitting))
+	session.hold("menu")
+	before = smoke._last_tick
+	for frame in 10:
+		flight._process(1.0 / 60.0)
+	check(id + " menu holds residuals", smoke._last_tick == before)
+	session.release("menu")
+	for frame in 80:
+		flight._process(0.1)
+	check(id + " flight smoke expires while the crash tick stays frozen",
+		sim.tick == accepted and smoke._emitters.values().all(
+			func(pool: GPUParticles3D) -> bool: return not pool.visible and not pool.emitting))
+	session.reset()
+	check(id + " restart clears residual history", smoke._history.is_empty() and smoke._last_tick == -1)
+	flight.queue_free()
+	await process_frame
 
 
 func _main_checks() -> void:

@@ -149,7 +149,7 @@ func advance(clock_s: float, model_transform: Transform3D, kind: String, rpm: fl
 	var position: Vector3 = model_transform * _anchor.position
 	var direction: Vector3 = (model_transform.basis * _anchor.direction).normalized()
 	var dt := clock_s - presented_s
-	if not _primed or dt < -0.000001 or dt > MAX_INTERVAL:
+	if not _primed or dt < -0.000001 or dt > MAX_INTERVAL + 0.000001:
 		reset()
 		_primed = true
 		presented_s = clock_s

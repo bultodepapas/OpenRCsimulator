@@ -572,6 +572,7 @@ const SmokeWash := preload("res://render/smoke/smoke_wash.gd")
 const StockSmoke := preload("res://render/smoke/stock_profile.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
 const AircraftCustomization := preload("res://render/aircraft_customization.gd")
+var _crash_smoke_finished := false
 var _profile_smoke: Node3D
 var _stock_smoke_profile := false
 var _profile_smoke_tick := 0
@@ -1714,7 +1715,10 @@ func _process(delta: float) -> void:
 	var smoke_clock_s: float = sim.time()
 	if not _scripted and _visual_pose.is_empty() and session.crash.is_empty() and sim.tick > 0:
 		smoke_clock_s = maxf(0.0, sim.time() - sim.dt() + Engine.get_physics_interpolation_fraction() * sim.dt())
-	_update_smoke(smoke_clock_s)
+	if session.crash.is_empty():
+		_update_smoke(smoke_clock_s)
+	elif not _crash_smoke_finished and session.holds.is_empty() and dt > 0.0:
+		_advance_crash_smoke(dt)
 	# Lighting uses the same displayed pose clock, independent of whether smoke is installed.
 	var lighting_clock_s: float = sim.time() if frozen else smoke_clock_s
 	if is_instance_valid(_rgb_lighting):
@@ -1834,6 +1838,19 @@ func _update_cg_model() -> void:
 			datum = Vector2.ZERO # a donor appearance is built with its leading-edge datum at the model origin
 		var scale_factor: float = float(workshop_trial.get("scale", 1.0))
 		_cg_model = Frames.cg_in_model_frame(session.aircraft.model.cg_le, datum.x * scale_factor, datum.y * scale_factor)
+
+
+## The accepted tick stays frozen after impact. Age flight smoke on
+## the bounded aftermath interval, independently of wreck effects.
+func _advance_crash_smoke(dt: float) -> void:
+	if _profile_smoke != null:
+		_crash_smoke_finished = not _profile_smoke.advance_residuals(dt, _render_wind(session.sim.time()))
+	elif _smoke != null:
+		_smoke.advance(_smoke.presented_s + dt, _airplane.root.global_transform, "glow_prop",
+			0.0, 0.0, 0.0, 0.0, _render_wind(session.sim.time()), 0.0, false)
+		_crash_smoke_finished = not (_smoke.exhaust.visible or _smoke.pump.visible)
+	else:
+		_crash_smoke_finished = true
 
 
 func _update_smoke(presentation_time_s: float = -1.0) -> void:
@@ -4779,6 +4796,7 @@ func _supports_show_smoke() -> bool:
 
 
 func _reset_profile_smoke() -> void:
+	_crash_smoke_finished = false
 	_profile_smoke_tick = session.sim.tick if session != null else 0
 	_profile_last_accepted_tick = session.sim.tick if session != null else -1
 	_profile_presented_s = -1.0

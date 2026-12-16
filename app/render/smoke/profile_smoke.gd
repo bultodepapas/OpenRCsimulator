@@ -109,6 +109,31 @@ func stop() -> void:
 	_schedule.cancel_bursts()
 
 
+## Terminal handoff. Only existing world-space particles advance, with
+## no new pose, source observations or simulation ticks. Reset before reuse.
+func advance_residuals(dt: float, wind: Vector3) -> bool:
+	if not _stopped:
+		stop()
+	if _last_tick < 0:
+		return false
+	_last_presented_s += dt
+	_last_tick = floori(_last_presented_s * TICKS_PER_SECOND + 0.000001)
+	var live := false
+	for slot: String in _emitters:
+		var emitter: GPUParticles3D = _emitters[slot]
+		if not emitter.visible:
+			continue
+		var material := emitter.process_material as ShaderMaterial
+		if emitter.emitting:
+			material.set_shader_parameter("birth_event_count", 0)
+		material.set_shader_parameter("wind_velocity", wind)
+		_present_pool(slot, emitter, _last_tick, dt, false)
+		live = live or emitter.visible
+	if live:
+		_update_bounds(_last_tick, {}, wind.length())
+	return live
+
+
 ## Clear puffs and scheduler history. A reset also authorizes an explicit reconfigure.
 func reset() -> void:
 	_paused = false
@@ -490,6 +515,10 @@ func _update_emitter(slot: String, raw_events: Array, segment: Dictionary,
 	if not can_birth:
 		material.set_shader_parameter("birth_event_count", 0)
 		has_active_event = false
+	_present_pool(slot, emitter, tick, interval_s, has_active_event)
+
+
+func _present_pool(slot: String, emitter: GPUParticles3D, tick: int, interval_s: float, has_active_event: bool) -> void:
 	emitter.emitting = has_active_event
 	if has_active_event:
 		_last_birth_tick[slot] = tick
