@@ -200,6 +200,20 @@ func _run() -> void:
 		and not _multimesh_has_visible_instance(wet_effects._mud_multimesh),
 		"stationary effects leave every droplet slot hidden")
 
+	# With saturated slip and zero depth the submersion and mud fractions
+	# are the actual activities. Drops start before rings and audio.
+	for level: float in [0.02, 0.021, 0.02, 0.025]:
+		var marginal := _wet_telemetry(wheels, level, 0.0, 0.0, level, 0.0, 2.0)
+		wet_effects.update_render(0.01, marginal, false, 0.0)
+		var shown := level > 0.02
+		check((wet_effects._water_multimesh.visible_instance_count > 0) == shown
+			and (wet_effects._mud_multimesh.visible_instance_count > 0) == shown
+			and wet_effects._rings.all(func(r: Node3D) -> bool: return not r.visible)
+			and is_equal_approx(wet_effects._water_activity[0], level)
+			and is_equal_approx(wet_effects._mud_activity[0], level),
+			"drop threshold remains independent of ripple activity at %s" % level)
+	wet_effects.update_render(0.05, shallow, false, 0.0)
+	check(wet_effects._water_multimesh.visible_instance_count > 0, "wet spray resumes after dry wheels")
 	var deep := _wet_telemetry(wheels, 1.0, 1.0, 0.12, 0.8, 5.0, 0.0)
 	wet_effects.update_render(0.05, deep, false, 0.0)
 	var deep_state: Dictionary = wet_effects.diagnostic_snapshot()

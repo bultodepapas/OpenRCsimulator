@@ -137,8 +137,14 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 			audio_activity = maxf(audio_activity, _water_activity[wheel_index])
 		if _mud_activity[wheel_index] > 0.035:
 			_mud_active_wheels += 1
+		# Keep the measured activity for lens and audio even below the drop threshold.
+		if _water_activity[wheel_index] <= 0.02 and _mud_activity[wheel_index] <= 0.02:
+			_hide_wheel_pool(wheel_index)
+			continue
 		_sync_wheel_pool(wheel_index, wheel_position, radius, surface_y, water_depth,
 			_water_activity[wheel_index], _mud_activity[wheel_index])
+	_water_droplets.global_transform = Transform3D.IDENTITY
+	_mud_droplets.global_transform = Transform3D.IDENTITY
 	_water_multimesh.visible_instance_count = _water_instance_cursor
 	_mud_multimesh.visible_instance_count = _mud_instance_cursor
 
@@ -298,12 +304,13 @@ func _sync_wheel_pool(wheel_index: int, wheel_position: Vector3, radius: float,
 	var side_axis := _outward_side_vector(wheel_index, 1.0)
 	var rear_axis := vehicle_basis * Vector3(0.0, 0.0, 1.0)
 	var wheel_depth_factor := clampf(total_water_depth / maxf(radius * 5.0, 0.1), 0.0, 1.0)
-	for drop_index: int in DROPS_PER_WHEEL:
-		var water_slot_visible := drop_index < ceili(water_activity * float(DROPS_PER_WHEEL))
+	var water_count := ceili(water_activity * DROPS_PER_WHEEL) if water_activity > 0.02 else 0
+	var mud_count := ceili(mud_activity * DROPS_PER_WHEEL) if mud_activity > 0.02 else 0
+	for drop_index: int in water_count:
 		var water_age := fposmod(_clock_s * 0.93 + float(wheel_index) * 0.17 + float(drop_index) * 0.113, DROP_LIFETIME_S)
 		var water_lift := 0.48 + 0.72 * water_activity + 0.12 * wheel_depth_factor
 		var water_flight_y := 0.015 + water_lift * water_age - 1.35 * water_age * water_age
-		if water_slot_visible and water_activity > 0.02 and water_flight_y > 0.0:
+		if water_flight_y > 0.0:
 			var water_origin := wheel_position
 			water_origin.y = surface_y + 0.012
 			var water_fan := side_axis * (0.055 + 0.04 * sin(float(drop_index) * 1.7)) + rear_axis * 0.045
@@ -315,11 +322,11 @@ func _sync_wheel_pool(wheel_index: int, wheel_position: Vector3, radius: float,
 				(1.0 - water_age / DROP_LIFETIME_S) * water_activity))
 			_water_instance_cursor += 1
 
-		var mud_slot_visible := drop_index < ceili(mud_activity * float(DROPS_PER_WHEEL))
+	for drop_index: int in mud_count:
 		var mud_age := fposmod(_clock_s * 0.74 + float(wheel_index) * 0.21 + float(drop_index) * 0.127 + 0.19, DROP_LIFETIME_S)
 		var mud_lift := 0.38 + 0.68 * mud_activity
 		var mud_flight_y := 0.012 + mud_lift * mud_age - 1.25 * mud_age * mud_age
-		if mud_slot_visible and mud_activity > 0.02 and mud_flight_y > 0.0:
+		if mud_flight_y > 0.0:
 			var mud_origin := wheel_position
 			mud_origin.y = wheel_position.y - radius + 0.015
 			var mud_fan := side_axis * (0.065 + 0.035 * cos(float(drop_index) * 1.3)) + rear_axis * 0.06
@@ -345,9 +352,6 @@ func _sync_wheel_pool(wheel_index: int, wheel_position: Vector3, radius: float,
 		else:
 			_rings[ring_index].visible = false
 			_ring_materials[ring_index].albedo_color = Color(0.35, 0.68, 0.72, 0.0)
-
-	_water_droplets.global_transform = Transform3D.IDENTITY
-	_mud_droplets.global_transform = Transform3D.IDENTITY
 
 
 func _outward_side_vector(wheel_index: int, distance: float) -> Vector3:
