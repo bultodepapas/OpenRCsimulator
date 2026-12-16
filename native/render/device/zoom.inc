@@ -42,14 +42,33 @@ float apronDistance(H4 extent) {
 
 // Positive-height raster before the Metal Y flip. Near and far are
 // 2/3 and 2 times the eye distance, respectively.
-H4 apronClip(H3 p, H4 eye, float distanceM) {
+// A nonzero pitch pair selects the near-horizontal pilot lens. The
+// runway uses a full-screen quad. Its ray only meets y=0 below the horizon.
+H4 apronClip(H3 p, H4 eye, float distanceM, H2 pitch, bool runway) {
+    if (pitch.x>0.0f) {
+        if (runway) return H4(sign(p.x),sign(p.z),0.99f,1.0f);
+        float z = distanceM-dot(pitch,p.yz);
+        H2 plane = H2(p.x-eye.x,pitch.x*p.z-pitch.y*p.y);
+        return H4(2.0f*distanceM*plane*eye.zw,1.5f*z-distanceM,z);
+    }
     H2 plane = H2(p.x-eye.x,0.6f*p.z-0.8f*p.y);
     float w = distanceM-0.6f*p.y-0.8f*p.z;
     return H4(2.0f*distanceM*plane*eye.zw,1.5f*w-distanceM,w);
 }
 
+bool pilotSky(float row, H2 extent, float widthM, H2 pitch, float distanceM) {
+    return distanceM>0.0f && pitch.x>0.0f &&
+        (row-extent.y*0.5f)*widthM*pitch.y <= -extent.x*distanceM*pitch.x;
+}
+
 // Intersect the pixel ray with y=0, independently of the runway triangulation.
-H2 apronGround(H2 delta, float centre, float distanceM) {
+H2 apronGround(H2 delta, float centre, float distanceM, H2 pitch) {
+    if (pitch.x>0.0f) {
+        float den = pitch.x*distanceM+pitch.y*delta.y;
+        // All casters are inside two metres. Avoid huge coordinates at the horizon.
+        if (den<=0.0f || abs(distanceM*delta.y)>2.0f*den) return H2(3.0f,3.0f);
+        return H2(centre+delta.x*pitch.x*distanceM/den,delta.y*distanceM/den);
+    }
     float ratio = distanceM/(distanceM+(4.0f/3.0f)*delta.y);
     return H2(centre+delta.x*ratio,delta.y*ratio/0.6f);
 }
@@ -89,11 +108,13 @@ float apronFade(float depth, H2 band, float fixedFade, float distanceM) {
 // Use the receiving triangle plane at the pixel centre. Raster depth may
 // instead follow snapped vertices, especially on a sloped wing in close-up.
 float apronMeshFade(float depth, H2 band, float fixedFade, float distanceM, H2 pixel,
-                    H2 extent, float widthM, float centre, H3 world, H3 normal) {
+                    H2 extent, float widthM, float centre, H3 world, H3 normal, H2 pitch) {
     if (distanceM<=0.0f || band.y<=band.x) return apronFade(depth,band,fixedFade,distanceM);
     H2 delta = (pixel-0.5f*extent)*(widthM/extent.x);
-    H3 target = H3(centre+delta.x,-0.8f*delta.y,0.6f*delta.y);
-    H3 ray = H3(delta.x,-0.8f*delta.y,0.6f*delta.y)/distanceM-H3(0,0.6f,0.8f);
+    H2 axes = pitch.x>0.0f ? pitch : H2(0.6f,0.8f);
+    H3 offset = H3(delta.x,-axes.y*delta.y,axes.x*delta.y);
+    H3 target = H3(centre,0,0)+offset;
+    H3 ray = offset/distanceM-H3(0,axes);
     float cosine = dot(normal,ray);
     if (abs(cosine)<0.01f) return apronFade(depth,band,fixedFade,distanceM);
     float axial = distanceM+dot(normal,world-target)/cosine;

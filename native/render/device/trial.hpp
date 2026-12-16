@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <iostream>
+#include <numbers>
 #include <stdexcept>
 
 namespace shadows::lab {
@@ -293,8 +294,11 @@ inline std::string_view gearDirectory(std::string_view mode, std::string_view op
         throw std::runtime_error("expected runway flight and gear frames directory");
     return option;
 }
+inline bool pilotApron(std::string_view mode) {
+    return mode=="apron-flight-pilot" || mode=="apron-flight-auto" || mode=="apron-flight-detail";
+}
 inline bool flightApron(std::string_view mode) {
-    return mode=="apron-flight" || mode=="apron-flight-crop" || mode=="apron-flight-span";
+    return mode=="apron-flight" || mode=="apron-flight-crop" || mode=="apron-flight-span" || pilotApron(mode);
 }
 inline bool fittedApron(std::string_view mode) {
     return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan" ||
@@ -313,6 +317,8 @@ inline bool apronPair(std::string_view mode, unsigned view) {
     return movingApron(mode) || (mode=="apron-split" && view>=10);
 }
 inline bool splitFault(std::string_view mode, std::string_view fault) {
+    if (mode=="apron-flight-detail") return fault=="lost-footprint";
+    if (mode=="apron-flight-pilot") return fault=="frozen-lens";
     if (mode=="apron-flight-span") return fault=="span-lag" || fault=="field-clip";
     if (mode=="apron-flight-crop") return fault=="cull";
     if (mode=="apron-flight") return fault=="depth-lag" || fault=="bad-backup";
@@ -411,7 +417,27 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                 // each primary/backup pair, including on the reverse leg.
                 projection.width = projection.crop ? 1.375f+step*projection.heading/64 :
                                                      (projection.flightSweep ? 4.25f : 3.5f)+step*projection.heading/32;
-                draw.vertices[1][3] = 16; // Distance to target, only at altitude zero.
+                projection.pilotLens = pilotApron(mode);
+                if (projection.pilotLens) {
+                    // Cut between 20, 50 and 100 m with the stock vertical
+                    // lens and constant autozoom law. Aim at the ground.
+                    constexpr int distances[]{20,50,100,100,50,20,20,50,100,100,50};
+                    const auto station = view/2%11;
+                    projection.detail = mode=="apron-flight-detail";
+                    const bool automatic = projection.detail || mode=="apron-flight-auto";
+                    const float range = projection.detail ? 100 : distances[station];
+                    projection.distance = range;
+                    projection.down = 1.7/range;
+                    projection.forward = std::sqrt(1-projection.down*projection.down);
+                    const double base = 2*range*std::tan(25*std::numbers::pi/180);
+                    const double limit = 2*range*std::tan(3*std::numbers::pi/180);
+                    const double height = automatic ? std::clamp(1.524*1080/30,limit,base) : base;
+                    projection.width = float(height*outputWidth/outputHeight);
+                    if (projection.detail) projection.width /= 16;
+                    draw.vertices[2][0] = float(projection.down);
+                    draw.vertices[2][1] = float(projection.forward);
+                }
+                draw.vertices[1][3] = float(projection.distance);
             }
             if (mode=="apron-pan" || (projection.perspective && !projection.crop)) {
                 // Pan across the moving fade. Hide the roof around the
@@ -436,7 +462,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
             // Reverse the span trial's band so it crosses the part of the
             // aircraft outside the field. Keep fully faded and opaque ends.
             const float stride = projection.varyingField ? (std::abs(step)==5 ? .3f : .1875f) : -.3f;
-            const float centre = 16.f + stride*offset*projection.heading;
+            const float centre = float(projection.distance) + stride*offset*projection.heading;
             draw.vertices[2][2] = centre-.25f;
             draw.vertices[2][3] = centre+.25f;
         }
@@ -514,6 +540,11 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         // On the next pair the camera and field move, but this upload lags.
         if (fault=="actor-lag" && view==2) trial.draw.inset[1] = 232*projection.actor.span/1024;
         if (fault=="mask-lag" && view==6) trial.draw.flags[3] = 0;
+        if (fault=="frozen-lens" && view==2) {
+            trial.draw.eye[2] *= 2.5f;
+            trial.draw.eye[3] *= 2.5f;
+            trial.draw.vertices[0][3] *= .4f;
+        }
         if (fault=="lens-lag" && view==2) {
             trial.draw.eye[2] = 1/3.34375f;
             trial.draw.eye[3] = trial.draw.eye[2] * outputWidth / outputHeight;
@@ -521,6 +552,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         }
         if (fault=="eye-lag" && view==2) trial.draw.eye[0] = -5.f/32;
         if (projection.crop && fault=="cull") trial.draw.flags[3] = 15u;
+        if (fault=="lost-footprint" && view==0) trial.draw.flags[3] = 16u;
         if (fault=="origin") trial.draw.flags[3] = 13u;
         if (fault=="shared") trial.draw.flags[3] = 14u;
         if (fault=="clipped" || (fault=="bad-backup" && small)) trial.draw.inset[2] = 1;

@@ -352,6 +352,19 @@ At west tick 4684 Uranio confirmed 6,965 runway and 1,278 self-shadow samples ou
 
 Use the west endpoint for the outside self-shadow check. At east tick 4693 only seven such samples were confirmed on Ángela and none on Uranio. These counters qualify one procedural light and the two recorded resolutions. An incomplete field inventory still requires a conservative fallback.
 
+### Pilot lens cuts
+
+Run `ctest --test-dir "$build" -V -R '_pilot_lens$'` on the [same approaches](#reciprocal-approaches-through-the-fade). Aim from 1.7 m above ground at a moving point on the runway. Alternate 20, 50 and 100 m slant ranges. Compare the 50° vertical lens with the [constant autozoom law](../app/render/pilot_camera.gd) for 1.524 m and 30 pixels at 1080 rows. Only the eight 100 m views narrow. The other 14 must match linear image hashes, including the forced backups. Reject a stale lens at submission 3. Check sky separately from the runway and require the same visible triangle before comparing mesh shading.
+
+16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `d8a9b0a3d39409c9296164154ff81c6a42cfe8268754bd070776e3d0c31fa9ce`. Both devices passed 66 primary and backup pairs. **All eight distant views lost the isolated aircraft shadow at pixel centres with either lens.** Zoom increased aircraft coverage. Neither lens gave a single runway pixel 50% coverage by the isolated shadow on the 41×41 CPU grid.
+
+| Device | Aircraft pixels, fixed → auto | Isolated shadow area in output pixels, fixed → auto (41×41) | Min recovered / max extra at 16× |
+| --- | ---: | ---: | ---: |
+| Uranio · Vulkan 1920×1080 | 7–17 → 30–46 | 0.68–1.07 → 2.07–2.66 | 97.59% / 0.75% |
+| Ángela · Metal 2560×1600 | 20–37 → 66–103 | 1.41–2.21 → 4.61–6.06 | 98.46% / 0.80% |
+
+The [CPU reference](render/device/stik_check.cpp) projects triangles onto the runway and excludes camera occlusion and field overlap at 16, 23, 32 and 41 samples per axis. `apron-flight-detail` magnifies the central autozoom region 16× at 100 m for **all 22 poses**. Compare with the identical 16×16 subpixel grid, require at least 90% of reference samples and at most 10% extra per pose, and reject a missing runway caster. Recovery and extra use that grid's reference count. The grid estimates differ. This crop diagnoses coverage without changing the normal image. Check the final output separately, including mesh silhouettes. The synthetic cuts do not exercise the installed Club station, continuous tracking or pilot acceptance.
+
 ## Stik phase search
 
 Run `BUILD/tests/shadows/shadow_stik_phases native/assets/stik.asset` in a release build for the offline part of [3.2a](../docs/plans/native-shadows/math.md#joint-phase-and-local-refinement). Add `--all` for every sample. The [part table](render/device/phase_grid.hpp) uses the pinned intact index order. It isolates eight straight nose wire segments between the coil and the axle bend, the left main axle sleeve, the aluminum nose hub and the rubber nose tire. Keep the wire triangles fixed by identity through 60 mm nose compression. The left sleeve is stationary.

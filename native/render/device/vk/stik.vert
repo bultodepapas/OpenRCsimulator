@@ -47,7 +47,7 @@ void main() {
     gl_Position = vec4(2.0 * (plane - draw.eye.xy) * draw.eye.zw,
                        0.5 - (0.6 * p.y + 0.8 * p.z) / 32.0, 1.0);
     float distanceM = apronDistance(draw.vertices[1]);
-    if (distanceM>0.0) gl_Position = apronClip(p,draw.eye,distanceM);
+    if (distanceM>0.0) gl_Position = apronClip(p,draw.eye,distanceM,draw.vertices[2].xy,role==7u);
     if (draw.vertices[1].z > 0.0) {
         vec2 cs = draw.vertices[2].xy;
         vec2 screen = vec2(p.x * cs.x - p.y * cs.y, p.z);

@@ -29,7 +29,44 @@ def check_sites(report, frames):
                     f"lost accepted position at pose {pose}")
 
 
-def main(producer, host, asset, device):
+def lenses(render, frames, expected):
+    # Standard vertical FOV and the constant law from PilotCamera.auto_fov.
+    # Compare identical stamps and geometry, including both backup images.
+    fixed = render(frames, suffix="-pilot")
+    auto = render(frames, suffix="-auto")
+    detail = render(frames, suffix="-detail")
+    require(len(fixed) == len(auto) == len(detail) == len(expected), "lost a pilot view")
+    for i, ((heading, tick, backup), wide, zoom) in enumerate(zip(expected, fixed, auto)):
+        d = (20, 50, 100, 100, 50, 20, 20, 50, 100, 100, 50)[tick-4683]
+        angle = math.degrees(2*math.atan(1.524*1080/(2*d*30)))
+        for row, fov in ((wide, 50), (zoom, max(6, min(50, angle)))):
+            require((row["approach"], int(row["tick"]), int(row["backup"])) == (heading, tick, backup) and
+                    int(row["submitted"]) == i+1 and int(row["pose"]) == i//2 and
+                    float(row["range_m"]) == d and int(row["aircraft_px"]) > 0, "wrong pilot cut")
+            half = float(row["lens_m"])*int(row["height_px"])/(2*d*int(row["width_px"]))
+            require(abs(math.degrees(2*math.atan(half))-fov)<.001, "wrong vertical pilot lens")
+        require((wide["linear_sha256"] == zoom["linear_sha256"]) == (d != 100),
+                "stale view or unintended zoom")
+        crop = detail[i]
+        require(int(crop["range_m"]) == 100 and int(crop["pose"]) == i//2 and
+                int(crop["backup"]) == backup and int(crop["detail_expected"]) > 0 and
+                0 < float(crop["resolved_peak"]) <= 1, "missing magnified footprint")
+        if d == 100:
+            for row in (wide, zoom):
+                require(row["runway_centres"] == ("sampled" if int(row["actor_only"]) else "unresolved"),
+                        "silent centre-sample loss")
+            require(abs(float(crop["lens_m"])*16-float(zoom["lens_m"]))<.001, "wrong crop scale")
+            if not backup:
+                require(float(zoom["area16"]) > 0 and
+                        abs(float(zoom["area16"])*256-int(crop["detail_expected"])) < .01,
+                        "crop moved relative to the output grid")
+            require(int(zoom["aircraft_px"]) > int(wide["aircraft_px"]), "lost autozoom")
+    require(len(render(frames, "lost-footprint", "lost distant pilot shadow", "-detail")) == 1,
+            "late footprint rejection")
+    require(len(render(frames, "frozen-lens", "wrong pilot horizon", "-pilot"))==3, "late lens rejection")
+
+
+def main(producer, host, asset, device, mode="approach"):
     ticks = range(4683, 4694)
     frames, expected = [], []
     for heading in ("west", "east"):
@@ -60,6 +97,10 @@ def main(producer, host, asset, device):
         return [dict(item.split("=") for item in line.split()) for line in report.splitlines()
                 if line.startswith("requested_m=")]
 
+    if mode == "pilot":
+        lenses(render, frames, expected)
+        return
+    require(mode == "approach", "unexpected approach mode")
     require(not render(frames[:5]+frames[6:], error="unexpected apron flight endpoint"),
             "submitted with a missing endpoint")
     require(not render(frames[12:]+frames[:12], error="wrong apron approach site"),

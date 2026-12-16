@@ -42,13 +42,13 @@ void main() {
             vec2 delta = (gl_FragCoord.xy - 0.5 * extent) * draw.vertices[0].w;
             float height = draw.vertices[1].z;
             vec2 ground = delta / vec2(extent.x, (height > 0.0 ? 1.0 : 0.6) * extent.x) + draw.eye.xy;
-            if (distanceM>0.0) ground = apronGround(delta/extent.x,draw.eye.x,distanceM);
+            if (distanceM>0.0) ground = apronGround(delta/extent.x,draw.eye.x,distanceM,draw.vertices[2].xy);
             vec3 p = lightPosition(vec3(ground.x, 0.0, ground.y));
             if (height > 0.0)
                 p.x = 0.5 + (ground.x * draw.vertices[2].z + draw.vertices[2].w) / draw.light.z;
             vec2 size = vec2(textureSize(depthMap, 0));
             vec2 texel = p.xy * size;
-            texel.y = apronRow(texel.y,distanceM,delta.y,extent.x,draw.cascade.y,draw.light.z,size.y);
+            if (distanceM==0.0 || draw.vertices[2].x==0.0) texel.y = apronRow(texel.y,distanceM,delta.y,extent.x,draw.cascade.y,draw.light.z,size.y);
             if (all(greaterThanEqual(texel, vec2(0))) && all(lessThan(texel, size))) {
                 ivec2 tap = ivec2(texel);
                 // Compare at the texel centre on the runway. A tyre can cross the plane.
@@ -60,23 +60,28 @@ void main() {
             // Field and aircraft footprints can end on different pixels.
 #ifdef STIK_SPLIT
             vec2 at = apronTexel(vec2(ground.x*draw.light.y,ground.y),draw.inset,size.x);
-            at.y = apronRow(at.y,distanceM,delta.y,extent.x,draw.inset.y,draw.inset.z,size.y);
+            if (distanceM==0.0 || draw.vertices[2].x==0.0) at.y = apronRow(at.y,distanceM,delta.y,extent.x,draw.inset.y,draw.inset.z,size.y);
             if (draw.flags.w==14u) at=texel;
             float a = 1.0;
-            if (apronInside(at,size.x)) {
+            if (draw.flags.w!=16u && apronInside(at,size.x)) {
                 float stored = texelFetch(aircraftMap,ivec2(at),0).r;
                 a = stored<1.0 && stored<apronRunway(at.x,draw.inset,draw.light,size.x) ? 0.0 : 1.0;
             }
-            float fade = apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM);
+            float fade = draw.vertices[2].x>0.0 && distanceM>0.0 ?
+                    apronWeight(draw.vertices[2].zw,distanceM-draw.vertices[2].y*ground.y) :
+                    apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM);
             v = fieldVisibility(v,a,fade,draw.flags.w==7u);
 #endif
         }
 #endif
         color = clubGround(gl_FragCoord.xy,draw.eye,draw.vertices[1],draw.vertices[2].xy,
                            draw.inset.xy,draw.cascade.zw) * (0.22 + 0.78 * v);
+        if (pilotSky(gl_FragCoord.y,draw.vertices[1].xy,draw.vertices[0].w,draw.vertices[2].xy,distanceM))
+            color = vec3(0.42,0.65,0.90);
         if (draw.flags.z == 1u) color = vec3(0.42, 0.46, 0.49);
     } else {
         vec3 eye = draw.vertices[1].z > 0.0 ? vec3(draw.vertices[2].yx,0) : vec3(0,0.6,0.8);
+        if (distanceM>0.0 && draw.vertices[2].x>0.0) eye = vec3(0,draw.vertices[2].xy);
         if (distanceM>0.0) eye = vec3(draw.eye.x,0,0)+distanceM*eye-world;
         vec3 n = dot(edges,edges)>0.0 ? normalize(edges) : vec3(0);
         if (dot(n,eye)<0.0) n = -n;
@@ -122,7 +127,7 @@ void main() {
                 a = actorDepth(q.z,texelFetch(aircraftMap,ivec2(at),0).r,incident,delta.x,delta.y,nu,n.z);
             }
             float fade = apronMeshFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM,
-                    gl_FragCoord.xy,draw.vertices[1].xy,draw.vertices[0].w,draw.eye.x,world,n);
+                    gl_FragCoord.xy,draw.vertices[1].xy,draw.vertices[0].w,draw.eye.x,world,n,draw.vertices[2].xy);
             v = fieldVisibility(v,a,fade,draw.flags.w==7u);
 #endif
             if (draw.flags.z==4u) v=1.0;

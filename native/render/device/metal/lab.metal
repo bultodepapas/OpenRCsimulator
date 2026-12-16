@@ -188,7 +188,7 @@ vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     float4 clip = clipSpace(2*(xy-d.eye.xy)*d.eye.zw,0.5-(0.6*p.y+0.8*p.z)/32);
     float distanceM = apronDistance(d.vertices[1]);
     if (distanceM>0) {
-        clip = apronClip(p,d.eye,distanceM);
+        clip = apronClip(p,d.eye,distanceM,d.vertices[2].xy,vertices[i].w==7);
         clip.y = -clip.y;
     }
     if (d.vertices[1].z > 0) {
@@ -205,6 +205,7 @@ float3 stikNormal(Varying in, constant Draw& d) {
     float3 edges = cross(dfdx(in.world),dfdy(in.world));
     float3 eye = d.vertices[1].z > 0 ? float3(d.vertices[2].yx,0) : float3(0,0.6,0.8);
     float distanceM = apronDistance(d.vertices[1]);
+    if (distanceM>0 && d.vertices[2].x>0) eye = float3(0,d.vertices[2].xy);
     if (distanceM>0) eye = float3(d.eye.x,0,0)+distanceM*eye-in.world;
     float3 n = dot(edges,edges)>0 ? normalize(edges) : float3(0);
     return dot(n,eye)<0 ? -n : n;
@@ -215,6 +216,8 @@ Pixel stikColor(Varying in, constant Draw& d, float incident, float v) {
     if (in.role == 7) {
         color = clubGround(in.clip.xy,d.eye,d.vertices[1],d.vertices[2].xy,
                            d.inset.xy,d.cascade.zw)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
+        if (pilotSky(in.clip.y,d.vertices[1].xy,d.vertices[0].w,d.vertices[2].xy,apronDistance(d.vertices[1])))
+            color = float3(0.42,0.65,0.90);
     } else {
         if (d.vertices[1].z > 0 && in.world.y < -d.vertices[1].z) discard_fragment();
         float3 base = in.role > 7 ? float3(0.25,0.46,0.54) :
@@ -241,11 +244,11 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             float2 delta = (in.clip.xy-0.5*extent)*d.vertices[0].w;
             float altitude = d.vertices[1].z;
             float2 ground = delta/float2(extent.x,(altitude > 0 ? 1.0 : 0.6)*extent.x)+d.eye.xy;
-            if (distanceM>0) ground = apronGround(delta/extent.x,d.eye.x,distanceM);
+            if (distanceM>0.0) ground = apronGround(delta/extent.x,d.eye.x,distanceM,d.vertices[2].xy);
             float size = float(map.get_width());
             float2 texel = projection(float3(ground.x,0,ground.y),d).xy*size;
             if (altitude > 0) texel.x = (0.5+(ground.x*d.vertices[2].z+d.vertices[2].w)/d.light.z)*size;
-            texel.y = apronRow(texel.y,distanceM,delta.y,extent.x,d.cascade.y,d.light.z,size);
+            if (distanceM==0.0 || d.vertices[2].x==0.0) texel.y = apronRow(texel.y,distanceM,delta.y,extent.x,d.cascade.y,d.light.z,size);
             if (all(texel >= 0) && all(texel < size)) {
                 float u = d.cascade.x + ((floor(texel.x)+0.5)/size-0.5)*d.light.z;
                 float receiver = 0.5-(u*d.light.x-altitude)/(d.light.y*d.light.w);
@@ -255,14 +258,16 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             // Field and aircraft footprints can end on different pixels.
             if (d.flags.x) {
                 float2 at = apronTexel(float2(ground.x*d.light.y,ground.y),d.inset,size);
-                at.y = apronRow(at.y,distanceM,delta.y,extent.x,d.inset.y,d.inset.z,size);
+                if (distanceM==0.0 || d.vertices[2].x==0.0) at.y = apronRow(at.y,distanceM,delta.y,extent.x,d.inset.y,d.inset.z,size);
                 if (d.flags.w==14) at=texel;
                 float a = 1;
-                if (apronInside(at,size)) {
+                if (d.flags.w!=16 && apronInside(at,size)) {
                     float stored = aircraft.read(uint2(at));
                     a = stored<1 && stored<apronRunway(at.x,d.inset,d.light,size) ? 0 : 1;
                 }
-                float fade = apronFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM);
+                float fade = d.vertices[2].x>0.0 && distanceM>0.0 ?
+                    apronWeight(d.vertices[2].zw,distanceM-d.vertices[2].y*ground.y) :
+                    apronFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM);
                 v = fieldVisibility(v,a,fade,d.flags.w==7);
             }
         }
@@ -293,7 +298,7 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
                     a = actorDepth(q.z,aircraft.read(uint2(at)),incident,delta.x,delta.y,nu,n.z);
                 }
                 float fade = apronMeshFade(in.clip.z,d.vertices[2].zw,d.inset.w,distanceM,
-                    in.clip.xy,d.vertices[1].xy,d.vertices[0].w,d.eye.x,in.world,n);
+                    in.clip.xy,d.vertices[1].xy,d.vertices[0].w,d.eye.x,in.world,n,d.vertices[2].xy);
                 v = fieldVisibility(v,a,fade,d.flags.w==7);
             }
             if (d.flags.z==4) v=1.0f;
