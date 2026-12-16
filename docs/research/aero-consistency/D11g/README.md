@@ -449,3 +449,21 @@ The strict updater checked all 154 source entries against the [v0.6.1 report](20
 ### 2026-12-14 release v0.6.3
 
 The strict updater checked all 154 source entries against the [v0.6.2 report](2026-12-14-release-v062/candidate-report.json). Only the project version changed in the qualified inventory. On pinned Linux Godot the numerical and provenance fields matched exactly. Both guards rejected separate changes to a physics source and the project version. Restoring the inputs reproduced the [candidate report](2026-12-14-release-v063/candidate-report.json) byte for byte. See the [qualification receipt](2026-12-14-release-v063/qualification.json) for the checks and limits.
+
+### 2026-12-16 glass-setting inventory renewal
+
+The reconstructed v0.6.3 baseline matched all 154 retained source entries and
+reproduced its report byte for byte. Only `app/project.godot` changed in the
+candidate inventory, adding the glass shader-global setting. On pinned Linux
+Godot, the unrenewed generator and updater rejected the three historical source
+leaves; normalized aircraft input, trim, unrounded and rounded derivatives,
+four sensitivity rows and generated provenance matched the baseline exactly.
+
+The renewed aggregate is
+`33325f9c1404e8a3f1482a4d6e3175affef2baeb828b81a05539e690638478b3`.
+Both guards passed, rejected separate disposable physics-comment and project-version
+changes, and passed again after restoration. The restored report was byte-identical
+to the renewed report; the aircraft bytes and historical source strings are
+unchanged. The [qualification receipt](2026-12-16-ci-baseline/qualification.json)
+records the sparse reconstruction and checked results. The [candidate report](2026-12-16-ci-baseline/candidate-report.json)
+records sampled Linux model consistency, not physical validation or package qualification.

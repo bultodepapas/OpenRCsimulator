@@ -226,7 +226,8 @@ struct MeshBatch {
 };
 
 uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layout, const Frame &frame, Draw draw,
-            ImageView zBuffer, const std::vector<ImageView> &outputs, Pass pass = Pass::Eye, const MeshBatch *batch = nullptr) {
+            ImageView zBuffer, const std::vector<ImageView> &outputs, Pass pass = Pass::Eye, const MeshBatch *batch = nullptr,
+            const std::vector<stik::Surface>* groundRanges = nullptr) {
     const bool lightPass = pass != Pass::Eye;
     RenderingAttachmentInfo z(zBuffer, ImageLayout::eDepthStencilAttachmentOptimal, {}, {}, {},
                               AttachmentLoadOp::eClear, AttachmentStoreOp::eStore, ClearDepthStencilValue(1, 0));
@@ -244,7 +245,7 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
         cmd.bindIndexBuffer(*batch->buffer, batch->offset, IndexType::eUint32);
         cmd.pushConstants(layout, stages, 0, sizeof(draw), &draw);
         unsigned issued = 0;
-        for (auto range : batch->ranges) {
+        for (auto range : groundRanges ? *groundRanges : batch->ranges) {
             if (batch->withdrawn) break;
             if (lightPass && !selected(range,draw,pass==Pass::Actor)) continue;
             maskRoof(range,draw,!lightPass);
@@ -368,7 +369,7 @@ struct Drain {
     ~Drain() { (void)vkDeviceWaitIdle(device); }
 };
 
-enum class FlightOutput { checked, present, colorOnly, audit, auditDirect };
+enum class FlightOutput { checked, present, colorOnly, audit, auditDirect, gear };
 
 bool directFlight(FlightOutput output) {
     return output==FlightOutput::present || output==FlightOutput::colorOnly || output==FlightOutput::auditDirect;
@@ -388,7 +389,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
     const bool direct = capture.direct() || directFlight(flight);
-    const bool flightAudit = flight==FlightOutput::audit || flight==FlightOutput::auditDirect;
+    const bool gear = flight==FlightOutput::gear;
+    const bool flightAudit = gear || flight==FlightOutput::audit || flight==FlightOutput::auditDirect;
     const bool audit = capture.audit() || flightAudit;
     const bool headless = capture.headless() || flightAudit || flight==FlightOutput::colorOnly;
     if (capture.buffered() && !headless)
@@ -577,6 +579,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     UniqueDeviceMemory memory;
     MeshBatch mesh, tailLight;
     stik::TailPair tail;
+    stik::GearAudit gearAudit;
     if (mode=="tail") tailLight.create(gpu,*device,*model,false);
     if (model) mesh.create(gpu, *device, *model, fault == "wire");
     const size_t mapPixels = off ? 0 : tilePixels;
@@ -670,7 +673,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         }
         if (sectors) sector.arrange(tape,i);
         const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = mode=="tail" ? 4 : atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : (zoom || sectors) ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const uint32_t viewsPerPose = gear ? stik::GearAudit::views : mode=="tail" ? 4 : atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : (zoom || sectors) ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             capture.begin();
             if (keyboard) feed->controller().beginFrame();
@@ -681,7 +684,12 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (zoom) sweep.setup(frame,i,view,stamp,fault,trial);
             if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
-            const bool actorPass = zoom || (!horizon && !sectors && prepare(trial, projection, frame, model, i, view, stamp, mode, fault));
+            const bool actorPass = zoom || (!horizon && !sectors && prepare(trial, projection, frame, model, i, gear ? 0 : view, stamp, mode, fault));
+            if (gear) {
+                gearAudit.prepare(*model,mesh.ranges,view);
+                projection.gear=&gearAudit;
+            }
+            const auto* controls = gear && view ? &gearAudit.ranges : nullptr;
             const bool staleHinge = fault=="stale-hinge" && i==1 && !projection.omitRudder;
             if (projection.omitRudder || staleHinge) {
                 tail.prepare(*model,i,staleHinge);
@@ -707,7 +715,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 auto writeDepth = [&](Target &target, Pipeline pipe, Pass pass) {
                     attachment(cmd, *target.image, true);
                     const auto* lightMesh = projection.omitRudder || staleHinge ? &tailLight : model ? &mesh : nullptr;
-                    const auto count = render(cmd, pipe, *layout, casters, trial.draw, *target.view, {}, pass, lightMesh);
+                    const auto count = render(cmd, pipe, *layout, casters, trial.draw, *target.view, {}, pass, lightMesh,
+                                              pass==Pass::Ground ? controls : nullptr);
                     transition(cmd, *target.image, depthAspect, ImageLayout::eDepthStencilAttachmentOptimal,
                                ImageLayout::eDepthStencilReadOnlyOptimal,
                                PipelineStageFlagBits::eEarlyFragmentTests | PipelineStageFlagBits::eLateFragmentTests,
@@ -731,8 +740,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             }
             attachment(cmd, color, false);
             const unsigned required=mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
-            if (!direct && !(model && off) && (actorDraws != (paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
-                worldDraws + actorDraws != ((cascade || ground) ? 2*required : required)))
+            if (!direct && !(model && off) && (actorDraws != (controls ? controls->size() : paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
+                worldDraws + actorDraws != (controls ? required+controls->size() : (cascade || ground) ? 2*required : required)))
                 throw std::runtime_error("missing or duplicate caster draw");
             std::vector<ImageView> targets{*output.views[id]};
             if (!direct) targets.insert(targets.end(),{*record.view,*diagnostics.view});
@@ -844,7 +853,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                               values.first(mapPixels), values.subspan(mapPixels, diagnosticCount),
                               values.subspan(mapPixels + diagnosticCount, 2*diagnosticCount), directory,
                               values.subspan(mapPixels + 3*diagnosticCount),eyePlane,mode=="tail" ? &tail : nullptr);
-                if (feed) feed->report(std::cout, stamp);
+                if (feed && view+1==viewsPerPose) feed->report(std::cout,stamp,viewsPerPose);
                 continue;
             }
             auto mapped = device->mapMemory(*memory, 0, sizeof(Readback));
@@ -866,7 +875,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     }
     capture.end(stamp);
     if (feed) feed->controller().finish();
-    std::cout << "PASS " << stamp << (headless ? " submissions, offscreen, display unmeasured\n" :
+    std::cout << (gear ? "MEASURED " : "PASS ") << stamp << (headless ? " submissions, offscreen, display unmeasured\n" :
                                    " submissions, presentation queued, display unmeasured\n");
 }
 } // namespace
@@ -895,10 +904,12 @@ static int execute(int argc, char **argv) try {
     const bool pilot = option.starts_with("--pilot");
     const auto flight = option=="--present" || pilot ? FlightOutput::present :
                         option=="--color-only" ? FlightOutput::colorOnly :
+                        option=="--audit-gear" ? FlightOutput::gear :
                         option=="--audit-direct" ? FlightOutput::auditDirect :
                         option=="--audit" ? FlightOutput::audit : FlightOutput::checked;
     if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || flight!=FlightOutput::checked)) ||
                              (argc == 5 && pilot && *argv[4]))) {
+        if (flight==FlightOutput::gear && !groundPass(mode)) return 2;
         const bool coalesce = flight==FlightOutput::present || flight==FlightOutput::colorOnly;
         stik::FlightPipe feed(argv[1],mode.ends_with("-north"),coalesce,!unshadowedFlight(mode),
                               mode!="flight-launch",stik::flightSupport(mode),lowSunFlight(mode));

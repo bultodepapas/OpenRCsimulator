@@ -49,7 +49,7 @@ OPENRC_TEST_PART=units OPENRC_UNIT_SHARDS=8 OPENRC_UNIT_SHARD=0 app/test.sh
 OPENRC_TEST_PART=integration app/test.sh
 ```
 
-Unit shard indices are 0–7. Without partition variables, the script runs the full suite. Godot diagnostics go under `tmp/godot-checks/` (`OPENRC_CHECK_OUT` overrides the parent); open the failing `report.json` and `engine.log`. Exit zero means the configured software gates passed, including only the [named physical exceptions](../TOOLS.md#app-and-release-commands); pending physical checks are not passes.
+Unit shard indices are 0–7. Set `OPENRC_UNIT_FAILURE_LIMIT=2` or `3` for additional diagnostics. The default stops at the first failure. A failed shard returns its first failure code and cannot produce a success receipt. Without partition variables, the script runs the full suite. Godot diagnostics go under `tmp/godot-checks/` (`OPENRC_CHECK_OUT` overrides the parent); open the failing `report.json` and `engine.log`. Exit zero means the configured software gates passed, including only the [named physical exceptions](../TOOLS.md#app-and-release-commands); pending physical checks are not passes.
 
 For focused diagnosis, `OPENRC_TEST_PART=integration-source`, `integration-parse` or `integration-runtime` selects one integration phase. Each imports safely and is incomplete on its own; CI still uses the combined `integration` partition. Parse/unit runs retain unique source-bound roster receipts, reconciled by the final CI gate. [Local preflight and receipt contracts](../../tools/ci/README.md).
 
@@ -135,5 +135,6 @@ These are operational caveats, not a saved inventory of one machine. Recheck aga
 | `research/aircraft-standardization/conformance.py` | Can overwrite `--out`; use a fresh path. [Contract](physics.md#aircraft-conformance-and-unchanged-behavior). |
 | `research/validation/dashboard.py --check` | Recomputes a source-bound snapshot, including a Godot collector; stale results need investigation, not an automatic refresh. |
 | Audio generators/importers | Install each tool's requirements from [the audio guide](../../tools/audio/README.md); the visual environment is not interchangeable. |
-| `app/tests/test_mass_trace_contract.py`, `tools/night-lighting/build.py --check` | Run explicitly for their affected area; not covered by `app/test.sh` or `research/test-tools.sh`. |
+| `app/tests/test_mass_trace_contract.py` | Required in the source phase of `app/test.sh`. |
+| `tools/night-lighting/build.py --check` | Run explicitly for their affected area; not covered by `app/test.sh` or `research/test-tools.sh`. |
 | `app/tests/capture_ground_terrain.gd` | Writes `res://../ground_terrain_probe.png` (repository root with `--path app`); prefer [current area checkers](graphics.md#area-capture-checkers) with explicit scratch outputs. |

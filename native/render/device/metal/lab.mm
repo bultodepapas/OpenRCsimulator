@@ -403,7 +403,8 @@ struct Host {
     }
 
     unsigned draw(id<MTLCommandBuffer> commands, const Frame& frame, Draw params,
-                  id<MTLTexture> target, id<MTLTexture> display, bool actor=false, const Mesh* control=nullptr) {
+                  id<MTLTexture> target, id<MTLTexture> display, bool actor=false, const Mesh* control=nullptr,
+                  const std::vector<stik::Surface>* groundRanges=nullptr) {
         auto pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.depthAttachment.texture = target;
         pass.depthAttachment.loadAction = MTLLoadActionClear;
@@ -440,7 +441,7 @@ struct Host {
             [encoder setVertexBytes:&params length:sizeof(params) atIndex:0];
             if (display) [encoder setFragmentBytes:&params length:sizeof(params) atIndex:0];
             [encoder setFrontFacingWinding:MTLWindingClockwise];
-            for (auto range : batch.ranges) {
+            for (auto range : groundRanges ? *groundRanges : batch.ranges) {
                 if (batch.withdrawn) break;
                 if (!display && !selected(range,params,actor)) continue;
                 maskRoof(range,params,display);
@@ -506,8 +507,9 @@ struct Host {
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
          const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot,
-         bool recover, std::string_view recording, Samples capture) {
+         bool recover, std::string_view recording, Samples capture, bool gear) {
     const bool airborne = flightMode(mode);
+    require(!gear || (airborne && groundPass(mode)),"gear audit requires runway projection");
     require(!audit || ((airborne || capture.audit()) && !visible),"color audit requires offscreen output");
     require(!direct || airborne || capture.direct(),"direct output requires flight or shelter sampling");
     const bool horizon = mode == "horizon";
@@ -569,6 +571,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     std::optional<CameraProbe> probe;
     Mesh ramps, tailLight;
     stik::TailPair tail;
+    stik::GearAudit gearAudit;
     if (mode=="tail") tailLight.install(host.device,*model,false);
     if (airborne && !direct) {
         probe.emplace(8);
@@ -624,7 +627,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         }
         if (sectors) sector.arrange(tape,i);
         const auto& frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const unsigned views = mode=="tail" ? 4 : atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : (zoom || sectors) ? 2 : model ? (i == 0 && !landing && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const unsigned views = gear ? stik::GearAudit::views : mode=="tail" ? 4 : atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : (zoom || sectors) ? 2 : model ? (i == 0 && !landing && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model && !host.mesh.withdrawn) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             capture.begin();
@@ -634,7 +637,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
             if (zoom) sweep.setup(frame,i,view,stamp,fault,trial);
             if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
-            const bool actor = zoom || (!horizon && !sectors && prepare(trial,projection,frame,model ? &*model : nullptr,i,view,stamp,mode,fault));
+            const bool actor = zoom || (!horizon && !sectors && prepare(trial,projection,frame,model ? &*model : nullptr,i,gear ? 0 : view,stamp,mode,fault));
+            if (gear) {
+                gearAudit.prepare(*model,host.mesh.ranges,view);
+                projection.gear=&gearAudit;
+            }
+            const auto* controls = gear && view ? &gearAudit.ranges : nullptr;
             const bool staleHinge = fault=="stale-hinge" && i==1 && !projection.omitRudder;
             if (projection.omitRudder || staleHinge) {
                 tail.prepare(*model,i,staleHinge);
@@ -654,12 +662,12 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 if (!off && (!feed || !feed->retainsDepth())) {
                     worldDraws = host.draw(commands,casters,trial.draw,fault=="swap" ? host.inset : host.map,nil,false,
                                            projection.omitRudder || staleHinge ? &tailLight : nullptr);
-                    if (actor) actorDraws = host.draw(commands,frame,trial.draw,fault=="swap" ? host.map : host.inset,nil,true);
+                    if (actor) actorDraws = host.draw(commands,frame,trial.draw,fault=="swap" ? host.map : host.inset,nil,true,nullptr,controls);
                     if (fault == "omit") trial.draw.inset[2] = 0;
                 }
                 required=host.mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
-                require(direct || (model && off) || (actorDraws == (paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
-                        worldDraws+actorDraws == ((cascade || ground) ? 2*required : required)),
+                require(direct || (model && off) || (actorDraws == (controls ? controls->size() : paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
+                        worldDraws+actorDraws == (controls ? required+controls->size() : (cascade || ground) ? 2*required : required)),
                         "missing or duplicate caster draw");
                 if (dark) trial.draw.flags[2] = 1;
                 if (probe && stamp==1) {
@@ -760,7 +768,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                     {bytes+mapPixels,Host::pixels*2},
                     {bytes+mapPixels+Host::pixels*2,Host::pixels*4},directory,
                     paired ? std::span<const float>{bytes+Host::actorOffset/4,Host::mapPixels} : std::span<const float>{},eyePlane,mode=="tail" ? &tail : nullptr);
-                if (feed) feed->report(std::cout,stamp);
+                if (feed && view+1==views) feed->report(std::cout,stamp,views);
             } else {
                 Readback data{};
                 for (size_t j=0; j<trial.probes.size(); ++j) {
@@ -780,7 +788,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     capture.end(stamp);
     window.finish();
     if (feed) feed->controller().finish();
-    std::cout << "PASS " << stamp << " submissions, "
+    std::cout << (gear ? "MEASURED " : "PASS ") << stamp << " submissions, "
               << (visible ? "Metal presentation callbacks verified" : "offscreen, display unmeasured") << '\n';
 }
 } // namespace
@@ -798,11 +806,12 @@ int main(int argc, char** argv) {
             if (argc==5 && (pilot.empty() || !*argv[4])) return 2;
             const bool overlap = option=="--overlap";
             const bool recover = !pilot.empty() || option=="--resume-window";
-            const bool audit = capture.audit() || option=="--audit" || option=="--audit-direct";
+            const bool gear = option=="--audit-gear";
+            const bool audit = gear || capture.audit() || option=="--audit" || option=="--audit-direct";
             const bool direct = capture.direct() || recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
             if (argc == 4 && !capture && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
             run(argv[1],argv[2],fault,recover || overlap || option=="--window" || option=="--present",
-                output,direct,overlap,audit,pilot,recover,argc==5 ? argv[4] : "",capture);
+                output,direct,overlap,audit,pilot,recover,argc==5 ? argv[4] : "",capture,gear);
             return 0;
         } catch (const std::exception& e) {
             std::cerr << "\nFAIL " << e.what() << '\n';

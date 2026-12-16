@@ -1,23 +1,7 @@
 name: MetalFX source controls
 
 on:
-  pull_request:
-    paths:
-      - 'tools/graphics/metalfx/**'
-      - 'research/engine-upgrade/metalfx/**'
-      - 'tools/godot/run_checked.py'
-      - 'tools/testqueue/common.py'
-      - '.gitattributes'
-      - '.github/workflows/metalfx-source.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'tools/graphics/metalfx/**'
-      - 'research/engine-upgrade/metalfx/**'
-      - 'tools/godot/run_checked.py'
-      - 'tools/testqueue/common.py'
-      - '.gitattributes'
-      - '.github/workflows/metalfx-source.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

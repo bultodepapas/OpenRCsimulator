@@ -169,6 +169,19 @@ esac
         result = self.run_partition(0, 1, PROBE_FAIL=self.names[0])
         self.assertEqual(result.returncode, 7, result.stdout)
 
+    def test_diagnostics_bound_attempts_and_never_issue_a_green_receipt(self):
+        for limit in ("0", "4", "many", ""):
+            self.assertEqual(self.run_partition(OPENRC_UNIT_FAILURE_LIMIT=limit).returncode, 2)
+        result = self.run_partition(0, 1, PROBE_FAIL=self.names[0], PROBE_ERROR=self.names[2],
+                                    OPENRC_UNIT_FAILURE_LIMIT="2")
+        self.assertEqual(result.returncode, 7, result.stdout)
+        self.assertEqual(result.stdout.count("VISITED "), 3, result.stdout)
+        self.assertIn("2 failure(s), no receipt", result.stdout)
+        output = self.root.parent / "tmp/godot-checks"
+        self.assertFalse(list(output.glob("roster-units-*.json")))
+        log, = output.glob("cases-units-*.tsv")
+        self.assertEqual([line.split("\t")[-1] for line in log.read_text().splitlines()], ["7", "0", "1"])
+
     def test_engine_error_is_fatal_even_with_zero_exit(self):
         result = self.run_partition(0, 1, PROBE_ERROR=self.names[0])
         self.assertEqual(result.returncode, 1, result.stdout)

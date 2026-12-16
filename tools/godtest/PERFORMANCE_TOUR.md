@@ -399,7 +399,10 @@ checks the session, target, output, observed bilinear scale at controller events
 and phase end, and fresh draw progress. It recomputes the raw mean and draw
 rate from the complete interval. On a request, `window.scale` identifies the
 sampled level and `configured_scale` identifies the adjacent level just set.
-The direction must match the decision. Each measured session
+The direction must match the decision. An observing `no_measured_gain` event
+needs a version 2 lower trial, both positive comparison baselines and a
+restoration to the immediately preceding level. At least one of p75 and
+raw mean must have missed the required 5% gain. Each measured session
 needs at least one complete cadence window in a requested flight phase. A short
 phase can be warming while the next one supplies the decision. The reducer rejects
 fixed fallbacks, trial timeouts and insufficient coverage. A trial can correctly

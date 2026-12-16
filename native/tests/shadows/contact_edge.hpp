@@ -13,8 +13,8 @@ struct Scan {
     int matched=0, unpaired=0, low=0, high=0, widened=0;
 
     template<class Read>
-    void line(int length,Read read,unsigned candidate) {
-        constexpr unsigned all=15; // 4, 8, 12 and 13 samples per axis
+    void line(int length,Read read,unsigned candidate,unsigned all=15) {
+        // Default to agreement at 4, 8, 12 and 13 samples per axis.
         auto ref=[&](int i){return read(i)&all;};
         auto hit=[&](int i){return (read(i)&candidate)!=0;};
         // Include the entire crop, even lines with no reference or an unstable start.

@@ -1,23 +1,7 @@
 name: Native shadow lab
 
 on:
-  pull_request:
-    paths:
-      - 'native/**'
-      - 'research/native-kernel/src/**'
-      - 'research/one-engine/stik/**'
-      - 'research/native-shadows/**'
-      - 'tools/shadows/**'
-      - '.github/workflows/native-shadows.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'native/**'
-      - 'research/native-kernel/src/**'
-      - 'research/one-engine/stik/**'
-      - 'research/native-shadows/**'
-      - 'tools/shadows/**'
-      - '.github/workflows/native-shadows.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

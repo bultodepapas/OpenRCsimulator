@@ -329,11 +329,13 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		TranslationServer.set_locale(lang)
+		print("UI_PAUSE load msec=", Time.get_ticks_msec())
 		app.call("start_flight")
 		flight = await _await_staged_flight(app)
 		if flight == null:
 			quit(1)
 			return
+		RenderingServer.frame_post_draw.connect(_first_flight_drawn, CONNECT_ONE_SHOT)
 		await create_timer(1.0).timeout
 		app.call("open_pause")
 		route = "interactive-home-fly-pause"
@@ -380,6 +382,8 @@ func _run() -> void:
 		else:
 			flight.set_process(false)
 			sim.process_mode = Node.PROCESS_MODE_DISABLED
+		if screen == "pause":
+			print("UI_PAUSE frozen msec=", Time.get_ticks_msec())
 		visual_state = flight.call("capture_evidence")
 		visual_state["route"] = "live-input-snapshot" # CLI-style physics-fixed would misstate this interactive state.
 
@@ -412,6 +416,8 @@ func _run() -> void:
 		push_error("Could not save UI capture %s (error %d)" % [out, image_error])
 		quit(1)
 		return
+	if screen == "pause":
+		print("UI_PAUSE saved msec=", Time.get_ticks_msec())
 	var evidence: Dictionary = {
 		"state": screen,
 		"route": route,
@@ -544,7 +550,13 @@ func _run() -> void:
 		await process_frame # let the renderer release GPU resources after nodes leave the tree
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(FLIGHT_PREFERENCES_PATH))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(WEATHER_PREFERENCES_PATH))
+	if screen == "pause":
+		print("UI_PAUSE quitting msec=", Time.get_ticks_msec())
 	quit(1 if manifest_error != OK else 0)
+
+
+func _first_flight_drawn() -> void:
+	print("UI_PAUSE first_post_load_draw msec=", Time.get_ticks_msec())
 
 
 ## UI-34c: a rendered Fly is staged behind the loading screen; capture only the flight it finishes building.

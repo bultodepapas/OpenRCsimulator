@@ -1,16 +1,12 @@
 name: Telemetry contracts
 
-# Offline contract and receiver checks only; not a required check. Path filters keep it off unrelated PRs.
+# Offline contract and receiver checks only. CI selects affected pushes and PRs.
 # The Godot client's own tests run in the app suite (app/tests/test_telemetry_*.gd).
 on:
+  workflow_call:
   push:
-    paths:
-      - 'research/telemetry/**'
-      - 'services/telemetry/**'
-      - 'tools/telemetry/**'
-      - 'tools/analytics/github_history.py'
-      - '.github/workflows/telemetry-contracts.yml'
-  pull_request:
+    branches-ignore: [main]
+    tags-ignore: ['v*']
     paths:
       - 'research/telemetry/**'
       - 'services/telemetry/**'

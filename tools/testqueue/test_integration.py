@@ -66,7 +66,8 @@ class CheckedAdmissionTests(unittest.TestCase):
         for preset in ("suite", "ci", "debug-session"):
             with self.subTest(preset=preset), tempfile.TemporaryDirectory() as temporary:
                 source = Path(temporary)
-                with patch.dict(os.environ, {"OPENRC_IMPORT_TIMEOUT": "1800", "OPENRC_TEST_PART": "units", "USERNAME": "fixture-user",
+                with patch.dict(os.environ, {"OPENRC_IMPORT_TIMEOUT": "1800", "OPENRC_UNIT_FAILURE_LIMIT": "2",
+                                             "OPENRC_TEST_PART": "units", "USERNAME": "fixture-user",
                                              "UNRELATED_SETTING": "must-not-travel"}, clear=True), \
                         patch.object(integration, "state_root", return_value=source / "state"), \
                         patch.object(integration, "rpc", side_effect=[{}, {"job": "accepted"}]) as rpc, \
@@ -79,6 +80,7 @@ class CheckedAdmissionTests(unittest.TestCase):
                 expected = {"OPENRC_TEST_PART": "units"}
                 if preset in {"suite", "ci"}:
                     expected["OPENRC_IMPORT_TIMEOUT"] = "1800"
+                    expected["OPENRC_UNIT_FAILURE_LIMIT"] = "2"
                 self.assertEqual(rpc.call_args.kwargs["environment"], expected)
                 self.assertEqual(rpc.call_args.kwargs["expected_source_digest"], "a" * 64)
                 self.assertEqual(rpc.call_args.kwargs["expected_manifest_digest"], "b" * 64)

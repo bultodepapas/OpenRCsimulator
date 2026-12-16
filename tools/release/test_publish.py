@@ -46,6 +46,7 @@ class PublishTests(unittest.TestCase):
         self.git("commit", "--quiet", "-m", "fixture")
         self.git("tag", "-a", TAG, "-m", "annotated fixture")
         self.commit = self.git("rev-parse", "HEAD")
+        self.tag_object = self.git("rev-parse", f"refs/tags/{TAG}")
         subprocess.run(["git", "clone", "--quiet", "--bare", str(self.root), str(base / "origin.git")],
                        check=True, capture_output=True)
         self.git("remote", "add", "origin", str(base / "origin.git"))
@@ -179,7 +180,7 @@ class PublishTests(unittest.TestCase):
 
     def invoke(self, **changes):
         args = dict(root=self.root, directory=self.directory, notes=self.notes, commit=self.commit,
-                    tag=TAG, run_id="123", repository=REPO)
+                    tag=TAG, run_id="123", repository=REPO, tag_object=self.tag_object)
         args.update(changes)
         return publish.publish(**args)
 
@@ -224,13 +225,47 @@ class PublishTests(unittest.TestCase):
 
     def test_independent_identity_and_local_inventory_rejections(self):
         for changes in ({"commit": "0" * 40}, {"tag": "v1.2.4-rc.2"},
-                        {"run_id": "456"}, {"repository": "other/project"}):
+                        {"run_id": "456"}, {"repository": "other/project"}, {"tag_object": "bad"}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.invoke(**changes)
         (self.directory / "extra").write_text("unexpected")
         with self.assertRaisesRegex(ValueError, "inventory"):
             self.invoke()
         self.assertFalse(any(command[1:3] == ["release", "create"] for command in self.commands))
+
+    def test_remote_annotation_replacement_on_same_commit_is_rejected(self):
+        self.git("tag", "-f", "-a", TAG, "-m", "changed annotation")
+        self.git("push", "--force", "origin", f"refs/tags/{TAG}")
+        with self.assertRaisesRegex(ValueError, "annotation object changed"):
+            self.invoke()
+        self.assertFalse(any(command[1:3] == ["release", "create"] for command in self.commands))
+
+    def test_remote_annotation_replaced_after_listing_stops_creation(self):
+        def change_after_first_check(*_args):
+            self.git("tag", "-f", "-a", TAG, "-m", "replaced after listing")
+            self.git("push", "--force", "origin", f"refs/tags/{TAG}")
+            return None
+
+        with mock.patch.object(publish, "list_matching", side_effect=change_after_first_check):
+            with self.assertRaisesRegex(ValueError, "annotation object changed"):
+                self.invoke()
+        self.assertFalse(any(command[1:3] == ["release", "create"] for command in self.commands))
+
+    def test_remote_tag_type_name_and_nested_chain(self):
+        self.git("tag", "-f", TAG)
+        self.git("push", "--force", "origin", f"refs/tags/{TAG}")
+        with self.assertRaisesRegex(ValueError, "annotated"):
+            publish.check_tag(self.root, TAG, self.commit, REPO, self.commit)
+        self.git("tag", "-a", "v1.2.3-inner", "-m", "inner")
+        self.git("update-ref", f"refs/tags/{TAG}", self.git("rev-parse", "refs/tags/v1.2.3-inner"))
+        self.git("push", "--force", "origin", f"refs/tags/{TAG}")
+        inner = self.git("rev-parse", f"refs/tags/{TAG}")
+        with self.assertRaisesRegex(ValueError, "name differs"):
+            publish.check_tag(self.root, TAG, self.commit, REPO, inner)
+        self.git("tag", "-f", "-a", TAG, "v1.2.3-inner", "-m", "outer")
+        self.git("push", "--force", "origin", f"refs/tags/{TAG}")
+        outer = self.git("rev-parse", f"refs/tags/{TAG}")
+        publish.check_tag(self.root, TAG, self.commit, REPO, outer)
 
     def test_notes_and_remote_peeled_tag_movement_rejected(self):
         self.notes.write_bytes(b"local changed notes\n")

@@ -43,7 +43,7 @@ class FlightPipe : private std::streambuf {
         const float slope = std::lerp(-.65f,.96f*(x/y),t*t*(3-2*t));
         return {x,y,-.5f*(x/y-slope)*h/std::hypot(1.f,slope),wide ? 6.f : 4.8f,slope};
     }
-    // One draw per accepted pose in this viewer. The submission stamp
+    // One receipt per accepted pose in this viewer. The submission stamp
     // never resets at a branch boundary, even for a same-tick redraw.
     std::uint64_t issued = 0;
     bool completed = true;
@@ -111,8 +111,9 @@ public:
         return true;
     }
     lab::Pilot& controller() { return pilot; }
-    void report(std::ostream& out, unsigned stamp) {
-        if (completed || stamp!=issued) throw std::runtime_error("unexpected checked flight stamp");
+    // A grouped audit reports the pose only after its last comparison.
+    void report(std::ostream& out, unsigned stamp, unsigned views = 1) {
+        if (completed || !views || stamp!=issued*views) throw std::runtime_error("unexpected checked flight stamp");
         completed = true;
         feed.report(out,stamp);
     }

@@ -92,6 +92,42 @@ class RenderingEvidenceTests(unittest.TestCase):
             replace_stream(path, frames, [16000], [0])  # No complete draw interval inside the phase.
             check(False)
 
+    def test_cadence_restores_a_rejected_step_then_recovers(self):
+        manifest = dict(resolution=[1920, 1080], dynamic_resolution_source="rendered_frame_interval",
+                        dynamic_resolution_fps=30, render_scale=85)
+        trace = []
+        phase = dict(id="flight", start_usec=0, end_usec=38_000_000, start_drawn=0, rendered=True,
+                     dynamic_resolution_session_id=7, dynamic_resolution=trace,
+                     dynamic_resolution_end=dict(draw_count=950, engine_draw_count=950, observed_usec=38_000_000,
+                                                 flight_3d_scaling=dict(scale=0.85, bilinear=True)))
+
+        def event(second, reason, sampled, configured, period, **trial):
+            count = 100
+            window = dict(version=2, scale=sampled, accepted=count, accepted_usec=count * period, discarded=0,
+                          discarded_usec=0, elapsed_usec=count * period, p75_usec=period, mean_usec=period,
+                          draw_fps=1_000_000 / period, excess_ratio=max(0, 1 - 1_000_000 / (30 * period)), **trial)
+            status = dict(state="observing", target_fps=30, session_id=7, source="rendered_frame_interval",
+                          saved_ceiling=0.85, configured_scale=configured, output_size=manifest["resolution"],
+                          observed_usec=second * 1_000_000, draw_count=second * 25, reason=reason, window=window)
+            trace.append(dict(phase_id="flight", observed_usec=status["observed_usec"], status=status,
+                              flight_3d_scaling=dict(scale=configured, bilinear=True)))
+            return window
+
+        event(0, "warming", 0.85, 0.85, 45_000)
+        event(5, "testing_lower_scale", 0.85, 0.75, 45_000)
+        event(10, "trial_kept", 0.75, 0.75, 40_000, trial_from=0.85, reference_usec=45_000, reference_mean_usec=45_000)
+        event(14, "testing_lower_scale", 0.75, 0.67, 40_000)
+        rejected = event(19, "no_measured_gain", 0.67, 0.75, 39_000, trial_from=0.75,
+                         reference_usec=40_000, reference_mean_usec=40_000)
+        event(33, "testing_higher_scale", 0.75, 0.85, 20_000)
+        event(38, "trial_kept", 0.85, 0.85, 20_000, trial_from=0.75)
+        self.assertEqual(_dynamic_resolution_problem(phase, manifest), "")
+        for changes in (dict(trial_from=0.85), dict(reference_usec=None), dict(version=1),
+                        dict(reference_usec=45_000, reference_mean_usec=45_000)):
+            with self.subTest(changes=changes):
+                trace[4]["status"]["window"] = dict(rejected, **changes)
+                self.assertTrue(_dynamic_resolution_problem(phase, manifest))
+
     def test_cadence_decisions_distinguish_sampled_and_requested_scales(self):
         from analysis import _cadence_decision
         levels = [0.67, 0.75, 0.85, 1.0]

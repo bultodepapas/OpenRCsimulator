@@ -8,7 +8,7 @@ import sys
 from flight import require
 
 
-def approach(producer, heading):
+def approach(producer, heading, *, extra_ticks=()):
     # Pilot inputs only. Preserve complete endpoints across intentional frame gaps.
     profile = "--runway" if heading == "north" else "--runway-" + heading
     half = {"north": 0., "east": math.pi/4, "west": -math.pi/4}[heading]
@@ -26,7 +26,7 @@ def approach(producer, heading):
                 if touching and (not contacts or contacts[-1] != touching):
                     contacts.append(touching)
                     records[tick] = row
-                if tick in (0, 4400, 4500, 4550, 4600, 4650, 4693, 4707, 4720, 4800, 5400):
+                if tick in extra_ticks or tick in (0, 4400, 4500, 4550, 4600, 4650, 4693, 4707, 4720, 4800, 5400):
                     records[tick] = row
                 if tick < 5400:
                     relative = math.cos(half)*float(values[11]) + math.sin(half)*float(values[12])

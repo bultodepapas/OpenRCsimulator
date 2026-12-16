@@ -59,6 +59,12 @@ print("Installed Windows/Linux ground, NK-3 and NK-4 receipts match current inpu
 PY
 fi
 
+python3 tools/ci/source_guards.py --enforce
+if [[ "$MODE" == release ]]; then
+  python3 tools/ci/release_preflight.py --root . --event workflow_dispatch \
+    --ref "${GITHUB_REF:-refs/heads/local-candidate}" --sha "$(git rev-parse HEAD)"
+  "$(app/tests/visual-env.sh)" tools/skins/build_vehicle_paints.py --check --only avanti-s-a200/revoc_custom_
+fi
 echo "== local quick checks (partial CI scope)"
 python3 app/tests/test_ci_partitions.py
 python3 app/tests/test_export_identity.py

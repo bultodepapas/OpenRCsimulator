@@ -1,5 +1,7 @@
 """Disposable Git fixtures for the cheap CI release preflight."""
 from pathlib import Path
+import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -37,13 +39,16 @@ class PreflightTests(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "--quiet", "-m", "fixture", "--allow-empty")
         if tag:
-            self.git("tag", "-f", tag)
+            self.git("tag", "-f", "-a", tag, "-m", "fixture")
         return self.git("rev-parse", "HEAD")
 
     def test_release_and_untagged_candidate_events(self):
         sha = self.commit()
         result = preflight.preflight(self.root, "push", f"refs/tags/{TAG}", sha)
         self.assertEqual(result["tag"], TAG)
+        self.assertEqual(result["tag_object"], self.git("rev-parse", f"refs/tags/{TAG}"))
+        manual = preflight.preflight(self.root, "workflow_dispatch", f"refs/tags/{TAG}", sha)
+        self.assertEqual(manual["tag_object"], result["tag_object"])
         for event, ref in (("push", "refs/heads/main"), ("workflow_dispatch", "refs/heads/feature"),
                            ("pull_request", "refs/pull/42/merge")):
             with self.subTest(event=event):
@@ -106,7 +111,7 @@ class PreflightTests(unittest.TestCase):
             (notes / f"{tag}.md").write_text("Release notes\n", encoding="utf-8")
         sha = self.commit(notes=None, tag=None)
         for tag in (valid, invalid):
-            self.git("tag", tag)
+            self.git("tag", "-a", tag, "-m", "fixture")
         self.assertEqual(preflight.preflight(self.root, "push", f"refs/tags/{valid}", sha)["tag"], valid)
         with self.assertRaisesRegex(ValueError, "invalid release tag"):
             preflight.preflight(self.root, "push", f"refs/tags/{invalid}", sha)
@@ -140,6 +145,83 @@ class PreflightTests(unittest.TestCase):
         sha = self.commit(notes=None, tag=None)
         with self.assertRaisesRegex(ValueError, "new.gd.uid"):
             preflight.preflight(self.root, "push", "refs/heads/main", sha)
+
+    def test_tag_chain_requires_annotation_name_and_commit(self):
+        sha = self.commit()
+        ref = f"refs/tags/{TAG}"
+        self.git("tag", "-d", TAG)
+        self.git("tag", TAG)
+        with self.assertRaisesRegex(ValueError, "annotated"):
+            preflight.preflight(self.root, "push", ref, sha)
+        self.git("tag", "-d", TAG)
+        self.git("tag", "-a", "v1.2.3-inner", "-m", "inner")
+        self.git("tag", "-a", TAG, "v1.2.3-inner", "-m", "outer")
+        self.assertEqual(preflight.preflight(self.root, "push", ref, sha)["tag_object"],
+                         self.git("rev-parse", ref))
+        self.git("tag", "-d", TAG)
+        self.git("update-ref", ref, self.git("rev-parse", "refs/tags/v1.2.3-inner"))
+        with self.assertRaisesRegex(ValueError, "name differs"):
+            preflight.preflight(self.root, "push", ref, sha)
+
+    def test_branch_preflight_ignores_unrelated_exact_version_tags(self):
+        sha = self.commit(tag=None, notes=None)
+        for tag in ("v9.8.7", "v1.2.3"):
+            self.git("tag", "-a", tag, "-m", tag)
+        self.assertIsNone(preflight.preflight(self.root, "push", "refs/heads/main", sha)["tag_object"])
+
+    def test_nested_tag_depth_matches_watcher_limit(self):
+        sha = self.commit()
+        target = sha
+        for depth in range(1, 6):
+            inner = f"v1.2.3-inner{depth}"
+            self.git("tag", "-a", inner, target, "-m", "nested fixture")
+            target = inner
+            if depth == 4:
+                self.git("tag", "-f", "-a", TAG, target, "-m", "outer")
+                self.assertIsNotNone(preflight.preflight(self.root, "push", f"refs/tags/{TAG}", sha)["tag_object"])
+        self.git("tag", "-f", "-a", TAG, target, "-m", "outer")
+        with self.assertRaisesRegex(ValueError, "nesting exceeds limit"):
+            preflight.preflight(self.root, "push", f"refs/tags/{TAG}", sha)
+
+    def test_tag_push_event_accepts_matching_object_or_peeled_commit(self):
+        sha = self.commit()
+        ref = f"refs/tags/{TAG}"
+        object_id = self.git("rev-parse", ref)
+        payload = {"ref": ref, "after": object_id, "deleted": False}
+        self.assertEqual(preflight.preflight(self.root, "push", ref, sha, payload)["tag_object"], object_id)
+        self.assertEqual(preflight.preflight(self.root, "push", ref, sha, dict(payload, after=sha))
+                         ["tag_event_binding"], "commit")
+        for changed in ({"after": "0" * 40}, {"after": ""},
+                        {"ref": "refs/tags/v1.2.3"}, {"deleted": True}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                preflight.preflight(self.root, "push", ref, sha, dict(payload, **changed))
+        self.git("tag", "-f", "-a", TAG, "-m", "different annotation on same commit")
+        with self.assertRaisesRegex(ValueError, "event object differs"):
+            preflight.preflight(self.root, "push", ref, sha, payload)
+        # Manual dispatch validates the live tag but has no qualifying push object.
+        preflight.preflight(self.root, "workflow_dispatch", ref, sha, payload)
+
+    def test_cli_handoff_only_after_success(self):
+        sha = self.commit()
+        handoff = self.root / "output"
+        event_path = self.root / "event.json"
+        payload = {"ref": f"refs/tags/{TAG}", "after": self.git("rev-parse", f"refs/tags/{TAG}"),
+                   "deleted": False}
+        event_path.write_text(json.dumps(payload))
+        env = dict(os.environ, GITHUB_OUTPUT=str(handoff), GITHUB_ACTIONS="true", GITHUB_EVENT_PATH=str(event_path))
+        command = ["python3", str(REPO / "tools/ci/release_preflight.py"), "--root", str(self.root),
+                   "--event", "push", "--ref", f"refs/tags/{TAG}", "--sha", sha]
+        subprocess.run(command, env=env, check=True, capture_output=True)
+        self.assertEqual(handoff.read_text(), f"tag_object={self.git('rev-parse', f'refs/tags/{TAG}')}\n")
+        event_path.write_text(json.dumps(dict(payload, after=sha)))
+        peeled = subprocess.run(command, env=env, check=True, capture_output=True, text=True)
+        self.assertIn("annotation identity is protected only from preflight onward", peeled.stderr)
+        event_path.unlink()
+        self.assertNotEqual(subprocess.run(command, env=env, capture_output=True).returncode, 0)
+        self.git("tag", "-d", TAG)
+        self.git("tag", TAG)
+        self.assertNotEqual(subprocess.run(command, env=env, capture_output=True).returncode, 0)
+        self.assertEqual(len(handoff.read_text().splitlines()), 2)
 
 
 if __name__ == "__main__":

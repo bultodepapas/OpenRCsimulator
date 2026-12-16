@@ -2,6 +2,7 @@
 #include "../../tests/shadows/oracle.hpp"
 #include "extent.hpp"
 #include "phase_grid.hpp"
+#include "../../tests/shadows/contact_edge.hpp"
 #include <numeric>
 
 #include <algorithm>
@@ -19,6 +20,14 @@ constexpr int side = 1024, width = lab::outputWidth, height = lab::outputHeight;
 // Exclude the moving skin only, retaining the fixed fin, horn and pushrod.
 bool rudder(const Surface& s) { return s.slot==53 || s.slot==54; }
 constexpr unsigned elevator = 45;
+// Index in the intact draw roster differs from the original installation
+// slot. Two propeller stub surfaces are absent while the blades are intact.
+constexpr phases::Feature gearParts[]{
+    phases::features[0], phases::features[1], phases::features[2], phases::features[3],
+    {"tire_left",77,2400,0,2400,1}, {"tire_right",81,2400,0,2400,2}
+};
+constexpr unsigned gearSlots[]{95,88,91,89,79,83};
+static_assert(std::size(gearSlots)==std::size(gearParts));
 struct Point { double x, y, z; };
 struct Hit { double depth = 1; unsigned role = 7; int witness = -1; };
 
@@ -179,6 +188,11 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         if (!fixture.surfaces.empty()) {
             while (range!=fixture.surfaces.end() && range->first+range->count<=i) ++range;
             if (range==fixture.surfaces.end() || range->first>i) throw std::runtime_error("missing Stik surface");
+            if (runway && view.gear && view.gear->arm) {
+                const auto& part = gearParts[view.gear->arm-1];
+                if (range->slot==gearSlots[view.gear->arm-1] && i-range->first>=part.offset &&
+                    i-range->first<part.offset+part.count) continue;
+            }
             if (!eye && view.omitRudder && rudder(*range)) continue;
             // Both projections have +Y down in framebuffer coordinates.
             if (!range->twoSided && det<=0) continue;
@@ -512,6 +526,40 @@ Fixture tailFixture(const std::filesystem::path& path) {
     return f;
 }
 
+void GearAudit::prepare(const Fixture& fixture, std::span<const Surface> batches, unsigned view) {
+    static_assert(std::size(gearParts)+1==views);
+    if (view>=views || fixture.withdrawn || fixture.digest!=Asset::digest || fixture.fieldStart)
+        throw std::runtime_error("expected installed Stik for gear audit");
+    arm=view;
+    ranges.clear();
+    if (!arm) {
+        full.resize(width*height);
+        return;
+    }
+    const auto& part=gearParts[arm-1];
+    const auto belongs = [armIndex=arm-1](Surface s) { return s.slot==gearSlots[armIndex]; };
+    const auto it=std::find_if(fixture.surfaces.begin(),fixture.surfaces.end(),belongs);
+    if (it==fixture.surfaces.end() || std::any_of(it+1,fixture.surfaces.end(),belongs))
+        throw std::runtime_error("missing or split gear audit surface");
+    const auto& s=*it;
+    if (s.twoSided || s.count!=part.size || part.offset+part.count>s.count ||
+        fixture.frames.at(0).at(fixture.indices.at(s.first+part.offset)).role!=part.role)
+        throw std::runtime_error("wrong gear audit binding");
+    const unsigned begin=s.first+part.offset, end=begin+part.count;
+    bool removed=false;
+    for (auto batch:batches) {
+        const auto after=batch.first+batch.count;
+        if (batch.first>begin || after<end) {
+            ranges.push_back(batch);
+            continue;
+        }
+        if (batch.first<begin) ranges.push_back({batch.first,begin-batch.first,batch.twoSided});
+        if (after>end) ranges.push_back({end,after-end,batch.twoSided});
+        removed=true;
+    }
+    if (!removed || ranges.empty()) throw std::runtime_error("incomplete gear omission");
+}
+
 void TailPair::prepare(const Fixture& f, unsigned pose, bool stale) {
     control = f.frames.at(pose);
     unsigned count = 0;
@@ -721,6 +769,51 @@ static void checkGround(const Fixture::Club& club, View view, int x, int y,
         const double expected=light*tone*std::lerp(ground[k],cut,coverage);
         if (std::abs(rgb[k]-expected)>.001)
             throw std::runtime_error("misregistered Club surface");
+    }
+}
+
+// One binary sample per output pixel. The CPU ground mask and the
+// rendered omission are independent. Never credit an aircraft pixel as road.
+static void scoreGear(GearAudit& audit, std::span<const Hit> camera, std::span<const Hit> ground,
+                      std::span<const float> diagnostics, std::span<const float> color, unsigned stamp) {
+    unsigned expected=0, recovered=0, extra=0, ambiguous=0;
+    edges::Scan scan;
+    std::array<unsigned char,width> line{};
+    for (int y=0; y<height; ++y) {
+        for (int x=0; x<width; ++x) {
+            const int k=y*width+x;
+            const auto role=static_cast<unsigned char>(color[4*k+3]-16*stamp);
+            const float value=diagnostics[2*k+1];
+            const bool blocked=ground[k].depth<1;
+            auto& full=audit.full[k];
+            if (!audit.arm) {
+                full={value,role,blocked};
+                continue;
+            }
+            if (role!=full.role || (role!=7 && value!=full.value))
+                throw std::runtime_error("gear omission changed eye receiver");
+            if ((!full.blocked && blocked) || (role==7 && value<full.value))
+                throw std::runtime_error("gear removal darkened runway");
+            const bool reference=full.blocked && !blocked;
+            const bool changed=role==7 && value>full.value;
+            if ((reference || changed) && (role==7)!=(camera[k].role==7)) ++ambiguous;
+            const bool visible=reference && camera[k].role==7;
+            expected+=visible;
+            recovered+=visible && changed;
+            extra+=!visible && changed;
+            line[width-1-x]=unsigned(visible) | (unsigned(changed)<<1);
+        }
+        if (audit.arm) scan.line(width,[&](int x){ return line[x]; },2,1);
+    }
+    if (audit.arm) {
+        const char* status = ambiguous ? "ambiguous" : !expected ? (extra ? "extra" : "unobserved") :
+            expected<4 ? "small" : 10*recovered<9*expected ? "loss" :
+            scan.rejected() || scan.unpaired ? "edge" : "matched";
+        std::cout << " gear=" << gearParts[audit.arm-1].name << " centre=" << status << " recovered=" << recovered
+                  << "/" << expected << " false_px=" << extra << " ambiguous=" << ambiguous
+                  << " edge_rows=" << scan.matched << " delta_px=" << scan.low << "," << scan.high
+                  << " lost_rows=" << scan.missing << " unpaired=" << scan.unpaired
+                  << " detached=" << scan.detached << " split=" << scan.split;
     }
 }
 
@@ -1032,6 +1125,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     if (view.sweep) std::cout << " partial_actor=" << partialHits;
     if (view.crop) std::cout << " off_camera=1";
     if (fitted) std::cout << " outside_actor=" << border << " roof_pixels=" << roofPixels;
+    if (view.gear) scoreGear(*view.gear,camera,ground,diagnostics,color,stamp);
     if (view.ground) std::cout << " tile_reference_errors=" << originalErrors;
     if (paired)
         std::cout << " field_actor_active=" << fieldShadows << "/" << fieldHits
@@ -1054,7 +1148,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     for (size_t r = 0; r < roles; ++r) std::cout << lost[r] << "/" << hits[r] << ",";
     std::cout << '\n';
     // Account for subpixel snapping and ties independently of total silhouette area.
-    if (fixture.shadows && !hits[5]) throw std::runtime_error("no observable nose strut");
+    if (fixture.shadows && !hits[5] && !view.gear) throw std::runtime_error("no observable nose strut");
     if (snappedEyeErrors > 150) throw std::runtime_error("Stik camera mismatch");
     if (paired && (extraSelf+missingSelf>5+tested/1000 || wrongGround>500 || actorOnly<1000 ||
                    (!view.crop && (fieldOnly<1000 || both<1000))))

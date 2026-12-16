@@ -12,6 +12,18 @@ on:
         type: boolean
         required: false
         default: false
+      unit_diagnostics:
+        description: 'Collect up to three failures per unit shard (still fails)'
+        type: boolean
+        default: false
+      transfer_trial:
+        description: 'Store ZIPs uncompressed and transfer only the Windows ZIP for NK-4'
+        type: boolean
+        default: false
+      macos_smoke:
+        description: 'Exercise the same-run macOS bundle on a hosted Mac'
+        type: boolean
+        default: false
       publication_rebind:
         description: 'Collect checked Windows/Linux publication source-rebind evidence'
         type: boolean
@@ -41,39 +53,32 @@ jobs:
       three: ${{ steps.select.outputs.three }}
       site: ${{ steps.select.outputs.site }}
       export: ${{ steps.select.outputs.export }}
-      native_kernel: ${{ steps.kernel.outputs.native_kernel }}
+      tag_object: ${{ steps.preflight.outputs.tag_object }}
+      paint: ${{ steps.select.outputs.paint }}
+      godtest-tooling: ${{ steps.select.outputs.godtest-tooling }}
+      testqueue-windows: ${{ steps.select.outputs.testqueue-windows }}
+      metalfx-source: ${{ steps.select.outputs.metalfx-source }}
+      telemetry-contracts: ${{ steps.select.outputs.telemetry-contracts }}
+      native-shadows: ${{ steps.select.outputs.native-shadows }}
+      native-kernel-ubsan: ${{ steps.select.outputs.native-kernel-ubsan }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # Tag/version preflight and multi-commit push comparison.
-      - name: CI orchestration regressions
-        run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
-      - name: Host admission and process ownership regressions
-        run: python3 -m unittest discover -s tools/testqueue -p 'test_*.py'
+      - name: Report all guarded source identities
+        shell: bash
+        run: |
+          echo '### Guarded inputs' >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/ci/source_guards.py --enforce | tee "$RUNNER_TEMP/guarded-inputs.txt" || status=$?
+          sed 's/^/    /' "$RUNNER_TEMP/guarded-inputs.txt" >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"
       - name: Check release source, version and notes before expensive jobs
+        if: ${{ !cancelled() }}
+        id: preflight
         run: python3 tools/ci/release_preflight.py --root . --event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF" --sha "$GITHUB_SHA"
-      - name: Record conservative selection (shadow mode keeps full production)
+      - name: Record proposed and required jobs
         id: select
         run: python3 tools/ci/policy.py scope --receipt tmp/ci-selection.json
-      - name: Select the NK-13 kernel sanitizer check from the recorded paths
-        id: kernel
-        run: |
-          python3 - tmp/ci-selection.json <<'PY'
-          import fnmatch, json, os, sys
-          receipt = json.load(open(sys.argv[1], encoding="utf-8"))
-          # devtools.py build/check identity: kernel C++, lock, builders, harness, checked runner; the adapters that
-          # shape the kernel's inputs; and this workflow.
-          patterns = ("research/native-kernel/src/*", "research/native-kernel/*.gd", "research/native-kernel/devtools.py",
-                      "research/native-kernel/build.py", "research/native-kernel/toolchain-lock.json",
-                      "research/native-slipstream/build.py", "tools/godot/run_checked.py",
-                      "app/sim/native_stage.gd", "app/sim/native/*.gd", ".github/workflows/ci.yml")
-          # A forced full scope (tag, manual run, missing history, deletion or mode change) has no usable path list.
-          selected = receipt["reason"] != "changed paths" or any(
-              fnmatch.fnmatchcase(path, pattern) for path in receipt["paths"] for pattern in patterns)
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"native_kernel={str(selected).lower()}\n")
-          print(f"NK-13 kernel UBSan check selected: {selected}")
-          PY
       - name: Check changed documentation links against the selected source
         run: python3 tools/ci/check_docs.py --root . --receipt tmp/ci-selection.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -82,6 +87,78 @@ jobs:
           path: tmp/ci-selection.json
           if-no-files-found: error
           retention-days: 7
+
+  ci-fixtures:
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Run ci regression tests with process fault diagnostics
+        shell: bash
+        run: |
+          python3 -X faulthandler -m unittest discover -s tools/ci -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/fixtures.log"
+      - name: Report failing suite
+        if: failure()
+        run: |
+          echo '### ci fixtures incomplete' >> "$GITHUB_STEP_SUMMARY"
+          if [[ -s "$RUNNER_TEMP/fixtures.log" ]]; then
+            awk '/^test.* \(/ {last=$0} /^(ERROR|FAIL): / {last=$0; exit} END {print "    " substr(last, 1, 512)}' "$RUNNER_TEMP/fixtures.log" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Reproduce with \`python3 -X faulthandler -m unittest discover -s tools/ci -p 'test_*.py' -v\`. See the first failed case or last active ID in the job log." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show recent production evidence separately from this result
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/main_history.py >> "$GITHUB_STEP_SUMMARY"
+
+  queue-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Run testqueue regression tests with process fault diagnostics
+        shell: bash
+        run: |
+          python3 -X faulthandler -m unittest discover -s tools/testqueue -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/fixtures.log"
+      - name: Report failing suite
+        if: failure()
+        run: |
+          echo '### testqueue fixtures incomplete' >> "$GITHUB_STEP_SUMMARY"
+          if [[ -s "$RUNNER_TEMP/fixtures.log" ]]; then
+            awk '/^test.* \(/ {last=$0} /^(ERROR|FAIL): / {last=$0; exit} END {print "    " substr(last, 1, 512)}' "$RUNNER_TEMP/fixtures.log" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Reproduce with \`python3 -X faulthandler -m unittest discover -s tools/testqueue -p 'test_*.py' -v\`. See the first failed case or last active ID in the job log." >> "$GITHUB_STEP_SUMMARY"
+
+  godtest-tooling:
+    needs: scope
+    if: needs.scope.outputs.godtest-tooling == 'true'
+    uses: ./.github/workflows/godtest-tooling.yml
+
+  testqueue-windows:
+    needs: scope
+    if: needs.scope.outputs.testqueue-windows == 'true'
+    uses: ./.github/workflows/testqueue-windows.yml
+
+  metalfx-source:
+    needs: scope
+    if: needs.scope.outputs.metalfx-source == 'true'
+    uses: ./.github/workflows/metalfx-source.yml
+
+  telemetry-contracts:
+    needs: scope
+    if: needs.scope.outputs.telemetry-contracts == 'true'
+    uses: ./.github/workflows/telemetry-contracts.yml
+
+  native-shadows:
+    needs: scope
+    if: needs.scope.outputs.native-shadows == 'true'
+    uses: ./.github/workflows/native-shadows.yml
 
   publication-fixture-evidence:
     name: Publication source rebind evidence
@@ -124,7 +201,12 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium with only the Ubuntu package feed
+        timeout-minutes: 15
+        run: |
+          # Playwright calls apt-get via sudo on this disposable runner.
+          bash ../../../tools/ci/ubuntu-apt.sh configure-playwright
+          npx playwright install --with-deps chromium
       - run: npm run capture
       - run: npm run e2e
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -266,6 +348,7 @@ jobs:
           && steps.generator_deps.outcome == 'success' && steps.release_tools.outcome == 'success')) }}
         env:
           OPENRC_IMPORT_TIMEOUT: '1800'
+          OPENRC_UNIT_FAILURE_LIMIT: ${{ inputs.unit_diagnostics && '3' || '1' }}
         run: |
           if [[ "$OPENRC_TEST_PART" == integration ]]; then
             OPENRC_PARSE_WITH_UNITS=1 app/test.sh
@@ -273,6 +356,12 @@ jobs:
             app/test.sh
           fi
         id: app_check
+      - name: Check shell cases independently of JUnit
+        if: always() && steps.app_check.outcome != 'skipped'
+        run: python3 tools/ci/case_log.py --out tmp/godot-checks --status "${{ steps.app_check.outcome }}"
+      - name: Explain incomplete setup
+        if: failure() && steps.app_check.outcome == 'skipped'
+        run: echo 'App checks incomplete. Inspect the first failed prerequisite before reviewing JUnit.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload discovered-script coverage receipts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -520,11 +609,27 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  paint:
+    name: REVOC Avanti paint freshness
+    needs: scope
+    if: needs.scope.outputs.paint == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Verify generated textures against the shipped logo
+        run: |
+          python="$(app/tests/visual-env.sh)"
+          for atlas in fuselage fin wing stab; do
+            test -s "app/assets/vehicle-paints/avanti-s-a200/revoc_custom_$atlas.png"
+          done
+          "$python" tools/skins/build_vehicle_paints.py --check --only avanti-s-a200/revoc_custom_
+
   native-kernel-ubsan:
     needs: scope
-    if: needs.scope.outputs.app == 'true' && needs.scope.outputs.native_kernel == 'true'
-    # NK-13: devtools.py UBSan stage and trajectory oracles on kernel changes. Not in `CI required` until a first
-    # green run. A separate job: its -Og UBSan library needs its own godot-cpp checkout and objects, so nothing of
+    if: needs.scope.outputs.native-kernel-ubsan == 'true'
+    # NK-13: devtools.py UBSan stage and trajectory oracles on selected changes and full runs.
+    # Its -Og UBSan library needs its own godot-cpp checkout and objects, so nothing of
     # native-kernel-linux's -O3 build is reusable, and running in parallel keeps that required job's length.
     name: NK-13 kernel UBSan stage and trajectory oracles (Linux)
     runs-on: ubuntu-24.04
@@ -851,22 +956,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # PT1-CI-03 shadow evidence, not a gate: run the seven capture groups on separate runners and
+  # PT1-CI-03 shadow evidence, not a gate: run the seven capture groups on two runners and
   # compare every output with the unchanged full job above. `CI required` does not depend on these
   # jobs, and continue-on-error keeps a shadow difference from marking the run failed. Manual opt-in only.
   visual-groups:
     needs: scope
     if: needs.scope.outputs.app == 'true' && github.event_name == 'workflow_dispatch' && inputs.visual_shadow == true
-    name: Visual group shadow (${{ matrix.group }})
+    name: Visual capture shadow (${{ matrix.lane }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
-        group: [core, ui, quality, terrain-atmosphere, ground, vegetation, scenario]
+        include:
+          - lane: a
+            groups: ground quality scenario
+          - lane: b
+            groups: vegetation core ui terrain-atmosphere
     env:
-      GROUP: ${{ matrix.group }}
+      CAPTURE_GROUPS: ${{ matrix.groups }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install visual dependencies
@@ -881,39 +990,51 @@ jobs:
             .tools/Godot_v*_linux.x86_64.sha512
             .tools/Godot_v*_linux.x86_64.zip
           key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
-      - name: Capture one group with a source-bound receipt
-        run: app/capture.sh --group "$GROUP" --out "$RUNNER_TEMP/capture-group" --run-id "gh-$GITHUB_RUN_ID"
-      - name: Inventory group outputs
+      - name: Import visual resources with checked diagnostics
         run: |
-          mkdir -p "$RUNNER_TEMP/visual-shadow"
-          cp "$RUNNER_TEMP/capture-group/capture-group-receipt.json" "$RUNNER_TEMP/visual-shadow/"
-          python3 tools/ci/capture_groups.py inventory --repo . --root "$RUNNER_TEMP/capture-group" --group "$GROUP" \
-            --run-id "gh-$GITHUB_RUN_ID" --godot "$(app/get-godot.sh)" \
-            --visual-python "$(app/tests/visual-env.sh)" --out "$RUNNER_TEMP/visual-shadow/inventory.json"
+          python3 tools/godot/run_checked.py --timeout 1800 --out-dir tmp/visual-resource-import --label visual-resource-import -- \
+            "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
+      - name: Capture and inventory each group with a separate profile and receipt
+        shell: bash
+        run: |
+          for group in $CAPTURE_GROUPS; do
+            capture="$RUNNER_TEMP/capture-group/$group"
+            evidence="$RUNNER_TEMP/visual-shadow/$group"
+            app/capture.sh --group "$group" --out "$capture" --run-id "gh-$GITHUB_RUN_ID"
+            mkdir -p "$evidence"
+            cp "$capture/capture-group-receipt.json" "$evidence/"
+            python3 tools/ci/capture_groups.py inventory --repo . --root "$capture" --group "$group" \
+              --run-id "gh-$GITHUB_RUN_ID" --godot "$(app/get-godot.sh)" \
+              --visual-python "$(app/tests/visual-env.sh)" --out "$evidence/inventory.json"
+          done
       - name: Report group phase timings
         if: always()
         run: |
-          if [[ -f "$RUNNER_TEMP/capture-group/timings.tsv" ]]; then
-            { printf '### %s group timings\n\n```text\n' "$GROUP"; cat "$RUNNER_TEMP/capture-group/timings.tsv"; printf '```\n'; } \
-              | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+          for group in $CAPTURE_GROUPS; do
+            timings="$RUNNER_TEMP/capture-group/$group/timings.tsv"
+            if [[ -s "$timings" ]]; then
+              { printf '### %s group timings\n\n~~~text\n' "$group"; cat "$timings"; printf '~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Incomplete group $group" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: visual-shadow-${{ matrix.group }}
+          name: visual-shadow-lane-${{ matrix.lane }}
           path: ${{ runner.temp }}/visual-shadow/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() # Group outputs for diagnosing a reported difference.
         with:
-          name: visual-group-${{ matrix.group }}
+          name: visual-group-lane-${{ matrix.lane }}
           include-hidden-files: true # receipt start and milestone records
           path: |
             ${{ runner.temp }}/capture-group/
-            !${{ runner.temp }}/capture-group/.capture-profile/**
-            !${{ runner.temp }}/capture-group/l9c/disabled-surface-app/**
-            !${{ runner.temp }}/capture-group/l9c/unfiltered-stripe-app/**
-            !${{ runner.temp }}/capture-group/l9c/stripes/raw-app/**
+            !${{ runner.temp }}/capture-group/*/.capture-profile/**
+            !${{ runner.temp }}/capture-group/*/l9c/disabled-surface-app/**
+            !${{ runner.temp }}/capture-group/*/l9c/unfiltered-stripe-app/**
+            !${{ runner.temp }}/capture-group/*/l9c/stripes/raw-app/**
           if-no-files-found: ignore
           retention-days: 5
 
@@ -927,7 +1048,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          sparse-checkout: tools/ci
+          sparse-checkout: |
+            tools/ci
+            tools/grass
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: visual-shadow-*
@@ -935,11 +1058,9 @@ jobs:
       - name: Compare every group output with the full visual run
         run: |
           set -o pipefail
-          groups=()
-          for group in core ui quality terrain-atmosphere ground vegetation scenario; do
-            if [[ -d "tmp/visual-shadow/visual-shadow-$group" ]]; then groups+=("tmp/visual-shadow/visual-shadow-$group"); fi
-          done
-          if (( ${#groups[@]} == 0 )); then echo 'No group shadow evidence was produced.' | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          shopt -s nullglob
+          groups=(tmp/visual-shadow/visual-shadow-lane-*/*/)
+          if (( ${#groups[@]} != 7 )); then echo 'Incomplete group evidence' | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
           python3 tools/ci/capture_groups.py compare --run-id "gh-$GITHUB_RUN_ID" \
             --expect-commit "$GITHUB_SHA" --full tmp/visual-shadow/visual-shadow-full/inventory.json \
             --out tmp/visual-shadow-comparison.json --groups "${groups[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -1173,7 +1294,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0 # full history and tags: git describe names the packages and the build (UI-04a)
+          fetch-depth: 0 # verify tags and bind branch/PR candidates to the checked-out commit
       - name: Install export dependencies
         timeout-minutes: 15
         run: |
@@ -1227,22 +1348,23 @@ jobs:
       - name: Verify installed telemetry contract for this release
         if: startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT != ''
         env:
-          OPENRC_TELEMETRY_ENDPOINT: ${{ vars.OPENRC_TELEMETRY_ENDPOINT }}
+          OPENRC_TELEMETRY_ENDPOINT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
         run: python3 tools/telemetry/release_gate.py receiver "$GITHUB_REF_NAME"
       - id: packages
         run: app/export.sh # exact successful run path and build identity are step outputs
         env:
+          OPENRC_EXPECTED_TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}
           # TELEM-14: repository variables (not secrets) let exact-tag release builds offer telemetry. Unset, every
           # build keeps it unavailable; app/telemetry/telemetry_release.gd also refuses untagged or dirty builds.
-          OPENRC_TELEMETRY_ENDPOINT: ${{ vars.OPENRC_TELEMETRY_ENDPOINT }}
-          OPENRC_TELEMETRY_OPERATOR: ${{ vars.OPENRC_TELEMETRY_OPERATOR }}
-          OPENRC_TELEMETRY_CONTACT: ${{ vars.OPENRC_TELEMETRY_CONTACT }}
+          OPENRC_TELEMETRY_ENDPOINT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
+          OPENRC_TELEMETRY_OPERATOR: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_OPERATOR || '' }}
+          OPENRC_TELEMETRY_CONTACT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_CONTACT || '' }}
       - name: Verify telemetry identity and settings inside all three release packages
         if: startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT != ''
         env:
-          OPENRC_TELEMETRY_ENDPOINT: ${{ vars.OPENRC_TELEMETRY_ENDPOINT }}
-          OPENRC_TELEMETRY_OPERATOR: ${{ vars.OPENRC_TELEMETRY_OPERATOR }}
-          OPENRC_TELEMETRY_CONTACT: ${{ vars.OPENRC_TELEMETRY_CONTACT }}
+          OPENRC_TELEMETRY_ENDPOINT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
+          OPENRC_TELEMETRY_OPERATOR: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_OPERATOR || '' }}
+          OPENRC_TELEMETRY_CONTACT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_CONTACT || '' }}
           PACKAGE_DIR: ${{ steps.packages.outputs.package_dir }}
         run: |
           python3 tools/telemetry/release_gate.py package "$GITHUB_REF_NAME" "$(git rev-parse HEAD)" \
@@ -1278,6 +1400,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-builds
+          compression-level: ${{ inputs.transfer_trial && '0' || '6' }}
           path: |
             ${{ steps.packages.outputs.package_dir }}/openrc-simulator-${{ steps.packages.outputs.version }}-linux-x86_64.zip
             ${{ steps.packages.outputs.package_dir }}/openrc-simulator-${{ steps.packages.outputs.version }}-windows-x86_64.zip
@@ -1286,6 +1409,23 @@ jobs:
             ${{ steps.packages.outputs.package_dir }}/linux-abi.json
             ${{ steps.packages.outputs.package_dir }}/SHA256SUMS
           if-no-files-found: error
+
+      - name: Trial separate Windows transfer from the same export
+        if: github.event_name == 'workflow_dispatch' && inputs.transfer_trial
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-windows
+          compression-level: 0
+          path: |
+            ${{ steps.packages.outputs.package_dir }}/openrc-simulator-${{ steps.packages.outputs.version }}-windows-x86_64.zip
+            ${{ steps.packages.outputs.package_dir }}/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  macos-package:
+    needs: [scope, export]
+    if: github.event_name == 'workflow_dispatch' && inputs.macos_smoke && needs.scope.outputs.export == 'true'
+    uses: ./.github/workflows/macos-package.yml
 
   native-kernel-windows-package:
     needs: [scope, export]
@@ -1309,7 +1449,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: release-builds
+          name: ${{ inputs.transfer_trial && 'release-windows' || 'release-builds' }}
           path: tmp/nk4-package/dist
       # download-artifact v4.3.0 once delivered a corrupt copy of the verified 4.7 GB archive without failing
       # (run 44485690454). Check the release checksum and download once more before treating it as a package defect;
@@ -1328,7 +1468,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         if: steps.transfer.outputs.corrupt == 'true'
         with:
-          name: release-builds
+          name: ${{ inputs.transfer_trial && 'release-windows' || 'release-builds' }}
           path: tmp/nk4-package/dist
       - name: Unpack the exact Windows release archive
         run: |
@@ -1381,11 +1521,23 @@ jobs:
   required:
     name: CI required
     if: always()
-    needs: [scope, three, site, app, visuals, native-linux, native-windows, native-kernel-linux, native-kernel-windows, native-kernel-macos, native-rc-runtime, export, native-kernel-windows-package]
+    needs: [scope, ci-fixtures, queue-fixtures, godtest-tooling, testqueue-windows, metalfx-source, telemetry-contracts, native-shadows, native-kernel-ubsan, paint, three, site, app, visuals, native-linux, native-windows, native-kernel-linux, native-kernel-windows, native-kernel-macos, native-rc-runtime, export, native-kernel-windows-package]
     runs-on: ubuntu-24.04
     steps:
+      - name: Refuse incomplete selection before looking for receipts
+        if: needs.scope.result != 'success'
+        run: |
+          echo "Source preflight or selection failed. Inspect scope for the primary cause." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/ci/
+            /tools/godot/
+            /app/test.sh
+            /app/get-godot.sh
+            /app/**/*.gd
           fetch-depth: 2 # Verify PR merge parents; policy fetches only an event-authorized missing base.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -1406,8 +1558,10 @@ jobs:
 
   release:
     name: GitHub release (v* tags)
-    if: startsWith(github.ref, 'refs/tags/v') && needs.required.result == 'success' && needs.export.result == 'success' && needs.native-kernel-windows-package.result == 'success'
-    needs: [required, export, native-kernel-windows-package]
+    if: github.event_name == 'push' && github.repository == 'bultodepapas/OpenRCsimulator' &&
+      startsWith(github.ref, 'refs/tags/v') && needs.scope.outputs.tag_object != '' &&
+      needs.required.result == 'success' && needs.export.result == 'success' && needs.native-kernel-windows-package.result == 'success'
+    needs: [scope, required, export, native-kernel-windows-package]
     concurrency:
       group: publish-${{ github.ref }}
       cancel-in-progress: false
@@ -1422,8 +1576,9 @@ jobs:
           path: dist
       - env:
           GH_TOKEN: ${{ github.token }}
+          TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}
         run: |
           python3 tools/release/publish.py --directory dist \
             --notes "docs/releases/$GITHUB_REF_NAME.md" \
-            --expected-commit "$GITHUB_SHA" --expected-tag "$GITHUB_REF_NAME" \
+            --expected-tag-object "$TAG_OBJECT" --expected-commit "$GITHUB_SHA" --expected-tag "$GITHUB_REF_NAME" \
             --expected-run-id "$GITHUB_RUN_ID" --expected-repository "$GITHUB_REPOSITORY"

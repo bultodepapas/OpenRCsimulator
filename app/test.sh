@@ -27,6 +27,8 @@ fi
 TEST_PART="${OPENRC_TEST_PART:-all}"
 UNIT_SHARDS="${OPENRC_UNIT_SHARDS:-1}"
 UNIT_SHARD="${OPENRC_UNIT_SHARD:-0}"
+UNIT_FAILURE_LIMIT="${OPENRC_UNIT_FAILURE_LIMIT-1}"
+[[ "$UNIT_FAILURE_LIMIT" =~ ^[123]$ ]] || { echo "OPENRC_UNIT_FAILURE_LIMIT must be 1, 2 or 3" >&2; exit 2; }
 CHECK_OUT="${OPENRC_CHECK_OUT:-$HERE/../tmp/godot-checks}"
 EXPECTED_CHECK_OUT="${OPENRC_EXPECTED_CHECK_OUT:-$HERE/../tmp/godot-checks-expected}"
 case "$TEST_PART" in all|integration|integration-source|integration-parse|integration-runtime|units) ;; *) echo "invalid OPENRC_TEST_PART" >&2; exit 2 ;; esac
@@ -98,6 +100,7 @@ section() {
     exit 2
   fi
   SECTION_LABEL="$1"
+  SECTION_START="${EPOCHREALTIME:-$SECONDS}"
   echo "== $1"
 }
 end_section() {
@@ -109,6 +112,9 @@ end_section() {
   status=$?
   set -e
   unset -f section_body
+  if [[ -n "${CASE_LOG:-}" ]]; then
+    printf 'section\t%s\t%s\t%s\t%s\n' "$SECTION_LABEL" "$SECTION_START" "${EPOCHREALTIME:-$SECONDS}" "$status" >> "$CASE_LOG"
+  fi
   if (( status != 0 )); then
     FAILED_SECTIONS+=("$SECTION_LABEL (exit $status)")
     echo "FAILED: $SECTION_LABEL (exit $status)" >&2
@@ -143,6 +149,8 @@ rm -f "$IMPORT_LOG"
 mkdir -p "$CHECK_OUT"
 LOG="$(mktemp)"
 RUN_SUFFIX="${LOG##*/}"
+CASE_LOG="$CHECK_OUT/cases-$TEST_PART-$UNIT_SHARD-$RUN_SUFFIX.tsv"
+: > "$CASE_LOG"
 ROSTER="$(mktemp)"; ROSTER_CURRENT="$(mktemp)"; ROSTER_DONE="$(mktemp)"; ROSTER_STATE="$(mktemp)"
 trap 'queue_status=$?; if ! report_sections && (( queue_status == 0 )); then queue_status=1; fi; rm -f "$LOG" "$ROSTER" "$ROSTER_CURRENT" "$ROSTER_DONE" "$ROSTER_STATE"; if [[ -n "${OPENRC_TESTQUEUE_CONTEXT:-}" ]]; then python3 "$HERE/../tools/testqueue/entry.py" receipt suite "$queue_status"; fi; exit "$queue_status"' EXIT
 ROSTER_HELPER="$HERE/../tools/ci/phase_roster.py"
@@ -156,6 +164,9 @@ collect_unit_roster() {
 if [[ "$TEST_PART" == all || "$TEST_PART" == integration || "$TEST_PART" == integration-source ]]; then
 section "CI and local generated source checks"; section_body() {
 bash "$HERE/../tools/ci/check-sources.sh"
+}; end_section
+section "Mass trace contract mutations"; section_body() {
+python3 "$HERE/tests/test_mass_trace_contract.py"
 }; end_section
 section "GP-12: fixed-brake comparison failure controls"; section_body() {
 python3 -m unittest discover -s "$HERE/../tools/godot" -p test_fixed_brake_legacy.py
@@ -495,6 +506,7 @@ PY
     exit 1
   fi
   python3 "$HERE/tests/check_expected_cli_failure.py" "$run_dir" "$EXPECTED_CHECK_OUT" "$expected_exit" "$expected_error"
+  printf 'expected\t%s\t-\t-\t%s\n' "$label" "$expected_exit" >> "$CASE_LOG"
 }
 if [[ "$TEST_PART" == all || "$TEST_PART" == units ]]; then
 collect_unit_roster > "$ROSTER"
@@ -503,6 +515,8 @@ mapfile -d '' -t unit_tests < "$ROSTER"
 : > "$ROSTER_DONE"
 UNIT_RECEIPT="$CHECK_OUT/roster-units-$UNIT_SHARD-of-$UNIT_SHARDS-$RUN_SUFFIX.json"
 python3 "$ROSTER_HELPER" begin "$HERE" units "$ROSTER" "$ROSTER_STATE" "$UNIT_RECEIPT" "$UNIT_SHARD" "$UNIT_SHARDS" units
+unit_failures=0
+first_failure=0
 unit_index=0
 selected_units=0
 for t in "${unit_tests[@]}"; do
@@ -580,16 +594,30 @@ for t in "${unit_tests[@]}"; do
     test_rudder_authority.gd) test_args=(-- --allow-known-stik-rudder-sideslip) ;;
     test_yaw_damping.gd) test_args=(-- --allow-known-r02-yaw-alpha11) ;;
   esac
+  unit_status=0
+  unit_start="${EPOCHREALTIME:-$SECONDS}"
   if [ "$(basename "$t")" = "test_fixed_gear_brake_input.gd" ]; then
-    python3 "$HERE/../tools/godot/fixed_brake_legacy.py" --godot "$GODOT" --out-dir "$CHECK_OUT" 2>&1 | tee "$LOG"
+    python3 "$HERE/../tools/godot/fixed_brake_legacy.py" --godot "$GODOT" --out-dir "$CHECK_OUT" 2>&1 | tee "$LOG" || unit_status=$?
   else
-    run_with_timeout "$test_timeout" --script "res://tests/$(basename "$t")" "${test_args[@]}" 2>&1 | tee "$LOG"
+    run_with_timeout "$test_timeout" --script "res://tests/$(basename "$t")" "${test_args[@]}" 2>&1 | tee "$LOG" || unit_status=$?
+  fi
+  printf 'unit\t%s\t%s\t%s\t%s\n' "${t#"$HERE"/}" "$unit_start" "${EPOCHREALTIME:-$SECONDS}" "$unit_status" >> "$CASE_LOG"
+  if (( unit_status != 0 )); then
+    echo "FAILED: ${t#"$HERE"/} (exit $unit_status)" >&2
+    if (( unit_failures == 0 )); then first_failure=$unit_status; fi
+    unit_failures=$((unit_failures + 1))
+    if (( unit_failures >= UNIT_FAILURE_LIMIT )); then break; fi
+    continue
   fi
   printf '%s\0' "${t#"$HERE"/}" >> "$ROSTER_DONE"
   # run_with_timeout checks every invocation for engine/script/shader errors,
   # including errors printed with a successful process exit.
 done
 
+if (( unit_failures )); then
+  echo "Incomplete unit partition $UNIT_SHARD/$UNIT_SHARDS after $unit_failures failure(s), no receipt" >&2
+  exit "$first_failure"
+fi
 echo "== unit partition $UNIT_SHARD/$UNIT_SHARDS: $selected_units of $unit_index scripts"
 (( selected_units > 0 )) || { echo "empty unit partition" >&2; exit 2; }
 collect_unit_roster > "$ROSTER_CURRENT"

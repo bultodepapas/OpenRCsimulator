@@ -11,9 +11,10 @@ import subprocess
 import tempfile
 
 if __package__:
-    from . import manifest
+    from . import manifest, tag_identity
 else:
     import manifest
+    import tag_identity
 
 
 def run(command, *, root, timeout=1800):
@@ -27,7 +28,7 @@ def run(command, *, root, timeout=1800):
     return result.stdout
 
 
-def check_tag(root, tag, commit, repository):
+def check_tag(root, tag, commit, repository, tag_object):
     origin = run(["git", "remote", "get-url", "origin"], root=root).decode("utf-8").strip()
     accepted = (f"https://github.com/{repository}", f"https://github.com/{repository}.git",
                 f"git@github.com:{repository}", f"git@github.com:{repository}.git",
@@ -35,8 +36,7 @@ def check_tag(root, tag, commit, repository):
     manifest.require(origin.casefold() in {value.casefold() for value in accepted},
                      "origin does not identify the expected repository")
     run(["git", "fetch", "--no-tags", "origin", f"refs/tags/{tag}"], root=root)
-    actual = run(["git", "rev-parse", "FETCH_HEAD^{commit}"], root=root).decode("ascii").strip()
-    manifest.require(actual == commit, "remote release tag moved or does not identify the commit")
+    tag_identity.validate(root, "FETCH_HEAD", tag, commit, expected_object=tag_object)
 
 
 def check_notes(root, notes, tag, commit):
@@ -106,7 +106,7 @@ def verify_download(root, directory, tag, commit, run_id, repository, names):
     staged.rmdir()
 
 
-def publish(root, directory, notes, commit, tag, run_id, repository):
+def publish(root, directory, notes, commit, tag, run_id, repository, tag_object):
     root, directory, notes = Path(root).resolve(), Path(directory).resolve(), Path(notes)
     manifest.require(not any(char in str(directory) for char in "#*?["),
                      "release directory contains GitHub CLI asset-pattern characters")
@@ -115,6 +115,7 @@ def publish(root, directory, notes, commit, tag, run_id, repository):
     manifest.require(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit) is not None,
                      "invalid expected commit")
     manifest.require(manifest.TAG.fullmatch(tag) is not None, "invalid expected tag")
+    manifest.require(tag_identity.OID.fullmatch(tag_object) is not None, "invalid expected tag object")
     manifest.require(re.fullmatch(r"[1-9][0-9]*", run_id) is not None, "invalid expected run ID")
     manifest.require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) is not None,
                      "invalid expected repository")
@@ -125,12 +126,12 @@ def publish(root, directory, notes, commit, tag, run_id, repository):
     verify_current_release(directory, commit=commit, tag=tag, run_id=run_id, repository=repository)
     names = manifest.artifact_names(tag) + [manifest.MANIFEST, manifest.ABI_REPORT, manifest.CHECKSUMS]
     body = check_notes(root, notes, tag, commit)
-    check_tag(root, tag, commit, repository)
+    check_tag(root, tag, commit, repository, tag_object)
     release = list_matching(root, repository, tag)
     created = False
     if release is None:
         # Recheck all local/remote inputs immediately before the only mutation.
-        check_tag(root, tag, commit, repository)
+        check_tag(root, tag, commit, repository, tag_object)
         verify_current_release(directory, commit=commit, tag=tag, run_id=run_id, repository=repository)
         manifest.require(check_notes(root, notes, tag, commit) == body, "release notes changed")
         command = ["gh", "release", "create", tag, *[str(directory / name) for name in names],
@@ -146,7 +147,7 @@ def publish(root, directory, notes, commit, tag, run_id, repository):
     check_metadata(again, tag, body, names)
     manifest.require(again.get("id") == release.get("id") and again.get("id") is not None,
                      "release identity changed during verification")
-    check_tag(root, tag, commit, repository)
+    check_tag(root, tag, commit, repository, tag_object)
     return "created and verified" if created else "identical completed release verified; no mutation"
 
 
@@ -157,12 +158,14 @@ def main():
     parser.add_argument("--notes", type=Path, required=True)
     parser.add_argument("--expected-commit", required=True)
     parser.add_argument("--expected-tag", required=True)
+    parser.add_argument("--expected-tag-object", required=True)
     parser.add_argument("--expected-run-id", required=True)
     parser.add_argument("--expected-repository", required=True)
     args = parser.parse_args()
     try:
         result = publish(args.root, args.directory, args.notes, args.expected_commit,
-                         args.expected_tag, args.expected_run_id, args.expected_repository)
+                         args.expected_tag, args.expected_run_id, args.expected_repository,
+                         args.expected_tag_object)
         print("Release publication: " + result)
     except (OSError, ValueError, KeyError, TypeError, UnicodeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Release publication failed: {error}\n")

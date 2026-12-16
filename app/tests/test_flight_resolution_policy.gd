@@ -9,6 +9,7 @@ var failures := 0
 
 func _initialize() -> void:
 	_test_observations()
+	_test_followup_pressure()
 	var policy := Policy.new([LOWER, FULL], 60, 0)
 	var request := _feed(policy, 1, 363, 1, FULL, 18_000.0)
 	_check(request == 0 and policy.level == 1, "sustained pressure proposes one rung without confirming it")
@@ -55,6 +56,33 @@ func _initialize() -> void:
 			"%s retains a lower rung covering at least 75 percent of both axes" % output)
 	print("Flight resolution policy: %d failed" % failures)
 	quit(failures)
+
+
+func _test_followup_pressure() -> void:
+	var floor_size := Vector2i(1440, 810)
+	var policy := Policy.new([floor_size, LOWER, FULL], 60, 0)
+	_check(_feed(policy, 1, 363, 1, FULL, 18_000) == 1, "first reduction reserves GPU headroom")
+	policy.observe(_sample(364, 2, LOWER, 15_800), 364 * 16_667)
+	_check(_feed(policy, 365, 850, 2, LOWER, 15_800) == -1 and policy.level == 1,
+		"steady on-budget delivery at 85 percent preserves detail")
+	if policy.pending_level >= 0:
+		return
+	_check(policy.window.high_pairs > 0 and policy.window.over_budget_pairs == 0,
+		"reserve pressure is distinct from a budget overrun")
+	_check(_feed(policy, 851, 971, 2, LOWER, 18_000) == -1,
+		"one qualifying window cannot combine with old reserve pressure")
+	_check(_feed(policy, 972, 1334, 2, LOWER, 18_000) == 0,
+		"persistent GPU overruns at the intermediate level still reach the floor")
+	for interval: int in [18_000, 22_000]:
+		var paired := Policy.new([floor_size, LOWER, FULL], 60, 0)
+		_feed(paired, 1, 363, 1, FULL, 18_000)
+		for frame in range(364, 850):
+			var sample := _sample(frame, 2, LOWER, 15_800)
+			sample.recorded_usec = 363 * 16_667 + (frame - 363) * interval
+			if paired.observe(sample, sample.recorded_usec) >= 0:
+				break
+		_check(not paired.retired and paired.pending_level == (0 if interval == 18_000 else -1),
+			"late submissions require matching GPU pressure at %d us" % interval)
 
 
 func _test_observations() -> void:

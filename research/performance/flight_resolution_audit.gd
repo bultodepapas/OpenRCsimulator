@@ -132,10 +132,39 @@ void fragment() {
 		print("rendered fast ", root.get_meta(Cadence.STATUS_META))
 		await witness(0.75)
 		controller.stop(root)
+		await camera_retry()
 		if "--delay-control" in OS.get_cmdline_user_args():
 			await delay_control()
 	root.scaling_3d_scale = 1.0
 	await witness(1.0)
+
+
+## Inject only elapsed time. Every interval must accompany a real draw.
+func camera_retry() -> void:
+	begin(root)
+	for i in 170:
+		await process_frame
+		step(root, 40_000)
+	var rejected: Dictionary = root.get_meta(Cadence.STATUS_META)
+	failed = failed or rejected.reason != "no_measured_gain"
+	await witness(0.75)
+	Reconstruction.request_history_reset(root, "camera_view_changed")
+	var retry_usec := -1
+	for i in 750:
+		await process_frame
+		step(root, 40_000)
+		if root.get_meta(Cadence.STATUS_META).reason == "testing_lower_scale":
+			retry_usec = elapsed - int(rejected.observed_usec)
+			break
+	for i in 50:
+		await process_frame
+		step(root, 32_000)
+	var outcome: String = root.get_meta(Cadence.STATUS_META).reason
+	print("camera retry_us=", retry_usec, " rejected=", rejected.reason, " outcome=", outcome)
+	failed = failed or retry_usec < 25_000_000 or outcome != "trial_kept"
+	await witness(0.67)
+	controller.stop(root)
+	await witness(0.75)
 
 
 ## Ending a large CPU delay as the trial starts must not earn a lower resolution.

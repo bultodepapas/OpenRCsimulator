@@ -1,33 +1,21 @@
 name: GOD TEST portable tooling
 
 on:
+  workflow_call:
   push:
-    branches: [main, 'perf/three-aircraft-performance-cycle-*']
-    paths:
-      - 'tools/godtest/**/*.py'
-      - 'tools/debug/frame_watch.py'
-      - 'tools/debug/test_frame_watch.py'
-      - 'tools/graphics/launch.py'
-      - 'tools/graphics/prepare_research.py'
-      - 'tools/godot/resource_samples.py'
-      - 'tools/testqueue/processes.py'
-      - 'app/debug/godtest_driver.gd'
-      - 'app/debug/godtest_graphics.gd'
-      - 'app/ui/startup.gd'
-      - 'research/performance/godtest/**'
-      - '.github/workflows/godtest-tooling.yml'
-  pull_request:
+    branches: ['perf/three-aircraft-performance-cycle-*']
     paths:
       - 'tools/godtest/**'
-      - 'tools/debug/frame_watch.py'
-      - 'tools/debug/test_frame_watch.py'
+      - 'tools/debug/**'
+      - 'tools/shadows/**'
+      - 'tools/testqueue/**'
+      - 'tools/godot/**/*.py'
       - 'tools/graphics/launch.py'
       - 'tools/graphics/prepare_research.py'
-      - 'tools/godot/resource_samples.py'
-      - 'tools/testqueue/processes.py'
-      - 'app/debug/godtest_driver.gd'
-      - 'app/debug/godtest_graphics.gd'
+      - 'app/debug/godtest_*.gd'
       - 'app/ui/startup.gd'
+      - 'app/render/**'
+      - 'app/app_state/**'
       - 'research/performance/godtest/**'
       - '.github/workflows/godtest-tooling.yml'
   workflow_dispatch:

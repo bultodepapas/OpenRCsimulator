@@ -2,12 +2,13 @@
 # Release builds (PT1/DT-LNX-02a): Windows, Linux and macOS exports into one new output directory per run.
 #   - the exported Linux binary qualifies NK-3 and flies the app-level trimmed-flight check headless;
 #   - the macOS zip is a universal, ad-hoc signed app bundle (tests/check_macos_export.py);
-#   - UI-04a: one build identity (git describe, commit, dirty, commit date), computed here once, names the ZIPs, is
+#   - UI-04a: one build identity (version, commit, dirty, commit date), computed here once, names the ZIPs, is
 #     written into every pack as res://build_info.json (addons/build_info) and is checked in the exported binary's
 #     trace header; the .exe and Info.plist carry project.godot's numeric config/version (tests/check_build_versions.py).
 # Needs: app/get-godot.sh, app/get-templates.sh (downloads 1.36 GB once), zip, binutils, python3, git. No display or GPU.
 # Usage: app/export.sh [--output-dir NEW_DIRECTORY] (default: <repo>/dist/export-XXXXXXXX).
-# The version is always git describe. Existing outputs are never replaced, including after a failed run.
+# Local versions use git describe. CI non-tag candidates use the commit; tag runs use their triggering tag.
+# Existing outputs are never replaced, including after a failed run.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 ROOT="$(cd "$HERE/.." && pwd -P)"
@@ -16,7 +17,7 @@ case "$#:${1:-}" in
   0:) ;;
   2:--output-dir) OUTPUT_ARG="$2"; [ -n "$OUTPUT_ARG" ] || { echo "--output-dir must name a new directory" >&2; exit 1; } ;;
   1:--help) echo "Usage: app/export.sh [--output-dir NEW_DIRECTORY] (default: dist/export-XXXXXXXX; Linux host required)"; exit 0 ;;
-  *) echo "export.sh takes no version argument: use [--output-dir NEW_DIRECTORY]; build identity is git describe (UI-04a)" >&2; exit 1 ;;
+  *) echo "export.sh takes no version argument: use [--output-dir NEW_DIRECTORY]; build identity is selected from Git (UI-04a)" >&2; exit 1 ;;
 esac
 VERSION="$(git -C "$ROOT" describe --tags --always --dirty)"
 # Godot discovers untracked project resources too; git describe only sees
@@ -26,14 +27,26 @@ UNTRACKED_APP="$(git -C "$ROOT" ls-files --others --exclude-standard -- app/)"
 if [[ -n "$UNTRACKED_APP" && "$VERSION" != *-dirty ]]; then
   VERSION="${VERSION}-dirty"
 fi
+if [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REF:-}" != refs/tags/* ]]; then
+  # Exact or newly created tags on this commit must not change candidate identity.
+  DIRTY_SUFFIX=""
+  [[ "$VERSION" != *-dirty ]] || DIRTY_SUFFIX="-dirty"
+  VERSION="$(git -C "$ROOT" rev-parse HEAD)${DIRTY_SUFFIX}"
+fi
 # git describe prefers annotated tags when several tags name HEAD. A release
 # must carry its triggering tag even when another tag exists on that commit.
-if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
   RELEASE_TAG="${GITHUB_REF#refs/tags/}"
   [[ "$RELEASE_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]] \
     || { echo "release tag must be vX.Y.Z or vX.Y.Z-prerelease: $RELEASE_TAG"; exit 1; }
-  [ "$(git -C "$ROOT" rev-parse "$GITHUB_REF^{commit}")" = "$(git -C "$ROOT" rev-parse HEAD)" ] \
-    || { echo "release tag $RELEASE_TAG does not identify HEAD"; exit 1; }
+  TAG_OBJECT_ARGS=()
+  if [[ -n "${OPENRC_EXPECTED_TAG_OBJECT:-}" ]]; then
+    TAG_OBJECT_ARGS=(--expected-object "$OPENRC_EXPECTED_TAG_OBJECT")
+  elif [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    echo "CI tagged export requires the preflight tag object" >&2; exit 1
+  fi
+  python3 "$ROOT/tools/release/tag_identity.py" --root "$ROOT" --ref "$GITHUB_REF" \
+    --tag "$RELEASE_TAG" --commit "$(git -C "$ROOT" rev-parse HEAD)" "${TAG_OBJECT_ARGS[@]}" >/dev/null
   [[ "$VERSION" != *-dirty ]] || { echo "tagged release requires a clean working tree"; exit 1; }
   VERSION="$RELEASE_TAG"
 fi
@@ -64,9 +77,9 @@ if (( TELEMETRY_SET > 0 )); then
 fi
 NUMERIC="$(sed -n 's/\r$//; s/^config\/version="\(.*\)"$/\1/p' "$HERE/project.godot")"
 [[ "$NUMERIC" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "project.godot config/version must be x.y.z (found '$NUMERIC')"; exit 1; }
-# An ancestor tag identifies a development build, not its target version.
-# Exact tags (including local exports without GITHUB_REF) must still match.
-if git -C "$ROOT" describe --exact-match --tags HEAD >/dev/null 2>&1 \
+# Exact tags on local exports and requested release tags must match the project version.
+if [[ "${GITHUB_ACTIONS:-}" != true || "${GITHUB_REF:-}" == refs/tags/* ]] \
+    && git -C "$ROOT" describe --exact-match --tags HEAD >/dev/null 2>&1 \
     && [[ "$VERSION" =~ ^v([0-9]+\.[0-9]+\.[0-9]+) ]] && [ "${BASH_REMATCH[1]}" != "$NUMERIC" ]; then
   echo "tag ${BASH_REMATCH[1]} (git describe: $VERSION) does not match project.godot config/version $NUMERIC"; exit 1
 fi

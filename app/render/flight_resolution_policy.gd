@@ -59,6 +59,7 @@ var _request_time := -1
 var _window_start := -1
 var _count := 0
 var _above := 0
+var _over_budget := 0
 var _below := 0
 var _high_windows := 0
 var _low_start := -1
@@ -152,15 +153,21 @@ func _accumulate(gpu_usec: float, interval: int, recorded: int, now: int) -> int
 	if _count > MAX_WINDOW_SAMPLES:
 		return _retire("gpu_window_capacity")
 	# The paired submission timestamps also catch large intervals dominated by CPU or pacing.
-	_above += int(interval > 0 and gpu_usec > _budget_usec * 0.90 and gpu_usec >= interval * 0.75)
+	var pressure := interval > 0 and gpu_usec > _budget_usec * 0.90 and gpu_usec >= interval * 0.75
+	_above += int(pressure)
+	_over_budget += int(pressure and (gpu_usec > _budget_usec or interval > _budget_usec * 1.05))
 	_below += int(interval > 0 and interval <= _budget_usec * 1.10 and gpu_usec < _budget_usec * 0.75)
 	if _count < MIN_SAMPLES or recorded - _window_start < WINDOW_USEC:
 		return -1
 	var rank := ceili(_count * 0.90)
-	var high := _count - _above < rank
+	# Reserve headroom at the ceiling. Spending further detail requires
+	# measured overruns after the previous change has been confirmed.
+	var pressure_pairs := _above if level == _ladder.size() - 1 else _over_budget
+	var high := _count - pressure_pairs < rank
 	var low := _below >= rank
 	var start := _window_start
 	window = {generation = generation, samples = _count, high_pairs = _above, low_pairs = _below,
+		over_budget_pairs = _over_budget,
 		start_usec = start, end_usec = recorded, high = high, low = low}
 	_clear_window()
 	_high_windows = mini(_high_windows + 1, 2) if high else 0
@@ -192,6 +199,7 @@ func _clear_window() -> void:
 	_window_start = -1
 	_count = 0
 	_above = 0
+	_over_budget = 0
 	_below = 0
 
 

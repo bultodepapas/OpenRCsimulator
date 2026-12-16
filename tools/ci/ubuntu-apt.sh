@@ -9,5 +9,11 @@ if [[ ! -s "$source_list" ]]; then
     exit 1
   }
 fi
+if [[ "${1:-}" == configure-playwright ]]; then
+  [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || { echo "Requires a disposable GitHub runner" >&2; exit 1; }
+  printf 'Dir::Etc::sourcelist "%s";\nDir::Etc::sourceparts "-";\nAcquire::Retries "3";\n' "$source_list" \
+    | sudo tee /etc/apt/apt.conf.d/99openrc-playwright >/dev/null
+  exit 0
+fi
 exec sudo apt-get -o Dir::Etc::sourcelist="$source_list" -o Dir::Etc::sourceparts=- \
   -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 "$@"

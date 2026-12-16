@@ -13,6 +13,7 @@ const _LOWER_SETTLE_USEC := 500_000
 const _LOWER_COVERAGE_USEC := 5_000_000
 const _RECOVERY_DWELL_USEC := 12_000_000
 const _RECOVERY_RETRY_USEC := 25_000_000
+const _RECOVERY_WINDOWS := 6
 const _AFFORDABILITY_USEC := 60_000_000
 const _SLOW_RATIO := 1.05
 const _HEADROOM_RATIO := 0.8
@@ -51,6 +52,9 @@ var _last_usec := -1
 var _settle_until := 0
 var _recover_after := 0
 var _lower_after := 0
+var _rejected_floor := 0
+var _rejection: Dictionary = {}
+var _view_retry_used := false
 var _intervals := PackedInt64Array()
 var _sampled_usec := 0
 var _slow_windows := 0
@@ -92,12 +96,20 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 	var notifications := _history_count(viewport)
 	if notifications != _history_notifications:
 		_history_notifications = notifications
+		if (_rejected_floor > 0 or _view_retry_used) and _changed_view(viewport):
+			_rejected_floor = 0
+			_view_retry_used = false
+			_clear_rejection_hint(viewport)
+		if _view_exhausted():
+			return
 		_retry_mean_usec = 0.0
 		_affordable_until.clear()
 		_reset_window()
 		_summary = {}
 		if _trial_from >= 0:
 			var from := _trial_from
+			if _level < from:
+				_lower_after = now + _RECOVERY_RETRY_USEC
 			_trial_from = -1
 			_apply(viewport, from, now, "workload_changed")
 		else:
@@ -105,7 +117,8 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 			_deadline = _settle_until + _COVERAGE_USEC
 			_publish(viewport, "observing", "workload_changed")
 		return
-	_sample(viewport, now)
+	if not _view_exhausted():
+		_sample(viewport, now)
 
 
 func stop(_current_viewport: Viewport) -> void:
@@ -121,6 +134,9 @@ func stop(_current_viewport: Viewport) -> void:
 	_summary = {}
 	_gaps = 0
 	_lower_after = 0
+	_rejected_floor = 0
+	_rejection = {}
+	_view_retry_used = false
 	_retry_mean_usec = 0.0
 	_affordable_until.clear()
 	_scales.clear()
@@ -137,6 +153,25 @@ func _history_count(viewport: Viewport) -> int:
 		return 0
 	var history: Dictionary = viewport.get_meta(Reconstruction.HISTORY_RESET_META)
 	return int(history.get("notifications", 0))
+
+
+func _changed_view(viewport: Viewport) -> bool:
+	# Zoom and automatic flyby updates break a comparison but do not justify a retry.
+	var history: Dictionary = viewport.get_meta(Reconstruction.HISTORY_RESET_META, {})
+	return history.get("last_reason", "") in [
+		"camera_view_changed", "camera_fpv_mount_changed", "camera_chase_style_changed",
+		"camera_flight_reset", "camera_target_teleport", "ground_camera_cut",
+	]
+
+
+func _view_exhausted() -> bool:
+	return _view_retry_used and _rejected_floor == _scales.size() - 1
+
+
+func _clear_rejection_hint(viewport: Viewport) -> void:
+	if not _rejection.is_empty() and is_same(viewport.get_meta(Policy.LAST_STATUS_META, {}), _rejection):
+		viewport.remove_meta(Policy.LAST_STATUS_META)
+	_rejection = {}
 
 
 func _begin(viewport: Viewport, now: int) -> void:
@@ -265,7 +300,10 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 				and p75 < _trial_reference_usec * 0.5:
 			_rollback(viewport, now, "workload_relief")
 			return
-		if _level < _trial_from and (not reliable or p75 > _trial_reference_usec * _GAIN_RATIO \
+		if _level < _trial_from and not reliable:
+			_rollback(viewport, now, "trial_interrupted")
+			return
+		if _level < _trial_from and (p75 > _trial_reference_usec * _GAIN_RATIO \
 				or _summary.mean_usec > _trial_mean_usec * _GAIN_RATIO):
 			_rollback(viewport, now, "no_measured_gain")
 			return
@@ -273,6 +311,7 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 			_rollback(viewport, now, "recovery_no_headroom")
 			return
 		_trial_from = -1
+		_clear_rejection_hint(viewport)
 		_publish(viewport, "observing", "trial_kept")
 		return
 	if on_target:
@@ -286,12 +325,18 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 	var slow: bool = reliable and p75 > budget * _SLOW_RATIO and _summary.mean_usec > budget * _SLOW_RATIO
 	_slow_windows = _slow_windows + 1 if slow else 0
 	_fast_windows = _fast_windows + 1 if retry_ready and on_target and (p75 < budget * _HEADROOM_RATIO or can_probe) else 0
-	if _slow_windows >= 2 and _level > 0 and now >= _lower_after:
+	# A continuous pilot view can cross from trees into clear sky without a cut.
+	# Allow one fresh comparison after sustained headroom and renewed pressure.
+	if _rejected_floor > 0 and not _view_retry_used and _level == _scales.size() - 1 and _fast_windows >= _RECOVERY_WINDOWS:
+		_rejected_floor = 0
+		_view_retry_used = true
+		_clear_rejection_hint(viewport)
+	if _slow_windows >= 2 and _level > _rejected_floor and now >= _lower_after:
 		_trial_from = _level
 		_trial_reference_usec = p75
 		_trial_mean_usec = _summary.mean_usec
 		_apply(viewport, _level - 1, now, "testing_lower_scale")
-	elif _fast_windows >= 6 and _level < _scales.size() - 1 and now >= _recover_after:
+	elif _fast_windows >= _RECOVERY_WINDOWS and _level < _scales.size() - 1 and now >= _recover_after:
 		_trial_from = _level
 		_trial_mean_usec = _summary.mean_usec
 		_apply(viewport, _level + 1, now, "testing_higher_scale")
@@ -305,12 +350,13 @@ func _rollback(viewport: Viewport, now: int, reason: String) -> void:
 	var reduction := _level < from
 	_trial_from = -1
 	_affordable_until.clear()
+	# A failed second reduction must leave the previous step free to recover.
+	if reason == "no_measured_gain":
+		_rejected_floor = from
 	_apply(viewport, from, now, reason)
-	if reduction and reason in ["workload_relief", "trial_interrupted"]:
+	if reduction:
 		_lower_after = now + _RECOVERY_RETRY_USEC
-	elif reduction:
-		_park(viewport, reason)
-	elif not reduction:
+	else:
 		_recover_after = now + _RECOVERY_RETRY_USEC
 		_retry_mean_usec = _trial_mean_usec
 
@@ -325,7 +371,7 @@ func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
 	_deadline = _settle_until + (_LOWER_COVERAGE_USEC if lowering else _COVERAGE_USEC)
 	_recover_after = now + _RECOVERY_DWELL_USEC
 	_reset_window()
-	_publish(viewport, "observing", reason)
+	_publish(viewport, "fixed" if _view_exhausted() else "observing", reason)
 
 
 func _clear_samples() -> void:
@@ -365,7 +411,9 @@ func _publish(viewport: Viewport, state: String, reason: String) -> void:
 		value.window = _summary
 	_status = value
 	viewport.set_meta(STATUS_META, value)
-	if state == "fixed":
+	if reason == "no_measured_gain":
+		_rejection = value
+	if state == "fixed" or reason == "no_measured_gain":
 		viewport.set_meta(Policy.LAST_STATUS_META, value)
 	elif reason == "warming" and viewport.has_meta(Policy.LAST_STATUS_META):
 		viewport.remove_meta(Policy.LAST_STATUS_META)

@@ -31,7 +31,7 @@ def submit(preset: str, options: dict, source: Path, *, retain_session: bool = F
     manifest = capture(source, snapshot, include_imports=(source / "app/.godot/imported").is_dir(), **kwargs)
     environment_names = ("OPENRC_TEST_PART", "OPENRC_UNIT_SHARDS", "OPENRC_UNIT_SHARD", "OPENRC_PARSE_WITH_UNITS")
     if preset in {"suite", "ci"}:
-        environment_names += ("OPENRC_IMPORT_TIMEOUT",)
+        environment_names += ("OPENRC_IMPORT_TIMEOUT", "OPENRC_UNIT_FAILURE_LIMIT")
     owner = os.environ.get("OPENRC_TESTQUEUE_OWNER")
     if owner is None:
         owner = f"{getpass.getuser()}-{os.getpid()}"

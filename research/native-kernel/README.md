@@ -1048,9 +1048,8 @@ satisfy the normal installation gate, fleet validation or physical validation. R
 verification workflow above before promotion. Timing is disabled in development checks.
 
 CI job `native-kernel-ubsan` runs the UBSan build and `check --script all --ticks 960` when kernel sources, their
-harness or the native adapters change. It is not in `CI required` until it has passed once. Making it required
-needs the path rule moved into `tools/ci/policy.py` `JOBS`, the job added to `required.needs` in `ci.yml`, and
-matching `tools/ci/test_policy.py` cases.
+harness or the native adapters change. The [CI policy](../../tools/ci/policy.py) also selects it on forced full runs.
+`CI required` rejects a missing, skipped, cancelled or failed selected job.
 
 Point clangd at the build's compilation database; it includes the real NK-3 translation unit, generated includes
 and strict FP flags. If clang-tidy is installed, use the database without automatic fixes, for example:

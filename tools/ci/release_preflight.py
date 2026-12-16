@@ -4,16 +4,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
+import tag_identity
 
 TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?\Z")
 COMMIT = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 REQUIRED_FILES = (
     "app/project.godot", "app/export.sh", "app/export_presets.cfg", "app/get-godot.sh",
     "app/get-templates.sh", "tools/godot/macos_universal_template.py",
-    "tools/release/manifest.py", "tools/release/elf_audit.py",
+    "tools/release/manifest.py", "tools/release/elf_audit.py", "tools/release/tag_identity.py",
     "research/native-kernel/toolchain-lock.json", "research/native-kernel/package.py",
     "research/rc-monster-truck/native/toolchain-lock.json",
 )
@@ -95,7 +100,7 @@ def pinned_prerequisites(root):
             and locks[0]["scons"] == locks[1]["scons"], "native toolchain pins differ")
 
 
-def preflight(root, event, ref, sha):
+def preflight(root, event, ref, sha, payload=None):
     root = Path(root).resolve()
     require(COMMIT.fullmatch(sha) is not None, "expected a full lowercase source SHA")
     require(event in ("push", "pull_request", "workflow_dispatch"), "unsupported event")
@@ -115,25 +120,27 @@ def preflight(root, event, ref, sha):
     project = (root / "app/project.godot").read_text(encoding="utf-8")
     numeric = single(r'^config/version="([0-9]+\.[0-9]+\.[0-9]+)"$', project, "project version")
     tag = None
+    tag_object = None
+    tag_event_binding = None
     if ref.startswith("refs/tags/"):
         tag = ref.removeprefix("refs/tags/")
         match = TAG.fullmatch(tag)
         require(match is not None and len(tag) <= 160, "invalid release tag")
         require(match.group(1) == numeric, "release tag/project version mismatch")
-        tagged = git(root, "rev-parse", f"{ref}^{{commit}}").stdout.decode("ascii").strip()
-        require(tagged == sha, "release tag does not identify checked source")
+        tag_object = tag_identity.validate(root, ref, tag, sha)
+        if event == "push" and payload is not None:
+            require(isinstance(payload, dict) and payload.get("ref") == ref
+                    and payload.get("deleted") is False, "tag push event ref differs or was deleted")
+            after = payload.get("after")
+            require(after in (tag_object, sha), "tag push event object differs from checkout")
+            tag_event_binding = "object" if after == tag_object else "commit"
         notes = root / "docs/releases" / f"{tag}.md"
         require(notes.is_file() and not notes.is_symlink() and notes.stat().st_size > 0,
                 "missing or empty release notes")
         require(git(root, "ls-files", "--error-unmatch", "--", str(notes.relative_to(root)),
                     check=False).returncode == 0, "release notes are not tracked")
-    else:
-        # app/export.sh enforces this when git describe selects an exact version tag.
-        exact = git(root, "describe", "--exact-match", "--tags", "HEAD", check=False)
-        if exact.returncode == 0:
-            version = re.match(r"^v([0-9]+\.[0-9]+\.[0-9]+)", exact.stdout.decode("utf-8").strip())
-            require(version is None or version.group(1) == numeric, "exact tag/project version mismatch")
-    return {"source": sha, "ref": ref, "event": event, "tag": tag, "project_version": numeric}
+    return {"source": sha, "ref": ref, "event": event, "tag": tag,
+            "tag_object": tag_object, "tag_event_binding": tag_event_binding, "project_version": numeric}
 
 
 def main():
@@ -144,7 +151,20 @@ def main():
     parser.add_argument("--sha", required=True)
     args = parser.parse_args()
     try:
-        result = preflight(args.root, args.event, args.ref, args.sha)
+        payload = None
+        if (os.environ.get("GITHUB_ACTIONS") == "true" and args.event == "push"
+                and args.ref.startswith("refs/tags/")):
+            event_path = os.environ.get("GITHUB_EVENT_PATH")
+            require(bool(event_path), "missing tag push event payload")
+            payload = json.loads(Path(event_path).read_text(encoding="utf-8"))
+            require(isinstance(payload, dict), "invalid tag push event payload")
+        result = preflight(args.root, args.event, args.ref, args.sha, payload)
+        if result["tag_event_binding"] == "commit":
+            print("Release preflight warning: tag push event names the peeled commit; "
+                  "annotation identity is protected only from preflight onward", file=sys.stderr)
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                output.write(f"tag_object={result['tag_object'] or ''}\n")
         print("Release preflight passed: " + json.dumps(result, sort_keys=True))
     except (OSError, ValueError, KeyError, TypeError, UnicodeError) as error:
         parser.exit(1, f"Release preflight failed: {error}\n")

@@ -38,6 +38,9 @@ class ExportIdentity(unittest.TestCase):
         source = Path(__file__).parents[1] / "export.sh"
         (self.app / "export.sh").write_text(source.read_text(encoding="utf-8"),
                                              encoding="utf-8", newline="\n")
+        tag_helper = self.root / "tools/release/tag_identity.py"
+        tag_helper.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(Path(__file__).resolve().parents[2] / "tools/release/tag_identity.py", tag_helper)
         copy_checked_runner(Path(__file__).resolve().parents[2], self.root)
         (self.app / "project.godot").write_text('config/version="1.2.3"\n', encoding="utf-8")
         scripts = {
@@ -88,6 +91,8 @@ exit 23
         env = os.environ.copy()
         env.pop("GITHUB_REF", None)
         env.pop("GITHUB_OUTPUT", None)
+        env.pop("GITHUB_ACTIONS", None)
+        env.pop("OPENRC_EXPECTED_TAG_OBJECT", None)
         env.update(PROBE_IDENTITY=str(self.root / "identity.json"))
         env.update(overrides)
         return env
@@ -233,8 +238,10 @@ exit 23
         self.assertFalse((self.root / "identity.json").exists())
 
     def test_triggering_tag_wins_over_another_annotated_tag(self):
-        self.git("tag", "-a", "v1.2.3-rc1", "-m", "annotated candidate")
-        self.git("tag", "v1.2.3")
+        for tag, date in (("v1.2.3-rc1", "2026-01-02T00:00:00Z"), ("v1.2.3", "2026-01-01T00:00:00Z")):
+            env = dict(os.environ, GIT_COMMITTER_DATE=date)
+            subprocess.run(["git", "tag", "-a", tag, "-m", "annotated candidate"], cwd=self.root,
+                           env=env, check=True, capture_output=True)
         self.assertEqual(self.git("describe", "--tags", "--always"), "v1.2.3-rc1")
         result = self.export(GITHUB_REF="refs/tags/v1.2.3")
         self.assertEqual(result.returncode, 1, result.stdout)  # fake import exits 23
@@ -244,7 +251,7 @@ exit 23
         self.assertEqual(identity["DIRTY"], "0")
 
     def test_prerelease_trigger_is_preserved(self):
-        self.git("tag", "v1.2.3-rc.2")
+        self.git("tag", "-a", "v1.2.3-rc.2", "-m", "candidate")
         result = self.export(GITHUB_REF="refs/tags/v1.2.3-rc.2")
         self.assertEqual(result.returncode, 1, result.stdout)
         identity = json.loads((self.root / "identity.json").read_text())
@@ -272,6 +279,18 @@ exit 23
         self.assertTrue(describe.startswith("v1.2.2-1-g"), describe)
         self.assertEqual(identity["DIRTY"], "0")
 
+    def test_ci_candidate_identity_ignores_exact_tags(self):
+        expected = self.git("rev-parse", "HEAD")
+        for tag in ("v9.8.7", "v1.2.3"):
+            self.git("tag", "-a", tag, "-m", "unrelated")
+            for ref in ("refs/heads/main", "refs/pull/42/merge"):
+                result = self.export(GITHUB_REF=ref, GITHUB_ACTIONS="true")
+                self.assertIn("numeric 1.2.3", result.stdout)
+                identity = json.loads((self.root / "identity.json").read_text())
+                self.assertEqual(identity["DESCRIBE"], expected)
+                self.assertEqual(identity["DIRTY"], "0")
+                (self.root / "identity.json").unlink()
+
     def test_local_exact_tag_requires_matching_numeric_version(self):
         self.git("tag", "v1.2.3")
         result = self.export()
@@ -288,7 +307,7 @@ exit 23
         for tag, ref in (("v9.8.7-rc.1", "refs/tags/v9.8.7-rc.1"),
                          ("v9.8.7", "refs/heads/main")):
             with self.subTest(tag=tag, ref=ref):
-                self.git("tag", tag)
+                self.git("tag", "-a", tag, "-m", "candidate")
                 result = self.export(GITHUB_REF=ref)
                 self.assertIn("does not match project.godot", result.stdout)
                 self.assertFalse((self.root / "identity.json").exists())
@@ -302,7 +321,7 @@ exit 23
         self.assertTrue((self.root / "identity.json").is_file(), result.stdout)
 
     def test_tagged_release_rejects_untracked_project_resource(self):
-        self.git("tag", "v1.2.3")
+        self.git("tag", "-a", "v1.2.3", "-m", "candidate")
         (self.app / "scratch scene.gd").write_text("extends Node\n", encoding="utf-8")
         result = self.export(GITHUB_REF="refs/tags/v1.2.3")
         self.assertEqual(result.returncode, 1, result.stdout)
@@ -322,7 +341,7 @@ exit 23
         (self.root / ".gitignore").write_text("/app/.godot/\n/app/native/ground_vehicle/\n", encoding="utf-8")
         self.git("add", ".gitignore")
         self.git("commit", "--quiet", "-m", "generated artifact exclusions")
-        self.git("tag", "v1.2.3")
+        self.git("tag", "-a", "v1.2.3", "-m", "candidate")
         for relative in (".godot/cache", "native/ground_vehicle/build-receipt.json"):
             path = self.app / relative
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -335,8 +354,8 @@ exit 23
         self.assertEqual(identity["DIRTY"], "0")
 
     def test_release_rejects_wrong_commit_dirty_tree_and_numeric_mismatch(self):
-        self.git("tag", "v1.2.3")
-        self.git("tag", "v9.8.7")
+        self.git("tag", "-a", "v1.2.3", "-m", "candidate")
+        self.git("tag", "-a", "v9.8.7", "-m", "candidate")
         result = self.export(GITHUB_REF="refs/tags/v9.8.7")
         self.assertIn("does not match project.godot", result.stdout)
         (self.app / "project.godot").write_text('config/version="1.2.3"\n# dirty\n', encoding="utf-8")
@@ -345,8 +364,34 @@ exit 23
         self.git("add", ".")
         self.git("commit", "--quiet", "-m", "advance HEAD")
         result = self.export(GITHUB_REF="refs/tags/v1.2.3")
-        self.assertIn("does not identify HEAD", result.stdout)
+        self.assertIn("does not identify checked source commit", result.stdout)
         self.assertFalse((self.root / "identity.json").exists())
+
+    def test_release_rejects_lightweight_and_wrong_named_tag_objects(self):
+        self.git("tag", "v1.2.3")
+        result = self.export(GITHUB_REF="refs/tags/v1.2.3")
+        self.assertIn("expected an annotated tag", result.stdout)
+        self.git("tag", "-d", "v1.2.3")
+        self.git("tag", "-a", "v1.2.3-rc1", "-m", "candidate")
+        self.git("update-ref", "refs/tags/v1.2.3", self.git("rev-parse", "refs/tags/v1.2.3-rc1"))
+        result = self.export(GITHUB_REF="refs/tags/v1.2.3")
+        self.assertIn("annotated tag name differs", result.stdout)
+        self.assertFalse((self.root / "identity.json").exists())
+
+    def test_ci_tag_export_requires_preflight_object_and_rejects_replacement(self):
+        self.git("tag", "-a", "v1.2.3", "-m", "candidate")
+        ref = "refs/tags/v1.2.3"
+        expected = self.git("rev-parse", ref)
+        result = self.export(GITHUB_REF=ref, GITHUB_ACTIONS="true")
+        self.assertIn("requires the preflight tag object", result.stdout)
+        self.git("tag", "-f", "-a", "v1.2.3", "-m", "changed annotation")
+        result = self.export(GITHUB_REF=ref, GITHUB_ACTIONS="true", OPENRC_EXPECTED_TAG_OBJECT=expected)
+        self.assertIn("annotation object changed", result.stdout)
+        self.assertFalse((self.root / "identity.json").exists())
+        new_object = self.git("rev-parse", ref)
+        result = self.export(GITHUB_REF=ref, GITHUB_ACTIONS="true", OPENRC_EXPECTED_TAG_OBJECT=new_object)
+        self.assertIn("numeric 1.2.3", result.stdout)
+        self.assertEqual(json.loads((self.root / "identity.json").read_text())["DESCRIBE"], "v1.2.3")
 
     def test_malformed_release_tags_and_arguments_fail_before_engine_setup(self):
         for tag in ("vlatest", "v1.2.3garbage", "v1.2.3-", "v1.2.3-rc_2"):
@@ -385,7 +430,7 @@ exit 23
     def test_import_generated_uid_is_reported_on_metadata_refusal(self):
         (self.app / "test_generated.gd").write_text("extends Node\n", encoding="utf-8")
         release = self.root / "tools/release"
-        release.mkdir(parents=True)
+        release.mkdir(parents=True, exist_ok=True)
         repo = Path(__file__).resolve().parents[2]
         for name in ("manifest.py", "elf_audit.py", "macos_reference_receipt.py", "legal_notices.py"):
             shutil.copyfile(repo / "tools/release" / name, release / name)
@@ -917,7 +962,8 @@ class ExportPackaging(unittest.TestCase):
         self.assertIn('--expected-run-id "$GITHUB_RUN_ID" --expected-repository "$GITHUB_REPOSITORY"', workflow)
         self.assertIn('--notes "docs/releases/$GITHUB_REF_NAME.md"', workflow)
         # NK-4: release also waits for the Windows package qualified on Windows.
-        self.assertIn('needs: [required, export, native-kernel-windows-package]', workflow)
+        self.assertIn('--expected-tag-object', workflow)
+        self.assertIn('needs: [scope, required, export, native-kernel-windows-package]', workflow)
         self.assertIn("needs.required.result == 'success' && needs.export.result == 'success'"
                       " && needs.native-kernel-windows-package.result == 'success'", workflow)
         self.assertNotIn("dist/openrc-simulator-*.zip", workflow)

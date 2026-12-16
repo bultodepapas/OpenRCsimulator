@@ -21,6 +21,16 @@ struct TailPair {
     std::array<std::vector<Sample>,2> neutral, held;
     void prepare(const Fixture&, unsigned pose, bool stale);
 };
+// Seven checked submissions for one frozen pose. Only the runway caster
+// ranges change. Keep the original eye and aircraft light map throughout.
+struct GearAudit {
+    static constexpr unsigned views = 7;
+    unsigned arm{};
+    std::vector<Surface> ranges;
+    struct Pixel { float value; unsigned char role; bool blocked; };
+    std::vector<Pixel> full;
+    void prepare(const Fixture&, std::span<const Surface>, unsigned view);
+};
 struct ApronTile {
     float u = 0, v = 0, span = 2;
 };
@@ -30,6 +40,7 @@ struct View {
     ApronTile actor{}, field{};
     bool pan = false, perspective = false;
     bool omitRudder = false;
+    GearAudit* gear = nullptr;
 };
 View view(const Fixture& fixture, unsigned pose, unsigned orientation);
 ApronTile fitApron(const Fixture&, unsigned pose, const View&, bool fit, bool small, bool noBackup);

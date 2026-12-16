@@ -55,7 +55,7 @@ rather than retaining the complete patch in RAM. Stderr is drained concurrently
 and retained up to 64 KiB for failures. Untracked app paths are still collected
 and sorted in memory; this does not bound Git's own memory or execution time.
 
-CI transfers only the six named files. Its verifier takes independent commit, tag, Actions run and repository expectations before publication. It then fetches the remote tag, checks the peeled commit and uses `gh release create --verify-tag`; protection against tag changes during publication still requires repository tag protection/immutability policy.
+CI transfers only the six named files. Its verifier takes independent commit, tag, Actions run and repository expectations before publication. Preflight requires an annotated tag, checks the outer tag name and follows up to five annotated objects to the expected commit. A tag push event's `after` must match the tag object or the peeled commit. If it names only the commit, preflight warns that annotation identity is protected from preflight onward. Export checks that selected object, and publication fetches the remote tag and checks its object and chain again before using `gh release create --verify-tag`. Only an annotated version-tag push in the intended repository can publish; manual tag and branch dispatches are read-only qualification rehearsals. CI non-tag candidate versions use the commit, so unrelated exact tags cannot change them; local exports retain `git describe`. Protection against tag changes during publication still requires repository tag protection/immutability policy.
 
 After reserving an output directory, a failed export retains the latest engine log as `export-failure.log` and a pathname-only source inventory as `export-source-status.txt` there. Diagnostic collection is best effort and does not change the failure result. CI retains these two files separately for seven days; they are not release assets. Keep generated `.uid` sidecars tracked with application scripts and shaders so a fresh import does not change the selected source identity; the early CI preflight checks their presence.
 
@@ -291,7 +291,7 @@ After ambiguous create/upload failure, inspect the same tag's actual draft or
 published release before retrying. Preserve incomplete drafts and evidence;
 automatic overwriting is not recovery. The publisher serializes its running
 same-tag job, but GitHub's default concurrency queue can replace an older pending
-attempt. Rechecking the peeled tag commit detects observed movement; it cannot
+attempt. Rechecking the tag object and peeled commit detects observed movement; it cannot
 prevent movement between checks. Tag rules and future release immutability are
 separate repository policies, not assumptions or automatically enabled settings.
 
@@ -299,9 +299,9 @@ separate repository policies, not assumptions or automatically enabled settings.
 
 A successful monitor means the pinned run is terminal and its `CI required`,
 `Release builds (Windows, Linux, macOS)` and `GitHub release (v* tags)` jobs all
-succeeded. Report the overall workflow conclusion separately: informational
-jobs, including NK-4 Windows, are outside the publication dependencies and can
-fail without blocking those gates. Their alerts remain visible. A skipped,
+succeeded. The required aggregate and the Windows NK-4 package qualification also
+block publication. Report the overall workflow conclusion separately: other
+informational jobs can fail without blocking those gates. Their alerts remain visible. A skipped,
 missing or ambiguous publication gate cannot establish success. GitHub's run
 API exposes the ref name, not an independently authenticated ref type; use the
 tag's peeled commit and the actual publication jobs as additional evidence.

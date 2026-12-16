@@ -622,9 +622,11 @@ class Worker:
                    "environment": request.get("environment", {})}
         allowed_environment = {"OPENRC_TEST_PART", "OPENRC_UNIT_SHARDS", "OPENRC_UNIT_SHARD", "OPENRC_PARSE_WITH_UNITS"}
         if preset in {"suite", "ci"}:
-            allowed_environment.add("OPENRC_IMPORT_TIMEOUT")
+            allowed_environment.update(("OPENRC_IMPORT_TIMEOUT", "OPENRC_UNIT_FAILURE_LIMIT"))
         if set(payload["environment"]) - allowed_environment or any(not isinstance(value, str) for value in payload["environment"].values()):
             raise ValueError("only suite partition environment can be submitted")
+        if payload["environment"].get("OPENRC_UNIT_FAILURE_LIMIT", "1") not in ("1", "2", "3"):
+            raise ValueError("OPENRC_UNIT_FAILURE_LIMIT must be 1, 2 or 3")
         if "OPENRC_IMPORT_TIMEOUT" in payload["environment"]:
             timeout = payload["environment"]["OPENRC_IMPORT_TIMEOUT"]
             if not 1 <= len(timeout) <= 4 or any(char < "0" or char > "9" for char in timeout) or not 1 <= int(timeout) <= 1800:
@@ -1229,7 +1231,7 @@ class Worker:
             temporary = directory / "temp"
             temporary.mkdir()
             env = {key: value for key, value in os.environ.items()
-                   if not key.startswith(("OPENRC_DEBUG_", "OPENRC_TESTQUEUE_")) and key != "OPENRC_IMPORT_TIMEOUT"}
+                   if not key.startswith(("OPENRC_DEBUG_", "OPENRC_TESTQUEUE_")) and key not in ("OPENRC_IMPORT_TIMEOUT", "OPENRC_UNIT_FAILURE_LIMIT")}
             env.update(payload["environment"])
             env.update(OPENRC_TESTQUEUE_CONTEXT=context, OPENRC_TESTQUEUE_ROOT=str(self.root),
                        OPENRC_TESTQUEUE_ATTEMPT_DIR=str(directory),

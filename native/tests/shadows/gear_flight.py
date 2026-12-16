@@ -1,0 +1,89 @@
+"""Q03 centre samples. Measure each gear blocker through accepted wheel contact."""
+import os
+import re
+import subprocess
+import sys
+
+from flight import require
+from runway import approach
+from window_pair import flight_adapter, offscreen
+
+
+PARTS = ("wire", "sleeve_left", "hub_nose", "tire_nose", "tire_left", "tire_right")
+STRIDE = 1+len(PARTS)
+TOUCH = range(4692, 4700)
+
+
+def measure(host, asset, device, mode, rows):
+    frames = list(rows.values())
+    env = dict(os.environ, MTL_DEBUG_LAYER="1") if device == "metal" else None
+    result = subprocess.run([host, asset, mode, "--audit-gear"], text=True, input="".join(frames),
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=135, env=env)
+    report = result.stdout
+    print(report, flush=True)
+    n = STRIDE*len(frames)
+    marker = "Metal API Validation Enabled" if device == "metal" else "Khronos validation active with synchronization"
+    require(result.returncode == 0 and marker in report and
+            f"MEASURED {n} submissions, offscreen, display unmeasured" in report and
+            not re.search("VUID-|SYNC-HAZARD|Validation Error|Metal Validation|MTLDebug", report), "bad gear run")
+    adapter = flight_adapter(report, device)
+    expected = [f"verified={STRIDE*i} input={t} run=1 branch=1 operation={t+1} tick={t}"
+                for i, t in enumerate(rows, 1)]
+    require(re.findall(r"^verified=.*$", report, re.M) == expected, "wrong grouped receipt")
+    size = re.search(r"target=(\d+)x(\d+) window=0", report)
+    require(size and (size.groups() == ("1920", "1080") or
+                      (device == "metal" and size.groups() == ("2560", "1600"))), "unexpected gear size")
+    count = int(size[1])*int(size[2])*4
+    images = re.findall(r"^audit=(\d+) bytes=(\d+) bgra_sha256=([0-9a-f]{64})$", report, re.M)
+    require([(int(i), int(b)) for i, b, _ in images] == [(i, count) for i in range(1, n+1)], "lost image")
+    direct = offscreen(host, asset, mode, frames, True, device, adapter=adapter)
+    require([digest for _, _, digest in images[::STRIDE]] == direct, "full gear changed direct output")
+    checks = [dict(pair.split("=") for pair in line.split()) for line in report.splitlines()
+              if line.startswith("submitted=")]
+    require(len(checks) == n, "missing gear submissions")
+    positive = set()
+    for i, tick in enumerate(rows):
+        for arm, name in enumerate((None, *PARTS)):
+            index = STRIDE*i+arm
+            row = checks[index]
+            require(int(row["submitted"]) == index+1 and int(row["view"]) == arm and
+                    row.get("gear") == name and row["world_draws"] == "5", "wrong gear order")
+            if name is None:
+                require(int(row["tile_reference_errors"]) > 2*int(row["ground_errors"]), "lost runway improvement")
+                continue
+            hits, expected_px = map(int, row["recovered"].split("/"))
+            require(0 <= hits <= expected_px, "invalid gear totals")
+            if expected_px >= 4:
+                require(10*hits >= 9*expected_px and int(row["delta_px"].split(",")[1]) <= 2,
+                        f"{mode} tick {tick} lost {name}")
+                require(images[index][2] != direct[i], f"unchanged {name} color")
+                if row["centre"] == "matched":
+                    positive.add(name)
+            if row["centre"] != "matched":
+                print("unqualified", mode, tick, name, row["centre"], row["recovered"])
+    return adapter, positive
+
+
+def main(producer, host, asset, device, heading):
+    rows = approach(producer, heading, extra_ticks=TOUCH)
+    contact = {t: rows[t] for t in (0, *TOUCH)}
+    touching = [tuple(i for i, d in enumerate(rows[t].split()[-3:]) if float(d)>0) for t in TOUCH]
+    require(touching == [(), (), (2,), (2,), (2,), (1, 2), (0, 1, 2), (0, 1, 2)], "shifted contact")
+    adapters, observed = set(), set()
+    # The north light gives no visible sleeve control here. Keep an
+    # independent transverse control at launch on the eastbound approach.
+    cases = [("flight-contact-north", contact), ("flight-low-north", contact)]
+    if heading == "east":
+        cases.append(("flight-contact", {0: rows[0]}))
+    for mode, poses in cases:
+        adapter, positive = measure(host, asset, device, mode, poses)
+        adapters.add(adapter)
+        observed.update(positive)
+    require(len(adapters) == 1, "adapter changed during contact")
+    required = set(PARTS) if heading == "east" else set(PARTS)-{"sleeve_left"}
+    require(required <= observed, f"no positive control for {sorted(required-observed)}")
+    print("PASS gear controls", heading, sorted(observed), "centre samples only")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

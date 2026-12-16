@@ -21,6 +21,18 @@ def selected(condition, event, ref, enabled):
 
 
 class VisualWorkflowTests(unittest.TestCase):
+    def test_two_lanes_cover_every_group_once_with_isolated_outputs(self):
+        source = WORKFLOW.read_text()
+        shadow = source.split("\n  visual-groups:")[1].split("\n  visual-shadow:")[0]
+        lanes = re.findall(r"^ +groups: (.+)$", shadow, re.M)
+        self.assertEqual(len(lanes), 2)
+        self.assertCountEqual(" ".join(lanes).split(),
+                              "ground quality scenario vegetation core ui terrain-atmosphere".split())
+        self.assertIn('capture="$RUNNER_TEMP/capture-group/$group"', shadow)
+        self.assertIn('evidence="$RUNNER_TEMP/visual-shadow/$group"', shadow)
+        self.assertIn("visual-shadow-lane-*/*/", source)
+        self.assertIn("tools/grass", source.split("\n  visual-shadow:")[1])
+
     def test_shadow_campaign_requires_explicit_manual_opt_in(self):
         source = WORKFLOW.read_text(encoding='utf-8')
         self.assertRegex(source, r'workflow_dispatch:\s+inputs:\s+visual_shadow:')

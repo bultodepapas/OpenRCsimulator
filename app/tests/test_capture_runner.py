@@ -50,6 +50,9 @@ def flight_log():
     print(f"saved {out} (error 0) draw_calls=1 primitives=2 sun_px=behind "
           "sim_clock=1.5 shadow_px=behind below_px=0,0", flush=True)
 
+if mode == "delayed_ui":
+    time.sleep(0.25)
+    mode = "ui"
 if mode == "exit42":
     print("producer exit 42", flush=True)
     sys.exit(42)
@@ -198,6 +201,10 @@ class CaptureRunnerTests(unittest.TestCase):
             "sun_px=behind sim_clock=1.5 shadow_px=behind below_px=0,0"
         )
         self.assertIn(expected, self.log_path.read_text())
+
+    def test_delayed_ui_passes_but_a_stalled_ui_fails(self):
+        run_capture(self.command("delayed_ui"), self.output, "ui", SCENE, timeout=5)
+        self.assert_failed_and_clean("sleep", "ui", timeout=0.5)
 
     def test_ui_success_writes_harness_manifest_without_native_counters(self):
         result = run_capture(self.command("ui"), self.output, "ui", SCENE)

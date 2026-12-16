@@ -6,7 +6,9 @@ recommendation never authorizes skipping a production gate in this version.
 from __future__ import annotations
 
 import argparse
+from fnmatch import fnmatchcase
 import hashlib
+import html
 import json
 import os
 from pathlib import Path
@@ -14,17 +16,82 @@ import re
 import subprocess
 import sys
 
-FORMAT = "openrc-ci-selection-v2"
-SHADOW = True
+FORMAT = "openrc-ci-selection-v3"
+# Each entry must identify an independently qualified, full green comparison
+# base. No skip can carry across an intervening unverified push.
+QUALIFIED_BASES: dict[str, str] = {}
+LOGO = "site/assets/brands/revoc/revoc-custom-logo.png"
+SHARED = (".github/workflows/ci.yml", "tools/ci/policy.py", ".gitattributes")
+PACKAGE = (*SHARED, "app/export*", "app/get-godot.sh", "app/project.godot", "app/native/*",
+           "app/get-templates.sh", "app/tests/check_*", "app/telemetry/*", "app/app_state/build_info.gd",
+           "tools/godot/run_checked.py", "tools/flight_log/*", "research/performance/session_baseline.py",
+           "research/aircraft-standardization/rotorcraft_package_smoke.gd",
+           "tools/release/*", "tools/ci/release_preflight.py", "tools/telemetry/release_gate.py",
+           "research/native-kernel/*", "research/rc-monster-truck/native/*", "research/native-slipstream/*")
+# fnmatchcase matches across '/' here. Directory patterns cover the entire subtree.
+SPECIALISTS = {
+    "paint": (LOGO, "tools/skins/*", "app/tests/visual-env.sh", "app/tests/requirements-visual.txt",
+              "app/assets/vehicle-paints/avanti-s-a200/revoc_custom_*"),
+    "godtest-tooling": (
+        "tools/godtest/*", "tools/debug/*", "tools/shadows/*", "tools/testqueue/*",
+        "tools/graphics/launch.py", "tools/graphics/prepare_research.py", "tools/godot/*.py",
+        "app/debug/godtest_*.gd", "app/ui/startup.gd", "app/render/*", "app/app_state/*",
+        "research/performance/godtest/*", ".github/workflows/godtest-tooling.yml",
+    ),
+    "testqueue-windows": (
+        "tools/testqueue/*", "tools/debug/*", "tools/godot/*", "tools/godtest/*", "tools/graphics/*",
+        "tools/shadows/*", "app/render/*", "app/app_state/*",
+        "tools/ci/capture_groups.py", "tools/grass/quality_compare.py",
+        "research/native-kernel/macos_engine_identity.py", "research/native-kernel/run.py",
+        "research/performance/session_baseline.py", "research/performance/session_probe.gd",
+        "research/performance/run_visibility_capture.py",
+        "research/performance/test_session_baseline.py", "tools/ci/check-local.sh",
+        "tools/readme/capture_aircraft.gd", "tools/release/macos_reference_receipt.py", ".mcp.json",
+        ".github/workflows/testqueue-windows.yml",
+    ),
+    "metalfx-source": (
+        "tools/graphics/metalfx/*", "research/engine-upgrade/metalfx/*", "tools/godot/run_checked.py",
+        "tools/testqueue/common.py", ".gitattributes", ".github/workflows/metalfx-source.yml",
+    ),
+    "telemetry-contracts": (
+        "research/telemetry/*", "services/telemetry/*", "tools/telemetry/*",
+        "tools/analytics/github_history.py", ".github/workflows/telemetry-contracts.yml",
+    ),
+    "native-shadows": (
+        "native/*", "research/native-kernel/src/*", "research/one-engine/stik/*",
+        "research/native-shadows/*", "tools/shadows/*", ".github/workflows/native-shadows.yml",
+    ),
+    "native-kernel-ubsan": (
+        "research/native-kernel/src/*", "research/native-kernel/*.gd",
+        "research/native-kernel/devtools.py", "research/native-kernel/build.py",
+        "research/native-kernel/toolchain-lock.json", "research/native-slipstream/build.py",
+        "tools/godot/run_checked.py", "app/sim/native_stage.gd", "app/sim/native/*.gd",
+        "app/get-godot.sh",
+    ),
+}
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 SAFE_DOCS = frozenset({"docs/README.md", "docs/TOOLS.md",
                        "docs/DESKTOP-DELIVERY-PLAN.md", "CONTRIBUTING.md", "AGENTS.md",
-                       "docs/plans/release-ci-efficiency.md"})
+                       "docs/plans/release-ci-efficiency.md",
+                       "docs/plans/native-shadows/README.md", "docs/plans/native-shadows/stik.md",
+                       "docs/plans/native-shadows/implementation.md", "docs/plans/native-shadows/work-packages.md"})
 PRODUCTION = ("app", "visuals", "native-linux", "native-windows", "native-kernel-linux", "native-kernel-windows",
               "native-kernel-macos", "native-rc-runtime")
 # NK-4 (owner decision 2026-11-18, native kernel always): the exported Windows executable is qualified on Windows.
 EXPORT_JOBS = ("export", "native-kernel-windows-package")
-JOBS = (*PRODUCTION, "three", "site", *EXPORT_JOBS)
+FIXTURES = ("ci-fixtures", "queue-fixtures")
+JOBS = (*FIXTURES, *PRODUCTION, "three", "site", *EXPORT_JOBS, *SPECIALISTS)
+
+
+def matches(paths: list[str], patterns: tuple[str, ...]) -> bool:
+    return any(fnmatchcase(path, pattern) for path in paths for pattern in patterns)
+
+
+def effective_domains(proposed: dict, base: str) -> dict:
+    domains = {name for name in ("site", "prototype") if proposed[name]} or {"docs"}
+    if not proposed["production"] and base and all(QUALIFIED_BASES.get(d) == base for d in domains):
+        return proposed.copy()
+    return {**proposed, "production": True, "prototype": True}
 
 
 def git(root: Path, *args: str) -> str:
@@ -39,7 +106,7 @@ def recommend(paths: list[str], *, force: bool = False) -> dict[str, bool]:
     for name in paths:
         if name in SAFE_DOCS:
             continue
-        if name.startswith("site/"):
+        if name.startswith("site/") and name != LOGO:
             selected["site"] = True
         elif name.startswith("prototypes/stage0/three/"):
             selected["prototype"] = True
@@ -125,17 +192,17 @@ def changed_paths(root: Path, event: str, ref: str, sha: str,
 def selection(root: Path, event: str, ref: str, sha: str, payload: dict,
               fetch: bool = False) -> dict:
     base, head, paths, reason = changed_paths(root, event, ref, sha, payload, fetch)
-    proposed = recommend(paths, force=reason != "changed paths")
-    effective = {**proposed}
-    if SHADOW:
-        effective.update(production=True, prototype=True)
-    export = effective["production"] and (ref == "refs/heads/main" or
-                                            ref.startswith("refs/tags/v") or
-                                            event == "workflow_dispatch")
-    required = {job: effective["production"] for job in PRODUCTION}
+    force = reason != "changed paths"
+    proposed = recommend(paths, force=force)
+    effective = effective_domains(proposed, base)
+    export = effective["production"] and (event != "pull_request" or force or matches(paths, PACKAGE))
+    required = dict.fromkeys(FIXTURES, True)
+    required.update(dict.fromkeys(PRODUCTION, effective["production"]))
     required.update(three=effective["prototype"], site=effective["site"])
-    required.update({job: export for job in EXPORT_JOBS})
-    return {"format": FORMAT, "mode": "shadow" if SHADOW else "active",
+    required.update(dict.fromkeys(EXPORT_JOBS, export))
+    shared = force or matches(paths, SHARED)
+    required.update({job: shared or matches(paths, patterns) for job, patterns in SPECIALISTS.items()})
+    return {"format": FORMAT, "mode": "qualified" if QUALIFIED_BASES else "shadow",
             "sha": sha, "event": event, "ref": ref, "base": base, "head": head,
             "paths": paths, "reason": reason, "recommended": proposed,
             "required": required,
@@ -151,7 +218,7 @@ def validate(receipt: dict, root: Path, sha: str, event: str, ref: str,
     if (receipt["format"] != FORMAT or receipt["sha"] != sha or
             receipt["event"] != event or receipt["ref"] != ref or not SHA.fullmatch(sha)):
         raise ValueError("selection receipt event/source mismatch")
-    if receipt["mode"] != ("shadow" if SHADOW else "active"):
+    if receipt["mode"] != ("qualified" if QUALIFIED_BASES else "shadow"):
         raise ValueError("selection mode mismatch")
     if receipt["policy_sha256"] != hashlib.sha256(Path(__file__).read_bytes()).hexdigest():
         raise ValueError("selection policy changed")
@@ -174,11 +241,14 @@ def verify(receipt: dict, needs: dict, root: Path, sha: str, event: str, ref: st
             any(not isinstance(row, dict) for row in needs.values()) or
             needs["scope"].get("result") != "success"):
         raise ValueError("scope failed or required job inventory differs")
+    errors = []
     for job, required in receipt["required"].items():
         result = needs[job].get("result")
         accepted = {"success"} if required else {"skipped", "success"}
         if result not in accepted:
-            raise ValueError(f"{job}: unexpected {result!r} (required={required})")
+            errors.append(f"{job} returned {result!r} (required={required})")
+    if errors:
+        raise ValueError(", ".join(errors))
 
 
 def main() -> int:
@@ -198,6 +268,16 @@ def main() -> int:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             for name, value in receipt["required"].items():
                 out.write(f"{name}={str(value).lower()}\n")
+        if "GITHUB_STEP_SUMMARY" in os.environ:
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+                print(f"### CI selection ({receipt['mode']})\n\n{receipt['reason']}\n", file=out)
+                for label in ("recommended", "required"):
+                    names = [name for name, enabled in receipt[label].items() if enabled]
+                    print(f"- {label.capitalize()} — {', '.join(names) or 'documentation only'}", file=out)
+                paths = receipt["paths"]
+                sample = html.escape(json.dumps(paths[:25], indent=2)).replace(chr(96), "&#96;")
+                print(f"\nFirst {min(25, len(paths))} of {len(paths)} paths. See ci-selection for all inputs.",
+                      f"<pre>{sample}</pre>", sep="\n", file=out)
         print(json.dumps(receipt, indent=2))
     else:
         if git(args.root, "rev-parse", "HEAD").strip() != sha:
@@ -213,4 +293,7 @@ if __name__ == "__main__":
         sys.exit(main())
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         print(f"CI policy refused: {error}", file=sys.stderr)
+        if "GITHUB_STEP_SUMMARY" in os.environ:
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                print(f"### CI incomplete\n\n<pre>{html.escape(str(error))}</pre>", file=summary)
         sys.exit(1)

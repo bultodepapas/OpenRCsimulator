@@ -183,12 +183,15 @@ class WorkerFixture(unittest.TestCase):
         full_snapshot = self.base / "full-scope"
         snapshots.capture(self.repo, full_snapshot, scope=("app", "tools", "research", "assets", "site", "docs", ".github"))
 
-        def submit(value, preset="suite"):
+        def submit(value, preset="suite", limit="1"):
             return self._call("submit", owner="timeout-fixture", preset=preset, options={},
                               source=str(self.repo), snapshot=str(full_snapshot),
                               request_id=uuid.uuid4().hex, request_secret=uuid.uuid4().hex,
-                              environment={"OPENRC_IMPORT_TIMEOUT": value})
+                              environment={"OPENRC_IMPORT_TIMEOUT": value, "OPENRC_UNIT_FAILURE_LIMIT": limit})
 
+        for limit in ("", "4", "03", "-1"):
+            with self.assertRaisesRegex(ValueError, "OPENRC_UNIT_FAILURE_LIMIT"):
+                submit("600", limit=limit)
         for preset in ("suite", "ci"):
             for value in ("1", "600", "1800", "0001"):
                 with self.subTest(preset=preset, value=value):

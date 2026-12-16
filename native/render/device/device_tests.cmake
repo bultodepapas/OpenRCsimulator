@@ -126,6 +126,15 @@ if(SHADOW_FLIGHT_STREAM)
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
     set_tests_properties(shadow_${SHADOW_DEVICE}_direct PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
     if(SHADOW_BUILD_STIK_STREAM)
+        foreach(heading east west)
+            set(case shadow_${SHADOW_DEVICE}_gear_${heading})
+            add_test(NAME ${case} COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/gear_flight.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${heading}")
+            set_tests_properties(${case} PROPERTIES RUN_SERIAL TRUE TIMEOUT 330
+                ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=")
+            require_cases(${case})
+        endforeach()
         add_test(NAME shadow_${SHADOW_DEVICE}_view_edit COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/view_edit.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")

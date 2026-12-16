@@ -1,6 +1,8 @@
 """Exercise selection against real disposable Git history and job outcomes."""
 import copy
 import json
+import os
+import sys
 from pathlib import Path
 import re
 import subprocess
@@ -55,6 +57,89 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(receipt["recommended"]["production"])
         for job in (*policy.PRODUCTION, "three", "export"):
             self.assertTrue(receipt["required"][job])
+
+    def test_only_qualified_domains_and_exact_green_base_can_skip(self):
+        with patch.dict(policy.QUALIFIED_BASES, {"docs": self.base}):
+            sha = self.commit("docs/plans/native-shadows/stik.md", "updated")
+            docs = self.receipt(sha)
+            self.assertEqual({job for job, yes in docs["required"].items() if yes}, set(policy.FIXTURES))
+            self.verify(docs, {job: {"result": "success" if job in (*policy.FIXTURES, "scope") else "skipped"}
+                               for job in (*policy.JOBS, "scope")})
+            self.assertTrue(self.receipt(self.commit("site/index.html", "site"))["required"]["app"])
+            self.assertTrue(self.receipt(self.commit("docs/TOOLS.md", "other"), base=sha)["required"]["app"])
+            self.assertTrue(self.receipt(event="workflow_dispatch")["required"]["app"])
+
+    def test_logo_routes_to_production_and_emits_literal_action_outputs(self):
+        sha = self.commit(policy.LOGO, "image")
+        event = self.root / "event.json"
+        event.write_text(json.dumps(self.push(sha)))
+        for source, ref in (("push", "refs/heads/main"), ("workflow_dispatch", "refs/tags/v1.2.3")):
+            output = self.root / source
+            receipt = output.with_suffix(".json")
+            summary = output.with_suffix(".md")
+            env = dict(os.environ, GITHUB_SHA=sha, GITHUB_REF=ref, GITHUB_EVENT_NAME=source,
+                       GITHUB_EVENT_PATH=str(event), GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary))
+            subprocess.run([sys.executable, policy.__file__, "scope", "--receipt", str(receipt)],
+                           cwd=self.root, env=env, check=True, capture_output=True)
+            outputs = dict(row.split("=", 1) for row in output.read_text().splitlines())
+            self.assertEqual(outputs["paint"], "true")
+            self.assertTrue(json.loads(receipt.read_text())["recommended"]["production"])
+            self.assertIn("\n- Required", summary.read_text())
+            if source == "workflow_dispatch":
+                self.assertEqual(set(outputs.values()), {"true"})
+
+    def test_specialists_match_dependencies_and_allow_only_deliberate_skips(self):
+        for path in ("tools/testqueue/presets.py", "tools/testqueue/integration.py",
+                     "tools/godtest/godtest", "tools/godtest/godtest.cmd", "tools/testqueue/adapter.py",
+                     "tools/godot/run_checked.py", "tools/debug/debugctl.py"):
+            with self.subTest(path=path):
+                receipt = self.receipt(self.commit(path, "runner"))
+                self.assertTrue(receipt["required"]["godtest-tooling"])
+                self.assertTrue(receipt["required"]["testqueue-windows"])
+        self.assertFalse(receipt["required"]["native-shadows"])
+        needs = {job: {"result": "success"} for job in ("scope", *policy.JOBS)}
+        needs["native-shadows"]["result"] = "skipped"
+        self.verify(receipt, needs)
+        del needs["native-shadows"]
+        with self.assertRaises(ValueError):
+            self.verify(receipt, needs)
+
+    def test_pull_request_rehearsal_on_package_inputs_and_missing_history(self):
+        for path, expected in (("app/export.sh", True), ("tools/release/manifest.py", True),
+                               ("app/tests/check_macos_export.py", True), ("app/get-templates.sh", True),
+                               ("tools/godot/run_checked.py", True), ("app/get-godot.sh", True), ("app/ordinary.gd", False)):
+            with patch.object(policy, "changed_paths", return_value=(self.base, self.base, [path], "changed paths")):
+                selected = self.receipt(event="pull_request", ref="refs/pull/1/merge")
+                for name in policy.EXPORT_JOBS:
+                    self.assertEqual(selected["required"][name], expected, path)
+        self.assertTrue(all(self.receipt(event="pull_request", payload={})["required"].values()))
+
+    def test_release_requires_a_real_push_and_successful_qualification(self):
+        source = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text()
+        job = source.split("\n  release:\n")[1]
+        condition = " ".join(job.split("    if: ")[1].split("    needs:")[0].split())
+        self.assertEqual(condition.split(" && "), [
+            "github.event_name == 'push'", "github.repository == 'bultodepapas/OpenRCsimulator'",
+            "startsWith(github.ref, 'refs/tags/v')", "needs.scope.outputs.tag_object != ''",
+            "needs.required.result == 'success'", "needs.export.result == 'success'",
+            "needs.native-kernel-windows-package.result == 'success'"])
+        self.assertEqual(source.count("contents: write"), 1)
+        self.assertIn("--expected-tag-object", job)
+        self.assertIn("OPENRC_EXPECTED_TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}", source)
+        self.assertIn("name: release-builds", job)
+        self.assertNotIn("release-windows", job)
+
+    def test_workflow_inventory_matches_the_verifier(self):
+        workflow = Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml"
+        source = workflow.read_text()
+        required = source.split("\n  required:\n")[1].split("\n  release:\n")[0]
+        names = re.search(r"needs: \[([^\]]+)\]", required).group(1).split(", ")
+        self.assertCountEqual(names, ["scope", *policy.JOBS])
+        for job in policy.SPECIALISTS:
+            self.assertIn(f"needs.scope.outputs.{job} == 'true'", source)
+            if job not in ("native-kernel-ubsan", "paint"):
+                self.assertIn(f"uses: ./.github/workflows/{job}.yml", source)
+                self.assertIn("  workflow_call:", workflow.with_name(job + ".yml").read_text())
 
     def test_hashed_readme_and_unknown_markdown_remain_full(self):
         for path in ("assets/source-deliveries/model/README.md", "research/example.md",
@@ -346,7 +431,7 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(receipt["recommended"]["production"])
 
     def test_every_required_job_failure_cancellation_and_skip_is_fatal(self):
-        receipt = self.receipt(self.commit("app/change.gd", "runtime"))
+        receipt = self.receipt(self.commit(".github/workflows/ci.yml", "runtime"))
         needs = {name: {"result": "success"} for name in ("scope", *policy.JOBS)}
         self.verify(receipt, needs)
         for name in needs:

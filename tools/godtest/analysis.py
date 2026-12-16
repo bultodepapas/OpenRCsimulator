@@ -74,7 +74,7 @@ def _cadence_decision(reason, sampled, configured, levels) -> bool:
         return before == after
     if reason in ("testing_lower_scale", "recovery_no_headroom"):
         return after == before - 1
-    return reason in ("testing_higher_scale", "workload_relief") and after == before + 1
+    return reason in ("testing_higher_scale", "workload_relief", "no_measured_gain") and after == before + 1
 
 
 def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
@@ -119,20 +119,28 @@ def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
                 return f"missing or unreliable cadence window ({state['reason']})"
             if not _cadence_decision(state["reason"], window.get("scale"), state.get("configured_scale"), levels):
                 return "cadence decision disagrees with sampled and requested scales"
-            if window.get("version") == 2 and state["reason"] in ("trial_kept", "workload_relief", "recovery_no_headroom"):
+            rejected = state["reason"] == "no_measured_gain"
+            if rejected and window.get("version") != 2:
+                return "missing cadence reduction comparison"
+            if window.get("version") == 2 and state["reason"] in (
+                    "trial_kept", "workload_relief", "recovery_no_headroom", "no_measured_gain"):
                 prior = window.get("trial_from")
                 lower = type(prior) in (int, float) and prior > window["scale"]
                 direction = "testing_lower_scale" if lower else "testing_higher_scale"
                 if not _cadence_decision(direction, prior, window["scale"], levels):
                     return "invalid cadence trial origin"
-                if state["reason"] != "trial_kept" and (lower != (state["reason"] == "workload_relief")
+                if state["reason"] != "trial_kept" and (lower != (state["reason"] != "recovery_no_headroom")
                         or not math.isclose(prior, state["configured_scale"], abs_tol=1e-6)):
                     return "cadence rollback did not restore the previous level"
                 if lower:
+                    gained = True
                     for metric, reference in (("mean_usec", "reference_mean_usec"), ("p75_usec", "reference_usec")):
                         value = window.get(reference)
-                        if type(value) not in (int, float) or not math.isfinite(value) or window[metric] > 0.95 * value:
-                            return "cadence reduction lacks comparable gain"
+                        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                            return "invalid cadence reduction reference"
+                        gained = gained and window[metric] <= 0.95 * value
+                    if gained == rejected:
+                        return "cadence reduction disagrees with measured gain"
         event, drawn = state.get("observed_usec"), state.get("draw_count")
         if (type(event) is not int or type(drawn) is not int or not last_event < event <= at
                 or drawn < max(last_draw, 0) or (scale is not None and event < start)):
