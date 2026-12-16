@@ -40,7 +40,35 @@ func _plant(parent: Node, at: Vector3) -> void:
 	node.global_position = at
 
 
+func _check_dense_batch() -> void:
+	var positions := []
+	for i in 6001:
+		positions.append(Vector3(i, 0, 30))
+	var batch := _batch(positions)
+	root.add_child(batch)
+	for count: int in [0, 2999, 3000, 3001, 5999, 6000, 6001, -1]:
+		batch.multimesh.visible_instance_count = count
+		var cells := {}
+		Fireflies._collect(batch, Fireflies.Kind.MEADOW, cells)
+		var reads := 0
+		var x_sum := 0.0
+		for cell: Array in cells.values():
+			reads += int(cell[1])
+			x_sum += float(cell[0].x)
+		var visible := positions.size() if count == -1 else count
+		var expected := mini(visible, Fireflies.SAMPLES_PER_BATCH)
+		_check(reads == expected, "sample cap at %d visible instances, read %d" % [count, reads])
+		if DisplayServer.get_name() != "headless" and expected > 0:
+			# Sum of floor(i * visible / expected) for the uniform sample.
+			var wanted := 0
+			for i in expected:
+				wanted += floori(float(i * visible) / expected)
+			_check(x_sum == float(wanted), "only the evenly spaced visible prefix contributes")
+	batch.free()
+
+
 func _test() -> void:
+	_check_dense_batch()
 	# A synthetic world: meadow tussocks near and far, a hedge mesh, reeds, and one tussock at the pilot's feet.
 	# Positioned meshes, not MultiMesh instances: the headless dummy renderer does not keep instance transforms.
 	var world := Node3D.new()

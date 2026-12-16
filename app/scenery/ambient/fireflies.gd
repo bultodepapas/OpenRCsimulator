@@ -171,9 +171,12 @@ static func _collect(container: Node, kind: int, cells: Dictionary) -> void:
 				continue # ground cover and impostors are not tree crowns
 			var mm := batch.multimesh
 			var count := mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
-			var stride := maxi(1, count / SAMPLES_PER_BATCH)
-			for i in range(0, count, stride):
-				_add(cells, actual, batch.global_transform * mm.get_instance_transform(i).origin)
+			var samples := mini(count, SAMPLES_PER_BATCH)
+			var placement := batch.global_transform
+			for i in samples:
+				@warning_ignore("integer_division")
+				var index := i if count == samples else i * count / samples
+				_add(cells, actual, placement * mm.get_instance_transform(index).origin)
 		elif node is MeshInstance3D and node != container and (node as MeshInstance3D).is_visible_in_tree():
 			_add(cells, kind, (node as MeshInstance3D).global_position)
 
