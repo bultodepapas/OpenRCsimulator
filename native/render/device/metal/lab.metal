@@ -229,7 +229,7 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             if (altitude > 0) texel.x = (0.5+(ground.x*d.vertices[2].z+d.vertices[2].w)/d.light.z)*size;
             if (abs(texel.y-round(texel.y)) < 1.0/4096.0) texel.y = round(texel.y);
             if (all(texel >= 0) && all(texel < size)) {
-                float u = ((floor(texel.x)+0.5)/size-0.5)*d.light.z;
+                float u = d.cascade.x + ((floor(texel.x)+0.5)/size-0.5)*d.light.z;
                 float receiver = 0.5-(u*d.light.x-altitude)/(d.light.y*d.light.w);
                 float z = map.read(uint2(texel));
                 v = z < 1 && z < receiver ? 0 : 1;
