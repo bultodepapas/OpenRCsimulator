@@ -150,7 +150,7 @@ struct Window {
                     constexpr unsigned codes[]{123,124,126,125,0,2,1,13,35,53,15,12,18,19,20,21,23,22};
                     static_assert(std::size(codes)==Pilot::Restore+1);
                     for (unsigned k=0; k<std::size(codes); ++k)
-                        if (e.keyCode==codes[k] && !e.isARepeat) pilot->key(Pilot::Key(k),press);
+                        if (e.keyCode==codes[k] && !e.isARepeat) pilot->windowKey(Pilot::Key(k),press);
                     continue;
                 }
             }

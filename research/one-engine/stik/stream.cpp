@@ -42,11 +42,11 @@ bool end(std::istream &row) {
 }
 
 struct Stream {
-	const bool runway, soft;
+	const bool runway, soft, club;
 	stik::Airborne owner;
 	std::unique_ptr<stik::Incidents> incidents;
 	Stream(bool flat, stik::Launch launch, bool flexible, bool band)
-		: runway(flat), soft(flexible), owner(flat, launch, flexible, band) {}
+		: runway(flat), soft(flexible), club(launch==stik::Launch::club), owner(flat, launch, flexible, band) {}
 	uint64_t sequence = 0, run = 1, branch = 1, operation = 1;
 
 	bool live = false, telemetry_ok = true, view = false, replay = false;
@@ -69,6 +69,7 @@ struct Stream {
 	double phase = 0, saved_phase = 0;
 	std::array<double,3> spin{}, saved_spin{};
 	std::string partial, pending_strike, deferred;
+	bool deferredSample = false;
 	// Visual updates never commit a solver operation. Keep the original
 	// endpoint so a skipped release (even the first) needs no predecessor.
 	struct ReleaseClock {
@@ -85,7 +86,7 @@ struct Stream {
 			!owner.is_paused();
 	}
 
-	void send_visual(uint64_t id, ViewEdit edit = ViewEdit::Default) {
+	void send_visual(uint64_t id, ViewEdit edit = ViewEdit::Default, bool moving = false) {
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		// Wreck motion, restore and paused redraw can publish the same
 		// physics operation. Preserve each visual time before coalescing.
@@ -95,7 +96,7 @@ struct Stream {
 		std::string suffix;
 		if (edit!=ViewEdit::Default) suffix = std::string(":")+char(edit);
 		send(aftermath.header+std::to_string(id)+aftermath.key+
-			std::to_string(aftermath.clock.frame)+suffix+aftermath.endpoint);
+			std::to_string(aftermath.clock.frame)+suffix+aftermath.endpoint, false, moving);
 	}
 
 	bool visual_slot() {
@@ -108,7 +109,7 @@ struct Stream {
 		if (due) {
 			aftermath.clock.slots = 0;
 			++aftermath.clock.frame;
-			send_visual(id);
+			send_visual(id, ViewEdit::Default, true);
 		}
 		return true;
 	}
@@ -120,7 +121,7 @@ struct Stream {
 
 	long line_limit() const { return view ? 512 : 1600; }
 
-	void send(const std::string &line, bool strike = false) {
+	void send(const std::string &line, bool strike = false, bool sample = false) {
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
 		if (live) {
 			if (strike) {
@@ -128,7 +129,10 @@ struct Stream {
 				// ahead of any later pose or terminal hold in the same branch.
 				deferred.clear();
 				pending_strike = line;
-			} else deferred = line;
+			} else {
+				deferred = line;
+				deferredSample = sample;
+			}
 			stik::flush_live(*this);
 			return;
 		}
@@ -165,13 +169,13 @@ struct Stream {
 			const bool displayed = articulated || (transfer && policy==Transfer::crossing);
 			const bool breakup = displayed || (transfer && policy==Transfer::breakup);
 			const bool resume_pose = policy==Transfer::articulated && action=="restore" && !transfer;
-			const char *header = resume_pose ? (band ? "STIKW2" : soft ? "STIKS2" : "STIKG2") :
+			const char *header = resume_pose ? (band ? "STIKW2" : club ? "STIKL2" : soft ? "STIKS2" : "STIKG2") :
 				articulated ? (band ? "STIKDC" : soft ? "STIKDB" : "STIKDA") :
 				displayed ? (band ? "STIKD9" : soft ? "STIKD8" : "STIKD7") :
 				breakup ? (band ? "STIKD6" : soft ? "STIKD5" : "STIKD4") :
 				transfer ? (band ? "STIKX3" : soft ? "STIKX2" : "STIKX1") :
 				state.guard != stik::Step::accepted ? (band ? "STIKH3" : soft ? "STIKH2" : "STIKH1") :
-				band ? "STIKW1" : soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
+				band ? "STIKW1" : club ? "STIKL1" : soft ? "STIKS1" : runway ? "STIKG1" : "STIKA1";
 			row << header << ' ' << id << ' ' << run << ' ' << branch << ' ' << operation << ' '
 				<< state.tick << ' ' << kind;
 			if (!transfer && state.guard != stik::Step::accepted) {
@@ -266,7 +270,7 @@ struct Stream {
 				if (band && !id) row << ' ' << owner.weather_digest() << " 0 240";
 			}
 			row << '\n';
-			send(row.str(), std::string_view(kind) == "strike");
+			send(row.str(), action=="strike", action=="step" && !transfer);
 			return;
 		}
 		row << id << (accepted ? " accepted " : " refused ") << run << ' ' << branch << ' ' << operation;
@@ -415,6 +419,9 @@ struct Stream {
 			}
 		}
 		if (accepted && (publish || kind == "pause")) pilot_id = 0;
+		// A pause makes the latest sample the required base for a redraw.
+		// Let the next slot flush it even if a previous pose is still queued.
+		if (accepted && kind=="pause") deferredSample = false;
 		if (publish) {
 			++operation;
 			const bool resume_pose = kind=="restore" && policy==Transfer::articulated;
@@ -430,8 +437,16 @@ struct Stream {
 int main(int argc, char **argv) {
 	const std::string_view profile = argc > 1 ? argv[1] : "";
 	const bool band = profile == "--final-east" || profile == "--final-west";
-	const bool soft = band || profile == "--soft" || profile == "--soft-east" || profile == "--soft-west";
-	const auto launch = profile == "--runway-east" || profile == "--soft-east" || profile == "--final-east" ?
+	const bool club = profile == "--club";
+	// The long trace is emitted only after clock shutdown. Avoid a write
+	// and flush for each scalar of a multi-minute solver history.
+	if (club) {
+		std::ios::sync_with_stdio(false);
+		std::cerr << std::nounitbuf;
+	}
+	const bool soft = club || band || profile == "--soft" || profile == "--soft-east" || profile == "--soft-west";
+	const auto launch = club ? stik::Launch::club :
+		profile == "--runway-east" || profile == "--soft-east" || profile == "--final-east" ?
 		stik::Launch::east : profile == "--runway-west" || profile == "--soft-west" || profile == "--final-west" ?
 		stik::Launch::west : stik::Launch::north;
 	const bool runway = soft || profile == "--runway" || launch != stik::Launch::north;
@@ -492,7 +507,7 @@ int main(int argc, char **argv) {
 		if (mode == "--live" || mode == "--live-view" || mode == "--timed-view" || session.window_input) {
 			if (mode == "--timed-view" || (session.window_input && session.incidents && !journal_only)) {
 				session.view = true;
-				session.timing.start();
+				session.timing.start(stik::Incidents::decision_limit(profile));
 			}
 			session.live = true;
 			stik::Recording recorder;

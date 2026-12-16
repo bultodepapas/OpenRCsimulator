@@ -36,13 +36,14 @@ private:
     PilotProcess process;
     Clock::time_point deadline = Clock::time_point::max(), heartbeat{};
     bool muted = false, tracing = false, rehearsal = false;
+    std::chrono::seconds shutdownLimit{3};
     std::uint64_t expected = 0;
     std::uint64_t poseTime = 0;
     void stop() {
         process.stop();
         flying = false;
         mask = 0;
-        deadline = Clock::now()+std::chrono::seconds(3);
+        deadline = Clock::now()+shutdownLimit;
     }
     // Suppress telemetry once a slow reader can no longer accept it.
     // Do not change status flags on an inherited descriptor.
@@ -96,9 +97,9 @@ public:
         else if (mode.ends_with("-articulated")) transfer = "--articulated";
         if (!transfer.empty()) mode.remove_suffix(transfer.size()-1);
         std::string profile = mode=="--pilot-east" ? "--final-east" : mode=="--pilot-west" ? "--final-west" :
-                              mode=="--pilot" ? "--soft" : "";
+                              mode=="--pilot-club" ? "--club" : mode=="--pilot" ? "--soft" : "";
         if (process.active() || profile.empty() || equal==option.npos)
-            throw std::runtime_error("expected --pilot[-east|-west][-impact|-breakup|-crossing|-articulated][-trace]=absolute-producer-path");
+            throw std::runtime_error("expected --pilot[-east|-west|-club][-impact|-breakup|-crossing|-articulated][-trace]=absolute-producer-path");
         std::string journal;
         if (!recording.empty()) {
             if (!recording.starts_with("--journal="))
@@ -110,10 +111,15 @@ public:
         }
         process.start(std::string(option.substr(equal+1)),profile,trace,transfer,journal);
         tracing = trace;
+        // Only the final drain carries the complete multi-minute trace.
+        if (trace && profile=="--club") shutdownLimit=std::chrono::seconds(15);
+        checkLog();
+        if (profile=="--club" && (trace || !journal.empty()))
+            std::cout << "Club recording: 65536 decisions including resets, under 273 active seconds. "
+                         "Quit with Q to seal the session.\n";
         checkpoints = transfer=="--articulated";
         saved = false;
         deadline = Clock::now()+std::chrono::seconds(5);
-        checkLog();
         if (rehearsal) std::cout << "pilot_source=scripted" << std::endl;
         std::cout << "pilot=sport P=start/resume arrows=roll/pitch A/D=yaw S/W=throttle "
                      "Escape=pause 1/2/3/4=standard/wide/high/both while paused "
@@ -143,6 +149,19 @@ public:
         if (!process.finish(requested) || failed || !requested)
             throw std::runtime_error("keyboard flight ended unexpectedly");
         if (muted) std::cerr << "incomplete pilot telemetry\n";
+    }
+    // Only platform keyboard callbacks enter here. Focus loss, stalls
+    // and the rehearsal also call key(), but are not window key events.
+    void windowKey(Key button, bool down) {
+        const auto before=sequence;
+        const auto arrived=tracing ? monotonicNs() : 0;
+        key(button,down);
+        if (tracing && before!=sequence && !failed) {
+            checkLog();
+            std::cout << "window_key=" << unsigned(button) << " down=" << down
+                      << " event_ns=" << arrived << " first_input=" << before+1
+                      << " last_input=" << sequence << std::endl;
+        }
     }
     void key(Key key, bool down) {
         if (!process.open() || (!readyForKeys && key!=Quit)) return;

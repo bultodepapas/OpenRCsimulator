@@ -15,6 +15,9 @@
 #include <csignal>
 #include <fcntl.h>
 #include <poll.h>
+#ifdef __linux__
+#include <sys/ioctl.h>
+#endif
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -33,12 +36,15 @@ struct Timeline {
 		bool input;
 		unsigned visual;
 	};
-	static constexpr size_t limit = 8192;
+	size_t limit = 0;
 	std::vector<Entry> rows;
 	bool enabled = false, failed = false;
 	uint64_t before_step = 0;
 
-	void start() {
+	void start(size_t decisions) {
+		// Each decision contributes at most one input and one endpoint
+		// (or a visual publication). Reserve before starting the clock.
+		limit = 2 * decisions;
 		rows.reserve(limit);
 		enabled = true;
 	}
@@ -167,6 +173,20 @@ void flush_live(Session &session) {
 	for (auto *record : {&session.partial, &session.pending_strike, &session.deferred}) {
 		if (!session.telemetry_ok) break;
 		if (record->empty()) continue;
+#ifdef __linux__
+		// Each Club control sample can have a new request ID. The viewer
+		// cannot merge those requests like ticks on a held key. Keep the
+		// newest untouched pose here instead of filling a large Linux FIFO
+		// with stale ones. Never defer a partial packet or pending strike.
+		if (session.club && session.view && record==&session.deferred && session.deferredSample) {
+			int unread = 0;
+			// Unread bytes can survive the last reader. In that case let
+			// write report the broken pipe rather than waiting indefinitely.
+			pollfd reader{STDOUT_FILENO, 0, 0};
+			if (ioctl(STDOUT_FILENO, FIONREAD, &unread)==0 && unread>0 &&
+					poll(&reader,1,0)==0) break;
+		}
+#endif
 		session.telemetry_ok = write_live(*record, session.view, session.line_limit(), session.partial);
 		if (!record->empty() || !session.partial.empty()) break;
 	}
@@ -195,7 +215,12 @@ int live_loop(Session &session) {
 			std::cerr << "pilot window stopped polling\n";
 			return 1;
 		}
+		if (session.club && session.incidents && !session.incidents->room_for_slot()) {
+			std::cerr << "Club recording capacity reached or history failed, prefix only\n";
+			return 1;
+		}
 		flush_live(session);
+		if (session.club && session.view && !session.telemetry_ok) return 1;
 		const auto before = session.operation;
 		// Charge the interval that just elapsed before sampling a pause or
 		// save. Two single-slot resumes must make one visual frame.

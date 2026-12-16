@@ -13,7 +13,7 @@ import time
 from flight import require
 from incidents import outcomes
 import pilot_panel
-from pilot_timeline import join
+from pilot_timeline import join, window_events
 from recover_journal import recover
 from replay_trace import identity
 from window_pair import flight_adapter, render, snapshot
@@ -90,6 +90,18 @@ def checkpoint_flight(keys, observe, settled):
 def replay_checkpoints(host, model, text, poses, screens, draws):
     """Replay only sealed publications corresponding to observed checkpoint views."""
     results, first = join(text, poses)
+    events = window_events(text)
+    require(events[1] == events[2] and events[3][:2] == (2, 1), "missing start or elevator event")
+    for pattern, replacement in ((r"^window_key=2 ", "window_key=3 "),
+                                 (r"^window_key=.*? first_input=3 .*\n", ""),
+                                 (r" event_ns=\d+", " event_ns=0")):
+        altered = re.sub(pattern, replacement, text, count=1, flags=re.M)
+        require(altered != text, "missing window event control")
+        try:
+            window_events(altered)
+        except ValueError:
+            continue
+        raise ValueError("accepted wrong event "+pattern)
     require({8, 9, 10, 11, 13, 20, 21, 23, 24} <= first.keys(), "missing response to recovery")
     print("PASS keyboard timeline", len(results), "receipts, first response IDs", sorted(first))
     for pattern, replacement in ((r"^pilot_frame=2 ", "pilot_frame=1 "),
@@ -145,7 +157,7 @@ def replay_checkpoints(host, model, text, poses, screens, draws):
     print("PASS keyboard checkpoint images, 10 Hard/Off pairs")
 
 
-def exercise(host, model, producer, xdo):
+def exercise(host, model, producer, xdo, long_club=False):
     # Xvfb chooses a free display. Never send key events to the caller's display.
     with subprocess.Popen(["Xvfb", "-displayfd", "1", "-nolisten", "tcp",
                            "-screen", "0", "1920x1080x24", "-fbdir", str(host.parent)], stdout=subprocess.PIPE, text=True) as server:
@@ -244,6 +256,9 @@ def exercise(host, model, producer, xdo):
             require([int(r[0]) for r in records] == list(range(1,len(expected)+1)) and
                     [r[2] for r in records] == expected and
                     all(int(a[1]) <= int(b[1]) for a,b in zip(records,records[1:])), "bad key transitions")
+            events_by_id = window_events(text)
+            require(6 not in events_by_id and events_by_id[9][:2] == (9, 1),
+                    "focus loss attributed to Escape")
             history = outcomes(text)
             require(recover(producer,digest,journal.read_bytes(),text)==(len(history),int(history[-1][8]),0),
                     "installed window differs from synchronized journal")
@@ -322,6 +337,55 @@ def exercise(host, model, producer, xdo):
                     "stale depth after keyboard restore")
             replay_checkpoints(host, model, text, poses, screens, draws)
 
+            # The calm Club launch must work through the actual OS event
+            # callbacks, with the extended trace and a paused ground restore.
+            club = host.parent/"club.journal"
+            events = queue.Queue()
+            log = []
+            # Keep the producer's shutdown trace out of the live viewer
+            # pipe. A full pipe intentionally disables viewer telemetry.
+            diagnostic = host.parent/"club.log"
+            with diagnostic.open("x") as output, subprocess.Popen([host, model, "flight-station-aa-north",
+                                   "--pilot-club-articulated-trace="+str(producer), "--journal="+str(club)],
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  stderr=output, text=True, env=env) as viewer:
+                reader = threading.Thread(target=drain, args=(viewer,log,events), daemon=True)
+                reader.start()
+                try:
+                    observe(r"^rendered=1 input=0 .* tick=0 ")
+                    window = keys("search", "--name", "^OpenRC Stik")
+                    require(window.isdecimal(), "missing or duplicate Club window")
+                    keys("windowfocus", window, "key", "p")
+                    if long_club:
+                        # Cross the old 8,192-decision boundary without changing
+                        # the pilot's intended position before applying throttle.
+                        observe(r"^rendered=\d+ input=2 .* tick=[1-9]")
+                        time.sleep(35)
+                        observe(r"^rendered=\d+ input=2 .* tick=(8[3-9]\d{2}|9\d{3}|\d{5}) ")
+                    keys("keydown", "w")
+                    observe(r"^rendered=\d+ input=3 .* tick=[1-9]\d{2,} ")
+                    keys("keyup", "w")
+                    observe(r"^rendered=\d+ input=4 ")
+                    keys("key", "Escape", "key", "5", "key", "1")
+                    observe(r"^rendered=\d+ input=7 ")
+                    original = settled()
+                    keys("key", "r")
+                    observe(r"^rendered=\d+ input=8 .* tick=0 ")
+                    reset = settled(original)
+                    keys("key", "6")
+                    observe(r"^rendered=\d+ input=9 .* branch=2 ")
+                    require(settled(reset)==original, "Club restore changed visible pose")
+                    keys("key", "q")
+                    require(viewer.wait(timeout=18)==0, "Club viewer failed to exit")
+                finally:
+                    if viewer.poll() is None:
+                        viewer.kill()
+                    reader.join(timeout=3)
+                    print("".join(log))
+            seen = pilot_panel.check_club(producer, digest, club.read_bytes(),
+                                          "".join(log)+diagnostic.read_text(), None)
+            require(seen == {3, 4}, "missing Club throttle edge")
+
             # Interrupt the viewer while a held key is still being sampled.
             # Only use bytes that were already present before termination.
             partial = host.parent/"interrupted.journal"
@@ -374,12 +438,13 @@ def exercise(host, model, producer, xdo):
 
 
 def main():
-    cmake, build, config, xdo = sys.argv[1:]
+    cmake, build, config, xdo, *extra = sys.argv[1:]
+    require(extra in ([], ["--long-club"]), "unsupported pilot check")
     with TemporaryDirectory() as root:
         stage = Path(root)/"installed pilot"
         subprocess.run([cmake, "--install", build, "--config", config, "--component", "lab",
                         "--prefix", stage], check=True, timeout=15)
-        exercise(stage/"bin/shadow_lab", stage/"share/openrc/stik.asset", stage/"bin/stik_stream", xdo)
+        exercise(stage/"bin/shadow_lab", stage/"share/openrc/stik.asset", stage/"bin/stik_stream", xdo, bool(extra))
         pilot_panel.run(stage, Path(root)/"rehearsal", False)
         pilot_panel.run(stage, Path(root)/"off", False, off=True)
         pilot_panel.run(stage, Path(root)/"station", False, station="centre")

@@ -1,4 +1,4 @@
-"""Scripted input to a single installed pilot window. A real panel requires explicit opt-in."""
+"""Record one installed pilot window. A real panel requires explicit opt-in."""
 import os
 from pathlib import Path
 import re
@@ -10,7 +10,7 @@ import time
 
 from flight import require
 from incidents import outcomes
-from pilot_timeline import join
+from pilot_timeline import join, window_events
 from recover_journal import recover
 from replay_trace import identity
 from window_clock import calibrate
@@ -96,15 +96,51 @@ def check(program, digest, journal, text, bounds, off=False, station=None):
     print("dispatch upper bounds in ms", {i: round(ns/1e6, 3) for i, ns in first.items()})
 
 
-def run(prefix, directory, panel, off=False, station=None):
+def check_club(program, digest, journal, text, bounds):
+    """Account for recorded commands even if no matching frame was shown."""
+    marker = "Metal API Validation Enabled" if bounds else "Khronos validation active with synchronization"
+    require(marker in text and "pilot_source=scripted" not in text and
+            "STIKC1 --club 1 keys-articulated " in text and "mode=flight-station-aa-north " in text and
+            not re.search("MTLDebug|Metal Validation|VUID-|Validation Error|SYNC-HAZARD|pilot_hold=", text),
+            "invalid Club pilot flight")
+    events = window_events(text)
+    rows = outcomes(text)
+    poses = []
+    require(recover(program, digest, journal, text, publications=poses) == (len(rows), int(rows[-1][8]), 0),
+            "incomplete Club journal")
+    results, first = join(text, poses, bounds)
+    published = {int(pose.split()[1]) for pose in poses}
+    receipt = "display" if bounds else "viewer"
+    seen = set()
+    for row in rows:
+        if row[3] != "command":
+            continue
+        request = int(row[2])
+        status = row[4]
+        if request in first:
+            require(request in published, "missing publication for receipt")
+            status = receipt
+            if request in events and events[request][0] < 8:
+                seen.add(request)
+        elif request in published:
+            status = "superseded"
+        print("request", request, "decision", row[4], "result", status,
+              "dispatch_upper_ns", first.get(request, "-"))
+    require(seen, "no flight key reached the viewer")
+    print("PASS Club journal and", receipt, "receipts", len(results), "of", len(poses), "publications")
+    return seen
+
+
+def run(prefix, directory, panel, off=False, station=None, manual=False):
     prefix = prefix.resolve(strict=True)
     directory = directory.resolve()
     directory.mkdir()
     program = prefix/"bin/stik_stream"
     digest = identity(program)
     journal, log = directory/"flight", directory/"window.log"
+    option = "--pilot-club-articulated-trace=" if manual else "--pilot-rehearsal="
     command = [prefix/"bin/shadow_lab", prefix/"share/openrc/stik.asset", flight_mode(off, station),
-               "--pilot-rehearsal="+str(program), "--journal="+str(journal)]
+               option+str(program), "--journal="+str(journal)]
     env = dict(os.environ)
     if panel:
         require(sys.platform == "darwin", "expected macOS panel")
@@ -118,9 +154,9 @@ def run(prefix, directory, panel, off=False, station=None):
     with log.open("x") as output, subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=output,
             stderr=subprocess.STDOUT, env=env, start_new_session=True) as child:
         try:
-            deadline = time.monotonic()+25
+            deadline = time.monotonic()+(300 if manual else 25)
             while child.poll() is None:
-                require(time.monotonic() < deadline, "pilot rehearsal timeout")
+                require(time.monotonic() < deadline, "pilot window timeout")
                 if panel:
                     bounds.append(calibrate())
                 time.sleep(.25)
@@ -135,17 +171,21 @@ def run(prefix, directory, panel, off=False, station=None):
         bounds.append(calibrate())
         (directory/"clocks").write_text("".join(f"{a} {b}\n" for a, b in bounds))
     text = log.read_text()
+    require(child.returncode == 0, f"pilot window failed, see {log}")
+    if manual:
+        return check_club(program, digest, journal.read_bytes(), text, bounds)
     print(text, flush=True)
-    require(child.returncode == 0, "pilot rehearsal failed")
     check(program, digest, journal.read_bytes(), text, bounds, off, station)
 
 
 if __name__ == "__main__":
     panels = {"--metal-window": None, "--metal-station": "centre", "--metal-station-aa": "aa"}
-    if len(sys.argv) == 4 and sys.argv[1] in panels:
+    if len(sys.argv) == 4 and sys.argv[1] == "--metal-club":
+        run(Path(sys.argv[2]), Path(sys.argv[3]), True, station="aa", manual=True)
+    elif len(sys.argv) == 4 and sys.argv[1] in panels:
         run(Path(sys.argv[2]), Path(sys.argv[3]), True, station=panels[sys.argv[1]])
     elif len(sys.argv) == 2:
         with TemporaryDirectory() as root:
             run(Path(sys.argv[1]), Path(root)/"recovery", False)
     else:
-        raise SystemExit("pilot_panel.py PREFIX or pilot_panel.py --metal-window|--metal-station|--metal-station-aa PREFIX NEW_DIRECTORY")
+        raise SystemExit("pilot_panel.py PREFIX or pilot_panel.py --metal-club|--metal-window|--metal-station|--metal-station-aa PREFIX NEW_DIRECTORY")

@@ -26,10 +26,11 @@ def regenerate(program, digest, lines):
     headers = [line.split() for line in lines if line.startswith("STIKC1 ")]
     require(len(headers)==1 and len(headers[0])==5, "missing or duplicated command header")
     _, profile, installation, kind, count = headers[0]
-    require(installation=="1" and re.fullmatch("(axes|keys)(-impact|-breakup|-crossing|-articulated)?",kind) and 1<=int(count)<=8192,
+    require(installation=="1" and re.fullmatch("(axes|keys)(-impact|-breakup|-crossing|-articulated)?",kind) and
+            1<=int(count)<=(65536 if profile=="--club" else 8192),
             "invalid replay installation, control or count")
     require(profile in ("--runway","--runway-east","--runway-west","--soft","--soft-east",
-                        "--soft-west","--final-east","--final-west"), "unknown installation")
+                        "--soft-west","--club","--final-east","--final-west"), "unknown installation")
     weather = FINAL_WEATHER if profile.startswith("--final-") else "-"
     require(bindings[0]==f"STIKBUILD1 {digest} nk-stage-rk4 standalone-cpp {profile} {installation} {kind} {weather}",
             "recorded producer identity or configuration changed")

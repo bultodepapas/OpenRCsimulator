@@ -245,6 +245,21 @@ void backlog(const char* path) {
     require(read(partial,line) && partial.peek()=='S');
 }
 
+void calmClub(const char* path) {
+    FlightInput feed(path);
+    Fixture model;
+    const auto body = identity.substr(0,identity.size()-1)+" 0 0 0 0 0 0 0\n";
+    require(deliver(feed,model,"STIKL1 0 1 1 1 0 initialize"+body));
+    require(model.club.x==Fixture::Club::East);
+    reject(feed,model,"STIKS1 1 1 1 2 1 step"+body);
+    reject(feed,model,"STIKW1 1 1 1 2 1 step"+identity.substr(0,identity.size()-1)+" 0 0 0 0 0 0 0 0 0\n");
+    require(deliver(feed,model,"STIKL1 1 1 1 2 1 step"+body));
+    require(deliver(feed,model,"STIKH2 2 1 1 3 2 step gear_limit 1 1 1 0\n"));
+    require(deliver(feed,model,"STIKL1 3 2 1 4 0 reset"+body));
+    require(deliver(feed,model,"STIKL2 4 2 2 5 1 restore"+body));
+    require(model.club.x==Fixture::Club::East && !model.withdrawn);
+}
+
 void crosswind(const char* path) {
     FlightInput feed(path);
     Fixture model;
@@ -757,6 +772,7 @@ int main(int argc, char** argv) try {
     cameraOnly(argv[1]);
     articulated(argv[1]);
     transfer(argv[1]);
+    calmClub(argv[1]);
     crosswind(argv[1]);
     damageBacklog(argv[1]);
     FlightInput feed(argv[1]);

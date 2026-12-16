@@ -30,22 +30,22 @@ def tape(path):
     return commands, states, travel, wind
 
 
-def compare(program, profile, commands, states, root):
+def compare(program, profile, commands, states, root, check=check_pose):
     with subprocess.Popen([program, profile], text=True, cwd=root, env={}, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE) as child:
         try:
             session = Session(child)
-            check_pose(session.initial, states[0], 0)
+            check(session.initial, states[0], 0)
             for tick, cmd in enumerate(commands, 1):
-                check_pose(session.send(cmd), states[tick], tick)
+                check(session.send(cmd), states[tick], tick)
                 if tick == SAVE:
                     session.send("save")
-            check_pose(session.send("reset"), states[0], 0)
-            check_pose(session.send("restore"), states[SAVE], SAVE)
+            check(session.send("reset"), states[0], 0)
+            check(session.send("restore"), states[SAVE], SAVE)
             session.send(commands[SAVE], False, reason="paused")
             session.send("resume")
             for tick in range(SAVE+1, len(states)):
-                check_pose(session.send(commands[tick-1]), states[tick], tick)
+                check(session.send(commands[tick-1]), states[tick], tick)
             child.stdin.close()
             require(child.wait(timeout=5) == 0, "failed final")
         finally:

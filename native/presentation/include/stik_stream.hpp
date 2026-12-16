@@ -31,7 +31,7 @@ struct Impact {
 enum class WreckGround { PreparedBox, PosedMesh };
 
 // The first record fixes clear air (STIKA1), legacy (STIKG1) or soft
-// runway (STIKS1) or the Club crosswind (STIKW1). A strike changes ownership at the same physical tick.
+// runway (STIKS1), calm Club (STIKL1) or Club crosswind (STIKW1). A strike changes ownership at the same physical tick.
 // One reused frame slot. Call next only after the previous GPU read retires.
 class FlightInput {
     using Buffered = std::function<std::string_view()>;
@@ -46,7 +46,7 @@ class FlightInput {
     std::array<double,3> installedCg{};
     std::optional<bool> brokenAtCheckpoint;
     bool soft = false;
-    bool crosswind = false;
+    bool crosswind = false, calmClub = false;
     struct Sites {
         double north{}, east{}, down{};
         double aircraft{}, mast{};

@@ -4,15 +4,81 @@ import shutil
 import subprocess
 import struct
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 from unittest.mock import patch
 
 from flight import require
 from replay_trace import identity, replay
 
 
+def stalled(program, digest, wire):
+    # Wait for the producer to finish before reading even the first pose.
+    with TemporaryFile(mode="w+") as report, subprocess.Popen(
+            [program, "--club", "--incidents", "--timed-view"], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=report, text=True) as child:
+        try:
+            child.stdin.write(wire)
+            child.stdin.close()
+            require(child.wait(timeout=10)==0, "stalled Club reader blocked exit")
+            report.seek(0)
+            observed = child.stdout.read().splitlines()
+            return observed, replay(program, digest, report.read(), observed)
+        finally:
+            if child.poll() is None:
+                child.kill()
+
+
+def club(program, digest):
+    if sys.platform.startswith("linux"):
+        # Only initialization and the last sample should drain on EOF.
+        wire = "".join(f"{i} step 0 0 0 0\n" for i in range(1, 121))
+        observed, poses = stalled(program, digest, wire)
+        require(len(poses)==121 and observed==[poses[0], poses[-1]], "stale Club backlog")
+        # A pause must promote the pending sample before the next redraw.
+        observed, poses = stalled(program, digest, "1 step 0 0 0 0\n2 pause\n3 redraw wide\n4 reset\n")
+        require(observed==poses and len(poses)==4 and poses[2].startswith("STIKR2 3 "),
+                "lost paused Club redraw")
+        # Closing a pipe with initialization still queued leaves bytes
+        # visible to FIONREAD. Keep stdin open to rule out an EOF exit.
+        import select
+        with subprocess.Popen([program, "--club", "--timed-view"], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
+            try:
+                require(select.select([child.stdout], [], [], 5)[0], "missing Club launch")
+                child.stdout.close()
+                child.stdin.write(b"1 step 0 0 0 0\n")
+                child.stdin.flush()
+                require(child.wait(timeout=5)==1, "lost Club reader not detected")
+            finally:
+                if child.poll() is None:
+                    child.kill()
+
+    # Keep the aircraft at idle beyond the short trace capacity, then
+    # open the throttle, save the loaded wheels and cross a reset.
+    wire = ("C1 keys 0\n"+"H\n"*8192+"C2 keys 128\n"+"H\n"*239+
+            "C3 pause\nC4 save\nC5 reset\nC6 restore\nC7 resume\nC8 keys 0\n")
+    result = subprocess.run([program,"--club","--keyboard","--articulated","--incidents","--replay-view"],
+                            input=wire, text=True, capture_output=True, check=True, timeout=25)
+    frames = result.stdout.splitlines()
+    poses = replay(program,digest,result.stderr,frames)
+    require(len(poses)==8437 and all(len(p)<512 and p.startswith("STIKL") for p in poses),
+            "incomplete Club replay")
+
+    def unpack(frame):
+        return struct.unpack(">23d", bytes.fromhex(frame.split()[7][1:]))
+
+    initial, idle, rolling, reset, restored, resumed = map(unpack,
+        [poses[0], poses[8193], poses[-4], poses[-3], poses[-2], poses[-1]])
+    require(initial==reset and initial[11]==idle[11]==0 and min(initial[-3:])>0 and
+            abs(idle[1]-initial[1])<.001 and rolling[1]>idle[1] and rolling[11]>.49,
+            "bad ground start, idle drift or missing roll")
+    require(poses[-2].startswith("STIKL2 ") and rolling==restored and
+            resumed[1]>rolling[1] and resumed[11]==rolling[11], "lost Club checkpoint")
+
+
 def main(program):
     digest = identity(program)
+    club(program,digest)
     wire = ("1 restore\n2 resume\n3 keys 2\n4 save\n5 pause\n6 keys 4\n7 redraw\n"
             "8 restore\n9 redraw\n10 resume\n11 keys 0\n12 pause\n13 reset\n")
     live = subprocess.run([program,"--soft","--keyboard","--incidents","--timed-view"],

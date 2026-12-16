@@ -171,7 +171,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         continuous = false;
         return Record::pose;
     }
-    const bool resumePose = header=="STIKG2" || header=="STIKS2" || header=="STIKW2";
+    const bool resumePose = header=="STIKG2" || header=="STIKS2" || header=="STIKL2" || header=="STIKW2";
     if (resumePose) header[5] = '1';
     const bool articulated = header.size()==6 && header[5]>='A' && header[5]<='C';
     const bool classified = articulated || (header.size()==6 && header[5]>='4' && header[5]<='9');
@@ -183,7 +183,11 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     const bool transfer = breakup || header=="STIKX1" || header=="STIKX2" || header=="STIKX3";
     const bool band = header == "STIKW1" || header == "STIKH3" || header=="STIKX3" || header=="STIKD6" || header=="STIKD9" || header=="STIKDC";
     const bool terminal = transfer || header == "STIKH1" || header == "STIKH2" || header == "STIKH3";
-    const bool flexible = band || header == "STIKS1" || header == "STIKH2" || header=="STIKX2" || header=="STIKD5" || header=="STIKD8" || header=="STIKDB";
+    // Calm Club uses the soft wire layout and inherits that incident
+    // format. The launch fixes the receiver domain through wreck and reset.
+    const bool calm = header=="STIKL1" || (terminal && calmClub);
+    require(!operation || calm == calmClub);
+    const bool flexible = band || header=="STIKL1" || header == "STIKS1" || header == "STIKH2" || header=="STIKX2" || header=="STIKD5" || header=="STIKD8" || header=="STIKDB";
     require(header == "STIKA1" || header == "STIKG1" || flexible || terminal);
     require(!operation || band == crosswind);
     require(!band || t <= impact::clubLastTick);
@@ -431,7 +435,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         for (unsigned i=0; i<pose.compression.size(); ++i) {
             const double travel = articulated ? controls[9+i] : real();
             // Club adds at most 7 mm of relief to the stock gear reach.
-            const double reach = band ? .358 : .351;
+            const double reach = (band || calm) ? .358 : .351;
             const bool withinReach = articulated ? travel<=float(reach-altitude) : altitude+travel<=reach;
             require(travel >= 0 && (transfer ? (travel==0 || withinReach) :
                     travel<=.12 && (altitude<=reach || travel==0)));
@@ -609,10 +613,11 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     soft = flexible;
     model.allowsGroundIntersection = flexible || transfer;
     crosswind = band;
+    calmClub = calm;
     sites = observed;
     model.previousMap = model.map;
     model.map = map;
-    if (band) model.club = {viewNorth-map.origin[2],viewEast+map.origin[0],
+    if (band || calm) model.club = {viewNorth-map.origin[2],viewEast+map.origin[0],
                             northLight ? Fixture::Club::North : Fixture::Club::East,map.metres};
     strike = strikeTick;
     model.altitude = (float(height)+map.origin[1])/map.metres;

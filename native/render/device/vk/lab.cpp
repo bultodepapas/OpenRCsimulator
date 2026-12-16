@@ -437,7 +437,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 GLFW_KEY_1,GLFW_KEY_2,GLFW_KEY_3,GLFW_KEY_4,GLFW_KEY_5,GLFW_KEY_6};
             static_assert(std::size(codes)==Pilot::Restore+1);
             for (unsigned k=0; k<std::size(codes); ++k)
-                if (key==codes[k]) static_cast<Pilot*>(glfwGetWindowUserPointer(w))->key(Pilot::Key(k),action==GLFW_PRESS);
+                if (key==codes[k]) static_cast<Pilot*>(glfwGetWindowUserPointer(w))->windowKey(Pilot::Key(k),action==GLFW_PRESS);
         });
     }
     const char **extensions = headless ? nullptr : glfwGetRequiredInstanceExtensions(&count);

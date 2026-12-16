@@ -34,7 +34,9 @@ class Incidents {
 	// One row per command, plus initialization, interventions and each
 	// automatic attempt on a held command. Keep the command bytes (no EOL)
 	// even when parsing failed or the ID was reused.
-	static constexpr size_t limit = 8192;
+	// A Club circuit needs more than the short approach's 34 seconds.
+	// Reserve the larger history only for this recorded installation.
+	static constexpr size_t approach_limit = 8192, club_limit = 65536;
 	struct Outcome {
 		Id input, epoch, cursor, live;
 		Key key;
@@ -127,10 +129,12 @@ class Incidents {
 
 public:
 	Incidents(Transfer mode, bool keys, std::string_view name, std::string_view weather) :
-		outcomes(limit), states(limit), rows(capacity), policy(mode), keyboard(keys),
+		outcomes(decision_limit(name)), states(outcomes.size()), rows(capacity),
+		policy(mode), keyboard(keys),
 		profile(name), binding(producer_digest()+" nk-stage-rk4 standalone-cpp "+std::string(profile)+
 			" 1 "+controls()+" "+(weather.empty() ? "-" : std::string(weather))) {}
 
+	static size_t decision_limit(std::string_view name) { return name=="--club" ? club_limit : approach_limit; }
 	const std::string &identity() const { return binding; }
 
 	const char *controls() const {
@@ -142,6 +146,9 @@ public:
 	}
 
 	// Single reader, append-only. Storage never moves while the clock runs.
+	// A live slot can contain a visual update, a command and a held
+	// step, including its same-tick strike. Stop before a partial slot.
+	bool room_for_slot() const { return !overflow && !failed && outcomes.size()-decisions>=4; }
 	size_t available() const { return published.load(std::memory_order_acquire); }
 	void write_decision(std::ostream &out, size_t i) const {
 		const auto &r = outcomes[i];
@@ -155,7 +162,7 @@ public:
 	void outcome(Id id, const std::string *request, const char *source, const char *result,
 			bool pending_output = false) {
 		if (failed || overflow || !reader) return;
-		if (decisions==limit || (request && request->size()>256)) {
+		if (decisions==outcomes.size() || (request && request->size()>256)) {
 			overflow = true;
 			return;
 		}
@@ -182,7 +189,7 @@ public:
 	void observe(Id id, Id run, Id branch, Id operation, std::string_view kind, const State &state) {
 		using namespace shadows::session;
 		if (failed || overflow) return;
-		if (decisions==limit) {
+		if (decisions==outcomes.size()) {
 			overflow = true;
 			return;
 		}

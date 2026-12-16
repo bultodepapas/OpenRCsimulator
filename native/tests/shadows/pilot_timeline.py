@@ -120,3 +120,40 @@ def join(text, poses, bounds=None):
             first.setdefault(request, upper-dispatch[request-1])
     require(first, "no command reached viewer")
     return results, first
+
+
+def window_events(text):
+    """Bind window callbacks to dispatch, keeping automatic pauses separate."""
+    dispatch = re.findall(r"^pilot_input=(\d+) dispatch_ns=(\d+) command=(.+)$", text, re.M)
+    pattern = r"window_key=(\d+) down=([01]) event_ns=(\d+) first_input=(\d+) last_input=(\d+)"
+    events = {}
+    previous = mask = 0
+    actions = {8: ["resume", "keys 0"], 9: ["pause"], 10: ["reset"], 12: ["redraw"],
+               13: ["redraw wide"], 14: ["redraw high"], 15: ["redraw wide-high"],
+               16: ["save"], 17: ["restore"]}
+    for line in text.splitlines():
+        if not line.startswith("window_key="):
+            continue
+        record = re.fullmatch(pattern, line)
+        require(record is not None, "malformed window event")
+        key, down, when, start, end = map(int, record.groups())
+        require(previous < start <= end <= len(dispatch) and
+                0 < when <= int(dispatch[start-1][1]) and
+                (start == 1 or when >= int(dispatch[start-2][1])), "invalid event order")
+        if key < 8:
+            bit = 1 << key
+            require(bool(mask & bit) != bool(down), "repeated key edge")
+            mask ^= bit
+            expected = ["keys "+str(mask)]
+        else:
+            require(down and key in actions, "unexpected command key")
+            if key in (8, 9, 10, 17):
+                mask = 0
+            expected = actions[key]
+        require([cmd for _, _, cmd in dispatch[start-1:end]] == expected, "wrong event commands")
+        for request in range(start, end+1):
+            events[request] = (key, down, when)
+        previous = end
+    require(events and all(int(i) in events or cmd == "pause" for i, _, cmd in dispatch),
+            "missing window event")
+    return events

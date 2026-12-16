@@ -82,9 +82,14 @@ def command_history(program):
                 ["accepted","paused","redraw","commit"], "incorrect result")
         require(all(row[5:12]=="1 1 1 1 0 0 3".split() for row in commands[:-1]) and
                 commands[-1][5:12]=="2 1 2 2 0 0 3".split(), "wrong command key")
-    for count in (8191,8192,8193):
-        audit = run(program,"--soft",["save"]*(count-1))
-        if count<=8192:
+    for profile,limit in (("--soft",8192),("--club",65536)):
+        capacity(program,profile,limit)
+
+
+def capacity(program,profile,limit):
+    for count in (limit-1,limit,limit+1):
+        audit = run(program,profile,["save"]*(count-1))
+        if count<=limit:
             require(audit.returncode==0 and len(outcomes(audit.stderr))==count, "outcome capacity")
         else:
             require(audit.returncode==1 and "incomplete Stik command history" in audit.stderr and

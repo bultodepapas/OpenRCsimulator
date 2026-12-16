@@ -19,7 +19,7 @@
 namespace stik {
 
 using Inputs = std::array<double, 4>; // Roll, pitch, yaw, absolute throttle.
-enum class Launch { north, east, west };
+enum class Launch { north, east, west, club };
 enum class Step { accepted, invalid_input, held, low_altitude, hull_contact, gear_limit, fault };
 using Body = std::array<double, 13>;
 using Aux = std::array<double, 14>;
@@ -80,17 +80,22 @@ struct Installation {
 		auto &gear = stage.ground.gear;
 		gear.contacts.resize(3);
 #include "stock.inc"
-		if (band) {
+		if (launch == Launch::club) {
+			if (!soft || band) throw std::invalid_argument("expected calm soft Club start");
+#include "ground.inc"
+		} else if (band) {
 			if (!soft || launch == Launch::north)
 				throw std::invalid_argument("expected soft east or west final");
 			auto &w = stage.spatial;
 #include "final.inc"
+			stage.has_weather = stage.spatial_weather = w.has_band = true;
+		}
+		if (band || launch == Launch::club) {
 			auto &table = stage.ground.surfaces;
 			table.valid = nk::surface_table_is_valid(table.values);
 			if (!table.valid || table.values.empty() || stage.hull.surfaces.empty() ||
 					stage.hull.surfaces.size()%nk::kAirframeStride)
-				throw std::runtime_error("invalid final ground tables");
-			stage.has_weather = stage.spatial_weather = w.has_band = true;
+				throw std::runtime_error("invalid Club ground tables");
 		}
 		if (soft) {
 			auto &h = stage.hull;
@@ -260,6 +265,14 @@ public:
 		if (!evaluate(start.data(), 0.0, rate.data()))
 			throw std::runtime_error("invalid stock Stik launch");
 		std::copy(joint.loads.begin(), joint.loads.end(), initial.loads.begin());
+		if (launch == Launch::club) {
+			// The first drawable precedes any step. Reuse the endpoint contact
+			// owner at the solved pose without advancing the session clock.
+			std::copy(start.begin(), start.end(), next.begin());
+			if (!contact(initial, start.data()) || initial.guard != Step::accepted || initial.pending_strike ||
+					*std::min_element(initial.travel.begin(), initial.travel.end()) <= 0.)
+				throw std::runtime_error("invalid Club threshold contact");
+		}
 		current = initial;
 	}
 	Airborne(const Airborne &) = delete;
