@@ -230,6 +230,14 @@ func _test_profile_name_error_lifecycle() -> void:
 	await process_frame
 
 
+func _restored_button_style(button: Button, before: StyleBox) -> bool:
+	# First focus can create a glass surface while the validation error is visible.
+	var current := button.get_theme_stylebox("normal")
+	var surface := button.get_node("CrystalSurface")
+	return current == before or (surface._skins.get(&"normal") == current
+		and surface._sources.get(&"normal") == before)
+
+
 func _test_mapping_error_recovery() -> void:
 	root.size = Vector2i(1920, 1080)
 	var store := FakeStore.new()
@@ -281,7 +289,8 @@ func _test_mapping_error_recovery() -> void:
 	setup.profile_name_edit.text_changed.emit(setup.profile_name_edit.text)
 	_check("revalidation cannot erase a newer external error", setup.status_label.text.contains("Storage disconnected"))
 	setup._set_draft_profile(original)
-	_check("profile replacement restores action styles", back_button.get_theme_stylebox("normal") == back_style and pause_button.get_theme_stylebox("normal") == pause_style)
+	_check("profile replacement restores action styles", _restored_button_style(back_button, back_style)
+		and _restored_button_style(pause_button, pause_style))
 
 	var with_aux := original.duplicate(true)
 	with_aux.aux = {"smoke": {"type": "button", "button": 15, "mode": "level"}}
@@ -302,11 +311,15 @@ func _test_mapping_error_recovery() -> void:
 	setup.capture_overlay.conflict_cancel_button.pressed.emit()
 	_check("rejected action/AUX remap leaves the accepted draft intact", setup.current_profile() == previous and not setup._is_capture_active() and setup.status_label.text.contains("Binding was not changed"))
 	_check("rejected remap highlights the attempted action and conflicting AUX", remap.has_theme_stylebox_override("normal") and setup._aux_controls.smoke.button.get_line_edit().has_theme_stylebox_override("normal"))
+	_check("rejected remap retains a filled button under the error border",
+		(remap.get_theme_stylebox("normal") as StyleBoxFlat).draw_center)
 	_check("rejected remap retains unrelated draft errors", roll.get_line_edit().has_theme_stylebox_override("normal") and setup._axis_channel_labels.roll.text.contains("Roll, Pitch"))
 	setup._start_capture("camera_previous", remap)
 	event.button_index = 16
 	setup._capture_binding(event)
-	_check("successful remap clears rejected-attempt feedback", remap.get_theme_stylebox("normal") == remap_style and not setup._aux_controls.smoke.button.get_line_edit().has_theme_stylebox_override("normal") and setup.current_profile().actions.camera_previous.button == 16)
+	_check("successful remap clears rejected-attempt feedback", _restored_button_style(remap, remap_style)
+		and not setup._aux_controls.smoke.button.get_line_edit().has_theme_stylebox_override("normal")
+		and setup.current_profile().actions.camera_previous.button == 16)
 
 	setup._set_draft_profile(original)
 	pitch.value = roll.value

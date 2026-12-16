@@ -54,6 +54,16 @@ static func _border_skin(source: StyleBoxFlat) -> StyleBoxFlat:
 	return skin
 
 
+## Temporary overrides need the filled style. The surface owns its border-only
+## replacement and will recreate it when the temporary override is removed.
+static func source_style(target: Control, key: StringName) -> StyleBox:
+	var current := target.get_theme_stylebox(key)
+	var surface := target.get_node_or_null("CrystalSurface")
+	if surface != null and surface._skins.get(key) == current:
+		return surface._sources[key]
+	return current
+
+
 static func attach(target: Control) -> void:
 	if not target is Button \
 		and not (target is PanelContainer and target.theme_type_variation in PANEL_TYPES):

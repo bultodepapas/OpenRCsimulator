@@ -3,6 +3,7 @@ extends CanvasLayer
 const Screen := preload("res://ui/screen.gd")
 const ScreenTheme := preload("res://ui/ui_theme.gd")
 const Widgets := preload("res://ui/widgets.gd")
+const Crystal := preload("res://ui/crystal_surface.gd")
 const UiInput := preload("res://ui/ui_input.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
 const RcInput := preload("res://input/rc_input.gd")
@@ -4661,8 +4662,9 @@ func _mark_field_error(control: Control) -> void:
 	if control is BaseButton:
 		style_names.append_array(["hover", "pressed", "hover_pressed"])
 	for style_name: String in style_names:
-		var original := control.get_theme_stylebox(style_name)
-		saved_styles[style_name] = original if control.has_theme_stylebox_override(style_name) else null
+		var original := Crystal.source_style(control, style_name)
+		var custom := control.has_theme_stylebox_override(style_name) and control.get_theme_stylebox(style_name) == original
+		saved_styles[style_name] = original if custom else null
 		var style: StyleBoxFlat = original.duplicate() as StyleBoxFlat
 		if style == null:
 			style = StyleBoxFlat.new()
