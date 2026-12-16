@@ -199,6 +199,7 @@ func _custom_wind_returns() -> void:
 	var app: Node = await _open_app(own)
 	var home: Control = app.home
 	var original: Dictionary = Preferences.load_from(PREFS).weather_config
+	_check("fresh Home has no previously cached Custom stop", not home.custom_wind_available)
 	_check("own wind is named Custom", home.wind_button.text == "Wind: Custom", home.wind_button.text)
 	home.wind_button.grab_focus()
 	await ui.tap(KEY_ENTER)
@@ -228,6 +229,18 @@ func _custom_wind_returns() -> void:
 		recalled.speed_mps == original.speed_mps and recalled.from_deg == original.from_deg
 		and recalled.gust_mps == original.gust_mps and _air(recalled) == _air(edited)
 		and home.weather_config == recalled, str(recalled))
+	_check("a preset leaves Custom in session memory before flight", app.set_wind_preset("turbulent"))
+	app.start_flight()
+	await ui.settle()
+	_check("Home starts a flight with the preset", app.flight != null)
+	app.end_flight()
+	await ui.settle()
+	_check("the rebuilt Home still offers Custom", app.home != null and app.home.custom_wind_available)
+	if app.home != null:
+		app.home.wind_button.grab_focus()
+		await ui.tap(KEY_ENTER)
+		_check("the next Wind press recalls Custom after flight",
+			app.home.weather_config == recalled and Preferences.load_from(PREFS).weather_config == recalled)
 	app.queue_free()
 	await ui.settle()
 

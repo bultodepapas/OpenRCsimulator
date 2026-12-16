@@ -1171,6 +1171,7 @@ func _install_home(setup: Dictionary) -> void:
 	if not str(setup.get("activity", "")).is_empty():
 		home.set_activity(setup.activity)
 	home.set_livery(setup.vehicle_livery)
+	home.custom_wind_available = _can_recall_custom_wind(aircraft)
 	home.set_weather_config(home_weather)
 	home.set_lighting_config(lighting_config)
 	home.set_sky_config(preferences.get("sky_config", SkyConfig.defaults()))
