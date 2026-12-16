@@ -60,10 +60,23 @@ func _run() -> void:
 	target.layers = 8
 	field.add_child(target)
 	root.scaling_3d_scale = 0.75
+	var marker := MeshInstance3D.new()
+	var patch := QuadMesh.new()
+	patch.size = Vector2(0.2, 0.2)
+	marker.mesh = patch
+	var blue := StandardMaterial3D.new()
+	blue.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blue.albedo_color = Color.BLUE
+	marker.material_override = blue
+	marker.layers = 2
+	candidate.add_child(marker)
+	marker.global_position = camera.project_position(root.get_visible_rect().size * Vector2(0.25, 0.5), 1.0)
 	var result := await Warmup.prepare(candidate, candidate.is_inside_tree, false)
 	color.albedo_color = Color.GREEN
 	camera.cull_mask = 3
 	var first := await _center()
+	for i in 2:
+		print("look ", i+2, " ", await _center())
 	probe.request_refresh()
 	probe._process(0.0)
 	for i in 16:
@@ -92,4 +105,5 @@ func _card(parent: Node, label: String, z: float, layers: int, material: Materia
 func _center() -> Color:
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
+	print("marker ", image.get_pixel(image.get_width()/4,image.get_height()/2), " mirror ",image.get_pixelv(image.get_size()/2))
 	return image.get_pixelv(image.get_size() / 2)

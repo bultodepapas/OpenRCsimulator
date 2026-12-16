@@ -240,6 +240,10 @@ func _frame_aircraft() -> void:
 	else:
 		camera.fov = Showcase.FOV
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		for surface: Dictionary in field.surfaces:
+			if surface.id == field.runway:
+				showcase.set_runway(surface, _parking_position(0.0).y)
+				break
 		showcase.bind(airplane.root.transform, _presentation.bounds, _source_landscape, azimuth, minimum)
 		showcase.pose(camera, viewport, _showcase_area)
 		if _render_budget != null:
@@ -263,6 +267,8 @@ func _ready() -> void:
 
 
 func update_showcase(delta: float, travel: bool, area: Rect2) -> void:
+	if camera == null or _render_budget == null or _presentation.is_empty():
+		return
 	if area.has_area() and area != _showcase_area:
 		_showcase_area = area
 		_render_budget.view_changed()

@@ -162,7 +162,7 @@ func enable_inspection(step: Callable) -> void:
 
 
 func showcase_area() -> Rect2:
-	var left := clampf((panel.get_rect().end.x + 20.0) / maxf(1.0, _screen.size.x), 0.36, 0.85)
+	var left := maxf((panel.get_rect().end.x + 16.0) / maxf(1.0, _screen.size.x), 0.36)
 	return Rect2(left, 0.1, 0.97 - left, 0.8)
 
 
@@ -262,7 +262,7 @@ func _resize() -> void:
 	if not is_inside_tree(): return
 	var available := _screen.size - Vector2(48, 48)
 	# UI-40c: about half the width at most, anchored bottom-left so the model stays visible to the right.
-	var max_width := maxf(available.x * 0.5, minf(available.x, 560.0 * UiTheme.text_scale))
+	var max_width := maxf(available.x * 0.5, minf(available.x * 0.74, 560.0 * UiTheme.text_scale))
 	if _images.is_empty():
 		grid.columns = 1
 		panel.custom_minimum_size = Vector2(minf(minf(560 * UiTheme.text_scale, max_width), available.x),

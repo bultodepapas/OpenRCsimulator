@@ -100,6 +100,7 @@ func _process(_delta: float) -> void:
 	if not bool(may_adjust.call()) or not bool(window_active.call()) or not _supported_mode(viewport):
 		if idle_cap_eligible.is_valid():
 			wake()
+		hold_camera = false
 		if _state != "idle" and _state != "covered":
 			_restore(viewport)
 			_state = "covered" # keep this visit's decision for when Home is shown again

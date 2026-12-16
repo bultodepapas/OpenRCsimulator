@@ -1926,9 +1926,10 @@ func _tick_home_showcase(delta: float) -> void:
 	var area := Rect2()
 	if not home_build_pending and not _loading_active and not _quit_audio_pending and not _home_prefetch_suspended:
 		if screens.is_top("home"):
+			home_scene.showcase.track_focus(get_viewport().gui_get_focus_owner())
 			area = home.showcase_area()
 			travel = not UiTheme.reduced_motion and _last_presentation.get("home_camera_motion", true) \
-				and not home.browsing_vehicles() and _dynamic_resolution_window_ready()
+				and home.showcase_can_travel() and _dynamic_resolution_window_ready()
 		elif screens.is_top("liveries"):
 			var picker := screens.top() as LiveryPicker
 			if picker != null:
@@ -1938,7 +1939,8 @@ func _tick_home_showcase(delta: float) -> void:
 
 func _connect_home_preview(scene: Node3D) -> void:
 	if DisplayServer.get_name() != "headless" and user_args.is_empty() and not OS.get_cmdline_args().has("--write-movie") \
-			and not Landscapes.is_phoenix(landscape_id) and OS.get_environment("OPENRC_HOME_SHOWCASE") != "off":
+			and not OS.get_cmdline_args().has("--script") and landscape_id in Landscapes.ids() \
+			and field_path == Landscapes.entry(landscape_id).field_path and OS.get_environment("OPENRC_HOME_SHOWCASE") != "off":
 		scene.showcase = HomeScene.Showcase.new()
 	if _home_idle_cap_experiment and user_args.is_empty() and DisplayServer.get_name() != "headless" \
 			and not OS.get_cmdline_args().has("--write-movie"):

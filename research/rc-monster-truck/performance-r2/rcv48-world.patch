@@ -1,0 +1,16 @@
+--- a/research/rc-monster-truck/native/session_observations.gd
++++ b/research/rc-monster-truck/native/session_observations.gd
+@@ -9,0 +10,2 @@
++const CollisionSetup := preload("res://scenery/collision_setup.gd")
++const Track := preload("res://physics/ground_vehicle/airfield_track.gd")
+@@ -37 +39 @@
+-		for spawn in ["track_technical", "track_rollers", "lake_shore"]:
++		for spawn in ["start", "track_start", "track_technical", "track_rollers"]:
+@@ -80 +82,6 @@
+-	if not session.prepare_airfield(field, {}, lake, vehicle_id) or not session.reset(spawn):
++	OS.set_environment("OPENRC_SCENERY", "on")
++	OS.set_environment("OPENRC_SCENERY_FILE", "")
++	var built := CollisionSetup.build(field.field, Track.load_default().track)
++	if not built.ok or built.world.proxies.is_empty(): return {"error": "No scenery " + str(built.get("errors", []))}
++	print("WORLD ", built.world.identity, " proxies=", built.world.proxies.size())
++	if not session.prepare_airfield(field, {}, lake, vehicle_id, built.world) or not session.reset(spawn):

@@ -1329,9 +1329,13 @@ func showcase_area() -> Rect2:
 	var occupied := _hangar_panel.get_rect().end.x if is_hangar_shown() else _left_layout.get_rect().end.x
 	if _catalog_detail.visible:
 		occupied = maxf(occupied, _catalog_detail.get_rect().end.x)
-	var left := clampf((occupied + 24.0) / maxf(size.x, 1.0), 0.36, 0.84)
+	var left := maxf((occupied + 20.0) / maxf(size.x, 1.0), 0.36)
 	var top := clampf((_header_actions.get_rect().end.y + 20.0) / maxf(size.y, 1.0), 0.15, 0.4)
 	return Rect2(left, top, 0.95 - left, 0.85 - top)
+
+
+func showcase_can_travel() -> bool:
+	return not _pages.is_empty() and _pages[0].visible
 
 
 func browsing_vehicles() -> bool:

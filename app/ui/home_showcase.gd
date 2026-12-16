@@ -19,6 +19,21 @@ var _half := Vector3.ZERO
 var _floor := 1.5
 var _area := Rect2(0.36, 0.15, 0.58, 0.70)
 var _dirty := true
+var _strip := Rect2()
+var _ground := 0.0
+var _layout_dirty := true
+var _rail_arc := false
+var _arc_limit := 0.0
+var _focus_id := 0
+
+
+## The authored runway is the unobstructed, flat region shared by the stock scenes.
+## Keeping both eye and target inside its inset also keeps the entire sightline inside it.
+func set_runway(surface: Dictionary, height: float) -> void:
+	var size := Vector2(surface.length_east_west, surface.width_north_south)
+	_strip = Rect2(Vector2(surface.center_east, -surface.center_north) - size * 0.5, size)
+	_ground = height
+	_layout_dirty = true
 
 
 func bind(model: Transform3D, bounds: AABB, site: String, opening: float, minimum: float) -> void:
@@ -28,8 +43,16 @@ func bind(model: Transform3D, bounds: AABB, site: String, opening: float, minimu
 	_floor = minimum
 	_site = site
 	_opening = opening
+	_layout_dirty = true
 	_dirty = true
 	hold()
+
+
+func track_focus(control: Control) -> void:
+	var id := control.get_instance_id() if control != null else 0
+	if id != _focus_id:
+		_focus_id = id
+		_quiet = 0.0
 
 
 func activity(event: InputEvent) -> void:
@@ -90,13 +113,33 @@ static func _upper(a: float, b: float) -> float:
 	return maxf(a, b) + overlap * overlap / maxf(4.0 * width, 0.00001)
 
 
+## Bound the complete sweep once per layout. A long model or a narrow space beside
+## a panel can put the eye off the side of the runway. In that case orbit within
+## an arc along its length instead. Include the near plane and model alignment.
+func _plan(offset: Vector2, width: float, height: float, near: float) -> void:
+	_layout_dirty = false
+	_rail_arc = false
+	if not _strip.has_area():
+		return
+	var radius := _half.length()
+	var vertical := _extent(Vector3.UP)
+	# Maximum pitch is below 15 degrees. The softened corners add at most 0.10 radii.
+	var side_bound := radius * sqrt(1.009 + pow(absf(offset.x) + width, 2)) / width
+	var top_bound := (vertical + (0.26 + absf(offset.y) + height) * radius) / height
+	var boom := _upper(_upper(side_bound, top_bound), _upper(_floor, 1.01 * radius + near))
+	var reach := boom * 1.14 * sqrt(1.0 + offset.length_squared())
+	var across := _strip.size.y * 0.5 - absf(_center.z - _strip.get_center().y) - 0.25 - near * 2.0
+	if reach > across:
+		_rail_arc = true
+		_arc_limit = asin(clampf(across / reach, 0.0, 0.95))
+
+
 ## Solve the four off-centre frustum planes in closed form. No mesh reads, lookups or path cache.
-func pose(camera: Camera3D, viewport: Vector2, area: Rect2, force := false) -> bool:
-	if not force and not _dirty and area == _area:
+func pose(camera: Camera3D, viewport: Vector2, area: Rect2) -> bool:
+	if not _dirty and area == _area:
 		return false
 	if viewport.x <= 0.0 or viewport.y <= 0.0 or not area.has_area():
 		return false
-	_area = area
 	_dirty = false
 	var u := TAU * phase / PERIOD
 	var azimuth := _opening - rad_to_deg(u) + 8.0 * sin(2.0 * u)
@@ -106,20 +149,30 @@ func pose(camera: Camera3D, viewport: Vector2, area: Rect2, force := false) -> b
 	elif _site == "green_paradise":
 		azimuth = _opening - 65.0 * sin(u)
 		pitch = lerpf(atan(0.16), pitch, 0.65)
-	var angle := deg_to_rad(azimuth)
-	var forward := Vector3(-sin(angle), -tan(pitch), cos(angle)).normalized()
-	var right := forward.cross(Vector3.UP).normalized()
-	var up := right.cross(forward)
 	var ty := tan(deg_to_rad(FOV * 0.5))
 	var tx := ty * viewport.x / viewport.y
 	var offset := (area.get_center() * 2.0 - Vector2.ONE) * Vector2(tx, -ty)
 	var half_width := area.size.x * tx
 	var half_height := area.size.y * ty
+	if _layout_dirty or area != _area:
+		_plan(offset, half_width, half_height, camera.near)
+		_area = area
+	if _rail_arc:
+		# Compensate for the off-centre subject before limiting the eye bearing.
+		var shift := atan2(offset.x, cos(pitch) + offset.y * sin(pitch))
+		azimuth = rad_to_deg(PI * 0.5 - shift + _arc_limit * sin(u))
+	var angle := deg_to_rad(azimuth)
+	var forward := Vector3(-sin(angle), -tan(pitch), cos(angle)).normalized()
+	var right := forward.cross(Vector3.UP).normalized()
+	var up := right.cross(forward)
 	var x := right - offset.x * forward
 	var y := up - offset.y * forward
 	var horizontal := _upper(_extent(x - half_width * forward), _extent(x + half_width * forward)) / half_width
 	var vertical := _upper(_extent(y - half_height * forward), _extent(y + half_height * forward)) / half_height
 	var distance := _upper(_upper(horizontal, vertical), _upper(_floor, _extent(forward) + camera.near))
 	distance *= 1.03 * (1.0 + 0.05 * (1.0 - cos(u)))
-	camera.transform = Transform3D(Basis(right, up, -forward), _center - (forward + right * offset.x + up * offset.y) * distance)
+	var eye := _center - (forward + right * offset.x + up * offset.y) * distance
+	if eye.y < _ground + camera.near * 2.0:
+		return false
+	camera.transform = Transform3D(Basis(right, up, -forward), eye)
 	return true
