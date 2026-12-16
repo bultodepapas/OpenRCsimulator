@@ -39,6 +39,7 @@ func make_budget(host: Node) -> Node:
 	budget.may_adjust = func() -> bool: return top
 	budget.window_active = func() -> bool: return focused
 	budget.target_interval_ms = func() -> float: return 1000.0 / 120.0
+	budget.draw_count = func() -> int: return now_usec
 	budget.clock_usec = func() -> int: return now_usec
 	host.add_child(budget)
 	budget.set_process(false) # frames are driven explicitly below
@@ -151,6 +152,56 @@ func check_external_writer(host: Node, writer: String) -> void:
 		and is_same(root.get_meta(Reconstruction.POLICY_META), policy) and not root.has_meta(Budget.META))
 
 
+func check_overload(host: Node) -> void:
+	var budget := make_budget(host)
+	budget.draw_count = func() -> int: return 7
+	window(budget, 150.0)
+	check("long intervals without new draws are inconclusive", reason(root) == "insufficient coverage"
+		and is_equal_approx(root.scaling_3d_scale, 1.0))
+	budget.free()
+
+	budget = make_budget(host)
+	budget.target_interval_ms = func() -> float: return 1000.0 / 60.0
+	window(budget, 150.0)
+	check("steady drawn 150 ms frames trigger a reversible trial", reason(root) == "stepped")
+	drive(budget, Budget.SETTLE_FRAMES + Budget.SAMPLE_FRAMES, 150.0)
+	check("unchanged long intervals revert the CPU-bound trial",
+		reason(root) == "not pixel-bound" and is_equal_approx(root.scaling_3d_scale, 1.0))
+	budget.free()
+
+	budget = make_budget(host)
+	window(budget, 150.0)
+	budget.draw_count = func() -> int: return 0
+	drive(budget, Budget.SETTLE_FRAMES + 3 * Budget.SAMPLE_FRAMES, 7.0)
+	check("fast callbacks without draws cannot prove a gain", reason(root) == "insufficient coverage"
+		and is_equal_approx(root.scaling_3d_scale, 1.0))
+	budget.free()
+
+	budget = make_budget(host)
+	window(budget, 100.001)
+	drive(budget, Budget.SETTLE_FRAMES + Budget.SAMPLE_FRAMES, 7.0)
+	check("a gain across the outlier threshold keeps the lower scale",
+		reason(root) == "holds" and is_equal_approx(root.scaling_3d_scale, 0.85))
+	budget.free()
+
+	budget = make_budget(host)
+	drive(budget, Budget.SETTLE_FRAMES + 1 + Budget.SAMPLE_FRAMES, 16.7)
+	drive(budget, 2 * Budget.SAMPLE_FRAMES, 1000.0)
+	drive(budget, Budget.SAMPLE_FRAMES, 16.7)
+	check("a pause breaks the prior slow streak", reason(root) == "slow" and is_equal_approx(root.scaling_3d_scale, 1.0))
+	for i in 3 * Budget.SAMPLE_FRAMES:
+		drive(budget, 1, 120.0 if i % 2 else 210.0)
+	check("irregular stalls cannot justify a step", is_equal_approx(root.scaling_3d_scale, 1.0))
+	budget.free()
+
+	budget = make_budget(host)
+	window(budget, 16.7)
+	drive(budget, Budget.SETTLE_FRAMES + 3 * Budget.SAMPLE_FRAMES, 1000.0)
+	check("no coverage cannot retain an unproven trial",
+		reason(root) == "insufficient coverage" and is_equal_approx(root.scaling_3d_scale, 1.0))
+	budget.free()
+
+
 func _run() -> void:
 	var view := root
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
@@ -158,6 +209,7 @@ func _run() -> void:
 	var host := Node3D.new()
 	root.add_child(host)
 
+	check_overload(host)
 	var fast := make_budget(host)
 	window(fast, 7.0)
 	check("a Home that holds the refresh keeps the player's scale", is_equal_approx(view.scaling_3d_scale, 1.0))

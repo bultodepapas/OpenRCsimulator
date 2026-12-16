@@ -30,6 +30,8 @@ const MISS_SHARE := 0.15
 const GAIN_RATIO := 0.95 # a step must cut the mean interval by at least 5 % to count as pixel-bound
 const OUTLIER_RATIO := 4.0 # a frame this far above the target (a stall or a pause) is not a GPU measurement
 const OUTLIER_MS := 100.0
+const LONG_LIMIT_MS := 250.0 # longer gaps are too ambiguous even if periodic
+const LONG_TOLERANCE := 0.10
 const MIN_TARGET_MS := 1000.0 / 240.0 # never chase refresh rates above 240 Hz
 const IDLE_FPS := 30
 const IDLE_DELAY_USEC := 3_000_000
@@ -41,6 +43,7 @@ var may_adjust: Callable = _home_is_top
 var window_active: Callable = _window_is_active
 ## Target frame interval in ms. Default: the display refresh (or a lower frame cap).
 var target_interval_ms: Callable = _refresh_interval_ms
+var draw_count: Callable = Engine.get_frames_drawn
 var clock_usec: Callable = func() -> int: return Time.get_ticks_usec()
 ## Installed only for the opt-in interactive Home experiment.
 var idle_cap_eligible := Callable()
@@ -56,6 +59,11 @@ var _done := false # the last decision ended stepping for this visit (no gain or
 var _set_scale := -1.0 # the value this budget wrote; -1 = not owning the viewport scale
 var _frames := 0
 var _intervals: PackedFloat64Array = PackedFloat64Array()
+var _long_intervals := PackedFloat64Array()
+var _long_anchor := 0.0
+var _long_target := 0.0
+var _long_size := Vector2.ZERO
+var _last_draw := -1
 var _last_usec := 0
 var _previous_mean := 0.0
 var _judging := false # the first window after a step decides whether the step bought anything
@@ -115,12 +123,59 @@ func _process(_delta: float) -> void:
 			_restart("sample")
 		return
 	var target: float = float(target_interval_ms.call())
+	if _frames > 2 * SAMPLE_FRAMES:
+		# Keep neither a stale slow streak nor an unmeasurable quality reduction.
+		_slow_windows = 0
+		if _judging:
+			_judging = false
+			_step -= 1
+			_apply(viewport, _base_scale * float(STEPS[_step]))
+			_stop(viewport, 0.0, 0.0, "insufficient coverage")
+			return
+		_restart("sample")
+		_publish(viewport, 0.0, 0.0, "insufficient coverage")
+		_frames = 1
 	if interval <= 0.0 or interval > maxf(OUTLIER_RATIO * target, OUTLIER_MS):
+		_sample_long(viewport, interval, target)
 		return
+	if _judging and _previous_mean > maxf(OUTLIER_RATIO * target, OUTLIER_MS):
+		var drawn := int(draw_count.call())
+		if drawn <= _last_draw:
+			return
+		_last_draw = drawn
+	if _long_anchor > 0.0:
+		_long_anchor = 0.0
+		_long_intervals.clear()
+		_slow_windows = 0
 	_intervals.append(interval)
 	if _intervals.size() < SAMPLE_FRAMES:
 		return
 	_decide(viewport, _intervals, target)
+
+
+## Keep stalls out of the normal estimate. Only comparable long intervals
+## across consecutive draws of the same view can justify their own trial.
+func _sample_long(viewport: Viewport, interval: float, target: float) -> void:
+	var drawn := int(draw_count.call())
+	var progressed := drawn > _last_draw
+	_last_draw = drawn
+	var size := viewport.get_visible_rect().size
+	var eligible := progressed and interval > 0.0 and interval <= LONG_LIMIT_MS and target > 0.0
+	if not eligible or size != _long_size or target != _long_target \
+			or absf(interval - _long_anchor) > _long_anchor * LONG_TOLERANCE:
+		_slow_windows = 0
+		_long_intervals.clear()
+		_long_anchor = 0.0
+		if not eligible:
+			return
+		_long_anchor = interval
+		_long_size = size
+		_long_target = target
+	_long_intervals.append(interval)
+	if _long_intervals.size() == 2:
+		_intervals.clear()
+	if _long_intervals.size() == SAMPLE_FRAMES:
+		_decide(viewport, _long_intervals, target)
 
 
 ## Input and display changes relinquish the temporary limit synchronously. A different writer wins.
@@ -238,6 +293,10 @@ func _forget() -> void:
 
 func _restart(state: String) -> void:
 	_state = state
+	_long_intervals.clear()
+	if state == "settle" or _slow_windows == 0:
+		_long_anchor = 0.0
+		_last_draw = int(draw_count.call())
 	_frames = 0
 	_intervals = PackedFloat64Array()
 
