@@ -35,7 +35,7 @@ Point normal(View view, Vertex a, Vertex b, Vertex c) {
 // Intersect a ray through the actual map texel with the deformed triangle
 // plane. Recover the receiver from the independent camera raster and invert
 // each projection explicitly. Coordinates are relative to the same model CG.
-double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n, size_t& texel, ActorTile tile={}) {
+double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n, size_t& texel, ApronTile tile) {
     const double scale = double(view.width)/width;
     const double u = view.center+(x+.5-width/2)*scale, v = (y+.5-height/2)*scale;
     const double t = (.5-face.depth)*(view.altitude>0 ? 4 : 32);
@@ -93,9 +93,9 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         if (fixture.shadows) {
             const double u = x*double(view.light_y) - y*view.light_x;
             const double z = .5 - (x*double(view.light_x) + y*view.light_y)/4;
-            if (std::abs(u) > .99 || std::abs(zWorld) > .99 || z <= 0 || z >= 1)
+            if (std::abs(u-view.field.u) > .99 || std::abs(zWorld-view.field.v) > .99 || z <= 0 || z >= 1)
                 throw std::runtime_error("incomplete Stik coverage");
-            const auto tile = layer==Layer::Aircraft ? view.actor : ActorTile{};
+            const auto tile = layer==Layer::Aircraft ? view.actor : view.field;
             q = {side/2+(u-tile.u)*side/tile.span, side/2+(zWorld-tile.v)*side/tile.span, z};
         }
         if (runway) {
@@ -451,7 +451,7 @@ View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowS
 
 // Project every final caster before recording. Leave 10 mm for a hard fetch,
 // raster rounding and depth clear. The ground is receiver-only.
-ActorTile fitApron(const Fixture& fixture, unsigned pose, const View& v, bool fit, bool small, bool noBackup) {
+ApronTile fitApron(const Fixture& fixture, unsigned pose, const View& v, bool fit, bool small, bool noBackup) {
     double left=1, right=-1, bottom=1, top=-1;
     double actor = 0, field = 0;
     for (const auto& p : fixture.frames.at(pose)) {
@@ -460,7 +460,7 @@ ActorTile fitApron(const Fixture& fixture, unsigned pose, const View& v, bool fi
         const double y = moving ? double(p.y)+v.lift : p.y;
         const double z = moving ? double(p.z)*v.heading+v.travel : p.z;
         const double u = x*v.light_y-y*v.light_x;
-        if (!(std::abs(u)<=.99 && std::abs(z)<=.99 && std::abs(x*v.light_x+y*v.light_y)<=1.99))
+        if (!(std::abs(u-v.field.u)<=.99 && std::abs(z-v.field.v)<=.99 && std::abs(x*v.light_x+y*v.light_y)<=1.99))
             throw std::runtime_error("Stik outside 2 m control");
         if (moving) {
             left=std::min(left,u);
@@ -469,17 +469,17 @@ ActorTile fitApron(const Fixture& fixture, unsigned pose, const View& v, bool fi
             top=std::max(top,z);
         }
         auto& radius = moving ? actor : field;
-        radius = std::max({radius,std::abs(u),std::abs(z)});
+        radius = std::max({radius,std::abs(u-v.field.u),std::abs(z-v.field.v)});
     }
     if (!(actor>0 && field>0 && left<right && bottom<top)) throw std::runtime_error("invalid Stik split control");
-    // Keep the field at the world origin. Fit the aircraft alone in 125 mm
+    // Fit the aircraft independently of the 2 m field grid in 125 mm
     // buckets. Recheck the actual snapped upload, including the hard tap guard.
     auto tile = [&](double span) {
         const double pitch=span/side;
         auto snap = [&](double c) { return fit ? float(std::round(c/pitch)*pitch) : 0.f; };
-        return ActorTile{snap(std::midpoint(left,right)),snap(std::midpoint(bottom,top)),float(span)};
+        return ApronTile{snap(std::midpoint(left,right)),snap(std::midpoint(bottom,top)),float(span)};
     };
-    auto covers = [&](ActorTile t) {
+    auto covers = [&](ApronTile t) {
         const double radius = std::max({t.u-left,right-t.u,t.v-bottom,top-t.v});
         return radius+.01<=t.span*.5;
     };
@@ -626,7 +626,13 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         if (view.sweep) {
             if (station>21 || pose!=0 || view.heading!=(station<=10 ? 1 : -1) || view.travel!=-step/64.f)
                 throw std::runtime_error("wrong Stik fade trajectory");
-            std::cout << " step=" << step << " travel_m=" << view.travel;
+            if (view.pan) {
+                if (!fitted || view.center!=step/32.f || view.hideRoof!=(std::abs(step)<=2) ||
+                    view.field.u!=step*10/512.f || view.field.v!=-step/512.f)
+                    throw std::runtime_error("wrong Stik camera or field trajectory");
+                std::cout << " pan=1 field_u=" << view.field.u << " field_v=" << view.field.v;
+            }
+            std::cout << " step=" << step << " travel_m=" << view.travel << " eye_x=" << view.center;
         } else if (stamp>=11 && stamp<=22) {
             constexpr float fades[] = {0,0,.5f,.5f,1,1};
             if (view.fade!=fades[(stamp-11)%6] || view.heading!=(stamp<=16 ? 1 : -1))
@@ -706,7 +712,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     for (int y = 0; y < height; ++y) {
         const int64_t numer = int64_t(2*y+1-height)*spanMM*side*5;
         const int64_t denom = 4LL*1000*3*width;
-        const int v = int(std::floor(side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
+        const int v = int(std::floor(side/2 - view.field.v*side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
         const double actorPitch = double(view.actor.span)/side;
         const int actorRow = fitted ? int(std::floor(side/2-view.actor.v/actorPitch+
             double(numer)/(denom*view.actor.span*.5))) : v;
@@ -745,7 +751,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                         ++checked[face.role];
                         ++tested;
                         size_t tap;
-                        const double plane = receiverPlane(view,x,y,face,point(0),n,tap);
+                        const double plane = receiverPlane(view,x,y,face,point(0),n,tap,view.field);
                         const double slope = (std::abs(n.x*view.light_y-n.y*view.light_x)+std::abs(n.z))/cosine;
                         const double ref = plane-(8e-6+4e-6*slope)/4;
                         auto occludes = [ref](double z) { return z<1 && z<ref; };
@@ -817,9 +823,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             }
             const double worldX = view.center + (x+.5-width/2)*view.width/width;
             const double receiverX = view.altitude > 0 ? worldX*std::hypot(1.,view.slope)-double(view.slope)*view.altitude : worldX;
-            const int u = int(std::floor((1+receiverX*view.light_y+double(view.altitude)*view.light_x)*side/2));
+            const int u = int(std::floor((1-view.field.u+receiverX*view.light_y+double(view.altitude)*view.light_x)*side/2));
             const bool inside = u >= 0 && u < side && v >= 0 && v < side;
-            const double tapX = ((2*u+1.)/side-1.)/view.light_y;
+            const double tapX = (view.field.u+(2*u+1.)/side-1.)/view.light_y;
             const double plane = std::min(1., .5-(tapX*view.light_x-view.altitude/view.light_y)/4);
             float ideal=1, rounded=1;
             if (inside) {

@@ -268,7 +268,7 @@ inline bool flightMode(std::string_view mode) {
     return unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight-mesh" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
 }
 inline bool fittedApron(std::string_view mode) {
-    return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop";
+    return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan";
 }
 inline bool movingApron(std::string_view mode) {
     return mode=="apron-fade" || fittedApron(mode);
@@ -284,6 +284,7 @@ inline bool apronPair(std::string_view mode, unsigned view) {
 }
 inline bool splitFault(std::string_view mode, std::string_view fault) {
     if (mode=="apron-mask" || mode=="apron-crop") return fault=="cull";
+    if (mode=="apron-pan") return fault=="mask-lag" || fault=="eye-lag" || fault=="field-lag" || fault=="actor-lag";
     if (mode=="apron-grid") return fault=="origin" || fault=="shared";
     if (mode=="apron-fade") return fault=="lag";
     return fault=="strut" || fault=="joint" || fault=="swap" || fault=="duplicate" || fault=="unfit" || fault=="clipped";
@@ -368,6 +369,19 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
                 projection.center = -1.67f; // Right edge at -0.92 m.
             }
             const int step = int(view/2)%11 - 5;
+            if (mode=="apron-pan") {
+                // Pan across the moving fade. Hide the roof around the
+                // midpoint, keeping its contribution to field depth.
+                projection.pan = true;
+                projection.center = step*projection.heading/32;
+                // Move the 2 m field grid ten texels across and one along.
+                projection.field.u = 10*projection.center/16;
+                projection.field.v = -projection.center/16;
+                draw.cascade[0] = projection.field.u;
+                draw.cascade[1] = projection.field.v;
+                if (fault=="field-lag" && view==2) draw.cascade[0] = -50.f/512;
+                projection.hideRoof = std::abs(step)<=2;
+            }
             projection.travel = -step*projection.heading/64;
             const int offset = fault=="lag" && step>-5 ? step-1 : step;
             const float centre = 16.f - .3f*offset*projection.heading;
@@ -443,6 +457,11 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         trial.draw.inset[1] = projection.actor.v;
         trial.draw.inset[2] = projection.actor.span;
         if (projection.hideRoof) trial.draw.flags[3] = fault=="cull" ? 12u : 11u;
+        // The first snapped aircraft origin is 232 texels above centre.
+        // On the next pair the camera and field move, but this upload lags.
+        if (fault=="actor-lag" && view==2) trial.draw.inset[1] = 232*projection.actor.span/1024;
+        if (fault=="mask-lag" && view==6) trial.draw.flags[3] = 0;
+        if (fault=="eye-lag" && view==2) trial.draw.eye[0] = -5.f/32;
         if (projection.crop && fault=="cull") trial.draw.flags[3] = 15u;
         if (fault=="origin") trial.draw.flags[3] = 13u;
         if (fault=="shared") trial.draw.flags[3] = 14u;

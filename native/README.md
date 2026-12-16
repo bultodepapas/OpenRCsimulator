@@ -261,15 +261,25 @@ Run `ctest --test-dir <build> -R '_apron_' --output-on-failure` on a device buil
 
 - `apron-grid` keeps the 2 m field fixed. Project the final aircraft vertices, round the centre to the nearest texel and try spans in 125 mm increments. Recheck the uploaded fit with 10 mm to spare. These poses select 1.375 m at 22 distinct positions. Both D32 maps use 1024² texels and the same 4 m depth interval. Compute each tap, receiver plane and runway depth on its own grid. Outside the proven aircraft footprint and guard, skip the actor fetch. Still require 1,000 confirmed field-only ground samples outside the actor map per draw.
 - `apron-mask` removes the roof from the camera draw only. Require zero roof pixels and keep testing its shadow on the aircraft.
+- `apron-pan` moves the orthographic camera from −156.25 to +156.25 mm and back. At each step translate the 2 m field grid by ten texels in U and one in the opposite V direction. Include its origin when reconstructing the runway depth. Hide the roof from the camera at the middle five stations of each heading. Keep drawing it in field depth. Check the camera, both grids and roof visibility against submission order.
 - `apron-crop` raises clearance from 2 to 122 mm so the shadow extends past the ramp. Centre a 1.5 m orthographic view at X = −1.67 m. All aircraft vertices must lie beyond its right edge. Require zero aircraft pixels and at least 1,000 confirmed aircraft shadow samples each on the ramp and on runway clear of field shadows. This crop tests those two transfers only.
 
-Inject a missing actor origin, shared tap addresses, a roof missing from depth or an aircraft culled from depth. Require the corresponding ownership, visibility or draw failure. A startup error cannot pass a fault test.
+Inject a missing actor origin, shared tap addresses, a roof missing from depth or an aircraft culled from depth. Require the corresponding ownership, visibility or draw failure. In `apron-pan` delay the camera, eye mask, field origin or aircraft origin separately by one station. Require a camera mismatch for the first two and a depth ownership mismatch for the others. A startup error cannot pass a fault test.
 
 16 December 2026 · VQ-04b-S05 / 3.2 · [Input digest](#regression-evidence) `75578a4f209e7a8d583105ecbb0f1998c8424dc5c29fdb577d906d71a970eae0`. Ángela passed 147/147 Metal tests at 2560×1600. At 1920×1080 Ángel passed 24/24 selected Metal tests. On Uranio 63/63 selected tests passed with lavapipe and 27/27 with the RTX 3060 Ti. The runs used Metal API validation or Vulkan synchronization validation. At `909eb0af7` the [Ubuntu](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49682733785/job/153036056796) and [Windows](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49682733785/job/153036056109) jobs each passed 59/59 CPU tests and 32 strict compiler commands. These are correctness checks.
 
 On Ángel (M1 Metal) and Uranio (Vulkan lavapipe), at 1920×1080, the roof went from 33,698 visible pixels to zero. Both modes retained at least 12,313 roof-to-aircraft samples per image. With the aircraft out of view, the minima were 1,363 on the runway and 59,075 on the ramp across all 44 images on each device.
 
-This single directional light and fixed field do not cover moving world splits, perspective, changing camera masks during flight, contact quality, resource pressure or display performance.
+**Moving grids · 16 December 2026 · VQ-04b-S05 / 3.2.** [Input digest](#regression-evidence) `d76233cc6276f74d2edbf620b8419e5b425c4f4f04fd738e67c7e90bc3baf696`. Each device matched all 22 fallback pairs, hid the roof in 20 of 44 views and rejected all four delays. Counts below are minimum confirmed samples per view, except the last column. The roof count measures blockers before applying the fade.
+
+| Device and offscreen target | Roof → aircraft | Aircraft → ramp | Aircraft → aircraft | Maximum runway disagreements |
+| --- | ---: | ---: | ---: | ---: |
+| Uranio · RTX 3060 Ti · Vulkan 1920×1080 | 12,310 | 3,928 | 5,313 | 4 |
+| Ángela · M1 · Metal 2560×1600 | 24,016 | 6,993 | 9,190 | 5 |
+
+On a disposable Metal build, omitting the field origin from runway depth raised first-view disagreements from 2 to 6,759. This test used the same pan before the aircraft delay case was added.
+
+The pan uses one directional light, a fixed field span and a scripted camera. Multi-layer split movement, pilot perspective, contact quality, resource pressure and display performance remain open.
 
 ## Stik phase search
 

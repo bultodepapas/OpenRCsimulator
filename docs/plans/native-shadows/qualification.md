@@ -174,7 +174,7 @@ The [activity extensions](work-packages.md#field-lighting-and-activity-extension
 
 Run only the applicable experiment. A rejected experiment can remain disabled. Keep the original qualification cases for every shipped route.
 
-Start with short range after [3.2a](work-packages.md#world-and-actor-depth). Preserve the moving aircraft, wheel contact, shelter and runway through a pan. The [apron sweeps](../../../native/README.md#independent-apron-grids) move the aircraft and fade band with a fixed camera per run. The field grid stays fixed. Keep the [fallback contract](implementation.md#effective-routing) separate from the simulator’s saved defaults.
+Start with short range after [3.2a](work-packages.md#world-and-actor-depth). Preserve the moving aircraft, wheel contact, shelter and runway through a pan. The [apron sweeps](../../../native/README.md#independent-apron-grids) include a lateral camera move with a translating field grid and changing roof visibility. They leave pilot perspective, wheel contact and changes of range open. Keep the [fallback contract](implementation.md#effective-routing) separate from the simulator’s saved defaults.
 
 ### How the pilot sees a shadow
 

@@ -51,7 +51,7 @@ void main() {
             if (all(greaterThanEqual(texel, vec2(0))) && all(lessThan(texel, size))) {
                 ivec2 tap = ivec2(texel);
                 // Compare at the texel centre on the runway. A tyre can cross the plane.
-                float u = ((float(tap.x) + 0.5) / size.x - 0.5) * draw.light.z;
+                float u = draw.cascade.x + ((float(tap.x) + 0.5) / size.x - 0.5) * draw.light.z;
                 float receiver = 0.5 - (u * draw.light.x - height) / (draw.light.y * draw.light.w);
                 float depth = texelFetch(depthMap, tap, 0).r;
                 v = depth < 1.0 && depth < receiver ? 0.0 : 1.0;
