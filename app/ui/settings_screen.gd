@@ -462,8 +462,11 @@ func _build() -> void:
 	_shadow_group_button.toggled.connect(func(expanded: bool) -> void:
 		_shadow_group.visible = expanded
 		_refresh_shadow_group_button()
-		if expanded:
-			_reveal_details.call_deferred())
+		# Move once, while the toggle owns focus. Deferred layout passes only reveal the current owner.
+		if _shadow_group_button.has_focus():
+			if expanded:
+				_grab_settings_focus(_reflex_picker)
+			_reveal_after_status_change())
 	_shadow_group = VBoxContainer.new()
 	_shadow_group.name = "ShadowGroup"
 	_shadow_group.add_theme_constant_override("separation", 10)
@@ -574,6 +577,7 @@ func _build() -> void:
 	var reflex_row := _reflex_picker.get_parent()
 	reflex_row.reparent(_shadow_group, false)
 	_shadow_group.move_child(reflex_row, 0)
+	_reflex_picker.focus_neighbor_top = _reflex_picker.get_path_to(_shadow_group_button)
 	_graphics_info.name = "GraphicsDiagnostics"
 	_shadow_group.add_child(_graphics_info)
 	# UI-24 T10: the report is rebuilt only while a player can see it, and at once when either label is revealed.
@@ -1275,19 +1279,6 @@ func _restore_shadow_defaults() -> void:
 		_draft[key] = DisplayPreferences.DEFAULTS[key]
 	_on_presentation_option_changed()
 	_sync_controls()
-
-
-## UI-40f: opening Details scrolls its first rows into view, so the press visibly does something.
-func _reveal_details(frames_left := 2) -> void:
-	if not is_inside_tree() or _shadow_group == null or not _shadow_group.is_visible_in_tree():
-		return
-	var body := _scroll.get_global_rect()
-	var top := _shadow_group.get_global_rect().position.y
-	if top > body.end.y - 120.0:
-		_scroll.scroll_vertical += ceili(top - body.position.y - 8.0)
-	var next := _reveal_details.bind(frames_left - 1)
-	if frames_left > 0 and not get_tree().process_frame.is_connected(next):
-		get_tree().process_frame.connect(next, CONNECT_ONE_SHOT)
 
 
 func _refresh_shadow_group_button() -> void:

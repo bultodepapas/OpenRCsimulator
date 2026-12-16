@@ -328,6 +328,20 @@ func _run() -> void:
 	_check("Down from Meadow reaches Details with wrapped actions", settings._shadow_group_button.has_focus())
 	await _tap_joy(test_viewport, JOY_BUTTON_DPAD_UP, 15)
 	_check("Up from Details returns to Meadow", settings._runway_meadow_picker.has_focus())
+	await _tap_key(test_viewport, KEY_TAB)
+	_check("Tab enters Details from Meadow", settings._shadow_group_button.has_focus())
+	await _tap_joy(test_viewport, JOY_BUTTON_A, 15)
+	var detail_focus := test_viewport.gui_get_focus_owner()
+	_check("opening Details reveals its first focused selector at 720p and 200%",
+		detail_focus == settings._reflex_picker
+		and settings._scroll.get_global_rect().encloses(detail_focus.get_global_rect()),
+		"focus=%s body=%s" % [detail_focus, settings._scroll.get_global_rect()])
+	await _tap_joy(test_viewport, JOY_BUTTON_DPAD_UP, 15)
+	_check("Up returns to the open Details toggle", settings._shadow_group_button.has_focus())
+	await _tap_joy(test_viewport, JOY_BUTTON_A, 15)
+	_check("collapsing Details keeps the toggle visible", not settings._shadow_group.visible
+		and settings._shadow_group_button.has_focus()
+		and settings._scroll.get_global_rect().encloses(settings._shadow_group_button.get_global_rect()))
 	UiInput.isolate_joypads()
 	test_viewport.size = Vector2i(1920, 1080)
 	settings._show_category(1)
