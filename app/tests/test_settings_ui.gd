@@ -313,6 +313,21 @@ func _run() -> void:
 	await _tap_joy(test_viewport, JOY_BUTTON_LEFT_SHOULDER, 15)
 	_check("the selected gamepad can return to the start of the description",
 		settings._status_scroll.scroll_vertical == 0 and settings._rc_track_picker.has_focus())
+	settings._show_category(1)
+	settings._telemetry_notice_button.grab_focus()
+	await process_frame
+	await process_frame
+	await _tap_joy(test_viewport, JOY_BUTTON_DPAD_LEFT, 15)
+	_check("the pad can reach the adjacent telemetry preview at 720p and 200%",
+		settings._telemetry_preview_button.has_focus())
+	settings._show_category(3)
+	settings._runway_meadow_picker.grab_focus()
+	await process_frame
+	await process_frame
+	await _tap_joy(test_viewport, JOY_BUTTON_DPAD_DOWN, 15)
+	_check("Down from Meadow reaches Details with wrapped actions", settings._shadow_group_button.has_focus())
+	await _tap_joy(test_viewport, JOY_BUTTON_DPAD_UP, 15)
+	_check("Up from Details returns to Meadow", settings._runway_meadow_picker.has_focus())
 	UiInput.isolate_joypads()
 	test_viewport.size = Vector2i(1920, 1080)
 	settings._show_category(1)

@@ -552,6 +552,9 @@ func _build() -> void:
 	var graphics_actions := HFlowContainer.new()
 	graphics_page.add_child(graphics_actions)
 	graphics_actions.add_child(_shadow_group_button)
+	# Wrapping changes the nearest button. Keep the entry to Details stable across layouts.
+	_runway_meadow_picker.focus_neighbor_bottom = _runway_meadow_picker.get_path_to(_shadow_group_button)
+	_shadow_group_button.focus_neighbor_top = _shadow_group_button.get_path_to(_runway_meadow_picker)
 	graphics_actions.add_child(defaults_button)
 	_gpu_review_button = _button("Preview new GPU settings", "QuietButton", "GpuReview")
 	_gpu_review_button.pressed.connect(preview_gpu_review)
@@ -721,6 +724,8 @@ func _build() -> void:
 	_telemetry_notice_button = _button("Privacy notice", "QuietButton", "TelemetryNotice")
 	_telemetry_notice_button.pressed.connect(func() -> void: telemetry_info_requested.emit("notice"))
 	telemetry_links.add_child(_telemetry_notice_button)
+	_telemetry_preview_button.focus_neighbor_right = _telemetry_preview_button.get_path_to(_telemetry_notice_button)
+	_telemetry_notice_button.focus_neighbor_left = _telemetry_notice_button.get_path_to(_telemetry_preview_button)
 	# One row sharing the width: at 1080p both captions fit on one line; a long translation or large text wraps
 	# inside its button instead of widening the page (Russian at 960 px, Spanish at 200 %).
 	for link: Button in [_telemetry_preview_button, _telemetry_notice_button]:
