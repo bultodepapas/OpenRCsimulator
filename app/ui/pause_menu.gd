@@ -906,6 +906,10 @@ func _refresh_landing_result() -> void:
 			message += " " + tr("The aircraft was %.1f m right of the centerline.") % across
 		else:
 			message += " " + tr("The aircraft was on the centerline.")
+		var evidence: Dictionary = _landing_result.get("pre_contact", {})
+		var sink := float(evidence.get("mean_sink_mps", 0.0))
+		if along < 0.0 and roundi(sink * 10.0) > 0 and _landing_result.outcome in ["incident", "crash", "uncontrolled_stop"]:
+			message += " " + tr("You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier.") % sink
 	note_label.text = message
 
 

@@ -15331,3 +15331,6 @@ msgstr "Centra gli stick e riduci il gas prima di iniziare l’avvicinamento."
 
 msgid "Release the flight keys before starting the approach."
 msgstr "Rilascia i tasti di volo prima di iniziare l’avvicinamento."
+
+msgid "You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier."
+msgstr "Prima del contatto scendevi a %.1f m/s. Al prossimo tentativo riduci prima la velocità di discesa."

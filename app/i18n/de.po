@@ -15449,3 +15449,6 @@ msgstr "Zentriere die Steuerknüppel und nimm vor dem Anflug das Gas zurück."
 
 msgid "Release the flight keys before starting the approach."
 msgstr "Lass vor dem Anflug die Flugsteuerungstasten los."
+
+msgid "You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier."
+msgstr "Vor dem Aufsetzen betrug deine Sinkrate %.1f m/s. Verringere sie beim nächsten Versuch früher."

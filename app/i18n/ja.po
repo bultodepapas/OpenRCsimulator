@@ -14555,3 +14555,6 @@ msgstr "進入を始める前にスティックを中央に戻し、スロット
 
 msgid "Release the flight keys before starting the approach."
 msgstr "進入を始める前に操縦キーを離してください。"
+
+msgid "You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier."
+msgstr "接地前の降下率は %.1f m/s でした。次はもう少し早く降下率を下げましょう。"

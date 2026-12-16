@@ -15305,3 +15305,6 @@ msgstr "Перед заходом на посадку верните стики 
 
 msgid "Release the flight keys before starting the approach."
 msgstr "Перед заходом на посадку отпустите клавиши управления самолётом."
+
+msgid "You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier."
+msgstr "Перед касанием скорость снижения составляла %.1f м/с. В следующий раз уменьшите её раньше."

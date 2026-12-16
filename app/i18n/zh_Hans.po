@@ -14504,3 +14504,6 @@ msgstr "开始进近前，请将摇杆回中并收小油门。"
 
 msgid "Release the flight keys before starting the approach."
 msgstr "开始进近前，请松开飞行控制键。"
+
+msgid "You descended at %.1f m/s before touchdown. On retry, reduce the descent earlier."
+msgstr "接地前的下降率为 %.1f 米/秒。下次请提前减小下降率。"

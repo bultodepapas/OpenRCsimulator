@@ -18,6 +18,16 @@ func check(label: String, ok: bool) -> void:
 func _check_debrief(app: Node, attempt: RefCounted, east: bool) -> void:
 	var label: Label = app.pause_menu.note_label
 	var actual: Dictionary = attempt.result
+	var evidence: Dictionary = actual.get("pre_contact", {})
+	print("Approach evidence ", evidence, " touchdown ", actual.get("touchdown", {}))
+	check("the flight retained 60 accepted samples before contact", not evidence.is_empty()
+		and evidence.last_tick - evidence.first_tick == 59 and evidence.last_tick < actual.touchdown.tick)
+	if not east:
+		check("the short approach receives a descent correction from its own pre-contact rate",
+			not evidence.is_empty() and label.text.contains("descended at %.1f m/s" % evidence.mean_sink_mps)
+			and label.text.contains("reduce the descent earlier"))
+	else:
+		check("successful approach gets no short-landing advice", not label.text.contains("reduce the descent earlier"))
 	if not actual.is_empty() and not actual.touchdown.is_empty():
 		check("the flown debrief describes the correct side of the threshold",
 			label.text.contains("past the threshold" if east else "short of the threshold"))
@@ -41,7 +51,25 @@ func _check_debrief(app: Node, attempt: RefCounted, east: bool) -> void:
 		app._landing_result_ready(actual, app.flight)
 
 
+func _check_sink_window() -> void:
+	var attempt := preload("res://scenarios/landing_attempt.gd").new({}, true)
+	for i in 62:
+		var down := 9.0 if i < 2 else (1.0 if i < 32 else 2.0)
+		attempt._observe_approach({tick = i + 1, velocity_ned = PackedFloat64Array([12.0, 0.0, down])})
+	attempt._observe_approach({tick = 63, supported = true, velocity_ned = PackedFloat64Array([12.0, 0.0, -20.0])})
+	attempt._observe_approach({tick = 64, velocity_ned = PackedFloat64Array([12.0, 0.0, -2.0])})
+	check("pre-contact sink excludes the impact, bounce and older samples",
+		attempt._pre_contact == {first_tick = 3, last_tick = 62, mean_sink_mps = 1.5})
+	attempt.reset()
+	for tick in range(1, 62):
+		if tick != 20:
+			attempt._observe_approach({tick = tick, velocity_ned = PackedFloat64Array([0.0, 12.0, 2.0])})
+	attempt._observe_approach({tick = 62, terminal = true})
+	check("retry and a missing tick leave no stale coaching", attempt._pre_contact.is_empty())
+
+
 func _run() -> void:
+	_check_sink_window()
 	var ui := Ui.new(self)
 	var app: Node = load("res://app_root.tscn").instantiate()
 	app.preferences_path = "user://test_landing_practice_%d.cfg" % OS.get_process_id()
