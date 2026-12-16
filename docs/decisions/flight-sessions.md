@@ -22,6 +22,8 @@ Scope: consequential choices and trade-offs for flight sessions and controls. [D
 
 **D6-TRIM-01 / D6-SRV-00.** Optional trim practice adds equivalent rigging angles at actual servo deflection, leaving input commands and the start trim solver distinct; the selected first-flight mode preserves its airframe and pilot trims. Loaded torque, heat and causal servo failure are a separate approved design that remains planned, with aircraft-by-aircraft admission and sourced limits. They must not be inferred from random-failure probability or presented as already installed. [Trim-practice decision](../research/radio-input/D6-TRIM-01/README.md), [servo plan](../plans/servo-dynamics.md).
 
+**HELI-13a.** The [HX servo stand](../HELICOPTER.md#four-servo-stand-heli-13a) evaluates four independent continuous slew and lag responses from one held controller sample. This preserves repeatable intermediate queries and leaves the previous state available on refusal. Keep the uncalibrated GDScript reference isolated from flight until the linkage, loaded response, controller clock and transaction have evidence. Qualify the native path before production use.
+
 **D6-SRV-00, OD1–OD7 (2026-10-27).** The owner-approved boundaries remain in force:
 
 | Decision | Rationale and consequence |
