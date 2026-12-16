@@ -49,14 +49,18 @@ id<MTLTexture> texture(id<MTLDevice> device, MTLPixelFormat format, unsigned w, 
 
 id<MTLRenderPipelineState> pipeline(id<MTLDevice> device, id<MTLLibrary> library,
                                     NSString* vertex, NSString* fragment, bool direct=false, bool depthOnly=false,
-                                    MTLPixelFormat target=colorFormat) {
+                                    MTLPixelFormat target=colorFormat, bool rays=false) {
     MTLRenderPipelineDescriptor* desc = [MTLRenderPipelineDescriptor new];
     desc.vertexFunction = [library newFunctionWithName:vertex];
     desc.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
     if (fragment) desc.fragmentFunction = [library newFunctionWithName:fragment];
     if (fragment && !depthOnly) {
         desc.colorAttachments[0].pixelFormat = target;
-        if (!direct) {
+        if (rays) {
+            desc.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA32Uint;
+            desc.colorAttachments[2].pixelFormat = MTLPixelFormatRGBA32Uint;
+            desc.colorAttachments[3].pixelFormat = MTLPixelFormatR32Uint;
+        } else if (!direct) {
             desc.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA32Float;
             desc.colorAttachments[2].pixelFormat = MTLPixelFormatRG32Float;
         }
@@ -357,6 +361,8 @@ struct Host {
     id<MTLRenderPipelineState> eye, shadow = nil, precise = nil, fineEye = nil;
     id<MTLTexture> fine = nil, fineDepth = nil;
     id<MTLTexture> camera, record, diagnostic, map = nil, inset = nil;
+    id<MTLTexture> masks[3]{};
+    id<MTLBuffer> rayBuffer=nil;
     id<MTLBuffer> readback;
     Mesh mesh;
     static constexpr size_t pixels = width*height;
@@ -367,7 +373,7 @@ struct Host {
     const size_t actorOffset = recordOffset+pixels*4*sizeof(float);
 
     Host(const stik::Fixture* model, bool off, bool split, bool ground, bool sectors, bool horizon,
-         std::string_view fault, bool direct, bool flight, std::string_view mode) : mapSide(lightSide(mode)) {
+         std::string_view fault, bool direct, bool flight, std::string_view mode, bool rays) : mapSide(lightSide(mode)) {
         const bool aa=stationAA(mode);
         require(device && queue && device.hasUnifiedMemory,"expected unified memory Metal device");
         NSError* error = nil;
@@ -385,8 +391,14 @@ struct Host {
         if (aa) {
             fragment=off ? (direct ? @"stationAAOffPresent" : @"stationAAOff") :
                            (direct ? @"stationAAPresent" : @"stationAA");
-            fineEye=pipeline(device,library,@"stikEye",off ? @"stationFineOff" : @"stationFine",
-                             true,false,MTLPixelFormatRGBA16Float);
+            fineEye=pipeline(device,library,@"stikEye",rays ? @"stationFineRays" : off ? @"stationFineOff" : @"stationFine",
+                             true,false,MTLPixelFormatRGBA16Float,rays);
+            if (rays) {
+                for (int k=0;k<3;++k)
+                    masks[k]=texture(device,k==2 ? MTLPixelFormatR32Uint : MTLPixelFormatRGBA32Uint,side,side);
+                rayBuffer=[device newBufferWithLength:stik::GearAudit::rayBytes options:MTLResourceStorageModeShared];
+                require(rayBuffer!=nil,"missing station ray buffer");
+            }
             fine=texture(device,MTLPixelFormatRGBA16Float,side,side,true);
             fineDepth=texture(device,MTLPixelFormatDepth32Float,side,side);
         }
@@ -425,9 +437,9 @@ struct Host {
         pass.depthAttachment.clearDepth = 1;
         const bool tile=display && display==fine;
         if (display) {
-            for (int i=0; i<(record && !tile ? 3 : 1); ++i) {
+            for (int i=0; i<(tile && rayBuffer ? 4 : record && !tile ? 3 : 1); ++i) {
                 auto attachment = pass.colorAttachments[i];
-                attachment.texture = i == 0 ? display : i == 1 ? record : diagnostic;
+                attachment.texture = i == 0 ? display : tile ? masks[i-1] : i == 1 ? record : diagnostic;
                 attachment.loadAction = MTLLoadActionClear;
                 // A discarded back face must leave the diagnostic stamp empty.
                 if (i) attachment.clearColor = MTLClearColorMake(0,0,0,0);
@@ -522,8 +534,9 @@ struct Host {
 
 void run(const char* path, std::string_view mode, std::string_view fault, bool visible,
          const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot,
-         bool recover, std::string_view recording, Samples capture, bool gear, bool tailFlight) {
+         bool recover, std::string_view recording, Samples capture, bool gear, bool tailFlight, bool rays) {
     const bool airborne = flightMode(mode);
+    require(!rays || (gear && stationAA(mode)),"expected station ray audit");
     require(!gear || gearPass(mode),"expected gear flight");
     require(!tailFlight || (airborne && groundPass(mode)),"tail audit requires runway projection");
     require(!audit || ((airborne || capture.audit()) && !visible),"color audit requires offscreen output");
@@ -584,13 +597,14 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         require(sha256(encode_tape(tape)) == tape_digest(mode),
                 "unexpected shelter fixture");
     }
-    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,airborne,mode);
+    Host host(model ? &*model : nullptr,off,split,ground,sectors,horizon,fault,direct,airborne,mode,rays);
     auto eyePlane = stik::EyePlane::Snapped;
     std::optional<CameraProbe> probe;
     Mesh ramps, controlLight;
     stik::TailPair tail;
     if (tailFlight && fault=="stale-hinge") tail.initial=model->frames.at(0);
     stik::GearAudit gearAudit;
+    if (rays) gearAudit.rays.resize(stik::GearAudit::rayBytes/4);
     if (mode=="tail" || tailFlight || fault=="depth-lag") controlLight.install(host.device,*model,false);
     if (airborne && !direct) {
         probe.emplace(8);
@@ -702,6 +716,17 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                     const auto params=stationTile(trial.draw,model->camera.grid);
                     const auto draws=host.draw(commands,frame,params,host.fineDepth,host.fine);
                     require(draws==required+1,"incomplete station tile");
+                    if (rays) {
+                        auto blit=[commands blitCommandEncoder];
+                        require(blit!=nil,"missing station ray encoder");
+                        for (int k=0;k<3;++k) {
+                            const unsigned stride=side*(k==2 ? 4 : 16);
+                            [blit copyFromTexture:host.masks[k] sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0,0,0)
+                                sourceSize:MTLSizeMake(side,side,1) toBuffer:host.rayBuffer destinationOffset:k*side*side*16
+                                destinationBytesPerRow:stride destinationBytesPerImage:side*stride];
+                        }
+                        [blit endEncoding];
+                    }
                     if (audit || direct) reportStationTile(model->camera.grid,stamp,draws);
                 }
                 if (probe && stamp==1) {
@@ -783,6 +808,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 } else if (visible) window.confirm(stamp,drawableID,receipt,overlap);
                 continue;
             }
+            if (rays) std::memcpy(gearAudit.rays.data(),host.rayBuffer.contents,stik::GearAudit::rayBytes);
             const float* bytes = static_cast<const float*>(host.readback.contents);
             if (probe && stamp==1) {
                 const auto offset = (host.readback.length-CameraProbe::bytes)/sizeof(float);
@@ -843,14 +869,15 @@ int main(int argc, char** argv) {
             if (argc==5 && (pilot.empty() || !*argv[4])) return 2;
             const bool overlap = option=="--overlap";
             const bool recover = !pilot.empty() || option=="--resume-window";
-            const bool gear = option=="--audit-gear" || !gearFrames.empty();
+            const bool rays = option=="--audit-rays";
+            const bool gear = rays || option=="--audit-gear" || !gearFrames.empty();
             const bool tailFlight = (option=="--audit-tail" || option=="--audit-tail-stale");
             const bool audit = gear || tailFlight || capture.audit() || option=="--audit" || option=="--audit-direct" ||
                                ((stationAA(argv[2]) || detailMode(argv[2])) && !output.empty());
             const bool direct = capture.direct() || recover || overlap || option=="--present" || option=="--color-only" || option=="--audit-direct";
             if (argc == 4 && !capture && !direct && !audit && option != "--window" && fault.empty() && output.empty()) return 2;
             run(argv[1],argv[2],option=="--audit-tail-stale" ? "stale-hinge"sv : fault,recover || overlap || option=="--window" || option=="--present",
-                output,direct,overlap,audit,pilot,recover,argc==5 ? argv[4] : "",capture,gear,tailFlight);
+                output,direct,overlap,audit,pilot,recover,argc==5 ? argv[4] : "",capture,gear,tailFlight,rays);
             return 0;
         } catch (const std::exception& e) {
             std::cerr << "\nFAIL " << e.what() << '\n';

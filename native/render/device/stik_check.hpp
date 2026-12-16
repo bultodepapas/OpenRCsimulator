@@ -38,6 +38,11 @@ struct GearAudit {
     unsigned arm{};
     unsigned firstIndex{};
     bool resolved=false;
+    // Two RGBA32Uint bit planes followed by one R32Uint centre record.
+    static constexpr size_t finePixels=1024*1024;
+    static constexpr size_t rayBytes=9*finePixels*sizeof(std::uint32_t);
+    std::vector<std::uint32_t> rays, intactRays;
+    std::vector<float> intactLight;
     std::vector<float> baseline;
     std::vector<Surface> ranges;
     struct Pixel { float value; unsigned char role; bool blocked; };

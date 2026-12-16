@@ -14,6 +14,15 @@
 #define STATION_FETCH(map,at) texelFetch(map,ivec2(at),0)
 layout(binding = 1) uniform sampler2D fineEye;
 #endif
+#ifdef STATION_RAYS
+layout(location = 1) out uvec4 firstHits;
+layout(location = 2) out uvec4 lastHits;
+layout(location = 3) out uint fineSample;
+#define STATION_MASK_HIT(bit) if ((bit)<128) firstHits[(bit)/32]|=1u<<((bit)%32); else lastHits[((bit)-128)/32]|=1u<<((bit)%32);
+#else
+#define STATION_MASK_HIT(bit)
+#endif
+#define STATION_MASK_ARGS
 #include "../zoom.inc"
 #include "../club.inc"
 
@@ -34,6 +43,10 @@ layout(location = 2) out vec2 diagnostics;
 void main() {
     float distanceM = apronDistance(draw.vertices[1]);
     vec3 edges = cross(dFdx(world), dFdy(world));
+#ifdef STATION_RAYS
+    firstHits=uvec4(0);
+    lastHits=uvec4(0);
+#endif
     float v = 1.0;
     bool sky=false;
     vec3 color;
@@ -195,6 +208,10 @@ void main() {
 #endif
 #ifdef STATION_TILE
     display=vec4(color,role==7u ? 1.0-v : -1.0);
+#ifdef STATION_RAYS
+    fineSample=((role+1u)<<16)|uint(256.0*(1.0-v));
+    if (role!=7u) firstHits=floatBitsToUint(vec4(world,gl_FragCoord.z));
+#endif
 #else
     display = vec4(color, 1.0);
 #endif

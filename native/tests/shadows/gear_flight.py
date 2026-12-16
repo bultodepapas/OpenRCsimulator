@@ -61,10 +61,10 @@ def previews(directory, width, height, checks):
         require(changed == expected, f"wrong contribution in {path.name}")
 
 
-def grouped(host, asset, device, mode, rows, directory=None):
+def grouped(host, asset, device, mode, rows, directory=None, *, rays=False):
     frames = list(rows.values())
     env = dict(os.environ, MTL_DEBUG_LAYER="1") if device == "metal" else None
-    option = "--audit-gear" if directory is None else f"--audit-gear={directory}"
+    option = "--audit-rays" if rays else "--audit-gear" if directory is None else f"--audit-gear={directory}"
     result = subprocess.run([host, asset, mode, option], text=True, input="".join(frames),
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=135, env=env)
     report = result.stdout

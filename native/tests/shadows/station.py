@@ -18,7 +18,7 @@ from window_pair import check_offscreen, flight_adapter, run_offscreen
 TOUCH = {"east": (2160, 2163, 2209), "west": (2166, 2163, 2211)}
 
 
-def approach(producer, heading, tape, dense=False):
+def approach(producer, heading, tape, dense=False, extra=()):
     axes = Struct("<4d")
     data = gzip.decompress(Path(tape).read_bytes())
     require(sha256(data).hexdigest() == "541b6294245c532813e681ca02a94b3c30c27ec2b459d6eb8e42c2aecdecde4d"
@@ -40,7 +40,7 @@ def approach(producer, heading, tape, dense=False):
     if dense:
         return lines[:3301:4]+lines[-2:]
     keep = sorted({0, 120, 240, 380, 1054, 1055, 1920, 2600, 3000, 3300,
-                   *first, *(t-1 for t in first)})
+                   *extra, *first, *(t-1 for t in first)})
     return [lines[i] for i in keep]+lines[-2:]
 
 

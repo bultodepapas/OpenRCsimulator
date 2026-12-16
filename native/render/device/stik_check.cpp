@@ -6,6 +6,7 @@
 #include "phase_grid.hpp"
 #include "../../tests/shadows/contact_edge.hpp"
 #include <numeric>
+#include <bit>
 
 #include <algorithm>
 #include <array>
@@ -127,7 +128,11 @@ Point runwayPoint(const View& view, double x, double y, double zWorld) {
 // Independent binary64 projection and barycentric depth at texel centres.
 // Compare actual triangle coverage, including holes and thin components.
 enum class Layer { Combined, Aircraft, Field, Runway, FieldRunway, ActorRunway, WithoutElevator };
-struct Crop { int x,y,w,h,rate; };
+struct Crop { int x,y,w,h,rate; bool stratified=false; };
+// The pilot samples each of the 16x16 strata once. Evaluate the same
+// ray on the original triangles without using the shader's projected tap.
+static double phaseX(int x,int y) { return (((7*y+3*x)&15)+.5)/16; }
+static double phaseY(int x,int y) { return (((7*x+5*y)&15)+.5)/16; }
 std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool eye, double snap = 0,
                         Layer layer = Layer::Combined, PhaseSnap rounding = PhaseSnap::Reference,
                         EyePlane plane = EyePlane::Snapped, const Crop* crop = nullptr) {
@@ -210,6 +215,14 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         const double heightAbove=view.distance*view.down+view.altitude;
         if (!(heightAbove>0)) throw std::runtime_error("pilot below runway");
         for (int y=0;y<h;++y) {
+            if (crop && crop->stratified) {
+                for (int x=0;x<w;++x) {
+                    const double row=crop->y+(y+phaseY(x,y))/crop->rate;
+                    const double den=view.distance*view.down+(row-height/2)*double(view.width)/width*view.forward;
+                    result[y*w+x].depth=std::min(1.,1.5-den/heightAbove);
+                }
+                continue;
+            }
             const double row=crop ? crop->y+(y+.5)/crop->rate : y+.5;
             const double delta=(row-height/2)*double(view.width)/width;
             const double den=view.distance*view.down+delta*view.forward;
@@ -290,7 +303,9 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         const int y1=int(std::clamp(std::max({a.y,b.y,c.y}),-1.,double(h-1)));
         for (int y = y0; y <= y1; ++y) {
             for (int x = x0; x <= x1; ++x) {
-                const double dx = x+.5-a.x, dy = y+.5-a.y;
+                const bool jitter=crop && crop->stratified;
+                const double dx=x+(jitter ? phaseX(x,y) : .5)-a.x;
+                const double dy=y+(jitter ? phaseY(x,y) : .5)-a.y;
                 const double e0 = dx*cy-dy*cx, e1 = bx*dy-by*dx, e2 = det-e0-e1;
                 if (e0*det < 0 || e1*det < 0 || e2*det < 0) continue;
                 if (snap > 0 && ((e0 == 0 && !inclusive(c,a)) || (e1 == 0 && !inclusive(a,b)) ||
@@ -1222,10 +1237,157 @@ static void checkStationClip() {
         if (eye[k].role!=(k<128 ? 3u : 7u)) throw std::runtime_error("buried station receiver");
 }
 
+// Per-ray check of the fine station tile. A visible mesh centre evaluates
+// one mesh sample, never 256 ground tests. Keep that loss of ground
+// coverage separate from a wrong light query on a visible receiver.
+struct RayTile {
+    static constexpr int side=1024, pixels=side*side;
+    const std::vector<std::uint32_t>& words;
+    unsigned code(int k) const { return words[8*pixels+k]; }
+    unsigned role(int k) const { return (code(k)>>16)-1; }
+    unsigned loss(int k) const { return code(k)&65535; }
+    unsigned word(int k,int lane) const { return words[(lane/4)*4*pixels+4*k+lane%4]; }
+    bool blocked(int k,int i) const { return (word(k,i/32)>>(i%32))&1; }
+};
+
+// Independent address reconstruction for the two device maps. Reject a
+// different order even when the bit count and resolved colour are equal.
+// Ignore uncertain addresses within 1/64 texel of an edge here only.
+// Every sample still counts in the geometric comparison below.
+struct RayOrder {
+    unsigned checked=0, uncertain=0, reversed=0;
+    void check(const View& v,double pitch,int u,int w,int bit,const RayTile& base,const RayTile& cut,
+               std::span<const float> light,double heightAbove) {
+        const int i=bit%16,j=bit/16;
+        const double x=pitch*(u-512+(i+phaseX(i,j))/16);
+        const double y=pitch*(w-512+(j+phaseY(i,j))/16);
+        const double den=v.distance*v.down+y*v.forward;
+        if (den<=v.distance*(1.7/21000)) return;
+        const double right=x*heightAbove/den;
+        const double along=(v.distance*(y-v.altitude*v.forward)+v.altitude*y*v.down)/den;
+        const int side=v.mapSide;
+        const double a=side*.5*(1+(v.axisX*along+v.axisZ*right)*v.light_y+v.altitude*v.light_x);
+        const double b=side*.5*(1+v.axisZ*along-v.axisX*right);
+        const int k=w*1024+u;
+        if (std::abs(a-std::round(a))<1./64 || std::abs(b-std::round(b))<1./64) {
+            ++uncertain;
+            return;
+        }
+        bool full=false, omitted=false;
+        if (a>=0 && a<side && b>=0 && b<side) {
+            const double centre=(int(a)+.5)*2/side-1;
+            const double z=.5-(centre*v.light_x-v.altitude)/(4*v.light_y);
+            const int tap=int(b)*side+int(a);
+            const float d=v.gear->intactLight[tap], c=light[tap];
+            if (std::min(std::abs(z-d),std::abs(z-c))<1e-5) {
+                ++uncertain;
+                return;
+            }
+            full=d<std::min(z,1.);
+            omitted=c<std::min(z,1.);
+        }
+        if (base.blocked(k,bit)!=full || cut.blocked(k,bit)!=omitted)
+            throw std::runtime_error("station ray order mismatch");
+        reversed+=base.blocked(k,255-bit)!=full || cut.blocked(k,255-bit)!=omitted;
+        ++checked;
+    }
+};
+
+static void stationRays(const Fixture& f,unsigned pose,View view,Crop crop,std::span<const float> color,
+                        std::span<const float> light) {
+    auto& audit=*view.gear;
+    const int rate=f.camera.grid;
+    if (!audit.resolved || (rate!=8 && rate!=4 && rate!=2) ||
+        audit.rays.size()!=9*RayTile::pixels || (audit.arm && audit.intactRays.size()!=audit.rays.size()))
+        throw std::runtime_error("missing fine ray samples");
+    const RayTile now{audit.rays}, base{audit.arm ? audit.intactRays : audit.rays};
+    unsigned changed=0;
+    for (int k=0;k<RayTile::pixels;++k) {
+        if (now.role(k)>7 || now.role(k)!=base.role(k))
+            throw std::runtime_error("station ray receiver changed");
+        if (now.role(k)!=7) {
+            for (int i=0;i<4;++i) if (now.word(k,i)!=base.word(k,i))
+                throw std::runtime_error("station mesh position changed");
+            continue;
+        }
+        unsigned count=0;
+        for (int i=0;i<8;++i) {
+            const auto bits=now.word(k,i);
+            if (bits & ~base.word(k,i)) throw std::runtime_error("gear omission darkened a ray");
+            count+=std::popcount(bits);
+        }
+        if (count!=now.loss(k)) throw std::runtime_error("inconsistent station ray count");
+        changed+=base.loss(k)-count;
+    }
+    // Verify that the actual resolved pixel carries this exact fraction.
+    const int span=RayTile::side/rate;
+    for (int y=0;y<span;++y) for (int x=0;x<span;++x) {
+        const int pixel=(height/2-span/2+y)*width+width/2-span/2+x;
+        unsigned blocked=0;
+        for (int j=0;j<rate;++j) for (int i=0;i<rate;++i) {
+            const int k=(y*rate+j)*RayTile::side+x*rate+i;
+            if (now.role(k)==7) blocked+=now.loss(k);
+        }
+        const float alpha=color[4*pixel+3];
+        if ((alpha-std::floor(alpha))*(2*rate*rate*256)!=blocked)
+            throw std::runtime_error("station ray resolve mismatch");
+    }
+    if (!audit.arm) {
+        audit.intactRays=audit.rays;
+        audit.intactLight.assign(light.begin(),light.end());
+        return;
+    }
+    RayOrder order;
+    if (audit.intactLight.size()!=light.size()) throw std::runtime_error("changed station ray map size");
+    unsigned matched=0, missed=0, extra=0, hidden=0, crossed=0, outside=0;
+    View intact=view;
+    intact.gear=nullptr;
+    const int scale=16*rate;
+    const int capacity=4194304/(scale*scale);
+    const int cols=std::clamp(crop.w,1,capacity), rows=capacity/cols;
+    for (int row=0;row<crop.h;row+=rows) for (int col=0;col<crop.w;col+=cols) {
+        Crop part{crop.x+col,crop.y+row,std::min(cols,crop.w-col),std::min(rows,crop.h-row),scale,true};
+        auto sample=[&](View v,Layer layer) {
+            return raster(f,pose,v,layer==Layer::Combined,0,layer,PhaseSnap::Reference,EyePlane::Snapped,&part);
+        };
+        const auto eye=sample(intact,Layer::Combined);
+        const auto full=sample(intact,Layer::Runway);
+        const auto cut=sample(view,Layer::Runway);
+        const int ox=512+(part.x-width/2)*rate, oy=512+(part.y-height/2)*rate;
+        for (int y=0;y<part.h*scale;++y) for (int x=0;x<part.w*scale;++x) {
+            const int index=y*part.w*scale+x;
+            const bool wanted=eye[index].role==7 && full[index].depth<1 && cut[index].depth==1;
+            const int u=ox+x/16, v=oy+y/16;
+            if (u<0 || u>=1024 || v<0 || v>=1024) {
+                outside+=wanted;
+                continue;
+            }
+            const int k=v*1024+u;
+            if (base.role(k)!=7) {
+                hidden+=wanted;
+                continue;
+            }
+            const int bit=(y%16)*16+x%16;
+            order.check(view,double(view.width)/(width*rate),u,v,bit,base,now,light,1.7f/f.club.metres);
+            const bool actual=base.blocked(k,bit) && !now.blocked(k,bit);
+            if (actual && eye[index].role!=7) ++crossed;
+            else if (actual && wanted) ++matched;
+            else if (wanted) ++missed;
+            else if (actual) ++extra;
+        }
+    }
+    if (changed!=matched+extra+crossed) throw std::runtime_error("station ray outside crop");
+    std::cout << " ray_rate=" << rate << " ray_hit=" << matched << " ray_miss=" << missed
+              << " ray_extra=" << extra << " ray_hidden=" << hidden << " ray_crossed=" << crossed
+              << " ray_outside=" << outside << " ray_checked=" << order.checked
+              << " ray_uncertain=" << order.uncertain << " ray_reversed=" << order.reversed;
+}
+
 // The station uses fractional visibility. Compare each runway pixel with
 // two independent geometric grids, including subpixel aircraft occlusion.
 // Keep differences on the aircraft itself out of the ground contribution.
-static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const float> samples,
+static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const float> light,
+                        std::span<const float> samples,
                         std::span<const float> color,unsigned stamp) {
     auto& audit=*view.gear;
     if (stamp==1) {
@@ -1259,7 +1421,10 @@ static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const
         }
     }
     std::cout << " gear_loss=" << loss;
-    if (!audit.arm) return;
+    if (!audit.arm) {
+        if (!audit.rays.empty()) stationRays(f,pose,view,{},color,light);
+        return;
+    }
 
     const bool detail=f.camera.detail;
     auto a=footprint(f,pose,view,0,detail ? 32 : 83), b=footprint(f,pose,view,0,detail ? 41 : 127);
@@ -1272,6 +1437,7 @@ static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const
         b=footprint(f,pose,view,0,127);
     }
     const auto& c=b.crop;
+    if (!audit.rays.empty()) stationRays(f,pose,view,c,color,light);
     double reference=0,disagreement=0,recovered=0,extra=0;
     double isolated=0,hidden=0,samplingLoss=0;
     unsigned found=0,critical=0,matched=0,ambiguous=0,unexpected=0;
@@ -2090,7 +2256,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                   << " linear_sha256=" << sha256({reinterpret_cast<const std::uint8_t*>(color.data()),color.size_bytes()});
     if (view.crop) std::cout << " off_camera=1";
     if (fitted) std::cout << " outside_actor=" << border << " roof_pixels=" << roofPixels;
-    if (view.gear && view.station) stationGear(fixture,pose,view,diagnostics,color,stamp);
+    if (view.gear && view.station) stationGear(fixture,pose,view,fieldDepth,diagnostics,color,stamp);
     else if (view.gear) {
         const auto changed=scoreGear(*view.gear,camera,snappedEye,ground,diagnostics,color,stamp);
         if (view.gear->arm && view.gearArea) scoreArea(fixture,pose,view,diagnostics,changed);

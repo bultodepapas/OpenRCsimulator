@@ -1101,7 +1101,7 @@ The westbound nose remains airborne at ticks 2163 and 2166. Its area at 2163 is 
 
 Pair `_station_detail` with `_station_large`. The latter runs `flight-station-aa-2048-5-east` and `flight-station-detail-2048-5-east`. A single 2048² D32 map serves both the aircraft and ground. This increases logical light depth from 4 to 16 MiB. The fine camera remains 1024² and the 2 m light span and 4 m depth range stay fixed. Keep 1024² as the default. This experiment makes no timing claim.
 
-Check both physical and uploaded camera rays against the sampled depth map with independent 0.1 pixel accumulated error limits. Require the larger grid to recover at least 90% of each tyre contribution, including the airborne nose, under the same excess and uncertainty limits. These are resolved areas per pixel. Opposite subpixel errors in one pixel can cancel. [Q03](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance) still needs matched sample positions and receiver identities.
+Check both physical and uploaded camera rays against the sampled depth map with independent 0.1 pixel accumulated error limits. Require the larger grid to recover at least 90% of each tyre contribution, including the airborne nose, under the same excess and uncertainty limits. These are resolved areas per pixel. Opposite subpixel errors in one pixel can cancel. Use the [matched ground rays](#matching-ground-rays-before-resolve) to detect these cancellations.
 
 16 December 2026 · [Same inputs as the tail comparison](#isolated-rays-and-triangle-attribution). At west tick 2163, changing only the grid improved nose recovery on the selected light. The improvement does not extend to all poses or to [every self-shadow](#isolated-rays-and-triangle-attribution).
 
@@ -1111,6 +1111,25 @@ Check both physical and uploaded camera rays against the sampled depth map with 
 | Ángela · Metal 2560×1600 | 85.6% | 94.6% | 83.1% | 93.6% |
 
 Primis repeated the 2048² Vulkan result at 1080p. Keep this grid opt-in. The original 1024² mode remains covered, including the failure to recover the airborne nose.
+
+### Matching ground rays before resolve
+
+Run `ctest --test-dir <build> -R '_station_rays$' --output-on-failure`. The [runner](tests/shadows/station_rays.py) replays the west final at 5° east light with the normal pilot lens and both grids. At ticks 2162–2164 only the selected gear blocker leaves the light draw. The six omissions retain the whole eye mesh. First nose compression comes later, at 2211. The initial pose puts the nose outside the fine tile and must receive no credit.
+
+`--audit-rays` adds two RGBA32Uint masks and one R32Uint record to the 1024² fine pass (36 MiB extra attachments, plus readback and CPU copies). Each ground centre retains 256 hard decisions at the shader's actual stratified offsets. A mesh centre stores its role, world position and depth instead. Within the tile, reject changed receivers, darkening after omission, inconsistent bit counts or a difference from the ground loss encoded in the resolved pixel. Verify the full image against a direct draw. Only this diagnostic allocates the masks.
+
+The CPU rasterizes the same positions with continuous triangles. Keep missing, extra, hidden by a mesh centre, wrong receiver and outside-tile samples separate. Compare bit addresses with both device depth maps. Skip near-texel and near-depth ties in the address check only. Require a reversed bit order to disagree even though it preserves every count. The test checks a regression floor of 70% matched and at most 20% extra or crossed for each tyre, with improvement in both directions on the larger grid. These checks do not set the [Q03 acceptance limits](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance).
+
+16 December 2026 · [Input digest](#regression-evidence) `be80be556e949dab050c0adbeb906ac0cb3404c71ee443badf0b0a1608aaa4cc`. Nose tyre at west 2163. One ray covers 1/16,384 output pixel at the selected 8×8 fine rate.
+
+| Offscreen target | 1024² matched / visible | Extra | 2048² matched / visible | Extra |
+| --- | ---: | ---: | ---: | ---: |
+| Primis and Uranio · Vulkan 1920×1080 | 671 / 841 (79.8%) | 89 | 752 / 841 (89.4%) | 43 |
+| Ángela · Metal 2560×1600 | 1,477 / 1,860 (79.4%) | 191 | 1,671 / 1,860 (89.8%) | 86 |
+
+All three targets recovered fewer rays than the resolved-area estimates suggest. Each reference occupies less than 0.12 pixel. The right main also revealed differences between the fine centre and the receiver at an offset. This checks visible runway samples only. Mesh primitive identity and barycentrics, magnified contact, complete lift sequences and display remain open.
+
+Two disposable span trials failed the paired control on Primis and Ángela. Round the guarded square up in 125 mm increments, keeping either the centre of gravity or the projected bounds midpoint. Both selected 1.625 m. At 2048² on Primis the first recovered 797 of 841 nose samples at 2163 but added 64. With the second, increasing resolution at 2164 dropped nose matches from 796 to 794. On Ángela the same change at 2162 increased left tyre extras from 186 to 195. Keep the 2 m control and test grid phase before changing pitch.
 
 ## Neutral Stik asset
 

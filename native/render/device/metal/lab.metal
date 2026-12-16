@@ -9,6 +9,9 @@ using namespace metal;
 #define PILOT_READ(map, at) map.read(uint2(at))
 #define STATION_COLOR texture2d<float,access::read>
 #define STATION_FETCH(map,at) map.read(uint2(at))
+struct RayMask { uint4 first, last; };
+#define STATION_MASK_ARGS , thread RayMask* bits
+#define STATION_MASK_HIT(bit) if (bits) { if ((bit)<128) bits->first[(bit)/32]|=1u<<((bit)%32); else bits->last[((bit)-128)/32]|=1u<<((bit)%32); }
 #include "../zoom.inc"
 
 // Same byte layout and metre convention as trial.hpp and the Vulkan push block.
@@ -243,7 +246,7 @@ Pixel stikColor(Varying in, constant Draw& d, float incident, float v) {
 }
 
 Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
-                depth2d<float,access::read> aircraft) {
+                depth2d<float,access::read> aircraft, thread RayMask* bits=nullptr) {
     float v = 1;
     float distanceM = apronDistance(d.vertices[1]);
     float3 n = stikNormal(in,d);
@@ -253,7 +256,7 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
         if (d.inset.w<0) {
             float pitch=d.vertices[0].w/d.vertices[1].x;
             v=stationVisibility(map,float(map.get_width()),(in.clip.xy-0.5f*d.vertices[1].xy)*pitch,
-                                pitch,d.eye.xy,d.vertices[2],d.vertices[1].z,d.light);
+                                pitch,d.eye.xy,d.vertices[2],d.vertices[1].z,d.light,bits);
         } else if (d.flags.w==9) {
             v=aircraft.read(uint2(in.clip.xy))<1 ? 0 : 1;
         } else {
@@ -353,6 +356,21 @@ fragment float4 stationFine(Varying in [[stage_in]], constant Draw& d [[buffer(0
                             depth2d<float,access::read> map [[texture(0)]]) {
     Pixel p=shadeStik(in,d,map,map);
     return float4(p.display.xyz,in.role==7 ? 1.0f-p.diagnostic.y : -1.0f);
+}
+struct FineRays {
+    float4 color [[color(0)]];
+    uint4 first [[color(1)]];
+    uint4 last [[color(2)]];
+    uint sampleCode [[color(3)]];
+};
+fragment FineRays stationFineRays(Varying in [[stage_in]], constant Draw& d [[buffer(0)]],
+                                  depth2d<float,access::read> map [[texture(0)]]) {
+    RayMask bits={uint4(0),uint4(0)};
+    Pixel p=shadeStik(in,d,map,map,&bits);
+    float loss=in.role==7 ? 1.0f-p.diagnostic.y : float(p.diagnostic.x<0);
+    if (in.role!=7) bits.first=as_type<uint4>(float4(in.world,in.clip.z));
+    return {float4(p.display.xyz,in.role==7 ? loss : -1.0f),bits.first,bits.last,
+            ((in.role+1u)<<16)|uint(256.0f*loss)};
 }
 fragment float4 stationFineOff(Varying in [[stage_in]], constant Draw& d [[buffer(0)]]) {
     return float4(stikColor(in,d,dot(stikNormal(in,d).xy,d.light.xy),1).display.xyz, in.role==7 ? 0.0f : -1.0f);

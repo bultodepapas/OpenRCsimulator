@@ -187,8 +187,9 @@ H3 stationGround(H2 delta,H2 az,H4 axes,float altitude) {
 }
 
 #ifdef PILOT_DEPTH
+// Optional per-ray audit. The normal pass retains just the scalar sum.
 float stationVisibility(PILOT_DEPTH depths, float size, H2 delta, float pitch, H2 az, H4 axes,
-                        float altitude, H4 light) {
+                        float altitude, H4 light STATION_MASK_ARGS) {
     // Multiply the ground hit by its ray denominator. This makes the
     // tile edges linear in screen coordinates even at the horizon.
     float den=axes.z*axes.x+delta.y*axes.y;
@@ -207,7 +208,10 @@ float stationVisibility(PILOT_DEPTH depths, float size, H2 delta, float pitch, H
             float u=((floor(at.x)+0.5f)/size-0.5f)*light.z;
             float receiver=0.5f-(u*light.x-altitude)/(light.y*light.w);
             float stored=PILOT_READ(depths,at);
-            if (stored<1.0f && stored<receiver) occluded+=1.0f;
+            if (stored<1.0f && stored<receiver) {
+                occluded+=1.0f;
+                STATION_MASK_HIT(j*16+i)
+            }
         }
     }
     return 1.0f-occluded/256.0f;

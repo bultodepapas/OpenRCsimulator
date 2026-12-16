@@ -137,7 +137,7 @@ Extent2D passExtent(Pass pass,bool indexed,Extent2D light) {
 
 UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pass pass,
                         const char *fragment = nullptr, bool indexed = false, bool direct = false,
-                        Extent2D light = tile, Format zFormat = depth) {
+                        Extent2D light = tile, Format zFormat = depth, bool rays = false) {
     const bool lightPass = pass != Pass::Eye && pass != Pass::Fine;
     const auto name = pass == Pass::Actor ? "actor" : lightPass ? "light" : "eye";
     const bool plane = pass == Pass::LightPlane;
@@ -163,12 +163,13 @@ UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pa
     const PipelineDynamicStateCreateInfo dynamic({}, 1, &cull);
     PipelineMultisampleStateCreateInfo samples;
     PipelineDepthStencilStateCreateInfo test({}, true, true, CompareOp::eLess);
-    std::array colours{display, linear, info};
-    std::array<PipelineColorBlendAttachmentState, 3> writes{};
+    constexpr auto mask=Format::eR32G32B32A32Uint;
+    std::array colours{display,rays ? mask : linear,rays ? mask : info,Format::eR32Uint};
+    std::array<PipelineColorBlendAttachmentState, 4> writes{};
     for (auto &w : writes)
         w.colorWriteMask = ColorComponentFlagBits::eR | ColorComponentFlagBits::eG | ColorComponentFlagBits::eB |
                            ColorComponentFlagBits::eA;
-    const uint32_t count = lightPass ? 0 : direct ? 1 : 3;
+    const uint32_t count = lightPass ? 0 : rays ? 4 : direct ? 1 : 3;
     PipelineColorBlendStateCreateInfo blend({}, false, LogicOp::eCopy, count, writes.data());
     PipelineRenderingCreateInfo formats(0, count, colours.data(), zFormat);
     GraphicsPipelineCreateInfo desc({}, uint32_t(modules.size()), modules.data(), &vertex, &assembly, nullptr,
@@ -379,7 +380,7 @@ struct Drain {
     ~Drain() { (void)vkDeviceWaitIdle(device); }
 };
 
-enum class FlightOutput { checked, present, colorOnly, audit, auditDirect, gear, tail };
+enum class FlightOutput { checked, present, colorOnly, audit, auditDirect, gear, rays, tail };
 
 bool directFlight(FlightOutput output) {
     return output==FlightOutput::present || output==FlightOutput::colorOnly || output==FlightOutput::auditDirect;
@@ -400,7 +401,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
     const bool direct = capture.direct() || directFlight(flight);
-    const bool gear = flight==FlightOutput::gear;
+    const bool rays=flight==FlightOutput::rays;
+    const bool gear = rays || flight==FlightOutput::gear;
     const bool tailFlight = flight==FlightOutput::tail;
     const bool flightAudit = gear || tailFlight || flight==FlightOutput::audit || flight==FlightOutput::auditDirect ||
                              ((stationAA(mode) || detailMode(mode)) && !directory.empty());
@@ -528,6 +530,12 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (headless && feed) std::cout << "target=1920x1080 window=0 format=bgra8-unorm\n";
     const bool aa=stationAA(mode);
     Target camera, record, diagnostics, map, actor, fine, fineDepth;
+    std::array<Target,3> masks;
+    if (rays) {
+        for (unsigned i=0;i<3;++i)
+            masks[i].create(gpu,*device,i==2 ? Format::eR32Uint : Format::eR32G32B32A32Uint,
+                            tile,ImageUsageFlagBits::eTransferSrc);
+    }
     constexpr auto fineFormat=Format::eR16G16B16A16Sfloat;
     if (aa) {
         fine.create(gpu,*device,fineFormat,tile,ImageUsageFlagBits::eSampled);
@@ -583,7 +591,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (fault == "pipeline")
         throw std::runtime_error("injected missing pipeline");
     UniquePipeline fineEye;
-    if (aa) fineEye=pipeline(*device,*layout,fineFormat,Pass::Fine,off ? "stik_tile_off" : "stik_tile",true,true);
+    if (aa) fineEye=pipeline(*device,*layout,fineFormat,Pass::Fine,
+                        rays ? "stik_tile_rays" : off ? "stik_tile_off" : "stik_tile",true,true,tile,depth,rays);
     const char* fragment =
                         aa && off ? (direct ? "stik_aa_off_present" : "stik_aa_off") :
                         aa ? (direct ? "stik_aa_present" : "stik_aa") :
@@ -642,7 +651,9 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     } else if (feed && !direct) {
         std::cout << "camera_plane=snapped-unprobed subpixel_bits=" << props.limits.subPixelPrecisionBits << '\n';
     }
-    const auto readBytes = resultBytes+(probe ? CameraProbe::bytes : 0);
+    const auto rayOffset = resultBytes+(probe ? CameraProbe::bytes : 0);
+    const auto readBytes = rayOffset+(rays ? stik::GearAudit::rayBytes : 0);
+    if (rays) gearAudit.rays.resize(stik::GearAudit::rayBytes/4);
     if ((model || capture) && off) {
         if (map.image || actor.image || shadow || inset || (!aa && (sampler || descriptors || setLayout)))
             throw std::runtime_error("unexpected shadow resources");
@@ -669,7 +680,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     auto cmd = commands.front();
     auto done = device->createFenceUnique({});
     Drain drain{*device};
-    std::vector<float> samples(!direct && (model || sectors) ? readBytes/sizeof(float) : 0);
+    std::vector<float> samples(!direct && (model || sectors) ? rayOffset/sizeof(float) : 0);
     SectorCheck sector;
     HorizonCheck lighting;
     ZoomSweep sweep;
@@ -795,7 +806,20 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 attachment(cmd,*fine.image,false);
                 attachment(cmd,*fineDepth.image,true);
                 const auto params=stationTile(trial.draw,model->camera.grid);
-                const auto draws=render(cmd,*fineEye,*layout,frame,params,*fineDepth.view,{*fine.view},Pass::Fine,&mesh);
+                std::vector<ImageView> outputs{*fine.view};
+                if (rays) for (auto& mask:masks) {
+                    attachment(cmd,*mask.image,false);
+                    outputs.push_back(*mask.view);
+                }
+                const auto draws=render(cmd,*fineEye,*layout,frame,params,*fineDepth.view,outputs,Pass::Fine,&mesh);
+                if (rays) for (unsigned k=0;k<masks.size();++k) {
+                    auto source=*masks[k].image;
+                    transition(cmd,source,colourAspect,ImageLayout::eColorAttachmentOptimal,ImageLayout::eTransferSrcOptimal,
+                               PipelineStageFlagBits::eColorAttachmentOutput,AccessFlagBits::eColorAttachmentWrite,
+                               PipelineStageFlagBits::eTransfer,AccessFlagBits::eTransferRead);
+                    BufferImageCopy region(rayOffset+k*tilePixels*16,0,0,{colourAspect,0,0,1},{},{tile.width,tile.height,1});
+                    cmd.copyImageToBuffer(source,ImageLayout::eTransferSrcOptimal,*buffer,region);
+                }
                 if (draws!=(mesh.withdrawn ? 1u : mesh.ranges.size()+1))
                     throw std::runtime_error("incomplete station tile");
                 if (audit || direct) reportStationTile(model->camera.grid,stamp,draws);
@@ -905,7 +929,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             }
             if (model || sectors) {
                 auto mapped = device->mapMemory(*memory, 0, readBytes);
-                std::memcpy(samples.data(), mapped, readBytes);
+                std::memcpy(samples.data(), mapped, rayOffset);
+                if (rays) std::memcpy(gearAudit.rays.data(),static_cast<const char*>(mapped)+rayOffset,stik::GearAudit::rayBytes);
                 if (compact) {
                     auto decode=[&](size_t offset,size_t count) {
                         auto bytes=static_cast<const unsigned char*>(mapped)+sizeof(float)*offset;
@@ -993,6 +1018,7 @@ static int execute(int argc, char **argv) try {
     const bool pilot = option.starts_with("--pilot");
     const auto flight = option=="--present" || pilot ? FlightOutput::present :
                         option=="--color-only" ? FlightOutput::colorOnly :
+                        option=="--audit-rays" ? FlightOutput::rays :
                         (option=="--audit-gear" || !gearFrames.empty()) ? FlightOutput::gear :
                         (option=="--audit-tail" || option=="--audit-tail-stale") ? FlightOutput::tail :
                         option=="--audit-direct" ? FlightOutput::auditDirect :
@@ -1000,6 +1026,7 @@ static int execute(int argc, char **argv) try {
     if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || flight!=FlightOutput::checked)) ||
                              (argc == 5 && pilot && *argv[4]))) {
         if (flight==FlightOutput::gear && !gearPass(mode)) return 2;
+        if (flight==FlightOutput::rays && (!stationAA(mode) || !gearPass(mode))) return 2;
         if (flight==FlightOutput::tail && !groundPass(mode)) return 2;
         const bool coalesce = flight==FlightOutput::present || flight==FlightOutput::colorOnly;
         stik::FlightPipe feed(argv[1],mode.ends_with("-north"),coalesce,!unshadowedFlight(mode),

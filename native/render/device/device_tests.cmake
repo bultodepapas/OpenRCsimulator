@@ -151,6 +151,12 @@ if(SHADOW_FLIGHT_STREAM)
             "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-finals-2026-12-16.bin.gz")
         set_tests_properties(shadow_${SHADOW_DEVICE}_pilot_station PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
         require_cases(shadow_${SHADOW_DEVICE}_pilot_station)
+        add_test(NAME shadow_${SHADOW_DEVICE}_station_rays COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/station_rays.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}"
+            "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-finals-2026-12-16.bin.gz")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_station_rays PROPERTIES RUN_SERIAL TRUE TIMEOUT 360)
+        require_cases(shadow_${SHADOW_DEVICE}_station_rays)
         foreach(scenario gear sun east aa detail large)
             set(case_name shadow_${SHADOW_DEVICE}_station_${scenario})
             add_test(NAME ${case_name} COMMAND Python3::Interpreter -B
