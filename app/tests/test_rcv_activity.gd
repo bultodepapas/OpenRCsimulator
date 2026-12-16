@@ -203,6 +203,13 @@ func _test_jump_restore() -> void:
 			activity._checkpoint = saved
 			activity.handle_action("restore")
 			check(activity.session.tick == saved.tick, "restore jump checkpoint at %d" % saved.tick)
+			if saved.tick == 486:
+				check(activity._landing_pending, "the restored landing is settling")
+				activity._event({type = "jump", tick = saved.tick, time_s = saved.tick * TICK_DT})
+				check(not activity._landing_pending and activity._jump_time == saved.tick * TICK_DT,
+					"a bounce replaces the pending landing after restore")
+				activity.handle_action("restore")
+				check(activity._landing_pending and activity._jump_time < 0.0, "another restore discards the bounce")
 			activity.handle_action("resume")
 			for i in range(saved.tick, award_tick):
 				activity._physics_process(TICK_DT)
