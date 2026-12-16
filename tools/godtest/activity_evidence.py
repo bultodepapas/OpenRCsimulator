@@ -62,6 +62,28 @@ def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
     if (pilot["forward_displacement_m"] < 0.5 or pilot["peak_speed_mps"] < 0.35
             or not 0 <= pilot["speed_mps"] <= pilot["peak_speed_mps"]):
         return False
+    route = pilot.get("maneuver")
+    if manifest["id"] in catalog.MANEUVERS:
+        if not isinstance(route, dict) or route.get("id") != manifest["id"]:
+            return False
+        fields = ["entry_tick", "steer_ticks"] + (["launch_tick", "landing_tick", "full_ticks", "stopped_ticks"]
+                                                   if car else ["abeam_tick"])
+        if not all(type(route.get(k)) is int for k in fields) or not 60 <= route["steer_ticks"] <= duration:
+            return False
+        if car:
+            if (not all(type(route.get(k)) in (int, float) and math.isfinite(route[k])
+                        for k in ("launch_east_m", "landing_east_m"))
+                    or not ticks[1] < route["launch_tick"] <= route["landing_tick"] - 20 < route["entry_tick"] < ticks[2]
+                    or not route["landing_tick"] + 120 <= route["entry_tick"]
+                    or not -5 <= route["launch_east_m"] < -2 or route["landing_east_m"] <= route["launch_east_m"]
+                    or route.get("settled") is not True or route["stopped_ticks"] < 60
+                    or not 0 <= route["full_ticks"] <= route["launch_tick"] - ticks[1]
+                    or (manifest["id"] == "bisonte-ramp-full" and route["full_ticks"] != route["launch_tick"] - ticks[1])):
+                return False
+        elif not (ticks[1] < route["entry_tick"] < route["abeam_tick"] < ticks[2] and pilot["min_agl_m"] >= 3):
+            return False
+    elif route is not None:
+        return False
     if car:
         brake = pilot.get("brake_ticks")
         return (phase.get("damage_stage_end") in ("intact", "scuffed", "damaged")
@@ -105,6 +127,22 @@ def _verify_motion_window(phase: dict, samples: list, heading: float) -> None:
     tolerance = 0.02 + missing_seconds * (peak + 0.35) + 0.02 * math.hypot(north, east)
     if distance <= 0 or abs(pilot["forward_displacement_m"] - distance) > tolerance:
         raise ValueError("claimed forward displacement differs from sampled forward displacement")
+    if "maneuver" in pilot:
+        route = pilot["maneuver"]
+        def nearest(tick):
+            return min(samples, key=lambda sample: abs(sample[0] - tick))
+        _, en, ee = nearest(route["entry_tick"])
+        if route["id"] == "blimp-turn":
+            _, an, ae = nearest(route["abeam_tick"])
+            if (abs(ee - first[2] - 10) > 1 or an > first[1] - 9 or ae < ee + 5
+                    or last[1] > first[1] - 9 or last[2] > first[2] + 5
+                    or any(math.hypot(n, e) > 50 for _, n, e in samples)):
+                raise ValueError("trajectory lacks a local blimp turn and return")
+        else:
+            if (abs(ee - 12) > 1 or en > 41 or last[1] < 45 or last[2] < 15
+                    or any(abs(nearest(route[leg + "_tick"])[2] - route[leg + "_east_m"]) > 1
+                           for leg in ("launch", "landing"))):
+                raise ValueError("trajectory lacks tabletop approach or eastern bend")
     if peak > pilot["peak_speed_mps"] * 1.02 + 0.01:
         raise ValueError("claimed peak speed is below sampled horizontal speed")
 

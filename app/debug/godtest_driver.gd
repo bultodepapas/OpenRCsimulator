@@ -2,7 +2,7 @@ extends Node
 ## GOD: opt-in source/debug benchmark, attached beside Startup, never a new solver.
 ## OPENRC_GODTEST_CONFIG names a runner-owned manifest and its optional rendering experiment.
 
-const PILOT_PHASES := ["takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise"]
+const PILOT_PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise"]
 const CARS := ["mt8-bisonte", "monster-car-2"]
 const CAR_SPAWNS := {"runway": "start", "track": "track_start"}
 const AIRSHIP := "rc-blimp-5m"
@@ -22,6 +22,7 @@ var config: Dictionary = {}
 var graphics_profile: Dictionary = {mode = "fixed"}
 var output_dir := ""
 var app: Node
+var club_views: RefCounted
 var pilot: RefCounted
 var collector: RefCounted
 var diagnostics: RefCounted
@@ -261,6 +262,15 @@ func _run() -> void:
 				or config.weather != "calm" or config.entry != "continuous" or config.has("dynamic_resolution_fps") \
 				or config.camera not in ["chase", "pilot", "orbit"] or (aircraft == AIRSHIP and config.get("require_native", false)):
 			_fail("incompatible vehicle activity profile")
+			return
+	if "club_pass" in requested_phases or config.has("views") or config.id == "stik-club":
+		if config.id != "stik-club" or aircraft != "jensen-das-ugly-stik-60" or config.start != "runway" \
+				or config.landscape != "club_field" or config.weather != "calm" or config.entry != "continuous" \
+				or config.cycles != 1 or requested_phases not in [["startup", "selection", "home", "shutdown"],
+					["startup", "selection", "loading", "home", "shutdown"],
+					["startup", "selection", "loading", "club_pass", "home", "shutdown"]] \
+				or (config.has("views") and (config.views != "club" or config.camera != "pilot")):
+			_fail("incompatible club flight profile")
 			return
 	var pilot_path := "activity_pilot.gd" if activity_pilot else ("rotor_pilot.gd" if rotor else "pilot.gd")
 	var pilot_script: Script = load(research.path_join(pilot_path))
@@ -566,6 +576,11 @@ func _load_flight(pilot_script: Script) -> bool:
 		_fail("pilot configuration refused: " + str(configured))
 		return false
 	identity.pilot = {source_sha256 = FileAccess.get_sha256(pilot.get_script().resource_path), profile = configured.duplicate(true)}
+	if "club_pass" in requested_phases:
+		var directory: String = pilot.get_script().resource_path.get_base_dir()
+		identity.pilot.club_sha256 = FileAccess.get_sha256(directory.path_join("club_pass.gd"))
+		if config.has("views"):
+			identity.pilot.views_sha256 = FileAccess.get_sha256(directory.path_join("club_views.gd"))
 	bound_session = session
 	bound_activity = app.flight
 	original_reader = session.read_raw
@@ -765,6 +780,13 @@ func _fly_phase(name_value: String) -> void:
 	if flight_lost or not is_instance_valid(bound_session) or pilot == null:
 		_end("failed", "earlier flight loss; phase was not flown")
 		return
+	if name_value == "club_pass" and config.get("views") == "club" and DisplayServer.get_name() != "headless":
+		var script: Script = load(pilot.get_script().resource_path.get_base_dir().path_join("club_views.gd"))
+		if script == null:
+			_fail("club camera sequence unavailable")
+			return
+		club_views = script.new()
+		club_views.start(bound_activity, output_dir)
 	var accepted: Dictionary = pilot.begin_phase(name_value)
 	if not accepted.get("ok", false):
 		_end("unsupported", str(accepted.get("reason", "pilot refused phase")))
@@ -776,6 +798,11 @@ func _fly_phase(name_value: String) -> void:
 			return
 		var observation: Dictionary = pilot.observe()
 		phase.pilot = observation
+		if club_views != null:
+			club_views.update(pilot.club.stage, bound_session.sim.tick, bound_session.sim.state[1] - pilot.club.east)
+			if not club_views.reason.is_empty():
+				_end("failed", club_views.reason)
+				return
 		if observation.get("done", false):
 			phase.pilot = observation
 			return
@@ -1402,6 +1429,11 @@ func _runtime_display() -> Dictionary:
 func _end(status: String = "complete", reason: String = "") -> void:
 	if phase.is_empty() or (sealed and not finishing): return
 	if status == "failed": _capture_failure_snapshot(reason)
+	if club_views != null:
+		club_views.stop()
+		phase.club_views = {samples = club_views.samples, detail_ticks = club_views.longest_detail,
+			visual = "review_required"}
+		club_views = null
 	if phase.name == "car_drive" and is_instance_valid(bound_session):
 		phase.damage_stage_end = str(bound_session.damage_visual_state().get("stage", ""))
 		if phase.damage_stage_end not in ["intact", "scuffed", "damaged"] and status == "complete":

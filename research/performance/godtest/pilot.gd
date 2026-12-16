@@ -7,7 +7,8 @@ const Airdata := preload("res://ai/companions/observation_airdata.gd")
 const Takeoff := preload("res://scenery/takeoff_pilot.gd")
 const InputAdapter := preload("../sustained_input.gd")
 const RunwayCircuit := preload("runway_circuit.gd")
-const PHASES := ["takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop"]
+const ClubPass := preload("club_pass.gd")
+const PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop"]
 const STIK := "jensen-das-ugly-stik-60"
 const PROFILE := "experimental-god-stik-v1"
 
@@ -48,6 +49,7 @@ var maximum_contact_sink := 0.0
 var minimum_runway_margin := 1.0e30
 var menu_release_pending := false
 var runway_circuit: RefCounted
+var club: ClubPass
 
 
 func release_for_menu() -> void:
@@ -65,9 +67,13 @@ func configure(owner: Node, field: Dictionary, scenery: Dictionary, options: Dic
 		if str(surface.get("id", "")) == str(field.get("runway", "")): runway = surface.duplicate(true)
 	for group: Dictionary in scenery.get("groups", []):
 		var id := str(group.get("id", ""))
-		if id in ["farm-farmhouse", "flagpole"]:
+		if id in ["farm-farmhouse", "flagpole"] or (id == "pavilion" and "club_pass" in config.get("phases", [])):
 			var placements: Variant = group.get("placements", {}).get("value", [])
 			if placements is Array and not placements.is_empty(): landmarks[id] = placements[0].duplicate()
+	if "club_pass" in config.get("phases", []):
+		club = ClubPass.new()
+		if runway.is_empty() or not club.configure(field.get("pilot", {}), landmarks.get("pavilion", [])):
+			return {ok = false, reason = "missing club geometry"}
 	target_speed = float(owner.start.get("V", owner.start.get("speed", 15.0)))
 	if not is_finite(target_speed) or target_speed < 5.0: target_speed = 15.0
 	base_throttle = float(owner.start.get("throttle", 0.45))
@@ -76,7 +82,7 @@ func configure(owner: Node, field: Dictionary, scenery: Dictionary, options: Dic
 	orbit_radius = maxf(90.0, target_speed * target_speed / (9.80665 * tan(deg_to_rad(25.0))))
 	phase_tick = owner.sim.tick
 	packet.throttle = base_throttle
-	return {ok = true, profile = PROFILE, experimental = true, target_speed_mps = target_speed,
+	return {ok = true, profile = ClubPass.PROFILE if club != null else PROFILE, experimental = true, target_speed_mps = target_speed,
 		resolved_landmarks = landmarks.duplicate(true), runway_available = not runway.is_empty()}
 
 
@@ -84,6 +90,7 @@ func begin_phase(name_value: String) -> Dictionary:
 	if not name_value in PHASES: return {ok = false, reason = "unknown pilot phase"}
 	if not is_instance_valid(session) or session.sim == null: return {ok = false, reason = "session unavailable"}
 	var stock := str(config.get("aircraft", "")) == STIK
+	if name_value == "club_pass" and (not stock or club == null): return {ok = false, reason = "club profile unavailable"}
 	if name_value in ["takeoff", "roll", "large_loop", "approach", "landing", "stop"] and not stock:
 		return {ok = false, reason = "maneuver profile not calibrated for this aircraft; basic navigation is experimental"}
 	if name_value in ["takeoff", "runway_circuit", "approach", "landing", "stop"] and runway.is_empty():
@@ -114,7 +121,7 @@ func begin_phase(name_value: String) -> Dictionary:
 		var accepted: Dictionary = runway_circuit.configure(runway, target_speed)
 		if not accepted.get("ok", false): return accepted
 	elif name_value == "approach": approach_stage = 0
-	return {ok = true, profile = PROFILE, experimental = true}
+	return {ok = true, profile = ClubPass.PROFILE if club != null else PROFILE, experimental = true}
 
 
 func read_raw() -> Dictionary:
@@ -125,15 +132,18 @@ func read_raw() -> Dictionary:
 		return neutral
 	if not is_instance_valid(session) or session.sim == null: return neutral
 	var tick: int = session.sim.tick
+	if club != null and failed: return neutral
 	if last_tick >= 0 and tick != last_tick + 1:
 		failed = true
 		reason = "input tick discontinuity"
+		if club != null: return neutral
 	last_tick = tick
 	if update_tick < 0 or tick - update_tick >= 4:
 		var elapsed: float = float(tick - update_tick) * session.sim.dt() if update_tick >= 0 else 4.0 * session.sim.dt()
 		_update(elapsed)
 		update_tick = tick
 		pilot_updates += 1
+		if club != null and failed: return neutral
 	var converted: Dictionary = InputAdapter.keyboard_sample(packet, float(session.commands.throttle), session.sim.dt())
 	pilot_usec += Time.get_ticks_usec() - started
 	if not converted.get("ok", false):
@@ -168,11 +178,22 @@ func _update(dt: float) -> void:
 	var speed_target := target_speed
 	var heading := target_heading
 	var distance := 0.0
-	if phase == "takeoff":
+	if phase == "club_pass":
+		var wheels := false
+		if agl < 2.0:
+			for compression: float in session.gear_compressions(state):
+				wheels = wheels or compression > 0.0
+		club.step(state, velocity, agl, euler[2], speed, session.sim.tick - phase_tick, wheels)
+		failed = not club.reason.is_empty()
+		reason = club.reason
+		done = club.stage == "complete"
+	if phase == "takeoff" or (phase == "club_pass" and club.stage == "departure"):
 		packet = Takeoff.step(elapsed, state, initial_heading).commands
 		if speed >= Takeoff.VR_MS:
 			packet.pitch = clampf(0.7 * (deg_to_rad(10.0) - euler[1]) - 0.12 * state[11], -0.6, 0.6)
-		done = agl > 18.0 and velocity[2] < 0.0 and elapsed > 5.0
+		done = phase == "takeoff" and agl > 18.0 and velocity[2] < 0.0 and elapsed > 5.0
+	elif phase == "club_pass":
+		packet = _guidance(state, euler, velocity, wind, speed, club.heading, ClubPass.ALTITUDE_M, 15.0, agl)
 	elif phase == "farmhouse" or phase == "flag":
 		var point: Array = landmarks["farm-farmhouse" if phase == "farmhouse" else "flagpole"]
 		var dn := float(point[0]) - state[0]
@@ -291,6 +312,9 @@ func _update(dt: float) -> void:
 		pilot_updates = pilot_updates, saturated_updates = saturated_updates, pilot_usec = pilot_usec,
 		touchdown = touchdown_data.duplicate(), contact_episodes = contact_episodes,
 		maximum_contact_sink_mps = maximum_contact_sink, minimum_wheel_runway_margin_m = minimum_runway_margin if touchdown else null}
+	if phase == "club_pass":
+		telemetry.profile = ClubPass.PROFILE
+		telemetry.club = club.receipt()
 	if phase == "runway_circuit" and runway_circuit != null:
 		telemetry.runway_circuit = runway_circuit.receipt()
 
@@ -304,6 +328,9 @@ func _guidance(s: PackedFloat64Array, euler: PackedFloat64Array, velocity: Packe
 	var beta := atan2(air_body[1], sqrt(air_body[0] * air_body[0] + air_body[2] * air_body[2]))
 	var trim_alpha: float = float(session.start.get("alpha", 0.05))
 	var pitch_target := trim_alpha + atan2(-down_target, maxf(speed, 5.0))
+	if phase == "club_pass":
+		# Hold lift through the turn as the Stik slows below its departure trim.
+		pitch_target += clampf(club.pitch_trim + 0.085 + 0.10 * absf(euler[2]) + (agl_target - agl) * 0.007 + velocity[2] * 0.04, -0.08, 0.29)
 	return {roll = clampf(1.8 * (bank - euler[2]) - 0.35 * s[10], -1, 1),
 		pitch = clampf(0.7 * (pitch_target - euler[1]) - 0.12 * s[11], -0.6, 0.6),
 		yaw = clampf(4.0 * beta + 0.5 * (9.80665 * tan(euler[2]) / maxf(speed, 3.0) - s[12]), -1, 1),

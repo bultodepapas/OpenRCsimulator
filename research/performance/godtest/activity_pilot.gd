@@ -28,6 +28,19 @@ var peak_speed := 0.0
 var min_agl := INF
 var throttle := 0.0
 var nitro_track := false
+var route := ""
+var steering := 0.0
+var launch := -1
+var launch_east := 0.0
+var landing := -1
+var landing_east := 0.0
+var supported := false
+var full_ticks := 0
+var settled := false
+var stopped_ticks := 0
+var steer_ticks := 0
+var entry := -1
+var abeam := -1
 var pitch := 0.0
 var yaw := 0.0
 var updates := 0
@@ -53,9 +66,22 @@ func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: D
 	var seconds := float(options.get("sample_s", 4.0))
 	if not is_finite(seconds) or seconds < 2.0 or seconds > 8.0:
 		return {ok = false, reason = "activity motion sample must be between 2 and 8 seconds"}
+	if options.get("id") in ["bisonte-ramp", "bisonte-ramp-full", "blimp-turn"]:
+		route = options.id
+		if route == "blimp-turn":
+			if family != "airship": return {ok = false, reason = "requires stock blimp"}
+		elif options.aircraft != "mt8-bisonte" or owner.spawn_id != "track_start":
+			return {ok = false, reason = "requires Bisonte south track start"}
+		else:
+			var track: Dictionary = owner.course_snapshot().get("track", {})
+			if track.get("center_north_m") != 45.0 or track.get("center_east_m") != 0.0 \
+					or track.get("radius_m") != 6.0 or track.get("half_straight_m") != 12.0 \
+					or not track.ramps.any(func(r: Dictionary) -> bool: return r.id == "tabletop" and r.north_m == 39.0 and r.east_m == -4.0):
+				return {ok = false, reason = "requires stock tabletop and eastern hairpin"}
 	session = owner
 	required_ticks = ceili(seconds * 240.0)
 	deadline_ticks = ceili(float(options.get("phase_timeout_s", 180.0)) * 240.0)
+	if not route.is_empty(): deadline_ticks = mini(deadline_ticks, 240 * (40 if family == "airship" else 20))
 	return {ok = true, profile = PROFILE, experimental = true, family = family,
 		input_path = "scripted_controls" if family == "car" else "scripted_sticks"}
 
@@ -77,7 +103,7 @@ func begin_phase(requested: String) -> Dictionary:
 
 func car_controls(tick: int) -> Dictionary:
 	_sample(tick)
-	return {armed = true, reverse = false, steering = 0.0, throttle = throttle,
+	return {armed = true, reverse = false, steering = steering, throttle = throttle,
 		brake = 1.0 if brake_start >= 0 or not reason.is_empty() else 0.0}
 
 
@@ -88,6 +114,7 @@ func airship_sticks(tick: int) -> PackedFloat64Array:
 
 func _sample(tick: int) -> void:
 	throttle = 0.0
+	steering = 0.0
 	pitch = 0.0
 	yaw = 0.0
 	if phase == "idle" or done or not reason.is_empty() or session.paused:
@@ -121,7 +148,8 @@ func _sample(tick: int) -> void:
 		return
 	if brake_start >= 0:
 		brake_ticks = tick - brake_start
-		done = brake_ticks > 0 and speed <= STOPPED_MPS and forward_m >= MIN_FORWARD_M
+		stopped_ticks = stopped_ticks + 1 if speed <= STOPPED_MPS else 0
+		done = stopped_ticks >= (1 if route.is_empty() else 60) and forward_m >= MIN_FORWARD_M
 		return
 	# Count only consecutive intervals with observed movement at both ends.
 	if speed >= MOVING_MPS:
@@ -131,6 +159,12 @@ func _sample(tick: int) -> void:
 	else:
 		moving_since = -1
 		motion_ticks = 0
+	if not route.is_empty():
+		if route == "blimp-turn":
+			_blimp_turn(tick, state, euler, velocity)
+		else:
+			_ramp(tick, state, euler)
+		return
 	if motion_ticks >= required_ticks and forward_m >= MIN_FORWARD_M:
 		if family == "car":
 			brake_start = tick
@@ -147,10 +181,88 @@ func _sample(tick: int) -> void:
 		throttle = clampf(0.9 - 0.18 * speed, 0.35, 0.9)
 
 
+func _ramp(tick: int, state: PackedFloat64Array, euler: PackedFloat64Array) -> void:
+	var north := state[0]
+	var east := state[1]
+	if not (35.0 < north and north < 54.0 and -10.0 <= east and east < 22.0):
+		reason = "left dirt circuit"
+		return
+	if landing < 0:
+		var report: Dictionary = session.telemetry_snapshot()
+		var wheels: int = report.wheel_in_contact.count(1)
+		if east < -5.0 and wheels > 0: supported = true
+		if supported and east > -5.0 and report.airborne and wheels == 0 and report.hull_in_contact.count(1) == 0:
+			if launch < 0:
+				launch = tick
+				launch_east = east
+			return
+		if launch >= 0:
+			if tick - launch < 20 or (wheels == 0 and report.hull_in_contact.count(1) == 0):
+				reason = "tabletop jump too short or landing unsupported"
+				return
+			landing = tick
+			landing_east = east
+		elif east > -2.0:
+			reason = "missed tabletop launch"
+		else:
+			var approach := PI / 2.0 + atan2(north - 39.0, 3.0)
+			steering = clampf(1.6 * wrapf(approach - euler[0], -PI, PI), -0.5, 0.5)
+			throttle = 1.0 if route == "bisonte-ramp-full" else clampf((4.55 - absf(state[3])) * 0.8, 0.0, 1.0)
+			if throttle == 1.0: full_ticks += 1
+		return
+	if not settled:
+		if tick - landing < 120: return
+		if session.telemetry_snapshot().wheel_in_contact.count(1) < 2 or cos(euler[1]) * cos(euler[2]) < 0.9:
+			if tick - landing > 360: reason = "failed to settle upright after tabletop"
+			return
+		settled = true
+	# Follow a point four metres ahead on the installed eastern hairpin.
+	var angle := clampf(atan2(east - 12.0, 45.0 - north), 0.0, PI)
+	var aim := angle + clampf(east - 8.0, 0.0, 4.0) / 6.0
+	var target_n := 45.0 - 6.0 * cos(aim)
+	var target_e := east + 4.0 if east < 8.0 else 12.0 + 6.0 * sin(aim)
+	var error := wrapf(atan2(target_e - east, target_n - north) - euler[0], -PI, PI)
+	steering = clampf(error * 1.8, -1.0, 1.0)
+	if steering < -0.1: steer_ticks += 1
+	throttle = clampf(0.4 * (2.5 - speed), 0.0, 0.75)
+	if east > 12.0 and entry < 0: entry = tick
+	if entry >= 0 and north > 45.0 and east > 15.0 and steer_ticks >= 60 and motion_ticks >= required_ticks:
+		brake_start = tick
+		throttle = 0.0
+
+
+func _blimp_turn(tick: int, state: PackedFloat64Array, euler: PackedFloat64Array, velocity: PackedFloat64Array) -> void:
+	if state[0] ** 2 + state[1] ** 2 > 50.0 ** 2 or min_agl < 3.0:
+		reason = "blimp left local flight envelope"
+		return
+	if forward_m >= 10.0 and entry < 0: entry = tick
+	var heading := initial_heading
+	if entry >= 0:
+		heading += minf(PI, (tick - entry) / 240.0 * 0.28)
+	var error := wrapf(heading - euler[0], -PI, PI)
+	yaw = clampf(2.3 * error - 0.45 * state[12], -0.8, 0.8)
+	pitch = clampf(-0.03 * rad_to_deg(euler[1]) + 0.3 * velocity[2] + 0.08 * (9.0 + state[2]), -0.6, 0.6)
+	throttle = clampf(0.9 - 0.18 * speed, 0.35, 0.9)
+	if yaw > 0.1: steer_ticks += 1
+	if entry >= 0 and state[0] < origin[0] - 10.0 and velocity[1] < -0.5:
+		if abeam < 0: abeam = tick
+		if forward_m < 8.0: throttle = 0.15
+		if forward_m < 4.0 and motion_ticks >= required_ticks and steer_ticks > 60:
+			done = true
+
+
 func observe() -> Dictionary:
-	return {profile = PROFILE, experimental = true, family = family, phase = phase,
+	var result := {profile = PROFILE, experimental = true, family = family, phase = phase,
 		phase_start_tick = start_tick, phase_end_tick = last_tick, tick = last_tick,
 		required_motion_ticks = required_ticks, motion_ticks = motion_ticks, brake_ticks = brake_ticks,
 		forward_displacement_m = forward_m, peak_speed_mps = peak_speed, speed_mps = speed,
 		min_agl_m = min_agl if is_finite(min_agl) else null, pilot_updates = updates,
 		done = done, failed = not reason.is_empty(), reason = reason}
+	if not route.is_empty():
+		result.maneuver = {id = route, entry_tick = entry, steer_ticks = steer_ticks}
+		if family == "airship":
+			result.maneuver.abeam_tick = abeam
+		else:
+			result.maneuver.merge({launch_tick = launch, landing_tick = landing, launch_east_m = launch_east,
+				landing_east_m = landing_east, settled = settled, full_ticks = full_ticks, stopped_ticks = stopped_ticks})
+	return result

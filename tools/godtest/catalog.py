@@ -16,13 +16,14 @@ DRONE = "openrc-fpv5-x1"
 ROTOR_AIRCRAFT = (HELICOPTER, DRONE)
 CARS = ("mt8-bisonte", "monster-car-2")
 AIRSHIP = "rc-blimp-5m"
+MANEUVERS = ("bisonte-ramp", "bisonte-ramp-full", "blimp-turn")
 ACTIVITY_PHASES = ("car_drive", "airship_cruise")
 ROTOR_PHASES = ("rotor_takeoff", "rotor_hover")
 TOUR_AIRCRAFT = (STIK, JET, CORSAIR)
 TOUR_PHASES = ["startup", "selection", "loading", "recover", "runway_circuit", "pause", "menu_settings", "menu_controls", "settings", "home", "shutdown"]
-PILOT_PHASES = {"takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover",
+PILOT_PHASES = {"club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover",
                 "large_loop", "approach", "landing", "stop"}
-PHASES = {"startup", "home", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "runway_circuit", "menu_settings", "menu_controls", "roll", "recover", "large_loop", "approach", "landing", "stop", "settings", "environment", "shutdown"}
+PHASES = {"club_pass", "startup", "home", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "runway_circuit", "menu_settings", "menu_controls", "roll", "recover", "large_loop", "approach", "landing", "stop", "settings", "environment", "shutdown"}
 PILOT_PHASES.update(ROTOR_PHASES)
 PHASES.update(ROTOR_PHASES)
 PILOT_PHASES.update(ACTIVITY_PHASES)
@@ -36,12 +37,16 @@ SCENARIOS = {
     "porter-pass": dict(aircraft="guaro3d-twin-porter", start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "mustang-pass": dict(aircraft="p51d-mustang-120", start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "bisonte-drive": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
+    "bisonte-ramp": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
+    "bisonte-ramp-full": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
+    "blimp-turn": dict(aircraft=AIRSHIP, start="airborne", camera="chase", phases=["startup", "selection", "loading", "airship_cruise", "home", "shutdown"], sample_s=4, timeout_s=240),
     "nitro-drive": dict(aircraft=CARS[1], start="runway", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     "blimp-cruise": dict(aircraft=AIRSHIP, start="airborne", camera="chase", phases=["startup", "selection", "loading", "airship_cruise", "home", "shutdown"], sample_s=4, timeout_s=240),
     "helicopter-hover": dict(aircraft=HELICOPTER, phases=["startup", "selection", "loading", *ROTOR_PHASES, "home", "shutdown"], sample_s=5, timeout_s=240),
     "drone-hover": dict(aircraft=DRONE, camera="fpv", phases=["startup", "selection", "loading", *ROTOR_PHASES, "home", "shutdown"], sample_s=5, timeout_s=240),
     "ugly-standard": dict(phases=FULL),
     "ugly-night": dict(phases=FULL, time="night"),
+    "stik-club": dict(phases=["startup", "selection", "loading", "club_pass", "home", "shutdown"], views="club", timeout_s=300),
     "ugly-club-short": dict(phases=["startup", "selection", "loading", "takeoff", "climb_right", "flag", "pause", "right_circuit", "home", "shutdown"]),
     "jet-circuit": dict(aircraft=JET, start="airborne", phases=["startup", "selection", "loading", "recover", "right_circuit", "pause", "home", "shutdown"]),
     "runway-menus": dict(start="airborne", phases=TOUR_PHASES, timeout_s=900, phase_timeout_s=300,
@@ -78,6 +83,8 @@ def scenario(name: str, overrides: dict | None = None) -> dict:
     result.update(copy.deepcopy(SCENARIOS[name]))
     result["id"] = name
     result.update({k: v for k, v in (overrides or {}).items() if v is not None})
+    if result.get("views") == "club" and (overrides or {}).get("camera") is not None:
+        result.pop("views")
     validate(result)
     return result
 
@@ -88,6 +95,8 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     allowed = set(BASE) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
                            "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
                            "dynamic_resolution_fps"}
+    if value.get("views") == "club":
+        allowed.add("views")
     if resolved:
         allowed |= {"isolated_user_dir", "isolated_project_name"}
     if set(value) - allowed:
@@ -100,6 +109,8 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     if not isinstance(value["id"], str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", value["id"]) is None:
         raise ValueError("id must be a short nonempty string")
     cameras = {"fpv", "pilot"} if value["aircraft"] == DRONE else {"pilot", "chase", "flyby", "orbit", "closeup"}
+    if value["aircraft"] == STIK and value["id"] == "stik-club":
+        cameras.add("fpv")
     for key, choices in {"aircraft": VEHICLES, "start": {"runway", "airborne", "hand_launch", "track"}, "landscape": {"club_field", "green_paradise"}, "time": TIMES, "weather": WEATHER, "sky": SKIES, "entry": {"continuous", "isolated"}, "scene_detail": {"low", "medium", "high", "extreme"}, "camera": cameras}.items():
         if not isinstance(value[key], str) or value[key] not in choices:
             raise ValueError(f"unsupported {key}: {value[key]!r}")
@@ -146,6 +157,19 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     phases = value["phases"]
     if not isinstance(phases, list) or not 1 <= len(phases) <= 64 or any(type(p) is not str or p not in PHASES for p in phases):
         raise ValueError("phases must contain 1..64 supported phase names")
+    if "club_pass" in phases or value["id"] == "stik-club" or "views" in value:
+        prefixes = (["startup", "shutdown"], ["startup", "selection", "home", "shutdown"],
+                    ["startup", "selection", "loading", "home", "shutdown"], SCENARIOS["stik-club"]["phases"])
+        if (value["id"] != "stik-club" or phases not in prefixes or value["aircraft"] != STIK
+                or value["start"] != "runway" or value["landscape"] != "club_field" or value["weather"] != "calm"
+                or value["entry"] != "continuous" or value["cycles"] != 1):
+            raise ValueError("stik-club requires one continuous stock Stik runway flight at calm Club Field")
+        if "views" in value and value["camera"] != "pilot":
+            raise ValueError("the club view sequence must start in pilot view")
+    if value["id"] in MANEUVERS:
+        route = SCENARIOS[value["id"]]
+        if any(value[k] != route[k] for k in ("aircraft", "start")):
+            raise ValueError("dynamic activity requires its calibrated vehicle and start")
     is_car = value["aircraft"] in CARS
     if is_car or value["aircraft"] == AIRSHIP:
         maneuver = "car_drive" if is_car else "airship_cruise"

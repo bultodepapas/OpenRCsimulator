@@ -103,6 +103,9 @@ def parser():
     command.add_argument("--keep-snapshots", type=int, default=1, help="complete cache entries to keep, newest first (default 1)")
     command.add_argument("--runs-older-than", type=float, metavar="DAYS", help="also delete runs and suites last modified before DAYS ago")
     command.add_argument("--dry-run", action="store_true", help="list what would be removed without deleting")
+    command = sub.add_parser("shadows", help="recheck standalone native shadow pairs offline", allow_abbrev=False)
+    command.add_argument("directory", type=Path, help="retained plan.json and runs.json")
+    command.add_argument("--stats", type=Path, required=True, help="trusted shadow_pair_stats executable")
     command = sub.add_parser("compare", allow_abbrev=False)
     command.add_argument("--baseline", type=Path, required=True)
     command.add_argument("--candidate", type=Path, required=True)
@@ -117,7 +120,7 @@ def parser():
 ORCHESTRATOR_INPUTS = ("godtest.py", "catalog.py", "analysis.py", "tour_report.py", "runner.py", "brief.py",
                        "frame_monitor.py", "hardware.py", "isolation.py", "admission.py",
                        "resource_coverage.py", "pace_windows.py", "render_evidence.py", "gpu_coverage.py",
-                       "graphics_evidence.py", "activity_evidence.py")
+                       "graphics_evidence.py", "activity_evidence.py", "club_evidence.py")
 OBSERVER_PATHS = tuple("tools/godtest/" + name for name in ORCHESTRATOR_INPUTS) + (
     "tools/godot/resource_samples.py", "tools/debug/frame_watch.py",
     "tools/debug/frame_capture.py", "tools/debug/debugctl.py", "tools/testqueue/processes.py")
@@ -500,6 +503,8 @@ def plan(args) -> list[dict]:
     if args.manifest:
         if args.command != "run": raise ValueError("--manifest belongs to run")
         item = catalog.load(args.manifest)
+        if args.camera:
+            item.pop("views", None)
         item.update(overrides)
         cases = [item]
     elif args.command == "graphics-standard":
@@ -701,15 +706,41 @@ def _report_command(directory: Path, show_brief: bool, *, rebuild: bool = False,
     return 0 if passed else 1
 
 
+def shadow_report(directory: Path, stats: Path) -> dict:
+    """Re-admit original fixed-tape observations. Never trust cached statistics or launch a viewer."""
+    sys.path.insert(0, str(ROOT))
+    from tools.shadows import native_pairs
+
+    def source(name, limit):
+        path = directory / name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
+            raise ValueError(f"missing or oversized native pair input: {name}")
+        return path.read_bytes()
+
+    plan = source("plan.json", 16 << 20)
+    runs = source("runs.json", 128 << 20)
+    result = native_pairs.analyze(plan, runs, stats.resolve(strict=True))
+    result.update(source="standalone_native_pairs", hardware_qualified=False, visual="not_evaluated")
+    if result["status"] != "rejected":
+        spec = native_pairs.decode(plan)
+        result.update(context=spec["context"], arms={arm: spec[arm] for arm in ("A", "B")},
+                      presentations_per_arm=len(spec["frames"]))
+    return result
+
+
 def main(argv=None) -> int:
     cli = parser()
     if not (sys.argv[1:] if argv is None else argv):
         cli.print_help()
         return 0
     args = cli.parse_args(argv)
-    if args.command not in ("list", "report", "compare", "runs", "clean", "diagnose") and not getattr(args, "dry_run", False):
+    if args.command not in ("list", "report", "compare", "runs", "clean", "diagnose", "shadows") and not getattr(args, "dry_run", False):
         _install_cancellation_handlers()
     try:
+        if args.command == "shadows":
+            result = shadow_report(args.directory, args.stats)
+            print(json.dumps(result, indent=2, allow_nan=False))
+            return int(result["status"] == "rejected")
         if args.command == "list":
             vehicles = catalog.FAMILIES[args.family] if args.family else catalog.VEHICLES
             scenarios = {name: spec for name, spec in catalog.SCENARIOS.items()
@@ -771,7 +802,15 @@ def main(argv=None) -> int:
                 budget = {"status": "fits_queue_limit", "execution_budget_seconds": execution_budget(cases)}
             except ValueError as error:
                 budget = {"status": "rejected", "execution_budget_seconds": None, "reason": str(error)}
-            print(json.dumps({"suite": "performance-tour-v1" if args.command == "performance-tour" else "all-v1" if args.command == "all" else args.command, "cases": cases,
+            preview = {}
+            if any("club_pass" in case["phases"] for case in cases):
+                from club_evidence import LEGS, SHOTS
+                preview["club_pass"] = dict(profile="experimental-god-stik-club-v1", gates=LEGS,
+                                            range_limit_m=220, overhead_agl_m=[30, 60], deadline_sim_s=60,
+                                            captures=SHOTS if any(case.get("views") == "club" and not case["headless"]
+                                                                  for case in cases) else {},
+                                            qualification="experimental, visual review required for images")
+            print(json.dumps({**preview, "suite": "performance-tour-v1" if args.command == "performance-tour" else "all-v1" if args.command == "all" else args.command, "cases": cases,
                               "case_timeout_sum_seconds": sum(item["timeout_s"] for item in cases), "managed_admission": budget,
                               "case_count": len(cases), "note": "execution lease planning only, not measured duration or a completion guarantee; queue waiting and pre-adapter preparation are outside the lease; filesystem and reduction work have a heuristic allowance; fleet profiles and hardware gates remain explicit"}, indent=2))
             return 0

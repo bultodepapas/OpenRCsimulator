@@ -5,6 +5,7 @@ import unittest
 
 import catalog
 from analysis import report
+from activity_evidence import _motion_receipt_valid
 from runner import read_json, write_json
 from test_godtest import artifacts
 
@@ -47,6 +48,34 @@ def fixture(directory, scenario):
 
 
 class ActivityEvidenceTests(unittest.TestCase):
+    def test_dynamic_profiles_cannot_claim_straight_controls(self):
+        with tempfile.TemporaryDirectory() as work:
+            for scenario in catalog.MANEUVERS:
+                car = scenario != "blimp-turn"
+                with self.assertRaises(ValueError):
+                    catalog.scenario(scenario, {"start": "runway"})
+                manifest = catalog.scenario(scenario, {"sample_s": 2})
+                phase = fixture(Path(work) / scenario, "bisonte-drive" if car else "blimp-cruise")["phases"][0]
+                self.assertFalse(_motion_receipt_valid(phase, manifest))
+                route = dict(id=scenario, steer_ticks=80, entry_tick=340)
+                if car:
+                    route.update(launch_tick=100, landing_tick=200, launch_east_m=-4.5, landing_east_m=-2,
+                                 full_ticks=100, stopped_ticks=60, settled=True)
+                    phase["pilot"]["brake_ticks"] = 80
+                else:
+                    route["abeam_tick"] = 400
+                phase["pilot"]["maneuver"] = route
+                self.assertTrue(_motion_receipt_valid(phase, manifest))
+                for key, bad in ([("settled", False), ("landing_tick", 105), ("launch_east_m", 1)] if car
+                                 else [("abeam_tick", 20)]) + [("steer_ticks", 0)]:
+                    old = route[key]
+                    route[key] = bad
+                    self.assertFalse(_motion_receipt_valid(phase, manifest))
+                    route[key] = old
+                if scenario == "bisonte-ramp-full":
+                    route["full_ticks"] -= 1
+                    self.assertFalse(_motion_receipt_valid(phase, manifest))
+
     def test_both_cars_and_airship_require_verified_motion(self):
         with tempfile.TemporaryDirectory() as work:
             for name in ("bisonte-drive", "nitro-drive", "blimp-cruise"):

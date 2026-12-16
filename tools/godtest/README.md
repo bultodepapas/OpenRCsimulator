@@ -45,6 +45,11 @@ export PATH="$PWD/tools/godtest:$PATH"
 
 ```sh
 godtest list --brief
+godtest run stik-club --dry-run
+godtest run stik-club
+godtest run stik-club --camera fpv
+godtest campaign stik-club bisonte-ramp blimp-turn
+godtest run bisonte-ramp-full
 godtest graphics-standard --dry-run
 godtest graphics-standard
 godtest quick --dry-run
@@ -119,9 +124,34 @@ Options on a campaign apply to every case. `list --family` accepts `plane`,
 
 | Scenario | Activity |
 | --- | --- |
+| `stik-club` | Take off from the runway, turn right, cross the pavilion westbound and stabilize for six seconds. |
+| `bisonte-ramp` | Approach the tabletop at 4.55 m/s, release throttle on separation, settle, turn into the eastern hairpin and brake. |
+| `bisonte-ramp-full` | Stress the same approach with full throttle until separation. Inspect final damage even on a completed run. |
+| `blimp-turn` | Fly east, make a broad right turn, ease throttle on the westbound return and finish close to the pilot. |
 | `porter-pass`, `mustang-pass` | Start the Twin Porter or P-51D airborne, stabilize on the initial heading and return Home. |
 | `bisonte-drive`, `nitro-drive` | Drive forward and brake to 0.30 m/s or less. The electric Bisonte MT8 starts on the dirt circuit. The nitro Monster Car 2 starts on the flat runway. Both accept `--start track` or `--start runway`. |
 | `blimp-cruise` | Release the 5 m blimp airborne at Club Field and cruise forward with at least 1 m terrain clearance. |
+
+The new maneuvers require calm Club Field and the selected stock vehicle and start. The Stik
+turns back after reaching 110 m east of the pavilion. The pilot checks a 220 m horizontal
+radius from the pilot station, a 30–60 m crossing height and a 60 s simulation deadline.
+The report checks the pilot gates against `trajectory.csv` and plots the sampled path north up.
+
+By default the rendered Stik sequence switches between pilot, chase, FPV, a fixed elevated
+view facing south, zoomed flyby and pilot recovery. Review the ten `club-*.jpg` captures in
+`report.html`. The reducer checks draw order, framing, camera stability across the crossing
+and image hashes. A functional pass leaves occlusion, livery and surface motion for manual
+review (`club.visual=review_required` in the summary). Capture runs include synchronous image
+readback and encoding and are ineligible for performance comparisons.
+Use `--camera pilot`, `chase`, `orbit`, `closeup`, `flyby` or `fpv` to keep one view and
+disable captures. Headless runs also omit the sequence. Use `--phase loading` to stop before flight.
+
+The ramp cases count consecutive ticks with tires and hull clear, wait for upright wheel
+support and require at least 0.25 s stopped at or below 0.30 m/s. The brief reports the
+airborne interval, requested full throttle duration and damage. A disabled car fails.
+The blimp must stay within 50 m of the pilot and above 3 m datum clearance. Its path must
+show eastward travel, southward displacement and a return west. Inspect `pilot.maneuver` in
+the activity phase for the event ticks.
 
 The car and airship scenarios require at least 0.5 m forward travel and
 continuous motion at 0.35 m/s or faster for `--sample-s` simulation seconds
@@ -130,6 +160,23 @@ braking speed or minimum cruise height.
 On the dirt circuit the Nitro pilot targets 3.3 m/s on the short approach to
 the tabletop ramp. Its default runway test targets 2.0 m/s. Both require the
 same continuous-motion interval and final braking speed.
+
+### Inspect standalone native shadow pairs
+
+Use the [native pair workflow](../shadows/README.md#native-pair-admission) to produce
+`plan.json`, `runs.json` and a trusted local build of `shadow_pair_stats`.
+
+```sh
+godtest shadows /path/to/pair-directory --stats /path/to/shadow_pair_stats
+```
+
+This command rechecks the original fixed-tape observations and prints JSON without changing
+the directory. Check `status`, `exclusions`, A/B modes, channel, and each metric's
+`median_delta` (B minus A) and `unresolved` flag. A rejected pair returns 1. Buffered
+cycles require the owning collector and original streams. The result concerns standalone
+timing only. Godot shadow selection and visual correctness need separate checks.
+
+### Launch details
 
 The following examples use the Python entry point from the repository root.
 Local launches use the pinned editor. Relative `--out`, `--manifest` and

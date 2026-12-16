@@ -1,6 +1,6 @@
 # GOD TEST close passes, vehicle maneuvers and shadow checks
 
-**GOD-15 · Proposal · 16 December 2026**
+**GOD-15 · In progress · 16 December 2026**
 
 Performance tooling owns the scenarios, observations and reports. The [runtime owners](../TRACKS.md) keep their controls, physics, camera mounts and renderers. [Roadmap](../../ROADMAP.md) · [Benchmark contract](god-test.md) · [Commands available today](../../tools/godtest/README.md)
 
@@ -8,7 +8,11 @@ Performance tooling owns the scenarios, observations and reports. The [runtime o
 
 The stock Ugly Stik rolls east along Club Field, lifts off, banks right and comes back over the club. A wide shot establishes the pavilion and trees before the aircraft crosses from left to right. A closer shot holds long enough to see the moving control surfaces and landing gear. The aircraft levels out nearby and the run returns Home. A user can tell **where it flew, what was visible and what the pilot had to do** from one short report.
 
-Make this the recommended rendered introduction once it passes review. All new names and targets below are proposals. Keep the existing `quick`, `ugly-club-short`, `graphics-standard`, `performance-tour` and versioned rosters reproducible. The [long scenic tour](god-test.md#4a-planned-scenic-and-crash-tour) still requires the distant farmhouse, laps, menus and incident. A short pass earns only the gates it actually crosses.
+Make this the recommended rendered introduction once it passes review. The [tool guide](../../tools/godtest/README.md#commands) lists implemented options. Remaining names and targets below are proposals. Keep the existing `quick`, `ugly-club-short`, `graphics-standard`, `performance-tour` and versioned rosters reproducible. The [long scenic tour](god-test.md#4a-planned-scenic-and-crash-tour) still requires the distant farmhouse, laps, menus and incident. A short pass earns only the gates it actually crosses.
+
+### Initial implementation
+
+The optional Stik route starts the turn at 110 m east of the pavilion and uses one continuous intercept. A fixed elevated look keeps the aircraft and roof in the frame. Draw samples and image hashes support review. Pixel-level visibility, swept obstacle margins, repeatability and pilot acceptance remain open. The Bisonte profiles use the south tabletop and the eastern bend. The blimp makes one local turn and returns toward the station. The offline shadow reader reuses fixed-tape pair admission. Live viewer capture, buffered data and in-game shadow comparisons remain with their owners.
 
 ### Why the aircraft can disappear into the distance
 

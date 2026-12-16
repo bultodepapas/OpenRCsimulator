@@ -19,11 +19,12 @@ from render_evidence import RenderAccumulator, validate_rendering
 from gpu_coverage import validate_gpu_timing
 from graphics_evidence import validate_graphics
 from activity_evidence import activity_problems
+from club_evidence import SHOTS, club_problem
 
 REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                    for name in ("analysis.py", "catalog.py", "runner.py", "resource_coverage.py",
                                 "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py",
-                                "activity_evidence.py")}
+                                "activity_evidence.py", "club_evidence.py")}
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 
 
@@ -714,7 +715,17 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         coverage = "partial"
     if any(p.get("requested") and p.get("status") != "complete" for p in phase_records):
         coverage = "partial"
+    club_track = []
     if manifest_valid:
+        if "club_pass" in manifest["phases"] or "club_pass" in requested_manifest["phases"]:
+            problem = club_problem(directory, manifest, phase_records, club_track)
+            if rendered and manifest.get("views") == "club":
+                performance_issues.append("club captures include viewport readback and JPEG encoding")
+            if any(manifest.get(key) != requested_manifest.get(key) for key in ("views", "camera", "phases", "headless")):
+                problem = "club flight differs from requested manifest"
+            if problem:
+                problems.append(problem)
+                coverage = "partial"
         activity_issues = activity_problems(directory, manifest, requested_manifest, runtime, phase_records)
         if activity_issues:
             problems.extend(activity_issues)
@@ -820,6 +831,13 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                   targets=targets, loading=loading, resources=resources, shutdown=shutdown,
                   flight_observations=flight_observations, frame_watch=watched,
                   physics_backend=runtime.get("identity", {}).get("backend", {}), gpu=gpu, monitoring=monitoring)
+    if club_track and not problems and coverage == "complete":
+        pilot = next(p["pilot"] for p in phase_records if p["name"] == "club_pass")
+        club = pilot["club"]
+        result["club"] = dict(trajectory_samples=len(club_track), max_range_m=club["max_range_m"],
+                              overhead=club["gates"][4], saturated_updates=pilot.get("saturated_updates"),
+                              pilot_updates=pilot.get("pilot_updates"), visual="review_required" if rendered and
+                              manifest.get("views") == "club" else "not_collected")
     if write:
         write_json(directory / "report.json", result)
         def number(value):
@@ -841,6 +859,18 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                        "<th>Height above ground (m)</th><th>Maximum drift (m)</th><th>Maximum speed (m/s)</th>"
                        "</tr>" + "".join(hover_rows) + "</table><p><a href='trajectory.csv'>Sampled trajectory</a></p>")
             document = document.replace("</html>", section + "</html>")
+        if "club" in result:
+            points = " ".join(f"{e:.2f},{-n:.2f}" for _, (n, e, _) in club_track)
+            route = (f'<h2>Club pass · north up</h2><svg width="480" viewBox="-235 -120 470 270">'
+                     f'<polyline fill="none" stroke="#168998" stroke-width="2" points="{points}"/>'
+                     '<circle r="3"/><text x="7" y="3">Pilot</text>'
+                     '<circle cy="22" r="4" fill="#d35"/><text x="7" y="27">Pavilion</text></svg>'
+                     '<p><a href="trajectory.csv">Sampled trajectory</a></p>')
+            document = document.replace("</html>", route + "</html>")
+        if result.get("club", {}).get("visual") == "review_required":
+            images = "".join(f'<a href="club-{shot}.jpg"><img width="32%" src="club-{shot}.jpg" alt="{shot}"></a>'
+                             for shot in SHOTS)
+            document = document.replace("</html>", "<h2>Club pass · review required</h2>" + images + "</html>")
         activity_rows = []
         if not problems and coverage == "complete":
             for phase in phase_records:
@@ -849,6 +879,10 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                 pilot = phase["pilot"]
                 outcome = (f"Braked to {pilot['speed_mps']:.2f} m/s" if phase["name"] == "car_drive"
                            else f"Minimum clearance {pilot['min_agl_m']:.2f} m")
+                if "maneuver" in pilot and phase["name"] == "car_drive":
+                    route = pilot["maneuver"]
+                    outcome += (f", airborne {(route['landing_tick'] - route['launch_tick']) / 240:.2f} s, "
+                                f"damage {html.escape(phase['damage_stage_end'])}")
                 activity_rows.append(f"<tr><td>{html.escape(str(phase['id']))}</td>"
                                      f"<td>{pilot['motion_ticks'] / 240:.2f}</td>"
                                      f"<td>{pilot['forward_displacement_m']:.2f}</td>"

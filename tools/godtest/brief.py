@@ -178,6 +178,7 @@ def summarize(case: dict, run_dir: Path | None = None) -> dict:
             issues.append(issue)
     return {
         "format": "openrc-godtest-summary-v1",
+        **({"club": case["club"]} if "club" in case else {}),
         "passed": passed(case), "verdict": verdict(case),
         "scenario": case.get("scenario"), "aircraft": case.get("aircraft"),
         "execution": case.get("execution"), "data": case.get("data"), "coverage": case.get("coverage"),
@@ -221,10 +222,24 @@ def flight_lines(case: dict) -> list[str]:
             if name == "rotor_hover":
                 lines.append(f"{phase_id}: held {pilot['inside_hover_ticks'] / 240:.2f} sim s, height {pilot['hover_window_min_agl_m']:.2f}-{pilot['hover_window_max_agl_m']:.2f} m AGL, "
                              f"max drift {pilot['hover_window_max_horizontal_m']:.2f} m, max speed {pilot['hover_window_max_speed_mps']:.2f} m/s")
+            elif name == "car_drive" and "maneuver" in pilot:
+                route = pilot["maneuver"]
+                lines.append(f"{phase_id}: {route['id']}, airborne {(route['landing_tick']-route['launch_tick'])/240:.2f} s, "
+                             f"full throttle {route['full_ticks']/240:.2f} s, peak {pilot['peak_speed_mps']:.2f} m/s, "
+                             f"stopped at {pilot['speed_mps']:.2f} m/s, damage={phase['damage_stage_end']}")
             elif name == "car_drive":
                 lines.append(f"{phase_id}: moved for {pilot['motion_ticks'] / 240:.2f} sim s, advanced {pilot['forward_displacement_m']:.2f} m, speed after braking {pilot['speed_mps']:.2f} m/s")
+            elif name == "airship_cruise" and "maneuver" in pilot:
+                lines.append(f"{phase_id}: blimp turn and return in {pilot['motion_ticks']/240:.2f} s, "
+                             f"peak {pilot['peak_speed_mps']:.2f} m/s, minimum height {pilot['min_agl_m']:.2f} m AGL")
             elif name == "airship_cruise":
                 lines.append(f"{phase_id}: moved for {pilot['motion_ticks'] / 240:.2f} sim s, advanced {pilot['forward_displacement_m']:.2f} m, minimum height {pilot['min_agl_m']:.2f} m AGL")
+            elif name == "club_pass":
+                club = pilot["club"]
+                gate = club["gates"][4]
+                views = "review club-*.jpg" if "club_views" in phase else "no shot sequence"
+                lines.append(f"{phase_id}: max range {club['max_range_m']:.1f} m, pavilion at {gate['tick']/240:.1f} s, "
+                             f"{gate['agl_m']:.1f} m AGL, offset {gate['north_m']:+.1f} m N, {views}")
             elif name == "runway_circuit" and isinstance(pilot.get("laps"), (int, float)):
                 lines.append(f"{phase_id}: laps {pilot['laps']}")
         except (KeyError, TypeError, ValueError):
