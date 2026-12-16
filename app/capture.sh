@@ -31,7 +31,9 @@ while (($#)); do
   case "$1" in
     --group) (($# >= 2)) || { usage >&2; exit 2; }; GROUP="$2"; shift 2 ;;
     --out) (($# >= 2)) || { usage >&2; exit 2; }; OUTPUT="$2"; shift 2 ;;
-    --run-id) (($# >= 2)) && [[ "$2" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$ ]] || { usage >&2; exit 2; }; RUN_ID="$2"; shift 2 ;;
+    --run-id)
+      if (($# < 2)) || [[ ! "$2" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$ ]]; then usage >&2; exit 2; fi
+      RUN_ID="$2"; shift 2 ;;
     --help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
@@ -207,11 +209,16 @@ for lang in en es; do
     # Flight-backed Pause/Hint captures rebuild the Club field under llvmpipe.
     # The old 60 s bound expired on CI; a Linux/Xvfb pause run took 76.65 s.
     ui_timeout=60
-    if [[ "$screen" == pause || "$screen" == hint ]]; then ui_timeout=120; fi
+    ui_clock=()
+    if [[ "$screen" == pause || "$screen" == hint ]]; then
+      # One second of live flight must cover the same ticks on fast and slow hosts.
+      ui_clock=(--fixed-fps 20)
+      ui_timeout=120
+    fi
     ui_timeout=$((ui_timeout + EXTRA_TIMEOUT))
     timed "ui:$screen-$lang" "$VPY" "$HERE/tests/capture_runner.py" --out "$out" --kind ui --scene "$screen" --timeout "$ui_timeout" -- \
       xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path "$HERE" "${RENDER_ARGS[@]}" --audio-driver Dummy \
-      --script res://tests/capture_ui.gd -- --out="$out" --lang="$lang" --screen="$screen"
+      "${ui_clock[@]}" --script res://tests/capture_ui.gd -- --out="$out" --lang="$lang" --screen="$screen"
     CAPTURE_NAMES+=("${out#"$CAPTURES/"}")
   done
 done
