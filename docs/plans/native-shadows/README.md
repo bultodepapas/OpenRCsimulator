@@ -1,6 +1,6 @@
 # Native C++ shadows for OpenRC Simulator
 
-**VQ-04b-S00–S12 · Standalone experiment · Reviewed 15 December 2026**
+**VQ-04b-S00–S12 · Standalone experiment · Reviewed 16 December 2026**
 
 **One Jensen Ugly Stik can fly in a separate C++20 viewer. Product integration has not started.** The [ONE-4d producer](../../../research/one-engine/stik/README.md) owns the 240 Hz session. The viewer consumes accepted poses and draws the articulated aircraft and a flat runway on Vulkan or Metal. Flight uses hard shadows or Off. Manual 2×2 PCF runs in the [procedural shelter](../../../native/README.md#what-to-inspect).
 
@@ -31,7 +31,7 @@ The [31 work packages](work-packages.md) include **6 lab controls, 11 partial pa
 | Work | Next check | Suggested host |
 | --- | --- | --- |
 | 2.1–3.2 · Q03–Q06 | Vary the actor and field grids independently against the [moving fade](../../../native/README.md#moving-field-fade). Compare the same roof, slope, aircraft and runway IDs. Repeat with an off-camera caster. Keep the enclosing fallback through both headings. | Uranio for Vulkan, Ángela for Metal |
-| 0.2 · Flight cost | Extend the [shelter comparison](work-packages.md#direct-shelter-timing-for-02) to a [matched flight](../../../native/README.md#matched-live-incident) with shadows Off and hard. Check A/A variation, power, clocks and display under the [pair rules](qualification.md#pair-admission). | DEVIL or Uranio, then Ángela |
+| 0.2 · Flight cost | Extend the [short response trial](work-packages.md#short-flight-response-for-02) to sustained [matched flights](../../../native/README.md#matched-live-incident). Check A/A variation, power, clocks and display under the [pair rules](qualification.md#pair-admission). | DEVIL or Uranio, then Ángela |
 | 3.2a · Q03/Q19 | Freeze [part IDs and limits](qualification.md#contact-and-display-acceptance). Run the raster subsets of [L0–L2](gpu-routing.md#raster-first-on-weak-devices) in both directions. Measure missing and extra pixels, longest loss and signed gap at each lift. Change one variable per pair. Repeat after 4.1 and 5.1. | Primis for Intel. Prepare CPU references on a free build host. |
 | 1a.1–1a.3 · Q17/Q29 | Keep the [seven-frame recovery](work-packages.md#regression-coverage-for-03) as a regression test. Join physical input, final camera, lights, observed display and [interrupted replay](../../../research/one-engine/stik/README.md#recover-an-interrupted-recording) in one flight. Check [ground clearance](stik.md#first-contact-pose), [trajectories](stik.md#motion-control-for-1a2) and [late completions](../../../native/README.md#live-moving-recovery) with outstanding device work. | Ángela for display, DEVIL for Windows Vulkan validation and window output, Ángel for authorized background CPU checks |
 
@@ -41,7 +41,8 @@ While 1a is open, continue independent Stik and procedural tests. Defer fleet co
 
 | Evidence | Engineering consequence |
 | --- | --- |
-| [Offscreen shelter timing](work-packages.md#direct-shelter-timing-for-02) on the RTX 3060 Ti added 0.025 ms per view for hard shadows and a further 0.013 ms for 2×2 PCF. On the M1 the PCF result changed sign with launch order. | Keep the M1 cost unresolved. The shelter cannot predict flight performance. Measure display waits separately. |
+| [Offscreen shelter timing](work-packages.md#direct-shelter-timing-for-02) on the RTX 3060 Ti added 0.025 ms per view for hard shadows and a further 0.013 ms for 2×2 PCF. On the M1 the PCF result changed sign with launch order. | Keep the M1 shelter cost unresolved. Measure display waits separately. |
+| [Short flight response](work-packages.md#short-flight-response-for-02) on a fixed approach. Hard added 0.77 ms on RTX and 2.25 ms on M1 at 1080p in the paired median. | The interval includes host work. M1 results varied between collections. Live frame delivery and comparison with Godot remain open. |
 | [CPU suite](../../../native/README.md#cpu-test-coverage) and [producer comparison](../../../research/one-engine/stik/README.md#clocked-terminal-input) | Require both history footers and match command keys to endpoints and submissions. A strike can change the roster at the same tick. |
 | [Moving field fade](../../../native/README.md#moving-field-fade) retains aircraft shadows through two passes and 22 forced fallbacks. | The maps share a grid. Repeat with independent fits before drawing conclusions about moving cascades. |
 | [Nose tire](../../../native/README.md#nose-tire-edge-check) and [runway projection](../../../native/README.md#runway-projection) | The hard-map test passes by reproducing a known gap. CPU refinement still leaves ambiguous samples. The GPU projection handles one flat receiver at pixel centres. Q03 stays open. |
