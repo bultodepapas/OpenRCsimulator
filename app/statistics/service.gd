@@ -254,10 +254,11 @@ func _store_landing_result(result: Dictionary) -> void:
 			continue
 		var entry: Dictionary = data.sessions[index].duplicate(true)
 		var meta: Dictionary = entry.get("metadata", {})
-		var attempts: Array = meta.get("early_landing_attempts", [])
+		var attempts := StoreSchema.early_attempts(entry)
 		if attempts.size() >= 2:
 			attempts.pop_front()
-		attempts.append({config_hash = _metadata.config_hash, field_id = _metadata.field_id,
+		attempts.append({seq = _next_sequence(), aircraft_name = _aircraft_name,
+			config_hash = _metadata.config_hash, field_id = _metadata.field_id,
 			aircraft_id = _aircraft_id, setup = _metadata.landing_practice.duplicate(true), result = result.duplicate(true)})
 		meta.early_landing_attempts = attempts
 		entry.metadata = meta
@@ -712,6 +713,15 @@ func query(aircraft_id: String = "", period: String = "session") -> Dictionary:
 		result.revision = revision
 		result.available = _available and bool(result.get("available", false))
 		result.has_lifetime_history = not data.get("records", []).is_empty()
+		if period == "lifetime":
+			var targets := AircraftIdentity.related(aircraft_id)
+			var count := 0
+			for entry: Dictionary in data.get("sessions", []):
+				for attempt: Variant in StoreSchema.early_attempts(entry):
+					if aircraft_id.is_empty() or targets.has(StoreSchema.attempt_aircraft(attempt)):
+						count += 1
+			result.early_attempt_count = count
+			result.has_lifetime_history = result.has_lifetime_history or count > 0
 		result.tracking_started_utc = str(data.get("tracking_started_utc", ""))
 		result.durable_tick = _durable_tick
 		result.save_pending = _dirty or (_writer != null and _writer.pending())
@@ -777,13 +787,21 @@ func aircraft_choices() -> Array:
 	for record: Dictionary in data.get("records", []):
 		if str(record.get("kind", "")) == "gap":
 			continue
-		var stored_id := str(record.get("aircraft_id", ""))
-		var id := AircraftLabel.picker_id(stored_id)
-		if not id.is_empty() and not seen.has(id):
-			seen[id] = true
-			var fallback := str(record.get("aircraft_name", stored_id))
-			choices.append({id = id, name = AircraftLabel.display_name(id, fallback)})
+		_add_aircraft_choice(choices, seen, record)
+	for entry: Dictionary in data.get("sessions", []):
+		for attempt: Variant in StoreSchema.early_attempts(entry):
+			if attempt is Dictionary and StoreSchema._safe_id(attempt.get("aircraft_id")):
+				_add_aircraft_choice(choices, seen, attempt)
 	return choices
+
+
+func _add_aircraft_choice(choices: Array, seen: Dictionary, record: Dictionary) -> void:
+	var stored_id := str(record.get("aircraft_id", ""))
+	var id := AircraftLabel.picker_id(stored_id)
+	if not id.is_empty() and not seen.has(id):
+		seen[id] = true
+		var fallback := str(record.get("aircraft_name", stored_id))
+		choices.append({id = id, name = AircraftLabel.display_name(id, fallback)})
 
 
 func can_manage() -> bool:

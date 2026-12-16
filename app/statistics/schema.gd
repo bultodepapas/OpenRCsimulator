@@ -195,6 +195,17 @@ static func _validate_epochs(value: Variant) -> Dictionary:
 	return _result(errors.is_empty(), errors)
 
 
+## Legacy sessions may contain arbitrary optional metadata. Return the stored array
+## so deletion can remove just the matching entries from its detached candidate.
+static func early_attempts(session: Dictionary) -> Array:
+	var attempts: Variant = session.get("metadata", {}).get("early_landing_attempts", [])
+	return attempts if attempts is Array else []
+
+
+static func attempt_aircraft(attempt: Variant) -> String:
+	return str(attempt.get("aircraft_id", "")) if attempt is Dictionary else ""
+
+
 static func _validate_session(value: Variant, index: int) -> Dictionary:
 	var errors := PackedStringArray()
 	if typeof(value) != TYPE_DICTIONARY or not value.has_all(SESSION_REQUIRED):

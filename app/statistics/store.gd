@@ -8,7 +8,7 @@ const CODEC_VERSION: int = 1
 const AircraftIdentity := preload("res://statistics/aircraft_identity.gd")
 
 const FENCE_FORMAT: String = "openrc-flight-statistics-deletion-fence"
-const FENCE_VERSION: int = 1
+const FENCE_VERSION: int = 2
 const SNAPSHOT_MAGIC: String = "ORFSNP01"
 const FENCE_MAGIC: String = "ORFDNC01"
 const FRAME_HEADER_BYTES: int = 40
@@ -244,6 +244,14 @@ func delete_history(aircraft_id: String = "") -> bool:
 			else:
 				candidate_records.append(record.duplicate(true))
 		candidate.records = candidate_records
+		for session: Dictionary in candidate.sessions:
+			var attempts: Array = _schema.early_attempts(session)
+			for i in range(attempts.size() - 1, -1, -1):
+				if targets.has(_schema.attempt_aircraft(attempts[i])):
+					removed_any = true
+					attempts.remove_at(i)
+					if attempts.is_empty():
+						session.metadata.erase("early_landing_attempts")
 		if not removed_any:
 			note = "No retained statistics records match this aircraft."
 			return _delete_result("completed", true)
@@ -266,21 +274,27 @@ func delete_history(aircraft_id: String = "") -> bool:
 		return _delete_result("refused", false)
 	if _interrupt("after_delete_prepare_write"):
 		return _delete_result("refused", false)
-	var prepared_readback: Dictionary = _read_snapshot_file(prepared_path)
-	if not bool(prepared_readback.get("ok", false)) or not _snapshot_satisfies_deletion(prepared_readback.data, targets, int(data.sequence)) \
-			or not _same_snapshot(prepared_readback.data, candidate):
-		note = "Prepared survivor history failed validation; previous statistics remain usable."
-		return _delete_result("refused", false)
-	if _interrupt("after_delete_prepare_readback"):
-		return _delete_result("refused", false)
+	# Only the newest receipt is authoritative. Keep prior cutoffs across aircraft
+	# deletions until a pilot deletion covers all of them.
+	var cutoffs: Dictionary = {} if aircraft_id.is_empty() else _fence.get("cutoffs", {}).duplicate()
+	for target: String in targets:
+		cutoffs[target] = int(data.sequence)
 	var receipt: Dictionary = {
 		"revision": _next_fence_revision(),
 		"required_generation": next_generation,
 		"cutoff_sequence": int(data.sequence),
 		"operation_id": _schema.new_id(),
 		"targets": targets,
+		"cutoffs": cutoffs,
 		"phase": "committed",
 	}
+	var prepared_readback: Dictionary = _read_snapshot_file(prepared_path)
+	if not bool(prepared_readback.get("ok", false)) or not _snapshot_satisfies_fence(prepared_readback.data, receipt) \
+			or not _same_snapshot(prepared_readback.data, candidate):
+		note = "Prepared survivor history failed validation; previous statistics remain usable."
+		return _delete_result("refused", false)
+	if _interrupt("after_delete_prepare_readback"):
+		return _delete_result("refused", false)
 	if not _write_fence(receipt):
 		note = "Deletion fence could not be committed; previous statistics remain usable."
 		return _delete_result("refused", false)
@@ -504,11 +518,13 @@ func _read_fence_file(path: String) -> Dictionary:
 		return {"ok": false, "error": "receipt envelope is invalid"}
 	if typeof(wrapper.version) == TYPE_INT and int(wrapper.version) > FENCE_VERSION:
 		return {"ok": false, "future": true}
-	if wrapper.format != FENCE_FORMAT or typeof(wrapper.version) != TYPE_INT or int(wrapper.version) != FENCE_VERSION or typeof(wrapper.receipt) != TYPE_DICTIONARY:
+	if wrapper.format != FENCE_FORMAT or typeof(wrapper.version) != TYPE_INT or int(wrapper.version) not in [1, FENCE_VERSION] or typeof(wrapper.receipt) != TYPE_DICTIONARY:
 		return {"ok": false, "error": "receipt format is unsupported"}
 	var receipt: Dictionary = _schema.canonicalize(wrapper.receipt)
 	if str(wrapper.checksum_sha256) != _sha256(var_to_bytes(receipt)):
 		return {"ok": false, "error": "receipt checksum does not match"}
+	if receipt.has("cutoffs") != (wrapper.version == FENCE_VERSION):
+		return {"ok": false, "error": "receipt fields disagree with version"}
 	var validation: Dictionary = _validate_fence_receipt(receipt)
 	if not bool(validation.ok):
 		return {"ok": false, "error": "; ".join(validation.errors)}
@@ -518,6 +534,8 @@ func _read_fence_file(path: String) -> Dictionary:
 func _validate_fence_receipt(receipt: Dictionary) -> Dictionary:
 	var errors := PackedStringArray()
 	var allowed: PackedStringArray = ["revision", "required_generation", "cutoff_sequence", "operation_id", "targets", "phase"]
+	if receipt.has("cutoffs"):
+		allowed.append("cutoffs")
 	if receipt.size() != allowed.size() or not receipt.has_all(allowed):
 		errors.append("Deletion receipt fields are invalid.")
 		return {"ok": false, "errors": errors}
@@ -539,6 +557,18 @@ func _validate_fence_receipt(receipt: Dictionary) -> Dictionary:
 			target_ids[str(target)] = true
 		if receipt.targets.has("*") and receipt.targets.size() != 1:
 			errors.append("Full-history deletion cannot mix target IDs.")
+	if errors.is_empty() and receipt.has("cutoffs"):
+		if not receipt.cutoffs is Dictionary:
+			errors.append("Deletion cutoffs are invalid.")
+		else:
+			for id: Variant in receipt.cutoffs:
+				if (id != "*" and not _schema._safe_id(id)) or not _schema._bounded_integer(receipt.cutoffs[id], 0, receipt.cutoff_sequence):
+					errors.append("Deletion cutoff entry is invalid.")
+					break
+			for target: String in receipt.targets:
+				if receipt.cutoffs.get(target) != receipt.cutoff_sequence:
+					errors.append("Deletion target cutoff is missing.")
+					break
 	if typeof(receipt.phase) != TYPE_STRING or str(receipt.phase) not in ["committed", "purge_complete"]:
 		errors.append("Deletion receipt phase is invalid.")
 	return {"ok": errors.is_empty(), "errors": errors}
@@ -616,25 +646,23 @@ func _newest_fence_safe_snapshot(entries: Array, receipt: Dictionary) -> Diction
 func _snapshot_satisfies_fence(snapshot: Dictionary, receipt: Dictionary) -> bool:
 	if int(snapshot.get("generation", -1)) < int(receipt.get("required_generation", 0)):
 		return false
-	var targets: Array = receipt.get("targets", [])
-	var all_history: bool = targets.has("*")
-	var cutoff: int = int(receipt.get("cutoff_sequence", -1))
-	for record_value: Variant in snapshot.get("records", []):
-		if typeof(record_value) != TYPE_DICTIONARY:
+	# A v1 receipt only fenced records. Its verified slots can legitimately still
+	# contain unsequenced lessons. Preserve that contract during legacy recovery.
+	var cutoffs: Dictionary = receipt.get("cutoffs", {})
+	if not receipt.has("cutoffs"):
+		for target: String in receipt.targets:
+			cutoffs[target] = int(receipt.cutoff_sequence)
+	var all_cutoff := int(cutoffs.get("*", -1))
+	for record: Dictionary in snapshot.get("records", []):
+		if record.kind != "gap" and int(record.seq) <= maxi(all_cutoff, int(cutoffs.get(record.aircraft_id, -1))):
 			return false
-		var record: Dictionary = record_value
-		if int(record.get("seq", _schema.MAX_SEQUENCE)) > cutoff or str(record.get("kind", "")) == "gap":
-			continue
-		if all_history or targets.has(str(record.get("aircraft_id", ""))):
-			return false
-	return true
-
-
-func _snapshot_satisfies_deletion(snapshot: Dictionary, targets: Array, cutoff: int) -> bool:
-	for record_value: Variant in snapshot.get("records", []):
-		var record: Dictionary = record_value
-		if int(record.seq) <= cutoff and (targets.has("*") or targets.has(str(record.aircraft_id))) and str(record.kind) != "gap":
-			return false
+	if receipt.has("cutoffs"):
+		for session: Dictionary in snapshot.get("sessions", []):
+			for attempt: Variant in _schema.early_attempts(session):
+				var cutoff := maxi(all_cutoff, int(cutoffs.get(_schema.attempt_aircraft(attempt), -1)))
+				if cutoff >= 0 and (not attempt is Dictionary or not _schema._bounded_integer(
+						attempt.get("seq"), cutoff + 1, int(snapshot.sequence))):
+					return false
 	return true
 
 
@@ -733,7 +761,7 @@ func _write_fence(receipt: Dictionary) -> bool:
 	var canonical: Dictionary = _schema.canonicalize(receipt)
 	var wrapper: Dictionary = {
 		"format": FENCE_FORMAT,
-		"version": FENCE_VERSION,
+		"version": FENCE_VERSION if receipt.has("cutoffs") else 1,
 		"checksum_sha256": _sha256(var_to_bytes(canonical)),
 		"receipt": canonical,
 	}

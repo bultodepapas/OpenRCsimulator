@@ -165,6 +165,7 @@ func real_committed_delete() -> void:
 	fixture.sessions = [{id = "fixture-session", opened_utc = "2026-11-07T09:00:00", closed_utc = "", status = "open"}]
 	fixture.current_session = "fixture-session"
 	fixture.records = [fixture_flight("flight-a", 1, "stock:a"), fixture_flight("flight-b", 3, "stock:b")]
+	fixture.sessions[0].metadata = {early_landing_attempts = [{aircraft_id = "stock:a"}, {aircraft_id = "stock:b"}]}
 	fixture.sequence = 4
 	fixture.clean_exit = false
 	check("real deletion UI fixture validates and commits", Schema.validate(fixture).ok and service.store.commit(fixture))
@@ -179,6 +180,8 @@ func real_committed_delete() -> void:
 	screen.call("_open_delete", "stock:a")
 	await settle()
 	var dialog: ConfirmationDialog = screen.get("_active_dialog")
+	var preview: String = dialog.get("preview_label").text
+	check("preview includes only the selected aircraft's interrupted lesson", preview.contains("Remove 2 records") and preview.contains("Interrupted lessons: 1"))
 	dialog.get("scope_check").button_pressed = true
 	service.store.interruption_hook = func(stage: String) -> bool: return stage == "after_deletion_fence_publish"
 	dialog.call("_on_confirmed")

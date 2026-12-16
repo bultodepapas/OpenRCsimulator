@@ -15416,3 +15416,6 @@ msgstr "Die Einstellungen wurden in einer anderen Sitzung geändert. Starte den 
 
 msgid "Unsaved report · Retry and view"
 msgstr "Ungespeicherter Bericht · Erneut speichern und anzeigen"
+
+msgid "Interrupted lessons: %d"
+msgstr "Unterbrochene Lektionen: %d"

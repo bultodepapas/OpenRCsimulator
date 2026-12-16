@@ -14471,3 +14471,6 @@ msgstr "设置已在其他会话中更改。请重启模拟器并重新应用更
 
 msgid "Unsaved report · Retry and view"
 msgstr "报告未保存 · 重试并查看"
+
+msgid "Interrupted lessons: %d"
+msgstr "中断的课程：%d"

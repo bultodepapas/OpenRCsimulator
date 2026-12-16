@@ -254,6 +254,8 @@ func _test_alias_delete_stage(schema: Script, store_script: Script, reducer: Scr
 	fixture.records[2].aircraft_id = "stock:moonrunner-x99"
 	fixture.records.append(_flight("bare-wing-flight", 8, 9, "session-delete", "skywalker-x8", "MoonRunner X99", "completed", 13.0, 1, 0, 0, 0, 25.0, 23.0))
 	fixture.sequence = 9
+	fixture.sessions[0].metadata = {early_landing_attempts = [
+		{aircraft_id = "stock:skywalker-x8"}, {aircraft_id = "skywalker-x8"}]}
 	_check("alias deletion fixture commits", store.commit(fixture), store.note)
 	var before_bare: Dictionary = reducer.query(store.data, "moonrunner-x99", "lifetime")
 	var before_b: Dictionary = reducer.query(store.data, "stock:b", "lifetime")
@@ -264,6 +266,7 @@ func _test_alias_delete_stage(schema: Script, store_script: Script, reducer: Scr
 	var recovered: RefCounted = store_script.new()
 	_check("alias deletion recovers", recovered.open(root_uri), recovered.note)
 	_check("fence names both historical identities", recovered._fence.targets.has("stock:skywalker-x8") and recovered._fence.targets.has("stock:moonrunner-x99"))
+	_check("only the bare lesson survives recovery", recovered.data.sessions[0].metadata.early_landing_attempts == [{aircraft_id = "skywalker-x8"}])
 	_check("both aliases remain deleted on recovery", reducer.query(recovered.data, "stock:moonrunner-x99", "lifetime").history_count == 0 and reducer.query(recovered.data, "stock:skywalker-x8", "lifetime").history_count == 0)
 	_check("unrelated history is preserved", reducer.query(recovered.data, "stock:b", "lifetime") == before_b)
 	_check("bare namespace survives prefixed deletion and recovery", before_bare.started == 1 and reducer.query(recovered.data, "moonrunner-x99", "lifetime") == before_bare)

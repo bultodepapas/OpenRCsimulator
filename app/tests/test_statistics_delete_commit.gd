@@ -289,7 +289,55 @@ func _cleanup_fixture(uri: String) -> void:
   if DirAccess.remove_absolute(path.path_join(name))!=OK: check("fixture file cleanup",false,name)
  directory=null
  if DirAccess.remove_absolute(path)!=OK: check("fixture directory cleanup",false,path)
+func _legacy_lessons() -> void:
+ for phase: String in ["committed","purge_complete"]:
+  var s: Node=make_service("legacy-"+phase)
+  var uri: String=s.store._root_uri
+  var saved: Dictionary=s.data.duplicate(true)
+  saved.sessions[0].metadata={early_landing_attempts=[{aircraft_id="stock:c"}]}
+  check("pre-fix lesson saved",s.store.commit(saved))
+  var receipt: Dictionary={revision=1,required_generation=s.store.data.generation,cutoff_sequence=saved.sequence,operation_id="legacy-id",targets=["stock:c"],phase=phase}
+  check("v1 receipt written",s.store._write_fence(receipt))
+  s.store.close()
+  check("v1 receipt reopens with old metadata",s.store.open(uri) and s.store.writable and not s.store._fence.has("cutoffs") and s.store.data.sessions[0].has("metadata"),s.store.note)
+  s.data=s.store.data.duplicate(true)
+  check("renewing a legacy deletion purges retained lessons",s.delete_history("stock:c") and not s.data.sessions[0].metadata.has("early_landing_attempts"))
+  s.close()
+  s.free()
+func _early_lessons() -> void:
+ var s: Node=make_service("lessons")
+ var old: Dictionary={aircraft_id="stock:c",field_id="club",result={tick=0}}
+ var keep: Dictionary={aircraft_id="stock:b",field_id="club",result={tick=100}}
+ s.data.sessions[0].metadata={early_landing_attempts=[old,keep],other="unchanged"}
+ s.data.sessions.append({id="past",opened_utc="2026-11-06T09:00:00",closed_utc="2026-11-06T10:00:00",status="closed",metadata={early_landing_attempts=[old]}})
+ check("sessions with legacy lessons saved",s.store.commit(s.data),s.store.note)
+ s.data=s.store.data.duplicate(true)
+ var ids: Array=s.aircraft_choices().map(func(x: Dictionary) -> String: return x.id)
+ check("attempt-only aircraft selectable",ids.has("stock:c"))
+ check("preview counts every interrupted lesson",s.query("stock:c","lifetime").get("early_attempt_count")==2 and s.query("","lifetime").get("early_attempt_count")==3)
+ check("attempt-only deletion works",s.delete_history("stock:c"),s.note)
+ for slot: String in [Store.SLOT_A,Store.SLOT_B]:
+  var saved: Dictionary=s.store._read_snapshot_file(s.store._root_path.path_join(slot))
+  check("both slots preserve unrelated lessons only",saved.get("ok",false) and saved.data.sessions[0].get("metadata",{})=={early_landing_attempts=[keep],other="unchanged"} and not saved.data.sessions[1].get("metadata",{}).has("early_landing_attempts"))
+ check("second aircraft deletion works",s.delete_history("stock:b"),s.note)
+ var stale: Dictionary=s.data.duplicate(true)
+ stale.sessions[0].metadata.early_landing_attempts=[old]
+ check("later deletion cannot resurrect the first lesson",not s.store.commit(stale))
+ s._aircraft_id="stock:c"
+ s._aircraft_name="C"
+ s._metadata={config_hash="new",field_id="club",landing_practice={direction="east"}}
+ s._store_landing_result({tick=25})
+ check("new lesson saves beyond both fences",s.store.commit(s.data),s.store.note)
+ var uri: String=s.store._root_uri
+ s.store.close()
+ check("new lesson reopens",s.store.open(uri) and s.store.data.sessions[0].metadata.early_landing_attempts.size()==1 and s.store.data.sessions[0].metadata.early_landing_attempts[0].result.tick==25,s.store.note)
+ s.data=s.store.data.duplicate(true)
+ check("pilot removal includes saved lessons",s.delete_history() and s.data.sessions.is_empty())
+ s.close()
+ s.free()
 func _run() -> void:
+ _early_lessons()
+ _legacy_lessons()
  for stage: String in ["after_delete_prepare_write","after_delete_prepare_readback"]: stage_case(stage,true,"refused")
  for stage: String in ["after_deletion_fence_publish","after_delete_first_snapshot_publish","after_delete_second_snapshot_publish","before_delete_purge","after_delete_purge"]: stage_case(stage,false,"committed_pending")
  stage_case("after_deletion_fence_complete",false,"completed")

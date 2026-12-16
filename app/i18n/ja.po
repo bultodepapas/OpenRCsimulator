@@ -14522,3 +14522,6 @@ msgstr "別のセッションで設定が変更されました。シミュレー
 
 msgid "Unsaved report · Retry and view"
 msgstr "未保存のレポートを再保存して表示"
+
+msgid "Interrupted lessons: %d"
+msgstr "中断したレッスン：%d"

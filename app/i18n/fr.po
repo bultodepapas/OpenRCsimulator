@@ -15443,3 +15443,6 @@ msgstr "Les réglages ont changé dans une autre session. Redémarrez le simulat
 
 msgid "Unsaved report · Retry and view"
 msgstr "Rapport non enregistré · Réessayer et voir"
+
+msgid "Interrupted lessons: %d"
+msgstr "Leçons interrompues : %d"

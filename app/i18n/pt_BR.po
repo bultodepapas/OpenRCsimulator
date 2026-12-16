@@ -15310,3 +15310,6 @@ msgstr "As configurações foram alteradas em outra sessão. Reinicie o simulado
 
 msgid "Unsaved report · Retry and view"
 msgstr "Relatório não salvo · Tentar salvar e ver"
+
+msgid "Interrupted lessons: %d"
+msgstr "Lições interrompidas: %d"

@@ -103,6 +103,9 @@ func _refresh_text() -> void:
 		])
 		if include_gaps and int(types.gap) > 0:
 			breakdown_parts.append(_typed_count(types.gap, "coverage gap", "coverage gaps"))
+		var lessons := _count(_preview.get("early_attempt_count", 0))
+		if lessons > 0:
+			breakdown_parts.append(tr("Interrupted lessons: %d") % lessons)
 		var breakdown := " · ".join(breakdown_parts)
 		var other_records := maxi(0, records - types.flight - types.crash - types.restart)
 		if include_gaps:
@@ -111,7 +114,7 @@ func _refresh_text() -> void:
 			breakdown += " · " + _typed_count(other_records, "other record", "other records")
 		var span := _date_span(_preview)
 		var text := tr("Remove %d records for %s (%s), covering %s, with %s airborne time.") \
-			% [records, target, breakdown, span, _duration(float(_preview.get("airborne_seconds", 0.0)))]
+			% [records + lessons, target, breakdown, span, _duration(float(_preview.get("airborne_seconds", 0.0)))]
 		text += "\n" + tr("This cannot be undone. Preferences, aircraft, Workshop builds, controller profiles and flight recordings stay in place.")
 		preview_label.text = text
 	else:

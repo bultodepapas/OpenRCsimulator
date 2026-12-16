@@ -15272,3 +15272,6 @@ msgstr "Настройки изменены в другом сеансе. Пер
 
 msgid "Unsaved report · Retry and view"
 msgstr "Отчёт не сохранён · Повторить и открыть"
+
+msgid "Interrupted lessons: %d"
+msgstr "Прерванные уроки: %d"
