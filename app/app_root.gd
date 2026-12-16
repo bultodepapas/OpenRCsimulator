@@ -4436,8 +4436,10 @@ func open_workshop(from: Control = null) -> void:
 	var weather: Dictionary = flight.weather_config if flight != null else preferences.get("weather_config", WeatherSettings.defaults())
 	var lighting: Dictionary = flight.lighting_config if flight != null else preferences.get("lighting_config", TimeOfDay.defaults())
 	var field_name := _flight_field_name(flight) if flight != null else str(Landscapes.entry(landscape_id).get("name", landscape_id))
+	var light := TimeOfDay.format_time(int(lighting.local_seconds)) if lighting.get("mode") == "astronomical" \
+		else tr(Conditions.HOME_LABELS.get(Conditions.session_preset, "Day"))
 	editor.set("trial_conditions", tr("Trial field: %s") % field_name + "\n" + tr("Wind: %s") % WeatherSettings.summary(weather)
-		+ "\n" + tr("Light: %s") % TimeOfDay.format_time(int(lighting.get("local_seconds", 43200)))
+		+ "\n" + tr("Light: %s") % light
 		+ "\n" + tr("Full fuel · normal control rates · current controller"))
 	editor.set("initial_page", _last_workshop_page)
 	editor.tree_exiting.connect(func() -> void: _last_workshop_page = str(editor.call("current_page")))

@@ -119,6 +119,18 @@ func _untouched_coordinates_keep_float64() -> void:
 	_check("quick choices activate the Home preset while retaining the custom site on disk",
 		quick.time_of_day == "night_dark" and quick.lighting_config.mode == "legacy"
 		and quick.lighting_config.location_name == lighting.location_name)
+	app.open_workshop()
+	await ui.settle()
+	_check("Workshop identifies the active light instead of the inactive site's clock",
+		app.screens.is_top("workshop") and app.screens.top().trial_conditions.contains(tr(Conditions.HOME_LABELS.night_dark)))
+	app.close_workshop()
+	await ui.settle()
+	app.start_flight()
+	await ui.settle()
+	_check("quick night still lights the flight with a stored site", app.flight != null
+		and not Atmosphere.state.is_empty() and Atmosphere.state.sun_elevation_deg < -6.0)
+	app.end_flight()
+	await ui.settle()
 	await _open_weather(app)
 	controls = app.weather_dialog.time_of_day_controls
 	controls.mode_picker.select(1)
