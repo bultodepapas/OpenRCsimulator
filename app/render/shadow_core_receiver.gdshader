@@ -16,6 +16,7 @@ uniform vec3 field_origin;
 uniform float range_m = 300.0;
 uniform bool soft_field = true;
 uniform float field_opacity = 0.0;
+uniform float field_bias = 0.065;
 
 uniform float grass_radius = 10.0;
 uniform sampler2D grass_map : repeat_disable, filter_nearest;
@@ -91,7 +92,7 @@ void fragment() {
 	}
 	if (field_opacity > shade) {
 		shade = max(shade, field_opacity * coverage(field_map, vec4(offset + (eye - field_origin), 1.0),
-			field_u, field_v, field_z, 0.065, soft_field));
+			field_u, field_v, field_z, field_bias, soft_field));
 	}
 	if (grass_opacity > shade && distance_m < grass_radius) {
 		float blend = 1.0 - smoothstep(0.75 * grass_radius, grass_radius, distance_m);

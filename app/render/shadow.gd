@@ -25,7 +25,7 @@ static var _silhouette_bytes := PackedByteArray()
 class _CuePolicy:
 	extends Node
 	var carrier: MeshInstance3D
-	var flight_aircraft := false
+	var allow_depth := false
 	var track_planar_camera := false
 	var shadow_api: Script
 	var last_update: Array = []
@@ -100,7 +100,7 @@ class _CuePolicy:
 			apply_shadow_policy()
 
 
-static func create(parent: Node3D, cue_override: String = "auto", flight_aircraft := false,
+static func create(parent: Node3D, cue_override: String = "auto", allow_depth := false,
 		track_planar_camera := false) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = "AircraftShadow" # a stable path for tools and reports
@@ -121,7 +121,7 @@ static func create(parent: Node3D, cue_override: String = "auto", flight_aircraf
 	var policy := _CuePolicy.new()
 	policy.name = "ShadowCuePolicy"
 	policy.carrier = m
-	policy.flight_aircraft = flight_aircraft
+	policy.allow_depth = allow_depth
 	policy.track_planar_camera = track_planar_camera
 	policy.shadow_api = load("res://render/shadow.gd")
 	m.set_meta("shadow_cue_policy", policy)
@@ -200,7 +200,7 @@ static func _install_shape(shadow: MeshInstance3D, model: Node3D, shape: Diction
 	projected.track_planar_camera = policy != null and policy.track_planar_camera
 	shadow.add_child(projected)
 	projected.setup(model, shape)
-	if policy != null and policy.flight_aircraft:
+	if policy != null and policy.allow_depth:
 		projected.process_priority = 99
 		projected.set_process(true)
 	# A source visibility change must never replay an unqualified request after bind.
@@ -283,7 +283,7 @@ static func update(shadow: MeshInstance3D, b: Basis, pos: Vector3, span: float, 
 	var height := pos.y - ground
 	# SA-02: beside a casting native sun the Sun cue yields to it; the Vertical aid is a declared aid and stays.
 	var handoff := native_handoff(shadow) if enabled and cue != "vertical" else 1.0
-	var depth_shadow := policy != null and policy.flight_aircraft and cue != "vertical" and ShadowSettings.shadow_core_enabled()
+	var depth_shadow := policy != null and policy.allow_depth and cue != "vertical" and ShadowSettings.shadow_core_enabled()
 	var density := float(Spec.SHADOW.alpha_low) if depth_shadow else alpha(height)
 	var opacity := density * clampf(strength, 0.0, 1.0) * handoff if enabled else 0.0
 	(shadow.material_override as StandardMaterial3D).albedo_color.a = opacity

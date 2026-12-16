@@ -209,7 +209,7 @@ func finish_construction() -> void:
 	_world.field = get_node_or_null("Field")
 	_environment = _world.environment
 
-	_shadow = Shadow.create(self)
+	_shadow = Shadow.create(self, "auto", true) # The selected model can use the same depth pass as flight.
 	requested_livery = livery
 	show_aircraft(aircraft, livery)
 	camera = Camera3D.new()

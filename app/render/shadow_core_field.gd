@@ -1,4 +1,4 @@
-## Club flight only. Reuse local meshes and instance buffers in one cached depth
+## Reuse local meshes and instance buffers in one cached scenery depth
 ## pass. Keep the aircraft fit independent of the much larger scenery bounds.
 extends Node
 
@@ -25,6 +25,7 @@ var _rows := PackedVector4Array()
 var _opacity := 0.0
 var _screen: ShaderMaterial
 var _fixtures: Dictionary = {}
+var _bias := 0.065
 var _fit_area := AREA
 var _bounds := AREA
 var _pending_draw := false
@@ -60,17 +61,32 @@ static func _local_mesh(source: MeshInstance3D) -> bool:
 
 
 func setup(scenery: Node3D, carrier: MeshInstance3D, options: Dictionary) -> void:
+	_setup_map(scenery, carrier, options, options.field)
+	detail = Detail.new()
+	add_child(detail)
+	detail.setup(scenery.get_parent(), carrier.get_parent(), profile)
+	detail.add_flag(scenery.get_meta("flag_cues", []))
+	_collect()
+
+
+# The Home bench, including the equipment, is one opaque surface. Fit its
+# local bounds, rotate its vertices once and keep the translation receiver-relative.
+func setup_prop(prop: MeshInstance3D, carrier: MeshInstance3D, options: Dictionary) -> void:
+	_bias = 0.0015
+	_setup_map(prop, carrier, options, options.player)
+	_fit_area = prop.mesh.get_aabb()
+	_proxy(prop, prop.mesh, Transform3D(prop.global_basis, Vector3.ZERO))
+	_bounds = _fit_area
+
+
+func _setup_map(scenery: Node3D, carrier: MeshInstance3D, options: Dictionary, pixels: int) -> void:
 	profile = options
 	process_mode = Node.PROCESS_MODE_ALWAYS # a paused preview may still move its camera
 	process_priority = 101 # after the camera and detail maps
 	name = "ShadowCoreField"
 	_scenery = scenery
 	_carrier = carrier
-	viewport = Core.depth_viewport(self, profile.field)
-	detail = Detail.new()
-	add_child(detail)
-	detail.setup(scenery.get_parent(), carrier.get_parent(), profile)
-	detail.add_flag(scenery.get_meta("flag_cues", []))
+	viewport = Core.depth_viewport(self, pixels)
 	receiver = MeshInstance3D.new()
 	receiver.top_level = true
 	receiver.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -80,7 +96,6 @@ func setup(scenery: Node3D, carrier: MeshInstance3D, options: Dictionary) -> voi
 	var projector := carrier.get_node_or_null("ProjectedShadow")
 	if projector != null and projector.shadow_core != null:
 		bind_aircraft(projector.receiver)
-	_collect()
 
 
 func _exit_tree() -> void:
@@ -119,6 +134,7 @@ func _sync_receiver() -> void:
 	_screen = screen
 	Core.configure_screen(screen, profile)
 	screen.set_shader_parameter("field_map", viewport.get_texture())
+	screen.set_shader_parameter("field_bias", _bias)
 	screen.set_shader_parameter("field_origin", _scenery.global_position)
 	screen.set_shader_parameter("field_u", _rows[0])
 	screen.set_shader_parameter("field_v", _rows[1])
@@ -141,7 +157,8 @@ func reuse_maps(options: Dictionary) -> bool:
 
 
 func update(direction: Vector3, opacity: float) -> bool:
-	var rows := _fit.fit(_scenery.global_transform, _fit_area, direction, profile.field)
+	# Snap and reserve filter taps on the actual grid, including smaller Home maps.
+	var rows := _fit.fit(_scenery.global_transform, _fit_area, direction, viewport.size.x)
 	if rows.size() != 3 or _materials.is_empty():
 		return false
 	_sun = direction

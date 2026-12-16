@@ -9,6 +9,7 @@ const FieldLoader := preload("res://data/field_loader.gd")
 const Driver := preload("res://tests/ui_driver.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
+const Settings := preload("res://render/shadow_settings.gd")
 const PREFS := "user://test_home_showcase.cfg"
 
 class Shell extends "res://app_root.gd":
@@ -166,6 +167,7 @@ func run() -> void:
 	var prefs: Dictionary = Preferences.DEFAULTS.duplicate(true)
 	prefs.first_flight_hint_seen = true
 	prefs.check_updates = false
+	prefs.time_of_day = "day"
 	check(Preferences.save_to(PREFS, prefs) == OK, "isolated profile")
 	var app := Shell.new()
 	app.preferences_path = PREFS
@@ -183,6 +185,9 @@ func run() -> void:
 	check(no_damage, "no destructible cell copies")
 	var parked: Transform3D = scene.airplane.root.transform
 	check(on_bench(scene), "Stik wheels sit on the tabletop")
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out=") and DisplayServer.get_name() != "headless":
+			await shadow_views(app, arg.trim_prefix("--out="))
 	var top: Mesh = scene._bench.mesh
 	for i in 60: app._tick_home_showcase(1.0 / 60.0)
 	check(not orbit.moving and orbit.phase == 0.0, "opening dwell")
@@ -237,14 +242,108 @@ func run() -> void:
 	check(absf(angle_difference(atan2(forward.x, -forward.z), bearing)) < 0.002, "lake bearing from pits")
 	check(fits(scene.camera, parked, scene._presentation.bounds, app.home.showcase_area()), "Stik fits beside controls")
 	check(top == scene._bench.mesh and on_bench(scene), "one mesh through orbit, panels and inspection")
+	var bench: Bench = scene._bench
+	var projector: Node = scene._shadow.get_node("ProjectedShadow")
+	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "high"})
+	await driver.settle()
+	check(bench._core != null and projector.shadow_core != null and projector.receiver.visible
+		and not bench._core.receiver.visible and not bench._shade.visible
+		and bench._finish.get_shader_parameter("shadow_strength") == 0.0, "one shared screen, no planar table shade")
+	var depth := bench._core
+	var draws: int = projector.redraw_count
+	orbit.seek(42.0)
+	app._tick_home_showcase(0.02)
+	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "high", shadow_softness = "hard"})
+	check(bench._core == depth and projector.redraw_count == draws, "orbit and filtering reuse both maps")
+	Settings.apply({shadow_technique = "shadowcore", shadow_aircraft_cue = "off"})
+	check(not projector.receiver.visible and bench._core.receiver.visible, "aircraft cue off leaves the bench")
+	Settings.apply({shadow_technique = "shadowcore", shadow_aircraft_cue = "vertical"})
+	check(projector.shadow_core == null and bench._core.receiver.visible and not bench._shade.visible
+		and bench._finish.get_shader_parameter("shadow_strength") > 0.0, "vertical aid with depth table")
+	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "low"})
+	check(bench._core.viewport.size.x == 512 and projector.viewport.size.x == 512, "low map budget")
+	check(bench._core._rows == bench._core._fit.fit(bench.global_transform, bench.mesh.get_aabb(), bench._sun, 512),
+		"bench fit matches the allocated grid")
 	check(scene.show_aircraft("openrc-fpv5-x1") and not scene._bench.visible
 		and scene.airplane.root.position.y < Bench.HEIGHT and scene.camera.position.z < -9.0, "quad returns to ground without the bench")
+	check(bench._core == null and not scene._shadow.has_meta("club_shadow_map"), "ground preview releases table depth")
 	check(scene.show_aircraft("xcell-60-research") and on_bench(scene), "helicopter skids fit the worktop")
+	await driver.settle()
+	check(bench._core != null and bench._core._copies[bench][0].mesh == bench.mesh
+		and not bench._core.receiver.visible, "helicopter binds the resized table")
 	check(scene.show_aircraft(app.home.selected_id(), paint) and on_bench(scene)
 		and scene.airplane.root.transform.is_equal_approx(parked), "return restores seating without accumulating height")
+	var parent := scene.get_parent()
+	parent.remove_child(scene)
+	check(bench._core == null and not scene._shadow.has_meta("club_shadow_map"), "detached Home releases bench depth")
+	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "high"})
+	parent.add_child(scene)
+	await driver.settle()
+	check(bench._core != null and bench._core.viewport.size.x == 1024 and not bench._core.receiver.visible
+		and bench._core._aircraft == scene._shadow.get_node("ProjectedShadow").receiver,
+		"retained Home rebinds both maps at the new quality")
+	Settings.apply({shadow_technique = "off"})
+	check(bench._core == null and not bench._shade.visible and not scene._shadow.get_node("ProjectedShadow").receiver.visible,
+		"global off retires both shadows")
+	Settings.apply({shadow_technique = "projected"})
+	check(bench._shade.visible and bench._finish.get_shader_parameter("shadow_strength") > 0.0,
+		"projected restores the original table and deck")
+	Settings.apply({})
 	await driver.close_app(app)
 	for suffix in ["", ".display", ".controllers", ".legacy_rc"]:
 		var path := ProjectSettings.globalize_path(PREFS + suffix)
 		if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
 	print("Home showcase: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func capture(out: String, label: String) -> Image:
+	for frame in 5:
+		await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	check(image.save_png(out.path_join(label + ".png")) == OK, "capture " + label)
+	return image
+
+
+func shadow_views(app: Node, out: String) -> void:
+	var scene: Node3D = app.home_scene
+	var bench: Bench = scene._bench
+	var camera: Camera3D = scene.camera
+	var pose := camera.transform
+	var fov := camera.fov
+	app.set_process(false)
+	await capture(out, "automatic")
+	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "high"})
+	await capture(out, "menu")
+	var projector: Node = scene._shadow.get_node("ProjectedShadow")
+	var native: bool = projector.shadow_core.native_fit()
+	print("Home ShadowCore native=", native)
+	check(native or not OS.get_cmdline_user_args().has("--require-native"), "Home C++ fit")
+	app.home.hide()
+	var screen: ShaderMaterial = projector.receiver.material_override
+	var tools := Vector3(bench.deck_size.x * 0.5 - 0.162, Bench.HEIGHT, -bench.deck_size.y * 0.5 + 0.17)
+	for view in [
+			["deck", Vector3(1.5, 2.5, -1.2), Vector3(0, Bench.HEIGHT, 0), "opacity"],
+			["tools", tools + Vector3(0.2, 0.34, -0.16), tools, "field_opacity"],
+			["shelf", Vector3(0, 0.55, 1.5), Vector3(0, 0.38, 0), "field_opacity"],
+			["ground", Vector3(2, 1.8, 2), Vector3(0, 0.35, 0), "field_opacity"]]:
+		camera.position = bench.to_global(view[1])
+		camera.look_at(bench.to_global(view[2]))
+		camera.fov = 46.0
+		var shaded := await capture(out, view[0])
+		var strength: float = screen.get_shader_parameter(view[3])
+		screen.set_shader_parameter(view[3], 0.0)
+		var base := await capture(out, view[0] + "_without")
+		screen.set_shader_parameter(view[3], strength)
+		var samples := 0
+		for y in range(0, base.get_height(), 4):
+			for x in range(0, base.get_width(), 4):
+				if base.get_pixel(x, y).get_luminance() - shaded.get_pixel(x, y).get_luminance() > 0.025:
+					samples += 1
+		print("Home ", view[0], " shaded samples=", samples)
+		check(samples > 100, "isolated " + view[0] + " shadow")
+	camera.transform = pose
+	camera.fov = fov
+	app.home.show()
+	Settings.apply({})
+	app.set_process(true)

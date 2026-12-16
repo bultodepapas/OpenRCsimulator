@@ -5,6 +5,7 @@ const Shelf := preload("res://ui/home_shelf.gd")
 const Kit := preload("res://scenery/mesh_kit.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const Projected := preload("res://render/projected_shadow.gd")
+const CoreMap := preload("res://render/shadow_core_field.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
 const Finish := preload("res://ui/home_workbench.gdshader")
 # Render X/Z in metres. Keep the Club table in line with the shelters, past the
@@ -30,6 +31,9 @@ var _sun := Vector3.UP
 var _light := 0.0
 var _shade := MeshInstance3D.new()
 var _shade_offset := Vector3.INF
+var _core: CoreMap
+var _mapped_mesh: Mesh
+var _mapped_basis: Basis
 
 
 ## Six metres around the model, with a longer eastward view beside narrow panels.
@@ -58,6 +62,18 @@ func _init(site: String) -> void:
 
 func _ready() -> void:
 	add_to_group(&"shadow_policy_consumers")
+	if is_instance_valid(_carrier):
+		# A retained Home can re-enter after a different settings draft.
+		_carrier.get_meta("shadow_cue_policy").apply_shadow_policy()
+		apply_shadow_policy()
+
+
+func _exit_tree() -> void:
+	if _core != null:
+		_core.queue_free()
+		_core = null
+		_mapped_mesh = null
+	request_ready()
 
 
 ## Use only the committed pose. Prepared neighbours must never move this table.
@@ -107,7 +123,9 @@ func light(carrier: MeshInstance3D, sun: Vector3, strength: float) -> void:
 func apply_shadow_policy() -> void:
 	_finish.set_shader_parameter("shadow_strength", 0.0)
 	_finish.set_shader_parameter("silhouette", null)
-	_shade.visible = visible and _light > 0.0 and ShadowSettings.projected_enabled()
+	# Vertical remains a separate height cue on the deck, even with a depth table.
+	var depth := _update_map()
+	_shade.visible = not depth and visible and _light > 0.0 and ShadowSettings.projected_enabled()
 	if _shade.visible:
 		var slope := basis.inverse() * _sun / maxf(_sun.y, 0.05)
 		var offset := Vector3(-slope.x, 0, -slope.z) * HEIGHT
@@ -118,7 +136,7 @@ func apply_shadow_policy() -> void:
 	if not visible or not is_instance_valid(_carrier):
 		return
 	var projector := _carrier.get_node_or_null("ProjectedShadow") as Projected
-	if projector == null or not projector.receiver.visible:
+	if projector == null or projector.shadow_core != null or not projector.receiver.visible:
 		return
 	var plane := projector.receiver
 	var direction := Vector3.UP if ShadowSettings.aircraft_cue() == "vertical" else _sun
@@ -128,6 +146,32 @@ func apply_shadow_policy() -> void:
 	_finish.set_shader_parameter("shadow_scale", 1.0 / plane.basis.x.x)
 	_finish.set_shader_parameter("silhouette", projector.viewport.get_texture())
 	_finish.set_shader_parameter("shadow_strength", (_carrier.material_override as StandardMaterial3D).albedo_color.a)
+
+
+func _update_map() -> bool:
+	if visible and _light > 0.0 and is_instance_valid(_carrier) and ShadowSettings.shadow_core_enabled():
+		var options := ShadowSettings.core_profile()
+		if _core != null and (mesh != _mapped_mesh or global_basis != _mapped_basis or _core.profile.player != options.player):
+			_release_map()
+		if _core == null:
+			_core = CoreMap.new()
+			add_child(_core)
+			_core.setup_prop(self, _carrier, options)
+			_mapped_mesh = mesh
+			_mapped_basis = global_basis
+		_core.profile = options
+		if _core.update(_sun, _light * 0.42):
+			return true
+	_release_map()
+	return false
+
+
+func _release_map() -> void:
+	if _core != null:
+		remove_child(_core) # Relinquish the shared receiver before installing another map.
+		_core.queue_free()
+		_core = null
+		_mapped_mesh = null
 
 
 func _build() -> ArrayMesh:
