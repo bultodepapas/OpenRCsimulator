@@ -1,0 +1,580 @@
+{
+  "host": "Uranio CT 603 Linux x86-64 GCC 13.3.0",
+  "editor": "4.8.beta2.official.cafc17a19",
+  "base": "45ea3025865ea203f8046dbe3c01f707d51248be",
+  "order": [
+    "control",
+    "candidate",
+    "candidate",
+    "control",
+    "control",
+    "candidate"
+  ],
+  "columns": [
+    "mean_us",
+    "p50_us",
+    "p95_us",
+    "p99_us",
+    "max_us",
+    "over_240_hz",
+    "longest_overrun_ticks"
+  ],
+  "receipts": {
+    "control": {
+      "binary_sha256": "6cae7f50d02c0baba56b02c89c2c5e77aa4d042a7aea696d87e232be74013701",
+      "source_sha256": "2c00c92e4d7efd01486bade8e356361a0ae017ff136c4ac941aef906c9877783",
+      "toolchain_sha256": "bf9116708c7ce910029225e26ce544d63c46c83f4643d23ddf4324144995a072",
+      "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+      "input_sha256": {
+        "app/physics/ground_vehicle/vehicle_environment.gd": "06cc677241aae081be431ec4348fa8366cffb5cdf8b234262fe6d964910c38ad",
+        "app/physics/ground_vehicle/vehicle_dynamics.gd": "2780a4cda66c97ee1efcd06abe72fd5f07f6d6c81948d76a9bd1ae9a89d24cb0",
+        "app/physics/ground_vehicle/airfield_course.gd": "0bdf60bacfe2f6f8848707c0796157bc424b5b743bdbeb325f209926746d3344",
+        "research/rc-monster-truck/native/src/ground_vehicle_native.cpp": "a8c985696c8369ff8a5e616bac3453ade33db6b027d56c0df1b98faa28c1bf84",
+        "research/rc-monster-truck/native/geometry_parity.gd": "562002364fdf01bfc6369a1a771cd0a9c6a0340874301bb7f638c1a99c2a5726"
+      }
+    },
+    "candidate": {
+      "binary_sha256": "5d6e7b1e115253a79a755342265e051ba3ff52ce24655be050961fb324131320",
+      "source_sha256": "ed7b9f8350bf55681a3593202ff7d563cf31ec76acb81392b436ca73fa0b9bfb",
+      "toolchain_sha256": "bf9116708c7ce910029225e26ce544d63c46c83f4643d23ddf4324144995a072",
+      "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+      "input_sha256": {
+        "app/physics/ground_vehicle/vehicle_environment.gd": "668aaeaab9902b9540576c491c6add7e1f15918b0f2605616eed7a26856f10ec",
+        "app/physics/ground_vehicle/vehicle_dynamics.gd": "351c04bba21b5f67403a9c6a5449add421a999ca3c0f77bbda2b07af3494031d",
+        "app/physics/ground_vehicle/airfield_course.gd": "7cbb5b08f88fabb09748a4dcc8a5d510e20b8dd3f75e0ac6cc5d3ca895a5cfb8",
+        "research/rc-monster-truck/native/src/ground_vehicle_native.cpp": "701eacc49660289e256a0a25276c0c3753ee60cd59f3fb36ade5ce588a95a4bc",
+        "research/rc-monster-truck/native/geometry_parity.gd": "be7fe4ce2c263a38e763cd31eca085209cf57a040161b9d6767cdad93d0966a4"
+      }
+    }
+  },
+  "cases": {
+    "mt8-bisonte/immersion": {
+      "control": [
+        [4411.63, 4798, 4864, 4936, 5265, 2560, 2560],
+        [4482.38, 4874, 4932, 5025, 5628, 2560, 2560],
+        [4497.12, 4868, 5026, 5078, 5908, 2560, 2560]
+      ],
+      "candidate": [
+        [3121.93, 3344, 3404, 3445, 3820, 0, 0],
+        [3073.82, 3295, 3331, 3369, 3815, 0, 0],
+        [3142.09, 3370, 3423, 3482, 4058, 0, 0]
+      ],
+      "ticks": 2880,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "947d27441f71095ae9c824e47ae1bfd03aae706a5e335a422d249505e72a124a",
+          "events_sha256": "67d133edf175c65333629ff56fa465215b0f82a3297faff0f086030bda81a28b",
+          "state_sha256": "a4ad941a7aa3e4b707e79b64e802a99922d345912816fb03bb46a9135febc96c",
+          "telemetry_sha256": "36c95a22f9ee8d3a9436e938cf7c8ab55722e1e5cdc20e6ad4990f91932d18de"
+        },
+        "control_tape_sha256": "734cc19b19d9c11a710967136a4bea0bf5d596198268a3296a99285578cd3aa4",
+        "recording_samples_sha256": "7c23d71292937695c8e3cb198385778421b27a42a99af58ca06e4e3c9cfdecff",
+        "immersed": 2505,
+        "wall": 0,
+        "airborne": 110,
+        "model": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96"
+      }
+    },
+    "monster-car-2/immersion": {
+      "control": [
+        [4431.41, 5640, 5778, 5842, 6109, 1994, 1994],
+        [4459.3, 5686, 5845, 5901, 6189, 1994, 1994],
+        [4421.92, 5617, 5740, 5852, 6177, 1994, 1994]
+      ],
+      "candidate": [
+        [3176.68, 3842, 3879, 3909, 4241, 2, 1],
+        [3133.42, 3784, 3839, 3945, 4465, 10, 2],
+        [3174.68, 3836, 3873, 3896, 4270, 1, 1]
+      ],
+      "ticks": 2880,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "74a81f775df1b62db6cec4b8a2b849f822571a5b9323eade5c39f35dabef936b",
+          "events_sha256": "c986f3e043f7622e0d18e3a658f707104041da1aa6e3f254c938fc359d0b3bd9",
+          "state_sha256": "681a3aca9301de0b532d920eec56e9f48819479200fdd0467b7a4ae441a093d6",
+          "telemetry_sha256": "fb9254a4d148567f3e4a50848f98deadc72742ac93e236733d104f002b890ca5"
+        },
+        "control_tape_sha256": "734cc19b19d9c11a710967136a4bea0bf5d596198268a3296a99285578cd3aa4",
+        "recording_samples_sha256": "45353a70c391e62e77dd1aa16c3e4e6cfb602283bc921401a1030aece317147d",
+        "immersed": 1882,
+        "wall": 0,
+        "airborne": 0,
+        "model": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c"
+      }
+    },
+    "mt8-bisonte/world/start": {
+      "control": [
+        [728.17, 692, 884, 917, 1143, 0, 0],
+        [733.69, 697, 890, 928, 1136, 0, 0],
+        [733.14, 698, 892, 925, 1129, 0, 0]
+      ],
+      "candidate": [
+        [738.22, 702, 894, 936, 1088, 0, 0],
+        [740.84, 704, 898, 925, 1132, 0, 0],
+        [737.03, 701, 889, 928, 1114, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "24770a53acb5016ca6aa1029bae34ad7d7a5f06523e81d85c357770629844d4d",
+          "state_sha256": "ce34285aa537b3f3bcd28046d061f95d89178fbc75ac2556f057c60e23ece72c",
+          "telemetry_sha256": "e428729df8ff3da5d6524cb3188a7aba806cf8cb85a221e8531cd220f9895b4b"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "5ac64a63189214bd14184e9d1cdf5e34fff02ae28904956438d332df28b813d9",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 0,
+        "model": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96"
+      }
+    },
+    "mt8-bisonte/world/track_start": {
+      "control": [
+        [701.46, 688, 863, 913, 1133, 0, 0],
+        [710.36, 695, 869, 911, 1141, 0, 0],
+        [712.94, 700, 877, 910, 1162, 0, 0]
+      ],
+      "candidate": [
+        [713.16, 699, 875, 921, 1147, 0, 0],
+        [713.58, 700, 880, 920, 1162, 0, 0],
+        [709.57, 694, 869, 916, 1180, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "761b218dd00e9149772a1c4cd2dbff0428748c8543e26c968f2bf837d282b14d",
+          "events_sha256": "73c621ba74f204c255d538f48e837b0fd3523eecffe19b573118039ce3446d16",
+          "state_sha256": "fc323e04d1d02b200c34e522f114411a91e375ebf57eb2c2614cd299d5e89182",
+          "telemetry_sha256": "a86a47b78c68bd7af82c34fc57942bb6dad4c9f007af98ce3676def2b77f5355"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "b080d44488c74d263059439fa7531279ae513e420bd5a8e3ee8e62fd047625ac",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 83,
+        "model": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96"
+      }
+    },
+    "mt8-bisonte/world/track_technical": {
+      "control": [
+        [1237.31, 783, 2271, 2697, 2714, 0, 0],
+        [1229.34, 791, 2217, 2629, 2678, 0, 0],
+        [1228.92, 787, 2214, 2631, 2666, 0, 0]
+      ],
+      "candidate": [
+        [1243.31, 798, 2232, 2676, 2695, 0, 0],
+        [1231.4, 794, 2207, 2622, 2657, 0, 0],
+        [1231.54, 783, 2360, 2616, 2655, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "d57e3cb46e70d6588d3abb81c1b61fabd763534eab53f19b2340bee33e14dffe",
+          "events_sha256": "9c1211117d59d6d50b5110920b3e1ae627cfc111b16b13ba1eb420531d041206",
+          "state_sha256": "521bcba0c65348bab64a0efb5eb42842447be721756f4766436c75041e97bff1",
+          "telemetry_sha256": "ee777a6a7c48c67c3451afed90674c2c38068e0354a2962a8bc469aca0be54ad"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "812cc4d4ded5a459b1599097b6a85cec09f9eea22e0d7588a47f132f8e1f421e",
+        "immersed": 0,
+        "wall": 21,
+        "airborne": 0,
+        "model": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96"
+      }
+    },
+    "mt8-bisonte/world/track_rollers": {
+      "control": [
+        [732.19, 712, 895, 1052, 1117, 0, 0],
+        [717.89, 701, 849, 943, 1140, 0, 0],
+        [720.43, 706, 849, 946, 1106, 0, 0]
+      ],
+      "candidate": [
+        [720.22, 705, 849, 925, 1139, 0, 0],
+        [725.97, 710, 863, 932, 1171, 0, 0],
+        [723.69, 708, 856, 930, 1138, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "73643ed5aad007717c9d226ef7dab9cdbd9c8a35536efe8d8ad02d2ffa0500a9",
+          "state_sha256": "eb034ec08b144f0f2bb2ebbe2c0d4a23dfd1e4acbf6bb8c336c65c1b4c70077e",
+          "telemetry_sha256": "ce7074d006e3e830e78c1320ea21da937972f4ee138136e5bd4a918e3e344c86"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "18925c63aed897236b604e77aeedbe1cf32b5d0bf22a9f9c5f1aa991f26ecff9",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 26,
+        "model": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96"
+      }
+    },
+    "monster-car-2/world/start": {
+      "control": [
+        [827.26, 811, 916, 1007, 1078, 0, 0],
+        [809.61, 805, 845, 958, 1014, 0, 0],
+        [802.04, 797, 834, 897, 1007, 0, 0]
+      ],
+      "candidate": [
+        [813.46, 808, 855, 897, 1011, 0, 0],
+        [809.01, 803, 845, 915, 1059, 0, 0],
+        [808.31, 801, 855, 945, 1101, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "f707745802a67d6da84387cfdb63780c93f5afc95c53f44cd70020fbfd79f173",
+          "telemetry_sha256": "e51fbdf9fd7a41de9b76e9b178c151baef921623055bac86ad8af1fc6712e404"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "fca69cb9b2eb0fb8e1d87332f67a6a74706ca8594e42f605c6f603cb4d07c53e",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 0,
+        "model": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c"
+      }
+    },
+    "monster-car-2/world/track_start": {
+      "control": [
+        [928.53, 916, 1112, 1247, 1417, 0, 0],
+        [867.39, 873, 948, 973, 1100, 0, 0],
+        [858.29, 865, 933, 956, 1192, 0, 0]
+      ],
+      "candidate": [
+        [882.14, 887, 959, 979, 1105, 0, 0],
+        [865.38, 874, 940, 956, 1093, 0, 0],
+        [863.56, 872, 936, 955, 1057, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "cf3112937897785d461f03b8720e570dac94794f45df5fcc0740058380d001ca",
+          "telemetry_sha256": "e649a0164bf3a5ecab86b416c0e237fee2f9ad9c85b45e3bd40bc749242dce99"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "797b14ecc96c73ebc14956850fc9e5734aa0417b0f9fdfed766e216703deceab",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 0,
+        "model": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c"
+      }
+    },
+    "monster-car-2/world/track_technical": {
+      "control": [
+        [838.56, 831, 900, 944, 1043, 0, 0],
+        [851.24, 843, 921, 972, 1114, 0, 0],
+        [834.92, 827, 902, 935, 1058, 0, 0]
+      ],
+      "candidate": [
+        [861.68, 850, 929, 967, 1244, 0, 0],
+        [847.14, 839, 914, 1003, 1108, 0, 0],
+        [847.97, 840, 910, 952, 1069, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "a218b9835faaad14f9a36db095ace550777c2c8a33061b56a93e5432c625035b",
+          "telemetry_sha256": "c42fb4ec43bd8b566cbc1175be2f4897dead31cb6467514bccb07253961e365f"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "189d8b1d8c7e0bd5d054d7f35375ecda638488da548d79ec49bbfbbc327dc8ee",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 0,
+        "model": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c"
+      }
+    },
+    "monster-car-2/world/track_rollers": {
+      "control": [
+        [834.86, 808, 937, 950, 1045, 0, 0],
+        [858.28, 835, 969, 1063, 1211, 0, 0],
+        [821.81, 795, 930, 953, 1027, 0, 0]
+      ],
+      "candidate": [
+        [852.62, 826, 958, 982, 1095, 0, 0],
+        [850.25, 825, 960, 980, 1060, 0, 0],
+        [842.09, 815, 952, 965, 1067, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "40c714a51ba4d788ddf61f1132c8c4244a133eaeb8d6a2a0f52c31764945cb00",
+          "telemetry_sha256": "6149a1b5ece95a2fc974f76a6f13269cac67cd34e88191e469b66d0b650a0d6d"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "b0c96639272697e508dac7d6c72703b0b54ce5f48b39a292342e703ba48904d1",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 0,
+        "model": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c"
+      }
+    },
+    "mt8-bisonte/track_technical": {
+      "control": [
+        [1150.36, 749, 2062, 2464, 2514, 0, 0],
+        [1150.3, 752, 2070, 2470, 2494, 0, 0],
+        [1152.77, 750, 2070, 2480, 2500, 0, 0]
+      ],
+      "candidate": [
+        [1150.48, 748, 2055, 2463, 2501, 0, 0],
+        [1156.79, 748, 2085, 2488, 2514, 0, 0],
+        [1166.14, 761, 2071, 2501, 2514, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "d57e3cb46e70d6588d3abb81c1b61fabd763534eab53f19b2340bee33e14dffe",
+          "events_sha256": "9c1211117d59d6d50b5110920b3e1ae627cfc111b16b13ba1eb420531d041206",
+          "state_sha256": "521bcba0c65348bab64a0efb5eb42842447be721756f4766436c75041e97bff1",
+          "telemetry_sha256": "ee777a6a7c48c67c3451afed90674c2c38068e0354a2962a8bc469aca0be54ad"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "812cc4d4ded5a459b1599097b6a85cec09f9eea22e0d7588a47f132f8e1f421e",
+        "immersed": 0,
+        "wall": 21,
+        "airborne": 0,
+        "model": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96"
+      }
+    },
+    "mt8-bisonte/track_rollers": {
+      "control": [
+        [681.03, 666, 813, 892, 933, 0, 0],
+        [675.88, 663, 805, 881, 933, 0, 0],
+        [677.94, 663, 818, 888, 941, 0, 0]
+      ],
+      "candidate": [
+        [680.88, 666, 816, 910, 1046, 0, 0],
+        [678.69, 662, 811, 885, 939, 0, 0],
+        [681.11, 667, 817, 896, 935, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "73643ed5aad007717c9d226ef7dab9cdbd9c8a35536efe8d8ad02d2ffa0500a9",
+          "state_sha256": "eb034ec08b144f0f2bb2ebbe2c0d4a23dfd1e4acbf6bb8c336c65c1b4c70077e",
+          "telemetry_sha256": "ce7074d006e3e830e78c1320ea21da937972f4ee138136e5bd4a918e3e344c86"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "18925c63aed897236b604e77aeedbe1cf32b5d0bf22a9f9c5f1aa991f26ecff9",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 26,
+        "model": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96"
+      }
+    },
+    "mt8-bisonte/lake_shore": {
+      "control": [
+        [1973.28, 1474, 4359, 4425, 4515, 62, 18],
+        [1967.01, 1472, 4336, 4445, 4567, 53, 18],
+        [1985.87, 1468, 4445, 4502, 4559, 78, 46]
+      ],
+      "candidate": [
+        [1727.6, 1473, 3256, 3307, 3389, 0, 0],
+        [1711.37, 1451, 3243, 3300, 3387, 0, 0],
+        [1736.4, 1479, 3261, 3317, 3396, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "69f9ac24ecf65cb02500df1702d420d0ccb4a2a12b9cf7d7e5c2e989ca7b5bf8",
+          "state_sha256": "9bbe6a65a92356f2e73408890b50bc4e5c2e8ff461ea6c499dd40ecbdb5e8b5a",
+          "telemetry_sha256": "3ed0e543fea547cf2637c469fda526241196444c2cae6d7325f35f6375b464bd"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "cfde37b7d8ca3d7b7f98ec3d1c51effdf2d35104c911843980fb032eb09ec552",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 0,
+        "model": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96"
+      },
+      "control_ticks_377_480": [
+        [4226.79, 4191, 4417, 4495, 4515, 62, 18],
+        [4215.33, 4178, 4418, 4505, 4567, 53, 18],
+        [4303.12, 4280, 4499, 4543, 4559, 78, 46]
+      ],
+      "candidate_ticks_377_480": [
+        [3107.54, 3053, 3306, 3362, 3389, 0, 0],
+        [3104.25, 3058, 3297, 3375, 3387, 0, 0],
+        [3122.8, 3076, 3308, 3360, 3396, 0, 0]
+      ]
+    },
+    "monster-car-2/track_technical": {
+      "control": [
+        [802.74, 794, 861, 906, 1033, 0, 0],
+        [806.66, 798, 883, 918, 1074, 0, 0],
+        [812.08, 796, 885, 1010, 1114, 0, 0]
+      ],
+      "candidate": [
+        [799.12, 789, 858, 896, 1016, 0, 0],
+        [811.9, 802, 874, 906, 1096, 0, 0],
+        [806.62, 797, 866, 905, 1069, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "a218b9835faaad14f9a36db095ace550777c2c8a33061b56a93e5432c625035b",
+          "telemetry_sha256": "c42fb4ec43bd8b566cbc1175be2f4897dead31cb6467514bccb07253961e365f"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "189d8b1d8c7e0bd5d054d7f35375ecda638488da548d79ec49bbfbbc327dc8ee",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 0,
+        "model": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c"
+      }
+    },
+    "monster-car-2/track_rollers": {
+      "control": [
+        [800.09, 776, 900, 908, 1019, 0, 0],
+        [792.57, 767, 893, 905, 1063, 0, 0],
+        [803.02, 775, 910, 925, 1135, 0, 0]
+      ],
+      "candidate": [
+        [797.56, 772, 902, 915, 1018, 0, 0],
+        [805.82, 781, 905, 910, 1019, 0, 0],
+        [806.76, 779, 911, 918, 1045, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "40c714a51ba4d788ddf61f1132c8c4244a133eaeb8d6a2a0f52c31764945cb00",
+          "telemetry_sha256": "6149a1b5ece95a2fc974f76a6f13269cac67cd34e88191e469b66d0b650a0d6d"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "b0c96639272697e508dac7d6c72703b0b54ce5f48b39a292342e703ba48904d1",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 0,
+        "model": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c"
+      }
+    },
+    "monster-car-2/lake_shore": {
+      "control": [
+        [764.76, 761, 787, 818, 1005, 0, 0],
+        [756.1, 753, 776, 806, 965, 0, 0],
+        [763.94, 760, 786, 806, 989, 0, 0]
+      ],
+      "candidate": [
+        [763.56, 760, 785, 827, 1036, 0, 0],
+        [760.71, 757, 782, 824, 957, 0, 0],
+        [762.24, 759, 782, 822, 995, 0, 0]
+      ],
+      "ticks": 480,
+      "evidence": {
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "7cd4f576fad296c71457b8889d8a9d110d481101fe92b52916bbda8f3f86273a",
+          "telemetry_sha256": "3df6d0c3beed5ccceef7421169ce826063c1334b22f5a058d9bab0d83c28eac9"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "6c8f540c532a49a65c607d81ac50a365e627b5cbdecd6b7cc60f508543de3a45",
+        "immersed": 0,
+        "wall": 0,
+        "airborne": 0,
+        "model": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c"
+      }
+    }
+  },
+  "collision_world": "WORLD d66bea96b02a42bac39b44e408b33ec11d31b0a367bab92fd340f960ff97f963 proxies=6231",
+  "control_profile": {
+    "columns": [
+      "scalar_road_us",
+      "scalar_road_calls",
+      "corner_us",
+      "corner_calls",
+      "environment_us",
+      "environment_calls",
+      "cell_scalar_us",
+      "cell_scalar_calls",
+      "contact_callback_us",
+      "contact_callback_calls",
+      "evaluate_us",
+      "evaluate_calls"
+    ],
+    "totals": {
+      "mt8-bisonte": [5414707, 360046, 487171, 23042, 5836685, 23042, 2828041, 184336, 3177699, 23681, 3611038, 23681],
+      "monster-car-2": [5423044, 368247, 389585, 17948, 4549662, 17948, 2208928, 143584, 3608172, 18833, 4124031, 18833]
+    }
+  },
+  "probes_sha256": {
+    "obs.gd": "234b710e117844014dd4e7006aa5c9550ba0c0762df3ebb14d163f0bfda1f426",
+    "immersion.gd": "8d941b1b649e0fd2019ec5762283bae6007ce866eb36ec6fa192d8ca2e87dd9b",
+    "world.gd": "345df640bd31d516a416c62e58e27f0fce12cecb6f5ede5e8b42b0136b333e82",
+    "profile.gd": "fce21fc05455d9662d7450f7caa4ae5aa0678a34cb3d900195b0c60dadc4efa7"
+  },
+  "field_sha256": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d",
+  "macos_functional": {
+    "control": {
+      "binary_sha256": "90a670869f19bbf0d905788b89931f13151d750ea648754ae1d1ca16a36cbb6b",
+      "source_sha256": "2c00c92e4d7efd01486bade8e356361a0ae017ff136c4ac941aef906c9877783",
+      "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+    },
+    "mt8-bisonte": {
+      "snapshot_sha256": {
+        "damage_sha256": "74b02dea6a76bb4d28255ca0ba197bc0bc2e14702b2ae4397403133389210d96",
+        "events_sha256": "55da2b0d4c0a45c1a5cfe3003d2855410e2f5985496820329d3fa61e896b7666",
+        "state_sha256": "d883bf6fc2b2af27252554d526b40e4865b5b882b686c2f40894c22088d3dc91",
+        "telemetry_sha256": "760b0d6ebcb988296ab01134bcdc54ab2cfa00793ee5a16603bef799e9f8d3ce"
+      },
+      "control_tape_sha256": "734cc19b19d9c11a710967136a4bea0bf5d596198268a3296a99285578cd3aa4",
+      "recording_samples_sha256": "e8830c009d161ceea1f2aee6665f990b40980ccf0989c2859da860f69dee30b4"
+    },
+    "monster-car-2": {
+      "snapshot_sha256": {
+        "damage_sha256": "74a81f775df1b62db6cec4b8a2b849f822571a5b9323eade5c39f35dabef936b",
+        "events_sha256": "c986f3e043f7622e0d18e3a658f707104041da1aa6e3f254c938fc359d0b3bd9",
+        "state_sha256": "2f83f68b756aa56c3798c1cd7df72756243b6898d2db826fd1d8d53544bb5071",
+        "telemetry_sha256": "a1fb045993733b5b8d2c96a3bc96eab22a7644881f244285266933e5eaf192ef"
+      },
+      "control_tape_sha256": "734cc19b19d9c11a710967136a4bea0bf5d596198268a3296a99285578cd3aa4",
+      "recording_samples_sha256": "85fdfc333a147a0914c72cf54548a7134c0ff17a7174206ccf13a0fa51ee5a5d"
+    },
+    "candidate": {
+      "binary_sha256": "a852e2c2c5e5fd5ca51c5eed98493e5359cec06350eefd24e20b2796e9dbef03",
+      "source_sha256": "ed7b9f8350bf55681a3593202ff7d563cf31ec76acb81392b436ca73fa0b9bfb",
+      "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+    },
+    "legacy": {
+      "binary_sha256": "90a670869f19bbf0d905788b89931f13151d750ea648754ae1d1ca16a36cbb6b",
+      "source_sha256": "2c00c92e4d7efd01486bade8e356361a0ae017ff136c4ac941aef906c9877783",
+      "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+    },
+    "collision_world": "4f41086768924186bb57948d5a8d2e2e3ef8402bb16e865cbb54047341c0201a proxies=6231"
+  },
+  "track_start_checks": {
+    "mt8-bisonte": {
+      "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+      "friction_sweep_cap_hits": 0,
+      "measured_ticks": 480,
+      "warmup_ticks": 60
+    },
+    "monster-car-2": {
+      "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+      "friction_sweep_cap_hits": 741,
+      "measured_ticks": 960,
+      "warmup_ticks": 60,
+      "official_replay_exact": true,
+      "trace_replay_exact": true,
+      "checkpoint_restore_exact": true,
+      "complete": true,
+      "exact_replay": true,
+      "accepted_control_tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4"
+    }
+  }
+}

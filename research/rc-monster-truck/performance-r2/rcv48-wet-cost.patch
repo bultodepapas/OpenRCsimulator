@@ -1,0 +1,40 @@
+--- a/app/physics/ground_vehicle/vehicle_dynamics.gd
++++ b/app/physics/ground_vehicle/vehicle_dynamics.gd
+@@ -71,0 +72 @@
++static var wet_clock := PackedInt64Array([0,0,0,0,0,0,0,0,0,0,0,0])
+@@ -858,0 +860 @@
++		var clock_0 := Time.get_ticks_usec()
+@@ -859,0 +862,2 @@
++		wet_clock[0] += Time.get_ticks_usec() - clock_0
++		wet_clock[1] += 1
+@@ -886,0 +891 @@
++		var clock_2 := Time.get_ticks_usec()
+@@ -887,0 +893,2 @@
++		wet_clock[2] += Time.get_ticks_usec() - clock_2
++		wet_clock[3] += 1
+@@ -888,0 +896,3 @@
++		var road_start := wet_clock[0]
++		var road_calls := wet_clock[1]
++		var clock_4 := Time.get_ticks_usec()
+@@ -889,0 +900,4 @@
++		wet_clock[4] += Time.get_ticks_usec() - clock_4
++		wet_clock[5] += 1
++		wet_clock[6] += wet_clock[0] - road_start
++		wet_clock[7] += wet_clock[1] - road_calls
+@@ -908 +922,6 @@
+-				return _contact_samples(provider, evaluation_road, coordinates_xy, state)
++				var start := Time.get_ticks_usec()
++				var result_batch := _contact_samples(provider, evaluation_road, coordinates_xy, state)
++				wet_clock[8] += Time.get_ticks_usec() - start
++				wet_clock[9] += 1
++				return result_batch
++			var clock_10 := Time.get_ticks_usec()
+@@ -910,0 +930,2 @@
++			wet_clock[10] += Time.get_ticks_usec() - clock_10
++			wet_clock[11] += 1
+--- a/research/rc-monster-truck/native/session_observations.gd
++++ b/research/rc-monster-truck/native/session_observations.gd
+@@ -112,0 +113 @@
++	Vehicle.wet_clock.fill(0)
+@@ -128,0 +130 @@
++	print("WET_COST ", vehicle_id, " ", Array(Vehicle.wet_clock))

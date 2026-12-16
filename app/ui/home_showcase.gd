@@ -20,7 +20,8 @@ var _floor := 1.5
 var _area := Rect2(0.36, 0.15, 0.58, 0.70)
 var _viewport := Vector2.ZERO
 var _dirty := true
-var _strip := Rect2()
+var _clearance := Rect2()
+var _in_pits := false
 var _ground := 0.0
 var _layout_dirty := true
 var _rail_arc := false
@@ -29,11 +30,18 @@ var _arc_limit := 0.0
 var _focus_id := 0
 
 
-## The authored runway is the unobstructed, flat region shared by the stock scenes.
-## Keeping both eye and target inside its inset also keeps the entire sightline inside it.
 func set_runway(surface: Dictionary, height: float) -> void:
 	var size := Vector2(surface.length_east_west, surface.width_north_south)
-	_strip = Rect2(Vector2(surface.center_east, -surface.center_north) - size * 0.5, size)
+	_in_pits = false
+	_clearance = Rect2(Vector2(surface.center_east, -surface.center_north) - size * 0.5, size)
+	_ground = height
+	_layout_dirty = true
+
+
+## Both the eye and the target stay inside the same flat, unobstructed area.
+func set_pit(area: Rect2, height: float) -> void:
+	_in_pits = true
+	_clearance = area
 	_ground = height
 	_layout_dirty = true
 
@@ -116,12 +124,12 @@ static func _upper(a: float, b: float) -> float:
 
 
 ## Bound the complete sweep once per layout. A long model or a narrow space beside
-## a panel can put the eye off the side of the runway. In that case orbit within
+## a panel can put the eye outside the clearing. In that case orbit within
 ## an arc along its length instead. Include the near plane and model alignment.
 func _plan(offset: Vector2, width: float, height: float, near: float) -> void:
 	_layout_dirty = false
 	_rail_arc = false
-	if not _strip.has_area():
+	if not _clearance.has_area():
 		return
 	var radius := _half.length()
 	var vertical := _extent(Vector3.UP)
@@ -132,9 +140,9 @@ func _plan(offset: Vector2, width: float, height: float, near: float) -> void:
 	# Include the smooth max's 3% corner overlap, pullback and the near-plane corners.
 	var reach := boom * 1.17 * sqrt(1.0 + offset.length_squared())
 	var inset := 0.25 + near * sqrt(1.0 + (1.0 + _viewport.aspect() ** 2) * tan(deg_to_rad(FOV * 0.5)) ** 2)
-	var across := _strip.size.y * 0.5 - absf(_center.z - _strip.get_center().y) - inset
-	var east := _strip.end.x - _center.x - inset
-	var west := _center.x - _strip.position.x - inset
+	var across := _clearance.size.y * 0.5 - absf(_center.z - _clearance.get_center().y) - inset
+	var east := _clearance.end.x - _center.x - inset
+	var west := _center.x - _clearance.position.x - inset
 	if reach > minf(across, minf(east, west)):
 		_rail_arc = true
 		_rail_heading = -PI * 0.5 if reach > east and west > east else PI * 0.5
@@ -166,6 +174,9 @@ func pose(camera: Camera3D, viewport: Vector2, area: Rect2) -> bool:
 		_plan(offset, half_width, half_height, camera.near)
 		_area = area
 	if _rail_arc:
+		if _in_pits and _site == "club_field":
+			# See over the parked fleet behind the model in the narrow Hangar view.
+			pitch = lerpf(deg_to_rad(14.5), pitch, smoothstep(0.25, 0.4, area.size.x))
 		# Compensate for the off-centre subject before limiting the eye bearing.
 		var shift := atan2(offset.x, cos(pitch) + offset.y * sin(pitch))
 		azimuth = rad_to_deg(_rail_heading - shift + _arc_limit * sin(u))
@@ -180,7 +191,7 @@ func pose(camera: Camera3D, viewport: Vector2, area: Rect2) -> bool:
 	var distance := _upper(_upper(horizontal, vertical), _upper(_floor, _extent(forward) + camera.near))
 	distance *= 1.03 * (1.0 + 0.05 * (1.0 - cos(u)))
 	var eye := _center - (forward + right * offset.x + up * offset.y) * distance
-	if _strip.has_area() and not _strip.grow(-0.25).has_point(Vector2(eye.x, eye.z)):
+	if _clearance.has_area() and not _clearance.grow(-0.25).has_point(Vector2(eye.x, eye.z)):
 		return false
 	if eye.y < _ground + camera.near * 2.0:
 		return false

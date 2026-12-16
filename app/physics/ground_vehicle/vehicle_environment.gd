@@ -48,8 +48,13 @@ static func submerged_fraction(center_down: float, water_up: float, radius: floa
 	return u * u * (3.0 - 2.0 * u)
 
 
+static func _cell_offset(geometry: Dictionary, cell: int) -> PackedFloat64Array:
+	if cell >= 4: return geometry.hub_position_body[cell - 4]
+	return PackedFloat64Array([0.13 if cell < 2 else -0.13, -0.08 if cell % 2 == 0 else 0.08, -0.015])
+
+
 static func evaluate(state: PackedFloat64Array, model: Dictionary, geometry: Dictionary,
-		road: Callable, center: Dictionary) -> Dictionary:
+		road: Callable, center: Dictionary, prime := Callable()) -> Dictionary:
 	var result := dry()
 	var rhs := PackedFloat64Array()
 	rhs.resize(14)
@@ -62,12 +67,23 @@ static func evaluate(state: PackedFloat64Array, model: Dictionary, geometry: Dic
 	var velocity := PackedFloat64Array([state[3], state[4], state[5]])
 	var rate := PackedFloat64Array([state[10], state[11], state[12]])
 	var gravity := float(model.gravity_m_per_s2)
+	var offsets: Array[PackedFloat64Array] = []
+	var points: Array[PackedFloat64Array] = []
+	if prime.is_valid():
+		var xy := PackedFloat64Array()
+		for cell in 8:
+			var offset := _cell_offset(geometry, cell)
+			offsets.append(offset)
+			var point := M.add(position, M.q_rotate(q, offset))
+			points.append(point)
+			xy.append(point[0])
+			xy.append(point[1])
+		if not prime.call(xy): return {"ok": false, "error": "Invalid prepared water cell samples"}
 	for cell in 8:
 		var wheel := cell >= 4
 		var index := cell % 4
-		var r: PackedFloat64Array = geometry.hub_position_body[index] if wheel else PackedFloat64Array([
-			0.13 if index < 2 else -0.13, -0.08 if index % 2 == 0 else 0.08, -0.015])
-		var point := M.add(position, M.q_rotate(q, r))
+		var r := offsets[cell] if not offsets.is_empty() else _cell_offset(geometry, cell)
+		var point := points[cell] if not points.is_empty() else M.add(position, M.q_rotate(q, r))
 		var raw: Variant = road.call(point[0], point[1])
 		if typeof(raw) != TYPE_DICTIONARY or not surface_is_valid(raw):
 			return {"ok": false, "error": "Malformed wet road sample at vehicle cell"}

@@ -23,6 +23,7 @@ const Preferences := preload("res://app_state/preferences.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const Descriptor := preload("res://ui/home_preview_descriptor.gd")
 const Showcase := preload("res://ui/home_showcase.gd")
+const Workbench := preload("res://ui/home_workbench.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 const Presentation := preload("res://ui/home_presentation.gd")
 const PreviewGeometry := preload("res://ui/home_preview_geometry.gd")
@@ -87,6 +88,7 @@ var _navigation: LightingVfx
 var _navigation_kit: Node3D
 var _navigation_fade := -1.0
 var showcase: Showcase
+var _bench: Workbench
 var _showcase_area := Rect2(0.36, 0.15, 0.58, 0.70)
 var _render_budget: HomeRenderBudget
 
@@ -240,10 +242,15 @@ func _frame_aircraft() -> void:
 	else:
 		camera.fov = Showcase.FOV
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
-		for surface: Dictionary in field.surfaces:
-			if surface.id == field.runway:
-				showcase.set_runway(surface, _parking_position(0.0).y)
-				break
+		if _bench != null and _bench.visible:
+			if _source_landscape == "club_field":
+				azimuth = 101.0 # Look down the shelter row with the flight line beyond the wing.
+			showcase.set_pit(Workbench.camera_area(_source_landscape), _bench.position.y)
+		else:
+			for surface: Dictionary in field.surfaces:
+				if surface.id == field.runway:
+					showcase.set_runway(surface, _parking_position(0.0).y)
+					break
 		showcase.bind(airplane.root.transform, _presentation.bounds, _source_landscape, azimuth, minimum)
 		if not showcase.pose(camera, viewport, _showcase_area):
 			Presentation.fit(camera, airplane.root, _presentation.bounds, viewport, azimuth, Showcase.FOV, minimum)
@@ -259,7 +266,11 @@ func _ready() -> void:
 		FieldError.report(self, field_errors)
 		return
 	get_viewport().size_changed.connect(_frame_aircraft)
-	_frame_aircraft()
+	if showcase != null and not _presentation.is_empty():
+		_seat_preview()
+		_refresh_shown_presentation()
+	else:
+		_frame_aircraft()
 	# Lowers Home's 3D resolution only while Home misses the refresh; restores it when Home is covered or left.
 	_render_budget = HomeRenderBudget.new()
 	_render_budget.name = "HomeRenderBudget"
@@ -428,6 +439,8 @@ func show_aircraft(id: String, livery := "") -> bool:
 		_presentation = _parked_pose(id, built, source)
 		_preview_geometry[key] = _parked_geometry(built, _presentation, source)
 		BuildCosts.record(id, livery, Time.get_ticks_usec() - started)
+	if is_inside_tree():
+		_seat_preview()
 	Shadow.bind_model(_shadow, airplane.root, _preview_geometry[key].shape)
 	if not retained:
 		if rotorcraft:
@@ -454,6 +467,21 @@ func _evict_previews(limit := Capacity.limit()) -> void:
 		obsolete.queue_free()
 
 
+## Aircraft only. Cars, the blimp and the quad keep their activity-specific ground pose.
+func _seat_preview() -> void:
+	if showcase == null or airplane.has("vehicle") or not _presentation.grounded or _presentation.contacts.is_empty() \
+			or not Workbench.PITS.has(_source_landscape) or _source_field_path != Landscapes.entry(_source_landscape).field_path:
+		if _bench != null:
+			_bench.hide()
+		return
+	if _bench == null:
+		_bench = Workbench.new()
+		add_child(_bench)
+	var yaw := Frames.attitude_to_render(deg_to_rad(PARKED_YAW_DEG), 0.0, 0.0)
+	var pit: Vector2 = Workbench.PITS[_source_landscape]
+	_bench.place(airplane.root, _presentation, yaw, Vector3(pit.x, 0, pit.y))
+
+
 ## Time and sky changes affect the parked model and its bound shadow, even while a new paint is loading.
 func _refresh_shown_presentation() -> void:
 	var model: Node3D = airplane.root
@@ -465,6 +493,8 @@ func _refresh_shown_presentation() -> void:
 	# SA-06: the same bounded planar direction as flight and the field cues, in fixed and flowing time.
 	var direction: Vector3 = Atmosphere.shadow_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
 	Shadow.update(_shadow, model.basis, model.position, extent.x, extent.y, direction, strength * 0.65)
+	if _bench != null:
+		_bench.light(_shadow, direction, celestial)
 	if is_inside_tree() and camera != null:
 		_frame_aircraft() # Refreshes lights at the final camera distance and exposure.
 	else:

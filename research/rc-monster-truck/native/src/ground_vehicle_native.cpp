@@ -557,7 +557,6 @@ struct LakeTerrainPoint {
 	double blend = 0.0;
 	double depth = 0.0;
 	double ground_down = 0.0;
-	bool inside_water = false;
 	bool inside_bank = false;
 };
 
@@ -686,7 +685,7 @@ double lake_polygon_state(const godot::PackedFloat64Array &polygon, double north
 	const double *vertices = polygon.ptr();
 	const int64_t count = polygon.size() / 2;
 	for (int64_t index = 0; index < count; ++index) {
-		const int64_t next = (index + 1) % count;
+		const int64_t next = index + 1 == count ? 0 : index + 1;
 		const double north_a = vertices[index * 2];
 		const double east_a = vertices[index * 2 + 1];
 		const double north_b = vertices[next * 2];
@@ -722,20 +721,23 @@ double lake_bed_depth(const LakeTerrainInput &lake, double inset) {
 	return lake.bed_profile[lake.bed_count - 1].depth;
 }
 
-LakeTerrainPoint lake_terrain_point_state(const LakeTerrainInput &lake, double north, double east) {
+LakeTerrainPoint lake_terrain_point_state(const LakeTerrainInput &lake, double north, double east, bool center) {
 	LakeTerrainPoint point;
 	point.shore_signed = lake_polygon_state(lake.shoreline, north, east);
-	point.bank_signed = lake_polygon_state(lake.bank, north, east);
 	const double shore_distance = std::fabs(point.shore_signed);
-	const double bank_distance = std::fabs(point.bank_signed);
 	const bool inside_shoreline = point.shore_signed >= 0.0;
-	point.inside_bank = point.bank_signed >= 0.0;
-	point.inside_water = point.inside_bank && inside_shoreline;
+	// A stencil neighbor contributes only blend and height. Inside the shoreline
+	// those depend exclusively on shore distance. The center still gates the bank.
+	if (center || !inside_shoreline) {
+		point.bank_signed = lake_polygon_state(lake.bank, north, east);
+		point.inside_bank = point.bank_signed >= 0.0;
+	}
 	point.blend = 1.0;
 	if (!inside_shoreline) {
 		if (!point.inside_bank) {
 			point.blend = 0.0;
 		} else {
+			const double bank_distance = std::fabs(point.bank_signed);
 			const double span = shore_distance + bank_distance;
 			point.blend = span <= 0.0 ? 1.0 : lake_smoothstep(bank_distance / span);
 		}
@@ -761,14 +763,14 @@ bool apply_lake_terrain(const LakeTerrainInput &lake, double north, double east,
 		shore_signed = lake_polygon_state(lake.shoreline, north, east);
 		return std::isfinite(shore_signed);
 	}
-	const auto center = lake_terrain_point_state(lake, north, east);
+	const auto center = lake_terrain_point_state(lake, north, east, true);
 	shore_signed = center.shore_signed;
 	if (!std::isfinite(shore_signed)) return false;
 	if (!center.inside_bank) return true;
-	const LakeTerrainPoint north_plus = lake_terrain_point_state(lake, north + kLakeSampleEpsilon, east);
-	const LakeTerrainPoint north_minus = lake_terrain_point_state(lake, north - kLakeSampleEpsilon, east);
-	const LakeTerrainPoint east_plus = lake_terrain_point_state(lake, north, east + kLakeSampleEpsilon);
-	const LakeTerrainPoint east_minus = lake_terrain_point_state(lake, north, east - kLakeSampleEpsilon);
+	const LakeTerrainPoint north_plus = lake_terrain_point_state(lake, north + kLakeSampleEpsilon, east, false);
+	const LakeTerrainPoint north_minus = lake_terrain_point_state(lake, north - kLakeSampleEpsilon, east, false);
+	const LakeTerrainPoint east_plus = lake_terrain_point_state(lake, north, east + kLakeSampleEpsilon, false);
+	const LakeTerrainPoint east_minus = lake_terrain_point_state(lake, north, east - kLakeSampleEpsilon, false);
 	const double blend_north = (north_plus.blend - north_minus.blend) / (2.0 * kLakeSampleEpsilon);
 	const double blend_east = (east_plus.blend - east_minus.blend) / (2.0 * kLakeSampleEpsilon);
 	const double height_north = (north_plus.ground_down - north_minus.ground_down) / (2.0 * kLakeSampleEpsilon);
@@ -838,6 +840,8 @@ protected:
 				"track_rolling"), &OpenRCAirfieldGeometry::sample_dry);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_dry_batch", "coordinates", "pavement_mu", "track_mu",
 				"track_rolling", "wet_bounds"), &OpenRCAirfieldGeometry::sample_dry_batch);
+		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake_batch", "coordinates", "pavement_mu", "track_mu",
+				"track_rolling", "wet_bounds"), &OpenRCAirfieldGeometry::sample_lake_batch);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake", "north", "east", "pavement_mu", "track_mu",
 				"track_rolling"), &OpenRCAirfieldGeometry::sample_lake);
 	}
@@ -856,6 +860,21 @@ public:
 	// A null Variant signals a fault and must reject the evaluation.
 	godot::Variant sample_dry_batch(const godot::PackedFloat64Array &coordinates,
 			double pavement_mu, double track_mu, double track_rolling, const godot::PackedFloat64Array &wet_bounds) const {
+		return sample_batch(coordinates, pavement_mu, track_mu, track_rolling, wet_bounds, false);
+	}
+
+	// Six unblended contact channels plus shore distance. The course owns mud and water policy.
+	godot::Variant sample_lake_batch(const godot::PackedFloat64Array &coordinates,
+			double pavement_mu, double track_mu, double track_rolling, const godot::PackedFloat64Array &wet_bounds) const {
+		if (!lake_.bed_count) return {};
+		return sample_batch(coordinates, pavement_mu, track_mu, track_rolling, wet_bounds, true);
+	}
+
+private:
+	godot::Variant sample_batch(const godot::PackedFloat64Array &coordinates,
+			double pavement_mu, double track_mu, double track_rolling,
+			const godot::PackedFloat64Array &wet_bounds, bool allow_lake) const {
+		const int64_t stride = allow_lake ? 7 : 6;
 		const int64_t size = coordinates.size();
 		if (!prepared_ || surfaces_.empty() || size == 0 || size % 2 != 0 ||
 				size > 2 * (4 + kMaximumHullProbes) || wet_bounds.size() != (lake_.bed_count ? 4 : 0)) return {};
@@ -863,23 +882,26 @@ public:
 			const double *xy = coordinates.ptr();
 			const double *wet = wet_bounds.ptr();
 			godot::PackedFloat64Array samples;
-			if (samples.resize(size * 3) != godot::OK) return {};
+			if (samples.resize(size / 2 * stride) != godot::OK) return {};
 			double *out = samples.ptrw();
 			for (int64_t i = 0; i < size; i += 2) {
 				const double n = xy[i], e = xy[i + 1];
 				if (!std::isfinite(n) || !std::isfinite(e)) return {};
-				if (lake_.bed_count && (!outside_bank_stencil(lake_, n, e) ||
-						!(n < wet[0] || n > wet[1] || e < wet[2] || e > wet[3]))) return godot::PackedFloat64Array();
+				const bool with_lake = lake_.bed_count && (!outside_bank_stencil(lake_, n, e) ||
+						!(n < wet[0] || n > wet[1] || e < wet[2] || e > wet[3]));
+				if (with_lake && !allow_lake) return godot::PackedFloat64Array();
+				double *row = out + (i / 2) * stride;
 				// Match the evaluation cache's first equal pair, including signed zero.
 				int64_t first = 0;
 				while (first < i && (xy[first] != n || xy[first + 1] != e)) first += 2;
 				if (first < i) {
-					std::copy_n(out + first * 3, 6, out + i * 3);
+					std::copy_n(out + (first / 2) * stride, stride, row);
 					continue;
 				}
 				SurfaceSample point;
-				if (!compose_surface(n, e, pavement_mu, track_mu, track_rolling, false, point)) return {};
-				std::copy_n(point.contact.data(), 6, out + i * 3);
+				if (!compose_surface(n, e, pavement_mu, track_mu, track_rolling, with_lake, point)) return {};
+				std::copy_n(point.contact.data(), 6, row);
+				if (allow_lake) row[6] = point.shore_signed;
 			}
 			return samples;
 		} catch (...) {
@@ -887,7 +909,6 @@ public:
 		}
 	}
 
-private:
 	struct SurfaceSample {
 		std::array<double, 6> contact;
 		openrc::airfield_geometry::Overlay overlay;

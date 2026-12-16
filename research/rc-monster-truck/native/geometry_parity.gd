@@ -315,6 +315,15 @@ class GeometrySuite extends RefCounted:
 					for i in range(0, polygon.size(), 2):
 						for offset in [-0.000001, 0.0, 0.000001]:
 							wet_points.append({"label": key, "n": polygon[i] + offset, "e": polygon[i + 1]})
+				# Perpendicular offsets from a shore-edge midpoint straddle the mud and query margins.
+				var shore: PackedFloat64Array = wet_built.course.lake.shoreline_ne_m
+				var dn := shore[2] - shore[0]
+				var de := shore[3] - shore[1]
+				var length := sqrt(dn*dn + de*de)
+				for distance in [0.0, 0.9, 2.0]:
+					for delta in [-0.000001, 0.0, 0.000001]:
+						wet_points.append({"label": "shore margin", "n": (shore[0] + shore[2]) * 0.5 - de * (distance + delta) / length,
+							"e": (shore[1] + shore[3]) * 0.5 + dn * (distance + delta) / length})
 				wet_points.append_array(sparse)
 				_course_sweep(airfield_course, wet_built.course, wet_points, "lake")
 		# Always restore automatic selection, even if a check failed.
@@ -358,6 +367,7 @@ class GeometrySuite extends RefCounted:
 			if not diff.is_empty():
 				_fail("%s %s N=%s E=%s %s" % [label, point.label, _number(point.n), _number(point.e), diff])
 		VehicleDynamics._native_backend_instance = _native
+		if label == "lake": _wet_batches(course_script, course, points, expected)
 		_checks += 1
 		if (label == "lake") != (probe.lake_calls > 0):
 			_fail(label + " unexpected prepared lake dispatch count " + str(probe.lake_calls))
@@ -405,6 +415,7 @@ class GeometrySuite extends RefCounted:
 			return
 		_equal("potentially overflowing negative-east bin refuses the entire batch", PackedFloat64Array(), guarded.batch.call(dry))
 		var clear := PackedFloat64Array([0, 0, -8, -8])
+		_equal("possible overflow declines the wet cache", [], guarded.lake_batch.call(dry))
 		_equal("clear bins retain ordered batches", VehicleDynamics._sample_road_batch(road, clear).samples,
 			guarded.batch.call(clear))
 		_equal("malformed coordinates in a scenery course", PackedFloat64Array(), guarded.batch.call(PackedFloat64Array([1])))
@@ -459,6 +470,97 @@ class GeometrySuite extends RefCounted:
 				_equal(id + " reject " + fault + " batch", PackedFloat64Array(),
 					VehicleDynamics.step(state, model, controls, 1.0 / 240.0, bad))
 			_equal(id + " refusal preserves input", original, state)
+
+
+	func _wet_batches(course_script: Script, course: Dictionary, points: Array, reference: Array) -> void:
+		var road: Callable = course_script.call("prepare_road", course)
+		var provider := VehicleDynamics.ContactRoad.from_road(road)
+		if provider.is_empty() or not provider.lake_batch.is_valid():
+			_fail("missing prepared wet batch")
+			return
+		# Compare mixed groups to the independent script sweep, including polygon vertices.
+		for start in range(0, points.size(), 8):
+			var xy := PackedFloat64Array()
+			var expected: Array = []
+			for i in range(start, mini(start + 8, points.size())):
+				xy.append(points[i].n)
+				xy.append(points[i].e)
+				var row := {}
+				for key in ["height_m", "normal_ned", "mu", "rolling", "wet_zone", "water_height_m", "water_depth_m", "mud_fraction"]:
+					if reference[i].has(key): row[key] = reference[i][key]
+				expected.append(row)
+			_equal("wet and dry physical channels", expected, provider.lake_batch.call(xy))
+
+		var repeated := PackedFloat64Array([_negative_zero(), 0, 0, _negative_zero(), 138, 125, 138, 125])
+		var cache := {}
+		_equal("populate exact wet keys", true, VehicleDynamics._prime_wet_cache(provider, cache, repeated))
+		_equal("first equal coordinate wins", 2, cache.size())
+		var cached := VehicleDynamics._evaluation_road(Callable(), cache)
+		_equal("reuse without scalar calls", VehicleDynamics._sample_road_batch(VehicleDynamics._evaluation_road(road),
+			repeated), VehicleDynamics._sample_road_batch(cached, repeated))
+		var initial := VehicleDynamics.ContactRoad.create(road, provider.batch, 138, 125, provider.lake_batch)
+		var fresh := {}
+		_equal("decline initial center", true, VehicleDynamics._prime_wet_cache(
+			VehicleDynamics.ContactRoad.from_road(initial), fresh, repeated))
+		_equal("no partial cache on decline", {}, fresh)
+		_equal("truncated wet channels", null, course_script.call("_cell_samples", course,
+			repeated, PackedFloat64Array([0, 0, 0, -1, 1, 0, 0])))
+		for channel in 7:
+			var invalid := PackedFloat64Array([0, 0, 0, -1, 1, 0, 0])
+			invalid[channel] = NAN
+			_equal("reject nonfinite wet batch", null, course_script.call("_cell_samples", course,
+				PackedFloat64Array([138, 125]), invalid))
+		for id in ["mt8-bisonte", "monster-car-2"]:
+			_wet_step(id, road, provider)
+
+
+	func _wet_step(id: String, road: Callable, provider: Dictionary) -> void:
+		var data = load("res://physics/ground_vehicle/vehicle_data.gd")
+		var model: Dictionary = data.load_vehicle(id).model
+		var pose := {"id": "start", "north_m": 15.0, "east_m": 0.0, "heading_rad": 0.0, "vehicle_up_m": 0.5}
+		var state := VehicleDynamics.make_terrain_state(model, pose, road)
+		if state.is_empty():
+			_fail("could not initialize wet fixture " + id)
+			return
+		state[VehicleDynamics.POS] = 110.0
+		state[VehicleDynamics.POS + 1] = 125.0
+		state[VehicleDynamics.POS + 2] = -float(road.call(110.0, 125.0).water_height_m)
+		state[VehicleDynamics.VEL] = 2.0
+		state[VehicleDynamics.WHEEL_SPIN] = 12.0
+		var calls: Array = []
+		var counted := func(xy: PackedFloat64Array) -> Variant:
+			calls.append(xy.duplicate())
+			return provider.lake_batch.call(xy)
+		var batched := VehicleDynamics.ContactRoad.create(provider.point, provider.batch, NAN, NAN, counted)
+		var controls := VehicleDynamics.DEFAULT_CONTROLS
+		var oracle := VehicleDynamics._evaluate_active(state, model, controls, provider.point)
+		var actual := VehicleDynamics._evaluate_active(state, model, controls, batched)
+		_equal(id + " immersed evaluation", oracle, actual)
+		if not actual.ok or actual.environment.body_submersion <= 0.0 or actual.environment.drag_power_w >= 0.0 \
+				or calls.size() != 2 or calls[0].size() != 16:
+			_fail(id + " must exercise immersed drag, eight cells and subsequent contact misses")
+			return
+		for i in range(0, calls[1].size(), 2):
+			for j in range(0, calls[0].size(), 2):
+				if calls[1][i] == calls[0][j] and calls[1][i + 1] == calls[0][j + 1]:
+					_fail(id + " contact query repeated a cell coordinate")
+		calls.clear()
+		var expected := VehicleDynamics.step(state, model, controls, 1.0 / 240.0, provider.point)
+		_equal(id + " wet RK stages", expected, VehicleDynamics.step(state, model, controls, 1.0 / 240.0, batched))
+		_equal(id + " both passes at all eight stages", 16, calls.size())
+		_equal(id + " accepted scalar wet tick", VehicleDynamics.STATE_SIZE, expected.size())
+		var before := state.duplicate()
+		for failing_pass in [1, 2]:
+			calls.clear()
+			var fault := func(xy: PackedFloat64Array) -> Variant:
+				calls.append(xy)
+				if calls.size() == failing_pass: return null if failing_pass == 1 else [{}]
+				return provider.lake_batch.call(xy)
+			var bad := VehicleDynamics.ContactRoad.create(provider.point, provider.batch, NAN, NAN, fault)
+			_equal(id + " reject wet batch fault", PackedFloat64Array(),
+				VehicleDynamics.step(state, model, controls, 1.0 / 240.0, bad))
+			_equal(id + " stop at fault", failing_pass, calls.size())
+			_equal(id + " preserve input", before, state)
 
 
 	func _lake_context(course_script: Script, course: Dictionary) -> void:

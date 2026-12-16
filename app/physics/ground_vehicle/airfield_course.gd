@@ -249,9 +249,48 @@ static func prepare_road(course: Dictionary) -> Callable:
 			if not crowded.is_empty() and SceneryWalls.batch_may_omit(crowded, xy):
 				return PackedFloat64Array()
 			return geometry.call(&"sample_dry_batch", xy, DRY_PAVEMENT_MU, track_mu, track_rolling, wet)
-		return VehicleDynamics.ContactRoad.create(scalar, contacts)
+		var lake_batch := Callable()
+		if not lake.is_empty() and geometry.has_method("sample_lake_batch") and wet.size() == 4:
+			lake_batch = func(xy: PackedFloat64Array) -> Variant:
+				if not crowded.is_empty() and SceneryWalls.batch_may_omit(crowded, xy):
+					return []
+				var data: Variant = geometry.call(&"sample_lake_batch", xy, DRY_PAVEMENT_MU, track_mu, track_rolling, wet)
+				if typeof(data) != TYPE_PACKED_FLOAT64_ARRAY:
+					return null
+				return _cell_samples(frozen, xy, data)
+		return VehicleDynamics.ContactRoad.create(scalar, contacts, NAN, NAN, lake_batch)
 	return func(north: float, east: float) -> Dictionary:
 		return _sample(frozen, north, east, VehicleDynamics.sample_airfield_geometry(geometry, north, east))
+
+
+## Private evaluation cache entries. The center alone consumes wall and feature metadata.
+static func _cell_samples(course: Dictionary, xy: PackedFloat64Array, data: PackedFloat64Array) -> Variant:
+	if xy.is_empty() or xy.size() % 2 != 0 or data.size() * 2 != xy.size() * 7: return null
+	var results: Array[Dictionary] = []
+	var offset := 0
+	for i in range(0, xy.size(), 2):
+		var x := data[offset + 1]
+		var y := data[offset + 2]
+		var z := data[offset + 3]
+		var height := data[offset]
+		if not is_finite(height) or not is_finite(x) or not is_finite(y) or not is_finite(z) \
+				or z >= 0.0 or absf(sqrt(x*x + y*y + z*z) - 1.0) > 1.0e-5 or not is_finite(data[offset + 6]):
+			return null
+		var wet := _wet_sample(course, xy[i], xy[i + 1], height, data[offset + 6])
+		var mu := data[offset + 4]
+		var rolling := data[offset + 5]
+		if not is_finite(mu) or mu <= 0.0 or not is_finite(rolling) or rolling < 0.0: return null
+		if not wet.is_empty():
+			mu = _mud_friction(mu, wet.mud_fraction)
+			rolling = _mud_rolling(rolling, wet.mud_fraction)
+		if not is_finite(mu) or mu <= 0.0 or not is_finite(rolling) or rolling < 0.0: return null
+		wet["height_m"] = height
+		wet["normal_ned"] = data.slice(offset + 1, offset + 4)
+		wet["mu"] = mu
+		wet["rolling"] = rolling
+		results.append(wet)
+		offset += 7
+	return results
 
 
 ## Container duplication alone must not retain a writable packed leaf from the source course.
@@ -329,13 +368,21 @@ static func _sample(course: Dictionary, north_m: float, east_m: float, geometry:
 		coverage, str(overlay.feature_id), wet)
 
 
+static func _mud_friction(mu: float, fraction: float) -> float:
+	return lerpf(mu, WetPhysics.MUD_MU, fraction)
+
+
+static func _mud_rolling(rolling: float, fraction: float) -> float:
+	return lerpf(rolling, WetPhysics.MUD_ROLLING, fraction)
+
+
 ## Both sampling paths use identical surface metadata, wall queries and overflow accounting.
 static func _road_result(course: Dictionary, north_m: float, east_m: float, track: Dictionary, row_index: int,
 		height: float, normal: PackedFloat64Array, mu: float, rolling: float, coverage: float,
 		feature_id: String, wet: Dictionary, wall_bounds := PackedFloat64Array()) -> Dictionary:
 	if not wet.is_empty():
-		mu = lerpf(mu, WetPhysics.MUD_MU, float(wet.mud_fraction))
-		rolling = lerpf(rolling, WetPhysics.MUD_ROLLING, float(wet.mud_fraction))
+		mu = _mud_friction(mu, wet.mud_fraction)
+		rolling = _mud_rolling(rolling, wet.mud_fraction)
 	if not is_finite(mu) or mu <= 0.0 or not is_finite(rolling) or rolling < 0.0:
 		return _invalid_sample()
 	var surface_rows: Variant = course.get("surface_rows", [])

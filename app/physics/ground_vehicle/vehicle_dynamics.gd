@@ -551,10 +551,11 @@ class ContactRoad extends RefCounted:
 	func _prepared_point(north: float, east: float, binding: Dictionary) -> Dictionary:
 		return binding.point.call(north, east)
 
-	static func create(scalar: Callable, contacts: Callable, north := NAN, east := NAN) -> Callable:
+	static func create(scalar: Callable, contacts: Callable, north := NAN, east := NAN,
+			lake_batch := Callable()) -> Callable:
 		var provider := ContactRoad.new()
 		var binding := {"owner": provider, "point": scalar, "batch": contacts,
-			"initial_north": north, "initial_east": east}
+			"initial_north": north, "initial_east": east, "lake_batch": lake_batch}
 		binding.make_read_only()
 		return provider._prepared_point.bind(binding)
 
@@ -609,7 +610,7 @@ static func begin_tick(
 			return initial_wall_surface
 		return scalar.call(north, east)
 	if not provider.is_empty():
-		integration_road = ContactRoad.create(integration_road, provider.batch, cached_north, cached_east)
+		integration_road = ContactRoad.create(integration_road, provider.batch, cached_north, cached_east, provider.lake_batch)
 	return {"ok": true, "substeps": step_substeps, "road": integration_road}
 
 
@@ -629,7 +630,8 @@ static func _integrate_native(
 	var provider := ContactRoad.from_road(road)
 	var scalar: Callable = provider.get("point", road)
 	var stage := func(coordinates: PackedFloat64Array, point: PackedFloat64Array) -> Dictionary:
-		var cached := _evaluation_road(scalar)
+		var cache := {}
+		var cached := _evaluation_road(scalar, cache)
 		var center: Variant = cached.call(point[POS], point[POS + 1])
 		if typeof(center) != TYPE_DICTIONARY or not WetPhysics.surface_is_valid(center):
 			return {"ok": false}
@@ -639,7 +641,7 @@ static func _integrate_native(
 		# Recheck every stage, including a crossing from dry ground. The specialist
 		# paths apply wet forces before the native solve and wall forces after it.
 		if center.get("wet_zone", false) or not walls.is_empty():
-			var rate := _derivative_core(point, model, controls, cached, true)
+			var rate := _derivative_core(point, model, controls, road, cache)
 			return {"ok": rate.size() == STATE_SIZE, "rate": rate}
 		return _contact_samples(provider, cached, coordinates, point)
 	var result: Variant = native.call("integrate_body", state, model, controls, stage, dt, substeps, first)
@@ -755,14 +757,14 @@ static func _derivative_core(
 	model: Dictionary,
 	controls: Dictionary,
 	road: Callable,
-	road_is_cached := false,
+	road_cache: Dictionary = {},
 ) -> PackedFloat64Array:
 	if state.size() != STATE_SIZE or not _finite_array(state):
 		return PackedFloat64Array()
 	var quaternion_length := _quaternion_length(state)
 	if not is_finite(quaternion_length) or quaternion_length <= 1.0e-10:
 		return PackedFloat64Array()
-	var evaluated := _evaluate_active(state, model, controls, road, false, true, road_is_cached)
+	var evaluated := _evaluate_active(state, model, controls, road, false, true, road_cache)
 	if not bool(evaluated["ok"]):
 		return PackedFloat64Array()
 	var acceleration: PackedFloat64Array = evaluated["generalized_acceleration"]
@@ -847,11 +849,10 @@ static func telemetry(
 	}
 
 
-static func _evaluation_road(road: Callable) -> Callable:
+static func _evaluation_road(road: Callable, road_cache: Dictionary = {}) -> Callable:
 	# A road is a deterministic spatial function for the duration of one
 	# evaluation. Cache exact float coordinate pairs here only; never quantize,
 	# retain values across states/times, or expose callback-owned mutable samples.
-	var road_cache: Dictionary = {}
 	return func(north_m: float, east_m: float) -> Variant:
 		var east_samples: Dictionary = road_cache.get(north_m, {})
 		if east_samples.has(east_m):
@@ -864,6 +865,36 @@ static func _evaluation_road(road: Callable) -> Callable:
 		return sample
 
 
+## Populate only this evaluation's missing keys. A declined batch leaves all misses
+## for the scalar loop, preserving its scenery diagnostics and initial center hits.
+static func _prime_wet_cache(provider: Dictionary, cache: Dictionary, xy: PackedFloat64Array) -> bool:
+	if xy.size() % 2 != 0: return false
+	var missing := PackedFloat64Array()
+	for i in range(0, xy.size(), 2):
+		var n := xy[i]
+		var e := xy[i + 1]
+		if not is_finite(n) or not is_finite(e): return false
+		if cache.has(n) and cache[n].has(e): continue
+		if n == provider.initial_north and e == provider.initial_east: return true
+		missing.append(n)
+		missing.append(e)
+	if missing.is_empty(): return true
+	var surfaces: Variant = provider.lake_batch.call(missing)
+	if typeof(surfaces) != TYPE_ARRAY: return false
+	if surfaces.is_empty(): return true
+	if surfaces.size() * 2 != missing.size(): return false
+	for i in surfaces.size():
+		var sample: Variant = surfaces[i]
+		# The course validates packed channels. Consumers also check the fields they use.
+		if typeof(sample) != TYPE_DICTIONARY or not sample.has("height_m"): return false
+		var n := missing[i * 2]
+		var e := missing[i * 2 + 1]
+		var east_samples: Dictionary = cache.get(n, {})
+		if not east_samples.has(e): east_samples[e] = sample
+		cache[n] = east_samples
+	return true
+
+
 ## Runtime evaluation dispatch. `_evaluate` below remains the independent GDScript
 ## oracle used by parity tests and source-only fallback installations.
 static func _evaluate_active(
@@ -873,20 +904,25 @@ static func _evaluate_active(
 	road: Callable,
 	calculate_energy: bool = true,
 	adaptive_friction: bool = true,
-	road_is_cached := false,
+	road_cache: Dictionary = {},
 ) -> Dictionary:
 	var result: Dictionary
-	var provider := {} if road_is_cached else ContactRoad.from_road(road)
-	var evaluation_road := road if road_is_cached else _evaluation_road(provider.get("point", road))
+	var provider := ContactRoad.from_road(road)
+	var stage_center_cached := not road_cache.is_empty()
+	var evaluation_road := _evaluation_road(provider.get("point", road), road_cache)
 	var center_value: Variant = evaluation_road.call(state[POS], state[POS + 1])
 	if typeof(center_value) != TYPE_DICTIONARY or not WetPhysics.surface_is_valid(center_value):
 		return _failure("Malformed environmental road sample")
+	var prime := Callable()
 	var environmental: Dictionary = {}
 	var applied_controls := controls
 	if bool(center_value.get("wet_zone", false)):
 		var geometry := _corner_geometry(state, model, state[STEER], state[STEER_RATE], 0.0, true)
 		if not geometry.ok: return geometry
-		environmental = WetPhysics.evaluate(state, model, geometry, evaluation_road, center_value)
+		if not provider.is_empty() and provider.lake_batch.is_valid() and _backend_override_for_tests != BACKEND_GDSCRIPT_REFERENCE:
+			prime = func(xy: PackedFloat64Array) -> bool:
+				return _prime_wet_cache(provider, road_cache, xy)
+		environmental = WetPhysics.evaluate(state, model, geometry, evaluation_road, center_value, prime)
 		if not environmental.ok: return environmental
 		applied_controls = controls.duplicate()
 		var external: PackedFloat64Array = environmental.generalized_force.duplicate()
@@ -902,9 +938,11 @@ static func _evaluate_active(
 		if native == null:
 			result = _evaluate(state, model, applied_controls, evaluation_road, calculate_energy, adaptive_friction)
 		else:
-			# A wet specialist has already populated the evaluation cache with cell samples.
-			if not environmental.is_empty(): provider = {}
 			var road_batch := func(coordinates_xy: PackedFloat64Array) -> Dictionary:
+				if prime.is_valid() and not prime.call(coordinates_xy):
+					return _failure("Invalid prepared wet contact samples")
+				if stage_center_cached or not environmental.is_empty():
+					return _sample_road_batch(evaluation_road, coordinates_xy)
 				return _contact_samples(provider, evaluation_road, coordinates_xy, state)
 			var native_result: Variant = native.call("evaluate", state, model, applied_controls, road_batch,
 				calculate_energy, adaptive_friction)

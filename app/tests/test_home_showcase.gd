@@ -2,6 +2,10 @@
 extends SceneTree
 
 const Orbit := preload("res://ui/home_showcase.gd")
+const Bench := preload("res://ui/home_workbench.gd")
+const LakeLoader := preload("res://data/lake_loader.gd")
+const Landscapes := preload("res://landscapes/catalog.gd")
+const FieldLoader := preload("res://data/field_loader.gd")
 const Driver := preload("res://tests/ui_driver.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
@@ -9,6 +13,10 @@ const PREFS := "user://test_home_showcase.cfg"
 
 class Shell extends "res://app_root.gd":
 	var focused := true
+	func _connect_home_preview(scene: Node3D) -> void:
+		super._connect_home_preview(scene)
+		scene.showcase = HomeScene.Showcase.new()
+
 	func _dynamic_resolution_window_ready() -> bool:
 		return focused
 
@@ -70,10 +78,9 @@ func projection() -> void:
 		var kyoto := site == "kyoto_pontocho"
 		var start := 204.0 if kyoto else 32.0
 		var sweep := 20.0 if kyoto else -65.0
-		var center := Vector3(-12, 0, -13) if kyoto else Vector3(0, 0, -15)
-		orbit.set_runway({center_north=-center.z, center_east=center.x,
-			length_east_west=140.0 if kyoto else 100.0, width_north_south=14.0 if kyoto else 12.0}, 0.0)
-		var model := Transform3D(Basis.IDENTITY, center + Vector3(7, 0.25, 0))
+		var pit: Vector2 = Bench.PITS[site]
+		orbit.set_pit(Bench.camera_area(site), 0.0)
+		var model := Transform3D(Basis.IDENTITY, Vector3(pit.x, Bench.HEIGHT + 0.25, pit.y))
 		var box := AABB(Vector3(-0.8, -0.2, -0.6), Vector3(1.6, 0.4, 1.2))
 		var area := Rect2(0.36, 0.15, 0.59, 0.7)
 		orbit.bind(model, box, site, start, 1.5)
@@ -86,7 +93,40 @@ func projection() -> void:
 	camera.free()
 
 
+func pit_clearance() -> void:
+	for site: String in Bench.PITS:
+		var field: Dictionary = FieldLoader.load_from(Landscapes.entry(site).field_path).field
+		var pit: Vector2 = Bench.PITS[site]
+		for surface: Dictionary in field.surfaces:
+			if surface.id == field.runway:
+				var distance: float = surface.center_north + pit.y
+				check(distance >= surface.width_north_south * 0.5 + 1.0, site + " pit clears the strip")
+				if site == "club_field":
+					check(distance >= 30 and pit.x >= 56, "Club pit row beyond the eastern fleet")
+
+
+func on_bench(scene: Node3D) -> bool:
+	var table := scene.get_node_or_null("PitTable") as Bench
+	if table == null or not table.visible or table.mesh.get_surface_count() != 1:
+		return false
+	var box := table.get_aabb()
+	var footprint := table.transform * box
+	if footprint.position.z < 15.0 or footprint.position.x < 50.0:
+		return false
+	if box.size.x > table.deck_size.x + 0.001 or box.size.z > table.deck_size.y + 0.001 \
+			or box.end.y > Bench.HEIGHT + 0.10:
+		return false
+	var contacts: PackedVector3Array = scene._presentation.contacts
+	for point in contacts:
+		var support := table.to_local(scene.airplane.root.to_global(point))
+		if absf(support.y - Bench.HEIGHT) > 0.012 or absf(support.x) >= table.deck_size.x * 0.5 \
+				or absf(support.z) >= table.deck_size.y * 0.5:
+			return false
+	return not contacts.is_empty()
+
+
 func run() -> void:
+	pit_clearance()
 	await projection()
 	var driver := Driver.new(self)
 	root.size = Vector2i(1920, 1080)
@@ -102,15 +142,15 @@ func run() -> void:
 	root.add_child(app)
 	await driver.settle()
 	var scene: Node3D = app.home_scene
-	var orbit := Orbit.new()
-	scene.showcase = orbit
-	scene._frame_aircraft()
+	var orbit: Orbit = scene.showcase
 	check(scene.camera.get_meta(&"openrc_optics") == "lens", "Home uses lens optics")
 	var no_damage := true
 	for item: Node in scene.get_node("Field").find_children("cell_*", "MeshInstance3D", true, false):
 		no_damage = no_damage and not item.has_meta("damage_pristine_mesh")
 	check(no_damage, "no destructible cell copies")
 	var parked: Transform3D = scene.airplane.root.transform
+	check(on_bench(scene), "Stik wheels sit on the tabletop")
+	var top: Mesh = scene._bench.mesh
 	for i in 60: app._tick_home_showcase(1.0 / 60.0)
 	check(not orbit.moving and orbit.phase == 0.0, "opening dwell")
 	for i in 180: app._tick_home_showcase(1.0 / 60.0)
@@ -125,11 +165,17 @@ func run() -> void:
 		UiTheme.reduced_motion = flag == "reduced"
 		app._last_presentation.home_camera_motion = flag != "static"
 		if flag == "covered": app.open_help()
-		if flag == "hangar": app.home._select_page(1)
+		if flag == "hangar":
+			app.home._select_page(1)
+			await driver.settle()
 		for i in 100: app._tick_home_showcase(0.04)
 		check(orbit.phase == stopped and not orbit.moving, "hold " + flag)
 		if flag == "covered": app.close_help()
-		if flag == "hangar": app.home._select_page(0)
+		if flag == "hangar":
+			check(scene.camera.basis.z.y > sin(deg_to_rad(14.0))
+				and fits(scene.camera, parked, scene._presentation.bounds, app.home.showcase_area()),
+				"Hangar looks down past the model towards the parked fleet")
+			app.home._select_page(0)
 	var paint: String = app.home.livery_id
 	app.open_livery_picker()
 	await driver.settle()
@@ -141,11 +187,28 @@ func run() -> void:
 		check(orbit.phase == 16.0 and app.home.livery_id == paint, "inspection holds angle without changing skin")
 		check(fits(scene.camera, parked, scene._presentation.bounds, gallery.showcase_area()), "fits beside skin gallery")
 		app.close_livery_picker()
-	orbit.seek(55.0)
+	var clearing := Bench.camera_area("club_field").grow(-0.25)
+	var clear := true
+	for second in 129:
+		orbit.seek(second)
+		var area: Rect2 = app.home.showcase_area()
+		clear = orbit.pose(scene.camera, root.get_visible_rect().size, area) and clear
+		var eye: Vector3 = scene.camera.position
+		clear = clear and clearing.has_point(Vector2(eye.x, eye.z)) and fits(scene.camera, parked, scene._presentation.bounds, area)
+	check(clear, "Stik stays framed with the eye inside the pit clearing for a full lap")
+	orbit.seek(91.1)
 	app._tick_home_showcase(0.01)
 	var forward: Vector3 = -scene.camera.basis.z
-	check(absf(rad_to_deg(atan2(forward.x, -forward.z)) - 51.16) < 0.1, "lake bearing")
+	var lake: Dictionary = LakeLoader.load_from().lake
+	var bearing := atan2(lake.origin_east_m - parked.origin.x, lake.origin_north_m + parked.origin.z)
+	check(absf(angle_difference(atan2(forward.x, -forward.z), bearing)) < 0.002, "lake bearing from pits")
 	check(fits(scene.camera, parked, scene._presentation.bounds, app.home.showcase_area()), "Stik fits beside controls")
+	check(top == scene._bench.mesh and on_bench(scene), "one mesh through orbit, panels and inspection")
+	check(scene.show_aircraft("openrc-fpv5-x1") and not scene._bench.visible
+		and scene.airplane.root.position.y < Bench.HEIGHT and scene.camera.position.z < -9.0, "quad returns to ground without the bench")
+	check(scene.show_aircraft("xcell-60-research") and on_bench(scene), "helicopter skids fit the worktop")
+	check(scene.show_aircraft(app.home.selected_id(), paint) and on_bench(scene)
+		and scene.airplane.root.transform.is_equal_approx(parked), "return restores seating without accumulating height")
 	await driver.close_app(app)
 	for suffix in ["", ".display", ".controllers", ".legacy_rc"]:
 		var path := ProjectSettings.globalize_path(PREFS + suffix)

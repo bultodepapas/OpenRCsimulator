@@ -2,7 +2,7 @@
 
 **UI-25-R3 · Implementation and remaining trials · 16 December 2026.** Open on the parked Ugly Stik with the club behind it. As the player looks on, move past the wingtip, rise enough to see the paint across the wing, then ease back to reveal the field. The moment the player compares finishes, give them a steady camera and the same light on both paints. Fly works at every point in the shot.
 
-**Build the moving view and the cheaper menu together.** Keep one camera and the real selected landscape. Spend full detail on the model, its contact with the ground and the scenery that establishes the place. The best early bets are to overlap startup work, keep speculative builds out of visible frames, remove pilot-only rendering and cut the cost of shading the field. A static image is useful only for specific states.
+**Build the moving view and the cheaper menu together.** Keep one camera and the real selected landscape. Spend full detail on the model, its contact with the supporting surface and the scenery that establishes the place. The best early bets are to overlap startup work, keep speculative builds out of visible frames, remove pilot-only rendering and cut the cost of shading the field. A static image is useful only for specific states.
 
 [UI owns Home](../MENU-PLAN.md). CAM and VQ own camera and rendering review, FW and the landscape owners own world data, and UI-34c / DT-11a own launch. Follow the [current priorities](../../ROADMAP.md). The first implementation below still needs target hardware measurements and visual review.
 
@@ -10,13 +10,14 @@
 
 ## Current implementation
 
+- The [Home pit table](../../app/ui/home_workbench.gd) supports the selected airplane or helicopter on its wheel, hull or skid contacts. The wings overhang the boards as in [Fox Valley Aero Club's field photos](https://foxvalleyaero.com/wp-content/uploads/2024/04/FVAC-Field-20th-Anniversary-Issue_Flypaper.pdf#page=21). The timber frame draws on [Triad Aeromodelers' pit tables](https://balsaandglass.com/images/LarryN/Misc/Starting_Tables.pdf#page=1). The transmitter, field box and table share one mesh surface. The [wood finish](../../app/ui/home_workbench.gdshader) uses the existing Wood050 texture and samples the parked aircraft's shadow mask. Cars, the quad and the blimp keep their ground poses. The table exists only in the Home showcase and never enters flight or the vehicle caches.
 - On ordinary graphical launches, **Settings → Interface → Home camera** defaults to **Cinematic**. Choose **Static** to keep the current pose. Reduced motion overrides travel. The [controller](../../app/ui/home_showcase.gd) advances only on the Home Flight page, eases away from input and stops on a panel, preview change, loss of focus or handoff. In Change skin, **View** cycles through four inspection phases and holds the selected angle across try-ons. `OPENRC_HOME_SHOWCASE=off` restores the original fixed framing. Headless, script, movie and technical argument routes retain fixed framing.
-- Club uses the 128 s shot below. Green uses a ±65° arc with less lift and Kyoto uses ±20°. For long models and narrow spaces the path follows the runway length. A smooth upper bound on the parked box's plane projections replaces the proposed sampled distance table. The current clearance check uses the runway inset and ground height. Scenery, glare, shadow shimmer and actual landmark visibility still need review in motion.
+- Club uses the 128 s shot below. Green uses a ±65° arc with less lift and Kyoto uses ±20°. For long models and narrow spaces the camera follows the long axis of the clearing. A smooth upper bound on the parked box's plane projections replaces the proposed sampled distance table. The camera uses the pit clearing and ground height while the table is visible. Other previews use the runway inset. The narrow Club Hangar view looks down at up to 14.5° to separate the aircraft from the parked fleet. Scenery, glare, shadow shimmer and actual landmark visibility still need review in motion.
 - Only the camera and distance-dependent lamp wash follow travel. The world stays at 37 s. Home uses lens optics, skips pilot skyline collection and omits intact damage snapshots on scenery cells and shelters. Flight retains those paths. [Near grass](../../app/scenery/imported_near_grass.gd) keeps one read-only set of up to 150 accepted placements for matching builds. Each scene builds its own batches. Resolution trials hold one view when comparing scales and release it on interruption or completion.
 - The default intro starts staging Home when the shell is ready, skips the extra wait for predictions and dissolves over 0.20 s once ready (0.15 s with reduced motion). The forward prediction queue can continue across the reveal. `OPENRC_HOME_STARTUP=full` restores the previous schedule for comparisons. UI-39 still owns model staging and cache policy. Flight scene and trim preparation retain existing eligibility and cancellation.
 - The gallery prioritizes the selected thumbnail and visible cards. Motion and volume updates skip the full presentation rebuild. Settings avoids polling the Reflex provider from hidden pages. Further trials include optional work admission, deferred panel construction, cheaper distant turf and trees, and safe reuse of covered views. Keep live drawing until the stale-image and performance checks below pass.
 
-[Showcase checks](../../app/tests/test_home_showcase.gd) cover projected bounds, the loop seam, the lake bearing, interruption and gallery interaction. [Grass checks](../../app/tests/test_imported_near_grass.gd) cover reuse, invalidation and ownership. A 1920×1080 Compatibility software-rendered smoke check with optional scenery disabled covered the opening, 55 s and Hangar. It does not qualify full scenery, motion, startup latency or GPU savings.
+[Showcase checks](../../app/tests/test_home_showcase.gd) cover projected bounds, the loop seam, pit locations, a full lap from the Club table, the lake bearing, interruption and gallery interaction. [Grass checks](../../app/tests/test_imported_near_grass.gd) cover reuse, invalidation and ownership. A 1920×1080 Compatibility software render with a subset of the Club scenery covered both sides of the table and Hangar. It does not qualify full scenery, motion, startup latency or GPU savings.
 
 ## What Home pays for
 
@@ -50,19 +51,21 @@ Use the [UI-40 Home still](../research/menu-investigations/UI-40/captures/after-
 
 ### First Club take
 
-The starting shot is a **128-second continuous orbit**. Times are seconds of travel at full playback speed. The first phase uses the existing 32° fit azimuth and 40° vertical FOV. The camera pulls back by up to 10% at mid-lap to give the landscape room, then draws close enough to read the finish on the return.
+The starting shot is a **128-second continuous orbit**. Times are seconds of travel at full playback speed. The pit shot starts at a 101° fit azimuth and 40° vertical FOV. The camera pulls back by up to 10% at mid-lap to give the landscape room, then draws close enough to read the finish on the return.
 
 | Time | Fit azimuth | Downward pitch | Direction for the shot |
 | ---: | ---: | ---: | --- |
-| 0 s | 32° | 9.1° | Open three-quarter. Keep the wheels, prop, shelter and runway diagonal distinct. |
-| 16 s | −5° | 12.5° | Rise past the side. Separate the fin from the windsock and read the fuselage. |
-| 32 s | −58° | 10.4° | Round the tail and let the far wing emerge as the view widens. |
-| 48–64 s | −111° to −148° | 8.3° to 11.7° | Open the northeast view. Look for water or the meadow in the gap above the wing. |
-| 80 s | −185° | 14.3° | Near the crest, read the opposite wing's graphics. Hold the horizon below the header. |
-| 96–112 s | −238° to −291° | 10.4° to 6.5° | Drift lower past the opposite flank and nose. Let the landing gear establish scale. |
-| 128 s | −328° | 9.1° | Match opening position, velocity and acceleration through the loop. |
+| 0 s | 101° | 9.1° | Look down the shelters. Keep the pilot line behind the wing and the transmitter beside the nose. |
+| 16 s | 64° | 12.5° | Rise over the propeller and separate the wheels from the far edge of the table. |
+| 32 s | 11° | 10.4° | Reveal the side paint against the grass. |
+| 48–64 s | −42° to −79° | 8.3° to 11.7° | Round the tail and let the far wing emerge as the view widens. |
+| 80 s | −116° | 14.3° | Near the crest, read the opposite wing's graphics against the meadow. |
+| 96–112 s | −169° to −222° | 10.4° to 6.5° | Drift lower across the runway view. Let the landing gear establish scale. |
+| 128 s | −259° | 9.1° | Match opening position, velocity and acceleration through the loop. |
 
-The [runway](../../app/data/fields/default.json) puts the parked root near north 15 m, east 7 m. The [lake origin](../../app/data/fields/lake.json) lies about 51° east of north from there. In the [fit convention](../../app/ui/home_presentation.gd) the optical heading is azimuth + 180°, crossing that bearing near 55 s. Scout several seconds either side for actual water visibility, terrain occlusion and overlap with the model. Use the [field postcards](../../app/scenery/postcards.gd) to choose landmarks. These are shot intentions, pending captures.
+The Club table stands at the east end of the [pit row](../../app/data/scenery/default.json), 56 m east and 17 m south of the pilot. That puts it 32 m from the [runway centreline](../../app/data/fields/default.json), beyond the last parked models. Green uses open grass behind the pilot. Kyoto uses the verge between the towpath and strip. Each site reserves 6 m around the model for the camera and extends the clear view to 30 m east for narrow panels. Custom fields without a known clearing keep the ground preview.
+
+The [lake origin](../../app/data/fields/lake.json) lies about 28.5° east of north from the Club table. In the [fit convention](../../app/ui/home_presentation.gd) the optical heading is azimuth + 180°, crossing that bearing near 91 s. The low angle favours the meadow. The bearing alone does not guarantee visible water. Use the [field postcards](../../app/scenery/postcards.gd) to choose landmarks. Check these sightlines with full scenery in motion.
 
 For normalized travel `u`, divide accumulated travel seconds by 128 and wrap at one. Use radians inside the trigonometric functions. The following starting curves give a continuous 2.03–3.60°/s pan, with a gentle rise and descent. They are tuning inputs.
 
