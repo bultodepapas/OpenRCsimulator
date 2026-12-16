@@ -180,6 +180,7 @@ def summarize(case: dict, run_dir: Path | None = None) -> dict:
             issues.append(issue)
     return {
         "format": "openrc-godtest-summary-v1",
+        **({"shadows": case["shadows"]} if "shadows" in case else {}),
         **({"club": case["club"]} if "club" in case else {}),
         "passed": passed(case), "verdict": verdict(case),
         "scenario": case.get("scenario"), "aircraft": case.get("aircraft"),
@@ -268,6 +269,10 @@ def render(summary: dict, *, compact: bool = False, monitor: bool = True) -> str
         lines.append(f"CAUSE    [{cause['kind']}] {cause['text']}  → {cause['where']}")
     pacing = summary.get("frame_pacing", {})
     lines.extend(frame_pacing.lines(pacing))
+    samples = summary.get("shadows", {}).get("samples", [])
+    if samples:
+        lines.append("SHADOWS  " + ", ".join(dict.fromkeys(
+            f"{s['technique']} / {s['quality']}" + (f" (fitter {s['fitter']})" if s['fitter'] else "") for s in samples)))
     if compact:
         return "\n".join(lines)
     if summary.get("run_dir"):

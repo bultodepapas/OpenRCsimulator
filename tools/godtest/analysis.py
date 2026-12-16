@@ -1,6 +1,7 @@
 """Validate event-bounded artifacts and compare only eligible workload segments."""
 from __future__ import annotations
 
+import copy
 import hashlib
 import html
 import json
@@ -12,13 +13,13 @@ import heapq
 import catalog
 import frame_pacing
 
-from runner import read_json, write_json
+from runner import check_receipt_digests, read_json, write_json
 from resource_coverage import (validate_resource_timing, validate_resource_required_fields,
                                validate_resource_owner_clock)
 from pace_windows import PaceWindowAccumulator
 from render_evidence import RenderAccumulator, validate_rendering
 from gpu_coverage import validate_gpu_timing
-from graphics_evidence import validate_graphics
+from graphics_evidence import validate_graphics, validate_shadows
 from activity_evidence import activity_problems
 from club_evidence import SHOTS, club_problem
 
@@ -848,6 +849,8 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
         problems.append("frame samples are assigned to phases without a runtime record: " + ", ".join(unknown))
     graphics = validate_graphics(manifest, runtime.get("identity", {}), phase_records) if manifest_valid else {"status": "unavailable", "issues": []}
     problems.extend(graphics["issues"])
+    shadows = validate_shadows(manifest, runtime.get("identity", {}), phase_records) if manifest_valid else {"issues": []}
+    problems.extend(shadows["issues"])
     cadence_sessions = set()
     measured_sessions = set()
     for phase in phase_records:
@@ -1065,7 +1068,7 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                   performance="single_run_screen" if rendered and not problems and not performance_issues and coverage == "complete" and (not monitoring["required"] or monitoring["complete"]) else "not_qualified",
                   performance_issues=performance_issues,
                   hardware_qualified=False, repeat_campaign="not_collected", issues=problems,
-                  phases=phase_records, metrics=runtime.get("metrics", {}), integrity=integrity, graphics=graphics,
+                  phases=phase_records, metrics=runtime.get("metrics", {}), integrity=integrity, graphics=graphics, shadows=shadows,
                   targets=targets, loading=loading, resources=resources, shutdown=shutdown,
                   flight_observations=flight_observations, frame_watch=watched,
                   physics_backend=runtime.get("identity", {}).get("backend", {}), gpu=gpu, monitoring=monitoring)
@@ -1095,6 +1098,17 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
             return "unavailable" if value is None else f"{value:.2f}"
         rows = "".join(f"<tr><td>{html.escape(str(p.get('name')))}</td><td>{html.escape(str(p.get('status')))}</td><td>{p.get('wall_seconds', 0):.3f}</td><td>{number(p.get('frame_ms', {}).get('p95'))}</td><td>{number(p.get('frame_ms', {}).get('p99'))}</td><td>{number(p.get('pacing', {}).get('fps_mean'))}</td><td>{number(p.get('hitches', {}).get('16.667', {}).get('slow_time_percent'))}</td><td>{p.get('hitches', {}).get('16.667', {}).get('max_consecutive', 'unavailable')}</td><td>{html.escape(str(p.get('reason', '')))}</td></tr>" for p in phase_records)
         document = f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>OpenRC GOD TEST</title><style>body{{font:16px system-ui;margin:3em;max-width:90em;background:#10171d;color:#e6eef5}}table{{border-collapse:collapse;width:100%}}td,th{{padding:.6em;border-bottom:1px solid #43515d;text-align:left}}code{{color:#9ed7cb}}li{{margin:.4em 0}}</style><h1>OpenRC GOD TEST · {html.escape(manifest['id'])}</h1>{vehicle_notice}<p>Execution: {html.escape(str(result['execution']))} · Data: {result['data']} · Coverage: {html.escape(str(coverage))} · Flight: {html.escape(str(result['flight']))}</p><p>{'Rendered' if rendered else 'Headless / drawing unqualified'} · Single instrumented run. Hardware qualification and physical validation remain separate.</p><ul>{''.join('<li>'+html.escape(issue)+'</li>' for issue in problems)}</ul>{frame_pacing.section(result["frame_pacing"])}<table><thead><tr><th>Phase</th><th>Status</th><th>Wall s</th><th>p95 ms</th><th>p99 ms</th><th>Mean callback FPS</th><th>Slow wall % (&gt;16.667 ms)</th><th>Max slow run (frames)</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table><p>Raw evidence is retained beside this report. GPU counters are not display presentation times. Short phase percentiles are exploratory. FPS and slow-wall share use the sum of intervals assigned at their end to each phase, which differs from event-bounded phase duration. Threshold runs stop at phase changes; edge runs may be clipped. Detailed 16.667/33.333/50/100 ms observations are in report.json. These fixed thresholds are distinct from the debug bridge target plus tolerance.</p></html>"""
+        if shadows.get("samples"):
+            table = "".join("<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in
+                    (s["phase"], s["technique"], s["quality"], s["distance_m"], s["softness"], s["aircraft_cue"],
+                     s["cloud_shadows"], s["fitter"] or "–", s["depth_projectors"],
+                     s["native_projectors"], s["field_maps"])) + "</tr>" for s in shadows["samples"])
+            section = ("<h2>Shadows</h2><p>Overrides: " + html.escape(json.dumps(shadows["overrides"])) +
+                       "</p><p>Installed at phase end. Fitter availability and map counts do not prove visible shadows.</p>"
+                       "<table><tr><th>Phase</th><th>Technique</th><th>Quality</th><th>Range (m)</th>"
+                       "<th>Softness</th><th>Cue</th><th>Clouds</th><th>Fitter</th>"
+                       "<th>Depth projectors</th><th>Using C++</th><th>Club base maps</th></tr>" + table + "</table>")
+            document = document.replace("</html>", section + "</html>")
         hover_rows = []
         for phase in phase_records:
             if (manifest_valid and phase.get("name") == "rotor_hover" and phase.get("status") == "complete"
@@ -1173,7 +1187,7 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
     return result
 
 
-def compare(baseline: Path, candidate: Path, phase_name: str | None = None) -> dict:
+def compare(baseline: Path, candidate: Path, phase_name: str | None = None, *, vary_shadows: bool = False) -> dict:
     paths = [baseline.resolve(), candidate.resolve()]
     reports = [report(path, write=False) for path in paths]
     manifests = [read_json(path / "manifest.resolved.json") for path in paths]
@@ -1187,10 +1201,51 @@ def compare(baseline: Path, candidate: Path, phase_name: str | None = None) -> d
         if not result["rendered"]: reasons.append(f"{role}: rendered performance not established")
         if not phase_name and result["coverage"] != "complete": reasons.append(f"{role}: incomplete coverage")
     ignored = {"output_dir", "isolated_user_dir", "isolated_project_name"}
+    varied = {k: [m.get(k) for m in manifests] for k in catalog.SHADOW_CHOICES
+              if vary_shadows and manifests[0].get(k) != manifests[1].get(k)}
+    host_check = "not_requested"
+    if vary_shadows:
+        ignored.update(varied)
+        hosts = [execution.get("host_identity") for execution in executions]
+        host_check = "unavailable"
+        if all(isinstance(host, dict) and _sha256(host.get("host_sha256")) and _sha256(host.get("boot_sha256"))
+               for host in hosts):
+            host_check = "matched" if hosts[0] == hosts[1] else "different"
+            if host_check == "different":
+                reasons.append("host or boot differs")
+        if not varied:
+            reasons.append("no shadow override differs")
+        if any(r.get("shadows", {}).get("status") != "observed" for r in reports):
+            reasons.append("shadow evidence unavailable")
+        try:
+            snapshots = [read_json(path / "snapshot.json") for path in paths]
+            for snapshot in snapshots:
+                check_receipt_digests(snapshot)
+            if any(snapshots[0][k] != snapshots[1][k] for k in ("source_digest", "imported_digest")):
+                reasons.append("frozen source or imports differ")
+        except (OSError, ValueError):
+            reasons.append("unverified frozen source or imports")
+        displays = [rt.get("identity", {}).get("effective_display") for rt in runtimes]
+        if not all(isinstance(d, dict) for d in displays):
+            reasons.append("display evidence unavailable")
+        else:
+            left, right = ({k: v for k, v in d.items() if k not in varied} for d in displays)
+            if left != right:
+                reasons.append("other display settings differ")
     if {k: v for k, v in manifests[0].items() if k not in ignored} != {k: v for k, v in manifests[1].items() if k not in ignored}:
         reasons.append("requested workload differs")
     for key in ("actual_resolution", "viewport_size", "selection", "backend", "scenery_sha256", "field", "pilot", "camera", "effective_weather", "effective_lighting", "effective_sky", "graphics"):
-        if runtimes[0].get("identity", {}).get(key) != runtimes[1].get("identity", {}).get(key):
+        values = [rt.get("identity", {}).get(key) for rt in runtimes]
+        if key == "graphics" and varied:
+            # Preserve the original recommendation, policy inputs and all unvaried settings.
+            values = copy.deepcopy(values)
+            for value in values:
+                if isinstance(value, dict):
+                    for section in ("overrides", "skipped", "expected", "readback", "applied"):
+                        if isinstance(value.get(section), dict):
+                            for option in varied:
+                                value[section].pop(option, None)
+        if values[0] != values[1]:
             reasons.append(f"effective {key} differs")
     hardware_keys = ("cpu_model", "adapter_name", "adapter_vendor", "adapter_api_version", "os_name", "os_version", "rendering_method", "rendering_driver", "vsync_mode", "max_fps", "reconstruction_at_start")
     for key in hardware_keys:
@@ -1206,17 +1261,30 @@ def compare(baseline: Path, candidate: Path, phase_name: str | None = None) -> d
     if any(p["status"] != "complete" for rows in selected for p in rows): reasons.append("selected phase coverage is incomplete")
     if [[(p["name"], p["cycle"]) for p in rows] for rows in selected][0] != [[(p["name"], p["cycle"]) for p in rows] for rows in selected][1]:
         reasons.append("selected phase layout differs")
-    # Route equivalence needs an explicit geometric receipt. Startup/loading/pause are
-    # independently bounded transitions; adaptive flight is conservatively unqualified.
+    if vary_shadows and not reasons:
+        for left, right in zip(*selected):
+            policies = [p.get("shadows", {}).get("effective") for p in (left, right)]
+            if not all(policies):
+                reasons.append("selected phase lacks shadow evidence")
+            elif policies[0] == policies[1]:
+                reasons.append("selected phase has identical effective shadow policies")
+    # Keep adaptive routes outside qualified changes. A named maneuver may
+    # still supply descriptive observations if every other gate passed.
+    exploratory = not reasons and vary_shadows and phase_name in catalog.PILOT_PHASES
     if phase_name not in ("startup", "loading", "selection", "pause", "home"):
         reasons.append("adaptive whole-flight geometric equivalence has not been qualified; select a transition phase")
-    changes = []
-    if not reasons:
+    changes, observations = [], []
+    if not reasons or exploratory:
         for left, right in zip(*selected):
             delta = {}
             for key in ("p50", "p95", "p99", "max"):
                 a, b = left["frame_ms"][key], right["frame_ms"][key]
                 delta[key] = {"baseline_ms": a, "candidate_ms": b, "delta_ms": b-a, "change_pct": (b/a-1)*100 if a else None}
-            changes.append(dict(phase=left["name"], cycle=left["cycle"], frames=delta, baseline_wall_s=left["wall_seconds"], candidate_wall_s=right["wall_seconds"]))
+            row = dict(phase=left["name"], cycle=left["cycle"], frames=delta,
+                       baseline_wall_s=left["wall_seconds"], candidate_wall_s=right["wall_seconds"])
+            if vary_shadows:
+                row["shadows"] = [p["shadows"] for p in (left, right)]
+            (observations if exploratory else changes).append(row)
     return dict(format="openrc-godtest-comparison-v1", eligible=not reasons, reasons=reasons, changes=changes,
+                shadow_changes=varied, host_check=host_check, exploratory_observations=observations,
                 confidence="single_pair_screen_only", regression_verdict="inconclusive_without_repeated_pairs")

@@ -2,7 +2,7 @@
 
 **VQ-04b-S00–S12 · Flight integration and standalone experiment · Reviewed 16 December 2026**
 
-**[ShadowCore in Club](../shadows.md#shadowcore-in-club) is the first in-game integration.** The simulator can use independent C++ light-space fits for the player aircraft and nearby Club scenery with Godot GPU passes. Qualify moving contact and performance in the game before tuning. The menu keeps Automatic as the default.
+**For the game, follow the [ShadowCore development plan](../shadows.md#delivery-order).** The simulator uses Godot GPU passes and can share the C++ light-space fit. Its [God Test evidence](../../research/god-test/2026-12-16-shadowcore.md) covers different vehicles and timing boundaries from the viewer below. Automatic remains the menu default.
 
 **One Jensen Ugly Stik can also fly in a separate C++20 viewer.** The [ONE-4d producer](../../../research/one-engine/stik/README.md) owns the 240 Hz session. The viewer consumes accepted poses and draws the articulated aircraft and a flat runway on Vulkan or Metal. Flight uses hard shadows or Off. Manual 2×2 PCF runs in the [procedural shelter](../../../native/README.md#what-to-inspect).
 
@@ -26,7 +26,7 @@ The [work register](work-packages.md) covers **31 packages** as of the [reviewed
 
 ## Next work
 
-**In game, prioritize the [Club check](../../../app/tests/check_shadow_core_club.gd) and moving contact with the existing aircraft.** Verify the wheel and tail cases through taxi, takeoff and landing. Repeat the menu transition with a saved profile before expanding coverage. Keep the standalone gates below separate.
+The [in-game coverage matrix](../shadows.md#coverage-matrix) owns simulator vehicles, cameras and Club receivers. The one-aircraft restriction below applies to the standalone experiment.
 
 **In the viewer, lead with 1a. Run 3.1, 3.2 and 3.2a against the same flight inputs in parallel.** A new map size, preset or benchmark does not close any of these exits. Use the [Stik flight protocol](stik.md#build-the-comparison) and [publication contract](implementation.md#admission-of-a-live-producer). The first demonstration is bounded to one installation and one display. It does not close general 1a or authorize product migration.
 

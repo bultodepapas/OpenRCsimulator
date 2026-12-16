@@ -118,6 +118,8 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 	# The garage shows an external inspection view even when Drive will start in FPV.
 	# Submit one cut after the final pose and optics have been applied.
 	if _last_view != view or _teleported:
+		# Only the stationary pilot needs eye exposure and a rebuilt skyline.
+		camera.set_meta(&"openrc_optics", "eye" if view == 1 else "lens")
 		Reconstruction.request_history_reset(camera.get_viewport(), "ground_camera_cut", null, true)
 		_last_view = view
 		_teleported = false

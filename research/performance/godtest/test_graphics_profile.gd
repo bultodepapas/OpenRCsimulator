@@ -24,6 +24,9 @@ class ProfileDriver extends "res://debug/godtest_driver.gd":
 
 
 class ProfileApp extends Node:
+	var flight: Node3D
+	var ground_vehicle: Node3D
+	var home_scene: Node3D
 	var display_preferences: RefCounted
 
 
@@ -44,6 +47,9 @@ func _run() -> void:
 			_case(index)
 		_rejections()
 		_driver_integration()
+		_shadow_overrides("automatic")
+		_shadow_overrides("fixed")
+		_shadow_observation()
 	print("GOD_GRAPHICS_PROFILE_TESTS: ", checks, " checks, ", failures, " failed")
 	quit(0 if failures == 0 else 1)
 
@@ -136,3 +142,63 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		printerr("FAIL: ", message)
+
+
+func _shadow_overrides(mode: String) -> void:
+	var directory := profile_dir.path_join("shadow-" + mode)
+	_check(DirAccess.make_dir_absolute(directory) == OK, "fresh shadow test profile")
+	var driver := ProfileDriver.new()
+	var requested := {shadow_technique = "shadowcore", shadow_quality = "ultra",
+		shadow_distance = "far", shadow_aircraft_cue = "sun", shadow_softness = "soft", shadow_cloud = "off"}
+	driver.config = {graphics = mode, window_mode = "borderless", resolution = [1920, 1080]}
+	driver.config.merge(requested)
+	driver._prepare_profile(directory)
+	_check(driver.failure.is_empty(), mode + " prepares shadow overrides")
+	var app := ProfileApp.new()
+	app.display_preferences = Preferences.new(directory.path_join("settings.cfg.display"))
+	driver.app = app
+	_check(Graphics.mismatch(requested, app.display_preferences.config).is_empty(), mode + " reads all shadow settings")
+	_check(driver._check_graphics("Home"), mode + " accepts shadow readback")
+	app.display_preferences.config.shadow_technique = "auto"
+	_check(not driver._check_graphics("flight"), mode + " rejects changed shadow settings")
+	driver.free()
+	app.free()
+
+
+func _shadow_observation() -> void:
+	var driver := ProfileDriver.new()
+	var app := ProfileApp.new()
+	driver.app = app
+	app.display_preferences = Preferences.new(profile_dir.path_join("fixed-observation.display"))
+	root.add_child(app)
+	app.flight = Node3D.new()
+	app.add_child(app.flight)
+	app.home_scene = Node3D.new()
+	app.add_child(app.home_scene)
+	var carrier := ProfileDriver.CueShadow.create(app.flight, "auto", true)
+	var projector := ProfileDriver.ProjectedShadow.new()
+	projector.name = "ProjectedShadow"
+	carrier.add_child(projector)
+	var field := ProfileDriver.FieldShadows.new()
+	field.name = "ProjectedFieldShadows"
+	app.flight.add_child(field)
+	ProfileDriver.FieldPolicy.attach(app.flight)
+	var baseline := driver._shadow_receipt()
+	_check(baseline.installed.depth_projectors == 0 and baseline.installed.field_maps == 0,
+		"an empty manager and a planar cue have no depth coverage")
+	# Exercise the registered owners without rendering any pixels.
+	projector.depth_shadow = true
+	projector.shadow_core = preload("res://render/shadow_core.gd").new()
+	field.club_map = Node.new()
+	field.add_child(field.club_map)
+	var observed := driver._shadow_receipt()
+	_check(observed.installed.depth_projectors == 1 and observed.installed.field_maps == 1,
+		"phase-end receipts count the active world's registered projectors and Club base map")
+	_check(observed.installed.native_projectors == int(projector.shadow_core.native_fit()),
+		"projector count follows the actual fitter")
+	app.flight = null
+	var home := driver._shadow_receipt()
+	_check(home.installed.depth_projectors == 0 and home.installed.field_maps == 0,
+		"returning to Home excludes a retained flight world")
+	driver.free()
+	app.free()

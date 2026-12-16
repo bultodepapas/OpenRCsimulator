@@ -18,6 +18,8 @@ static func prepare(path: String, manifest: Dictionary, recommendation: Dictiona
 		overrides[key] = candidate[key]
 	for key: String in Preferences.CAMERA_FILE_KEYS:
 		overrides[key] = candidate[key]
+	for key: String in Preferences.SHADOW_FILE_KEYS:
+		if manifest.has(key): overrides[key] = manifest[key]
 	# Stock Compatibility adaptation has a separate qualification route. Never enable it implicitly.
 	overrides.dynamic_resolution_fps = int(manifest.get("dynamic_resolution_fps", 0))
 	if manifest.has("render_scale"): overrides.render_scale = int(manifest.render_scale)

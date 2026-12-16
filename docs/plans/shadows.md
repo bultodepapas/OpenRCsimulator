@@ -1,32 +1,158 @@
-# Shadows: current behavior and qualification
+# ShadowCore development and qualification plan
 
-**VQ-04b-S00–S12**, with UI, FW/TOD/SUN, L/LU/SC, CAM, GDU and vehicle owners. This guide owns shadow settings, caster/receiver boundaries and remaining qualification. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priority; [graphics decisions](../decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) retain the consequential choices. Shadows consume presentation state and never change physical contacts, weather, the 240 Hz solver or flight-log identity.
+<a id="shadows-current-behavior-and-qualification"></a>
 
-**Native in Graphics means Godot directional shadows. [ShadowCore](#shadowcore-in-club) is the experimental Home and flight option.** The [NK-8 helpers](#native-helpers-and-conditional-geometry-work) assist the simulator with geometry and terrain. [Engine ray tracing](optional-ray-tracing.md) has separate admission and preferences. For the standalone C++20 viewer, use the [native shadow plan](native-shadows/README.md), [work packages](native-shadows/work-packages.md) and [lab instructions](../../native/README.md). No player setting launches it.
+**VQ-04b-S00–S12 · Simulator rendering · 16 December 2026**
+
+Make ShadowCore a better choice for flying and driving in the simulator. The pilot should see where the wheels touch, which surface blocks the sun and how far the model is from the ground. Spend work on visible shadows, including those cast from outside the frame. Prove the improvement on the same vehicle, route, camera and display.
+
+**Automatic remains the default.** ShadowCore is an experimental technique in [Graphics](#current-player-controls). Its optional C++ extension fits a light-space map. Godot still renders depth and applies shadows. The menu’s **Native** selects Godot directional maps. Native physics, the [NK-8 helpers](#native-helpers-and-conditional-geometry-work), [engine ray tracing](optional-ray-tracing.md) and the [standalone viewer](native-shadows/README.md) have separate admission rules. No menu choice launches the viewer.
+
+[Delivery order](#delivery-order) · [Coverage matrix](#coverage-matrix) · [How to qualify a win](#qualification-protocol) · [Current implementation](#shadowcore-in-club) · [Remaining work by step](#remaining-work-and-dependencies) · [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability)
+
+## What works and what blocks promotion
+
+| Area | In the game today | Missing proof or behavior |
+| --- | --- | --- |
+| Home and Club | The selected model, bench, tools and nearby scenery can share one receiver. The field has independent static, wind and optional detail maps. | Verify the background during orbit and model swaps, including the first frame after returning from an activity. Exercise unsupported layouts and retained worlds. |
+| Fixed-wing flight | The Sun cue can use articulated depth. The Mustang and Twin Porter reported a C++ vehicle fit and a Club map during recovery. | Resolve the early Mustang frame-time spikes. Prove moving wheel contact, rudder shadow on the elevator, low sun and three-way occlusion through landing. |
+| Other activities | Drone, car and blimp tests reported zero vehicle depth projectors and zero Club base maps at phase end. Helicopters share the planar cue and were absent from this screen. | Connect both vehicle and field ownership. Demonstrate the resulting pixels for each family before crediting a speedup. |
+| Lighting | The shared screen pass takes the strongest occlusion once. It darkens the composite, including indirect light. | Attenuate only the blocked direct source. Preserve sky fill, lamps, emission and the brightness of unblocked surfaces. |
+| Measurement and delivery | [God Test](../../tools/godtest/README.md#compare-in-game-shadows) can set all six options, pair techniques and record effective policy and installed maps. The portable fit works without the optional extension. | Prove coverage throughout motion, compare against both Automatic and Native, and qualify packages, displays and pilot readability. |
+
+The [22-run screen](../research/god-test/2026-12-16-shadowcore.md) found a near tie in average FPS on the Windows Mustang while p95 and p99 worsened. The Porter improved on all three measures. Only Nitro used native physics. The [earlier held Stik](../research/native-shadows-2026-12-16/README.md#club-in-game-comparison) also exposed a lighting change outside the aircraft shadow. These are leads for investigation. No family has passed the full comparison.
+
+## Delivery order
+
+Start **S11a and S11b in parallel**. Build the Stik checks in S11c alongside them. Apply S11c to each family as it gains coverage. Verify lighting in S11d before accepting the optimizations in S11e. S11f closes each supported configuration separately.
+
+Keep the Stik as the reference and exercise a second installation at each shared boundary. A failed case blocks its own claim. Save the first failing tick, view, expected result, actual result, input hashes and next discriminating check. Continue independent work on other free [hosts](../tools/test-hosts.md).
+
+### S11a · Explain the first slow frames
+
+**PT, VQ and NK · S00, S03, S11.** Rebuild and verify eligible native physics, recording the executed backend and the separate shadow fitter. Keep the reference run as a diagnostic control. Repeat `mustang-pass` and `porter-pass` on Windows from one frozen import. Repeat Automatic twice as an A/A control in separate runs. Use shadow pairs for Automatic → ShadowCore and the reverse order. Hold the FOV and weather fixed.
+
+1. Keep the whole `recover` phase. Also report [the first eight seconds](../research/god-test/2026-12-16-shadowcore.md#where-the-mustang-slowed-down) and the remainder separately. Compare cold launches with warm transitions. Repeat on Metal and a weaker GPU after reproducing the workload.
+2. Align the first late frame and the preceding frames with pipeline compilation, uploads, allocations, fits, dirty maps, draws, camera changes, render waits and 240 Hz catch-up. Use [frame attribution](stutter-diagnostics.md#7-attribution-and-comparison). Check observer overhead. Attribute GPU cost only where counters are available.
+3. Isolate one variable per diagnostic run. Hold the caster pose, suppress one layer, then restore it. Compare a reused map against a forced redraw. Keep these controls outside the performance verdict.
+
+**Exit.** Reproduce a cost and show that removing its cause fixes the affected tail on the same route without losing shadows. If the effect falls inside measured run variation, retain the range and a regression case. An unexplained repeatable spike blocks promotion. Preserve cold and warm results separately.
+
+### S11b · Give every activity a vehicle and a field
+
+**VQ, vehicle and landscape owners · S01, S04, S06, S07.** [VehicleShadowCue](../../app/render/vehicle_shadow_cue.gd) creates its carrier with `allow_depth=false`. Only [fixed-wing flight](../../app/main.gd) and [Home](../../app/ui/home_scene.gd) currently call [`bind_club_aircraft`](../../app/render/shadow_field_policy.gd). The [field manager](../../app/render/field_projected_shadows.gd) also requires a supported layout, a live carrier and nonzero light. Changing one flag cannot supply both paths.
+
+1. Extend the shared cue and field policy. Attach once when both visual and field are ready, in staged and immediate loads. Keep the receiver alive independently of the player cue. Rebind on skin, model, field or world replacement. Detach the old owner on return, cancellation and teardown.
+2. Feed the final visible pose, parts and active camera to the existing projector. Separate the planar terrain fit and blur from depth visibility. A steep bank that fades the planar fallback must still allow a valid depth shadow. Keep the airframe and field fits independent.
+3. Start with FPV5 X1 and Nitro to cross two families. Then exercise the blimp, helicopter and Bisonte. Preserve each activity's distance policy and terrain owner. Verify Sun, Vertical, cue Off, technique Off, restored Automatic and missing-extension behavior. Report an unsupported layout or failed fit and retain the applicable fallback without double shadows.
+
+**Exit.** Extend [cue tests](../../app/tests/test_vehicle_shadow_cue.gd) and [ownership tests](../../app/tests/test_shadow_ownership.gd). In a supported sunlit Club view, require one player depth projector and one Club base map with visible contributions from each. Disable each separately. Cue Off must leave the field intact. Global Off must stop managed direct shadow work. Test replacement during pause, reset and the first draw after a camera cut. Never count a detached Home or a loaded library as coverage.
+
+### S11c · Prove coverage in motion
+
+**VQ, CAM and God Test · S04–S07, S11.** Begin with the Stik and use the [coverage matrix](#coverage-matrix). God Test currently refuses a performance verdict on every moving phase. Give [GOD-15f](god-test-maneuvers.md#shadow-evaluation--god-15f) two separate checks.
+
+1. **Equivalent motion.** Record accepted commands and ticks. Join each sampled draw to its interpolated pose, camera transform, projection, zoom, light and output dimensions. Freeze tolerances for pose, projected size, event alignment and sampling gaps before comparing. Match by simulation time and physical events across different render rates. Admit only verified phases in the comparator. Perturb a camera, skip a touchdown and shift an input tick to prove rejection. Keep historical runs without this evidence exploratory.
+2. **Equivalent coverage.** Record receiver, expected caster, actual owner and fallback reason. Add bounded counts of fit, draw, reuse, cull and release by layer, including the reason for invalidation. Distinguish valid offscreen skips from missing visible work. Keep pixel reads and diagnostic overlays out of the timed pass.
+
+**Exit.** Show vehicle → vehicle, vehicle → world and world → vehicle separately. Hold exposure and lighting fixed. Remove only the suspected blocker, then restore it. Compare with independent geometry or ray checks. Save full frames and synchronized masks, missing and excess pixels, contact gap, longest missing streak and the first bad frame. A removed blocker must fail the corresponding check. A valid cull must leave the visible result unchanged within the measured noise floor.
+
+### S11d · Restore direct lighting and realistic edges
+
+**VQ, GDU and sky/material owners · S03, S05, S09.** Prototype on one painted wing and one runway patch before extending to scenery. Follow the [direct-light contract](native-shadows/lighting.md#one-direct-light-evaluation). Apply visibility to the selected primary light's linear diffuse and specular response before exposure. Hold ambient, bounce, emission, fog, other lights and spatial cloud shade separate. Preserve one owner per light and receiver. If a renderer cannot separate these terms, label the current composite approximation and retain Automatic.
+
+Test hard shadows first. Validate the light direction, depth precision and thin geometry before tuning bias. Compare the current fixed biases with a bounded texel- and slope-aware candidate. Then test whether softness grows plausibly with blocker separation while contact stays sharp. Compare against a sampled sun reference. Four depth taps alone do not establish a physical penumbra.
+
+**Exit.** Preserve unblocked patches, emissive markers and sky-lit underwings. Check the grass away from the model when switching techniques. Reject light leaks, disconnected wheels, acne, transparent rectangles and false double shadows. Repeat at noon, low sun, twilight, moonlit and moonless night, with moving clouds and with zero direct beam. Require both the [visual checks](#qualification-protocol) and a measured budget for each filter.
+
+### S11e · Spend work where it changes the image
+
+**VQ, CAM and PT · S03, S06, S10.** Use the S11a profile and S11c controls. Begin with work that has no visible contribution. Optimize one measured cost at a time and repeat after the lighting change.
+
+1. **Visibility.** Start with the [existing swept bounds](../../app/render/shadow_core.gd). Intersect the possible shadow along the light with receiver bounds, camera range and every contributing view. Include filter support, articulated motion, reflections and magnification. Keep uncertain cases. Never cull solely on caster distance or whether the caster is onscreen.
+2. **Importance.** Estimate the largest projected shadow footprint across views in output pixels. Use actual projection matrices for perspective, zoom and orthographic views. Rank optional detail by visible area, contrast and measured update cost. Protect wheel contact, moving controls, pilot orientation and nearby obstacles even when thin. Test separate enter/leave thresholds to prevent popping. A cut or rapid approach must restore detail on the first visible draw.
+3. **Reuse and memory.** Track changes to geometry, light, pose, deformation, visibility, fit and resolution independently. Keep receiver-only changes cheap. Compare tighter dirty regions or static cells against the existing shared field map only if redraws dominate. Bound target pixels, allocations and retained bytes per tier. Avoid scene walks, mesh rebuilds and GPU readback in the frame loop.
+4. **Execution.** If receiver shading dominates, test conservative screen bounds and skip empty layers. If CPU fitting or collection dominates, measure one [coarse C++ operation](#native-helpers-and-conditional-geometry-work) including transfer costs. Preserve the reference path. Reject cadence reductions that lose moving detail.
+
+**Exit.** Compare against the same unculled or forced-refresh reference across a close pass, distant view, sudden cut, low sun and worst visible crowd. Report saved draws, pixels, CPU/GPU time and memory alongside image error and whole-frame tails. Keep only wins that survive the combined preset. A lower setting that omits visible detail is a separately labeled trade-off.
+
+### S11f · Qualify and ship by configuration
+
+**VQ, UI, DT and QA · S02, S10–S12.** Apply the [qualification protocol](#qualification-protocol) per renderer, tier, display and vehicle scope. Exercise supported Windows, Linux and macOS packages with the intended architecture and pinned engine. Verify the extension build and load, portable fit, missing or incompatible library, denied resources and recovery to Automatic. Preserve saved overrides and the current package until rollback is verified.
+
+**Exit.** Publish a supported configuration table with actual routes, image and timing evidence, limitations and rollback. Mark each row experimental, qualified alternative or recommended. Require functional, visual, performance, package and pilot evidence for a recommendation. A change to Automatic needs its own [graphics decision](../decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows). The standalone viewer retains its [own gates](native-shadows/work-packages.md).
+
+## Coverage matrix
+
+Test on the real Club first. Build the full roster from the current [catalog](../../tools/godtest/catalog.py) and selectable installations. Record tested, missing, unsupported and fallback cases per model, skin, activity, camera and quality tier. Recheck a shared change across families. A tested example cannot qualify every variant.
+
+| Route | Required observations |
+| --- | --- |
+| Home → flight → Home | Selected aircraft on the bench, tools, shelf, deck and background pits, clubhouse and parking. Orbit, swap sizes, change settings, launch, pause, return and repeat. Isolate the model, bench and background separately. |
+| Ugly Stik reference | Taxi, lift, circuit, real low approach, wheel contact and stop in both directions. Move only the rudder and check the elevator. Follow every tire and strut through contact and separation. Crash, detach, pause, repair and relaunch. |
+| Other fixed-wing | Mustang and Twin Porter recovery plus a real landing. Extra roll and full deflection, Corsair folds and retracts, Avanti fast pass and an electric installation. Include thin parts, gear doors, multiple engines, custom finishes and scaled Workshop previews. |
+| Drone and helicopter | Hover, bank, rapid FPV approach, chase and external inspection. Verify body, arms, rotor hubs, parked blades, spin-to-blur transitions, main and tail rotors and landing skids. Check both the offscreen vehicle shadow in FPV and self-shadow externally. |
+| Nitro and Bisonte | Runway and track, chase and onboard views where available, steering, suspension, ramp, jump, touchdown and braking. Check tires, body, underside, course and nearby fences. Record actual simulation pace. |
+| Blimp | Cruise, turn, low pass, skin swap and recovery. Check envelope → gondola, fins, shafts, moving propellers, large bounds and ground footprint. |
+| Club and other worlds | Buildings, shelters, parked aircraft, vehicles, people, fences, poles, flag, windsock, trees, near grass and companions. Include wind, damage, repair, roofs, slopes, shoreline, lake reflection and a switch to another landscape. Identify unsupported receivers and preserve fallback. |
+
+Use pilot view with and without autozoom, FPV, chase, orbit, actual overhead/orthographic and secondary views where supported. Include abrupt cuts and continuous approaches. A hidden caster can still matter on a visible receiver. A visible object may have no shadow in view.
+
+<a id="10-acceptance-matrix"></a>
+<a id="11-verification-tools-and-first-implementation-packet"></a>
+
+## Qualification protocol
+
+### Compare the right things
+
+| Control | Question | Required interpretation |
+| --- | --- | --- |
+| Automatic vs ShadowCore | Is switching worthwhile for the player? | Preserve the usual mixed policy, settings and complete workload. Report any difference in coverage, lighting or effective quality. |
+| Native vs ShadowCore | Does ShadowCore beat Godot directional shadows? | Confirm a casting directional light and actual range, filters, atlas and caster set. Match the required visible result. A fallback to Projected invalidates this comparison. |
+| Off, Projected and individual layer removals | Where does the work go and what disappears? | Keep cloud shade independent. Use Off to estimate incremental cost. Isolate the player, field, wind, bench, grass and traffic in diagnostic passes. Cheaper missing shadows earn no performance credit. |
+
+Use [God Test shadow pairs](../../tools/godtest/README.md#compare-in-game-shadows) and the [shadow cost matrix](../../tools/shadows/README.md#shadow-cost-matrix). Verify requested, persisted and effective policy, active light, fitter, installed layers and the actual physics backend. A phase-end count measures installation only.
+
+Require identical source and import hashes and `host_check=matched` or independent proof of the same machine and boot. Reject different hosts or boots. The [comparator](../../tools/godtest/analysis.py) can accept a transition with unavailable host identity. Keep that result exploratory without independent proof. A valid loading comparison does not qualify motion. Keep `eligible=false` on adaptive paths until accepted poses, camera, timing and coverage match. Use a fixed tape or a separately verified equivalent route for the verdict.
+
+### Freeze the run
+
+- Follow [VQ-01c/d](global-performance-visual-quality.md#baseline-protocol). Use one idle host per benchmark. Freeze engine, source, imported assets, extension, driver, power, audio, observers, supported production physics, accepted inputs, field, time, weather, camera, AA, exposure and reconstruction. Recheck a second installation and both clear and cloud-bearing skies. Keep headless, source, package and physical display evidence distinct.
+- Screen Windows and Linux at 1920×1080 first, then higher resolutions and 720p last. Include a discrete GPU and an integrated device such as Primis. Exercise Forward+, Mobile and Compatibility on supported routes. On Apple Silicon Retina require full-screen native output and native-size 3D after MetalFX where available. Record window, viewport, drawable, internal and reconstructed dimensions independently.
+- Measure A/A variation and observer cost first. Use at least three alternating pairs, 10 s warmup and 60 s measured per arm. Separate uncapped throughput from intended cap/VSync. Loading needs five cold and five warm observations per variant. Follow the stricter [Apple protocol](apple-silicon-performance.md#campaign-protocol-and-acceptance-budgets) with at least five pairs, 30 s warmup, 120 s measured and separate sustained runs. Respect [companion limits](../AI-FLIGHT-COMPANIONS.md#current-admission).
+- Keep cold preparation, reflection and bake costs, first controlled seconds and steady motion separate. Report per-run p50/p95/p99, 1% low, worst bursts, time over budget, sim/wall, CPU and GPU timing, draws, primitives, layer updates, peak and retained memory. Keep overlapping root and offscreen timers separate. Label unavailable counters. Capture images and traces outside timed runs.
+
+### Accept or reject
+
+1. **Correctness.** No change to accepted simulation state, 240 Hz stepping, physical contacts, weather or replay identity. Require matching visible occluders, receivers and motion across the declared scope. Include 30/60/120/144 Hz where supported. Reject new leaks, double edges, bands, floating contacts, stale frames or foliage rectangles. Freeze a close wheel/skid fixture before adopting the proposed ≤2 output pixel gap at 1080p.
+2. **Realism and readability.** Check the [lit-patch energy oracle](../../tools/graphics/README.md), markings, orientation against sky, terrain and trees, and touchdown judgments. Use randomized normal-speed clips and pilot review at 20/50/100 m and the farther accepted range. Establish A/A noise, align motion and disocclusions and include deliberate flicker. [Per-frame differences](../research/shadows-2026-10-31.md#i15--image-differences-versus-temporal-shadow-stability) alone cannot score temporal stability. A realism claim needs a named visual defect improved against an independent reference.
+3. **Performance.** Apply the [whole-profile gates](global-performance-visual-quality.md#gates-to-freeze-in-vq-01c). At 60 Hz target process-loop p95 ≤18 ms, p99 ≤25 ms and active sim/wall 0.99–1.01. Explain recurring intervals above 50 ms. The +0.5 ms p95 allowance covers all added graphics together. The historical ≤2 ms GPU-p95 idea is only a hypothesis.
+4. **Advantage.** Before running, name the baseline, scope, regression limits and primary metric for the measured bottleneck. Require at least 5% improvement in the affected complete workload beyond A/A and observer variation, or remove a named reproducible hitch or memory defect. A reduction in whole-frame GPU time or peak memory can count as an efficiency gain even on a CPU-limited route. Report paired differences, spread and the worst case. Reject material regressions in p95, p99, loading, memory or any required view. A tie may qualify an alternative. Recommend ShadowCore over both routes only after beating each on the declared metric or defect and demonstrating a visual benefit.
+5. **Release.** Recheck the full profile, settings, package and rollback. Cover 20 warm Home/Fly/Workshop/reset transitions, retained-world reattachment, damage, field swaps, shutdown and long-session stability. Apply [desktop release gates](../DESKTOP-DELIVERY-PLAN.md#accepted-step-register) separately. Record failures beside passes. Unsupported routes keep their known fallback.
+
+Use the [checked runner](../tools/shared.md#one-godot-script) for affected settings, ownership, field, wind, projected geometry, blur, wreck, landscape, native helper and vehicle checks. Renew rendered proof when a dependency changes. The legacy `vq04a_verify.py` needs its documented pre-feature baseline. [Graphics tools](../tools/graphics.md) · [Debug bridge](../../tools/debug/README.md)
 
 <a id="6-more-useful-settings"></a>
 <a id="7-candidate-quality-tiers-and-budgets"></a>
 
 ## Current player controls
 
-Home/Pause → Settings → Graphics → Details exposes six saved fields and **Restore shadow defaults**. The restore action resets only the shadow group to its resolver defaults; it is distinct from the GPU recommendation in Restore graphics defaults. Live draft application and Keep/Revert use the existing Settings owner. [Settings](../../app/ui/settings_screen.gd) · [Persistence](../../app/app_state/display_preferences.gd) · [Automatic recommendations](automatic-graphics.md)
+In Home or Pause, open **Settings → Graphics → Details**. Select **ShadowCore** and set the aircraft cue to Automatic or Sun. Preview live, then keep or revert without restarting. Select Automatic to restore the usual mix. **Restore shadow defaults** resets only the six fields below. Restore graphics defaults uses the [GPU recommendation](automatic-graphics.md). [Settings](../../app/ui/settings_screen.gd) · [Persistence](../../app/app_state/display_preferences.gd)
 
 | Control | Implemented choices and boundary |
 | --- | --- |
-| Quality | Current, Low, Medium, High, Ultra. Current follows the active renderer profile. [ShadowCore budgets](#shadowcore-in-club) are separate from the directional atlas. The other allocations are comparison choices, not universal hardware recommendations. Shadow quality High is separate from graphics mode High. |
-| Technique | Auto, Native, Projected, Off, ShadowCore. Auto enables native maps and selected projected coverage with the aircraft handoff below. Effective Native suppresses managed field projections and aircraft cues; an unsupported renderer falls back from requested Native to Projected with an explicit reason. Projected disables native directional maps and retains ground cues; it cannot self-shadow aircraft or receive on roofs. ShadowCore uses depth maps for the Home model and bench, the fixed-wing Sun cue and nearby Club scenery. Off disables the managed directional and projected routes. AO, lighting and spatial cloud shade are separate. |
-| Aircraft cue | Auto, Sun, Vertical, Off. Vertical is an explicit pilot aid; it does not claim natural light direction. The global technique can suppress it. Fixed-wing flight also has a local cue choice. |
-| Distance | Auto or Near/Field/Far: 100/300/600 m. Auto preserves the native light range or uses the ShadowCore tier. Activities may cap it. A configured range is not a per-light readback. |
-| Softness | Auto, Hard, Soft. The resolver reports Hard, PCF or High's solar PCSS. Hard also zeros the source angle; the filter enum alone cannot disable PCSS. Automatic softness preserves the registered native light's original angle. ShadowCore uses its own filter. This control does not alter projected blur. |
-| Cloud shadows | On/Off, independent of technique. Off removes spatial shade from registered ground, near-grass and lake-water materials and releases their tile requests; visible clouds and physical weather remain. |
+| Quality | Current follows the active graphics profile. Low, Medium, High and Ultra select explicit allocations. [ShadowCore budgets](#shadowcore-in-club) are independent of the directional atlas. |
+| Technique | Auto mixes directional maps with selected projections. Native suppresses managed projections and cues. Unsupported Native falls back to Projected with a reason. Projected supplies ground cues without aircraft self-shadow or roof reception. ShadowCore replaces selected projections with depth. Off stops all managed direct shadows. AO, lighting and cloud shade remain independent. |
+| Aircraft cue | Auto, Sun, Vertical or Off. Vertical is a pilot aid. The global technique can suppress it. Fixed-wing flight also has a local choice. |
+| Distance | Auto retains the native light range or uses the ShadowCore tier. Near, Field and Far request 100, 300 and 600 m respectively. Check activity caps in the light receipts. |
+| Softness | Auto preserves the registered native light angle. Hard zeros it to disable PCSS. Soft selects PCF or the High profile's solar PCSS. ShadowCore filters independently. Projected blur is unchanged. |
+| Cloud shadows | Off releases the spatial shade tiles for registered ground, near grass and lake water. Clouds remain visible and weather is unchanged. |
 
-[ShadowSettings](../../app/render/shadow_settings.gd) owns normalization, capability reasons and global directional allocation. Low/Medium use 2048²/4096², 16-bit, two cascades; High/Ultra use 4096²/8192², 32-bit, four cascades. Current High retains 8192²/four cascades and the profile's 0.53° solar softness. Native-disabled routes park the global atlas at 256²/16-bit and restore the requested allocation before lights cast again. Four cascades share one atlas. Depth alone is `size² × bytes-per-depth`: 8192² is nominally 128/256 MiB for 16/32-bit, before other buffers. This arithmetic and `applied_global()` describe requested/submitted allocation, not measured VRAM.
+[ShadowSettings](../../app/render/shadow_settings.gd) owns normalization, capability reasons and global directional allocation. Low/Medium use 2048²/4096², 16-bit, two cascades. High/Ultra use 4096²/8192², 32-bit, four cascades. Current High retains 8192²/four cascades and the profile's 0.53° solar softness. Native-disabled routes park the global atlas at 256²/16-bit and restore the requested allocation before lights cast again. Four cascades share one atlas. Depth alone is `size² × bytes-per-depth`. An 8192² atlas is nominally 128/256 MiB for 16/32-bit, before other buffers. This arithmetic and `applied_global()` describe requested/submitted allocation, not measured VRAM.
 
-`light_receipts()` records registered lights' state, source veto and activity distance cap. Headless configuration is not a rendered receipt. Only the process-wide owner commits atlas/filter changes; worlds register their light and consume policy revisions. Keep retained previews and detached/re-entered worlds from overwriting flight's allocation. [High profile](../../app/render/high_graphics_profile.gd)
+`light_receipts()` records registered lights' state, source veto and activity distance cap. Headless configuration is not a rendered receipt. Only the process-wide owner commits atlas/filter changes. Worlds register their light and consume policy revisions. Keep retained previews and detached/re-entered worlds from overwriting flight's allocation. [High profile](../../app/render/high_graphics_profile.gd)
 
 ## ShadowCore in Club
-
-In Home or Pause, open **Settings → Graphics → Details → Shadow technique → ShadowCore**. Leave Aircraft shadow cue on Automatic or Sun. **Keep changes** saves the choice for the next launch. Revert cancels the preview. Select Automatic to restore the previous mix. No restart or separate viewer is involved.
 
 **Current** uses High on the active Forward+ High graphics profile and Medium otherwise. The following are [quality budgets](../../app/render/shadow_settings.gd), in pixels per side. They describe work enabled, without a frame-rate guarantee.
 
@@ -57,25 +183,48 @@ Run [the rendered Club check](../../app/tests/check_shadow_core_club.gd) with th
 
 ## Rendering ownership and limits
 
-**Fixed-wing cue.** [Shadow](../../app/render/shadow.gd) combines an isolated mesh mask with a planar receiver. In Auto, a casting world light owns the aircraft shadow nearby; the Sun cue enters across the native fade band at its footprint, using the complement `smoothstep(fade_start × range, range, view_depth)`. Beyond it, the cue owns the ground shadow. [Flight](../../app/main.gd) resolves the current camera and magnifier ownership before applying the cue. It can skip terrain sampling under native coverage only when the entire possible footprint depth range stays inside the near region. Vertical is exempt as an aid, but Native and Off still suppress the projected route. The cue's light direction is bounded to at least 12° elevation, so it can separate from the native shadow within the low-sun handoff band. It cannot supply self-occlusion.
+**Fixed-wing cue.** [Shadow](../../app/render/shadow.gd) combines an isolated mesh mask with a planar receiver. In Auto, a casting world light owns the aircraft shadow nearby. The Sun cue enters across the native fade band at its footprint, using the complement `smoothstep(fade_start × range, range, view_depth)`. Beyond it, the cue owns the ground shadow. [Flight](../../app/main.gd) resolves the current camera and magnifier ownership before applying the cue. It can skip terrain sampling under native coverage only when the entire possible footprint depth range stays inside the near region. Vertical is exempt as an aid, but Native and Off still suppress the projected route. The cue's light direction is bounded to at least 12° elevation, so it can separate from the native shadow within the low-sun handoff band. It cannot supply self-occlusion.
 
 **Other vehicles.** The [vehicle cue](../../app/render/vehicle_shadow_cue.gd) covers helicopter, truck, quad and blimp only when projection is enabled and native maps are disabled, including under ShadowCore. After the camera moves, the [projector](../../app/render/projected_shadow.gd) checks the entire terrain-relative receiver including the blur border. A dirty mask outside the view waits until the next visible pose. Static field projectors and the fixed-wing planar aid keep their existing update rules. [Vehicle checks](../../app/tests/test_vehicle_shadow_cue.gd) cover a moving truck and quad, camera cuts and a secondary view.
 
-**[Wreck planes](../../app/render/crash/wreck.gd)** are direct-shadow stand-ins, scaled by celestial strength and each fragment's current handoff at its flat receiver. Sleeping fragments follow the camera during pause. Zero celestial strength suppresses them; flowing moonlit time can have nonzero strength. Fixed and flowing sunlight use the [sky table's disc-beam rule](../../app/render/world/sky_state.gd), not sun energy multiplied a second time. Ambient contact darkening belongs to AO.
+**[Wreck planes](../../app/render/crash/wreck.gd)** are direct-shadow stand-ins, scaled by celestial strength and each fragment's current handoff at its flat receiver. Sleeping fragments follow the camera during pause. Zero celestial strength suppresses them. Flowing moonlit time can have nonzero strength. Fixed and flowing sunlight use the [sky table's disc-beam rule](../../app/render/world/sky_state.gd), not sun energy multiplied a second time. Ambient contact darkening belongs to AO.
 
-**Geometry and coverage.** [ProjectedShadow](../../app/render/projected_shadow.gd) collects bind-time geometry and follows `*_hinge` or explicitly tagged articulated parts. Known folds, mechanisms and gear retraction are tagged before binding. Untagged procedural motion and geometry hidden at bind can remain absent; wheel spin is not a new silhouette simulation. Tagged rotor blades follow their actual angle and blur visibility: stopped/slow blades can cast, hidden blurred blades do not. Hubs, blur copies and untagged rotor geometry stay excluded. The [blimp test](../../app/tests/test_airship_presentation.gd) checks the four rotating shafts with each skin.
+**Geometry and coverage.** [ProjectedShadow](../../app/render/projected_shadow.gd) collects bind-time geometry and follows `*_hinge` or explicitly tagged articulated parts. Known folds, mechanisms and gear retraction are tagged before binding. Untagged procedural motion and geometry hidden at bind can remain absent. Wheel spin is not a new silhouette simulation. Tagged rotor blades follow their actual angle and blur visibility. Stopped or slow blades can cast. Blurred blades stay hidden. Hubs, blur copies and untagged rotor geometry stay excluded. The [blimp test](../../app/tests/test_airship_presentation.gd) checks the four rotating shafts with each skin.
 
-Aircraft masks respect native caster eligibility per surface, including cast-shadow Off and blended canopies. Uniform scissor/hash coverage is approximated; textured alpha is still solid in this mask. Native field casters retain their actual material coverage and vertex deformation. The [Corsair imported-LOD proxy](../../app/render/aircraft_shadow_proxy.gd) is narrowly admitted by stock context, asset/manifest, livery, engine and Compatibility identity. Full collection remains its fallback; it is not fleet-wide shadow simplification.
+Aircraft masks respect native caster eligibility per surface, including cast-shadow Off and blended canopies. Uniform scissor/hash coverage is approximated. Textured alpha is still solid in this mask. Native field casters retain their actual material coverage and vertex deformation. The [Corsair imported-LOD proxy](../../app/render/aircraft_shadow_proxy.gd) is narrowly admitted by stock context, asset/manifest, livery, engine and Compatibility identity. Full collection remains its fallback.
 
 **Automatic stock vehicle casters.** The C++ cooker produces position-only indexed meshes for the stock Jensen Ugly Stik and ION R5. At bind time the renderer matches the filtered triangle stream of each rigid part, including its local placement, before uploading it. A match supplies the smaller mesh and its original bounds. An unmatched part uses its full geometry. Live hinge poses, rotor visibility and redraw decisions use the same inputs in both paths. Set `OPENRC_AIRCRAFT_SHADOW_PROXY=cooked` or `full` at launch to compare them. Automatic selection uses the cooked casters for both eligible stock models. [Runtime selector](../../app/render/cooked_shadow_caster.gd) · [Cook and reproduction](../../tools/shadows/README.md#offline-vehicle-caster-cook)
 
 **Receivers.** `Shadow.receiving_ground()` reads the session terrain along the light, refines height and fades a planar cue as sampled height deviation grows from 0.15 to 0.6 m. It does not fit a tilted receiving plane or query a nearer roof/object. Missing terrain queries keep the historical flat fallback. This approximation is not a general terrain/obstacle shadow solution. [Flight integration](../../app/main.gd)
 
-**Field and cloud paths.** [Field projection](../../app/render/field_projected_shadows.gd) keeps at most 16 maps and 8,388,608 target pixels, with a 100 m scenery selection radius and bounded target sizes. It stops collecting when the minimum remaining target cannot fit. The [field policy](../../app/render/shadow_field_policy.gd) enables its additional native caster set only in explicit Native: eligible in-range population batches, selected scenery and at most two admitted shelters. Auto preserves projected field coverage for sources without native casters. Exclusions report material/range/budget reasons. Trees and grass keep their own visible/caster owners; a global technique does not make every plant cast.
+**Field and cloud paths.** [Field projection](../../app/render/field_projected_shadows.gd) keeps at most 16 maps and 8,388,608 target pixels, with a 100 m scenery selection radius and bounded target sizes. It stops collecting when the minimum remaining target cannot fit. Only explicit Native lets the [field policy](../../app/render/shadow_field_policy.gd) add eligible in-range population batches, selected scenery and at most two shelters. Auto preserves projected field coverage for sources without native casters. Exclusions report material/range/budget reasons. Trees and grass keep their own visible/caster owners. A global technique does not make every plant cast.
 
-[Atmosphere](../../app/render/atmosphere.gd) shares cloud state with ground, near grass and [water](../../app/render/lake/water.gdshader). Aircraft, buildings, trees, lake banks and countryside surfaces do not thereby become cloud receivers. The [four-tile cache](../../app/render/cloud_shadow_map.gd) reclaims unreferenced entries and retries refused consumers; failed or pending tiles keep the analytic path. Weather and cloud transport retain their accepted clock and identity.
+[Atmosphere](../../app/render/atmosphere.gd) shares cloud state with ground, near grass and [water](../../app/render/lake/water.gdshader). Aircraft, buildings, trees, lake banks and countryside surfaces do not thereby become cloud receivers. The [four-tile cache](../../app/render/cloud_shadow_map.gd) reclaims unreferenced entries and retries refused consumers. Failed or pending tiles keep the analytic path. Weather and cloud transport retain their accepted clock and identity.
 
-**Bounded work.** The mask cache bounds projected corner displacement by half the blur, capped at 4 cm, or one coarser mask texel. Pose/visibility/scale changes still participate. Hidden field projectors release the full target to the engine's 2×2 minimum and rebuild it on reveal; aircraft cues retain their small target. Disabling the aircraft cue defers renderer nodes, but still captures bind-time geometry: collecting later could observe mutated Timber geometry. Keep this CPU/memory cost distinct from disabled GPU work.
+**Bounded work.** The mask cache bounds projected corner displacement by half the blur, capped at 4 cm, or one coarser mask texel. Pose/visibility/scale changes still participate. Hidden field projectors release the full target to the engine's 2×2 minimum and rebuild it on reveal. Aircraft cues retain their small target. Disabling the aircraft cue defers renderer nodes, but still captures bind-time geometry. Collecting later could observe mutated Timber geometry. Keep this CPU/memory cost distinct from disabled GPU work.
+
+<a id="next-shadow-and-light-work-evaluated-2026-11-18"></a>
+<a id="9-implementation-sequence"></a>
+
+## Remaining work and dependencies
+
+The [delivery order](#delivery-order) coordinates these standing contracts. Close a step only for its verified scope. UI owns settings, VQ owns the common renderer, vehicle and landscape owners supply geometry, FW/TOD/SUN supply accepted lighting, CAM owns views, GDU and DT own platform boundaries, and PT owns measurements.
+
+| Step | Implemented or decided | Remaining work |
+| --- | --- | --- |
+| S00 | Source inventory and fixture baselines | Renew the light, caster, receiver, policy and cold/active cost inventory on the candidate. |
+| S01 | Global resolver and aircraft handoff | Verify ownership across retained previews, re-entry, light veto and fallback. |
+| S02 | Six settings, reset, persistence and live preview | Exercise malformed files, repeated Keep/Revert, exported relaunch, direct launch, focus, translations and large text. Protect unrelated settings. |
+| S03 | Atlas, range and filter choices | Vary one allocation, cascade, range, bias or filter at fixed AA and exposure. Check split blends and camera changes. |
+| S04 | Tagged articulation, stopped blades and limited proxies | Resolve hidden-at-bind and untagged detail without rebuilding geometry per frame. Run the vehicle matrix. |
+| S05 | Celestial strength and separate Vertical aid | Verify contact and penumbra. Budget Standard AO separately and preserve High's ambient treatment. |
+| S06 | Bounded field casters, shelters and cutout people | Verify vegetation, people, texture alpha, mips, wind, shadow LOD and bounds with asset owners. |
+| S07 | Terrain sampling and planar fade | Prefer valid depth receivers. Declare limits and fallback where only a ground approximation exists. |
+| S08 | Local shadows rejected for current lamps | Reopen for one useful [night light](night-flight-lighting.md). Price selection, atlas and rebuilds before comparing one, two or four lights. The decorative aircraft allocator cannot budget the whole field. |
+| S09 | Shared celestial clock and limited cloud receivers | Verify moving shade, acceleration, moon handover, pause and reset. Preserve physical wind. |
+| S10 | Bounded caches and allocation tiers | Qualify presets. Require a real effect, capability label and safe rebuild before adding controls or a custom classification. |
+| S11 | Fixtures and exploratory motion | Complete S11a–f. Add actual landing, low sun and night beyond the [standard tour](../../tools/godtest/PERFORMANCE_TOUR.md). |
+| S12 | Player and tool guidance | Publish scope, evidence, rejected options and restoration steps alongside each accepted change. |
 
 <a id="2-pre-implementation-inventory"></a>
 <a id="5-techniques-and-decisions"></a>
@@ -83,94 +232,51 @@ Aircraft masks respect native caster eligibility per surface, including cast-sha
 
 ## Evidence and retained decisions
 
+Start with the [moving God Test runs](../research/god-test/2026-12-16-shadowcore.md) and the separate [held Club experiment](../research/native-shadows-2026-12-16/README.md#club-in-game-comparison). Keep the standalone [Uranio GPU study](../research/native-shadows-2026-12-16/README.md#gpu-time-on-uranio) outside game FPS comparisons.
+
 The [October 31 source/research ledger](../research/shadows-2026-10-31.md) records the 4.8-beta1 planning snapshot, including uncommitted inputs. It supplies research leads, not the current pin. The [original expanded design](https://github.com/bultodepapas/OpenRCsimulator/blob/4780b560261364f28ac81c7f3c172f4eb4693bde/docs/plans/shadows.md#5-techniques-and-decisions) retains detailed experiments and alternative controls. Recheck engine applicability before adopting one.
 
 | Evidence | Scope and consequence |
 | --- | --- |
 | [S01–S03 settings](../research/visual-quality-implementation/VQ-04b/S01-S03-2026-10-31/README.md) and [S06 shelters](../research/visual-quality-implementation/VQ-04b/S06-shelters-2026-10-31/README.md) | Initial controls, ownership and bounded caster slices. Later audit repairs supersede their earlier combined-coverage and opaque-only descriptions. |
-| [November 18 closure](../research/visual-quality-implementation/VQ-04b/shadow-audit-closure-2026-11-18/README.md) | RTX 3090 Windows, Compatibility and Forward+, 1080p/1440p/4K cost fixtures. The aircraft rotates in place; the pavilion is static. Three repeats at 1080p, two at larger sizes, short windows after warmup. These are not takeoff/landing or whole-flight tail measurements. |
-| [ANGEL M1 screen](../research/visual-quality-implementation/VQ-04b/shadow-audit-closure-2026-11-18/README.md#apple-m1-angel-19201080) | Separate 1080p Mobile/Metal and Forward+/Metal fixtures. Overlapping per-viewport GPU timers cannot be added; the verdict uses per-run median wall time. It does not qualify native Retina output, physical presentation or pilot readability. |
+| [November 18 closure](../research/visual-quality-implementation/VQ-04b/shadow-audit-closure-2026-11-18/README.md) | RTX 3090 Windows, Compatibility and Forward+, 1080p/1440p/4K cost fixtures. The aircraft rotates in place. The pavilion is static. Three repeats at 1080p, two at larger sizes, short windows after warmup. These are not takeoff/landing or whole-flight tail measurements. |
+| [ANGEL M1 screen](../research/visual-quality-implementation/VQ-04b/shadow-audit-closure-2026-11-18/README.md#apple-m1-angel-19201080) | Separate 1080p Mobile/Metal and Forward+/Metal fixtures. Overlapping per-viewport GPU timers cannot be added. The verdict uses per-run median wall time. It does not qualify native Retina output, physical presentation or pilot readability. |
 | [NK-8a part walk](../research/native-kernel/NK-8a/README.md) and [NK-8b terrain samples](../research/native-kernel/NK-8b/README.md) | Implemented native presentation helpers with Windows equality/component evidence. These differ from the proposed geometry-preparation port below. The [November 28 M1 tour](../research/god-test/2026-11-28-m1-native-tour.md#native-kernel-on-macos-arm64) explicitly leaves additional batch parity open where direct probes skip. |
 | [Cooked Stik and ION R5 casters](../research/visual-quality-implementation/VQ-04b/cooked-vehicle-casters.md) | Per-carrier geometry, cooked resource identities, rendered comparison procedure and packaging checks. |
 
-The [SA-01–26 audit](https://github.com/bultodepapas/OpenRCsimulator/blob/f5d3c92059a1de0d5741619e9964449c1cb5f037/docs/research/shadow-audit-2026-11-17/findings.md) is not one blanket completed gate. Current dispositions are:
+The [SA-01–26 audit](https://github.com/bultodepapas/OpenRCsimulator/blob/f5d3c92059a1de0d5741619e9964449c1cb5f037/docs/research/shadow-audit-2026-11-17/findings.md) is not one blanket completed gate. The table tracks each finding.
 
 | Findings | Implemented response or retained limitation |
 | --- | --- |
-| SA-01/24 | Truthful Projected self-shadow/receiver limitation and resolved filter labels; structural limitations remain. |
-| SA-02/06/09/20/21 | Aircraft handoff, bounded cue direction, shared strength and wreck-light policy; retain Vertical as an aid and moonlight behavior. |
-| SA-03/05/19 | Articulation and material/rotor eligibility; untagged/hidden geometry and textured-alpha mask limitations remain. |
-| SA-04/08 | Terrain-relative aircraft/vehicle cues; nearer receivers and planar fit remain limited. |
+| SA-01/24 | Truthful Projected self-shadow/receiver limitation and resolved filter labels. Structural limitations remain. |
+| SA-02/06/09/20/21 | Aircraft handoff, bounded cue direction, shared strength and wreck-light policy. Retain Vertical as an aid and moonlight behavior. |
+| SA-03/05/19 | Articulation and material/rotor eligibility. Untagged/hidden geometry and textured-alpha mask limitations remain. |
+| SA-04/08 | Terrain-relative aircraft/vehicle cues. Nearer receivers and planar fit remain limited. |
 | SA-07 | Geometric mask reuse bound replaces the old angle-only threshold. Motion quality still needs qualification. |
-| SA-10/15/16 | Tile recovery, independent cloud switch and water receiver; remaining receiver families are open. |
+| SA-10/15/16 | Tile recovery, independent cloud switch and water receiver. Remaining receiver families are open. |
 | SA-11/12/22/23 | Hidden target release, collection budgets, atlas parking and bind-time geometry retention. Disabled collection was measured, not removed. |
 | SA-13/14 | Submitted globals and actual per-light state are reported separately. |
-| SA-17 | Landing-light and field-flood shadow experiments rejected; a useful localized night-light case remains conditional. |
-| SA-18 | Alpha-tested people and admitted non-blending native field materials are implemented; wider animated/LOD coverage remains open. |
+| SA-17 | Landing-light and field-flood shadow experiments rejected. A useful localized night-light case remains conditional. |
+| SA-18 | Alpha-tested people and admitted non-blending native field materials are implemented. Wider animated/LOD coverage remains open. |
 | SA-25/26 | Cost producer and device-scoped fixtures exist. Moving-flight, integrated Windows GPU and native Retina gates remain open. |
 
-**Rejected options and reopening conditions.** Landing-light shadows broadly darkened their own airframe-occluded beam; changing bias did not repair it. Field-flood shadows added draws without a useful localized result. Reopen S08 only for a demonstrated hangar/pit/night case. Mask simplification and MSAA changes did not justify their cost on the tested Compatibility/M1 paths; the initial vertex-bound interpretation was not confirmed by the later experiments. A cadence limit remains a motion-quality experiment. [Closure and negative controls](../research/visual-quality-implementation/VQ-04b/shadow-audit-closure-2026-11-18/README.md#follow-up-experiments-same-day)
+**Rejected options and reopening conditions.** Landing-light shadows broadly darkened their own airframe-occluded beam. Changing bias did not repair it. Field-flood shadows added draws without a useful localized result. Reopen S08 only for a demonstrated hangar/pit/night case. Mask simplification and MSAA changes did not justify their cost on the tested Compatibility/M1 paths. The initial vertex-bound interpretation was not confirmed by the later experiments. A cadence limit remains a motion-quality experiment. [Closure and negative controls](../research/visual-quality-implementation/VQ-04b/shadow-audit-closure-2026-11-18/README.md#follow-up-experiments-same-day)
 
-High's screen-space contact configuration remains default-off after [GDU-11g wall banding](../research/engine-upgrade/GDU-11/implementation.md#gdu-11g--high-contact-shadow-experiment). TAA was not an established repair. Keep AO, contact rays, exposure, native maps and cue opacity independently reviewable. A light recipient mask is not an arbitrary caster/receiver matrix; the [ownership decision](../decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) rejects doubled full-strength routes.
-
-<a id="next-shadow-and-light-work-evaluated-2026-11-18"></a>
-<a id="9-implementation-sequence"></a>
-
-## Remaining work and dependencies
-
-The next shadow-specific evidence is a matched moving-flight comparison, then the affected device/readability gates. The [roadmap](../../ROADMAP.md) ranks it against other work. Keep improvements conditional on a demonstrated defect or cost; an implemented setting is not a qualified preset.
-
-| Step | Current status and next acceptance |
-| --- | --- |
-| S00 | Source inventory and fixture baselines exist. Renew caster/receiver/light, requested/effective settings and cold/active-flight baselines on current source. |
-| S01 | Resolver, process-global owner and aircraft handoff implemented. Verify per-world ownership, retained previews, source veto/fallback and field coverage without duplicate darkness. |
-| S02 | Six controls, group reset, persistence and live draft/revert implemented. Qualify malformed files, repeated/no-op Keep/Revert, relaunch/export, controller focus, translations and large text. Preserve unrelated settings and direct-launch isolation. |
-| S03 | Allocation/range/filter candidates exist; no universal cheapest acceptable preset. Compare one atlas, cascade, distance, bias or filter change at fixed AA/exposure. Test FOV/autozoom, split blends, low sun and true orthographic views separately. |
-| S04 | Known articulation, stopped blades and narrow Corsair proxy are implemented. Resolve remaining untagged/hidden-at-bind coverage; qualify installed gear/folds, full deflections, rotor blur transitions, scaled Workshop models and fast rolls without per-frame geometry rebuild. |
-| S05 | Celestial strength, handoff and aid separation implemented. Qualify contact/penumbra readability. Any Standard AO/contact candidate needs its own budget and visual gate; preserve High's separate ambient-light treatment and rejected contact baseline. |
-| S06 | Native shelters and alpha-tested people implemented. Qualify actual vegetation/actors, alpha/mip coverage, wind, shadow LOD and bounds with their owners. Near-grass casting is optional; screen-space contact cannot replace an offscreen caster. |
-| S07 | Terrain-height/fade approximation exists. Test banks, ramps, shoreline, landscape switches and closer roofs/objects. Prefer valid native receivers; extend projection only with a stated approximation and visible fallback. |
-| S08 | Local-light shadow defaults remain off after failed candidates. Before another trial, identify one useful lamp, rank stable selection and measure atlas/rebuild cost; only then compare 1/2/4-light proposals. A unified field/vehicle/race-gate shadow budget is not supplied by the existing decorative aircraft allocator. [Night-light ownership](night-flight-lighting.md) |
-| S09 | Shared fixed/flowing sun strength and ground/grass/water cloud shade exist. Qualify twilight/moon handover, time acceleration, pause/reset and additional material receivers without a second clock or a physical-wind change. |
-| S10 | Bounded caches and allocation controls exist. Finish presets only after evidence. New separate field/vegetation, AO/contact, local-light or restrained strength controls need implemented effects, truthful capability labels and safe rebuild boundaries. Custom preset classification remains proposed. |
-| S11 | Windows/M1 fixture screens exist. Complete active-flight motion, cold-bake/reflection costs, frame tails, intended displays and affected packages. Three-aircraft GOD TEST is a useful workload, but add actual low approach/landing and low-sun/night cases it does not cover. |
-| S12 | Keep current player/tool guidance aligned with accepted scope. Retain negative evidence and source identity; optional effects can be rejected instead of shipped. |
-
-<a id="10-acceptance-matrix"></a>
-<a id="11-verification-tools-and-first-implementation-packet"></a>
-
-## Qualification protocol
-
-Use the [shared measurement and visual gates](global-performance-visual-quality.md#baseline-protocol) and [shadow commands](../../tools/shadows/README.md). On ordinary displays start at 1920×1080, then higher resolutions and 720p. Apple Silicon Retina uses full-screen native panel pixels and a native-size 3D result after MetalFX where available; record output, drawable and internal extents separately. Use the qualified native flight backend for its supported route. Software tests, source-build fixtures, actual packages and pilot acceptance remain distinct.
-
-Freeze source/assets/engine, physics backend, settings/AA/reconstruction, camera/input tape, field/time/weather, driver, thermal/power state and observers. Use at least three alternating A/B pairs with the shared warmup/active-window minimum; apply the stricter Apple protocol for Apple claims. Exclude competing rendered workloads and record exclusions. Separate cold allocation/loading/bakes from steady motion; report frame p50/p95/p99, worst bursts, simulation pace, shadow draws/primitives, update counts and peak/residual memory. Attribute root and offscreen work independently without adding overlapping timers. Recheck the combined preset.
-
-| Dimension | Required cases for the claimed scope |
-| --- | --- |
-| Vehicle and view | Stik, Extra and P-51 initially; every affected fixed-wing, helicopter and ground family before shared promotion. Pilot autozoom on/off, approach, chase, orbit/inspection, actual overhead/orthographic views and Workshop scales. |
-| Light and geometry | Noon, low sun, twilight, moonlit/moonless night, moving cloud shade and affected lamps. Wheels/skids, thin struts/fences, wing roots, leaf cutouts, grass edges, shelters, slopes and shorelines. |
-| Motion | Taxi, takeoff, landing, bank/roll, controls/rotors, wind/actors, pan/zoom and light motion. Check 30/60/120/144 Hz presentation where supported. |
-| Lifecycle | Home/Fly/pause/Workshop return, reset, crash/source destruction, field change, retained-world reattachment, Apply/Revert/defaults and renderer restart. Verify target release/recreation and long-session resource stability. |
-
-Freeze close-view wheel/skid fixtures before testing the proposed ≤2-output-pixel contact gap at 1080p. Reject new acne, floating or doubled edges, cascade bands, stale motion, foliage rectangles and shadows through nearer receivers. Preserve the [lit-patch energy oracle](../../tools/graphics/README.md), underwing markings and moving-aircraft orientation against sky/field/trees. Review full images and normal-speed video; ROI diagnostics do not replace them.
-
-Temporal comparisons need baseline A–A noise, candidate B and a deliberate flicker/jitter control. Moving-camera comparisons need alignment and disocclusion handling; per-frame FLIP is not a temporal-perception score. Freeze the incremental allowance against a named baseline. The original ≤2 ms GPU-p95 screen is a hypothesis, not permission to relax whole-frame, loading or combined visual budgets. [Temporal method](../research/shadows-2026-10-31.md#i15--image-differences-versus-temporal-shadow-stability)
-
-Use the relevant projected/field/windsock/collection/blur/wreck, settings/ownership, landscape and native helper tests. Renew matching rendered evidence when behavior changes. The legacy `vq04a_verify.py` needs its documented pre-feature baseline. [Graphics tools](../tools/graphics.md) · [Shadow tools](../../tools/shadows/README.md) · [Debug bridge](../../tools/debug/README.md)
+High's screen-space contact configuration remains default-off after [GDU-11g wall banding](../research/engine-upgrade/GDU-11/implementation.md#gdu-11g--high-contact-shadow-experiment). TAA was not an established repair. Keep AO, contact rays, exposure, native maps and cue opacity independently reviewable. A light recipient mask is not an arbitrary caster/receiver matrix. The [ownership decision](../decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) rejects doubled full-strength routes.
 
 <a id="13-targeted-c-efficiency-work"></a>
 
 ## Native helpers and conditional geometry work
 
-**Implemented:** NK-8a batches part pose/visibility walks through the existing native kernel, retaining `_part_pose`/`_part_visible` as the GDScript reference and fallback. It rebinds on part revision and retains rest/gone-node semantics. NK-8b serves matching prepared terrain to the fixed-wing render sampler, with reference fallback for unsupported inputs. Neither changes simulation ownership. The evidence above owns their measured component gains and platform limits.
+**Implemented.** NK-8a batches part pose/visibility walks through the existing native kernel, retaining `_part_pose`/`_part_visible` as the GDScript reference and fallback. It rebinds on part revision and retains rest/gone-node semantics. NK-8b serves matching prepared terrain to the fixed-wing render sampler, with reference fallback for unsupported inputs. Neither changes simulation ownership. The evidence above owns their measured component gains and platform limits.
 
-**Still proposed:** the [C01–C06 investigations](../research/shadows-2026-10-31.md#third-round-six-c-efficiency-investigations) concern geometry preparation, scheduling, import and packaging. `Projected.collect()` already uses native packed transforms/appends and ordered accepted-triangle runs. The separate fallback `Shadow.silhouette()` caches its blurred image bytes. Attribute current traversal, packing, cutoff/bounds, allocations, mesh upload and GPU work before selecting another port; a first-load saving is not an FPS gain.
+**Still proposed.** The [C01–C06 investigations](../research/shadows-2026-10-31.md#third-round-six-c-efficiency-investigations) concern geometry preparation, scheduling, import and packaging. `Projected.collect()` already uses native packed transforms/appends and ordered accepted-triangle runs. The separate fallback `Shadow.silhouette()` caches its blurred image bytes. Attribute current traversal, packing, cutoff/bounds, allocations, mesh upload and GPU work before selecting another port. A first-load saving is not an FPS gain.
 
-A geometry helper would take immutable transformed faces and cutoff parameters in one coarse call and return independently owned faces/counts/bounds. Preserve triangle order, float64 scalar cutoff (triangles at equality are rejected), nonfinite behavior, rendering-vector precision and ordered bounds expansion, including appended population vertices. Existing owners select sources and install results. Compare exact outputs and full binding/loading cost, including boundary overhead. Any blur port must preserve accumulation order, float32 stores and image/mip bytes. Use at least three alternating release-build process pairs; hold shaders and quality fixed for a CPU-only comparison.
+A geometry helper would take immutable transformed faces and cutoff parameters in one coarse call and return independently owned faces/counts/bounds. Preserve triangle order, float64 scalar cutoff (triangles at equality are rejected), nonfinite behavior, rendering-vector precision and ordered bounds expansion, including appended population vertices. Existing owners select sources and install results. Compare exact outputs and full binding/loading cost, including boundary overhead. Any blur port must preserve accumulation order, float32 stores and image/mip bytes. Use at least three alternating release-build process pairs. Hold shaders and quality fixed for a CPU-only comparison.
 
-Retain a working reference path and missing/incompatible-library refusal. C06's proposed geometry helper has its own API/precision/compiler/hash/package evidence and stays outside the physical evaluator ABI. Existing kernel helpers do not qualify a new RenderingServer ABI or every OS. A custom engine or renderer needs matching editor/export builds and an upgrade owner; a loader fallback cannot recover an arbitrary native crash.
+Retain a working reference path and missing/incompatible-library refusal. C06's proposed geometry helper has its own API/precision/compiler/hash/package evidence and stays outside the physical evaluator ABI. Existing kernel helpers do not qualify a new RenderingServer ABI or every OS. A custom engine or renderer needs matching editor/export builds and an upgrade owner. A loader fallback cannot recover an arbitrary native crash.
 
-Only an attributed construction hitch justifies C03 workers: snapshot on the owner thread, bound jobs/bytes, compute on CPU data, install only for the matching world/source generation, and reap tasks on reset/teardown. Never borrow scene nodes or immediately block the frame waiting for the job. C04 MultiMesh work needs current instance-preparation cost plus draw-count evidence. C05 first inspects imported shadow meshes; `ArrayMesh.shadow_mesh` needs matching positions/LODs, so a silhouette simplification requires a separate qualified caster. Alpha, deformation and asset provenance must survive regeneration.
+Only an attributed construction hitch justifies C03 workers. Snapshot on the owner thread, bound jobs/bytes, compute on CPU data, install only for the matching world/source generation, and reap tasks on reset/teardown. Never borrow scene nodes or immediately block the frame waiting for the job. C04 MultiMesh work needs current instance-preparation cost plus draw-count evidence. C05 first inspects imported shadow meshes. `ArrayMesh.shadow_mesh` needs matching positions/LODs, so a silhouette simplification requires a separate qualified caster. Alpha, deformation and asset provenance must survive regeneration.
 
 <a id="12-deferred-research-and-completion-rule"></a>
 

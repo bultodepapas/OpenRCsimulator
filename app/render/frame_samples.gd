@@ -72,6 +72,24 @@ var _stream_rejected_frames: int = 0
 var _chunk_engine_delta_s := PackedFloat64Array()
 var _first_metrics: Dictionary = {}
 var _last_metrics: Dictionary = {}
+var _encoding: ChunkEncoder
+var _encoding_task := -1
+
+
+## The worker owns one detached chunk. Only the collector writes and hashes the file.
+class ChunkEncoder:
+	var bytes: PackedByteArray
+	var usec: int
+
+	func encode(chunk: Dictionary) -> void:
+		var started := Time.get_ticks_usec()
+		bytes = (JSON.stringify(chunk, "", true, true) + "\n").to_utf8_buffer()
+		usec = Time.get_ticks_usec() - started
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _encoding_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_encoding_task)
 
 
 static func options(args: Dictionary) -> Dictionary:
@@ -177,6 +195,9 @@ func record_frame(engine_delta: float, wall_delta_usec: int, monotonic_end_usec:
 		return _fail("logger was not configured")
 	if finished:
 		return _fail("logger already reached its sample boundary")
+	if _encoding_task >= 0 and WorkerThreadPool.is_task_completed(_encoding_task):
+		if not _finish_encoding():
+			return _fail(_stream_error)
 	if not is_finite(engine_delta) or engine_delta < 0.0:
 		return _fail("Godot frame delta must be finite and non-negative")
 	if wall_delta_usec <= 0:
@@ -216,7 +237,7 @@ func record_frame(engine_delta: float, wall_delta_usec: int, monotonic_end_usec:
 			if _first_metrics.is_empty():
 				_first_metrics = metrics.duplicate(true)
 			_last_metrics = metrics.duplicate(true)
-			if _wall_delta_usec.size() >= STREAM_CHUNK_FRAMES and not _flush_stream_chunk():
+			if _wall_delta_usec.size() >= STREAM_CHUNK_FRAMES and not _flush_stream_chunk(true):
 				return _fail(_stream_error)
 	_last_end_usec = monotonic_end_usec
 	if _actual_sample_start_usec >= 0 and elapsed_wall_usec >= _sample_deadline_usec:
@@ -307,43 +328,76 @@ func _start_stream(path: String) -> bool:
 func _write_stream_line(value: Dictionary) -> bool:
 	var started_usec: int = Time.get_ticks_usec()
 	var bytes: PackedByteArray = (JSON.stringify(value, "", true, true) + "\n").to_utf8_buffer()
+	return _write_stream_bytes(bytes, Time.get_ticks_usec() - started_usec)
+
+
+func _write_stream_bytes(bytes: PackedByteArray, encode_usec: int) -> bool:
+	var started_usec := Time.get_ticks_usec()
 	if _stream_bytes + bytes.size() > STREAM_MAX_BYTES:
 		_stream_error = "frame stream byte limit reached (%d)" % STREAM_MAX_BYTES
-		_track_stream_write(started_usec)
+		_track_stream_write(started_usec, encode_usec)
 		return false
 	_stream_file.store_buffer(bytes)
 	_stream_file.flush()
 	var error: Error = _stream_file.get_error()
 	if error != OK:
 		_stream_error = "frame stream write failed: %s" % error_string(error)
-		_track_stream_write(started_usec)
+		_track_stream_write(started_usec, encode_usec)
 		return false
 	_stream_hash.update(bytes)
 	_stream_bytes += bytes.size()
-	_track_stream_write(started_usec)
+	_track_stream_write(started_usec, encode_usec)
 	return true
 
 
-func _track_stream_write(started_usec: int) -> void:
-	var duration: int = maxi(0, Time.get_ticks_usec() - started_usec)
+func _track_stream_write(started_usec: int, encode_usec: int) -> void:
+	var duration: int = encode_usec + maxi(0, Time.get_ticks_usec() - started_usec)
 	_stream_write_calls += 1
 	_stream_write_total_usec += duration
 	_stream_write_max_usec = maxi(_stream_write_max_usec, duration)
 
 
-func _flush_stream_chunk() -> bool:
+func _finish_encoding() -> bool:
+	if _encoding_task < 0:
+		return _stream_error.is_empty()
+	WorkerThreadPool.wait_for_task_completion(_encoding_task)
+	_encoding_task = -1
+	var encoded := _encoding
+	_encoding = null
+	if encoded.bytes.is_empty():
+		_stream_error = "frame stream encoding failed"
+		return false
+	if not _write_stream_bytes(encoded.bytes, encoded.usec):
+		return false
+	_stream_chunks += 1
+	_stream_frames += STREAM_CHUNK_FRAMES
+	return true
+
+
+func _flush_stream_chunk(background := false) -> bool:
+	# Bound outstanding work to one full chunk, even for offline producers.
+	if not _finish_encoding():
+		return false
 	var count: int = _wall_delta_usec.size()
 	if count == 0:
 		return true
-	if not _write_stream_line({type = "chunk", sequence = _stream_chunks, start_frame = _stream_frames,
+	var chunk := {type = "chunk", sequence = _stream_chunks, start_frame = _stream_frames,
 			frames = count, wall_usec = _wall_delta_usec, end_usec = _end_monotonic_usec,
-			engine_delta_s = _chunk_engine_delta_s, metrics = _raw_metrics}):
-		return false
-	_stream_chunks += 1
-	_stream_frames += count
-	_wall_delta_usec.clear()
-	_end_monotonic_usec.clear()
-	_chunk_engine_delta_s.clear()
+			engine_delta_s = _chunk_engine_delta_s, metrics = _raw_metrics}
+	if background:
+		_encoding = ChunkEncoder.new()
+		_encoding_task = WorkerThreadPool.add_task(_encoding.encode.bind(chunk), false, "Encode frame samples")
+		if _encoding_task < 0:
+			_encoding = null
+	if _encoding_task < 0:
+		if not _write_stream_line(chunk):
+			return false
+		_stream_chunks += 1
+		_stream_frames += count
+	_wall_delta_usec = PackedInt64Array()
+	_end_monotonic_usec = PackedInt64Array()
+	_chunk_engine_delta_s = PackedFloat64Array()
+	_raw_metrics = {}
 	for key in _metric_names:
 		_raw_metrics[key] = PackedFloat64Array()
 	return true
@@ -633,7 +687,7 @@ func report() -> Dictionary:
 			rejected_frames = _stream_rejected_frames, unstored_frames = _wall_delta_s.size() - _stream_frames,
 			write_calls = _stream_write_calls, write_total_usec = _stream_write_total_usec,
 			write_max_usec = _stream_write_max_usec,
-			write_timing_scope = "JSON encoding, synchronous write/flush and hashing; excludes per-frame sampling"}
+			write_timing_scope = "JSON encoding (worker for full chunks), synchronous write/flush and hashing. Excludes queue time and sampling"}
 		result.complete = finished and failure.is_empty() and _stream_complete
 	return result
 

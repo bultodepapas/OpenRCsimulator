@@ -89,16 +89,18 @@ Score FPV on valid orientation, horizon response, near clipping, visible route m
 
 ## Shadow evaluation · GOD-15f
 
-Expose two explicitly labeled sources in the same report. Start by reading existing evidence while the new pilot is under development.
+Keep evidence from the simulator and the standalone viewer separate. [God Test shadow pairs](../../tools/godtest/README.md#compare-in-game-shadows) already control the six simulator settings and record phase-end installations. The [first moving screen](../research/god-test/2026-12-16-shadowcore.md) leaves visible coverage and adaptive trajectory equivalence open.
+
+Extend the report to distinguish exploratory transitions from same-host qualification. Test matched, different and missing host or boot identities. Require the [ShadowCore comparison evidence](shadows.md#compare-the-right-things) before reporting an advantage.
 
 | Source | First useful experiment | Required evidence |
 | --- | --- | --- |
-| [Godot flight](shadows.md#current-player-controls) | Repeat the Stik departure at low sun with Off and Native. Add Auto and Projected, then repeat on the Bisonte ramp. Change one setting at a time | Read back requested and effective technique, fallback reason, renderer, light receipts, range, filter and cloud state. Inspect tire contact, separation, wing self-shadow and distance fade only where supported |
+| [In-game ShadowCore](shadows.md#qualification-protocol) | Compare with Automatic and Godot Native separately at low sun on Stik departure and the Bisonte ramp. Use Off and Projected as diagnostic controls | Record effective technique, fallback, renderer, light, range, filter, cloud state and active layers. Prove contact, separation, self-shadow and distance fade on matched drawn views |
 | [Standalone C++ viewer](native-shadows/README.md) | Import validated Stik hard/Off pairs and procedural shelter hard/2×2 PCF pairs using the [existing tools](../../tools/shadows/README.md#native-pair-admission). Later schedule the owning collectors with separate run IDs | Require producer, build, tape, backend, camera and pair identity. Keep shelter, apron, offscreen and displayed flight distinct. The viewer currently flies one Stik over a flat runway. Club scenery and other vehicles depend on the native work packages |
 
 Bookmark wheel contact, first separation, bank reversal, closest pass and recontact where present. For each supported receiver show a synchronized crop, reference mask, missing and excess pixels, signed contact gap and longest dropout. A hard/Off image difference only localizes the effect. Use independent references for correctness. Add moving split crossings in both directions, an off-camera caster, paused sun edits and [direct-light isolation](native-shadows/lighting.md#one-direct-light-evaluation) as capabilities land. Hold exposure and sky fixed when isolating a blocker.
 
-Apply the [pair rules](native-shadows/qualification.md#pair-admission) to native results. Match lab presentation indices, poses and cameras, or live events and intervals. Reject substitutions and divergent comparisons. Separate capture from timing, use A/A noise and alternating order, and report paired frame tails, GPU cost when available and simulation pace. Never infer viewer coverage from the Godot Native setting or a native physics backend. Defer integrated comparisons to [package 5](native-shadows/work-packages.md#product-integration-measurement-and-rollout).
+Apply the [viewer pair rules](native-shadows/qualification.md#pair-admission) to standalone results. Match lab presentation indices, poses and cameras, or live events and intervals. Reject substitutions and divergent comparisons. Separate capture from timing, use A/A noise and alternating order, and report paired frame tails, GPU cost when available and simulation pace. Never infer viewer coverage from the Godot Native setting or a native physics backend. Integration of the standalone presenter belongs to [package 5](native-shadows/work-packages.md#product-integration-measurement-and-rollout).
 
 ## Agent workflow and defaults · GOD-15g
 

@@ -22,6 +22,7 @@ const FieldBuilder = preload("res://render/field.gd")
 const RayTracingSession = preload("res://render/ray_tracing/flight_session.gd")
 const GrassMask = preload("res://render/landscape_upgrade/scenery_grass_mask.gd")
 const World = preload("res://render/world/world.gd")
+const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const LakeWorld = preload("res://render/lake/lake_world.gd")
 const Scenery = preload("res://scenery/scenery.gd")
 const CollisionSetup = preload("res://scenery/collision_setup.gd")
@@ -831,6 +832,83 @@ func _accepted_tick(_tick: int, _time: float, state: PackedFloat64Array, telemet
 		# Cosmetic crank phase follows accepted simulation time, including idle.
 		visual["engine_phase_rad"] = fposmod(float(visual.get("engine_phase_rad", 0.0)) + state[31] * Session.DT, TAU)
 
+## The inspection view misses resources first visible in chase. Draw the views
+## on the real render target while the loading cover holds the car at tick zero.
+func prepare_drive_view(ready: Callable) -> Dictionary:
+	if not is_inside_tree() or can_process() or not ready.is_valid() or not ready.call() \
+			or not session.paused or not dashboard.menu_visible or not camera.is_current():
+		return {}
+	var started := Time.get_ticks_usec()
+	var drawn := Engine.get_frames_drawn()
+	# Processing is disabled. Set up the field layers before the renderer
+	# queues its first cube, or the first live update triggers another capture.
+	var probe := get_node_or_null("Field/Lake/Reflection") as LakeReflection
+	if probe != null:
+		probe.sync_capture()
+	var target := Frames.ned_to_render([_snapshot[0], _snapshot[1], _snapshot[2]])
+	var basis := Frames.quat_to_render(_snapshot.slice(6, 10))
+	_update_camera(target, basis, 0.0, false)
+	var sample: MultiMeshInstance3D = _effects.begin_surface_draw() if _effects != null else null
+	var completed := await _hold_covered_view(ready)
+	if sample != null:
+		if is_instance_valid(sample):
+			sample.free()
+		if is_instance_valid(_effects):
+			_effects.end_surface_draw()
+	# A garage spawn change can immediately expose a different set of surfaces.
+	# Draw the car in that view too, without resetting or advancing the session.
+	if completed and _course.has("track"):
+		for spawn: Dictionary in _course.spawns:
+			if spawn.id != "track_start":
+				continue
+			var initial: Transform3D = visual.root.transform
+			var track := Frames.ned_to_render([spawn.north_m, spawn.east_m, _snapshot[2]])
+			var rotation := Frames.attitude_to_render(spawn.heading_rad, 0.0, 0.0)
+			# On Compatibility the first metres expose additional draw
+			# variants missed by the stationary car at the start line.
+			var offsets := [0.0]
+			if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+				offsets.append_array([1.0, 2.0, 4.0])
+			for offset: float in offsets:
+				var position_m: Vector3 = track - rotation.z * offset
+				visual.root.transform = Frames.root_transform(rotation, position_m, visual.cg_offset)
+				camera_rig.reset(true)
+				_update_camera(position_m, rotation, 0.0, false)
+				completed = await _hold_covered_view(ready, 1)
+				if not completed:
+					break
+			visual.root.transform = initial
+			break
+	if not is_inside_tree():
+		return {}
+	camera_rig.reset()
+	_update_camera(target, basis, 0.0, true)
+	if completed:
+		completed = await _hold_covered_view(ready)
+	if not is_inside_tree():
+		return {}
+	# Retry deferred focus after the loading screen releases its Cancel button.
+	dashboard.set_menu(true)
+	if not completed:
+		return {}
+	return {draws = Engine.get_frames_drawn() - drawn, wait_usec = Time.get_ticks_usec() - started}
+
+
+func _hold_covered_view(ready: Callable, frames := 2) -> bool:
+	# A checkpoint can resume after the draw. Cross a render opportunity
+	# without waiting indefinitely for a minimized window to present.
+	for i in frames:
+		await get_tree().process_frame
+		if not is_inside_tree() or not ready.is_valid() or not ready.call():
+			return false
+	return true
+
+
+func _update_camera(target: Vector3, basis: Basis, delta: float, garage: bool) -> void:
+	camera_rig.update(camera, target, basis, delta, garage,
+		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m, visual.root)
+
+
 func _process(delta: float) -> void:
 	if dashboard == null or _snapshot.size() < 31:
 		return
@@ -848,8 +926,7 @@ func _process(delta: float) -> void:
 	var basis := Basis(qa.slerp(qb, alpha))
 	var target := Frames.ned_to_render([drawn[0], drawn[1], drawn[2]])
 	visual.root.transform = Frames.root_transform(basis, target, visual_cg)
-	camera_rig.update(camera, target, basis, delta, dashboard.menu_visible,
-		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m, visual.root)
+	_update_camera(target, basis, delta, dashboard.menu_visible)
 	World.update(_environment, 37.0 + session.time_s(), Vector3.ZERO, target, camera)
 	var telemetry: Dictionary = session.telemetry_snapshot()
 	telemetry.surface_id = _render_road.call(drawn[0], drawn[1]).surface_id

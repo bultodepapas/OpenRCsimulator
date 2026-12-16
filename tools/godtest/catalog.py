@@ -7,6 +7,16 @@ import math
 import re
 from pathlib import Path
 
+# Optional display overrides. Omission preserves the product recommendation.
+SHADOW_CHOICES = {
+    "shadow_technique": ("auto", "native", "projected", "off", "shadowcore"),
+    "shadow_quality": ("current", "low", "medium", "high", "ultra"),
+    "shadow_aircraft_cue": ("auto", "sun", "vertical", "off"),
+    "shadow_distance": ("auto", "near", "field", "far"),
+    "shadow_softness": ("auto", "hard", "soft"),
+    "shadow_cloud": ("on", "off"),
+}
+
 SCHEMA = "openrc-godtest-scenario-v1"
 STIK = "jensen-das-ugly-stik-60"
 BIG_GASSER = "big-gasser-123"
@@ -104,7 +114,7 @@ def club_captures(value: dict) -> bool:
 def validate(value: dict, *, resolved: bool = False) -> None:
     if not isinstance(value, dict):
         raise ValueError("manifest must be an object")
-    allowed = set(BASE) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
+    allowed = set(BASE) | set(SHADOW_CHOICES) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
                            "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
                            "dynamic_resolution_fps", "dynamic_resolution_source"}
     if value.get("views") == "club":
@@ -139,7 +149,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
         "render_thread": {"safe", "separate"},
         "window_mode": {"windowed", "borderless"}, "vsync_mode": {"disabled", "enabled"},
         # GFX-IGPU-01: "automatic" adds the product's first-run graphics recommendation for the actual GPU.
-        "graphics": {"fixed", "automatic"},
+        "graphics": {"fixed", "automatic"}, **SHADOW_CHOICES,
     }.items():
         if key in value and (not isinstance(value[key], str) or value[key] not in choices):
             raise ValueError(f"unsupported {key}: {value[key]!r}")

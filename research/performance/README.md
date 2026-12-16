@@ -796,10 +796,12 @@ failure is incomplete; an abrupt termination can leave only a prefix without a
 trailer or report. Do not treat a recovered prefix as a completed soak. The hash
 detects accidental changes, not who produced the files.
 
-Chunk serialization, synchronous write/flush and hashing occur on the app thread.
-The report's `stream.write_calls`, `write_total_usec`, `write_max_usec` and
-`write_timing_scope` describe that work, not all per-frame observer cost or a
-physical storage measurement. `rejected_frames` and `unstored_frames` identify
+One worker can encode a detached full chunk while sampling continues. The app
+thread drains it before the next full chunk or orderly close, encodes any final
+partial chunk and owns ordered writes, flushes and hashing. A busy worker pool
+can delay that drain. The report's `stream.write_calls`, `write_total_usec`,
+`write_max_usec` and `write_timing_scope` include encoding and synchronous file
+work. They exclude queue time and sampling. `rejected_frames` and `unstored_frames` identify
 known loss; a complete report requires zero of each. Compare otherwise matched
 observer-on/off runs before drawing performance conclusions. `observer_poll_usec`
 only measures diagnostic polling, separately from chunk writes.

@@ -78,6 +78,8 @@ Use the existing library generator for its CSV/BibTeX outputs rather than editin
 
 ### God Test vehicle coverage
 
+The [16 December ShadowCore screen](god-test/2026-12-16-shadowcore.md) compares moving phases on Windows and macOS, localizes the Mustang's early slow frames and records which vehicles had depth maps installed.
+
 The [3 December three-host fleet run](god-test/2026-12-03-three-host-fleet.md) records the rendered scenarios for 15 vehicles on Megatron, Uranio and ANGEL, with a per-attempt ledger and the reasons for incomplete or ineligible results.
 
 The [11 December broad Megatron/Uranio baseline](god-test/2026-12-11-broad-baseline.md) covers all 15 selectable vehicles, stock skins, day/night FPV and camera switching, additional glow installations and five continuous runway-to-impact recordings with exact native replays, retaining shared-host and performance limits.
@@ -217,6 +219,11 @@ acceptance cases and an offline protocol draft. The
 add 115 pinned primary files, reusable-component spikes and player help drafts. The
 [update system plan](../plans/github-updates.md) owns implementation; no installed
 updater, delta savings or native recovery is claimed.
+
+[DT-INS-00, 2026-12-16](desktop-delivery-investigations/DT-INS-00/README.md) measures the v0.6.6 package
+(content by group, repeated data, long-range compression) and compares zero-cost installer trust routes and
+answers to GitHub's 2 GiB release limit. The [installer plan](../plans/desktop-installers.md) owns the work;
+no installer was built.
 
 Start with [DT-00](desktop-delivery-investigations/DT-00/README.md), then see [DT-00-R1](desktop-delivery-investigations/DT-00-R1/README.md) and [DT-00-R2](desktop-delivery-investigations/DT-00-R2/README.md) for platform, installer, display, performance and native-test research. The [desktop delivery plan](../DESKTOP-DELIVERY-PLAN.md) tracks acceptance.
 

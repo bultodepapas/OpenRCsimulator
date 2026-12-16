@@ -14,6 +14,11 @@ const MAX_TRAJECTORY := 200000
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const GodTestGraphics := preload("res://debug/godtest_graphics.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
+const ProjectedShadow := preload("res://render/projected_shadow.gd")
+const CueShadow := preload("res://render/shadow.gd")
+const FieldPolicy := preload("res://render/shadow_field_policy.gd")
+const FieldShadows := preload("res://render/field_projected_shadows.gd")
 const FlightDynamicResolution := preload("res://render/flight_dynamic_resolution.gd")
 const RendererPreference := preload("res://app_state/renderer_preference.gd")
 
@@ -211,6 +216,7 @@ func _run() -> void:
 			window_mode = str(config.get("window_mode", "windowed")), master_volume = 0.0}}
 	for key: String in ["max_fps", "vsync_mode", "render_scale", "dynamic_resolution_fps"]:
 		if config.has(key): identity.profile_overrides[key] = config[key]
+	identity.profile_overrides.merge(GodTestGraphics.select(DisplayPreferences.SHADOW_FILE_KEYS, config))
 	identity.graphics = graphics_profile.duplicate(true)
 	if config.has("dynamic_resolution_fps"):
 		identity.renderer_profile = RendererPreference.load_state().mode
@@ -394,6 +400,12 @@ func _prepare_profile(profile_root: String = "user://") -> void:
 	display.set_value("display", "window_resolution", window_resolution)
 	display.set_value("graphics", "scene_detail", str(config.get("scene_detail", "medium")))
 	display.set_value("graphics", "reconstruction", "native")
+	for key: String in DisplayPreferences.SHADOW_FILE_KEYS:
+		if not config.has(key): continue
+		if config[key] not in ShadowSettings.CHOICES[key]:
+			failure = "invalid shadow override: " + key
+			return
+		display.set_value("shadows", DisplayPreferences.SHADOW_FILE_KEYS[key], config[key])
 	if config.has("render_scale"):
 		display.set_value("graphics", "render_scale", int(config.render_scale))
 	elif dynamic_resolution_fps > 0:
@@ -450,6 +462,11 @@ func _automatic_graphics_policy() -> Dictionary:
 
 
 func _check_graphics(context: String) -> bool:
+	var overrides := GodTestGraphics.select(DisplayPreferences.SHADOW_FILE_KEYS, config)
+	var mismatch := GodTestGraphics.mismatch(overrides, app.display_preferences.config)
+	if not mismatch.is_empty():
+		_fail("shadow settings differ at " + context + ": " + mismatch)
+		return false
 	if config.get("graphics", "fixed") != "automatic": return true
 	var problem := GodTestGraphics.mismatch(graphics_profile.get("expected", {}), app.display_preferences.config)
 	if not problem.is_empty():
@@ -1460,6 +1477,33 @@ func _runtime_display() -> Dictionary:
 	return result
 
 
+# Sample after closing the phase clock. A loaded fitter does not establish
+# depth coverage. Count installed projectors in the active world separately.
+func _shadow_receipt() -> Dictionary:
+	var receipt := ShadowSettings.describe()
+	receipt["display"] = GodTestGraphics.select(DisplayPreferences.SHADOW_FILE_KEYS, app.display_preferences.config)
+	receipt["lights"] = ShadowSettings.light_receipts()
+	receipt["atlas"] = ShadowSettings.applied_global()
+	var world: Node = app.flight if is_instance_valid(app.flight) else app.ground_vehicle
+	if not is_instance_valid(world): world = app.home_scene
+	var coverage := {depth_projectors = 0, native_projectors = 0, field_maps = 0}
+	# Inspect the same small policy group for every technique. Never traverse
+	# the scenery tree at a frame boundary or count cached, detached worlds.
+	if is_instance_valid(world) and world.is_inside_tree():
+		for consumer: Node in world.get_tree().get_nodes_in_group(&"shadow_policy_consumers"):
+			if not world.is_ancestor_of(consumer): continue
+			if consumer is CueShadow._CuePolicy and is_instance_valid(consumer.carrier):
+				var projector := consumer.carrier.get_node_or_null(^"ProjectedShadow") as ProjectedShadow
+				if projector != null and projector.depth_shadow and projector.shadow_core != null:
+					coverage.depth_projectors += 1
+					if projector.shadow_core.native_fit(): coverage.native_projectors += 1
+			elif consumer is FieldPolicy:
+				var field := consumer.get_parent().get_node_or_null(^"ProjectedFieldShadows") as FieldShadows
+				if field != null and is_instance_valid(field.club_map): coverage.field_maps += 1
+	receipt["installed"] = coverage
+	return receipt
+
+
 func _end(status: String = "complete", reason: String = "") -> void:
 	if phase.is_empty() or (sealed and not finishing): return
 	if status == "failed": _capture_failure_snapshot(reason)
@@ -1491,6 +1535,8 @@ func _end(status: String = "complete", reason: String = "") -> void:
 	phase.rendered = DisplayServer.get_name() != "headless" and Engine.get_frames_drawn() > int(phase.start_drawn) and undrawable_intervals == int(phase.start_undrawable)
 	phase.focus_losses = focus_losses - int(phase.start_focus_losses)
 	phase.runtime_display = _runtime_display()
+	if is_instance_valid(app) and "display_preferences" in app and app.display_preferences != null:
+		phase.shadows = _shadow_receipt()
 	if config.get("graphics", "fixed") == "automatic" and is_instance_valid(app):
 		phase.graphics_preferences = GodTestGraphics.select(graphics_profile.expected, app.display_preferences.config)
 	if phase.has("start_flight_3d_scaling"):

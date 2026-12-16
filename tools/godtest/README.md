@@ -218,6 +218,58 @@ The pair does not test first launch with untouched settings.
 These runs describe rendered frame intervals. A trial rollback, a stable scale
 or a single pair cannot establish a speedup or qualify hardware.
 
+### Compare in-game shadows
+
+Run both techniques for each vehicle in one verified campaign. Add `--dry-run` to
+inspect the cases and admission budget. Use a fresh output directory for each campaign.
+
+```sh
+godtest campaign mustang-pass porter-pass drone-hover nitro-drive blimp-cruise \
+  --shadow-pair auto shadowcore --scene-detail high --render-scale 100 \
+  --max-fps 0 --vsync-mode disabled --sample-s 8 --out shadow-screen
+godtest compare --vary-shadows --phase loading \
+  --baseline shadow-screen/001-mustang-pass --candidate shadow-screen/002-mustang-pass
+```
+
+`--shadow-pair A B` accepts any two distinct techniques in the given order. It
+shares the other options and cannot be combined with `--shadow-technique`,
+`--cadence-pair` or captures. Reverse the order on a repeat to check for warm-up
+effects. A single case can set all six controls, for example
+`godtest run porter-pass --shadow-technique shadowcore --shadow-quality high --shadow-distance field --shadow-softness soft --shadow-aircraft-cue sun --shadow-cloud on`.
+
+| Option | Accepted values |
+| --- | --- |
+| `--shadow-technique` | `auto` (usual mix), `shadowcore`, `native` (Godot directional shadows), `projected`, `off` |
+| `--shadow-quality` | `current`, `low`, `medium`, `high`, `ultra` |
+| `--shadow-distance` | `auto`, `near`, `field`, `far` |
+| `--shadow-softness` | `auto`, `hard`, `soft` |
+| `--shadow-aircraft-cue` | `auto`, `sun`, `vertical`, `off` |
+| `--shadow-cloud` | `on`, `off` |
+
+All scenario and suite launchers accept these overrides, including managed runs.
+For a saved scenario use underscore keys such as `"shadow_technique": "shadowcore"`.
+Omitted values follow the chosen graphics policy. Explicit options override even
+`--graphics automatic`. To disable both direct and cloud shadows, set
+`--shadow-technique off --shadow-cloud off`. Cue `vertical` or `off` suppresses the
+aircraft depth map. `current` resolves to a profile-dependent ShadowCore tier.
+
+Read `report.html` or `report.json` → `shadows.samples` and each phase's
+`shadows` receipt. These show the policy, light states, requested atlas and
+phase-end installation. The C++ fitter can be available with zero depth
+projectors. `native_projectors` counts depth projectors using it and
+`field_maps` counts only the Club base map, excluding the bench and auxiliary
+passes. Counts do not measure pixels, draw calls or equivalent visual coverage.
+Check the physics backend separately. Headless runs check configuration only.
+
+The default comparator still requires matching settings. `--vary-shadows` allows
+only the declared shadow differences and checks the frozen sources, imports,
+display, effective policy and selected phase. Check `host_check` for host and boot
+identity. Older runs may lack that proof. A named maneuver such as `--phase recover`
+can return `exploratory_observations` when all other gates pass. It retains
+`eligible=false` and exit 1 because adaptive paths lack geometric qualification.
+Use the numbered case directories as inputs. The standalone command below
+serves a separate offline workload.
+
 ### Inspect standalone native shadow pairs
 
 Use the [native pair workflow](../shadows/README.md#native-pair-admission) to produce

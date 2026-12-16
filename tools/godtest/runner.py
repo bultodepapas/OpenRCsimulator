@@ -18,7 +18,7 @@ import sys
 import time
 import uuid
 
-from catalog import CARS, validate
+from catalog import CARS, SHADOW_CHOICES, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -435,6 +435,17 @@ def _checked_snapshot_import(directory: Path, destination: Path, frozen: dict, e
     paths = _cache_files(cache)
     if not paths:
         raise ValueError("private source import produced no usable imported cache; inspect the checked import report")
+    # Match the pre-imported route. Godot also writes editor layout, folding
+    # and filesystem metadata. Keep these outside the frozen runtime tree so
+    # the next case can check for genuinely new files without an exception.
+    editor_state = directory / "import-editor"
+    for item in cache.iterdir():
+        if item.name == "imported" or item in paths:
+            continue
+        if _is_link(item):
+            raise ValueError(f"private source import created a link: {item}")
+        editor_state.mkdir(exist_ok=True)
+        item.rename(editor_state / item.name)
     imported = {item.relative_to(destination).as_posix(): file_hash(item) for item in paths}
     generated = []
 
@@ -1037,7 +1048,8 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
                                        engine=Path(godot or _bridge().godot()).resolve())
         if stale:
             raise ValueError(f"rendered workload requires actual native physics: {stale}; requalify and install the native kernel first (research/native-kernel/README.md)")
-    host_identity = campaign_host_identity() if manifest.get("monitor_hardware") else None
+    identify = manifest.get("monitor_hardware") or any(key in manifest for key in SHADOW_CHOICES)
+    host_identity = campaign_host_identity() if identify else None
     resources = resources or manifest.get("monitor_hardware", False)
     if resources:
         # Fail before freezing/launching when the existing pinned CPU backend is missing.

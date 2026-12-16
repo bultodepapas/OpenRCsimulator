@@ -50,6 +50,16 @@ func _motor(spin: float, duty: float, brake := 0.0, scale := 1.0) -> float:
 func _initialize() -> void:
 	_check("reserve one slow driver burst", Player.EngineAudio.refill_target(4096, 4096.0 / 44100.0, 0.016, Electric.RATE) == 2176)
 	_check("normal driver and 60 Hz use short queue", Player.EngineAudio.refill_target(4096, 0.01, 0.016, Electric.RATE) == 772)
+	var queued := 128
+	for i in 4:
+		var limit := Player.refill_limit(queued, 0.006, 0.086 - 0.006 * i)
+		var frames := Player.bounded_refill_frames(4096, 4096 - queued, 2176, limit)
+		_check("long driver burst split across fast draws", frames == 512)
+		queued += frames
+	_check("same full reserve before next mix", queued == 2176)
+	_check("prime empty queue immediately", Player.refill_limit(0, 0.006, 0.09) >= 2176)
+	_check("recover after slow frame", Player.refill_limit(128, 0.032, 0.06) >= 2048)
+	_check("imminent mix takes priority", Player.refill_limit(128, 0.006, 0.01) >= 2048)
 	model = Data.load_default().model
 	_check("stationary motor is silent", _motor(0.0, 0.0) == 0.0)
 	var coast := _motor(50.0, 0.0)

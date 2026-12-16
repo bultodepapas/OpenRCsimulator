@@ -1,4 +1,5 @@
 extends SceneTree
+const Activity := preload("res://vehicles/ground/ground_scene.gd")
 const Model = preload("res://vehicles/ground/mt8_model.gd")
 const CourseView = preload("res://vehicles/ground/course_view.gd")
 const Course = preload("res://physics/ground_vehicle/course.gd")
@@ -19,7 +20,77 @@ func check(ok: bool, message: String) -> void:
 		failures += 1
 		printerr("FAIL: " + message)
 
+func _test_drive_entry(id: String) -> void:
+	var car := Activity.new()
+	car.vehicle_id = id
+	car.use_practice_fixture = true
+	car.enable_audio = false
+	car.enable_course_visual = false
+	car.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(car)
+	check(car.startup_error.is_empty(), id + " covered launch")
+	if not car.startup_error.is_empty():
+		car.free()
+		return
+	var state: PackedByteArray = car.session.state_snapshot().to_byte_array()
+	var inspection := car.camera.global_transform
+	var fov := car.camera.fov
+	var chassis: Node3D = car.visual.root
+	var pose := chassis.transform
+	var count := chassis.get_child_count()
+	var wheel := car.visual.nodes.FL_WheelMesh as MeshInstance3D
+	var primed: Array[bool] = []
+	var views: Array[Transform3D] = []
+	var observe := func() -> bool:
+		views.append(car.camera.global_transform)
+		primed.append(wheel.material_overlay != null)
+		return true
+	var cancel := Button.new()
+	root.add_child(cancel)
+	cancel.grab_focus()
+	var result := await car.prepare_drive_view(observe)
+	check(cancel.has_focus(), id + " loading keeps focus")
+	cancel.free()
+	await process_frame
+	check(car.dashboard.resume_button.has_focus(), id + " Drive gets focus after loading")
+	check(result.has("draws") and views.any(func(pose): return not pose.is_equal_approx(inspection)),
+		id + " drive camera shown under cover")
+	check(car.camera.global_transform.is_equal_approx(inspection) and car.camera.fov == fov,
+		id + " garage pose and optics restored")
+	check(primed.has(true) and wheel.material_overlay == null and chassis.get_child_count() == count
+		and chassis.transform == pose, id + " covered dirt draw restores clean chassis")
+	var stop := func() -> bool: return car.camera.global_transform.is_equal_approx(inspection)
+	var cancelled := await car.prepare_drive_view(stop)
+	check(cancelled.is_empty() and car.camera.global_transform.is_equal_approx(inspection) and car.camera.fov == fov,
+		id + " loss of focus restores inspection")
+	check(wheel.material_overlay == null and chassis.get_child_count() == count and chassis.transform == pose,
+		id + " interruption removes temporary surface draws")
+	# The small fixture has no airfield. Exercise a cut during the optional
+	# circuit view against the render copy without changing the session.
+	car._course.track = {}
+	car._course.spawns = [{id = "track_start", north_m = 12.0, east_m = 4.0, heading_rad = 1.0}]
+	var stop_on_track := func() -> bool: return chassis.transform == pose
+	var interrupted := await car.prepare_drive_view(stop_on_track)
+	check(interrupted.is_empty() and chassis.transform == pose
+		and car.camera.global_transform.is_equal_approx(inspection), id + " interrupted track draw restores pose")
+	var covered_positions: Array[Vector3] = []
+	var on_track := func() -> bool:
+		if chassis.transform != pose and not covered_positions.has(chassis.position):
+			covered_positions.append(chassis.position)
+		return true
+	var tracked := await car.prepare_drive_view(on_track)
+	var expected := 4 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1
+	check(tracked.has("draws") and covered_positions.size() == expected and chassis.transform == pose
+		and wheel.material_overlay == null and chassis.get_child_count() == count,
+		id + " circuit approach is bounded and restores the garage")
+	check(car.session.tick == 0 and car.session.paused and car.dashboard.menu_visible
+		and car.session.state_snapshot().to_byte_array() == state, id + " entry leaves car paused and unchanged")
+	car.free()
+
+
 func _run() -> void:
+	for id in ["mt8-bisonte", "monster-car-2"]:
+		await _test_drive_entry(id)
 	root.size = Vector2i(1280, 720)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_size = Vector2i.ZERO
@@ -76,9 +147,12 @@ func _run() -> void:
 	var ground := func(x: float, z: float) -> float: return Course.sample(loaded.course, -z, x).height_m
 	rig.update(camera, Vector3(0, 0.205, 0), Basis.IDENTITY, 0.016, true, ground)
 	check(camera.position.y > 0.1, "garage camera clears terrain")
+	check(camera.get_meta(&"openrc_optics", "") == "lens", "garage uses lens optics")
 	for mode in 3:
 		rig.mode = mode
 		rig.update(camera, Vector3(0, 0.205, 0), Basis.IDENTITY, 0.016, false, ground)
+		check(camera.get_meta(&"openrc_optics", "") == ("eye" if mode == 1 else "lens"),
+			"only the stationary pilot uses eye optics in mode %d" % mode)
 		check(camera.transform.is_finite() and camera.basis.determinant() > 0.9, "camera mode %d valid" % mode)
 	rig.update(camera, Vector3(0, 0.205, 0), Basis.IDENTITY, 0.016, true, ground)
 	for i in 8: await process_frame

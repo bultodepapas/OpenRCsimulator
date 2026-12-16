@@ -22,7 +22,7 @@ REDUCER_SOURCES = {**CASE_REDUCER_SOURCES, "tour_report.py": hashlib.sha256(Path
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 # These are the options accepted by the tour CLI. Everything else is the
 # reviewed scenario default, including the phase list and instrumentation.
-OVERRIDES = ("time", "weather", "sky", "scene_detail", "camera", "seed", "cycles",
+OVERRIDES = (*catalog.SHADOW_CHOICES, "time", "weather", "sky", "scene_detail", "camera", "seed", "cycles",
              "sample_s", "timeout_s", "phase_timeout_s", "headless", "resolution",
              "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
              "dynamic_resolution_fps", "dynamic_resolution_source")

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 
-from catalog import RENDER_SCALES
+from catalog import RENDER_SCALES, SHADOW_CHOICES
 
 FORMAT = "openrc-godtest-graphics-v2"
 CAMERA_KEYS = {"camera_view", "camera_fov", "camera_auto_zoom", "camera_zoom_law",
@@ -43,7 +43,7 @@ def validate_graphics(manifest: dict, identity: dict, phases: list[dict]) -> dic
     if receipt.get("mode") != "automatic" or any(not isinstance(receipt.get(k), dict) for k in maps):
         return {"status": "incomplete", "issues": ["invalid automatic graphics receipt shape"]}
     recommended, overrides = receipt["recommendation"], receipt["overrides"]
-    allowed = OWNED_KEYS | ({"render_scale"} if "render_scale" in manifest else set())
+    allowed = OWNED_KEYS | (manifest.keys() & SHADOW_CHOICES.keys()) | ({"render_scale"} if "render_scale" in manifest else set())
     if set(overrides) != allowed:
         issues.append("automatic graphics override keys differ from the benchmark contract")
     required = {"window_mode": manifest.get("window_mode", "windowed"),
@@ -52,6 +52,7 @@ def validate_graphics(manifest: dict, identity: dict, phases: list[dict]) -> dic
                 "vsync_mode": manifest.get("vsync_mode", "enabled"), "reconstruction": "native",
                 "dynamic_resolution_fps": manifest.get("dynamic_resolution_fps", 0), "master_volume": 0,
                 "camera_view": manifest.get("camera", "pilot"), "camera_auto_zoom": False}
+    required.update({key: manifest[key] for key in SHADOW_CHOICES if key in manifest})
     if "render_scale" in manifest:
         required["render_scale"] = manifest["render_scale"]
     for key, value in required.items():
@@ -111,3 +112,64 @@ def validate_graphics(manifest: dict, identity: dict, phases: list[dict]) -> dic
                 issues.append("automatic graphics readback differs or is missing at " + str(phase.get("id")))
     return {"status": "complete" if not issues else "incomplete", "issues": issues,
             "expected": expected, "scope": "policy/override/persisted/loaded consistency; physical presentation and individual rendered effects not qualified"}
+
+
+def validate_shadows(manifest: dict, identity: dict, phases: list[dict]) -> dict:
+    """Reconcile display overrides and phase-end policy without inferring visible pixels."""
+    overrides = {k: manifest[k] for k in SHADOW_CHOICES if k in manifest}
+    issues, samples = [], []
+    home = identity.get("effective_display") if isinstance(identity, dict) else None
+    for phase in phases:
+        if not phase.get("requested") or phase.get("status") != "complete":
+            continue
+        name = str(phase.get("id"))
+        receipt = phase.get("shadows")
+        if receipt is None and not overrides:
+            continue  # Older runs did not observe shadows.
+        if not isinstance(receipt, dict) or not all(isinstance(receipt.get(k), dict)
+                for k in ("display", "requested", "effective", "installed")):
+            issues.append("missing shadow receipt at " + name)
+            continue
+        requested, effective, installed = (receipt[k] for k in ("requested", "effective", "installed"))
+        if (not isinstance(home, dict) or receipt["display"] != requested
+                or any(requested.get(k) not in values or home.get(k) != requested.get(k)
+                       for k, values in SHADOW_CHOICES.items())
+                or any(requested.get(k) != v for k, v in overrides.items())):
+            issues.append("shadow display or policy differs at " + name)
+            continue
+        technique = requested["shadow_technique"]
+        core = technique == "shadowcore"
+        projected = technique in ("auto", "projected", "shadowcore")
+        quality = requested["shadow_quality"]
+        if core and quality == "current":
+            quality = "high" if effective.get("high_profile") else "medium"
+        distance = requested["shadow_distance"]
+        softness = requested["shadow_softness"]
+        if (receipt.get("rendering_available") is not (not manifest["headless"])
+                or effective.get("technique") != technique or effective.get("quality") != quality
+                or effective.get("projected") is not projected
+                or type(effective.get("native")) is not bool
+                or (not manifest["headless"] and effective["native"] != (technique in ("auto", "native")))
+                or effective.get("aircraft_cue") != (requested["shadow_aircraft_cue"] if projected else "off")
+                or effective.get("softness") not in ("soft", "hard")
+                or (softness != "auto" and effective["softness"] != softness)
+                or not finite_number(effective.get("distance_m")) or effective["distance_m"] <= 0
+                or (distance != "auto" and effective["distance_m"] != {"near": 100, "field": 300, "far": 600}[distance])
+                or effective.get("cloud_shadows") is not (requested.get("shadow_cloud") == "on")
+                or (core and effective.get("shadow_core_fit") not in ("C++", "GDScript"))
+                or not all(type(installed.get(k)) is int and installed[k] >= 0
+                           for k in ("depth_projectors", "native_projectors", "field_maps"))
+                or installed["native_projectors"] > installed["depth_projectors"]
+                or (installed["native_projectors"] and effective.get("shadow_core_fit") != "C++")
+                or (not core and (installed["depth_projectors"] or installed["field_maps"]))):
+            issues.append("invalid effective shadow evidence at " + name)
+            continue
+        observed = {key: effective[key] for key in ("technique", "quality", "distance_m", "softness",
+                                                    "aircraft_cue", "cloud_shadows", "native", "projected")}
+        samples.append(dict(phase=name, **observed, fitter=effective.get("shadow_core_fit"),
+                            depth_projectors=installed["depth_projectors"], native_projectors=installed["native_projectors"],
+                            field_maps=installed["field_maps"]))
+    if overrides and not samples:
+        issues.append("no completed phase with shadow evidence")
+    return dict(status="incomplete" if issues else "observed" if samples else "unavailable",
+                overrides=overrides, samples=samples, issues=issues)

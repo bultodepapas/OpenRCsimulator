@@ -72,6 +72,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [ai-companions](ai-companions/) | [Companion lifecycle, flight and performance evidence](../docs/research/ai-companions/README.md) |
 | [aircraft-creator](aircraft-creator/) | [Handling and numerical campaigns](aircraft-creator/ac12/README.md), [Phoenix package and definition probes](aircraft-creator/phoenix/README.md) |
 | [failure-mode](failure-mode/) | [Wing-loss and knife-edge feasibility](../docs/research/failure-mode/EM-31/README.md), [emergency practice](../docs/plans/failure-mode.md) |
+| [desktop-installers](desktop-installers/README.md) | [Package inventory, compression and zero-cost installer study](../docs/research/desktop-delivery-investigations/DT-INS-00/README.md), [installer plan](../docs/plans/desktop-installers.md) |
 | [github-updates](github-updates/README.md) | [Offline update-protocol comparison](../docs/research/desktop-delivery-investigations/DT-UPD-00/design.md), [updater plan](../docs/plans/github-updates.md) |
 | [reddit-launch-feedback](reddit-launch-feedback/README.md) | [Dated feedback, annotations and analysis](../docs/research/reddit-launch-feedback-2026-10-26/README.md) |
 

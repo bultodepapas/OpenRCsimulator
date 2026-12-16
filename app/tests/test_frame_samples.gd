@@ -39,6 +39,8 @@ func _initialize() -> void:
 	_test_frame_limit()
 	_test_stream_options_and_failures()
 	_test_stream_precision()
+	_test_pending_chunk()
+	_test_stream_order()
 	_test_stream_long_run(60)
 	_test_stream_long_run(120)
 	_test_effective_grass_state()
@@ -292,6 +294,63 @@ func _test_stream_precision() -> void:
 	_check("legacy v2 report replacement remains supported", legacy.ok and legacy_value is Dictionary and legacy_value.get("legacy_replacement") == true)
 	_remove_stream(path)
 	_remove_stream(report_path)
+
+
+func _test_pending_chunk() -> void:
+	var count := FrameSamples.STREAM_CHUNK_FRAMES
+	for overflow in [false, true]:
+		var path := _stream_path("pending")
+		_remove_stream(path)
+		var logger := FrameSamples.new()
+		var ok := logger.configure(0.0, 2.0, count + 1, path)
+		for i in count:
+			ok = ok and logger.record_frame(0.001, 1000, 1000 * (i + 1), {sim_tick = i})
+		if overflow:
+			logger._stream_bytes = FrameSamples.STREAM_MAX_BYTES
+		logger.abort("interrupted")
+		var records := _stream_records(path)
+		var receipt: Dictionary = logger.report().stream
+		_check("interruption joins the pending encoder", ok and logger._encoding_task == -1
+			and not receipt.complete and receipt.sha256 == FileAccess.get_sha256(path))
+		if overflow:
+			_check("rejected chunk cannot produce a trailer", records.size() == 1
+				and receipt.frames == 0 and receipt.unstored_frames == count)
+		else:
+			_check("interruption preserves exactly one ordered chunk", records.size() == 3
+				and PackedFloat64Array(records[1].metrics.sim_tick) == PackedFloat64Array(range(count))
+				and not records[2].complete and receipt.frames == count)
+		_remove_stream(path)
+
+
+func _test_stream_order() -> void:
+	var size := FrameSamples.STREAM_CHUNK_FRAMES
+	var count := 2 * size + 1
+	for interrupt in [false, true]:
+		var path := _stream_path("order")
+		_remove_stream(path)
+		var logger := FrameSamples.new()
+		var duration := 1.0 if interrupt else count * 0.0005
+		var ok := logger.configure(0.0, duration, count, path)
+		for i in count:
+			ok = ok and logger.record_frame(0.0005, 500, 500 * (i + 1), {sim_tick = i})
+		if interrupt:
+			logger.abort("interrupted")
+		var records := _stream_records(path)
+		var receipt: Dictionary = logger.report().stream
+		ok = ok and records.size() == 5 and receipt.frames == count and receipt.sha256 == FileAccess.get_sha256(path)
+		for i in 3:
+			if not ok: break
+			var chunk: Dictionary = records[i + 1]
+			var start := i * size
+			var end := mini(start + size, count)
+			ok = chunk.sequence == i and chunk.start_frame == start and chunk.frames == end - start
+			for j in range(start, end):
+				var index := j - start
+				ok = ok and chunk.metrics.sim_tick[index] == j and chunk.end_usec[index] == 500 * (j + 1) \
+					and chunk.wall_usec[index] == 500 and chunk.engine_delta_s[index] == 0.0005
+		_check("ordered worker chunks and partial tail, interrupted=%s" % interrupt,
+			ok and records[-1].complete == (not interrupt) and receipt.complete == (not interrupt))
+		_remove_stream(path)
 
 
 func _test_stream_long_run(hz: int) -> void:

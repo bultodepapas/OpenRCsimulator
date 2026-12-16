@@ -43,6 +43,9 @@ def parser():
         command = sub.add_parser(name, help=description, description=description, allow_abbrev=False)
         if name == "run": command.add_argument("scenario", choices=sorted(catalog.SCENARIOS))
         if name == "campaign":
+            command.add_argument("--shadow-pair", nargs=2, choices=catalog.SHADOW_CHOICES["shadow_technique"],
+                                 metavar=("BASELINE", "CANDIDATE"),
+                                 help="run both shadow techniques per scenario, e.g. --shadow-pair auto shadowcore")
             command.add_argument("--cadence-pair", type=int, choices=catalog.DYNAMIC_RESOLUTION_TARGETS[1:],
                                  help="Run each case twice on Compatibility/OpenGL, first fixed then adaptive "
                                       "at the given FPS target. Defaults to automatic graphics, low detail, classic sky and a 75%% ceiling.")
@@ -63,6 +66,9 @@ def parser():
         command.add_argument("--start", choices=("runway", "airborne", "hand_launch", "track"))
         command.add_argument("--landscape", choices=("club_field", "green_paradise"))
         command.add_argument("--resolution", default=None, help="1920x1080 is primary")
+        shadows = command.add_argument_group("shadow overrides", "Omitted options keep the selected graphics policy.")
+        for key, values in catalog.SHADOW_CHOICES.items():
+            shadows.add_argument("--" + key.replace("_", "-"), choices=values)
         command.add_argument("--scene-detail", choices=("low", "medium", "high", "extreme"))
         command.add_argument("--camera", choices=("pilot", "chase", "flyby", "orbit", "closeup", "fpv"))
         command.add_argument("--rendering-method", choices=("auto", "forward_plus", "mobile", "gl_compatibility"))
@@ -122,6 +128,8 @@ def parser():
     command = sub.add_parser("compare", allow_abbrev=False)
     command.add_argument("--baseline", type=Path, required=True)
     command.add_argument("--candidate", type=Path, required=True)
+    command.add_argument("--vary-shadows", action="store_true",
+                         help="allow shadow overrides to differ, retaining the other comparison gates")
     command.add_argument("--phase", choices=sorted(catalog.PHASES))
     command.add_argument("--out", type=Path)
     command = sub.add_parser("resume", help="retry failed cases of a retained suite, keeping earlier attempts", allow_abbrev=False)
@@ -515,7 +523,7 @@ def _cadence_pairs(args, overrides: dict) -> list[dict]:
 
 
 def plan(args) -> list[dict]:
-    overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
+    overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", *catalog.SHADOW_CHOICES, "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
     if args.resolution:
         try:
             overrides["resolution"] = [int(n) for n in args.resolution.lower().split("x")]
@@ -551,7 +559,14 @@ def plan(args) -> list[dict]:
             raise ValueError("campaign accepts up to 32 scenarios per repeat")
         if args.aircraft:
             raise ValueError("campaign uses each named scenario's vehicle; use run to override one vehicle")
-        if args.cadence_pair is None:
+        if args.shadow_pair:
+            if args.shadow_technique or args.cadence_pair is not None or args.captures:
+                raise ValueError("--shadow-pair owns the technique and cannot combine with cadence pairs or captures")
+            if args.shadow_pair[0] == args.shadow_pair[1]:
+                raise ValueError("--shadow-pair requires two distinct techniques")
+            cases = [catalog.scenario(name, dict(overrides, shadow_technique=technique))
+                     for name in args.scenarios for technique in args.shadow_pair]
+        elif args.cadence_pair is None:
             cases = [catalog.scenario(name, overrides) for name in args.scenarios]
         else:
             cases = _cadence_pairs(args, overrides)
@@ -824,7 +839,7 @@ def main(argv=None) -> int:
                 return command(args)
             return _report_command(args.directory, args.brief, rebuild=args.rebuild, as_json=args.as_json)
         if args.command == "compare":
-            result = compare(args.baseline, args.candidate, args.phase)
+            result = compare(args.baseline, args.candidate, args.phase, vary_shadows=args.vary_shadows)
             if args.out:
                 if args.out.exists(): raise ValueError("comparison output must be fresh")
                 write_json(args.out, result)
@@ -885,7 +900,8 @@ def main(argv=None) -> int:
         shared_snapshot = read_json(args.snapshot) if args.snapshot else None
         all_passed = True
         for index, manifest in enumerate(cases):
-            print(f"GOD TEST {index+1}/{len(cases)}: {manifest['id']}", flush=True)
+            shadow = f" [shadows={manifest['shadow_technique']}]" if "shadow_technique" in manifest else ""
+            print(f"GOD TEST {index+1}/{len(cases)}: {manifest['id']}{shadow}", flush=True)
             output = (suite_dir / f"{index+1:03d}-{manifest['id']}") if suite_dir else args.out
             if tour:
                 outcomes[index]["state"] = "starting"

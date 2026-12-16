@@ -51,6 +51,15 @@ static func bounded_refill_frames(capacity: int, available: int, target: int, ma
 	return clampi(target - queued, 0, mini(free_frames, max_block))
 
 
+## A long driver period can consume 2,048 source frames in one mix. Spread
+## synthesis over fast draws only while a full normal buffer of time remains.
+## Prime empty queues immediately and catch up in one pass after a slow draw.
+static func refill_limit(queued: int, gap: float, until_mix: float) -> int:
+	if queued < 128 or gap > 0.018 or until_mix <= TARGET_SECONDS:
+		return Voice.MAX_BLOCK_FRAMES
+	return maxi(512, ceili(2.0 * gap * Voice.RATE))
+
+
 func refill() -> int:
 	if voice == null or _paused_or_disabled or not playing:
 		return 0
@@ -69,7 +78,10 @@ func refill() -> int:
 	var gap := (now - _last_refill_usec) * 0.000001 if _last_refill_usec > 0 else TARGET_SECONDS
 	_last_refill_usec = now
 	var target_frames := EngineAudio.refill_target(capacity_frames, _mix_period, gap, Voice.RATE)
-	var frame_count: int = bounded_refill_frames(capacity_frames, available, target_frames)
+	var limit := Voice.MAX_BLOCK_FRAMES
+	if _mix_period > TARGET_SECONDS and queued_frames < target_frames:
+		limit = refill_limit(queued_frames, gap, AudioServer.get_time_to_next_mix())
+	var frame_count: int = bounded_refill_frames(capacity_frames, available, target_frames, limit)
 	if frame_count <= 0:
 		return 0
 	var pcm: PackedVector2Array = voice.render(frame_count)

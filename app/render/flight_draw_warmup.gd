@@ -1,14 +1,21 @@
 extends RefCounted
-## Disposable Compatibility draws during staged launch. No camera changes,
-## viewport writes or particle simulation on the live flight.
+## Covered draws during staged launch. Compatibility uses disposable views.
 const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 
 
 static func prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictionary:
-	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() != "gl_compatibility":
+	if DisplayServer.get_name() == "headless":
 		return {}
-	return await _prepare(candidate, ready, adaptive)
+	var result := {}
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		result = await _prepare(candidate, ready, adaptive)
+	if is_instance_valid(candidate) and candidate.has_method("prepare_drive_view"):
+		var drive: Dictionary = await candidate.prepare_drive_view(ready)
+		if not drive.is_empty():
+			result.draws = drive.draws
+			result.wait_usec = result.get("wait_usec", 0) + drive.wait_usec
+	return result
 
 
 static func _prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictionary:

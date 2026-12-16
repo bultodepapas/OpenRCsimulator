@@ -12,12 +12,12 @@ func request_refresh() -> void:
 	_signature = PackedByteArray()
 
 func _process(_delta: float) -> void:
-	_sync_capture()
+	sync_capture()
 
 
 ## The loading cover can hold the whole activity with processing disabled.
 ## Prepare exactly the same layers and lighting as the first live update.
-func _sync_capture() -> void:
+func sync_capture() -> void:
 	if water_material == null:
 		return
 	_sync_color_ambient(get_world_3d().environment,
@@ -53,7 +53,7 @@ func _sync_capture() -> void:
 func prepare_capture() -> SubViewport:
 	if water_material == null or not is_visible_in_tree() or reflection_mask == 0 or PlanarReflection.requested():
 		return null
-	_sync_capture()
+	sync_capture()
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(16, 16)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE

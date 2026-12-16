@@ -7,8 +7,9 @@ description: Author or verify stock OpenRC paints, liveries, decals and material
 
 [tools/skins/README.md](../../../tools/skins/README.md) owns the stock-paint workflow.
 Keep skins render-only: preserve generated geometry, UVs, node/hinge names and physics.
-Runtime bindings make per-instance `StandardMaterial3D` copies before lights, blur,
-damage and custom paint kits. Home lists stock skins from the registry.
+Runtime bindings normally copy `StandardMaterial3D` per instance before lights,
+blur, damage and custom paint kits. Projected finishes use `ShaderMaterial`.
+Home lists fixed-wing registry paints after the delivered liveries.
 
 ## Authoring workflow
 
@@ -44,6 +45,38 @@ damage and custom paint kits. Home lists stock skins from the registry.
    Inspect imported masks through `Texture2D.get_image()` and decompress its CPU
    copy if needed; raw `Image.load_from_file(res://...)` emits export warnings.
 
+## Projected finishes on imported aircraft
+
+- Check the GLB primitive attributes and material users, including untextured
+  parts. The UV audit skips primitives without `TEXCOORD_0`. On the Big Gasser,
+  `Pintura_Roja` covers the cowl, spinner, wheel pants and small fittings.
+  Use a material rule for their common finish and narrow node overrides for
+  exceptions. Keep the cockpit, glass, lights and propeller blur independent.
+- For missing or conflicting UVs, consider the existing
+  [spatial paint binding](../../../app/render/vehicle_paint.gd). Set
+  `spatial_shader` to a shader or a `.tres` template carrying the decal atlas.
+  The builder supplies each mesh's `paint_to_model` rest transform, integer
+  `part` from `shader_part`, and `fine_detail`. Project in rest metres so
+  stripes stay on moving surfaces. Keep a unique livery ID and reuse the base
+  GLB. Home rebuilds spatial paints instead of using the parked repaint shortcut.
+- Mirror the **reading direction** per flank or wing face, and check directional
+  emblems separately. A horse facing the nose on both sides and text reading
+  left to right need different projections. Keep atlas cells padded for mipmaps.
+  Check propeller occlusion, underside cutouts, hinges and foreshortening.
+- Filter seams with screen derivatives and fade rivets as they become subpixel.
+  Keep relief subtle under painted marks. At Low, skip fine work while retaining
+  the silhouette of the design, codes and insignia. Compare lit and shaded sides
+  for lost lettering or clipped highlights. Label simulated reflections as such.
+- Exercise the [production builder and repaint tests](../../../app/tests/test_vehicle_paint.gd).
+  Check the active shader, parts, transforms, imported atlas, Low and return to
+  factory. Registry syntax alone misses a binding that matched no mesh. Check
+  vehicle-specific livery lists and any consumers that require standard materials.
+  Read each script's exact completion marker (`0 failed` and `0 failures` differ).
+- Use an isolated profile and explicitly select the skin in Home. A saved choice
+  can differ from the startup favorite. Record the selected name, weather, view
+  and rendered size. Pair a distant flight check with close views under controlled
+  lighting. Keep galleries outside Git and distinguish studio images from gameplay.
+
 ## UV and raster rules
 
 - UVs may repeat outside 0..1: wrap texels as the runtime sampler does.
@@ -75,7 +108,7 @@ damage and custom paint kits. Home lists stock skins from the registry.
   metal a partial metallic share (about 0.45-0.7) and compare `paint_preview.gd`
   `--env=flight` (default) with `--env=sky`; `--focus=x,y,z --zoom=N` frames decals.
 - `"albedo_texture": null` / `"emission_texture": null` remove a stock map.
-- Metal skins reuse `build_metal_skin` (scene-space bake, height-to-normal, chunked per-texel
+- Baked metal skins can reuse `build_metal_skin` (scene-space bake, height-to-normal, chunked per-texel
   layers). Run one heavy bake at a time: with a full system disk the page file cannot grow and
   a parallel bake or render fails with MemoryError, which is not a byte mismatch.
 - `roughness_texture` multiplies `roughness`; Low uses multiplier times the recorded
@@ -102,6 +135,9 @@ Use [checked batches](../../../tools/testqueue/README.md#mcp-checked-batches) fo
 
 ## Sources and permissions
 
+When using photos for inspiration, look for an overall view and a close-up of
+the finish. Record the reference URLs and which cues were adapted. Distinguish
+original lettering and emblems from assets actually copied into a texture.
 Reuse suitable ambientCG CC0 maps, bundled OFL fonts and public-domain artwork.
 Record exact source URLs, licences, hashes and transformations in the existing
 SOURCE/LICENSE files. Keep downloaded originals separate from generated textures.

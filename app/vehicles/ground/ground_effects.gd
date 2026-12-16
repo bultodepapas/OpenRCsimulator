@@ -85,6 +85,33 @@ func _set_grime_active(active: bool) -> void:
 			mesh.material_overlay = null
 
 
+## Compile the overlay on the actual wheel and shell surfaces under the loading
+## cover. Leave the live dirt and wetness amounts, emitters and clean path alone.
+func begin_surface_draw() -> MultiMeshInstance3D:
+	if not _prepared or _grime_active:
+		return null
+	_set_grime_active(true)
+	# Match the instanced dust draw without advancing a live particle pool.
+	var sample := MultiMeshInstance3D.new()
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.use_custom_data = true
+	batch.mesh = _emitters[0].mesh
+	batch.instance_count = 1
+	batch.set_instance_transform(0, Transform3D.IDENTITY)
+	batch.set_instance_color(0, Color.WHITE)
+	sample.multimesh = batch
+	sample.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vehicle_root.add_child(sample)
+	sample.position = Vector3.UP * 0.4
+	return sample
+
+
+func end_surface_draw() -> void:
+	_set_grime_active(_grime_amount > 0.0 or _wet_amount > 0.0)
+
+
 ## Build all per-instance visuals once. `visual` is the read-only result from mt8_model.build().
 func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 	if _prepared:
