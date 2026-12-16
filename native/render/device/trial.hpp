@@ -329,11 +329,17 @@ inline bool pilotApron(std::string_view mode) {
     return mode=="apron-flight-pilot" || mode=="apron-flight-auto" || mode=="apron-flight-detail" ||
            mode=="apron-flight-resolve" || mode=="apron-flight-field";
 }
+inline bool flightProjected(std::string_view mode) {
+    return mode=="apron-flight-d16" || mode=="apron-flight-d16-field";
+}
+inline bool fieldD16(std::string_view mode) {
+    return mode=="apron-field-d16" || mode=="apron-flight-d16-field";
+}
 inline bool flightApron(std::string_view mode) {
-    return mode=="apron-flight" || mode=="apron-flight-crop" || mode=="apron-flight-span" || pilotApron(mode);
+    return flightProjected(mode) || mode=="apron-flight" || mode=="apron-flight-crop" || mode=="apron-flight-span" || pilotApron(mode);
 }
 inline bool projectedApron(std::string_view mode) {
-    return mode=="apron-grid-d16" || mode=="apron-field-d16";
+    return flightProjected(mode) || mode=="apron-grid-d16" || fieldD16(mode);
 }
 inline bool fittedApron(std::string_view mode) {
     return projectedApron(mode) || mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan" ||
@@ -357,7 +363,7 @@ inline bool splitFault(std::string_view mode, std::string_view fault) {
     if (mode=="apron-flight-pilot") return fault=="frozen-lens";
     if (mode=="apron-flight-span") return fault=="span-lag" || fault=="field-clip";
     if (mode=="apron-flight-crop") return fault=="cull";
-    if (mode=="apron-flight") return fault=="depth-lag" || fault=="bad-backup";
+    if (mode=="apron-flight" || mode=="apron-flight-d16") return fault=="depth-lag" || fault=="bad-backup";
     if (mode=="apron-zoom") return fault=="lens-lag" || fault=="lag" || fault=="bad-backup";
     if (mode=="apron-mask" || mode=="apron-crop" || mode=="apron-zoom-crop") return fault=="cull";
     if (mode=="apron-pan") return fault=="mask-lag" || fault=="eye-lag" || fault=="field-lag" || fault=="actor-lag";
@@ -587,15 +593,15 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         if (!projection.sweep)
             projection.fade = trial.draw.inset[3] = .5f*(view>=10 ? ((view-10)/2)%3 : (stamp-1)%3);
         const bool small = apronPair(mode,view) && view%2;
+        if (projection.hideRoof) trial.draw.flags[3] = fault=="cull" ? 12u : 11u;
         if (projectedApron(mode)) {
-            projection.path=mode=="apron-field-d16" ? stik::ApronPath::FieldOnly : stik::ApronPath::Projected;
+            projection.path=fieldD16(mode) ? stik::ApronPath::FieldOnly : stik::ApronPath::Projected;
             if (projection.cueOff()) return false;
         }
         projection.actor = stik::fitApron(*model,i,projection,fittedApron(mode),small,fault=="unfit");
         trial.draw.inset[0] = projection.actor.u;
         trial.draw.inset[1] = projection.actor.v;
         trial.draw.inset[2] = projection.actor.span;
-        if (projection.hideRoof) trial.draw.flags[3] = fault=="cull" ? 12u : 11u;
         // The first snapped aircraft origin is 232 texels above centre.
         // On the next pair the camera and field move, but this upload lags.
         if (fault=="actor-lag" && view==2) trial.draw.inset[1] = 232*projection.actor.span/1024;

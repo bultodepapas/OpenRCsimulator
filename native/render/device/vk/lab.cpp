@@ -395,7 +395,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool sectors = mode == "sectors";
     const bool zoom = mode == "cascade-zoom";
     const bool cascade = zoom || mode == "cascade";
-    const bool cueOff=mode=="apron-field-d16";
+    const bool cueOff=fieldD16(mode);
     const bool paired = pairedApron(mode) && !cueOff;
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";

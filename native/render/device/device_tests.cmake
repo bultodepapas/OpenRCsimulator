@@ -138,6 +138,13 @@ if(SHADOW_FLIGHT_STREAM)
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
         set_tests_properties(shadow_${SHADOW_DEVICE}_apron_flight PROPERTIES RUN_SERIAL TRUE TIMEOUT 270)
         require_cases(shadow_${SHADOW_DEVICE}_apron_flight)
+        if(SHADOW_DEVICE STREQUAL "vk")
+            add_test(NAME shadow_vk_apron_d16_flight COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/apron_flight.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" vk projected)
+            set_tests_properties(shadow_vk_apron_d16_flight PROPERTIES RUN_SERIAL TRUE TIMEOUT 270)
+            require_cases(shadow_vk_apron_d16_flight)
+        endif()
         add_test(NAME shadow_${SHADOW_DEVICE}_pilot_station COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/station.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}"

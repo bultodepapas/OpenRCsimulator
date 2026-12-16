@@ -95,7 +95,30 @@ def main(producer, host, asset, device, mode="approach"):
         if fault or not error:
             require(marker in report, "missing device validation")
         return [dict(item.split("=") for item in line.split()) for line in report.splitlines()
-                if line.startswith("requested_m=")]
+                if line.startswith("submitted=" if suffix == "-d16-field" else "requested_m=")]
+
+    if mode == "projected":
+        full = render(frames, suffix="-d16")
+        field = render(frames, suffix="-d16-field")
+        require(len(full) == len(field) == len(expected), "incomplete projected flight")
+        for i, ((heading, tick, backup), a, b) in enumerate(zip(expected, full, field)):
+            for row in (a, b):
+                require((row["approach"], int(row["tick"]), int(row["pose"]), int(row["submitted"])) ==
+                        (heading, tick, i//2, i+1) and row["perspective"] == row["pan"] == "1",
+                        "wrong projected flight station")
+                require(int(row["roof_actor"]) > 1000 and row["actor_actor"] == "0", "wrong receiver set")
+            require(int(a["backup"]) == backup and a["requested_m"] == ("1" if backup else a["fitted_span"]),
+                    "missing projected fallback")
+            require(a["field_depth_hash"] == b["field_depth_hash"] and a["protected_hash"] == b["protected_hash"],
+                    "aircraft cue changed the field map or protected colours")
+            require(int(a["actor_ramp"]) >= 1000 and int(a["actor_only"]) >= 1000 and
+                    "cue_depth_hash" in a and "cue_depth_hash" not in b and b["actor_ramp"] == b["actor_only"] == "0",
+                    "missing or retained projected shadow")
+            if backup:
+                require(a["cue_depth_hash"] == full[i-1]["cue_depth_hash"], "backup changed depth")
+        require(len({row["cue_depth_hash"] for row in full}) == 22, "frozen projected depth")
+        require(len(render(frames, "depth-lag", "Stik map ownership mismatch", "-d16")) == 3, "late depth rejection")
+        return
 
     if mode == "resolve":
         full = render(frames, suffix="-resolve")

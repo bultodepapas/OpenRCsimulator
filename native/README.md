@@ -331,6 +331,14 @@ These are image memory requirements, excluding camera, staging and other resourc
 
 Two rejected Primis trials explain the scope. A geometric 256² tile missed 220 mesh shadows on submission 19 even after rounding the CPU comparison to D16. With Projected and a world-snapped origin, submission 31 lost 157 depth samples and disagreed on 1,037 runway pixels. Snap relative to the rigid translation in this fixed-pose test. Keep the geometric flight path separate.
 
+### Projected approach
+
+The Vulkan `_apron_d16_flight` case reuses the [two accepted approach segments](#reciprocal-approaches-through-the-fade) at ticks 4683–4693. Run `apron-flight-d16` and `apron-flight-d16-field` with the same moving camera, changing roof visibility and shifting field grid. Compare protected colours and field depths per submission. Require 22 distinct aircraft maps, identical depths and colour after each forced fit failure and rejection of a previous pose's light mesh on submission three.
+
+Centre the aircraft tile on the projected bounds of each final pose. Rounding to a fixed world grid gave up to 30 continuous and 26 snapped runway disagreements on Primis. Compare perspective fade at the actual receiver plane except at grazing angles. For the flight tile only, report discrepancies above one depth code separately. Accept one only when both rasters identify the same interior triangle and the difference fits its slope over half a raster subpixel plus rounding, capped at four codes.
+
+On 16 December 2026 both Primis and Uranio completed 44 enabled and 44 field-only views with Vulkan synchronization validation at 1920×1080. Both found up to 15 continuous and zero snapped runway disagreements, up to two snapped mesh disagreements, and one steep texel differing by two codes at west 4686 and its repeat. The enabled draws retained 3,505–6,772 aircraft → ramp and 11,766–29,290 roof → aircraft blockers. This short reciprocal pass leaves full taxi, lift, contact quality and fallback under allocation pressure open.
+
 ### Moving Stik perspective
 
 Run `ctest --test-dir "$build" -V -R '_apron_zoom'` with device tests enabled. Both modes use the [moving grids](#independent-apron-grids), a 16 m eye distance and 11 lens widths per heading. Every primary draw has a forced 1 m request that must recover the same complete 1.375 m tile before drawing. Require identical paired RGB. `bad-backup` uploads the rejected tile width on the backup draw and must change the image. Keep the separate lens delay, fade delay and missing off-camera caster failures.

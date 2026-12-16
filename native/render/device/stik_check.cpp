@@ -274,7 +274,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         // Pilot views can shrink every triangle below 32 px². Require
         // agreement on its exact triangle in both camera rasters below.
         const bool identify = eye ? ((view.pilotLens && !view.detail) || view.station || std::abs(det)>=64) :
-            range!=fixture.surfaces.end() && (rudder(*range) || range->slot==elevator);
+            range!=fixture.surfaces.end() && ((view.projected() && view.flightSweep) || rudder(*range) || range->slot==elevator);
         const int witness = identify ? int(i) : -1;
         // After snapping, pixel centres can land exactly on long horizontal or
         // vertical edges. Apply the upper/left ownership rule only to that control.
@@ -921,6 +921,8 @@ ApronTile fitApron(const Fixture& fixture, unsigned pose, const View& v, bool fi
         auto snap = [&](double c) { return fit ? float(std::round(c/pitch)*pitch) : 0.f; };
         // Anchor the projected cue to its caster. A rigid translation
         // must move the light grid by the same amount as the aircraft.
+        if (v.projected() && v.flightSweep)
+            return ApronTile{float(std::midpoint(left,right)),float(std::midpoint(bottom,top)),float(span)};
         const float origin=v.projected() ? v.travel : 0;
         return ApronTile{snap(std::midpoint(left,right)),origin+snap(std::midpoint(bottom,top)-origin),float(span)};
     };
@@ -1592,9 +1594,10 @@ struct StationRunway {
 // Quantize the independently snapped raster only after the ordinary
 // continuous comparison. Bound conversion error where both rasters
 // agree on the surface and the nearest UNORM code.
-static void checkCodes(const char* name,const std::vector<Hit>& ideal,
+static void checkCodes(const char* name,const Fixture& fixture,unsigned pose,const View& view,
+                       double halfStep,const std::vector<Hit>& ideal,
                        std::vector<Hit>& snapped,std::span<const float> values) {
-    unsigned covered=0, clear=0, errors=0;
+    unsigned covered=0, clear=0, errors=0, sloped=0;
     for (size_t i=0;i<values.size();++i) {
         auto& hit=snapped[i];
         const auto expected=std::lround(hit.depth*65535.);
@@ -1606,10 +1609,26 @@ static void checkCodes(const char* name,const std::vector<Hit>& ideal,
             errors+=actual!=expected;
         } else {
             ++covered;
-            errors+=std::abs(actual-expected)>1;
+            const auto delta=std::abs(actual-expected);
+            if (delta<=1) continue;
+            // Bound motion in light depth over half a raster subpixel.
+            // Only credit a common interior triangle. Keep a four-code
+            // ceiling even when the plane is almost parallel to the ray.
+            if (delta<=4 && halfStep>0 && hit.witness>=0 && hit.witness==ideal[i].witness) {
+                auto vertex=[&](int j) { return fixture.frames[pose][fixture.indices[hit.witness+j]]; };
+                const Point n=normal(view,vertex(0),vertex(1),vertex(2));
+                const double incident=std::abs(n.x*view.light_x+n.y*view.light_y);
+                const double gradient=std::abs(n.x*view.light_y-n.y*view.light_x)+std::abs(n.z);
+                if (incident>0 && (delta-1)*incident*4<halfStep*gradient*65535.) {
+                    ++sloped;
+                    continue;
+                }
+            }
+            ++errors;
         }
     }
     std::cout << " " << name << "_code_errors=" << errors << "/" << covered << "/" << clear;
+    if (halfStep>0) std::cout << " sloped_codes=" << sloped;
     if (covered<1000 || clear<1000 || errors) throw std::runtime_error("Stik D16 depth mismatch");
 }
 
@@ -1738,8 +1757,11 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         std::cout << " field_errors=" << badField << " actor_errors=" << badActor;
         if (badField>16 || badActor>200) throw std::runtime_error("Stik map ownership mismatch");
         if (compact) {
-            checkCodes("field",field,gridField,fieldDepth);
-            if (!cueOff) checkCodes("cue",actor,gridActor,actorDepth);
+            checkCodes("field",fixture,pose,view,0,field,gridField,fieldDepth);
+            if (!cueOff) {
+                const double halfStep=view.flightSweep ? view.actor.span/(2*grid*aid) : 0;
+                checkCodes("cue",fixture,pose,view,halfStep,actor,gridActor,actorDepth);
+            }
         }
         std::cout << " actor_strut=" << lostActor[5] << "/" << seen[5];
         if (!cueOff && !seen[5]) throw std::runtime_error("missing independent strut witness");
@@ -1907,9 +1929,14 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                         const double axial = axialDepth(view,face.depth);
                         const auto ideal = paired ? visibility(world,a,axial)
                                                   : float(!expectedShadow);
-                        const auto rounded = paired ? visibility(worldGrid,inside && blocks(gridActor[at].depth),axialDepth(view,snappedEye[y*width+x].depth))
+                        const double dx=(x+.5-width/2)*view.width/(width*view.distance);
+                        const double dy=(y+.5-height/2)*view.width/(width*view.distance);
+                        const bool planeFade=compact && view.perspective &&
+                            std::abs(n.x*dx-n.y*(view.down+dy*view.forward)+n.z*(view.down*dy-view.forward))>=.01;
+                        const auto rounded = paired ? visibility(worldGrid,inside && blocks(gridActor[at].depth),
+                                planeFade ? axial : axialDepth(view,snappedEye[y*width+x].depth))
                                                     : float(!occludes(snapped[tap].depth));
-                        const auto sampled = paired ? visibility(worldDevice,deviceA,axialDepth(view,sample[1]))
+                        const auto sampled = paired ? visibility(worldDevice,deviceA,planeFade ? axial : axialDepth(view,sample[1]))
                                                     : float(!occludes(depth[tap]));
                         const bool correct = matches(direct,ideal);
                         extraSelf += !correct && direct<ideal;
@@ -2143,7 +2170,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         if (lost[r] > 4 + hits[r]/20) throw std::runtime_error("lost Stik part depth");
     if (view.ground && (snappedGround>80 || wrongGround>500))
         throw std::runtime_error("Stik runway projection mismatch");
-    if (compact && (deviceErrors || gridErrors || snappedGround>4 || wrongGround>4))
+    if (compact && view.flightSweep && (deviceErrors>4 || gridErrors>4 || snappedGround>4 || wrongGround>32))
+        throw std::runtime_error("Stik projected approach mismatch");
+    if (compact && !view.flightSweep && (deviceErrors || gridErrors || snappedGround>4 || wrongGround>4))
         throw std::runtime_error("Stik projected visibility mismatch");
     if (snappedDiff > 8 || snappedGround > 80)
         throw std::runtime_error("Stik raster mismatch");
