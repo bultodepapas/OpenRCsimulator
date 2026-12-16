@@ -21,7 +21,7 @@ class WreckLayout {
 public:
     static constexpr unsigned count = 18;
     static constexpr unsigned all = (1u << count)-2; // Core never detaches.
-    static constexpr char digest[] = "5110d92fa97aa4e3eb0f6254211d35135fb09d1e3e8d9f8afbcc7baba3f9fdee";
+    static constexpr char digest[] = "a7977632e51e88ccea973bd63894fe0426397f187999796213a9827130f6af48";
     using Transforms = std::array<WreckTransform,count>;
     using Vector = std::array<double,3>;
     struct Body {

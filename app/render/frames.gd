@@ -40,7 +40,23 @@ static func quat_to_render(q: PackedFloat64Array) -> Basis:
 
 
 ## r_render = M · r_ned · Mᵀ, returned as a Basis (columns).
-static func _ned_matrix_to_basis(r_ned: Array) -> Basis:
+static func _ned_matrix_to_basis(r: Array) -> Basis:
+	# M selects E, -D, -N on each axis. Accumulate from +0 as before so
+	# signed zeros survive the conversion exactly as in the dense product.
+	var n: Array = r[0]
+	var e: Array = r[1]
+	var d: Array = r[2]
+	if not is_finite(n[0] + n[1] + n[2] + e[0] + e[1] + e[2] + d[0] + d[1] + d[2]):
+		return _dense_ned_matrix_to_basis(r)
+	return Basis(
+		Vector3(0.0 + e[1], 0.0 - d[1], 0.0 - n[1]),
+		Vector3(0.0 - e[2], 0.0 + d[2], 0.0 + n[2]),
+		Vector3(0.0 - e[0], 0.0 + d[0], 0.0 + n[0]),
+	)
+
+
+## Preserve propagation from zero times a non-finite component.
+static func _dense_ned_matrix_to_basis(r_ned: Array) -> Basis:
 	var r := []
 	for i in 3:
 		var row := []

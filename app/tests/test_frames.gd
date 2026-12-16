@@ -25,7 +25,27 @@ func _close(label: String, got: Vector3, want: Vector3) -> void:
 	_check(label, got.is_equal_approx(want) or (got - want).length() < EPS, "got %s want %s" % [got, want])
 
 
+func _matrix_parity() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 70539
+	var matrices := [
+		[[1.0, -0.0, 0.0], [0.0, 1.0, -0.0], [-0.0, 0.0, 1.0]],
+		[[INF, 0.0, 1.0], [0.0, -INF, 0.0], [1.0, 0.0, NAN]],
+		[[0.0, -1.0e-60, 1.0e-60], [-0.0, -0.0, -0.0], [0.0, 1.0, -1.0]],
+	]
+	for i in 4096:
+		var r: Array = matrices[i] if i < matrices.size() else []
+		if r.is_empty():
+			for row in 3:
+				r.append([random.randfn(), random.randfn(), random.randfn()])
+		if var_to_bytes(Frames._ned_matrix_to_basis(r)) != var_to_bytes(Frames._dense_ned_matrix_to_basis(r)):
+			_check("signed axis conversion agrees byte for byte", false, str(r))
+			return
+	_check("4096 signed axis conversions agree byte for byte", true)
+
+
 func _initialize() -> void:
+	_matrix_parity()
 	_close("north -> -z", Frames.ned_to_render([1.0, 0.0, 0.0]), Vector3(0, 0, -1))
 	_close("east -> +x", Frames.ned_to_render([0.0, 1.0, 0.0]), Vector3(1, 0, 0))
 	_close("down -> -y", Frames.ned_to_render([0.0, 0.0, 1.0]), Vector3(0, -1, 0))
