@@ -1,5 +1,6 @@
 """Keep the moving parts at contact through delayed release and sparse restore."""
 import base64
+from itertools import product
 import struct
 import subprocess
 import sys
@@ -30,6 +31,38 @@ def resume(program, case, expected):
     return flying,reset,restored,impact
 
 
+def clearance(initial, crossing, contacts, report, travel):
+    # Reconstruct the unlifted model origin from the displayed crossing and
+    # installed CG. These cases have no secondary lift on immediate release.
+    cg = struct.unpack_from(">3d",bytes.fromhex(initial.split()[7][1:]),112)
+    down,w,x,y,z = struct.unpack_from(">5d",crossing,16)
+    vertical = (-2*(y*z+w*x),1-2*(x*x+y*y),2*(x*z-w*y))
+    origin = -down-sum(a*b for a,b in zip(cg,vertical))
+    rows = contacts.splitlines()
+    owners,marker,nose = report.partition("nose ")
+    if travel is not None and len(rows)==1:
+        extended,compressed = map(float,nose.split())
+        require(abs(compressed-extended-travel)<2e-6, "wrong nose travel at contact")
+        print("nose Y without and with travel (m)",extended,compressed)
+    else:
+        require(not marker, "unexpected nose control")
+    support = owners.splitlines()
+    require(len(rows)==len(support)>0, "missing launch support")
+    result = {}
+    for body,point in zip(rows,support):
+        b = list(map(float,body.split()))
+        group,role,px,height,pz,lift,floor = map(float,point.split())
+        require(group==b[0] and group not in result and b[2]<=px<=b[5] and b[4]<=pz<=b[7]
+                and height==b[3] and abs(b[26]-origin-lift)<2e-6, "wrong launch support or correction")
+        # Enumerate the eight corners of the active box after any immediate
+        # split. It can differ from the box used to lift the intact aircraft.
+        corners = product(*zip(b[18:21],b[21:24]))
+        bottom = min(b[26]+sum(a*v for a,v in zip(vertical,p)) for p in corners)
+        require(abs(floor-bottom)<2e-6, "wrong oriented collision support")
+        result[group] = role,height,lift,floor
+    return result
+
+
 def check(program, reader, asset):
     from aftermath import rigid_recovery
     rigid_recovery(program,reader,asset,"--articulated")
@@ -37,6 +70,10 @@ def check(program, reader, asset):
         initial, frames = sample(program,case,True)
         neutral, old = sample(program,case)
         require(initial==neutral, "changed installation")
+        crossing = base64.b64decode(old[0].split()[9][1:])[56:120]
+        live = base64.b64decode(frames[0].split()[9][1:])
+        require(crossing==live[104:168],
+                "changed displayed position, attitude or crossing time")
         key = installation(initial)
 
         def measure(lines, start=initial, mode="--contacts"):
@@ -84,11 +121,22 @@ def check(program, reader, asset):
                         " ".join(other))!=[observed[0]], "unbound installation datum")
 
         prepared = measure([old[0],old[42]])
+
+        def support(packet, contacts, travel=None):
+            report, = measure([packet],mode="--clearance")
+            return clearance(initial,crossing,contacts,report,travel)
+
+        fixed = support(old[0],prepared[0])
+        travel, = struct.unpack_from(">f",live,44)
+        posed = support(frames[0],observed[0],travel)
+        require({k:v[2:] for k,v in fixed.items()}=={k:v[2:] for k,v in posed.items()},
+                "articulation changed launch correction or collision support")
         if case[1] in (419,838):
-            # Diagnostic only. Ground placement still uses neutral boxes.
-            floor = [float(frame.split()[3]) for frame in (prepared[0],observed[0])]
-            print("minimum core height (prepared, articulated) m",floor)
-            require(all(0<=value<.35 for value in floor) and floor[1]>floor[0]+.1,
+            # Regression witnesses for the current discrepancy, not target heights.
+            role,height,lift,floor = posed[0]
+            print("core role, visible Y, lift, box Y (m)",fixed[0],posed[0])
+            require(travel>.12 and fixed[0][0]==3 and role==(0 if case[1]==419 else 2) and
+                    abs(floor-.015)<2e-6 and -.01<height-lift<0 and height>fixed[0][1]+.1,
                     "review the compressed-gear floor discrepancy")
         require(prepared!=[observed[0],observed[42]], "prepared geometry reused")
         for a,b in zip(prepared,(observed[0],observed[42])):

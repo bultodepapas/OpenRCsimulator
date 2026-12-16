@@ -76,7 +76,16 @@ On Debian 13 x86-64 with GCC 14.2 and Godot 4.8 beta 2 the [observer](../../../r
 
 **Live articulation.** The standalone [articulated transfer](../../../native/README.md#articulated-transfer) freezes the detected surface angles, steering and suspension with wheel angles through contact and the last flying propeller angle. The prepared option remains the stock control. In a common model frame, intact and broken rosters preserved every original triangle corner at 0, 80 and 350 ms with a fixed nonneutral pose. The three moving fracture strips followed their hinges. This isolates reparenting. Actual successive frames also include flight motion, changes in compression and launch lift.
 
-**Ground clearance remains open.** In the [five flight cases](../../../native/tests/shadows/articulated.py), gear compression changed the visible mesh while the collision boxes stayed at their prepared dimensions. At the first launch frame on the flat receiver, the lowest core vertex in Club west at tick 419 rose from 130.74 to 248.72 mm. Club east at tick 838 rose from 87.85 to 198.49 mm. Both had over 120 mm of nose compression. These heights include root placement and launch correction. Compare the actual contact patch and terrain before changing the proxy, launch or shadow bias.
+**First-frame clearance · 16 December 2026.** The [five cases](../../../native/README.md#articulated-transfer) retain the same displayed pose, launch lift and active collision support between prepared and articulated meshes. These two Club launches have no detached groups yet. The collision box ends 15 mm above a flat plane in both. Values below are millimetres. Negative Y is below the plane.
+
+| Profile · tick | Launch lift | Lowest prepared Y | Lowest articulated Y before → after lift | Lowest articulated role | Nose Y extended → compressed after lift |
+| --- | ---: | ---: | ---: | --- | ---: |
+| West · 419 | 255.03 | 130.74 | −6.31 → 248.72 | 0 (unclassified geometry) | 130.75 → 267.05 |
+| East · 838 | 206.06 | 87.85 | −7.57 → 198.49 | 2 (right main wheel) | 87.92 → 208.22 |
+
+The prepared minimum is the nose wheel in both cases. Changing only nose compression moves that wheel 136.30 and 120.30 mm respectively. The whole-pose change also switches the lowest part. [Launch placement](../../../native/presentation/stik_launch.cpp) lifts the prepared box before releasing groups. The visible geometry receives the same lift even when its lowest point barely crosses the plane. This gap exists before shadow sampling.
+
+**Ground clearance remains open.** Compare the signed gap at each wheel and at the lowest vertex against the installed terrain and observed contact patch. Keep the prepared collision and launch as controls. A different placement needs a motion and release comparison. Shadow bias cannot correct mesh placement.
 
 **Scope.** These are horizontal CG-relative measurements on a flat plane. For the two C4 cases the release order and contact partners can change with the starting pose. Keep the following detected control separate. Its error figures cannot be used as a baseline for claiming better trajectory accuracy.
 
