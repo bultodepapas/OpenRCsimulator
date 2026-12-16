@@ -17,8 +17,12 @@ struct Draw {
     float inset[4];
     float cascade[4]; // near centre, overlap start and end (positive camera depth)
 };
+inline bool zoomFault(std::string_view fault) {
+    return fault=="radial" || fault=="step" || fault=="unmixed" ||
+           fault=="split-lag" || fault=="grid-lag" || fault=="border";
+}
 inline std::string_view tape_digest(std::string_view mode) {
-    return mode=="section" || mode=="cascade" ? "9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6"
+    return mode=="section" || mode=="cascade" || mode=="cascade-zoom" ? "9d26348b68b6391f3079a8c60c0062cadfd8d2a0528778d0ac75110ff53682b6"
                            : "9ae46f9216665f7b1a4041b629812acc127973cad256aa01c9a6aae9bc808db4";
 }
 constexpr size_t maxProbes = 128;
@@ -174,12 +178,21 @@ struct Trial {
     double world_depth(const Frame& frame, Probe p, bool snap, bool farLayer=false) const {
         const double x = draw.eye[0] + ((p.x+.5)/outputWidth-.5)/draw.eye[2];
         const double z = draw.eye[1] + ((p.y+.5)/outputHeight-.5)/draw.eye[3];
-        const auto light = frame.light;
         const double height = p.id == 2 ? 2. : p.id == 4 ? .01 : p.height;
+        return tapDepth(frame,{x,height,z},snap,farLayer);
+    }
+
+    double tapDepth(const Frame& frame, Point point, bool snap, bool farLayer, bool* lit=nullptr) const {
+        const auto [x,height,z]=point;
+        const auto light=frame.light;
+        if (lit) *lit=true;
         const double pitch = farLayer ? draw.inset[2]/512. : draw.light[2]/1024.;
         const auto* shift = farLayer ? draw.inset : draw.cascade;
         auto centre = [&](double u, double c) { return c+(std::floor((u-c)/pitch)+.5)*pitch; };
         const double u = centre(x*light.y-height*light.x,shift[0]), v = centre(z,shift[1]);
+        const double halfSpan=farLayer ? draw.inset[2]*.5 : draw.light[2]*.5;
+        if (!(std::abs(u-shift[0])<halfSpan && std::abs(v-shift[1])<halfSpan))
+            throw std::runtime_error("probe outside depth layer");
         double nearest = 1;
         for (const auto& t : frame.triangles) {
             if (!t.casts || (draw.flags[3]<5 && draw.inset[2] > 0 && t.id == 3)) continue;
@@ -193,7 +206,8 @@ struct Trial {
             const double a = projected(left), b = projected(right);
             if (u < a || u > b || v < std::min({t.a.z,t.b.z,t.c.z}) || v > std::max({t.a.z,t.b.z,t.c.z})) continue;
             const double hit = left+(right-left)*(u-a)/(b-a);
-            nearest = std::min(nearest,.5-(hit*light.x+y*light.y)/128);
+            nearest = std::min(nearest,.5-(hit*light.x+y*light.y)/draw.light[3]);
+            if (lit && y>height) *lit=false;
         }
         return nearest;
     }

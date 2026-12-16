@@ -5,6 +5,7 @@ using namespace metal;
 #define H4 float4
 #include "../horizon.inc"
 #include "../club.inc"
+#include "../zoom.inc"
 
 // Same byte layout and metre convention as trial.hpp and the Vulkan push block.
 struct Draw {
@@ -37,11 +38,17 @@ vertex float4 shelterDepth(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
     float3 p = d.vertices[i].xyz;
     float3 q = projection(p,d);
     if (inset) q.xy = 0.5 + (plane(p,d)-d.inset.xy)/d.inset.z;
+    if (d.flags.w >= 8) q = zoomCaster(q,d.light,inset ? d.inset.z : d.light.z,inset ? 512.0f : 1024.0f);
     return clipSpace(2*q.xy-1,q.z);
 }
 
 vertex Varying shelterEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]]) {
     float3 p = d.vertices[i].xyz;
+    if (d.flags.w >= 8) {
+        float4 clip = zoomClip(p,d.eye,d.vertices[0].w,d.vertices[1].w);
+        clip.y = -clip.y;
+        return {clip,p,d.flags.x};
+    }
     return {clipSpace(2*(p.xz-d.eye.xy)*d.eye.zw,(15.9-p.y)/39.9),p,d.flags.x};
 }
 
@@ -73,12 +80,15 @@ fragment Pixel horizonLight(Varying in [[stage_in]], constant Draw& d [[buffer(0
 Pixel shelter(Varying in, constant Draw& d, depth2d<float,access::read> map,
               depth2d<float,access::read> actor) {
     float3 receiver = in.world;
+    if (d.flags.w >= 8) receiver = zoomReceiver(in.clip.xy,d.eye,d.vertices[2].w,d.vertices[0].y);
     if (d.flags.w == 3) receiver.y = 0;
     if (d.flags.w == 4) receiver.y = min(receiver.y,4.0f);
     float3 p = projection(receiver,d);
     if (d.flags.w == 1) p.y = 1-p.y;
     float size = float(map.get_width());
     float2 texel = p.xy*size;
+    if (d.flags.w >= 5 && (any(texel < 0) || any(texel >= size)))
+        return lit(in.role,d,-1,-1,-1);
     int width = d.flags.z ? 2 : 1;
     int2 base = int2(floor(texel-(width == 2 ? 0.5 : 0.0)));
     float slope = -d.light.x/d.light.y/d.light.w;
@@ -92,7 +102,7 @@ Pixel shelter(Varying in, constant Draw& d, depth2d<float,access::read> map,
     }
     float2 layers = float2(-1);
     if (d.inset.z > 0) {
-        float2 uv = (plane(in.world,d)-d.inset.xy)/d.inset.z+0.5;
+        float2 uv = (plane(receiver,d)-d.inset.xy)/d.inset.z+0.5;
         if (all(uv >= 0) && all(uv < 1)) {
             float n = float(actor.get_width());
             float2 t = uv*n;
@@ -101,9 +111,8 @@ Pixel shelter(Varying in, constant Draw& d, depth2d<float,access::read> map,
             if (d.flags.w == 6) farZ = map.read(uint2(texel));
             float other = ref <= farZ+0.000002 ? 1.0f : 0.0f;
             if (d.flags.w >= 5) {
-                layers = float2(farZ, smoothstep(d.cascade.z,d.cascade.w,16.0f-in.world.y));
-                if (d.flags.w == 7) layers.y = step(0.5f,layers.y);
-                v = mix(v,other,layers.y);
+                layers = float2(farZ,layerWeight(receiver,d.eye,d.cascade.zw,d.flags.w));
+                if (d.flags.w != 11) v = mix(v,other,layers.y);
             } else v *= other;
         }
     }

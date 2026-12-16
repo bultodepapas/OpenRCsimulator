@@ -7,6 +7,7 @@
 #include "../samples.hpp"
 #include "../sector_check.hpp"
 #include "../horizon_check.hpp"
+#include "../zoom_check.hpp"
 #include <vulkan/vulkan.hpp>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -381,7 +382,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool horizon = mode == "horizon";
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark || unshadowedFlight(mode);
     const bool sectors = mode == "sectors";
-    const bool cascade = mode == "cascade";
+    const bool zoom = mode == "cascade-zoom";
+    const bool cascade = zoom || mode == "cascade";
     const bool paired = pairedApron(mode);
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
@@ -483,10 +485,12 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (!gpu)
         throw Unavailable("requires a Vulkan 1.3 graphics queue supporting the requested output and dynamic rendering");
     auto props = gpu.getProperties();
+    if (zoom && props.limits.subPixelPrecisionBits<8)
+        throw Unavailable("cascade zoom requires 8 subpixel bits");
     if (model && model->receive && props.limits.subPixelPrecisionBits<8)
         throw std::runtime_error("Stik self-shadow requires 8 subpixel bits");
     std::cout << "device=" << props.deviceName.data() << " driver=" << props.driverVersion << " mode=" << mode
-              << " screen=1920x1080 depth=D32F " << (off ? "camera only" : model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
+              << " screen=1920x1080 depth=D32F " << (off ? "camera only" : model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : zoom ? "two_layers fitted_range" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : tile.width) << '\n';
     const float priority = 1;
     DeviceQueueCreateInfo queueInfo({}, family, 1, &priority);
     PhysicalDeviceVulkan13Features features;
@@ -615,6 +619,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     std::vector<float> samples(!direct && (model || sectors) ? readBytes/sizeof(float) : 0);
     SectorCheck sector;
     HorizonCheck lighting;
+    ZoomSweep sweep;
     stik::FadePair fallback;
     uint32_t stamp = 0;
     const auto frames = wreck ? std::size(wreck->age) : atlas ? stik::PhaseAtlas::cases : movingApron(mode) ? 1 : model ? model->frames.size() : tape.frames.size();
@@ -663,7 +668,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         }
         if (sectors) sector.arrange(tape,i);
         const auto &frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const uint32_t viewsPerPose = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const uint32_t viewsPerPose = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : (zoom || sectors) ? 2 : model ? (i == 0 && model->landing.empty() && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         for (uint32_t view = 0; view < viewsPerPose; ++view) {
             capture.begin();
             if (keyboard) feed->controller().beginFrame();
@@ -671,9 +676,10 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             stik::View projection{};
             if (model && !mesh.withdrawn) mesh.upload(*device, model->frames[i]);
             ++stamp;
+            if (zoom) sweep.setup(frame,i,view,stamp,fault,trial);
             if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
-            const bool actorPass = !horizon && !sectors && prepare(trial, projection, frame, model, i, view, stamp, mode, fault);
+            const bool actorPass = zoom || (!horizon && !sectors && prepare(trial, projection, frame, model, i, view, stamp, mode, fault));
             const bool wing = i != 12 && i != 13;
             uint32_t id = 0;
             if (!headless) {
@@ -843,7 +849,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (fault == "readback")
                 trial.draw.flags[1]--;
             if (fault == "depth") data[4] = .5f;
-            if (horizon) lighting.compare(data.data(),stamp);
+            if (zoom) sweep.compare(trial,data.data(),i,view);
+            else if (horizon) lighting.compare(data.data(),stamp);
             else trial.check(frame, data.data(), off, dark);
             capture.record(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
         }
@@ -915,10 +922,10 @@ static int execute(int argc, char **argv) try {
         if (argc > 4 || (argc == 4 && fault != "shading" && fault != "centre" && fault != "tangent")) return 2;
     } else if (mode == "sectors") {
         if (argc > 4 || (argc == 4 && fault != "tap" && fault != "behind")) return 2;
-    } else if (argc < 2 || argc > 4 || (mode=="cascade" && fault=="flip") || (mode != "cascade" && mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
+    } else if (argc < 2 || argc > 4 || ((mode=="cascade" || mode=="cascade-zoom") && fault=="flip") || (mode != "cascade-zoom" && mode != "cascade" && mode != "section" && mode != "off" && mode != "hard" && mode != "pcf" &&
                                    mode != "split" && mode != "half" && mode != "undersized" && mode != "dark") ||
         (argc > 3 && !capture && fault != "readback" && fault != "pipeline" &&
-         !(mode == "split" && fault == "omit") && !(mode=="cascade" && (fault=="layer" || fault=="overlap")) &&
+         !(mode == "split" && fault == "omit") && !(mode=="cascade-zoom" && zoomFault(fault)) && !(mode=="cascade" && (fault=="layer" || fault=="overlap")) &&
          !(mode == "section" && (fault == "flat" || fault == "frozen")) &&
          (mode == "off" || mode == "dark" || (fault != "allocation" && fault != "flip" && fault != "depth")))) {
         std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre|tangent]\n";
@@ -928,7 +935,7 @@ static int execute(int argc, char **argv) try {
         std::cerr << "usage: shadow_lab TAPE sectors [--fault=tap|behind]\n";
         std::cerr << "usage: shadow_lab LANDING_FILE landing [--fault=strut or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE stik|asset [--fault=wire|wheel|color|backlight|stale or --frames=DIR]\n";
-        std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark|section|cascade] [--fault=allocation|pipeline|readback|depth|flip|omit|flat|frozen|layer|overlap]\n";
+        std::cerr << "usage: shadow_lab TAPE [off|hard|pcf|split|half|undersized|dark|section|cascade|cascade-zoom] [--fault=allocation|pipeline|readback|depth|flip|omit|flat|frozen|layer|overlap|radial|step|unmixed|split-lag|grid-lag|border]\n";
         return 2;
     }
     const auto tape = shadows::load_tape(argv[1]);

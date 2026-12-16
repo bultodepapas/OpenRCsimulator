@@ -7,6 +7,7 @@
 #import <QuartzCore/CATransaction.h>
 #include "../sector_check.hpp"
 #include "../horizon_check.hpp"
+#include "../zoom_check.hpp"
 #include "../display.hpp"
 #include "../samples.hpp"
 #include "tape_io.hpp"
@@ -512,7 +513,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     const bool horizon = mode == "horizon";
     const bool dark = mode == "dark", off = horizon || mode == "off" || dark || unshadowedFlight(mode);
     const bool sectors = mode == "sectors";
-    const bool cascade = mode == "cascade";
+    const bool zoom = mode == "cascade-zoom";
+    const bool cascade = zoom || mode == "cascade";
     const bool paired = pairedApron(mode);
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
@@ -554,7 +556,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         else if (sectors)
             require(fault.empty() || fault=="tap" || fault=="behind","unknown sector fault");
         else
-            require(fault.empty() || (cascade && (fault=="layer" || fault=="overlap")) ||
+            require(fault.empty() || (zoom && zoomFault(fault)) || (mode=="cascade" && (fault=="layer" || fault=="overlap")) ||
                     fault == "pipeline" || fault == "readback" || (mode == "split" && fault == "omit") ||
                     (mode == "section" && (fault == "flat" || fault == "frozen")) ||
                     (!off && (fault == "allocation" || (!cascade && fault == "flip") || fault == "depth")),"unknown fault");
@@ -595,6 +597,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     if (capture)
         capture.identify("metal",std::string(host.device.name.UTF8String)+"/"+std::to_string(host.device.registryID),
                          appleDriver(host.device),shaderBundleSha256,host.fragment.UTF8String,tape,"bgra8-srgb");
+    ZoomSweep sweep;
     stik::FadePair fallback;
     unsigned stamp = 0;
     const Frame empty{};
@@ -619,16 +622,17 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
         }
         if (sectors) sector.arrange(tape,i);
         const auto& frame = horizon ? lighting.face : sectors ? sector.eye : model ? empty : tape.frames[i];
-        const unsigned views = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : sectors ? 2 : model ? (i == 0 && !landing && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
+        const unsigned views = atlas || wreck ? 1 : horizon ? (i<8 ? 4 : 2) : (zoom || sectors) ? 2 : model ? (i == 0 && !landing && !feed ? apronViews(mode) : 1) : (i == 0 ? 2 : i == 1 ? 3 : 1);
         if (model && !host.mesh.withdrawn) host.mesh.upload(model->frames[i]);
         for (unsigned view=0; view<views; ++view) @autoreleasepool {
             capture.begin();
             Trial trial;
             stik::View projection{};
             ++stamp;
+            if (zoom) sweep.setup(frame,i,view,stamp,fault,trial);
             if (horizon) lighting.setup(tape.frames[i],i,view,stamp,fault,trial);
             const auto& casters = sectors ? sector.plan(trial.draw,view,stamp,fault) : frame;
-            const bool actor = !horizon && !sectors && prepare(trial,projection,frame,model ? &*model : nullptr,i,view,stamp,mode,fault);
+            const bool actor = zoom || (!horizon && !sectors && prepare(trial,projection,frame,model ? &*model : nullptr,i,view,stamp,mode,fault));
             if (window.pilot) window.pilot->beginFrame();
             Window::Receipt receipt;
             NSUInteger drawableID = 0;
@@ -756,7 +760,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 }
                 if (fault == "readback") --trial.draw.flags[1];
                 if (fault == "depth") data[4] = .5f;
-                if (horizon) lighting.compare(data.data(),stamp);
+                if (zoom) sweep.compare(trial,data.data(),i,view);
+                else if (horizon) lighting.compare(data.data(),stamp);
                 else trial.check(frame,data.data(),off,dark);
                 capture.record(stamp,i,view,frame,trial.draw.eye,trial.draw.flags[2],worldDraws,eyeDraws);
             }
