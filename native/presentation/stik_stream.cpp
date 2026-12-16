@@ -147,10 +147,22 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     require(bool(row >> header));
     auto id = field<uint64_t>(row), r = field<uint64_t>(row), b = field<uint64_t>(row);
     auto op = field<uint64_t>(row), t = field<uint64_t>(row);
-    if (header == "STIKR1") {
+    ViewEdit nextEdit{};
+    auto decodeEdit = [&](std::string_view token) {
+        require(token.size()==1);
+        nextEdit = ViewEdit(token.front());
+        require(!name(nextEdit).empty());
+    };
+    if (header == "STIKR1" || header == "STIKR2") {
+        if (header=="STIKR2") {
+            std::string token;
+            require(bool(row >> token));
+            decodeEdit(token);
+        }
         require((!wreck || !wreck->visualFrame) && operation && !withdrawn() && id > request && r == run && b == branch && op == operation &&
                 t == tick && (row >> std::ws).eof());
         request = id;
+        edit = nextEdit;
         redraw = true;
         continuous = false;
         return Record::pose;
@@ -178,6 +190,11 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
     if (resumePose) require(kind=="restore");
     unsigned frame = 0;
     if (visual) {
+        if (kind.size()>=4 && kind[kind.size()-2]==':') {
+            decodeEdit(std::string_view(kind).substr(kind.size()-1));
+            require(id>request);
+            kind.resize(kind.size()-2);
+        }
         require(kind.size()>=2 && kind.size()<=4 && (kind[0]=='s' || kind[0]=='r') && kind[1]!='0');
         const auto end = kind.data()+kind.size();
         const auto parsed = std::from_chars(kind.data()+1,end,frame);
@@ -304,6 +321,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
         return value;
     };
     auto accept = [&] {
+        edit = nextEdit;
         redraw = false;
         continuous = kind == "step" || kind == "strike";
         runway = flat;
@@ -524,6 +542,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
             // The final contact window still expires on a sleeping advance.
             if (motion) WreckLayout::advance(*wreck->launch,plan,-float(height),hit.ground,frame);
             request = id;
+            edit = nextEdit;
             wreck->visualFrame = frame;
             redraw = true;
             continuous = false;
@@ -580,6 +599,7 @@ FlightInput::Record FlightInput::read(std::istream& input, Fixture& model, std::
 void FlightInput::report(std::ostream& output, unsigned stamp, bool compared) const {
     output << (compared ? "verified=" : "rendered=") << stamp << " input=" << request << " run=" << run << " branch=" << branch
            << " operation=" << operation << " tick=" << tick;
+    if (edit!=ViewEdit::Default) output << " view_edit=" << name(edit);
     if (soft) output << " strike=" << strike;
     if (wreck) {
         output << " roster=wreck fragments=" << wreck->fragments << " cursor=" << wreck->cursor

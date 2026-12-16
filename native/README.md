@@ -279,6 +279,8 @@ On Ángel (M1 Metal) and Uranio (Vulkan lavapipe), at 1920×1080, the roof went 
 
 On a disposable Metal build, omitting the field origin from runway depth raised first-view disagreements from 2 to 6,759. This test used the same pan before the aircraft delay case was added.
 
+At `2cdbf59f2` the [Ubuntu](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49690828867/job/153063810112) and [Windows](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49690828867/job/153063810511) builds passed 59/59 CPU cases each. The device runs above cover the moving grids.
+
 The pan uses one directional light, a fixed field span and a scripted camera. Multi-layer split movement, pilot perspective, contact quality, resource pressure and display performance remain open.
 
 ## Stik phase search
@@ -420,7 +422,7 @@ For a visible flight on either platform, install the [relocatable diagnostic](#r
 
 Both `flight` and `flight-north` accept `--present`. Keep the camera depth, D32F light map and one display color target. The [Vulkan shader](render/device/vk/stik.frag) compiles without diagnostic outputs. The [Metal shader](render/device/metal/lab.metal) returns the display result of the shared shading function. Both hosts omit the two extra color attachments, readback buffer, image copies and CPU comparison. Each completed frame reports `rendered` with the input and operation. Only the [Metal window](#window-feedback) also reports `presented`. Both hosts accept `--color-only` for offscreen flight without color readback. Vulkan uses a private 1920×1080 BGRA8 UNORM target with no window, surface or swapchain. Use the ordinary viewer for `verified` pixel results and frame captures.
 
-The direct path keeps one completed depth set. Each new pose writes five caster ranges per map. Only a matching held pose can reuse them, including a [paused wreck redraw](#live-moving-recovery). The light, view rule, materials, targets and device stay fixed for the session. Any new operation, including a same-tick strike or restore, rewrites all maps. Do not extend this shortcut to mutable views, light, coverage or output generations. A redraw still submits all six eye draws and gets a new ID. `depth_source` names the last completed writer through consecutive redraws. The ordinary checked path always recomputes depth.
+The direct path keeps one completed depth set. Each new flying pose writes five caster ranges per map. A [held pose](#live-moving-recovery) can reuse depth only when its camera and light match. Materials, targets and device stay fixed. A new operation, including a same-tick strike or restore, rewrites all maps. A redraw still submits the eye draws and gets a new ID. `depth_source` names the last completed writer. The checked path always recomputes depth.
 
 On Linux with `xvfb-run`, [window_pair.py](tests/shadows/window_pair.py) compares two independent virtual displays outside the viewer. It holds each pose and hashes the 1920×1080 XWD pixel payload. All twelve pairs matched on lavapipe, including distinct intact and broken frames at tick 4708, holds and reset. This test cannot measure display timing. On M1 the installed direct viewers delivered ten presentation callbacks each at 1920×1080 and 2560×1600 on the scaled desktop with Metal API validation. These hosts still wait for each submission. No sustained rate or pixel comparison on Metal follows from those callbacks.
 
@@ -429,6 +431,21 @@ On Vulkan and Metal, flight options `--audit` and `--audit-direct` copy the chec
 For Metal, check the fifteen samples through terminal withdrawal and recovery, then two successive redraw references after reset. Compare the entire output separately for `flight`, `flight-contact` and `flight-low`. Keep the zero-readback check on `--color-only` and the window path.
 
 On 13 December 2026, all 36 Linux Vulkan pairs and 42 Metal pairs per output matched with the retained depth. The installed 2560×1600 M1 viewer also delivered 145 moving callbacks and a separate held redraw with overlap. Estimated endpoint age was 36.95 ms at p95 during motion. Zero repeated caster draws on pause makes no claim about moving performance.
+
+### Paused camera and sun
+
+In the [keyboard window](#keyboard-flight-window), press Escape during flight or after a retained crash. Use the number row while paused. The [producer](../research/one-engine/stik/README.md#paused-view-requests) accepts the same choices over its command pipe.
+
+| Key | Request | Effect on this submission |
+| --- | --- | --- |
+| 1 | `redraw` | Launch settings |
+| 2 | `redraw wide` | Increase the orthographic width by 25% |
+| 3 | `redraw high` | Set the sun to 60° and refit the tracking camera |
+| 4 | `redraw wide-high` | Combine the 60° view and wider framing |
+
+[FlightPipe](render/device/flight_pipe.hpp) resolves the view after the pose, ownership and map scale. The 60° setting preserves the launch azimuth. Each change keeps the mesh and invalidates the depth set, including camera-dependent runway projection. Repeating the same view can reuse completed depth. Off performs no shadow draws. Modified receipts include `view_edit`. Resume returns to the launch settings.
+
+Run `ctest --test-dir "$build" -R 'view_edit|shadow_vk_pilot' --no-tests=error --output-on-failure`. The [replay and image test](tests/shadows/view_edit.py) also drops the entire crash sequence before the first edited wreck redraw. The [Linux window test](tests/shadows/pilot.py) checks four distinct server images and the exact return to the original one. See [scope and evidence](../docs/plans/native-shadows/work-packages.md#regression-coverage-for-03).
 
 ### Keyboard flight window
 
@@ -640,7 +657,7 @@ The CPU test compares decisions and solver states to `--impact`, regenerates the
 
 On the M1 at 2560×1600 the rigid impact failed with 30 self-shadow disagreements in 23,855 samples. One inclined face accounted for 29 disagreements with the sampled depth. In [Metal](render/device/metal/lab.metal) and [Vulkan](render/device/vk/stik.frag) the shared screen row selects the texel. Measure the plane offset from the interpolated receiver that supplied the depth. This reduced M1 disagreements to two under the original limit of 28.
 
-The [clocked east approach](tests/shadows/incident_session.py) checks eight submissions, including a broken wreck and its redraw, against the same journal and replay. The [installed Linux pilot](tests/shadows/pilot.py) follows a focus loss and reset with a held dive and another reset. It joins 14 injected key commands to the received submissions. It permits only the next automatic step to report the terminal guard.
+The [clocked east approach](tests/shadows/incident_session.py) checks eight submissions, including a broken wreck and its redraw, against the same journal and replay. The [installed Linux pilot](tests/shadows/pilot.py) follows a focus loss and reset with a held dive and another reset. It joins 20 injected commands, including five [paused views](#paused-camera-and-sun), to the command history and received submissions. It permits only the next automatic step to report the terminal guard.
 
 `scheduled` and `released` are group bitsets. Bit zero is reserved for the core. The [visual clock](../research/one-engine/stik/README.md#classified-impact-packet) advances through frame 960 at the fixed incident tick. All releases fall within the first 42 frames. A changed mask rebuilds owners, fracture faces and draw ranges. Motion updates vertices and bounds even with the same mask. Only a held pose or a sleeping wreck can reuse direct depth.
 

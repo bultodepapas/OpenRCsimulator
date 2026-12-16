@@ -414,7 +414,9 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
         glfwSetKeyCallback(window.get(),[](GLFWwindow* w,int key,int,int action,int mods) {
             if (action==GLFW_REPEAT || (action==GLFW_PRESS && (mods & (GLFW_MOD_CONTROL|GLFW_MOD_ALT|GLFW_MOD_SUPER)))) return;
             constexpr int codes[]{GLFW_KEY_LEFT,GLFW_KEY_RIGHT,GLFW_KEY_UP,GLFW_KEY_DOWN,
-                GLFW_KEY_A,GLFW_KEY_D,GLFW_KEY_S,GLFW_KEY_W,GLFW_KEY_P,GLFW_KEY_ESCAPE,GLFW_KEY_R,GLFW_KEY_Q};
+                GLFW_KEY_A,GLFW_KEY_D,GLFW_KEY_S,GLFW_KEY_W,GLFW_KEY_P,GLFW_KEY_ESCAPE,GLFW_KEY_R,GLFW_KEY_Q,
+                GLFW_KEY_1,GLFW_KEY_2,GLFW_KEY_3,GLFW_KEY_4};
+            static_assert(std::size(codes)==Pilot::WideHigh+1);
             for (unsigned k=0; k<std::size(codes); ++k)
                 if (key==codes[k]) static_cast<Pilot*>(glfwGetWindowUserPointer(w))->key(Pilot::Key(k),action==GLFW_PRESS);
         });
@@ -883,7 +885,7 @@ static int execute(int argc, char **argv) try {
                              (argc == 5 && pilot && *argv[4]))) {
         const bool coalesce = flight==FlightOutput::present || flight==FlightOutput::colorOnly;
         stik::FlightPipe feed(argv[1],mode.ends_with("-north"),coalesce,!unshadowedFlight(mode),
-                              mode!="flight-launch",stik::flightSupport(mode));
+                              mode!="flight-launch",stik::flightSupport(mode),lowSunFlight(mode));
         shadows::stik::Fixture model;
         if (pilot) feed.controller().start(option,argc==5 ? argv[4] : "");
         feed.next(model);

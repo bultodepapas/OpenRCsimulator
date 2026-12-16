@@ -44,7 +44,8 @@ static_assert(6+5*21+8+7+17+2+length(classifiedWords(false))+1 <= 512);
 static_assert(6+4*21+9+8+7+8+2+length(classifiedWords(true))+1 <= 512);
 
 // The longest propagation delay is 350 ms. STIKV replaces step/restore
-// with a four-character action at most, retaining the complete endpoint.
+// with sN or rN and an optional two-byte view suffix, at most six
+// characters. The seven-character restore bounds above still hold.
 constexpr unsigned visualHz = 120;
 constexpr unsigned lastReleaseFrame = 42;
 constexpr unsigned lastMotionFrame = 8*visualHz;

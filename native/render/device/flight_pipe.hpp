@@ -1,6 +1,8 @@
 #pragma once
 #include "stik_stream.hpp"
 #include "../../apps/shadow_lab/pilot.hpp"
+#include <algorithm>
+#include <cmath>
 #include <functional>
 #include <iostream>
 #include <stdexcept>
@@ -21,7 +23,25 @@ class FlightPipe : private std::streambuf {
     FlightInput feed;
     lab::Pilot pilot;
     std::function<void()> pump;
-    const bool coalesce, shadows;
+    const bool coalesce, shadows, lowSun;
+    Fixture::Camera current{};
+    Fixture::Camera camera(float h) const {
+        const auto edit = feed.viewEdit();
+        const bool wide = edit==ViewEdit::Wide || edit==ViewEdit::WideHigh;
+        const bool high = edit==ViewEdit::High || edit==ViewEdit::WideHigh;
+        if (lowSun && !high) {
+            // Keep the projected separation bounded at grazing incidence.
+            constexpr float x=.9961947f, y=.08715574f, k=1.6f*y;
+            return {x,y,-.8f*h/std::hypot(h,k),wide ? 7.5f : 6.f,(x*h-y*k)/(y*h+x*k)};
+        }
+        // Ease away from the beam during final approach so that the
+        // aircraft does not hide its shadow during a bounce.
+        constexpr float diagonal = .70710678f;
+        const float x = high ? .5f : diagonal, y = high ? .8660254f : diagonal;
+        const float t = std::clamp((h-.35f)/1.75f,0.f,1.f);
+        const float slope = std::lerp(-.65f,.96f*(x/y),t*t*(3-2*t));
+        return {x,y,-.5f*(x/y-slope)*h/std::hypot(1.f,slope),wide ? 6.f : 4.8f,slope};
+    }
     // One draw per accepted pose in this viewer. The submission stamp
     // never resets at a branch boundary, even for a same-tick redraw.
     std::uint64_t issued = 0;
@@ -74,15 +94,19 @@ class FlightPipe : private std::streambuf {
     }
 public:
     explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool allowCoalescing, bool enabled,
-                        bool motion = true, WreckGround support = WreckGround::PreparedBox)
-        : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled) {
+                        bool motion = true, WreckGround support = WreckGround::PreparedBox, bool grazing = false)
+        : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled), lowSun(grazing) {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {
         if (!readPose(model,std::move(events))) return false;
         if (++issued>UINT32_MAX) throw std::runtime_error("flight submission stamp exhausted");
         completed = false;
-        if (!feed.reusesPose()) depthSource = 0;
+        const auto next = camera(model.altitude);
+        // A paused camera edit keeps the mesh but changes the projected
+        // runway. A changed light also invalidates the aircraft map.
+        if (!feed.reusesPose() || next!=current) depthSource = 0;
+        model.camera = current = next;
         return true;
     }
     lab::Pilot& controller() { return pilot; }
@@ -91,7 +115,7 @@ public:
         completed = true;
         feed.report(out,stamp);
     }
-    // One completed slot, fixed light, pose-relative view and immutable targets.
+    // One completed slot, sealed light and view, immutable targets.
     // Only identical holds preserve every depth input. The checked path always rewrites.
     // Only rendered() can establish a direct depth source. A direct audit
     // keeps this reuse rule even though it must consume every input.

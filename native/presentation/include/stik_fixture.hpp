@@ -14,6 +14,10 @@ struct Endpoint {
     std::array<double,3> compression;
 };
 struct Fixture {
+    struct Camera {
+        float lightX{}, lightY{}, center{}, width{}, slope{};
+        bool operator==(const Camera&) const = default;
+    } camera; // Final flight view, resolved after ownership and map scale.
     float altitude = 0; // Positive for a CG-relative airborne view above a flat receiver.
     // The wreck can outgrow the flight tile. Transform both draws
     // uniformly, retaining the metric origin for inspection and turf.

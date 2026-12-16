@@ -353,7 +353,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     if (model) {
         const unsigned orientation = movingApron(mode) ? view/22 :
                                      mode=="apron-split" && view>=10 ? (view-10)/6 : view;
-        projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model,i,orientation,lowSunFlight(mode));
+        projection = mode.starts_with("phase-") ? stik::View{0,1,0,4,0,1,0} : stik::view(*model,i,orientation);
         auto &draw = trial.draw;
         if (movingApron(mode)) {
             // Sweep the end of world coverage across the stationary field.
@@ -406,7 +406,7 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
             draw.vertices[2][0] = c;
             draw.vertices[2][1] = projection.slope*c;
             draw.vertices[2][2] = projection.light_y/c;
-            draw.vertices[2][3] = lowSunFlight(mode) ?
+            draw.vertices[2][3] = projection.light_x!=projection.light_y ?
                 (projection.light_x-projection.slope*projection.light_y)*projection.altitude :
                 (1-projection.slope)*projection.altitude*projection.light_y;
             // Club flight has neither an inset nor cascade overlap. Pass

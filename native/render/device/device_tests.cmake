@@ -109,6 +109,11 @@ if(SHADOW_FLIGHT_STREAM)
         "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")
     set_tests_properties(shadow_${SHADOW_DEVICE}_direct PROPERTIES RUN_SERIAL TRUE TIMEOUT 90)
     if(SHADOW_BUILD_STIK_STREAM)
+        add_test(NAME shadow_${SHADOW_DEVICE}_view_edit COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/view_edit.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_view_edit PROPERTIES RUN_SERIAL TRUE TIMEOUT 150)
+        require_cases(shadow_${SHADOW_DEVICE}_view_edit)
         add_test(NAME shadow_${SHADOW_DEVICE}_incident_session COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/incident_session.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" "${direct_option}")

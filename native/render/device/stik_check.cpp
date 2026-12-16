@@ -398,28 +398,15 @@ Fixture articulate(const std::filesystem::path& path, bool sided, bool apron) {
     return model;
 }
 
-View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowSun) {
+View view(const Fixture& fixture, unsigned pose, unsigned orientation) {
     if (fixture.altitude > 0) {
-        if (lowSun) {
-            constexpr float x=.9961947f,y=.08715574f;
-            if (!fixture.withdrawn && !fitsFlightMap(fixture.current,fixture.frames.at(pose),x,y))
-                throw std::runtime_error("incomplete Stik low-sun map");
-            // Rotate away from the beam by atan(k/h). The apparent horizontal
-            // separation h*k/(y*hypot(h,k)) stays bounded even at altitude.
-            const float h=fixture.altitude,k=1.6f*y;
-            const float slope=(x*h-y*k)/(y*h+x*k);
-            const float center=-.8f*h/std::hypot(h,k);
-            return {x,y,center,6.f,0,1,0,h,slope};
-        }
-        constexpr float light = .70710678f;
-        if (fixture.shadows && !fixture.withdrawn && !fitsFlightMap(fixture.current,fixture.frames.at(pose),light,light))
+        const auto& camera = fixture.camera;
+        if (!(camera.width>0 && camera.lightY>0))
+            throw std::runtime_error("missing Stik flight camera");
+        if (fixture.shadows && !fixture.withdrawn &&
+            !fitsFlightMap(fixture.current,fixture.frames.at(pose),camera.lightX,camera.lightY))
             throw std::runtime_error("incomplete Stik flight map");
-        // Ease away from the beam during final approach so the aircraft
-        // does not hide its own shadow. Keep both centred during a bounce.
-        const float t = std::clamp((fixture.altitude-.35f)/1.75f,0.f,1.f);
-        const float slope = std::lerp(-.65f,.96f,t*t*(3-2*t));
-        const float center = -.5f*(1-slope)*fixture.altitude/std::hypot(1.f,slope);
-        return {light,light,center,4.8f,0,1,0,fixture.altitude,slope};
+        return {camera.lightX,camera.lightY,camera.center,camera.width,0,1,0,fixture.altitude,camera.slope};
     }
     if (!fixture.landing.empty()) return {pose % 12 < 6 ? .70710678f : -.70710678f, .70710678f, 0.f, 3.6f, 0.f, 1.f, 0.f};
     float minY = 1;

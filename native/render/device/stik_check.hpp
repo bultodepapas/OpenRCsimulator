@@ -15,7 +15,7 @@ struct View {
     ApronTile actor{}, field{};
     bool pan = false;
 };
-View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool lowSun=false);
+View view(const Fixture& fixture, unsigned pose, unsigned orientation);
 ApronTile fitApron(const Fixture&, unsigned pose, const View&, bool fit, bool small, bool noBackup);
 struct FadePair {
     std::vector<float> rgb;

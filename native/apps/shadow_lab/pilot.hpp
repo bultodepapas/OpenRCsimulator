@@ -19,13 +19,13 @@ namespace shadows::lab {
 // producer samples a complete key set at each tick, including after release.
 class Pilot {
 public:
-    enum Key { Left, Right, Up, Down, A, D, S, W, Start, Pause, Reset, Quit };
+    enum Key { Left, Right, Up, Down, A, D, S, W, Start, Pause, Reset, Quit, Standard, Wide, High, WideHigh };
     Pilot() = default;
     Pilot(const Pilot&) = delete;
     Pilot& operator=(const Pilot&) = delete;
 private:
     unsigned mask = 0;
-    bool flying = false, failed = false, readyForKeys = false;
+    bool flying = false, paused = false, failed = false, readyForKeys = false;
     std::uint64_t sequence = 0;
 
     using Clock = session::Clock;
@@ -99,7 +99,7 @@ public:
         deadline = Clock::now()+std::chrono::seconds(5);
         checkLog();
         std::cout << "pilot=sport P=start/resume arrows=roll/pitch A/D=yaw S/W=throttle "
-                     "Escape=pause R=reset Q=quit" << std::endl;
+                     "Escape=pause 1/2/3/4=standard/wide/high/both while paused R=reset Q=quit" << std::endl;
     }
     void pollWindow(bool started = true) {
         if (!process.active()) return;
@@ -131,6 +131,7 @@ public:
         } else if (down) {
             if (key==Quit) stop();
             if (key==Start && !flying) {
+                paused = false;
                 flying = true;
                 send("resume");
                 send("keys 0");
@@ -138,7 +139,12 @@ public:
             if (key==Reset || (key==Pause && flying)) {
                 mask = 0;
                 flying = false;
+                paused = key==Pause;
                 send(key==Reset ? "reset" : "pause");
+            }
+            if (paused && key>=Standard && key<=WideHigh) {
+                constexpr const char* commands[]{"redraw","redraw wide","redraw high","redraw wide-high"};
+                send(commands[key-Standard]);
             }
         }
     }

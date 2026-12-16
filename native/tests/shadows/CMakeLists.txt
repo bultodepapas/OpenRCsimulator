@@ -50,6 +50,11 @@ if(SHADOW_BUILD_STIK_STREAM)
     add_test(NAME stik_replay COMMAND Python3::Interpreter -B
         "${CMAKE_CURRENT_SOURCE_DIR}/replay_test.py" "${SHADOW_FLIGHT_STREAM}")
     set_tests_properties(stik_replay PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
+    add_test(NAME stik_view_edit COMMAND Python3::Interpreter -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/view_edit.py" "${SHADOW_FLIGHT_STREAM}"
+        "$<TARGET_FILE:shadow_flight_input>" "${STIK_ASSET}")
+    set_tests_properties(stik_view_edit PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
+    require_cases(stik_view_edit)
     add_test(NAME stik_recording COMMAND Python3::Interpreter -B
         "${CMAKE_CURRENT_SOURCE_DIR}/recording_test.py" "${SHADOW_FLIGHT_STREAM}")
     set_tests_properties(stik_recording PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)

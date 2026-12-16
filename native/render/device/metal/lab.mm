@@ -141,7 +141,8 @@ struct Window {
                 const auto system = NSEventModifierFlagCommand|NSEventModifierFlagControl|NSEventModifierFlagOption;
                 if (!press || !(e.modifierFlags & system)) {
                     // macOS virtual key positions, independent of the character layout.
-                    constexpr unsigned codes[]{123,124,126,125,0,2,1,13,35,53,15,12};
+                    constexpr unsigned codes[]{123,124,126,125,0,2,1,13,35,53,15,12,18,19,20,21};
+                    static_assert(std::size(codes)==Pilot::WideHigh+1);
                     for (unsigned k=0; k<std::size(codes); ++k)
                         if (e.keyCode==codes[k] && !e.isARepeat) pilot->key(Pilot::Key(k),press);
                     continue;
@@ -531,7 +532,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     } else if (airborne) {
         require(fault.empty(),"unknown flight fault");
         feed.emplace(path,mode.ends_with("-north"),direct && !audit,!off,
-                     mode!="flight-launch",stik::flightSupport(mode));
+                     mode!="flight-launch",stik::flightSupport(mode),lowSunFlight(mode));
         if (!pilot.empty()) feed->controller().start(pilot,recording);
         feed->next(model.emplace());
         model->receive = model->shadows;

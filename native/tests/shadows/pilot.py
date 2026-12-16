@@ -14,12 +14,13 @@ from flight import require
 from incidents import outcomes
 from recover_journal import recover
 from replay_trace import identity
+from window_pair import snapshot
 
 
 def exercise(host, model, producer, xdo):
     # Xvfb chooses a free display. Never send key events to the caller's display.
     with subprocess.Popen(["Xvfb", "-displayfd", "1", "-nolisten", "tcp",
-                           "-screen", "0", "1920x1080x24"], stdout=subprocess.PIPE, text=True) as server:
+                           "-screen", "0", "1920x1080x24", "-fbdir", str(host.parent)], stdout=subprocess.PIPE, text=True) as server:
         try:
             number = server.stdout.readline().strip()
             require(number.isdecimal(), "missing virtual display")
@@ -76,8 +77,26 @@ def exercise(host, model, producer, xdo):
                     # Exercise a full held dive on the installed producer.
                     keys("key", "p", "keydown", "Up")
                     observe(r"^rendered=\d+ input=13 run=2 .* roster=wreck .* severity=C[0-4] .* released=\d+")
-                    keys("key", "r", "keyup", "Up")
-                    observe(r"^rendered=\d+ input=14 run=3 branch=1 .* tick=0 ")
+                    keys("key", "Escape", "keyup", "Up")
+                    observe(r"^pilot_input=14 .* command=pause")
+                    screen = host.parent/"Xvfb_screen0"
+                    colors = []
+                    for request, key in enumerate("12341", 15):
+                        keys("key", key)
+                        observe(rf"^rendered=\d+ input={request} run=2 .* roster=wreck ")
+                        # A queued Vulkan present is not yet a server image.
+                        deadline = time.monotonic()+3
+                        while time.monotonic()<deadline:
+                            time.sleep(.05)
+                            image = snapshot(screen)
+                            time.sleep(.05)
+                            if image==snapshot(screen) and (not colors or image!=colors[-1]):
+                                colors.append(image)
+                                break
+                        require(len(colors)==request-14, "held pilot window did not change")
+                    require(colors[0]==colors[-1] and len(set(colors))==4, "stale pilot redraw")
+                    keys("key", "r")
+                    observe(r"^rendered=\d+ input=20 run=3 branch=1 .* tick=0 ")
                     keys("key", "q")
                     require(viewer.wait(timeout=10)==0, "pilot failed to exit")
                 finally:
@@ -87,7 +106,8 @@ def exercise(host, model, producer, xdo):
                     print("".join(log))
             text = "".join(log)
             expected = ["resume", "keys 0", "keys 2", "keys 130", "keys 128", "pause",
-                        "resume", "keys 0", "pause", "reset", "resume", "keys 0", "keys 4", "reset"]
+                        "resume", "keys 0", "pause", "reset", "resume", "keys 0", "keys 4", "pause",
+                        "redraw", "redraw wide", "redraw high", "redraw wide-high", "redraw", "reset"]
             records = re.findall(r"^pilot_input=(\d+) dispatch_ns=(\d+) command=(.+)$", text, re.M)
             require([int(r[0]) for r in records] == list(range(1,len(expected)+1)) and
                     [r[2] for r in records] == expected and
@@ -99,7 +119,8 @@ def exercise(host, model, producer, xdo):
             commands = [row for row in history if row[3]=="command"]
             require([bytes.fromhex(row[-1]).decode() for row in commands]==
                     [f"{i} {key}" for i,key in enumerate(expected,1)] and
-                    all(row[4] in ("accepted","commit") for row in commands),
+                    all(row[4] in ("accepted","commit") for row in commands[:14]+commands[19:]) and
+                    all(row[4]=="redraw" and row[6:10]==commands[13][6:10] for row in commands[14:19]),
                     "window commands missing from producer history")
             times = [row.split() for row in text.splitlines() if row.startswith("input_ns ")]
             require(len(times)==len(records) and all(row[1]==key[0] and int(row[-1])>=int(key[1])
@@ -110,7 +131,9 @@ def exercise(host, model, producer, xdo):
                                   text, re.M)
             submitted = re.findall(r"^submitted=(\d+) ", text, re.M)
             require(commits==endpoints and [row[0] for row in rendered]==submitted and
-                    all(row[1:]==commits[int(row[4])-1] for row in rendered) and
+                    all(row[1:]==commits[int(row[4])-1] for row in rendered if not 15<=int(row[1])<=19) and
+                    [row[1:] for row in rendered if 15<=int(row[1])<=19]==
+                    [tuple(r[2:3]+r[6:10]) for r in commands[14:19]] and
                     rendered[-1][1:]==commits[-1], "submission without a matching committed endpoint")
             # Before reset the next held tick may reach the terminal guard.
             # No other refusal is valid, including one on an explicit key.
