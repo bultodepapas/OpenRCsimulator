@@ -1,0 +1,41 @@
+--- a/research/rc-monster-truck/native/session_observations.gd
++++ b/research/rc-monster-truck/native/session_observations.gd
+@@ -9 +9,3 @@
+-const TICKS := 480
++const TICKS := 2880
++const CollisionSetup := preload("res://scenery/collision_setup.gd")
++const Track := preload("res://physics/ground_vehicle/airfield_track.gd")
+@@ -37 +39 @@
+-		for spawn in ["track_technical", "track_rollers", "lake_shore"]:
++		for spawn in ["lake_shore"]:
+@@ -48,2 +50,2 @@
+-		"fingerprints": "SHA-256 of 481 snapshots, each framed by an 8-byte little-endian length; state and damage are raw float64 bytes, telemetry and event tape are recursively key-sorted var_to_bytes. Control tape and recording buffer use raw float64 bytes.",
+-		"controls": "drive and small steering, brake, coast, then electric reverse or nitro coast; no reverse gear in nitro",
++		"fingerprints": "SHA-256 of 2881 snapshots, each framed by an 8-byte little-endian length; state and damage are raw float64 bytes, telemetry and event tape are recursively key-sorted var_to_bytes. Control tape and recording buffer use raw float64 bytes.",
++		"controls": "straight 1.0 throttle with scenery",
+@@ -80 +82,6 @@
+-	if not session.prepare_airfield(field, {}, lake, vehicle_id) or not session.reset(spawn):
++	OS.set_environment("OPENRC_SCENERY", "on")
++	OS.set_environment("OPENRC_SCENERY_FILE", "")
++	var built := CollisionSetup.build(field.field, Track.load_default().track)
++	if not built.ok or built.world.proxies.is_empty(): return {"error": "No scenery " + str(built.get("errors", []))}
++	print("WORLD ", built.world.identity, " proxies=", built.world.proxies.size())
++	if not session.prepare_airfield(field, {}, lake, vehicle_id, built.world) or not session.reset(spawn):
+@@ -120,0 +128 @@
++	if immersed == 0: return {"error": "drive never reached the water"}
+@@ -162 +170 @@
+-func _controls(i: int, vehicle_id: String) -> Dictionary:
++func _controls(_i: int, _vehicle_id: String) -> Dictionary:
+@@ -164,11 +172 @@
+-	if i < 160:
+-		control.throttle = 0.4
+-		control.steering = 0.025 if i < 80 else -0.025
+-	elif i < 240:
+-		control.throttle = 0.25
+-		control.steering = 0.015
+-	elif i < 320:
+-		control.brake = 0.35
+-	elif i >= 360 and i < 420 and vehicle_id == "mt8-bisonte":
+-		control.throttle = 0.2
+-		control.reverse = true
++	control.throttle = 1.0

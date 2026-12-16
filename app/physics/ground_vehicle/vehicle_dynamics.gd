@@ -250,29 +250,34 @@ static func sample_lake_terrain(lake: Dictionary, north: float, east: float, bas
 
 ## Optional detached terrain/track context, prepared once for an immutable session road.
 ## Old extensions and the reference override retain the independent script samplers.
-static func prepare_airfield_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Object:
+static func prepare_airfield_geometry(surfaces: PackedFloat64Array, track: Dictionary, lake: Dictionary = {}) -> Object:
 	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE: return null
 	var native := _load_native_backend()
 	if native == null or not native.has_method("prepare_airfield_geometry"): return null
-	var prepared: Variant = native.call("prepare_airfield_geometry", surfaces, track)
+	var prepared: Variant
+	if not lake.is_empty() and native.has_method("prepare_lake_geometry"):
+		prepared = native.call("prepare_lake_geometry", surfaces, track, lake)
+	else:
+		prepared = native.call("prepare_airfield_geometry", surfaces, track)
 	if typeof(prepared) != TYPE_OBJECT or prepared == null or not prepared.has_method("sample"): return null
 	return prepared
 
 
-## The prepared dry surface contains height, normal, friction, rolling, coverage and row, plus a feature id.
-static func sample_dry_geometry(prepared: Object, north: float, east: float,
-		pavement_mu: float, track_mu: float, track_rolling: float, row_count: int) -> Array:
+## The optional ninth channel is signed shore distance. Mud is applied by AirfieldCourse.
+static func sample_surface_geometry(prepared: Object, north: float, east: float,
+		pavement_mu: float, track_mu: float, track_rolling: float, row_count: int, with_lake: bool) -> Array:
 	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE: return []
-	var dry: Variant = prepared.call("sample_dry", north, east, pavement_mu, track_mu, track_rolling)
-	if typeof(dry) != TYPE_ARRAY or dry.size() != 2 or typeof(dry[1]) != TYPE_STRING \
-			or typeof(dry[0]) != TYPE_PACKED_FLOAT64_ARRAY or dry[0].size() != 8:
+	var sampled: Variant = prepared.call(&"sample_lake" if with_lake else &"sample_dry",
+		north, east, pavement_mu, track_mu, track_rolling)
+	if typeof(sampled) != TYPE_ARRAY or sampled.size() != 2 or typeof(sampled[1]) != TYPE_STRING \
+			or typeof(sampled[0]) != TYPE_PACKED_FLOAT64_ARRAY or sampled[0].size() != (9 if with_lake else 8):
 		return []
-	var v: PackedFloat64Array = dry[0]
+	var v: PackedFloat64Array = sampled[0]
 	if not _finite_array(v) or v[4] <= 0.0 or v[5] < 0.0 or v[6] < 0.0 or v[6] > 1.0 \
 			or v[7] < 0.0 or v[7] >= row_count or v[7] != floor(v[7]) \
 			or v[3] >= 0.0 or absf(sqrt(v[1]*v[1] + v[2]*v[2] + v[3]*v[3]) - 1.0) > 1.0e-5:
 		return []
-	return dry
+	return sampled
 
 
 ## Lake composition and road metadata stay with the caller. Never retain sampled values.
@@ -851,7 +856,7 @@ static func _evaluate_active(
 	var environmental: Dictionary = {}
 	var applied_controls := controls
 	if bool(center_value.get("wet_zone", false)):
-		var geometry := _corner_geometry(state, model, state[STEER], state[STEER_RATE], 0.0)
+		var geometry := _corner_geometry(state, model, state[STEER], state[STEER_RATE], 0.0, true)
 		if not geometry.ok: return geometry
 		environmental = WetPhysics.evaluate(state, model, geometry, evaluation_road, center_value)
 		if not environmental.ok: return environmental
@@ -1609,7 +1614,8 @@ static func _evaluate(
 	}
 
 
-static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer_right: float, steer_rate_right: float, steer_accel_right: float) -> Dictionary:
+static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer_right: float,
+		steer_rate_right: float, steer_accel_right: float, environment_only := false) -> Dictionary:
 	var corner_x: PackedFloat64Array = model["corner_x_m"]
 	var corner_y: PackedFloat64Array = model["corner_y_m"]
 	var arm_length := float(model["arm_length_m"])
@@ -1634,31 +1640,33 @@ static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer
 		# the hub laterally along its arm from that zero-travel location.
 		var y := corner_y[corner] + side * (lateral_offset - arm_length)
 		var y_prime := -side * travel / lateral_offset
-		var y_second := -side * arm_length * arm_length / (lateral_offset * lateral_offset * lateral_offset)
 		var r := PackedFloat64Array([corner_x[corner], y, cg_height + rest_below - travel])
 		var r_prime := PackedFloat64Array([0.0, y_prime, -1.0])
-		var r_second := PackedFloat64Array([0.0, y_second, 0.0])
 		var rate := state[TRAVEL_RATE + corner]
 		var hub_v := M.add(_slice3(state, VEL), M.add(M.cross(body_rate, r), M.scale(r_prime, rate)))
-		var hub_b := M.add(
-			M.cross(body_rate, M.cross(body_rate, r)),
-			M.add(M.scale(M.cross(body_rate, r_prime), 2.0 * rate), M.scale(r_second, rate * rate)),
-		)
 		var left_angle := -steer_right if corner < 2 else 0.0
-		var left_rate := -steer_rate_right if corner < 2 else 0.0
-		var left_accel := -steer_accel_right if corner < 2 else 0.0
 		var forward := PackedFloat64Array([M.cos_(left_angle), -M.sin_(left_angle), 0.0])
 		# A positive spin rate means forward rolling: the wheel axle points
 		# forward × down (toward the vehicle's left at zero steer).
 		var axis := M.cross(PackedFloat64Array([0.0, 0.0, -1.0]), forward)
-		# The wheel assembly rotates around local up as its left angle grows.
-		var axis_rate := M.scale(M.cross(PackedFloat64Array([0.0, 0.0, 1.0]), axis), -left_rate)
 		hubs.append(r)
 		derivatives.append(r_prime)
-		second_derivatives.append(r_second)
 		hub_speed.append(hub_v)
-		hub_bias.append(hub_b)
 		axes.append(axis)
+		# Water forces use hub position, first derivative, speed and spin axis only.
+		if environment_only: continue
+		var y_second := -side * arm_length * arm_length / (lateral_offset * lateral_offset * lateral_offset)
+		var r_second := PackedFloat64Array([0.0, y_second, 0.0])
+		var hub_b := M.add(
+			M.cross(body_rate, M.cross(body_rate, r)),
+			M.add(M.scale(M.cross(body_rate, r_prime), 2.0 * rate), M.scale(r_second, rate * rate)),
+		)
+		var left_rate := -steer_rate_right if corner < 2 else 0.0
+		var left_accel := -steer_accel_right if corner < 2 else 0.0
+		# The wheel assembly rotates around local up as its left angle grows.
+		var axis_rate := M.scale(M.cross(PackedFloat64Array([0.0, 0.0, 1.0]), axis), -left_rate)
+		second_derivatives.append(r_second)
+		hub_bias.append(hub_b)
 		axis_rates.append(axis_rate)
 		servo_accels.append(left_accel)
 	return {

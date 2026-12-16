@@ -199,30 +199,37 @@ static func prepare_road(course: Dictionary) -> Callable:
 	var geometry: Object
 	var rects: Variant = frozen.get("surface_rects", PackedFloat64Array())
 	var track: Variant = frozen.get("track", {})
-	if typeof(track) == TYPE_DICTIONARY and not track.is_empty() and not Track.surface_factors_are_valid(track):
+	if typeof(track) != TYPE_DICTIONARY or (not track.is_empty() and not Track.surface_factors_are_valid(track)):
 		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
-	if typeof(rects) == TYPE_PACKED_FLOAT64_ARRAY and typeof(track) == TYPE_DICTIONARY:
-		geometry = VehicleDynamics.prepare_airfield_geometry(rects, track)
-	# Only immutable, validated inputs can skip the per-point decoding of the terrain and overlay.
+	var wall_bounds := Track.wall_query_bounds(track)
+	if wall_bounds.is_empty():
+		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
 	var lake: Variant = frozen.get("lake", {})
+	if typeof(rects) == TYPE_PACKED_FLOAT64_ARRAY and typeof(lake) == TYPE_DICTIONARY:
+		geometry = VehicleDynamics.prepare_airfield_geometry(rects, track, lake)
+	# Only immutable, validated inputs can skip the per-point decoding of the terrain and overlay.
 	var wet: Variant = frozen.get("wet_bounds", PackedFloat64Array())
 	var rows: Variant = frozen.get("surface_rows")
-	var can_sample_dry: bool = geometry != null and geometry.has_method("sample_dry") \
+	var can_sample_surface: bool = geometry != null and geometry.has_method("sample_dry") \
 		and typeof(lake) == TYPE_DICTIONARY and typeof(wet) == TYPE_PACKED_FLOAT64_ARRAY \
 		and typeof(rows) == TYPE_ARRAY and rows.size() * GroundTerrain.SURFACE_STRIDE == rects.size() \
 		and GroundTerrain.is_valid_surface_table(rects)
-	if can_sample_dry:
+	if can_sample_surface:
+		var can_sample_lake: bool = geometry.has_method("sample_lake")
 		var row_count: int = rows.size()
 		var track_mu := float(track.get("mu", 0.0))
 		var track_rolling := float(track.get("rolling", 0.0))
 		return func(north: float, east: float) -> Dictionary:
-			if (lake.is_empty() or _outside_lake_bank(lake, north, east)) and _outside_wet_bounds(wet, north, east):
-				var dry := VehicleDynamics.sample_dry_geometry(geometry, north, east,
-					DRY_PAVEMENT_MU, track_mu, track_rolling, row_count)
-				if not dry.is_empty():
-					var channels: PackedFloat64Array = dry[0]
+			var with_lake: bool = not _outside_wet_bounds(wet, north, east) \
+				or (not lake.is_empty() and not _outside_lake_bank(lake, north, east))
+			if not with_lake or can_sample_lake:
+				var sampled := VehicleDynamics.sample_surface_geometry(geometry, north, east,
+					DRY_PAVEMENT_MU, track_mu, track_rolling, row_count, with_lake)
+				if not sampled.is_empty():
+					var channels: PackedFloat64Array = sampled[0]
+					var environment := _wet_sample(frozen, north, east, channels[0], channels[8]) if with_lake else {}
 					return _road_result(frozen, north, east, track, int(channels[7]), channels[0], channels.slice(1, 4),
-						channels[4], channels[5], channels[6], dry[1], {})
+						channels[4], channels[5], channels[6], sampled[1], environment, wall_bounds)
 			return _sample(frozen, north, east, VehicleDynamics.sample_airfield_geometry(geometry, north, east))
 	return func(north: float, east: float) -> Dictionary:
 		return _sample(frozen, north, east, VehicleDynamics.sample_airfield_geometry(geometry, north, east))
@@ -299,11 +306,6 @@ static func _sample(course: Dictionary, north_m: float, east_m: float, geometry:
 		mu = lerpf(mu, float(track.mu), coverage)
 		rolling = lerpf(rolling, float(track.rolling), coverage)
 	var wet := _wet_sample(course, north_m, east_m, terrain[0], sampled_shore_distance)
-	if not wet.is_empty():
-		mu = lerpf(mu, WetPhysics.MUD_MU, float(wet.mud_fraction))
-		rolling = lerpf(rolling, WetPhysics.MUD_ROLLING, float(wet.mud_fraction))
-	if not is_finite(mu) or mu <= 0.0 or not is_finite(rolling) or rolling < 0.0:
-		return _invalid_sample()
 	return _road_result(course, north_m, east_m, track, row_index, terrain[0], normal, mu, rolling,
 		coverage, str(overlay.feature_id), wet)
 
@@ -311,7 +313,12 @@ static func _sample(course: Dictionary, north_m: float, east_m: float, geometry:
 ## Both sampling paths use identical surface metadata, wall queries and overflow accounting.
 static func _road_result(course: Dictionary, north_m: float, east_m: float, track: Dictionary, row_index: int,
 		height: float, normal: PackedFloat64Array, mu: float, rolling: float, coverage: float,
-		feature_id: String, wet: Dictionary) -> Dictionary:
+		feature_id: String, wet: Dictionary, wall_bounds := PackedFloat64Array()) -> Dictionary:
+	if not wet.is_empty():
+		mu = lerpf(mu, WetPhysics.MUD_MU, float(wet.mud_fraction))
+		rolling = lerpf(rolling, WetPhysics.MUD_ROLLING, float(wet.mud_fraction))
+	if not is_finite(mu) or mu <= 0.0 or not is_finite(rolling) or rolling < 0.0:
+		return _invalid_sample()
 	var surface_rows: Variant = course.get("surface_rows", [])
 	if typeof(surface_rows) != TYPE_ARRAY or row_index >= surface_rows.size() \
 			or typeof(surface_rows[row_index]) != TYPE_DICTIONARY:
@@ -334,7 +341,7 @@ static func _road_result(course: Dictionary, north_m: float, east_m: float, trac
 		"feature_id": feature_id,
 		"feature_ids": [] if feature_id.is_empty() else [feature_id],
 		"track_coverage": coverage,
-		"walls": Track.nearby_walls(track, north_m, east_m),
+		"walls": Track.nearby_walls(track, north_m, east_m, wall_bounds),
 	}
 	# CR-AUD-14: the shared scenery near this point, nearest first, within the dynamics' wall budget; what does not fit
 	# is counted (walls_omitted) instead of being dropped silently.
@@ -349,8 +356,9 @@ static func _road_result(course: Dictionary, north_m: float, east_m: float, trac
 		result["walls_omitted"] = int(near.omitted)
 		if int(near.omitted) > 0:
 			_note_omitted_walls(int(near.omitted))
-	result.merge(wet)
-	if float(wet.get("mud_fraction", 0.0)) > 0.5: result.surface_id = "mud"
+	if not wet.is_empty():
+		result.merge(wet)
+		if float(wet.mud_fraction) > 0.5: result.surface_id = "mud"
 	return result
 
 

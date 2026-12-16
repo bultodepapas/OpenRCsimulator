@@ -511,6 +511,10 @@ func _run_lake_terrain_parity() -> void:
 		return
 	var lake: Dictionary = lake_result.lake
 	var surface_rects := PackedFloat64Array([-INF, INF, -INF, INF, 1.0, GroundTerrain.ROLLING_ROUGH])
+	var prepared: Object = _native.prepare_lake_geometry(surface_rects, {}, lake)
+	if prepared == null or not prepared.has_method("sample_lake"):
+		_fail("lake geometry preparation failed")
+		return
 	var points := PackedFloat64Array()
 	var north_min := INF
 	var north_max := -INF
@@ -571,6 +575,18 @@ func _run_lake_terrain_parity() -> void:
 		if actual.size() != 4:
 			invalid_output_count += 1
 			continue
+		# No track here. Check composition and channel order against the public sampler.
+		var sample: Array = prepared.sample_lake(north, east, 0.85, 0.0, 0.0)
+		var x := -(actual[1] + 0.0)
+		var y := -(actual[2] + 0.0)
+		var length := sqrt(x*x + y*y + 1.0)
+		var channels := PackedFloat64Array([actual[0] + 0.0, x / length, y / length, -1.0 / length,
+			0.85, GroundTerrain.ROLLING_ROUGH, 0.0, 0.0, actual[3]])
+		_checks += 1
+		if sample.size() != 2 or sample[1] != "" or typeof(sample[0]) != TYPE_PACKED_FLOAT64_ARRAY \
+				or sample[0].to_byte_array() != channels.to_byte_array():
+			_fail("prepared lake mismatch at point %d" % point_index)
+			return
 		var point_error := 0.0
 		for channel in 4:
 			var difference := absf(actual[channel] - expected[channel])

@@ -325,7 +325,7 @@ func _run_internal_rk4(state: PackedFloat64Array, model: Dictionary, road: Calla
 	var next := state.duplicate()
 	var count := roundi(duration_s / step_s)
 	for tick in count:
-		next = Vehicle._rk4_step(next, model, Vehicle.DEFAULT_CONTROLS, road, step_s)
+		next = Vehicle.integrate_plan(next, model, Vehicle.DEFAULT_CONTROLS, step_s, road, 1)
 		if next.is_empty():
 			return next
 	return next

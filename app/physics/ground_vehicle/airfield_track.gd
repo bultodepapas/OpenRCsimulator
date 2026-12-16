@@ -6,6 +6,8 @@ const PATH := "res://data/ground_vehicle/airfield_track.json"
 const FORMAT := "openrc-airfield-track v1"
 ## The course's dry-pavement reference (airfield_course.gd DRY_PAVEMENT_MU); track.mu is absolute over it.
 const DRY_PAVEMENT_MU := 0.85
+# Largest hub/hull distance is <0.6 m. Also cover RK stage motion at the supported speeds.
+const WALL_QUERY_MARGIN_M := 1.0
 
 static func load_default() -> Dictionary:
 	var bytes := FileAccess.get_file_as_bytes(PATH)
@@ -337,11 +339,42 @@ static func height_upper_bound(track: Dictionary, north: float, east: float, rea
 			height += float(ramp.height_m) * along * cross
 	return height
 
-static func nearby_walls(track: Dictionary, north: float, east: float) -> Array:
+
+## The first four values enclose all expanded walls. Each following group of four
+## holds one wall's exact inclusive limits in the frozen course's authored order.
+static func wall_query_bounds(track: Dictionary) -> PackedFloat64Array:
+	var bounds := PackedFloat64Array([INF, -INF, INF, -INF])
+	var walls: Variant = track.get("walls", [])
+	if typeof(walls) != TYPE_ARRAY: return PackedFloat64Array()
+	for wall in walls:
+		if typeof(wall) != TYPE_DICTIONARY: return PackedFloat64Array()
+		for key in ["north_min_m", "north_max_m", "east_min_m", "east_max_m"]:
+			if not _number(wall.get(key)): return PackedFloat64Array()
+		var lo_n := float(wall.north_min_m) - WALL_QUERY_MARGIN_M
+		var hi_n := float(wall.north_max_m) + WALL_QUERY_MARGIN_M
+		var lo_e := float(wall.east_min_m) - WALL_QUERY_MARGIN_M
+		var hi_e := float(wall.east_max_m) + WALL_QUERY_MARGIN_M
+		bounds[0] = minf(bounds[0], lo_n)
+		bounds[1] = maxf(bounds[1], hi_n)
+		bounds[2] = minf(bounds[2], lo_e)
+		bounds[3] = maxf(bounds[3], hi_e)
+		bounds.append_array(PackedFloat64Array([lo_n, hi_n, lo_e, hi_e]))
+	return bounds
+
+
+static func nearby_walls(track: Dictionary, north: float, east: float,
+		bounds := PackedFloat64Array()) -> Array:
 	var result: Array = []
-	# Largest hub/hull distance is <0.6 m; 1.0 m also covers RK stage motion at the supported speeds.
+	if not bounds.is_empty():
+		if north < bounds[0] or north > bounds[1] or east < bounds[2] or east > bounds[3]:
+			return result
+		for i in range(4, bounds.size(), 4):
+			if north >= bounds[i] and north <= bounds[i + 1] and east >= bounds[i + 2] and east <= bounds[i + 3]:
+				result.append(track.walls[(i >> 2) - 1])
+		return result
 	for wall: Dictionary in track.get("walls", []):
-		if north >= float(wall.north_min_m) - 1.0 and north <= float(wall.north_max_m) + 1.0 and east >= float(wall.east_min_m) - 1.0 and east <= float(wall.east_max_m) + 1.0:
+		if north >= float(wall.north_min_m) - WALL_QUERY_MARGIN_M and north <= float(wall.north_max_m) + WALL_QUERY_MARGIN_M \
+				and east >= float(wall.east_min_m) - WALL_QUERY_MARGIN_M and east <= float(wall.east_max_m) + WALL_QUERY_MARGIN_M:
 			result.append(wall)
 	return result
 

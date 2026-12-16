@@ -25,6 +25,10 @@ func _initialize() -> void:
 				invalid.course.track[key] = value
 				_check("reject malformed track " + key, not session.prepare(vehicle, invalid))
 				_check("retain session after invalid track factor", var_to_bytes(session.checkpoint()) == accepted)
+		var missing_bound: Dictionary = course.duplicate(true)
+		missing_bound.course.track.walls[0].erase("east_min_m")
+		_check("reject wall with missing coordinate", not session.prepare(vehicle, missing_bound))
+		_check("retain session after invalid wall", var_to_bytes(session.checkpoint()) == accepted)
 		for mutation in [
 			{"key": "surface_rects", "value": "bad"},
 			{"key": "surface_rects", "value": PackedFloat64Array([NAN])},

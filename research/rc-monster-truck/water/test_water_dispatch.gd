@@ -5,6 +5,8 @@ extends SceneTree
 const Data := preload("res://physics/ground_vehicle/vehicle_data.gd")
 const Vehicle := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 
+const WetPhysics := preload("res://physics/ground_vehicle/vehicle_environment.gd")
+
 const DT := 1.0 / 240.0
 const WATER_UP_M := -0.45
 const WATER_DEPTH_M := 5.0
@@ -120,6 +122,37 @@ func _dispatch_case(model: Dictionary, speed_m_per_s: float) -> Dictionary:
 	}
 
 
+func _test_environment_geometry(id: String) -> void:
+	var loaded := Data.load_vehicle(id)
+	if not loaded.ok:
+		_check(id + " model loads", false)
+		return
+	var model: Dictionary = loaded.model
+	var state := _state_at_speed(model, 8.0)
+	if state.is_empty():
+		_check(id + " submerged fixture initializes", false)
+		return
+	state[Vehicle.STEER] = 0.18
+	state[Vehicle.STEER_RATE] = -0.6
+	state[Vehicle.RATE] = 0.4
+	state[Vehicle.RATE + 2] = -1.2
+	for i in Vehicle.CORNER_COUNT:
+		state[Vehicle.TRAVEL + i] = 0.002 * (i + 1)
+		state[Vehicle.TRAVEL_RATE + i] = 0.1 * (i - 1.5)
+	var full := Vehicle._corner_geometry(state, model, state[Vehicle.STEER], state[Vehicle.STEER_RATE], 0.0)
+	var wet := Vehicle._corner_geometry(state, model, state[Vehicle.STEER], state[Vehicle.STEER_RATE], 0.0, true)
+	var road := Callable(self, "_wet_road")
+	var expected := WetPhysics.evaluate(state, model, full, road, _surface(true))
+	var actual := WetPhysics.evaluate(state, model, wet, road, _surface(true))
+	_check(id + " wet geometry preserves loads and telemetry byte for byte",
+		expected.ok and expected.body_submersion > 0.0 and Array(expected.wheel_submersion).min() > 0.0
+		and var_to_bytes(expected) == var_to_bytes(actual))
+	state[Vehicle.TRAVEL + 3] = model.arm_length_m
+	full = Vehicle._corner_geometry(state, model, 0.0, 0.0, 0.0)
+	wet = Vehicle._corner_geometry(state, model, 0.0, 0.0, 0.0, true)
+	_check(id + " wet geometry rejects singular travel identically", not full.ok and full == wet)
+
+
 func _test_active_dispatch(model: Dictionary) -> void:
 	var by_backend := {}
 	for backend in [Vehicle.BACKEND_NATIVE, Vehicle.BACKEND_GDSCRIPT_REFERENCE]:
@@ -171,7 +204,7 @@ func _test_timestep_refinement(model: Dictionary) -> void:
 		var capped: PackedFloat64Array = Vehicle.step(state, model, Vehicle.DEFAULT_CONTROLS, DT, road)
 		var half: PackedFloat64Array = Vehicle.step(state, model, Vehicle.DEFAULT_CONTROLS, DT * 0.5, road)
 		var two_half: PackedFloat64Array = Vehicle.step(half, model, Vehicle.DEFAULT_CONTROLS, DT * 0.5, road) if half.size() == Vehicle.STATE_SIZE else PackedFloat64Array()
-		var direct_240: PackedFloat64Array = Vehicle._rk4_step(state, model, Vehicle.DEFAULT_CONTROLS, road, DT)
+		var direct_240: PackedFloat64Array = Vehicle.integrate_plan(state, model, Vehicle.DEFAULT_CONTROLS, DT, road, 1)
 		var split_delta := _maximum_absolute_delta(capped, two_half)
 		var direct_delta := _maximum_absolute_delta(capped, direct_240)
 		var current_valid: bool = capped.size() == Vehicle.STATE_SIZE and two_half.size() == Vehicle.STATE_SIZE \
@@ -199,6 +232,8 @@ func _run() -> void:
 	if not native_ready:
 		quit(1)
 		return
+	_test_environment_geometry("mt8-bisonte")
+	_test_environment_geometry("monster-car-2")
 	_test_active_dispatch(model)
 	_test_timestep_refinement(model)
 	Vehicle.set_backend_override_for_tests("")

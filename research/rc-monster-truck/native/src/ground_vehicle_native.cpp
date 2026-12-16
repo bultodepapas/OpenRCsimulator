@@ -540,7 +540,9 @@ constexpr double kLakeContactEpsilon = 0.0000001;
 struct LakeTerrainInput {
 	godot::PackedFloat64Array shoreline;
 	godot::PackedFloat64Array bank;
-	godot::Array bed_profile;
+	struct BedPoint { double inset, depth; };
+	std::array<BedPoint, 8> bed_profile{};
+	std::size_t bed_count = 0;
 	double water_level_down_m = 0.0;
 	double bank_north_min = 0.0;
 	double bank_north_max = 0.0;
@@ -585,12 +587,12 @@ bool read_lake_terrain_input(const godot::Dictionary &lake, LakeTerrainInput &in
 	}
 	input.shoreline = static_cast<godot::PackedFloat64Array>(shoreline_value);
 	input.bank = static_cast<godot::PackedFloat64Array>(bank_value);
-	input.bed_profile = static_cast<godot::Array>(profile_value);
+	const godot::Array profile = static_cast<godot::Array>(profile_value);
 	const int64_t max_polygon_values = 128;
 	if (input.shoreline.size() < 16 || input.shoreline.size() > max_polygon_values ||
 			input.shoreline.size() % 2 != 0 || input.bank.size() < 16 ||
 			input.bank.size() > max_polygon_values || input.bank.size() % 2 != 0 ||
-			input.bed_profile.size() < 2 || input.bed_profile.size() > 8) {
+			profile.size() < 2 || profile.size() > static_cast<int64_t>(input.bed_profile.size())) {
 		return false;
 	}
 	for (int64_t index = 0; index < input.shoreline.size(); ++index) {
@@ -611,8 +613,8 @@ bool read_lake_terrain_input(const godot::Dictionary &lake, LakeTerrainInput &in
 	}
 	double previous_inset = 0.0;
 	double previous_depth = 0.0;
-	for (int64_t index = 0; index < input.bed_profile.size(); ++index) {
-		const godot::Variant row_value = input.bed_profile[index];
+	for (int64_t index = 0; index < profile.size(); ++index) {
+		const godot::Variant row_value = profile[index];
 		if (row_value.get_type() != godot::Variant::DICTIONARY) return false;
 		const godot::Dictionary row = static_cast<godot::Dictionary>(row_value);
 		double inset = 0.0;
@@ -623,6 +625,7 @@ bool read_lake_terrain_input(const godot::Dictionary &lake, LakeTerrainInput &in
 		} else if (inset <= previous_inset || depth <= previous_depth) {
 			return false;
 		}
+		input.bed_profile[input.bed_count++] = {inset, depth};
 		previous_inset = inset;
 		previous_depth = depth;
 	}
@@ -679,13 +682,14 @@ double lake_polygon_state(const godot::PackedFloat64Array &polygon, double north
 	bool inside = false;
 	bool on_boundary = false;
 	double minimum_sq = std::numeric_limits<double>::infinity();
+	const double *vertices = polygon.ptr();
 	const int64_t count = polygon.size() / 2;
 	for (int64_t index = 0; index < count; ++index) {
 		const int64_t next = (index + 1) % count;
-		const double north_a = polygon[index * 2];
-		const double east_a = polygon[index * 2 + 1];
-		const double north_b = polygon[next * 2];
-		const double east_b = polygon[next * 2 + 1];
+		const double north_a = vertices[index * 2];
+		const double east_a = vertices[index * 2 + 1];
+		const double north_b = vertices[next * 2];
+		const double east_b = vertices[next * 2 + 1];
 		const double distance_sq = lake_point_segment_distance_sq(
 			north, east, north_a, east_a, north_b, east_b);
 		minimum_sq = std::min(minimum_sq, distance_sq);
@@ -704,22 +708,17 @@ double lake_smoothstep(double value) {
 	return t * t * (3.0 - 2.0 * t);
 }
 
-double lake_bed_depth(const godot::Array &profile, double inset) {
-	for (int64_t index = 0; index < profile.size() - 1; ++index) {
-		const godot::Dictionary first = static_cast<godot::Dictionary>(profile[index]);
-		const godot::Dictionary second = static_cast<godot::Dictionary>(profile[index + 1]);
-		const double first_inset = static_cast<double>(lookup(first, "inset_m"));
-		const double second_inset = static_cast<double>(lookup(second, "inset_m"));
-		if (inset <= second_inset) {
+double lake_bed_depth(const LakeTerrainInput &lake, double inset) {
+	for (std::size_t index = 1; index < lake.bed_count; ++index) {
+		const auto &first = lake.bed_profile[index - 1];
+		const auto &second = lake.bed_profile[index];
+		if (inset <= second.inset) {
 			const double t = openrc::ground_vehicle::clampf(
-				(inset - first_inset) / (second_inset - first_inset), 0.0, 1.0);
-			const double first_depth = static_cast<double>(lookup(first, "depth_m"));
-			const double second_depth = static_cast<double>(lookup(second, "depth_m"));
-			return first_depth + (second_depth - first_depth) * lake_smoothstep(t);
+				(inset - first.inset) / (second.inset - first.inset), 0.0, 1.0);
+			return first.depth + (second.depth - first.depth) * lake_smoothstep(t);
 		}
 	}
-	const godot::Dictionary last = static_cast<godot::Dictionary>(profile[profile.size() - 1]);
-	return static_cast<double>(lookup(last, "depth_m"));
+	return lake.bed_profile[lake.bed_count - 1].depth;
 }
 
 LakeTerrainPoint lake_terrain_point_state(const LakeTerrainInput &lake, double north, double east) {
@@ -740,11 +739,43 @@ LakeTerrainPoint lake_terrain_point_state(const LakeTerrainInput &lake, double n
 			point.blend = span <= 0.0 ? 1.0 : lake_smoothstep(bank_distance / span);
 		}
 	}
-	point.depth = inside_shoreline ? lake_bed_depth(lake.bed_profile, shore_distance) : 0.0;
+	point.depth = inside_shoreline ? lake_bed_depth(lake, shore_distance) : 0.0;
 	point.ground_down = inside_shoreline
 		? lake.water_level_down_m + point.depth
 		: lake.water_level_down_m * point.blend;
 	return point;
+}
+
+// Both the mutable and prepared paths use the same lake-before-track composition.
+bool apply_lake_terrain(const LakeTerrainInput &lake, double north, double east,
+		std::array<double, 3> &base, double &shore_signed) {
+	const bool outside_bank_aabb = north < lake.bank_north_min - kLakeSampleEpsilon ||
+		north > lake.bank_north_max + kLakeSampleEpsilon ||
+		east < lake.bank_east_min - kLakeSampleEpsilon ||
+		east > lake.bank_east_max + kLakeSampleEpsilon;
+	if (outside_bank_aabb) {
+		shore_signed = lake_polygon_state(lake.shoreline, north, east);
+		return std::isfinite(shore_signed);
+	}
+	const auto center = lake_terrain_point_state(lake, north, east);
+	shore_signed = center.shore_signed;
+	if (!std::isfinite(shore_signed)) return false;
+	if (!center.inside_bank) return true;
+	const LakeTerrainPoint north_plus = lake_terrain_point_state(lake, north + kLakeSampleEpsilon, east);
+	const LakeTerrainPoint north_minus = lake_terrain_point_state(lake, north - kLakeSampleEpsilon, east);
+	const LakeTerrainPoint east_plus = lake_terrain_point_state(lake, north, east + kLakeSampleEpsilon);
+	const LakeTerrainPoint east_minus = lake_terrain_point_state(lake, north, east - kLakeSampleEpsilon);
+	const double blend_north = (north_plus.blend - north_minus.blend) / (2.0 * kLakeSampleEpsilon);
+	const double blend_east = (east_plus.blend - east_minus.blend) / (2.0 * kLakeSampleEpsilon);
+	const double height_north = (north_plus.ground_down - north_minus.ground_down) / (2.0 * kLakeSampleEpsilon);
+	const double height_east = (east_plus.ground_down - east_minus.ground_down) / (2.0 * kLakeSampleEpsilon);
+	const double height_up = base[0] * (1.0 - center.blend) - center.ground_down;
+	const double slope_north = base[1] * (1.0 - center.blend) - base[0] * blend_north - height_north;
+	const double slope_east = base[2] * (1.0 - center.blend) - base[0] * blend_east - height_east;
+	if (!std::isfinite(height_up) || !std::isfinite(slope_north) ||
+			!std::isfinite(slope_east)) return false;
+	base = {height_up, slope_north, slope_east};
+	return true;
 }
 
 godot::PackedFloat64Array compose_lake_terrain(
@@ -756,33 +787,10 @@ godot::PackedFloat64Array compose_lake_terrain(
 	}
 	LakeTerrainInput lake;
 	if (!read_lake_terrain_input(lake_dictionary, lake)) return {};
-	const double shore_signed = lake_polygon_state(lake.shoreline, north, east);
-	if (!std::isfinite(shore_signed)) return {};
-	const bool outside_bank_aabb = north < lake.bank_north_min - kLakeSampleEpsilon ||
-		north > lake.bank_north_max + kLakeSampleEpsilon ||
-		east < lake.bank_east_min - kLakeSampleEpsilon ||
-		east > lake.bank_east_max + kLakeSampleEpsilon;
-	if (outside_bank_aabb) {
-		return {base[0], base[1], base[2], shore_signed};
-	}
-	LakeTerrainPoint center = lake_terrain_point_state(lake, north, east);
-	if (!center.inside_bank) return {base[0], base[1], base[2], shore_signed};
-	const LakeTerrainPoint north_plus = lake_terrain_point_state(lake, north + kLakeSampleEpsilon, east);
-	const LakeTerrainPoint north_minus = lake_terrain_point_state(lake, north - kLakeSampleEpsilon, east);
-	const LakeTerrainPoint east_plus = lake_terrain_point_state(lake, north, east + kLakeSampleEpsilon);
-	const LakeTerrainPoint east_minus = lake_terrain_point_state(lake, north, east - kLakeSampleEpsilon);
-	const double blend_north = (north_plus.blend - north_minus.blend) / (2.0 * kLakeSampleEpsilon);
-	const double blend_east = (east_plus.blend - east_minus.blend) / (2.0 * kLakeSampleEpsilon);
-	const double depth_north = (north_plus.depth - north_minus.depth) / (2.0 * kLakeSampleEpsilon);
-	const double depth_east = (east_plus.depth - east_minus.depth) / (2.0 * kLakeSampleEpsilon);
-	const double height_north = (north_plus.ground_down - north_minus.ground_down) / (2.0 * kLakeSampleEpsilon);
-	const double height_east = (east_plus.ground_down - east_minus.ground_down) / (2.0 * kLakeSampleEpsilon);
-	const double height_up = base[0] * (1.0 - center.blend) - center.ground_down;
-	const double slope_north = base[1] * (1.0 - center.blend) - base[0] * blend_north - height_north;
-	const double slope_east = base[2] * (1.0 - center.blend) - base[0] * blend_east - height_east;
-	if (!std::isfinite(height_up) || !std::isfinite(slope_north) ||
-			!std::isfinite(slope_east) || !std::isfinite(shore_signed)) return {};
-	return {height_up, slope_north, slope_east, shore_signed};
+	std::array<double, 3> terrain{base[0], base[1], base[2]};
+	double shore_signed;
+	if (!apply_lake_terrain(lake, north, east, terrain, shore_signed)) return {};
+	return {terrain[0], terrain[1], terrain[2], shore_signed};
 }
 
 } // namespace
@@ -799,6 +807,7 @@ private:
 	std::vector<double> surfaces_;
 	openrc::airfield_geometry::Track track_;
 	AirfieldIds ids_;
+	LakeTerrainInput lake_;
 
 	bool prepare(const godot::Variant &surfaces_value, const godot::Variant &track_value) {
 		if (prepared_) return false;
@@ -823,17 +832,31 @@ protected:
 		godot::ClassDB::bind_method(godot::D_METHOD("sample", "north", "east"), &OpenRCAirfieldGeometry::sample);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_dry", "north", "east", "pavement_mu", "track_mu",
 				"track_rolling"), &OpenRCAirfieldGeometry::sample_dry);
+		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake", "north", "east", "pavement_mu", "track_mu",
+				"track_rolling"), &OpenRCAirfieldGeometry::sample_lake);
 	}
 
 public:
-	// AirfieldCourse checks the lake bounds first and adds metadata and wall observations afterwards.
-	// Return the same six physical channels as a road batch, then coverage and the surface row.
 	godot::Array sample_dry(double north, double east, double pavement_mu, double track_mu, double track_rolling) const {
+		return sample_surface(north, east, pavement_mu, track_mu, track_rolling, false);
+	}
+
+	godot::Array sample_lake(double north, double east, double pavement_mu, double track_mu, double track_rolling) const {
+		if (lake_.bed_count == 0) return {};
+		return sample_surface(north, east, pavement_mu, track_mu, track_rolling, true);
+	}
+
+private:
+	// AirfieldCourse owns wet metadata, mud blending and nearby wall observations.
+	godot::Array sample_surface(double north, double east, double pavement_mu, double track_mu,
+			double track_rolling, bool with_lake) const {
 		using namespace openrc::airfield_geometry;
 		if (!prepared_ || surfaces_.empty() || !std::isfinite(north) || !std::isfinite(east)) return {};
 		try {
-			const auto terrain = sample_terrain(north, east, surfaces_.data(), surfaces_.size(),
+			auto terrain = sample_terrain(north, east, surfaces_.data(), surfaces_.size(),
 					godot::UtilityFunctions::sin, godot::UtilityFunctions::cos);
+			double shore_signed = 0.0;
+			if (with_lake && !apply_lake_terrain(lake_, north, east, terrain, shore_signed)) return {};
 			const auto overlay = sample_track(track_, north, east);
 			const double height = terrain[0] + overlay.height;
 			const double x = -(terrain[1] + overlay.dn), y = -(terrain[2] + overlay.de);
@@ -854,13 +877,16 @@ public:
 			}
 			if (!std::isfinite(height) || !std::isfinite(length) || !(coverage >= 0.0 && coverage <= 1.0) ||
 					!std::isfinite(mu) || mu <= 0.0 || !std::isfinite(rolling) || rolling < 0.0) return {};
-			return godot::Array::make(godot::PackedFloat64Array{height, x / length, y / length, -1.0 / length,
-					mu, rolling, coverage, static_cast<double>(i / kSurfaceStride)}, track_feature_id(overlay, ids_));
+			godot::PackedFloat64Array channels{height, x / length, y / length, -1.0 / length,
+					mu, rolling, coverage, static_cast<double>(i / kSurfaceStride)};
+			if (with_lake) channels.push_back(shore_signed);
+			return godot::Array::make(channels, track_feature_id(overlay, ids_));
 		} catch (...) {
 			return {};
 		}
 	}
 
+public:
 	godot::Dictionary sample(const godot::Variant &north_value, const godot::Variant &east_value) const {
 		try {
 			double north = 0.0;
@@ -884,6 +910,7 @@ protected:
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake_terrain", "lake", "north", "east", "base"), &OpenRCGroundVehicleNative::sample_lake_terrain);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_airfield_geometry", "north", "east", "surfaces", "track"), &OpenRCGroundVehicleNative::sample_airfield_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("prepare_airfield_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
+		godot::ClassDB::bind_method(godot::D_METHOD("prepare_lake_geometry", "surfaces", "track", "lake"), &OpenRCGroundVehicleNative::prepare_lake_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("integrate_body", "state", "model", "controls", "road_stage",
 				"dt", "substeps", "first"), &OpenRCGroundVehicleNative::integrate_body);
 		godot::ClassDB::bind_method(godot::D_METHOD("nitro_midpoint", "powertrain", "speed", "fuel", "throttle",
@@ -963,6 +990,17 @@ public:
 			godot::Ref<OpenRCAirfieldGeometry> context;
 			context.instantiate();
 			if (context.is_null() || !context->prepare(surfaces, track)) return {};
+			return context;
+		} catch (...) {
+			return {};
+		}
+	}
+
+	godot::Ref<OpenRCAirfieldGeometry> prepare_lake_geometry(
+			const godot::Variant &surfaces, const godot::Variant &track, const godot::Dictionary &lake) const {
+		try {
+			auto context = prepare_airfield_geometry(surfaces, track);
+			if (context.is_null() || !read_lake_terrain_input(lake, context->lake_)) return {};
 			return context;
 		} catch (...) {
 			return {};

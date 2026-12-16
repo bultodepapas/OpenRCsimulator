@@ -253,6 +253,18 @@ func _test_wall_broadphase(course: Dictionary) -> void:
 	_check("road wall broadphase returns local slalom boxes and no outside boxes",
 		id1 == "slalom_1" and id2 == "slalom_2" and outside.walls.is_empty()
 		and slalom_1.walls.size() <= 8 and slalom_2.walls.size() <= 8)
+	var first := {"id": "first", "north_min_m": 0.0, "north_max_m": 2.0, "east_min_m": -2.0, "east_max_m": 1.0}
+	var second := first.duplicate()
+	second.id = "second"
+	var track := {"walls": [first, second]}
+	var bounds := Track.wall_query_bounds(track)
+	for point in [[-1.0, -3.0], [3.0, 2.0], [1.0, 0.0]]:
+		_check("closed wall margin preserves order at " + str(point),
+			Track.nearby_walls(track, point[0], point[1], bounds) == [first, second])
+	for point in [[-1.000001, 0.0], [3.000001, 0.0], [0.0, -3.000001], [0.0, 2.000001]]:
+		_check("reject outside wall margin at " + str(point),
+			Track.nearby_walls(track, point[0], point[1], bounds).is_empty())
+	_check("empty wall set", Track.nearby_walls({}, 0.0, 0.0, Track.wall_query_bounds({})).is_empty())
 
 
 func _test_airfield_wall_impact(field_result: Dictionary) -> void:

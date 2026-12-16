@@ -12,7 +12,7 @@ static func run(native: Object) -> Dictionary:
 func _initialize() -> void:
 	var native := VehicleDynamics._load_native_backend()
 	if native == null or not native.has_method("sample_airfield_geometry") \
-			or not native.has_method("prepare_airfield_geometry"):
+			or not native.has_method("prepare_airfield_geometry") or not native.has_method("prepare_lake_geometry"):
 		push_error("OPENRC_NATIVE_GEOMETRY_PARITY: verified installed backend or geometry method unavailable")
 		quit(1)
 		return
@@ -35,12 +35,19 @@ class NativeProbe extends RefCounted:
 	var prepare_calls := 0
 	var geometry_calls := 0
 	var dry_calls := 0
+	var lake_calls := 0
+	var lake_override: Array = []
 	var dry_override: Array = []
 	var geometry_refusals := 0
 
 	func prepare_airfield_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Variant:
+		return _counting(native.call("prepare_airfield_geometry", surfaces, track))
+
+	func prepare_lake_geometry(surfaces: PackedFloat64Array, track: Dictionary, lake: Dictionary) -> Variant:
+		return _counting(native.call("prepare_lake_geometry", surfaces, track, lake))
+
+	func _counting(context: Variant) -> Variant:
 		prepare_calls += 1
-		var context: Variant = native.call("prepare_airfield_geometry", surfaces, track)
 		if context == null: return null
 		var counting := CountingContext.new()
 		counting.native = context
@@ -63,6 +70,14 @@ class CountingContext extends RefCounted:
 		probe.geometry_calls += 1
 		if not probe.dry_override.is_empty(): return probe.dry_override
 		return native.call("sample_dry", north, east, pavement, mu, rolling)
+
+	func sample_lake(north: float, east: float, pavement: float, mu: float, rolling: float) -> Variant:
+		probe.lake_calls += 1
+		probe.geometry_calls += 1
+		if not probe.lake_override.is_empty(): return probe.lake_override
+		var result: Array = native.call("sample_lake", north, east, pavement, mu, rolling)
+		if result.is_empty(): probe.geometry_refusals += 1
+		return result
 
 	func sample(north: float, east: float) -> Variant:
 		probe.geometry_calls += 1
@@ -262,12 +277,18 @@ class GeometrySuite extends RefCounted:
 			if not bool(wet_built.get("ok", false)):
 				_fail("lake course did not build: " + str(wet_built.get("errors", [])))
 			else:
+				_lake_context(airfield_course, wet_built.course)
 				_course_detachment(airfield_course, wet_built.course)
 				var wet_points: Array = []
 				for north_index in 21:
 					for east_index in 21:
 						wet_points.append({"label": "lake-grid", "n": 105.0 + north_index * 2.5,
 							"e": 100.0 + east_index * 2.5})
+				for key in ["shoreline_ne_m", "bank_ne_m"]:
+					var polygon: PackedFloat64Array = wet_built.course.lake[key]
+					for i in range(0, polygon.size(), 2):
+						for offset in [-0.000001, 0.0, 0.000001]:
+							wet_points.append({"label": key, "n": polygon[i] + offset, "e": polygon[i + 1]})
 				wet_points.append_array(sparse)
 				_course_sweep(airfield_course, wet_built.course, wet_points, "lake")
 		# Always restore automatic selection, even if a check failed.
@@ -312,10 +333,50 @@ class GeometrySuite extends RefCounted:
 				_fail("%s %s N=%s E=%s %s" % [label, point.label, _number(point.n), _number(point.e), diff])
 		VehicleDynamics._native_backend_instance = _native
 		_checks += 1
+		if (label == "lake") != (probe.lake_calls > 0):
+			_fail(label + " unexpected prepared lake dispatch count " + str(probe.lake_calls))
 		if probe.prepare_calls != 1 or probe.dry_calls == 0 or probe.geometry_calls != points.size() or probe.geometry_refusals != 0:
 			_fail("%s prepared %d times and dispatched %d calls for %d samples; %d refusals" % [
 				label, probe.prepare_calls, probe.geometry_calls, points.size(), probe.geometry_refusals])
 		probe.native = null
+
+
+	func _lake_context(course_script: Script, course: Dictionary) -> void:
+		var lake: Dictionary = course.lake.duplicate(true)
+		var args := [course.surface_rects, course.track, lake]
+		var context: Object = _native.callv("prepare_lake_geometry", args)
+		if context == null or not context.has_method("sample_lake"):
+			_fail("missing prepared lake context")
+			return
+		var point := [float(lake.origin_north_m), float(lake.origin_east_m), 0.85, course.track.mu, course.track.rolling]
+		var before: Array = context.callv("sample_lake", point)
+		_checks += 1
+		if before.is_empty(): _fail("empty lake sample")
+		lake.bed_profile[-1].depth_m += 0.25
+		_equal("detached bed", before, context.callv("sample_lake", point))
+		var changed: Object = _native.callv("prepare_lake_geometry", args)
+		_checks += 1
+		if changed == null or _diff(before, changed.callv("sample_lake", point), "bed").is_empty():
+			_fail("changed lake bed must affect a newly prepared context")
+		lake.bed_profile = []
+		_checks += 1
+		if _native.callv("prepare_lake_geometry", args) != null: _fail("invalid lake bed accepted")
+		point[0] = NAN
+		_equal("invalid lake coordinate refused", [], context.callv("sample_lake", point))
+
+		var expected: Dictionary = course_script.call("sample", course, 138.0, 125.0)
+		var probe := NativeProbe.new()
+		probe.native = _native
+		VehicleDynamics._native_backend_instance = probe
+		var road: Callable = course_script.call("prepare_road", course)
+		for invalid: Array in [[PackedFloat64Array([0, 0, 0, -1, 1, 1, 0, 0]), ""],
+				[PackedFloat64Array([0, 0, 0, -1, 1, 1, 0, 0, NAN]), ""]]:
+			probe.lake_override = invalid
+			_equal("malformed lake sample fallback", expected, road.call(138.0, 125.0))
+		VehicleDynamics._native_backend_instance = _native
+		_checks += 1
+		if probe.lake_calls != 2 or probe.geometry_calls != 4:
+			_fail("each malformed lake query must fall back exactly once")
 
 
 	func _course_fallbacks(course_script: Script, original: Dictionary) -> void:
