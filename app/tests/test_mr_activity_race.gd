@@ -115,6 +115,38 @@ func _test_result_reset() -> void:
 	_check("all finishes reached the original book once", saved.finishes == 3 and saved.best_total_s == 63.0)
 
 
+## Revisit the same gate on different laps without a rendered intermediate gate.
+func _test_guidance() -> void:
+	var cv: RefCounted = _scene.course_visual
+	var course: Dictionary = _scene.session.course
+	var last: int = course.gates.size() - 1
+	var frames: Array = cv.gate_frames
+	var laps := []
+	laps.resize(course.laps)
+	for gate in [0, 1, last]:
+		for completed in int(course.laps):
+			_scene._update_gates({phase = "RACING", next_gate = gate, valid_laps = completed, laps = laps})
+			var launch: bool = gate == 0 and completed == 0
+			var previous: Dictionary = frames[last if gate == 0 else gate - 1]
+			var start: Vector3 = cv._pad_render + Vector3.UP * 0.4 if launch else previous.centre + previous.normal * 0.8
+			var end: Vector3 = frames[gate].centre - frames[gate].normal * 0.8
+			var dots := clampi(int(start.distance_to(end) / CourseVisual.PATH_SPACING_M), 2, CourseVisual.PATH_MAX_DOTS)
+			var path: MultiMesh = cv.path.multimesh
+			var correct := path.visible_instance_count == dots
+			if correct and DisplayServer.get_name() != "headless":
+				correct = path.get_instance_transform(0).origin.is_equal_approx(start) \
+					and path.get_instance_transform(dots - 1).origin.is_equal_approx(end)
+			var final_gate: bool = gate == last and completed + 1 == course.laps
+			var following := CourseVisual.GateState.CALM if final_gate else CourseVisual.GateState.AFTER
+			_check("%s lap %d gate %d guidance" % [course.track_name, completed + 1, gate + 1],
+				correct and cv.gate_states[gate] == CourseVisual.GateState.NEXT
+				and cv.gate_states[(gate + 1) % frames.size()] == following,
+				"%d dots expected %d" % [path.visible_instance_count, dots])
+	_scene._update_gates({phase = "FINISHED"})
+	_check("finish hides the path and clears gate advice", not cv.path.visible and not cv.chevron.visible
+		and cv.gate_states.all(func(state: int) -> bool: return state == CourseVisual.GateState.CALM))
+
+
 func _run() -> void:
 	_clean()
 	_scene = Scene.new()
@@ -133,6 +165,7 @@ func _run() -> void:
 		_finish()
 		return
 	_test_crash_records()
+	_test_guidance()
 	# DR-32: each gate is one merged mesh drawing its four collision boxes; every drawn box is its collision box, and
 	# the mesh's bounds are exactly the union of the boxes (nothing drawn outside a solid, no solid undrawn).
 	var cv0: RefCounted = _scene.course_visual
@@ -171,7 +204,7 @@ func _run() -> void:
 	_check("a race request starts the countdown: the OSD counts seconds and the first gate is highlighted",
 		_phase() == Director.PHASE_COUNTDOWN and _scene.hud.countdown_label.visible
 		and _scene.hud.countdown_label.text in ["3", "2", "1"] and _scene.hud.race_label.text == "THROTTLE LOW UNTIL GO"
-		and _scene._gate_next == 0
+		and _scene.course_visual.next_gate == 0
 		and _scene.course_visual.gate_states[0] == CourseVisual.GateState.NEXT
 		and _scene.course_visual.gate_states[1] == CourseVisual.GateState.AFTER
 		and _scene.course_visual.gate_states[2] == CourseVisual.GateState.CALM, _scene.hud.countdown_label.text)
@@ -223,7 +256,7 @@ func _run() -> void:
 				files.append(file)
 	_check("a second request cancels the race: ABORTED on the OSD, the record written once to the results folder",
 		_phase() == Director.PHASE_ABORTED and _scene.hud.race_label.text == "Race aborted" and files.size() == 1
-		and s.results.is_empty() and _scene._gate_next == -1, "%s, %d files" % [_scene.hud.race_label.text, files.size()])
+		and s.results.is_empty() and _scene.course_visual.next_gate == -1, "%s, %d files" % [_scene.hud.race_label.text, files.size()])
 	if files.size() == 1:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join(files[0])))
 		_check("the saved record is the aborted attempt of this course", typeof(parsed) == TYPE_DICTIONARY and parsed.get("valid") == false
@@ -265,6 +298,7 @@ func _run() -> void:
 		"%s, %d gates, tick %d paused %s phase %d visual %s roots %d" % [s.course.track_id, _scene._gate_views.size(), s.sim.tick,
 			s.paused, _phase(), _scene.course_visual.course_identity == str(s.course.identity),
 			_scene.find_children("RaceCourse", "Node3D", false, false).size()])
+	_test_guidance()
 	_scene.cycle_course()
 	await _settle()
 	await process_frame

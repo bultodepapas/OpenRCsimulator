@@ -22,6 +22,8 @@
 ## shaded, not modelled.
 extends RefCounted
 
+const ShaderClock := preload("res://render/shader_clock.gd")
+
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Frames = preload("res://render/frames.gd")
 const Track = preload("res://sim/race/track.gd")
@@ -127,6 +129,8 @@ var exposure_gamma := 0.5
 ## Identity of the prepared course this visual draws.
 var course_identity := ""
 var _finish := -1
+var _lap_count := 0
+var _completed_laps := -1
 var _pad_render := Vector3.ZERO
 var _flash: Array[float] = []
 var _lamp_lit := -1
@@ -143,6 +147,7 @@ var _lamp_shown: Array[Color] = []
 ## course: the session's prepared course ({gates[{frames, c, n, w, h, ...}], pad}); night_factor 0 (day) … 1 (the
 ## exposure read each frame overrides it).
 func build(parent: Node3D, course: Dictionary, night_factor := 0.0) -> void:
+	ShaderClock.register()
 	_ensure_exposure_param()
 	night = clampf(night_factor, 0.0, 1.0)
 	root = Node3D.new()
@@ -151,6 +156,8 @@ func build(parent: Node3D, course: Dictionary, night_factor := 0.0) -> void:
 	course_identity = str(course.get("identity", ""))
 	var gates: Array = course.get("gates", [])
 	_finish = gates.size() - 1
+	_lap_count = int(course.get("laps", 0))
+	_completed_laps = -1
 	var foot_transforms: Array[Transform3D] = []
 	var plate_rows: Array = [[], []] # entry, exit: [Transform3D]
 	var lamp_transforms: Array[Transform3D] = []
@@ -619,14 +626,18 @@ func free_nodes() -> void:
 
 
 ## Highlight the next required gate (-1 outside a race) and the one after it; move the guidance to it.
-func set_next(next: int) -> void:
+func set_next(next: int, completed_laps := 0) -> void:
+	if next == next_gate and completed_laps == _completed_laps:
+		return
 	next_gate = next
+	_completed_laps = completed_laps
+	var final_gate := next == _finish and completed_laps + 1 == _lap_count
 	var count := gate_views.size()
 	for index in count:
 		var state := GateState.CALM
 		if next >= 0 and index == next:
 			state = GateState.NEXT
-		elif next >= 0 and count > 1 and index == (next + 1) % count:
+		elif next >= 0 and not final_gate and count > 1 and index == (next + 1) % count:
 			state = GateState.AFTER
 		gate_states[index] = state
 	_apply_energies()
@@ -671,7 +682,7 @@ func _apply_light() -> void:
 
 
 ## The chevron above the next gate, the light in front of it, and the path dots from the previous gate (or the start
-## pad for the first gate of a lap) to it, on a Hermite curve leaving and entering along the gates' pass directions.
+## pad at launch) to it, on a Hermite curve leaving and entering along the gates' pass directions.
 func _place_guidance(next: int) -> void:
 	var racing: bool = next >= 0 and next < gate_frames.size()
 	ScenePolicy.bind_fixture(gate_light, "%s/gate/%d" % [course_identity, next] if racing else "inactive")
@@ -686,11 +697,11 @@ func _place_guidance(next: int) -> void:
 	gate_light.position = (target.top as Vector3) - (target.normal as Vector3) * GATE_LIGHT_STANDOFF_M
 	var start: Vector3
 	var start_dir: Vector3
-	if next == 0:
+	if next == 0 and _completed_laps == 0:
 		start = _pad_render + Vector3.UP * 0.4
 		start_dir = ((target.centre as Vector3) - start).normalized()
 	else:
-		var previous: Dictionary = gate_frames[next - 1]
+		var previous: Dictionary = gate_frames[_finish if next == 0 else next - 1]
 		start = (previous.centre as Vector3) + (previous.normal as Vector3) * 0.8
 		start_dir = previous.normal
 	var end: Vector3 = (target.centre as Vector3) - (target.normal as Vector3) * 0.8

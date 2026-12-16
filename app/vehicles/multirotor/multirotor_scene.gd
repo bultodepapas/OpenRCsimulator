@@ -163,7 +163,6 @@ var _departure_guard_active := false
 var _rc_track := {}
 var _race_action := 0
 var _gate_views: Array = []
-var _gate_next := -1
 ## Audit: the race attempt and its unresolved-crossing count last seen by the notice (_notice_unresolved).
 var _unresolved_attempt := -1
 var _unresolved_seen := 0
@@ -1686,7 +1685,6 @@ func _sync_course_visual() -> void:
 		course_visual.free_nodes()
 		course_visual = null
 	_gate_views = []
-	_gate_next = -1
 	if session.race == null:
 		_refresh_course_choice()
 	else:
@@ -1786,7 +1784,4 @@ func _update_gates(race: Variant, delta := 0.0) -> void:
 	course_visual.set_exposure(_environment.tonemap_exposure if _environment != null else 1.0)
 	course_visual.update(delta, race, session.sim.time())
 	var next: int = int(race.get("next_gate", 0)) if str(race.get("phase", "")) in ["COUNTDOWN", "RACING"] else -1
-	if next == _gate_next:
-		return
-	_gate_next = next
-	course_visual.set_next(next)
+	course_visual.set_next(next, int(race.get("valid_laps", 0)) if next >= 0 else 0)
