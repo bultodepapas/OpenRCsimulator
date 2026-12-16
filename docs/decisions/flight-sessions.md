@@ -24,6 +24,8 @@ Scope: consequential choices and trade-offs for flight sessions and controls. [D
 
 **HELI-13a.** The [HX servo stand](../HELICOPTER.md#four-servo-stand-heli-13a) evaluates four independent continuous slew and lag responses from one held controller sample. This preserves repeatable intermediate queries and leaves the previous state available on refusal. The [articulated stand](../HELICOPTER.md#achieved-horn-and-blade-motion-heli-13a) shares this timing law. Its distinct horn order and angle units require an independent mechanical solution before the normalized controller can drive it. Keep the uncalibrated GDScript reference isolated from flight until the linkage, loaded response, controller clock and transaction have evidence. Qualify the native path before production use.
 
+**HELI-15c.** The [sampled HX controller](../HELICOPTER.md#sampled-hx-700-controller-heli-15c) applies the laboratory angular demands directly to the articulated mixer. Reusing normalized servo outputs would impose another swash layout. Keep controller integration at 240 Hz across servo pulse rates. Waiting for a pulse is ordinary scheduling and must preserve unsaturated integral gain. Only a physical limit or a configured bound inhibits growth. Keep this experimental mapping and its in-memory state outside flight pending identification and transaction evidence.
+
 **D6-SRV-00, OD1–OD7 (2026-10-27).** The owner-approved boundaries remain in force:
 
 | Decision | Rationale and consequence |
