@@ -27,6 +27,7 @@ var _grime_material: ShaderMaterial
 var _grime_materials: Array[ShaderMaterial] = []
 # Bindings remain per mesh; only distinct, vehicle-owned resources need uploads.
 var _grime_update_materials: Array[ShaderMaterial] = []
+var _grime_active := false
 var _grime_frame_valid := false
 var _grime_world_frame := Transform3D.IDENTITY
 var _uploaded_grime := 0.0
@@ -64,15 +65,24 @@ func _exit_tree() -> void:
 			var binding: Dictionary = _authored_lenses[surface]
 			if _body_mesh.get_surface_override_material(surface) == binding.copy:
 				_body_mesh.set_surface_override_material(surface, binding.previous)
-	# Detach our overlays before their resources and the vehicle are released.
-	# This also avoids stale shader-parameter queries in Godot's dummy renderer.
-	for mesh in _shell_meshes:
-		if is_instance_valid(mesh) and _grime_materials.has(mesh.material_overlay):
+	_set_grime_active(false)
+
+
+## A transparent overlay still submits the mesh at zero alpha. Change bindings
+## only at the clean boundary, leaving unrelated overlays untouched.
+func _set_grime_active(active: bool) -> void:
+	if active == _grime_active:
+		return
+	_grime_active = active
+	var shell_count := _shell_meshes.size()
+	for i in _grime_materials.size():
+		var mesh: MeshInstance3D = _shell_meshes[i] if i < shell_count else _wheel_nodes[i - shell_count]
+		if not is_instance_valid(mesh):
+			continue
+		if active and mesh.material_overlay == null:
+			mesh.material_overlay = _grime_materials[i]
+		elif not active and mesh.material_overlay == _grime_materials[i]:
 			mesh.material_overlay = null
-	for wheel in _wheel_nodes:
-		if is_instance_valid(wheel) and wheel is MeshInstance3D \
-				and _grime_materials.has(wheel.material_overlay):
-			wheel.material_overlay = null
 
 
 ## Build all per-instance visuals once. `visual` is the read-only result from mt8_model.build().
@@ -131,7 +141,8 @@ func update_render(
 		return
 	var dt := clampf(simulation_elapsed_since_render, 0.0, 0.1) if is_finite(simulation_elapsed_since_render) else 0.0
 	_paused = paused
-	_sync_grime_frame()
+	if _grime_active:
+		_sync_grime_frame()
 	_update_lights(telemetry, last_controls, night_weight)
 	if paused:
 		for emitter in _emitters:
@@ -324,8 +335,7 @@ func _build_grime_overlay() -> bool:
 	# same vehicle-space bounds, so sharing within this vehicle is exact.
 	_grime_material = _make_grime_material(shader, shell_bounds, false, _full_shell_grime)
 	_grime_update_materials.append(_grime_material)
-	for shell_mesh in _shell_meshes:
-		shell_mesh.material_overlay = _grime_material
+	for _index in _shell_meshes.size():
 		_grime_materials.append(_grime_material)
 	for wheel_value in _wheel_nodes:
 		var wheel_mesh := wheel_value as MeshInstance3D
@@ -333,7 +343,6 @@ func _build_grime_overlay() -> bool:
 			return false
 		var wheel_bounds := _mesh_bounds_in_vehicle_space(wheel_mesh) if _full_shell_grime else wheel_mesh.get_aabb()
 		var wheel_material := _make_grime_material(shader, wheel_bounds, true, _full_shell_grime)
-		wheel_mesh.material_overlay = wheel_material
 		_grime_materials.append(wheel_material)
 		_grime_update_materials.append(wheel_material)
 	return true
@@ -390,6 +399,10 @@ func _sync_grime_amounts() -> void:
 			material.set_shader_parameter("wet_amount", _wet_amount)
 	_uploaded_grime = _grime_amount
 	_uploaded_wet = _wet_amount
+	var active := _grime_amount > 0.0 or _wet_amount > 0.0
+	if active and not _grime_active:
+		_sync_grime_frame()
+	_set_grime_active(active)
 
 
 func _build_dust_emitters() -> void:

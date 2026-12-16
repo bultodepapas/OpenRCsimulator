@@ -69,7 +69,7 @@ func _run() -> void:
 	check(prepared.get("particle_emitter_count", 0) == 4 and prepared.get("particle_budget_total", 999) == 96,
 		"dry dust has four fixed-budget contact emitters")
 	for mesh in shell_meshes:
-		check(mesh.material_overlay is ShaderMaterial, "authored body piece receives a grime overlay")
+		check(mesh.material_overlay == null, "clean authored body skips the transparent pass")
 		var source: Dictionary = source_materials[mesh]
 		check(mesh.mesh == source.mesh and mesh.material_override == source.override,
 			"overlay leaves authored body mesh and override untouched")
@@ -79,10 +79,14 @@ func _run() -> void:
 					"overlay leaves authored body source surface material untouched")
 	for corner in ["FL", "FR", "RL", "RR"]:
 		var wheel := visual.nodes.get(corner + "_WheelMesh") as MeshInstance3D
-		check(wheel != null and wheel.material_overlay is ShaderMaterial, corner + " tire receives grime overlay")
+		check(wheel != null and wheel.material_overlay == null, corner + " clean tire skips the transparent pass")
 	var road := Callable(self, "_sample_road")
 	effects.update_render(0.1, telemetry, {}, road, false, 0.0)
 	var first_run: Dictionary = effects.diagnostic_snapshot()
+	for mesh in shell_meshes:
+		check(mesh.material_overlay == effects._grime_material, "first dirt binds each authored body piece")
+	for wheel in effects._wheel_nodes:
+		check(effects._grime_materials.has(wheel.material_overlay), "first dirt binds each tire")
 	check(first_run.dust_active_wheels == 4, "dry gravel contact with speed and slip creates tire dust")
 	check(float(first_run.grime_amount) > 0.0, "dry tire travel accumulates body grime")
 	for material: ShaderMaterial in effects._grime_materials:
@@ -117,6 +121,9 @@ func _run() -> void:
 	check(telemetry == original_snapshot, "ground effects do not mutate accepted physics telemetry")
 	effects.clean_vehicle()
 	var clean := effects.diagnostic_snapshot()
+	check(shell_meshes.all(func(mesh: MeshInstance3D) -> bool: return mesh.material_overlay == null)
+		and effects._wheel_nodes.all(func(wheel: MeshInstance3D) -> bool: return wheel.material_overlay == null),
+		"garage clean removes shell and tire passes")
 	check(is_equal_approx(float(clean.grime_amount), 0.0) and is_equal_approx(float(clean.wet_amount), 0.0),
 		"garage clean clears render-side dirt and wet sheen")
 	check(clean.dust_active_wheels == 0, "garage clean clears tire particle buffers")
@@ -151,7 +158,14 @@ func _run() -> void:
 			"clean refreshes a moved ancestor frame and all shared uniforms")
 	world.position.z = 0.0
 	visual.root.transform = saved_transform
+	var foreign := StandardMaterial3D.new()
+	var protected_mesh: MeshInstance3D = other_effects._shell_meshes.front()
+	protected_mesh.material_overlay = foreign
+	other_effects.update_render(0.1, telemetry, {}, road, false, 0.0)
+	other_effects.clean_vehicle()
 	other_effects.free()
+	check(protected_mesh.material_overlay == foreign, "grime never replaces or clears another owner's overlay")
+	protected_mesh.material_overlay = null
 	other_visual.root.free()
 	effects.update_render(0.05, telemetry, {}, road, false, 0.0)
 	effects.reset()

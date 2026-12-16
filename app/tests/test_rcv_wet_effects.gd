@@ -267,6 +267,9 @@ func _run() -> void:
 		"accepted water submersion suppresses existing dust emitters")
 	check(float(effects.diagnostic_snapshot().wet_amount) > 0.0,
 		"water exposure raises the single grime overlay's wet sheen")
+	check(body.material_overlay == effects._grime_material
+		and wheels.all(func(wheel: MeshInstance3D) -> bool: return effects._grime_materials.has(wheel.material_overlay)),
+		"first wet frame installs body and tire overlays")
 	for overlay: ShaderMaterial in effects._grime_materials:
 		check(float(overlay.get_shader_parameter("wet_amount")) > 0.0,
 			"private body and tire overlays receive wetness without changing source materials")

@@ -77,18 +77,21 @@ func _run() -> void:
 		and (dust_quad.material as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL,
 		"particle vertex tint and opacity affect the dust material")
 	check(prepared.get("headlights_enabled", false), "two projected headlights prepared")
-	check(body.material_overlay is ShaderMaterial, "body grime uses an overlay above the source livery")
+	check(body.material_overlay == null, "clean body skips the transparent pass")
 	check(effects._headlight_lights.size() == 2, "headlights use two projected lights")
 	for wheel: MeshInstance3D in wheel_meshes:
-		check(wheel.material_overlay is ShaderMaterial, "tire grime uses a material overlay")
-		var wheel_overlay := wheel.material_overlay as ShaderMaterial
-		check(float(wheel_overlay.get_shader_parameter("dirt_band_bottom")) > wheel.get_aabb().end.y,
-			"tire grime band covers the full local mesh height")
+		check(wheel.material_overlay == null, "clean tire skips the transparent pass")
 	for light: SpotLight3D in effects._headlight_lights:
 		check(not light.shadow_enabled, "headlight shadows stay disabled")
 	var road := Callable(self, "_sample_road")
 	var telemetry := _telemetry(PackedByteArray([1, 1, 1, 1]), PackedFloat64Array([0.6, 0.6, 0.6, 0.6]), 6.0)
 	effects.update_render(1.0, telemetry, {"brake": 0.0, "reverse": false}, road, false, 0.0)
+	check(body.material_overlay is ShaderMaterial, "first dirt binds the body grime above the source livery")
+	for wheel: MeshInstance3D in wheel_meshes:
+		check(wheel.material_overlay is ShaderMaterial, "tire grime uses a material overlay")
+		var wheel_overlay := wheel.material_overlay as ShaderMaterial
+		check(float(wheel_overlay.get_shader_parameter("dirt_band_bottom")) > wheel.get_aabb().end.y,
+			"tire grime band covers the full local mesh height")
 	var dirty_run: Dictionary = effects.diagnostic_snapshot()
 	check(dirty_run.dust_active_wheels == 4, "grounded dirt tires emit dust")
 	check(float(dirty_run.grime_amount) > 0.0 and float(dirty_run.grime_amount) < 0.02, "grime accrual clamps render elapsed to 0.1 seconds")
@@ -203,7 +206,7 @@ func _run() -> void:
 	check(not reset_state.brake_lights and not reset_state.reverse_lights, "reset clears brake and reverse signals")
 	check(body.visible == body_visible_before, "reset preserves model visibility")
 	check(body.mesh == body_mesh_before and body.material_override == body_override_before, "body livery mesh and override remain unchanged")
-	check(is_equal_approx(float((body.material_overlay as ShaderMaterial).get_shader_parameter("dirt_amount")), 0.0), "reset clears body grime overlay")
+	check(body.material_overlay == null, "reset removes body grime overlay")
 	for surface in body.mesh.get_surface_count():
 		var source: Material = body_materials_before[surface]
 		if source.resource_name in ["MT8_Light_White", "MT8_Light_Amber"]:
@@ -214,7 +217,7 @@ func _run() -> void:
 	for i in 4:
 		check(wheel_meshes[i].mesh == wheel_meshes_before[i], "tire source mesh remains unchanged")
 		check(wheel_meshes[i].material_override == wheel_overrides_before[i], "tire livery override remains unchanged")
-		check(is_equal_approx(float((wheel_meshes[i].material_overlay as ShaderMaterial).get_shader_parameter("dirt_amount")), 0.0), "reset clears tire grime overlay")
+		check(wheel_meshes[i].material_overlay == null, "reset removes tire grime overlay")
 	check(FileAccess.get_sha256(MODEL_SOURCE) == model_hash_before, "bundled model source bytes remain unchanged")
 	check(FileAccess.get_sha256(SMOKE_SOURCE) == smoke_hash_before, "bundled smoke texture bytes remain unchanged")
 	if DisplayServer.get_name() != "headless":
