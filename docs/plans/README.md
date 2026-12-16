@@ -7,6 +7,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Work on | Open the relevant plan |
 | --- | --- |
 | A change shared by vehicles or desktop targets | [Consolidated work order, completed ports and next steps](one-engine.md#consolidated-work-order) |
+| The same physical mechanisms on every airplane | [Baseline, gaps per aircraft and adoption order](fixed-wing-physics-unification.md) |
 | Propulsion and stored energy | [Glow engines](RC_NITRO_ENGINE_REALISM_PLAN.md) · [Jet turbines](turbine-realism.md) · [Battery behavior](battery-realism.md) · [Fuel mass and balance](fuel-mass-balance.md) |
 | Control actuators | [Servo load, power and failure](servo-dynamics.md) · [Savox hardware and installations](savox-servos.md) |
 | Wind and light-aircraft handling | [Airfield wind, gusts, thermals and crosswind landing experiments](rc-airfield-wind.md) |

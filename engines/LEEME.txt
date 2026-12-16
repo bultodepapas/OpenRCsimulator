@@ -1,0 +1,27 @@
+GP123 V2 + Walbro WJ-71 | Ultra Stick | Escala real 1:1
+
+Archivo editable: GP123_Walbro_WJ71_R7_Escala_Real.blend
+Es el motor independiente R7 del proyecto Ultra Stick, no el motor escalado de una escena del avión.
+Conserva la geometría, materiales, controles originales y piezas separadas.
+Incluye motor, carburador, encendido, escapes y piezas internas. Hélice, cono y
+herrajes de instalación se conservan como referencias editables del archivo fuente.
+
+Escala verificada al abrir en Blender 5.3.0:
+- Sistema métrico, 1 unidad = 1 metro. Raíz Motor a escala 1 / 1 / 1.
+- Cara posterior de la brida a asiento del buje de la hélice: 157.50 mm; plano: 157,5 mm.
+- Extremo a extremo de las aletas de los cilindros, sin bujías: 253.50 mm; plano: 253,5 mm.
+- Patrón nominal de anclaje en el plano del fabricante: 70 x 80 mm entre centros.
+No se aplicó ningún factor de escala adicional: el R7 independiente ya coincide con las dos cotas comprobadas.
+Estas comprobaciones no certifican tolerancias de mecanizado ni el encaje en una bancada específica.
+
+Para integrarlo en otra escena, abre el .blend directamente o usa Archivo > Añadir
+y conserva las colecciones del motor, el detalle WJ-71 y los cortadores si quieres
+mantener los controles del modelo. Si importas a una escena con otra escala de unidad,
+vuelve a verificar una cota de referencia. No requiere bibliotecas ni imágenes externas.
+Conserva el original R7 byte por byte, con un nombre de entrega distinto.
+SHA-256 del .blend: ce4519cc92c8f79ff50539502f5cee8d6db907728515a574a3bf2b3ccde3efb0
+
+Plano Great Power, GP123 V2:
+https://www.gpengine.world/archive/product/item/GP123-Engine%202D%20Drawing.pdf
+Ficha oficial:
+https://www.gpengine.world/product/17/25

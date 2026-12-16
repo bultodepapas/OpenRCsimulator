@@ -17,6 +17,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [d1](d1/) | Early stall-model checks | [Flight repair history](../docs/research/flight-repair-implementation.md) |
 | [aircraft-data](aircraft-data/) | Data preparation, stall search and schema checks | [Aircraft validation](../docs/research/aircraft-validation/), [aircraft contract](../docs/AIRCRAFT_CONTRACT.md) |
 | [aircraft-standardization](aircraft-standardization/) | Model manifests, migration and conformance | [AS evidence](../docs/research/aircraft-standardization/README.md) |
+| [fixed-wing-unification](fixed-wing-unification/fleet_ledger.py) | Fleet ledger: optional laws per aircraft file, first-principles numbers and local-against-oracle lateral ratios | [Fleet audit](../docs/research/fixed-wing-unification/2026-12-16-fleet-audit.md), [FWU plan](../docs/plans/fixed-wing-physics-unification.md) |
 | [flight-dynamics](flight-dynamics/) | Elevator, climb/trim and power-step probes | [Flight-dynamics reports](../docs/research/flight-dynamics/) |
 | [flight-modes](flight-modes/) | Modal identification and response studies | [Validation tools](validation/README.md), [VAL evidence](../docs/research/validation/) |
 | [flight-robustness](flight-robustness/) | Pull-up, regime and reference-comparison experiments | [D8b-R2](../docs/research/flight-robustness/D8b-R2/README.md) |
