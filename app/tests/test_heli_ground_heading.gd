@@ -196,8 +196,9 @@ func _real_case(sign_value: float) -> void:
  var saved: Dictionary=session.checkpoint()
  check("candidate checkpoint identifies the law "+str(sign_value),saved.get("heading_memory_law")==Session.HEADING_MEMORY_LAW)
  var legacy: Dictionary=saved.duplicate(true)
- legacy.heading_memory_law="stopped-rotor-loaded-skid-tracking-v1"
- check("older heading law refuses atomically",not session.restore_checkpoint(legacy).ok and var_to_bytes(saved)==var_to_bytes(session.checkpoint()))
+ for law: String in ["stopped-rotor-loaded-skid-tracking-v1","loaded-skid-stopped-or-manual-yaw-v2"]:
+  legacy.heading_memory_law=law
+  check(law+" refuses atomically",not session.restore_checkpoint(legacy).ok and var_to_bytes(saved)==var_to_bytes(session.checkpoint()))
  _set_yaw(session,sign_value)
  for i: int in 24: session.sim.step()
  var endpoint: PackedByteArray=var_to_bytes([session.sim.state,session.sim.continuous,session.shaft_phase])

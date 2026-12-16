@@ -5,6 +5,7 @@
 extends SceneTree
 
 const Session := preload("res://sim/helicopter_flight_session.gd")
+const Field := preload("res://data/field_loader.gd")
 const Detector := preload("res://physics/rotorcraft/impact_detector.gd")
 const CollisionWorld := preload("res://scenery/collision_world.gd")
 const SceneryCollision := preload("res://sim/scenery_collision.gd")
@@ -52,6 +53,35 @@ func _session(world: Dictionary) -> Node:
 	return session
 
 
+func _supported_turn(point: PackedFloat64Array) -> void:
+	var session := Session.new()
+	session.physics_enabled = false
+	session.input_enabled = false
+	root.add_child(session)
+	_check("ground fixture starts", session.setup() and session.set_field(Field.load_from().field)
+		and session.set_start_choice("ground") and session.reset())
+	var start: PackedFloat64Array = session.sim.state.duplicate()
+	var offset := M.q_rotate(RB._att(start), point)
+	# The eastbound body hits the soft box before the end of its turn.
+	var world := _world(start[0] + offset[0], start[1] + offset[1] + 0.013,
+		start[2] + offset[2], "frangible_impulse")
+	_check("ground fixture installs soft obstacle", session.set_collision_world(world) and session.reset())
+	session.sim.state[RB.VEL] = 2.0
+	session.sim.state[RB.RATE + 2] = 0.5
+	session.sim.continuous[0] = 1.0
+	session.sim.aux[0] = 1.0 * 60.0 / TAU
+	session.commands.yaw = 1.0
+	session.sim.inputs[2] = 1.0
+	session.sim.step()
+	var body: PackedFloat64Array = session.sim.state
+	var heading := M.q_to_euler(M.q_normalized(RB._att(body)))[0]
+	_check("soft contact interrupts a rotating ground turn", session.sim.tick == 1 and session.is_flyable()
+		and body[RB.VEL] < 1.7 and body[1] < start[1] + 0.007, str([body, session.pause_reason, session.crash]))
+	_check("yaw memory follows the accepted contact pose", session.sim.continuous[4] == heading
+		and session.sim.continuous[5] == 0.0, str([session.sim.continuous[4], heading]))
+	session.free()
+
+
 func _run() -> void:
 	var probe_session := _session({})
 	var prepared: Dictionary = probe_session._impact_geometry
@@ -61,6 +91,7 @@ func _run() -> void:
 	if chosen.size() != 3:
 		_finish()
 		return
+	_supported_turn(chosen)
 	var start := PackedFloat64Array([5.0, 5.0, -10.0, 2.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	var n: float = start[0] + chosen[0] + 1.0 / 240.0
 	var e: float = start[1] + chosen[1]

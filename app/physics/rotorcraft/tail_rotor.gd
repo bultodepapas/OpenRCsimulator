@@ -56,6 +56,27 @@ static func evaluate(model: Dictionary, omega_main: float, main_vi: float,
 		collective, diagnostics, main_nominal_omega_rad_s)
 
 
+static func _startup_upper(model: Dictionary, nominal: float, speed: float) -> float:
+	return minf(0.20 * nominal, maxf(0.08 * nominal, speed / (LOW_RPM_BLEND_MU * model.tail_rotor_radius_m)))
+
+
+## Stationary, wake-free pad. The aircraft can pivot, so allow the full wind
+## vector to enter the tail disc plane. At fixed trim pitch, increasing mu
+## increases both blade drive and momentum thrust at a given inflow. The
+## largest trim CT is therefore at the lower join, with no normal component.
+static func has_startup_overlap(model: Dictionary, main_nominal: float, speed: float) -> bool:
+	if not _prepared(model) or not is_finite(main_nominal) or main_nominal <= 0.0 or not is_finite(speed) or speed < 0.0:
+		return false
+	var nominal: float = main_nominal * model.tail_to_main_speed_ratio
+	var tip: float = 0.5 * _startup_upper(model, nominal, speed) * model.tail_rotor_radius_m
+	if not is_finite(tip) or tip <= 0.0:
+		return false
+	var mu := speed / tip
+	var k: float = model.blade_lift_curve_slope_per_rad * model.solidity / 2.0
+	var trim := _trim(mu, k, 1.0 / 3.0 + mu * mu / 2.0, model.trim_collective_rad, model.wake_efficiency)
+	return trim.ok and trim.ct < model.thrust_coefficient_max
+
+
 # Internal stage entry after its immutable stage context was prepared.
 static func _evaluate_prepared(model: Dictionary, omega_main: float, main_vi: float,
 		cg_air_velocity: PackedFloat64Array, body_rates: PackedFloat64Array,
@@ -97,9 +118,7 @@ static func _evaluate_prepared(model: Dictionary, omega_main: float, main_vi: fl
 	var low_weight: float = 0.0
 	if main_nominal_omega_rad_s > 0.0:
 		var nominal_tail_omega: float = main_nominal_omega_rad_s * model.tail_to_main_speed_ratio
-		var startup_upper_omega: float = maxf(0.08 * nominal_tail_omega,
-			low_speed / (LOW_RPM_BLEND_MU * model.tail_rotor_radius_m))
-		startup_upper_omega = minf(0.20 * nominal_tail_omega, startup_upper_omega)
+		var startup_upper_omega := _startup_upper(model, nominal_tail_omega, low_speed)
 		var startup_lower_omega: float = 0.5 * startup_upper_omega
 		if omega <= startup_lower_omega:
 			low_weight = 1.0

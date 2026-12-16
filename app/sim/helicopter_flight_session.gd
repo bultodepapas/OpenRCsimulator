@@ -6,6 +6,7 @@ const Data = preload("res://physics/rotorcraft_data.gd")
 const ControllerProfile = preload("res://input/controller_profile.gd")
 const Flight = preload("res://physics/rotorcraft/flight_dynamics.gd")
 const MainRotor = preload("res://physics/rotorcraft/main_rotor.gd")
+const TailRotor = preload("res://physics/rotorcraft/tail_rotor.gd")
 const Electronics = preload("res://physics/rotorcraft/electronics.gd")
 const Hover = preload("res://physics/rotorcraft/trim.gd")
 const Skids = preload("res://physics/rotorcraft/skid_contact.gd")
@@ -102,7 +103,7 @@ var _stage_failure: String = ""
 var _stage_domain_diagnostics: Dictionary = {}
 var _fault_domain_diagnostics: Dictionary = {}
 ## Reconciliation changes accepted controller state and exact continuation.
-const HEADING_MEMORY_LAW: String = "loaded-skid-stopped-or-manual-yaw-v2"
+const HEADING_MEMORY_LAW: String = "accepted-skid-stopped-or-manual-yaw-v3"
 const DRY_CONTACT_LAW: String = "composed-lake-unsupported-water-disc-v1"
 const CONTACT_LAW: String = "composed-lake-unsupported-water-disc-v2"
 const CHECKPOINT_FORMAT: String = "openrc-helicopter-checkpoint v8"
@@ -312,22 +313,6 @@ func _step_with_heading_tracking(state: PackedFloat64Array,t: float,dt: float,f:
  if not endpoint is PackedFloat64Array or endpoint.size()!=state.size(): return result
  var body: PackedFloat64Array=endpoint.slice(0,RB.SIZE)
  if not Sim.state_is_valid(body): return result
- var manual_turn: bool=first[Flight.HEADING_REF]!=0.0 and endpoint[Flight.OMEGA]>0.0
- if (state[Flight.OMEGA]==0.0 or manual_turn) and aircraft.context.electronics_model.law==Electronics.TRAINER_LAW \
- and -body[2]<=aircraft.skids.reach_m+Terrain.max_height_validated(ground_surfaces):
-  var bristles: PackedFloat64Array=endpoint.slice(19) if endpoint.size()==27 else PackedFloat64Array()
-  var contact: Dictionary=Skids.evaluate(body,aircraft.skids,ground_surfaces,true,bristles,environment.lake)
-  if not contact.get("ok",false): return PackedFloat64Array()
-  var loaded: bool=false
-  for normal_force: float in contact.normal_forces_n:
-   if normal_force>0.0:
-    loaded=true
-    break
-  if loaded:
-   var attitude: PackedFloat64Array=M.q_normalized(body.slice(RB.ATT,RB.ATT+4))
-   endpoint[Flight.HEADING_REF]=M.q_to_euler(attitude)[0]
-   endpoint[Flight.YAW_INTEGRATOR]=0.0
-   result.state=endpoint
  var continuous: PackedFloat64Array=endpoint.slice(RB.SIZE)
  var omega:=PackedFloat64Array([continuous[0]*aircraft.context.main_model.rotation_sense,continuous[0]*aircraft.context.tail_model.tail_to_main_speed_ratio*aircraft.context.tail_model.rotation_sense])
  var phase: PackedFloat64Array=shaft_phase.duplicate()
@@ -346,9 +331,27 @@ func _step_with_heading_tracking(state: PackedFloat64Array,t: float,dt: float,f:
    _stage_failure="Helicopter scenery response refused: "+str(response.get("reason","invalid response"))
    return PackedFloat64Array()
   body=response.state
-  var responded: PackedFloat64Array=body.duplicate()
-  responded.append_array(continuous)
-  result.state=responded
+  endpoint=body.duplicate()
+  endpoint.append_array(continuous)
+ # Soft contact can replace both pose and velocity. Test support and capture
+ # heading on that final candidate before caching it for publication.
+ var manual_turn: bool=first[Flight.HEADING_REF]!=0.0 and endpoint[Flight.OMEGA]>0.0
+ if (state[Flight.OMEGA]==0.0 or manual_turn) and aircraft.context.electronics_model.law==Electronics.TRAINER_LAW \
+ and -body[2]<=aircraft.skids.reach_m+Terrain.max_height_validated(ground_surfaces):
+  var bristles: PackedFloat64Array=endpoint.slice(19) if endpoint.size()==27 else PackedFloat64Array()
+  var contact: Dictionary=Skids.evaluate(body,aircraft.skids,ground_surfaces,true,bristles,environment.lake)
+  if not contact.get("ok",false): return PackedFloat64Array()
+  var loaded: bool=false
+  for normal_force: float in contact.normal_forces_n:
+   if normal_force>0.0:
+    loaded=true
+    break
+  if loaded:
+   var attitude: PackedFloat64Array=M.q_normalized(body.slice(RB.ATT,RB.ATT+4))
+   endpoint[Flight.HEADING_REF]=M.q_to_euler(attitude)[0]
+   endpoint[Flight.YAW_INTEGRATOR]=0.0
+   continuous=endpoint.slice(RB.SIZE)
+ result.state=endpoint
  _pending_impact={tick=sim.tick+1,body=body.duplicate(),continuous=continuous.duplicate(),phase=phase.duplicate(),impact=detected.impact.duplicate(true)}
  return result
 
@@ -618,10 +621,13 @@ func _ground_spool_error(state: PackedFloat64Array) -> String:
  var config: Dictionary=weather_configuration()
  var peak: float=config.gust_delay_s+0.5*config.gust_duration_s
  for time_s: float in [0.0,peak]:
-  var hub: Dictionary=_rotor_domain_at_stage(state,_weather.sample(time_s))
+  var wind: PackedFloat64Array=_weather.sample(time_s)
+  var hub: Dictionary=_rotor_domain_at_stage(state,wind)
   if not hub.get("ok",false): return "Ground start refused. Cannot resolve main-rotor hub flow."
   if not MainRotor.has_startup_overlap(aircraft.context.main_model,hub.hub_air_velocity_body_frd_m_s):
    return "Ground start refused. At the stationary pad, %.3f m/s of hub crossflow can leave a gap in the main-rotor startup equations. Reduce wind or gust strength." % hub.hub_crossflow_m_s
+  if not TailRotor.has_startup_overlap(aircraft.context.tail_model,aircraft.context.main_model.omega_nominal_rad_s,M.norm(wind)):
+   return "Ground start refused. The tail-rotor trim model can saturate as the helicopter turns into the wind during spool-up. Reduce wind or gust strength."
  return ""
 
 

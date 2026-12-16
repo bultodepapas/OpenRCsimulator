@@ -3,6 +3,7 @@ extends SceneTree
 const Session = preload("res://sim/helicopter_flight_session.gd")
 const Field = preload("res://data/field_loader.gd")
 const Wind = preload("res://physics/wind_config.gd")
+const NativeStage = preload("res://sim/native_stage.gd")
 const Rotor = preload("res://physics/rotorcraft/main_rotor.gd")
 const RB = preload("res://physics/rigid_body.gd")
 const M = preload("res://physics/math3d.gd")
@@ -91,7 +92,8 @@ func _actual_gust() -> void:
 	weather.gust_duration_s = 12.0
 	weather.gust_period_s = 120.0
 	weather.gust_delay_s = 0.0
-	for mode: String in ["gdscript_reference", "native"]:
+	var reference_spool := PackedByteArray()
+	for mode: String in [NativeStage.BACKEND_REFERENCE, NativeStage.BACKEND_NATIVE]:
 		var current: Node = _session()
 		var prepared: bool = current.setup_stage_backend(mode) and current.setup() and current.set_field(Field.load_from().field) \
 			and current.set_start_choice("ground") and current.setup_weather(weather)
@@ -109,9 +111,39 @@ func _actual_gust() -> void:
 			and not current.reset() and current.start_error.contains("hub crossflow") and signals[0] == 0)
 		var milder := weather.duplicate()
 		milder.gust_mps = 3.0
+		check(mode + " tail can saturate after pivot despite main overlap", current.setup_weather(milder)
+			and not current.reset() and current.start_error.contains("tail-rotor trim") and signals[0] == 0)
+		milder.speed_mps = 12.0
 		milder.gust_up_mps = 8.0
+		check(mode + " axial gust can enter the tail disc", current.setup_weather(milder)
+			and not current.reset() and current.start_error.contains("tail-rotor trim") and signals[0] == 0)
+		milder.gust_up_mps = 0.0
 		check(mode + " milder gust permits fresh ground start", current.setup_weather(milder) and current.reset()
 			and current.is_flyable() and signals[0] == 1)
+		check(mode + " gust fixture releases hold", current.toggle_motor_arm() and current.set_drive_hold(false))
+		var initial_calls: int = current.stage_backend_status().native_stage_calls
+		var digest := HashingContext.new()
+		digest.start(HashingContext.HASH_SHA256)
+		for i: int in 3200:
+			current.sim.step()
+			if not current.is_flyable(): break
+			digest.update(_frame(current))
+		check(mode + " milder gust reaches governed speed", current.sim.tick == 3200 and current.is_flyable()
+			and current.power_phase() == "GOVERNED")
+		var tape := digest.finish()
+		var status: Dictionary = current.stage_backend_status()
+		if mode == NativeStage.BACKEND_REFERENCE:
+			check("reference spool uses the requested evaluator", status.identity == NativeStage.reference_identity())
+			reference_spool = tape
+		else:
+			if NativeStage.library_status().ok and NativeStage._mirrored_source_error().is_empty():
+				check("native evaluator ran throughout spool", status.identity.backend == NativeStage.BACKEND_NATIVE
+					and current._native_stage != null and current._native_stage.owns_stage(current)
+					and status.native_stage_calls - initial_calls >= 4 * 3200)
+			else:
+				check("explicit reference fallback", status.identity == NativeStage.reference_identity() and not status.reason.is_empty())
+			check("all accepted gust spool frames agree", tape == reference_spool)
+			print("Gust spool backend ", status, " SHA-256 ", tape.hex_encode())
 		current.free()
 
 	var session: Node = _session(HistoricalStart.new())

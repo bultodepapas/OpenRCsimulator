@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rotor = preload("res://physics/rotorcraft/main_rotor.gd")
+const Tail = preload("res://physics/rotorcraft/tail_rotor.gd")
 const Flight = preload("res://physics/rotorcraft/flight_dynamics.gd")
 const Data = preload("res://physics/rotorcraft_data.gd")
 const M = preload("res://physics/math3d.gd")
@@ -41,16 +42,33 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for fixture: Array in [
-		["xcell", "res://data/aircraft/xcell_60_research.json", 20.0],
-		["hx700 laboratory", "res://data/aircraft/hx700_electric_3d_experimental.json", 25.0],
+		["xcell", "res://data/aircraft/xcell_60_research.json", 20.0, 15.448772114685287],
+		["hx700 laboratory", "res://data/aircraft/hx700_electric_3d_experimental.json", 25.0, 19.896811895734864],
 	]:
 		var data: Dictionary = Data.load_file(fixture[1])
 		check(str(fixture[0]) + " data loads", data.ok)
 		if data.ok:
 			_exercise(str(fixture[0]), data.context.main_model, float(fixture[2]))
+			_tail_overlap(fixture[0], data.context, fixture[3])
 	_session_reporting()
 	print("HELI H02 rotor domain diagnostics: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+# Independent threshold from substituting CTmax into blade and momentum trim
+# and bisecting in mu. Both installations are at the capped lower endpoint.
+func _tail_overlap(name: String, context: Dictionary, limit: float) -> void:
+	var nominal: float = context.main_model.omega_nominal_rad_s
+	var tail: Dictionary = context.tail_model
+	var zero := M.v3(0.0, 0.0, 0.0)
+	for delta: float in [-0.001, 0.001]:
+		var speed := limit + delta
+		var trial := Tail.evaluate(tail, nominal * 0.1000001, 0.0, M.v3(speed, 0.0, 0.0), zero,
+			tail.trim_collective_rad, true, nominal)
+		check(name + " tail trim overlap predicts first blend " + str(delta),
+			Tail.has_startup_overlap(tail, nominal, speed) == (delta < 0.0) and trial.ok == (delta < 0.0))
+	check(name + " tail overlap input domain", Tail.has_startup_overlap(tail, nominal, 0.0)
+		and not Tail.has_startup_overlap(tail, nominal, NAN) and not Tail.has_startup_overlap(tail, 0.0, 1.0))
 
 
 func _exercise(name: String, model: Dictionary, high_crossflow: float) -> void:
