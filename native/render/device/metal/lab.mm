@@ -113,7 +113,7 @@ struct Window {
         [window setFrameOrigin:NSMakePoint(NSMidX(screen.frame)-window.frame.size.width/2,
                                            NSMidY(screen.frame)-window.frame.size.height/2)];
         if (pilot) {
-            window.title = @"OpenRC Stik | P start | Esc pause | R reset | Q quit";
+            window.title = [NSString stringWithUTF8String:pilot->title()];
             window.contentMinSize = rect.size;
             window.contentMaxSize = rect.size;
             window.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces |
@@ -142,8 +142,8 @@ struct Window {
                 const auto system = NSEventModifierFlagCommand|NSEventModifierFlagControl|NSEventModifierFlagOption;
                 if (!press || !(e.modifierFlags & system)) {
                     // macOS virtual key positions, independent of the character layout.
-                    constexpr unsigned codes[]{123,124,126,125,0,2,1,13,35,53,15,12,18,19,20,21};
-                    static_assert(std::size(codes)==Pilot::WideHigh+1);
+                    constexpr unsigned codes[]{123,124,126,125,0,2,1,13,35,53,15,12,18,19,20,21,23,22};
+                    static_assert(std::size(codes)==Pilot::Restore+1);
                     for (unsigned k=0; k<std::size(codes); ++k)
                         if (e.keyCode==codes[k] && !e.isARepeat) pilot->key(Pilot::Key(k),press);
                     continue;

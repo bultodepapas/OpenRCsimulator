@@ -34,7 +34,9 @@ int main(int argc,char** argv) try {
         throw std::runtime_error("missing initial pose");
     if (impact) {
         pilot.arm();
+        pilot.key(Pilot::Restore,true); // No checkpoint.
         pilot.key(Pilot::Start,true);
+        pilot.key(Pilot::Save,true); // No checkpoint edits while flying.
         pilot.key(Pilot::Up,true);
         auto awaitLine = [&](std::string_view header) {
             const auto deadline = std::chrono::steady_clock::now()+5s;
@@ -47,8 +49,24 @@ int main(int argc,char** argv) try {
             throw std::runtime_error("missing pilot impact or recovery");
         };
         awaitLine(articulated ? "\nSTIKDC 3 1 1 " : crossing ? "\nSTIKD9 3 1 1 " : breakup ? "\nSTIKD6 3 1 1 " : "\nSTIKX3 3 1 1 ");
-        pilot.key(Pilot::Reset,true);
-        awaitLine("\nSTIKW1 4 2 1 ");
+        if (articulated) {
+            awaitLine("\nSTIKVC 3 1 1 ");
+            pilot.key(Pilot::Pause,true);
+            pilot.key(Pilot::Save,true);
+            pilot.key(Pilot::Standard,true);
+            awaitLine("\nSTIKVC 6 1 1 ");
+            pilot.key(Pilot::Reset,true);
+            awaitLine("\nSTIKW1 7 2 1 ");
+            pilot.key(Pilot::Restore,true);
+            awaitLine("\nSTIKVC 8 2 2 ");
+            pilot.key(Pilot::Standard,true);
+            awaitLine("\nSTIKVC 9 2 2 ");
+            pilot.key(Pilot::Reset,true);
+            awaitLine("\nSTIKW1 10 3 1 ");
+        } else {
+            pilot.key(Pilot::Reset,true);
+            awaitLine("\nSTIKW1 4 2 1 ");
+        }
         pilot.key(Pilot::Quit,true);
         while (receive(500)) {}
         pilot.finish();

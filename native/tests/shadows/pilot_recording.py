@@ -65,8 +65,16 @@ def recorded(launcher, program, root, digest, policy, packet):
         result = subprocess.run(args,stdout=log,stderr=subprocess.PIPE,text=True,timeout=15)
     require(result.returncode==0, "pilot recording failed: "+result.stderr[-256:])
     observed = [line for line in output.read_text().splitlines() if line.startswith("STIK")]
+    articulated = policy=="articulated"
+    reset = "STIKW1 10 3 1 " if articulated else "STIKW1 4 2 1 "
     require(any(line.startswith(packet+" 3 ") for line in observed) and
-            observed[-1].startswith("STIKW1 4 2 1 "), "missing impact or reset")
+            observed[-1].startswith(reset), "missing impact or reset")
+    if articulated:
+        held,launch,restored,again = (line.split() for line in observed[-5:-1])
+        require(held[:4]==["STIKVC","6","1","1"] and launch[:4]==["STIKW1","7","2","1"] and
+                restored[:4]==["STIKVC","8","2","2"] and again[:4]==["STIKVC","9","2","2"] and
+                held[5]==restored[5] and held[6][0]=="s" and restored[6]=="r"+held[6][1:] and
+                restored[2:]==again[2:], "changed keyboard checkpoint or restored age")
     data = journal.read_bytes()
     count,op,tail = recover(program,digest,data,result.stderr)
     header = f"STIKJ2 {digest} nk-stage-rk4 standalone-cpp --final-east 1 keys-{policy} "

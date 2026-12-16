@@ -408,7 +408,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     uint32_t count = 0;
     if (feed && feed->controller().enabled()) {
         using lab::Pilot;
-        glfwSetWindowTitle(window.get(),"OpenRC Stik | P start | Esc pause | R reset | Q quit");
+        glfwSetWindowTitle(window.get(),feed->controller().title());
         glfwSetWindowUserPointer(window.get(),&feed->controller());
         glfwSetWindowFocusCallback(window.get(),[](GLFWwindow* w,int focused) {
             if (!focused) static_cast<Pilot*>(glfwGetWindowUserPointer(w))->key(Pilot::Pause,true);
@@ -417,8 +417,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (action==GLFW_REPEAT || (action==GLFW_PRESS && (mods & (GLFW_MOD_CONTROL|GLFW_MOD_ALT|GLFW_MOD_SUPER)))) return;
             constexpr int codes[]{GLFW_KEY_LEFT,GLFW_KEY_RIGHT,GLFW_KEY_UP,GLFW_KEY_DOWN,
                 GLFW_KEY_A,GLFW_KEY_D,GLFW_KEY_S,GLFW_KEY_W,GLFW_KEY_P,GLFW_KEY_ESCAPE,GLFW_KEY_R,GLFW_KEY_Q,
-                GLFW_KEY_1,GLFW_KEY_2,GLFW_KEY_3,GLFW_KEY_4};
-            static_assert(std::size(codes)==Pilot::WideHigh+1);
+                GLFW_KEY_1,GLFW_KEY_2,GLFW_KEY_3,GLFW_KEY_4,GLFW_KEY_5,GLFW_KEY_6};
+            static_assert(std::size(codes)==Pilot::Restore+1);
             for (unsigned k=0; k<std::size(codes); ++k)
                 if (key==codes[k]) static_cast<Pilot*>(glfwGetWindowUserPointer(w))->key(Pilot::Key(k),action==GLFW_PRESS);
         });

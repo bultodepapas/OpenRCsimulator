@@ -501,8 +501,8 @@ Append `-impact` to keep the [first wreck pose](#first-impact-transfer) or `-bre
 ```bash
 run=$(mktemp -d)
 shasum -a 256 "$bin/stik_stream" > "$run/producer.sha256"
-"$bin/shadow_lab" "$prefix/share/openrc/stik.asset" flight-low-north \
-  --pilot-east-breakup-trace="$bin/stik_stream" --journal="$run/flight" \
+"$bin/shadow_lab" "$prefix/share/openrc/stik.asset" flight-contact-mesh \
+  --pilot-east-articulated-trace="$bin/stik_stream" --journal="$run/flight" \
   >"$run/viewer.log" 2>"$run/owner.log"
 ```
 
@@ -512,7 +512,11 @@ Preserve the producer and its digest independently before launch. [Recovery](../
 
 Press P to start or resume with a fresh key set. Left/Right control roll, Up/Down pitch, A/D yaw and S/W throttle. Escape or losing focus pauses flight and clears the pressed set. Moving the title bar on Metal also pauses. The viewer brings an out-of-bounds window back onto the same screen. Release held keys before resuming. R resets to the initial pose and waits for P. After a terminal incident use R. Q exits. Use the [keyboard contract](../research/one-engine/stik/README.md#keyboard-input) for rates, centering and expiry.
 
-Join `pilot_input` to `input` in the rendered receipt, then the same submission to Metal presentation feedback. Commands can be superseded before display. A stale input channel ends the run. Discard logs marked `incomplete pilot telemetry`. The [isolated X11 test](tests/shadows/pilot.py) drives press, release, focus loss, resume, reset and exit after installation. It also interrupts a second installed viewer and checks the previously sealed flight prefix. Separate controls cover blocked telemetry, [idle event pumping](tests/shadows/pipe_pump.py) and startup failure. The [channel test](tests/shadows/pilot_channel.py) checks expiry while poses are blocked. These automated checks leave physical controls, pilot assessment and display latency open.
+With `-articulated`, press Escape during flight, then **5** to save the paused aircraft or moving wreck. Press **6** while paused or after R to return to that checkpoint. Press P to resume. Saving replaces the previous checkpoint for this session. Earlier transfer modes reset wheel and propeller phase on restore, so these keys are disabled there. A checkpoint is separate from the journal on disk.
+
+Join `pilot_input` to `input` in the rendered receipt, then the same submission to Metal presentation feedback. Commands can be superseded before display. A stale input channel ends the run. Discard logs marked `incomplete pilot telemetry`. The [isolated X11 test](tests/shadows/pilot.py) drives press, release, focus loss, resume, reset and exit after installation. A separate interrupted run checks the previously sealed flight prefix.
+
+16 December 2026 · VQ-04b-S11 · [Input digest](#regression-evidence) `21b032553f1d9befde31bd7f676df9b93d1a242cc4dbf6b542f573fe2f4a296b`. On Uranio the installed Vulkan test passed twice at 1080p. Its articulated session sends 24 commands, compares Xvfb images before reset and after restore, checks both depth passes on restore and verifies reuse during a hold. After resume the wreck moves at a fixed solver tick. Restoring a later intact flight advances the solver on resume. The Xvfb samples establish stable virtual images only. Separate controls cover blocked telemetry, [idle event pumping](tests/shadows/pipe_pump.py) and startup failure. The [channel test](tests/shadows/pilot_channel.py) checks expiry while poses are blocked. These automated checks leave physical controls, pilot assessment and display latency open.
 
 A pending frame that takes 350 ms without completing the display check pauses the pilot, even if the window continues to service events. Each retry belongs to the original frame. Once the picture returns, press P to resume. The [stall test](tests/shadows/pilot_hold.cpp) checks that a real producer stops sampling the held keys, rejects early starts and waits for a new key after recovery.
 
@@ -781,7 +785,7 @@ Run `ctest --test-dir "$build" -V -R '_moving_contact_mesh$'` on a device build 
 | Ángel · Metal 1920×1080 | 255–718 | 0–4 | 15/15 |
 | Ángela · Metal 2560×1600 | 457–1,377 | 1–4 | 47/47 |
 
-Ángela also repeated the [perspective test](#moving-stik-perspective). The 251 snapped disagreements at submission 11 fell to zero. The offscreen checks cover scripted recovery on a flat runway. Physical input, final wreck trajectories and observed display remain open.
+Across two selections (47 and 130, two shared fixtures), all 175 distinct CTests passed on Ángela. Ángela also repeated the [perspective test](#moving-stik-perspective). The 251 snapped disagreements at submission 11 fell to zero. The offscreen checks cover scripted recovery on a flat runway. Physical input, final wreck trajectories and observed display remain open.
 
 ### Club weather receipts
 

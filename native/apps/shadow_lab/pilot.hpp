@@ -19,13 +19,16 @@ namespace shadows::lab {
 // producer samples a complete key set at each tick, including after release.
 class Pilot {
 public:
-    enum Key { Left, Right, Up, Down, A, D, S, W, Start, Pause, Reset, Quit, Standard, Wide, High, WideHigh };
+    enum Key { Left, Right, Up, Down, A, D, S, W, Start, Pause, Reset, Quit, Standard, Wide, High, WideHigh, Save, Restore };
     Pilot() = default;
     Pilot(const Pilot&) = delete;
     Pilot& operator=(const Pilot&) = delete;
 private:
     unsigned mask = 0;
     bool flying = false, paused = false, failed = false, readyForKeys = false;
+    // Only articulated transfers retain propeller and wheel phase on
+    // restore. The checkpoint itself belongs to the producer across resets.
+    bool checkpoints = false, saved = false;
     std::uint64_t sequence = 0;
 
     using Clock = session::Clock;
@@ -96,10 +99,17 @@ public:
                 throw std::runtime_error("expected absolute path to a new pilot journal");
         }
         process.start(std::string(option.substr(equal+1)),profile,trace,transfer,journal);
+        checkpoints = transfer=="--articulated";
+        saved = false;
         deadline = Clock::now()+std::chrono::seconds(5);
         checkLog();
         std::cout << "pilot=sport P=start/resume arrows=roll/pitch A/D=yaw S/W=throttle "
-                     "Escape=pause 1/2/3/4=standard/wide/high/both while paused R=reset Q=quit" << std::endl;
+                     "Escape=pause 1/2/3/4=standard/wide/high/both while paused "
+                  << (checkpoints ? "5=save 6=restore " : "") << "R=reset Q=quit" << std::endl;
+    }
+    const char* title() const {
+        return checkpoints ? "OpenRC Stik | P start | Esc pause | 5 save | 6 restore | R reset | Q quit" :
+                             "OpenRC Stik | P start | Esc pause | R reset | Q quit";
     }
     void pollWindow(bool started = true) {
         if (!process.active()) return;
@@ -141,6 +151,17 @@ public:
                 flying = false;
                 paused = key==Pause;
                 send(key==Reset ? "reset" : "pause");
+            }
+            if (key==Save && checkpoints && paused) {
+                send("save");
+                saved = true;
+            }
+            // Reset leaves the producer idle and the saved state intact.
+            // A restore always enters pause with a fresh control set.
+            if (key==Restore && saved && !flying) {
+                send("restore");
+                paused = true;
+                mask = 0;
             }
             if (paused && key>=Standard && key<=WideHigh) {
                 constexpr const char* commands[]{"redraw","redraw wide","redraw high","redraw wide-high"};

@@ -17,6 +17,73 @@ from replay_trace import identity
 from window_pair import snapshot
 
 
+def checkpoint_flight(keys, observe, settled):
+    """Recover a moving wreck, then replace the checkpoint with a flying Stik."""
+    def field(row, name):
+        return int(re.search(rf" {name}=(\d+)",row)[1])
+
+    def capture(request):
+        # Observe a different view first. A stale queued image cannot
+        # establish the reference for a later return to standard width.
+        previous = settled()
+        keys("key","5","key","2")
+        observe(rf"^rendered=\d+ input={request} .* view_edit=wide ")
+        wide = settled(previous)
+        keys("key","1")
+        row = observe(rf"^rendered=\d+ input={request+1} ")
+        return row, settled(wide)
+
+    observe(r"^rendered=1 input=0 .* tick=0 ")
+    window = keys("search", "--name", "^OpenRC Stik")
+    require(window.isdecimal(), "missing or duplicate checkpoint window")
+    keys("windowfocus",window,"key","6","key","p","keydown","Up")
+    observe(r"^rendered=\d+ input=3 .* visual_frame=[1-9]\d* .*articulation=live floor=mesh")
+    keys("key","Escape","keyup","Up")
+    observe(r"^pilot_input=4 .* command=pause")
+    held, saved = capture(6)
+    keys("key","r")
+    observe(r"^rendered=\d+ input=8 run=2 branch=1 .* tick=0 ")
+    reset = settled(saved)
+    keys("key","6")
+    restored = observe(r"^rendered=\d+ input=9 run=2 branch=2 .* floor=mesh")
+    require(settled(reset)==saved, "keyboard restore changed the image")
+    keys("key","1")
+    again = observe(r"^rendered=\d+ input=10 run=2 branch=2 .* floor=mesh")
+    require(settled()==saved, "held redraw changed the restored image")
+
+    # Resume a terminal state. The solver must refuse fresh keys while
+    # the visual clock continues to advance.
+    keys("key","p")
+    moving = observe(r"^rendered=\d+ input=11 run=2 branch=2 .* floor=mesh")
+    require(field(again,"tick")==field(moving,"tick") and
+            field(again,"visual_frame")<field(moving,"visual_frame"),
+            "restored wreck froze or advanced the solver")
+
+    keys("key","r")
+    observe(r"^rendered=\d+ input=13 run=3 branch=1 .* tick=0 ")
+    require(settled()==reset, "wreck survived second reset")
+    keys("key","p")
+    observe(r"^rendered=\d+ input=15 run=3 .* tick=[1-9]")
+    # A valid checkpoint exists, but neither key may act during flight.
+    keys("key","5","key","6","key","Escape")
+    observe(r"^pilot_input=16 .* command=pause")
+    airborne, saved = capture(18)
+    keys("key","r")
+    observe(r"^rendered=\d+ input=20 run=4 branch=1 .* tick=0 ")
+    require(settled(saved)==reset, "inconsistent launch after intact flight")
+    keys("key","6")
+    intact = observe(r"^rendered=\d+ input=21 run=4 branch=2 .* tick=[1-9]")
+    require(settled(reset)==saved, "intact checkpoint changed the image")
+    keys("key","p")
+    resumed = observe(r"^rendered=\d+ input=23 run=4 branch=2 .* tick=[1-9]")
+    require(field(airborne,"tick")==field(intact,"tick")<field(resumed,"tick") and
+            all("roster=wreck" not in row for row in (airborne,intact,resumed)),
+            "intact restore or resume lost the saved flight")
+    keys("key","r")
+    observe(r"^rendered=\d+ input=24 run=5 branch=1 .* tick=0 ")
+    return held, restored, again
+
+
 def exercise(host, model, producer, xdo):
     # Xvfb chooses a free display. Never send key events to the caller's display.
     with subprocess.Popen(["Xvfb", "-displayfd", "1", "-nolisten", "tcp",
@@ -41,17 +108,29 @@ def exercise(host, model, producer, xdo):
                         return row
                 raise TimeoutError(pattern)
 
+            def drain(viewer,log,events):
+                for line in viewer.stdout:
+                    log.append(line)
+                    events.put(line)
+
+            def settled(previous=None):
+                # A queued Vulkan present is not yet a server image.
+                deadline = time.monotonic()+3
+                while time.monotonic()<deadline:
+                    time.sleep(.05)
+                    image = snapshot(host.parent/"Xvfb_screen0")
+                    time.sleep(.05)
+                    if image!=previous and image==snapshot(host.parent/"Xvfb_screen0"):
+                        return image
+                raise TimeoutError("held pilot window did not settle")
+
             digest = identity(producer)
             journal = host.parent/"window flight.journal"
             with subprocess.Popen([host, model, "flight-low-north", "--pilot-east-breakup-trace="+str(producer),
                                    "--journal="+str(journal)],
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   text=True, env=env) as viewer:
-                def drain():
-                    for line in viewer.stdout:
-                        log.append(line)
-                        events.put(line)
-                reader = threading.Thread(target=drain, daemon=True)
+                reader = threading.Thread(target=drain, args=(viewer,log,events), daemon=True)
                 reader.start()
                 try:
                     observe(r"^rendered=1 input=0 .* tick=0 ")
@@ -72,6 +151,8 @@ def exercise(host, model, producer, xdo):
                     observe(r"^rendered=\d+ input=8 ")
                     keys("key", "Escape")
                     observe(r"^pilot_input=9 .* command=pause")
+                    # The legacy breakup stream resets rotational phases.
+                    keys("key","5","key","6")
                     keys("key", "r")
                     observe(r"^rendered=\d+ input=10 run=2 branch=1 .* tick=0 ")
                     # Exercise a full held dive on the installed producer.
@@ -79,21 +160,11 @@ def exercise(host, model, producer, xdo):
                     observe(r"^rendered=\d+ input=13 run=2 .* roster=wreck .* severity=C[0-4] .* released=\d+")
                     keys("key", "Escape", "keyup", "Up")
                     observe(r"^pilot_input=14 .* command=pause")
-                    screen = host.parent/"Xvfb_screen0"
                     colors = []
                     for request, key in enumerate("12341", 15):
                         keys("key", key)
                         observe(rf"^rendered=\d+ input={request} run=2 .* roster=wreck ")
-                        # A queued Vulkan present is not yet a server image.
-                        deadline = time.monotonic()+3
-                        while time.monotonic()<deadline:
-                            time.sleep(.05)
-                            image = snapshot(screen)
-                            time.sleep(.05)
-                            if image==snapshot(screen) and (not colors or image!=colors[-1]):
-                                colors.append(image)
-                                break
-                        require(len(colors)==request-14, "held pilot window did not change")
+                        colors.append(settled(colors[-1] if colors else None))
                     require(colors[0]==colors[-1] and len(set(colors))==4, "stale pilot redraw")
                     keys("key", "r")
                     observe(r"^rendered=\d+ input=20 run=3 branch=1 .* tick=0 ")
@@ -144,6 +215,48 @@ def exercise(host, model, producer, xdo):
                     [f"13 refused 2 1 {r[8]} hull_contact" for r in stopped], "unmatched refusal")
             require("PASS " in text and "readback_bytes=0" in text and not re.search(
                 "FAIL |VUID-|SYNC-HAZARD|Validation Error", text), "invalid pilot window")
+
+            # A second installed flight uses articulated damage, mesh support
+            # and full-resolution runway projection. Save the moving wreck,
+            # reset, restore and hold. Compare actual private X server pixels.
+            checkpoint = host.parent/"checkpoint.journal"
+            events = queue.Queue()
+            log = []
+            with subprocess.Popen([host, model, "flight-contact-mesh", "--pilot-east-articulated-trace="+str(producer),
+                                   "--journal="+str(checkpoint)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True, env=env) as viewer:
+                reader = threading.Thread(target=drain, args=(viewer,log,events), daemon=True)
+                reader.start()
+                try:
+                    held, restored, again = checkpoint_flight(keys, observe, settled)
+                    keys("key","q")
+                    require(viewer.wait(timeout=10)==0, "checkpoint viewer failed to exit")
+                finally:
+                    if viewer.poll() is None:
+                        viewer.kill()
+                    reader.join(timeout=3)
+                    print("".join(log))
+            text = "".join(log)
+            history = outcomes(text)
+            require(recover(producer,digest,checkpoint.read_bytes(),text)==(len(history),int(history[-1][8]),0),
+                    "checkpoint journal mismatch")
+            require([row[4] for row in history if row[3]=="command"]==
+                    ["accepted","commit","commit","accepted","accepted","redraw","redraw","commit","commit","redraw",
+                     "accepted","hull_contact","commit","accepted","commit","accepted","accepted","redraw","redraw",
+                     "commit","commit","accepted","commit","commit"],
+                    "unexpected checkpoint decisions")
+            receipts = [dict(word.split("=") for word in row.split()) for row in (held,restored,again)]
+            for field in ("tick","visual_frame","released","scheduled","fragments"):
+                require(len({r[field] for r in receipts})==1, "checkpoint changed "+field)
+            draws = {r["submitted"]:r for r in (dict(word.split("=") for word in line.split())
+                     for line in log if line.startswith("submitted="))}
+            source = receipts[1]["rendered"]
+            fresh, reused = draws[source], draws[receipts[2]["rendered"]]
+            require(fresh["depth_source"]==reused["depth_source"]==source and
+                    int(fresh["ground_draws"])==int(fresh["caster_draws"])>0 and
+                    reused["ground_draws"]==reused["caster_draws"]=="0" and
+                    "PASS " in text and not re.search("FAIL |VUID-|SYNC-HAZARD|Validation Error", text),
+                    "stale depth after keyboard restore")
 
             # Interrupt the viewer while a held key is still being sampled.
             # Only use bytes that were already present before termination.
