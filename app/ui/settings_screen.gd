@@ -3,6 +3,7 @@
 extends CanvasLayer
 
 const Screen := preload("res://ui/screen.gd")
+const UiInput := preload("res://ui/ui_input.gd")
 const Widgets := preload("res://ui/widgets.gd")
 const ScreenTheme := preload("res://ui/ui_theme.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
@@ -184,6 +185,7 @@ var _volume_value: Label
 var _master_slider: HSlider
 var _master_value: Label
 var _test_sound_button: Button
+var _status_scroll: ScrollContainer
 var _status: Label
 var _language_status: Label
 var _language_retry: Button
@@ -756,7 +758,13 @@ func _build() -> void:
 	_status.name = "Status"
 	_status.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_layout_shell.add_child(_status)
+	_status.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_status_scroll = ScrollContainer.new()
+	_status_scroll.focus_mode = Control.FOCUS_NONE
+	_status_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_status_scroll.add_child(_status)
+	_layout_shell.add_child(_status_scroll)
+	_status.resized.connect(_fit_status)
 	_language_status = Widgets.label("", "SecondaryLabel", true)
 	_language_status.name = "LanguageSaveStatus"
 	_language_status.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -2054,13 +2062,15 @@ func _update_layout() -> void:
 	var transfer_category_focus := (compact_height and focus_on_category_button) \
 		or (not compact_height and focused == _category_picker)
 	var selected_category := clampi(_category_picker.selected, 0, _category_buttons.size() - 1)
-	var gutter := 16.0 if compact_height else 24.0
+	_fit_status()
+	var tight_spacing := ScreenTheme.text_scale >= 1.75 and _surface.size.y <= 720.0
+	var gutter := 16.0 if tight_spacing else 24.0
 	_layout_center.offset_left = gutter
 	_layout_center.offset_top = gutter
 	_layout_center.offset_right = -gutter
 	_layout_center.offset_bottom = -gutter
-	_layout_shell.add_theme_constant_override("separation", 4 if compact_height else 12)
-	if compact_height:
+	_layout_shell.add_theme_constant_override("separation", 4 if tight_spacing else 12)
+	if tight_spacing:
 		var panel_style := _surface.theme.get_stylebox("panel", "SettingsPanel").duplicate() as StyleBoxFlat
 		panel_style.content_margin_top = 12
 		panel_style.content_margin_bottom = 12
@@ -2307,9 +2317,38 @@ func _set_status(state: String, value := 0) -> void:
 	_refresh_status_text()
 
 
+func _fit_status() -> void:
+	# Long translations and large text must leave space for both the focused row and the actions.
+	_status_scroll.custom_minimum_size.y = minf(_status.size.y, floorf(_surface.size.y * 0.2))
+
+
+# Let a picker or a remapped UI action consume the input first, before Screen handles unused keys.
+func _shortcut_input(event: InputEvent) -> void:
+	if not _status_scroll.is_visible_in_tree() or not _status_scroll.get_v_scroll_bar().visible:
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused == null or not _surface.is_ancestor_of(focused) or (focused is OptionButton and focused.get_popup().visible):
+		return
+	var direction := 0
+	if event is InputEventKey and event.pressed:
+		if event.keycode == KEY_PAGEUP:
+			direction = -1
+		elif event.keycode == KEY_PAGEDOWN:
+			direction = 1
+	elif event is InputEventJoypadButton and event.pressed and event.device == UiInput.selected_gamepad_id():
+		if event.button_index == JOY_BUTTON_LEFT_SHOULDER:
+			direction = -1
+		elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			direction = 1
+	if direction != 0:
+		_status_scroll.scroll_vertical += direction * maxi(1, int(_status_scroll.size.y * 0.75))
+		get_viewport().set_input_as_handled()
+
+
 func _refresh_status_text() -> void:
 	if _status == null:
 		return
+	var previous := _status.text
 	match _status_state:
 		"trial", "save_error": _status.text = ""
 		"preparing_trial": _status.text = tr("Preparing display preview…")
@@ -2327,6 +2366,8 @@ func _refresh_status_text() -> void:
 		_status.text = (tr("Could not save settings (error %d).") % _save_error) + ("\n" + _status.text if not _status.text.is_empty() else "")
 	if _trial_deadline_msec > 0 and not _trial_waiting_for_draw:
 		_status.text += ("\n" if not _status.text.is_empty() else "") + tr("Keep the display test within %d seconds.") % _trial_remaining_seconds
+	if previous != _status.text:
+		_status_scroll.scroll_vertical = 0
 
 
 func _select_metadata(picker: OptionButton, value: Variant) -> void:

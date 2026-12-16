@@ -293,6 +293,28 @@ func _run() -> void:
 		"scrollbar=%s panel=%s close=%s keep=%s revert=%s" % [str(settings._scroll.get_v_scroll_bar().visible),
 		str(panel_rect), str(settings._close_button.get_global_rect()), str(settings._keep_button.get_global_rect()),
 		str(settings._revert_button.get_global_rect())])
+	test_viewport.size = Vector2i(1280, 720)
+	settings._rc_track_picker.grab_focus()
+	for frame in 4:
+		await process_frame
+	var display_area := Rect2(Vector2.ZERO, Vector2(test_viewport.size))
+	_check("720p at 200% keeps RC circuit and the footer visible with the full description",
+		settings._scroll.get_global_rect().encloses(settings._rc_track_picker.get_global_rect())
+		and display_area.encloses(settings._keep_button.get_global_rect())
+		and display_area.encloses(settings._close_button.get_global_rect())
+		and settings._status.text == settings._rc_track_picker.tooltip_text
+		and not settings._status.text.is_empty())
+	await _tap_key(test_viewport, KEY_PAGEDOWN)
+	_check("Page Down reads the description without leaving RC circuit",
+		settings._status_scroll.scroll_vertical > 0 and settings._rc_track_picker.has_focus())
+	UiInput.set_gamepad(15)
+	await _tap_joy(test_viewport, JOY_BUTTON_LEFT_SHOULDER, 14)
+	_check("an unselected gamepad cannot scroll Settings help", settings._status_scroll.scroll_vertical > 0)
+	await _tap_joy(test_viewport, JOY_BUTTON_LEFT_SHOULDER, 15)
+	_check("the selected gamepad can return to the start of the description",
+		settings._status_scroll.scroll_vertical == 0 and settings._rc_track_picker.has_focus())
+	UiInput.isolate_joypads()
+	test_viewport.size = Vector2i(1920, 1080)
 	settings._show_category(1)
 	await process_frame
 	settings._language_picker.grab_focus()
