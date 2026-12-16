@@ -5,7 +5,7 @@ import unittest
 
 import catalog
 from analysis import report
-from activity_evidence import _motion_receipt_valid
+from activity_evidence import _motion_receipt_valid, _verify_trajectory
 from runner import read_json, write_json
 from test_godtest import artifacts
 
@@ -48,6 +48,31 @@ def fixture(directory, scenario):
 
 
 class ActivityEvidenceTests(unittest.TestCase):
+    def test_ramp_requires_sampled_height_and_braking(self):
+        with tempfile.TemporaryDirectory() as work:
+            phase = dict(name="car_drive", start_tick=0, end_tick=3600, start_usec=0, end_usec=15000000,
+                         pilot=dict(phase_start_tick=0, phase_end_tick=3600, brake_ticks=240,
+                                    motion_ticks=3120, peak_speed_mps=4, forward_displacement_m=26,
+                                    maneuver=dict(id="bisonte-ramp", launch_tick=540, landing_tick=720,
+                                                  entry_tick=2520, stopped_ticks=60,
+                                                  launch_east_m=-4.5, landing_east_m=-3)))
+            path = Path(work) / "trajectory.csv"
+            rows = ["wall_usec,cycle,phase,tick,sim_s,north_m,east_m,down_m,paused,crashed"]
+            for tick in range(0, 3601, 24):
+                n = 39 + min(6.5, max(0, (tick - 2520) * 6.5 / 840))
+                e = -9 + min(26, tick/120)
+                down = -0.9 if 480 < tick < 720 else -0.2
+                rows.append(f"{tick*1000000//240},0,car_drive,{tick},{tick/240},{n},{e},{down},0,0")
+            def check(data):
+                path.write_text(data, encoding="utf-8")
+                _verify_trajectory(path, {(0, "car_drive"): phase}, [0]*6 + [2**-.5, 0, 0, 2**-.5] + [0]*3)
+            data = "\n".join(rows)
+            check(data)
+            with self.assertRaisesRegex(ValueError, "airtime"):
+                check(data.replace(",-0.9,", ",-0.2,"))
+            with self.assertRaisesRegex(ValueError, "samples during stop"):
+                check("\n".join(rows[:-2]))
+
     def test_dynamic_profiles_cannot_claim_straight_controls(self):
         with tempfile.TemporaryDirectory() as work:
             for scenario in catalog.MANEUVERS:
@@ -66,7 +91,7 @@ class ActivityEvidenceTests(unittest.TestCase):
                     route["abeam_tick"] = 400
                 phase["pilot"]["maneuver"] = route
                 self.assertTrue(_motion_receipt_valid(phase, manifest))
-                for key, bad in ([("settled", False), ("landing_tick", 105), ("launch_east_m", 1)] if car
+                for key, bad in ([("settled", False), ("stopped_ticks", 99), ("landing_tick", 105), ("launch_east_m", 1)] if car
                                  else [("abeam_tick", 20)]) + [("steer_ticks", 0)]:
                     old = route[key]
                     route[key] = bad

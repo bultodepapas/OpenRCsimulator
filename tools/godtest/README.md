@@ -150,7 +150,7 @@ The ramp cases count consecutive ticks with tires and hull clear, wait for uprig
 support and require at least 0.25 s stopped at or below 0.30 m/s. The brief reports the
 airborne interval, requested full throttle duration and damage. A disabled car fails.
 The blimp must stay within 50 m of the pilot and above 3 m datum clearance. Its path must
-show eastward travel, southward displacement and a return west. Inspect `pilot.maneuver` in
+show eastward travel, southward displacement and a return west to within 12 m of the pilot. Inspect `pilot.maneuver` in
 the activity phase for the event ticks.
 
 The car and airship scenarios require at least 0.5 m forward travel and

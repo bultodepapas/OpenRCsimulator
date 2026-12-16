@@ -930,6 +930,8 @@ def compare(baseline: Path, candidate: Path, phase_name: str | None = None) -> d
     reasons = []
     for role, result in zip(("baseline", "candidate"), reports):
         if result["data"] != "valid": reasons.append(f"{role}: ineligible artifacts")
+        if result.get("club", {}).get("visual") == "review_required":
+            reasons.append(f"{role}: synchronous club captures preclude timing comparisons")
         if not result["rendered"]: reasons.append(f"{role}: rendered performance not established")
         if not phase_name and result["coverage"] != "complete": reasons.append(f"{role}: incomplete coverage")
     ignored = {"output_dir", "isolated_user_dir", "isolated_project_name"}

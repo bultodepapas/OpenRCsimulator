@@ -76,7 +76,9 @@ def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
                     or not ticks[1] < route["launch_tick"] <= route["landing_tick"] - 20 < route["entry_tick"] < ticks[2]
                     or not route["landing_tick"] + 120 <= route["entry_tick"]
                     or not -5 <= route["launch_east_m"] < -2 or route["landing_east_m"] <= route["launch_east_m"]
-                    or route.get("settled") is not True or route["stopped_ticks"] < 60
+                    or route.get("settled") is not True or type(pilot.get("brake_ticks")) is not int
+                    or not 60 <= route["stopped_ticks"] <= pilot["brake_ticks"]
+                    or route["entry_tick"] >= ticks[2] - pilot["brake_ticks"]
                     or not 0 <= route["full_ticks"] <= route["launch_tick"] - ticks[1]
                     or (manifest["id"] == "bisonte-ramp-full" and route["full_ticks"] != route["launch_tick"] - ticks[1])):
                 return False
@@ -135,10 +137,16 @@ def _verify_motion_window(phase: dict, samples: list, heading: float) -> None:
         if route["id"] == "blimp-turn":
             _, an, ae = nearest(route["abeam_tick"])
             if (abs(ee - first[2] - 10) > 1 or an > first[1] - 9 or ae < ee + 5
-                    or last[1] > first[1] - 9 or last[2] > first[2] + 5
+                    or last[1] > first[1] - 9 or last[2] > first[2] + 5 or math.hypot(*last[1:]) > 12.5
                     or any(math.hypot(n, e) > 50 for _, n, e in samples)):
                 raise ValueError("trajectory lacks a local blimp turn and return")
         else:
+            stopped = [p for p in samples if p[0] >= end - route["stopped_ticks"] + 1]
+            if len(stopped) < 2:
+                raise ValueError("insufficient trajectory samples during stop")
+            for (t, n, e), (t1, n1, e1) in zip(stopped, stopped[1:]):
+                if math.hypot(n1 - n, e1 - e) * 240 > .31 * (t1 - t):
+                    raise ValueError("sampled movement contradicts the sustained stop")
             if (abs(ee - 12) > 1 or en > 41 or last[1] < 45 or last[2] < 15
                     or any(abs(nearest(route[leg + "_tick"])[2] - route[leg + "_east_m"]) > 1
                            for leg in ("launch", "landing"))):
@@ -150,6 +158,7 @@ def _verify_motion_window(phase: dict, samples: list, heading: float) -> None:
 def _verify_trajectory(path: Path, phases: dict, state: list) -> None:
     """Corroborate per-tick pilot receipts with the driver's independently sampled positions."""
     samples = {key: [] for key in phases}
+    jump_heights = {}
     last = {}
     if not isinstance(state, list) or len(state) != 13:
         raise ValueError("missing initial rigid body for forward direction")
@@ -178,6 +187,10 @@ def _verify_trajectory(path: Path, phases: dict, state: list) -> None:
                     or not all(math.isfinite(v) for v in (north, east, down))
                     or not math.isclose(float(row["sim_s"]), tick / 240, abs_tol=1e-5)):
                 raise ValueError(f"{key}: invalid accepted trajectory sample")
+            route = phase["pilot"].get("maneuver", {})
+            if (route.get("id") in ("bisonte-ramp", "bisonte-ramp-full")
+                    and route["launch_tick"] <= tick < route["landing_tick"] and -5 <= east <= 1):
+                jump_heights[key] = max(jump_heights.get(key, 0), -down)
             point = (tick, north, east)
             if key in last and (tick < last[key][0] or when < last[key][1]):
                 raise ValueError(f"{key}: trajectory clock regressed")
@@ -190,6 +203,10 @@ def _verify_trajectory(path: Path, phases: dict, state: list) -> None:
     for key, phase in phases.items():
         try:
             _verify_motion_window(phase, samples[key], heading)
+            # The stock tabletop is 0.48 m high on the 0.035 m pad. Require an
+            # independent datum sample well above the deck during tire/hull separation.
+            if phase["name"] == "car_drive" and "maneuver" in phase["pilot"] and jump_heights.get(key, 0) < .78:
+                raise ValueError("trajectory does not corroborate tabletop airtime")
         except ValueError as error:
             raise ValueError(f"{key}: {error}") from error
 

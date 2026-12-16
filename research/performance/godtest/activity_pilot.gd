@@ -247,8 +247,11 @@ func _blimp_turn(tick: int, state: PackedFloat64Array, euler: PackedFloat64Array
 	if entry >= 0 and state[0] < origin[0] - 10.0 and velocity[1] < -0.5:
 		if abeam < 0: abeam = tick
 		if forward_m < 8.0: throttle = 0.15
-		if forward_m < 4.0 and motion_ticks >= required_ticks and steer_ticks > 60:
-			done = true
+		if forward_m < 4.0:
+			if forward_m < MIN_FORWARD_M or state[0] ** 2 + state[1] ** 2 > 12.0 ** 2:
+				reason = "blimp missed the return gate near the pilot"
+			elif motion_ticks >= required_ticks and steer_ticks > 60:
+				done = true
 
 
 func observe() -> Dictionary:
