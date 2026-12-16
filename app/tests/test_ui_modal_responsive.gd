@@ -155,6 +155,17 @@ func workshop_dpad(button: JoyButton) -> void:
 		vp.push_input(event)
 	await settle()
 
+func _short_label_fits(scroll: ScrollContainer) -> bool:
+	# Settings help grows from one line to a scrolling description. A short
+	# label needs its full text height, including after a change of language.
+	if scroll.get_child_count() != 1 or scroll.size.y <= 0 or scroll.get_v_scroll_bar().visible:
+		return false
+	var label := scroll.get_child(0) as Label
+	return label != null and label.is_visible_in_tree() and not label.text.is_empty() \
+		and label.get_combined_minimum_size().y <= scroll.size.y \
+		and scroll.get_global_rect().encloses(label.get_global_rect())
+
+
 func walk(node: Node, bounds: Rect2, issues: Array, in_scroll := false) -> void:
 	if node is Control and not node.is_visible_in_tree(): return
 	if node is Control and not (node is ScrollBar):
@@ -165,6 +176,7 @@ func walk(node: Node, bounds: Rect2, issues: Array, in_scroll := false) -> void:
 			for content in node.get_children():
 				if content is Control and not content is ScrollBar and content.size.x > node.size.x + 1:
 					issues.append({"wide_scroll_content":str(node.get_path()),"width":content.size.x,"scroll_width":node.size.x})
-			if node.size.y < 60: issues.append({"collapsed_scroll":str(node.get_path()),"height":node.size.y})
+			if node.size.y < 60 and not _short_label_fits(node):
+				issues.append({"collapsed_scroll":str(node.get_path()),"height":node.size.y})
 			in_scroll = true
 	for child in node.get_children(): walk(child,bounds,issues,in_scroll)
