@@ -18,6 +18,7 @@ struct Fixture {
         float lightX{}, lightY{}, center{}, width{}, slope{};
         // Pilot station expressed in the final, possibly rescaled map frame.
         float distance{}, north{}, east{}, down{}, horizontal{};
+        bool detail{};
         bool operator==(const Camera&) const = default;
     } camera; // Final flight view, resolved after ownership and map scale.
     float altitude = 0; // Positive for a CG-relative airborne view above a flat receiver.

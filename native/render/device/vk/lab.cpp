@@ -227,7 +227,7 @@ struct MeshBatch {
 
 uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layout, const Frame &frame, Draw draw,
             ImageView zBuffer, const std::vector<ImageView> &outputs, Pass pass = Pass::Eye, const MeshBatch *batch = nullptr,
-            const std::vector<stik::Surface>* groundRanges = nullptr) {
+            const std::vector<stik::Surface>* casterRanges = nullptr) {
     const bool lightPass = pass != Pass::Eye;
     RenderingAttachmentInfo z(zBuffer, ImageLayout::eDepthStencilAttachmentOptimal, {}, {}, {},
                               AttachmentLoadOp::eClear, AttachmentStoreOp::eStore, ClearDepthStencilValue(1, 0));
@@ -245,7 +245,7 @@ uint32_t render(CommandBuffer cmd, Pipeline pipelineHandle, PipelineLayout layou
         cmd.bindIndexBuffer(*batch->buffer, batch->offset, IndexType::eUint32);
         cmd.pushConstants(layout, stages, 0, sizeof(draw), &draw);
         unsigned issued = 0;
-        for (auto range : groundRanges ? *groundRanges : batch->ranges) {
+        for (auto range : casterRanges ? *casterRanges : batch->ranges) {
             if (batch->withdrawn) break;
             if (lightPass && !selected(range,draw,pass==Pass::Actor)) continue;
             maskRoof(range,draw,!lightPass);
@@ -697,7 +697,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 projection.gear=&gearAudit;
             }
             if (tailFlight) projection.omitRudder = view==1;
-            const auto* controls = gear && view ? &gearAudit.ranges : nullptr;
+            const auto* controls = gear && view && ground ? &gearAudit.ranges : nullptr;
+            const auto* stationCut = gear && view && projection.station ? &gearAudit.ranges : nullptr;
             const bool staleHinge = fault=="stale-hinge" && pass==1 && !projection.omitRudder;
             if (projection.omitRudder || staleHinge) {
                 tail.prepare(*model,i,staleHinge);
@@ -727,7 +728,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                                          (staleDepth && pass==Pass::Actor);
                     const auto* lightMesh = control ? &controlLight : model ? &mesh : nullptr;
                     const auto count = render(cmd, pipe, *layout, casters, trial.draw, *target.view, {}, pass, lightMesh,
-                                              pass==Pass::Ground ? controls : nullptr);
+                                              pass==Pass::Ground ? controls : stationCut);
                     transition(cmd, *target.image, depthAspect, ImageLayout::eDepthStencilAttachmentOptimal,
                                ImageLayout::eDepthStencilReadOnlyOptimal,
                                PipelineStageFlagBits::eEarlyFragmentTests | PipelineStageFlagBits::eLateFragmentTests,
@@ -752,7 +753,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             attachment(cmd, color, false);
             const unsigned required=mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
             if (!direct && !(model && off) && (actorDraws != (controls ? controls->size() : paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
-                worldDraws + actorDraws != (controls ? required+controls->size() : (cascade || ground) ? 2*required : required)))
+                worldDraws + actorDraws != (stationCut ? stationCut->size() : controls ? required+controls->size() : (cascade || ground) ? 2*required : required)))
                 throw std::runtime_error("missing or duplicate caster draw");
             std::vector<ImageView> targets{*output.views[id]};
             if (!direct) targets.insert(targets.end(),{*record.view,*diagnostics.view});
@@ -925,7 +926,8 @@ static int execute(int argc, char **argv) try {
                         option=="--audit" ? FlightOutput::audit : FlightOutput::checked;
     if (flightMode(mode) && (argc == 3 || (argc == 4 && (!output.empty() || flight!=FlightOutput::checked)) ||
                              (argc == 5 && pilot && *argv[4]))) {
-        if ((flight==FlightOutput::gear || flight==FlightOutput::tail) && !groundPass(mode)) return 2;
+        if (flight==FlightOutput::gear && !gearPass(mode)) return 2;
+        if (flight==FlightOutput::tail && !groundPass(mode)) return 2;
         const bool coalesce = flight==FlightOutput::present || flight==FlightOutput::colorOnly;
         stik::FlightPipe feed(argv[1],mode.ends_with("-north"),coalesce,!unshadowedFlight(mode),
                               mode!="flight-launch",stik::flightSupport(mode),mode);
@@ -968,7 +970,7 @@ static int execute(int argc, char **argv) try {
         std::cerr << "usage: shadow_lab TAPE horizon [--fault=shading|centre|tangent]\n";
         std::cerr << "usage: shadow_lab STIK_FILE flight|flight-north|flight-off|flight-off-north|flight-mesh|flight-contact-mesh|flight-off-mesh|flight-low-mesh-north [--present|--frames=DIR|--color-only|--audit|--audit-direct]\n";
         std::cerr << "usage: shadow_lab STIK_FILE flight-contact-north --audit-tail|--audit-tail-stale\n";
-        std::cerr << "usage: shadow_lab STIK_FILE flight-contact-side|flight-contact-side-north --audit-gear[=DIR]\n";
+        std::cerr << "usage: shadow_lab STIK_FILE flight-contact-side|flight-contact-side-north|flight-station-north|flight-station-detail-north --audit-gear[=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE tail [--fault=stale-hinge or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE self [--fault=no-self or --frames=DIR]\n";
         std::cerr << "usage: shadow_lab STIK_FILE sided [--fault=reverse|reverse-depth or --frames=DIR]\n";

@@ -404,7 +404,7 @@ struct Host {
 
     unsigned draw(id<MTLCommandBuffer> commands, const Frame& frame, Draw params,
                   id<MTLTexture> target, id<MTLTexture> display, bool actor=false, const Mesh* control=nullptr,
-                  const std::vector<stik::Surface>* groundRanges=nullptr) {
+                  const std::vector<stik::Surface>* casterRanges=nullptr) {
         auto pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.depthAttachment.texture = target;
         pass.depthAttachment.loadAction = MTLLoadActionClear;
@@ -441,7 +441,7 @@ struct Host {
             [encoder setVertexBytes:&params length:sizeof(params) atIndex:0];
             if (display) [encoder setFragmentBytes:&params length:sizeof(params) atIndex:0];
             [encoder setFrontFacingWinding:MTLWindingClockwise];
-            for (auto range : groundRanges ? *groundRanges : batch.ranges) {
+            for (auto range : casterRanges ? *casterRanges : batch.ranges) {
                 if (batch.withdrawn) break;
                 if (!display && !selected(range,params,actor)) continue;
                 maskRoof(range,params,display);
@@ -509,7 +509,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
          const std::filesystem::path& directory, bool direct, bool overlap, bool audit, std::string_view pilot,
          bool recover, std::string_view recording, Samples capture, bool gear, bool tailFlight) {
     const bool airborne = flightMode(mode);
-    require(!(gear || tailFlight) || (airborne && groundPass(mode)),"part audit requires runway projection");
+    require(!gear || gearPass(mode),"expected gear flight");
+    require(!tailFlight || (airborne && groundPass(mode)),"tail audit requires runway projection");
     require(!audit || ((airborne || capture.audit()) && !visible),"color audit requires offscreen output");
     require(!direct || airborne || capture.direct(),"direct output requires flight or shelter sampling");
     const bool horizon = mode == "horizon";
@@ -649,7 +650,8 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 projection.gear=&gearAudit;
             }
             if (tailFlight) projection.omitRudder = view==1;
-            const auto* controls = gear && view ? &gearAudit.ranges : nullptr;
+            const auto* controls = gear && view && ground ? &gearAudit.ranges : nullptr;
+            const auto* stationCut = gear && view && projection.station ? &gearAudit.ranges : nullptr;
             const bool staleHinge = fault=="stale-hinge" && pass==1 && !projection.omitRudder;
             if (projection.omitRudder || staleHinge) {
                 tail.prepare(*model,i,staleHinge);
@@ -669,14 +671,14 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                 require(commands != nil,"missing command buffer");
                 if (!off && (!feed || !feed->retainsDepth())) {
                     worldDraws = host.draw(commands,casters,trial.draw,fault=="swap" ? host.inset : host.map,nil,false,
-                                           projection.omitRudder || staleHinge ? &controlLight : nullptr);
+                                           projection.omitRudder || staleHinge ? &controlLight : nullptr,stationCut);
                     if (actor) actorDraws = host.draw(commands,frame,trial.draw,fault=="swap" ? host.map : host.inset,nil,true,
                                                       staleDepth ? &controlLight : nullptr,controls);
                     if (fault == "omit") trial.draw.inset[2] = 0;
                 }
                 required=host.mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,unsigned(host.mesh.ranges.size())) : off ? 0u : i==12 || i==13 ? 2u : 4u;
                 require(direct || (model && off) || (actorDraws == (controls ? controls->size() : paired ? required-1 : (cascade || ground) ? required : actor ? 2u : 0u) &&
-                        worldDraws+actorDraws == (controls ? required+controls->size() : (cascade || ground) ? 2*required : required)),
+                        worldDraws+actorDraws == (stationCut ? stationCut->size() : controls ? required+controls->size() : (cascade || ground) ? 2*required : required)),
                         "missing or duplicate caster draw");
                 if (dark) trial.draw.flags[2] = 1;
                 if (probe && stamp==1) {

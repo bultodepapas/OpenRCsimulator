@@ -8,8 +8,12 @@ import subprocess
 import sys
 
 from flight import require
+from gear_flight import PARTS, STRIDE, grouped
 from view_edit import trace
 from window_pair import check_offscreen, flight_adapter, run_offscreen
+
+
+TOUCH = {"east": (2160, 2163, 2209), "west": (2166, 2163, 2211)}
 
 
 def approach(producer, heading, tape, dense=False):
@@ -25,7 +29,7 @@ def approach(producer, heading, tape, dense=False):
                                     text=True, timeout=30).splitlines(True)
     require(len(lines) == 3303 and lines[3301] == "STIKR1 3302 1 1 3301 3300\n" and
             lines[3302].startswith("STIKW1 3303 2 1 "), "missing Club pause or reset")
-    first = (2160, 2163, 2209) if heading == "east" else (2166, 2163, 2211)
+    first = TOUCH[heading]
     for tick, line in enumerate(lines[:3301]):
         items = line.split()
         require(items[:6] == f"STIKW1 {tick} 1 1 {tick+1} {tick}".split() and
@@ -118,7 +122,67 @@ def continuous(producer, host, asset, device, tape):
         print(f"PASS {heading} 826 station pairs plus hold and reset, offscreen only")
 
 
+def gear(producer, host, asset, device, tape):
+    adapters = set()
+    for heading, ticks in TOUCH.items():
+        rows = {int(row.split()[1]): row for row in approach(producer, heading, tape)
+                if row.startswith("STIKW1 ") and int(row.split()[1]) in (0, *ticks)}
+        require(len(rows) == 4, "missing first compression")
+        base = None
+        for mode in (MODES[0], "flight-station-detail-north"):
+            adapter, checks, _, _, _ = grouped(host, asset, device, mode, rows)
+            adapters.add(adapter)
+            if base is None:
+                base = checks
+            else:
+                require(all(abs(float(a["target_width"])-8*float(b["target_width"])) < .002 and
+                            a["distance_m"] == b["distance_m"] for a, b in zip(base, checks)),
+                        "moved magnified station")
+            for i, tick in enumerate(rows):
+                full = checks[i*STRIDE]
+                require(full["world_draws"] == "5", "missing intact map")
+                for j, part in enumerate(PARTS, 1):
+                    row = checks[i*STRIDE+j]
+                    require(row["eye_px"] == full["eye_px"], "station gear identity changed")
+                    ref, diff, hit, extra, hidden, isolated = (float(row["area_"+key]) for key in
+                        ("reference", "disagreement", "recovered", "extra", "hidden", "isolated"))
+                    change = float(full["runway_loss"])-float(row["runway_loss"])
+                    # Totals are printed at six significant digits.
+                    require(0 <= hit <= ref <= isolated and 0 <= hidden <= ref and extra >= 0 and diff >= 0
+                            and abs(change-hit-extra) < .00002*max(1, float(full["runway_loss"]))
+                            and (int(row["changed_px"]) > 0) == (hit+extra > 0), "unaccounted station change")
+                    recovered, expected = map(int, row["area_mask"].split("/"))
+                    require(0 <= recovered <= expected, "invalid gear mask")
+                    if tick == 0 and mode != MODES[0]:
+                        require(row["area_crop"] == "0,0,0,0" and not isolated, "expected airborne crop outside detail")
+                        continue
+                    require(row["area_crop"] != "0,0,0,0", "lost contact crop")
+                    disputed = int(row["area_ambiguous"])
+                    if not isolated:
+                        status = "unobserved"
+                    elif not ref:
+                        status = "occluded"
+                    elif diff > .1*ref or disputed:
+                        status = "uncertain"
+                    elif expected < 4:
+                        status = "small"
+                    else:
+                        status = "measured"
+                    # Each heading needs a positive geometric and device
+                    # control. Other parts can be inside the wing shadow.
+                    if part == "tire_nose" and tick:
+                        require(ref > 0 and hit > 0 and (mode == MODES[0] or ref >= 4),
+                                "missing nose tire contribution")
+                    if expected >= 4:
+                        require(10*recovered >= 9*expected, "missing resolved gear shadow")
+                    print("contact", heading, tick, mode, part, status, ref, diff, hit, extra, hidden, row["area_mask"])
+    require(len(adapters) == 1, "station adapter changed")
+
+
 def main(producer, host, asset, device, tape, interval="selected"):
+    if interval == "gear":
+        gear(producer, host, asset, device, tape)
+        return
     if interval == "continuous":
         continuous(producer, host, asset, device, tape)
         return

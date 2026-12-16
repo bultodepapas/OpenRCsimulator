@@ -26,8 +26,8 @@ struct TailPair {
     std::array<std::vector<Sample>,2> neutral, held;
     void prepare(const Fixture&, unsigned pose, bool stale);
 };
-// Seven checked submissions for one frozen pose. Only the runway caster
-// ranges change. Keep the original eye and aircraft light map throughout.
+// Seven checked submissions for one frozen pose. Keep the eye intact.
+// Omit one blocker from the runway pass or the station's sole light map.
 struct GearAudit {
     static constexpr unsigned views = 7;
     unsigned arm{};

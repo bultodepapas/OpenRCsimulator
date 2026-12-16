@@ -61,7 +61,7 @@ def previews(directory, width, height, checks):
         require(changed == expected, f"wrong contribution in {path.name}")
 
 
-def measure(host, asset, device, mode, rows, directory=None):
+def grouped(host, asset, device, mode, rows, directory=None):
     frames = list(rows.values())
     env = dict(os.environ, MTL_DEBUG_LAYER="1") if device == "metal" else None
     option = "--audit-gear" if directory is None else f"--audit-gear={directory}"
@@ -77,7 +77,11 @@ def measure(host, asset, device, mode, rows, directory=None):
     adapter = flight_adapter(report, device)
     expected = [f"verified={STRIDE*i} input={t} run=1 branch=1 operation={t+1} tick={t}"
                 for i, t in enumerate(rows, 1)]
-    require(re.findall(r"^verified=.*$", report, re.M) == expected, "wrong grouped receipt")
+    receipts = re.findall(r"^verified=.*$", report, re.M)
+    if mode.startswith("flight-station-"):
+        require(all(" strike=0 weather_v3=" in row for row in receipts), "missing Club weather")
+        receipts = [row.split(" strike=", 1)[0] for row in receipts]
+    require(receipts == expected, "wrong grouped receipt")
     size = re.search(r"target=(\d+)x(\d+) window=0", report)
     require(size and (size.groups() == ("1920", "1080") or
                       (device == "metal" and size.groups() == ("2560", "1600"))), "unexpected gear size")
@@ -96,13 +100,20 @@ def measure(host, asset, device, mode, rows, directory=None):
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30, env=env)
         require(retry.returncode == 1 and "expected fresh absolute frames directory" in retry.stdout
                 and "submitted=" not in retry.stdout, "reused gear directory")
+    for index, row in enumerate(checks):
+        require(int(row["submitted"]) == index+1 and int(row["view"]) == index%STRIDE and
+                row.get("gear") == (None, *PARTS)[index%STRIDE], "wrong gear order")
+    return adapter, checks, size, images, direct
+
+
+def measure(host, asset, device, mode, rows, directory=None):
+    adapter, checks, size, images, direct = grouped(host, asset, device, mode, rows, directory)
     positive, measured = set(), set()
     for i, tick in enumerate(rows):
         for arm, name in enumerate((None, *PARTS)):
             index = STRIDE*i+arm
             row = checks[index]
-            require(int(row["submitted"]) == index+1 and int(row["view"]) == arm and
-                    row.get("gear") == name and row["world_draws"] == "5", "wrong gear order")
+            require(row["world_draws"] == "5", "wrong gear map")
             if name is None:
                 require(int(row["tile_reference_errors"]) > 2*int(row["ground_errors"]), "lost runway improvement")
                 continue

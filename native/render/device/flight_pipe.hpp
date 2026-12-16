@@ -15,9 +15,12 @@
 #endif
 
 namespace shadows::stik {
+inline bool pilotStation(std::string_view mode) {
+    return mode=="flight-station-north" || mode=="flight-station-detail-north" || mode=="flight-off-station-north";
+}
 inline WreckGround flightSupport(std::string_view mode) {
     return mode=="flight-mesh" || mode=="flight-off-mesh" || mode=="flight-contact-mesh" ||
-           mode=="flight-station-north" || mode=="flight-off-station-north" || mode=="flight-low-mesh-north"
+           pilotStation(mode) || mode=="flight-low-mesh-north"
         ? WreckGround::PosedMesh : WreckGround::PreparedBox;
 }
 
@@ -26,7 +29,7 @@ class FlightPipe : private std::streambuf {
     FlightInput feed;
     lab::Pilot pilot;
     std::function<void()> pump;
-    const bool coalesce, shadows, lowSun, sideView, station;
+    const bool coalesce, shadows, lowSun, sideView, station, stationDetail;
     Fixture::Camera current{};
     Fixture::Camera camera(const Fixture& model) const {
         const float h=model.altitude;
@@ -48,9 +51,9 @@ class FlightPipe : private std::streambuf {
             const double height=wide ? base : std::clamp(1.524*1080/30,
                 2*range*std::tan(3*std::numbers::pi/180),base);
             return {high ? .5f : .70710678f,high ? .8660254f : .70710678f,0,
-                    float(height*lab::outputWidth/lab::outputHeight/site.metres),0,
+                    float(height*lab::outputWidth/lab::outputHeight/site.metres/(stationDetail ? 8 : 1)),0,
                     float(range/site.metres),float(-site.north/ground),float(-site.east/ground),
-                    float(up/range),float(ground/range)};
+                    float(up/range),float(ground/range),stationDetail};
         }
         if (lowSun && !high) {
             // Keep the projected separation bounded at grazing incidence.
@@ -122,7 +125,7 @@ public:
                         bool motion = true, WreckGround support = WreckGround::PreparedBox, std::string_view mode = {})
         : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled),
           lowSun(mode.starts_with("flight-low")), sideView(mode.starts_with("flight-contact-side")),
-          station(mode=="flight-station-north" || mode=="flight-off-station-north") {
+          station(pilotStation(mode)), stationDetail(mode=="flight-station-detail-north") {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {

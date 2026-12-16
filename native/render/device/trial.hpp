@@ -281,8 +281,13 @@ inline bool groundPass(std::string_view mode) {
 inline bool unshadowedFlight(std::string_view mode) {
     return mode=="flight-off-station-north" || mode=="flight-off" || mode=="flight-off-north" || mode=="flight-off-mesh";
 }
+inline bool gearPass(std::string_view mode) {
+    return mode=="flight-station-north" || mode=="flight-station-detail-north" ||
+           (mode!="contact" && groundPass(mode));
+}
 inline bool flightMode(std::string_view mode) {
-    return mode=="flight-station-north" || unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight-mesh" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
+    return gearPass(mode) || unshadowedFlight(mode) || mode=="flight-launch" ||
+           mode=="flight-mesh" || mode=="flight" || mode=="flight-north";
 }
 // Gear captures use the same grouped audit as --audit-gear. They must
 // never select the ordinary single-view path on an unsupported mode.
@@ -290,7 +295,7 @@ inline std::string_view gearDirectory(std::string_view mode, std::string_view op
     constexpr std::string_view prefix="--audit-gear=";
     if (!option.starts_with(prefix)) return {};
     option.remove_prefix(prefix.size());
-    if (!flightMode(mode) || !groundPass(mode) || option.empty())
+    if (!gearPass(mode) || option.empty())
         throw std::runtime_error("expected runway flight and gear frames directory");
     return option;
 }

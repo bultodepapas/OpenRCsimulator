@@ -952,7 +952,7 @@ The [comparison](render/device/stik_check.cpp) checks every ground pixel against
 
 ### Club pilot station
 
-Use the [installed viewer](#build-and-run) with the Club crosswind profile. Substitute `west` for `east` to reverse the approach, or `flight-off-station-north` for zero shadow resources. Use `vk` or `metal` for `device`. The last two commands use the build tree and run offscreen.
+Use the [installed viewer](#keyboard-flight-window) with the Club crosswind profile. Substitute `west` for `east` to reverse the approach, or `flight-off-station-north` for zero shadow resources. Use `vk` or `metal` for `device`. The last two commands use the build tree and run offscreen.
 
 ```sh
 "$bin/shadow_lab" "$prefix/share/openrc/stik.asset" flight-station-north --pilot-east-articulated="$bin/stik_stream"
@@ -962,13 +962,32 @@ python3 -B native/tests/shadows/station.py "$build/stik_stream" "$build/render/d
 
 The [flight camera](render/device/flight_pipe.hpp) looks from the Club origin at 1.7 m above the plane toward the accepted CG or the displayed wreck tile centre. X is north, Y up and Z east. Preserve physical scale as the wreck spreads. Use the [constant autozoom](../app/render/pilot_camera.gd) target of 30 pixels at 1080 rows for a 1.524 m span, clamped to 6°–50° vertical. The four paused edits select auto or 50° and a north light at 45° or 60°. Reject horizontal separation ≤1 mm and ranges below four scaled model units. This centred view omits camera lag, eye offsets and scenery beyond the [flat turf](#club-ground-registration).
 
-[Shared shader math](render/device/zoom.inc) intersects the plane out to the 21 km far limit. Resolve the [256 hard comparisons](#distant-runway-coverage) only where a pixel could overlap the aircraft's 1024² depth tile. The [CPU check](render/device/stik_check.cpp) projects the tile corners independently, traces from the station in metres and compares the visibility sum against the device depths. Allow ≤0.1 equivalent pixel of summed absolute error per image. Check depths separately against the mesh. For lighting, exclude ambiguous triangle IDs and centres within one raster subpixel of a snapped edge. A wide cut can leave too few sun-facing samples for a self-shadow check. Report that gap explicitly.
+[Shared shader math](render/device/zoom.inc) intersects the plane out to the 21 km far limit. Resolve the [256 hard comparisons](#distant-runway-coverage) only where a pixel could overlap the aircraft's 1024² depth tile. The [CPU check](render/device/stik_check.cpp) projects the tile corners independently, traces from the station in metres and compares the visibility sum against the device depths. Allow ≤0.1 equivalent pixel of summed absolute error per image. Check depths separately against the mesh. For lighting, exclude ambiguous triangle IDs and centres within one raster subpixel of a snapped edge. At pilot scale, a frame can have no usable sun-facing sample. Report it explicitly. Require such samples in every selected control and in every second of each extended approach.
 
 [Station tests](tests/shadows/station.py) step all [6,600 commands](../research/native-shadows/README.md#club-pilot-commands) at 240 Hz. Check first compression on each wheel, the preceding tick and ten other poses in each direction, then hold and reset. A separate 419-step strike adds ten images including mesh contact, motion, a paused save, two resets and a restore at visual age 42. Compare all 46 Hard/Off pairs with direct output. Require runway loss on Hard, none on Off. The longer check samples every fourth tick from 0 through 3300 twice, plus holds and resets. Compare checked Hard with direct Hard and require a distinct direct Off image at every sample.
 
 16 December 2026 · VQ-04b-S03/S05/S11 · [Input digest](#regression-evidence) `8538608edabd94ffe5f50536b17d04ef1b335635b2fa832ae60cb2dd676c22f0`. Uranio at 1920×1080 Vulkan and Ángela at 2560×1600 Metal passed all 46 pairs and the paused edits. The 24-command Vulkan rehearsal also passed on a virtual display. For a separate occupied-screen check on macOS, reserve the screen first and run `python3 -B native/tests/shadows/pilot_panel.py --metal-station "$prefix" "$new_directory"`.
 
-The 1,652 approach samples on Metal retained a ground shadow at 15.47–144.84 m, with maximum error 0.0274 pixel. These are sampled offscreen comparisons. They do not establish individual tyre visibility, continuous geometric area, physical input, panel delivery or a sustainable frame rate.
+**Extended approaches** · [Input digest](#regression-evidence) `24551d6e2aabaf082d885ea246240c7d8ed3bf9a49445afb41a2e01b50cec88a`. Both devices retained the runway shadow in all 1,652 moving pairs at 15.47–144.84 m. Maximum error against the device map was 0.01954 equivalent pixel on Vulkan and 0.02735 on Metal. The Vulkan image at east tick 1848 had 37 reliable lighting samples, none facing the sun. Count it as unobserved for self-shadow. All other moving frames on both devices had sun-facing samples. These offscreen checks do not establish physical input, panel delivery or a sustainable frame rate.
+
+### Gear from the pilot station
+
+Run `ctest --test-dir "$build" -V -R '_station_gear$'`. For each [Club final](#club-pilot-station), replay initialization and each wheel's first compression. Repeat with `flight-station-detail-north`, an 8× central crop at the same target and sun. The initial airborne shadow is outside the enlarged view. Compare the intact image with direct output. In six further draws exclude one [gear component](#moving-gear-contributions) at a time from the single depth map. Require identical camera roles and mesh depths. Score only ground changes. The shared map can also change self-shadow on aircraft pixels.
+
+The [independent projection](render/device/stik_check.cpp) casts the triangles onto the plane and projects them through the pilot lens. On the CPU, test first camera hits and exclude below-ground fragments. A vertical test face crosses the ground halfway through a pixel and must cover exactly 128 of 256 samples. Compare 83² and 127² samples per output pixel at normal size and 32² and 41² at 8×. Limit each of three temporary rasters to 4,194,304 samples. Their combined storage can reach 192 MiB with 16-byte hits, excluding full-frame resources.
+
+- `area_isolated` measures ground uniquely blocked by the part before camera occlusion. `area_reference` keeps only visible ground. `area_hidden` counts visible fractions lost under the single camera centre hit. `area_sampling_loss` combines depth and output sampling loss on centre-visible ground.
+- `area_recovered` sums the smaller of the visible reference and the device change per pixel. Report excess separately. Require a positive nose tyre control through all six contact poses in both views. With at least four agreed half-covered pixels, require 90% to contribute at least 0.25 each. Report disputed votes and grid differences above 10% of visible area as uncertain. Empty, hidden and small features cannot qualify [3.2a](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance).
+
+16 December 2026 · VQ-04b-S05 / 3.2a · [Input digest](#regression-evidence) `8c8874dd2c33ad87337da236e2e31351ccd5e771445c5294185ad9b9e9a11caa`. All three devices passed the 46 station pairs and 112 gear submissions, including initialization. Primis ran the Uranio executables on the Intel UHD 630. Values below are the range of recovered **nose tyre area** divided by the finer grid estimate over six contact poses. They include uncertain and subpixel estimates.
+
+| Offscreen device | Pilot view | 8× view |
+| --- | ---: | ---: |
+| Uranio · Vulkan 1920×1080 | 90.17–97.87% | 90.21–98.19% |
+| Primis · Vulkan 1920×1080 | 90.17–97.87% | 90.26–98.25% |
+| Ángela · Metal 2560×1600 | 59.08–94.72% | 92.67–98.31% |
+
+No nose tyre contribution reached half a pixel at an individual sample in the ordinary view. The main tyres contributed no isolated ground samples at this light angle. At east tick 2209 on Metal, the nose tyre contributed 0.2524 equivalent pixel in the reference. The camera centre hid 0.1009 pixel. Recovery rose from 0.1491/0.2524 to 15.8546/16.1874 in the enlarged view, where the grids still disputed the half-coverage classification. The enlarged view changes sampling and does not repair normal output. Keep the [side views](#visible-wheel-separation) as positive controls.
 
 ## Neutral Stik asset
 

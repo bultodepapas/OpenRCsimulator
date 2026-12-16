@@ -108,6 +108,18 @@ Point runwayPoint(const View& view, double x, double y, double zWorld) {
     const double ground=x-(y+view.altitude)*view.light_x/view.light_y;
     const double screen=(ground+view.slope*view.altitude)/std::hypot(1.,view.slope);
     const double scale=width/double(view.width);
+    if (view.station) {
+        // Project along the sun to the plane, then from the fixed pilot.
+        // Divide signed clearance by eye depth to interpolate its zero
+        // crossing correctly on triangles intersecting the runway.
+        const double along=ground*view.axisX+zWorld*view.axisZ;
+        const double d=view.distance-view.forward*along+view.down*view.altitude;
+        if (!(d>0)) throw std::runtime_error("runway behind station");
+        const double factor=scale*view.distance/d;
+        return {width/2+(ground*view.axisZ-zWorld*view.axisX)*factor,
+                height/2+(along*view.down+view.forward*view.altitude)*factor,
+                1-(y+view.altitude)/d};
+    }
     if (view.pilotLens) {
         const double factor = scale*view.distance/(view.distance-view.forward*zWorld);
         return {width/2+(ground-view.center)*factor,height/2+view.down*zWorld*factor,1-y/128};
@@ -127,7 +139,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
     const int fullW = eye || runway ? width : side, fullH = eye || runway ? height : side;
     const int w = crop ? crop->w*crop->rate : fullW, h = crop ? crop->h*crop->rate : fullH;
     if (crop && ((!eye && !runway) || snap || view.crop ||
-                 (!view.pilotLens && (view.altitude<=0 || view.perspective))))
+                 (!view.pilotLens && !view.station && (view.altitude<=0 || view.perspective))))
         throw std::runtime_error("expected continuous runway projection");
     std::vector<Point> projected, original;
     projected.reserve(fixture.frames[pose].size());
@@ -195,7 +207,19 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         projected.push_back(q);
     }
     std::vector<Hit> result(w*h);
-    if (eye && view.altitude > 0 && !view.station) {
+    if (eye && view.station) {
+        // The shader discards buried fragments. Intersect each row with
+        // the runway before resolving the first hit, including fine crops.
+        const double heightAbove=view.distance*view.down+view.altitude;
+        if (!(heightAbove>0)) throw std::runtime_error("pilot below runway");
+        for (int y=0;y<h;++y) {
+            const double row=crop ? crop->y+(y+.5)/crop->rate : y+.5;
+            const double delta=(row-height/2)*double(view.width)/width;
+            const double den=view.distance*view.down+delta*view.forward;
+            const double depth=1.5-den/heightAbove;
+            if (depth<1) std::fill_n(result.begin()+y*w,w,Hit{depth,7});
+        }
+    } else if (eye && view.altitude > 0) {
         // Ray intersection with the runway in CG-relative camera space.
         for (int x = 0; x < w; ++x) {
             const double column = crop ? crop->x+(x+.5)/crop->rate : x+.5;
@@ -225,7 +249,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             while (range!=fixture.surfaces.end() && range->first+range->count<=i) ++range;
             if (range==fixture.surfaces.end() || range->first>i) throw std::runtime_error("missing Stik surface");
             if (layer==Layer::WithoutElevator && range->slot==elevator) continue;
-            if (runway && view.gear && view.gear->arm) {
+            if ((runway || (view.station && !eye)) && view.gear && view.gear->arm) {
                 const auto& part = gearParts[view.gear->arm-1];
                 if (range->slot==gearSlots[view.gear->arm-1] && i-range->first>=part.offset &&
                     i-range->first<part.offset+part.count) continue;
@@ -958,7 +982,7 @@ struct Footprint {
     std::vector<unsigned char> votes;
     std::array<unsigned,std::size(areaRates)> weights{}, peaks{};
     std::vector<unsigned char> samples{};
-    std::vector<double> visible{};
+    std::vector<double> visible{}, isolated{};
 };
 static Footprint footprint(const Fixture& f, unsigned pose, View view, double bandShift=0, int refinement=0) {
     const bool pilot=view.pilotLens;
@@ -974,16 +998,21 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view, double ba
         right=std::max(right,int(std::floor(q.x))+2);
         bottom=std::max(bottom,int(std::floor(q.y))+2);
     }
+    // An airborne shadow can fall entirely outside a magnified view.
+    // Report no crop and still reject any device contribution there.
+    if (view.station && f.camera.detail && (left>=width || top>=height || right<=0 || bottom<=0))
+        return {};
     Crop crop{left,top,right-left,bottom-top,1};
     if (left<0 || top<0 || right>width || bottom>height || crop.w<=0 || crop.h<=0 ||
-        crop.w*crop.h>2048) throw std::runtime_error("invalid runway area crop");
+        crop.w*crop.h>2048 || (view.station && crop.w*crop.h*refinement*refinement>4194304)) throw std::runtime_error("invalid runway area crop");
     Footprint result{crop,std::vector<unsigned char>(crop.w*crop.h)};
     View intact=view;
     intact.gear=nullptr;
     unsigned grid=0;
     for (int rate:areaRates) {
-        if (view.resolve) {
-            if (refinement!=83 && refinement!=127) throw std::runtime_error("invalid pilot reference rate");
+        if (view.resolve || view.station) {
+            if (refinement!=83 && refinement!=127 && !(view.station && (refinement==32 || refinement==41)))
+                throw std::runtime_error("invalid pilot reference rate");
             rate=refinement;
         }
         crop.rate=rate;
@@ -993,10 +1022,11 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view, double ba
         };
         const auto eye=sample(intact,Layer::Combined);
         const auto full=sample(intact,view.resolve ? Layer::ActorRunway : Layer::Runway);
-        if (view.resolve) result.visible.resize(crop.w*crop.h);
+        if (view.resolve || view.station) result.visible.resize(crop.w*crop.h);
+        if (view.station) result.isolated.resize(crop.w*crop.h);
         const auto cut=sample(view,pilot ? Layer::FieldRunway : Layer::Runway);
         for (int y=0; y<crop.h; ++y) for (int x=0; x<crop.w; ++x) {
-            unsigned covered=0;
+            unsigned covered=0,isolated=0;
             for (int dy=0; dy<rate; ++dy) {
                 const int start=((y*rate+dy)*crop.w+x)*rate;
                 // Weight overlap by the field light left at this subpixel.
@@ -1010,18 +1040,24 @@ static Footprint footprint(const Fixture& f, unsigned pose, View view, double ba
                     overlap=t*t*(3-2*t);
                 }
                 for (int k=start; k<start+rate; ++k) {
-                    const bool shadow=eye[k].role==7 && full[k].depth<1 && cut[k].depth==1;
+                    const bool contribution=full[k].depth<1 && cut[k].depth==1;
+                    isolated+=contribution;
+                    const bool shadow=eye[k].role==7 && contribution;
                     if (view.resolve && eye[k].role==7 && full[k].depth<1)
                         result.visible[y*crop.w+x]+=(shadow ? 1. : overlap)/(rate*rate);
                     covered+=shadow;
                     if (view.detail) result.samples[k]=shadow;
                 }
             }
+            if (view.station) {
+                result.visible[y*crop.w+x]=double(covered)/(rate*rate);
+                result.isolated[y*crop.w+x]=double(isolated)/(rate*rate);
+            }
             result.votes[y*crop.w+x]+=2*covered>=unsigned(rate*rate);
             result.weights[grid]+=covered;
             result.peaks[grid]=std::max(result.peaks[grid],covered);
         }
-        if (view.detail || view.resolve) break;
+        if (view.detail || view.resolve || view.station) break;
         ++grid;
     }
     return result;
@@ -1054,6 +1090,81 @@ static void scoreArea(const Fixture& f, unsigned pose, View view, std::span<cons
         std::cout << (i ? "," : "") << area.weights[i] << "/" << areaRates[i]*areaRates[i];
     std::cout << " area_recovered=" << hits << "/" << expected << " area_extra=" << extra
               << " area_uncertain=" << uncertainHits << "/" << uncertain;
+}
+
+// Slice a vertical tyre face in half at the runway. With a level lens
+// and 1 cm per pixel at z=0, row 170 straddles 1.705 m below the eye.
+static void checkStationClip() {
+    Fixture f;
+    f.allowsGroundIntersection=true;
+    f.shadows=false;
+    f.frames={{{-.08f,-1.65f,0,3},{.08f,-1.65f,0,3},{0,-1.76f,0,3}}};
+    f.indices={0,1,2};
+    View v{0,1,0,width*.01f,0,1,0,1.705f};
+    v.station=v.perspective=true;
+    v.down=0;
+    v.forward=1;
+    Crop crop{width/2,height/2+170,1,1,16};
+    const auto eye=raster(f,0,v,true,0,Layer::Combined,PhaseSnap::Reference,EyePlane::Snapped,&crop);
+    for (unsigned k=0;k<256;++k)
+        if (eye[k].role!=(k<128 ? 3u : 7u)) throw std::runtime_error("buried station receiver");
+}
+
+// The station uses fractional visibility. Compare each runway pixel with
+// two independent geometric grids, including subpixel aircraft occlusion.
+// Keep differences on the aircraft itself out of the ground contribution.
+static void stationGear(const Fixture& f,unsigned pose,View view,std::span<const float> samples,
+                        std::span<const float> color,unsigned stamp) {
+    auto& audit=*view.gear;
+    if (stamp==1) checkStationClip();
+    unsigned changed=0;
+    for (int k=0;k<width*height;++k) {
+        auto& full=audit.full[k];
+        const auto role=static_cast<unsigned char>(color[4*k+3]-16*stamp);
+        const float value=samples[2*k+1];
+        if (!audit.arm) full={value,role,false};
+        else if (role!=full.role || (role!=7 && value!=full.value))
+            throw std::runtime_error("station omission moved a receiver");
+        else if (role==7) {
+            if (value<full.value) throw std::runtime_error("station omission darkened ground");
+            changed+=value>full.value;
+        }
+    }
+    if (!audit.arm) return;
+
+    const bool detail=f.camera.detail;
+    const auto a=footprint(f,pose,view,0,detail ? 32 : 83), b=footprint(f,pose,view,0,detail ? 41 : 127);
+    const auto& c=b.crop;
+    double reference=0,disagreement=0,recovered=0,extra=0;
+    double isolated=0,hidden=0,samplingLoss=0;
+    unsigned found=0,critical=0,matched=0,ambiguous=0,unexpected=0;
+    for (int y=0;y<c.h;++y) for (int x=0;x<c.w;++x) {
+        const int k=(c.y+y)*width+c.x+x, j=y*c.w+x;
+        const double delta=samples[2*k+1]-audit.full[k].value;
+        found+=delta>0;
+        if ((a.visible[j]>=.5)!=(b.visible[j]>=.5)) ++ambiguous;
+        else if (b.visible[j]>=.5) {
+            ++critical;
+            matched+=delta>=.25;
+        } else unexpected+=delta>=.25;
+        reference+=b.visible[j];
+        isolated+=b.isolated[j];
+        // Separate loss under a centre-sampled silhouette from loss in
+        // depth and output sampling, using the same whole-pixel eye mask.
+        if (audit.full[k].role!=7) hidden+=b.visible[j];
+        else samplingLoss+=std::max(0.,b.isolated[j]-delta);
+        disagreement+=std::abs(a.visible[j]-b.visible[j]);
+        recovered+=std::min(delta,b.visible[j]);
+        extra+=std::max(0.,delta-b.visible[j]);
+    }
+    if (found!=changed) throw std::runtime_error("station gear outside reference crop");
+    std::cout << " gear=" << gearParts[audit.arm-1].name
+              << " area_crop=" << c.x << "," << c.y << "," << c.w << "," << c.h
+              << " area_mask=" << matched << "/" << critical << " area_ambiguous=" << ambiguous
+              << " area_outside=" << unexpected
+              << " area_isolated=" << isolated << " area_hidden=" << hidden << " area_sampling_loss=" << samplingLoss
+              << " area_reference=" << reference << " area_disagreement=" << disagreement
+              << " area_recovered=" << recovered << " area_extra=" << extra << " changed_px=" << changed;
 }
 
 // One binary sample per output pixel. The CPU ground mask and the
@@ -1708,7 +1819,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                   << " linear_sha256=" << sha256({reinterpret_cast<const std::uint8_t*>(color.data()),color.size_bytes()});
     if (view.crop) std::cout << " off_camera=1";
     if (fitted) std::cout << " outside_actor=" << border << " roof_pixels=" << roofPixels;
-    if (view.gear) {
+    if (view.gear && view.station) stationGear(fixture,pose,view,diagnostics,color,stamp);
+    else if (view.gear) {
         const auto changed=scoreGear(*view.gear,camera,snappedEye,ground,diagnostics,color,stamp);
         if (view.gear->arm && view.gearArea) scoreArea(fixture,pose,view,diagnostics,changed);
     }
