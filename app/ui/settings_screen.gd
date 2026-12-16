@@ -1626,7 +1626,8 @@ func keep_changes() -> void:
 		_expire_display_trial()
 		return
 	var err: Error = OK
-	if not _calibration_reset_display_committed or _draft != _saved:
+	var recover_latch := _latch_recovery_failed
+	if _draft != _saved or (not _calibration_reset_display_committed and (not recover_latch or _calibration_reset_pending)):
 		if _calibration_reset_pending:
 			err = display_preferences.save_gpu_defaults(_draft)
 		elif _gpu_review_preview:
@@ -1638,17 +1639,8 @@ func keep_changes() -> void:
 			feedback_requested.emit(&"reject")
 			return
 		_gpu_review_preview = false
-		_latch_recovery_failed = false
-		var ray_tracing_was := str(_saved.get("ray_tracing", "off"))
+		recover_latch = recover_latch or str(_saved.get("ray_tracing", "off")) != "off"
 		_saved = _draft.duplicate(true)
-		# VQ-RT-F4: keeping ray tracing Off clears a crash latch, so the player can try it again. Like the calibration
-		# file below, only the production profile owns the latch.
-		if ray_tracing_was != "off" and str(_saved.get("ray_tracing", "off")) == "off" \
-				and display_preferences.path == Preferences.DEFAULT_PATH + ".display":
-			var recovery := RayTracingAdmission.close_latch()
-			if recovery != OK:
-				push_warning("Could not clear ray tracing marker: " + error_string(recovery))
-				_latch_recovery_failed = true
 		_cancel_trial_draw_wait()
 		_trial_deadline_msec = 0
 		_trial_first_deadline_msec = 0
@@ -1657,6 +1649,14 @@ func keep_changes() -> void:
 		# Display settings are committed even if the separate calibration file cannot be deleted. AppRoot must
 		# keep that checkpoint. An unchanged retry need not rewrite this already committed display file.
 		presentation_committed.emit()
+	# Retry a busy marker independently of the already committed display preferences.
+	_latch_recovery_failed = false
+	if recover_latch and str(_saved.get("ray_tracing", "off")) == "off" \
+			and display_preferences.path == Preferences.DEFAULT_PATH + ".display":
+		var recovery := RayTracingAdmission.close_latch()
+		if recovery != OK:
+			push_warning("Could not clear ray tracing marker: " + error_string(recovery))
+			_latch_recovery_failed = true
 	# Only the production profile owns the calibration file (AppRoot's preferences_path + ".display").
 	if _calibration_reset_pending and display_preferences.path == Preferences.DEFAULT_PATH + ".display":
 		err = AutoCalibration.clear()
@@ -2032,9 +2032,9 @@ func _sync_action_buttons() -> void:
 		var focused := get_viewport().gui_get_focus_owner()
 		focus_was_on_action = focused == _keep_button or focused == _revert_button
 		focus_was_on_keep = focused == _keep_button
-	_keep_button.disabled = not dirty or _trial_waiting_for_draw
+	_keep_button.disabled = (not dirty and not _latch_recovery_failed) or _trial_waiting_for_draw
 	_revert_button.disabled = not dirty
-	if not dirty and focus_was_on_action:
+	if not dirty and focus_was_on_action and (not focus_was_on_keep or _keep_button.disabled):
 		_grab_settings_focus(_close_button)
 	elif dirty and _trial_waiting_for_draw and focus_was_on_keep:
 		_grab_settings_focus(_revert_button)

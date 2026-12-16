@@ -371,12 +371,14 @@ func retire() -> void:
 	if is_instance_valid(controller):
 		controller.retire()
 	if latched:
-		latched = false
 		if not _latch_owner.is_empty():
 			var error := Admission.close_latch(_latch_owner)
 			if error != OK:
 				push_warning("Could not retire ray tracing marker: " + error_string(error))
+				if error != ERR_ALREADY_IN_USE:
+					return # Keep the lease until a later retirement or session destruction.
 			_latch_owner = ""
+		latched = false
 		if _latch_lease != null:
 			_latch_lease.close()
 			_latch_lease = null

@@ -143,8 +143,9 @@ static func open_latch(info: Dictionary = {}) -> Error:
 	if made != OK and made != ERR_ALREADY_EXISTS:
 		return made
 	var guard := Capabilities.latch_path(dir) + ".lock"
-	if DirAccess.make_dir_absolute(guard) != OK:
-		return ERR_BUSY
+	var acquired := DirAccess.make_dir_absolute(guard)
+	if acquired != OK:
+		return ERR_BUSY if DirAccess.dir_exists_absolute(guard) else acquired
 	# Another flight may have started between the capability check and publication.
 	var result := ERR_ALREADY_IN_USE if Capabilities.latch_open(dir) else Capabilities.set_latch(dir, info)
 	DirAccess.remove_absolute(guard)
@@ -158,8 +159,9 @@ static func close_latch(owner := "") -> Error:
 	if not Capabilities.latch_open(dir):
 		return OK
 	var guard := Capabilities.latch_path(dir) + ".lock"
-	if DirAccess.make_dir_absolute(guard) != OK:
-		return ERR_BUSY
+	var acquired := DirAccess.make_dir_absolute(guard)
+	if acquired != OK:
+		return ERR_BUSY if DirAccess.dir_exists_absolute(guard) else acquired
 	var result := _clear_owned_latch(dir, owner)
 	DirAccess.remove_absolute(guard)
 	return result

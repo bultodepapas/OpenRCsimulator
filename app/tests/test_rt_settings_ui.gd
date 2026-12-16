@@ -323,12 +323,16 @@ func _latch_cases() -> void:
 	_select(settings, "RayTracing", "aircraft_shadows")
 	settings.keep_changes()
 	_check("re-enabling the next flight preserves live ownership", Admission.latch_open())
+	var guard := Admission.Capabilities.latch_path(_state_dir) + ".lock"
+	_check("simulate a busy retirement transaction", DirAccess.make_dir_absolute(guard) == OK)
+	live.retire()
+	_check("busy retirement retains ownership for a retry", live.latched and Admission.latch_open())
+	DirAccess.remove_absolute(guard)
 	live.retire()
 	_check("only the live session retires its own marker", not Admission.latch_open())
 	var interrupted := preload("res://render/ray_tracing/flight_session.gd").new()
 	_check("a later flight can acquire the marker", interrupted._claim_latch("test", 4) == OK)
 	interrupted = null # process lease disappears before a clean retirement
-	var guard := Admission.Capabilities.latch_path(_state_dir) + ".lock"
 	_check("simulate a busy recovery transaction", DirAccess.make_dir_absolute(guard) == OK)
 	_select(settings, "RayTracing", "off")
 	settings.keep_changes()
@@ -336,11 +340,10 @@ func _latch_cases() -> void:
 		and settings._status.text.contains("Ray tracing is unavailable.")
 		and DisplayPreferences.load_from(PREFS).ray_tracing == "off")
 	DirAccess.remove_absolute(guard)
-	_select(settings, "RayTracing", "aircraft_shadows")
+	_check("Keep can retry without changing the saved mode", not settings._keep_button.disabled)
 	settings.keep_changes()
-	_select(settings, "RayTracing", "off")
-	settings.keep_changes()
-	_check("explicit recovery works once the owner has gone", not Admission.latch_open())
+	_check("explicit recovery works once the owner has gone", not Admission.latch_open()
+		and settings._keep_button.disabled and settings._status.text == "Settings saved.")
 	settings.queue_free()
 	await process_frame
 	_check("latch fixture saves again", DisplayPreferences.save_to(PREFS, selected) == OK)
