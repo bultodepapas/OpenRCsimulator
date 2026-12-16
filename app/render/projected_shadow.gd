@@ -2,6 +2,10 @@
 ## No light/physics writes. The root's actual model transform supplies the datum.
 extends Node
 
+const ShadowCore := preload("res://render/shadow_core.gd")
+var depth_shadow := false
+var shadow_core: ShadowCore
+
 const MaskShader = preload("res://render/projected_shadow_mask.gdshader")
 const ReceiverShader = preload("res://render/projected_shadow_receiver.gdshader")
 const RESOLUTION := 256
@@ -546,6 +550,8 @@ func _source_entered() -> void:
 
 
 func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> void:
+	if shadow_core != null and not depth_shadow:
+		_clear_core()
 	_desired_shown = shown
 	_last_request = [height, direction, opacity, shown]
 	# Both nodes may be detached during construction. A live projector must not
@@ -564,7 +570,7 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 		if release_when_hidden:
 			viewport.size = RELEASED_SIZE # SA-11: no full render target while hidden
 		return
-	if viewport.size.x != _resolution:
+	if shadow_core == null and viewport.size.x != _resolution:
 		viewport.size = Vector2i(_resolution, _resolution) # reallocated; the cleared signature forces a draw
 	# Artistic area-light approximation, bounded to keep the RC height cue readable.
 	var blur := clampf(0.018 + maxf(height, 0.0) * 0.0093, 0.018, 0.45)
@@ -575,6 +581,13 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 		for part: Dictionary in _parts:
 			part_poses.append(_part_pose(part))
 			part_visibility.append(_part_visible(part))
+	if depth_shadow:
+		if shadow_core == null:
+			shadow_core = ShadowCore.new()
+		if shadow_core.update(self, pose, _live_bounds(part_poses, part_visibility), direction, opacity):
+			_draw_parts(part_poses, part_visibility)
+			return
+		_clear_core()
 	var frame: Rect2
 	# Reuse the drawn mask while every corner stays within what the blurred shadow cannot show (SA-07).
 	# The error is measured from the last DRAWN mask, so it never accumulates past the tolerance.
@@ -606,17 +619,33 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 		_set_mask_parameter("light_direction", direction)
 		_set_mask_parameter("frame_center", center)
 		_set_mask_parameter("frame_size", frame.size.x)
-		for index in _parts.size():
-			var part: Dictionary = _parts[index]
-			(part.proxy as MeshInstance3D).visible = part_visibility[index]
-			(part.material as ShaderMaterial).set_shader_parameter("part_basis", part_poses[index].basis)
-			(part.material as ShaderMaterial).set_shader_parameter("part_origin", part_poses[index].origin)
-		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-		redraw_count += 1
+		_draw_parts(part_poses, part_visibility)
 		_last_signature = signature
 		_drawn_parts = part_poses
 		_drawn_part_visibility = part_visibility
 		_drawn_box = live_box
+
+
+func _clear_core() -> void:
+	shadow_core.restore(self)
+	shadow_core = null
+	_last_signature.clear()
+
+
+func set_mask_shader(shader: Shader) -> void:
+	mask_material.shader = shader
+	for part: Dictionary in _parts:
+		(part.material as ShaderMaterial).shader = shader
+
+
+func _draw_parts(part_poses: Array[Transform3D], part_visibility: Array[bool]) -> void:
+	for index in _parts.size():
+		var part: Dictionary = _parts[index]
+		(part.proxy as MeshInstance3D).visible = part_visibility[index]
+		(part.material as ShaderMaterial).set_shader_parameter("part_basis", part_poses[index].basis)
+		(part.material as ShaderMaterial).set_shader_parameter("part_origin", part_poses[index].origin)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	redraw_count += 1
 
 
 func _set_mask_parameter(parameter: String, value: Variant) -> void:

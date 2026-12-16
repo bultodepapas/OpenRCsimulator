@@ -14118,3 +14118,6 @@ msgstr "El modo automático busca mantener %d FPS con una escala 3D máxima del 
 
 msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
 msgstr "Elegimos gráficos ligeros con resolución dinámica. Puedes cambiar el objetivo de FPS en Ajustes > Pantalla."
+
+msgid "Experimental aircraft shadows in flight. Select Sun for self-shadowing. Some objects do not cast shadows."
+msgstr "Sombras experimentales del avión en vuelo. Elige Sol para que el avión proyecte sombra sobre sí mismo. Algunos objetos no proyectan sombra."

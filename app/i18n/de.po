@@ -15473,3 +15473,6 @@ msgstr "Die Automatik strebt %d FPS bei maximal %d%% 3D-Skalierung an. Änderung
 
 msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
 msgstr "Wir haben reduzierte Grafik mit dynamischer Auflösung gewählt. Das FPS-Ziel kannst du unter Einstellungen > Anzeige ändern."
+
+msgid "Experimental aircraft shadows in flight. Select Sun for self-shadowing. Some objects do not cast shadows."
+msgstr "Experimentelle Flugzeugschatten im Flug. Für Eigenverschattung Sonne wählen. Manche Objekte werfen keinen Schatten."

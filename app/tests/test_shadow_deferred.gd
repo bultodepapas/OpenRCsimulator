@@ -48,6 +48,7 @@ func _run() -> void:
 	_test_rebind_latest_source()
 	_test_precomputed_shape()
 	_test_legacy_fallback()
+	_test_shadow_core_switch()
 	_select("auto", "auto")
 	print("deferred aircraft shadow: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
@@ -429,3 +430,34 @@ func _test_legacy_fallback() -> void:
 		if with_empty_model:
 			_check(_representation(carrier) == "legacy", "empty-model materialization reports the legacy representation")
 		host.free()
+
+
+func _test_shadow_core_switch() -> void:
+	_select("off", "auto")
+	var host := _host()
+	var model := _model(host, BoxMesh.new())
+	var flight := Shadow.create(host, "sun", true)
+	var preview := Shadow.create(host)
+	for carrier: MeshInstance3D in [flight, preview]:
+		Shadow.bind_model(carrier, model)
+		_update(carrier)
+		_check(_projector(carrier) == null, "Off defers the projector")
+	_select("shadowcore", "auto")
+	var projector := _projector(flight)
+	_check(projector != null and projector.shadow_core != null and projector.receiver.mesh is QuadMesh
+		and projector.viewport.msaa_3d == Viewport.MSAA_DISABLED, "flight uses the single-sample depth pass")
+	_check(_projector(preview) != null and _projector(preview).shadow_core == null, "preview keeps the planar cue")
+	if projector != null:
+		_update(flight, "vertical")
+		_check(projector.shadow_core == null and projector.receiver.mesh is PlaneMesh
+			and projector.viewport.size.x == Projected.RESOLUTION and projector.viewport.msaa_3d == Viewport.MSAA_4X,
+			"Vertical restores the original plane, resolution and antialiasing")
+		_update(flight, "sun")
+		_check(projector.shadow_core != null, "Sun reacquires aircraft depth")
+		_select("off", "auto")
+		_check(projector.shadow_core == null and not projector.receiver.visible
+			and projector.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED, "Off stops depth updates")
+		_select("projected", "auto")
+		_check(_projector_ready(flight) and projector.mask_material.shader == Projected.MaskShader
+			and projector.receiver.material_override.shader == Projected.ReceiverShader, "Projected restores both shaders")
+	host.free()

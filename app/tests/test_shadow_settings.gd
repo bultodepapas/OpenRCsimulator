@@ -33,7 +33,7 @@ func run() -> void:
 	for technique: String in Settings.TECHNIQUES:
 		var result: Dictionary = Settings.resolve({shadow_technique = technique}, "forward_plus", true).effective
 		check(technique + " native ownership", result.native == (technique in ["auto", "native"]))
-		check(technique + " projected ownership", result.projected == (technique in ["auto", "projected"]))
+		check(technique + " projected ownership", result.projected == (technique in ["auto", "projected", "shadowcore"]))
 		if not result.projected:
 			check(technique + " disables aircraft cue", result.aircraft_cue == "off")
 	var unsupported := Settings.resolve({shadow_technique = "native"}, "unknown", false)

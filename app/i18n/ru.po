@@ -15329,3 +15329,6 @@ msgstr "Автоматический режим нацелен на %d FPS пр�
 
 msgid "We chose lighter graphics with dynamic resolution. Change the FPS target in Settings > Display."
 msgstr "Выбрана облегчённая графика с динамическим разрешением. Изменить целевой FPS можно в разделе «Настройки > Экран»."
+
+msgid "Experimental aircraft shadows in flight. Select Sun for self-shadowing. Some objects do not cast shadows."
+msgstr "Экспериментальные тени в полёте. Выберите «Солнце», чтобы самолёт отбрасывал тень на самого себя. Некоторые объекты не отбрасывают тени."

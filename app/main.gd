@@ -3899,7 +3899,7 @@ func _build_world() -> bool:
 	add_child(_airplane.root)
 	_extent = Shadow.model_extent(_airplane.root) * float(workshop_trial.get("scale", 1.0))
 	_sync_shadow_preference() # Staged construction can yield while settings change.
-	_shadow = Shadow.create(self, _shadow_mode)
+	_shadow = Shadow.create(self, _shadow_mode, true)
 	# Bind the aircraft silhouette before fitting luminous geometry.
 	if not startup_checkpoint.is_valid():
 		_bind_aircraft_shadow()
@@ -4110,7 +4110,8 @@ func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> void:
 	# SA-04: the cue lands on the session's own terrain (read-only) and fades over ground that is far from flat.
 	# The previous footprint cannot veto sampling on the first draw after a cut or a move.
 	var receiving := {y = NAN, fit = 1.0}
-	if _shadow.visible and Atmosphere.ShadowSettings.projected_enabled() and session != null:
+	var depth_shadow := _shadow_mode == "sun" and Atmosphere.ShadowSettings.shadow_core_enabled()
+	if _shadow.visible and not depth_shadow and Atmosphere.ShadowSettings.projected_enabled() and session != null:
 		# Only the installed terrain contract supplies a known height envelope.
 		var covered: bool = _shadow_mode == "sun" and session.get_script() == FlightSession \
 			and Shadow.native_covers_ground(self, pose.basis, pose.pos, _extent.x, _extent.y, cue_direction,

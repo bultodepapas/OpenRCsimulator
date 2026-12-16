@@ -37,6 +37,7 @@ const AutoGraphicsReport := preload("res://render/auto_graphics_report.gd")
 const RcTrackOption := preload("res://scenery/rc_track_option.gd")
 const RC_TRACK_TOOLTIP := "The RC car dirt circuit north of the runway, with its jumps, banked turns and barriers. It is physical: wheels roll over its relief and the airframe can hit it. Automatic leaves it off regardless of graphics settings or hardware. Applies at the next flight."
 const ShadowSettings := preload("res://render/shadow_settings.gd")
+const SHADOW_CORE_INFO := "Experimental aircraft shadows in flight. Select Sun for self-shadowing. Some objects do not cast shadows."
 const NATIVE_SHADOW_LIMITATION := "Native shadow coverage is experimental; some objects do not cast shadows."
 ## SA-01: Projected suppresses native maps, so it cannot give aircraft self-shadowing.
 const PROJECTED_SHADOW_LIMITATION := "Projected shadows are ground cues only: aircraft do not shade themselves, and roofs and other raised surfaces do not receive them."
@@ -1017,7 +1018,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 			return {off = tr("Off"), on = tr("On")}.get(value, str(value))
 		"shadow_quality": return {current = tr("Current"), low = tr("Low"), medium = tr("Medium"),
 			high = tr("High"), ultra = tr("Ultra")}.get(value, str(value))
-		"shadow_technique": return {auto = tr("Automatic"), native = tr("Native"), projected = tr("Projected"),
+		"shadow_technique": return {auto = tr("Automatic"), native = tr("Native"), projected = tr("Projected"), shadowcore = "ShadowCore",
 			off = tr("Off")}.get(value, str(value))
 		"shadow_aircraft_cue": return {auto = tr("Automatic"), sun = tr("Sun"), vertical = tr("Vertical"),
 			off = tr("Off")}.get(value, str(value))
@@ -1302,6 +1303,8 @@ func _refresh_shadow_technique_tooltip() -> void:
 			_shadow_technique_picker.set_item_tooltip(index, tr(NATIVE_SHADOW_LIMITATION))
 		elif _shadow_technique_picker.get_item_metadata(index) == "projected":
 			_shadow_technique_picker.set_item_tooltip(index, tr(PROJECTED_SHADOW_LIMITATION))
+		elif _shadow_technique_picker.get_item_metadata(index) == "shadowcore":
+			_shadow_technique_picker.set_item_tooltip(index, tr(SHADOW_CORE_INFO))
 
 
 func _refresh_shadow_info() -> void:
@@ -1327,9 +1330,10 @@ func _refresh_shadow_info() -> void:
 	var filter := str(effective.get("filter_technique", ""))
 	if native and filter in ["pcf", "pcss"]:
 		softness += " (%s)" % filter.to_upper()
-	_shadow_info.text = tr("Active technique: %s · Quality: %s") % [
-		_choice_caption("shadow_technique", effective.get("technique", "auto")),
-		quality]
+	var technique := _choice_caption("shadow_technique", effective.get("technique", "auto"))
+	if effective.has("shadow_core_fit"):
+		technique += " (%s)" % effective.shadow_core_fit
+	_shadow_info.text = tr("Active technique: %s · Quality: %s") % [technique, quality]
 	_shadow_info.text += "\n" + tr("Configured cue: %s · Distance limit: %s · Softness: %s") % [
 		_choice_caption("shadow_aircraft_cue", requested.get("shadow_aircraft_cue", "auto")), distance,
 		softness]
@@ -1339,6 +1343,8 @@ func _refresh_shadow_info() -> void:
 		_shadow_info.text += "\n" + tr(NATIVE_SHADOW_LIMITATION)
 	elif effective.get("technique", "") == "projected":
 		_shadow_info.text += "\n" + tr(PROJECTED_SHADOW_LIMITATION)
+	elif effective.get("technique", "") == "shadowcore":
+		_shadow_info.text += "\n" + tr(SHADOW_CORE_INFO)
 	if requested.shadow_technique in ["auto", "native"] and not native and bool(effective.get("projected", false)):
 		_shadow_info.text += "\n" + tr("Native shadows are unavailable in this graphics session; projected shadows are active.")
 

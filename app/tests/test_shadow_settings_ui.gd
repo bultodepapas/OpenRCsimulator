@@ -187,6 +187,7 @@ func _settings_cases() -> void:
 	await process_frame
 	TranslationServer.set_locale("es")
 	var reopened := SettingsScreen.new(DisplayPreferences.new(PREFS), "es")
+	reopened.presentation_changed.connect(func(config: Dictionary) -> void: ShadowSettings.apply(config))
 	root.add_child(reopened)
 	await process_frame
 	var technique: OptionButton = reopened.find_child("ShadowTechnique", true, false)
@@ -200,6 +201,16 @@ func _settings_cases() -> void:
 		technique.get_item_metadata(technique.selected) == "native" and technique.get_item_text(2) == "Projected"
 		and toggle.text.begins_with("Details") and technique.get_item_tooltip(1) ==
 		"Native shadow coverage is experimental; some objects do not cast shadows.")
+	_select(reopened, "ShadowTechnique", "shadowcore")
+	_check("ShadowCore previews without overwriting the saved technique", ShadowSettings.shadow_core_enabled()
+		and technique.get_item_text(technique.selected) == "ShadowCore"
+		and technique.get_item_tooltip(technique.selected) == SettingsScreen.SHADOW_CORE_INFO
+		and DisplayPreferences.load_from(PREFS).shadow_technique == "native")
+	reopened._revert()
+	_check("Revert leaves ShadowCore", not ShadowSettings.shadow_core_enabled())
+	_select(reopened, "ShadowTechnique", "shadowcore")
+	reopened.keep_changes()
+	_check("ShadowCore survives settings reload", DisplayPreferences.new(PREFS).config.shadow_technique == "shadowcore")
 	reopened.queue_free()
 	await process_frame
 

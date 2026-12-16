@@ -1,8 +1,10 @@
 # Native C++ shadows for OpenRC Simulator
 
-**VQ-04b-S00–S12 · Standalone experiment · Reviewed 16 December 2026**
+**VQ-04b-S00–S12 · Flight integration and standalone experiment · Reviewed 16 December 2026**
 
-**One Jensen Ugly Stik can fly in a separate C++20 viewer. Product integration has not started.** The [ONE-4d producer](../../../research/one-engine/stik/README.md) owns the 240 Hz session. The viewer consumes accepted poses and draws the articulated aircraft and a flat runway on Vulkan or Metal. Flight uses hard shadows or Off. Manual 2×2 PCF runs in the [procedural shelter](../../../native/README.md#what-to-inspect).
+**[ShadowCore in Club](../shadows.md#shadowcore-in-club) is the first in-game integration.** The simulator can use the C++ light-space fit for the player aircraft with Godot GPU passes. Check aircraft and runway coverage here before tuning. The menu keeps Automatic as the default.
+
+**One Jensen Ugly Stik can also fly in a separate C++20 viewer.** The [ONE-4d producer](../../../research/one-engine/stik/README.md) owns the 240 Hz session. The viewer consumes accepted poses and draws the articulated aircraft and a flat runway on Vulkan or Metal. Flight uses hard shadows or Off. Manual 2×2 PCF runs in the [procedural shelter](../../../native/README.md#what-to-inspect).
 
 The simulator's [Native setting and NK-8 helpers](../shadows.md) stay in Godot. Neither the physics extension nor [engine ray tracing](../optional-ray-tracing.md) selects this viewer. Keep the current flight package available. Replacing its renderer requires a separate architecture decision.
 
@@ -10,7 +12,7 @@ The simulator's [Native setting and NK-8 helpers](../shadows.md) stay in Godot. 
 
 ## Where the work stands
 
-**The next milestone is a complete Stik flight at the pilot station.** A [calm Club session](../../../native/README.md#club-from-the-ground) now connects a runway start, circuit, landing, stop and a separate crash after reset. Hard and Off replayed the same commands in a virtual Linux window. Separate tests cover taxi and both renderers offscreen. Metal display evidence still comes from a shorter rehearsal. We still need one live flight that connects the pilot's actions, the accepted state and what actually reached the display.
+**The standalone milestone is a complete Stik flight at the pilot station.** A [calm Club session](../../../native/README.md#club-from-the-ground) now connects a runway start, circuit, landing, stop and a separate crash after reset. Hard and Off replayed the same commands in a virtual Linux window. Separate tests cover taxi and both renderers offscreen. Metal display evidence still comes from a shorter rehearsal. We still need one live flight that connects the pilot's actions, the accepted state and what actually reached the display.
 
 The [work register](work-packages.md) covers **31 packages** as of the [reviewed build](work-packages.md#regression-coverage-for-03) (`d5c38392b`). Six have bounded lab controls, eleven are partial, twelve are open and two are conditional. A lab pass can reproduce a known defect. Package counts measure neither time remaining nor release readiness.
 
@@ -24,7 +26,9 @@ The [work register](work-packages.md) covers **31 packages** as of the [reviewed
 
 ## Next work
 
-**Lead with 1a. Run 3.1, 3.2 and 3.2a against the same flight inputs in parallel.** A new map size, preset or benchmark does not close any of these exits. Use the [Stik flight protocol](stik.md#build-the-comparison) and [publication contract](implementation.md#admission-of-a-live-producer). The first demonstration is bounded to one installation and one display. It does not close general 1a or authorize product migration.
+**In game, prioritize the [Club check](../../../app/tests/check_shadow_core_club.gd) and moving contact with the existing aircraft.** Verify the wheel and tail cases through taxi, takeoff and landing. Repeat the menu transition with a saved profile before expanding coverage. Keep the standalone gates below separate.
+
+**In the viewer, lead with 1a. Run 3.1, 3.2 and 3.2a against the same flight inputs in parallel.** A new map size, preset or benchmark does not close any of these exits. Use the [Stik flight protocol](stik.md#build-the-comparison) and [publication contract](implementation.md#admission-of-a-live-producer). The first demonstration is bounded to one installation and one display. It does not close general 1a or authorize product migration.
 
 | Order and owner | Deliverable | Evidence to advance |
 | --- | --- | --- |

@@ -3,8 +3,9 @@
 ## No simulation, material energy, local-light or contact-shadow changes belong here.
 extends RefCounted
 
+const ShadowCore := preload("res://render/shadow_core.gd")
 const QUALITY: Array[String] = ["current", "low", "medium", "high", "ultra"]
-const TECHNIQUES: Array[String] = ["auto", "native", "projected", "off"]
+const TECHNIQUES: Array[String] = ["auto", "native", "projected", "off", "shadowcore"]
 const AIRCRAFT_CUES: Array[String] = ["auto", "sun", "vertical", "off"]
 const DISTANCES: Array[String] = ["auto", "near", "field", "far"]
 const SOFTNESS: Array[String] = ["auto", "hard", "soft"]
@@ -68,7 +69,7 @@ static func resolve(raw: Dictionary, renderer: String, high_profile: bool,
 			"filter_quality": 3 if high_profile else int(project_defaults.get("filter_quality", 2))}
 	var technique: String = requested.shadow_technique
 	var native := technique in ["auto", "native"]
-	var projected := technique in ["auto", "projected"]
+	var projected := technique in ["auto", "projected", "shadowcore"]
 	if renderer not in ["gl_compatibility", "forward_plus", "mobile"]:
 		if technique == "native":
 			technique = "projected"
@@ -130,6 +131,8 @@ static func ensure_configured(high_profile: bool) -> void:
 
 static func _commit(high_profile: bool) -> void:
 	var receipt := resolve(_requested, RenderingServer.get_current_rendering_method(), high_profile, _project_defaults())
+	if receipt.effective.technique == "shadowcore":
+		receipt.effective["shadow_core_fit"] = "C++" if ShadowCore.ensure_native() else "GDScript"
 	receipt["rendering_available"] = DisplayServer.get_name() != "headless"
 	if receipt == _receipt:
 		return
@@ -250,6 +253,12 @@ static func projected_enabled() -> bool:
 	if _receipt.is_empty():
 		ensure_configured(_high_active())
 	return bool(_receipt.effective.projected)
+
+
+static func shadow_core_enabled() -> bool:
+	if _receipt.is_empty():
+		ensure_configured(_high_active())
+	return _receipt.effective.technique == "shadowcore"
 
 
 static func aircraft_cue() -> String:

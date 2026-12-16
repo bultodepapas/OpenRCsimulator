@@ -25,6 +25,7 @@ static var _silhouette_bytes := PackedByteArray()
 class _CuePolicy:
 	extends Node
 	var carrier: MeshInstance3D
+	var flight_aircraft := false
 	var shadow_api: Script
 	var last_update: Array = []
 	var revision := -1
@@ -98,7 +99,7 @@ class _CuePolicy:
 			apply_shadow_policy()
 
 
-static func create(parent: Node3D, cue_override: String = "auto") -> MeshInstance3D:
+static func create(parent: Node3D, cue_override: String = "auto", flight_aircraft := false) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = "AircraftShadow" # a stable path for tools and reports
 	var quad := PlaneMesh.new() # 1 × 1 in the XZ plane; UV u along +X, v along +Z
@@ -118,6 +119,7 @@ static func create(parent: Node3D, cue_override: String = "auto") -> MeshInstanc
 	var policy := _CuePolicy.new()
 	policy.name = "ShadowCuePolicy"
 	policy.carrier = m
+	policy.flight_aircraft = flight_aircraft
 	policy.shadow_api = load("res://render/shadow.gd")
 	m.set_meta("shadow_cue_policy", policy)
 	m.visibility_changed.connect(policy.visibility_changed)
@@ -273,7 +275,9 @@ static func update(shadow: MeshInstance3D, b: Basis, pos: Vector3, span: float, 
 	var height := pos.y - ground
 	# SA-02: beside a casting native sun the Sun cue yields to it; the Vertical aid is a declared aid and stays.
 	var handoff := native_handoff(shadow) if enabled and cue != "vertical" else 1.0
-	var opacity := alpha(height) * clampf(strength, 0.0, 1.0) * handoff if enabled else 0.0
+	var depth_shadow := policy != null and policy.flight_aircraft and cue != "vertical" and ShadowSettings.shadow_core_enabled()
+	var density := float(Spec.SHADOW.alpha_low) if depth_shadow else alpha(height)
+	var opacity := density * clampf(strength, 0.0, 1.0) * handoff if enabled else 0.0
 	(shadow.material_override as StandardMaterial3D).albedo_color.a = opacity
 	var shown := shadow.is_visible_in_tree() if shadow.is_inside_tree() else shadow.visible
 	if enabled and shown and opacity > 0.0:
@@ -285,6 +289,7 @@ static func update(shadow: MeshInstance3D, b: Basis, pos: Vector3, span: float, 
 				material.albedo_texture = ImageTexture.create_from_image(silhouette())
 	var projected := shadow.get_node_or_null("ProjectedShadow")
 	if projected != null:
+		projected.depth_shadow = depth_shadow and enabled
 		projected.receiver_height = ground + Spec.SHADOW.height
 		projected.refresh(height, direction.normalized(), opacity, enabled and shown and opacity > 0.0)
 
