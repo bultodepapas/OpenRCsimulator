@@ -42,6 +42,11 @@ class SourceGuardTests(unittest.TestCase):
         self.write(guard.MANIFEST, json.dumps(manifest, indent=2) + "\n")
         profile = json.loads((self.root / guard.PROFILE).read_text(encoding="utf-8"))
         profile["behavior_manifest"]["sha256"] = guard.actual_digest(self.root, guard.MANIFEST, afc=True)
+        for folder in ("sim", "failures"):
+            (self.root / "app" / folder).mkdir(exist_ok=True)
+        profile["solver"]["sha256"] = hashlib.sha256(
+            b"res://physics/a.gdextends RefCounted\nres://physics/nested/b.gdextends RefCounted\n"
+        ).hexdigest()
         self.write(guard.PROFILE, json.dumps(profile, indent=2) + "\n")
         self.write("app/physics/a.gd", "extends RefCounted\n")
         self.write("app/physics/nested/b.gd", "extends RefCounted\n")
@@ -61,6 +66,11 @@ class SourceGuardTests(unittest.TestCase):
         dest = self.root / path
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(guard.ROOT / path, dest)
+
+    def repin_solver(self) -> None:
+        profile = guard.load_json(self.root / guard.PROFILE)
+        profile["solver"]["sha256"] = guard.solver_digest(self.root)
+        self.write(guard.PROFILE, json.dumps(profile))
 
     def pin_inventory(self) -> None:
         paths = {p.relative_to(self.root).as_posix() for p in (self.root / "app/physics").rglob("*.gd")}
@@ -90,6 +100,29 @@ class SourceGuardTests(unittest.TestCase):
         self.assertEqual(guard.inspect_afc(self.root), ([], []))
         self.assertEqual(guard.inspect_d11g(self.root), ([], []))
         self.assertEqual(self.run_cli("--enforce").returncode, 0)
+
+    def test_solver_pin_catches_new_sources_and_falls_back_for_unknown_loader(self) -> None:
+        (self.root / "app/physics/a.gd").write_bytes(b"extends RefCounted\r")
+        self.assertEqual(guard.inspect_afc(self.root), ([], []))
+        for folder in ("physics", "sim", "failures"):
+            with self.subTest(folder=folder):
+                path = f"app/{folder}/new.gd"
+                self.write(path, "extends RefCounted\n")
+                report = self.run_cli("--enforce")
+                self.assertEqual(report.returncode, 1)
+                self.assertIn("solver.sha256", report.stdout)
+                self.assertIn("test_companions_profiles.gd", report.stdout)
+                self.assertEqual(self.run_cli().returncode, 0)
+                (self.root / path).unlink()
+        self.write("app/sim/step.gd", "extends RefCounted\n")
+        self.write(guard.LOADER, "# unrecognized loader\n")
+        self.assertEqual(self.run_cli("--enforce").returncode, 0)
+
+    def test_incomplete_solver_inventory_cannot_prove_refusal(self) -> None:
+        self.write("app/physics/.hidden.gd", "extends RefCounted\n")
+        findings, notes = guard.inspect_afc(self.root)
+        self.assertEqual(findings, [])
+        self.assertTrue(any("solver inventory incomplete" in note for note in notes))
 
     def test_all_afc_mismatches_observe_then_refuse(self) -> None:
         with (self.root / "app/ai/companions/agent.gd").open("a", encoding="utf-8") as file:
@@ -142,7 +175,9 @@ class SourceGuardTests(unittest.TestCase):
     def test_d11g_reports_added_removed_and_changed_sources_without_refusal(self) -> None:
         self.write("app/project.godot", "config/version=2\n")
         (self.root / "app/physics/a.gd").unlink()
+        # Isolate D11g drift from a separate companion refusal.
         self.write("app/physics/new.gd", "extends RefCounted\n")
+        self.repin_solver()
         findings, notes = guard.inspect_d11g(self.root)
         self.assertEqual({f.path for f in findings}, {"qualified solver inventory", "app/project.godot",
                                                     "app/physics/a.gd", "app/physics/new.gd"})
@@ -152,6 +187,7 @@ class SourceGuardTests(unittest.TestCase):
 
     def test_new_matching_pin_does_not_require_old_report(self) -> None:
         self.write("app/physics/a.gd", "# new derivation input\n")
+        self.repin_solver()
         self.pin_inventory()
         self.assertEqual(guard.inspect_d11g(self.root), ([], []))
         (self.root / guard.D11G_EVIDENCE / "fixture-report.json").unlink()
