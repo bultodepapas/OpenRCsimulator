@@ -960,7 +960,7 @@ ctest --test-dir "$build" -V -R '_pilot_station$|_view_edit$|_pilot$'
 python3 -B native/tests/shadows/station.py "$build/stik_stream" "$build/render/device/$device/shadow_lab" native/assets/stik.asset "$device" research/native-shadows/stik-finals-2026-12-16.bin.gz continuous
 ```
 
-The [flight camera](render/device/flight_pipe.hpp) looks from the Club origin at 1.7 m above the plane toward the accepted CG or the displayed wreck tile centre. X is north, Y up and Z east. Preserve physical scale as the wreck spreads. Use the [constant autozoom](../app/render/pilot_camera.gd) target of 30 pixels at 1080 rows for a 1.524 m span, clamped to 6°–50° vertical. The four paused edits select auto or 50° and a north light at 45° or 60°. Reject horizontal separation ≤1 mm and ranges below four scaled model units. This centred view omits camera lag, eye offsets and scenery beyond the [flat turf](#club-ground-registration).
+The [flight camera](render/device/flight_pipe.hpp) looks from the Club origin at 1.7 m above the plane toward the accepted CG or the displayed wreck tile centre. With a north light X is north, Y up and Z east. The [east-light control](#changing-sun-azimuth) rotates the render basis while retaining the station. Preserve physical scale as the wreck spreads. Use the [constant autozoom](../app/render/pilot_camera.gd) target of 30 pixels at 1080 rows for a 1.524 m span, clamped to 6°–50° vertical. The four paused edits select auto or 50° and a north light at 45° or 60°. Reject horizontal separation ≤1 mm and ranges below four scaled model units. This centred view omits camera lag, eye offsets and scenery beyond the [flat turf](#club-ground-registration).
 
 [Shared shader math](render/device/zoom.inc) intersects the plane out to the 21 km far limit. Resolve the [256 hard comparisons](#distant-runway-coverage) only where a pixel could overlap the aircraft's 1024² depth tile. The [CPU check](render/device/stik_check.cpp) projects the tile corners independently, traces from the station in metres and compares the visibility sum against the device depths. Allow ≤0.1 equivalent pixel of summed absolute error per image. Check depths separately against the mesh. For lighting, exclude ambiguous triangle IDs and centres within one raster subpixel of a snapped edge. At pilot scale, a frame can have no usable sun-facing sample. Report it explicitly. Require such samples in every selected control and in every second of each extended approach.
 
@@ -1024,7 +1024,15 @@ At 2°, 5° and 12° require a positive wire, hub and three tyre contributions *
 | Uranio RTX 3060 Ti · 1080p | 95.78% | 97.73% | 97.14% |
 | Ángela M1 · 2560×1600 | 92.73% | 97.18% | 97.49% |
 
-Before reusing fine ground visibility, the 2° minima were 89.0%, 88.8% and 91.3% respectively. At 45° the Vulkan westbound nose shortfall persists. At tick 2211 Uranio recovered 0.1034 of 0.1134 pixel with zero excess. The wire at 2° still reached only 70.4% on Vulkan with an uncertain reference. Recheck mixed camera pixels, vary azimuth for the sleeve and keep [3.2a](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance) open.
+Before reusing fine ground visibility, the 2° minima were 89.0%, 88.8% and 91.3% respectively. At 45° the Vulkan westbound nose shortfall persists. At tick 2211 Uranio recovered 0.1034 of 0.1134 pixel with zero excess. The wire at 2° still reached only 70.4% on Vulkan with an uncertain reference. Recheck mixed camera pixels, retain the [sleeve control](#changing-sun-azimuth) and keep [3.2a](../docs/plans/native-shadows/qualification.md#contact-and-display-acceptance) open.
+
+### Changing sun azimuth
+
+Run `ctest --test-dir "$build" -V -R '_station_east$'`. The modes `flight-station-aa-5-east` and `flight-station-aa-12-east` use X east and Z south. Transform the pilot into the same basis as the mesh, then recover physical north and east for [turf](render/device/club.inc) and the camera receipt. Check the receipt against the original accepted position on both approaches. A change of renderer axes must preserve the world-space lens and runway pattern.
+
+16 December 2026 · VQ-04b-S03/S05 · [Input digest](#regression-evidence) `4c4a94f5b56e52a0310ea7c6407e444a7bba9ba8ad26122a517761a0447581da`. Each device completed 112 checked draws and matched direct images. At 5° all six compression poses on Primis, Uranio and Ángela exposed the **left main sleeve**. Its footprint was below 0.04 equivalent pixel. Excess reached 27% of the reference on Metal. At 12° west tick 2211 the sleeve lost its isolated reference. An empty mask cannot validate a part.
+
+Apply the same tyre area limits to both mains and to the nose at first nose compression under 5° east light. Require a visible sleeve and nose contribution even before nose compression. Report shortfalls separately. At west tick 2163 the still airborne nose recovered only 84.5% on both Vulkan devices and 85.6% on Metal. Inspect this pose with magnified samples before changing depth bias. The 12° case records occlusion and loss without qualifying contact.
 
 ## Neutral Stik asset
 

@@ -87,14 +87,18 @@ def check_view(report, frames, off, dense=False):
             coords = frame.split()[7:10]
             n, e, down = (Struct(">3d").unpack_from(bytes.fromhex(coords[0][1:]))
                           if coords[0].startswith("@") else map(float, coords))
-        h = math.hypot(n, e)
-        d = math.hypot(h, down+1.7)
-        angle = min(50, max(6, math.degrees(2*math.atan(1.524*1080/(60*d)))))
-        half = float(view["target_width"])*int(view["height_px"])/(2*d*int(view["width_px"]))
-        require(abs(float(view["distance_m"])-d)<.001 and
-                abs(float(view["pitch_sin"])-(1.7+down)/d)<1e-6 and
-                abs(float(view["az_n"])+n/h)<1e-6 and abs(float(view["az_e"])+e/h)<1e-6 and
-                abs(math.degrees(2*math.atan(half))-angle)<.001, "misplaced Club camera")
+        check_camera(view, n, e, down)
+
+
+def check_camera(view, n, e, down):
+    h = math.hypot(n, e)
+    d = math.hypot(h, down+1.7)
+    angle = min(50, max(6, math.degrees(2*math.atan(1.524*1080/(60*d)))))
+    half = float(view["target_width"])*int(view["height_px"])/(2*d*int(view["width_px"]))
+    require(abs(float(view["distance_m"])-d)<.001 and
+            abs(float(view["pitch_sin"])-(1.7+down)/d)<1e-6 and
+            abs(float(view["az_n"])+n/h)<1e-6 and abs(float(view["az_e"])+e/h)<1e-6 and
+            abs(math.degrees(2*math.atan(half))-angle)<.001, "misplaced Club camera")
 
 
 MODES = ("flight-station-north", "flight-off-station-north")
@@ -124,15 +128,19 @@ def continuous(producer, host, asset, device, tape):
         print(f"PASS {heading} 826 station pairs plus hold and reset, offscreen only")
 
 
-def gear(producer, host, asset, device, tape, elevations=False):
+def gear(producer, host, asset, device, tape, interval):
+    east = interval == "east"
+    elevations = interval != "gear"
     adapters = set()
     for heading, ticks in TOUCH.items():
         rows = {int(row.split()[1]): row for row in approach(producer, heading, tape)
                 if row.startswith("STIKW1 ") and int(row.split()[1]) in (0, *ticks)}
         require(len(rows) == 4, "missing first compression")
         modes = (MODES[0], "flight-station-aa-north", "flight-station-detail-north")
-        if elevations:
+        if interval == "sun":
             modes = tuple(f"flight-station-aa-{angle}-north" for angle in (90, 30, 12, 5, 2))
+        elif east:
+            modes = ("flight-station-aa-12-east", "flight-station-aa-5-east")
         base = None
         for mode in modes:
             detail = mode == "flight-station-detail-north"
@@ -141,9 +149,12 @@ def gear(producer, host, asset, device, tape, elevations=False):
             degrees = int(mode.split("-")[-2]) if elevations else 45
             if elevations:
                 angle = math.radians(degrees)
-                require(all(abs(float(row["sun_n"])-math.cos(angle)) < 1e-6 and
+                require(all(abs(float(row["sun_e" if east else "sun_n"])-math.cos(angle)) < 1e-6 and
+                            float(row["sun_n" if east else "sun_e"]) == 0 and
                             abs(float(row["sun_up"])-math.sin(angle)) < 1e-6 for row in checks),
                         "wrong station light")
+                for tick, full in zip(rows, checks[::STRIDE]):
+                    check_camera(full, *map(float, rows[tick].split()[7:10]))
             if base is None:
                 base = checks
             elif elevations:
@@ -174,7 +185,7 @@ def gear(producer, host, asset, device, tape, elevations=False):
                             and (int(row["changed_px"]) > 0) == (hit+extra > 0), "unaccounted station change")
                     recovered, expected = map(int, row["area_mask"].split("/"))
                     require(0 <= recovered <= expected, "invalid gear mask")
-                    if tick == 0 and (detail or degrees <= 5):
+                    if tick == 0 and (detail or (degrees <= 5 and not east)):
                         require(row["area_crop"] == "0,0,0,0" and not isolated and not hit and not extra,
                                 "expected airborne crop outside view")
                         continue
@@ -190,16 +201,26 @@ def gear(producer, host, asset, device, tape, elevations=False):
                         status = "small"
                     else:
                         status = "measured"
-                    if tick and degrees <= 12 and part != "sleeve_left":
+                    area_ok = ref > 0 and hit >= .9*ref and extra <= .1*ref+diff
+                    if elevations and tick and ref > 0 and not area_ok:
+                        print("station_shortfall", heading, tick, mode, part, status,
+                              "recovery", hit/ref, "excess", extra/ref)
+                    tire = part.startswith("tire_")
+                    if east and tick and degrees == 5 and (tire or part == "sleeve_left"):
+                        require(ref > 0 and hit > 0, f"missing east-light {part} at {heading} {tick}")
+                        # The nose can still be above ground at first main compression.
+                        # Report every loss. Gate both mains and the loaded nose.
+                        if tire and (part != "tire_nose" or tick >= ticks[2]):
+                            require(area_ok and status != "uncertain", f"unresolved loaded {part} at {heading} {tick}")
+                    if not east and tick and degrees <= 12 and part != "sleeve_left":
                         require(ref > 0 and hit > 0, f"missing {part} at {heading} {tick} {degrees}")
-                        if part.startswith("tire_"):
-                            require(hit >= .9*ref and extra <= .1*ref+diff and status != "uncertain",
-                                    f"unresolved {part} at {heading} {tick} {degrees}")
+                        if tire:
+                            require(area_ok and status != "uncertain", f"unresolved {part} at {heading} {tick} {degrees}")
                     if not elevations and part == "tire_nose" and tick:
                         require(ref > 0 and hit > 0 and (not detail or ref >= 4),
                                 "missing nose tire contribution")
                         if mode == "flight-station-aa-north":
-                            require(hit >= .9*ref and extra <= .1*ref+diff, "unresolved nose shadow")
+                            require(area_ok, "unresolved nose shadow")
                     if expected >= 4:
                         require(10*recovered >= 9*expected, "missing resolved gear shadow")
                     print("contact", heading, tick, mode, part, status, ref, diff, hit, extra, mesh, row["area_mask"])
@@ -274,8 +295,8 @@ def check_display(target, stamp, rate):
 
 
 def main(producer, host, asset, device, tape, interval="selected"):
-    if interval in ("gear", "sun"):
-        gear(producer, host, asset, device, tape, interval == "sun")
+    if interval in ("gear", "sun", "east"):
+        gear(producer, host, asset, device, tape, interval)
         return
     if interval == "continuous":
         continuous(producer, host, asset, device, tape)

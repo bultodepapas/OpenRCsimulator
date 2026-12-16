@@ -942,6 +942,7 @@ static void checkGround(const Fixture::Club& club, View view, int x, int y,
           rgb[1]>.18f*light && rgb[1]<.56f*light))
         throw std::runtime_error("invalid Club turf");
     if ((x+3*y)%32) return;
+    const bool north = club.x==Fixture::Club::North;
     double pitch = double(view.width)*club.metres/width;
     const double stretch = std::hypot(1.,view.slope);
     double along = (view.center*club.metres+(x+.5-width/2)*pitch)*stretch-double(view.slope)*view.altitude*club.metres;
@@ -953,11 +954,10 @@ static void checkGround(const Fixture::Club& club, View view, int x, int y,
         if (f*d>170) return;
         const double radial=f*(across*view.down-d*view.forward);
         const double right=f*along;
-        along=radial*view.axisX+right*view.axisZ-club.north;
-        across=radial*view.axisZ-right*view.axisX-club.east;
+        along=radial*view.axisX+right*view.axisZ-(north ? club.north : club.east);
+        across=radial*view.axisZ-right*view.axisX-(north ? club.east : -club.north);
         pitch*=f;
     }
-    const bool north = club.x==Fixture::Club::North;
     const double e = club.east+(north ? across : along);
     const double s = -club.north+(north ? -along : across);
     auto cubic = [](double t) {
@@ -1498,10 +1498,11 @@ struct StationRunway {
                 const double scale=1.7/den;
                 const double right=(x-width/2+sx)*pitch*scale;
                 const double radial=(row*v.down-d*v.forward)*scale;
-                const double n=(v.axisX*radial+v.axisZ*right-site.north)/site.metres;
-                const double e=(v.axisZ*radial-v.axisX*right-site.east)/site.metres;
-                const int col=int(std::floor(side/2*(1+n*v.light_y+v.altitude*v.light_x)));
-                const int line=int(std::floor(side/2*(1+e)));
+                const bool north=site.x==Fixture::Club::North;
+                const double along=(v.axisX*radial+v.axisZ*right-(north ? site.north : site.east))/site.metres;
+                const double across=(v.axisZ*radial-v.axisX*right-(north ? site.east : -site.north))/site.metres;
+                const int col=int(std::floor(side/2*(1+along*v.light_y+v.altitude*v.light_x)));
+                const int line=int(std::floor(side/2*(1+across)));
                 if (col<0 || col>=side || line<0 || line>=side) continue;
                 const double u=(col+.5)*2/side-1;
                 const double receiver=.5-(u*v.light_x-v.altitude)/(4*v.light_y);
@@ -1889,12 +1890,16 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const auto& sample = fixture.landing.at(pose);
         std::cout << " run=" << pose/6+1 << " tick=" << sample.tick << " east_m=" << sample.east << " height_m=" << -sample.down;
     }
-    if (view.station)
+    if (view.station) {
+        const bool north=fixture.club.x==Fixture::Club::North;
         std::cout << " distance_m=" << view.distance << " target_width=" << view.width
-                  << " sun_n=" << view.light_x << " sun_up=" << view.light_y
+                  << " sun_n=" << (north ? view.light_x : 0) << " sun_e=" << (north ? 0 : view.light_x)
+                  << " sun_up=" << view.light_y
                   << " uncertain_light=" << uncertainLighting << " runway_pixels=" << runway.pixels << " runway_loss=" << runway.loss << " runway_error=" << runway.error
-                  << " az_n=" << view.axisX << " az_e=" << view.axisZ << " pitch_sin=" << view.down
+                  << " az_n=" << (north ? view.axisX : -view.axisZ) << " az_e=" << (north ? view.axisZ : view.axisX)
+                  << " pitch_sin=" << view.down
                   << " width_px=" << width << " height_px=" << height;
+    }
     if (view.sweep) std::cout << " partial_actor=" << partialHits;
     if (view.resolve) resolve.report(view);
     else if (view.detail) detailArea(fixture,pose,view,observed);

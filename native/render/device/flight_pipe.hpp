@@ -36,11 +36,14 @@ class FlightPipe : private std::streambuf {
         const bool high = edit==ViewEdit::High || edit==ViewEdit::WideHigh;
         if (station) {
             const auto& site=model.club;
-            if (site.x!=Fixture::Club::North)
+            if (site.x==Fixture::Club::None)
                 throw std::runtime_error("expected Club station input");
             // World-up roll, Club NED origin and the final displayed centre.
             // Use physical metres for FOV even after a wreck tile grows.
-            const double ground=std::hypot(site.north,site.east);
+            const bool north=site.x==Fixture::Club::North;
+            const double x=north ? site.north : site.east;
+            const double z=north ? site.east : -site.north;
+            const double ground=std::hypot(x,z);
             const double up=1.7-double(h)*site.metres;
             const double range=std::hypot(ground,up);
             if (!(ground>.001 && range>=4*site.metres))
@@ -52,7 +55,7 @@ class FlightPipe : private std::streambuf {
             const double angle=degrees*std::numbers::pi/180;
             return {degrees==90 ? 0.f : float(std::cos(angle)),float(std::sin(angle)),0,
                     float(height*lab::outputWidth/lab::outputHeight/site.metres),0,
-                    float(range/site.metres),float(-site.north/ground),float(-site.east/ground),
+                    float(range/site.metres),float(-x/ground),float(-z/ground),
                     float(up/range),float(ground/range),stationDetail};
         }
         if (lowSun && !high) {

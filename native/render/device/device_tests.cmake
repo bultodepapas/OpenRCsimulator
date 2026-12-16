@@ -137,24 +137,16 @@ if(SHADOW_FLIGHT_STREAM)
             "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-finals-2026-12-16.bin.gz")
         set_tests_properties(shadow_${SHADOW_DEVICE}_pilot_station PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
         require_cases(shadow_${SHADOW_DEVICE}_pilot_station)
-        add_test(NAME shadow_${SHADOW_DEVICE}_station_gear COMMAND Python3::Interpreter -B
-            "${PROJECT_SOURCE_DIR}/tests/shadows/station.py" "${SHADOW_FLIGHT_STREAM}"
-            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}"
-            "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-finals-2026-12-16.bin.gz" gear)
-        set_tests_properties(shadow_${SHADOW_DEVICE}_station_gear PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
-        require_cases(shadow_${SHADOW_DEVICE}_station_gear)
-        add_test(NAME shadow_${SHADOW_DEVICE}_station_sun COMMAND Python3::Interpreter -B
-            "${PROJECT_SOURCE_DIR}/tests/shadows/station.py" "${SHADOW_FLIGHT_STREAM}"
-            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}"
-            "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-finals-2026-12-16.bin.gz" sun)
-        set_tests_properties(shadow_${SHADOW_DEVICE}_station_sun PROPERTIES RUN_SERIAL TRUE TIMEOUT 360)
-        require_cases(shadow_${SHADOW_DEVICE}_station_sun)
-        add_test(NAME shadow_${SHADOW_DEVICE}_station_aa COMMAND Python3::Interpreter -B
-            "${PROJECT_SOURCE_DIR}/tests/shadows/station.py" "${SHADOW_FLIGHT_STREAM}"
-            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}"
-            "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-finals-2026-12-16.bin.gz" aa)
-        set_tests_properties(shadow_${SHADOW_DEVICE}_station_aa PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
-        require_cases(shadow_${SHADOW_DEVICE}_station_aa)
+        foreach(scenario gear sun east aa)
+            set(case_name shadow_${SHADOW_DEVICE}_station_${scenario})
+            add_test(NAME ${case_name} COMMAND Python3::Interpreter -B
+                "${PROJECT_SOURCE_DIR}/tests/shadows/station.py" "${SHADOW_FLIGHT_STREAM}"
+                "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}"
+                "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-finals-2026-12-16.bin.gz" ${scenario})
+            set_tests_properties(${case_name} PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
+            require_cases(${case_name})
+        endforeach()
+        set_tests_properties(shadow_${SHADOW_DEVICE}_station_sun PROPERTIES TIMEOUT 360)
         add_test(NAME shadow_${SHADOW_DEVICE}_pilot_lens COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/apron_flight.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" pilot)

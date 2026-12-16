@@ -20,7 +20,7 @@ H3 clubGround(H2 pixel, H4 view, H4 extent, H2 cs, H2 origin, H2 basis, H3 hit) 
     H2 plane = (pixel-0.5f*extent.xy)/view.zw/extent.xy + view.xy;
     float x = hit.z>0.0f ? 0.0f : (plane.x-extent.z*cs.y)/cs.x;
     H2 ne = origin + abs(axis)*(axis>0.0f ? H2(x,plane.y) : H2(-plane.y,x));
-    if (hit.z>0.0f) ne=origin+axis*hit.xy;
+    if (hit.z>0.0f) ne=origin+abs(axis)*(axis>0.0f ? hit.xy : H2(-hit.y,hit.x));
     H2 p = H2(ne.y,-ne.x); // Club material uses (east, -north).
     H2 cells = H2(extent.w,basis.y);
     float pitch = abs(axis)/(view.z*extent.x);
@@ -38,7 +38,7 @@ H3 clubGround(H2 pixel, H4 view, H4 extent, H2 cs, H2 origin, H2 basis, H3 hit) 
     float runway = clamp(margin.x*5.0f,0.0f,1.0f)*clamp(margin.y*5.0f,0.0f,1.0f);
     float luma = dot(rough,H3(0.2126f,0.7152f,0.0722f));
     H3 mown = mix(rough,H3(luma),0.075f)*1.155f;
-    if (axis<0.0f) {
+    if (axis<0.0f && hit.z==0.0f) {
         float u = d.y/3.0f, du = pitch/3.0f;
         float stripe = (abs(fract(u-0.5f*du)-0.5f)-abs(fract(u+0.5f*du)-0.5f))/du;
         mown *= 1.0f+0.026f*stripe*sign(cs.y);

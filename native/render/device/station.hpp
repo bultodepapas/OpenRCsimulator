@@ -9,8 +9,8 @@ namespace shadows::lab {
 // Preserve an exact overhead direction at noon.
 inline int stationSun(std::string_view mode) {
     if (mode=="flight-station-aa-2-north") return 2;
-    if (mode=="flight-station-aa-5-north") return 5;
-    if (mode=="flight-station-aa-12-north") return 12;
+    if (mode=="flight-station-aa-5-north" || mode=="flight-station-aa-5-east") return 5;
+    if (mode=="flight-station-aa-12-north" || mode=="flight-station-aa-12-east") return 12;
     if (mode=="flight-station-aa-30-north") return 30;
     if (mode=="flight-station-aa-90-north") return 90;
     return 0;
