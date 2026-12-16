@@ -38,14 +38,13 @@ func _run() -> void:
 	root.size = Vector2i(1920, 1080)
 	_remove_file(PREFS)
 	_remove_file(FUTURE_PREFS)
-	if not CompanionConfig.engine_qualified():
-		await _check_unqualified_engine_shell()
-		_remove_file(PREFS)
-		UiInput.isolate_joypads()
-		print("Companions shell: %d failed" % _failures)
-		quit(1 if _failures else 0)
+	var qualified := CompanionConfig.engine_qualified()
+	await _check_saved_roster(qualified)
+	if not qualified:
+		_finish()
 		return
 
+	_remove_file(PREFS)
 	var app: Variant = load("res://app_root.tscn").instantiate()
 	app.user_args = PackedStringArray()
 	app.preferences_path = PREFS
@@ -110,18 +109,10 @@ func _run() -> void:
 		app.home.companions_button.text)
 
 	# Start a normal Home flight with three actual AI pilots.
-	app.home.fly_button.grab_focus()
-	await ui.tap(KEY_ENTER)
-	await ui.settle()
-	var flight: Node = app.flight
-	var launched_three := false
-	if flight != null:
-		launched_three = await _wait_for_active(flight, 3)
-	_check("Home flight receives the saved companion config before startup",
-		flight != null and flight.companion_config == applied_config, str(flight.get("companion_config")))
-	_check("the manager starts three real AI pilots", launched_three
-		and flight.companions != null and flight.companions.agents.size() == 3,
-		str(flight.call("companion_status")) if flight != null else "no flight")
+	if not await _launch_from_home(app, applied_config):
+		await ui.close_app(app)
+		_finish()
+		return
 
 	# Pause owns the frozen flight. Cancel must not change its next-restart config.
 	app.open_pause()
@@ -388,7 +379,10 @@ func _run() -> void:
 	await ui.settle()
 	await ui.close_app(direct)
 	await _check_capture_shell()
+	_finish()
 
+
+func _finish() -> void:
 	_remove_file(PREFS)
 	_remove_file(FUTURE_PREFS)
 	UiInput.isolate_joypads()
@@ -396,11 +390,34 @@ func _run() -> void:
 	quit(1 if _failures else 0)
 
 
-func _check_unqualified_engine_shell() -> void:
+func _launch_from_home(app: Node, expected: Dictionary) -> bool:
+	# Exercise interactive preflight and the loading handoff even under headless Godot.
+	app.flight_loading_enabled = true
+	app.home.fly_button.grab_focus()
+	await ui.tap(KEY_ENTER)
+	await ui.wait_until(func() -> bool: return not app._loading_active, 15000)
+	var flight: Node = app.flight
+	if flight == null or app.last_flight_loading.get("status") != "ready" or not flight.startup_complete:
+		var detail := str(app.last_flight_loading.get("status", "not started"))
+		if app.home != null:
+			detail += " " + app.home.note_label.text
+		_check("Home launches the requested roster (count %d)" % expected.count, false, detail)
+		return false
+	_check("Home flight receives the saved companion config before startup",
+		flight.companion_config == expected, str(flight.companion_config))
+	var active := await _wait_for_active(flight, expected.count)
+	var status: Dictionary = flight.companion_status()
+	var launched: bool = active and flight.companions != null \
+		and flight.companions.agents.size() == expected.count and status.airborne == expected.count
+	_check("all requested AI pilots are airborne (count %d)" % expected.count, launched, str(status))
+	return launched
+
+
+func _check_saved_roster(qualified: bool) -> void:
 	var saved := Preferences.load_from(PREFS)
 	saved.first_flight_hint_seen = true
 	saved.companion_config.enabled = true
-	saved.companion_config.count = 2
+	saved.companion_config.count = 1 if qualified else 2
 	saved.companion_config.seed = 42
 	_check("enabled companion preference fixture saves", Preferences.save_to(PREFS, saved) == OK)
 	var app: Variant = load("res://app_root.tscn").instantiate()
@@ -408,6 +425,10 @@ func _check_unqualified_engine_shell() -> void:
 	app.preferences_path = PREFS
 	root.add_child(app)
 	await ui.settle()
+	if qualified:
+		await _launch_from_home(app, saved.companion_config)
+		await ui.close_app(app)
+		return
 	_check("Home explains that companions are unavailable on this build",
 		app.home.companions_button.disabled and app.home.companions_button.text.contains("Unavailable")
 		and app.home.companions_button.tooltip_text.contains("unavailable in this game build"))

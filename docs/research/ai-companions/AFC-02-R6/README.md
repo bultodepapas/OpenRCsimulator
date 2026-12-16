@@ -292,3 +292,7 @@ The Club admitted three companions with either pit trolley load. With scenery se
 ### December 13 predictive Home loading
 
 The Home scheduler and flight presentation changes required new AppRoot and Main hashes. Ten companion suites passed on the earlier and renewed trees on Apple M1. Home launch, restart and restore used production solver admission. The previous Linux collision identity did not match this Mac. Both Mac trees produced byte-identical static airspace reports with scenery seed 1. Using that identity, three companions completed 28,800 ticks at Club with 34.57 m minimum ground clearance. [Source hashes, paired checks and circuit](2026-12-13-home-stream-renewal.json)
+
+### December 16 Club admission
+
+The [R4-01 retest](../../../../external%20Audits/OPENRC-CONSOLIDATED-RETEST-2026-12-13.md) reproduced the Home launch refusal with one and three companions. Only AppRoot had drifted on this tree. After renewing its hash and the profile reference, both rosters flew through staged loading. Separate edits to AppRoot and Main still triggered refusal. The headless M1 circuit report matched the December 13 Mac report byte for byte. [Admission, restore, replay and circuit evidence](2026-12-16-club-admission.json)

@@ -1,0 +1,140 @@
+{
+  "scope": "AFC-02-R6 / R4-01, Club field, Apple M1, macOS arm64, official Godot 4.8-beta2 headless, Dummy audio, GDScript reference.",
+  "source_before_renewal": "8d89f341843cd3365ff1f661b0eb9a3f7f169200",
+  "review_base": "6c5a952db07c1f3179937ffc2165558afcd5a2b7",
+  "review": "AppRoot stops dynamic resolution when disabled and applies the advanced glass preference. Main, companion code, solver and the other behavior pins are unchanged.",
+  "app_root_sha256": {
+    "before": "3de99965fca2768437a2f0c4009c03b020d87d96c83acf93890f047f140c05cc",
+    "after": "ea703567f7e2d1cd23b50b2b1e28e90cd535d0b0516588fea347aac0cfe45049"
+  },
+  "manifest_sha256": {
+    "before": "c4839a3302d84a59a0dc2c7a9181bcf791916060f0b9404b2cf8d87a6a7bae92",
+    "after": "ccc2da213bf4befbb3797b24763a04eea7baae8b542d318d9596802a6fdae3c5"
+  },
+  "profile_sha256": "609ae089cfa4c39f2047b6db4d2de0d1eb0c2250122bc70b78b5bf253009d373",
+  "solver_sha256": "f0f6b9d28efdbf7f409de210f93e7cae30b389aaba305d74b9b3856a11153ce2",
+  "shell_test_sha256": "c695f917ccb36034aa215b58c783469679ea5f6a123d8c0f74edb4020cac1b9e",
+  "method": "Use the checked runner with an isolated project name. The same staged Home test ran before and after renewal. Strict shell and restore omit the editor solver override. Both baseline launches named app_root.gd. The saved request used one pilot with seed 42. Home Apply selected three with seed 101.",
+  "negative_controls": "After positive admission, append a comment to each named source separately in a disposable copy and run the behavior manifest test with OPENRC_BEHAVIOR_EXPECT_REFUSAL=1. Restore each file before the next check.",
+  "three_pilot_checks": "Scratch variants omit the solver override. Request three in test_companions_restore.gd and require three at admission and restart. In test_companions_record.gd extend the four-stream capture to 260 ticks and 261 rows and apply its replay comparison to every stream.",
+  "checks": {
+    "baseline-profile": {
+      "outcome": "refused",
+      "summary": "Solver accepted, Stik profile refused",
+      "engine_log_sha256": "f53452b47a943a7c3a506a986357c6172bb8df6ae7394ad5ee7ec9d71b9c7862"
+    },
+    "baseline-manifest": {
+      "outcome": "refused",
+      "summary": "companion behavior manifest: 7 checks, 2 failed",
+      "engine_log_sha256": "8d93ffdc919a87a899b409e1156773eb5c80acd76222b6a862af43f94e371119"
+    },
+    "baseline-shell": {
+      "outcome": "refused",
+      "summary": "Companions shell: 2 failed",
+      "engine_log_sha256": "7dd4cf3eacc49fe03cb9383b5c5540e7508f194f18d05583782d4dad5cb0b861"
+    },
+    "profiles": {
+      "outcome": "passed",
+      "summary": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    "behavior_manifest": {
+      "outcome": "passed",
+      "summary": "companion behavior manifest: 39 checks, 0 failed",
+      "engine_log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    "strict-shell": {
+      "outcome": "passed",
+      "summary": "68 checks, 0 failed",
+      "engine_log_sha256": "d8fde439e3a998fb147e77edfe8bc495c2aca9aeb7969080d37c5b88e987833e"
+    },
+    "strict-restore": {
+      "outcome": "passed",
+      "summary": "companion restore lifecycle: 36 checks, 0 failed",
+      "engine_log_sha256": "6a96919d96e22d3e66cb066e995c4a0ddc06160688ae058022dc893e7b50007c"
+    },
+    "shell": {
+      "outcome": "passed",
+      "summary": "68 checks, 0 failed",
+      "engine_log_sha256": "6280257c8ece0995fa6a12e5ed474bebd0e3b81f070d4c72e4fbcb22074d741d"
+    },
+    "draft_refresh": {
+      "outcome": "passed",
+      "summary": "companions draft refresh: 60 checks, 0 failed",
+      "engine_log_sha256": "96c29ae6b54cbedb329ffbcef26e3ccc3164f2e7a9788f27deffcc1b77701b6e"
+    },
+    "restore": {
+      "outcome": "passed",
+      "summary": "companion restore lifecycle: 36 checks, 0 failed",
+      "engine_log_sha256": "b1b2542bfe4c3d7d95895c8c1a644eab5e00b975cf85d6d6bcd252361ee00706"
+    },
+    "manager": {
+      "outcome": "passed",
+      "summary": "companions manager: 53 checks, 0 failed",
+      "engine_log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"
+    },
+    "airspace": {
+      "outcome": "passed",
+      "summary": "AFC-02 static airspace validation: 49 checks, 0 failed",
+      "engine_log_sha256": "e3f1dafab16b6db33fbce94a410f7dc8e3f87401c4e7ff2a28a91b04f44426a5"
+    },
+    "presentation": {
+      "outcome": "passed",
+      "summary": "companion presentation: 13 checks, 0 failed",
+      "engine_log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0"
+    },
+    "seeds_timing": {
+      "outcome": "passed",
+      "summary": "companions seeds and timing: 83 checks, 0 failed",
+      "engine_log_sha256": "1a08be7361bdef5c907a0ea20824406c4abee726e32fcd03e9b4c0244190e2be"
+    },
+    "session": {
+      "outcome": "passed",
+      "summary": "65 checks, 0 failed",
+      "engine_log_sha256": "b2eca620bec5c155550811a35d34148c42c0d07594f571e7fb4d6843c38dc7ab"
+    },
+    "record": {
+      "outcome": "passed",
+      "summary": "companions record: 156 checks, 0 failed",
+      "engine_log_sha256": "b6db1eea3355955da245413907c319f972c6868b67bbebbf57cfcb7464dd47dd"
+    },
+    "mutation-app_root.gd": {
+      "outcome": "passed",
+      "summary": "companion behavior manifest: 8 checks, 0 failed",
+      "engine_log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd"
+    },
+    "mutation-main.gd": {
+      "outcome": "passed",
+      "summary": "companion behavior manifest: 8 checks, 0 failed",
+      "engine_log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd"
+    },
+    "restore-three": {
+      "outcome": "passed",
+      "summary": "companion restore lifecycle: 36 checks, 0 failed",
+      "engine_log_sha256": "9dc9e962828a31258c90017735c38bcc922bb8fb2a777fe0fcb1be33a56ca5bf"
+    },
+    "replay-three": {
+      "outcome": "passed",
+      "summary": "companions record: 160 checks, 0 failed",
+      "engine_log_sha256": "d84e77e5b4ccee650b7c19d7ff685b16c4700fa381de15820fd9d38ad9c81e40"
+    },
+    "circuit": {
+      "outcome": "passed",
+      "summary": "COMPANION PRODUCTION CHECK COMPLETE",
+      "engine_log_sha256": "0a51e697d8dffe88e4b9b1d12cfc763a12a1a4316e5e90ee3c82c5c29dcf461d"
+    }
+  },
+  "production": {
+    "probe": "research/ai-companions/production_probe.gd",
+    "OPENRC_CLUB_PITS_SEED": "1",
+    "expected_world": "1e879492cd31ba982b48d642c455facd309c2f5331e36e54c3514b0d19eeaecc",
+    "ticks": 28800,
+    "count": 3,
+    "weather": "calm",
+    "seed": 1,
+    "min_clearance_m": 34.5677852280569,
+    "report_sha256": "da11d94cc1220c2e616aaf6d71239eedf0f7f5b1663ac7b01e04f7a4b77a697f",
+    "matches": "2026-12-13-home-stream-renewal.json"
+  },
+  "limits": "The circuit comparison covers the reported outcomes and airspace. The short replay checks individual aircraft streams. No fleet decision replay, native, rendered, package or physical flight qualification."
+}
