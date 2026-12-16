@@ -1,10 +1,12 @@
 #pragma once
 #include "stik_stream.hpp"
+#include "extent.hpp"
 #include "../../apps/shadow_lab/pilot.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
 #include <iostream>
+#include <numbers>
 #include <stdexcept>
 #if defined(__unix__) || defined(__APPLE__)
 #include <cerrno>
@@ -15,7 +17,7 @@
 namespace shadows::stik {
 inline WreckGround flightSupport(std::string_view mode) {
     return mode=="flight-mesh" || mode=="flight-off-mesh" || mode=="flight-contact-mesh" ||
-           mode=="flight-low-mesh-north"
+           mode=="flight-station-north" || mode=="flight-off-station-north" || mode=="flight-low-mesh-north"
         ? WreckGround::PosedMesh : WreckGround::PreparedBox;
 }
 
@@ -24,12 +26,32 @@ class FlightPipe : private std::streambuf {
     FlightInput feed;
     lab::Pilot pilot;
     std::function<void()> pump;
-    const bool coalesce, shadows, lowSun, sideView;
+    const bool coalesce, shadows, lowSun, sideView, station;
     Fixture::Camera current{};
-    Fixture::Camera camera(float h) const {
+    Fixture::Camera camera(const Fixture& model) const {
+        const float h=model.altitude;
         const auto edit = feed.viewEdit();
         const bool wide = edit==ViewEdit::Wide || edit==ViewEdit::WideHigh;
         const bool high = edit==ViewEdit::High || edit==ViewEdit::WideHigh;
+        if (station) {
+            const auto& site=model.club;
+            if (site.x!=Fixture::Club::North)
+                throw std::runtime_error("expected Club station input");
+            // World-up roll, Club NED origin and the final displayed centre.
+            // Use physical metres for FOV even after a wreck tile grows.
+            const double ground=std::hypot(site.north,site.east);
+            const double up=1.7-double(h)*site.metres;
+            const double range=std::hypot(ground,up);
+            if (!(ground>.001 && range>=4*site.metres))
+                throw std::runtime_error("unsupported close or vertical Club view");
+            const double base=2*range*std::tan(25*std::numbers::pi/180);
+            const double height=wide ? base : std::clamp(1.524*1080/30,
+                2*range*std::tan(3*std::numbers::pi/180),base);
+            return {high ? .5f : .70710678f,high ? .8660254f : .70710678f,0,
+                    float(height*lab::outputWidth/lab::outputHeight/site.metres),0,
+                    float(range/site.metres),float(-site.north/ground),float(-site.east/ground),
+                    float(up/range),float(ground/range),wide};
+        }
         if (lowSun && !high) {
             // Keep the projected separation bounded at grazing incidence.
             constexpr float x=.9961947f, y=.08715574f, k=1.6f*y;
@@ -99,14 +121,15 @@ public:
     explicit FlightPipe(const std::filesystem::path& path, bool northLight, bool allowCoalescing, bool enabled,
                         bool motion = true, WreckGround support = WreckGround::PreparedBox, std::string_view mode = {})
         : feed(path, northLight, enabled, motion, support), coalesce(allowCoalescing), shadows(enabled),
-          lowSun(mode.starts_with("flight-low")), sideView(mode.starts_with("flight-contact-side")) {
+          lowSun(mode.starts_with("flight-low")), sideView(mode.starts_with("flight-contact-side")),
+          station(mode=="flight-station-north" || mode=="flight-off-station-north") {
         input.exceptions(std::ios::badbit);
     }
     bool next(Fixture& model, std::function<void()> events = {}) {
         if (!readPose(model,std::move(events))) return false;
         if (++issued>UINT32_MAX) throw std::runtime_error("flight submission stamp exhausted");
         completed = false;
-        const auto next = camera(model.altitude);
+        const auto next = camera(model);
         // A paused camera edit keeps the mesh but changes the projected
         // runway. A changed light also invalidates the aircraft map.
         if (!feed.reusesPose() || next!=current) depthSource = 0;

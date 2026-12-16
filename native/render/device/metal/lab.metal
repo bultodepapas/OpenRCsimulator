@@ -193,7 +193,10 @@ vertex Varying stikEye(uint i [[vertex_id]], constant Draw& d [[buffer(0)]],
         clip = apronClip(p,d.eye,distanceM,d.vertices[2].xy,vertices[i].w==7);
         clip.y = -clip.y;
     }
-    if (d.vertices[1].z > 0) {
+    if (d.inset.w<0) {
+        clip=stationClip(p,d.eye,d.vertices[2],vertices[i].w==7);
+        clip.y=-clip.y;
+    } else if (d.vertices[1].z > 0) {
         float2 cs = d.vertices[2].xy;
         float2 screen = float2(p.x*cs.x-p.y*cs.y,p.z);
         if (vertices[i].w==7 && cs.x<.5) screen.x=p.x;
@@ -209,6 +212,7 @@ float3 stikNormal(Varying in, constant Draw& d) {
     float distanceM = apronDistance(d.vertices[1]);
     if (distanceM>0 && d.vertices[2].x>0) eye = float3(0,d.vertices[2].xy);
     if (distanceM>0) eye = float3(d.eye.x,0,0)+distanceM*eye-in.world;
+    if (d.inset.w<0) eye=stationEye(d.eye.xy,d.vertices[2])-in.world;
     float3 n = dot(edges,edges)>0 ? normalize(edges) : float3(0);
     return dot(n,eye)<0 ? -n : n;
 }
@@ -216,8 +220,13 @@ float3 stikNormal(Varying in, constant Draw& d) {
 Pixel stikColor(Varying in, constant Draw& d, float incident, float v) {
     float3 color;
     if (in.role == 7) {
-        color = clubGround(in.clip.xy,d.eye,d.vertices[1],d.vertices[2].xy,
-                           d.inset.xy,d.cascade.zw)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
+        float2 delta=(in.clip.xy-0.5f*d.vertices[1].xy)*(d.vertices[0].w/d.vertices[1].x);
+        float3 hit=d.inset.w<0 ? stationGround(delta,d.eye.xy,d.vertices[2]) : float3(0);
+        if (d.inset.w<0 && hit.z==0) {
+            color=float3(0.42,0.65,0.90);
+            v=1;
+        } else color = clubGround(in.clip.xy,d.eye,d.vertices[1],d.vertices[2].xy,
+                           d.inset.xy,d.cascade.zw,hit)*(d.flags.z == 1 ? 1.0 : 0.22+0.78*v);
         if (pilotSky(in.clip.y,d.vertices[1].xy,d.vertices[0].w,d.vertices[2].xy,apronDistance(d.vertices[1])))
             color = float3(0.42,0.65,0.90);
     } else {
@@ -239,7 +248,11 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
     float incident = dot(n.xy,d.light.xy);
     if (d.flags.z == 2) incident = abs(incident);
     if (in.role == 7) {
-        if (d.flags.w==9) {
+        if (d.inset.w<0) {
+            float pitch=d.vertices[0].w/d.vertices[1].x;
+            v=stationVisibility(map,float(map.get_width()),(in.clip.xy-0.5f*d.vertices[1].xy)*pitch,
+                                pitch,d.eye.xy,d.vertices[2],d.vertices[1].z,d.light);
+        } else if (d.flags.w==9) {
             v=aircraft.read(uint2(in.clip.xy))<1 ? 0 : 1;
         } else {
             float2 extent = d.vertices[1].xy;
@@ -281,7 +294,7 @@ Pixel shadeStik(Varying in, constant Draw& d, depth2d<float,access::read> map,
             float3 q = projection(in.world,d);
             float size = float(map.get_width());
             float2 address = q.xy*size;
-            if (d.vertices[1].z>0)
+            if (d.vertices[1].z>0 && d.inset.w>=0)
                 address.y=flightRow(in.clip.y,d.vertices[1].xy,d.vertices[0].w,d.light.z,size);
             bool covered = all(address>=0) && all(address<size);
             if (!covered && !d.flags.x)

@@ -382,6 +382,7 @@ def main():
         exercise(stage/"bin/shadow_lab", stage/"share/openrc/stik.asset", stage/"bin/stik_stream", xdo)
         pilot_panel.run(stage, Path(root)/"rehearsal", False)
         pilot_panel.run(stage, Path(root)/"off", False, off=True)
+        pilot_panel.run(stage, Path(root)/"station", False, station=True)
         # A broken producer can keep stdout open without sending a pose.
         sleeper = stage/"sleep"
         sleeper.write_text("#!/bin/sh\nexec sleep 60\n")

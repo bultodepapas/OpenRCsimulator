@@ -5,7 +5,7 @@
 #define H3 vec3
 #define H4 vec4
 #include "../horizon.inc"
-#ifdef STIK_SPLIT
+#ifndef STIK_OFF
 #define PILOT_DEPTH sampler2D
 #define PILOT_READ(map, at) texelFetch(map,ivec2(at),0).r
 #endif
@@ -32,7 +32,14 @@ void main() {
     float v = 1.0;
     vec3 color;
     if (role == 7u) {
+        bool station=draw.inset.w<0.0;
+        vec2 screen=(gl_FragCoord.xy-0.5*draw.vertices[1].xy)*draw.vertices[0].w;
+        vec3 hit=station ? stationGround(screen/draw.vertices[1].x,draw.eye.xy,draw.vertices[2]) : vec3(0);
 #ifndef STIK_OFF
+        if (station) {
+            v=stationVisibility(depthMap,float(textureSize(depthMap,0).x),screen/draw.vertices[1].x,
+                    draw.vertices[0].w/draw.vertices[1].x,draw.eye.xy,draw.vertices[2],draw.vertices[1].z,draw.light);
+        } else
         // Reconstruct the horizontal receiver at the pixel centre. Interpolating
         // across the two huge runway triangles can round an exact texel boundary
         // to opposite sides on adjacent pixels, especially at grazing incidence.
@@ -81,8 +88,11 @@ void main() {
 #endif
         }
 #endif
-        color = clubGround(gl_FragCoord.xy,draw.eye,draw.vertices[1],draw.vertices[2].xy,
-                           draw.inset.xy,draw.cascade.zw) * (0.22 + 0.78 * v);
+        if (station && hit.z==0.0) {
+            color=vec3(0.42,0.65,0.90);
+            v=1.0;
+        } else color = clubGround(gl_FragCoord.xy,draw.eye,draw.vertices[1],draw.vertices[2].xy,
+                           draw.inset.xy,draw.cascade.zw,hit) * (0.22 + 0.78 * v);
         if (pilotSky(gl_FragCoord.y,draw.vertices[1].xy,draw.vertices[0].w,draw.vertices[2].xy,distanceM))
             color = vec3(0.42,0.65,0.90);
         if (draw.flags.z == 1u) color = vec3(0.42, 0.46, 0.49);
@@ -90,6 +100,7 @@ void main() {
         vec3 eye = draw.vertices[1].z > 0.0 ? vec3(draw.vertices[2].yx,0) : vec3(0,0.6,0.8);
         if (distanceM>0.0 && draw.vertices[2].x>0.0) eye = vec3(0,draw.vertices[2].xy);
         if (distanceM>0.0) eye = vec3(draw.eye.x,0,0)+distanceM*eye-world;
+        if (draw.inset.w<0.0) eye=stationEye(draw.eye.xy,draw.vertices[2])-world;
         vec3 n = dot(edges,edges)>0.0 ? normalize(edges) : vec3(0);
         if (dot(n,eye)<0.0) n = -n;
         if (draw.vertices[1].z > 0.0 && world.y < -draw.vertices[1].z) discard;
@@ -103,7 +114,7 @@ void main() {
             vec3 q = lightPosition(world);
             vec2 size = vec2(textureSize(depthMap, 0));
             vec2 address = q.xy*size;
-            if (draw.vertices[1].z>0.0)
+            if (draw.vertices[1].z>0.0 && draw.inset.w>=0.0)
                 address.y=flightRow(gl_FragCoord.y,draw.vertices[1].xy,draw.vertices[0].w,draw.light.z,size.y);
             bool covered = all(greaterThanEqual(address,vec2(0))) && all(lessThan(address,size));
 #ifndef STIK_SPLIT

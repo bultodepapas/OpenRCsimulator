@@ -279,10 +279,10 @@ inline bool groundPass(std::string_view mode) {
            mode=="flight-contact-side-north" || lowSunFlight(mode);
 }
 inline bool unshadowedFlight(std::string_view mode) {
-    return mode=="flight-off" || mode=="flight-off-north" || mode=="flight-off-mesh";
+    return mode=="flight-off-station-north" || mode=="flight-off" || mode=="flight-off-north" || mode=="flight-off-mesh";
 }
 inline bool flightMode(std::string_view mode) {
-    return unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight-mesh" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
+    return mode=="flight-station-north" || unshadowedFlight(mode) || mode=="flight-launch" || mode=="flight-mesh" || mode=="flight" || mode=="flight-north" || (mode!="contact" && groundPass(mode));
 }
 // Gear captures use the same grouped audit as --audit-gear. They must
 // never select the ordinary single-view path on an unsupported mode.
@@ -521,6 +521,17 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
     if (actorPass != (split && mode != "undersized" && wing))
         throw std::runtime_error("wrong actor pass on eligibility change");
     trial.draw.inset[3] = mode == "half" ? 0.5f : 1.f;
+    if (projection.station) {
+        // Negative strength marks the independent pilot view in a
+        // single-map flight. No inset or cascade is active here.
+        trial.draw.inset[3] = -1;
+        trial.draw.eye[0] = float(projection.axisX);
+        trial.draw.eye[1] = float(projection.axisZ);
+        trial.draw.vertices[2][0] = float(projection.down);
+        trial.draw.vertices[2][1] = float(projection.forward);
+        trial.draw.vertices[2][2] = float(projection.distance);
+        trial.draw.vertices[2][3] = 1.7f/model->club.metres;
+    }
     trial.draw.flags[1] = stamp;
     trial.draw.flags[2] = model && model->receive ? (fault=="no-self" ? 4u : 3u) :
         fault == "backlight" ? 2u : mode == "pcf" || fault == "color";

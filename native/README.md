@@ -950,6 +950,26 @@ Use the [Club rectangle](../app/data/fields/default.json) at 15 m north and 0 m 
 
 The [comparison](render/device/stik_check.cpp) checks every ground pixel against the lit or occluded colour range. One pixel in 32 also uses an independent binary64 intersection and material calculation with a linear RGB tolerance of 0.001 per channel. The [paired test](tests/shadows/window_pair.py) translates a fixed pose over both runway edges, the touchdown zone and a fractional location near the coordinate limit. It compares complete images in `flight`, `flight-off` and `flight-low-north`, including held redraw and reset. The translated sites test registration only. Use the [reciprocal finals](../research/one-engine/stik/README.md#club-crosswind-finals) for physical motion.
 
+### Club pilot station
+
+Use the [installed viewer](#build-and-run) with the Club crosswind profile. Substitute `west` for `east` to reverse the approach, or `flight-off-station-north` for zero shadow resources. Use `vk` or `metal` for `device`. The last two commands use the build tree and run offscreen.
+
+```sh
+"$bin/shadow_lab" "$prefix/share/openrc/stik.asset" flight-station-north --pilot-east-articulated="$bin/stik_stream"
+ctest --test-dir "$build" -V -R '_pilot_station$|_view_edit$|_pilot$'
+python3 -B native/tests/shadows/station.py "$build/stik_stream" "$build/render/device/$device/shadow_lab" native/assets/stik.asset "$device" research/native-shadows/stik-finals-2026-12-16.bin.gz continuous
+```
+
+The [flight camera](render/device/flight_pipe.hpp) looks from the Club origin at 1.7 m above the plane toward the accepted CG or the displayed wreck tile centre. X is north, Y up and Z east. Preserve physical scale as the wreck spreads. Use the [constant autozoom](../app/render/pilot_camera.gd) target of 30 pixels at 1080 rows for a 1.524 m span, clamped to 6°–50° vertical. The four paused edits select auto or 50° and a north light at 45° or 60°. Reject horizontal separation ≤1 mm and ranges below four scaled model units. This centred view omits camera lag, eye offsets and scenery beyond the [flat turf](#club-ground-registration).
+
+[Shared shader math](render/device/zoom.inc) intersects the plane out to the 21 km far limit. Resolve the [256 hard comparisons](#distant-runway-coverage) only where a pixel could overlap the aircraft's 1024² depth tile. The [CPU check](render/device/stik_check.cpp) projects the tile corners independently, traces from the station in metres and compares the visibility sum against the device depths. Allow ≤0.1 equivalent pixel of summed absolute error per image. Check depths separately against the mesh. For lighting, exclude ambiguous triangle IDs and centres within one raster subpixel of a snapped edge. A wide cut can leave too few sun-facing samples for a self-shadow check. Report that gap explicitly.
+
+[Station tests](tests/shadows/station.py) step all [6,600 commands](../research/native-shadows/README.md#club-pilot-commands) at 240 Hz. Check first compression on each wheel, the preceding tick and ten other poses in each direction, then hold and reset. A separate 419-step strike adds ten images including mesh contact, motion, a paused save, two resets and a restore at visual age 42. Compare all 46 Hard/Off pairs with direct output. Require runway loss on Hard, none on Off. The longer check samples every fourth tick from 0 through 3300 twice, plus holds and resets. Compare checked Hard with direct Hard and require a distinct direct Off image at every sample.
+
+16 December 2026 · VQ-04b-S03/S05/S11 · [Input digest](#regression-evidence) `8538608edabd94ffe5f50536b17d04ef1b335635b2fa832ae60cb2dd676c22f0`. Uranio at 1920×1080 Vulkan and Ángela at 2560×1600 Metal passed all 46 pairs and the paused edits. The 24-command Vulkan rehearsal also passed on a virtual display. For a separate occupied-screen check on macOS, reserve the screen first and run `python3 -B native/tests/shadows/pilot_panel.py --metal-station "$prefix" "$new_directory"`.
+
+The 1,652 approach samples on Metal retained a ground shadow at 15.47–144.84 m, with maximum error 0.0274 pixel. These are sampled offscreen comparisons. They do not establish individual tyre visibility, continuous geometric area, physical input, panel delivery or a sustainable frame rate.
+
 ## Neutral Stik asset
 
 The lab builds and runs this mode without an engine, import cache or reference capture. After the device build run one of the following commands.

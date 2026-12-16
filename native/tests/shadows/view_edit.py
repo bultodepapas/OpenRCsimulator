@@ -72,13 +72,14 @@ def device(host, asset, api, intact, wreck):
         require(checked == direct, "stale map on direct redraw")
         return direct
 
-    for mode in ("flight", "flight-off", "flight-low-north"):
+    for mode in ("flight", "flight-off", "flight-low-north", "flight-station-north"):
         colors = pair(mode, intact, [i in (3,5,8,11) for i in range(1,12)])
         require(len(set(colors))==4 and colors[0]==colors[6]==colors[7]==colors[9]==colors[10]
                 and colors[1]==colors[2] and colors[3]==colors[4]==colors[8], "wrong paused view")
-    colors = pair("flight-low-mesh-north", wreck, [i==3 for i in range(1,11)])
-    require(len(set(colors))==5 and colors[0]==colors[5] and colors[1]==colors[2]==colors[8]
-            and colors[3]==colors[6]==colors[9], "wrong wreck view or restore")
+    for mode in ("flight-low-mesh-north", "flight-station-north"):
+        colors = pair(mode, wreck, [i==3 for i in range(1,11)])
+        require(len(set(colors))==5 and colors[0]==colors[5] and colors[1]==colors[2]==colors[8]
+                and colors[3]==colors[6]==colors[9], "wrong wreck view or restore")
 
 
 if __name__ == "__main__":

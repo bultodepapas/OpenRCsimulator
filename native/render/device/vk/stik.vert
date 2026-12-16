@@ -48,7 +48,9 @@ void main() {
                        0.5 - (0.6 * p.y + 0.8 * p.z) / 32.0, 1.0);
     float distanceM = apronDistance(draw.vertices[1]);
     if (distanceM>0.0) gl_Position = apronClip(p,draw.eye,distanceM,draw.vertices[2].xy,role==7u);
-    if (draw.vertices[1].z > 0.0) {
+    if (draw.inset.w<0.0) {
+        gl_Position = stationClip(p,draw.eye,draw.vertices[2],role==7u);
+    } else if (draw.vertices[1].z > 0.0) {
         vec2 cs = draw.vertices[2].xy;
         vec2 screen = vec2(p.x * cs.x - p.y * cs.y, p.z);
         if (role==7u && cs.x<.5) screen.x=p.x; // Full diagnostic runway even at grazing view angles.

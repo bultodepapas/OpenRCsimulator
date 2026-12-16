@@ -122,6 +122,13 @@ float apronMeshFade(float depth, H2 band, float fixedFade, float distanceM, H2 p
 }
 
 #ifdef PILOT_DEPTH
+H2 pilotOffset(int i,int j,float pitch) {
+    // Stratify both axes to keep the whole row from sharing the
+    // same grazing ray. Every 1/256 strip gets one sample.
+    H2 phase = H2(float((j*7+i*3)%16),float((i*7+j*5)%16));
+    return (H2(float(i),float(j))+(phase+0.5f)/16.0f-8.0f)*(pitch/16.0f);
+}
+
 float pilotBlocked(PILOT_DEPTH depths, H2 uv, H4 tile, H4 light, float size) {
     H2 tap = apronTexel(uv,tile,size);
     if (!apronInside(tap,size)) return 0.0f;
@@ -142,10 +149,7 @@ float pilotVisibility(PILOT_DEPTH field, PILOT_DEPTH actor, float size, H2 delta
     if (abs(delta.x)>box.x || abs(delta.y)>box.y) return 1.0f;
     float sum = 0.0f;
     for (int j=0; j<16; ++j) for (int i=0; i<16; ++i) {
-        // Stratify both axes to keep the whole row from sharing the
-        // same grazing ray. Every 1/256 strip gets one sample.
-        H2 phase = H2(float((j*7+i*3)%16),float((i*7+j*5)%16));
-        H2 sub = (H2(float(i),float(j))+(phase+0.5f)/16.0f-8.0f)*(pitch/16.0f);
+        H2 sub=pilotOffset(i,j,pitch);
         H2 p = apronGround(delta+sub,centre,distanceM,axes.xy);
         H2 uv = H2(p.x*light.y,p.y);
         float w = pilotBlocked(field,uv,worldTile,light,size);
@@ -154,5 +158,56 @@ float pilotVisibility(PILOT_DEPTH field, PILOT_DEPTH actor, float size, H2 delta
         sum += fieldVisibility(1.0f-w,1.0f-a,fade,false);
     }
     return sum/256.0f;
+}
+#endif
+
+// The Club pilot looks at the accepted flight centre. XZ is north/east,
+// with +Y up. The azimuth points from that centre towards the station.
+H3 stationEye(H2 az, H4 axes) {
+    return axes.z*H3(az.x*axes.y,axes.x,az.y*axes.y);
+}
+H4 stationClip(H3 p,H4 eye,H4 axes,bool ground) {
+    if (ground) return H4(sign(p.x),sign(p.z),0.99f,1.0f);
+    float along=dot(p.xz,eye.xy);
+    float depth=axes.z-(along*axes.y+p.y*axes.x);
+    H2 plane=H2(dot(p.xz,H2(eye.y,-eye.x)),along*axes.x-p.y*axes.y);
+    return H4(2.0f*axes.z*plane*eye.zw,1.5f*depth-axes.z,depth);
+}
+
+// Return local ground XZ and the slope scale at the intersection.
+// A zero scale denotes sky beyond the field's 21 km far plane.
+H3 stationGround(H2 delta,H2 az,H4 axes) {
+    float divisor=axes.z*axes.x+delta.y*axes.y;
+    if (divisor<=axes.z*(1.7f/21000.0f)) return H3(0.0f);
+    float f=axes.w/divisor;
+    float along=(1.0f-f)*axes.z*axes.y+f*delta.y*axes.x;
+    return H3(az*along+H2(az.y,-az.x)*(delta.x*f),f);
+}
+
+#ifdef PILOT_DEPTH
+float stationVisibility(PILOT_DEPTH depths, float size, H2 delta, float pitch, H2 az, H4 axes,
+                        float altitude, H4 light) {
+    // Multiply the ground hit by its ray denominator. This makes the
+    // tile edges linear in screen coordinates even at the horizon.
+    float den=axes.z*axes.x+delta.y*axes.y;
+    if (den<=axes.z*(1.7f/21000.0f)) return 1.0f;
+    H2 p=az*((den-axes.w)*axes.z*axes.y+axes.w*delta.y*axes.x)
+         +H2(az.y,-az.x)*delta.x*axes.w;
+    // Upper bound on the change in either edge function over half a pixel.
+    float radius=0.5f*light.z;
+    float pad=0.5f*pitch*(axes.z+2.0f*axes.w+altitude+radius);
+    if (max(abs(p.x*light.y+altitude*light.x*den),abs(p.y))>radius*den+pad) return 1.0f;
+    float occluded=0.0f;
+    for (int j=0; j<16; ++j) for (int i=0; i<16; ++i) {
+        H3 hit=stationGround(delta+pilotOffset(i,j,pitch),az,axes);
+        H2 at=(H2(hit.x*light.y+altitude*light.x,hit.y)/light.z+0.5f)*size;
+        if (hit.z>0.0f && apronInside(at,size)) {
+            float u=((floor(at.x)+0.5f)/size-0.5f)*light.z;
+            float receiver=0.5f-(u*light.x-altitude)/(light.y*light.w);
+            float stored=PILOT_READ(depths,at);
+            if (stored<1.0f && stored<receiver) occluded+=1.0f;
+        }
+    }
+    return 1.0f-occluded/256.0f;
 }
 #endif

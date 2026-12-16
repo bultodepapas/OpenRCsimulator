@@ -16,9 +16,15 @@ from replay_trace import identity
 from window_clock import calibrate
 
 
-def check(program, digest, journal, text, bounds, off=False):
+def flight_mode(off, station):
+    if station:
+        return "flight-off-station-north" if off else "flight-station-north"
+    return "flight-off-mesh" if off else "flight-contact-mesh"
+
+
+def check(program, digest, journal, text, bounds, off=False, station=False):
     marker = "Metal API Validation Enabled" if bounds else "Khronos validation active with synchronization"
-    mode = "flight-off-mesh" if off else "flight-contact-mesh"
+    mode = flight_mode(off, station)
     require(marker in text and "pilot_source=scripted" in text and f"mode={mode} " in text and
             ("shadow_maps=0 shadow_bytes=0 camera_depth=D32F" in text) == off and
             not re.search("MTLDebug|Metal Validation|VUID-|Validation Error|SYNC-HAZARD|pilot_hold=", text),
@@ -46,6 +52,11 @@ def check(program, digest, journal, text, bounds, off=False):
         if off:
             require(draw["caster_draws"] == draw["depth_source"] == "0" and "ground_draws" not in draw,
                     "shadow work while disabled")
+        elif station:
+            require("ground_draws" not in draw and int(draw["depth_source"]) > 0 and
+                    (int(draw["caster_draws"]) == int(draw["eye_draws"])-1 if
+                     draw["depth_source"] == frame["rendered"] else draw["caster_draws"] == "0"),
+                    "missing Club caster map or unexpected second pass")
         else:
             require(draw["caster_draws"] == draw["ground_draws"], "missing ground shadows")
         seen.setdefault(request, (frame, draw))
@@ -74,14 +85,14 @@ def check(program, digest, journal, text, bounds, off=False):
     print("dispatch upper bounds in ms", {i: round(ns/1e6, 3) for i, ns in first.items()})
 
 
-def run(prefix, directory, panel, off=False):
+def run(prefix, directory, panel, off=False, station=False):
     prefix = prefix.resolve(strict=True)
     directory = directory.resolve()
     directory.mkdir()
     program = prefix/"bin/stik_stream"
     digest = identity(program)
     journal, log = directory/"flight", directory/"window.log"
-    command = [prefix/"bin/shadow_lab", prefix/"share/openrc/stik.asset", "flight-off-mesh" if off else "flight-contact-mesh",
+    command = [prefix/"bin/shadow_lab", prefix/"share/openrc/stik.asset", flight_mode(off, station),
                "--pilot-rehearsal="+str(program), "--journal="+str(journal)]
     env = dict(os.environ)
     if panel:
@@ -115,14 +126,14 @@ def run(prefix, directory, panel, off=False):
     text = log.read_text()
     print(text, flush=True)
     require(child.returncode == 0, "pilot rehearsal failed")
-    check(program, digest, journal.read_bytes(), text, bounds, off)
+    check(program, digest, journal.read_bytes(), text, bounds, off, station)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "--metal-window":
-        run(Path(sys.argv[2]), Path(sys.argv[3]), True)
+    if len(sys.argv) == 4 and sys.argv[1] in ("--metal-window", "--metal-station"):
+        run(Path(sys.argv[2]), Path(sys.argv[3]), True, station=sys.argv[1] == "--metal-station")
     elif len(sys.argv) == 2:
         with TemporaryDirectory() as root:
             run(Path(sys.argv[1]), Path(root)/"recovery", False)
     else:
-        raise SystemExit("pilot_panel.py PREFIX or pilot_panel.py --metal-window PREFIX NEW_DIRECTORY")
+        raise SystemExit("pilot_panel.py PREFIX or pilot_panel.py --metal-window|--metal-station PREFIX NEW_DIRECTORY")

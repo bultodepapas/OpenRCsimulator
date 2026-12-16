@@ -131,6 +131,12 @@ if(SHADOW_FLIGHT_STREAM)
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}")
         set_tests_properties(shadow_${SHADOW_DEVICE}_apron_flight PROPERTIES RUN_SERIAL TRUE TIMEOUT 270)
         require_cases(shadow_${SHADOW_DEVICE}_apron_flight)
+        add_test(NAME shadow_${SHADOW_DEVICE}_pilot_station COMMAND Python3::Interpreter -B
+            "${PROJECT_SOURCE_DIR}/tests/shadows/station.py" "${SHADOW_FLIGHT_STREAM}"
+            "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}"
+            "${PROJECT_SOURCE_DIR}/../research/native-shadows/stik-finals-2026-12-16.bin.gz")
+        set_tests_properties(shadow_${SHADOW_DEVICE}_pilot_station PROPERTIES RUN_SERIAL TRUE TIMEOUT 210)
+        require_cases(shadow_${SHADOW_DEVICE}_pilot_station)
         add_test(NAME shadow_${SHADOW_DEVICE}_pilot_lens COMMAND Python3::Interpreter -B
             "${PROJECT_SOURCE_DIR}/tests/shadows/apron_flight.py" "${SHADOW_FLIGHT_STREAM}"
             "$<TARGET_FILE:shadow_lab>" "${STIK_ASSET}" "${SHADOW_DEVICE}" pilot)

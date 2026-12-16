@@ -46,7 +46,9 @@ Point normal(View view, Vertex a, Vertex b, Vertex c) {
     if (view.perspective) {
         const double y = a.y + (a.role>7 ? 0. : view.lift);
         const double z = a.z*view.heading + (a.role>7 ? 0. : view.travel);
-        facing = n.x*(view.center-a.x*view.heading)+n.y*(view.distance*view.down-y)+n.z*(view.distance*view.forward-z);
+        const double horizontal=view.distance*view.forward;
+        facing = n.x*(view.center+view.axisX*horizontal-a.x*view.heading)
+               + n.y*(view.distance*view.down-y)+n.z*(view.axisZ*horizontal-z);
     }
     const auto length = std::hypot(n.x,n.y,n.z);
     if (!(length>0)) throw std::runtime_error("degenerate Stik lighting witness");
@@ -63,7 +65,11 @@ Point cameraPoint(View view, int x, int y, const Hit& face) {
     const double u = view.center+(x+.5-width/2)*scale, v = (y+.5-height/2)*scale;
     const double t = view.perspective ? view.distance-axialDepth(view,face.depth) : (.5-face.depth)*(view.altitude>0 ? 4 : 32);
     Point p{u,view.down*t-view.forward*v,view.down*v+view.forward*t};
-    if (view.altitude>0) {
+    if (view.station) {
+        const double along=p.z;
+        p.x=view.axisZ*u+view.axisX*along;
+        p.z=view.axisZ*along-view.axisX*u;
+    } else if (view.altitude>0) {
         const double c = 1/std::hypot(1.,view.slope);
         p = {c*(u+view.slope*t), c*(t-view.slope*u),v};
     }
@@ -78,7 +84,7 @@ double receiverPlane(View view, int x, int y, const Hit& face, Vertex a, Point n
     const double lx = view.light_x, ly = view.light_y;
     const double pitch = double(tile.span)/side;
     const int i = int(std::floor(side/2+(p.x*ly-p.y*lx-tile.u)/pitch));
-    const int j = view.altitude>0 ?
+    const int j = view.altitude>0 && !view.station ?
         int(std::floor(side/2+int64_t(2*y+1-height)*std::lround(view.width*1000)*side/(4000.*width))) :
         int(std::floor(side/2+(p.z-tile.v)/pitch));
     if (i<0 || j<0 || i>=side || j>=side) {
@@ -153,11 +159,13 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
             q = {width/2 + (x-view.center)*scale, height/2 + (.6*zWorld-.8*y)*scale,
                  .5 - (.6*y+.8*zWorld)/32};
             if (view.perspective) {
-                const double distance = view.distance-view.down*y-view.forward*zWorld;
+                const double along=x*view.axisX+zWorld*view.axisZ;
+                const double across=x*view.axisZ-zWorld*view.axisX;
+                const double distance = view.distance-view.down*y-view.forward*along;
                 const double lens = view.distance*scale/distance;
-                q = {width/2+(x-view.center)*lens,height/2+(view.down*zWorld-view.forward*y)*lens,1.5-view.distance/distance};
+                q = {width/2+(across-view.center)*lens,height/2+(view.down*along-view.forward*y)*lens,1.5-view.distance/distance};
             }
-            if (view.altitude > 0) {
+            if (view.altitude > 0 && !view.station) {
                 const double c = 1/std::hypot(1.,view.slope);
                 q = {width/2 + (c*(x-view.slope*y)-view.center)*scale, height/2 + zWorld*scale,
                      .5-c*(view.slope*x+y)/4};
@@ -187,7 +195,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         projected.push_back(q);
     }
     std::vector<Hit> result(w*h);
-    if (eye && view.altitude > 0) {
+    if (eye && view.altitude > 0 && !view.station) {
         // Ray intersection with the runway in CG-relative camera space.
         for (int x = 0; x < w; ++x) {
             const double column = crop ? crop->x+(x+.5)/crop->rate : x+.5;
@@ -244,7 +252,7 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
         const auto& vertices = fixture.frames[pose];
         // Pilot views can shrink every triangle below 32 px². Require
         // agreement on its exact triangle in both camera rasters below.
-        const bool identify = eye ? ((view.pilotLens && !view.detail) || std::abs(det)>=64) :
+        const bool identify = eye ? ((view.pilotLens && !view.detail) || view.station || std::abs(det)>=64) :
             range!=fixture.surfaces.end() && (rudder(*range) || range->slot==elevator);
         const int witness = identify ? int(i) : -1;
         // After snapping, pixel centres can land exactly on long horizontal or
@@ -266,8 +274,16 @@ std::vector<Hit> raster(const Fixture& fixture, unsigned pose, View view, bool e
                 const double z = original.empty() ? a.z+s*(b.z-a.z)+t*(c.z-a.z) :
                     origin.z+(x+.5-origin.x)*dzdx+(y+.5-origin.y)*dzdy;
                 auto& hit = result[y*w+x];
-                if (z < hit.depth) hit = {z, unsigned(vertices[idx[i]].role),
-                    std::min({s,t,1-s-t})>.05 ? witness : -1};
+                if (z>=hit.depth) continue;
+                bool interior=std::min({s,t,1-s-t})>.05;
+                // A large barycentric fraction of a thin projected face
+                // can still be less than one raster subpixel from its edge.
+                // Keep the pixel in the depth and silhouette comparisons.
+                if (eye && view.station && snap>0)
+                    interior=interior && std::abs(e0)*snap>std::abs(cx)+std::abs(cy)
+                             && std::abs(e1)*snap>std::abs(bx)+std::abs(by)
+                             && std::abs(e2)*snap>std::abs(cx-bx)+std::abs(cy-by);
+                hit = {z, unsigned(vertices[idx[i]].role),interior ? witness : -1};
             }
         }
     }
@@ -757,7 +773,16 @@ View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool flig
         if (fixture.shadows && !fixture.withdrawn &&
             !fitsFlightMap(fixture.current,fixture.frames.at(pose),camera.lightX,camera.lightY))
             throw std::runtime_error("incomplete Stik flight map");
-        return {camera.lightX,camera.lightY,camera.center,camera.width,0,1,0,fixture.altitude,camera.slope};
+        View result{camera.lightX,camera.lightY,camera.center,camera.width,0,1,0,fixture.altitude,camera.slope};
+        if (camera.distance>0) {
+            result.station=result.perspective=true;
+            result.axisX=camera.north;
+            result.axisZ=camera.east;
+            result.down=camera.down;
+            result.forward=camera.horizontal;
+            result.distance=camera.distance;
+        }
+        return result;
     }
     if (!fixture.landing.empty()) return {pose % 12 < 6 ? .70710678f : -.70710678f, .70710678f, 0.f, 3.6f, 0.f, 1.f, 0.f};
     float minY = 1;
@@ -868,10 +893,21 @@ static void checkGround(const Fixture::Club& club, View view, int x, int y,
           rgb[1]>.18f*light && rgb[1]<.56f*light))
         throw std::runtime_error("invalid Club turf");
     if ((x+3*y)%32) return;
-    const double pitch = double(view.width)*club.metres/width;
+    double pitch = double(view.width)*club.metres/width;
     const double stretch = std::hypot(1.,view.slope);
-    const double along = (view.center*club.metres+(x+.5-width/2)*pitch)*stretch-double(view.slope)*view.altitude*club.metres;
-    const double across = (y+.5-height/2)*pitch;
+    double along = (view.center*club.metres+(x+.5-width/2)*pitch)*stretch-double(view.slope)*view.altitude*club.metres;
+    double across = (y+.5-height/2)*pitch;
+    if (view.station) {
+        // Intersect from the fixed origin directly in Club coordinates.
+        const double d=view.distance*club.metres;
+        const double f=1.7/(d*view.down+across*view.forward);
+        if (f*d>170) return;
+        const double radial=f*(across*view.down-d*view.forward);
+        const double right=f*along;
+        along=radial*view.axisX+right*view.axisZ-club.north;
+        across=radial*view.axisZ-right*view.axisX-club.east;
+        pitch*=f;
+    }
     const bool north = club.x==Fixture::Club::North;
     const double e = club.east+(north ? across : along);
     const double s = -club.north+(north ? -along : across);
@@ -1230,6 +1266,57 @@ struct PilotResolve {
     }
 };
 
+// Independently project the four tile corners, then trace from the Club
+// origin in physical coordinates. This does not use the shader edge bound.
+struct StationRunway {
+    double x0=width,x1=0,y0=height,y1=0,loss=0,error=0;
+    unsigned pixels=0;
+    void prepare(const View& v) {
+        for (const double u:{-1.,1.}) for (const double z:{-1.,1.}) {
+            const double x=(u-v.altitude*v.light_x)/v.light_y;
+            const double along=x*v.axisX+z*v.axisZ;
+            const double d=v.distance-v.forward*along+v.down*v.altitude;
+            if (!(d>0)) throw std::runtime_error("Club tile behind camera");
+            const double scale=width*v.distance/(v.width*d);
+            const double px=width/2+scale*(x*v.axisZ-z*v.axisX);
+            const double py=height/2+scale*(along*v.down+v.forward*v.altitude);
+            x0=std::min(x0,px-1);
+            x1=std::max(x1,px+1);
+            y0=std::min(y0,py-1);
+            y1=std::max(y1,py+1);
+        }
+    }
+    void check(const Fixture::Club& site,const View& v,int x,int y,float sample,
+               std::span<const float> depth) {
+        unsigned hits=0;
+        if (x>=x0 && x<=x1 && y>=y0 && y<=y1) {
+            const double pitch=double(v.width)*site.metres/width;
+            const double d=v.distance*site.metres;
+            for (int j=0;j<16;++j) for (int i=0;i<16;++i) {
+                const double sy=(j*16+(7*i+5*j)%16+.5)/256;
+                const double sx=(i*16+(7*j+3*i)%16+.5)/256;
+                const double row=(y-height/2+sy)*pitch;
+                const double den=d*v.down+row*v.forward;
+                if (den<=d*(1.7/21000)) continue;
+                const double scale=1.7/den;
+                const double right=(x-width/2+sx)*pitch*scale;
+                const double radial=(row*v.down-d*v.forward)*scale;
+                const double n=(v.axisX*radial+v.axisZ*right-site.north)/site.metres;
+                const double e=(v.axisZ*radial-v.axisX*right-site.east)/site.metres;
+                const int col=int(std::floor(side/2*(1+n*v.light_y+v.altitude*v.light_x)));
+                const int line=int(std::floor(side/2*(1+e)));
+                if (col<0 || col>=side || line<0 || line>=side) continue;
+                const double u=(col+.5)*2/side-1;
+                const double receiver=.5-(u*v.light_x-v.altitude)/(4*v.light_y);
+                hits+=depth[line*side+col]<std::min(1.,receiver);
+            }
+        }
+        error+=std::abs(1.-sample-hits/256.);
+        loss+=1.-sample;
+        pixels+=sample<1;
+    }
+};
+
 void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, unsigned subpixelBits,
              std::span<const float> fieldDepth, std::span<const float> diagnostics,
              std::span<const float> color, const std::filesystem::path& directory,
@@ -1247,7 +1334,12 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         for (int k=0; k<width*height; ++k) {
             if (diagnostics[2*k]!=code || diagnostics[2*k+1]!=1 || color[4*k+3]!=code)
                 throw std::runtime_error("stale terminal aircraft or shadow");
-            checkGround(fixture.club,view,k%width,k/width,color.subspan(4*k,3),1);
+            const auto rgb=color.subspan(4*k,3);
+            const double row=(k/width+.5-height/2)*double(view.width)/width;
+            if (view.station && view.distance*view.down+view.forward*row<=view.distance*(1.7/21000)) {
+                if (std::abs(rgb[0]-.42)>.00001 || std::abs(rgb[1]-.65)>.00001 ||
+                    std::abs(rgb[2]-.9)>.00001) throw std::runtime_error("wrong withdrawn sky");
+            } else checkGround(fixture.club,view,k%width,k/width,rgb,1);
         }
         std::cout << " eye_px=0 shadow_px=0 runway_px=" << width*height << '\n';
         if (!directory.empty()) save(directory/("view-"+std::to_string(stamp)+".ppm"), color);
@@ -1389,7 +1481,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     // The camera widths are specified in whole millimetres. Use exact
     // rational arithmetic for the runway row, including ties at 3.6 m.
     const int spanMM = int(std::lround(view.width*1000));
-    unsigned aircraftPixels=0;
+    unsigned aircraftPixels=0, uncertainLighting=0;
+    StationRunway runway;
+    if (view.station && fixture.shadows) runway.prepare(view);
     PilotResolve resolve;
     if (view.resolve && !view.fieldOnly) resolve.prepare(fixture,pose,view,shift);
     std::vector<unsigned char> observed;
@@ -1399,9 +1493,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const int64_t denom = 4LL*1000*3*width;
         const double row = (y+.5-height/2)*view.width/width;
         const double ray = view.distance*view.down+row*view.forward;
-        const bool sky = view.pilotLens && ray<=0;
+        const bool sky = view.station ? ray<=view.distance*(1.7/21000) : view.pilotLens && ray<=0;
         const double ratio = view.perspective && !sky ? view.distance*view.down/ray : 1;
-        const double groundZ = row*ratio/view.down;
+        const double groundZ = view.station ? 0 : row*ratio/view.down;
         const double fieldPitch = double(view.field.span)/side;
         const int v = view.perspective ? int(std::floor(side/2+(groundZ-view.field.v)/fieldPitch)) :
             int(std::floor(side/2 - view.field.v*side/2 + double(numer)/denom*(view.altitude > 0 ? .6 : 1.)));
@@ -1439,7 +1533,9 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 aircraftPixels += role<7;
                 const auto& face = camera[y*width+x];
                 const auto& snappedFace=snappedEye[y*width+x];
-                if (face.witness>=0 && (!view.pilotLens || face.witness==snappedFace.witness) &&
+                if (view.station && face.witness>=0 && face.witness!=snappedFace.witness)
+                    ++uncertainLighting;
+                if (face.witness>=0 && (!(view.pilotLens || view.station) || face.witness==snappedFace.witness) &&
                     !mismatch(face) && !mismatch(snappedFace)) {
                     ++lighting;
                     const auto& vertices = fixture.frames[pose];
@@ -1521,8 +1617,8 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
                 ++visible;
                 continue;
             }
-            const bool fractional = view.sweep ? sample[1]>0 && sample[1]<1 : sample[1]==.5f;
-            if (shaded || (sample[1]!=0 && sample[1]!=1 && !(paired && fractional)))
+            const bool fractional = view.sweep || view.station ? sample[1]>0 && sample[1]<1 : sample[1]==.5f;
+            if (shaded || (sample[1]!=0 && sample[1]!=1 && !((paired || view.station) && fractional)))
                 throw std::runtime_error("invalid visibility");
             if (sky) {
                 if (sample[1]!=1 || std::abs(rgb[0]-.42)>.00001 || std::abs(rgb[1]-.65)>.00001 ||
@@ -1537,6 +1633,10 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
             if (view.resolve) {
                 resolve.check(view,x,y,sample[1],field,actor,gridField,gridActor,
                               visibility,matches,snappedGround,wrongGround);
+                continue;
+            }
+            if (view.station) {
+                runway.check(fixture.club,view,x,y,sample[1],depth);
                 continue;
             }
             const double worldX = view.center + (x+.5-width/2)*view.width/width*ratio;
@@ -1591,6 +1691,11 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         const auto& sample = fixture.landing.at(pose);
         std::cout << " run=" << pose/6+1 << " tick=" << sample.tick << " east_m=" << sample.east << " height_m=" << -sample.down;
     }
+    if (view.station)
+        std::cout << " distance_m=" << view.distance << " target_width=" << view.width
+                  << " uncertain_light=" << uncertainLighting << " runway_pixels=" << runway.pixels << " runway_loss=" << runway.loss << " runway_error=" << runway.error
+                  << " az_n=" << view.axisX << " az_e=" << view.axisZ << " pitch_sin=" << view.down
+                  << " width_px=" << width << " height_px=" << height;
     if (view.sweep) std::cout << " partial_actor=" << partialHits;
     if (view.resolve) resolve.report(view);
     else if (view.detail) detailArea(fixture,pose,view,observed);
@@ -1634,7 +1739,15 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     // Account for subpixel snapping and ties independently of total silhouette area.
     if (fixture.shadows && !hits[5] && !view.gear) throw std::runtime_error("no observable nose strut");
     if (snappedEyeErrors > 150) throw std::runtime_error("Stik camera mismatch");
-    if (view.pilotLens) {
+    if (view.station) {
+        // An unzoomed aircraft can cover just a handful of pixels,
+        // with no sun-facing interior sample. Report that loss explicitly.
+        if (fixture.receive && !tested && fixture.camera.wide)
+            std::cout << "station_wide_self=unobserved\n";
+        if (!aircraftPixels || runway.error>.1 || (fixture.receive && !tested && !fixture.camera.wide) || snappedEyeErrors>8 ||
+            extraSelf+missingSelf>4+tested/1000 || wrongGround>4)
+            throw std::runtime_error("Club pilot mismatch");
+    } else if (view.pilotLens) {
         // The wide lens can put the complete runway footprint between
         // scanlines. Test every centre and report an empty contribution.
         if (snappedEyeErrors>8 || extraSelf+missingSelf>4+tested/1000 || wrongGround>4 ||
@@ -1664,7 +1777,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
     }
     for (size_t r=1; r<roles; ++r)
         if (errors[r]>2+checked[r]/100) throw std::runtime_error("Stik part self-shadow mismatch");
-    if (lighting<(view.pilotLens ? 1u : 250u) || wrongLighting*100>lighting) throw std::runtime_error("Stik lighting mismatch");
+    if (lighting<((view.pilotLens || view.station) ? 1u : 250u) || wrongLighting*100>lighting) throw std::runtime_error("Stik lighting mismatch");
     if (lost[5] > 4 + hits[5]/20) throw std::runtime_error("missing nose strut depth");
     for (size_t r = 1; r < roles; ++r)
         if (lost[r] > 4 + hits[r]/20) throw std::runtime_error("lost Stik part depth");
@@ -1672,7 +1785,7 @@ void compare(const Fixture& fixture, unsigned pose, View view, unsigned stamp, u
         throw std::runtime_error("Stik runway projection mismatch");
     if (snappedDiff > 8 || snappedGround > 80)
         throw std::runtime_error("Stik raster mismatch");
-    if ((!view.pilotLens && (visible < 1000 || (fixture.shadows && blocked < 1000))) || missed+extra > 100 || wrongDepth > 200 || wrongGround > 500)
+    if ((!view.pilotLens && !view.station && (visible < 1000 || (fixture.shadows && blocked < 1000))) || missed+extra > 100 || wrongDepth > 200 || wrongGround > 500)
         throw std::runtime_error("Stik coverage mismatch");
     if (!directory.empty()) save(directory/("view-"+std::to_string(stamp)+".ppm"), color);
 }

@@ -51,6 +51,8 @@ struct View {
     bool gearArea = false;
     // Diagnostic lens cuts aim at the runway.
     double distance = 16, down = .6, forward = .8;
+    bool station = false;
+    double axisX=0, axisZ=1;
     bool pilotLens = false, detail = false, resolve = false, fieldOnly = false;
 };
 View view(const Fixture& fixture, unsigned pose, unsigned orientation, bool flight);
