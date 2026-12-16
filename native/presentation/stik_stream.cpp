@@ -43,26 +43,24 @@ Fixture::Map installWreck(const WreckLayout& layout, const Asset& asset, const W
                           const Impact* previous, std::unique_ptr<WreckMesh>& topology, WreckGround ground) {
     const auto& contact = *hit.contact;
     if (previous) hit.previous = previous->current;
+    // Freeze the support tree on the first mesh build. Keep it through
+    // later ownership changes, even if the first draw skipped releases.
+    const bool freeze = !previous && ground==WreckGround::PosedMesh;
+    if (freeze) require(motion && hit.articulation);
+    std::unique_ptr<WreckMesh> candidate;
+    if (!previous || hit.released!=previous->released)
+        candidate = std::make_unique<WreckMesh>(layout,asset,plan,hit.released,hit.articulation.value_or(Pose{}),freeze);
     if (motion && previous) {
         hit.launch = std::make_unique<WreckLayout::Launch>(*previous->launch);
     } else {
         const auto order = plan.activationOrder(motion ? 0 : std::min(hit.visualFrame,impact::lastReleaseFrame));
-        std::shared_ptr<const WreckFloor> floor;
-        if (ground==WreckGround::PosedMesh) {
-            require(motion && hit.articulation);
-            floor = std::make_shared<WreckFloor>(layout,asset,plan,*hit.articulation);
-        }
         hit.launch = std::make_unique<WreckLayout::Launch>(
-            layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,contact,hit.detected,std::move(floor)));
+            layout.launch(plan,root,-altitude,order,cg,hit.velocity,hit.rates,contact,hit.detected,
+                          freeze ? candidate->floor : nullptr));
     }
     if (motion) WreckLayout::advance(*hit.launch,plan,-altitude,contact.ground,hit.visualFrame);
     require(hit.launch->active==hit.released);
 
-    // Stage a new mesh only when ownership changes. Commit it together
-    // with its positions after the complete candidate has been checked.
-    std::unique_ptr<WreckMesh> candidate;
-    if (!previous || hit.released!=previous->released)
-        candidate = std::make_unique<WreckMesh>(layout,asset,plan,hit.released,hit.articulation.value_or(Pose{}));
     const auto& mesh = candidate ? *candidate : *topology;
     std::vector<Vertex> points;
     const auto boxes = mesh.evaluate(hit.launch->visible,points);

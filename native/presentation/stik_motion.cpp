@@ -74,16 +74,15 @@ struct Proxy {
     std::array<Coord,3> visualBasis{};
     double denominator{};
     std::optional<WreckFloor::Support> mesh;
+    const WreckFloor* floor;
+    unsigned released, owner;
     WreckFloor::Patch patch;
-    Proxy(Body& body, WreckTransform& visual, const WreckFloor* floor, unsigned released, unsigned owner)
-        : b(body), visible(visual) {
+    Proxy(Body& body, WreckTransform& visual, const WreckFloor* support, unsigned mask, unsigned group)
+        : b(body), visible(visual), floor(support), released(mask), owner(group) {
         const auto basis = b.pose.basis();
         offsetVisual = b.pose.origin!=visible.origin || b.pose.rotation!=visible.rotation;
         if (offsetVisual || floor) visualBasis = visible.basis();
-        if (floor) {
-            mesh = floor->lowest(released,owner,visualBasis[1]);
-            patch = floor->patch(released,owner,visualBasis,mesh->point,float(patchTolerance));
-        }
+        if (floor) mesh = floor->lowest(released,owner,visualBasis[1]);
         center = vector(b.pose.origin);
         const auto lo = vector(b.collision.low), hi = vector(b.collision.high);
         half = (hi-lo)*.5;
@@ -100,6 +99,13 @@ struct Proxy {
     // Reparenting can leave a mesh outside its collider. Use its own
     // support against the floor without modifying mass, inertia or the
     // box used for contacts with other bodies.
+    // A sweep often clears the plane. Only gather the full patch for
+    // an initial bias constraint or an actual contact. Translations within
+    // this substep leave the local extremal points unchanged.
+    std::span<const Coord> floorPatch() {
+        if (!patch.count) patch = floor->patch(released,owner,visualBasis,mesh->point,float(patchTolerance));
+        return std::span(patch.points).first(patch.count);
+    }
     V visualPoint(Coord local) const {
         const auto p = vector(local);
         auto position = vector(visible.origin);
@@ -382,8 +388,8 @@ bool floorContact(Proxy& a, double y, impact::Surface surface, bool project) {
     if (a.mesh) {
         const auto p = a.visualPoint(a.mesh->point);
         if (p[1]>y) return false;
-        for (unsigned i=0; i<a.patch.count; ++i) {
-            const auto point = a.visualPoint(a.patch.points[i]);
+        for (auto local : a.floorPatch()) {
+            const auto point = a.visualPoint(local);
             if (point[1]<=y+patchTolerance) contact(a,nullptr,point,up,bounce,friction);
         }
         if (project) a.translate(up*(y-p[1]));
@@ -455,8 +461,8 @@ void WreckLayout::Launch::step(float groundY, impact::Surface surface) {
         if (!sub) for (auto& p : proxies) if (p) {
             constexpr V up{0,1,0};
             if (p->mesh) {
-                for (unsigned i=0; i<p->patch.count; ++i) {
-                    const auto point = p->visualPoint(p->patch.points[i]);
+                for (auto local : p->floorPatch()) {
+                    const auto point = p->visualPoint(local);
                     constraints.emplace_back(*p,nullptr,point,up,groundY-point[1]);
                 }
                 continue;
