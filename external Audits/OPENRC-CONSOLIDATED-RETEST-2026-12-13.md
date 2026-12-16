@@ -1,5 +1,7 @@
 # OpenRC Simulator · Consolidated audit and retest
 
+[Follow-up on 16 December](OPENRC-RESOLUTION-2026-12-16.md) covers the disposition of all 146 numbered findings, two additional findings and the panel-size decision.
+
 **Round 8 · Vehicle graphics and frame time · 13 December 2026** · [Latest retest at 53a607fa](https://github.com/bultodepapas/OpenRCsimulator/commit/53a607fad64c40b96eb9060af324f570dcf45ad4) · [Replay the experiments](#round-8-replay) · [Earlier findings](#round-7)
 
 **Release blocker · R4-01 reopened on [53a607fa](https://github.com/bultodepapas/OpenRCsimulator/commit/53a607fad64c40b96eb9060af324f570dcf45ad4).** The normal Home → Fly route refused a saved Club roster of one. The same route with companions disabled opened a solo flight. A three-plane launch also failed. This supersedes the earlier fixed verdict for this revision. Restore qualified launch before merging any fleet optimization. The performance comparisons below used the last tested working revision [7ec67573](https://github.com/bultodepapas/OpenRCsimulator/commit/7ec67573700f201c971f0b2fedb40b09fc5df201).
