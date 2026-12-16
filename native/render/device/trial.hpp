@@ -332,8 +332,11 @@ inline bool pilotApron(std::string_view mode) {
 inline bool flightApron(std::string_view mode) {
     return mode=="apron-flight" || mode=="apron-flight-crop" || mode=="apron-flight-span" || pilotApron(mode);
 }
+inline bool projectedApron(std::string_view mode) {
+    return mode=="apron-grid-d16" || mode=="apron-field-d16";
+}
 inline bool fittedApron(std::string_view mode) {
-    return mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan" ||
+    return projectedApron(mode) || mode=="apron-grid" || mode=="apron-mask" || mode=="apron-crop" || mode=="apron-pan" ||
            mode=="apron-zoom" || mode=="apron-zoom-crop" || flightApron(mode);
 }
 inline bool movingApron(std::string_view mode) {
@@ -358,6 +361,7 @@ inline bool splitFault(std::string_view mode, std::string_view fault) {
     if (mode=="apron-zoom") return fault=="lens-lag" || fault=="lag" || fault=="bad-backup";
     if (mode=="apron-mask" || mode=="apron-crop" || mode=="apron-zoom-crop") return fault=="cull";
     if (mode=="apron-pan") return fault=="mask-lag" || fault=="eye-lag" || fault=="field-lag" || fault=="actor-lag";
+    if (mode=="apron-grid-d16") return fault=="origin" || fault=="decode";
     if (mode=="apron-grid") return fault=="origin" || fault=="shared";
     if (mode=="apron-fade") return fault=="lag";
     return fault=="strut" || fault=="joint" || fault=="swap" || fault=="duplicate" || fault=="unfit" || fault=="clipped";
@@ -583,6 +587,10 @@ inline bool prepare(Trial& trial, stik::View& projection, const Frame& frame,
         if (!projection.sweep)
             projection.fade = trial.draw.inset[3] = .5f*(view>=10 ? ((view-10)/2)%3 : (stamp-1)%3);
         const bool small = apronPair(mode,view) && view%2;
+        if (projectedApron(mode)) {
+            projection.path=mode=="apron-field-d16" ? stik::ApronPath::FieldOnly : stik::ApronPath::Projected;
+            if (projection.cueOff()) return false;
+        }
         projection.actor = stik::fitApron(*model,i,projection,fittedApron(mode),small,fault=="unfit");
         trial.draw.inset[0] = projection.actor.u;
         trial.draw.inset[1] = projection.actor.v;

@@ -314,6 +314,23 @@ At `2cdbf59f2` the [Ubuntu](https://github.com/bultodepapas/OpenRCsimulator/acti
 
 The pan uses one directional light, a fixed field span and a scripted camera. Multi-layer split movement, pilot perspective, contact quality, resource pressure and display performance remain open.
 
+### Projected D16 on Vulkan
+
+Run `ctest --test-dir <build> -R '_apron_d16' --output-on-failure`. This [L1 experiment](../docs/plans/native-shadows/gpu-routing.md#raster-first-on-weak-devices) keeps the camera at D32. `apron-grid-d16` samples a 1024² field and a 256² aircraft tile. Only the runway and field objects receive the local cue. The field can still shadow the aircraft. `apron-field-d16` omits the local image, descriptor, fit, depth pass and readback.
+
+Use a half-code allowance over the 4 m depth range (30.52 µm) and bound the slope term for a half subpixel at eight fractional bits. Check the continuous raster first. Where both CPU rasters agree on role and D16 code, require clear to remain clear and covered depths to agree within one code. The negative controls offset the grid origin and corrupt decoded depths by two codes.
+
+On 16 December 2026 Primis (UHD 630) and Uranio (RTX 3060 Ti) ran 44 views per setting at 1920×1080 with Vulkan synchronization validation. Both retained identical field depth across the sweep and identical linear colour on the aircraft and runway outside a guarded caster rectangle in each matched pair. The projected tile produced one depth hash per heading. Each device confirmed 3,983–4,873 aircraft → ramp and 12,363–12,468 roof → aircraft blockers per enabled view, zero aircraft → aircraft, zero mesh visibility disagreements against the snapped oracle and up to four runway disagreements. The 22 forced undersized fits recovered the original image.
+
+| Shadow images | Logical | Primis allocation | Uranio allocation |
+| --- | ---: | ---: | ---: |
+| Field only | 2 MiB | 2,560 KiB | 2,048 KiB |
+| Field and cue | 2.125 MiB | 2,720 KiB | 2,176 KiB |
+
+These are image memory requirements, excluding camera, staging and other resources. The two settings run separately. Fit fallback reuses an allocation. Transition peaks, pressure and display cost are unmeasured.
+
+Two rejected Primis trials explain the scope. A geometric 256² tile missed 220 mesh shadows on submission 19 even after rounding the CPU comparison to D16. With Projected and a world-snapped origin, submission 31 lost 157 depth samples and disagreed on 1,037 runway pixels. Snap relative to the rigid translation in this fixed-pose test. Keep the geometric flight path separate.
+
 ### Moving Stik perspective
 
 Run `ctest --test-dir "$build" -V -R '_apron_zoom'` with device tests enabled. Both modes use the [moving grids](#independent-apron-grids), a 16 m eye distance and 11 lens widths per heading. Every primary draw has a forced 1 m request that must recover the same complete 1.375 m tile before drawing. Require identical paired RGB. `bad-backup` uploads the rejected tile width on the backup draw and must change the image. Keep the separate lens delay, fade delay and missing off-camera caster failures.

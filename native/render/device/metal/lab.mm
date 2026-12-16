@@ -533,6 +533,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
     const bool sectors = mode == "sectors";
     const bool zoom = mode == "cascade-zoom";
     const bool cascade = zoom || mode == "cascade";
+    require(!projectedApron(mode),"D16 trial requires Vulkan");
     const bool paired = pairedApron(mode);
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";

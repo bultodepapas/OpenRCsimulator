@@ -48,6 +48,7 @@ struct ApronTile {
     float u = 0, v = 0, span = 2;
     bool operator==(const ApronTile&) const = default;
 };
+enum class ApronPath { Geometry, Projected, FieldOnly };
 struct View {
     float light_x, light_y, center, width, lift, heading, travel, altitude = 0, slope = 0, fade = 0;
     bool ground = false, sweep = false, hideRoof = false, crop = false;
@@ -59,6 +60,10 @@ struct View {
     // Diagnostic lens cuts aim at the runway.
     double distance = 16, down = .6, forward = .8;
     int mapSide=1024;
+    ApronPath path=ApronPath::Geometry;
+    bool projected() const { return path!=ApronPath::Geometry; }
+    int actorSide() const { return projected() ? 256 : 1024; }
+    bool cueOff() const { return path==ApronPath::FieldOnly; }
     bool station = false;
     double axisX=0, axisZ=1;
     bool pilotLens = false, detail = false, resolve = false, fieldOnly = false;

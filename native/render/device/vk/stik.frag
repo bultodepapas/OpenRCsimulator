@@ -19,7 +19,7 @@ layout(binding = 1) uniform sampler2D fineEye;
 
 #ifndef STIK_OFF
 layout(binding = 0) uniform sampler2D depthMap;
-#if defined(STIK_SPLIT) || defined(RUNWAY)
+#if (defined(STIK_SPLIT) && !defined(CUE_OFF)) || defined(RUNWAY)
 layout(binding = 1) uniform sampler2D aircraftMap;
 #endif
 #endif
@@ -76,21 +76,28 @@ void main() {
             }
             // Field and aircraft footprints can end on different pixels.
 #ifdef STIK_SPLIT
-            vec2 at = apronTexel(vec2(ground.x*draw.light.y,ground.y),draw.inset,size.x);
-            if (distanceM==0.0 || draw.vertices[2].x==0.0) at.y = apronRow(at.y,distanceM,delta.y,extent.x,draw.inset.y,draw.inset.z,size.y);
+#ifdef CUE_OFF
+            float a = 1.0;
+#else
+            vec2 actorSize=vec2(textureSize(aircraftMap,0));
+            vec2 at = apronTexel(vec2(ground.x*draw.light.y,ground.y),draw.inset,actorSize.x);
+            if (distanceM==0.0 || draw.vertices[2].x==0.0) at.y = apronRow(at.y,distanceM,delta.y,extent.x,draw.inset.y,draw.inset.z,actorSize.y);
             if (draw.flags.w==14u) at=texel;
             float a = 1.0;
-            if (draw.flags.w!=16u && apronInside(at,size.x)) {
+            if (draw.flags.w!=16u && apronInside(at,actorSize.x)) {
                 float stored = texelFetch(aircraftMap,ivec2(at),0).r;
-                a = stored<1.0 && stored<apronRunway(at.x,draw.inset,draw.light,size.x) ? 0.0 : 1.0;
+                a = stored<1.0 && stored<apronRunway(at.x,draw.inset,draw.light,actorSize.x) ? 0.0 : 1.0;
             }
+#endif
             float fade = draw.vertices[2].x>0.0 && distanceM>0.0 ?
                     apronWeight(draw.vertices[2].zw,distanceM-draw.vertices[2].y*ground.y) :
                     apronFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM);
             v = fieldVisibility(v,a,fade,draw.flags.w==7u);
+#ifndef CUE_OFF
             if (distanceM>0.0 && draw.cascade.w!=0.0)
                 v = pilotVisibility(depthMap,aircraftMap,size.x,delta/extent.x,draw.vertices[0].w/extent.x,
                                     draw.eye.x,distanceM,draw.vertices[2],draw.cascade,draw.inset,draw.light);
+#endif
 #endif
         }
 #endif
@@ -144,13 +151,27 @@ void main() {
                 v = actorDepth(q.z,stored,incident,shift.x,shift.y,nu,n.z);
             }
 #ifdef STIK_SPLIT
-            vec2 at = apronTexel(planeCoordinates(world),draw.inset,size.x);
+#ifdef CUE_OFF
+            float a = 1.0;
+#else
+            vec2 actorSize=vec2(textureSize(aircraftMap,0));
+            vec2 at = apronTexel(planeCoordinates(world),draw.inset,actorSize.x);
             if (draw.flags.w==14u) at=address;
             float a = 1.0;
-            if (apronInside(at,size.x)) {
-                vec2 delta = (floor(at)+0.5-at)*draw.inset.z/size;
-                a = actorDepth(q.z,texelFetch(aircraftMap,ivec2(at),0).r,incident,delta.x,delta.y,nu,n.z);
+            bool eligible=apronInside(at,actorSize.x);
+#ifdef STIK_D16
+            // Basic Projected supplies only the runway and field cue.
+            eligible=eligible && role>7u;
+#endif
+            if (eligible) {
+                vec2 delta = (floor(at)+0.5-at)*draw.inset.z/actorSize;
+                float slopeError=0.000004;
+#ifdef STIK_D16
+                slopeError=max(slopeError,draw.inset.z/(512.0*actorSize.x));
+#endif
+                a = biasedDepth(q.z,texelFetch(aircraftMap,ivec2(at),0).r,incident,delta.x,delta.y,nu,n.z,slopeError);
             }
+#endif
             float fade = apronMeshFade(gl_FragCoord.z,draw.vertices[2].zw,draw.inset.w,distanceM,
                     gl_FragCoord.xy,draw.vertices[1].xy,draw.vertices[0].w,draw.eye.x,world,n,draw.vertices[2].xy);
             v = fieldVisibility(v,a,fade,draw.flags.w==7u);

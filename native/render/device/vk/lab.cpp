@@ -32,6 +32,7 @@ using namespace shadows;
 using namespace std::string_view_literals;
 constexpr Extent2D screen{1920, 1080}, tile{1024, 1024}, actorTile{512, 512};
 constexpr auto depth = Format::eD32Sfloat, linear = Format::eR32G32B32A32Sfloat, info = Format::eR32G32Sfloat;
+constexpr auto d16 = Format::eD16Unorm;
 constexpr auto colourAspect = ImageAspectFlagBits::eColor, depthAspect = ImageAspectFlagBits::eDepth;
 constexpr auto stages = ShaderStageFlagBits::eVertex | ShaderStageFlagBits::eFragment;
 constexpr uint64_t timeout = 20'000'000'000;
@@ -80,7 +81,7 @@ static_assert(sizeof(stik::Vertex) == 4*sizeof(float));
 static_assert(sizeof(Draw) == 128 && offsetof(Draw, inset) == 96);
 
 UniqueImageView make_view(Device device, Image image, Format format) {
-    ImageSubresourceRange range(format == depth ? depthAspect : colourAspect, 0, 1, 0, 1);
+    ImageSubresourceRange range((format==depth || format==d16) ? depthAspect : colourAspect, 0, 1, 0, 1);
     return device.createImageViewUnique({{}, image, ImageViewType::e2D, format, {}, range});
 }
 
@@ -98,7 +99,7 @@ struct Target {
     UniqueImage image;
     UniqueImageView view;
     void create(PhysicalDevice gpu, Device device, Format fmt, Extent2D extent, ImageUsageFlags extra = {}) {
-        auto usage = extra | (fmt == depth ? ImageUsageFlagBits::eDepthStencilAttachment
+        auto usage = extra | ((fmt==depth || fmt==d16) ? ImageUsageFlagBits::eDepthStencilAttachment
                                            : ImageUsageFlagBits::eColorAttachment);
         const auto limits = gpu.getImageFormatProperties(fmt, ImageType::e2D, ImageTiling::eOptimal, usage, {});
         if (limits.maxExtent.width < extent.width || limits.maxExtent.height < extent.height)
@@ -136,7 +137,7 @@ Extent2D passExtent(Pass pass,bool indexed,Extent2D light) {
 
 UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pass pass,
                         const char *fragment = nullptr, bool indexed = false, bool direct = false,
-                        Extent2D light = tile) {
+                        Extent2D light = tile, Format zFormat = depth) {
     const bool lightPass = pass != Pass::Eye && pass != Pass::Fine;
     const auto name = pass == Pass::Actor ? "actor" : lightPass ? "light" : "eye";
     const bool plane = pass == Pass::LightPlane;
@@ -169,7 +170,7 @@ UniquePipeline pipeline(Device device, PipelineLayout layout, Format display, Pa
                            ColorComponentFlagBits::eA;
     const uint32_t count = lightPass ? 0 : direct ? 1 : 3;
     PipelineColorBlendStateCreateInfo blend({}, false, LogicOp::eCopy, count, writes.data());
-    PipelineRenderingCreateInfo formats(0, count, colours.data(), depth);
+    PipelineRenderingCreateInfo formats(0, count, colours.data(), zFormat);
     GraphicsPipelineCreateInfo desc({}, uint32_t(modules.size()), modules.data(), &vertex, &assembly, nullptr,
                                     &view, &raster, &samples, &test, &blend, nullptr, layout);
     desc.pNext = &formats;
@@ -303,7 +304,7 @@ void copy(CommandBuffer cmd, Image image, Buffer buffer, const Trial &trial, Dev
 constexpr size_t tilePixels = tile.width * tile.height;
 constexpr size_t diagnosticCount = 2 * screen.width * screen.height;
 
-void read_full(CommandBuffer cmd, Image map, Image actor, Image diagnostics, Image record, Buffer buffer, Extent2D light) {
+void read_full(CommandBuffer cmd, Image map, Image actor, Image diagnostics, Image record, Buffer buffer, Extent2D light, Extent2D aid) {
     const size_t count=light.width*light.height;
     for (Image source : {map, actor}) if (source)
         transition(cmd, source, depthAspect, ImageLayout::eDepthStencilReadOnlyOptimal, ImageLayout::eTransferSrcOptimal,
@@ -317,6 +318,7 @@ void read_full(CommandBuffer cmd, Image map, Image actor, Image diagnostics, Ima
     BufferImageCopy eyeRegion(map ? count*sizeof(float) : 0, 0, 0, {colourAspect, 0, 0, 1}, {}, {screen.width, screen.height, 1});
     if (map) cmd.copyImageToBuffer(map, ImageLayout::eTransferSrcOptimal, buffer, depthRegion);
     if (actor) {
+        depthRegion.imageExtent=Extent3D{aid.width,aid.height,1};
         depthRegion.bufferOffset = (count+3*diagnosticCount)*sizeof(float);
         cmd.copyImageToBuffer(actor, ImageLayout::eTransferSrcOptimal, buffer, depthRegion);
     }
@@ -393,7 +395,8 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     const bool sectors = mode == "sectors";
     const bool zoom = mode == "cascade-zoom";
     const bool cascade = zoom || mode == "cascade";
-    const bool paired = pairedApron(mode);
+    const bool cueOff=mode=="apron-field-d16";
+    const bool paired = pairedApron(mode) && !cueOff;
     const bool ground = groundPass(mode);
     const bool split = ground || paired || cascade || mode == "split" || mode == "half" || mode == "undersized";
     const bool direct = capture.direct() || directFlight(flight);
@@ -502,8 +505,17 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (model && model->receive && props.limits.subPixelPrecisionBits<8)
         throw std::runtime_error("Stik self-shadow requires 8 subpixel bits");
     const Extent2D light{lightSide(mode),lightSide(mode)};
+    const bool compact=projectedApron(mode);
+    const auto mapFormat=compact ? d16 : depth;
+    const auto aid=compact ? Extent2D{256,256} : tile;
+    if (compact) {
+        const auto needed=FormatFeatureFlagBits::eDepthStencilAttachment | FormatFeatureFlagBits::eSampledImage |
+                          FormatFeatureFlagBits::eTransferSrc;
+        if ((gpu.getFormatProperties(d16).optimalTilingFeatures & needed)!=needed)
+            throw Unavailable("sampled D16 unavailable");
+    }
     std::cout << "device=" << props.deviceName.data() << " driver=" << props.driverVersion << " mode=" << mode
-              << " screen=1920x1080 depth=D32F " << (off ? "camera only" : mode=="apron-flight-span" ? "span=variable range=4m" :
+              << " screen=1920x1080 " << (compact ? "depth=D16 camera_depth=D32F " : "depth=D32F ") << (off ? "camera only" : mode=="apron-flight-span" ? "span=variable range=4m" :
                  model ? "span=2m range=4m" : sectors ? "span=32m range=1024m" : zoom ? "two_layers fitted_range" : cascade ? "two_layers range=128m" : "span=32m range=128m") << " tile=" << (off ? 0 : light.width) << '\n';
     const float priority = 1;
     DeviceQueueCreateInfo queueInfo({}, family, 1, &priority);
@@ -535,9 +547,17 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             throw std::runtime_error("injected depth allocation refusal");
         ImageUsageFlags usage = ImageUsageFlagBits::eSampled;
         if (!direct && (model || sectors)) usage |= ImageUsageFlagBits::eTransferSrc;
-        map.create(gpu, *device, depth, light, usage);
+        map.create(gpu, *device, mapFormat, light, usage);
         if (split)
-            actor.create(gpu, *device, depth, ground ? screen : paired ? tile : actorTile, usage);
+            actor.create(gpu, *device, mapFormat, ground ? screen : paired ? aid : actorTile, usage);
+        if (compact) {
+            if (bool(actor.image)==cueOff) throw std::runtime_error("wrong cue allocation");
+            const auto actorBytes=cueOff ? 0 : device->getImageMemoryRequirements(*actor.image).size;
+            std::cout << "actor_side=" << (cueOff ? 0 : aid.width)
+                      << " logical_bytes=" << 2*(tilePixels+(cueOff ? 0 : aid.width*aid.height))
+                      << " allocated_bytes=" << device->getImageMemoryRequirements(*map.image).size+actorBytes
+                      << " cue_bytes=" << actorBytes << '\n';
+        }
     }
     if (!off || aa) {
         sampler = device->createSamplerUnique({});
@@ -570,7 +590,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                         capture.direct() ? (off ? "off_present" : "lit_present") :
                         model && off ? (direct ? "stik_off_present" : "stik_off") :
                         ground ? (direct ? "stik_ground_present" : "stik_ground") :
-                        direct ? "stik_present" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
+                        direct ? "stik_present" : cueOff ? "stik_field" : compact ? "stik_compact" : paired ? "stik_split" : model ? "stik_color" : horizon ? "horizon" : dark ? "dark" :
                         off ? "off" : split ? "split" : "lit";
     auto eye = pipeline(*device, *layout, output.format, Pass::Eye, fragment, model != nullptr, direct);
     if (capture || feed) {
@@ -598,9 +618,9 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     UniquePipeline shadow, inset, worldOnly;
     const auto worldPass = flightMode(mode) ? Pass::LightPlane : Pass::World;
     if (!off)
-        shadow = pipeline(*device, *layout, output.format, worldPass, nullptr, model != nullptr, false, light);
+        shadow = pipeline(*device, *layout, output.format, worldPass, nullptr, model != nullptr, false, light, mapFormat);
     if (split) {
-        inset = pipeline(*device, *layout, output.format, ground ? Pass::Ground : Pass::Actor, nullptr, paired || ground);
+        inset = pipeline(*device, *layout, output.format, ground ? Pass::Ground : Pass::Actor, nullptr, paired || ground, false, aid, mapFormat);
         if (!paired && !ground) worldOnly = pipeline(*device, *layout, output.format, Pass::Eye, "lit");
     }
     UniqueDeviceMemory memory;
@@ -611,7 +631,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     if (mode=="tail" || tailFlight || fault=="depth-lag") controlLight.create(gpu,*device,*model,false);
     if (model) mesh.create(gpu, *device, *model, fault == "wire");
     const size_t mapPixels = off ? 0 : light.width*light.height;
-    const auto resultBytes = model || sectors ? (mapPixels+3*diagnosticCount+(paired ? tilePixels : 0))*sizeof(float) : sizeof(Readback);
+    const auto resultBytes = model || sectors ? (mapPixels+3*diagnosticCount+(paired ? aid.width*aid.height : 0))*sizeof(float) : sizeof(Readback);
     std::optional<CameraProbe> probe;
     MeshBatch ramps;
     auto eyePlane = stik::EyePlane::Snapped;
@@ -754,7 +774,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                                          (staleDepth && pass==Pass::Actor);
                     const auto* lightMesh = control ? &controlLight : model ? &mesh : nullptr;
                     const auto count = render(cmd, pipe, *layout, casters, trial.draw, *target.view, {}, pass, lightMesh,
-                                              pass==Pass::Ground ? controls : stationCut,light);
+                                              pass==Pass::Ground ? controls : stationCut,pass==Pass::Actor ? aid : light);
                     transition(cmd, *target.image, depthAspect, ImageLayout::eDepthStencilAttachmentOptimal,
                                ImageLayout::eDepthStencilReadOnlyOptimal,
                                PipelineStageFlagBits::eEarlyFragmentTests | PipelineStageFlagBits::eLateFragmentTests,
@@ -792,7 +812,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             attachment(cmd, color, false);
             const unsigned required=mesh.withdrawn ? 0u : sectors ? sector.required : model ? std::max(1u,uint32_t(mesh.ranges.size())) : off ? 0u : wing ? 4u : 2u;
             if (!direct && !(model && off) && (actorDraws != (controls ? controls->size() : paired ? required-1 : (cascade || ground) ? required : actorPass ? 2u : 0u) ||
-                worldDraws + actorDraws != (stationCut ? stationCut->size() : controls ? required+controls->size() : (cascade || ground) ? 2*required : required)))
+                worldDraws + actorDraws != (cueOff ? 1u : stationCut ? stationCut->size() : controls ? required+controls->size() : (cascade || ground) ? 2*required : required)))
                 throw std::runtime_error("missing or duplicate caster draw");
             std::vector<ImageView> targets{*output.views[id]};
             if (!direct) targets.insert(targets.end(),{*record.view,*diagnostics.view});
@@ -819,7 +839,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                 throw std::runtime_error("wrong unshadowed Stik draw");
             if (!direct) {
                 if (model || sectors) {
-                    read_full(cmd, *map.image, paired ? *actor.image : Image{}, *diagnostics.image, *record.image, *buffer,light);
+                    read_full(cmd, *map.image, paired ? *actor.image : Image{}, *diagnostics.image, *record.image, *buffer,light,aid);
                 } else {
                     copy(cmd, *record.image, *buffer, trial, 0);
                     copy(cmd, *diagnostics.image, *buffer, trial, 16);
@@ -886,6 +906,19 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
             if (model || sectors) {
                 auto mapped = device->mapMemory(*memory, 0, readBytes);
                 std::memcpy(samples.data(), mapped, readBytes);
+                if (compact) {
+                    auto decode=[&](size_t offset,size_t count) {
+                        auto bytes=static_cast<const unsigned char*>(mapped)+sizeof(float)*offset;
+                        for (size_t k=0;k<count;++k) {
+                            uint16_t word;
+                            std::memcpy(&word,bytes+2*k,sizeof(word));
+                            if (fault=="decode" && word<65533) word+=2;
+                            samples[offset+k]=float(word)/65535.f;
+                        }
+                    };
+                    decode(0,mapPixels);
+                    if (!cueOff) decode(mapPixels+3*diagnosticCount,aid.width*aid.height);
+                }
                 device->unmapMemory(*memory);
                 std::span<const float> values(samples.data(),resultBytes/sizeof(float));
                 if (probe && stamp==1) {

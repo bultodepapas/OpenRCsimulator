@@ -70,12 +70,20 @@ float flightRow(float y, H2 extent, float width, float span, float size) {
 // n is the geometric unit normal facing the camera. Only receivers with
 // positive incident light reach this test. Depth increases away from L.
 // Multiply by the positive cosine instead of dividing near the horizon.
-float actorDepth(float receiver, float stored, float incident, float du, float dv, float nu, float nv) {
+float biasedDepth(float receiver, float stored, float incident, float du, float dv, float nu, float nv, float slopeError) {
     if (stored >= 1.0f) return 1.0f;
-    // At 2 m / 1024, half of a 1/256 subpixel is 3.815 micrometres.
-    float bias = 0.000008f*incident + 0.000004f*(abs(nu)+abs(nv));
+    float bias = 0.000008f*incident + slopeError*(abs(nu)+abs(nv));
+#ifdef STIK_D16
+    // Half a D16 step over the four-metre light depth interval.
+    bias+=(2.0f/65535.0f)*incident;
+#endif
     float separation = 4.0f*(receiver-stored)*incident + du*nu + dv*nv;
     return separation > bias ? 0.0f : 1.0f;
+}
+
+float actorDepth(float receiver, float stored, float incident, float du, float dv, float nu, float nv) {
+    // At 2 m / 1024, half of a 1/256 subpixel is 3.815 micrometres.
+    return biasedDepth(receiver,stored,incident,du,dv,nu,nv,0.000004f);
 }
 
 // Horizon fixture. The host intersects an isolated plane at an offset tap.
