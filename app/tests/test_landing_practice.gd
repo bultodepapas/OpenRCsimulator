@@ -15,6 +15,32 @@ func check(label: String, ok: bool) -> void:
 		printerr("FAIL ", label)
 
 
+func _check_debrief(app: Node, attempt: RefCounted, east: bool) -> void:
+	var label: Label = app.pause_menu.note_label
+	var actual: Dictionary = attempt.result
+	if not actual.is_empty() and not actual.touchdown.is_empty():
+		check("the flown debrief describes the correct side of the threshold",
+			label.text.contains("past the threshold" if east else "short of the threshold"))
+	var sign_east := 1.0 if east else -1.0
+	for row in [[-34.3, -2.0, "34.3 m short of the threshold", "2.0 m left of the centerline"],
+			[6.2, 2.0, "6.2 m past the threshold", "2.0 m right of the centerline"],
+			[0.0, 0.0, "at the threshold", "on the centerline"],
+			[-0.04, 0.04, "at the threshold", "on the centerline"],
+			[0.06, -0.06, "0.1 m past the threshold", "0.1 m left of the centerline"]]:
+		var point: Dictionary = attempt.coordinates(15.0 - sign_east * row[1], sign_east * (row[0] - 50.0))
+		attempt.result = {outcome = "incident", touchdown = point}
+		app._landing_result_ready(attempt.result, app.flight)
+		check("runway offsets from the pilot's perspective " + str(row), label.text.contains(row[2])
+			and label.text.contains(row[3]) and not label.text.contains("-0.0"))
+		if row[0] == -34.3:
+			TranslationServer.set_locale("es")
+			check("the open debrief follows language changes", label.text.contains("antes del umbral") and label.text.contains("izquierda"))
+			TranslationServer.set_locale("en")
+	attempt.result = actual
+	if not actual.is_empty():
+		app._landing_result_ready(actual, app.flight)
+
+
 func _run() -> void:
 	var ui := Ui.new(self)
 	var app: Node = load("res://app_root.tscn").instantiate()
@@ -91,6 +117,7 @@ func _run() -> void:
 				check("independent wheels stop within runway", flown.stop_time_s > 0.0 and flown.min_runway_margin_m >= 0.0)
 		await ui.settle()
 		app.open_pause()
+		_check_debrief(app, attempt, direction == "east")
 		if direction == "east":
 			app.pause_menu.find_child("FreeFlight", true, false).pressed.emit()
 			await ui.settle()

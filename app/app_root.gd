@@ -2379,12 +2379,7 @@ func _landing_result_ready(result: Dictionary, owner: Node) -> void:
 	open_pause()
 	if pause_menu == null:
 		return
-	var message := tr(preload("res://scenarios/landing_attempt.gd").feedback(result.outcome))
-	if result.has("incident_reason"):
-		message += " " + tr(result.incident_reason)
-	if not result.touchdown.is_empty():
-		message += " " + tr("Touchdown: %.1f m past threshold, %+.1f m right of center.") % [result.touchdown.threshold_m, result.touchdown.cross_track_m]
-	pause_menu.set_note(message)
+	pause_menu.set_landing_result(result)
 	pause_menu.restart_button.grab_focus()
 
 

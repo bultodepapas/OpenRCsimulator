@@ -12,7 +12,7 @@
     "res://ai/companions/profile_loader.gd": "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719",
     "res://ai/companions/seed_allocator.gd": "c1a7c3d95816cec771c4c8f9d3bd5268e6428f66f0025d1b6674336ac5e954a1",
     "res://ai/companions/static_trajectory.gd": "254792af7678f6ebb56be605ffecf241f72efcf2bad75dc8f424a31135c0f8a2",
-    "res://app_root.gd": "475828c11c34d1c93ef9a9d1a0d3f3301085c3e5f8c7d0cb70a7a07b3f765d11",
+    "res://app_root.gd": "5a5945e94b7024d36d7c5603f68e640e052d67e18f239a5c20609c978ecc94a1",
     "res://data/field_loader.gd": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
     "res://data/lake_loader.gd": "793ade2b5c65695491489bb10cacf3562ca44488353c492fcf8551ddf1da51e6",
     "res://main.gd": "59f555570e0fe196ce96f30f8a788b01e6289a1b2a4c104f47d724bdc24dd47e",

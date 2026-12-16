@@ -15176,8 +15176,23 @@ msgstr "Um incidente interrompeu o pouso."
 msgid "Attempt interrupted."
 msgstr "Tentativa interrompida."
 
-msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
-msgstr "Toque a %.1f m da cabeceira e %+.1f m à direita do eixo."
+msgid "Touchdown was %.1f m short of the threshold."
+msgstr "O toque ocorreu %.1f m antes da cabeceira."
+
+msgid "Touchdown was %.1f m past the threshold."
+msgstr "O toque ocorreu %.1f m após a cabeceira."
+
+msgid "Touchdown was at the threshold."
+msgstr "O toque ocorreu na cabeceira."
+
+msgid "The aircraft was %.1f m left of the centerline."
+msgstr "O avião estava %.1f m à esquerda do eixo da pista."
+
+msgid "The aircraft was %.1f m right of the centerline."
+msgstr "O avião estava %.1f m à direita do eixo da pista."
+
+msgid "The aircraft was on the centerline."
+msgstr "O avião estava no eixo da pista."
 
 msgid "Landing practice needs writable local flight history."
 msgstr "A prática de pouso precisa gravar o histórico de voo local."

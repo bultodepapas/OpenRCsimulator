@@ -14388,8 +14388,23 @@ msgstr "事故により着陸を中断しました。"
 msgid "Attempt interrupted."
 msgstr "試行が中断されました。"
 
-msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
-msgstr "接地点は滑走路端から %.1f m、中心線から右へ %+.1f m。"
+msgid "Touchdown was %.1f m short of the threshold."
+msgstr "滑走路の進入端の %.1f m 手前で接地しました。"
+
+msgid "Touchdown was %.1f m past the threshold."
+msgstr "滑走路の進入端から %.1f m 先で接地しました。"
+
+msgid "Touchdown was at the threshold."
+msgstr "滑走路の進入端で接地しました。"
+
+msgid "The aircraft was %.1f m left of the centerline."
+msgstr "機体は中心線から左に %.1f m ずれていました。"
+
+msgid "The aircraft was %.1f m right of the centerline."
+msgstr "機体は中心線から右に %.1f m ずれていました。"
+
+msgid "The aircraft was on the centerline."
+msgstr "機体は中心線上にありました。"
 
 msgid "Landing practice needs writable local flight history."
 msgstr "着陸練習にはローカルの飛行履歴への書き込みが必要です。"

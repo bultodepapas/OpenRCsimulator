@@ -15164,8 +15164,23 @@ msgstr "Un incidente ha interrotto l’atterraggio."
 msgid "Attempt interrupted."
 msgstr "Tentativo interrotto."
 
-msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
-msgstr "Contatto a %.1f m dalla soglia e %+.1f m a destra del centro."
+msgid "Touchdown was %.1f m short of the threshold."
+msgstr "Il modello ha toccato terra %.1f m prima della soglia."
+
+msgid "Touchdown was %.1f m past the threshold."
+msgstr "Il modello ha toccato terra %.1f m oltre la soglia."
+
+msgid "Touchdown was at the threshold."
+msgstr "Il modello ha toccato terra sulla soglia."
+
+msgid "The aircraft was %.1f m left of the centerline."
+msgstr "Il modello era %.1f m a sinistra dell’asse pista."
+
+msgid "The aircraft was %.1f m right of the centerline."
+msgstr "Il modello era %.1f m a destra dell’asse pista."
+
+msgid "The aircraft was on the centerline."
+msgstr "Il modello era sull’asse pista."
 
 msgid "Landing practice needs writable local flight history."
 msgstr "L’esercizio richiede un registro voli locale scrivibile."

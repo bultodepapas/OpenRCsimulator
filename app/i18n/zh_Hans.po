@@ -14337,8 +14337,23 @@ msgstr "着陆因事故中断。"
 msgid "Attempt interrupted."
 msgstr "本次尝试已中断。"
 
-msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
-msgstr "接地点距跑道入口 %.1f 米，在中线右侧 %+.1f 米。"
+msgid "Touchdown was %.1f m short of the threshold."
+msgstr "接地点在跑道入口前 %.1f 米。"
+
+msgid "Touchdown was %.1f m past the threshold."
+msgstr "接地点在跑道入口后 %.1f 米。"
+
+msgid "Touchdown was at the threshold."
+msgstr "接地点在跑道入口处。"
+
+msgid "The aircraft was %.1f m left of the centerline."
+msgstr "飞机位于跑道中线左侧 %.1f 米处。"
+
+msgid "The aircraft was %.1f m right of the centerline."
+msgstr "飞机位于跑道中线右侧 %.1f 米处。"
+
+msgid "The aircraft was on the centerline."
+msgstr "飞机位于跑道中线上。"
 
 msgid "Landing practice needs writable local flight history."
 msgstr "着陆练习需要能写入本地飞行记录。"

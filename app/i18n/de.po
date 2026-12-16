@@ -15282,8 +15282,23 @@ msgstr "Ein Vorfall hat die Landung unterbrochen."
 msgid "Attempt interrupted."
 msgstr "Versuch unterbrochen."
 
-msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
-msgstr "Aufsetzpunkt: %.1f m ab der Schwelle, %+.1f m rechts der Mitte."
+msgid "Touchdown was %.1f m short of the threshold."
+msgstr "Das Modell setzte %.1f m vor der Schwelle auf."
+
+msgid "Touchdown was %.1f m past the threshold."
+msgstr "Das Modell setzte %.1f m hinter der Schwelle auf."
+
+msgid "Touchdown was at the threshold."
+msgstr "Das Modell setzte an der Schwelle auf."
+
+msgid "The aircraft was %.1f m left of the centerline."
+msgstr "Das Modell war %.1f m links der Mittellinie."
+
+msgid "The aircraft was %.1f m right of the centerline."
+msgstr "Das Modell war %.1f m rechts der Mittellinie."
+
+msgid "The aircraft was on the centerline."
+msgstr "Das Modell war auf der Mittellinie."
 
 msgid "Landing practice needs writable local flight history."
 msgstr "Für die Landeübung muss der lokale Flugverlauf beschreibbar sein."

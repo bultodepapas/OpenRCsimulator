@@ -13927,8 +13927,23 @@ msgstr "Un incidente interrumpió el aterrizaje."
 msgid "Attempt interrupted."
 msgstr "Intento interrumpido."
 
-msgid "Touchdown: %.1f m past threshold, %+.1f m right of center."
-msgstr "Toma: %.1f m desde el umbral, %+.1f m a la derecha del eje."
+msgid "Touchdown was %.1f m short of the threshold."
+msgstr "La toma fue %.1f m antes del umbral."
+
+msgid "Touchdown was %.1f m past the threshold."
+msgstr "La toma fue %.1f m después del umbral."
+
+msgid "Touchdown was at the threshold."
+msgstr "La toma fue en el umbral."
+
+msgid "The aircraft was %.1f m left of the centerline."
+msgstr "El avión estaba %.1f m a la izquierda del eje."
+
+msgid "The aircraft was %.1f m right of the centerline."
+msgstr "El avión estaba %.1f m a la derecha del eje."
+
+msgid "The aircraft was on the centerline."
+msgstr "El avión estaba en el eje de la pista."
 
 msgid "Landing practice needs writable local flight history."
 msgstr "La práctica de aterrizaje necesita guardar el historial de vuelo local."

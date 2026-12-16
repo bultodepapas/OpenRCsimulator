@@ -94,6 +94,7 @@ var failure_config_label: Label
 var failure_summary_label: Label
 var note_label: Label
 var _note_translation_key := ""
+var _landing_result := {}
 var _session: Node
 var _failure_config: Dictionary = {}
 var _failure_notifications_enabled := true
@@ -864,15 +865,48 @@ func _refresh_identity() -> void:
 
 ## A message under the buttons (e.g. a trace that could not be saved); "" hides it.
 func set_note(text: String) -> void:
+	_landing_result = {}
 	_note_translation_key = ""
 	note_label.text = text
 	note_label.visible = text != ""
 
 
 func set_localized_note(message_key: String) -> void:
+	_landing_result = {}
 	_note_translation_key = message_key
 	note_label.text = tr(message_key)
 	note_label.visible = not message_key.is_empty()
+
+
+func set_landing_result(result: Dictionary) -> void:
+	_note_translation_key = ""
+	_landing_result = result.duplicate(true)
+	_refresh_landing_result()
+	note_label.visible = true
+
+
+func _refresh_landing_result() -> void:
+	var message := tr(preload("res://scenarios/landing_attempt.gd").feedback(_landing_result.outcome))
+	if _landing_result.has("incident_reason"):
+		message += " " + tr(_landing_result.incident_reason)
+	var point: Dictionary = _landing_result.touchdown
+	if not point.is_empty():
+		# Pick the direction at display precision. Keep the signed measurements in the log.
+		var along := roundf(float(point.threshold_m) * 10.0) / 10.0
+		var across := roundf(float(point.cross_track_m) * 10.0) / 10.0
+		if along < 0.0:
+			message += " " + tr("Touchdown was %.1f m short of the threshold.") % -along
+		elif along > 0.0:
+			message += " " + tr("Touchdown was %.1f m past the threshold.") % along
+		else:
+			message += " " + tr("Touchdown was at the threshold.")
+		if across < 0.0:
+			message += " " + tr("The aircraft was %.1f m left of the centerline.") % -across
+		elif across > 0.0:
+			message += " " + tr("The aircraft was %.1f m right of the centerline.") % across
+		else:
+			message += " " + tr("The aircraft was on the centerline.")
+	note_label.text = message
 
 
 func _notification(what: int) -> void:
@@ -881,7 +915,9 @@ func _notification(what: int) -> void:
 		_refresh_physics()
 		_refresh_snapshot()
 		_refresh_controls_label()
-		if not _note_translation_key.is_empty():
+		if not _landing_result.is_empty():
+			_refresh_landing_result()
+		elif not _note_translation_key.is_empty():
 			note_label.text = tr(_note_translation_key)
 
 
