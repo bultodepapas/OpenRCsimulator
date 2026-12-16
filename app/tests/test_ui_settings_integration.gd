@@ -439,9 +439,11 @@ func _review_new_gpu() -> void:
 	_check("Home action opens a reversible preview in Graphics", settings._pages[3].is_visible_in_tree() and settings._draft.render_scale == 100
 		and settings._draft.scene_detail == "auto" and DisplayPreferences.new(PREFS + ".display").config.scene_detail == "low")
 	settings._draft.menu_volume = 0.45
-	settings._expire_display_trial()
+	settings._trial_deadline_msec = Time.get_ticks_msec() - 1
+	settings.keep_changes()
 	_check("trial expiry rolls back the entire recommendation and retains unrelated changes", settings._draft.render_scale == 75 and settings._draft.scene_detail == "low"
-		and settings._draft.menu_volume == 0.45)
+		and settings._draft.menu_volume == 0.45 and not settings._gpu_review_preview
+		and review.visible and DisplayPreferences.new(PREFS + ".display").config.render_scale == 75)
 	settings._revert()
 	settings.preview_gpu_review()
 	settings.keep_changes()

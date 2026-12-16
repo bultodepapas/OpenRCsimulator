@@ -419,6 +419,7 @@ func _run() -> void:
 	settings.queue_free()
 	await _display_trial_recovery(store, test_viewport)
 	await _temporal_preview_recovery(store, test_viewport)
+	await _keep_at_display_deadline(test_viewport)
 	test_viewport.queue_free()
 	await process_frame
 	ScreenTheme.text_scale = 1.0
@@ -450,6 +451,35 @@ func _check_resolution_controls(settings: SettingsScreen, viewport: SubViewport)
 	viewport.remove_meta(SettingsScreen.FlightDynamicResolution.Policy.LAST_STATUS_META)
 	settings._draft = original
 	settings._sync_reconstruction_controls()
+
+
+func _keep_at_display_deadline(viewport: SubViewport) -> void:
+	for offset: int in [-1, 0, 1]:
+		var store := DisplayPreferences.new(PREFS)
+		_check("seed windowed display settings", store.save(DisplayPreferences.DEFAULTS) == OK)
+		var settings := PendingPreviewSettings.new(store)
+		viewport.add_child(settings)
+		settings._master_volume_changed(0.45)
+		settings._window_mode_selected(1)
+		# Input can arrive before the first process callback after a stall.
+		settings.clock_msec = settings._trial_deadline_msec + offset
+		settings._keep_button.pressed.emit()
+		var saved := DisplayPreferences.load_from(PREFS)
+		if offset < 0:
+			_check("Keep just before expiry saves both changes", saved.window_mode == "borderless"
+				and saved.master_volume == 0.45 and settings._status_state == "saved")
+		else:
+			_check("Keep at deadline %+d ms restores display without saving audio" % offset,
+				saved.window_mode == "windowed" and saved.master_volume == 1.0
+				and settings._draft.window_mode == "windowed" and settings._draft.master_volume == 0.45
+				and settings._trial_deadline_msec == 0 and settings._status_state == "expired"
+				and not settings._keep_button.disabled)
+			settings._keep_button.pressed.emit()
+			saved = DisplayPreferences.load_from(PREFS)
+			_check("a later Keep saves only the retained volume", saved.window_mode == "windowed"
+				and saved.master_volume == 0.45)
+		settings.queue_free()
+		await process_frame
 
 
 func _display_trial_recovery(store: DisplayPreferences, viewport: SubViewport) -> void:

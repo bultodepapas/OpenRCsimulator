@@ -247,7 +247,6 @@ func _process(delta: float) -> void:
 	var remaining_msec: int = _trial_deadline_msec - _trial_now_msec()
 	if remaining_msec <= 0:
 		_expire_display_trial()
-		_set_status("expired")
 		return
 	_trial_remaining_seconds = int(ceil(float(remaining_msec) / 1000.0))
 	_refresh_status_text()
@@ -1186,7 +1185,6 @@ func _expire_waiting_trial(token: int) -> void:
 	_trial_expiry_queued = false
 	if _trial_deadline_msec > 0 and _trial_now_msec() >= _trial_deadline_msec:
 		_expire_display_trial()
-		_set_status("expired")
 
 
 static func _trial_receipt_ready(requested: String, rid: RID, mode: int, scale: float, policy: Dictionary,
@@ -1616,6 +1614,10 @@ func keep_changes() -> void:
 	if _trial_waiting_for_draw:
 		feedback_requested.emit(&"reject")
 		return
+	# Input can precede the first _process after a stall. Never commit an expired preview.
+	if _trial_deadline_msec > 0 and _trial_now_msec() >= _trial_deadline_msec:
+		_expire_display_trial()
+		return
 	var err: Error = OK
 	if not _calibration_reset_display_committed or _draft != _saved:
 		if _calibration_reset_pending:
@@ -1703,6 +1705,7 @@ func _expire_display_trial() -> void:
 	call_deferred("_refresh_shared_theme")
 	_sync_controls()
 	feedback_requested.emit(&"cancel")
+	_set_status("expired")
 
 
 func close() -> void:
