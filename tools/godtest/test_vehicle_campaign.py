@@ -43,7 +43,7 @@ class VehicleCampaignTests(unittest.TestCase):
             self.assertEqual(godtest.main(["list", "--family", "car"]), 0)
         family = json.loads(output.getvalue())
         self.assertEqual(family["vehicles"], list(catalog.CARS))
-        self.assertEqual(set(family["scenarios"]), {"nitro-drive", "bisonte-drive"})
+        self.assertEqual(set(family["scenarios"]), {"nitro-drive", "bisonte-drive", "bisonte-ramp", "bisonte-ramp-full"})
         for alias in ("--vehicle", "--aircraft"):
             args = godtest.parser().parse_args(["run", "bisonte-drive", alias, catalog.CARS[1], "--sample-s", "8"])
             self.assertEqual(godtest.plan(args)[0]["aircraft"], catalog.CARS[1])
