@@ -82,3 +82,18 @@ The stress probe measures a shader workload and shows the actual 3D size and
 GPU time in its window. Use the same engine and flight configuration for each
 flight comparison. Check the selected physics backend when collecting flight
 evidence.
+
+In each phase of [the stress probe](../../../app/tests/probe_flight_resolution_stress.gd),
+`longest_late_run` counts consecutive callback intervals above 105% of budget.
+`excess_ms` sums positive overruns above 100% and `worst_ms` includes stalls.
+`feedback_age_ms` covers unique completions from recording to observation.
+Read `transitions` as decision snapshots and actual size changes. Repeated
+holding decisions do not imply a resize.
+
+`pressure_crossings_s` records the first time the probe sees 250 or 500 ms
+of consecutive high GPU load paired with submission intervals. Time starts
+at the phase boundary. Gaps break the streak and a request or generation
+change ends the comparison. These diagnostic thresholds never change scale
+and ignore the controller's dwell. An absent key means no crossing was seen.
+Compare actual late callbacks with fixed controls before testing faster
+switching. These counts do not measure displayed frames.

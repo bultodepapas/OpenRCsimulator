@@ -395,11 +395,27 @@ tools/godtest/godtest run runway-menus --rendering-method gl_compatibility --ren
 ```
 
 This mode requires the stock cadence source to own the viewport. The reducer
-checks the session, target, output, legal levels, observed bilinear scale at
-controller events and phase end, and fresh draw progress. It rejects fixed
-fallbacks, trial timeouts and insufficient coverage. Inspect `dynamic_resolution`
+checks the session, target, output, observed bilinear scale at controller events
+and phase end, and fresh draw progress. It recomputes the raw mean and draw
+rate from the complete interval. On a request, `window.scale` identifies the
+sampled level and `configured_scale` identifies the adjacent level just set.
+The direction must match the decision. Each measured session
+needs at least one complete cadence window in a requested flight phase. A short
+phase can be warming while the next one supplies the decision. The reducer rejects
+fixed fallbacks, trial timeouts and insufficient coverage. A trial can correctly
+restore the previous level yet lack enough evidence for a performance comparison.
+Inspect `dynamic_resolution`
 in each runtime phase for window summaries and trial outcomes. A configured
 scale cannot establish the internal pixel grid or physical presentation.
+
+Cadence window version 2 requires 30 accepted draws spanning at least 1 s.
+An upstep trial must cover 60 draws and 2 s. Earlier unversioned records
+retain the 60-draw, 2 s minimum for every window. A retained reduction
+includes the prior scale, p75 and raw mean. Both times must improve by at
+least 5%. A `workload_relief` event restores the higher scale after an
+exceptionally large gain with ample headroom. A `trial_interrupted` event
+records a gap and makes the evidence insufficient. Review those events
+alongside the complete frame stream, including all settling frames.
 
 **Both modes.** Pass zero explicitly for the fixed controls so every case has the same startup
 argument. These cases use the technical startup route. Keep startup timing

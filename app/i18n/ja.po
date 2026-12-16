@@ -14457,6 +14457,12 @@ msgstr "高度なガラス効果"
 msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
 msgstr "ボタン、パネル、警告に立体的な多層蛍光ガラスを描画します。低スペック環境ではオフにすると、よりシンプルで柔らかな表示になります。"
 
+msgid "Dynamic resolution"
+msgstr "動的解像度"
+
+msgid "The last trial lost draw continuity. The previous scale was restored."
+msgstr "前回のテスト中に描画が途切れたため、元のスケールに戻しました。"
+
 msgid "Dynamic resolution (experimental)"
 msgstr "動的解像度（実験的機能）"
 

@@ -37,12 +37,44 @@ def _cadence_window(window) -> bool:
         return False
     elapsed = window["elapsed_usec"]
     count = window["accepted"] + window["discarded"]
-    return (window["accepted"] >= 60 and window["accepted_usec"] >= 2_000_000 and window["p75_usec"] >= 1000
+    version = window.get("version", 1)
+    if type(version) is not int or version not in (1, 2):
+        return False
+    seconds = 2
+    if version == 2:
+        scale = window.get("scale")
+        previous = window.get("trial_from", scale)
+        if not all(type(x) in (int, float) and math.isfinite(x) for x in (scale, previous)):
+            return False
+        if previous >= scale:
+            seconds = 1
+    return (window["accepted"] >= 30 * seconds and window["accepted_usec"] >= seconds * 1_000_000 and window["p75_usec"] >= 1000
             and elapsed == window["accepted_usec"] + window["discarded_usec"]
             and window["discarded_usec"] <= 0.05 * elapsed
             and type(window.get("draw_fps")) in (int, float)
             and math.isclose(window["draw_fps"], count * 1_000_000 / elapsed, rel_tol=1e-5)
+            and type(window.get("mean_usec")) in (int, float)
+            and math.isclose(window["mean_usec"], elapsed / count, rel_tol=1e-5)
             and type(window.get("excess_ratio")) in (int, float) and 0 <= window["excess_ratio"] <= 1)
+
+
+def _cadence_decision(reason, sampled, configured, levels) -> bool:
+    """A request carries the previous window and the newly configured viewport."""
+    def rung(value):
+        if type(value) in (int, float):
+            return next((i for i, level in enumerate(levels) if math.isclose(value, level, abs_tol=1e-6)), None)
+        return None
+
+    before, after = rung(sampled), rung(configured)
+    if before is None or after is None:
+        return False
+    if reason == "scale_floor":
+        return before == after == 0
+    if reason in ("holding", "trial_kept"):
+        return before == after
+    if reason in ("testing_lower_scale", "recovery_no_headroom"):
+        return after == before - 1
+    return reason in ("testing_higher_scale", "workload_relief") and after == before + 1
 
 
 def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
@@ -74,13 +106,33 @@ def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
             return "cadence activation did not cover the start of the phase"
         if scale is None and state.get("state") == "awaiting_controller" and "completed_frame" not in state:
             continue
+        if state.get("reason") in ("insufficient_coverage", "trial_timeout", "trial_interrupted"):
+            return f"insufficient cadence evidence ({state['reason']})"
         if (state.get("state") != "observing" or state.get("source") != "rendered_frame_interval"
                 or type(state.get("session_id")) is not int or state["session_id"] != session
                 or state.get("output_size") != manifest["resolution"] or "completed_frame" in state
-                or not state.get("reason") or state["reason"] in ("insufficient_coverage", "trial_timeout")):
+                or not state.get("reason")):
             return f"inactive or mismatched cadence controller ({state.get('reason', 'unknown')})"
-        if state["reason"] not in ("warming", "workload_changed") and not _cadence_window(state.get("window")):
-            return "missing or invalid cadence decision window"
+        if state["reason"] not in ("warming", "workload_changed"):
+            window = state.get("window")
+            if not _cadence_window(window):
+                return f"missing or unreliable cadence window ({state['reason']})"
+            if not _cadence_decision(state["reason"], window.get("scale"), state.get("configured_scale"), levels):
+                return "cadence decision disagrees with sampled and requested scales"
+            if window.get("version") == 2 and state["reason"] in ("trial_kept", "workload_relief", "recovery_no_headroom"):
+                prior = window.get("trial_from")
+                lower = type(prior) in (int, float) and prior > window["scale"]
+                direction = "testing_lower_scale" if lower else "testing_higher_scale"
+                if not _cadence_decision(direction, prior, window["scale"], levels):
+                    return "invalid cadence trial origin"
+                if state["reason"] != "trial_kept" and (lower != (state["reason"] == "workload_relief")
+                        or not math.isclose(prior, state["configured_scale"], abs_tol=1e-6)):
+                    return "cadence rollback did not restore the previous level"
+                if lower:
+                    for metric, reference in (("mean_usec", "reference_mean_usec"), ("p75_usec", "reference_usec")):
+                        value = window.get(reference)
+                        if type(value) not in (int, float) or not math.isfinite(value) or window[metric] > 0.95 * value:
+                            return "cadence reduction lacks comparable gain"
         event, drawn = state.get("observed_usec"), state.get("draw_count")
         if (type(event) is not int or type(drawn) is not int or not last_event < event <= at
                 or drawn < max(last_draw, 0) or (scale is not None and event < start)):

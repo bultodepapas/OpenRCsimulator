@@ -2,6 +2,8 @@
 
 VQ-07d / PT / UI · OpenRC Simulator main `a10ef84bb2bf40d9c6a7e4c9c28642ef433925ad` · [Implementation and improvement plan](../../../plans/dynamic-resolution.md)
 
+The audit through [Final assessment](#final-assessment) describes the pre-change build. The [implementation follow-up](#implementation-follow-up) records the first correction. The [low-end revision](#low-end-revision-on-primis) evaluates the current stock option.
+
 **Verdict.** The stock app can lower and restore 3D resolution on selected Compatibility devices. We verified both changes on an Intel UHD 630. On that same GPU, switching to stock Mobile/Vulkan eliminated adaptation. Stock Mobile/Metal on the M1 also used fixed resolution. The experimental engine supplied completed Vulkan frames on the Intel GPU. **No configuration in this audit passed a complete adaptive flight, readability and package comparison.**
 
 Keep the current scope experimental. Fix the cadence controller's recovery decisions before expanding automatic enrollment. For a pilot who values consistent aircraft edges, compare with the highest fixed scale that meets the target in the demanding part of the flight. The [December flight evidence](#what-real-flights-establish) makes the UHD 630 the first candidate for that comparison.
@@ -190,3 +192,89 @@ The checked runner verifies diagnostics and completion. The probe fails on raste
 ## Final assessment
 
 The current separation of screen output, simulation and 3D scale is sound. The most consequential weakness is how the app infers available rendering time. Fix false recovery and instrument the trial before accelerating it. Compare the result against fixed 67% as well as 75% on Intel. On capable patched devices, shorten reaction time only if the new policy saves more late frames than its transitions cost. The [implementation sequence and rejection criteria](../../../plans/dynamic-resolution.md#improvement-sequence) define how to decide.
+
+## Implementation follow-up
+
+The [revised flight contracts](../../../plans/dynamic-resolution.md#feedback-and-transition-contracts) apply the recovery, ownership and timing findings. The implementation retains the existing eligible devices, Native bilinear provider and conservative GPU dwell. The following screens exercise behavior. None qualifies a package, a physical display, orientation readability or an energy saving.
+
+### Recovery and ownership checks
+
+On Ángela (M1, stock arm64 editor, headless), 19 of the first 54 cadence assertions failed on the old implementation. The final [cadence suite](../../../../app/tests/test_flight_compatibility_resolution.gd) passed 67 checks. Both 120 and 200 ms tails among 20 ms draws blocked false recovery at 14, 15 and 16 late draws per 60. Clean intervals still recovered. At 5 FPS the controller reported insufficient coverage. At caps of 30 and 60 FPS, the matching target allowed a trial only with recent evidence that the higher level had met it. The unpaced 30 FPS diagnostic stayed at 67% without such headroom.
+
+The timing lease passed 31 checks and the GPU policy reported zero failures. Linux headless checks passed for Settings, language, display preferences (274), reconstruction (133) and activity routing across all five families. The activity fixture used a signage texture path after a UID warning. The GOD TEST platform, rendering evidence, tour report and graphics evidence suites passed 64 tests. The final reducer also checked mean, rate and change direction on 60 usable observations in the two adaptive runs. It still rejected both runs as a whole. These checks do not exercise the M1 display or an exported application.
+
+The [rendered diagnostic](#reproduction-and-limits) on stock UHD 630 Wayland repeated the injected 1440×810 → 1286×723 → 1440×810 sequence at 1920×1080. The shader rejected the deliberately incorrect 1441×811 grid. In the real-clock delay control, a downstep at 8.695 s coincided with removing the CPU delay. The controller kept the reduction at 12.694 s and tried recovery at 20.708 s. This demonstrates why a local timing gain cannot prove that reducing pixel count caused it.
+
+### Native Ugly Stik flights
+
+PRIMIS ran the official Linux editor, Mesa 25.0.7 UHD 630 Compatibility/OpenGL, 1920×1080 borderless under virtual Weston/Xwayland. The runtime reported the native kernel (SHA-256 prefix `87325f511b8c1ac9`). Both flights used Club Field, calm daylight, pilot camera, seed 20261110 and the technical startup route. The closed-loop pilot completed the circuit and returned Home. Reproduce each run with a fresh output directory on an admitted host.
+
+```sh
+tools/godtest/godtest run runway-menus --phase runway_circuit \
+  --graphics automatic --scene-detail low --resolution 1920x1080 --window-mode borderless \
+  --rendering-method gl_compatibility --rendering-driver opengl3 \
+  --dynamic-resolution-source rendered_frame_interval --dynamic-resolution-fps 60 \
+  --render-scale 75 --vsync-mode disabled --max-fps 0
+```
+
+The target controls adaptation. Neither run limited frame rate. Times below cover the circuit only and include transition frames.
+
+| Target and source digest prefix | Callbacks / wall time | Sim/wall | p95 / p99 / maximum (ms) | Observed outcome |
+| --- | --- | --- | --- | --- |
+| 30 FPS · earlier candidate `29e93e87f0c4c4ba` | 3,958 / 67.45 s | 0.9973 | 21.2 / 23.2 / 169.7 | Held 75%. The first recovery window had p75 9.71 ms but excluded 4.85 s from the estimator. The controller rejected it. |
+| 60 FPS · revised candidate `7f8c6429690a65ed` | 3,998 / 67.26 s | 0.9992 | 20.9 / 23.0 / 107.8 | Tried 67% at 30.63 s. Restored 75% at 34.62 s and parked. The closing viewport was bilinear at 75%. |
+
+At 60 FPS the trial moved p75 from 19.404 to 19.181 ms and raw mean from 18.787 to 18.637 ms. Neither improvement reached 5%. The rollback followed the rule. The viewport setting alone cannot verify raster size.
+
+**Both adaptive runs failed qualification.** The controller flagged insufficient coverage in recovery and in the circuit. Required hardware monitoring was incomplete. The first run also failed frozen-source verification with added Godot import and editor metadata. The second had stable source and engine receipts, zero engine errors and three scenery texture UID fallbacks. The recovery phases ran at sim/wall 0.7165 and 0.9552 respectively. Even the second circuit missed the 18 ms p95 gate. Different source and import states prevent a speed comparison between these two targets.
+
+### What the fixed flights revealed
+
+The next two flights reused the verified 60 FPS snapshot. Set `--dynamic-resolution-fps 0` and use `--render-scale 75`, then `67` with the same command. Both fixed runs returned valid data and completed with native physics, but the GPU monitor reported no identified devices for utilization sampling in all four flights. GOD TEST returned exit 1 for each. No run qualifies performance. The engine independently identified the UHD 630.
+
+The frame streams passed integrity checks. For each callback assigned to the circuit at interval end, count a miss above 17,500 µs, count consecutive misses and sum positive overruns above 1/60 s. Keep the entire circuit, including the transition and the parked interval. These are callback deadlines on a virtual output.
+
+| Mode | Late callbacks | Longest late sequence | Total excess | p95 / p99 / worst (ms) | Sim/wall |
+| --- | --- | --- | --- | --- | --- |
+| Adaptive, 60 FPS | 1,122 / 3,998 (28.1%) | 271 | 3,223 ms | 20.87 / 23.02 / 107.75 | 0.9992 |
+| Fixed 75% | 1,151 / 3,977 (28.9%) | 420 | 3,516 ms | 21.11 / 23.23 / 108.88 | 0.9992 |
+| Fixed 67% | 538 / 4,371 (12.3%) | 232 | 1,538 ms | 19.21 / 20.94 / 111.20 | 0.9992 |
+
+**The local comparison can miss a useful reduction.** At fixed 75%, mean callback time rose from 18.76 to 20.49 ms between the reference and trial portions of the circuit. At fixed 67% it rose from 17.15 to 18.48 ms. The adaptive trial averaged 18.64 ms in the latter portion. It looked almost unchanged against its own earlier 18.78 ms, yet took about 9% less time than the corresponding 75% control. To reproduce, use the two decision timestamps relative to circuit start and subtract each window's elapsed time. Select callback ends in (28.614553, 30.624769] and (32.608773, 34.621529] seconds from each stream.
+
+These windows align elapsed time only. The pilot can vary its path. Repeat on identical recorded commands before attributing a difference to pixels. Include a rising-load case where screen cost grows through a trial, a falling CPU-load case and an unchanged CPU-bound control. Test a second observation before parking when the first is inconclusive. Reject it if extra low-resolution time costs readability without reducing misses. Fixed 67% merits a pilot comparison, but its worst interval was longer and even its p95 missed the gate.
+
+### Patched Vulkan load controls
+
+On the same virtual output the [experimental Vulkan producer](dynamic-resolution-primis-2026-11-22.md#test-inputs) ran the [stress probe](../../../../app/tests/probe_flight_resolution_stress.gd) (SHA-256 prefix `b7ba6e2d6e4da400`) under Mobile/X11. Each run used a fresh compositor, VSync off, process cap 240, `--experimental-dynamic-resolution --probe-target=60 --probe-load=56` and `--probe-fixed=100`, `0`, then `85`. This shader test uses dummy physics. The 3 s warmup already applies the heavy load. Recordings below cover the next 18 s. Late means a callback interval above 17.5 ms.
+
+| Mode | Late / all callbacks | Longest late sequence | Total excess over 16.67 ms | p95 / worst interval | p95 feedback age |
+| --- | --- | --- | --- | --- | --- |
+| Fixed 100% | 877 / 877 | 877 | 3,389 ms | 21.07 / 22.06 ms | 41.78 ms |
+| Adaptive | 102 / 1,291 | 102 | 407 ms | 20.57 / 21.35 ms | 40.92 ms |
+| Fixed 85% | 0 / 1,182 | 0 | 0 ms | 15.73 / 16.39 ms | 31.06 ms |
+
+Adaptive pressure crossed 250 and 500 ms at 0.312 and 0.562 s. The first request came at 2.086 s. Matching completions confirmed 1920×1080 → 1632×918 at 2.123 s → 1440×810 at 8.198 s. During the 16 s light phase, 1632×918 returned at 0.254 s and full size at 10.298 s. The probe saw four missed completion IDs in each adaptive phase and no loss of focus. A preliminary adaptive run on an earlier probe revision saw only one downstep, confirmed at 4.45 s, and 218 late callbacks in the heavy phase.
+
+**Keep 85% as the shader control.** All 102 late intervals in the final adaptive heavy phase formed a single early burst. The subsequent downstep still occurred because 24/132 and 26/131 pairs met the GPU pressure test. In a future controlled trial, count budget misses after the first confirmed reduction before allowing another. Compare with fixed 85% and repeat the order in reverse. The earlier pressure crossings ignore dwell, so they cannot establish how many misses faster actuation would save. One virtual-output run per mode cannot justify changing the live GPU policy.
+
+## Low-end revision on Primis
+
+### Why compare closer intervals
+
+The [first fixed pair](#what-the-fixed-flights-revealed) shows a moving workload. To choose a candidate before the live test, slide the analysis start by 0, 1/20, …, 19/20 of a window. Within each fixed 75% trace, find two consecutive windows with p75 and mean above 17.5 ms and no interval over 100 ms. Compare the second with the corresponding subsequent segment of the fixed 67% run after a settling delay. Require a 5% gain in both statistics. This is an offline sensitivity check using different flights. The 20 offsets reuse the same frames and cannot support a statistical confidence interval.
+
+| Window / delay | Mean request position in circuit | Offsets with sufficient gain |
+| --- | --- | --- |
+| 2 s / 2 s | 32.1 s | 0 of 20 |
+| 2 s / 0.5 s | 32.1 s | 0 of 20 |
+| 1 s / 2 s | 30.0 s | 13 of 20 |
+| 1 s / 0.5 s | 30.0 s | 20 of 20 |
+
+The shorter candidate retained at least 30 draws per window, two pressure windows and the longer recovery test. The [current rules](../../../plans/dynamic-resolution.md#feedback-and-transition-contracts) require a slow mean as well as a slow p75. The table uses those same pressure conditions for all rows. It isolates timing choices and does not reconstruct every earlier controller decision.
+
+### Checks before the flight screen
+
+The checked Primis run passed 78 cadence and 31 timing-lease assertions, with zero GPU policy failures. Stock Compatibility on the UHD 630 reported a 30 FPS recommendation, Native reconstruction and a 75% ceiling. The 1080p shader verified 1440×810 → 1286×723 → 1440×810 and rejected a deliberately incorrect grid. In the [CPU-delay control](../../../../research/performance/flight_resolution_audit.gd), the request occurred at 5.330 s. Removing a 46 ms delay at that moment produced an exceptional gain with ample headroom. The controller restored 75% at 6.827 s. The earlier diagnostic first requested recovery at 20.708 s. Moderate changes in CPU load can still look like gains from fewer pixels. The virtual Wayland compositor warned that FIFO pacing was unavailable.
+
+Linux Settings, language and activity checks passed. The language test needed a longer timeout. The GOD TEST platform, rendering, tour and graphics checks passed 64 tests. The regular label and the interruption hint are available in all eight translation catalogs. Only the custom completed-frame engine keeps the experimental label. No change was made to physics, target choices, automatic device enrollment or reconstruction providers.

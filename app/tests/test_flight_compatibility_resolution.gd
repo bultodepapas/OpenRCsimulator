@@ -22,12 +22,12 @@ func _run() -> void:
 	root.add_child(_view)
 
 	_start(0.75)
-	_frames(110, 40_000) # Initial settle and fewer than two slow windows.
+	_frames(85, 40_000) # Initial settle and fewer than two slow windows.
 	_check("one slow window leaves the saved scale alone", _at(0.75))
-	_frames(70, 40_000)
+	_frames(30, 40_000)
 	_check("sustained slow rendered frames try the measured 67 percent rung",
 		_at(0.67) and _reason() == "testing_lower_scale")
-	_frames(140, 32_000)
+	_frames(44, 32_000)
 	_check("a pacing gain keeps the lower rung without changing the saved setting",
 		_at(0.67) and _config.render_scale == 75)
 	_check("status separately identifies rendered-frame timing", _view.get_meta(Controller.STATUS_META).source == "rendered_frame_interval")
@@ -38,7 +38,7 @@ func _run() -> void:
 	_controller.stop(_view)
 
 	_start(0.75)
-	_frames(180, 40_000)
+	_frames(115, 40_000)
 	_check("the comparison starts at the lower rung", _at(0.67))
 	_frames(180, 39_000)
 	_check("a lower scale with no meaningful gain restores the previous rung",
@@ -52,12 +52,12 @@ func _run() -> void:
 	_frames(250, 40_000, 2)
 	_frames(250, 300_000)
 	_check("process-only ticks, draw gaps and long stalls do not cause a reduction", _at(0.75))
-	_frames(180, 40_000)
+	_frames(115, 40_000)
 	_check("normal draw intervals are sampled after gaps", _at(0.67))
 	_controller.tick(_view, 1, false, _config)
 	_check("suspending restores the saved scale and clears status",
 		_at(0.75) and not _view.has_meta(Controller.STATUS_META))
-	_frames(180, 40_000)
+	_frames(115, 40_000)
 	_check("resuming starts a fresh comparison", _at(0.67))
 	_config.dynamic_resolution_fps = 0
 	_frames(1, 40_000)
@@ -65,11 +65,11 @@ func _run() -> void:
 	_controller.stop(_view)
 
 	_start(0.75)
-	_frames(180, 40_000)
+	_frames(115, 40_000)
 	_view.size = Vector2i(1367, 769)
 	_frames(1, 40_000)
 	_check("resizing restores the ceiling before making new decisions", _at(0.75) and _reason() == "warming")
-	_frames(180, 40_000)
+	_frames(115, 40_000)
 	_view.set_meta(Reconstruction.POLICY_META, {provider = "native", scale = 0.85})
 	_view.scaling_3d_scale = 0.85
 	_controller.stop(_view)
@@ -82,6 +82,7 @@ func _run() -> void:
 	_test_recovery()
 	_test_coverage()
 	_test_pacing()
+	_test_changing_load()
 	_view.queue_free()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
@@ -89,8 +90,8 @@ func _run() -> void:
 
 func _lower() -> void:
 	_start(0.75)
-	_frames(180, 40_000)
-	_frames(140, 32_000)
+	_frames(115, 40_000)
+	_frames(44, 32_000)
 	_check("fixture kept a lower trial", _at(0.67) and _reason() == "trial_kept")
 
 
@@ -110,7 +111,7 @@ func _test_recovery() -> void:
 			_check("clean headroom still recovers", _at(0.75))
 			_controller.stop(_view)
 	_lower()
-	_frames(430, 20_000)
+	_frames(570, 20_000)
 	_check("recovery trial in progress", _at(0.75) and _reason() == "testing_higher_scale")
 	for i in 160:
 		_frames(1, 120_000 if i % 4 == 3 else 20_000)
@@ -130,13 +131,13 @@ func _test_recovery() -> void:
 
 func _test_coverage() -> void:
 	_start(0.75)
-	_frames(180, 40_000)
+	_frames(115, 40_000)
 	Reconstruction.request_history_reset(_view, "camera_view_changed")
 	_frames(1, 20_000)
 	_check("a camera cut cancels a lower trial", _at(0.75) and _reason() == "workload_changed")
 	_controller.stop(_view)
 	_start(0.85)
-	_frames(180, 45_000)
+	_frames(110, 45_000)
 	_frames(380, 40_000)
 	_check("second reduction restores only the previous proven level", _at(0.75) and _reason() == "no_measured_gain")
 	_controller.stop(_view)
@@ -147,20 +148,20 @@ func _test_coverage() -> void:
 		_at(0.75) and _reason() == "insufficient_coverage")
 	_controller.stop(_view)
 	_start(0.75)
-	_frames(180, 40_000)
+	_frames(115, 40_000)
 	_frames(70, 200_000, 0)
 	_check("an unverified lower trial times out even without draws", _at(0.75) and _reason() == "trial_timeout")
 	_controller.stop(_view)
 	_lower()
-	_frames(430, 20_000)
+	_frames(570, 20_000)
 	_check("recovery trial in progress", _at(0.75) and _reason() == "testing_higher_scale")
 	_frames(70, 200_000)
 	_check("a recovery trial with no usable evidence rolls back", _at(0.67))
 	_controller.stop(_view)
 	_start(0.75)
-	_frames(110, 40_000)
+	_frames(85, 40_000)
 	_frames(1, 9_000_000)
-	_frames(60, 40_000)
+	_frames(32, 40_000)
 	_check("a long interruption invalidates earlier slow evidence", _at(0.75))
 	_controller.stop(_view)
 
@@ -174,7 +175,7 @@ func _test_pacing() -> void:
 	Engine.max_fps = 30
 	_frames(1, 33_333)
 	_check("raising the cap starts fresh evidence", _reason() == "warming")
-	_frames(180, 40_000)
+	_frames(115, 40_000)
 	_frames(800, 33_333)
 	_check("a cap alone cannot authorize an unmeasured recovery", _at(0.67))
 	_controller.stop(_view)
@@ -189,12 +190,64 @@ func _test_pacing() -> void:
 			if _at(0.67):
 				break
 		_check("previously affordable %d FPS scale steps down under pressure" % fps, _at(0.67))
-		_frames(5 * fps, period)
+		_frames(roundi(1.75 * fps), period)
 		_check("measured gain settles before capped recovery", _at(0.67) and _reason() == "trial_kept")
 		_frames(18 * fps, period)
 		_check("%d FPS cap allows one verified recovery at target" % fps, _at(0.75))
 		_controller.stop(_view)
 	Engine.max_fps = cap
+
+
+func _test_changing_load() -> void:
+	_start(0.75)
+	_config.dynamic_resolution_fps = 60
+	_frames(125, 16_000)
+	_frames(56, 18_800)
+	_check("a one-second pulse cannot trigger a resize", _at(0.75))
+	_frames(54, 18_800)
+	_check("sustained overload starts a bounded comparison within 2.1 s", _at(0.67))
+	_frames(90, 17_100)
+	var window: Dictionary = _view.get_meta(Controller.STATUS_META).window
+	_check("nearby one-second observations retain a useful reduction", _reason() == "trial_kept"
+		and window.version == 2 and window.accepted >= 30 and window.accepted_usec >= 1_000_000
+		and window.reference_mean_usec == 18_800 and window.mean_usec == 17_100)
+	_frames(130, 20_500)
+	_check("later scene pressure cannot invalidate an already verified step", _at(0.67))
+	_controller.stop(_view)
+
+	_start(0.75)
+	_frames(115, 40_000)
+	_frames(190, 8_000)
+	_check("removing a CPU stall cannot earn an implausible gain", _at(0.75) and _reason() == "workload_relief")
+	_frames(190, 40_000)
+	_check("workload relief has a retry cooldown", _at(0.75) and _reason() == "holding")
+	_controller.stop(_view)
+	_start(0.75)
+	_frames(115, 40_000)
+	_frames(20, 32_000)
+	_frames(1, 32_000, 2)
+	_check("a gap during a lower comparison restores the proven level", _at(0.75) and _reason() == "trial_interrupted")
+	_frames(400, 40_000)
+	_check("an interrupted comparison cannot immediately repeat", _at(0.75))
+	for i in 300:
+		_frames(1, 40_000)
+		if _at(0.67):
+			break
+	_check("persistent pressure after interruption permits another trial", _at(0.67) and _reason() == "testing_lower_scale")
+	_controller.stop(_view)
+	_start(0.75)
+	_config.dynamic_resolution_fps = 60
+	_frames(121, 33_400)
+	_frames(98, 16_600)
+	_check("crossing a pacing boundary can halve frame time without losing the gain",
+		_at(0.67) and _reason() == "trial_kept")
+	_controller.stop(_view)
+	_start(0.75)
+	for i in 600:
+		_frames(1, 36_000 if i % 3 == 0 else 25_000)
+	_check("one late frame per three with an on-budget mean cannot drive a reduction",
+		_at(0.75) and _reason() == "holding")
+	_controller.stop(_view)
 
 
 func _start(scale: float) -> void:

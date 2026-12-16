@@ -357,7 +357,8 @@ func _build() -> void:
 	_add_row(display_page, "3D render scale", _render_scale_picker)
 	_dynamic_resolution_picker = _choice_picker("DynamicResolution", "dynamic_resolution_fps",
 		DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES)
-	_add_row(display_page, "Dynamic resolution (experimental)", _dynamic_resolution_picker)
+	var resolution_caption := "Dynamic resolution (experimental)" if FlightDynamicResolution.supports(get_viewport()) else "Dynamic resolution"
+	_add_row(display_page, resolution_caption, _dynamic_resolution_picker)
 
 
 	_scale_picker = OptionButton.new()
@@ -1911,6 +1912,7 @@ func _resolution_result_text(reason: String) -> String:
 	match reason:
 		"no_measured_gain": return tr("The last reduction did not improve pacing. The previous scale was restored.")
 		"trial_timeout": return tr("The last trial timed out without enough draws. The previous scale was restored.")
+		"trial_interrupted": return tr("The last trial lost draw continuity. The previous scale was restored.")
 		"no_legal_scale_range": return tr("The last output size left no distinct lower resolution.")
 		"target_exceeds_frame_cap": return tr("The last flight was limited by the frame cap.")
 		"target_exceeds_refresh_rate": return tr("VSync limited the last flight to the display refresh rate.")

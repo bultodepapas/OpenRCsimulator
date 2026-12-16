@@ -2,6 +2,66 @@
 
 **PT1-CI-00 through PT1-CI-07.** CI and export maintainers own scheduling and coverage. DT-08/08a owns artifact provenance and promotion. Test, visual and native owners retain their acceptance criteria. The roadmap sets project priorities. [Roadmap gates](../../ROADMAP.md#execution-order-and-release-gates) · [CI commands](../../tools/ci/README.md) · [Release sequence](../TOOLS.md#release-sequence)
 
+## Proposed rollout
+
+The [December audit and measurements](../research/release-readiness/PT1-CI-00/ci-audit-2026-12-16.md) set the order below. These are proposals. Keep the [current policy](#current-event-and-gate-policy) until each change passes its controls. Restore the production baseline before evaluating skips. Review and roll back each change separately.
+
+### 1. Surface source failures before expensive work
+
+**P0 · PT1-CI-00/01/02 · CI, AFC and D11g owners.** First restore the failing production baseline with the [companion](../../tools/companions/README.md) and [D11g](../research/aero-consistency/D11g/README.md#r02-provenance-qualification-for-v4) procedures. Never repair identities automatically. Compare both owner checks against the last good revision, the first broken one and the repaired tree.
+
+- Run source, UID, version and notes checks immediately after checkout. In the same job report **all** mismatched guarded inputs with expected and actual identity, owner and reproduction command. Check the complete behavior manifest and D11g inventory even on subsequent pushes to unrelated paths. Start in observation mode. A changed digest can have a valid alternative derivation. Block early only when the owning admission rule proves refusal. On uncertainty run the owner check. Keep checked engine validation, independent oracles and numerical controls.
+- Pilot the CI and Linux queue fixtures as independent required jobs. Keep policy selection in the trusted path and the fixtures in the aggregate. Reject a failed fixture even if downstream work passed. Isolate the queue process crash with verbose test IDs, fault traces and a bounded timeout. Keep the current layout if extra checkout and failure costs exceed the benefit.
+- Publish a step summary immediately per failing job with the first failing case, owner, source, setup versus assertion, reproduction command and compact evidence link. Distinguish follow-on JUnit and aggregate failures from new defects. Emit an explicit incomplete verdict for interrupted shards. Track elapsed time from push and from runner start separately.
+
+**Exit.** Replay the [observed cases](../research/release-readiness/PT1-CI-00/ci-audit-2026-12-16.md#why-main-stayed-red) and isolated mutations in both directions. Target a diagnostic within five minutes of runner start for known source refusals. A proven refusal must fail the aggregate before expensive jobs start. A fresh valid input, a legitimate new derivation and a valid receipt must still reach the expected suite.
+
+### 2. Make publication intent and required outcomes agree
+
+**P0 · PT1-CI-06 / DT-08/08a.** Limit the writing job to a push of an annotated version tag in the intended repository. Align preflight, exporter, publisher, watcher and guide. Verify the remote tag object, name and peeled commit again at promotion. A manual dispatch on a branch or tag should rehearse qualification with read-only permissions. Test lightweight, moved, nested, wrong-name and version-mismatched tags, a manual tag dispatch, two tags on one commit and a late failed visual after successful export. Keep strict version matching for the requested release. Decouple main candidate identity from unrelated exact tags without changing local build identity accidentally.
+
+Before creating a tag, reuse the same source diagnostics locally on the frozen tree. Include the [affected generated consumers](../../tools/release/README.md#check-generated-consumers) and pinned dependencies. Rehearse the v0.5.2 drift cases and v0.6.2 companion refusal without cutting new tags. Track first-attempt tag success separately from recovered releases. Keep the complete hosted tag run and post-publication verification.
+
+For each desktop ZIP, map actual launch coverage to the [desktop contract](../DESKTOP-DELIVERY-PLAN.md#current-delivery). Fill the Mac gap first with an isolated launch of the exact bundle on macOS. Exercise Home → Ugly Stik flight → pause → resume → exit, record the actual backend and package digest, and repeat with saved settings. Distinguish a hosted launch from Gatekeeper, radio, rendering and target-hardware acceptance. Reuse existing Linux and Windows evidence wherever it exercises the same boundary.
+
+Document NK-4 Windows as required and distinguish the watcher's terminal jobs from their dependencies. Reconcile the successful [NK-13 runs](../research/release-readiness/PT1-CI-00/ci-audit-2026-12-16.md#boundaries-that-affect-a-release) with current kernel inputs. Promote UBSan on selected changes and full runs using the [owner recipe](../../research/native-kernel/README.md#c-development-tools-nk-3). Test missing, failed, cancelled and unexpected skips plus a valid exclusion.
+
+Rehearse tag update/deletion restrictions, bypasses and withdrawal before enabling repository rules or release immutability. Keep direct main pushes available under current policy. If adopting protected PRs, require the stable aggregate after observing it on forks and merge commits. Never require an entire path-filtered workflow. A merge queue also needs end-to-end `merge_group` support.
+
+### 3. Select work by proven dependencies
+
+**P1 · PT1-CI-01/02.** Replace the single shadow toggle with per-domain activation in [policy.py](../../tools/ci/policy.py). Print the proposed and effective jobs, forcing paths and reason on each run. Recompute both in the aggregate. Introduce one row at a time after the [selection controls](#safe-selection-contract). Continue to report the latest passing production SHA and any unresolved production failure separately from narrower outcomes.
+
+| Proposed event or change | Required work after qualification |
+| --- | --- |
+| Audited prose only | Preflight, policy fixtures, changed and inbound links, aggregate. Audit the four [observed shadow guides](../research/release-readiness/PT1-CI-00/ci-audit-2026-12-16.csv) for generators, hashes and imports first. Add paths individually. No blanket Markdown or directory rule. |
+| Website only | Locale generation, browser/download checks and link checks. Audit root README download edits separately. The [REVOC logo](../../tools/skins/build_vehicle_paints.py#L1186-L1195) feeds shipped Avanti paint. Route it to production and a pinned paint freshness check. |
+| Frozen prototype only | Type, unit, capture and browser checks on prototype, lock, runtime pin or harness changes. Isolate Playwright dependency setup from unrelated feeds. Keep prototype code frozen. |
+| Specialist tooling or standalone shadow lab | Exercise the affected OS matrix and shared consumers. Require disjoint input proof before dropping production. Kernel, Stik producer, shared runner and build inputs force the union. |
+| Production PR | Full app, native, visual and affected specialist checks. Add package rehearsal for export, manifest, engine, packaging or platform-admission changes in a read-only context. Preserve same-PR supersession. |
+| Production main | Full checks and package qualification. Keep distinct results per push. Never infer a pass from a nearby tag. |
+| Version tag, manual full control or uncertain impact | Full suite and exact packages. Only a qualifying annotated tag push may promote. Policy errors block. |
+
+Use the union for mixed changes. A docs-only pilot must leave site and prototype skips disabled. Test a logo-only diff, shared locks, renamed guides, unknown inputs and an invalid receipt. Keep a force-full route and run periodic full controls on the same tree during rollout. If a narrow green would hide an unverified production change since the last trusted full run, carry forward the unverified paths or force full scope. A known unresolved source refusal stays red.
+
+**Push bursts.** Keep a result for every main push. Model batching related commits and replacing pending downstream work against recorded arrival times without cancelling live jobs. Actually replacing pending work would end per-push qualification. Treat it as a separate policy decision requiring review of branch protections, reporting and recovery. A candidate must keep immediate checks per push, mark superseded work incomplete, cover the entire range from the last verified ancestor and guarantee a full run on a stable tip. Missing ancestry forces full scope. Keep tags and manual runs independent.
+
+### 4. Close gaps and remove measured duplicate work
+
+**P1 · PT1-CI-02/04/05.** Add [mass trace mutations](../../app/tests/test_mass_trace_contract.py) explicitly to source checks and require their completion. Inventory runtime cases with stable IDs, backend, expected failures and result. A missing case or a green JUnit file after a failed shell gate must fail. Keep unit fail-fast by default. Offer bounded diagnostic continuation after a first failure only if later failures remain visible and no success receipt can be written.
+
+- Align [GOD TEST](../../.github/workflows/godtest-tooling.yml) triggers with its actual imports and wrapper changes. Compare Windows case IDs, skips, dependencies, checkouts and logs against [queue tests](../../.github/workflows/testqueue-windows.yml) before assigning one Windows invocation. Preserve process containment and optional-dependency coverage. Audit fixed-brake Python discovery the same way. Leave cheap duplication in place if removing it adds more complexity than it saves.
+- Reuse specialist jobs inside the aggregate when blocking their affected changes. Start with deterministic offline contracts for changed tooling, receiver and platform inputs. Keep receiver uptime, evidence collection, experimental renderers and hardware campaigns outside promotion. Make manual and automated results distinguish software, packaged-device and real hardware evidence.
+- Measure sparse checkout for isolated tooling and the verifier, retaining the full Git comparison and all roster inputs. Compare compression levels 0 and 6 for precompressed ZIPs, then Windows-only transfer with the same-run checksums bound to the verified producer and six-file publication manifest. Set retention by consumer and retry window. Preserve compact logs, complete failure evidence and release inputs. Defer cross-run binaries and shared mutable imports.
+
+### 5. Shorten the measured critical path
+
+**P1 · PT1-CI-03/07.** Instrument the Home → Fly → Pause capture at load, first flight frame, freeze, save and exit. Compare passing and timed-out logs under the same renderer. Exercise a delayed success and a real stall before adjusting the bound. Keep both languages and the existing visual assertions. Do not turn timeout into a passing retry.
+
+First resolve the [visual equivalence gaps](#visual-partitions). Then compare two isolated runners in shadow mode against the same full control. One runs ground, quality and scenario. The other runs vegetation, core, UI and terrain/atmosphere. This divides the observed phase seconds about 52/48 before extra setup. It is a scheduling hypothesis. The current one-group command and reducer need explicit grouping and receipt tests. Preserve paired views, shared scenario history, mutation boundaries and complete diagnostics. Reject any unexplained difference or missing case. Count queue, extra imports, transfer and reducer costs.
+
+**P2 · PT1-CI-04/07.** Recompute the critical path before splitting integration or increasing unit concurrency. Test weighted assignment of the existing eight shards first. The combined integration flag also routes helicopter oracles and parse exclusions. Reconcile that pairing across all jobs before any split. Keep the [qualification budgets and rollback](#qualification-budgets-and-rollback) below. Do not claim a full-suite speedup from cancelling runs or running fewer cases.
+
 <a id="1-assessment-and-priorities"></a>
 
 ## What the evidence establishes
@@ -79,6 +139,7 @@ The trusted tag job serializes publication per tag and promotes the same run’s
 
 | Provisional objective | Acceptance |
 | --- | --- |
+| Known source refusal | Actionable diagnostic within 5 minutes of runner start, and no expensive jobs launched on a proven refusal |
 | Audited docs only, after activation | Within 5 minutes without Godot/native/export jobs |
 | Full suite | At least 30% lower median critical-path time and 20% lower median summed job minutes |
 | Eight unit shards | Slowest duration / mean at most 1.25 |

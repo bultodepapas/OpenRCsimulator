@@ -14406,6 +14406,12 @@ msgstr "高级玻璃效果"
 msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
 msgstr "在按钮、面板和警报上渲染分层 3D 荧光玻璃效果。在低配置设备上关闭可使用更简单柔和的样式。"
 
+msgid "Dynamic resolution"
+msgstr "动态分辨率"
+
+msgid "The last trial lost draw continuity. The previous scale was restored."
+msgstr "上次测试期间绘制中断，已恢复之前的缩放比例。"
+
 msgid "Dynamic resolution (experimental)"
 msgstr "动态分辨率（实验性）"
 

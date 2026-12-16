@@ -15351,6 +15351,12 @@ msgstr "Erweiterter Glaseffekt"
 msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
 msgstr "Rendert geschichtetes fluoreszierendes 3D-Glas auf Schaltflächen, Feldern und Warnungen. Auf schwächeren Geräten für einen schlichteren, weicheren Stil deaktivieren."
 
+msgid "Dynamic resolution"
+msgstr "Dynamische Auflösung"
+
+msgid "The last trial lost draw continuity. The previous scale was restored."
+msgstr "Die Bildfolge wurde beim letzten Test unterbrochen. Die vorherige Skalierung wurde wiederhergestellt."
+
 msgid "Dynamic resolution (experimental)"
 msgstr "Dynamische Auflösung (experimentell)"
 

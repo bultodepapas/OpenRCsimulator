@@ -6,9 +6,11 @@ const Reconstruction := preload("res://render/reconstruction.gd")
 const Policy := preload("res://render/flight_resolution_policy.gd")
 const STATUS_META := &"openrc_flight_dynamic_resolution"
 const MIN_SCALE_PERCENT := 67
-const _SAMPLE_COUNT := 60
-const _SAMPLE_USEC := 2_000_000
+const _SAMPLE_COUNT := 30
+const _SAMPLE_USEC := 1_000_000
 const _SETTLE_USEC := 2_000_000
+const _LOWER_SETTLE_USEC := 500_000
+const _LOWER_COVERAGE_USEC := 5_000_000
 const _RECOVERY_DWELL_USEC := 12_000_000
 const _RECOVERY_RETRY_USEC := 25_000_000
 const _AFFORDABILITY_USEC := 60_000_000
@@ -48,6 +50,7 @@ var _last_draw := -1
 var _last_usec := -1
 var _settle_until := 0
 var _recover_after := 0
+var _lower_after := 0
 var _intervals := PackedInt64Array()
 var _sampled_usec := 0
 var _slow_windows := 0
@@ -59,7 +62,8 @@ var _trial_reference_usec := 0.0
 func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) -> void:
 	var target := int(config.get("dynamic_resolution_fps", 0))
 	if not is_instance_valid(viewport) or not active or flight_id == 0 or target <= 0:
-		stop(viewport)
+		if _viewport != null:
+			stop(viewport)
 		return
 	var reconstruction: Variant = viewport.get_meta(Reconstruction.POLICY_META, {})
 	var output := Reconstruction.viewport_output_size(viewport)
@@ -116,6 +120,7 @@ func stop(_current_viewport: Viewport) -> void:
 	_status = {}
 	_summary = {}
 	_gaps = 0
+	_lower_after = 0
 	_retry_mean_usec = 0.0
 	_affordable_until.clear()
 	_scales.clear()
@@ -202,6 +207,9 @@ func _sample(viewport: Viewport, now: int) -> void:
 		_gaps += 1
 		_affordable_until.clear()
 		_reset_window()
+		if _trial_from >= 0:
+			_summary = {}
+			_rollback(viewport, now, "trial_interrupted")
 		return
 	var budget := 1_000_000.0 / _target
 	_excess_usec += maxf(0.0, interval - budget)
@@ -212,7 +220,10 @@ func _sample(viewport: Viewport, now: int) -> void:
 	else:
 		_intervals.append(interval)
 		_sampled_usec += interval
-	if _intervals.size() < _SAMPLE_COUNT or _sampled_usec < _SAMPLE_USEC:
+	# Keep the longer test when adding pixels. For a reduction, compare
+	# nearby windows before camera motion changes the cost of the scene.
+	var length := 2 if _trial_from >= 0 and _level > _trial_from else 1
+	if _intervals.size() < length * _SAMPLE_COUNT or _sampled_usec < length * _SAMPLE_USEC:
 		return
 	_intervals.sort()
 	var p75 := _intervals[ceili(_intervals.size() * 0.75) - 1]
@@ -225,7 +236,7 @@ func _sample(viewport: Viewport, now: int) -> void:
 func _window_summary(p75: int) -> Dictionary:
 	var elapsed := _sampled_usec + _discarded_usec
 	var count := _intervals.size() + _discarded
-	var result := {accepted = _intervals.size(), accepted_usec = _sampled_usec,
+	var result := {version = 2, accepted = _intervals.size(), accepted_usec = _sampled_usec,
 		discarded = _discarded, discarded_usec = _discarded_usec, elapsed_usec = elapsed,
 		draw_gaps = _gaps, scale = _scales[_level]}
 	if elapsed > 0:
@@ -238,6 +249,7 @@ func _window_summary(p75: int) -> Dictionary:
 		result.trial_from = _scales[_trial_from]
 		if _trial_from > _level:
 			result.reference_usec = _trial_reference_usec
+			result.reference_mean_usec = _trial_mean_usec
 	return result
 
 
@@ -246,6 +258,13 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 	var on_target: bool = reliable and _summary.mean_usec <= budget * _SLOW_RATIO \
 		and _summary.excess_ratio <= _MAX_LOST_SHARE and p75 <= budget * _SLOW_RATIO
 	if _trial_from >= 0:
+		# A pacing boundary can halve frame time. Probe the old size only
+		# when the gain is exceptional AND we have ample recovery headroom.
+		if _level < _trial_from and on_target and _summary.mean_usec < budget * _HEADROOM_RATIO \
+				and p75 < budget * _HEADROOM_RATIO and _summary.mean_usec < _trial_mean_usec * 0.5 \
+				and p75 < _trial_reference_usec * 0.5:
+			_rollback(viewport, now, "workload_relief")
+			return
 		if _level < _trial_from and (not reliable or p75 > _trial_reference_usec * _GAIN_RATIO \
 				or _summary.mean_usec > _trial_mean_usec * _GAIN_RATIO):
 			_rollback(viewport, now, "no_measured_gain")
@@ -264,14 +283,15 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 	var can_probe := paced and int(_affordable_until.get(_level + 1, 0)) >= now
 	# Cooldown alone would repeat the same failed trial throughout a long flight.
 	var retry_ready: bool = _retry_mean_usec == 0.0 or _summary.mean_usec <= _retry_mean_usec * _GAIN_RATIO
-	_slow_windows = _slow_windows + 1 if reliable and p75 > budget * _SLOW_RATIO else 0
+	var slow: bool = reliable and p75 > budget * _SLOW_RATIO and _summary.mean_usec > budget * _SLOW_RATIO
+	_slow_windows = _slow_windows + 1 if slow else 0
 	_fast_windows = _fast_windows + 1 if retry_ready and on_target and (p75 < budget * _HEADROOM_RATIO or can_probe) else 0
-	if _slow_windows >= 2 and _level > 0:
+	if _slow_windows >= 2 and _level > 0 and now >= _lower_after:
 		_trial_from = _level
 		_trial_reference_usec = p75
 		_trial_mean_usec = _summary.mean_usec
 		_apply(viewport, _level - 1, now, "testing_lower_scale")
-	elif _fast_windows >= 3 and _level < _scales.size() - 1 and now >= _recover_after:
+	elif _fast_windows >= 6 and _level < _scales.size() - 1 and now >= _recover_after:
 		_trial_from = _level
 		_trial_mean_usec = _summary.mean_usec
 		_apply(viewport, _level + 1, now, "testing_higher_scale")
@@ -286,9 +306,11 @@ func _rollback(viewport: Viewport, now: int, reason: String) -> void:
 	_trial_from = -1
 	_affordable_until.clear()
 	_apply(viewport, from, now, reason)
-	if reduction:
+	if reduction and reason in ["workload_relief", "trial_interrupted"]:
+		_lower_after = now + _RECOVERY_RETRY_USEC
+	elif reduction:
 		_park(viewport, reason)
-	else:
+	elif not reduction:
 		_recover_after = now + _RECOVERY_RETRY_USEC
 		_retry_mean_usec = _trial_mean_usec
 
@@ -298,8 +320,9 @@ func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
 	_retry_mean_usec = 0.0
 	viewport.scaling_3d_scale = _scales[level]
 	_written = _scales[level]
-	_settle_until = now + _SETTLE_USEC
-	_deadline = _settle_until + _COVERAGE_USEC
+	var lowering := _trial_from > level
+	_settle_until = now + (_LOWER_SETTLE_USEC if lowering else _SETTLE_USEC)
+	_deadline = _settle_until + (_LOWER_COVERAGE_USEC if lowering else _COVERAGE_USEC)
 	_recover_after = now + _RECOVERY_DWELL_USEC
 	_reset_window()
 	_publish(viewport, "observing", reason)

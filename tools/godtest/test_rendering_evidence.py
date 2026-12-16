@@ -36,7 +36,8 @@ class RenderingEvidenceTests(unittest.TestCase):
             status = dict(target_fps=30, configured_scale=0.75, saved_ceiling=0.75, session_id=7,
                           state="observing", source="rendered_frame_interval", reason="holding",
                           window=dict(accepted=100, accepted_usec=2000000, discarded=0, discarded_usec=0,
-                                      elapsed_usec=2000000, p75_usec=20000, draw_fps=50.0, excess_ratio=0.0),
+                                      elapsed_usec=2000000, p75_usec=20000, draw_fps=50.0,
+                                      scale=0.75, mean_usec=20000, excess_ratio=0.0),
                           draw_count=1, observed_usec=1015000, output_size=[1920, 1080])
             first = dict(phase_id=phase["id"], observed_usec=1016000, status=status, flight_3d_scaling=scale)
             end = dict(draw_count=2, engine_draw_count=2, observed_usec=1032900, flight_3d_scaling=scale)
@@ -48,14 +49,33 @@ class RenderingEvidenceTests(unittest.TestCase):
                 self.assertEqual(result["data"] == "valid", valid, result["issues"])
 
             check(True)  # A stable ceiling needs no transitions or synthetic GPU receipts.
+            short = dict(status["window"], accepted=50, accepted_usec=1000000, elapsed_usec=1000000)
+            for version, valid in ((1, False), (2, True), (3, False)):
+                phase["dynamic_resolution"] = [dict(first, status=dict(status, window=dict(short, version=version)))]
+                check(valid)
+            lower = dict(short, version=2, trial_from=0.85, reference_usec=22000, reference_mean_usec=22000)
+            for changes, valid in (({}, True), (dict(reference_mean_usec=20500), False),
+                                   (dict(reference_usec=20500), False), (dict(trial_from=1.0), False),
+                                   (dict(trial_from=0.67), False)):
+                with self.subTest(changes=changes):
+                    # 85% is a legal trial origin only with a higher ceiling.
+                    test_manifest = dict(manifest, render_scale=85)
+                    keep = dict(status, saved_ceiling=0.85, reason="trial_kept", window=dict(lower, **changes))
+                    phase["dynamic_resolution"] = [dict(first, status=keep)]
+                    self.assertEqual(_dynamic_resolution_problem(phase, test_manifest) == "", valid)
             for changes in (dict(session_id=8), dict(source="completed_gpu"), dict(state="fixed"),
                             dict(reason="warming", window=None), dict(window=dict(status["window"], accepted=0)),
                             dict(window=dict(status["window"], draw_fps=60.0)), dict(window=None),
+                            dict(window=dict(status["window"], mean_usec=10000)),
+                            dict(window=dict(status["window"], scale=0.67)),
+                            dict(reason="testing_lower_scale"), dict(reason="unknown_decision"),
                             dict(configured_scale=0.67), dict(output_size=[1280, 720]), dict(completed_frame={}),
                             dict(reason="insufficient_coverage"), dict(reason="trial_timeout")):
                 with self.subTest(changes=changes):
                     phase["dynamic_resolution"] = [dict(first, status=dict(status, **changes))]
                     check(False)
+                    if changes.get("reason") in ("insufficient_coverage", "trial_timeout"):
+                        self.assertIn("insufficient cadence evidence", _dynamic_resolution_problem(phase, manifest))
             phase["dynamic_resolution"] = [first]
             for changes in (dict(draw_count=0), dict(observed_usec=900000), dict(engine_draw_count=5),
                             dict(flight_3d_scaling=dict(scale=0.67, bilinear=True))):
@@ -71,6 +91,19 @@ class RenderingEvidenceTests(unittest.TestCase):
             phase.update(dynamic_resolution=[first], dynamic_resolution_end=end)
             replace_stream(path, frames, [16000], [0])  # No complete draw interval inside the phase.
             check(False)
+
+    def test_cadence_decisions_distinguish_sampled_and_requested_scales(self):
+        from analysis import _cadence_decision
+        levels = [0.67, 0.75, 0.85, 1.0]
+        for reason, sampled, configured in (
+                ("holding", 0.75, 0.75), ("scale_floor", 0.67, 0.67),
+                ("testing_lower_scale", 0.85, 0.75), ("testing_higher_scale", 0.67, 0.75),
+                ("trial_kept", 0.75, 0.75), ("recovery_no_headroom", 0.85, 0.75)):
+            with self.subTest(reason=reason):
+                self.assertTrue(_cadence_decision(reason, sampled, configured, levels))
+                self.assertFalse(_cadence_decision(reason, sampled, 1.0, levels))
+        self.assertFalse(_cadence_decision("testing_lower_scale", 1.0, 0.67, levels))
+        self.assertFalse(_cadence_decision("scale_floor", 0.75, 0.75, levels))
 
     def test_dynamic_resolution_uses_a_pixel_safe_floor_on_retina(self):
         output = [3456, 2234]

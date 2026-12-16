@@ -15378,6 +15378,12 @@ msgstr "Effet de verre avancé"
 msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
 msgstr "Affiche un verre fluorescent 3D en couches sur les boutons, panneaux et alertes. Désactivez sur les appareils modestes pour un style plus simple et doux."
 
+msgid "Dynamic resolution"
+msgstr "Résolution dynamique"
+
+msgid "The last trial lost draw continuity. The previous scale was restored."
+msgstr "La séquence d’images a été interrompue pendant le dernier essai. L’échelle précédente a été rétablie."
+
 msgid "Dynamic resolution (experimental)"
 msgstr "Résolution dynamique (expérimentale)"
 

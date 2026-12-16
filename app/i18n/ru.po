@@ -15207,6 +15207,12 @@ msgstr "Улучшенный эффект стекла"
 msgid "Renders layered 3D fluorescent glass on buttons, panels and alerts. Turn off on low-end devices for a simpler, softer style."
 msgstr "Отрисовывает многослойное объёмное флуоресцентное стекло на кнопках, панелях и уведомлениях. Отключите на слабых устройствах для более простого и мягкого стиля."
 
+msgid "Dynamic resolution"
+msgstr "Динамическое разрешение"
+
+msgid "The last trial lost draw continuity. The previous scale was restored."
+msgstr "Во время последней проверки последовательность кадров прервалась. Восстановлен предыдущий масштаб."
+
 msgid "Dynamic resolution (experimental)"
 msgstr "Динамическое разрешение (экспериментально)"
 

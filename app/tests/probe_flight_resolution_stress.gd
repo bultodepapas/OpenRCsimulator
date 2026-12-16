@@ -112,11 +112,21 @@ func _measure(label: String, seconds: float, load_count: int, target: int, fixed
 	var previous := began
 	var last_id := -1
 	var last_generation := -1
-	var last_status := ""
+	var last_status: Dictionary = {}
 	var gpu := PackedFloat64Array()
 	var wall := PackedFloat64Array()
 	var transitions: Array[Dictionary] = []
 	var misses := 0
+	var late_run := 0
+	var longest_late_run := 0
+	var excess_usec := 0.0
+	var worst_usec := 0
+	var feedback_age := PackedFloat64Array()
+	var pressure_since := -1
+	var previous_recorded := -1
+	var pressure_crossings := {}
+	var initial_scale := root.scaling_3d_scale
+	var tracking_pressure := true
 	var unfocused := 0
 	var skipped := 0
 	var extent_time := {}
@@ -130,24 +140,52 @@ func _measure(label: String, seconds: float, load_count: int, target: int, fixed
 		var elapsed := now - previous
 		previous = now
 		wall.append(elapsed / 1000.0)
-		misses += int(elapsed > 1_050_000.0 / target)
+		var late := elapsed > 1_050_000.0 / target
+		misses += int(late)
+		late_run = late_run + 1 if late else 0
+		longest_late_run = maxi(longest_late_run, late_run)
+		excess_usec += maxf(0.0, elapsed - 1_000_000.0 / target)
+		worst_usec = maxi(worst_usec, elapsed)
 		var active := root.has_focus() and DisplayServer.window_can_draw(root.get_window_id())
 		unfocused += int(not active)
 		if fixed == 0:
 			owner.tick(root, 1, active, config)
 		var status: Dictionary = root.get_meta(DynamicResolution.STATUS_META, {})
-		var status_key := "%s/%s" % [status.get("state", ""), status.get("reason", "")]
-		if status_key != last_status:
+		if not status.is_empty() and not is_same(status, last_status):
 			transitions.append({s = (now - began) / 1_000_000.0, status = status})
-			last_status = status_key
+			last_status = status
 			if status.get("state") == "apply_pending":
 				transition_frames = 12
+				tracking_pressure = false
 		if transition_frames > 0:
 			transition_max_ms = maxf(transition_max_ms, elapsed / 1000.0)
 			transition_frames -= 1
 		var sample: Dictionary = RenderingServer.call(DynamicResolution.SAMPLE_METHOD, rid)
 		if sample.is_empty() or int(sample.frame_id) <= last_id:
 			continue
+		var recorded := int(sample.recorded_usec)
+		var age := Time.get_ticks_usec() - recorded
+		var interval := recorded - previous_recorded
+		feedback_age.append(age / 1000.0)
+		# Shadow observations only. No scale writes and no extrapolation past
+		# a change of configuration, missing ID or stale sample.
+		if last_generation >= 0 and sample.generation != last_generation:
+			tracking_pressure = false
+		var pressure: bool = tracking_pressure and active and root.scaling_3d_scale == initial_scale \
+			and sample.input_size == Vector2i(Vector2(root.size) * initial_scale) and sample.output_size == root.size \
+			and sample.generation == last_generation and sample.frame_id == last_id + 1 \
+			and recorded >= began and previous_recorded >= began and interval > 0 and interval <= 250_000 \
+			and age >= 0 and age <= DynamicResolution.Policy.MAX_AGE_USEC and is_finite(float(sample.gpu_usec)) \
+			and sample.gpu_usec > 900_000.0 / target and sample.gpu_usec >= interval * 0.75
+		if not pressure:
+			pressure_since = -1
+		elif pressure_since < 0:
+			pressure_since = previous_recorded
+		else:
+			for threshold_ms: int in [250, 500]:
+				if not pressure_crossings.has(threshold_ms) and recorded - pressure_since >= threshold_ms * 1000:
+					pressure_crossings[threshold_ms] = (now - began) / 1_000_000.0
+		previous_recorded = recorded
 		if last_id >= 0:
 			skipped += int(sample.frame_id) - last_id - 1
 		last_id = int(sample.frame_id)
@@ -168,6 +206,8 @@ func _measure(label: String, seconds: float, load_count: int, target: int, fixed
 	return {phase = label, completed_frames = gpu.size(), callback_frames = wall.size(),
 		wall_seconds = wall_seconds, mean_fps = wall.size() / wall_seconds if wall_seconds > 0.0 else 0.0,
 		gpu_ms = _percentiles(gpu), frame_ms = _percentiles(wall),
+		feedback_age_ms = _percentiles(feedback_age), pressure_crossings_s = pressure_crossings,
+		longest_late_run = longest_late_run, excess_ms = excess_usec / 1000.0, worst_ms = worst_usec / 1000.0,
 		missed_target_frames = misses, unfocused_callbacks = unfocused, skipped_ids = skipped,
 		observed_extent_seconds = extent_time, transition_window_max_ms = transition_max_ms, transitions = transitions}
 

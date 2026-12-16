@@ -43,9 +43,9 @@ func run() -> void:
 	controller.draw_count = func() -> int: return draws
 	for mixed: bool in [false, true]:
 		begin(view)
-		for i in 180:
+		for i in 115:
 			step(view, 40000)
-		for i in 140:
+		for i in 44:
 			step(view, 32000)
 		print("trial ", view.get_meta(Cadence.STATUS_META))
 		for i in 1000:
@@ -117,12 +117,12 @@ void fragment() {
 	await witness(0.75)
 	if cadence and not completed:
 		controller.draw_count = Callable(Engine, "get_frames_drawn")
-		for i in 180:
+		for i in 115:
 			await process_frame
 			step(root, 40000)
 		print("rendered slow ", root.get_meta(Cadence.STATUS_META))
 		await witness(0.67)
-		for i in 140:
+		for i in 44:
 			await process_frame
 			step(root, 32000)
 		print("rendered trial ", root.get_meta(Cadence.STATUS_META))
@@ -138,8 +138,7 @@ void fragment() {
 	await witness(1.0)
 
 
-## Deliberately remove CPU delay when the trial starts. A positive trial
-## demonstrates confounding. Geometry and shader code stay constant.
+## Ending a large CPU delay as the trial starts must not earn a lower resolution.
 func delay_control() -> void:
 	var live := Cadence.new()
 	var start := Time.get_ticks_usec()
@@ -154,10 +153,12 @@ func delay_control() -> void:
 			previous = reason
 		if reason == "testing_lower_scale":
 			delay = false
-		if reason == "testing_higher_scale" or reason == "no_measured_gain":
+		if reason in ["testing_higher_scale", "no_measured_gain", "workload_relief"]:
+			failed = failed or reason != "workload_relief" or not is_equal_approx(root.scaling_3d_scale, 0.75)
 			break
 		if delay:
 			OS.delay_msec(46)
+	failed = failed or delay or previous != "workload_relief"
 	live.stop(root)
 
 

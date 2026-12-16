@@ -429,6 +429,9 @@ func _run() -> void:
 func _check_resolution_controls(settings: SettingsScreen, viewport: SubViewport) -> void:
 	var original := settings._draft.duplicate(true)
 	var picker := settings._dynamic_resolution_picker
+	if not SettingsScreen.FlightDynamicResolution.supports(viewport):
+		_check("stock settings expose the regular dynamic resolution label",
+			picker.accessibility_name == settings.tr("Dynamic resolution"))
 	var target := DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES.find(60)
 	var off := DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES.find(0)
 	settings._draft.dynamic_resolution_fps = 60
