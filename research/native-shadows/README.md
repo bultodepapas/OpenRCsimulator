@@ -2,6 +2,8 @@
 
 VQ-04b-S03/S05/S07 · Standalone C++20 experiment · 11 December 2026
 
+For the recorded flight, use the [Stik circuit tape](stik-circuit-2026-12-16.txt.gz) with the [replay instructions and failing angles](../../docs/research/native-shadows-2026-12-16/README.md#replay-inputs).
+
 The separate [M01–M17 data](math-vectors.json) and [derivations](../../docs/research/native-shadows-2026-12-11/math-review.md) are test inputs and binary64 targets for [C++ coverage](../../docs/plans/native-shadows/math.md#numerical-gates-af). This mathematical pass used a separate numerical environment. The C++ probes include a strict M01 address case and an M17 strip calculation. The Python harness checks the clean hybrid output against the five M17 profile rows in the JSON. The [standalone C++ suite](../../native/README.md#build-and-run) now checks all 17 rows against the frozen data. Platform and device comparisons remain open.
 
 **Current expectation and latest check.** The [13 December production-techniques run](#production-techniques-on-13-december-2026) defines the current expected result: eleven executables per configuration, 124 rejected C++ faults, one harmless control and 204,800 integer cases. Older dated sections below keep their own counts. On 15 December 2026 at `e7c562aec` all eleven programs built with `-Werror` and passed in the release configuration with GCC 13.3 on Linux x86-64. `order.py` passed 204,800 cases. The sanitized configuration and `mutations.py` were not rerun.

@@ -322,6 +322,8 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 The [external 3D environment survey, 2 December 2026](3d-environment-research-2026-12-02.md) catalogs 79 candidates and their source and license evidence. [Kyoto · Pontocho](../LANDSCAPES.md#kyoto-pontocho) adapts entry A07.
 
+[Stik shadow comparison, 16 December 2026](native-shadows-2026-12-16/README.md) separates the Uranio GPU comparison from four-host viewer response and preserves the failing gear views.
+
 [Standalone C++ shadow audit](native-shadows-2026-12-11/README.md) covers the renderer proposal, main integration and numerical experiments.
 
 Shadow follow-up: [runtime and primary-source audit, 2026-10-31](shadows-2026-10-31.md) checks current projection/native paths, engine-pin capabilities, free tools and negative contact-shadow evidence. Its [18 further internet investigations](shadows-2026-10-31.md#second-round-18-internet-investigations) evaluate Godot internals, techniques, libraries, addons and GPU tools. [Six additional C++ investigations](shadows-2026-10-31.md#third-round-six-c-efficiency-investigations) assess bulk APIs, geometry helpers, worker jobs, native submission/import and extension-versus-engine integration. Each has an experiment and disposition. The [VQ-04b shadow plan](../plans/shadows.md) integrates the findings into detailed shadows, settings, targeted efficiency work and 1080p-first qualification. Check that plan for current implementation and open evidence.
