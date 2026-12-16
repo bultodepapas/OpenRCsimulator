@@ -588,6 +588,7 @@ func _load_flight(pilot_script: Script) -> bool:
 		identity.pilot.club_sha256 = FileAccess.get_sha256(directory.path_join("club_pass.gd"))
 		if config.has("views"):
 			identity.pilot.views_sha256 = FileAccess.get_sha256(directory.path_join("club_views.gd"))
+			identity.pilot.capture_sha256 = FileAccess.get_sha256(directory.path_join("club_capture.gd"))
 	bound_session = session
 	bound_activity = app.flight
 	original_reader = session.read_raw
@@ -811,6 +812,11 @@ func _fly_phase(name_value: String) -> void:
 				_end("failed", club_views.reason)
 				return
 		if observation.get("done", false):
+			var deadline := Time.get_ticks_msec() + 500
+			while running and club_views != null and club_views.draining():
+				if Time.get_ticks_msec() >= deadline or _phase_expired(): break
+				await get_tree().process_frame
+			if not running: return
 			phase.pilot = observation
 			return
 		if _phase_expired():
@@ -1453,6 +1459,10 @@ func _end(status: String = "complete", reason: String = "") -> void:
 	if status == "failed": _capture_failure_snapshot(reason)
 	if club_views != null:
 		club_views.stop()
+		if status == "complete" and not club_views.reason.is_empty():
+			status = "failed"
+			reason = club_views.reason
+			_capture_failure_snapshot(reason)
 		phase.club_views = {samples = club_views.samples, detail_ticks = club_views.longest_detail,
 			visual = "review_required"}
 		club_views = null

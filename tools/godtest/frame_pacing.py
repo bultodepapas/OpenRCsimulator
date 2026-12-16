@@ -175,10 +175,21 @@ class Collector:
 
 
 def _match_captures(row, samples, probe):
+    # club_problem has already verified the complete set of receipts, if present.
+    if samples and "capture" in samples[0]:
+        timings = [s["capture"] for s in samples]
+        row["captures"] = dict(count=len(samples), async_count=sum(t["method"] == "rd_worker" for t in timings),
+                               bytes=sum(t["bytes"] for t in timings))
+        for key, values in (("submit", [t["submit_usec"] for t in timings]),
+                            ("ready", [t["ready_usec"] - t["start_usec"] for t in timings]),
+                            ("encode", [t["encode_usec"] for t in timings]),
+                            ("store", [t["store_usec"] for t in timings])):
+            row["captures"][key] = dict(median_ms=median(values)/1000, max_ms=max(values)/1000)
+
     if (not isinstance(probe, dict) or probe.get("render_thread_source") != "rendering_server_main_thread"
             or probe.get("separate_render_thread") is not False):
         return
-    # Club JPEGs run in frame_post_draw. Match the engine draw counter,
+    # Club capture requests run in frame_post_draw. Match the engine draw counter,
     # never the stream ordinal, and skip callbacks spanning multiple draws.
     shots = {s["frame"]: s["shot"] for s in samples}
     for event in row["peaks"]:
@@ -186,11 +197,24 @@ def _match_captures(row, samples, probe):
             shot = shots.get(event.get("render_frames_drawn", -1) - 1)
             if shot:
                 event["after_capture"] = shot
+            # The callback can coincide with a later peak. Keep timing
+            # association distinct from the request draw and causation.
+            for sample in samples:
+                t = sample.get("capture")
+                if t and t["method"] == "rd_worker" and 0 <= event["end_usec"] - t["ready_usec"] < round(event["peak_ms"] * 1000):
+                    event.setdefault("readback_ready", []).append(sample["shot"])
     row["after_capture_peaks"] = sum("after_capture" in event for event in row["peaks"])
 
 
+def _capture_cost(t):
+    parts = [f"{t['count']} JPEGs · {t['async_count']} async readbacks · ms median / max",
+             *(f"{key} {t[key]['median_ms']:.2f} / {t[key]['max_ms']:.2f}"
+               for key in ("submit", "ready", "encode", "store"))]
+    return " · ".join(parts) + ". Only submit measures time in the draw callback."
+
+
 def _capture_note(row):
-    return (f"{row['after_capture_peaks']} of {len(row['peaks'])} recorded peaks immediately follow club JPEG draws. "
+    return (f"{row['after_capture_peaks']} of {len(row['peaks'])} recorded peaks immediately follow club capture requests. "
             "Repeat with a fixed camera and no captures to check the readback and encoding cost.")
 
 
@@ -231,7 +255,9 @@ def peak_text(event):
     kind = "stutter + stall" if event["stall"] and event["stutter"] else "stall" if event["stall"] else "stutter"
     base = f" vs {event['baseline_ms']:.2f} ms" if event["baseline_ms"] else ""
     if event.get("after_capture"):
-        detail += f" · after club JPEG ({event['after_capture']})"
+        detail += f" · after club request ({event['after_capture']})"
+    if event.get("readback_ready"):
+        detail += " · club pixels received (" + ", ".join(event["readback_ready"]) + ")"
     frames = f"#{event['peak_frame']}"
     if event["first_frame"] != event["last_frame"]:
         frames = f"#{event['first_frame']}–{event['last_frame']} · peak {frames}"
@@ -260,6 +286,8 @@ def lines(data, detailed=False):
     if data["excluded"]:
         yield "Excluded phases · " + ", ".join(data["excluded"])
     for row in sorted(data["phases"], key=lambda r: not r["active"]):
+        if "captures" in row:
+            yield "  " + _capture_cost(row["captures"])
         show = row["peaks"][:2]
         if row.get("after_capture_peaks"):
             yield "  " + _capture_note(row)
@@ -305,6 +333,8 @@ def section(data):
     for row in sorted(data["phases"], key=lambda r: not r["active"]):
         body.append(f"<details{' open' if row['active'] and row['episodes'] else ''}><summary>{escape(row['phase'])} · "
                     f"{row['episodes']} episodes · peak {row['max_ms']:.2f} ms</summary>{_chart(row)}")
+        if "captures" in row:
+            body.append(f"<p>{_capture_cost(row['captures'])}</p>")
         if row.get("after_capture_peaks"):
             body.append(f"<p>{_capture_note(row)}</p>")
         for event in row["peaks"]:

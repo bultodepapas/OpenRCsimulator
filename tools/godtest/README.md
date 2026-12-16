@@ -142,10 +142,18 @@ By default the rendered Stik sequence switches between pilot, chase, FPV, a fixe
 view facing south, zoomed flyby and pilot recovery. Review the ten `club-*.jpg` captures in
 `report.html`. The reducer checks draw order, framing, camera stability across the crossing
 and image hashes. A functional pass leaves occlusion, livery and surface motion for manual
-review (`club.visual=review_required` in the summary). Capture runs include synchronous image
-readback and encoding and are ineligible for performance comparisons.
+review (`club.visual=review_required` in the summary). Capture runs are ineligible for
+performance comparisons, including runs with asynchronous readback.
 Use `--camera pilot`, `chase`, `orbit`, `closeup`, `flyby` or `fpv` to keep one view and
 disable captures. Headless runs also omit the sequence. Use `--phase loading` to stop before flight.
+
+The club recorder keeps full output resolution and JPEG quality 0.90. It requests opaque
+RGBA8 or RGBA16F pixels from the draw on a main-thread RenderingDevice with the standard
+staging layout, up to 1024 tiles of 64×64 pixels. Other layouts, large images and separate
+render threads use the viewport image on that draw. Both paths encode, hash and write in
+a worker. Two jobs can overlap within 64 MiB of raw inputs. A single image can use up to
+256 MiB. These limits exclude encoder scratch and renderer buffers. A full queue, missing
+callback or failed write fails the phase. No later draw substitutes for a missing photo.
 
 The ramp cases count consecutive ticks with tires and hull clear, wait for upright wheel
 support and require at least 0.25 s stopped at or below 0.30 m/s. The brief reports the
@@ -474,10 +482,19 @@ Each phase retains up to twelve worst episodes with zero-based stream frame
 numbers, phase-relative peak end time, engine clock and available tick and draw
 counters. A complete main-loop split can show the largest increase over recent
 component medians with at least eight valid samples. Render includes waits.
-A club JPEG hint requires a verified main-thread renderer, a measured split and
-one draw after the recorded shot counter. Check the same maneuver without
+A club request hint requires a verified main-thread renderer, a measured split and
+one draw after the recorded shot counter. A later peak can also show a readback callback
+inside its measured interval. Check the same maneuver without
 screenshots before attributing a hitch. Host CPU and GPU sensors cannot identify
 the cause of a single interval.
+
+For new captures, `frame_pacing.phases[].captures` reports the count, asynchronous
+count, total bytes and median/maximum milliseconds. `submit` measures the capture call
+on the draw thread. `ready` measures elapsed time from request until pixels arrive,
+including intervening frames. `encode` covers image preparation and JPEG compression.
+`store` includes the hash and file write. These durations overlap. Inspect
+`runtime.json` → `phases[].club_views.samples[].capture` for the per-shot method,
+fallback reason and engine timestamps. Older reports omit the timing breakdown.
 
 The distinction between percentile and slow-tail rates follows the
 [FrameView guide](https://images.nvidia.com/content/geforce/technologies/frameview/frameview-1-8-user-guide-web-version.pdf#page=15).
@@ -523,7 +540,8 @@ XDG_DATA_HOME/APPDATA): `test_graphics_profile.gd` (real policy and preference
 writer, driver startup preparation and Home readback), `test_outcome_semantics.gd`
 (pilot outcomes end their phase only, accidents keep the Home return, a sealed run
 stays quiet), `test_menu_safety.gd`, `test_startup_guard.gd`, `test_pilot.gd`,
-`test_runway_circuit.gd` and `test_frames.gd`.
+`test_runway_circuit.gd`, `test_frames.gd` and `test_club_capture.gd` (encoder parity,
+queue limits and shutdown).
 The Python fixtures check the matching receipt reducer and resume source binding.
 Headless evidence checks configuration consistency only; rendered effects and
 target-hardware performance require the admitted rendered tour.

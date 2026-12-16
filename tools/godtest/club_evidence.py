@@ -86,6 +86,23 @@ def image_matches(path, sample, resolution):
     return False
 
 
+def capture_matches(timing, size, phase):
+    """Bind the optional worker receipt to this image and the phase clock."""
+    if not isinstance(timing, dict) or timing.get("method") not in ("image_worker", "rd_worker"):
+        return False
+    keys = ("start_usec", "submit_usec", "ready_usec", "worker_start_usec", "encode_usec", "store_usec", "bytes")
+    if any(type(timing.get(key)) is not int or timing[key] < 0 for key in keys):
+        return False
+    begin, submit, ready, worker, encode, store, length = (timing[key] for key in keys)
+    if timing["method"] == "image_worker":
+        if not isinstance(timing.get("fallback"), str) or not timing["fallback"] or ready > begin + submit:
+            return False
+    elif "fallback" in timing or ready < begin + submit:
+        return False
+    return (length == size and phase["start_usec"] <= begin <= ready <= worker
+            and max(begin + submit, worker + encode + store) <= phase["end_usec"])
+
+
 def club_problem(directory, manifest, phases, track):
     """Return the first unsupported claim. Headless and fixed views have no shot requirement."""
     try:
@@ -126,6 +143,7 @@ def club_problem(directory, manifest, phases, track):
         samples = views["samples"]
         if tuple(s["shot"] for s in samples) != tuple(SHOTS) or number(views, "detail_ticks") < 480:
             return "club shot sequence or flyby dwell incomplete"
+        timed = any("capture" in s for s in samples)
         previous, frame = start, -1
         windows = [(0, turn), (turn, returning), (returning, entry), (returning, entry)] + [(entry, exit_gate)] * 3 + [(exit_gate, final)] * 3
         for sample, (lower, upper) in zip(samples, windows):
@@ -144,6 +162,8 @@ def club_problem(directory, manifest, phases, track):
             path = directory / f"club-{shot}.jpg"
             if (sample["file"] != path.name or not image_matches(path, sample, manifest["resolution"])):
                 return f"club image mismatch for {shot}"
+            if timed and not capture_matches(sample.get("capture"), path.stat().st_size, phase):
+                return f"invalid capture timing for {shot}"
         reference = samples[3]
         pose = reference["camera_pose"]
         if (len(pose) != 9 or not all(type(x) in (float, int) and math.isfinite(x) for x in pose)

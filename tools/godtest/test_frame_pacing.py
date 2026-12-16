@@ -103,6 +103,30 @@ class FramePacingTests(unittest.TestCase):
         phase["phase"] = "<script>"
         self.assertNotIn("<script>", pacing.section(data))
 
+    def test_capture_costs_survive_without_a_draw_match(self):
+        samples = [dict(capture=dict(method=method, start_usec=10000, ready_usec=15000, submit_usec=submit,
+                                     bytes=1024, encode_usec=33000, store_usec=2000))
+                   for method, submit in (("rd_worker", 100), ("image_worker", 5100))]
+        row = {}
+        pacing._match_captures(row, samples, None)
+        self.assertNotIn("after_capture_peaks", row)
+        costs = row["captures"]
+        self.assertEqual(costs["bytes"], 2048)
+        self.assertEqual(costs["submit"], {"median_ms": 2.6, "max_ms": 5.1})
+        self.assertEqual(costs["ready"]["max_ms"], 5)
+        self.assertIn("2 JPEGs · 1 async", pacing._capture_cost(costs))
+
+        for i, sample in enumerate(samples):
+            sample.update(frame=i+1, shot="bank" if i == 0 else "club")
+        event = dict(render_frames_drawn=5, render_interval_draws=1, end_usec=17000,
+                     peak_ms=5, split={"status": "measured"})
+        row["peaks"] = [event, dict(event, end_usec=20000)]
+        pacing._match_captures(row, samples, dict(render_thread_source="rendering_server_main_thread",
+                                                separate_render_thread=False))
+        self.assertEqual(event["readback_ready"], ["bank"])
+        self.assertNotIn("after_capture", event)
+        self.assertNotIn("readback_ready", row["peaks"][1])
+
     def test_match_only_the_next_single_engine_draw(self):
         row = dict(peaks=[dict(render_frames_drawn=501, render_interval_draws=1, peak_frame=43),
                           dict(render_frames_drawn=502, render_interval_draws=2, peak_frame=44),

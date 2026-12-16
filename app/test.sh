@@ -624,6 +624,7 @@ OPENRC_GODTEST_TEST_PROFILE="$SCRATCH/startup-profile" XDG_DATA_HOME="$SCRATCH/s
 run_with_timeout 120 --script "$GODTEST_DIR/test_pilot.gd"
 run_with_timeout 120 --script "$GODTEST_DIR/test_runway_circuit.gd"
 run_with_timeout 120 --script "$GODTEST_DIR/test_frames.gd" -- --test-output="$SCRATCH/frames-out"
+run_with_timeout 120 --script "$GODTEST_DIR/test_club_capture.gd" -- --test-output="$SCRATCH/capture-out"
 }; end_section
 
 section "H7: exact one-ulp math sensitivity and golden branch signatures"; section_body() {

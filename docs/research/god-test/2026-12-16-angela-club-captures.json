@@ -1,0 +1,450 @@
+{
+  "step": "GOD-17",
+  "generator": "Read verified GOD TEST report.json active intervals, match runtime.json sample.frame + offsets 1 through 8 against frametimes.json.frames.jsonl render_frames_drawn with render_interval_draws == 1 within club_pass. Take median of each group of ten per-shot values. Verify SHA-256 and header dimensions of all images.",
+  "date_utc": "2026-12-16",
+  "purpose": "Reduce stalls during visual inspection. One instrumented Stik pass per row. The combined path is repeated with a framing adjustment. This measures engine callback intervals and does not qualify hardware or display presentation.",
+  "host": {
+    "model": "Apple M1 MacBook Air",
+    "os": "27.0.1",
+    "power": "AC",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+    "fixed_wing_binary_sha256": "eb9f145d64a88c5584acf043c2f442af49c979c437656b557fa1f3017dce5338"
+  },
+  "setup": "Stock scenarios with Mobile/Metal, 2560x1600 windowed, 100% bilinear scale, uncapped, VSync disabled, classic sky, medium scene detail. Runtime viewport coordinates were 1920x1200. JPEGs were 2560x1600. Native drawable and internal 3D pixel sizes were not independently measured. The native M1 installation matched the pinned simulator version.",
+  "source": {
+    "baseline": "2026-12-16-angela-frame-pacing.json, 01b-club",
+    "simulator": "51a1a6c3cc13056fd08f5ae592027a9e7b877cc2",
+    "overlay": "GOD-15/16 pilot and tools on the native-compatible simulator. Apply the club capture driver changes there. Add the final recorder and reducer files for rd_worker.",
+    "driver_sha256": "c444be7590ce3fe2cb197b6a467375c641bc7e928e32e890d2a6a872118adcd0",
+    "recorder_sha256": "3760049a8bf7b7a35c347fcd4ddce4c81d46ae4d5047e80ee8120b65d310f9cd",
+    "views_sha256": "8fc252d95a4583614d577d420245cd2a4d89c4339a1caa18d3f877faed4b3da6"
+  },
+  "scenario": "stik-club --resources with the same manifest as the baseline, native backend confirmed on every run. All flights passed with complete coverage. Overhead at tick 7848. Rounded flight geometry agrees. Exact replay was outside this test.",
+  "methods": {
+    "original": "Synchronous viewport read, JPEG file and file hash.",
+    "image_worker": "Synchronous viewport read, worker JPEG, in-memory hash and write.",
+    "rd_inline": "Deferred GPU read, JPEG, hash and write inline on the main loop when the result is collected. Experimental control only.",
+    "rd_worker": "Deferred GPU read, worker JPEG, hash and write. Ten asynchronous readbacks."
+  },
+  "measurement": "Match each shot to the next engine draw with exactly one draw per callback. Include the worst of the next eight intervals per shot to detect delayed costs. List order follows shot_order. Active metrics count the full flight. Other workloads and run-to-run variability can affect timing. All JPEGs use quality 0.90. Off-thread work still uses CPU time and memory.",
+  "shot_order": [
+    "departure",
+    "bank",
+    "fpv",
+    "club",
+    "left",
+    "center",
+    "right",
+    "detail",
+    "profile",
+    "recovery"
+  ],
+  "final_left_x": 0.22800421714782715,
+  "same_draw_check": {
+    "purpose": "On each draw, compare the synchronous viewport JPEG buffer against the deferred encoder. The extra synchronous read can flush the queue. Exclude this pass from timing comparisons.",
+    "matches": 10,
+    "stream_sha256": "3ede962b3372c5a4bef2203b6f738051fe38cd383139734c6f170e2e30b6195e",
+    "source_sha256": "7a457658796ffb513d4cbeebe46f2efec679cbe6ec5c68495f041cb3c952258d",
+    "start_utc": "2026-12-16T03:49:35.582665+00:00",
+    "jpeg_sha256": [
+      "4166ee1549cfa04a00c897b044442f9c3e6f03208d73325309cc2c3d4d10c99a",
+      "941a35906c99d06b1d05314b67f2626aefbe9edcb6727b8ac6ecfb2a488a5e3e",
+      "784abb098b739f6184a4fa0f79e0245df31990d86576023b1db47b63c4e7789f",
+      "103e4d3262894767d46408a1f976789b20dd66105e50f2612888f352b8ae85aa",
+      "44c9b2862dd152c09eb047c60a120bb2c10de2964ad39b41a8ee7668b0aac0fe",
+      "61a03f21b994be26081dd97a9eebab87e8234a647bfd431b005c38e544df5fbb",
+      "dc0a1a2619ab8f82a1239b549540e8301a013bb8c3186e1cf7be0c9083c0b548",
+      "e0982f7ab21d13e00af2eef0ca265a9f046ccf96a9b831866d5c5c4954f0f59c",
+      "e8d57055a62685b31d3c564d24356661950c879045dbbb2286e176f384fca234",
+      "e6208df0b5d9425f8dab4eba674b55136a2f683111dcb7d0ebf29535a36c912f"
+    ]
+  },
+  "runs": [
+    {
+      "path": "original",
+      "peak_rss_mib": 1518.05,
+      "end_static_mib": 426.24,
+      "overhead": {
+        "agl_m": 34.01972569310294,
+        "east_m": -0.2531703771523648,
+        "leg": "overhead",
+        "north_m": 1.7522547566308582,
+        "tick": 7848
+      },
+      "max_range_m": 200.48490003469146,
+      "start_utc": "2026-12-16T03:26:40.290637+00:00",
+      "competing": [],
+      "stream_sha256": "8f3d6f34067d785df7318af21d614a31f37347117fde6821f4e93722e6a0229e",
+      "source_sha256": "c093895afa191f03ae24236093726330272a305ecc336618f91a8249b33cc611",
+      "reducer_sha256": "8727515a75b5f058b24d28ea1ae4cb92ea61e5a67dab0629c7073319c4389898",
+      "total_jpeg_bytes": 5316564,
+      "active": {
+        "frames": 1827,
+        "fps_mean": 44.622,
+        "fps_min": 6.191,
+        "fps_max": 313.775,
+        "fps_99_floor": 24.954,
+        "fps_p99": 92.868,
+        "p99_ms": 40.073,
+        "max_ms": 161.525,
+        "fps_1pct_low": 11.084,
+        "low_1pct_frames": 18,
+        "fps_01pct_low": 6.191,
+        "low_01pct_frames": 1,
+        "over_33ms": 38,
+        "stutter_frames": 42,
+        "stall_frames": 10,
+        "episodes": 27
+      },
+      "next_draw_ms": [
+        132.472,
+        103.539,
+        135.856,
+        161.525,
+        147.453,
+        136.668,
+        147.286,
+        94.245,
+        97.905,
+        124.665
+      ],
+      "next_draw_median_ms": 134.164,
+      "worst_of_next_eight_ms": [
+        132.472,
+        103.539,
+        135.856,
+        161.525,
+        147.453,
+        136.668,
+        147.286,
+        94.245,
+        97.905,
+        124.665
+      ],
+      "window_median_ms": 134.164,
+      "windows_over_50_ms": 10
+    },
+    {
+      "path": "image_worker",
+      "peak_rss_mib": 1517.95,
+      "end_static_mib": 426.29,
+      "overhead": {
+        "agl_m": 34.01972569310294,
+        "east_m": -0.2531703771523648,
+        "leg": "overhead",
+        "north_m": 1.7522547566308582,
+        "tick": 7848
+      },
+      "max_range_m": 200.48490003469146,
+      "start_utc": "2026-12-16T03:42:47.343109+00:00",
+      "competing": [],
+      "stream_sha256": "2c45310f16ed90ed2e50e86d9c184d6b044dc87e71a7b09dce726d1b4a53c91f",
+      "source_sha256": "f1f61dae107d9d16b3cf7ba30fa1553c3b7f028561f3ba217a995164141c84f0",
+      "reducer_sha256": "8727515a75b5f058b24d28ea1ae4cb92ea61e5a67dab0629c7073319c4389898",
+      "total_jpeg_bytes": 5318375,
+      "active": {
+        "frames": 1837,
+        "fps_mean": 45.587,
+        "fps_min": 12.334,
+        "fps_max": 277.162,
+        "fps_99_floor": 30.217,
+        "fps_p99": 93.162,
+        "p99_ms": 33.094,
+        "max_ms": 81.079,
+        "fps_1pct_low": 19.2,
+        "low_1pct_frames": 18,
+        "fps_01pct_low": 12.334,
+        "low_01pct_frames": 1,
+        "over_33ms": 17,
+        "stutter_frames": 34,
+        "stall_frames": 8,
+        "episodes": 18
+      },
+      "next_draw_ms": [
+        75.751,
+        51.482,
+        67.951,
+        81.079,
+        80.468,
+        80.261,
+        77.223,
+        35.838,
+        33.347,
+        56.453
+      ],
+      "next_draw_median_ms": 71.851,
+      "worst_of_next_eight_ms": [
+        75.751,
+        51.482,
+        67.951,
+        81.079,
+        80.468,
+        80.261,
+        77.223,
+        35.838,
+        33.347,
+        56.453
+      ],
+      "window_median_ms": 71.851,
+      "windows_over_50_ms": 8,
+      "submit_ms": {
+        "median": 41.555,
+        "maximum": 46.373
+      },
+      "encode_ms": {
+        "median": 56.642,
+        "maximum": 71.495
+      },
+      "store_ms": {
+        "median": 2.819,
+        "maximum": 4.672
+      },
+      "ready_ms": {
+        "median": 41.536,
+        "maximum": 46.353
+      }
+    },
+    {
+      "path": "rd_inline",
+      "peak_rss_mib": 1475.95,
+      "end_static_mib": 457.77,
+      "overhead": {
+        "agl_m": 34.019724679393,
+        "east_m": -0.25327500273585724,
+        "leg": "overhead",
+        "north_m": 1.7522541747889626,
+        "tick": 7848
+      },
+      "max_range_m": 200.48480364150893,
+      "start_utc": "2026-12-16T03:52:05.644979+00:00",
+      "competing": [],
+      "stream_sha256": "d47427ef604f773898963275280efff25cfba5ec4e92f123b0f26938e71d391a",
+      "source_sha256": "ccaa913ebe2484797db36eafbcd7b6196512ecdf42c606b7aef5661a16d21700",
+      "reducer_sha256": "8727515a75b5f058b24d28ea1ae4cb92ea61e5a67dab0629c7073319c4389898",
+      "total_jpeg_bytes": 5313558,
+      "active": {
+        "frames": 1819,
+        "fps_mean": 45.082,
+        "fps_min": 9.273,
+        "fps_max": 182.782,
+        "fps_99_floor": 27.531,
+        "fps_p99": 96.043,
+        "p99_ms": 36.323,
+        "max_ms": 107.835,
+        "fps_1pct_low": 14.71,
+        "low_1pct_frames": 18,
+        "fps_01pct_low": 9.273,
+        "low_01pct_frames": 1,
+        "over_33ms": 37,
+        "stutter_frames": 39,
+        "stall_frames": 10,
+        "episodes": 20
+      },
+      "next_draw_ms": [
+        29.283,
+        17.434,
+        27.988,
+        29.664,
+        28.403,
+        29.846,
+        29.987,
+        13.568,
+        12.436,
+        19.295
+      ],
+      "next_draw_median_ms": 28.1955,
+      "worst_of_next_eight_ms": [
+        90.363,
+        84.176,
+        97.876,
+        106.354,
+        107.835,
+        96.105,
+        102.348,
+        67.703,
+        69.025,
+        84.034
+      ],
+      "window_median_ms": 93.234,
+      "windows_over_50_ms": 10,
+      "submit_ms": {
+        "median": 0.273,
+        "maximum": 0.538
+      },
+      "encode_ms": {
+        "median": 58.787,
+        "maximum": 71.502
+      },
+      "store_ms": {
+        "median": 2.954,
+        "maximum": 9.163
+      },
+      "ready_ms": {
+        "median": 62.353,
+        "maximum": 68.763
+      }
+    },
+    {
+      "path": "rd_worker",
+      "peak_rss_mib": 1554.2,
+      "end_static_mib": 457.72,
+      "overhead": {
+        "agl_m": 34.01972569310294,
+        "east_m": -0.2531703771523648,
+        "leg": "overhead",
+        "north_m": 1.7522547566308582,
+        "tick": 7848
+      },
+      "max_range_m": 200.48490003469146,
+      "start_utc": "2026-12-16T03:54:15.046470+00:00",
+      "competing": [],
+      "stream_sha256": "2bd1618f17b4fa5e45ea0be44bd259ded1d941cbd0cf71f9a4694aae0fe3f177",
+      "source_sha256": "19ff3050a94e2254b1c756e7e3144f00b74dcd429b1772500f8205d33975bc9a",
+      "reducer_sha256": "ca02bc43a7bcec18c9244205c1b344ef858e8afbd41379d3e42a4bee526bdf82",
+      "total_jpeg_bytes": 5316349,
+      "active": {
+        "frames": 1843,
+        "fps_mean": 45.896,
+        "fps_min": 20.876,
+        "fps_max": 184.945,
+        "fps_99_floor": 30.972,
+        "fps_p99": 91.158,
+        "p99_ms": 32.287,
+        "max_ms": 47.903,
+        "fps_1pct_low": 28.183,
+        "low_1pct_frames": 18,
+        "fps_01pct_low": 20.876,
+        "low_01pct_frames": 1,
+        "over_33ms": 12,
+        "stutter_frames": 21,
+        "stall_frames": 0,
+        "episodes": 10
+      },
+      "next_draw_ms": [
+        26.78,
+        17.671,
+        29.547,
+        30.986,
+        30.475,
+        31.672,
+        29.839,
+        13.516,
+        11.875,
+        18.849
+      ],
+      "next_draw_median_ms": 28.1635,
+      "worst_of_next_eight_ms": [
+        37.148,
+        22.729,
+        34.513,
+        35.27,
+        35.035,
+        34.743,
+        35.297,
+        17.965,
+        16.944,
+        23.993
+      ],
+      "window_median_ms": 34.628,
+      "windows_over_50_ms": 0,
+      "submit_ms": {
+        "median": 0.2315,
+        "maximum": 0.457
+      },
+      "encode_ms": {
+        "median": 60.608,
+        "maximum": 64.972
+      },
+      "store_ms": {
+        "median": 2.743,
+        "maximum": 3.339
+      },
+      "ready_ms": {
+        "median": 62.576,
+        "maximum": 67.926
+      }
+    },
+    {
+      "path": "rd_worker",
+      "peak_rss_mib": 1547.61,
+      "end_static_mib": 457.71,
+      "overhead": {
+        "agl_m": 34.01972569310293,
+        "east_m": -0.25317037715286855,
+        "leg": "overhead",
+        "north_m": 1.7522547566308795,
+        "tick": 7848
+      },
+      "max_range_m": 200.4849000346911,
+      "start_utc": "2026-12-16T03:56:50.627548+00:00",
+      "competing": [],
+      "stream_sha256": "f29b381643f5360911ef0ae723d479715dce327f37396c3f7b280ae08180d138",
+      "source_sha256": "85582cb7d9f4a0ea85998e230c6ee87a5e9de1bfcfdfb4ff79efd066f8c07ee7",
+      "reducer_sha256": "ca02bc43a7bcec18c9244205c1b344ef858e8afbd41379d3e42a4bee526bdf82",
+      "total_jpeg_bytes": 5313858,
+      "active": {
+        "frames": 1839,
+        "fps_mean": 45.804,
+        "fps_min": 20.419,
+        "fps_max": 202.552,
+        "fps_99_floor": 29.524,
+        "fps_p99": 91.216,
+        "p99_ms": 33.871,
+        "max_ms": 48.975,
+        "fps_1pct_low": 27.441,
+        "low_1pct_frames": 18,
+        "fps_01pct_low": 20.419,
+        "low_01pct_frames": 1,
+        "over_33ms": 21,
+        "stutter_frames": 25,
+        "stall_frames": 0,
+        "episodes": 10
+      },
+      "next_draw_ms": [
+        29.383,
+        17.115,
+        23.725,
+        33.086,
+        33.278,
+        31.849,
+        30.281,
+        13.094,
+        12.422,
+        19.734
+      ],
+      "next_draw_median_ms": 26.554,
+      "worst_of_next_eight_ms": [
+        36.777,
+        24.674,
+        34.63,
+        37.412,
+        35.385,
+        34.642,
+        34.506,
+        17.228,
+        16.669,
+        24.369
+      ],
+      "window_median_ms": 34.568,
+      "windows_over_50_ms": 0,
+      "submit_ms": {
+        "median": 0.263,
+        "maximum": 0.421
+      },
+      "encode_ms": {
+        "median": 56.205,
+        "maximum": 68.61
+      },
+      "store_ms": {
+        "median": 3.2435,
+        "maximum": 6.195
+      },
+      "ready_ms": {
+        "median": 62.851,
+        "maximum": 68.367
+      },
+      "framing": "Repeat after moving the left shot trigger from x > 0.15 to x > 0.22 to clear the controls overlay. Same camera and pilot."
+    }
+  ]
+}

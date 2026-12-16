@@ -92,6 +92,22 @@ class ClubTests(unittest.TestCase):
                               sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
         self.phase["club_views"] = dict(samples=shots, detail_ticks=480)
         self.assertIsNone(self.problem())
+        self.phase.update(start_usec=100, end_usec=1000)
+        for shot in shots:
+            shot["capture"] = dict(method="rd_worker", start_usec=200, submit_usec=1, ready_usec=300,
+                                   worker_start_usec=400, encode_usec=20, store_usec=2,
+                                   bytes=(self.directory / shot["file"]).stat().st_size)
+        self.assertIsNone(self.problem())
+        timing = shots[0]["capture"]
+        for key, bad in (("store_usec", 600), ("bytes", 4), ("ready_usec", 200), ("encode_usec", True),
+                         ("worker_start_usec", 250), ("method", "unknown"), ("submit_usec", -1)):
+            with self.subTest(key=key):
+                shots[0]["capture"] = dict(timing, **{key: bad})
+                self.assertIn("invalid capture timing", self.problem())
+        del shots[0]["capture"]
+        self.assertIn("invalid capture timing", self.problem())
+        shots[0]["capture"] = dict(timing, method="image_worker", submit_usec=110, fallback="no_device")
+        self.assertIsNone(self.problem())
         for key, bad in (("frame", 1), ("camera_pose", [1]*9), ("width", 320), ("tick", 7300)):
             old = shots[4][key]
             shots[4][key] = bad
