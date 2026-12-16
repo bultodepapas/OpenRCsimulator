@@ -86,6 +86,9 @@ func read_member(name: String, ceiling := MAX_MEMBER, cancel := Callable()) -> D
 	var local_crc := header.decode_u32(14)
 	var local_compressed := header.decode_u32(18)
 	var local_size := header.decode_u32(22)
+	# A streamed writer can force ZIP64 locally even when the finished sizes
+	# fit in the central directory. A 64-bit offset alone never widens a size.
+	var wide_sizes: bool = entry.wide_sizes or local_size == 0xffffffff or local_compressed == 0xffffffff
 	var local_fields := _extra(extra, local_name, local_size == 0xffffffff, local_compressed == 0xffffffff, false)
 	if not local_fields.ok:
 		return local_fields
@@ -104,11 +107,13 @@ func read_member(name: String, ceiling := MAX_MEMBER, cancel := Callable()) -> D
 		return _fail("The ZIP member is truncated.")
 	if entry.flags & 8:
 		var remaining := end_limit - file.get_position()
-		if remaining < 12:
+		var length := 20 if wide_sizes else 12
+		var trailer := file.get_buffer(mini(length + 4, remaining))
+		if trailer.size() < length:
 			return _fail("The ZIP data descriptor is truncated.")
-		var trailer := file.get_buffer(mini(16, remaining))
-		var plain: bool = trailer.decode_u32(0) == entry.crc and trailer.decode_u32(4) == entry.compressed and trailer.decode_u32(8) == entry.size
-		var signed: bool = trailer.size() >= 16 and trailer.decode_u32(0) == 0x08074b50 and trailer.decode_u32(4) == entry.crc and trailer.decode_u32(8) == entry.compressed and trailer.decode_u32(12) == entry.size
+		var plain := _descriptor_matches(trailer, 0, wide_sizes, entry)
+		var signed := trailer.size() >= length + 4 and trailer.decode_u32(0) == 0x08074b50 \
+			and _descriptor_matches(trailer, 4, wide_sizes, entry)
 		if plain == signed:
 			return _fail("The ZIP data descriptor is invalid or ambiguous.")
 	if _cancelled(cancel):
@@ -123,6 +128,14 @@ func read_member(name: String, ceiling := MAX_MEMBER, cancel := Callable()) -> D
 	if not checksum.ok or checksum.value != entry.crc:
 		return _fail("The ZIP member failed its checksum.")
 	return R.ok(bytes)
+
+
+static func _descriptor_matches(trailer: PackedByteArray, at: int, wide: bool, entry: Dictionary) -> bool:
+	if trailer.decode_u32(at) != entry.crc:
+		return false
+	if wide:
+		return trailer.decode_u64(at + 4) == entry.compressed and trailer.decode_u64(at + 12) == entry.size
+	return trailer.decode_u32(at + 4) == entry.compressed and trailer.decode_u32(at + 8) == entry.size
 
 
 func _index(file: FileAccess, cancel: Callable) -> Dictionary:
@@ -208,6 +221,7 @@ func _index(file: FileAccess, cancel: Callable) -> Dictionary:
 			return _fail("The ZIP contains duplicate raw member names.")
 		raw_names[raw_key] = true
 		var extra := directory.slice(cursor + 46 + name_length, cursor + 46 + name_length + extra_length)
+		var wide_sizes := size == 0xffffffff or compressed == 0xffffffff
 		var fields := _extra(extra, raw, size == 0xffffffff, compressed == 0xffffffff, local == 0xffffffff)
 		if not fields.ok:
 			return fields
@@ -230,7 +244,7 @@ func _index(file: FileAccess, cancel: Callable) -> Dictionary:
 		folded[name.to_lower()] = true
 		_names.append(name)
 		_entries[name] = {directory = is_dir, size = size, compressed = compressed, local = local,
-			flags = flags, method = method, crc = crc, raw_name = raw}
+			flags = flags, method = method, crc = crc, raw_name = raw, wide_sizes = wide_sizes}
 		offsets[local] = name
 		ordered_offsets.append(local)
 		cursor = end

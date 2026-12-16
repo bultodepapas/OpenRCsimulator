@@ -33,12 +33,22 @@ func _run() -> void:
 		if reader.read_member(name, 1024, func() -> bool: return true).get("ok", true):
 			printerr("FAIL cancellation")
 			faults += 1
+	for width: String in ["classic", "local", "central"]:
+		for signed in [false, true]:
+			for defect in ["", "size", "crc", "short"]:
+				var spec := {wide = width != "classic", width = width, signed = signed, defect = defect}
+				created = _fixture(path, 0, name, payload, spec)
+				archive = Zip64.capture(path) if created else {}
+				var result: Dictionary = archive.value.read_member(name, 1024) if archive.get("ok", false) else {}
+				if result.is_empty() or result.ok != defect.is_empty() or (result.ok and result.value != payload):
+					printerr("FAIL streamed member ", spec, " ", result)
+					faults += 1
 	DirAccess.remove_absolute(path)
 	print("Landscape ZIP64: offset %d, %d failed" % [offset, faults])
 	quit(1 if faults else 0)
 
 
-func _fixture(path: String, offset: int, name: String, payload: PackedByteArray) -> bool:
+func _fixture(path: String, offset: int, name: String, payload: PackedByteArray, descriptor := {}) -> bool:
 	var output := FileAccess.open(path, FileAccess.WRITE)
 	if output == null:
 		return false
@@ -50,15 +60,40 @@ func _fixture(path: String, offset: int, name: String, payload: PackedByteArray)
 	local.encode_u32(18, payload.size())
 	local.encode_u32(22, payload.size())
 	local.encode_u16(26, name_bytes.size())
+	var sizes := PackedByteArray()
+	if not descriptor.is_empty():
+		local.encode_u16(6, 8)
+		local.encode_u32(14, 0)
+		local.encode_u32(18, 0xffffffff if descriptor.width == "local" else 0)
+		local.encode_u32(22, 0xffffffff if descriptor.width == "local" else 0)
+		if descriptor.width == "local":
+			# Non-seekable writer with ZIP64 local sizes but ordinary central sizes.
+			sizes = _bytes(20, 0x00100001)
+			local.encode_u16(28, sizes.size())
 	output.seek(offset)
 	output.store_buffer(local)
 	output.store_buffer(name_bytes)
+	output.store_buffer(sizes)
 	output.store_buffer(payload)
+	if not descriptor.is_empty():
+		if descriptor.signed:
+			output.store_32(0x08074b50)
+		var trailer := _bytes(20 if descriptor.wide else 12, crc ^ int(descriptor.defect == "crc"))
+		if descriptor.wide:
+			trailer.encode_u64(4, payload.size())
+			trailer.encode_u64(12, payload.size() + (0x100000000 if descriptor.defect == "size" else 0))
+		else:
+			trailer.encode_u32(4, payload.size())
+			trailer.encode_u32(8, payload.size() + int(descriptor.defect == "size"))
+		if descriptor.defect == "short":
+			trailer.resize(trailer.size() - 1)
+		output.store_buffer(trailer)
 
 	var directory_offset := output.get_position()
 	var central := _bytes(46, 0x02014b50)
 	central.encode_u16(4, 45)
 	central.encode_u16(6, 45)
+	central.encode_u16(8, 0 if descriptor.is_empty() else 8)
 	central.encode_u32(16, crc)
 	central.encode_u32(20, payload.size())
 	central.encode_u32(24, payload.size())
@@ -67,6 +102,14 @@ func _fixture(path: String, offset: int, name: String, payload: PackedByteArray)
 	central.encode_u32(42, 0xffffffff)
 	var extra := _bytes(12, 0x00080001)
 	extra.encode_u64(4, offset)
+	if descriptor.get("width") == "central":
+		central.encode_u32(20, 0xffffffff)
+		central.encode_u32(24, 0xffffffff)
+		central.encode_u16(30, 28)
+		extra = _bytes(28, 0x00180001)
+		extra.encode_u64(4, payload.size())
+		extra.encode_u64(12, payload.size())
+		extra.encode_u64(20, offset)
 	output.store_buffer(central)
 	output.store_buffer(name_bytes)
 	output.store_buffer(extra)
