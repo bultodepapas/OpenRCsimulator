@@ -428,7 +428,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
     constexpr bool validate = true;
 #else
     // Validate both preflight processes using the same binary as timing.
-    const bool validate = capture.audit();
+    const bool validate = audit;
 #endif
     bool validated = false;
     VkDebugUtilsMessengerCreateInfoEXT startup{};

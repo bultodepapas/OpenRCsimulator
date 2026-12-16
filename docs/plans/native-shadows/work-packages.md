@@ -15,7 +15,7 @@ Apply [A–F](math.md#numerical-gates-af) within these rows. A1–A3 and B1–B4
 | Step · owner | Working control | Remaining acceptance and stop rule |
 | --- | --- | --- |
 | 0.1 · QA | **Lab.** [Frozen tape](../../../native/README.md#frozen-tape-profile), two views, [independent rays](../../../native/tests/shadows/oracle.hpp), [M01–M17](math.md#a--build-the-independent-references) and [reference programs](../../../research/native-shadows/README.md) | Preserve the analytic answers below, asymmetric corners, winding, beam, no beam and Off. Run Q01–Q04 on each changed domain. A changed reference invalidates both arms. |
-| 0.2 · Performance | **Partial.** [Checked and direct shelter pairs](../../../tools/shadows/README.md#capture-a-shelter-pair) record device, driver, warmup and submission windows for Off, Hard and PCF. The [paired statistics](../../../tools/shadows/README.md#native-pair-admission) include A/A variation and I11. | Extend the [matched incident](../../../native/README.md#matched-live-incident) to timed flights. Verify power and display conditions. Reject substitutions. No timing claim for an unavailable channel. |
+| 0.2 · Performance | **Partial.** [Checked and direct shelter pairs](../../../tools/shadows/README.md#capture-a-shelter-pair) record device, driver, warmup and submission windows for Off, Hard and PCF. The [paired statistics](../../../tools/shadows/README.md#native-pair-admission) include A/A variation and I11. [Short flight response](#short-flight-response-for-02) covers a fixed east approach. | Extend the [matched incident](../../../native/README.md#matched-live-incident) to timed flights. Verify power and display conditions. Reject substitutions. No timing claim for an unavailable channel. |
 | 0.3 · QA and platform | **Lab.** [Linux and Windows CPU workflow](../../../.github/workflows/native-shadows.yml), strict arithmetic, mandatory cases and Vulkan validation. [Local evidence](../../../native/README.md#regression-evidence) covers both hosts and software Vulkan. | Require the [hosted checks](#regression-coverage-for-03) on relevant changes. Run device and physical display trials separately. |
 | 1.1 · Core and cook | **Lab.** [Scene reader](../../../native/presentation/scene_v1.cpp), [writer](../../../native/tests/shadows/fixture.hpp), canonical round trip, [rehashed malformed tapes](../../../native/tests/shadows/admission.py) and [rigid intake](#geometry-admission) | Preserve the [tape checks](implementation.md#in-memory-contract) and extend I12 to the full installation graph and material recipes. Exercise each truncated header, bad digest, duplicate ID, cycle, stale handle and bad index. Preserve the last scene with zero GPU work on rejection. |
 | 1.2 · Platform | **Lab.** [Vulkan and Metal builds](../../../native/README.md#build-and-run), one-slot shelter, Off and hard depth, missing pipeline and allocation faults | Q01, orientation in Q02 and startup in Q18. Check asymmetric IDs, opposite winding, actual loaded modules and independent display paths per target. Require clean dependency closure before claiming support. |
@@ -65,6 +65,26 @@ Each row reports the median of per-pair changes in milliseconds per view, B minu
 | `m1-pcf-repeat` | `180666ead4381b1771fffc47b68aaefa36aef5e91847598bfa1009cfa2d49abb` |
 
 The [short controls at `93cb7b2ca`](https://github.com/bultodepapas/OpenRCsimulator/blob/be190b64666945c0eb9aa8143d16ec91f1851f4b/docs/plans/native-shadows/work-packages.md#direct-shelter-timing-for-02) used per-view logging. On the M1 the median PCF change was smaller than A/A variation on both attempts. An earlier RTX trial under Xvfb spent a median 99.94% of the view inside `presentKHR`. Keep FIFO and offscreen results separate. No trial estimates simulator FPS, isolated GPU cost, sustained flight or panel delivery.
+
+### Short flight response for 0.2
+
+16 December 2026 UTC · VQ-04b-S11. [Reproduction and scope](../../../native/README.md#short-flight-response). Use one serialized east approach per process. Warm up on ticks 0–94 and measure 95–414. Run Off/Off once, then Off/Hard, Hard/Off, Off/Hard and Hard/Off. Report milliseconds from request through receipt. For each nearest-rank statistic subtract the Off run's value from the Hard run's value within each pair, then take the median of four differences. A/A uses the second Off median minus the first.
+
+| Offscreen target | A/A | Paired p50 changes in order | Median p50 change | Median p95 change | Median p99 change | Worst Hard request |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Uranio RTX 3060 Ti, 1920×1080 | +0.003 | +0.774, +0.773, +0.768, +0.780 | +0.773 | +0.785 | +0.798 | 3.197 |
+| Ángela M1, 1920×1080 | +0.031 | +2.326, +2.225, +2.267, +2.176 | +2.246 | +2.286 | +2.269 | 11.109 |
+| Ángela M1, 2560×1600 | −0.187 | +1.663, +1.819, +1.657, +1.767 | +1.715 | +3.480 | +3.553 | 13.542 |
+
+- Debian 13.6, driver 620.70.10. RTX utilization was 0% at entry and 1% at exit. Graphics clock rose from 210 to 1935 MHz. On macOS 27.0.1 Ángela used AC power. No continuous clock or power trace. The earlier Mac runs with `MTL_DEBUG_LAYER` unset gave +3.522 and +2.837 ms at the two resolutions. The table uses explicit `0` during timing and validated preflight. The difference between collections has no established cause.
+- Each machine used an identical pose tape across its arms. The two producers agreed on all 415 keys. Across systems 84 quaternion components differed by at most 1.39 × 10⁻¹⁷. Keep comparisons within a machine. The short intervals include CPU work and scheduling. Sustained cost, GPU-only time, actual display latency and simulator comparisons remain open.
+- Response SHA-256 in table order for the retained raw directories. Check these with `--replay`. Regenerating the trial yields new timestamps and a new receipt.
+
+```text
+d12d8d9cc59eeb64d19d37722ee1e1b480fe1a9fce8d35cd8d85cf8816b8513c
+019b32e3ad2fff1dc06a813b602d22983218d913cecdecedc1c636a8f9415e0f
+115a2f7361dab4cd757b4e6028e360bd52a81091ae2f4829659008e28681e180
+```
 
 ### Regression coverage for 0.3
 

@@ -251,7 +251,7 @@ The [shared shader](render/device/horizon.inc) evaluates smoothstep at each rece
 
 Require the roof, ramp, self-shadow, dual mesh blockers and all three ground cases throughout. At each midpoint at least 1,000 field-only aircraft samples must have visibility between 0.01 and 0.99. At full fade the field must leave all confirmed field-only aircraft samples lit while the aircraft still blocks light. `--fault=lag` uploads the previous station's band and must fail comparison.
 
-15 December 2026 · VQ-04b-S05 / 3.2. [Input digest](#regression-evidence) `4a1aa99f37ef4f36069afd01c153765533324382001e0f9315b0ead656322e63`. The full suites passed on Ángela (140/140, M1 Metal 2560×1600 offscreen) and Debian (145/145, Vulkan lavapipe 1920×1080 under Xvfb). On Ángel the 1080p Metal apron and horizon selection passed 17/17. The two midpoints had 7,471 and 14,175 partially lit aircraft pixels on Ángela and 4,094 and 6,532 on lavapipe. Both backends rejected the lagged band.
+15 December 2026 · VQ-04b-S05 / 3.2. [Input digest](#regression-evidence) `4a1aa99f37ef4f36069afd01c153765533324382001e0f9315b0ead656322e63`. The full suites passed on Ángela (140/140, M1 Metal 2560×1600 offscreen) and Debian (145/145, Vulkan lavapipe 1920×1080 under Xvfb). On Ángel the 1080p Metal apron and horizon selection passed 17/17. On Uranio the RTX 3060 Ti passed 30/30 selected 1080p Vulkan checks with synchronization validation, including the apron sweep and matched incident. The two midpoints had 7,471 and 14,175 partially lit aircraft pixels on Ángela and 4,094 and 6,532 on lavapipe. Both backends rejected the lagged band.
 
 This prescribed sweep isolates a moving cutoff on identical grids. Independent fits, perspective, camera masks, live flight, contact quality, resource pressure and display performance remain open.
 
@@ -552,6 +552,24 @@ Run `ctest --test-dir "$build" -V -R '_incident_pair$' --no-tests=error` with a 
 Each arm verifies the journal, replays the 423 commits and follows 12 requests through the strike, hull stop, pause, paused restore and reset. Compare the target description, decision and solver history, all 426 regenerated publications, the eight selected wire records and their rendered ownership and weather receipts. The first difference identifies the channel and row. The test prints SHA-256 for each channel over its UTF-8 lines joined by LF without a trailing newline.
 
 The active ratio uses 418 tick intervals at 240 Hz divided by wall time from the end of tick 1 to the end of tick 419. The extra operation at tick 415 advances no simulation time. The test checks event matching only. It deliberately skips poses and measures neither display latency nor shadow cost. Use [separate performance trials](../docs/plans/native-shadows/qualification.md#pair-admission) to assess delivery.
+
+#### Short flight response
+
+For [0.2](../docs/plans/native-shadows/work-packages.md#short-flight-response-for-02), run the [serialized diagnostic](tests/shadows/flight_response.py) on an idle target. Use a Release build with `SHADOW_BUILD_STIK_STREAM=ON`. Vulkan requires `SHADOW_VK_TESTS=OFF` for timing and the Khronos layer for flight `--audit` and `--audit-direct`. Both audits now request synchronization validation even in this build. Leave validation overrides unset. Record power, clocks, OS and competing load separately.
+
+```bash
+# From the repository root, point build at the 2× Metal tree.
+run="$(mktemp -d)/flight"
+python3 -B native/tests/shadows/flight_response.py "$build/stik_stream" \
+  "$build/render/device/metal/shadow_lab" native/assets/stik.asset \
+  metal 2560x1600 "Apple M1" "$run"
+# Set receipt to the printed response_sha256 and retain it outside the run.
+python3 -B native/tests/shadows/flight_response.py --replay "$run" "$receipt"
+```
+
+For Linux use `"$build/render/device/vk/shadow_lab"` and `vk 1920x1080 "NVIDIA GeForce RTX 3060 Ti"` with the actual adapter name. Preserve the entire new directory, including failed trials. Replay verifies its digest, rechecks the completed pose sequence and recomputes statistics.
+
+Use the east final through tick 414, before the strike. Compare checked and direct color at 0, 95, 254 and 414 with validation enabled. Require all four images to change between Off and hard. For timing start fresh `--color-only` processes with one outstanding request, six eye draws, zero or five caster draws, no readback and no validation. Each interval starts before writing a pose and ends when the flushed `rendered` line arrives after GPU completion. It includes pipe, host, scheduling and GPU wait. It excludes flight simulation, physical input and display. This test cannot estimate sustained frame rate.
 
 ### Wreck groups
 
