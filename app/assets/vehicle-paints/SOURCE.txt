@@ -4,9 +4,12 @@ Stock vehicle paint textures
   Optical reference: https://www.gia.edu/gia-news-research/virtual-facet-patterns-and-diamond-design
   The full material samples the opaque scene. Low uses scene lighting without
   a screen copy. Neither traces multiple refractions through overlapping parts.
-  gp123.glb is a static display mesh reduced from the owner-supplied Sbach 342
-  motor_gp123.blend (recovered-aircraft-blends manifest). Rebuild with Blender
-  5.2.2 using tools/skins/build_big_gasser_diamond.py, which pins its SHA-256.
+  gp123.glb is a static display mesh from the owner's 1:1 GP123 V2 R7 in
+  GP123_Ultra_Stick_Escala_Real_1a1.zip (GP123_Walbro_WJ71_R7_Escala_Real.blend).
+  Rebuild with Blender 5.2.2 using tools/skins/build_big_gasser_diamond.py.
+  It checks the supplied SHA-256 and the LEEME.txt fin span and mounting depth.
+  The WJ-71 casting, linkages, brass details and Walbro lettering come from
+  that file. Simplification excludes the donor propeller and enclosed internals.
   Both Diamond variants share that mesh. Diamond GP123 keeps the donor base
   colours with baked short-range occlusion, three grouped surface finishes
   and reduced metal response for scenes without sky reflections. The leads

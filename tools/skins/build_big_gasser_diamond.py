@@ -1,12 +1,12 @@
 """Export the display-only GP123 insert from an unmodified owner file.
 
-Blender 5.2.2 -b --factory-startup --disable-autoexec motor_gp123.blend
+Blender 5.2.2 -b --factory-startup --disable-autoexec GP123_Walbro_WJ71_R7_Escala_Real.blend
   --python-exit-code 1 -P tools/skins/build_big_gasser_diamond.py -- output.glb
 
-Source SHA-256 from assets/source-deliveries/recovered-aircraft-blends/manifest.csv,
-Sbach 342, motor_gp123/motor_gp123.blend. Use a working copy. The owner delivery
-is not tracked. Keep the source crankcase intact (ignore the cutaway modifiers),
-remove the demonstration prop, firewall, microscopic hardware and cutters.
+Use the standalone 1:1 GP123 V2 from GP123_Ultra_Stick_Escala_Real_1a1.zip.
+Its LEEME.txt pins the source and reference dimensions. Use a working copy.
+Keep the exterior, ignition, exhaust and WJ-71 controls. Omit cutaway modifiers,
+enclosed internals and the donor's propeller, spinner and firewall.
 """
 import hashlib
 import math
@@ -17,20 +17,39 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-SOURCE = "6b2315308fb278b27a03a2c03863b74dc0841b167a6af582f163917fa212ee2e"
+SOURCE = "ce4519cc92c8f79ff50539502f5cee8d6db907728515a574a3bf2b3ccde3efb0"
+
+
+# Individual limits keep the WJ-71 silhouette and brass details readable
+# without carrying the source threads, full bevels or diaphragm mechanisms.
+WALBRO = {
+    "Carburador_Cuerpo": 2600, "Carburador_Admision": 650,
+    "Carburador_Placa": 780, "Carburador_Tapa": 850, "Carburador_Tapa_Dosif": 560,
+    "Carburador_Membrana": 88, "Carburador_Membrana_Dosif": 88,
+    "Carburador_Resortes": 720, "Carburador_Racor": 220, "Carburador_Agujas": 550,
+    "Carburador_Estrangulador": 490, "Carburador_Acelerador": 360,
+    "WJ71 · placa 123CBP · GP": 760, "WJ71 · palanca estampada con retorno": 640,
+    "WJ71 · arandela de horquilla": 90, "WJ71 · diafragma de bomba": 88,
+    "WJ71 · R7 inserto del surtidor principal": 72,
+}
 
 
 def budget(name):
+    if name in WALBRO:
+        return WALBRO[name]
+    if name.startswith(("WJ71 · tornillo Phillips", "WJ71 · fijación", "Tornillo_Carb_")):
+        return 150
+    if name.startswith(("WJ71 · asiento", "WJ71 · R7 punta de aguja")):
+        return 48
     if name in ("Cilindro_D", "Cilindro_I"):
-        return 3900
+        return 4800
     if name in ("Carter_Delantero", "Carter_Trasero"):
-        return 1100
+        return 1450
     if name.startswith("Silenciador_") or name == "Buje_Helice":
         return 850
-    if name in ("Cable_AT_D", "Cable_AT_I", "Carburador_Cuerpo", "Cable_Sensor"):
+    if name in ("Cable_AT_D", "Cable_AT_I", "Cable_Sensor"):
         return 450
-    if name in ("Encendido_Modulo", "Brida_Montaje", "Carburador_Admision",
-                "Carburador_Tapa", "Sensor_Encendido", "Cable_Casquillo"):
+    if name in ("Encendido_Modulo", "Brida_Montaje", "Sensor_Encendido", "Cable_Casquillo"):
         return 180
     if name.startswith(("Bujia_", "Capuchon_Bujia_", "Separador_")):
         return 140
@@ -40,7 +59,7 @@ def budget(name):
 
 
 def fit_ignition(obj, name):
-    # The Sbach's CDI and cable bends stand proud of the Big Gasser cowl.
+    # The Ultra Stick's CDI and cable bends stand proud of the Big Gasser cowl.
     # Lower the module 8 mm and tuck the leads inside the plug caps' envelope.
     if name == "Encendido_Modulo":
         obj.location.z -= 0.008
@@ -79,8 +98,11 @@ FINISHES = (("GP123_Cast", 0.57, 0.54), ("GP123_Machined", 0.66, 0.26),
 
 def finish(material):
     inputs = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs
-    slot = int(inputs["Roughness"].default_value < 0.4) if inputs["Metallic"].default_value else 2
-    return slot, tuple(inputs["Base Color"].default_value[:3])
+    slot = int(inputs["Roughness"].default_value < 0.4) if inputs["Metallic"].default_value > 0.4 else 2
+    # Long, flat triangles in the pressed covers would otherwise spread the
+    # screw holes' occlusion across the entire face.
+    pressed = "chapa prensada" in material.name
+    return slot, tuple(inputs["Base Color"].default_value[:3]), pressed
 
 
 def shade(mesh):
@@ -96,11 +118,23 @@ def shade(mesh):
         yield 1.0 - 0.88*hits/len(samples)
 
 
+def verify_dimensions():
+    def extent(name, axis, outer):
+        obj = bpy.data.objects[name]
+        return outer((obj.matrix_world @ v.co)[axis] for v in obj.data.vertices)
+
+    span = extent("Cilindro_D", 0, max) - extent("Cilindro_I", 0, min)
+    depth = extent("Brida_Montaje", 1, max) - extent("Buje_Helice", 1, min)
+    if abs(span - 0.2535) > 1e-5 or abs(depth - 0.1575) > 1e-5:
+        raise ValueError(f"Unexpected R7 dimensions in metres: {span}, {depth}")
+
+
 def build(output):
     if hashlib.sha256(Path(bpy.data.filepath).read_bytes()).hexdigest() != SOURCE:
         raise ValueError("Expected the original GP123 assembly")
     if output.suffix != ".glb":
         raise ValueError("Pass a .glb destination")
+    verify_dimensions()
     # Simplify separately so both fin stacks keep their silhouette.
     parts = []
     for obj in list(bpy.context.scene.objects):
@@ -116,22 +150,35 @@ def build(output):
         obj.data.calc_loop_triangles()
         collapse = copy.modifiers.new("Display LOD", "DECIMATE")
         collapse.ratio = min(1.0, limit / len(obj.data.loop_triangles))
+    # Retain the owner's cover inscription as a thin face, without its
+    # microscopic rounded bevel. It shares the machined-metal draw.
+    marking = bpy.data.objects["WJ71 · marcado Walbro"]
+    label = bpy.data.objects.new("Display_Walbro", marking.data.copy())
+    bpy.context.scene.collection.objects.link(label)
+    label.matrix_world = marking.matrix_world
+    label.data.resolution_u = 3
+    label.data.extrude = label.data.bevel_depth = 0.0
+    label.data.fill_mode = 'FRONT'
+    label.location.y -= 0.00012
     graph = bpy.context.evaluated_depsgraph_get()
+    parts.append(label)
     verts, faces, finishes = [], [], []
     for obj in parts:
         evaluated = obj.evaluated_get(graph)
-        mesh = evaluated.data
+        mesh = evaluated.to_mesh() if obj == label else evaluated.data
         mesh.calc_loop_triangles()
         start = len(verts)
         # The donor prop plane is at Y=-110 mm. In Godot, local +Z faces aft.
         for vertex in mesh.vertices:
             position = evaluated.matrix_world @ vertex.co
             verts.append(Vector((-position.x, -position.y - 0.110, position.z)))
-        slots = [finish(m) for m in mesh.materials]
+        slots = {i: finish(m) for i, m in enumerate(mesh.materials) if m is not None}
+        if obj == label:
+            slots = {0: (1, (0.075, 0.08, 0.09), True)}
         for tri in mesh.loop_triangles:
             faces.append(tuple(start+i for i in tri.vertices))
             finishes.append(slots[tri.material_index])
-    if not 8000 <= len(faces) <= 20000:
+    if not 26000 <= len(faces) <= 36000:
         raise ValueError(f"Unexpected GP123 triangle count: {len(faces)}")
     # One mesh shared by both variants. Diamond ignores the vertex colours.
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -147,16 +194,23 @@ def build(output):
         mesh.materials.append(material)
     colours = mesh.color_attributes.new(name="Finish", type='BYTE_COLOR', domain='CORNER')
     light = list(shade(mesh))
-    for face, (slot, colour) in zip(mesh.polygons, finishes, strict=True):
+    for face, (slot, colour, pressed) in zip(mesh.polygons, finishes, strict=True):
         face.material_index = slot
         for loop in face.loop_indices:
             ao = light[mesh.loops[loop].vertex_index] * (0.69 if slot == 0 else 1.0)
+            if pressed:
+                ao = 0.78 + 0.22*ao
             colours.data[loop].color = (*[c*ao for c in colour], 1.0)
     mesh.validate()
     mesh.update()
+    # Smooth cylindrical parts without blending across the fin edges.
+    mesh.shade_smooth()
+    mesh.set_sharp_from_angle(angle=math.radians(35))
     node = bpy.data.objects.new("GP123", mesh)
     bpy.context.collection.objects.link(node)
-    result = bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLB",
+    weighted = node.modifiers.new("Flat machined faces", "WEIGHTED_NORMAL")
+    weighted.keep_sharp = True
+    result = bpy.ops.export_scene.gltf(export_apply=True, filepath=str(output), export_format="GLB",
         export_yup=True, export_vertex_color="ACTIVE", export_animations=False, export_texcoords=False,
         export_skins=False, export_morph=False, export_cameras=False, export_lights=False)
     if result != {"FINISHED"}:
