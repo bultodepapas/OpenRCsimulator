@@ -110,7 +110,13 @@ static func load_from(path: String, starting_home := false) -> Dictionary:
 		var unavailable := DEFAULTS.duplicate(true)
 		unavailable.writable = false
 		unavailable.check_updates = false
-		unavailable.note = "Settings are in use or unavailable. Saved settings were kept."
+		unavailable.note = "Settings are unavailable. Saved settings were kept."
+		if lock_error == ERR_BUSY:
+			unavailable.note = "Settings are locked. Close all OpenRC instances and restart to reload your profile."
+			if starting_home:
+				unavailable.note += " If the lock persists after a crash, close all instances again. " \
+					+ "Keep the settings and backup. Remove only the abandoned pid file and its empty lock directory at " \
+					+ ProjectSettings.globalize_path(path + PreferencesFile.LOCK_SUFFIX)
 		return unavailable
 	var loaded := _load_locked(path)
 	loaded._revision = PreferencesFile.revision_locked(path)

@@ -408,6 +408,8 @@ func _route() -> void:
 			and server.requests.size() == before_lock and busy.home.update_notice == null
 			and not busy.preferences.writable and not busy._update_settings_state().check_automatically)
 		_check("startup leaves the unknown owner's lock intact", DirAccess.dir_exists_absolute(lock))
+		_check("busy startup identifies the exact lock for manual recovery",
+			busy.preferences.note.contains(ProjectSettings.globalize_path(lock)))
 		DirAccess.remove_absolute(lock)
 		_check("release cannot make session defaults overwrite the saved profile",
 			Preferences.save_to(PREFS, busy.preferences) == ERR_FILE_NO_PERMISSION)
@@ -416,9 +418,20 @@ func _route() -> void:
 		_check("busy startup allows just the explicit manual request", not busy.update_checker.automatic
 			and server.requests.size() == before_lock + 1)
 		await ui.close_app(busy)
-		var reopened := Preferences.load_from(PREFS, true)
-		_check("the next startup recovers the saved update choice byte for byte",
-			FileAccess.get_file_as_bytes(PREFS) == accepted and reopened.writable and reopened.check_updates == automatic)
+		var reopened: Node = _new_app()
+		reopened.update_check_url = server.url()
+		reopened.update_running_version = "0.1.0-rc6"
+		root.add_child(reopened)
+		await ui.settle()
+		if reopened.update_checker != null:
+			await _wait_idle(reopened, server)
+		_check("the next Home recovers the saved update choice byte for byte",
+			FileAccess.get_file_as_bytes(PREFS) == accepted and reopened.preferences.writable
+			and reopened.preferences.check_updates == automatic)
+		_check("only the recovered opt-in starts an automatic checker",
+			(reopened.update_checker != null and reopened.update_checker.automatic) if automatic
+			else (reopened.update_checker == null and server.requests.size() == before_lock + 1))
+		await ui.close_app(reopened)
 
 	var requests_before := server.requests.size()
 	var quiet: Node = _new_app()
