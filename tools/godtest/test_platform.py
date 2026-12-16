@@ -80,6 +80,19 @@ class PlatformTests(unittest.TestCase):
             with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, "dynamic resolution|dynamic_resolution_fps"):
                 catalog.scenario("runway-menus", {"dynamic_resolution_fps": 60, **overrides})
 
+    def test_cadence_requires_explicit_gl_and_keeps_fixed_controls(self):
+        args = ["performance-tour", "--rendering-method", "gl_compatibility", "--rendering-driver", "opengl3",
+                "--dynamic-resolution-source", "rendered_frame_interval", "--dry-run"]
+        with self.assertRaisesRegex(ValueError, "explicit target"):
+            plan(parser().parse_args(args))
+        for target, scale in ((30, 75), (0, 67)):
+            cases = plan(parser().parse_args(args + ["--dynamic-resolution-fps", str(target), "--render-scale", str(scale)]))
+            self.assertEqual({case["dynamic_resolution_source"] for case in cases}, {"rendered_frame_interval"})
+        for overrides in ({"headless": True}, {"rendering_method": "mobile"}, {"rendering_driver": "vulkan"},
+                          {"render_scale": 67}, {"max_fps": 30}, {"dynamic_resolution_source": "unknown"}):
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, "dynamic resolution"):
+                catalog.validate({**cases[0], "render_scale": 75, "dynamic_resolution_fps": 60, **overrides})
+
     def test_native_panel_requires_borderless_and_product_vsync_values(self):
         with self.assertRaisesRegex(ValueError, "borderless"):
             catalog.scenario("runway-menus", {"resolution": [3024, 1964]})

@@ -64,7 +64,9 @@ def parser():
         command.add_argument("--render-scale", type=int, choices=catalog.RENDER_SCALES,
                              help="Native bilinear 3D scale in percent, or ceiling for dynamic resolution")
         command.add_argument("--dynamic-resolution-fps", type=int, choices=catalog.DYNAMIC_RESOLUTION_TARGETS,
-                             help="opt in to experimental dynamic resolution with a patched engine (0 is Off)")
+                             help="opt in to experimental dynamic resolution (0 is Off)")
+        command.add_argument("--dynamic-resolution-source", choices=catalog.DYNAMIC_RESOLUTION_SOURCES,
+                             help="default completed_gpu needs the patched engine, rendered_frame_interval needs stock Compatibility")
         command.add_argument("--graphics", choices=("fixed", "automatic"),
                              help="fixed: the comparison workload (default); automatic: the product's first-run recommendation for this GPU")
         command.add_argument("--phase", choices=sorted(catalog.PHASES))
@@ -485,7 +487,7 @@ def _install_cancellation_handlers() -> None:
 
 
 def plan(args) -> list[dict]:
-    overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "fail_fast") if getattr(args, key, None) is not None}
+    overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
     if args.resolution:
         try:
             overrides["resolution"] = [int(n) for n in args.resolution.lower().split("x")]

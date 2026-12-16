@@ -3,6 +3,7 @@ extends RefCounted
 ## and the engine's draw counter. A step earns its place with a measured pacing gain.
 
 const Reconstruction := preload("res://render/reconstruction.gd")
+const Policy := preload("res://render/flight_resolution_policy.gd")
 const STATUS_META := &"openrc_flight_dynamic_resolution"
 const MIN_SCALE_PERCENT := 67
 const _SAMPLE_COUNT := 60
@@ -14,9 +15,22 @@ const _SLOW_RATIO := 1.05
 const _HEADROOM_RATIO := 0.8
 const _GAIN_RATIO := 0.95
 
+# Even 60 intervals at the 30 FPS cutoff take at most 8 s.
+const _COVERAGE_USEC := 9_000_000
+const _MAX_LOST_SHARE := 0.05
+
 var clock_usec := Callable(Time, "get_ticks_usec")
 var draw_count := Callable(Engine, "get_frames_drawn")
 
+var _pacing := Policy.Pacing.new()
+var _deadline := 0
+var _discarded := 0
+var _discarded_usec := 0
+var _excess_usec := 0.0
+var _gaps := 0
+var _summary: Dictionary = {}
+var _trial_mean_usec := 0.0
+var _affordable_level := -1
 var _viewport: WeakRef
 var _flight_id := 0
 var _target := 0
@@ -47,10 +61,11 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 	var reconstruction: Variant = viewport.get_meta(Reconstruction.POLICY_META, {})
 	var output := Reconstruction.viewport_output_size(viewport)
 	var now := int(clock_usec.call())
-	if (
+	var restart: bool = (
 		_viewport == null or viewport != _viewport.get_ref() or flight_id != _flight_id
 		or target != _target or output != _output or not is_same(reconstruction, _reconstruction)
-	):
+	)
+	if _pacing.changed(viewport, now, restart) or restart:
 		stop(viewport)
 		_viewport = weakref(viewport)
 		_flight_id = flight_id
@@ -80,6 +95,9 @@ func stop(_current_viewport: Viewport) -> void:
 	_viewport = null
 	_reconstruction = null
 	_status = {}
+	_summary = {}
+	_gaps = 0
+	_affordable_level = -1
 	_scales.clear()
 	_written = -1.0
 	_parked = false
@@ -96,15 +114,10 @@ func _begin(viewport: Viewport, now: int) -> void:
 	):
 		_park(viewport, "native_bilinear_required")
 		return
-	if Engine.max_fps > 0 and Engine.max_fps < _target:
-		_park(viewport, "target_exceeds_frame_cap")
+	var reason := Policy.pacing_reason(_target, _pacing.cap, _pacing.vsync, _pacing.refresh)
+	if not reason.is_empty():
+		_park(viewport, reason)
 		return
-	var window := viewport as Window
-	if window != null and DisplayServer.window_get_vsync_mode(window.get_window_id()) != DisplayServer.VSYNC_DISABLED:
-		var refresh := DisplayServer.screen_get_refresh_rate(window.current_screen)
-		if refresh > 0.0 and _target > ceili(refresh):
-			_park(viewport, "target_exceeds_refresh_rate")
-			return
 	var ceiling := float(_reconstruction.get("scale", 0.0))
 	if not is_equal_approx(viewport.scaling_3d_scale, ceiling):
 		_park(viewport, "viewport_owner_changed")
@@ -124,61 +137,126 @@ func _begin(viewport: Viewport, now: int) -> void:
 		_park(viewport, "no_legal_scale_range")
 		return
 	_level = _scales.size() - 1
+	_last_draw = int(draw_count.call())
+	_last_usec = now
 	_recover_after = now + _RECOVERY_DWELL_USEC
 	_settle_until = now + _SETTLE_USEC
+	_deadline = _settle_until + _COVERAGE_USEC
 	_publish(viewport, "observing", "warming")
+
+
+## Only the diagnostics reader requests a fresh receipt. Normal status is event-based.
+func last_draw_receipt() -> Dictionary:
+	return {draw_count = _last_draw, observed_usec = _last_usec}
 
 
 func _sample(viewport: Viewport, now: int) -> void:
 	var drawn := int(draw_count.call())
-	if drawn == _last_draw:
-		return
-	var contiguous := drawn == _last_draw + 1
+	var previous := _last_draw
 	var interval := now - _last_usec
-	_last_draw = drawn
-	_last_usec = now
-	if now < _settle_until or not contiguous:
+	if drawn != previous:
+		_last_draw = drawn
+		_last_usec = now
+	# A trial must end even when no usable interval arrives. Gaps cannot renew it.
+	if now >= _deadline:
+		_summary = _window_summary(0)
+		_reset_window()
+		_deadline = now + _COVERAGE_USEC
+		if _trial_from >= 0:
+			_rollback(viewport, now, "trial_timeout")
+		else:
+			_publish(viewport, "observing", "insufficient_coverage")
 		return
-	var target_usec := 1_000_000.0 / _target
-	# Discard pauses and shader/streaming stalls. They would skew both the trial and its reference.
-	if interval < 1000 or interval > maxf(100_000.0, target_usec * 4.0):
+	if drawn == previous or now < _settle_until or previous < 0:
 		return
-	_intervals.append(interval)
-	_sampled_usec += interval
+	if drawn != previous + 1 or interval <= 0:
+		_gaps += 1
+		_reset_window()
+		return
+	var budget := 1_000_000.0 / _target
+	_excess_usec += maxf(0.0, interval - budget)
+	# Filter the estimator only. Raw time still governs confidence and recovery.
+	if interval < 1000 or interval > maxf(100_000.0, budget * 4.0):
+		_discarded += 1
+		_discarded_usec += interval
+	else:
+		_intervals.append(interval)
+		_sampled_usec += interval
 	if _intervals.size() < _SAMPLE_COUNT or _sampled_usec < _SAMPLE_USEC:
 		return
 	_intervals.sort()
-	var p75 := float(_intervals[ceili(_intervals.size() * 0.75) - 1])
-	_intervals.clear()
-	_sampled_usec = 0
-	_decide(viewport, now, p75, target_usec)
+	var p75 := _intervals[ceili(_intervals.size() * 0.75) - 1]
+	_summary = _window_summary(p75)
+	_clear_samples()
+	_deadline = now + _COVERAGE_USEC
+	_decide(viewport, now, p75, budget)
+
+
+func _window_summary(p75: int) -> Dictionary:
+	var elapsed := _sampled_usec + _discarded_usec
+	var count := _intervals.size() + _discarded
+	var result := {accepted = _intervals.size(), accepted_usec = _sampled_usec,
+		discarded = _discarded, discarded_usec = _discarded_usec, elapsed_usec = elapsed,
+		draw_gaps = _gaps, scale = _scales[_level]}
+	if elapsed > 0:
+		result.draw_fps = count * 1_000_000.0 / elapsed
+		result.mean_usec = float(elapsed) / count
+		result.excess_ratio = _excess_usec / elapsed
+	if p75 > 0:
+		result.p75_usec = p75
+	if _trial_from >= 0:
+		result.trial_from = _scales[_trial_from]
+		if _trial_from > _level:
+			result.reference_usec = _trial_reference_usec
+	return result
 
 
 func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
+	var reliable: bool = _summary.discarded_usec <= _summary.elapsed_usec * _MAX_LOST_SHARE
+	var on_target: bool = reliable and _summary.mean_usec <= budget * _SLOW_RATIO \
+		and _summary.excess_ratio <= _MAX_LOST_SHARE and p75 <= budget * _SLOW_RATIO
 	if _trial_from >= 0:
-		var from := _trial_from
+		if _level < _trial_from and (not reliable or p75 > _trial_reference_usec * _GAIN_RATIO \
+				or _summary.mean_usec > _trial_mean_usec * _GAIN_RATIO):
+			_rollback(viewport, now, "no_measured_gain")
+			return
+		if _level > _trial_from and not on_target:
+			_rollback(viewport, now, "recovery_no_headroom")
+			return
 		_trial_from = -1
-		if _level < from and p75 > _trial_reference_usec * _GAIN_RATIO:
-			_apply(viewport, from, now, "no_measured_gain")
-			_park(viewport, "no_measured_gain")
-			return
-		if _level > from and p75 > budget * _SLOW_RATIO:
-			_apply(viewport, from, now, "recovery_no_headroom")
-			_recover_after = now + _RECOVERY_RETRY_USEC
-			return
 		_publish(viewport, "observing", "trial_kept")
 		return
-	_slow_windows = _slow_windows + 1 if p75 > budget * _SLOW_RATIO else 0
-	_fast_windows = _fast_windows + 1 if p75 < budget * _HEADROOM_RATIO else 0
+	if on_target:
+		_affordable_level = maxi(_affordable_level, _level)
+	# A limiter can hide headroom. Require prior successful delivery at the next
+	# level in this same session and display configuration before probing it.
+	var paced := _pacing.cap == _target or (_pacing.vsync and ceili(_pacing.refresh) == _target)
+	var can_probe := paced and _affordable_level > _level
+	_slow_windows = _slow_windows + 1 if reliable and p75 > budget * _SLOW_RATIO else 0
+	_fast_windows = _fast_windows + 1 if on_target and (p75 < budget * _HEADROOM_RATIO or can_probe) else 0
 	if _slow_windows >= 2 and _level > 0:
 		_trial_from = _level
 		_trial_reference_usec = p75
+		_trial_mean_usec = _summary.mean_usec
 		_apply(viewport, _level - 1, now, "testing_lower_scale")
 	elif _fast_windows >= 3 and _level < _scales.size() - 1 and now >= _recover_after:
 		_trial_from = _level
 		_apply(viewport, _level + 1, now, "testing_higher_scale")
 	else:
-		_publish(viewport, "observing", "scale_floor" if _level == 0 and _slow_windows >= 2 else "holding")
+		var holding := "holding" if reliable else "insufficient_coverage"
+		_publish(viewport, "observing", "scale_floor" if _level == 0 and _slow_windows >= 2 else holding)
+
+
+func _rollback(viewport: Viewport, now: int, reason: String) -> void:
+	var from := _trial_from
+	var reduction := _level < from
+	_trial_from = -1
+	_affordable_level = -1
+	_apply(viewport, from, now, reason)
+	if reduction:
+		_park(viewport, reason)
+	else:
+		_recover_after = now + _RECOVERY_RETRY_USEC
 
 
 func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
@@ -186,14 +264,22 @@ func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
 	viewport.scaling_3d_scale = _scales[level]
 	_written = _scales[level]
 	_settle_until = now + _SETTLE_USEC
+	_deadline = _settle_until + _COVERAGE_USEC
 	_recover_after = now + _RECOVERY_DWELL_USEC
 	_reset_window()
 	_publish(viewport, "observing", reason)
 
 
-func _reset_window() -> void:
+func _clear_samples() -> void:
 	_intervals.clear()
 	_sampled_usec = 0
+	_discarded = 0
+	_discarded_usec = 0
+	_excess_usec = 0.0
+
+
+func _reset_window() -> void:
+	_clear_samples()
 	_slow_windows = 0
 	_fast_windows = 0
 
@@ -213,7 +299,15 @@ func _park(viewport: Viewport, reason: String) -> void:
 
 func _publish(viewport: Viewport, state: String, reason: String) -> void:
 	var value := {state = state, reason = reason, target_fps = _target,
-		configured_scale = viewport.scaling_3d_scale, source = "rendered_frame_interval"}
-	if value != _status:
-		_status = value
-		viewport.set_meta(STATUS_META, _status)
+		source = "rendered_frame_interval", session_id = _flight_id, observed_usec = int(clock_usec.call()),
+		draw_count = _last_draw, output_size = [_output.x, _output.y], cap = _pacing.cap,
+		vsync = _pacing.vsync, refresh_hz = _pacing.refresh, configured_scale = viewport.scaling_3d_scale,
+		saved_ceiling = _reconstruction.get("scale", 0.0) if _reconstruction is Dictionary else 0.0}
+	if not _summary.is_empty():
+		value.window = _summary
+	_status = value
+	viewport.set_meta(STATUS_META, value)
+	if state == "fixed":
+		viewport.set_meta(Policy.LAST_STATUS_META, value)
+	elif reason == "warming" and viewport.has_meta(Policy.LAST_STATUS_META):
+		viewport.remove_meta(Policy.LAST_STATUS_META)

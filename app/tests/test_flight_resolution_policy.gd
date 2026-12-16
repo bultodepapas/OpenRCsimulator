@@ -8,6 +8,7 @@ var failures := 0
 
 
 func _initialize() -> void:
+	_test_observations()
 	var policy := Policy.new([LOWER, FULL], 60, 0)
 	var request := _feed(policy, 1, 363, 1, FULL, 18_000.0)
 	_check(request == 0 and policy.level == 1, "sustained pressure proposes one rung without confirming it")
@@ -54,6 +55,32 @@ func _initialize() -> void:
 			"%s retains a lower rung covering at least 75 percent of both axes" % output)
 	print("Flight resolution policy: %d failed" % failures)
 	quit(failures)
+
+
+func _test_observations() -> void:
+	for delay: int in [0, 1, 2, 4]:
+		var policy := Policy.new([LOWER, FULL], 30, 0)
+		var sample := _sample(1, 1, FULL, 10_000)
+		policy.observe(sample, sample.recorded_usec + delay * 33_333)
+		_check(policy.retired == (delay == 4), "30 FPS delivery delay of %d frames" % delay)
+	var boundary := Policy.new([LOWER, FULL], 60, 0)
+	boundary.observe(_sample(1, 1, FULL, 10_000), 116_667)
+	_check(not boundary.retired and boundary.last_observation(116_667).age_usec == 100_000,
+		"feedback at the age limit is accepted")
+	boundary.observe(_sample(2, 1, FULL, 10_000), 133_335)
+	_check(boundary.retired and boundary.reason == "stale_gpu_feedback"
+		and boundary.last_observation(133_335).frame_id == 1, "expired feedback preserves the last accepted ID")
+	var skipped := Policy.new([LOWER, FULL], 60, 0)
+	_feed(skipped, 1, 30, 1, FULL, 18_000)
+	_feed(skipped, 32, 152, 1, FULL, 18_000)
+	var receipt := skipped.last_observation(152 * 16_667)
+	_check(receipt.gaps == 1 and receipt.frame_id == 152 and skipped.window.samples == 121
+		and skipped.window.high_pairs == 120, "skipped work starts a fresh window and counts only paired samples")
+	_check(Policy.pacing_reason(60, 30, false, 120.0) == "target_exceeds_frame_cap"
+		and Policy.pacing_reason(60, 0, true, 59.94).is_empty()
+		and Policy.pacing_reason(90, 0, true, 60.0) == "target_exceeds_refresh_rate"
+		and Policy.pacing_reason(90, 0, false, 60.0).is_empty()
+		and Policy.pacing_reason(90, 0, true, -1.0).is_empty(), "only active, known constraints block the target")
 
 
 func _sample(frame: int, generation: int, extent: Vector2i, usec: float) -> Dictionary:

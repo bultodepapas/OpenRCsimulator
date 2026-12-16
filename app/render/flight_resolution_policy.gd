@@ -8,6 +8,41 @@ const WINDOW_USEC := 2_000_000
 const MIN_DOWN_DWELL_USEC := 5_000_000
 const MIN_UP_DWELL_USEC := 10_000_000
 const MAX_WINDOW_SAMPLES := 4096
+const LAST_STATUS_META := &"openrc_last_resolution_result"
+
+
+## Shared by Settings and both flight paths. Unknown refresh cannot veto admission.
+static func pacing_reason(target: int, cap: int, vsync: bool, refresh: float) -> String:
+	if cap > 0 and cap < target:
+		return "target_exceeds_frame_cap"
+	if vsync and refresh > 0.0 and target > ceili(refresh):
+		return "target_exceeds_refresh_rate"
+	return ""
+
+
+## Recheck display changes without querying the window system on every draw.
+class Pacing:
+	var cap := -1
+	var vsync := false
+	var refresh := -1.0
+	var _screen := -1
+	var _next_check := 0
+
+	func changed(viewport: Viewport, now: int, restart: bool) -> bool:
+		var limit := Engine.max_fps
+		if not restart and cap == limit and now < _next_check:
+			return false
+		_next_check = now + 1_000_000
+		var window := viewport as Window
+		var screen := window.current_screen if window != null else -1
+		var sync := window != null and DisplayServer.window_get_vsync_mode(window.get_window_id()) != DisplayServer.VSYNC_DISABLED
+		var hz := DisplayServer.screen_get_refresh_rate(screen) if screen >= 0 else -1.0
+		var different := cap != limit or vsync != sync or _screen != screen or not is_equal_approx(refresh, hz)
+		cap = limit
+		vsync = sync
+		refresh = hz
+		_screen = screen
+		return different
 
 var level := 0
 var generation := -1
@@ -27,6 +62,17 @@ var _above := 0
 var _below := 0
 var _high_windows := 0
 var _low_start := -1
+var _gaps := 0
+var _last_gpu_usec := 0.0
+var window: Dictionary = {}
+
+
+## Called only at a decision boundary or retirement. Ignored polls never advance it.
+func last_observation(now: int) -> Dictionary:
+	if _last_frame < 0:
+		return {}
+	return {frame_id = _last_frame, generation = generation, recorded_usec = _last_sample,
+		age_usec = now - _last_sample, gpu_usec = _last_gpu_usec, gaps = _gaps}
 
 
 func _init(ladder: Array[Vector2i], fps: int, started_usec: int) -> void:
@@ -73,7 +119,8 @@ func observe(sample: Dictionary, now: int) -> int:
 		return -1
 	if now - recorded > MAX_AGE_USEC or recorded <= _last_sample:
 		return _retire("stale_gpu_feedback")
-	if pending_level >= 0:
+	var confirmation := pending_level >= 0
+	if confirmation:
 		if extent != _ladder[pending_level] or recorded < _request_time:
 			return _retire("apply_unverified")
 		level = pending_level
@@ -85,12 +132,16 @@ func observe(sample: Dictionary, now: int) -> int:
 		return _retire("configuration_changed")
 	else:
 		generation = epoch
-	var interval: int = recorded - _last_sample if _last_frame >= 0 else 0
+	# A resize straddles two configurations. Never pair its first completion
+	# with the submission interval of the old configuration.
+	var interval: int = recorded - _last_sample if _last_frame >= 0 and not confirmation else 0
 	if _last_frame >= 0 and (frame != _last_frame + 1 or interval > 250_000):
+		_gaps += 1
 		_clear_evidence()
 		interval = 0
 	_last_frame = frame
 	_last_sample = recorded
+	_last_gpu_usec = float(gpu)
 	return _accumulate(float(gpu), interval, int(recorded), now)
 
 
@@ -109,6 +160,8 @@ func _accumulate(gpu_usec: float, interval: int, recorded: int, now: int) -> int
 	var high := _count - _above < rank
 	var low := _below >= rank
 	var start := _window_start
+	window = {generation = generation, samples = _count, high_pairs = _above, low_pairs = _below,
+		start_usec = start, end_usec = recorded, high = high, low = low}
 	_clear_window()
 	_high_windows = mini(_high_windows + 1, 2) if high else 0
 	if not low:

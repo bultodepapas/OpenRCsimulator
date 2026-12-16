@@ -64,10 +64,9 @@ including independent tree/ground detail, flag animation, lens/impact effects an
 aircraft VFX. The benchmark owns scene detail, window, pacing, camera, mute and
 Native reconstruction. Dynamic resolution stays **off** unless explicitly requested;
 an explicit render scale also overrides the recommendation. These are recorded
-exceptions, so this workload does not qualify the player's full Automatic mode or
-its stock Compatibility adaptation controller. Use the separate
-[Compatibility adaptation route](../../docs/plans/dynamic-resolution.md#native-platform-trials)
-for that controller's evidence.
+exceptions, so this workload cannot qualify the player's full Automatic mode.
+Request the [Compatibility controller](#dynamic-resolution-flight-comparisons)
+explicitly for cadence evidence.
 
 The product preference writer stores the profile. The versioned `identity.graphics`
 receipt records every policy input, recommended key, applied value and override,
@@ -378,15 +377,31 @@ explains why the Mac needs the distinct adapter.
 
 ### Dynamic resolution flight comparisons
 
-Use `--dynamic-resolution-fps 60 --render-scale 100` with the experimental
+**GPU completion (default).** Use `--dynamic-resolution-fps 60 --render-scale 100` with the experimental
 completed-GPU-frame engine. The render scale is the ceiling for this case.
 Pair it with `--dynamic-resolution-fps 0 --render-scale 100` and a readable
 fixed scale such as 85 on the same engine, aircraft workload and display.
 Use the qualified native kernel for that exact engine. The registered stock
-engine lacks the completed-frame API, so this GOD TEST mode rejects a positive request.
-The separate stock Compatibility cadence controller is not admitted by this
-adaptive scenario/reducer; exercise it through the [player flight contract](../../docs/plans/dynamic-resolution.md#native-platform-trials).
-Pass zero explicitly for the fixed controls so every case has the same startup
+engine lacks the completed-frame API, so this mode rejects a positive request there.
+Each measured phase requires a completed input and output size, frame ID and
+configuration generation, with a fresh matching completion at the end.
+
+**Stock Compatibility cadence.** On a [supported device](../../docs/plans/dynamic-resolution.md#native-platform-trials)
+use the same native flight and display for the adaptive case and fixed 75% and 67% controls.
+
+```sh
+tools/godtest/godtest run runway-menus --rendering-method gl_compatibility --rendering-driver opengl3 \
+  --dynamic-resolution-source rendered_frame_interval --dynamic-resolution-fps 30 --render-scale 75
+```
+
+This mode requires the stock cadence source to own the viewport. The reducer
+checks the session, target, output, legal levels, observed bilinear scale at
+controller events and phase end, and fresh draw progress. It rejects fixed
+fallbacks, trial timeouts and insufficient coverage. Inspect `dynamic_resolution`
+in each runtime phase for window summaries and trial outcomes. A configured
+scale cannot establish the internal pixel grid or physical presentation.
+
+**Both modes.** Pass zero explicitly for the fixed controls so every case has the same startup
 argument. These cases use the technical startup route. Keep startup timing
 separate from ordinary product measurements.
 With `--graphics fixed`, these cases save a deliberate renderer profile in
@@ -394,11 +409,9 @@ the isolated settings so the first-flight Automatic renderer calibration does
 not take the viewport timing window. Keep `--graphics automatic` as a separate
 experiment that retains calibration and records any inactive interval.
 
-Each measured flight phase records controller state changes, the requested FPS,
-the configured scale and completed-frame input and output sizes with the frame
-and configuration generation. A verified ceiling is valid when the workload
-has headroom. A fixed fallback or an unconfirmed scale cannot qualify as
-adaptive evidence. Compare retained phases and route landmarks using the
+Holding the ceiling is valid when the workload has headroom. A transition
+study must separately demonstrate both directions and a measurable benefit.
+Compare retained phases and route landmarks using the
 [experiment design](../../docs/research/visual-quality-implementation/VQ-07/dynamic-resolution-flight-experiments-2026-11-22.md).
 The existing `compare` command's whole-flight geometry gate still applies.
 

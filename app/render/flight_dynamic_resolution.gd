@@ -12,7 +12,11 @@ const SUPPORT_METHOD := &"viewport_supports_completed_gpu_frame"
 const SAMPLE_TOGGLE_METHOD := &"viewport_set_completed_gpu_sampling"
 const STATUS_META := &"openrc_flight_dynamic_resolution"
 
-var _policy: RefCounted
+var _pacing := Policy.Pacing.new()
+var _viewport: WeakRef
+var _status: Dictionary = {}
+var _last_valid: Dictionary = {}
+var _policy: Policy
 var _lease := 0
 var _fixed := 1.0
 var _written := -1.0
@@ -45,9 +49,11 @@ static func supports_compatibility(viewport: Viewport) -> bool:
 
 func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) -> void:
 	var fps := int(config.get("dynamic_resolution_fps", 0))
-	if flight_id == 0 or fps <= 0:
+	if not is_instance_valid(viewport) or flight_id == 0 or fps <= 0:
 		stop(viewport)
 		return
+	if _viewport != null and _viewport.get_ref() != viewport:
+		stop(viewport)
 	if not active:
 		if _lease != 0:
 			_restore(viewport)
@@ -56,8 +62,11 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 		return
 	var reconstruction: Variant = viewport.get_meta(Reconstruction.POLICY_META, null)
 	var output := Reconstruction.viewport_output_size(viewport)
-	if flight_id != _flight_id or fps != _target or output != _output or not is_same(reconstruction, _reconstruction):
+	var now := Time.get_ticks_usec()
+	var restart := flight_id != _flight_id or fps != _target or output != _output or not is_same(reconstruction, _reconstruction)
+	if _pacing.changed(viewport, now, restart) or restart:
 		stop(viewport)
+		_viewport = weakref(viewport)
 		_reconstruction = reconstruction
 		_output = output
 		_flight_id = flight_id
@@ -77,12 +86,14 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 	var sample: Dictionary = raw if raw is Dictionary else {}
 	if not sample.is_empty() and sample.get("output_size") != _output:
 		sample = {}
-	var next: int = _policy.observe(sample, Time.get_ticks_usec())
+	var previous := _policy.window
+	var next := _policy.observe(sample, Time.get_ticks_usec())
 	if _policy.retired:
 		_fail(viewport, _policy.reason)
 		return
-	if not sample.is_empty() and _policy.pending_level < 0 and sample.generation == _policy.generation \
-			and sample.generation != _confirmed_frame.get("generation", -1):
+	var confirmed: bool = not sample.is_empty() and _policy.pending_level < 0 and sample.generation == _policy.generation \
+			and sample.generation != _confirmed_frame.get("generation", -1)
+	if confirmed:
 		var input: Vector2i = sample.input_size
 		_confirmed_frame = {frame_id = sample.frame_id, generation = sample.generation, recorded_usec = sample.recorded_usec,
 			input_size = [input.x, input.y], output_size = [_output.x, _output.y]}
@@ -90,15 +101,19 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 		_written = _scales[next]
 		viewport.scaling_3d_scale = _written
 		_publish(viewport, "apply_pending", _policy.reason)
-	else:
-		_publish(viewport, "apply_pending" if _policy.pending_level >= 0 else "observing", _policy.reason)
+	elif confirmed or not is_same(previous, _policy.window):
+		_publish(viewport, "observing", _policy.reason)
 
 
-func stop(viewport: Viewport) -> void:
+func stop(_current_viewport: Viewport) -> void:
+	var viewport := _viewport.get_ref() as Viewport if _viewport != null else null
 	if _lease != 0 or _policy != null:
 		_restore(viewport)
-	if is_instance_valid(viewport) and viewport.has_meta(STATUS_META):
+	if is_instance_valid(viewport) and is_same(viewport.get_meta(STATUS_META, {}), _status):
 		viewport.remove_meta(STATUS_META)
+	_status = {}
+	_last_valid = {}
+	_viewport = null
 	_reconstruction = null
 	_flight_id = 0
 	_failed = false
@@ -109,15 +124,10 @@ func _begin(viewport: Viewport) -> bool:
 			or viewport.scaling_3d_mode != Viewport.SCALING_3D_MODE_BILINEAR:
 		_publish(viewport, "fixed", "completed_gpu_source_unavailable")
 		return false
-	if Engine.max_fps > 0 and Engine.max_fps < _target:
-		_publish(viewport, "fixed", "target_exceeds_frame_cap")
+	var reason := Policy.pacing_reason(_target, _pacing.cap, _pacing.vsync, _pacing.refresh)
+	if not reason.is_empty():
+		_publish(viewport, "fixed", reason)
 		return false
-	var window := viewport as Window
-	if window != null and DisplayServer.window_get_vsync_mode(window.get_window_id()) != DisplayServer.VSYNC_DISABLED:
-		var refresh := DisplayServer.screen_get_refresh_rate(window.current_screen)
-		if refresh > 0.0 and _target > ceili(refresh):
-			_publish(viewport, "fixed", "target_exceeds_refresh_rate")
-			return false
 	_fixed = float(_reconstruction.get("scale", 0.0))
 	if not is_equal_approx(viewport.scaling_3d_scale, _fixed):
 		_publish(viewport, "fixed_unverified", "viewport_owner_changed")
@@ -157,6 +167,7 @@ static func _minimum_scale(output: Vector2i) -> float:
 
 
 func _fail(viewport: Viewport, reason: String) -> void:
+	_last_valid = _policy.last_observation(Time.get_ticks_usec())
 	_failed = true
 	_failure_reason = reason
 	if _owns_write(viewport):
@@ -175,7 +186,10 @@ func _verify_fixed(viewport: Viewport) -> void:
 	var report: Variant = RenderingServer.call(SAMPLE_METHOD, viewport.get_viewport_rid())
 	var now := Time.get_ticks_usec()
 	var expected: Vector2i = Vector2i(Vector2(_output) * _fixed)
-	var observed: bool = report is Dictionary and int(report.get("recorded_usec", -1)) > _restore_since \
+	var recorded := int(report.get("recorded_usec", -1)) if report is Dictionary else -1
+	var observed: bool = now - _restore_since < Policy.APPLY_TIMEOUT_USEC and recorded > _restore_since \
+		and recorded <= now and now - recorded <= Policy.MAX_AGE_USEC \
+		and int(report.get("frame_id", -1)) > int(_last_valid.get("frame_id", -1)) \
 		and int(report.get("generation", -1)) > _restore_generation \
 		and report.get("input_size") == expected and report.get("output_size") == _output \
 		and is_finite(float(report.get("gpu_usec", 0.0))) and float(report.get("gpu_usec", 0.0)) > 0.0
@@ -205,9 +219,23 @@ func _restore(viewport: Viewport) -> void:
 
 
 func _publish(viewport: Viewport, state: String, reason: String) -> void:
-	var status := {state = state, reason = reason, target_fps = _target,
-		configured_scale = viewport.scaling_3d_scale}
+	var now := Time.get_ticks_usec()
+	var status := {state = state, reason = reason, source = "completed_gpu", target_fps = _target,
+		configured_scale = viewport.scaling_3d_scale, session_id = _flight_id, observed_usec = now,
+		cap = _pacing.cap, vsync = _pacing.vsync, refresh_hz = _pacing.refresh,
+		output_size = [_output.x, _output.y], timing_active = _lease != 0,
+		saved_ceiling = _reconstruction.get("scale", 0.0) if _reconstruction is Dictionary else 0.0}
+	if _policy != null:
+		_last_valid = _policy.last_observation(now)
+		if not _policy.window.is_empty() and _policy.window.generation == _policy.generation:
+			status.window = _policy.window
+	if not _last_valid.is_empty():
+		status.last_valid = _last_valid
 	if not _confirmed_frame.is_empty() and state == "observing":
 		status.completed_frame = _confirmed_frame
-	if status != viewport.get_meta(STATUS_META, {}):
-		viewport.set_meta(STATUS_META, status)
+	_status = status
+	viewport.set_meta(STATUS_META, status)
+	if state.begins_with("fixed") and reason != "flight_suspended":
+		viewport.set_meta(Policy.LAST_STATUS_META, status)
+	elif reason == "warming" and viewport.has_meta(Policy.LAST_STATUS_META):
+		viewport.remove_meta(Policy.LAST_STATUS_META)

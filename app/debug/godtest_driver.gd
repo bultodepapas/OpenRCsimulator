@@ -69,6 +69,7 @@ var frame_report: Dictionary = {}
 var cycle := 0
 var profile_prepared := false
 var dynamic_resolution_fps := 0
+var cadence_requested := false
 var last_dynamic_resolution: Dictionary = {}
 var finishing := false
 var last_flight_problem := ""
@@ -115,6 +116,7 @@ func prepare_startup() -> bool:
 	if typeof(target) not in [TYPE_INT, TYPE_FLOAT] or target not in DisplayPreferences.DYNAMIC_RESOLUTION_FPS_VALUES:
 		return false
 	dynamic_resolution_fps = int(target)
+	cadence_requested = config.get("dynamic_resolution_source") == "rendered_frame_interval"
 	output_dir = str(config.get("output_dir", "")).replace("\\", "/").simplify_path()
 	var user_dir := OS.get_user_data_dir().replace("\\", "/").simplify_path()
 	if not output_dir.is_absolute_path() or not DirAccess.dir_exists_absolute(output_dir):
@@ -218,9 +220,14 @@ func _run() -> void:
 	if not await _wait_home(): return
 	identity.effective_display = app.display_preferences.config.duplicate(true)
 	if not _check_graphics("Home"): return
-	if dynamic_resolution_fps > 0 and not FlightDynamicResolution.supports(get_tree().root):
-		_fail("requested dynamic resolution needs completed GPU frames from the patched renderer")
-		return
+	if dynamic_resolution_fps > 0:
+		var gpu := FlightDynamicResolution.supports(get_tree().root)
+		if cadence_requested and (gpu or not FlightDynamicResolution.supports_compatibility(get_tree().root)):
+			_fail("requested cadence requires an eligible Compatibility viewport without GPU completion feedback")
+			return
+		if not cadence_requested and not gpu:
+			_fail("requested dynamic resolution needs completed GPU frames from the patched renderer")
+			return
 	_event("home_ready", {})
 	await get_tree().process_frame
 	if not running: return
@@ -1365,6 +1372,8 @@ func _begin(name_value: String) -> void:
 		if dynamic_resolution_fps > 0:
 			phase.dynamic_resolution = []
 			last_dynamic_resolution = {}
+			if cadence_requested and _same_bound_session():
+				phase.dynamic_resolution_session_id = bound_session.get_instance_id()
 	_event("phase_start", {name = name_value, id = phase.id, requested = phase.requested})
 	_progress("running")
 
@@ -1385,12 +1394,25 @@ func _observe_dynamic_resolution(now: int) -> void:
 		return
 	last_dynamic_resolution = status
 	var observation := {phase_id = phase.id, observed_usec = now, status = status}
+	if cadence_requested:
+		observation.flight_3d_scaling = _flight_3d_scaling()
 	phase.dynamic_resolution.append(observation)
 	_event("dynamic_resolution", observation)
 
 
 func _closing_dynamic_frame() -> Dictionary:
 	var viewport := get_tree().root
+	if cadence_requested:
+		if not _same_bound_session() or bound_session.get_instance_id() != phase.get("dynamic_resolution_session_id"):
+			return {}
+		var controller: RefCounted = app._flight_dynamic_resolution
+		if controller == null or not controller.has_method("last_draw_receipt"):
+			return {}
+		# Status changes only at decision boundaries. Sample the controller once at phase end.
+		var receipt: Dictionary = controller.last_draw_receipt()
+		receipt.engine_draw_count = Engine.get_frames_drawn()
+		receipt.flight_3d_scaling = _flight_3d_scaling()
+		return receipt
 	var status: Dictionary = viewport.get_meta(FlightDynamicResolution.STATUS_META, {})
 	var confirmed: Dictionary = status.get("completed_frame", {})
 	if status.get("state") != "observing" or confirmed.is_empty():

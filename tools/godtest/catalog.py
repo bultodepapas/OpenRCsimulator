@@ -72,6 +72,7 @@ WINDOWED_RESOLUTIONS = {(1920, 1080), (1920, 1200), (2560, 1440), (2560, 1600), 
                         (3840, 2160), (1280, 720), (1280, 800), (1600, 900)}
 RENDER_SCALES = (100, 85, 75, 67, 50)
 DYNAMIC_RESOLUTION_TARGETS = (0, 30, 60, 90, 120)
+DYNAMIC_RESOLUTION_SOURCES = ("completed_gpu", "rendered_frame_interval")
 NUMBERS = {"seed": (0, 2147483647, True), "timeout_s": (10, 3600, False), "phase_timeout_s": (1, 3600, False), "cycles": (1, 50, True), "sample_s": (1, 1800, False), "pause_s": (5, 60, False)}
 
 
@@ -94,7 +95,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
         raise ValueError("manifest must be an object")
     allowed = set(BASE) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
                            "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
-                           "dynamic_resolution_fps"}
+                           "dynamic_resolution_fps", "dynamic_resolution_source"}
     if value.get("views") == "club":
         allowed.add("views")
     if resolved:
@@ -136,10 +137,18 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     target = value.get("dynamic_resolution_fps", 0)
     if type(target) is not int or target not in DYNAMIC_RESOLUTION_TARGETS:
         raise ValueError("dynamic_resolution_fps must be Off or an admitted frame target")
-    if target and (value["headless"] or value.get("render_scale", 100) <= 75
-                   or value.get("rendering_method") == "gl_compatibility"
-                   or value.get("rendering_driver") in {"opengl3", "d3d12"}
-                   or 0 < value.get("max_fps", 0) < target):
+    if "dynamic_resolution_source" in value and ("dynamic_resolution_fps" not in value
+                                                 or value["dynamic_resolution_source"] not in DYNAMIC_RESOLUTION_SOURCES):
+        raise ValueError("dynamic resolution source requires an explicit target and a supported source")
+    if value.get("dynamic_resolution_source") == "rendered_frame_interval":
+        if (value["headless"] or value.get("rendering_method") != "gl_compatibility"
+                or value.get("rendering_driver") != "opengl3" or 0 < value.get("max_fps", 0) < target
+                or (target and value.get("render_scale", 100) <= 67)):
+            raise ValueError("cadence dynamic resolution requires rendered Compatibility/OpenGL, a ceiling above 67% and a compatible frame cap")
+    elif target and (value["headless"] or value.get("render_scale", 100) <= 75
+                     or value.get("rendering_method") == "gl_compatibility"
+                     or value.get("rendering_driver") in {"opengl3", "d3d12"}
+                     or 0 < value.get("max_fps", 0) < target):
         raise ValueError("dynamic resolution requires a rendered Vulkan/Metal workload, a ceiling above 75%, and a compatible frame cap")
     if target and value.get("graphics") == "automatic" and "render_scale" not in value:
         raise ValueError("dynamic resolution with automatic graphics requires an explicit render_scale ceiling")

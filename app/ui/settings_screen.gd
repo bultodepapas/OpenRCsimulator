@@ -1865,23 +1865,55 @@ func _sync_dynamic_resolution_controls(viewport: Viewport, policy: Dictionary) -
 		reason = tr("Dynamic resolution requires Native reconstruction.")
 	elif int(_draft.render_scale) <= floor_percent:
 		reason = tr("Choose a 3D render scale above %d%% to allow dynamic resolution.") % floor_percent
-	var available := reason.is_empty()
-	_dynamic_resolution_picker.disabled = not available and int(_draft.dynamic_resolution_fps) == 0
-	_dynamic_resolution_picker.tooltip_text = tr("Experimental. Adjusts the 3D render scale during flight to meet a frame rate target.") \
-		if available else reason
-	if available and int(_draft.dynamic_resolution_fps) > 0:
-		var status: Dictionary = viewport.get_meta(FlightDynamicResolution.STATUS_META, {})
-		if status.get("state") in ["fixed", "fixed_requested", "fixed_unverified"] \
-				and status.get("target_fps") == _draft.dynamic_resolution_fps \
-				and status.get("reason") != "flight_suspended":
-			_dynamic_resolution_picker.tooltip_text = tr("The last flight used fixed resolution because the dynamic target could not be verified.")
+	var window := viewport as Window
+	var refresh := DisplayServer.screen_get_refresh_rate(window.current_screen) if window != null else -1.0
+	_update_resolution_targets(viewport, reason, compatibility, refresh)
+
+
+func _update_resolution_targets(viewport: Viewport, reason: String, compatibility: bool, refresh: float) -> void:
+	var selected := int(_draft.dynamic_resolution_fps)
+	var source := "rendered_frame_interval" if compatibility else "completed_gpu"
+	var method := tr("Draw intervals") if compatibility else tr("Completed GPU frames")
+	var hint := tr("%s. Flight target %s. Maximum 3D scale %d%%.") % [
+		method, _choice_caption("dynamic_resolution_fps", selected), int(_draft.render_scale)]
+	var any_target := false
 	for index: int in _dynamic_resolution_picker.item_count:
 		var target := int(_dynamic_resolution_picker.get_item_metadata(index))
-		var unavailable := target > 0 and not available
+		var blocker := reason
+		if target > 0 and blocker.is_empty():
+			var limit := FlightDynamicResolution.Policy.pacing_reason(target, int(_draft.max_fps),
+				_draft.vsync_mode == "enabled", refresh)
+			if limit == "target_exceeds_frame_cap":
+				blocker = tr("Raise the frame limit above %d FPS or choose a lower target.") % int(_draft.max_fps)
+			elif limit == "target_exceeds_refresh_rate":
+				blocker = tr("This target exceeds the display refresh rate with VSync on.")
+		var unavailable := target > 0 and not blocker.is_empty()
+		any_target = any_target or (target > 0 and not unavailable)
 		var caption := _choice_caption("dynamic_resolution_fps", target)
 		_dynamic_resolution_picker.set_item_disabled(index, unavailable)
 		_dynamic_resolution_picker.set_item_text(index, caption + (" — " + tr("Unavailable") if unavailable else ""))
-		_dynamic_resolution_picker.set_item_tooltip(index, reason if unavailable else "")
+		_dynamic_resolution_picker.set_item_tooltip(index, blocker if unavailable else "")
+		if selected == target and not blocker.is_empty():
+			hint = blocker
+	_dynamic_resolution_picker.disabled = not any_target and selected == 0
+	if selected > 0 and reason.is_empty() and is_instance_valid(viewport):
+		var result: Dictionary = viewport.get_meta(FlightDynamicResolution.Policy.LAST_STATUS_META, {})
+		if result.get("target_fps") == selected and result.get("source") == source \
+				and is_equal_approx(float(result.get("saved_ceiling", -1)), _draft.render_scale * 0.01):
+			hint += "\n" + _resolution_result_text(str(result.get("reason", "")))
+	_dynamic_resolution_picker.tooltip_text = hint
+
+
+func _resolution_result_text(reason: String) -> String:
+	match reason:
+		"no_measured_gain": return tr("The last reduction did not improve pacing. The previous scale was restored.")
+		"trial_timeout": return tr("The last trial timed out without enough draws. The previous scale was restored.")
+		"no_legal_scale_range": return tr("The last output size left no distinct lower resolution.")
+		"target_exceeds_frame_cap": return tr("The last flight was limited by the frame cap.")
+		"target_exceeds_refresh_rate": return tr("VSync limited the last flight to the display refresh rate.")
+		"viewport_owner_changed": return tr("Another graphics setting took control of the 3D scale.")
+		"apply_timeout", "apply_unverified": return tr("The renderer did not confirm the requested resolution in time.")
+		_: return tr("The last flight lacked reliable GPU timing. Dynamic resolution stopped.")
 
 
 func _sync_reflex_controls() -> void:

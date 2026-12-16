@@ -14,6 +14,60 @@ from test_godtest import artifacts, replace_stream
 
 
 class RenderingEvidenceTests(unittest.TestCase):
+    def test_cadence_requires_matching_session_scale_and_draw_progress(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "run"
+            frames = artifacts(path)
+            renderer = dict(rendering_method="gl_compatibility", rendering_driver="opengl3")
+            for name in ("manifest.requested.json", "manifest.resolved.json"):
+                manifest = json.loads((path / name).read_text())
+                manifest.update(**renderer, dynamic_resolution_source="rendered_frame_interval",
+                                dynamic_resolution_fps=30, render_scale=75, phases=["recover"])
+                write_json(path / name, manifest)
+            execution = json.loads((path / "execution.json").read_text())
+            execution["rendering_requested"] = renderer
+            write_json(path / "execution.json", execution)
+            runtime = json.loads((path / "runtime.json").read_text())
+            runtime["identity"]["diagnostics"].update(renderer)
+            runtime["identity"]["effective_display"] = dict(dynamic_resolution_fps=30, render_scale=75)
+            phase = runtime["phases"][0]
+            phase.update(name="recover", id="0-0-recover", start_drawn=0, dynamic_resolution_session_id=7)
+            scale = dict(scale=0.75, bilinear=True)
+            status = dict(target_fps=30, configured_scale=0.75, saved_ceiling=0.75, session_id=7,
+                          state="observing", source="rendered_frame_interval", reason="holding",
+                          draw_count=1, observed_usec=1015000, output_size=[1920, 1080])
+            first = dict(phase_id=phase["id"], observed_usec=1016000, status=status, flight_3d_scaling=scale)
+            end = dict(draw_count=2, engine_draw_count=2, observed_usec=1032900, flight_3d_scaling=scale)
+            phase.update(dynamic_resolution=[first], dynamic_resolution_end=end)
+
+            def check(valid):
+                write_json(path / "runtime.json", runtime)
+                result = report(path, write=False)
+                self.assertEqual(result["data"] == "valid", valid, result["issues"])
+
+            check(True)  # A stable ceiling needs no transitions or synthetic GPU receipts.
+            for changes in (dict(session_id=8), dict(source="completed_gpu"), dict(state="fixed"),
+                            dict(configured_scale=0.67), dict(output_size=[1280, 720]), dict(completed_frame={}),
+                            dict(reason="insufficient_coverage"), dict(reason="trial_timeout")):
+                with self.subTest(changes=changes):
+                    phase["dynamic_resolution"] = [dict(first, status=dict(status, **changes))]
+                    check(False)
+            phase["dynamic_resolution"] = [first]
+            for changes in (dict(draw_count=0), dict(observed_usec=900000), dict(engine_draw_count=5),
+                            dict(flight_3d_scaling=dict(scale=0.67, bilinear=True))):
+                with self.subTest(changes=changes):
+                    phase["dynamic_resolution_end"] = dict(end, **changes)
+                    check(False)
+            for lower, valid in ((0.67, True), (0.50, False)):
+                scaled = dict(scale=lower, bilinear=True)
+                move = dict(status, draw_count=2, observed_usec=1032910, configured_scale=lower, reason="testing_lower_scale")
+                phase["dynamic_resolution"] = [first, dict(first, observed_usec=1033000, status=move, flight_3d_scaling=scaled)]
+                phase["dynamic_resolution_end"] = dict(end, flight_3d_scaling=scaled)
+                check(valid)
+            phase.update(dynamic_resolution=[first], dynamic_resolution_end=end)
+            replace_stream(path, frames, [16000], [0])  # No complete draw interval inside the phase.
+            check(False)
+
     def test_dynamic_resolution_uses_a_pixel_safe_floor_on_retina(self):
         output = [3456, 2234]
         scale = 1676.5 / 2234
@@ -48,6 +102,7 @@ class RenderingEvidenceTests(unittest.TestCase):
             phase["dynamic_resolution_end"] = dict(frame, frame_id=6, recorded_usec=99)
             for status, eligible in (
                 ({"state": "observing", "completed_frame": frame}, True),
+                ({"state": "observing", "source": "rendered_frame_interval", "completed_frame": frame}, False),
                 ({"state": "observing"}, False),
                 ({"state": "observing", "completed_frame": dict(frame, input_size=[1632, 918])}, False),
                 ({"state": "fixed", "reason": "gpu_feedback_expired"}, False),

@@ -79,9 +79,106 @@ func _run() -> void:
 	_frames(250, 42_000)
 	_check("a saved scale at the floor stays fixed", _at(0.67) and _reason() == "no_legal_scale_range")
 	_controller.stop(_view)
+	_test_recovery()
+	_test_coverage()
+	_test_pacing()
 	_view.queue_free()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
+
+
+func _lower() -> void:
+	_start(0.75)
+	_frames(180, 40_000)
+	_frames(140, 32_000)
+	_check("fixture kept a lower trial", _at(0.67) and _reason() == "trial_kept")
+
+
+func _test_recovery() -> void:
+	for tail: int in [120_000, 200_000]:
+		for late in [14, 15, 16]:
+			_lower()
+			var changed := false
+			for i in 600:
+				_frames(1, tail if (i * late) % 60 < late else 20_000)
+				changed = changed or not _at(0.67)
+			_check("no false recovery at %d us with %d late frames" % [tail, late], not changed)
+			var window: Dictionary = _view.get_meta(Controller.STATUS_META).get("window", {})
+			_check("unfiltered evidence retains stalls", window.get("excess_ratio", 0.0) > 0.35
+				and window.get("draw_fps", 60) < 25 and (window.get("discarded", 0) > 0) == (tail == 200_000))
+			_frames(750, 20_000)
+			_check("clean headroom still recovers", _at(0.75))
+			_controller.stop(_view)
+	_lower()
+	_frames(430, 20_000)
+	_check("recovery trial in progress", _at(0.75) and _reason() == "testing_higher_scale")
+	for i in 160:
+		_frames(1, 120_000 if i % 4 == 3 else 20_000)
+	_check("a misleading p75 cannot keep a recovery trial", _at(0.67))
+	_controller.stop(_view)
+	_lower()
+	_frames(350, 20_000)
+	_frames(1, 20_000, 2)
+	_frames(230, 20_000)
+	_check("a draw gap clears partial fast evidence", _at(0.67))
+	_controller.stop(_view)
+
+
+func _test_coverage() -> void:
+	_start(0.75)
+	_frames(300, 200_000)
+	_check("sustained discarded draws report insufficient coverage without descending",
+		_at(0.75) and _reason() == "insufficient_coverage")
+	_controller.stop(_view)
+	_start(0.75)
+	_frames(180, 40_000)
+	_frames(70, 200_000, 0)
+	_check("an unverified lower trial times out even without draws", _at(0.75) and _reason() == "trial_timeout")
+	_controller.stop(_view)
+	_lower()
+	_frames(430, 20_000)
+	_check("recovery trial in progress", _at(0.75) and _reason() == "testing_higher_scale")
+	_frames(70, 200_000)
+	_check("a recovery trial with no usable evidence rolls back", _at(0.67))
+	_controller.stop(_view)
+	_start(0.75)
+	_frames(110, 40_000)
+	_frames(1, 9_000_000)
+	_frames(60, 40_000)
+	_check("a long interruption invalidates earlier slow evidence", _at(0.75))
+	_controller.stop(_view)
+
+
+func _test_pacing() -> void:
+	var cap := Engine.max_fps
+	_lower()
+	Engine.max_fps = 20
+	_frames(1, 40_000)
+	_check("a lower frame cap immediately restores and blocks", _at(0.75) and _reason() == "target_exceeds_frame_cap")
+	Engine.max_fps = 30
+	_frames(1, 33_333)
+	_check("raising the cap starts fresh evidence", _reason() == "warming")
+	_frames(180, 40_000)
+	_frames(800, 33_333)
+	_check("a cap alone cannot authorize an unmeasured recovery", _at(0.67))
+	_controller.stop(_view)
+	for fps: int in [30, 60]:
+		Engine.max_fps = fps
+		_start(0.75)
+		_config.dynamic_resolution_fps = fps
+		var period := roundi(1_000_000.0 / fps)
+		_frames(5 * fps, period)
+		for i in 8 * fps:
+			_frames(1, roundi(period * 1.25))
+			if _at(0.67):
+				break
+		_check("previously affordable %d FPS scale steps down under pressure" % fps, _at(0.67))
+		_frames(5 * fps, period)
+		_check("measured gain settles before capped recovery", _at(0.67) and _reason() == "trial_kept")
+		_frames(18 * fps, period)
+		_check("%d FPS cap allows one verified recovery at target" % fps, _at(0.75))
+		_controller.stop(_view)
+	Engine.max_fps = cap
 
 
 func _start(scale: float) -> void:

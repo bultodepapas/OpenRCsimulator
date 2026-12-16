@@ -28,10 +28,69 @@ REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_byte
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 
 
+def _cadence_problem(phase: dict, manifest: dict, trace: list) -> str:
+    """Validate configured scale and active cadence. validate_rendering independently checks raw draws."""
+    session = phase.get("dynamic_resolution_session_id")
+    start, end, start_draw = phase.get("start_usec"), phase.get("end_usec"), phase.get("start_drawn")
+    if (any(type(n) is not int or n < 0 for n in (session, start, end, start_draw))
+            or not session or end <= start or phase.get("rendered") is not True):
+        return "missing cadence session or rendered phase bounds"
+    target = manifest["dynamic_resolution_fps"]
+    ceiling = manifest.get("render_scale", 100) / 100
+    levels = [scale for scale in (0.67, 0.75, 0.85, 1.0) if scale <= ceiling]
+
+    def matches(receipt, scale):
+        return (isinstance(receipt, dict) and receipt.get("bilinear") is True
+                and type(receipt.get("scale")) in (int, float)
+                and math.isclose(receipt["scale"], scale, abs_tol=1e-6))
+
+    when, last_event, last_draw, scale = start, -1, -1, None
+    for row in trace:
+        if not isinstance(row, dict) or row.get("phase_id") != phase.get("id"):
+            return "cadence observation belongs to another phase"
+        at, state = row.get("observed_usec"), row.get("status")
+        if (type(at) is not int or not when <= at <= end or not isinstance(state, dict)
+                or state.get("target_fps") != target):
+            return "invalid cadence observation time or target"
+        when = at
+        if scale is None and at - start > 100_000:
+            return "cadence activation did not cover the start of the phase"
+        if scale is None and state.get("state") == "awaiting_controller" and "completed_frame" not in state:
+            continue
+        if (state.get("state") != "observing" or state.get("source") != "rendered_frame_interval"
+                or type(state.get("session_id")) is not int or state["session_id"] != session
+                or state.get("output_size") != manifest["resolution"] or "completed_frame" in state
+                or not state.get("reason") or state["reason"] in ("insufficient_coverage", "trial_timeout")):
+            return f"inactive or mismatched cadence controller ({state.get('reason', 'unknown')})"
+        event, drawn = state.get("observed_usec"), state.get("draw_count")
+        if (type(event) is not int or type(drawn) is not int or not last_event < event <= at
+                or drawn < max(last_draw, 0) or (scale is not None and event < start)):
+            return "invalid cadence decision sequence"
+        last_event, last_draw = event, drawn
+        scale, saved = state.get("configured_scale"), state.get("saved_ceiling")
+        if (type(saved) not in (int, float) or not math.isclose(saved, ceiling, abs_tol=1e-6)
+                or type(scale) not in (int, float) or not any(math.isclose(scale, s, abs_tol=1e-6) for s in levels)
+                or not matches(row.get("flight_3d_scaling"), scale)):
+            return "cadence scale differs from the allowed ladder or viewport"
+    closing = phase.get("dynamic_resolution_end")
+    if scale is None or not isinstance(closing, dict) or not matches(closing.get("flight_3d_scaling"), scale):
+        return "missing active cadence or mismatched closing scale"
+    drawn, current, observed = (closing.get(key) for key in ("draw_count", "engine_draw_count", "observed_usec"))
+    # The driver can run one draw before the controller. Use the cadence interval cutoff for freshness.
+    if (any(type(n) is not int for n in (drawn, current, observed)) or drawn <= start_draw
+            or drawn < last_draw or current - drawn not in (0, 1)
+            or not start <= observed <= end or end - observed > max(100_000, 4_000_000 / target)
+            or (drawn > last_draw and observed < last_event)):
+        return "stale cadence or no draw progress at phase end"
+    return ""
+
+
 def _dynamic_resolution_problem(phase: dict, manifest: dict) -> str:
     trace = phase.get("dynamic_resolution")
     if not isinstance(trace, list) or not trace:
         return "missing controller observations"
+    if manifest.get("dynamic_resolution_source") == "rendered_frame_interval":
+        return _cadence_problem(phase, manifest, trace)
     target = manifest["dynamic_resolution_fps"]
     output = manifest["resolution"]
     ceiling = manifest.get("render_scale", 100) / 100
@@ -61,6 +120,8 @@ def _dynamic_resolution_problem(phase: dict, manifest: dict) -> str:
             return "controller target differs from the manifest"
         if state.get("state") == "awaiting_controller" and not controller_seen and "completed_frame" not in state:
             continue
+        if state.get("source", "completed_gpu") != "completed_gpu":
+            return "controller source differs from the requested completed GPU feedback"
         if state.get("state") not in ("observing", "apply_pending"):
             return f"controller inactive ({state.get('reason', state.get('state', 'unknown'))})"
         if not controller_seen and at - phase["start_usec"] > 100_000:
