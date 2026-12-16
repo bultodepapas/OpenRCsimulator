@@ -41,7 +41,7 @@ python3 -B "$src/verify_live.py" "$work/stream" "$work/reference.bin"
 | `pause`, `resume`, `save` | Hold, release or retain a local checkpoint. No pose publication. |
 | `restore` | Restore that checkpoint on a new paused branch in the current run. |
 | `reset` | Start another run and keep the compatible save. |
-| `redraw` | In a paused intact or retained wreck view, request another submission of the current endpoint. The physical operation and tick stay fixed. |
+| `redraw [wide\|high\|wide-high]` | Request one [paused view](#paused-view-requests) of the current intact or retained wreck endpoint. The physical operation and tick stay fixed. |
 
 Each receipt carries request ID, acceptance, run, branch and operation for this one installation. A valid next ID with an operation consumes the request even on refusal. Duplicates and gaps leave the sequence unchanged. Refusals include a reason. Publications append `pose`, tick and 57 binary64 values in round-trip decimal form. Their order is trimmed inputs (4), previous and current rigid bodies (13 each), auxiliary state (14), wheel rates (3), loads (6), then right aileron, left aileron, elevator and rudder in degrees.
 
@@ -174,7 +174,13 @@ done
 
 Expect one initialization, three accepted controls and six invalid commands in both modes. The original live comparison at `e7c562aec` lost five of the nine command outcomes despite a valid incident footer. No request in this check advances the accepted operation.
 
+### Paused view requests
+
 A paused `redraw` sends an STIKR1 reference to the last accepted pose, except after a [visual release update](#classified-impact-packet). It carries its own request ID and the unchanged run, branch, operation and tick. A pending unsent pose takes precedence over a redraw. A running flight, fault, withdrawn impact or unsent record makes the request unavailable. The [runway check](verify_runway.py) compared the resumed state, instantaneous blades and wheel phases after two redraws at tick 4,707 with uninterrupted flight.
+
+Use `redraw wide`, `redraw high` or `redraw wide-high` for a [single view change](../../../native/README.md#paused-camera-and-sun). For an intact pose or impact at frame zero, `STIKR2 input run branch operation tick edit` carries `w`, `h` or `b` respectively. At positive wreck age the producer instead appends `:w`, `:h` or `:b` to the action of a complete STIKV packet. For example, `r42:b` requests both changes at restored frame 42. Its action is at most six characters, shorter than `restore`. The contact tag still covers the underlying physical endpoint. Replay checks the exact view request and publication bytes separately.
+
+The edit belongs to this request only. Plain `redraw`, resume and restore use the viewer defaults. An undelivered edit cannot affect a later frame. A successful command can still be superseded before display. Match viewer receipts to the input ID to establish delivery.
 
 Windows byte pipes may accept only a prefix. The writer retains one unfinished record and completes it before a strike, a replacement pose or a reset. A zero-byte write can still drop an untouched telemetry record. Exercise the short-write transitions on either platform with a C++20 compiler.
 

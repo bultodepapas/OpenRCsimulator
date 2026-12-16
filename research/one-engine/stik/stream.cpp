@@ -1,4 +1,5 @@
 #include "airborne.hpp"
+#include "stik_view.hpp"
 #include "incidents.hpp"
 #include "contact.hpp"
 #include <memory>
@@ -19,6 +20,7 @@
 
 namespace {
 using stik::Transfer;
+using shadows::stik::ViewEdit;
 template<class T>
 bool number(std::istream &row, T &out) {
 	std::string token;
@@ -83,9 +85,11 @@ struct Stream {
 			!owner.is_paused();
 	}
 
-	void send_visual(uint64_t id) {
+	void send_visual(uint64_t id, ViewEdit edit = ViewEdit::Default) {
+		std::string suffix;
+		if (edit!=ViewEdit::Default) suffix = std::string(":")+char(edit);
 		send(aftermath.header+std::to_string(id)+aftermath.key+
-			std::to_string(aftermath.clock.frame)+aftermath.endpoint);
+			std::to_string(aftermath.clock.frame)+suffix+aftermath.endpoint);
 	}
 
 	bool visual_slot() {
@@ -333,7 +337,17 @@ struct Stream {
 		bool publish = false;
 		const char *reason = "invalid";
 		const bool valid = number(row,id) && id==sequence+1 && id>0 && row>>kind;
-		if (recorded_pending && (!replay || !valid || kind!="redraw" || !end(row))) return false;
+		ViewEdit edit = ViewEdit::Default;
+		bool redraw = valid && kind=="redraw" && view;
+		if (redraw && !end(row)) {
+			std::string option;
+			redraw = false;
+			if ((row >> option) && end(row)) {
+				for (auto choice : {ViewEdit::Wide,ViewEdit::High,ViewEdit::WideHigh})
+					if (option==name(choice)) { edit = choice; redraw = true; }
+			}
+		}
+		if (recorded_pending && (!replay || !redraw)) return false;
 		bool pending = false;
 		if (valid) {
 #if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
@@ -353,17 +367,19 @@ struct Stream {
 					fly(id, axes, 0, &line);
 					return true;
 				}
-			} else if (kind == "redraw" && view && end(row)) {
+			} else if (redraw) {
 				// An incomplete handoff must never be replaced by a reference
 				// to the very pose the reader has yet to receive.
 				pending = recorded_pending || !partial.empty() || !deferred.empty() || !pending_strike.empty();
 				if (owner.can_redraw(policy!=Transfer::withdraw) && !pending && telemetry_ok) {
 					std::ostringstream display;
-					display << "STIKR1 " << id << ' ' << run << ' ' << branch << ' '
-						<< operation << ' ' << owner.snapshot().tick << '\n';
+					display << (edit==ViewEdit::Default ? "STIKR1 " : "STIKR2 ") << id << ' ' << run
+						<< ' ' << branch << ' ' << operation << ' ' << owner.snapshot().tick;
+					if (edit!=ViewEdit::Default) display << ' ' << char(edit);
+					display << '\n';
 					if (incidents) incidents->outcome(id,&line,"command","redraw");
 					// A replay consumer may have missed the last visual update.
-					if (aftermath.clock.frame) send_visual(id);
+					if (aftermath.clock.frame) send_visual(id,edit);
 					else send(display.str());
 					return true;
 				}

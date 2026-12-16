@@ -1,5 +1,6 @@
 #pragma once
 #include "stik_fixture.hpp"
+#include "stik_view.hpp"
 #include "stik_impact.hpp"
 #include "stik_wreck.hpp"
 #include <functional>
@@ -51,6 +52,7 @@ class FlightInput {
         double aircraft{}, mast{};
     } sites;
     std::uint64_t strike = 0;
+    ViewEdit edit{};
     bool redraw = false, continuous = false, rebind = false;
     std::uint64_t request{}, run{}, branch{}, operation{}, tick{};
     enum class Record { end, replaced, pose };
@@ -62,6 +64,7 @@ public:
           motion(moveWreck), ground(support) {}
     // If supplied, buffered() may only inspect bytes already in this stream.
     bool next(std::istream& input, Fixture& model, std::ostream& notices, const Buffered& buffered = {});
+    ViewEdit viewEdit() const { return edit; }
     bool reusesPose() const { return redraw; }
     bool rebuildMesh() const { return rebind && !redraw; }
     bool withdrawn() const { return held && !wreck; }

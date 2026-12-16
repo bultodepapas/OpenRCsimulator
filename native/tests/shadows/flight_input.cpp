@@ -524,6 +524,33 @@ void completions(const char* path, bool delayed) {
     require(!pipe.next(model));
 }
 
+void viewEdits(const char* path) {
+    FlightPipe pipe(path,false,false,true);
+    Fixture model;
+    std::vector<Vertex> vertices;
+    // Standard, wide twice, high twice, wide-high, standard twice,
+    // high, restored standard, held standard. Do not acknowledge the
+    // first high view. Its delayed result cannot validate the second.
+    constexpr std::array widths{4.8f,6.f,6.f,4.8f,4.8f,6.f,4.8f,4.8f,4.8f,4.8f,4.8f};
+    for (unsigned stamp=1; stamp<=widths.size(); ++stamp) {
+        require(pipe.next(model));
+        if (stamp==1) vertices = model.frames.front();
+        const bool high = stamp==4 || stamp==5 || stamp==6 || stamp==9;
+        const bool reuse = stamp==3 || stamp==8 || stamp==11;
+        require(model.frames.front()==vertices && pipe.retainsDepth()==reuse &&
+                pipe.reusesPose()==(stamp!=1 && stamp!=10) && model.camera.width==widths[stamp-1] &&
+                model.camera.lightX==(high ? .5f : .70710678f) &&
+                model.camera.lightY==(high ? .8660254f : .70710678f));
+        if (stamp==4) continue;
+        if (stamp==5) {
+            std::ostringstream ignored;
+            require(!pipe.rendered(ignored,4,5,5,6,false,0) && ignored.str().empty() && !pipe.retainsDepth());
+        }
+        require(pipe.rendered(std::cout,stamp,5,reuse ? 0 : 5,6,false,0));
+    }
+    require(!pipe.next(model));
+}
+
 void resumePose(const char* path) {
     FlightInput feed(path);
     Fixture model;
@@ -618,6 +645,10 @@ int main(int argc, char** argv) try {
         completions(argv[1],mode=="--delayed");
         return 0;
     }
+    if (mode=="--view-edits") {
+        viewEdits(argv[1]);
+        return 0;
+    }
     if (mode=="--resume-pose") {
         resumePose(argv[1]);
         return 0;
@@ -643,6 +674,9 @@ int main(int argc, char** argv) try {
     const auto start = "STIKA1 0 1 1 1 0 initialize" + identity;
     reject(feed, model, "STIKA1 1 1 1 2 1 step" + identity);
     require(deliver(feed, model, start));
+    for (auto invalid : {"STIKR2 1 1 1 1 0\n","STIKR2 1 1 1 1 0 x\n","STIKR2 1 1 1 1 0 wh\n",
+                         "STIKR2 1 1 1 1 0 w h\n","STIKR2 1 1 1 2 0 h\n","STIKR2 1 1 2 1 0 b\n"})
+        reject(feed,model,invalid);
     const auto neutral = model.frames.front();
     FlightInput cross(argv[1],true);
     Fixture rotated;
