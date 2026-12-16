@@ -204,6 +204,15 @@ static func prepare_road(course: Dictionary) -> Callable:
 	var wall_bounds := Track.wall_query_bounds(track)
 	if wall_bounds.is_empty():
 		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
+	var scenery: Variant = frozen.get("scenery_walls", [])
+	var bins: Variant = frozen.get("scenery_bins", {})
+	if typeof(scenery) != TYPE_ARRAY or typeof(bins) != TYPE_DICTIONARY:
+		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
+	# Even if all authored walls overlap, these many scenery boxes still fit.
+	var room: int = VehicleDynamics.MAX_WALL_CONTACT_BOXES - track.get("walls", []).size()
+	var crowded: Variant = SceneryWalls.crowded_bins(scenery, bins, room)
+	if crowded == null:
+		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
 	var lake: Variant = frozen.get("lake", {})
 	if typeof(rects) == TYPE_PACKED_FLOAT64_ARRAY and typeof(lake) == TYPE_DICTIONARY:
 		geometry = VehicleDynamics.prepare_airfield_geometry(rects, track, lake)
@@ -219,7 +228,7 @@ static func prepare_road(course: Dictionary) -> Callable:
 		var row_count: int = rows.size()
 		var track_mu := float(track.get("mu", 0.0))
 		var track_rolling := float(track.get("rolling", 0.0))
-		return func(north: float, east: float) -> Dictionary:
+		var scalar := func(north: float, east: float) -> Dictionary:
 			var with_lake: bool = not _outside_wet_bounds(wet, north, east) \
 				or (not lake.is_empty() and not _outside_lake_bank(lake, north, east))
 			if not with_lake or can_sample_lake:
@@ -231,6 +240,16 @@ static func prepare_road(course: Dictionary) -> Callable:
 					return _road_result(frozen, north, east, track, int(channels[7]), channels[0], channels.slice(1, 4),
 						channels[4], channels[5], channels[6], sampled[1], environment, wall_bounds)
 			return _sample(frozen, north, east, VehicleDynamics.sample_airfield_geometry(geometry, north, east))
+		if not geometry.has_method("sample_dry_batch") or (not lake.is_empty() and not can_sample_lake):
+			return scalar
+		for row in rows:
+			if typeof(row) != TYPE_DICTIONARY: return scalar
+		var contacts := func(xy: PackedFloat64Array) -> Variant:
+			# Only the scalar route may publish scenery overflow diagnostics.
+			if not crowded.is_empty() and SceneryWalls.batch_may_omit(crowded, xy):
+				return PackedFloat64Array()
+			return geometry.call(&"sample_dry_batch", xy, DRY_PAVEMENT_MU, track_mu, track_rolling, wet)
+		return VehicleDynamics.ContactRoad.create(scalar, contacts)
 	return func(north: float, east: float) -> Dictionary:
 		return _sample(frozen, north, east, VehicleDynamics.sample_airfield_geometry(geometry, north, east))
 

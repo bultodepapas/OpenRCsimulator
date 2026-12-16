@@ -73,14 +73,14 @@ var redraw_count := 0
 ## would cast a visibly frozen streak while the rendered prop rotates.
 ## SA-03: unless `min_height` crops it (static scenery), meshes under an articulated node are returned as `parts`
 ## in that node's frame; `mesh` holds the rest. `bounds` and `triangles` always cover the whole bind-time model.
-static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Callable()) -> Dictionary:
+static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Callable(), keep_vertices := false) -> Dictionary:
 	var aircraft := min_height == -INF
 	var entries := mesh_entries(model, aircraft)
 	var faces: Array[PackedVector3Array] = []
 	for entry: Dictionary in entries:
 		var instance := entry.instance as MeshInstance3D
 		faces.append(casting_faces(instance) if aircraft else instance.mesh.get_faces())
-	return assemble(model, entries, faces, min_height, caster_lookup)
+	return assemble(model, entries, faces, min_height, caster_lookup, keep_vertices)
 
 
 ## SA-05: whether a mesh surface casts a native directional shadow, so the aircraft mask keeps the same caster set.
@@ -300,8 +300,10 @@ static func articulated(node: Node3D) -> bool:
 
 
 ## Merge entry faces (in each mesh's own frame) into the static mesh and articulated parts.
+## `keep_vertices` (UI-39-S6) also returns the CPU triangle arrays the meshes were built from, as
+## `vertices` on the shape and on each part, so Home can store them without reading meshes back.
 static func assemble(model: Node3D, entries: Array[Dictionary], faces: Array[PackedVector3Array],
-		min_height: float = -INF, caster_lookup := Callable()) -> Dictionary:
+		min_height: float = -INF, caster_lookup := Callable(), keep_vertices := false) -> Dictionary:
 	var vertices := PackedVector3Array()
 	var total := 0
 	var part_vertices: Dictionary = {} # Node3D -> PackedVector3Array in the part frame
@@ -357,7 +359,11 @@ static func assemble(model: Node3D, entries: Array[Dictionary], faces: Array[Pac
 				cooked_carriers += 1
 			parts.append({path = model.get_path_to(part), mesh = part_mesh, bounds = _mesh_box(part_mesh, local),
 				rest = part_rest[part], triangles = indices / 3})
+			if keep_vertices:
+				parts.back().vertices = local
 		shape.parts = parts
+	if keep_vertices and cooked_carriers == 0 and merged != null:
+		shape.vertices = vertices
 	if cooked_carriers > 0:
 		shape.representation = "cooked-caster"
 		shape.source_triangles = total / 3

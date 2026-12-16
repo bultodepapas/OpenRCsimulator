@@ -4392,6 +4392,12 @@ msgstr "Непрозрачные панели"
 msgid "Accessibility"
 msgstr "Специальные возможности"
 
+msgid "Home camera"
+msgstr "Камера на главном экране"
+
+msgid "Cinematic"
+msgstr "Кинематографичная"
+
 msgid "Reduce interface motion"
 msgstr "Уменьшить анимацию интерфейса"
 

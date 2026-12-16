@@ -60,3 +60,21 @@ gzip -dc research/native-shadows/stik-circuit-2026-12-16.txt.gz |
 ```
 
 For response timing, alternate A/A, A/B, B/A, A/B, B/A in fresh processes. A uses `flight-off --color-only` and B uses `flight --color-only`. Warm the first 600 poses, send a reset and replay the full tape unpaced. Advance input IDs by one and ticks by four per pose within each run. Reset at input 600, run 2, branch 1, operation 2398, tick 0. Require all 4,635 receipts, six eye draws, zero or five caster draws and zero readback bytes per submission. The CSV retains run medians and nearest-rank tails. The temporary GPU probes are outside the viewer. A fresh comparison needs the [pair and display protocol](../../plans/native-shadows/qualification.md#comparison-design).
+
+## Club in-game comparison
+
+[ShadowCore](../../plans/shadows.md#shadowcore-in-club) uses a C++ fit and two Godot GPU passes. These [four-block samples](held-club.csv) measure the simulator, separately from the standalone viewer above. Compare techniques within each row. Output dimensions, renderer and presentation can change frame intervals.
+
+| Device and output | Automatic | ShadowCore | Change |
+| --- | ---: | ---: | ---: |
+| Ángela · M1 Metal Mobile · 2560×1600 | 23.82 ms | 26.41 ms | +10.9% |
+| Ángela · previous stock build with native physics · 2560×1600 | 23.60 ms | 26.28 ms | +11.4% |
+| DEVIL · RTX 3090 OpenGL Compatibility · 1920×1080 | 1.18 ms | 1.09 ms | −7.7% |
+
+**Method.** Pinned Godot 4.8 beta 2, source `19a6452b2`, [Club runway check](../../../app/tests/check_shadow_core_club.gd) with Home's cruise trim. Hold the Ugly Stik at startup with the fixed close camera. Before the Automatic capture, run Automatic, ShadowCore, ShadowCore, Automatic. Each block requests 84 shadow updates at the same pose. Discard 24 warmup frames. Record elapsed wall time from before each `_update_aircraft_shadow` to `RenderingServer.frame_post_draw` and read GPU viewport timers. Pool 120 measured samples per technique for the median wall interval above. Capture outside the timed blocks. An inactive map can retain its last GPU reading and gets no timing credit.
+
+**Ángela.** The first paired run used reference physics because the native build predates changes to lake contact. The stock control applied the same shadow changes to the Mac's compatible fixture (`f9e4753a`) and confirmed native physics. In both runs the active depth map took about 1 ms and the main viewport added about 1.6 ms. Treat those as profiling leads. Automatic returned pixel-exactly in each control.
+
+**DEVIL.** The installed physics library predates the aircraft catalog in this checkout. Reference physics was active and the shadow fitter was C++. The first five retained intervals of the first ShadowCore block took 9.54–10.14 ms. The mean rose from 1.36 to 1.49 ms despite the lower median. The last Automatic block had a 1.10 ms median. This run establishes no consistent speed advantage.
+
+**Visual result.** Both hosts showed the aircraft shadow on the runway and on red paint, with lit controls. ShadowCore produced a harder outline. On DEVIL the grass also changed away from the aircraft, even with only the depth receiver hidden. [Compatibility lighting](../../../app/render/atmosphere.gd) changes its compensation when the directional maps switch off. Restoring Automatic differed by at most one 8-bit step per channel. Check lighting parity and transition cost before comparing visual quality. These samples measure a held camera and a refreshed map, with no flight FPS or input latency measurement.

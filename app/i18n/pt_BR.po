@@ -4506,6 +4506,12 @@ msgstr "Usar painéis opacos"
 msgid "Accessibility"
 msgstr "Acessibilidade"
 
+msgid "Home camera"
+msgstr "Câmera da tela inicial"
+
+msgid "Cinematic"
+msgstr "Cinematográfica"
+
 msgid "Reduce interface motion"
 msgstr "Reduzir movimento da interface"
 

@@ -4145,6 +4145,12 @@ msgstr "不透明なパネルを使う"
 msgid "Accessibility"
 msgstr "アクセシビリティ"
 
+msgid "Home camera"
+msgstr "ホームのカメラ"
+
+msgid "Cinematic"
+msgstr "シネマティック"
+
 msgid "Reduce interface motion"
 msgstr "画面の動きを減らす"
 

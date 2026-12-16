@@ -22,6 +22,7 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <limits>
@@ -746,14 +747,17 @@ LakeTerrainPoint lake_terrain_point_state(const LakeTerrainInput &lake, double n
 	return point;
 }
 
-// Both the mutable and prepared paths use the same lake-before-track composition.
-bool apply_lake_terrain(const LakeTerrainInput &lake, double north, double east,
-		std::array<double, 3> &base, double &shore_signed) {
-	const bool outside_bank_aabb = north < lake.bank_north_min - kLakeSampleEpsilon ||
+bool outside_bank_stencil(const LakeTerrainInput &lake, double north, double east) {
+	return north < lake.bank_north_min - kLakeSampleEpsilon ||
 		north > lake.bank_north_max + kLakeSampleEpsilon ||
 		east < lake.bank_east_min - kLakeSampleEpsilon ||
 		east > lake.bank_east_max + kLakeSampleEpsilon;
-	if (outside_bank_aabb) {
+}
+
+// Both the mutable and prepared paths use the same lake-before-track composition.
+bool apply_lake_terrain(const LakeTerrainInput &lake, double north, double east,
+		std::array<double, 3> &base, double &shore_signed) {
+	if (outside_bank_stencil(lake, north, east)) {
 		shore_signed = lake_polygon_state(lake.shoreline, north, east);
 		return std::isfinite(shore_signed);
 	}
@@ -832,6 +836,8 @@ protected:
 		godot::ClassDB::bind_method(godot::D_METHOD("sample", "north", "east"), &OpenRCAirfieldGeometry::sample);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_dry", "north", "east", "pavement_mu", "track_mu",
 				"track_rolling"), &OpenRCAirfieldGeometry::sample_dry);
+		godot::ClassDB::bind_method(godot::D_METHOD("sample_dry_batch", "coordinates", "pavement_mu", "track_mu",
+				"track_rolling", "wet_bounds"), &OpenRCAirfieldGeometry::sample_dry_batch);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake", "north", "east", "pavement_mu", "track_mu",
 				"track_rolling"), &OpenRCAirfieldGeometry::sample_lake);
 	}
@@ -846,41 +852,92 @@ public:
 		return sample_surface(north, east, pavement_mu, track_mu, track_rolling, true);
 	}
 
+	// An empty packed array requests the point route for a mixed batch.
+	// A null Variant signals a fault and must reject the evaluation.
+	godot::Variant sample_dry_batch(const godot::PackedFloat64Array &coordinates,
+			double pavement_mu, double track_mu, double track_rolling, const godot::PackedFloat64Array &wet_bounds) const {
+		const int64_t size = coordinates.size();
+		if (!prepared_ || surfaces_.empty() || size == 0 || size % 2 != 0 ||
+				size > 2 * (4 + kMaximumHullProbes) || wet_bounds.size() != (lake_.bed_count ? 4 : 0)) return {};
+		try {
+			const double *xy = coordinates.ptr();
+			const double *wet = wet_bounds.ptr();
+			godot::PackedFloat64Array samples;
+			if (samples.resize(size * 3) != godot::OK) return {};
+			double *out = samples.ptrw();
+			for (int64_t i = 0; i < size; i += 2) {
+				const double n = xy[i], e = xy[i + 1];
+				if (!std::isfinite(n) || !std::isfinite(e)) return {};
+				if (lake_.bed_count && (!outside_bank_stencil(lake_, n, e) ||
+						!(n < wet[0] || n > wet[1] || e < wet[2] || e > wet[3]))) return godot::PackedFloat64Array();
+				// Match the evaluation cache's first equal pair, including signed zero.
+				int64_t first = 0;
+				while (first < i && (xy[first] != n || xy[first + 1] != e)) first += 2;
+				if (first < i) {
+					std::copy_n(out + first * 3, 6, out + i * 3);
+					continue;
+				}
+				SurfaceSample point;
+				if (!compose_surface(n, e, pavement_mu, track_mu, track_rolling, false, point)) return {};
+				std::copy_n(point.contact.data(), 6, out + i * 3);
+			}
+			return samples;
+		} catch (...) {
+			return {};
+		}
+	}
+
 private:
+	struct SurfaceSample {
+		std::array<double, 6> contact;
+		openrc::airfield_geometry::Overlay overlay;
+		double row = 0.0;
+		double shore_signed = 0.0;
+	};
+
+	bool compose_surface(double north, double east, double pavement_mu, double track_mu,
+			double track_rolling, bool with_lake, SurfaceSample &out) const {
+		using namespace openrc::airfield_geometry;
+		auto terrain = sample_terrain(north, east, surfaces_.data(), surfaces_.size(),
+				godot::UtilityFunctions::sin, godot::UtilityFunctions::cos);
+		if (with_lake && !apply_lake_terrain(lake_, north, east, terrain, out.shore_signed)) return false;
+		auto &overlay = out.overlay;
+		overlay = sample_track(track_, north, east);
+		const double height = terrain[0] + overlay.height;
+		const double x = -(terrain[1] + overlay.dn), y = -(terrain[2] + overlay.de);
+		const double length = std::sqrt(x*x + y*y + 1.0);
+		// GroundContact.surface_at uses closed boundaries, first match and a final outside row.
+		std::size_t i = 0;
+		while (i + kSurfaceStride < surfaces_.size()) {
+			if (north >= surfaces_[i] && north <= surfaces_[i+1] &&
+					east >= surfaces_[i+2] && east <= surfaces_[i+3]) break;
+			i += kSurfaceStride;
+		}
+		double mu = pavement_mu * surfaces_[i+4];
+		double rolling = surfaces_[i+5];
+		const double coverage = overlay.coverage;
+		if (coverage > 0.0) {
+			mu = godot::UtilityFunctions::lerpf(mu, track_mu, coverage);
+			rolling = godot::UtilityFunctions::lerpf(rolling, track_rolling, coverage);
+		}
+		if (!std::isfinite(height) || !std::isfinite(length) || !(coverage >= 0.0 && coverage <= 1.0) ||
+				!std::isfinite(mu) || mu <= 0.0 || !std::isfinite(rolling) || rolling < 0.0) return false;
+		out.contact = {height, x / length, y / length, -1.0 / length, mu, rolling};
+		out.row = static_cast<double>(i / kSurfaceStride);
+		return true;
+	}
+
 	// AirfieldCourse owns wet metadata, mud blending and nearby wall observations.
 	godot::Array sample_surface(double north, double east, double pavement_mu, double track_mu,
 			double track_rolling, bool with_lake) const {
-		using namespace openrc::airfield_geometry;
 		if (!prepared_ || surfaces_.empty() || !std::isfinite(north) || !std::isfinite(east)) return {};
 		try {
-			auto terrain = sample_terrain(north, east, surfaces_.data(), surfaces_.size(),
-					godot::UtilityFunctions::sin, godot::UtilityFunctions::cos);
-			double shore_signed = 0.0;
-			if (with_lake && !apply_lake_terrain(lake_, north, east, terrain, shore_signed)) return {};
-			const auto overlay = sample_track(track_, north, east);
-			const double height = terrain[0] + overlay.height;
-			const double x = -(terrain[1] + overlay.dn), y = -(terrain[2] + overlay.de);
-			const double length = std::sqrt(x*x + y*y + 1.0);
-			// GroundContact.surface_at uses closed boundaries, first match and a final outside row.
-			std::size_t i = 0;
-			while (i + kSurfaceStride < surfaces_.size()) {
-				if (north >= surfaces_[i] && north <= surfaces_[i+1] &&
-						east >= surfaces_[i+2] && east <= surfaces_[i+3]) break;
-				i += kSurfaceStride;
-			}
-			double mu = pavement_mu * surfaces_[i+4];
-			double rolling = surfaces_[i+5];
-			const double coverage = overlay.coverage;
-			if (coverage > 0.0) {
-				mu = godot::UtilityFunctions::lerpf(mu, track_mu, coverage);
-				rolling = godot::UtilityFunctions::lerpf(rolling, track_rolling, coverage);
-			}
-			if (!std::isfinite(height) || !std::isfinite(length) || !(coverage >= 0.0 && coverage <= 1.0) ||
-					!std::isfinite(mu) || mu <= 0.0 || !std::isfinite(rolling) || rolling < 0.0) return {};
-			godot::PackedFloat64Array channels{height, x / length, y / length, -1.0 / length,
-					mu, rolling, coverage, static_cast<double>(i / kSurfaceStride)};
-			if (with_lake) channels.push_back(shore_signed);
-			return godot::Array::make(channels, track_feature_id(overlay, ids_));
+			SurfaceSample point;
+			if (!compose_surface(north, east, pavement_mu, track_mu, track_rolling, with_lake, point)) return {};
+			const auto &v = point.contact;
+			godot::PackedFloat64Array channels{v[0], v[1], v[2], v[3], v[4], v[5], point.overlay.coverage, point.row};
+			if (with_lake) channels.push_back(point.shore_signed);
+			return godot::Array::make(channels, track_feature_id(point.overlay, ids_));
 		} catch (...) {
 			return {};
 		}

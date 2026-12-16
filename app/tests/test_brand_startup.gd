@@ -30,6 +30,16 @@ class HandoffQuitState extends Node:
 	var _quit_audio_pending := true
 
 
+class StagedApp extends Node:
+	var startup_progress := Callable()
+	var home_build_pending := true
+	var home_wait_for_predictions := true
+	var home_cover_warmup_usec := 2500000
+
+	func _ready() -> void:
+		startup_progress.call("Preparing world")
+
+
 class TestStartup extends "res://ui/startup.gd":
 	var gate: LoadGate
 	var unavailable := false
@@ -187,6 +197,67 @@ func _fixture(process_mode := Node.PROCESS_MODE_INHERIT) -> TestStartup:
 func _on_child_entered(child: Node) -> void:
 	if child.name == "StartupTestApp":
 		handoff_policy.append(auto_accept_quit)
+
+
+func _overlap_checks() -> void:
+	for mode: String in ["overlap", "late skip", "full"]:
+		var startup := TestStartup.new()
+		startup._full_intro = mode == "full"
+		startup.gate = LoadGate.new()
+		var source := StagedApp.new()
+		source.name = "StagedTestApp"
+		startup.gate.result = PackedScene.new()
+		startup.gate.result.pack(source)
+		source.free()
+		root.add_child(startup)
+		# Hold the reveal below its end independently of worker and machine speed.
+		startup.intro.set_process(false)
+		await _wait_started(startup.gate)
+		startup.gate.release.post()
+		for _frame in 300:
+			if startup._scene_job == null:
+				break
+			await process_frame
+		if mode == "full":
+			check("comparison waits for the full reveal", startup._packed_scene != null and not startup._committing)
+			startup.intro.seek(Intro.DURATION)
+		var app: Node
+		for _frame in 300:
+			app = root.get_node_or_null("StagedTestApp")
+			if app != null:
+				break
+			await process_frame
+		check(mode + " begins staging under the disabled shell", app != null
+			and app.process_mode == Node.PROCESS_MODE_DISABLED and startup.intro.detail_text == "Preparing world")
+		if app == null:
+			startup.free()
+			continue
+		check(mode + " limits only the extra covered wait", app.home_wait_for_predictions == (mode == "full")
+			and app.home_cover_warmup_usec > 0)
+		if mode == "full":
+			startup.free()
+			app.free()
+			continue
+		check(mode + " overlaps the unfinished reveal and playing cue", startup.intro.elapsed < Intro.DURATION
+			and startup.intro.playing and startup.intro._flyby != null and startup.intro.skip_button.visible)
+		if mode == "late skip":
+			Input.parse_input_event(_skip_event("space", true))
+			await _frames()
+			check("Skip during staging resolves the mark, stops audio and cancels guesses",
+				startup._skip and not startup.intro.skip_button.visible and startup.intro.elapsed >= Intro.DURATION
+				and startup.intro._flyby == null and app.home_cover_warmup_usec == 0)
+		app.home_build_pending = false
+		if mode == "late skip":
+			await create_timer(0.3).timeout
+			check("held Skip during staging cannot activate Home", is_instance_valid(startup)
+				and app.process_mode == Node.PROCESS_MODE_DISABLED)
+			Input.parse_input_event(_skip_event("space", false))
+		await create_timer(0.4).timeout
+		check(mode + " releases Home without waiting for the intro clock", not is_instance_valid(startup)
+			and app.process_mode == Node.PROCESS_MODE_INHERIT)
+		if is_instance_valid(startup):
+			startup.free()
+		app.free()
 
 
 func _handoff_checks() -> void:
@@ -557,6 +628,15 @@ func _sound_checks() -> void:
 	check("muting the entrance allocates no voice", intro._flyby == null)
 	intro.play_flyby(0.3)
 	intro.set_process(false)
+	var master := AudioServer.get_bus_index(&"Master")
+	var previous_db := AudioServer.get_bus_volume_db(master)
+	AudioServer.set_bus_volume_db(master, linear_to_db(0.5))
+	intro.adopt_master_gain()
+	check("overlapping cue hands Master its share of the gain", is_equal_approx(intro._flyby.volume_linear, 0.6))
+	intro.modulate.a = 0.5
+	intro._process(0.0)
+	check("overlapping cue fades with the mark", is_equal_approx(intro._flyby.volume_linear, 0.3))
+	AudioServer.set_bus_volume_db(master, previous_db)
 	intro._flyby.seek(1.4)
 	await create_timer(0.12).timeout
 	intro._process(0.016)
@@ -732,6 +812,7 @@ func _run() -> void:
 	await _initial_error_focus_checks()
 	await _input_handoff_checks()
 	await _late_press_checks()
+	await _overlap_checks()
 	await _loader_checks()
 	print("Brand startup detail: %d checks, %d failed" % [checks, failures])
 	print("Brand startup: %d failed" % failures)

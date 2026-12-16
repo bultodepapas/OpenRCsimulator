@@ -53,6 +53,8 @@ var _requested := false
 var _committing := false
 var _failed := false
 var _skip := false
+## UI-25-R3: keep the serial reveal and covered model builds for paired comparisons.
+var _full_intro := OS.get_environment("OPENRC_HOME_STARTUP") == "full"
 var _held_skip_inputs: Dictionary = {}
 var _reduced_motion := false
 var _scene_job: Node
@@ -282,7 +284,11 @@ static func _probe_path_without_links(path: String) -> bool:
 
 
 func _process(_delta: float) -> void:
-	if not _requested or _committing or _failed or _closing:
+	if not _requested or _failed or _closing:
+		return
+	if _committing:
+		if intro.skip_button.visible and intro.elapsed >= Intro.DURATION:
+			intro.skip_button.hide()
 		return
 	if is_instance_valid(_scene_job) and _scene_job.complete:
 		_packed_scene = _scene_job.take_scene()
@@ -291,7 +297,7 @@ func _process(_delta: float) -> void:
 			_fail()
 			return
 		intro.progress = 1.0 / MILESTONES
-	if _packed_scene != null and (_skip or intro.elapsed >= Intro.DURATION):
+	if _packed_scene != null and (not _full_intro or _skip or intro.elapsed >= Intro.DURATION):
 		_committing = true
 		intro.status_text = "Preparing home…"
 		_commit.call_deferred()
@@ -322,6 +328,9 @@ func _request_skip() -> void:
 			if is_instance_valid(app) and "home_cover_warmup_usec" in app:
 				app.home_cover_warmup_usec = 0
 		intro.stop_flyby()
+		if _committing and intro.skip_button.visible:
+			intro.settle()
+			intro.skip_button.hide()
 
 
 func _track_skip_input(id: String, pressed: bool, echo := false) -> void:
@@ -338,15 +347,13 @@ func _joy_connection_changed(device: int, connected: bool) -> void:
 
 
 func _commit() -> void:
-	# Resolve the lockup. UI-28-R5: the atmosphere, logo sweep and bar keep moving while Home is
-	# prepared; reduced motion keeps its still frame.
+	# The shell can start staging while the reveal is still playing. Skip remains available
+	# during that overlap, and only the handoff below can release input to the shell.
 	if _reduced_motion or not intro.playing:
 		intro.seek(maxf(intro.elapsed, Intro.DURATION))
-	else:
+	elif _skip or _full_intro or intro.elapsed >= Intro.DURATION:
 		intro.settle()
-	# UI-28-R5b: nothing is left to skip once Home is being prepared; a visible Skip would promise an
-	# action that no longer exists. Skip inputs are still held below so Home cannot receive them.
-	intro.skip_button.visible = false
+	intro.skip_button.visible = intro.elapsed < Intro.DURATION
 	# GFX-IGPU-02: before Home's first draw compiles this computer's shaders, say why the next frames may stop.
 	var preparing_graphics := GraphicsPreparation.pending("home")
 	if preparing_graphics:
@@ -364,11 +371,14 @@ func _commit() -> void:
 	var staged_home := app.get("startup_progress") is Callable
 	if staged_home:
 		app.set("startup_progress", _on_home_stage)
+		if not _full_intro and "home_wait_for_predictions" in app:
+			app.home_wait_for_predictions = false
 		if _skip and "home_cover_warmup_usec" in app:
 			app.home_cover_warmup_usec = 0
 	# AppRoot now captures the original policy and owns every later close request.
 	_release_quit_policy()
 	get_tree().root.add_child(app)
+	intro.adopt_master_gain()
 	get_tree().current_scene = app
 	_handoff_app = weakref(app)
 	_handoff_process_mode = app.process_mode
@@ -378,6 +388,7 @@ func _commit() -> void:
 		await _owned_frame(get_tree().process_frame)
 	if _closing or not is_inside_tree():
 		return
+	intro.skip_button.hide()
 	intro.detail_text = ""
 	intro.subdetail_text = ""
 	intro.progress = 1.0
@@ -392,7 +403,8 @@ func _commit() -> void:
 		if _closing or not is_inside_tree():
 			return
 		var fade := create_tween()
-		fade.tween_property(intro, "modulate:a", 0.0, 0.15 if _reduced_motion else 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		var duration := 0.15 if _reduced_motion else (0.65 if _full_intro else 0.20)
+		fade.tween_property(intro, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		await fade.finished
 		if _closing or not is_inside_tree():
 			return
@@ -400,6 +412,7 @@ func _commit() -> void:
 			break
 		# A new Skip press during the fade must also finish before Home receives input.
 		intro.modulate.a = 1.0
+	intro.stop_flyby()
 	_release_handoff_pause()
 	queue_free()
 
@@ -454,6 +467,9 @@ func _new_startup_scene_load() -> Node:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _owns_quit_policy:
 		_drain_and_quit()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(intro):
+		# AppRoot owns Quit now. This voice lives outside its tree.
+		intro.stop_flyby()
 	elif what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		# A release sent to another app will not arrive here.
 		_held_skip_inputs.clear()
@@ -542,7 +558,7 @@ static func read_presentation(path: String) -> Dictionary:
 			if typeof(reduced) == TYPE_BOOL:
 				result.reduced_motion = reduced
 			result.ui_scale = _validated_ui_scale(display.get_value("display", "ui_scale", 1.0))
-			# The cue ends before AppRoot takes ownership of Master. Apply both saved gains locally.
+			# The cue begins before AppRoot takes ownership of Master. Apply both saved gains locally.
 			result.intro_gain = _audio_level(display, "master_volume", 1.0) * _audio_level(display, "menu_volume", 0.35)
 	return result
 

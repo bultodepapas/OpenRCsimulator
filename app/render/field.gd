@@ -96,6 +96,7 @@ class _BuildContext:
 	## SUN-09: meshes whose geometry the eye's skyline reads, captured behind the loading screen.
 	var skyline_nodes: Array[MeshInstance3D] = []
 	var skyline_transforms: Array[Transform3D] = []
+	var home_view := false
 	var skyline_collected := false
 	var skyline_index := 0
 
@@ -117,11 +118,12 @@ class _BuildContext:
 ## Synchronous builder: drain the exact same ordered steps as build_staged without yielding or workers.
 ## `rc_track`: the airplane flight's RC-TRACK circuit (scenery/rc_track_option.gd), or {} for none.
 static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
-		rc_track: Dictionary = {}, camera_local_trees := false, use_stock_ground := true, standalone_ambience := true) -> Node3D:
+		rc_track: Dictionary = {}, camera_local_trees := false, use_stock_ground := true, standalone_ambience := true, home_view := false) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
 	context.camera_local_trees = camera_local_trees
 	context.use_stock_ground = use_stock_ground
 	context.standalone_ambience = standalone_ambience
+	context.home_view = home_view
 	while context.phase != _BuildPhase.DONE:
 		var started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -136,11 +138,12 @@ static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_excl
 ## Staged builder: each callback labels and gates the next chunk. Returning false frees the detached partial field.
 static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
 		checkpoint: Callable = Callable(), rc_track: Dictionary = {}, use_stock_ground := true,
-		camera_local_trees := false, standalone_ambience := true) -> Node3D:
+		camera_local_trees := false, standalone_ambience := true, home_view := false) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
 	context.camera_local_trees = camera_local_trees
 	context.use_stock_ground = use_stock_ground
 	context.standalone_ambience = standalone_ambience
+	context.home_view = home_view
 	while context.phase != _BuildPhase.DONE:
 		var selection_started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -286,6 +289,7 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.phase = _BuildPhase.SCENERY_RESOLVE
 		_BuildPhase.SCENERY_RESOLVE:
 			context.scenery_options = Scenery.options()
+			context.scenery_options.home_view = context.home_view
 			context.scenery_options.audio = context.standalone_ambience and context.scenery_options.audio
 			context.track_grass_exclusions = RcTrackField.grass_exclusions(context.rc_track)
 			if str(context.field.get("id", "")) == "default":
@@ -403,7 +407,8 @@ static func _advance_build(context: _BuildContext) -> void:
 			ShadowFieldPolicy.attach(context.result, context.field)
 			context.result.set_meta("lighting_materials", context.materials)
 			context.result.set_meta("lighting_snapshot", context.lighting.duplicate(true))
-			context.phase = _BuildPhase.FIELD_READY
+			# Home uses a lens and never requests the pilot eye skyline.
+			context.phase = _BuildPhase.DONE if context.home_view else _BuildPhase.FIELD_READY
 		_BuildPhase.FIELD_READY:
 			# SUN-09: read each mesh the eye's skyline needs now, behind the loading screen, in chunks under the
 			# scenery work budget. In flight those renderer read-backs cost 13–20 ms frames on Forward+ (2026-11-26).

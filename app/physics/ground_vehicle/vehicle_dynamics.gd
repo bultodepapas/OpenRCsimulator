@@ -69,6 +69,7 @@ static var _native_backend_instance: Object
 static var _native_extension_checked := false
 ## Completed adapter calls for diagnostics. Never used as simulation or replay inputs.
 static var native_body_steps := 0
+static var native_contact_batches := 0
 ## This selector exists only for isolated debug/test processes. It lets the
 ## production adapter run both implementations against identical inputs while
 ## Session's frozen-backend guard still rejects an in-session switch.
@@ -544,6 +545,26 @@ static func make_terrain_state(model: Dictionary, pose: Dictionary, road: Callab
 	return PackedFloat64Array() # A nonconvergent or unsupported patch is refused.
 
 
+## Only frozen, deterministic roads can supply a side-effect-free contact batch.
+## The bound argument keeps the provider alive for the lifetime of the point Callable.
+class ContactRoad extends RefCounted:
+	func _prepared_point(north: float, east: float, binding: Dictionary) -> Dictionary:
+		return binding.point.call(north, east)
+
+	static func create(scalar: Callable, contacts: Callable, north := NAN, east := NAN) -> Callable:
+		var provider := ContactRoad.new()
+		var binding := {"owner": provider, "point": scalar, "batch": contacts,
+			"initial_north": north, "initial_east": east}
+		binding.make_read_only()
+		return provider._prepared_point.bind(binding)
+
+	static func from_road(road: Callable) -> Dictionary:
+		if road.get_method() != &"_prepared_point" or road.get_bound_arguments_count() != 1 \
+				or not road.get_object() is ContactRoad:
+			return {}
+		return road.get_bound_arguments()[0]
+
+
 ## One deterministic fixed public tick. The caller owns tick/time policy;
 ## controls stay constant through all RK stages. Input arrays are never edited.
 ## Returns an empty array on malformed inputs, road samples, or a singular
@@ -564,7 +585,9 @@ static func begin_tick(
 		return {"ok": false}
 	if not _finite_array(state) or not _valid_attitude(state):
 		return {"ok": false}
-	var initial_wall_sample: Variant = road.call(state[POS], state[POS + 1])
+	var provider := ContactRoad.from_road(road)
+	var scalar: Callable = provider.get("point", road)
+	var initial_wall_sample: Variant = scalar.call(state[POS], state[POS + 1])
 	if typeof(initial_wall_sample) != TYPE_DICTIONARY:
 		return {"ok": false}
 	var initial_wall_surface: Dictionary = initial_wall_sample
@@ -584,7 +607,9 @@ static func begin_tick(
 	var integration_road := func(north: float, east: float) -> Dictionary:
 		if north == cached_north and east == cached_east:
 			return initial_wall_surface
-		return road.call(north, east)
+		return scalar.call(north, east)
+	if not provider.is_empty():
+		integration_road = ContactRoad.create(integration_road, provider.batch, cached_north, cached_east)
 	return {"ok": true, "substeps": step_substeps, "road": integration_road}
 
 
@@ -601,8 +626,10 @@ static func _integrate_native(
 	native: Object, state: PackedFloat64Array, model: Dictionary, controls: Dictionary,
 	dt: float, road: Callable, substeps: int, first := PackedFloat64Array(),
 ) -> PackedFloat64Array:
+	var provider := ContactRoad.from_road(road)
+	var scalar: Callable = provider.get("point", road)
 	var stage := func(coordinates: PackedFloat64Array, point: PackedFloat64Array) -> Dictionary:
-		var cached := _evaluation_road(road)
+		var cached := _evaluation_road(scalar)
 		var center: Variant = cached.call(point[POS], point[POS + 1])
 		if typeof(center) != TYPE_DICTIONARY or not WetPhysics.surface_is_valid(center):
 			return {"ok": false}
@@ -614,7 +641,7 @@ static func _integrate_native(
 		if center.get("wet_zone", false) or not walls.is_empty():
 			var rate := _derivative_core(point, model, controls, cached, true)
 			return {"ok": rate.size() == STATE_SIZE, "rate": rate}
-		return _sample_road_batch(cached, coordinates)
+		return _contact_samples(provider, cached, coordinates, point)
 	var result: Variant = native.call("integrate_body", state, model, controls, stage, dt, substeps, first)
 	if typeof(result) != TYPE_PACKED_FLOAT64_ARRAY or result.size() != STATE_SIZE or not _finite_array(result):
 		return PackedFloat64Array()
@@ -849,7 +876,8 @@ static func _evaluate_active(
 	road_is_cached := false,
 ) -> Dictionary:
 	var result: Dictionary
-	var evaluation_road := road if road_is_cached else _evaluation_road(road)
+	var provider := {} if road_is_cached else ContactRoad.from_road(road)
+	var evaluation_road := road if road_is_cached else _evaluation_road(provider.get("point", road))
 	var center_value: Variant = evaluation_road.call(state[POS], state[POS + 1])
 	if typeof(center_value) != TYPE_DICTIONARY or not WetPhysics.surface_is_valid(center_value):
 		return _failure("Malformed environmental road sample")
@@ -874,8 +902,10 @@ static func _evaluate_active(
 		if native == null:
 			result = _evaluate(state, model, applied_controls, evaluation_road, calculate_energy, adaptive_friction)
 		else:
+			# A wet specialist has already populated the evaluation cache with cell samples.
+			if not environmental.is_empty(): provider = {}
 			var road_batch := func(coordinates_xy: PackedFloat64Array) -> Dictionary:
-				return _sample_road_batch(evaluation_road, coordinates_xy)
+				return _contact_samples(provider, evaluation_road, coordinates_xy, state)
 			var native_result: Variant = native.call("evaluate", state, model, applied_controls, road_batch,
 				calculate_energy, adaptive_friction)
 			if typeof(native_result) != TYPE_DICTIONARY:
@@ -1158,6 +1188,33 @@ static func _wall_friction_force(
 	var magnitude := friction_coefficient * normal_load_n \
 		* M.tanh_(tangent_speed / WALL_FRICTION_REGULARIZATION_M_PER_S)
 	return M.scale(tangent_velocity, -magnitude / tangent_speed)
+
+
+## The center owns wall forces. Contacts need only the six physical channels.
+## Preserve both preceding cache hits, including the first representation of signed zero.
+static func _contact_samples(provider: Dictionary, cached: Callable, xy: PackedFloat64Array,
+		state: PackedFloat64Array) -> Dictionary:
+	if not provider.is_empty() and _backend_override_for_tests != BACKEND_GDSCRIPT_REFERENCE \
+			and not xy.is_empty() and xy.size() % 2 == 0:
+		for i in range(0, xy.size(), 2):
+			if (xy[i] == state[POS] and xy[i + 1] == state[POS + 1]) \
+					or (xy[i] == provider.initial_north and xy[i + 1] == provider.initial_east):
+				return _sample_road_batch(cached, xy)
+		var result: Variant = provider.batch.call(xy)
+		if typeof(result) != TYPE_PACKED_FLOAT64_ARRAY:
+			return _failure("Native contact batch failed")
+		var samples: PackedFloat64Array = result
+		if samples.is_empty(): return _sample_road_batch(cached, xy)
+		if samples.size() != xy.size() * 3:
+			return _failure("Native contact batch has the wrong length")
+		# The kernel checks finiteness, unit length and nonnegative coefficients.
+		# Prepared surfaces additionally require an upward normal and positive grip.
+		for i in range(0, samples.size(), 6):
+			if samples[i + 3] >= 0.0 or samples[i + 4] <= 0.0:
+				return _failure("Invalid prepared contact normal or friction")
+		native_contact_batches += 1
+		return {"ok": true, "samples": samples}
+	return _sample_road_batch(cached, xy)
 
 
 static func _sample_road_batch(road: Callable, coordinates_xy: PackedFloat64Array) -> Dictionary:

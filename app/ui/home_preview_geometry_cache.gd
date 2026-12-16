@@ -1,0 +1,302 @@
+## UI-39-S6: parked Home geometry kept in the player profile for appearances without a cooked record.
+## The cooked catalog matches only the device it was cooked on, so other devices computed the pose, frame
+## bounds and shadow of every first visit live: 40–290 ms per appearance on a 5900X
+## (docs/research/menu-investigations/2026-12-16-switch-loading-rtx3090/README.md). A later session reuses
+## that work when the appearance's identity is unchanged: its model manifest or source scene, paint,
+## structural node and mesh layout (HomePreviewDescriptor.geometry_key without mesh readback), scene
+## detail, engine and the derivation code. Records hold plain values only; nothing in the profile is
+## deserialized into an object. Triangles come from the CPU arrays the shadow was assembled from, so
+## no mesh is read back. Writes wait for idle turns.
+extends RefCounted
+
+const Descriptor := preload("res://ui/home_preview_descriptor.gd")
+const Projected := preload("res://render/projected_shadow.gd")
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const PreviewResources := preload("res://ui/home_preview_resources.gd")
+const VehiclePreview := preload("res://ui/home_vehicle_preview.gd")
+const SOURCE_DIGEST := "res://addons/home_preview_export/source_digest.gd"
+const BUILD_INFO := "res://build_info.json"
+const DIRECTORY := "user://home_preview_geometry"
+const INDEX := "index.cfg"
+const FORMAT := 2
+const ENTRY_LIMIT := 96
+const BYTE_LIMIT := 192 * 1024 * 1024
+const PENDING_LIMIT := 8
+
+## Headless runs (tests and tools) never touch the player profile; OPENRC_HOME_GEOMETRY_CACHE=off disables it.
+static var enabled := DisplayServer.get_name() != "headless" and OS.get_environment("OPENRC_HOME_GEOMETRY_CACHE") != "off"
+static var directory := DIRECTORY
+static var hits := 0
+static var _identity := ""
+static var _loaded := false
+static var _index: Dictionary = {} # key -> {file, bytes}
+static var _order: Array[String] = [] # least recently used first
+static var _pending: Array[Dictionary] = [] # {key, bytes}
+
+
+## Build, renderer-independent code and engine identity. Empty disables the cache.
+## A package uses its Home cook stamp, or else the clean commit its build info records (an export
+## with stale cook inputs carries no stamp); a dirty or manual export keeps the cache off.
+static func identity() -> String:
+	if not _identity.is_empty():
+		return _identity
+	var stamp: Variant = JSON.parse_string(FileAccess.get_file_as_string(Descriptor.STAMP)) if FileAccess.file_exists(Descriptor.STAMP) else null
+	var packaged := FileAccess.file_exists("res://project.binary") or OS.has_feature("template")
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUILD_INFO)) if packaged and FileAccess.file_exists(BUILD_INFO) else null
+	var derive := ""
+	if stamp == null and not packaged and ResourceLoader.exists(SOURCE_DIGEST):
+		var digest := load(SOURCE_DIGEST) as Script
+		if digest != null and digest.has_method("derive_digest"):
+			derive = digest.derive_digest()
+	var code := code_identity(stamp, packaged, info, derive)
+	if code.is_empty():
+		return ""
+	_identity = "%d|%s|%s|%s" % [FORMAT, Descriptor.format_key(), code, str(ProjectSettings.get_setting("application/config/version", ""))]
+	return _identity
+
+
+## The derivation-code part of the identity, from the cook stamp, a package's build info or a checkout digest.
+static func code_identity(stamp: Variant, packaged: bool, info: Variant, derive: String) -> String:
+	if stamp is Dictionary and not str(stamp.get("source", "")).is_empty():
+		return "cook:" + str(stamp.source)
+	if packaged:
+		if info is Dictionary and info.get("dirty") == false and str(info.get("commit", "")).length() >= 7:
+			return "commit:" + str(info.commit)
+		return ""
+	return "source:" + derive if not derive.is_empty() else ""
+
+
+## The appearance key for a freshly built model. Empty when the inputs cannot be identified.
+static func key_for(id: String, paint: String, model: Dictionary, rotor: bool, share: bool) -> String:
+	if not enabled or identity().is_empty() or Descriptor.built_is_custom(model):
+		return ""
+	var source := str(model.get("model_manifest_sha256", ""))
+	if source.is_empty():
+		# RC vehicles have no model manifest: identify their scene and paint data by file stamp.
+		var scene := PreviewResources.path_for(id, paint)
+		if scene.is_empty() or not FileAccess.file_exists(scene):
+			return ""
+		source = _stamp(scene) + "|" + _stamp(scene + ".import") + "|" + _stamp("res://data/vehicle_paints.json")
+	var structure := Descriptor.geometry_key(model, rotor, false)
+	if structure.is_empty():
+		return ""
+	var root := model.root as Node
+	var inputs := [identity(), id, paint, source, str(root.get_meta("asset_sha256", "")), structure, share]
+	return Descriptor._digest(var_to_bytes(inputs))
+
+
+## Recreate a stored geometry for `model`, or {} on any mismatch.
+static func lookup(key: String, model: Dictionary) -> Dictionary:
+	if key.is_empty():
+		return {}
+	_load()
+	var entry: Dictionary = _index.get(key, {})
+	if entry.is_empty():
+		return {}
+	var start := Time.get_ticks_usec()
+	var path := directory.path_join(str(entry.file))
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.is_empty() or bytes.size() > Descriptor.MAX_RECORD_BYTES or bytes.size() != int(entry.bytes) \
+			or Descriptor._digest(bytes) != str(entry.sha256):
+		_forget(key) # a damaged vertex array can still decode; only the recorded digest proves the bytes
+		return {}
+	var record: Variant = bytes_to_var(bytes) # no objects: a profile file never creates one
+	var geometry := _restore(record, key, model.root as Node3D)
+	if geometry.is_empty():
+		_forget(key)
+		return {}
+	_order.erase(key)
+	_order.append(key)
+	hits += 1
+	geometry.descriptor_route = "profile"
+	geometry.descriptor_lookup_usec = Time.get_ticks_usec() - start
+	return geometry
+
+
+## Queue a live geometry for an idle write. Drops the CPU arrays from the live shape either way.
+static func remember(key: String, geometry: Dictionary) -> void:
+	var shape: Dictionary = geometry.get("shape", {})
+	var vertices: Variant = shape.get("vertices")
+	var parts: Array = shape.get("parts", [])
+	var record := {}
+	if not key.is_empty():
+		_load()
+	if not key.is_empty() and _index.get(key, {}).is_empty() and _pending.size() < PENDING_LIMIT and vertices is PackedVector3Array \
+			and shape.get("bounds") is AABB and geometry.get("presentation") is Dictionary and geometry.get("extent") is Vector2:
+		var stored_parts := []
+		var complete := true
+		for part: Dictionary in parts:
+			var local: Variant = part.get("vertices")
+			if part.get("shared", false):
+				stored_parts.append({path = part.path, rest = part.rest, bounds = part.bounds, triangles = part.triangles, shared = true})
+			elif local is PackedVector3Array:
+				stored_parts.append({path = part.path, rest = part.rest, bounds = part.bounds, triangles = part.triangles, vertices = local})
+			else:
+				complete = false
+				break
+		if complete:
+			record = {format = FORMAT, key = key, presentation = _plain_presentation(geometry.presentation), extent = geometry.extent,
+				shape = {bounds = shape.bounds, triangles = shape.triangles, vertices = vertices, parts = stored_parts,
+					representation = str(shape.get("representation", ""))}}
+	shape.erase("vertices")
+	for part: Dictionary in parts:
+		part.erase("vertices")
+	if record.is_empty():
+		return
+	var bytes := var_to_bytes(record)
+	if bytes.size() <= Descriptor.MAX_RECORD_BYTES:
+		_pending.append({key = key, bytes = bytes})
+
+
+## Write one queued record. Returns whether one was written.
+static func flush_one() -> bool:
+	if not enabled or _pending.is_empty():
+		return false
+	_load()
+	var item: Dictionary = _pending.pop_front()
+	if not _index.get(item.key, {}).is_empty():
+		return false
+	DirAccess.make_dir_recursive_absolute(directory)
+	var name: String = str(item.key).substr(0, 32) + ".bin"
+	var temporary := directory.path_join(name + ".tmp")
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null or not file.store_buffer(item.bytes):
+		return false
+	file.close()
+	if DirAccess.rename_absolute(temporary, directory.path_join(name)) != OK:
+		DirAccess.remove_absolute(temporary)
+		return false
+	_index[item.key] = {file = name, bytes = (item.bytes as PackedByteArray).size(), sha256 = Descriptor._digest(item.bytes)}
+	_order.append(item.key)
+	_prune()
+	_save_index()
+	return true
+
+
+static func pending() -> int:
+	return _pending.size()
+
+
+static func clear() -> void:
+	_loaded = false
+	_identity = ""
+	_index = {}
+	_order = []
+	_pending = []
+	hits = 0
+
+
+static func _restore(record: Variant, key: String, root: Node3D) -> Dictionary:
+	if not record is Dictionary or record.get("format") != FORMAT or record.get("key") != key:
+		return {}
+	var pose: Variant = record.get("presentation")
+	var extent: Variant = record.get("extent")
+	var shape: Variant = record.get("shape")
+	if not pose is Dictionary or not extent is Vector2 or not extent.is_finite() or not shape is Dictionary:
+		return {}
+	if not pose.has_all(["alignment", "bounds", "lift", "contacts", "grounded"]) or not pose.alignment is Basis \
+			or not pose.alignment.is_finite() or not pose.bounds is AABB or not pose.bounds.is_finite() \
+			or typeof(pose.lift) != TYPE_FLOAT or not is_finite(pose.lift):
+		return {}
+	var vertices: Variant = shape.get("vertices")
+	if not vertices is PackedVector3Array or vertices.is_empty() or vertices.size() % 3 != 0 \
+			or not shape.get("bounds") is AABB or not shape.bounds.is_finite() or typeof(shape.get("triangles")) != TYPE_INT:
+		return {}
+	var parts: Array[Dictionary] = []
+	for item: Variant in shape.get("parts", []):
+		if not item is Dictionary or not item.get("path") is NodePath or not item.get("rest") is Transform3D \
+				or not item.get("bounds") is AABB or typeof(item.get("triangles")) != TYPE_INT:
+			return {}
+		var node := root.get_node_or_null(item.path)
+		if not node is Node3D:
+			return {}
+		var mesh: Mesh
+		if item.get("shared", false):
+			if not node is MeshInstance3D or (node as MeshInstance3D).mesh == null:
+				return {}
+			mesh = (node as MeshInstance3D).mesh
+		else:
+			var local: Variant = item.get("vertices")
+			if not local is PackedVector3Array or local.is_empty() or local.size() % 3 != 0:
+				return {}
+			mesh = Projected._mesh(local)
+		var part := {path = item.path, mesh = mesh, rest = item.rest, bounds = item.bounds, triangles = item.triangles}
+		if item.get("shared", false):
+			part.shared = true
+		parts.append(part)
+	var restored := {mesh = Projected._mesh(vertices), bounds = shape.bounds, triangles = shape.triangles}
+	if not parts.is_empty():
+		restored.parts = parts
+	if not str(shape.get("representation", "")).is_empty():
+		restored.representation = str(shape.representation)
+	return {presentation = (pose as Dictionary).duplicate(true), extent = extent, shape = restored}
+
+
+static func _plain_presentation(pose: Dictionary) -> Dictionary:
+	var plain := {}
+	for key: String in ["alignment", "bounds", "lift", "contacts", "grounded", "propeller_angle"]:
+		if pose.has(key):
+			plain[key] = pose[key]
+	return plain
+
+
+static func _stamp(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return "absent"
+	return "%d:%d" % [FileAccess.get_size(path), FileAccess.get_modified_time(path)]
+
+
+static func _load() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	_index = {}
+	_order = []
+	var cfg := ConfigFile.new()
+	var path := directory.path_join(INDEX)
+	if identity().is_empty() or not FileAccess.file_exists(path):
+		return
+	if cfg.load(path) != OK or cfg.get_value("cache", "identity", "") != identity():
+		# Another build, engine or derivation: its records can never match. Release them.
+		for name in DirAccess.get_files_at(directory):
+			if name.ends_with(".bin") or name.ends_with(".tmp"):
+				DirAccess.remove_absolute(directory.path_join(name))
+		DirAccess.remove_absolute(path)
+		return
+	var stored: Variant = cfg.get_value("cache", "entries", [])
+	if not stored is Array or (stored as Array).size() > ENTRY_LIMIT:
+		return
+	for item: Variant in stored:
+		if item is Array and (item as Array).size() == 4 and item[0] is String and item[1] is String \
+				and typeof(item[2]) == TYPE_INT and item[3] is String and str(item[1]).is_valid_filename() and str(item[1]).ends_with(".bin"):
+			_index[item[0]] = {file = item[1], bytes = item[2], sha256 = item[3]}
+			_order.append(item[0])
+
+
+static func _save_index() -> void:
+	var entries := []
+	for key: String in _order:
+		entries.append([key, _index[key].file, _index[key].bytes, _index[key].sha256])
+	var cfg := ConfigFile.new()
+	cfg.set_value("cache", "identity", identity())
+	cfg.set_value("cache", "entries", entries)
+	cfg.save(directory.path_join(INDEX))
+
+
+static func _prune() -> void:
+	var total := 0
+	for key: String in _order:
+		total += int(_index[key].bytes)
+	while not _order.is_empty() and (_order.size() > ENTRY_LIMIT or total > BYTE_LIMIT):
+		var key: String = _order[0]
+		total -= int(_index[key].bytes)
+		_forget(key)
+
+
+static func _forget(key: String) -> void:
+	var entry: Dictionary = _index.get(key, {})
+	_index.erase(key)
+	_order.erase(key)
+	if not entry.is_empty():
+		DirAccess.remove_absolute(directory.path_join(str(entry.file)))
+		_save_index()

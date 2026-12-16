@@ -100,6 +100,7 @@ const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const FlightDynamicResolution := preload("res://render/flight_dynamic_resolution.gd")
 const FlightCompatibilityResolution := preload("res://render/flight_compatibility_resolution.gd")
+const FlightDrawWarmup := preload("res://render/flight_draw_warmup.gd")
 const FieldDetailPreferences := preload("res://render/field_detail_preferences.gd")
 const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
@@ -190,6 +191,7 @@ var home: Control:
 var home_scene: Node3D
 var _preview_stream := HomePreviewStream.new()
 var home_preview_lookahead := DisplayServer.get_name() != "headless" and OS.get_environment("OPENRC_HOME_PREVIEW_STREAM") != "off"
+var home_wait_for_predictions := true
 var home_cover_warmup_usec := HomePreviewStream.COVER_BUDGET_USEC
 var _next_preview_poll_msec := 0
 ## UI-39-S9: the first helicopter selection compiled the rotorcraft session to check its weather admission
@@ -602,6 +604,7 @@ func _initialize_controllers() -> void:
 func _process(_delta: float) -> void:
 	_tick_radio_menu(_delta)
 	_poll_controller_action_releases()
+	_tick_home_showcase(_delta)
 	_tick_home_flight_preparation()
 	_tick_preview_stream()
 	_tick_telemetry_prompt()
@@ -659,6 +662,11 @@ func _dynamic_resolution_window_ready() -> bool:
 	var window := get_window()
 	return window != null and window.mode != Window.MODE_MINIMIZED \
 		and DisplayServer.window_can_draw(window.get_window_id()) and bool(window_focus_probe.call())
+
+
+func _warmup_ready() -> bool:
+	return not _flight_loading_is_cancelled() and not _loading_focus_lost and not _loading_quit_requested \
+		and not is_instance_valid(_flight_graphics_calibration) and _dynamic_resolution_window_ready()
 
 
 ## Draw the scaled scene and sky once behind the opaque cover, while the
@@ -744,6 +752,10 @@ func _tick_preview_stream() -> void:
 		var key := "%d|%s|%s|%d" % [home_scene.get_instance_id(), vehicle, focus, direction]
 		_preview_stream.tick(_home_preview_resources, key, _next_roster_target.bind(vehicle, direction, focus), now)
 	_stage_idle_preview(now)
+	# UI-39-S8: one detached prediction per turn joins the tree hidden, after the same short idle time.
+	if now - _preview_stream.context_since_msec >= HomeScene.IDLE_QUICK_MSEC:
+		if not home_scene.warm_detached_preview():
+			home_scene.flush_geometry_cache() # UI-39-S6
 	_prewarm_rotorcraft_session(now)
 
 
@@ -875,7 +887,7 @@ func _can_warm_startup() -> bool:
 
 
 func _finish_startup_preview() -> void:
-	if not _startup_targets.is_valid():
+	if not home_wait_for_predictions or not _startup_targets.is_valid():
 		return
 	var early := _preview_stream.completed
 	var started := Time.get_ticks_usec()
@@ -1367,8 +1379,11 @@ func _attach_activity_candidate(candidate: Node3D, departing_home: Control, stag
 		if candidate.has_method("prepare_activity"):
 			await candidate.prepare_activity()
 		if is_inside_tree() and "session" in candidate and str(candidate.get("startup_error")).is_empty():
-			await _prepare_scaled_entry(candidate.session)
-		if not is_inside_tree():
+			last_flight_loading.draw_warmup = await FlightDrawWarmup.prepare(candidate, _warmup_ready,
+				_flight_dynamic_resolution is FlightCompatibilityResolution)
+			if is_inside_tree() and is_instance_valid(candidate):
+				await _prepare_scaled_entry(candidate.session)
+		if not is_inside_tree() or not is_instance_valid(candidate):
 			return false
 		if _loading_cancelled:
 			remove_child(candidate)
@@ -1819,6 +1834,8 @@ func open_livery_picker(from: Control = null) -> void:
 	if home_scene != null and home_scene.requested_aircraft == vehicle_id and home_scene.requested_livery == home.livery_id:
 		dialog.set_preview_state(home_scene.preview_state())
 	dialog.set_save_error(_selection_save_error)
+	if home_scene is HomeScene and home_scene.showcase != null:
+		dialog.enable_inspection(home_scene.showcase.inspect)
 	dialog.save_retry_requested.connect(func() -> void:
 		if not _loading_active and screens.top() == dialog and home != null \
 				and home.selected_id() == vehicle_id and _selection_save_error != OK:
@@ -1902,7 +1919,27 @@ func _save_home_selection(commit_aircraft := false) -> void:
 		picker.set_save_error(err)
 
 
+func _tick_home_showcase(delta: float) -> void:
+	if not home_scene is HomeScene or not home_scene.is_inside_tree() or home_scene.showcase == null:
+		return
+	var travel := false
+	var area := Rect2()
+	if not home_build_pending and not _loading_active and not _quit_audio_pending and not _home_prefetch_suspended:
+		if screens.is_top("home"):
+			area = home.showcase_area()
+			travel = not UiTheme.reduced_motion and _last_presentation.get("home_camera_motion", true) \
+				and not home.browsing_vehicles() and _dynamic_resolution_window_ready()
+		elif screens.is_top("liveries"):
+			var picker := screens.top() as LiveryPicker
+			if picker != null:
+				area = picker.showcase_area()
+	home_scene.update_showcase(delta, travel, area)
+
+
 func _connect_home_preview(scene: Node3D) -> void:
+	if DisplayServer.get_name() != "headless" and user_args.is_empty() and not OS.get_cmdline_args().has("--write-movie") \
+			and not Landscapes.is_phoenix(landscape_id) and OS.get_environment("OPENRC_HOME_SHOWCASE") != "off":
+		scene.showcase = HomeScene.Showcase.new()
 	if _home_idle_cap_experiment and user_args.is_empty() and DisplayServer.get_name() != "headless" \
 			and not OS.get_cmdline_args().has("--write-movie"):
 		scene.idle_cap_eligible = _can_limit_home_frames
@@ -1937,6 +1974,7 @@ func _can_limit_home_frames() -> bool:
 	return not home_build_pending and not _home_rebuild_queued and not _loading_active and not _quit_audio_pending \
 		and not _home_preparation_route_pending and not _home_preparation_quit_pending \
 		and is_instance_valid(home_scene) and not home_scene.preview_pending and not home_scene.presentation_pending \
+		and (not home_scene is HomeScene or home_scene.showcase == null or not home_scene.showcase.moving) \
 		and not get_viewport().has_meta(&"openrc_frame_generation_owner") \
 		and (not is_instance_valid(_home_flight_preparation) or not _home_flight_preparation.work_pending())
 
@@ -2452,6 +2490,10 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		# Let disposal and the fully configured paused candidate draw behind the opaque layer.
 		await _flight_loading_draw()
 		if not lesson:
+			last_flight_loading.draw_warmup = await FlightDrawWarmup.prepare(flight, _warmup_ready,
+				_flight_dynamic_resolution is FlightCompatibilityResolution)
+			if not is_inside_tree() or not is_instance_valid(flight):
+				return
 			await _prepare_scaled_entry(flight.session)
 		_remove_flight_loading_screen()
 		if flight.session != null:
@@ -2865,7 +2907,7 @@ func _refresh_basic_graphics_notice(config: Dictionary) -> void:
 				not display_preferences.adapter_review_changes().is_empty(), config.dynamic_resolution_fps > 0)
 
 
-func _only_volume_changed(config: Dictionary) -> bool:
+func _only_audio_or_motion_changed(config: Dictionary) -> bool:
 	if config.size() != _last_presentation.size():
 		return false
 	var changed := false
@@ -2873,7 +2915,7 @@ func _only_volume_changed(config: Dictionary) -> bool:
 		if not _last_presentation.has(key):
 			return false
 		if config[key] != _last_presentation[key]:
-			if key not in ["menu_volume", "master_volume"]:
+			if key not in ["menu_volume", "master_volume", "home_camera_motion", "reduced_motion"]:
 				return false
 			changed = true
 	return changed
@@ -2884,9 +2926,10 @@ func _apply_presentation(config: Dictionary) -> void:
 		menu_audio.set_volume(float(config.get("menu_volume", DisplayPreferences.DEFAULTS.menu_volume)))
 	apply_master_volume(float(config.get("master_volume", DisplayPreferences.DEFAULTS.master_volume)))
 	# An identical request can be an explicit reapply after the viewport changes.
-	var audio_only := _only_volume_changed(config)
+	var lightweight := _only_audio_or_motion_changed(config)
 	_last_presentation = config.duplicate(true)
-	if audio_only:
+	if lightweight:
+		UiTheme.reduced_motion = bool(config.reduced_motion)
 		return
 	_remember_telemetry_graphics(config)
 	_refresh_basic_graphics_notice(config)
@@ -3600,6 +3643,8 @@ func _update_controller_button_prompts() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if home_scene is HomeScene and home_scene.showcase != null and screens.is_top("home"):
+		home_scene.showcase.activity(event)
 	# Reuse one immutable routing snapshot only for this synchronous event.
 	# Profile/selection callbacks clear it; nothing persists into the next event.
 	_controller_event_active = true

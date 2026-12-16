@@ -17,8 +17,16 @@ const HIGH := 20
 const RAM_FLOOR := 2 * GIB
 const VIDEO_FLOOR := 3 * GIB / 2
 
+## UI-39-S5: models kept through a flight, including the one on show. Every device parks the model on
+## show; a high tier with at least PARK_VRAM_GB of graphics memory parks PARK_HIGH, other raised tiers
+## PARK_MEDIUM. The shelf releases the extras under memory pressure.
+const PARK_HIGH := 8
+const PARK_MEDIUM := 3
+const PARK_VRAM_GB := 12
+
 ## Tests set a limit; OPENRC_HOME_PREVIEW_MODELS=<n> does the same at launch for A/B measurements.
 static var override := -1
+static var park_override := -1
 ## Tests replace the pressure reading.
 static var pressure_probe := Callable()
 static var _limit := -1
@@ -37,6 +45,17 @@ static func limit() -> int:
 		else:
 			_limit = tier_limit(OS.get_memory_info(), _device_gpu())
 	return _limit
+
+
+static func park_limit() -> int:
+	if park_override > 0:
+		return park_override
+	var models := limit()
+	if models <= BASE:
+		return 1
+	if models >= HIGH and int(_device_gpu().get("vram_gb", 0)) >= PARK_VRAM_GB:
+		return mini(PARK_HIGH, models)
+	return mini(PARK_MEDIUM, models)
 
 
 ## The retained-model limit for a device. Unified-memory Macs report an integrated GPU.

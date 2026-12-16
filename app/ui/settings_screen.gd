@@ -178,6 +178,7 @@ var _graphics_restart_button: Button
 var _scale_picker: OptionButton
 var _opaque_toggle: CheckButton
 var _motion_toggle: CheckButton
+var _home_camera_picker: OptionButton
 var _advanced_glass_toggle: CheckButton
 var _language_picker: OptionButton
 var _category_buttons: Array[Button] = []
@@ -247,7 +248,6 @@ func _process(delta: float) -> void:
 	_reflex_poll_seconds += delta
 	if _reflex_poll_seconds >= 0.5:
 		_reflex_poll_seconds = 0.0
-		_sync_reflex_controls()
 		if _current_reconstruction_failure_key() != _reconstruction_failure_key:
 			_sync_reconstruction_controls()
 		_refresh_graphics_info()
@@ -344,7 +344,7 @@ func _build() -> void:
 		_pages.append(category)
 	var display_page := _pages[0]
 	var interface_page := _pages[1]
-	interface_page.add_theme_constant_override("separation", 10)
+	interface_page.add_theme_constant_override("separation", 8)
 	var sound_page := _pages[2]
 	var graphics_page := _pages[3]
 	graphics_page.add_theme_constant_override("separation", 6)
@@ -650,6 +650,10 @@ func _build() -> void:
 	_motion_toggle.toggled.connect(_motion_toggled)
 	_add_row(interface_page, "Reduce interface motion", _motion_toggle)
 
+	_home_camera_picker = _camera_picker("HomeCamera", "home_camera_motion", [true, false])
+	_set_localized_tooltip(_home_camera_picker, "Reduced motion overrides this setting.")
+	_add_row(interface_page, "Home camera", _home_camera_picker)
+
 	_advanced_glass_toggle = CheckButton.new()
 	_advanced_glass_toggle.name = "AdvancedGlass"
 	_advanced_glass_toggle.theme_type_variation = "SettingsToggle"
@@ -940,7 +944,10 @@ func _camera_picker(node_name: String, key: String, values: Array) -> OptionButt
 		picker.set_item_metadata(picker.item_count - 1, value)
 	picker.item_selected.connect(func(index: int) -> void:
 		_draft[key] = picker.get_item_metadata(index)
-		_on_presentation_option_changed())
+		if key == "home_camera_motion":
+			_update_interface_motion()
+		else:
+			_on_presentation_option_changed())
 	return picker
 
 
@@ -975,6 +982,7 @@ func _camera_toggle(node_name: String, key: String, tooltip: String) -> CheckBut
 
 func _choice_caption(key: String, value: Variant) -> String:
 	match key:
+		"home_camera_motion": return tr("Cinematic") if value else tr("Static")
 		"window_resolution": return tr("Automatic") if value == "auto" else str(value).replace("x", " × ")
 		"max_fps": return tr("Unlimited") if value == 0 else "%d FPS" % int(value)
 		"vsync_mode": return tr("On") if value == "enabled" else tr("Off")
@@ -1471,8 +1479,9 @@ func _refresh_graphics_info() -> void:
 	if bool(active_policy.get("fallback", false)):
 		var reason := str(active_policy.get("fallback_reason", ""))
 		detail += "\n" + _reconstruction_fallback_text(requested, reason)
-	var reflex_requested := str(_draft.get("nvidia_reflex", NvidiaReflex.DEFAULT_MODE))
-	var reflex := NvidiaReflex.describe(reflex_requested)
+	# The picker and report are both in Details. Share one SDK query while visible, including the first reveal.
+	var reflex := _sync_reflex_controls()
+	var reflex_requested := str(reflex.requested)
 	detail += "\n" + tr("Reflex: Requested %s → SDK accepted %s") % [
 		_choice_caption("nvidia_reflex", reflex_requested), _choice_caption("nvidia_reflex", reflex.accepted)]
 	if not reflex.available and reflex_requested != "off":
@@ -1577,7 +1586,13 @@ func _opaque_toggled(enabled: bool) -> void:
 
 func _motion_toggled(enabled: bool) -> void:
 	_draft.reduced_motion = enabled
-	_on_presentation_option_changed()
+	_update_interface_motion()
+
+
+## Motion edits leave layout, theme and lighting unchanged.
+func _update_interface_motion() -> void:
+	_emit_presentation()
+	_sync_action_buttons()
 
 
 func _advanced_glass_toggled(enabled: bool) -> void:
@@ -1805,6 +1820,7 @@ func _sync_controls() -> void:
 	_select_metadata(_scale_picker, _draft.ui_scale)
 	_opaque_toggle.set_pressed_no_signal(bool(_draft.opaque_panels))
 	_motion_toggle.set_pressed_no_signal(bool(_draft.reduced_motion))
+	_select_metadata(_home_camera_picker, _draft.get("home_camera_motion", DisplayPreferences.DEFAULTS.home_camera_motion))
 	_advanced_glass_toggle.set_pressed_no_signal(bool(_draft.get("advanced_glass", DisplayPreferences.DEFAULTS.advanced_glass)))
 	_select_metadata(_language_picker, _language)
 	_volume_slider.set_value_no_signal(float(_draft.menu_volume))
@@ -1976,9 +1992,7 @@ func _resolution_result_text(reason: String) -> String:
 		_: return tr("The last flight lacked reliable GPU timing. Dynamic resolution stopped.")
 
 
-func _sync_reflex_controls() -> void:
-	if _reflex_picker == null:
-		return
+func _sync_reflex_controls() -> Dictionary:
 	var requested := str(_draft.get("nvidia_reflex", NvidiaReflex.DEFAULT_MODE))
 	var status := NvidiaReflex.describe(requested)
 	_reflex_picker.tooltip_text = tr("NVIDIA Reflex can reduce rendering latency on supported NVIDIA hardware. Boost also requests higher GPU clocks.")
@@ -1992,6 +2006,7 @@ func _sync_reflex_controls() -> void:
 		_reflex_picker.set_item_text(index, _choice_caption("nvidia_reflex", mode)
 			+ (" — " + tr("Unavailable") if unavailable else ""))
 		_reflex_picker.set_item_tooltip(index, _reflex_unavailable_text(str(option.reason)) if unavailable else "")
+	return status
 
 
 func _reflex_unavailable_text(reason: String) -> String:
@@ -2129,7 +2144,6 @@ func _update_layout() -> void:
 	_layout_panel.custom_minimum_size = Vector2(minf(800.0, maxf(0.0, available.x)), minf(1024.0, maxf(0.0, available.y)))
 	_refresh_graphics_info()
 	_sync_reconstruction_controls()
-	_sync_reflex_controls()
 	var stack_rows := _should_stack_rows()
 	# Two rows of tabs when stacked, as with four categories: a third row would leave the page no room at 200 % text.
 	_categories.columns = ceili(CATEGORIES.size() / 2.0) if stack_rows else CATEGORIES.size()
@@ -2176,7 +2190,7 @@ func _refresh_translated_text() -> void:
 			[_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_ray_tracing_picker, "ray_tracing"], [_ray_tracing_quality_picker, "ray_tracing_quality"],
-			[_lighting_quality_picker, "aircraft_lighting_quality"],
+			[_lighting_quality_picker, "aircraft_lighting_quality"], [_home_camera_picker, "home_camera_motion"],
 			[_camera_view_picker, "camera_view"], [_camera_fov_picker, "camera_fov"], [_camera_zoom_picker, "camera_zoom"], [_camera_magnifier_picker, "camera_magnifier"], [_camera_aids_picker, "camera_aids"], [_camera_chase_picker, "camera_chase_distance"], [_camera_sensitivity_picker, "camera_sensitivity"]]:
 		var picker: OptionButton = entry[0]
 		for index: int in picker.item_count:
@@ -2192,7 +2206,6 @@ func _refresh_translated_text() -> void:
 	_refresh_shadow_technique_tooltip()
 	_refresh_shadow_info()
 	_sync_reconstruction_controls()
-	_sync_reflex_controls()
 	for entry: Dictionary in _localized_tooltips:
 		entry.control.tooltip_text = tr(str(entry.source))
 	_refresh_scene_detail_tooltip()

@@ -11,10 +11,12 @@ const SNAPSHOT_BUDGET_USEC := 3000
 
 ## Keep the full collector for moving parts and the meshes that determine the
 ## frame. Static interior meshes can use their existing GPU buffers directly.
-static func parked_shadow(model: Node3D) -> Dictionary:
+## `keep_vertices` (UI-39-S6): see ProjectedShadow.assemble. Shared parts carry `shared` and reference
+## the model's own mesh at `path`.
+static func parked_shadow(model: Node3D, keep_vertices := false) -> Dictionary:
 	var entries := Projected.mesh_entries(model)
 	if entries.size() > MAX_MASK_PARTS:
-		return Projected.collect(model)
+		return Projected.collect(model, -INF, Callable(), keep_vertices)
 	var boxes: Array[AABB] = []
 	var envelope := AABB()
 	for entry: Dictionary in entries:
@@ -35,7 +37,7 @@ static func parked_shadow(model: Node3D) -> Dictionary:
 				continue
 		collected.append(entry)
 		faces.append(Projected.casting_faces(entry.instance))
-	var shape := Projected.assemble(model, collected, faces)
+	var shape := Projected.assemble(model, collected, faces, -INF, Callable(), keep_vertices)
 	# Rotated boxes can overstate the extent. Only skip a read when the exact
 	# bounds already contain the entire conservative box of that instance.
 	var parts: Array[Dictionary] = []
@@ -48,9 +50,9 @@ static func parked_shadow(model: Node3D) -> Dictionary:
 			faces.append(Projected.casting_faces(instance))
 		else:
 			parts.append({path = model.get_path_to(instance), mesh = instance.mesh, rest = entry.to_model,
-				bounds = instance.mesh.get_aabb(), triangles = candidates[i]})
+				bounds = instance.mesh.get_aabb(), triangles = candidates[i], shared = true})
 	if collected.size() != first_count:
-		shape = Projected.assemble(model, collected, faces)
+		shape = Projected.assemble(model, collected, faces, -INF, Callable(), keep_vertices)
 	if not parts.is_empty():
 		for part: Dictionary in parts:
 			shape.triangles += part.triangles

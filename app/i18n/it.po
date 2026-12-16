@@ -4491,6 +4491,12 @@ msgstr "Usa pannelli opachi"
 msgid "Accessibility"
 msgstr "Accessibilità"
 
+msgid "Home camera"
+msgstr "Telecamera della Home"
+
+msgid "Cinematic"
+msgstr "Cinematica"
+
 msgid "Reduce interface motion"
 msgstr "Riduci le animazioni dell’interfaccia"
 

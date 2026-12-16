@@ -92,6 +92,34 @@ static func _build_uncached(world: Dictionary, course_walls: Array, ground_up: C
 	return {walls = walls, bins = _bins(walls), summary = summary}
 
 
+## A bin cannot overflow if even its unfiltered contents fit after reserving
+## space for every authored wall. Keep the original point queries everywhere else.
+static func crowded_bins(walls: Array, bins: Dictionary, room: int) -> Variant:
+	var crowded := {}
+	for wall in walls:
+		if typeof(wall) != TYPE_DICTIONARY: return null
+		for field in ["north_min_m", "north_max_m", "east_min_m", "east_max_m"]:
+			var value: Variant = wall.get(field)
+			if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)): return null
+	for key in bins:
+		var entries: Variant = bins[key]
+		if typeof(entries) != TYPE_PACKED_INT32_ARRAY: return null
+		for index: int in entries:
+			if index < 0 or index >= walls.size(): return null
+		if entries.size() > room:
+			crowded[key] = true
+	return crowded
+
+
+static func batch_may_omit(crowded: Dictionary, xy: PackedFloat64Array) -> bool:
+	if xy.size() % 2 != 0: return true
+	for i in range(0, xy.size(), 2):
+		if not is_finite(xy[i]) or not is_finite(xy[i + 1]): return true
+		if crowded.has(_bin_key(floori(xy[i] / BIN_SIZE_M), floori(xy[i + 1] / BIN_SIZE_M))):
+			return true
+	return false
+
+
 ## Scenery walls near (north, east), nearest first (ties by `order`), at most `limit`; `omitted` counts the rest.
 static func nearby(walls: Array, bins: Dictionary, north: float, east: float, limit: int) -> Dictionary:
 	var found: Array = []

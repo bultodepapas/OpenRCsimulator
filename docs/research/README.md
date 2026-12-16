@@ -319,6 +319,8 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 ### Visual quality and landscape
 
+[Flight pacing implementation, 16 December 2026](visual-quality-implementation/VQ-07/flight-pacing-implementation-2026-12-16.md) compares staged preparation and daylight lighting changes on the UHD 630, including the cost of returning to full resolution.
+
 [Dynamic resolution and long frames in flight, 16 December 2026](visual-quality-implementation/VQ-07/flight-frame-pacing-2026-12-16.md) compares fixed and adaptive UHD 630 flights, first and repeated launches, scene shader cache activity, delayed transition stalls and controller blind spots.
 
 [Dynamic resolution audit, 16 December 2026](visual-quality-implementation/VQ-07/dynamic-resolution-audit-2026-12-16.md) covers device support, raster checks, recovery failures and 32 research questions applied to flight.

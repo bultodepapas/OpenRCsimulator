@@ -67,8 +67,8 @@ class _PendingField extends RefCounted:
 
 
 static func build(field: Dictionary, lighting: Dictionary = {}, _rc_track: Dictionary = {},
-		standalone_ambience := true) -> Node3D:
-	var root := Field.build(field, lighting, [], {}, false, false, standalone_ambience)
+		standalone_ambience := true, home_view := false) -> Node3D:
+	var root := Field.build(field, lighting, [], {}, false, false, standalone_ambience, home_view)
 	var started := Time.get_ticks_usec()
 	var skyline := _skyline_profile()
 	for path: String in LAYERS:
@@ -82,15 +82,15 @@ static func build(field: Dictionary, lighting: Dictionary = {}, _rc_track: Dicti
 
 
 static func build_staged(field: Dictionary, lighting: Dictionary, checkpoint: Callable,
-		rc_track: Dictionary = {}, standalone_ambience := true) -> Node3D:
+		rc_track: Dictionary = {}, standalone_ambience := true, home_view := false) -> Node3D:
 	if not checkpoint.is_valid():
-		return build(field, lighting, rc_track, standalone_ambience)
+		return build(field, lighting, rc_track, standalone_ambience, home_view)
 	var pending := _PendingField.new()
 	pending.checkpoint = checkpoint
 	var owner := checkpoint.get_object() as Node
 	if owner != null:
 		owner.tree_exiting.connect(pending.discard, CONNECT_ONE_SHOT)
-	pending.field = await Field.build_staged(field, lighting, [], pending.check, {}, false, false, standalone_ambience)
+	pending.field = await Field.build_staged(field, lighting, [], pending.check, {}, false, false, standalone_ambience, home_view)
 	if pending.field == null:
 		return null
 	var tree := Engine.get_main_loop() as SceneTree

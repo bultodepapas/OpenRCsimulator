@@ -14,6 +14,11 @@ const PREFS := "user://test_settings_ui_display.cfg"
 class CountingGraphicsSettings extends SettingsScreen:
 	var reports := 0
 	var policy_reads := 0
+	var reflex_reads := 0
+
+	func _sync_reflex_controls() -> Dictionary:
+		reflex_reads += 1
+		return super._sync_reflex_controls()
 
 	func _automatic_graphics_text() -> String:
 		reports += 1
@@ -245,8 +250,10 @@ func _run() -> void:
 	test_viewport.size_2d_override_stretch = true
 	default_settings._show_category(0)
 	var reports: int = default_settings.reports
+	var reflex_reads: int = default_settings.reflex_reads
 	default_settings._process(0.5)
-	_check("Display skips the hidden Graphics report", default_settings.reports == reports)
+	_check("Display skips the hidden Graphics report and Reflex poll", default_settings.reports == reports
+		and default_settings.reflex_reads == reflex_reads)
 	default_settings._show_category(3)
 	_check("opening Graphics refreshes the report at once", default_settings.reports > reports)
 	reports = default_settings.reports
@@ -254,6 +261,7 @@ func _run() -> void:
 	default_settings._process(0.5)
 	_check("collapsed Graphics refreshes the summary without reading the diagnostic policy",
 		default_settings.reports == reports + 1 and default_settings.policy_reads == summary_policy_reads
+		and default_settings.reflex_reads == reflex_reads
 		and default_settings._graphics_summary.text.contains("Graphics mode:")
 		and not default_settings._graphics_summary.tooltip_text.is_empty())
 	default_settings._surface.set_active(false)
@@ -266,6 +274,10 @@ func _run() -> void:
 	_check("opening Details immediately shows viewport pixels rather than logical canvas units",
 		default_settings.policy_reads > summary_policy_reads and test_viewport.get_visible_rect().size == Vector2(960, 540)
 		and default_settings._graphics_info.text.contains("Estimated 3D input: 1920 × 1080 → Output: 1920 × 1080"))
+	_check("opening Details immediately refreshes Reflex", default_settings.reflex_reads > reflex_reads)
+	reflex_reads = default_settings.reflex_reads
+	default_settings._process(0.5)
+	_check("visible Details polls Reflex once per update", default_settings.reflex_reads == reflex_reads + 1)
 	test_viewport.size_2d_override = Vector2i.ZERO
 	test_viewport.size_2d_override_stretch = false
 	default_settings.queue_free()
@@ -544,11 +556,17 @@ func _check_resolution_controls(settings: SettingsScreen, viewport: SubViewport)
 	settings._update_resolution_targets(viewport, "", true, 50.0)
 	_check("known VSync refresh blocks a higher target", picker.is_item_disabled(target)
 		and help.text == picker.get_item_tooltip(target))
-	viewport.set_meta(SettingsScreen.FlightDynamicResolution.Policy.LAST_STATUS_META,
-		{target_fps = 60, saved_ceiling = 0.75, source = "rendered_frame_interval", reason = "no_measured_gain"})
-	settings._update_resolution_targets(viewport, "", true, 59.94)
-	_check("matching last flight reason survives a suspended controller", not picker.is_item_disabled(target)
-		and picker.tooltip_text.contains(settings._resolution_result_text("no_measured_gain")))
+	for reason: String in ["no_measured_gain", "trial_timeout", "trial_interrupted"]:
+		viewport.set_meta(SettingsScreen.FlightDynamicResolution.Policy.LAST_STATUS_META,
+			{target_fps = 60, saved_ceiling = 0.75, source = "rendered_frame_interval", reason = reason})
+		settings._update_resolution_targets(viewport, "", true, 59.94)
+		var message: String = settings._resolution_result_text(reason)
+		_check("suspended controller explains " + reason, not picker.is_item_disabled(target)
+			and not message.is_empty() and picker.tooltip_text.contains(message))
+		settings._draft.render_scale = 85
+		settings._update_resolution_targets(viewport, "", true, 59.94)
+		_check("a different ceiling clears " + reason, not picker.tooltip_text.contains(message))
+		settings._draft.render_scale = 75
 	settings._update_resolution_targets(viewport, "Unsupported", true, 60.0)
 	_check("an unsupported saved option can always be disabled", not picker.disabled and not picker.is_item_disabled(off)
 		and help.text == "Unsupported")

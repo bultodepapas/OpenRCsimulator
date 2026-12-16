@@ -145,6 +145,7 @@ class GeometrySuite extends RefCounted:
 			return _result()
 		var points := _points(track, surfaces, true)
 		_set_context(surfaces, track)
+		_batch_core(track, points)
 		for point: Dictionary in points:
 			_geometry(point, surfaces, track)
 		# Explicit flat and no-track cases distinguish an accepted empty fixture from refusal.
@@ -235,6 +236,30 @@ class GeometrySuite extends RefCounted:
 		return _result()
 
 
+	func _batch_core(track: Dictionary, points: Array) -> void:
+		if _prepared == null or not _prepared.has_method("sample_dry_batch"):
+			_fail("missing prepared contact batch")
+			return
+		var empty := PackedFloat64Array()
+		for start in range(0, points.size(), 13):
+			var xy := PackedFloat64Array()
+			var expected := PackedFloat64Array()
+			for i in range(start, mini(start + 13, points.size())):
+				var point: Dictionary = points[i]
+				xy.append(point.n)
+				xy.append(point.e)
+				var one: Array = _prepared.sample_dry(point.n, point.e, 0.85, track.mu, track.rolling)
+				expected.append_array(one[0].slice(0, 6))
+			_equal("ordered dry contacts", expected, _prepared.sample_dry_batch(xy, 0.85, track.mu, track.rolling, empty))
+		for bad in [PackedFloat64Array([0.0]), PackedFloat64Array([0, 1, NAN, 2]), PackedFloat64Array([INF, 0])]:
+			_equal("refuse malformed coordinates", null, _prepared.sample_dry_batch(bad, 0.85, track.mu, track.rolling, empty))
+		var limit := PackedFloat64Array()
+		limit.resize(2 * (4 + 64))
+		_equal("wheel and hull batch capacity", 68 * 6, _prepared.sample_dry_batch(limit, 0.85, 0.8, 1.0, empty).size())
+		limit.append_array(PackedFloat64Array([1, 2]))
+		_equal("oversized contact batch", null, _prepared.sample_dry_batch(limit, 0.85, 0.8, 1.0, empty))
+
+
 	func run_course(native: Object) -> Dictionary:
 		_native = native
 		# Kept dynamic so the native build harness only needs the independent core dependencies.
@@ -278,6 +303,7 @@ class GeometrySuite extends RefCounted:
 				_fail("lake course did not build: " + str(wet_built.get("errors", [])))
 			else:
 				_lake_context(airfield_course, wet_built.course)
+				_contact_batches(airfield_course, wet_built.course)
 				_course_detachment(airfield_course, wet_built.course)
 				var wet_points: Array = []
 				for north_index in 21:
@@ -339,6 +365,100 @@ class GeometrySuite extends RefCounted:
 			_fail("%s prepared %d times and dispatched %d calls for %d samples; %d refusals" % [
 				label, probe.prepare_calls, probe.geometry_calls, points.size(), probe.geometry_refusals])
 		probe.native = null
+
+
+	func _contact_batches(course_script: Script, course: Dictionary) -> void:
+		var road: Callable = course_script.call("prepare_road", course)
+		var provider := VehicleDynamics.ContactRoad.from_road(road)
+		if provider.is_empty():
+			_fail("prepared road lost its contact capability")
+			return
+		var dry := PackedFloat64Array([39, -9, 44, -6, _negative_zero(), 0, 0, _negative_zero(), 39, -9])
+		var samples := VehicleDynamics._sample_road_batch(VehicleDynamics._evaluation_road(road), dry)
+		_equal("exact repeated and signed-zero pairs", samples.samples, provider.batch.call(dry))
+		_equal("immutable capability", true, provider.is_read_only())
+		var reversed := PackedFloat64Array([0, _negative_zero(), _negative_zero(), 0])
+		_equal("opposite signed-zero order", VehicleDynamics._sample_road_batch(
+			VehicleDynamics._evaluation_road(road), reversed).samples, provider.batch.call(reversed))
+		var wet: PackedFloat64Array = course.wet_bounds
+		var bank: PackedFloat64Array = course.lake.bank_ne_m
+		for point in [[wet[0], wet[2]], [bank[0], bank[1]], [course.lake.origin_north_m, course.lake.origin_east_m]]:
+			var mixed := PackedFloat64Array([39, -9, point[0], point[1], 40, -8])
+			_equal("mixed batch refusal", PackedFloat64Array(), provider.batch.call(mixed))
+			var expected := VehicleDynamics._sample_road_batch(road, mixed)
+			var actual := VehicleDynamics._contact_samples(provider, VehicleDynamics._evaluation_road(road),
+				mixed, PackedFloat64Array([39, -8]))
+			_equal("mixed batch fallback", expected, actual)
+		var crowded := course.duplicate(true)
+		crowded.scenery_walls = []
+		for i in VehicleDynamics.MAX_WALL_CONTACT_BOXES - course.track.walls.size():
+			crowded.scenery_walls.append(course.track.walls[0])
+		var scenery = load("res://physics/ground_vehicle/scenery_walls.gd")
+		crowded.scenery_bins = scenery._bins(crowded.scenery_walls)
+		var safe := VehicleDynamics.ContactRoad.from_road(course_script.call("prepare_road", crowded))
+		crowded.scenery_walls.append(course.track.walls[0])
+		crowded.scenery_bins = scenery._bins(crowded.scenery_walls)
+		_equal("full bin before overflow and source mutation", samples.samples, safe.batch.call(dry))
+		var guarded := VehicleDynamics.ContactRoad.from_road(course_script.call("prepare_road", crowded))
+		if guarded.is_empty():
+			_fail("scenery course lost its contact capability")
+			return
+		_equal("potentially overflowing negative-east bin refuses the entire batch", PackedFloat64Array(), guarded.batch.call(dry))
+		var clear := PackedFloat64Array([0, 0, -8, -8])
+		_equal("clear bins retain ordered batches", VehicleDynamics._sample_road_batch(road, clear).samples,
+			guarded.batch.call(clear))
+		_equal("malformed coordinates in a scenery course", PackedFloat64Array(), guarded.batch.call(PackedFloat64Array([1])))
+		var before := VehicleDynamics.native_contact_batches
+		var center := PackedFloat64Array([39, -9])
+		var cached := VehicleDynamics._evaluation_road(road)
+		cached.call(center[0], center[1])
+		_equal("center cache fallback", samples, VehicleDynamics._contact_samples(provider, cached, dry, center))
+		var tick := VehicleDynamics.ContactRoad.create(road, provider.batch, center[0], center[1])
+		var stage := PackedFloat64Array([42, 12])
+		_equal("initial center fallback", samples, VehicleDynamics._contact_samples(
+			VehicleDynamics.ContactRoad.from_road(tick), cached, dry, stage))
+		_equal("center hits stay on cached route", before, VehicleDynamics.native_contact_batches)
+		_equal("ordered native batch", samples.samples, VehicleDynamics._contact_samples(provider, cached, dry, stage).samples)
+		_equal("batched solver request", before + 1, VehicleDynamics.native_contact_batches)
+		crowded.scenery_bins[scenery._bin_key(5, -1)] = PackedInt32Array([99])
+		var broken: Callable = course_script.call("prepare_road", crowded)
+		_equal("invalid bin away from center rejects preparation", true, is_nan(broken.call(15, 0).height_m))
+		_contact_faults(road, provider)
+
+
+	func _contact_faults(road: Callable, provider: Dictionary) -> void:
+		var data = load("res://physics/ground_vehicle/vehicle_data.gd")
+		for id in ["mt8-bisonte", "monster-car-2"]:
+			var model: Dictionary = data.load_vehicle(id).model
+			var pose := {"id": "start", "north_m": 15.0, "east_m": 0.0, "heading_rad": 0.0, "vehicle_up_m": 0.5}
+			var state := VehicleDynamics.make_terrain_state(model, pose, road)
+			if state.is_empty():
+				_fail("could not initialize contact fixture " + id)
+				continue
+			state[VehicleDynamics.RATE] = 0.2
+			state[VehicleDynamics.ATT + 1] = 0.02
+			state[VehicleDynamics.ATT] = sqrt(1.0 - 0.02 * 0.02)
+			var original := state.duplicate()
+			var controls := VehicleDynamics.DEFAULT_CONTROLS
+			var before := VehicleDynamics.native_contact_batches
+			var actual := VehicleDynamics.step(state, model, controls, 1.0 / 240.0, road)
+			_equal(id + " batched body tick", before + 4, VehicleDynamics.native_contact_batches)
+			var expected := VehicleDynamics.step(state, model, controls, 1.0 / 240.0, provider.point)
+			_equal(id + " same tick as scalar provider", expected, actual)
+			for fault in ["null", "truncated", "normal", "mu", "nonfinite"]:
+				var invalid := func(xy: PackedFloat64Array) -> Variant:
+					var result: PackedFloat64Array = provider.batch.call(xy)
+					match fault:
+						"null": return null
+						"truncated": return result.slice(1)
+						"normal": result[3] = -result[3]
+						"mu": result[4] = 0.0
+						"nonfinite": result[0] = NAN
+					return result
+				var bad := VehicleDynamics.ContactRoad.create(provider.point, invalid)
+				_equal(id + " reject " + fault + " batch", PackedFloat64Array(),
+					VehicleDynamics.step(state, model, controls, 1.0 / 240.0, bad))
+			_equal(id + " refusal preserves input", original, state)
 
 
 	func _lake_context(course_script: Script, course: Dictionary) -> void:

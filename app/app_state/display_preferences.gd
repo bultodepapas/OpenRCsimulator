@@ -97,6 +97,7 @@ const DEFAULTS := {
 	"ui_scale": 1.0,
 	"opaque_panels": false,
 	"reduced_motion": false,
+	"home_camera_motion": true,
 	"menu_volume": 0.35,
 	"master_volume": 1.0, # AUD-12b: whole-game level on the Master bus (flight, scenery, crash, menu)
 	# FW-RGB-13: global aircraft-lighting controls ([aircraft_lighting] in display.cfg).
@@ -125,6 +126,7 @@ const DEFAULTS := {
 	"lens_clear_centre": LensSettings.DEFAULTS.lens_clear_centre,
 }
 const OPTIONAL_KEYS: Array[String] = [
+	"home_camera_motion",
 	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
@@ -478,6 +480,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.ray_tracing_quality = cfg.get_value("graphics", "ray_tracing_quality", raw.ray_tracing_quality)
 	raw.opaque_panels = cfg.get_value("accessibility", "opaque_panels", DEFAULTS.opaque_panels)
 	raw.reduced_motion = cfg.get_value("accessibility", "reduced_motion", DEFAULTS.reduced_motion)
+	raw.home_camera_motion = cfg.get_value("accessibility", "home_camera_motion", DEFAULTS.home_camera_motion)
 	raw.menu_volume = cfg.get_value("audio", "menu_volume", DEFAULTS.menu_volume)
 	raw.master_volume = cfg.get_value("audio", "master_volume", DEFAULTS.master_volume)
 	for key: String in CAMERA_FILE_KEYS:
@@ -624,6 +627,7 @@ static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defau
 			cfg.set_value("graphics", key, checked.config[key])
 	cfg.set_value("accessibility", "opaque_panels", checked.config.opaque_panels)
 	cfg.set_value("accessibility", "reduced_motion", checked.config.reduced_motion)
+	cfg.set_value("accessibility", "home_camera_motion", checked.config.home_camera_motion)
 	cfg.set_value("audio", "menu_volume", checked.config.menu_volume)
 	cfg.set_value("audio", "master_volume", checked.config.master_volume)
 	for key: String in CAMERA_FILE_KEYS:
@@ -738,6 +742,9 @@ static func validate(raw: Variant) -> Dictionary:
 	for key: String in ["opaque_panels", "reduced_motion"]:
 		if typeof(raw.get(key)) != TYPE_BOOL:
 			errors.append("%s must be a boolean" % key)
+	var home_camera_motion: Variant = raw.get("home_camera_motion", DEFAULTS.home_camera_motion)
+	if typeof(home_camera_motion) != TYPE_BOOL:
+		errors.append("home_camera_motion must be a boolean")
 	for key: String in AUDIO_LEVEL_KEYS:
 		var level: Variant = raw.get(key, DEFAULTS[key])
 		if typeof(level) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(float(level)) \
@@ -774,6 +781,7 @@ static func validate(raw: Variant) -> Dictionary:
 		"ui_scale": float(raw.ui_scale),
 		"opaque_panels": raw.opaque_panels,
 		"reduced_motion": raw.reduced_motion,
+		"home_camera_motion": home_camera_motion,
 		"menu_volume": float(raw.get("menu_volume", DEFAULTS.menu_volume)),
 		"master_volume": float(raw.get("master_volume", DEFAULTS.master_volume)),
 		"aircraft_lighting_quality_source": raw.get("aircraft_lighting_quality_source", DEFAULTS.aircraft_lighting_quality_source),

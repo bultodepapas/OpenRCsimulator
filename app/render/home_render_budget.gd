@@ -47,6 +47,9 @@ var draw_count: Callable = Engine.get_frames_drawn
 var clock_usec: Callable = func() -> int: return Time.get_ticks_usec()
 ## Installed only for the opt-in interactive Home experiment.
 var idle_cap_eligible := Callable()
+## UI-25-R3. Never compare scale steps across a pan from dense scenery to open sky.
+var camera_moving := false
+var hold_camera := false
 var _uncapped_limit := -1
 var _last_activity_usec := 0
 var _measured_live := false
@@ -235,9 +238,17 @@ func _decide(viewport: Viewport, intervals: PackedFloat64Array, target: float) -
 			return
 	# Keep watching in rolling windows: Home can grow heavier after it first appears (preview, streaming).
 	_slow_windows = _slow_windows + 1 if slow else 0
+	if not slow:
+		hold_camera = false
 	if _slow_windows < 2:
 		_restart("sample")
 		_publish(viewport, median, miss_share, "slow" if slow else "holds")
+		return
+	hold_camera = true
+	if camera_moving:
+		# Establish a stationary baseline at the actual expensive angle.
+		_slow_windows = 0
+		_restart("settle")
 		return
 	if _step + 1 >= STEPS.size():
 		_stop(viewport, median, miss_share, "floor")
@@ -249,6 +260,19 @@ func _decide(viewport: Viewport, intervals: PackedFloat64Array, target: float) -
 	_apply(viewport, _base_scale * float(STEPS[_step]))
 	_restart("settle")
 	_publish(viewport, median, miss_share, "stepped")
+
+
+## An interrupted test cannot establish a gain for the new model or framing.
+func view_changed() -> void:
+	hold_camera = false
+	if _state not in ["settle", "sample"] or not _matches_setting(get_viewport()):
+		return
+	if _judging:
+		_judging = false
+		_step -= 1
+		_apply(get_viewport(), _base_scale * float(STEPS[_step]))
+	_slow_windows = 0
+	_restart("settle")
 
 
 func _begin(viewport: Viewport) -> void:
@@ -281,6 +305,7 @@ func _stop(viewport: Viewport, median: float, miss_share: float, reason: String)
 
 
 func _forget() -> void:
+	hold_camera = false
 	_measured_live = false
 	_step = 0
 	_done = false

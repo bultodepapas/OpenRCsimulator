@@ -52,6 +52,9 @@ func _run() -> void:
 	_frames(900, 40_000)
 	_check("one continuous view gets only one retry after clean headroom",
 		_at(0.75) and _view.get_meta(Controller.STATUS_META).state == "fixed")
+	var rollback: Dictionary = _view.get_meta(Controller.STATUS_META).transition
+	_check("the final rollback still reports its cost",
+		rollback.complete and rollback.from_scale == 0.67 and rollback.to_scale == 0.75)
 	_controller.stop(_view)
 
 	_start(0.75)
@@ -93,6 +96,7 @@ func _run() -> void:
 	_test_rejected_level()
 	_test_full_resolution()
 	_test_prepared_entry()
+	_test_transition_tails()
 	_view.queue_free()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
@@ -166,12 +170,19 @@ func _test_coverage() -> void:
 	_start(0.75)
 	_frames(300, 200_000)
 	_check("sustained discarded draws report insufficient coverage without descending",
-		_at(0.75) and _reason() == "insufficient_coverage")
+		_at(0.75) and _reason() == "insufficient_coverage"
+		and _view.get_meta(Controller.STATUS_META).window.chronic_overload)
+	_controller.stop(_view)
+	_start(0.75)
+	_frames(60, 200_000, 0)
+	_check("no draw progress is distinct from chronic overload",
+		not _view.get_meta(Controller.STATUS_META).window.chronic_overload)
 	_controller.stop(_view)
 	_start(0.75)
 	_frames(115, 40_000)
 	_frames(70, 200_000, 0)
 	_check("an unverified lower trial times out even without draws", _at(0.75) and _reason() == "trial_timeout")
+	_check("Settings retains the timeout", _view.get_meta(Controller.Policy.LAST_STATUS_META, {}).get("reason") == "trial_timeout")
 	_frames(300, 40_000)
 	_check("no immediate repeat after a timeout", _at(0.75))
 	_until_reason("testing_lower_scale", 300, 40_000)
@@ -329,6 +340,7 @@ func _test_changing_load() -> void:
 	_frames(20, 32_000)
 	_frames(1, 32_000, 2)
 	_check("a gap during a lower comparison restores the proven level", _at(0.75) and _reason() == "trial_interrupted")
+	_check("Settings retains the interruption", _view.get_meta(Controller.Policy.LAST_STATUS_META, {}).get("reason") == "trial_interrupted")
 	_frames(400, 40_000)
 	_check("an interrupted comparison cannot immediately repeat", _at(0.75))
 	for i in 300:
@@ -465,6 +477,59 @@ func _test_prepared_entry() -> void:
 	_check("native is available again after the cooldown", _at(1.0))
 	_controller.stop(_view)
 	Engine.max_fps = cap
+
+
+func _test_transition_tails() -> void:
+	_start(0.75)
+	_until_reason("testing_lower_scale", 150, 46_850)
+	_until_reason("workload_relief", 80, 25_250)
+	_check("paced CPU relief restores detail", _at(0.75))
+	_until_reason("testing_lower_scale", 610, 46_850)
+	_until_reason("trial_kept", 80, 25_250)
+	_check("a reproducible paced gain survives the higher-size recheck", _at(0.67))
+	_controller.stop(_view)
+
+	_start(0.75)
+	_until_reason("testing_lower_scale", 150, 46_850)
+	_frames(1, 160_000)
+	_until_reason("trial_kept", 80, 25_250)
+	_check("an expensive switch suppresses the optional relief recheck", _at(0.67))
+	_controller.stop(_view)
+
+	_start(0.75)
+	_until_reason("testing_lower_scale", 150, 46_850)
+	_frames(1, 115_000)
+	_controller.stop(_view)
+	var interrupted: Dictionary = _controller.last_transition_receipt()
+	_check("suspension keeps a partial receipt without retaining scale ownership",
+		not interrupted.complete and interrupted.worst_usec == 115_000 and _at(0.75)
+		and not _view.has_meta(Controller.STATUS_META))
+
+	_start(0.75)
+	_config.dynamic_resolution_fps = 60
+	for i in 100:
+		_frames(4, 16_000)
+		_frames(1, 25_000)
+	var window: Dictionary = _view.get_meta(Controller.STATUS_META).window
+	_check("recurring tail pressure is diagnostic only", window.recurring_pressure and _at(0.75))
+	_frames(150, 16_000)
+	_check("a clear window removes the warning", not _view.get_meta(Controller.STATUS_META).window.recurring_pressure)
+	_controller.stop(_view)
+
+	for gap: bool in [false, true]:
+		_start(1.0)
+		_until_reason("testing_higher_scale", 400, 16_000)
+		_frames(1, 16_000)
+		_frames(1, 16_000 if gap else 300_000, 2 if gap else 1)
+		_until_reason("trial_kept", 270, 16_000)
+		var status: Dictionary = _view.get_meta(Controller.STATUS_META)
+		var transition: Dictionary = status.transition
+		_check("delayed native cost survives settling without a forced reversal",
+			_at(1.0) and status.retry_native_after_usec > _time_usec and transition.complete
+			and transition.gap == gap and transition.worst_usec == (16_000 if gap else 300_000))
+		_frames(150, 16_000)
+		_check("a later window cannot report the transition again", not _view.get_meta(Controller.STATUS_META).has("transition"))
+		_controller.stop(_view)
 
 
 func _start(scale: float) -> void:

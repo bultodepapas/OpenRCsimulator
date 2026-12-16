@@ -1324,6 +1324,16 @@ func _ready() -> void:
 	set_process(true)
 
 
+## UI-25-R3. Normalized open space beside the actual rail, list and details after layout.
+func showcase_area() -> Rect2:
+	var occupied := _hangar_panel.get_rect().end.x if is_hangar_shown() else _left_layout.get_rect().end.x
+	if _catalog_detail.visible:
+		occupied = maxf(occupied, _catalog_detail.get_rect().end.x)
+	var left := clampf((occupied + 24.0) / maxf(size.x, 1.0), 0.36, 0.84)
+	var top := clampf((_header_actions.get_rect().end.y + 20.0) / maxf(size.y, 1.0), 0.15, 0.4)
+	return Rect2(left, top, 0.95 - left, 0.85 - top)
+
+
 func browsing_vehicles() -> bool:
 	return (_pages.size() > 1 and _pages[1].visible) or focused_arrow() != 0
 

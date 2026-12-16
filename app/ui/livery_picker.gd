@@ -28,6 +28,7 @@ var _pending: Array[int] = []
 var _labels: Dictionary[int, Label] = {}
 var _font_size := -1
 var _focus_columns := 0
+var _inspect: Button
 var _skin_actions: Array[Button] = []
 var _current := ""
 var _favorite_id: Variant
@@ -152,6 +153,19 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 		grid.minimum_size_changed.connect(_resize)
 		panel.minimum_size_changed.connect(_resize)
 
+func enable_inspection(step: Callable) -> void:
+	_inspect = Widgets.button("Cycle camera", "", "InspectPaint")
+	_inspect.pressed.connect(step)
+	var footer := favorite_button.get_parent()
+	footer.add_child(_inspect)
+	footer.move_child(_inspect, 0)
+
+
+func showcase_area() -> Rect2:
+	var left := clampf((panel.get_rect().end.x + 20.0) / maxf(1.0, _screen.size.x), 0.36, 0.85)
+	return Rect2(left, 0.1, 0.97 - left, 0.8)
+
+
 func _fit_named_choice(button: Button) -> void:
 	# The grid truncates fractional row minima but draws each button at a whole
 	# pixel height. Round each row so even the last skin can scroll fully into view.
@@ -213,7 +227,19 @@ func _load_next_preview() -> void:
 	if not is_inside_tree() or is_queued_for_deletion() or _pending.is_empty(): return
 	# One small texture per frame: opening the gallery never synchronously uploads
 	# thirteen textures. Home owns a bounded cache for reopening this aircraft's gallery.
-	var index: int = _pending.pop_front()
+	# A scroll or keyboard jump changes priority without starting another loader.
+	var index := _selected_index
+	if not _pending.has(index):
+		index = _pending.front()
+		var visible_area := scroll.get_global_rect()
+		for candidate in _pending:
+			if buttons[candidate].has_focus():
+				index = candidate
+				break
+			if visible_area.intersects(buttons[candidate].get_global_rect()):
+				index = candidate
+				break
+	_pending.erase(index)
 	var texture := load(_paths[index]) as Texture2D
 	_images[index].texture = texture
 	_previews[_paths[index]] = texture
@@ -266,6 +292,7 @@ func _resize() -> void:
 func _sync_focus() -> void:
 	var footer: Array[Button] = _skin_actions.duplicate()
 	if _save_retry.visible: footer.append(_save_retry)
+	if _inspect != null: footer.append(_inspect)
 	if not favorite_button.disabled:
 		footer.append(favorite_button)
 	footer.append(cancel_button)

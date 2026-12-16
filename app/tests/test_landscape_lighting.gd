@@ -228,7 +228,8 @@ func _run() -> void:
 	spill.visible = true
 	helper.bind_environment(day_env, field_lights)
 	_check("rebinding daylight restores zero fixture output and hidden spill",
-		existing_spots.all(func(s: SpotLight3D) -> bool: return is_zero_approx(s.light_energy))
+		existing_spots.all(func(s: SpotLight3D) -> bool: return not s.visible and is_zero_approx(s.light_energy))
+		and omnis.all(func(light: OmniLight3D) -> bool: return not light.visible and is_zero_approx(light.light_energy))
 		and is_zero_approx(float(flood_material.get_shader_parameter("radiance")))
 		and is_zero_approx(float(spill_material.get_shader_parameter("night_factor"))) and not spill.visible)
 	var club_day_color := (existing_spots[0] as SpotLight3D).light_color
@@ -245,7 +246,8 @@ func _run() -> void:
 	helper.call("_update_from_environment")
 	_check("manual on accepts an explicit daylight override", helper.set_activation("on")
 		and is_equal_approx(float(helper.get_meta("night_factor")), 1.0)
-		and existing_spots.all(func(s: SpotLight3D) -> bool: return s.light_energy > 0.0))
+		and existing_spots.all(func(s: SpotLight3D) -> bool: return s.visible and s.light_energy > 0.0)
+		and omnis.all(func(light: OmniLight3D) -> bool: return light.visible and light.light_energy > 0.0))
 	var manual_on_expected_omni := minf(float(omnis[0].get_meta("lu03_base_energy")), 0.12 / 3.0)
 	_check("manual on after a zero-output exposure poll uses the latest exposure",
 		is_equal_approx(float(helper.get("_last_exposure")), 3.0)

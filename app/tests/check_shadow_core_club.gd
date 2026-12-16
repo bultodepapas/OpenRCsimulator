@@ -3,6 +3,7 @@
 extends SceneTree
 
 const Flight := preload("res://main.gd")
+const FlightSession := preload("res://sim/flight_session.gd")
 const Settings := preload("res://render/shadow_settings.gd")
 const Preferences := preload("res://app_state/display_preferences.gd")
 const Screen := preload("res://ui/settings_screen.gd")
@@ -65,7 +66,8 @@ func _run() -> void:
 	flight.accident_reports_enabled = false
 	flight.landscape_id = "club_field"
 	flight.aircraft_id = "jensen-das-ugly-stik-60"
-	flight.start_choice = "runway"
+	flight.start_choice = FlightSession.START_RUNWAY
+	flight.trim_throttle = FlightSession.CRUISE_TRIM_THROTTLE # Match Home's stock production profile.
 	flight.startup_checkpoint = _checkpoint
 	root.add_child(flight)
 	for frame in 2400:

@@ -4544,6 +4544,12 @@ msgstr "Undurchsichtige Panels verwenden"
 msgid "Accessibility"
 msgstr "Barrierefreiheit"
 
+msgid "Home camera"
+msgstr "Kamera auf der Startseite"
+
+msgid "Cinematic"
+msgstr "Filmisch"
+
 msgid "Reduce interface motion"
 msgstr "Bewegungen der Oberfläche reduzieren"
 

@@ -4045,6 +4045,12 @@ msgstr "使用不透明面板"
 msgid "Accessibility"
 msgstr "无障碍"
 
+msgid "Home camera"
+msgstr "主界面镜头"
+
+msgid "Cinematic"
+msgstr "电影式"
+
 msgid "Reduce interface motion"
 msgstr "减少界面动态效果"
 

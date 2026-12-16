@@ -975,7 +975,8 @@ static func _advance_cell(context: _SceneryBuild) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "cell_%d_%d" % [key.x, key.y]
 	mi.mesh = kit.to_mesh(context.gravel if context.ground_cells.has(key) else context.opaque)
-	DamageBatches.capture(mi, kit.damage_ranges)
+	if not context.opts.get("home_view", false):
+		DamageBatches.capture(mi, kit.damage_ranges)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	context.root.add_child(mi)
 
@@ -1004,7 +1005,8 @@ static func _advance_shelter(context: _SceneryBuild) -> void:
 	var node := MeshInstance3D.new()
 	node.name = "PitShelter_" + shelter_id.replace(":", "_")
 	node.mesh = kit.to_mesh(material)
-	DamageBatches.capture(node, kit.damage_ranges)
+	if not context.opts.get("home_view", false):
+		DamageBatches.capture(node, kit.damage_ranges)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	context.root.add_child(node)
 

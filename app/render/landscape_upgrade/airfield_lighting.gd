@@ -483,10 +483,13 @@ func apply_lighting(snapshot: Dictionary) -> void:
 		_apply_marker(_selected_marker if factor > 0.0 else -1, _marker_fade if factor > 0.0 else 0.0)
 	if is_instance_valid(_club_fixtures):
 		_club_fixtures.set_power(factor, exposure, _sdr_local_gain)
+	# Zero-energy lights still select local-light shader variants on
+	# Compatibility as they enter and leave the camera frustum. Keep the
+	# fixture meshes visible and remove only unpowered light sources.
 	for binding: Dictionary in _spot_bindings:
 		var spot: SpotLight3D = binding.node
 		if is_instance_valid(spot):
-			spot.visible = not manages_direct_lights or (_grants.has(binding.id) and factor > 0.0)
+			spot.visible = factor > 0.0 and (not manages_direct_lights or _grants.has(binding.id))
 			spot.light_energy = minf(float(binding.energy) * _sdr_local_gain,
 				float(binding.display_cap) / exposure) * factor if spot.visible else 0.0
 	for binding: Dictionary in _sprite_bindings:
@@ -503,7 +506,7 @@ func apply_lighting(snapshot: Dictionary) -> void:
 	for i in _omnis.size():
 		var omni := _omnis[i]
 		if is_instance_valid(omni):
-			omni.visible = not manages_direct_lights or (_grants.has("veranda/%d" % i) and factor > 0.0)
+			omni.visible = factor > 0.0 and (not manages_direct_lights or _grants.has("veranda/%d" % i))
 			var base_energy := float(omni.get_meta("lu03_base_energy", 0.0))
 			# Scene exposure reaches ~10^4 at night. These two view lights are absent from the FW adaptation
 			# irradiance model, so cap their per-light displayed contribution to avoid clipped wall/pool patches.

@@ -115,8 +115,37 @@ func test_covered_entry() -> void:
 		printerr("The loading cover must remain through the capped native draw")
 		failures += 1
 	Engine.max_fps = previous_cap
+	await test_field_warmup(view, launch, camera)
 	session.free()
 	view.free()
+
+
+func test_field_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> void:
+	var candidate := Node3D.new()
+	candidate.process_mode = Node.PROCESS_MODE_DISABLED
+	view.add_child(candidate)
+	var smoke := Node3D.new()
+	smoke.name = "Smoke"
+	candidate.add_child(smoke)
+	var pool := GPUParticles3D.new()
+	pool.emitting = false
+	pool.process_material = ParticleProcessMaterial.new()
+	pool.draw_pass_1 = QuadMesh.new()
+	smoke.add_child(pool)
+	var fixed := await AppRoot.FlightDrawWarmup._prepare(candidate, launch._warmup_ready, false)
+	if fixed.passes != 3 or pool.emitting or candidate.get_child_count() != 1:
+		printerr("A lake-free field must warm its own smoke without touching the live pool")
+		failures += 1
+	var adaptive := await AppRoot.FlightDrawWarmup._prepare(candidate, launch._warmup_ready, true)
+	if adaptive.passes != 6 or view.get_camera_3d() != camera or view.scaling_3d_scale != 1.0:
+		printerr("Covered native and scaled draws must preserve the pilot viewport")
+		failures += 1
+	process_frame.connect(func() -> void: launch._loading_focus_lost = true, CONNECT_ONE_SHOT)
+	var stopped := await AppRoot.FlightDrawWarmup._prepare(candidate, launch._warmup_ready, true)
+	if stopped.passes != 0 or candidate.get_child_count() != 1:
+		printerr("Focus loss must dispose the temporary camera and particle pool")
+		failures += 1
+	candidate.free()
 
 
 func test_flight(route: Node, session: Node, label: String) -> void:

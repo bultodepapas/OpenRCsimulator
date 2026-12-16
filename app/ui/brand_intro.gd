@@ -50,6 +50,7 @@ var _atmosphere: ShaderMaterial
 var _ink: ShaderMaterial
 var _flyby: AudioStreamPlayer
 var _flyby_playback: WeakRef
+var _flyby_gain := 0.0
 
 
 func _ready() -> void:
@@ -98,6 +99,8 @@ func _process(delta: float) -> void:
 			# The mixer keeps running through a slow draw. Catch up on the next visible frame.
 			var cue_time := _flyby.get_playback_position() if _flyby.playing else _flyby.stream.get_length()
 			elapsed = maxf(elapsed, cue_time)
+			if modulate.a < 1.0:
+				_flyby.volume_linear = _flyby_gain * modulate.a
 	_refresh()
 
 
@@ -126,11 +129,22 @@ func play_flyby(gain: float) -> void:
 		return
 	_flyby = AudioStreamPlayer.new()
 	_flyby.stream = stream
+	_flyby_gain = gain
 	_flyby.volume_linear = gain
 	add_child(_flyby)
 	_flyby.play(elapsed)
 	if _flyby.has_stream_playback():
 		_flyby_playback = weakref(_flyby.get_stream_playback())
+
+
+## AppRoot has applied the player's volume to Master. Keep the combined cue level
+## through the rest of the reveal without applying that gain a second time.
+func adopt_master_gain() -> void:
+	if _flyby == null:
+		return
+	var master := AudioServer.get_bus_index(&"Master")
+	_flyby.volume_db = minf(0.0, _flyby.volume_db - AudioServer.get_bus_volume_db(master))
+	_flyby_gain = _flyby.volume_linear
 
 
 func stop_flyby() -> WeakRef:
@@ -153,12 +167,17 @@ func _refresh() -> void:
 	_ink.set_shader_parameter("idle_clock", elapsed - DURATION if playing and elapsed > DURATION else -1.0)
 	if is_instance_valid(progress_bar):
 		progress_bar.reduced_motion = not playing
-		progress_bar.modulate = Color(1.0, 1.0, 1.0, self_modulate.a * smoothstep(0.5, 1.2, elapsed))
+		progress_bar.modulate = Color(1.0, 1.0, 1.0, self_modulate.a * _loading_opacity())
 	# The trailer hides this control's caption/footer with self_modulate while retaining the logo.
 	if _footer != null and _footer.modulate != self_modulate:
 		_footer.modulate = self_modulate
 	_mark.queue_redraw()
 	queue_redraw()
+
+
+func _loading_opacity() -> float:
+	# A fast shell may be reporting actual progress before the decorative fade-in.
+	return 1.0 if detail_text != "" or progress >= 1.0 else smoothstep(0.5, 1.2, elapsed)
 
 
 func _on_resized() -> void:
@@ -288,13 +307,13 @@ func _draw() -> void:
 		var detail_width := font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, detail_size).x
 		var top := progress_bar.position.y + progress_bar.size.y + 18.0 * fit + detail_size
 		draw_string(font, Vector2((size.x - detail_width) * 0.5, top), detail, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			detail_size, Color(0.55, 0.70, 0.76, smoothstep(0.5, 1.2, elapsed)))
+			detail_size, Color(0.55, 0.70, 0.76, _loading_opacity()))
 		if subdetail_text != "":
 			var sub := tr(subdetail_text)
 			var sub_size := maxi(12, roundi(detail_size * 0.82))
 			var sub_width := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size).x
 			draw_string(font, Vector2((size.x - sub_width) * 0.5, top + detail_size * 0.4 + sub_size), sub,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, Color(0.42, 0.55, 0.61, 0.85 * smoothstep(0.5, 1.2, elapsed)))
+				HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, Color(0.42, 0.55, 0.61, 0.85 * _loading_opacity()))
 
 
 ## Three illuminated filaments follow a banked pass behind the contours. Only a short

@@ -11,7 +11,7 @@ const GROUND_SUBDIVISIONS: int = 63
 
 
 static func build(field: Dictionary, lighting: Dictionary = {}, _rc_track: Dictionary = {},
-		_standalone_ambience := true) -> Node3D:
+		_standalone_ambience := true, _home_view := false) -> Node3D:
 	var result: Node3D = Node3D.new()
 	result.name = "Field"
 

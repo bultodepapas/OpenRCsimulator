@@ -29,6 +29,8 @@ func _run() -> void:
 		_trace("steady 20 ms", fps, 75, [[600, [20_000]]])
 	_trace("recurring tail", 60, 75, [[600, [16_000, 16_000, 16_000, 16_000, 25_000]]])
 	_trace("isolated stall", 60, 75, [[200, [16_000]], [1, [200_000]], [400, [16_000]]])
+	_trace("sustained 5 FPS", 30, 75, [[300, [200_000]]])
+	_trace("paced CPU relief", 30, 75, [[105, [46_850]], [100, [25_250]]])
 	_trace("target on 120 Hz grid", 90, 75, [[1200, [8333, 8333, 16667]]])
 	_trace("slow then slower", 60, 75, [[600, [20_000]], [1000, [40_000]]])
 	_trace("interrupted reduction", 30, 75, [[115, [40_000]], [1, [6_000_000]]])
@@ -69,5 +71,6 @@ func _trace(label: String, fps: int, ceiling: int, blocks: Array) -> void:
 				events.append([clock, reason, roundi(100 * view.scaling_3d_scale)])
 				previous = reason
 	print(JSON.stringify({trace = label, fps = fps, ceiling = ceiling, events = events,
-		window = status.get("window", {}), retry_native_after_usec = status.get("retry_native_after_usec")}))
+		window = status.get("window", {}), retry_native_after_usec = status.get("retry_native_after_usec"),
+		last_transition = controller.last_transition_receipt()}))
 	controller.stop(view)

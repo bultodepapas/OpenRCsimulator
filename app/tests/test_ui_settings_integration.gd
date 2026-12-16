@@ -210,11 +210,25 @@ func _run() -> void:
 		and is_equal_approx(DisplayPreferences.load_from(PREFS + ".display").ui_scale, 1.0))
 
 	# Audio/motion changes must not invalidate unrelated visuals, but opacity still does.
+	settings._category_buttons[1].grab_focus()
+	await ui.tap(KEY_ENTER)
+	await ui.settle()
 	var home_theme_before_motion: Theme = app.home.theme
+	var settings_theme_before_motion: Theme = settings._surface.theme
+	var home_camera: OptionButton = settings._home_camera_picker
+	home_camera.grab_focus()
+	await ui.tap(KEY_ENTER)
+	await ui.tap(KEY_DOWN) # Static
+	await ui.tap(KEY_ENTER)
+	await ui.settle()
+	_check("Home camera previews without saving, rebuilding Settings or starting a display trial",
+		not app._last_presentation.home_camera_motion and DisplayPreferences.load_from(PREFS + ".display").home_camera_motion
+		and settings._surface.theme == settings_theme_before_motion and settings._trial_deadline_msec <= 0)
 	settings._motion_toggle.button_pressed = true
 	await ui.settle()
 	_check("motion policy updates without rebuilding Home's theme", UiTheme.reduced_motion
-		and app.home.theme == home_theme_before_motion)
+		and app.home.theme == home_theme_before_motion and settings._surface.theme == settings_theme_before_motion)
+	settings_theme_before_motion = null
 	settings._advanced_glass_toggle.button_pressed = false
 	await ui.settle()
 	_check("advanced glass toggles live without rebuilding Home's theme", not UiTheme.advanced_glass
@@ -229,6 +243,7 @@ func _run() -> void:
 	await ui.settle()
 	_check("Revert restores translucent scrims, motion policy and advanced glass", not UiTheme.opaque_panels
 		and not UiTheme.reduced_motion and UiTheme.advanced_glass
+		and app._last_presentation.home_camera_motion and home_camera.get_selected_metadata() == true
 		and is_equal_approx(app.home._rail_scrim.texture.gradient.get_color(0).a, 0.92))
 
 	# Choose Spanish through the live language selector; the root persists it immediately and refreshes open screens.
@@ -242,6 +257,7 @@ func _run() -> void:
 	await ui.settle()
 	_check("language selection updates the app and the open Settings screen",
 		TranslationServer.get_locale() == "es" and app.preferences.language == "es"
+		and home_camera.accessibility_name == "Cámara de inicio" and home_camera.get_item_text(0) == "Cinemática"
 		and settings._window_picker.get_item_text(0) == "En ventana"
 		and settings._close_button.text == "Cerrar"
 		and settings._status.text == "Cambios revertidos. Se restauraron los ajustes guardados.",

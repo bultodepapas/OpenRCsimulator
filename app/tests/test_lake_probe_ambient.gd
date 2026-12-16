@@ -4,6 +4,10 @@ var checks := 0
 var failures := 0
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	var probe := Probe.new()
 	probe.reflection_mask = 2
 	probe.cull_mask = 8
@@ -46,8 +50,49 @@ func _initialize() -> void:
 		and environment.ambient_light_color == Color(0.12, 0.2, 0.3)
 		and is_equal_approx(environment.ambient_light_energy, 1.2) and environment.tonemap_exposure == 150000.0)
 	probe.free()
+	_test_covered_capture()
 	print("Lake probe ambient: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _test_covered_capture() -> void:
+	var field := Node3D.new()
+	field.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(field)
+	var lake := Node3D.new()
+	field.add_child(lake)
+	var water := MeshInstance3D.new()
+	water.name = "Water"
+	water.layers = 2
+	lake.add_child(water)
+	var scenery := MeshInstance3D.new()
+	field.add_child(scenery)
+	var probe := Probe.new()
+	lake.add_child(probe)
+	probe.position = Vector3(80, 1, -52)
+	probe.water_material = ShaderMaterial.new()
+	probe.water_material.shader = preload("res://render/lake/water.gdshader")
+	var main := Camera3D.new()
+	field.add_child(main)
+	main.make_current()
+	probe.hide()
+	check("hidden probes skip preparation", probe.prepare_capture() == null)
+	probe.show()
+	var capture := probe.prepare_capture()
+	check("disabled activity prepares its static layers before the first draw",
+		scenery.layers & 8 and water.layers == 2 and probe.get_meta("refreshes") == 1)
+	check("capture discovers the probe in the same world without replacing the pilot",
+		capture.find_world_3d() == field.get_world_3d() and root.get_camera_3d() == main
+		and capture.get_camera_3d().global_position == probe.global_position
+		and capture.get_camera_3d().cull_mask & probe.layers)
+	capture.free()
+	probe._process(0.0)
+	check("unchanged lighting keeps the prepared cube", probe.get_meta("refreshes") == 1)
+	probe.request_refresh()
+	probe._process(0.0)
+	check("later sky changes still refresh the capture", probe.get_meta("refreshes") == 2)
+	field.free()
+
 
 func check(label: String, ok: bool) -> void:
 	checks += 1

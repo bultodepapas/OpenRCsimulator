@@ -1,8 +1,5 @@
-# The Home backdrop (MENU-PLAN §3/§7, UI-01c, UI-05): the selected airplane (the Ugly Stik by default) over our
-# field, rendered from the same builders the flight uses (sky, clouds, grass, runway, sun, the model team's airplane), posed in a fixed, still composition.
-# No simulation, no input, no animation: shaders get a fixed sim_clock, so every frame is the same picture.
-# A live still render follows the current models, imported tree atlas and landscape.
-# World (render/world/world.gd, FW-02) composes the environment, field and sun exactly as the flight does.
+# UI-25-R3: orbit a stationary preview with the same world and model builders as flight.
+# The shell supplies presentation time and visible controls. The world clock stays fixed.
 extends Node3D
 
 const Spec := preload("res://spec.gd")
@@ -25,6 +22,8 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const Descriptor := preload("res://ui/home_preview_descriptor.gd")
+const Showcase := preload("res://ui/home_showcase.gd")
+const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 const Presentation := preload("res://ui/home_presentation.gd")
 const PreviewGeometry := preload("res://ui/home_preview_geometry.gd")
 const NativeTextureScene := preload("res://ui/home_native_texture_scene.gd")
@@ -36,6 +35,8 @@ const Capacity := preload("res://ui/home_preview_capacity.gd") # UI-39-S2
 const BuildCosts := preload("res://ui/home_preview_build_costs.gd") # UI-39-S3
 const PreviewResources := preload("res://ui/home_preview_resources.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
+const GeometryCache := preload("res://ui/home_preview_geometry_cache.gd") # UI-39-S6
+const GEOMETRY_CACHE_META := &"_home_geometry_cache_key"
 
 ## Render-only parked presentation. Contact points come from the visual wheels/skids;
 ## the simulator's start state and aircraft configuration remain independent.
@@ -74,9 +75,20 @@ const PREVIEW_SHELF := &"HomePreviewShelf"
 ## Tests of cold, per-instance caches turn parking off.
 static var parking_enabled := true
 static var _parked: Dictionary = {} # {key, model, geometry}, or empty
+## UI-39-S5: where memory allows, more recently shown models also survive the flight, so returning Home does
+## not build them again (Ugly Stik 0.5–0.6 s and P-51 0.4–0.5 s per build on a 5900X). Most recent last, up to
+## Capacity.park_limit() models together with _parked. The shelf releases them under memory pressure.
+static var _parked_extra: Dictionary = {} # key -> {model, geometry}
+static var _parked_extra_order: Array[String] = []
+const SHELF_CHECK_SEC := 1.0
 static var _live_homes := 0 # scenes alive; a rebuild builds its successor first and must not park a duplicate
 var _shown_key := ""
 var _navigation: LightingVfx
+var _navigation_kit: Node3D
+var _navigation_fade := -1.0
+var showcase: Showcase
+var _showcase_area := Rect2(0.36, 0.15, 0.58, 0.70)
+var _render_budget: HomeRenderBudget
 
 signal preview_state_changed(id: String, state: String)
 ## Optional loading probe. Each event marks the start of a selection stage on the main thread.
@@ -84,6 +96,10 @@ signal preview_stage(generation: int, stage: String)
 # Await a Home-owned signal so removing or freeing this scene cannot leave a
 # coroutine connected to the longer-lived SceneTree.
 signal _preview_frame
+## UI-39-S7: emitted after a frame is drawn, and at each process step for windows that draw nothing.
+signal _preview_drawn
+var _drawn_serial := 0
+var _exiting := false # _exit_tree still reports is_inside_tree()
 var preview_resources: Node
 var preview_geometry: Node
 var idle_cap_eligible := Callable()
@@ -153,7 +169,7 @@ func _init(aircraft := AirplaneBuilder.STIK_ID, field_path: String = FieldLoader
 	_staged_build = {aircraft = aircraft, livery = livery, landscape = landscape_id, snapshot = snapshot}
 	if staged:
 		return
-	var build_field := func() -> void: add_child(Landscapes.build(landscape_id, field, snapshot))
+	var build_field := func() -> void: add_child(Landscapes.build(landscape_id, field, snapshot, {}, true, true))
 	_world = World.build(self, field, build_field, {}, snapshot, night_options)
 	finish_construction()
 
@@ -168,7 +184,7 @@ func build_world_staged(checkpoint: Callable) -> bool:
 	var snapshot: Dictionary = _staged_build.snapshot
 	Atmosphere.configure_appearance(sky_config) # nothing may have reconfigured the shared sky since _init
 	var build_field := func() -> Dictionary:
-		var node: Node3D = await Landscapes.build_staged(landscape_id, field, snapshot, checkpoint)
+		var node: Node3D = await Landscapes.build_staged(landscape_id, field, snapshot, checkpoint, {}, true, true)
 		if node == null:
 			return {cancelled = true}
 		add_child(node)
@@ -195,6 +211,7 @@ func finish_construction() -> void:
 	requested_livery = livery
 	show_aircraft(aircraft, livery)
 	camera = Camera3D.new()
+	camera.set_meta(SunGlare.OPTICS_META, "lens")
 	camera.near = Spec.CAMERA.near
 	camera.far = Spec.CAMERA.far
 	add_child(camera)
@@ -216,8 +233,17 @@ func _frame_aircraft() -> void:
 	if not is_inside_tree() or camera == null or _presentation.is_empty(): return
 	var landscape := get_node_or_null("Field")
 	var azimuth := float(landscape.get_meta("home_view_azimuth_deg", 32.0)) if landscape != null else 32.0
-	Presentation.fit(camera, airplane.root, _presentation.bounds, get_viewport().get_visible_rect().size,
-		azimuth, 40.0, 0.6 if airplane.has("vehicle") else 1.5)
+	var minimum := 0.6 if airplane.has("vehicle") else 1.5
+	var viewport := get_viewport().get_visible_rect().size
+	if showcase == null:
+		Presentation.fit(camera, airplane.root, _presentation.bounds, viewport, azimuth, 40.0, minimum)
+	else:
+		camera.fov = Showcase.FOV
+		camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		showcase.bind(airplane.root.transform, _presentation.bounds, _source_landscape, azimuth, minimum)
+		showcase.pose(camera, viewport, _showcase_area)
+		if _render_budget != null:
+			_render_budget.view_changed()
 	World.update(_environment, CLOCK, Vector3.ZERO, airplane.root.position, camera)
 	refresh_aircraft_lighting()
 
@@ -230,14 +256,25 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_frame_aircraft)
 	_frame_aircraft()
 	# Lowers Home's 3D resolution only while Home misses the refresh; restores it when Home is covered or left.
-	var budget := HomeRenderBudget.new()
-	budget.name = "HomeRenderBudget"
-	budget.idle_cap_eligible = idle_cap_eligible
-	add_child(budget)
+	_render_budget = HomeRenderBudget.new()
+	_render_budget.name = "HomeRenderBudget"
+	_render_budget.idle_cap_eligible = idle_cap_eligible
+	add_child(_render_budget)
+
+
+func update_showcase(delta: float, travel: bool, area: Rect2) -> void:
+	if area.has_area() and area != _showcase_area:
+		_showcase_area = area
+		_render_budget.view_changed()
+	showcase.advance(delta, travel and not preview_pending and not presentation_pending and not _render_budget.hold_camera)
+	_render_budget.camera_moving = showcase.moving
+	if showcase.pose(camera, get_viewport().get_visible_rect().size, _showcase_area) and is_instance_valid(_navigation_kit):
+		_update_navigation(_navigation_kit)
 
 
 func preview_cached(id: String, paint: String) -> bool:
-	return _preview_models.has(_preview_key(id, paint))
+	var key := _preview_key(id, paint)
+	return _preview_models.has(key) or _parked_extra.has(key) or _parked.get("key", "") == key
 
 
 ## Procedural stock models have no scene for ResourceLoader to warm. Use vacant
@@ -267,13 +304,14 @@ func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
 	var started := Time.get_ticks_usec()
 	var built := _build_model(id, paint)
 	if built.is_empty(): return false
-	var source := _parked_inputs(id, built, paint)
+	var share := _shares_meshes(built)
+	var source := _parked_inputs(id, built, paint, share)
 	if Time.get_ticks_usec() >= deadline_usec or (_needs_night_layout(lighting_config, Conditions.resolve()) and not source.has("prepared_light_layout")):
 		built.root.free()
 		return false
 	var pose := _parked_pose(id, built, source)
 	# The same parked shadow route as an interactive build of this appearance.
-	var geometry := _parked_geometry(built, pose, source, _shares_meshes(built))
+	var geometry := _parked_geometry(built, pose, source, share)
 	BuildCosts.record(id, paint, Time.get_ticks_usec() - started)
 	if OS.get_static_memory_usage() - before > 64 * 1024 * 1024 or Time.get_ticks_usec() >= deadline_usec:
 		built.root.free()
@@ -290,7 +328,7 @@ func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
 ## one synchronous call; the idle requirement grows with its measured cost.
 func stage_idle_preview(id: String, paint: String, idle_msec: int) -> String:
 	var key := _preview_key(id, paint)
-	if not is_inside_tree() or _preview_models.has(key) or CustomSkin.is_custom_id(paint) \
+	if not is_inside_tree() or preview_cached(id, paint) or CustomSkin.is_custom_id(paint) \
 			or _preview_models.size() >= Capacity.limit() or Capacity.pressure():
 		return "skip"
 	if preview_pending or presentation_pending:
@@ -301,6 +339,30 @@ func stage_idle_preview(id: String, paint: String, idle_msec: int) -> String:
 	if not inputs_resident(id, paint):
 		return "skip"
 	return "built" if _stage_detached(id, paint, Time.get_ticks_usec() + IDLE_BUILD_LIMIT_USEC) else "skip"
+
+
+## UI-39-S8: Godot compiles a 3D object's surface pipelines on the first frame it is in the scene tree,
+## even when it is invisible (docs/tutorials/performance/pipeline_compilations, 4.8). A predicted model
+## joins the tree hidden and disabled while Home is idle, so that work happens before it is selected.
+## Startup-staged models stay detached under the cover and are warmed the same way afterwards.
+## Returns whether a model was attached; one per call.
+func warm_detached_preview() -> bool:
+	if not is_inside_tree() or preview_pending or presentation_pending:
+		return false
+	for key: String in _preview_order:
+		var root: Variant = (_preview_models[key] as Dictionary).get("root")
+		if is_instance_valid(root) and (root as Node).get_parent() == null:
+			var model := root as Node3D
+			model.hide()
+			model.process_mode = Node.PROCESS_MODE_DISABLED
+			add_child(model)
+			return true
+	return false
+
+
+## UI-39-S6: write one queued geometry record while Home is idle.
+func flush_geometry_cache() -> bool:
+	return is_inside_tree() and not preview_pending and GeometryCache.flush_one()
 
 
 ## Whether building this appearance would read no file: its scene and stock paint maps are loaded.
@@ -408,10 +470,19 @@ static func _build_model(id: String, livery: String) -> Dictionary:
 
 
 ## Lower the live gear first. The cook and the runtime compare the same local pose.
-func _parked_inputs(id: String, built: Dictionary, paint := "") -> Dictionary:
+## UI-39-S6: without a cooked record, a geometry stored by an earlier session for the same appearance and
+## collector (`share`) is reused; otherwise the live result is queued for storage.
+func _parked_inputs(id: String, built: Dictionary, paint := "", share := false) -> Dictionary:
 	if not built.has("vehicle"):
 		Presentation.extend_gear(built)
-	return Descriptor.lookup(id, paint, built, Catalog.is_rotorcraft(id))
+	var rotor := Catalog.is_rotorcraft(id)
+	var source := Descriptor.lookup(id, paint, built, rotor)
+	if source.is_empty():
+		var key := GeometryCache.key_for(id, paint, built, rotor, share)
+		source = GeometryCache.lookup(key, built)
+		if source.is_empty() and not key.is_empty():
+			(built.root as Node).set_meta(GEOMETRY_CACHE_META, key)
+	return source
 
 
 func _parked_pose(id: String, built: Dictionary, source: Dictionary) -> Dictionary:
@@ -445,8 +516,14 @@ func _parked_geometry(built: Dictionary, pose: Dictionary, source: Dictionary, s
 		saved.presentation = pose
 		return saved
 	pose.bounds = Presentation.mesh_bounds(built.root, built.root)
-	var shape := PreviewGeometry.parked_shadow(built.root) if share_meshes else ProjectedShadow.collect(built.root)
-	return {presentation = pose, extent = Shadow.model_extent(built.root), shape = shape}
+	var root := built.root as Node
+	var keep := root.has_meta(GEOMETRY_CACHE_META)
+	var shape := PreviewGeometry.parked_shadow(built.root, keep) if share_meshes else ProjectedShadow.collect(built.root, -INF, Callable(), keep)
+	var geometry := {presentation = pose, extent = Shadow.model_extent(built.root), shape = shape}
+	if keep:
+		GeometryCache.remember(str(root.get_meta(GEOMETRY_CACHE_META)), geometry)
+		root.remove_meta(GEOMETRY_CACHE_META)
+	return geometry
 
 
 func refresh_aircraft_lighting() -> void:
@@ -475,12 +552,9 @@ func refresh_aircraft_lighting() -> void:
 						layout = cached.get("light_layout", {})
 						break
 		kit = World.dress_aircraft(airplane.root, lighting_config, _lighting, CLOCK, layout)
+		_navigation_kit = kit
 		if is_inside_tree() and is_instance_valid(camera):
-			var distance := camera.global_position.distance_to(airplane.root.global_position)
-			if _navigation == null and is_instance_valid(kit) and kit.visible and LampWash.distance_fade(distance) > 0.0:
-				_navigation = LightingVfx.new()
-			if _navigation != null:
-				_navigation.drive_stock(airplane.root, kit, CLOCK, World.Exposure.last, distance, 1.0, 0)
+			_update_navigation(kit, true)
 		if kit != null:
 			geometry.light_layout = kit.get_meta("geometry_layout")
 		if kit != null and not layout_key.is_empty():
@@ -562,6 +636,17 @@ func _has_preview(key: String) -> bool:
 			_preview_geometry[key] = parked.geometry
 		elif is_instance_valid(raw):
 			_parked = parked # a different selection: keep it for a later return to that aircraft
+	if not _preview_models.has(key) and _parked_extra.has(key):
+		var entry: Dictionary = _parked_extra[key]
+		_parked_extra.erase(key)
+		_parked_extra_order.erase(key)
+		var raw: Variant = (entry.model as Dictionary).get("root")
+		if is_instance_valid(raw):
+			var root := raw as Node
+			if root.get_parent() != null:
+				root.get_parent().remove_child(root)
+			_preview_models[key] = entry.model
+			_preview_geometry[key] = entry.geometry
 	return _preview_models.has(key)
 
 
@@ -576,11 +661,37 @@ func _ensure_shelf() -> void:
 	shelf.visible = false
 	shelf.process_mode = Node.PROCESS_MODE_DISABLED
 	shelf.tree_exiting.connect(_release_parked)
+	# UI-39-S5: also during a flight, memory pressure releases the extra parked models.
+	var check := Timer.new()
+	check.name = "PressureCheck"
+	check.wait_time = SHELF_CHECK_SEC
+	check.autostart = true
+	check.process_mode = Node.PROCESS_MODE_ALWAYS
+	check.timeout.connect(_release_extras_under_pressure)
+	shelf.add_child(check)
 	loop.root.add_child.call_deferred(shelf)
 
 
 static func _release_parked() -> void:
 	_parked = {}
+	_parked_extra = {}
+	_parked_extra_order = []
+
+
+static func _release_extras_under_pressure() -> void:
+	if not _parked_extra.is_empty() and Capacity.pressure():
+		_trim_parked_extras(0)
+
+
+## Oldest first. Freed at the end of the frame, like an evicted Home model.
+static func _trim_parked_extras(limit: int) -> void:
+	while _parked_extra_order.size() > maxi(0, limit):
+		var key: String = _parked_extra_order.pop_front()
+		var entry: Dictionary = _parked_extra.get(key, {})
+		_parked_extra.erase(key)
+		var raw: Variant = (entry.get("model", {}) as Dictionary).get("root")
+		if is_instance_valid(raw):
+			(raw as Node).queue_free()
 
 
 ## Parks the model on show for the next Home (see PREVIEW_SHELF), only into a shelf that is in the tree, and never
@@ -614,11 +725,57 @@ func _park_shown_preview() -> void:
 	_parked = {key = _shown_key, model = model, geometry = geometry}
 	if not previous.is_empty():
 		var old: Variant = previous.model.get("root")
-		if is_instance_valid(old): (old as Node).queue_free()
+		if is_instance_valid(old) and Capacity.park_limit() > 1 and not _parked_extra.has(previous.key):
+			_parked_extra[previous.key] = {model = previous.model, geometry = previous.geometry}
+			_parked_extra_order.push_front(previous.key) # older than everything this Home parks
+		elif is_instance_valid(old): (old as Node).queue_free()
+
+
+## UI-39-S5: the other models this Home showed most recently follow the model on show onto the shelf.
+func _park_recent_previews() -> void:
+	var limit := Capacity.park_limit() - 1
+	var loop := Engine.get_main_loop() as SceneTree
+	if not parking_enabled or _live_homes > 0 or limit <= 0 or loop == null or loop.root == null:
+		return
+	var shelf := loop.root.get_node_or_null(NodePath(String(PREVIEW_SHELF))) as Node3D
+	if shelf == null or not shelf.is_inside_tree() or shelf.is_queued_for_deletion() or Capacity.pressure():
+		return
+	var recent: Array[String] = []
+	for index in range(_preview_order.size() - 1, -1, -1):
+		var key: String = _preview_order[index]
+		if recent.size() >= limit:
+			break
+		if key == _shown_key or not _preview_models.has(key) or not _preview_geometry.has(key) or _parked_extra.has(key):
+			continue
+		var model: Dictionary = _preview_models[key]
+		var raw: Variant = model.get("root")
+		if model.get("home_native_texture_scene", false) or not is_instance_valid(raw):
+			continue
+		var root := raw as Node3D
+		var kit := root.get_node_or_null("NightKit")
+		if kit != null:
+			root.remove_child(kit)
+			kit.free()
+		if root.get_parent() != null:
+			root.get_parent().remove_child(root)
+		root.hide()
+		root.process_mode = Node.PROCESS_MODE_INHERIT # the shelf itself is disabled
+		shelf.add_child(root)
+		_parked_extra[key] = {model = model, geometry = (_preview_geometry[key] as Dictionary).duplicate()}
+		_preview_models.erase(key)
+		_preview_geometry.erase(key)
+		recent.push_front(key)
+	_parked_extra_order.append_array(recent) # oldest of this Home first
+	_trim_parked_extras(limit)
 
 
 ## Releases a parked preview (tests, and anything that needs every Home model freed now).
 static func discard_parked_preview() -> void:
+	for key: String in _parked_extra_order:
+		var raw: Variant = (_parked_extra[key].model as Dictionary).get("root")
+		if is_instance_valid(raw): (raw as Node).free()
+	_parked_extra = {}
+	_parked_extra_order = []
 	var parked := _parked
 	_parked = {}
 	if not parked.is_empty():
@@ -633,6 +790,7 @@ func _notification(what: int) -> void:
 		_live_homes -= 1
 		_release_detached_previews()
 		_park_shown_preview()
+		_park_recent_previews()
 
 
 func _prepare_preview(id: String, livery: String, generation: int) -> void:
@@ -701,9 +859,10 @@ func _request_model(id: String, livery: String, generation: int) -> void:
 
 func _admit_ready_preview(ok: bool, id: String, livery: String, generation: int, admission_frame: int) -> void:
 	if not _current_preview(id, livery, generation): return
-	# Empty paths and retained resources complete inline. Only defer their expensive consumer.
+	# Empty paths and retained resources complete inline. Only defer their expensive consumer, and only
+	# until the selection's feedback frame has been drawn (UI-39-S7), not to the next process step.
 	if ok and Engine.get_process_frames() == admission_frame:
-		await _preview_frame
+		await _after_draw()
 	_preview_resource_ready(ok, id, livery, generation)
 
 
@@ -748,13 +907,27 @@ func _resume_pending_preview(generation: int) -> void:
 		request_aircraft(requested_aircraft, requested_livery)
 
 
+func _update_navigation(kit: Node3D, force := false) -> void:
+	var distance := camera.global_position.distance_to(airplane.root.global_position)
+	var fade := LampWash.distance_fade(distance)
+	if not force and is_equal_approx(fade, _navigation_fade):
+		return
+	_navigation_fade = fade
+	if _navigation == null and is_instance_valid(kit) and kit.visible and fade > 0.0:
+		_navigation = LightingVfx.new()
+	if _navigation != null:
+		_navigation.drive_stock(airplane.root, kit, CLOCK, World.Exposure.last, distance, 1.0, 0)
+
+
 func _release_navigation(deferred := false) -> void:
+	_navigation_kit = null
 	if _navigation != null:
 		_navigation.dispose(deferred)
 		_navigation = null
 
 
 func _exit_tree() -> void:
+	_exiting = true
 	BuildCosts.save()
 	_release_navigation(true)
 	_preview_generation += 1
@@ -763,6 +936,9 @@ func _exit_tree() -> void:
 	# reject the old work before the relay is disconnected, even when processing
 	# is disabled or the scene is freed immediately after detachment.
 	_preview_frame.emit()
+	_preview_drawn.emit()
+	if RenderingServer.frame_post_draw.is_connected(_relay_drawn):
+		RenderingServer.frame_post_draw.disconnect(_relay_drawn)
 	if get_tree().process_frame.is_connected(_relay_preview_frame):
 		get_tree().process_frame.disconnect(_relay_preview_frame)
 	_discard_preview_candidate()
@@ -771,6 +947,7 @@ func _exit_tree() -> void:
 
 
 func _enter_tree() -> void:
+	_exiting = false
 	get_tree().process_frame.connect(_relay_preview_frame)
 	if is_node_ready(): _frame_aircraft.call_deferred()
 	# Ground-vehicle/failed-flight routes may temporarily detach the same Home.
@@ -779,6 +956,24 @@ func _enter_tree() -> void:
 
 func _relay_preview_frame() -> void:
 	_preview_frame.emit()
+	_preview_drawn.emit() # windows that draw nothing (headless, minimized) resume at the next step
+
+
+## UI-39-S7: resume once the current frame has been drawn. A miss whose inputs are already loaded
+## builds right after its feedback draw instead of at the next process step, one frame earlier.
+## When nothing draws, the next process step resumes the wait instead.
+func _after_draw() -> void:
+	var serial := _drawn_serial
+	var frame := Engine.get_process_frames()
+	while is_inside_tree() and not _exiting and _drawn_serial == serial and Engine.get_process_frames() == frame:
+		if not RenderingServer.frame_post_draw.is_connected(_relay_drawn):
+			RenderingServer.frame_post_draw.connect(_relay_drawn, CONNECT_ONE_SHOT)
+		await _preview_drawn
+
+
+func _relay_drawn() -> void:
+	_drawn_serial += 1
+	_preview_drawn.emit()
 
 
 func preview_state() -> String:
@@ -832,7 +1027,8 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 		return
 	_trace_preview_stage(generation, "pose")
 	var pose_started := Time.get_ticks_usec()
-	var source := _parked_inputs(id, built, livery)
+	var share := _shares_meshes(built)
+	var source := _parked_inputs(id, built, livery, share)
 	var presentation := _parked_pose(id, built, source)
 	blocked_usec += Time.get_ticks_usec() - pose_started
 	if Time.get_ticks_usec() - pose_started >= POSE_BUDGET_USEC:
@@ -843,7 +1039,7 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 			return
 	_trace_preview_stage(generation, "geometry")
 	var geometry_started := Time.get_ticks_usec()
-	var geometry := _parked_geometry(built, presentation, source, _shares_meshes(built))
+	var geometry := _parked_geometry(built, presentation, source, share)
 	BuildCosts.record(id, livery, blocked_usec + Time.get_ticks_usec() - geometry_started)
 	if Catalog.is_rotorcraft(id): HeliNightLights.attach(built)
 	if not geometry.has("prepared_light_layout") and not geometry.has("light_layout") and not vehicle and not Catalog.is_rotorcraft(id) and _needs_night_layout(lighting_config, Conditions.resolve()):

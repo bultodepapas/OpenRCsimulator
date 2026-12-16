@@ -38,6 +38,7 @@ func _run() -> void:
 	}
 	var old_candidate_result: Dictionary = DisplayPreferences.validate(old_candidate)
 	_check("old caller shape remains valid and fills optional display defaults", old_candidate_result.ok
+		and old_candidate_result.config.home_camera_motion
 		and old_candidate_result.config.window_resolution == "auto"
 		and old_candidate_result.config.max_fps == 0
 		and old_candidate_result.config.vsync_mode == "enabled"
@@ -56,6 +57,7 @@ func _run() -> void:
 	_check("legacy file preserves existing display and accessibility choices", migrated.window_mode == "borderless"
 		and migrated.ui_scale == 1.25 and migrated.opaque_panels and not migrated.reduced_motion)
 	_check("legacy file receives defaults for every new optional control", migrated.window_resolution == "auto"
+		and migrated.home_camera_motion
 		and migrated.scene_lights == "auto" and migrated.balloon_model == "auto" and migrated.mountain_rainbow
 		and migrated.parked_enabled and migrated.parked_detail == "auto"
 		and migrated.max_fps == 0 and migrated.vsync_mode == "enabled" and migrated.msaa_3d == 2)
@@ -64,6 +66,7 @@ func _run() -> void:
 	var rewritten := ConfigFile.new()
 	_check("rewritten schema-1 file is readable", rewritten.load(PREFS) == OK)
 	_check("additive defaults are persisted without a schema bump", rewritten.get_value("meta", "schema", -1) == 1
+		and rewritten.get_value("accessibility", "home_camera_motion", false)
 		and rewritten.get_value("display", "window_resolution", "") == "auto"
 		and rewritten.get_value("graphics", "max_fps", -1) == 0
 		and rewritten.get_value("graphics", "vsync_mode", "") == "enabled"
@@ -475,7 +478,7 @@ func _independent_recovery() -> void:
 	chosen.merge({"window_mode": "borderless", "window_resolution": "1920x1080", "ui_scale": 1.5,
 		"max_fps": 120, "vsync_mode": "disabled", "msaa_3d": 1, "reconstruction": "fsr2_quality",
 		"fsr2_sharpness": 0.4, "scene_detail": "high", "birds": "few", "balloon_model": "detailed", "mountain_rainbow": false, "parked_enabled": false, "parked_detail": "lightweight", "opaque_panels": true,
-		"reduced_motion": true, "menu_volume": 0.2, "master_volume": 0.3,
+		"reduced_motion": true, "home_camera_motion": false, "menu_volume": 0.2, "master_volume": 0.3,
 		"aircraft_lighting_quality": "high", "camera_fov": 60}, true)
 	var cases := [
 		["display", "window_mode", "fullscreen"], ["display", "window_resolution", "1024x768"],
@@ -485,6 +488,7 @@ func _independent_recovery() -> void:
 		["graphics", "parked_detail", "invalid"], ["field", "parked_enabled", 0],
 		["graphics", "mountain_rainbow", "invalid"], ["graphics", "advanced_glass", "invalid"], ["graphics", "balloon_model", "invalid"], ["graphics", "scene_detail", "unknown"], ["graphics", "scene_lights", 1], ["graphics", "birds", "unknown"],
 		["accessibility", "opaque_panels", "yes"], ["accessibility", "reduced_motion", "yes"],
+		["accessibility", "home_camera_motion", "false"],
 		["audio", "menu_volume", -0.1], ["audio", "master_volume", 1.1],
 	]
 	for item: Array in cases:

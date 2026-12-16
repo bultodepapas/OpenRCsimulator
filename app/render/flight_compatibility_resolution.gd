@@ -24,6 +24,7 @@ const _GAIN_RATIO := 0.95
 # Even 60 intervals at the 30 FPS cutoff take at most 8 s.
 const _COVERAGE_USEC := 9_000_000
 const _MAX_LOST_SHARE := 0.05
+const _LONG_TRANSITION_USEC := 100_000
 
 var clock_usec := Callable(Time, "get_ticks_usec")
 var draw_count := Callable(Engine, "get_frames_drawn")
@@ -33,6 +34,8 @@ var _deadline := 0
 var _discarded := 0
 var _discarded_usec := 0
 var _excess_usec := 0.0
+var _late := 0
+var _tail_windows := 0
 var _gaps := 0
 var _summary: Dictionary = {}
 var _trial_mean_usec := 0.0
@@ -50,7 +53,9 @@ var _level := 0
 var _upper_steps := false
 var _awaiting_scaled_draw := false
 var _prepared := false
-var _crossing_native := false
+var _transition: Dictionary = {}
+var _last_transition: Dictionary = {}
+var _checking_relief := false
 var _retry_native_after := 0
 var _written := -1.0
 var _parked := false
@@ -152,11 +157,14 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 	var notifications := _history_count(viewport)
 	if notifications != _history_notifications:
 		_history_notifications = notifications
+		_checking_relief = false
 		if (_rejected_floor > 0 or _view_retry_used) and _changed_view(viewport):
 			_rejected_floor = 0
 			_view_retry_used = false
 			_clear_rejection_hint(viewport)
 		if _view_exhausted():
+			if not _transition.is_empty():
+				_sample(viewport, now)
 			return
 		_retry_mean_usec = 0.0
 		_affordable_until.clear()
@@ -173,12 +181,14 @@ func tick(viewport: Viewport, flight_id: int, active: bool, config: Dictionary) 
 			_deadline = _settle_until + _COVERAGE_USEC
 			_publish(viewport, "observing", "workload_changed")
 		return
-	if not _view_exhausted():
+	if not _view_exhausted() or not _transition.is_empty():
 		_sample(viewport, now)
 
 
 func stop(_current_viewport: Viewport) -> void:
 	var viewport := _viewport.get_ref() as Viewport if _viewport != null else null
+	if not _transition.is_empty():
+		_last_transition = _transition
 	if is_instance_valid(viewport):
 		if _owns_write(viewport):
 			viewport.scaling_3d_scale = _scales[-1]
@@ -198,7 +208,8 @@ func stop(_current_viewport: Viewport) -> void:
 	_scales.clear()
 	_upper_steps = false
 	_prepared = false
-	_crossing_native = false
+	_checking_relief = false
+	_transition = {}
 	_retry_native_after = 0
 	_awaiting_scaled_draw = false
 	_written = -1.0
@@ -294,21 +305,34 @@ func last_draw_receipt() -> Dictionary:
 	return {draw_count = _last_draw, observed_usec = _last_usec}
 
 
+## Retain a single receipt across suspension without leaving live viewport status.
+func last_transition_receipt() -> Dictionary:
+	return _last_transition.duplicate()
+
+
 func _sample(viewport: Viewport, now: int) -> void:
 	var drawn := int(draw_count.call())
 	var previous := _last_draw
 	var interval := now - _last_usec
 	if drawn != previous:
-		# A large interval on the first draw across native can be setup work.
-		# Defer only discretionary returns to native. Never block a reduction,
-		# a rollback or recovery to a lower rung.
-		if _crossing_native and drawn == previous + 1 and interval > _interval_limit():
-			_retry_native_after = now + _AFFORDABILITY_USEC
-		_crossing_native = false
+		if not _transition.is_empty() and not _transition.complete:
+			_track_transition(now, interval, drawn == previous + 1)
 		_last_draw = drawn
 		_last_usec = now
+	if _view_exhausted():
+		# The final rollback still costs a draw even though decisions have stopped.
+		if _transition.complete or now >= _deadline:
+			if not _transition.complete:
+				_transition.gap = true
+			_publish(viewport, "fixed", "no_measured_gain")
+		return
 	# A trial must end even when no usable interval arrives. Gaps cannot renew it.
 	if now >= _deadline:
+		_checking_relief = false
+		if not _transition.is_empty() and not _transition.complete:
+			_transition.gap = true
+			if _transition.native_boundary:
+				_retry_native_after = now + _AFFORDABILITY_USEC
 		_affordable_until.clear()
 		_summary = _window_summary(0)
 		_reset_window()
@@ -329,6 +353,7 @@ func _sample(viewport: Viewport, now: int) -> void:
 	if now < _settle_until or previous < 0:
 		return
 	if drawn != previous + 1 or interval <= 0:
+		_checking_relief = false
 		_gaps += 1
 		_affordable_until.clear()
 		_reset_window()
@@ -338,6 +363,8 @@ func _sample(viewport: Viewport, now: int) -> void:
 		return
 	var budget := 1_000_000.0 / _target
 	_excess_usec += maxf(0.0, interval - budget)
+	if interval > budget * _SLOW_RATIO:
+		_late += 1
 	# Filter the estimator only. Raw time still governs confidence and recovery.
 	if interval < 1000 or interval > _interval_limit():
 		_discarded += 1
@@ -362,6 +389,20 @@ func _interval_limit() -> float:
 	return maxf(100_000.0, 4_000_000.0 / _target)
 
 
+## Include delayed stalls and gaps in the transition record even though the
+## settled comparison deliberately excludes setup. Only optional climbs wait.
+func _track_transition(now: int, interval: int, contiguous: bool) -> void:
+	_transition.draws += 1
+	_transition.worst_usec = maxi(_transition.worst_usec, interval)
+	_transition.excess_usec += maxf(0.0, interval - 1_000_000.0 / _target)
+	if not contiguous:
+		_transition.gap = true
+	if _transition.native_boundary and (not contiguous or interval > _LONG_TRANSITION_USEC):
+		_retry_native_after = now + _AFFORDABILITY_USEC
+	if now >= _settle_until:
+		_transition.complete = true
+
+
 func _window_summary(p75: int) -> Dictionary:
 	var elapsed := _sampled_usec + _discarded_usec
 	var count := _intervals.size() + _discarded
@@ -372,6 +413,14 @@ func _window_summary(p75: int) -> Dictionary:
 		result.draw_fps = count * 1_000_000.0 / elapsed
 		result.mean_usec = float(elapsed) / count
 		result.excess_ratio = _excess_usec / elapsed
+	# Shadow signal only. More than 10% late is equivalent to nearest-rank
+	# raw p90 over the threshold. A lone outlier cannot qualify a short window.
+	var pressure := count >= 8 and elapsed >= _SAMPLE_USEC and _late >= 2 \
+		and 10 * _late > count and _excess_usec > _MAX_LOST_SHARE * elapsed
+	_tail_windows = _tail_windows + 1 if pressure else 0
+	result.late = _late
+	result.recurring_pressure = _tail_windows >= 2
+	result.chronic_overload = pressure and _intervals.is_empty() and _late == count
 	if p75 > 0:
 		result.p75_usec = p75
 	if _trial_from >= 0:
@@ -387,11 +436,17 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 	var on_target: bool = reliable and _summary.mean_usec <= budget * _SLOW_RATIO \
 		and _summary.excess_ratio <= _MAX_LOST_SHARE and p75 <= budget * _SLOW_RATIO
 	if _trial_from >= 0:
-		# A pacing boundary can halve frame time. Probe the old size only
-		# when the gain is exceptional AND we have ample recovery headroom.
-		if _level < _trial_from and on_target and _summary.mean_usec < budget * _HEADROOM_RATIO \
-				and p75 < budget * _HEADROOM_RATIO and _summary.mean_usec < _trial_mean_usec * 0.5 \
-				and p75 < _trial_reference_usec * 0.5:
+		# At 75 -> 67, a paced CPU control showed a 46% drop without
+		# pixel benefit. Check the old size once if the switch was cheap.
+		# A second convincing gain under renewed pressure gets to stand.
+		var relief := 0.60 if _scales[_trial_from] == 0.75 and _scales[_level] == 0.67 else 0.50
+		var recheck: bool = not _checking_relief and _transition.complete and not _transition.gap \
+			and _transition.worst_usec <= _LONG_TRANSITION_USEC
+		_checking_relief = false
+		if recheck and _level < _trial_from and on_target and _summary.mean_usec < budget * _HEADROOM_RATIO \
+				and p75 < budget * _HEADROOM_RATIO and _summary.mean_usec < _trial_mean_usec * relief \
+				and p75 < _trial_reference_usec * relief:
+			_checking_relief = true
 			_rollback(viewport, now, "workload_relief")
 			return
 		if _level < _trial_from and not reliable:
@@ -417,6 +472,8 @@ func _decide(viewport: Viewport, now: int, p75: float, budget: float) -> void:
 	# Cooldown alone would repeat the same failed trial throughout a long flight.
 	var retry_ready: bool = _retry_mean_usec == 0.0 or _summary.mean_usec <= _retry_mean_usec * _GAIN_RATIO
 	var slow: bool = reliable and p75 > budget * _SLOW_RATIO and _summary.mean_usec > budget * _SLOW_RATIO
+	if not slow:
+		_checking_relief = false
 	_slow_windows = _slow_windows + 1 if slow else 0
 	_fast_windows = _fast_windows + 1 if retry_ready and on_target and (p75 < budget * _HEADROOM_RATIO or can_probe) else 0
 	# A continuous pilot view can cross from trees into clear sky without a cut.
@@ -464,7 +521,7 @@ func _rollback(viewport: Viewport, now: int, reason: String) -> void:
 
 
 func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
-	_crossing_native = reason != "warming" and (_scales[_level] == 1.0 or _scales[level] == 1.0)
+	var previous_scale := _scales[_level]
 	_level = level
 	_retry_mean_usec = 0.0
 	viewport.scaling_3d_scale = _scales[level]
@@ -476,6 +533,10 @@ func _apply(viewport: Viewport, level: int, now: int, reason: String) -> void:
 	_recover_after = now + (_UPPER_DWELL_USEC if upper else _RECOVERY_DWELL_USEC)
 	_reset_window()
 	_publish(viewport, "fixed" if _view_exhausted() else "observing", reason)
+	_transition = {} if reason == "warming" else {
+		session_id = _flight_id, from_scale = previous_scale, to_scale = _written, requested_usec = now,
+		native_boundary = previous_scale == 1.0 or _written == 1.0,
+		draws = 0, worst_usec = 0, excess_usec = 0.0, gap = false, complete = false}
 
 
 func _clear_samples() -> void:
@@ -484,10 +545,12 @@ func _clear_samples() -> void:
 	_discarded = 0
 	_discarded_usec = 0
 	_excess_usec = 0.0
+	_late = 0
 
 
 func _reset_window() -> void:
 	_clear_samples()
+	_tail_windows = 0
 	_slow_windows = 0
 	_fast_windows = 0
 
@@ -513,13 +576,18 @@ func _publish(viewport: Viewport, state: String, reason: String) -> void:
 		saved_ceiling = _reconstruction.get("scale", 0.0) if _reconstruction is Dictionary else 0.0}
 	if not _summary.is_empty():
 		value.window = _summary
+	if not _transition.is_empty():
+		value.transition = _transition
+		_last_transition = _transition
+		_transition = {}
 	if _retry_native_after > value.observed_usec:
 		value.retry_native_after_usec = _retry_native_after
 	_status = value
 	viewport.set_meta(STATUS_META, value)
-	if reason == "no_measured_gain":
+	var keep_hint := reason in ["no_measured_gain", "trial_timeout", "trial_interrupted"]
+	if keep_hint:
 		_rejection = value
-	if state == "fixed" or reason == "no_measured_gain":
+	if state == "fixed" or keep_hint:
 		viewport.set_meta(Policy.LAST_STATUS_META, value)
 	elif reason == "warming" and viewport.has_meta(Policy.LAST_STATUS_META):
 		viewport.remove_meta(Policy.LAST_STATUS_META)
