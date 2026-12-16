@@ -28,7 +28,9 @@ D11G_EVIDENCE = "docs/research/aero-consistency/D11g"
 VERIFIED_LOADER = "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719"
 VERIFIED_PARSER = "e0ef60d0d2fe9d0a4ed98df25d1dd684462fbc0db813a2da8ab14e41eb0d25c5"
 HEX = re.compile(r"[0-9a-f]{64}\Z")
-AFC_REPRO = 'python3 tools/godot/run_checked.py --timeout 120 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --script res://tests/test_companions_behavior_manifest.gd'
+AFC_COMMAND = 'python3 tools/godot/run_checked.py --timeout 120 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --script res://tests/'
+AFC_REPRO = AFC_COMMAND + 'test_companions_behavior_manifest.gd'
+SOLVER_REPRO = AFC_COMMAND + 'test_companions_profiles.gd'
 D11G_REPRO = 'python3 tools/godot/run_checked.py --timeout 120 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --script "$PWD/research/aero/d11g/derive_rate_derivatives.gd" -- --check'
 
 
@@ -105,6 +107,36 @@ def actual_digest(root: Path, path: str, *, afc: bool) -> str:
         return f"<unavailable: {type(exc).__name__}: {exc}>"
 
 
+def solver_digest(root: Path) -> str:
+    """Mirror current_solver_qualification_identity for ordinary source trees."""
+    app = root / "app"
+    paths = []
+    pending = [app / folder for folder in ("physics", "sim", "failures")]
+    while pending:
+        folder = pending.pop()
+        if folder.is_symlink():
+            raise ValueError(f"linked solver directory {folder}")
+        # iterdir propagates read errors. Don't guess how Godot enumerates
+        # hidden files, links, or platform-specific names.
+        for path in folder.iterdir():
+            if path.is_symlink() or path.name.startswith(".") or not path.name.isascii() or "\\" in path.name:
+                raise ValueError(f"unsupported solver entry {path}")
+            if path.is_dir():
+                pending.append(path)
+            elif path.name.endswith(".gd"):
+                paths.append(path.relative_to(app).as_posix())
+    if not paths:
+        raise ValueError("empty solver inventory")
+    digest = hashlib.sha256()
+    for name in sorted(paths):
+        text = (app / name).read_text(encoding="utf-8")  # universal newlines, including bare CR
+        if not text or "\0" in text or text.startswith("\ufeff"):
+            raise ValueError(f"unsupported solver input {name}")
+        digest.update(("res://" + name).encode("utf-8"))
+        digest.update(text.encode("utf-8"))
+    return digest.hexdigest()
+
+
 def inspect_afc(root: Path) -> tuple[list[Finding], list[str]]:
     findings: list[Finding] = []
     notes: list[str] = []
@@ -147,6 +179,18 @@ def inspect_afc(root: Path) -> tuple[list[Finding], list[str]]:
             findings.append(Finding("AFC-02", str(resource), str(expected), actual, AFC_REPRO, known))
     try:
         profile = load_json(root / PROFILE)
+        solver = profile.get("solver")
+        if isinstance(solver, dict) and solver.get("normalization") == "utf8-lf":
+            expected = solver.get("sha256")
+            if isinstance(expected, str) and HEX.fullmatch(expected):
+                try:
+                    actual = solver_digest(root)
+                except (OSError, ValueError) as exc:
+                    notes.append(f"AFC-02 solver inventory incomplete: {exc}; run the owner check")
+                else:
+                    if actual != expected:
+                        findings.append(Finding("AFC-02", f"{PROFILE}:solver.sha256", expected, actual,
+                                                SOLVER_REPRO, known))
         reference = profile.get("behavior_manifest")
         if not isinstance(reference, dict):
             findings.append(Finding("AFC-02", f"{PROFILE}:behavior_manifest", "<manifest reference object>",

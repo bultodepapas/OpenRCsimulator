@@ -79,11 +79,21 @@ jobs:
         id: preflight
         run: python3 tools/ci/release_preflight.py --root . --event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF" --sha "$GITHUB_SHA"
       - name: Record proposed and required jobs
+        if: ${{ !cancelled() }}
         id: select
         run: python3 tools/ci/policy.py scope --receipt tmp/ci-selection.json
+      - name: Check aircraft coverage and generated economics before import
+        if: ${{ !cancelled() && steps.select.outputs.app == 'true' }}
+        shell: bash
+        run: |
+          python3 research/crash-economics/build_catalog.py --check || status=$?
+          python3 research/crash-economics/build_runtime.py --check || status=$?
+          exit "${status:-0}"
       - name: Check changed documentation links against the selected source
+        if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         run: python3 tools/ci/check_docs.py --root . --receipt tmp/ci-selection.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() && steps.select.outcome == 'success' }}
         with:
           name: ci-selection
           path: tmp/ci-selection.json
