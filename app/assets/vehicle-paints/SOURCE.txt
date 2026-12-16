@@ -1,5 +1,16 @@
 Stock vehicle paint textures
 
+- big-gasser-123/diamond*: original real-time faceted diamond approximation.
+  Optical reference: https://www.gia.edu/gia-news-research/virtual-facet-patterns-and-diamond-design
+  The full material samples the opaque scene. Low uses scene lighting without
+  a screen copy. Neither traces multiple refractions through overlapping parts.
+  gp123.glb is a static display mesh reduced from the owner-supplied Sbach 342
+  motor_gp123.blend (recovered-aircraft-blends manifest). Rebuild with Blender
+  5.2.2 using tools/skins/build_big_gasser_diamond.py, which pins its SHA-256.
+  The stock propeller and flight model remain in use. Twin-cylinder silhouette
+  reference only, no image assets copied:
+  https://extremeflightrc.com/products/great-power-gp-123-twin-gas-engine
+
 - big-gasser-123/monza.png: Scuderia OpenRC, Monza 27. Reproduce with
   tools/skins/build_big_gasser_monza.py and verify with --check. Original
   shield, graphic details and racing number from our Fauxrari sheet.

@@ -69,6 +69,7 @@ func _run() -> void:
 	for id in BLADES:
 		await _aircraft(id)
 	_twin_painted_rotors()
+	_diamond_rotor()
 	await _automatic_session()
 	_no_propeller()
 	print("propeller blur: %d checks, %d failures" % [_checks, _failures])
@@ -86,7 +87,7 @@ func _twin_painted_rotors() -> void:
 	_check("painted Twin Porter has two rotor observers", blur != null and blur._rotor_observers.size() == 2)
 	if blur != null:
 		for observer: Node3D in blur._rotor_observers:
-			var bands: Array[StandardMaterial3D] = observer._disc_materials
+			var bands: Array = observer._disc_materials
 			_check("painted rotor has a separate outer-tip blur band", bands.size() == 2)
 			if bands.size() == 2:
 				_check("painted rotor blur keeps the ivory tip brighter than graphite",
@@ -97,6 +98,36 @@ func _twin_painted_rotors() -> void:
 			observer.update(6000.0)
 			_check("painted rotor displays both blur bands at speed", observer._disc.visible
 				and observer.blur == 1.0 and observer._disc.mesh.get_surface_count() == 2)
+	holder.free()
+	airplane.root.free()
+
+
+func _diamond_rotor() -> void:
+	var airplane := AirplaneBuilder.build("big-gasser-123", NAN, {}, "diamond")
+	root.add_child(airplane.root)
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var rotor := Blur.attach(airplane, null, holder)
+	_check("diamond rotor has two blades", rotor != null and rotor.measured.blades == 2)
+	if rotor != null:
+		var factory := AirplaneBuilder.build("big-gasser-123")
+		var reference := Blur.profile(factory.propeller, factory.root)
+		_check("the GP123 insert leaves the disc inner radius unchanged",
+			is_equal_approx(rotor.measured.inner_radius, reference.inner_radius))
+		factory.root.free()
+		var original := rotor._originals[0].get_active_material(0) as ShaderMaterial
+		var blade := rotor._fade_materials[0] as ShaderMaterial
+		var disc := rotor._disc_materials[0] as ShaderMaterial
+		rotor.update(900.0)
+		_check("diamond blade fades on a private shader material", blade != null and blade != original
+			and blade.shader == original.shader and is_equal_approx(blade.get_shader_parameter("rotor_opacity"), 0.5))
+		rotor.update(6000.0)
+		_check("diamond sweep retains the optical material and measured coverage", disc != null
+			and disc.shader == original.shader and disc.get_shader_parameter("swept_disc") and rotor._disc.visible
+			and disc.get_shader_parameter("rotor_opacity") == Blur.GAIN)
+		rotor.update(0.0)
+		_check("stopped diamond rotor restores the original blade", rotor._originals[0].visible
+			and not rotor._disc.visible and rotor._originals[0].get_active_material(0) == original)
 	holder.free()
 	airplane.root.free()
 

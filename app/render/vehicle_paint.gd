@@ -378,6 +378,7 @@ static func _paint_door(source: StandardMaterial3D, binding: Dictionary) -> Shad
 ## The Big Gasser GLB suppresses its donor motor. Only the transparent diamond
 ## cut carries the static GP123 insert. The existing shaft and rotor stay live.
 static func _display_engine(root: Node3D, path: String) -> bool:
+	if root == null: return path.is_empty()
 	var installed := root.get_node_or_null("DiamondGP123")
 	if path.is_empty():
 		if installed != null:
@@ -410,6 +411,8 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 	var painted: ShaderMaterial
 	if template is ShaderMaterial:
 		painted = (template as ShaderMaterial).duplicate() as ShaderMaterial
+		if not detail_enabled() and painted.has_meta("low_shader"):
+			painted.shader = painted.get_meta("low_shader") as Shader
 	else:
 		painted = ShaderMaterial.new()
 		painted.shader = template as Shader

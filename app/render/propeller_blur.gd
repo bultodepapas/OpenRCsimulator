@@ -50,11 +50,11 @@ var _applied := false
 var _propeller: Node3D
 var _session: Node
 var _disc: MeshInstance3D
-var _disc_materials: Array[StandardMaterial3D] = []
+var _disc_materials: Array[Material] = []
 var _originals: Array[MeshInstance3D] = []
 var _hub_copies: Array[MeshInstance3D] = []
 var _blade_copies: Array[MeshInstance3D] = []
-var _fade_materials: Array[BaseMaterial3D] = []
+var _fade_materials: Array[Material] = []
 var _rotor_observers: Array[Node3D] = []
 
 
@@ -426,7 +426,9 @@ func _copy(node: MeshInstance3D, surface: int, arrays: Array, index: PackedInt32
 
 ## The blade's own material with alpha blending; a plain grey stand-in for
 ## materials without albedo. Painted materials may supply blur-band colours.
-static func _fade_material(original: Material) -> BaseMaterial3D:
+static func _fade_material(original: Material) -> Material:
+	if original is ShaderMaterial and original.get_meta("rotor_fade", false):
+		return original.duplicate() as ShaderMaterial
 	var faded: BaseMaterial3D
 	if original is BaseMaterial3D:
 		faded = (original as BaseMaterial3D).duplicate() as BaseMaterial3D
@@ -520,7 +522,12 @@ func _annulus_band(st: SurfaceTool, r0: float, r1: float, a0: float, a1: float) 
 				st.add_vertex(tri[2 * k])
 
 
-static func _disc_material(source: Material, tip := false) -> StandardMaterial3D:
+static func _disc_material(source: Material, tip := false) -> Material:
+	if source is ShaderMaterial and source.get_meta("rotor_fade", false):
+		var swept := source.duplicate() as ShaderMaterial
+		swept.set_shader_parameter("swept_disc", true)
+		swept.render_priority = 3
+		return swept
 	var m := StandardMaterial3D.new()
 	var colour := _blur_colour(source, tip)
 	m.albedo_color = Color(colour.r, colour.g, colour.b, 0.0)
@@ -577,10 +584,17 @@ func update(rotor_rpm: float) -> void:
 	for node in _blade_copies:
 		node.visible = shown and fraction > 0.0 and fraction < 1.0
 	for material in _fade_materials:
-		material.albedo_color.a = 1.0 - fraction
+		_set_opacity(material, 1.0 - fraction)
 	_disc.visible = shown and fraction > 0.0
 	for material in _disc_materials:
-		material.albedo_color.a = clampf(GAIN * fraction, 0.0, 1.0)
+		_set_opacity(material, clampf(GAIN * fraction, 0.0, 1.0))
+
+
+static func _set_opacity(material: Material, opacity: float) -> void:
+	if material is ShaderMaterial:
+		(material as ShaderMaterial).set_shader_parameter("rotor_opacity", opacity)
+	else:
+		(material as BaseMaterial3D).albedo_color.a = opacity
 
 
 ## Restores the model's own blades (for callers that detach the blur), unless a prop strike broke them.
