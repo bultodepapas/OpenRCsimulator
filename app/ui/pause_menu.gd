@@ -87,6 +87,9 @@ var snapshot_label: Label
 var physics_label: Label
 var controller_value_label: Label
 var collective_control := false
+## Only landing lessons supply the unmasked keyboard reader. The menu
+## keeps tick zero frozen until the pilot explicitly takes control.
+var landing_keyboard_reader: Callable
 var failure_config_label: Label
 var failure_summary_label: Label
 var note_label: Label
@@ -635,9 +638,28 @@ func calibration_result_text(session: Node) -> String:
 	return ""
 
 
+func landing_input_prompt(session: Node) -> String:
+	if not landing_keyboard_reader.is_valid() or session.sim.tick != 0 or session._controller_lost:
+		return ""
+	if session.radio.connected:
+		if session.radio.armed and not session.radio.start_controls_neutral():
+			if session.radio.is_rate_throttle():
+				return tr("Center the sticks before starting the approach.")
+			return tr("Center the sticks and lower the throttle before starting the approach.")
+	else:
+		var keys: Dictionary = landing_keyboard_reader.call()
+		for axis in keys:
+			if keys[axis] != 0.0:
+				return tr("Release the flight keys before starting the approach.")
+	return ""
+
+
 func _session_status_text(session: Node) -> String:
 	if not session.is_flyable():
 		return tr("This flight cannot continue: %s") % session.pause_reason
+	var prompt := landing_input_prompt(session)
+	if not prompt.is_empty():
+		return prompt
 	if bool(session.get("external_controller_selection")):
 		if bool(session.get("_controller_lost")):
 			var reason := str(session.pause_reason)

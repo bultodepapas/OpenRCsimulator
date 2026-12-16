@@ -14480,3 +14480,12 @@ msgstr "仅可预览。此飞机无法在这条跑道上起飞。请选择其他
 
 msgid "%s is %d bytes. Maximum per panel is %d bytes."
 msgstr "%s 的大小为 %d 字节。每个面板最多允许 %d 字节。"
+
+msgid "Center the sticks before starting the approach."
+msgstr "开始进近前，请将摇杆回中。"
+
+msgid "Center the sticks and lower the throttle before starting the approach."
+msgstr "开始进近前，请将摇杆回中并收小油门。"
+
+msgid "Release the flight keys before starting the approach."
+msgstr "开始进近前，请松开飞行控制键。"

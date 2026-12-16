@@ -15319,3 +15319,12 @@ msgstr "Apenas prévia. Este avião não pode iniciar nesta pista. Escolha outro
 
 msgid "%s is %d bytes. Maximum per panel is %d bytes."
 msgstr "%s ocupa %d bytes. O máximo por painel é de %d bytes."
+
+msgid "Center the sticks before starting the approach."
+msgstr "Centralize os manches antes de iniciar a aproximação."
+
+msgid "Center the sticks and lower the throttle before starting the approach."
+msgstr "Centralize os manches e reduza a potência antes de iniciar a aproximação."
+
+msgid "Release the flight keys before starting the approach."
+msgstr "Solte as teclas de voo antes de iniciar a aproximação."

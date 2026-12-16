@@ -15452,3 +15452,12 @@ msgstr "Aperçu uniquement. Cet avion ne peut pas démarrer sur cette piste. Cho
 
 msgid "%s is %d bytes. Maximum per panel is %d bytes."
 msgstr "%s fait %d octets. La limite par panneau est de %d octets."
+
+msgid "Center the sticks before starting the approach."
+msgstr "Centre les manches avant de commencer l’approche."
+
+msgid "Center the sticks and lower the throttle before starting the approach."
+msgstr "Centre les manches et réduis les gaz avant de commencer l’approche."
+
+msgid "Release the flight keys before starting the approach."
+msgstr "Relâche les touches de pilotage avant de commencer l’approche."

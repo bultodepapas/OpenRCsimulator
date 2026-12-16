@@ -15425,3 +15425,12 @@ msgstr "Nur Vorschau. Dieses Flugzeug kann auf dieser Piste nicht starten. Wähl
 
 msgid "%s is %d bytes. Maximum per panel is %d bytes."
 msgstr "%s ist %d Byte groß. Pro Bild sind höchstens %d Byte zulässig."
+
+msgid "Center the sticks before starting the approach."
+msgstr "Bringe die Steuerknüppel vor dem Anflug in die Mitte."
+
+msgid "Center the sticks and lower the throttle before starting the approach."
+msgstr "Zentriere die Steuerknüppel und nimm vor dem Anflug das Gas zurück."
+
+msgid "Release the flight keys before starting the approach."
+msgstr "Lass vor dem Anflug die Flugsteuerungstasten los."

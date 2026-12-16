@@ -14531,3 +14531,12 @@ msgstr "プレビューのみ。この機体はこの滑走路から開始でき
 
 msgid "%s is %d bytes. Maximum per panel is %d bytes."
 msgstr "%s は %d バイトです。パネルごとの上限は %d バイトです。"
+
+msgid "Center the sticks before starting the approach."
+msgstr "進入を始める前にスティックを中央に戻してください。"
+
+msgid "Center the sticks and lower the throttle before starting the approach."
+msgstr "進入を始める前にスティックを中央に戻し、スロットルを下げてください。"
+
+msgid "Release the flight keys before starting the approach."
+msgstr "進入を始める前に操縦キーを離してください。"

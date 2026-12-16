@@ -683,11 +683,18 @@ func _revoke_paused_gamepad_readiness() -> void:
 		_neutral_elapsed = 0.0
 
 
-func _fresh_neutral_sample() -> bool:
+## Read after a paused poll. A radio proves readiness with low-throttle
+## evidence and a live sample. Its centered axes may never emit motion.
+func start_controls_neutral() -> bool:
+	return connected and armed and _profile_ready and profile_error.is_empty() and input_error.is_empty() \
+		and _fresh_neutral_sample(is_gamepad())
+
+
+func _fresh_neutral_sample(require_seen := true) -> bool:
 	for channel_name in ["roll", "pitch", "yaw", "throttle"]:
 		var channel: Dictionary = profile[channel_name]
 		var axis: int = int(channel.axis)
-		if not _seen.has(axis):
+		if require_seen and not _seen.has(axis):
 			return false
 		var normalized: float = ControllerProfile.normalize_signed_axis(axes[axis], channel) if channel_name != "throttle" \
 			else ControllerProfile.normalize_axis(axes[axis], channel)

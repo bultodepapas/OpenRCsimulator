@@ -15281,3 +15281,12 @@ msgstr "Только просмотр. Этот самолёт не может �
 
 msgid "%s is %d bytes. Maximum per panel is %d bytes."
 msgstr "Размер %s — %d байт. Предел для одной панели — %d байт."
+
+msgid "Center the sticks before starting the approach."
+msgstr "Перед заходом на посадку установите стики в центральное положение."
+
+msgid "Center the sticks and lower the throttle before starting the approach."
+msgstr "Перед заходом на посадку верните стики в центр и уберите газ."
+
+msgid "Release the flight keys before starting the approach."
+msgstr "Перед заходом на посадку отпустите клавиши управления самолётом."

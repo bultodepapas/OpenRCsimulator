@@ -4347,6 +4347,7 @@ func open_pause() -> void:
 	pause_menu.settings_button.visible = has_home
 	pause_menu.controls_button.visible = controllers != null
 	if flight.get("landing_attempt") != null:
+		pause_menu.landing_keyboard_reader = _keyboard_reader
 		pause_menu.restart_button.text = tr("Retry same conditions")
 		var free_flight: Button = pause_menu._button("Free flight", "QuietButton", "FreeFlight")
 		pause_menu.essentials_container.add_child(free_flight)
@@ -5705,6 +5706,15 @@ func continue_flight() -> void:
 	if not session.is_flyable():
 		_menu_feedback(&"reject")
 		return # nothing to go back to: the menu stays, Continue is disabled and says why
+	if flight.get("landing_attempt") != null and session.sim.tick == 0:
+		# Recheck the flight device at Resume, independently of menu routing.
+		# Paused polling leaves the trimmed rate throttle staged.
+		if session.radio.connected:
+			session._poll_controller(false)
+		if not pause_menu.landing_input_prompt(session).is_empty():
+			pause_menu.refresh()
+			_menu_feedback(&"reject")
+			return
 	if not _radio_menu_flight_centered():
 		pause_menu.set_localized_note("Center roll and pitch before continuing the flight.")
 		_menu_feedback(&"reject")

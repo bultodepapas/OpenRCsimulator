@@ -55,9 +55,10 @@ func _run() -> void:
 	check("nonfinite input cannot be cleared by confirmed polling alone", not reader.armed and not reader.input_error.is_empty())
 	reader.use_profile(Profile.defaults("gamepad", "trigger_absolute"), "test")
 	ticks(reader, 60, {5: 0.7})
+	check("practice rejects an already armed absolute trigger above idle", not reader.start_controls_neutral())
 	check("absolute trigger is ready with its actual staged value", reader.armed and is_equal_approx(reader.throttle_position(), 0.7))
 	ticks(reader, 48)
-	check("released absolute trigger arms from confirmed polling", reader.armed)
+	check("released absolute trigger arms from confirmed polling", reader.armed and reader.start_controls_neutral())
 	var extended := Profile.defaults()
 	extended.roll.axis = 9
 	reader.use_profile(extended, "test")
@@ -65,7 +66,15 @@ func _run() -> void:
 	check("nonstandard mapped axis still requires a real event", not reader.armed and not reader.has_axis_sample(9))
 	reader.connect_device(15, {"name": "EdgeTX Radio"}, Profile.defaults("radio", "radio_custom"))
 	ticks(reader, 60, {2: -1.0})
-	check("radio throttle evidence cannot use the mapped-gamepad shortcut", not reader.armed)
+	check("radio throttle evidence cannot use the mapped-gamepad shortcut", not reader.armed and not reader.start_controls_neutral())
+	reader.on_motion(15, 2, -1.0)
+	ticks(reader, 1, {2: -1.0})
+	check("a live centered transmitter only needs motion evidence for its low throttle", reader.start_controls_neutral())
+	for axis in [0, 1, 2, 3]:
+		var held := {2: -1.0}
+		held[axis] = 0.7
+		ticks(reader, 1, held)
+		check("practice checks transmitter axis %d after arming" % axis, reader.armed and not reader.start_controls_neutral())
 	reader.disconnect_device()
 	ticks(reader, 60)
 	check("disconnected reader cannot arm", not reader.armed)
@@ -270,10 +279,76 @@ func _run() -> void:
 	check("keyboard recovery Continues and resumes the restarted flight",
 		app.pause_menu == null and not session.sim.paused and session.sim.tick > keyboard_resume_tick)
 	await ui.close_app(app)
+	await _practice_start(ui)
 	for suffix in ["", ".controllers", ".controllers.rollback", ".legacy_rc"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS + suffix))
 	print("Controller pause recovery: %d/%d checks passed" % [checks - failures, checks])
 	quit(1 if failures else 0)
+
+
+func _practice_start(ui: UiDriver) -> void:
+	var app: Node = load("res://app_root.tscn").instantiate()
+	app.preferences_path = "user://practice_input_%d.cfg" % OS.get_process_id()
+	app.statistics_path = app.preferences_path + ".history"
+	app.user_args = PackedStringArray()
+	root.add_child(app)
+	await ui.settle()
+	var devices := [{"id": 15, "name": "Synthetic Xbox", "known": true, "guid": "practice-pad"}]
+	app.controllers.enumerate_devices = func() -> Array: return devices
+	app.controllers.refresh()
+	check("practice selects the flight pad independently of keyboard menus", app.controllers.select_devices(15, -1))
+	app.home.landing_practice_button.pressed.emit()
+	app.home.get_node("LandingBriefing").confirmed.emit()
+	await ui.settle()
+	if app.flight == null or app.pause_menu == null:
+		check("practice opens at Ready", false)
+		await ui.close_app(app)
+		return
+	var session: Node = app.flight.session
+	var axes := {2: 0.7}
+	session.read_axis = func(_id: int, axis: int) -> float: return float(axes.get(axis, 0.0))
+	session.read_button = func(_id: int, _button: int) -> bool: return false
+	session.radio.confirmed_gamepad_connection = func(id: int) -> bool: return id == 15
+	for label in ["Ready", "Retry"]:
+		if label == "Retry":
+			app.open_pause()
+			axes[2] = 0.7
+			app.restart_flight()
+		session._poll_controller(false)
+		var staged: float = session._pending_controller_start
+		var frozen := _simulation_snapshot(session)
+		check(label + " reports the held flight stick", session.sim.tick == 0 and session.sim.paused
+			and app.pause_menu.status_text(session).contains("Center") and staged > 0.0)
+		app.continue_flight()
+		check(label + " cannot resume with roll held", app.screens.is_top("pause") and _simulation_snapshot(session) == frozen)
+		if app.pause_menu == null:
+			break
+		axes.clear()
+		session._poll_controller(false)
+		check(label + " becomes ready on release", app.pause_menu.status_text(session).begins_with("Controls ready"))
+		axes[1] = -0.8
+		app.continue_flight()
+		check(label + " rechecks the spring throttle at Resume without integrating", app.screens.is_top("pause")
+			and session._pending_controller_start == staged and _simulation_snapshot(session) == frozen)
+		axes.clear()
+		app.continue_flight()
+		check(label + " releases centered controls at the staged throttle", not session.sim.paused
+			and session.commands.roll == 0.0 and session.commands.throttle == staged and session._pending_controller_start < 0.0)
+		await ui.settle()
+		check(label + " advances only after explicit Resume", session.sim.tick > 0)
+	if app.pause_menu == null:
+		app.open_pause()
+		check("practice switches to keyboard", app.controllers.select_devices(-1, -1))
+		app.restart_flight()
+		var held_keys := {roll = 1.0, pitch = 0.0, yaw = 0.0, throttle = 0.0}
+		app.pause_menu.landing_keyboard_reader = func() -> Dictionary: return held_keys
+		app.continue_flight()
+		check("practice refuses held flight keys before masking", session.sim.paused and session.sim.tick == 0
+			and app.pause_menu != null and app.pause_menu.status_label.text.contains("Release"))
+		held_keys.roll = 0.0
+		app.continue_flight()
+		check("practice accepts released keys", not session.sim.paused)
+	await ui.close_app(app)
 
 
 func _simulation_snapshot(session: Node) -> PackedByteArray:
