@@ -834,7 +834,7 @@ void run(const Tape &tape, std::string_view mode, std::string_view fault, stik::
                     throw std::runtime_error("unexpected flight completion stamp");
                 if (keyboard) {
                     feed->controller().pollWindow();
-                    feed->controller().arm();
+                    feed->armPilot();
                 }
                 continue;
             }

@@ -12,6 +12,8 @@ import time
 
 from flight import require
 from incidents import outcomes
+import pilot_panel
+from pilot_timeline import join
 from recover_journal import recover
 from replay_trace import identity
 from window_pair import flight_adapter, render, snapshot
@@ -87,6 +89,21 @@ def checkpoint_flight(keys, observe, settled):
 
 def replay_checkpoints(host, model, text, poses, screens, draws):
     """Replay only sealed publications corresponding to observed checkpoint views."""
+    results, first = join(text, poses)
+    require({8, 9, 10, 11, 13, 20, 21, 23, 24} <= first.keys(), "missing response to recovery")
+    print("PASS keyboard timeline", len(results), "receipts, first response IDs", sorted(first))
+    for pattern, replacement in ((r"^pilot_frame=2 ", "pilot_frame=1 "),
+                                 (r"^visual_ns .*\n", ""),
+                                 (r"^endpoint_ns .*\n", ""),
+                                 (r"^pilot_frame=2 ready_ns=\d+", "pilot_frame=2 ready_ns=1"),
+                                 (r"^pilot_input=2 dispatch_ns=\d+", "pilot_input=2 dispatch_ns=1")):
+        altered = re.sub(pattern, replacement, text, count=1, flags=re.M)
+        require(altered != text, "missing timeline mutation")
+        try:
+            join(altered, poses)
+        except ValueError:
+            continue
+        raise ValueError("accepted broken timeline "+pattern)
     selected = (0, 8, 9, 10, 11, 13, 20, 21, 23, 24)
     seen = {}
     for line in text.splitlines():
@@ -363,6 +380,7 @@ def main():
         subprocess.run([cmake, "--install", build, "--config", config, "--component", "lab",
                         "--prefix", stage], check=True, timeout=15)
         exercise(stage/"bin/shadow_lab", stage/"share/openrc/stik.asset", stage/"bin/stik_stream", xdo)
+        pilot_panel.run(stage, Path(root)/"rehearsal", False)
         # A broken producer can keep stdout open without sending a pose.
         sleeper = stage/"sleep"
         sleeper.write_text("#!/bin/sh\nexec sleep 60\n")

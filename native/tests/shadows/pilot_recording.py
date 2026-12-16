@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import time
 
 from flight import require
+from pilot_timeline import source_times
 from recover_journal import recover
 from replay_trace import identity, replay
 
@@ -80,7 +81,8 @@ def recorded(launcher, program, root, digest, policy, packet):
     header = f"STIKJ2 {digest} nk-stage-rk4 standalone-cpp --final-east 1 keys-{policy} "
     require(data.startswith(header.encode()) and b"STIKF1 " in data and
             count>op and op==int(observed[-1].split()[4]) and tail==0, "incomplete pilot journal")
-    replay(program,digest,result.stderr,observed)
+    poses = replay(program,digest,result.stderr,observed)
+    source_times(output.read_text()+result.stderr, poses)
     for option,reason in ((args[-1],"cannot create Stik journal"),("--journal=relative","absolute path"),
                           ("--journal=","absolute path"),("--other","expected --journal")):
         invalid = subprocess.run([*args[:-1],option],capture_output=True,text=True,timeout=8)

@@ -605,6 +605,14 @@ On Linux run `ctest --test-dir "$build" -V -R '^shadow_vk_pilot$'`. After the 24
 
 16 December 2026 · 1a.1–1a.3 · [Input digest](#regression-evidence) `adabe207d6f8ba8c88d40bfef8fd108e6c4a06f8ccfacd0be6108256021aaeb3`. Three installed Vulkan runs on Uranio passed at 1920×1080. Each included a separate interrupted flight. The [Metal moving session](#articulated-runway-recovery) uses scripted input. Physical keyboard timing, panel response and replay of interrupted display history remain open.
 
+#### Pilot timeline
+
+The [rehearsal](tests/shadows/pilot_panel.py) drives the keyboard handler directly with 24 commands. It uses a single installed `stik_stream`, articulated impact and the mesh floor. Run it on Linux with `python3 -B native/tests/shadows/pilot_panel.py "$prefix"` for an isolated Xvfb window. On a reserved Mac with an unlocked desktop use `python3 -B native/tests/shadows/pilot_panel.py --metal-window "$prefix" "$run/rehearsal"`. The latter opens a visible window and requires a fresh output directory. It keeps the journal, window report and clock brackets.
+
+The [timeline check](tests/shadows/pilot_timeline.py) regenerates the publications from the sealed journal. Join each reported submission to a later entry in this ordered history by request, run, branch, operation, tick, wreck age and view edit. Some poses can be superseded. Require the first and final publications. Check dispatch against the producer's [clock](../research/one-engine/stik/README.md#accepted-endpoint-clock). `ready_ns` follows pose decoding and precedes GPU recording. `receipt_ns` belongs to the viewer. Only Metal can add a drawable time. Require an ordered presentation for every stamp after clock calibration. Dispatch starts at the software command and excludes keyboard hardware latency.
+
+16 December 2026 · 1a.1–1a.3 · [Input digest](#regression-evidence) `f3f7a49cfa180d5289eb307a29a46f40f5b03f610a486f3232ecbe490cfb78bc`. On Uranio the installed test rejected five altered timelines and compared held and restored keyboard images. The scripted Vulkan window exposed a long queue of wreck draws before request 6, the first wide redraw after pausing. Preserve the [backlog comparison](#held-command-backlog) separately from panel delivery. Physical input and final pilot acceptance remain open.
+
 ### Restoring the Metal window
 
 The keyboard window and `--resume-window` drain drawable and command references before waiting for display feedback. A held layer can otherwise withhold the callback for a discarded drawable. A callback with time zero retires that drawable as `unpresented` and retries the eye pass up to six times. The frozen stamp, camera, mesh and depth sources remain unchanged. Only a new drawable with a strictly increasing positive time confirms presentation. An expired callback, identity mismatch or exhausted retry budget fails. The strict `--window`, `--present` and `--overlap` comparisons still reject any discarded flight frame.

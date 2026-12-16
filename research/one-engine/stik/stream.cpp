@@ -86,6 +86,12 @@ struct Stream {
 	}
 
 	void send_visual(uint64_t id, ViewEdit edit = ViewEdit::Default) {
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
+		// Wreck motion, restore and paused redraw can publish the same
+		// physics operation. Preserve each visual time before coalescing.
+		if (timing.enabled)
+			timing.mark(id, run, branch, operation, owner.snapshot().tick, false, false, aftermath.clock.frame);
+#endif
 		std::string suffix;
 		if (edit!=ViewEdit::Default) suffix = std::string(":")+char(edit);
 		send(aftermath.header+std::to_string(id)+aftermath.key+

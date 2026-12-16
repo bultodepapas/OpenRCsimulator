@@ -111,9 +111,13 @@ public:
         // runway. A changed light also invalidates the aircraft map.
         if (!feed.reusesPose() || next!=current) depthSource = 0;
         model.camera = current = next;
+        pilot.poseReady();
         return true;
     }
     lab::Pilot& controller() { return pilot; }
+    void armPilot() {
+        pilot.afterFrame(feed.requestId(),feed.impact() ? feed.impact()->visualFrame : 0);
+    }
     // A grouped audit reports the pose only after its last comparison.
     void report(std::ostream& out, unsigned stamp, unsigned views = 1) {
         if (completed || !views || stamp!=issued*views) throw std::runtime_error("unexpected checked flight stamp");
@@ -135,6 +139,7 @@ public:
             throw std::runtime_error("incomplete direct Stik draw");
         completed = true;
         if (writes) depthSource = stamp;
+        pilot.reportFrame(out,stamp);
         out << "submitted=" << stamp << " depth_source=" << depthSource;
         if (ground) out << " ground_draws=" << groundDraws;
         out << " caster_draws=" << casterDraws << " eye_draws=" << eyeDraws

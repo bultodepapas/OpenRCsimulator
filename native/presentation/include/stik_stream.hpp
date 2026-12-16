@@ -67,6 +67,7 @@ public:
     // Position of the source endpoint before any diagnostic camera transform.
     std::array<double,2> horizontalPosition() const { return {sites.north,sites.east}; }
     ViewEdit viewEdit() const { return edit; }
+    std::uint64_t requestId() const { return request; }
     bool reusesPose() const { return redraw; }
     bool rebuildMesh() const { return rebind && !redraw; }
     bool withdrawn() const { return held && !wreck; }

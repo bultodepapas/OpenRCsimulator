@@ -734,7 +734,7 @@ void run(const char* path, std::string_view mode, std::string_view fault, bool v
                         const auto shown=window.feedback(receipt);
                         if (shown.hostSeconds!=0) {
                             window.display.confirm(std::cout,stamp,drawableID,shown);
-                            if (window.pilot) window.pilot->arm();
+                            if (window.pilot) feed->armPilot();
                             break;
                         }
                         window.display.discard(std::cout,stamp,drawableID,shown);

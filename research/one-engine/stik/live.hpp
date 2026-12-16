@@ -31,6 +31,7 @@ struct Timeline {
 	struct Entry {
 		uint64_t id, run, branch, operation, tick, earliest, ns;
 		bool input;
+		unsigned visual;
 	};
 	static constexpr size_t limit = 8192;
 	std::vector<Entry> rows;
@@ -51,22 +52,25 @@ struct Timeline {
 #endif
 	}
 	void mark(uint64_t id, uint64_t run, uint64_t branch, uint64_t operation, uint64_t tick,
-			bool input, bool step = false) {
+			bool input, bool step = false, unsigned visual = 0) {
 		if (rows.size() == limit) {
 			failed = true;
 			return;
 		}
 		const auto ns = now_ns();
-		rows.push_back({id,run,branch,operation,tick,step ? before_step : ns,ns,input});
+		rows.push_back({id,run,branch,operation,tick,step ? before_step : ns,ns,input,visual});
 	}
 	bool report(std::ostream &out) const {
 		if (failed) {
 			out << "incomplete Stik timing trace\n";
 			return false;
 		}
-		for (auto &r : rows)
-			out << (r.input ? "input_ns " : "endpoint_ns ") << r.id << ' ' << r.run << ' '
-				<< r.branch << ' ' << r.operation << ' ' << r.tick << ' ' << r.earliest << ' ' << r.ns << '\n';
+		for (auto &r : rows) {
+			out << (r.visual ? "visual_ns " : r.input ? "input_ns " : "endpoint_ns ")
+				<< r.id << ' ' << r.run << ' ' << r.branch << ' ' << r.operation << ' ' << r.tick;
+			if (r.visual) out << ' ' << r.visual;
+			out << ' ' << r.earliest << ' ' << r.ns << '\n';
+		}
 		return bool(out);
 	}
 };

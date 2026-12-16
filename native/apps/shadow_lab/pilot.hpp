@@ -35,7 +35,9 @@ private:
     Clock::time_point frameLimit = Clock::time_point::max();
     PilotProcess process;
     Clock::time_point deadline = Clock::time_point::max(), heartbeat{};
-    bool muted = false;
+    bool muted = false, tracing = false, rehearsal = false;
+    std::uint64_t expected = 0;
+    std::uint64_t poseTime = 0;
     void stop() {
         process.stop();
         flying = false;
@@ -50,16 +52,19 @@ private:
             std::cout.setstate(std::ios::failbit);
         }
     }
-    void send(const std::string& command) {
-        if (!process.open()) return;
+    static std::uint64_t monotonicNs() {
 #ifdef _WIN32
-        const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count();
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count();
 #else
         timespec now{};
         if (clock_gettime(CLOCK_MONOTONIC,&now)!=0)
             throw std::runtime_error("missing pilot clock");
-        const auto ns = std::uint64_t(now.tv_sec)*1000000000+now.tv_nsec;
+        return std::uint64_t(now.tv_sec)*1000000000+now.tv_nsec;
 #endif
+    }
+    void send(const std::string& command) {
+        if (!process.open()) return;
+        const auto ns = monotonicNs();
         const auto line = std::to_string(ns)+" "+
             (command=="poll" ? "" : std::to_string(++sequence)+" ")+command+"\n";
         if (!process.write(line)) {
@@ -77,6 +82,11 @@ public:
     void start(std::string_view option, std::string_view recording = {}) {
         const auto equal = option.find('=');
         auto mode = option.substr(0,equal);
+        rehearsal = mode=="--pilot-rehearsal";
+        if (rehearsal) {
+            if (recording.empty()) throw std::runtime_error("pilot rehearsal requires a journal");
+            mode="--pilot-east-articulated-trace";
+        }
         const bool trace = mode.ends_with("-trace");
         if (trace) mode.remove_suffix(6);
         std::string transfer;
@@ -99,15 +109,18 @@ public:
                 throw std::runtime_error("expected absolute path to a new pilot journal");
         }
         process.start(std::string(option.substr(equal+1)),profile,trace,transfer,journal);
+        tracing = trace;
         checkpoints = transfer=="--articulated";
         saved = false;
         deadline = Clock::now()+std::chrono::seconds(5);
         checkLog();
+        if (rehearsal) std::cout << "pilot_source=scripted" << std::endl;
         std::cout << "pilot=sport P=start/resume arrows=roll/pitch A/D=yaw S/W=throttle "
                      "Escape=pause 1/2/3/4=standard/wide/high/both while paused "
                   << (checkpoints ? "5=save 6=restore " : "") << "R=reset Q=quit" << std::endl;
     }
     const char* title() const {
+        if (rehearsal) return "OpenRC Stik | Scripted recovery | Q quit";
         return checkpoints ? "OpenRC Stik | P start | Esc pause | 5 save | 6 restore | R reset | Q quit" :
                              "OpenRC Stik | P start | Esc pause | R reset | Q quit";
     }
@@ -170,10 +183,47 @@ public:
         }
     }
     bool enabled() const { return process.active(); }
+    // Mark the accepted pose after decoding and before recording any GPU
+    // commands. Completion here is a viewer receipt, not display feedback.
+    void poseReady() {
+        if (tracing) poseTime=monotonicNs();
+    }
+    void reportFrame(std::ostream& out, unsigned stamp) {
+        if (!tracing) return;
+        const auto done=monotonicNs();
+        if (!poseTime || done<poseTime) throw std::runtime_error("missing pilot pose time");
+        checkLog();
+        out << "pilot_frame=" << stamp << " ready_ns=" << poseTime << " receipt_ns=" << done << '\n';
+        poseTime=0;
+    }
     auto input() const { return process.input(); }
     // A responsive event pump alone cannot prove that the image is moving.
     // A retry belongs to the pending frame and cannot extend this limit.
     void beginFrame() { frameLimit=Clock::now()+std::chrono::milliseconds(350); }
     void arm() { frameLimit=Clock::time_point::max(); readyForKeys=true; }
+    // Drive only this diagnostic channel. Never inject OS events or assume
+    // that a queued command has reached a rendered frame. Old in-flight
+    // poses can still arrive after pause, start or reset.
+    void afterFrame(std::uint64_t request, unsigned wreckFrame) {
+        arm();
+        if (!rehearsal || !process.open()) return;
+        if (sequence!=expected) throw std::runtime_error("pilot rehearsal interrupted");
+        if (request!=expected && !(request==11 && expected==12)) return;
+        auto press=[&](Key button){ key(button,true); };
+        switch (request) {
+        case 0: press(Start); press(Up); break;
+        case 3:
+            if (!wreckFrame) return;
+            press(Pause); press(Save); press(Wide); break;
+        case 6: case 9: case 18: press(Standard); break;
+        case 7: case 11: case 19: case 23: press(Reset); break;
+        case 8: case 20: press(Restore); break;
+        case 10: case 13: case 21: press(Start); break;
+        case 15: press(Pause); press(Save); press(Wide); break;
+        case 24: press(Quit); break;
+        default: throw std::runtime_error("unexpected pilot rehearsal response");
+        }
+        expected=sequence;
+    }
 };
 } // namespace shadows::lab
