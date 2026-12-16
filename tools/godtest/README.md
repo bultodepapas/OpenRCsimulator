@@ -47,6 +47,7 @@ export PATH="$PWD/tools/godtest:$PATH"
 godtest list --brief
 godtest run stik-club --dry-run
 godtest run stik-club
+godtest run stik-club --captures
 godtest run stik-club --camera fpv
 godtest campaign stik-club bisonte-ramp blimp-turn
 godtest run bisonte-ramp-full
@@ -139,13 +140,24 @@ radius from the pilot station, a 30–60 m crossing height and a 60 s simulation
 The report checks the pilot gates against `trajectory.csv` and plots the sampled path north up.
 
 By default the rendered Stik sequence switches between pilot, chase, FPV, a fixed elevated
-view facing south, zoomed flyby and pilot recovery. Review the ten `club-*.jpg` captures in
-`report.html`. The reducer checks draw order, framing, camera stability across the crossing
+view facing south, zoomed flyby and pilot recovery. **JPEG captures are off by default.**
+Use `--captures` for a visual inspection or `--no-captures` to keep the same camera changes
+without the draw callback, pixel readback or image jobs. Camera changes still affect timing.
+Both switches work with `run` and `campaign`. In mixed campaigns only the automatic Stik
+sequence can take photos. `--dry-run` lists the planned shots under `club_pass.captures`.
+
+New automatic-view manifests store a boolean `captures`. Legacy manifests with `views: "club"`
+and no switch retain their original photo requirement. Override them with `--no-captures`.
+The summary records `club.captures`. Both modes check the route and camera sequence.
+
+With `--captures`, review the ten `club-*.jpg` images in `report.html`.
+The reducer checks draw order, framing, camera stability across the crossing
 and image hashes. A functional pass leaves occlusion, livery and surface motion for manual
 review (`club.visual=review_required` in the summary). Capture runs are ineligible for
 performance comparisons, including runs with asynchronous readback.
 Use `--camera pilot`, `chase`, `orbit`, `closeup`, `flyby` or `fpv` to keep one view and
 disable captures. Headless runs also omit the sequence. Use `--phase loading` to stop before flight.
+These selections reject an explicit `--captures` request.
 
 The club recorder keeps full output resolution and JPEG quality 0.90. It requests opaque
 RGBA8 or RGBA16F pixels from the draw on a main-thread RenderingDevice with the standard

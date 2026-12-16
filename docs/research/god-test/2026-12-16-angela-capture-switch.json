@@ -1,0 +1,54 @@
+{
+  "step": "GOD-18",
+  "date_utc": "2026-12-16",
+  "scope": "Capture switch validation on Angela M1. Two separate native Stik flights with the same frozen source and manifest apart from captures. One per setting. Callback timing is descriptive only.",
+  "setup": "Same native-compatible simulator and windowed Metal settings as 2026-12-16-angela-club-captures.json. Default automatic views on both runs. The second run used --captures.",
+  "simulator": "51a1a6c3cc13056fd08f5ae592027a9e7b877cc2",
+  "source_sha256": "7190cfe84e28fd624ca33a7e0d715e1e798421a788618147b209f8ef646f17a1",
+  "driver_sha256": "7c699189b0c4c74528753aa3f5f5924f8a4b37c5cc256108482689b51d9c955c",
+  "reducer_sha256": "dc5796c328900898220a3bedf9681e9e79da254e5cf8819a2bd45826847eb632",
+  "camera_sequence": [
+    "departure",
+    "bank",
+    "fpv",
+    "club",
+    "crossing",
+    "detail",
+    "recovery"
+  ],
+  "validation": "Both runs had valid data, complete coverage, native physics, clean shutdown and zero engine errors. Recomputed FPS from the saved streams. Checked the requested and actual switch, image counts, hashes, gallery, capture timings and comparison exclusion.",
+  "runs": [
+    {
+      "captures": false,
+      "start_utc": "2026-12-16T04:07:45.360217+00:00",
+      "stream_sha256": "6c88602cf980e70d2e04ca2379fbc3f7d5e7c81ec687df250b8a8e0ac4d234d1",
+      "JPEGs": 0,
+      "visual": "not_collected",
+      "performance": "single_run_screen",
+      "performance_issues": [],
+      "overhead_tick": 7848,
+      "max_range_m": 200.485,
+      "frames": 1839,
+      "mean_fps": 45.804,
+      "stall_frames": 0,
+      "episodes": 8
+    },
+    {
+      "captures": true,
+      "start_utc": "2026-12-16T04:09:21.631996+00:00",
+      "stream_sha256": "15a9548f982041fb4be44393e3412ff68dc4c532312bbcfcd092ab4494327434",
+      "JPEGs": 10,
+      "visual": "review_required",
+      "performance": "not_qualified",
+      "performance_issues": [
+        "club captures include viewport readback and JPEG encoding"
+      ],
+      "overhead_tick": 7848,
+      "max_range_m": 200.485,
+      "frames": 1838,
+      "mean_fps": 45.773,
+      "stall_frames": 0,
+      "episodes": 11
+    }
+  ]
+}

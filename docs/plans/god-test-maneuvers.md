@@ -106,7 +106,7 @@ Proposed interface after catalog, driver and report support land. Publish runnab
 
 | User intent | Proposed selection | Default cost boundary |
 | --- | --- | --- |
-| See a flight | `godtest run stik-club` | One calm, seeded, daytime runway flight. Pilot departure, club view, fixed crossing, flyby detail, pilot recovery. Brief report and key images |
+| See a flight | `godtest run stik-club --captures` | One calm, seeded, daytime runway flight. Pilot departure, club view, fixed crossing, flyby detail, pilot recovery. Brief report and key images |
 | Check several families | `godtest showcase` | Stik, Bisonte jump and bend, blimp return, drone FPV translation, helicopter return. Expand only qualified profiles. Print omissions |
 | Isolate a problem | `--phase`, `--camera`, `--seed`, plus proposed `--views`, `--evidence` and `--budget-s` | Include physical prerequisites. Reject conflicting view choices and insufficient budgets before launch. Full throttle, adverse weather and repeated laps require explicit selection |
 | Investigate shadows | `godtest shadows` with explicit source and retained pair directory | Read-only first. Refuse unsupported comparisons. New collection requires an explicit workload |
