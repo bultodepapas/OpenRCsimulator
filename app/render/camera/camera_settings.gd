@@ -67,6 +67,29 @@ static func normalized(raw: Dictionary) -> Dictionary:
 	}
 
 
+## A paused pilot can have a different zoom from the saved preferences. Each picker
+## returns to that live value independently, including when its draft becomes clean.
+class ZoomPreview:
+	var _rig: RefCounted
+	var _auto: bool
+	var _chase: float
+
+	func _init(rig: RefCounted) -> void:
+		_rig = rig
+		capture()
+
+	func capture() -> void:
+		_auto = _rig.auto_zoom
+		_chase = _rig.chase.zoom
+
+	func restore_unchanged(config: Dictionary, saved: Dictionary) -> void:
+		if config.camera_auto_zoom == saved.camera_auto_zoom and config.camera_zoom_law == saved.camera_zoom_law \
+				and _rig.auto_zoom != _auto:
+			_rig.toggle_auto_zoom()
+		if config.camera_chase_distance == saved.camera_chase_distance:
+			_rig.chase.zoom = _chase
+
+
 ## A flight's start: every preference, including the first view and the chase boom.
 static func apply_at_start(rig: RefCounted, preferences: Dictionary) -> void:
 	var config := normalized(preferences)

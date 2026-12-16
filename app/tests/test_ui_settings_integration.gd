@@ -352,6 +352,11 @@ func _run() -> void:
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
 	var session: Node = app.flight.session
+	var rig: RefCounted = app.flight._rig
+	rig.toggle_auto_zoom()
+	rig.set_view("chase")
+	rig.zoom(1.0)
+	var manual_distance: float = rig.chase.zoom
 	await ui.tap(KEY_ESCAPE)
 	await ui.settle()
 	_check("flight opens Pause and holds the session", app.screens.is_top("pause") and session.holds.has("menu")
@@ -364,6 +369,19 @@ func _run() -> void:
 		and session.sim.paused)
 
 	settings = app.screens.get_screen("settings") as CanvasLayer
+	_preview_camera_zoom(settings)
+	_check("camera preview overrides the manual flight zoom", rig.auto_zoom and rig.zoom_law == "gentle"
+		and rig.chase.zoom == 1.25)
+	settings._window_mode_selected(1)
+	settings._expire_display_trial()
+	_check("expiring a display preview retains both camera edits", rig.auto_zoom and rig.chase.zoom == 1.25)
+	settings._camera_chase_picker.item_selected.emit(2) # saved 1.0
+	_check("returning one picker to its saved choice restores only its override",
+		rig.auto_zoom and rig.chase.zoom == manual_distance)
+	_preview_camera_zoom(settings)
+	settings._revert()
+	_check("Revert restores the live zoom overrides", not rig.auto_zoom and rig.zoom_law == "constant"
+		and rig.chase.zoom == manual_distance)
 	settings._msaa_picker.select(1)
 	settings._msaa_picker.item_selected.emit(1)
 	settings.keep_changes()
@@ -397,11 +415,25 @@ func _run() -> void:
 	await ui.tap(KEY_ESCAPE)
 	await _language_save_feedback(settings, held_tick)
 
+	_preview_camera_zoom(settings)
 	await ui.tap(KEY_ESCAPE) # Settings closes to Pause; it must not resume the flight.
 	await ui.settle()
 	await _wait(0.2)
 	_check("closing Settings returns to Pause without resuming or advancing ticks",
 		app.screens.is_top("pause") and session.sim.tick == held_tick and session.holds.has("menu") and session.sim.paused)
+	_check("Close restores both overrides after an unrelated Keep", not rig.auto_zoom
+		and rig.chase.zoom == manual_distance)
+	app.open_settings()
+	settings = app.screens.get_screen("settings") as CanvasLayer
+	_preview_camera_zoom(settings)
+	settings.keep_changes()
+	settings._camera_zoom_picker.item_selected.emit(0)
+	settings._camera_chase_picker.item_selected.emit(0)
+	settings._revert()
+	_check("Keep replaces the live camera checkpoint", rig.auto_zoom and rig.zoom_law == "gentle"
+		and rig.chase.zoom == 1.25 and DisplayPreferences.load_from(PREFS + ".display").camera_zoom_law == "gentle")
+	settings.close()
+	await ui.settle()
 	var accepted_before: int = app.menu_audio.cue_count(&"resume")
 	var backs_before: int = app.menu_audio.cue_count(&"back")
 	app.continue_flight()
@@ -544,3 +576,8 @@ func _calibration_reset_in_paused_flight(settings: CanvasLayer, held_tick: int) 
 func _clean_preferences() -> void:
 	for path in [PREFS, PREFS + ".bad", PREFS + ".display", PREFS + ".display.bad", PREFS + ".calibration"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _preview_camera_zoom(settings: CanvasLayer) -> void:
+	settings._camera_zoom_picker.item_selected.emit(3) # Gentle
+	settings._camera_chase_picker.item_selected.emit(3) # 1.25

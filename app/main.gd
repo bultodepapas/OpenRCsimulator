@@ -2671,6 +2671,10 @@ func _apply_rgb_lighting_mode(force: bool) -> void:
 
 
 ## CAM-17: Settings changed during a Home flight; the rig applies what changed (direct routes keep their arguments).
+func create_zoom_preview() -> RefCounted:
+	return CameraSettings.ZoomPreview.new(_rig) if _rig != null and not camera_preferences.is_empty() else null
+
+
 func apply_camera_preferences(config: Dictionary) -> void:
 	if camera_preferences.is_empty() or _rig == null:
 		return

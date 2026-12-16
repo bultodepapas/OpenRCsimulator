@@ -335,6 +335,10 @@ func _start_ray_tracing(args: Dictionary) -> void:
   "sky_ambient":func() -> Vector3: return World.Atmosphere.sky_ambient_linear(_lighting_snapshot),"label":aircraft_id})
 
 ## CAM-17: Settings changed during a Home flight; the rig applies what changed.
+func create_zoom_preview() -> RefCounted:
+ return CameraSettings.ZoomPreview.new(_rig) if _rig != null and not camera_preferences.is_empty() else null
+
+
 func apply_camera_preferences(config: Dictionary) -> void:
  if camera_preferences.is_empty() or _rig==null: return
  CameraSettings.apply_changes(_rig,camera_preferences,config)

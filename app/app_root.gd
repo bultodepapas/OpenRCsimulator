@@ -2618,6 +2618,13 @@ func open_settings(from: Control = null, review_gpu := false) -> void:
 	var settings := SettingsScreen.new(display_preferences, preferences.get("language", "en"))
 	settings.window_close_managed = true
 	settings.presentation_changed.connect(_apply_presentation)
+	if is_instance_valid(flight) and flight.has_method("create_zoom_preview"):
+		var zoom: RefCounted = flight.create_zoom_preview()
+		if zoom != null:
+			# Apply the draft first, then recover live overrides for any picker back at its saved value.
+			settings.presentation_changed.connect(func(config: Dictionary) -> void:
+				zoom.restore_unchanged(config, display_preferences.config))
+			settings.presentation_committed.connect(zoom.capture)
 	settings.calibration_reset.connect(_apply_calibration_reset)
 	var window_checkpoint := _capture_display_window_state()
 	_display_preview_checkpoint = window_checkpoint
