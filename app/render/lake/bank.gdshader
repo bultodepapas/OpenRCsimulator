@@ -51,8 +51,8 @@ void fragment() {
  vec2 gy = dFdy(world_pos.xz);
  // The outer basin still represents field grass. Use the same world-space
  // grass samples and distance fade as the adjoining ground to remove its seam.
- float grass_photo_weight = grass_photo_enabled ? rc_near_weight(gx, gy, d) : 0.0;
- float detail_weight = turf_weight(gx, gy, d) * (1.0 - grass_photo_weight);
+ float grass_photo_weight = !openrc_ground_simple && grass_photo_enabled ? rc_near_weight(gx, gy, d) : 0.0;
+ float detail_weight = openrc_ground_simple ? 0.0 : turf_weight(gx, gy, d) * (1.0 - grass_photo_weight);
  vec3 turf_normal = base_normal;
  float turf_roughness = 1.0;
  if (detail_weight > 0.001) {
