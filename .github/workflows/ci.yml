@@ -617,13 +617,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            tools/skins
+            app/tests
+            app/assets/aircraft/avanti-s-a200
+            app/assets/vehicle-paints/avanti-s-a200
+            site/assets/brands/revoc
       - name: Verify generated textures against the shipped logo
         run: |
           python="$(app/tests/visual-env.sh)"
-          for atlas in fuselage fin wing stab; do
-            test -s "app/assets/vehicle-paints/avanti-s-a200/revoc_custom_$atlas.png"
-          done
-          "$python" tools/skins/build_vehicle_paints.py --check --only avanti-s-a200/revoc_custom_
+          "$python" tools/skins/test_check_revoc.py
+          "$python" tools/skins/check_revoc.py
 
   native-kernel-ubsan:
     needs: scope

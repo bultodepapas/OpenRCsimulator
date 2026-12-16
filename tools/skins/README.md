@@ -6,6 +6,16 @@ P-51D, Corsair, Vantage Jet, Turbo Lumber, MoonRunner X99, Twin Porter and HX-70
 Kits use the same paint bindings as the runtime.
 See [the skin contract and player flow](../../docs/AIRCRAFT-SKINS.md).
 
+## Avanti REVOC release check
+
+Run the following command with the pinned visual environment.
+
+~~~sh
+"$(app/tests/visual-env.sh)" tools/skins/check_revoc.py
+~~~
+
+The checker rebuilds the four RGB atlases from the Avanti mesh and REVOC artwork. It verifies PNG integrity, dimensions, colour mode and every decoded byte. It refuses added metadata, animation and alpha. Lossless compression can change the PNG bytes across platforms. The general generator still supports byte-exact checks in the original encoding environment.
+
 ## Generate
 
 Run `python tools/skins/build_guide.py` and `--check` first. The guide includes

@@ -30,7 +30,7 @@ PACKAGE = (*SHARED, "app/export*", "app/get-godot.sh", "app/project.godot", "app
            "research/native-kernel/*", "research/rc-monster-truck/native/*", "research/native-slipstream/*")
 # fnmatchcase matches across '/' here. Directory patterns cover the entire subtree.
 SPECIALISTS = {
-    "paint": (LOGO, "tools/skins/*", "app/tests/visual-env.sh", "app/tests/requirements-visual.txt",
+    "paint": (LOGO, "app/assets/aircraft/avanti-s-a200/avanti_s.glb", "tools/skins/*", "app/tests/visual-env.sh", "app/tests/requirements-visual.txt",
               "app/assets/vehicle-paints/avanti-s-a200/revoc_custom_*"),
     "godtest-tooling": (
         "tools/godtest/*", "tools/debug/*", "tools/shadows/*", "tools/testqueue/*",
