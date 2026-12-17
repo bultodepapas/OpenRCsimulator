@@ -18,6 +18,7 @@ const Screen = preload("res://ui/screen.gd")
 const Widgets = preload("res://ui/widgets.gd")
 const Pack = preload("res://explore/exploration_pack.gd")
 const Layout = preload("res://explore/explode_layout.gd")
+const Materials = preload("res://explore/explorer_materials.gd")
 
 signal close_requested
 
@@ -113,6 +114,7 @@ var _section_check: CheckButton
 var _ghost: StandardMaterial3D
 var _view_checks: Dictionary = {} # property -> CheckButton
 var labs: Array = [] # lab instances for the current pack
+var _materials := Materials.new()
 var _labs_box: VBoxContainer
 var _lab_status := ""
 var _flow_parts: Array = [] # part ids in path order
@@ -474,6 +476,7 @@ func _finish_loading(scene: PackedScene) -> void:
 		return
 	_model = scene.instantiate() as Node3D
 	_stage.add_child(_model)
+	_materials.apply(_model)
 	var missing := 0
 	for part: Dictionary in pack.parts:
 		var node := _model.find_child(str(part.node), true, false) as Node3D
@@ -915,6 +918,7 @@ func _apply_view() -> void:
 		var ghosted := ghost and not selected.is_empty() and id != selected
 		for mesh: MeshInstance3D in meshes.get(id, []):
 			mesh.material_override = _ghost if ghosted else _override_for(mesh, system)
+			_film_surfaces(mesh, covering_mode) # film on any part (aileron panels, fuselage sides) follows the mode
 		if cut != null:
 			for mesh: MeshInstance3D in cut.find_children("*", "MeshInstance3D", true, false) + ([cut] if cut is MeshInstance3D else []):
 				mesh.material_override = _ghost if ghosted else null
@@ -929,6 +933,27 @@ func _apply_view() -> void:
 		(_view_checks[property] as CheckButton).set_pressed_no_signal(bool(get(property)))
 	if _covering.selected != _covering.get_item_index(covering_mode):
 		_covering.select(_covering.get_item_index(covering_mode))
+
+
+## Covering films: each film surface shows its library film, the film's opaque version (Solid) or nothing (Hidden).
+func _film_surfaces(mesh: MeshInstance3D, mode: Covering) -> void:
+	if mesh.mesh == null:
+		return
+	for surface in mesh.mesh.get_surface_count():
+		var film := _film_of(mesh, surface)
+		if film == null:
+			continue
+		var shown := film
+		if mode == Covering.SOLID and _materials.solid_for(film) != null:
+			shown = _materials.solid_for(film)
+		elif mode == Covering.HIDDEN:
+			shown = _materials.invisible()
+		mesh.set_surface_override_material(surface, shown)
+
+
+func _film_of(mesh: MeshInstance3D, surface: int) -> Material:
+	var source := mesh.mesh.surface_get_material(surface)
+	return _materials.material(source.resource_name, source) if source != null and source.resource_name.begins_with("XPL_covering") else null
 
 
 func _effect_shown(id: String) -> bool:
@@ -974,6 +999,9 @@ func _override_for(mesh: MeshInstance3D, system: String) -> Material:
 			_system_materials[system] = material
 		return _system_materials[system]
 	if system == "covering" and covering_mode == Covering.SOLID and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+		if _materials.solid_for(mesh.get_surface_override_material(0)) != null \
+				or _materials.solid_for(_film_of(mesh, 0)) != null:
+			return null # library films switch per surface (_film_surfaces)
 		var base := mesh.mesh.surface_get_material(0)
 		if base is BaseMaterial3D:
 			if not _solid_covering.has(base):

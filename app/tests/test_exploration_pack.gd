@@ -136,9 +136,21 @@ func _check_explorer() -> void:
 	_check("hidden covering reveals the structure", not explorer.parts[covering].visible and explorer.parts[spar].visible)
 	explorer.covering_mode = Screen.Covering.SOLID
 	explorer._apply()
-	var solid: Material = (explorer.meshes[covering][0] as MeshInstance3D).material_override
+	var solid: Material = (explorer.meshes[covering][0] as MeshInstance3D).get_active_material(0)
 	_check("solid covering is opaque", explorer.parts[covering].visible and solid is BaseMaterial3D
-		and (solid as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED)
+		and (solid as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED, str(solid))
+	explorer.covering_mode = Screen.Covering.SEE_THROUGH
+	explorer._apply()
+	var film: Material = (explorer.meshes[covering][0] as MeshInstance3D).get_active_material(0)
+	_check("see-through covering uses the film shader", film is ShaderMaterial, str(film))
+	var wood := 0
+	for id: String in explorer.parts:
+		for mesh: MeshInstance3D in explorer.meshes[id]:
+			for surface in mesh.mesh.get_surface_count():
+				var active := mesh.get_active_material(surface)
+				if active is StandardMaterial3D and (active as StandardMaterial3D).uv1_triplanar:
+					wood += 1
+	_check("wooden parts carry triplanar wood textures", wood > 100, str(wood))
 	explorer.covering_mode = Screen.Covering.SEE_THROUGH
 	explorer.hidden_systems = {"structure": true}
 	explorer._apply()

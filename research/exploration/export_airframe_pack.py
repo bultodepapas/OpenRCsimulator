@@ -59,9 +59,18 @@ SYSTEM_RULES = (  # (pattern in name, system); first match wins after section ru
     (r"E10_|V50|V51|V52|Mazo|Receptor|Cable|Conector|Antena|antena|Interruptor|Bateria|V270|Pack", "radio"),
     (r"V29_|V264|V265|Tanque|Combustible|Filtro|filtro|Manguera|Pescante|Respiradero|Llenado|Rebose", "fuel"),
 )
-MATERIALS = {  # class: (base colour linear, metallic, roughness, alpha)
+MATERIALS = {  # class: (base colour linear, metallic, roughness, alpha); the explorer replaces XPL_* by name
     "covering": ((0.32, 0.015, 0.02), 0.0, 0.25, 0.38),
     "wood": ((0.64, 0.46, 0.28), 0.0, 0.7, 1.0),
+    "balsa": ((0.78, 0.66, 0.47), 0.0, 0.8, 1.0),
+    "liteply": ((0.72, 0.6, 0.42), 0.0, 0.75, 1.0),
+    "spruce": ((0.74, 0.55, 0.36), 0.0, 0.7, 1.0),
+    "hardwood": ((0.6, 0.42, 0.26), 0.0, 0.65, 1.0),
+    "epoxy": ((0.75, 0.48, 0.12), 0.0, 0.25, 0.6),
+    "brass": ((0.78, 0.6, 0.27), 1.0, 0.3, 1.0),
+    "aluminium": ((0.8, 0.81, 0.83), 1.0, 0.35, 1.0),
+    "steel_dark": ((0.12, 0.12, 0.13), 1.0, 0.4, 1.0),
+    "ivory": ((0.82, 0.78, 0.66), 0.0, 0.5, 1.0),
     "metal": ((0.62, 0.63, 0.65), 1.0, 0.3, 1.0),
     "blue": ((0.05, 0.22, 0.65), 0.9, 0.35, 1.0),
     "black": ((0.03, 0.03, 0.035), 0.0, 0.5, 1.0),
@@ -101,19 +110,46 @@ def budget_ratio(counts):
     return low
 
 
+# Decoration, polyester and chrome films the Low tier's bake keys do not name (exploration only).
+FILM_KEYS = ("Pelicula", "Película", "Decoracion", "Decoración", "Poliester", "Poliéster", "Cromo Espejo")
+
+
 def material_class(material_name, system):
+    """The explorer's material class for a source material: woods by species and cut, films by colour, hardware by
+    finish. Order matters: the first match wins."""
     low = (material_name or "").lower()
-    if system == "covering" or any(k.lower() in low for k in D.COVERING_KEYS):
+    if system == "covering" or any(k.lower() in low for k in D.COVERING_KEYS + FILM_KEYS):
         return "covering"
-    for keys, cls in ((("caucho", "goma", "neumat"), "rubber"), (("carbono", "carbon", "grafito"), "carbon"),
-                      (("anodizado_azul", "azul"), "blue"), (("rojo",), "red"),
-                      (("cromo", "aluminio", "acero", "metal", "inox", "nikasil", "laton", "latón", "bronce", "niquel", "zinc", "cobre"), "metal"),
+    for keys, cls in ((("balsa", "madera ligera", "veta vertical"), "balsa"),
+                      (("chapa", "contrachapado", "tablero", "triplex", "abedul", "canto laminado"), "liteply"),
+                      (("abeto", "pino", "cordones"), "spruce"), (("haya", "tilo", "madera"), "hardwood"),
+                      (("epoxi", "cola ", "adhesivo"), "epoxy"),
+                      (("caucho", "goma", "neumat", "elastómero", "elastomero", "silicona"), "rubber"),
+                      (("carbono", "carbon", "grafito"), "carbon"),
+                      (("anodizado_azul", "azul"), "blue"), (("rojo", "carmín", "carmin"), "red"),
+                      (("latón", "laton", "bronce", "cobre", "estañado", "estanado"), "brass"),
+                      (("aluminio",), "aluminium"), (("pavonado", "oscurecido", "negro satinado", "zincado oscuro"), "steel_dark"),
+                      (("cromo", "acero", "metal", "inox", "nikasil", "niquel", "zinc", "herraje"), "metal"),
+                      (("marfil", "hueso", "beige", "crudo", "nailon natural"), "ivory"),
                       (("blanco",), "white"),
-                      (("negro", "plastico", "plástico", "nailon", "nylon", "termorretr", "funda", "malla", "jr "), "black"),
-                      (("madera", "balsa", "contrachapado", "chapa", "triplex", "abedul", "pino", "tilo"), "wood")):
+                      (("negro", "plastico", "plástico", "nailon", "nylon", "poliamida", "termorretr", "funda", "malla", "jr "), "black")):
         if any(k in low for k in keys):
             return cls
     return "plain"
+
+
+def film_colour(material):
+    """A covering film's colour from its Principled base colour (linear), quantised so equal films share one
+    material; None when the colour is textured or absent."""
+    if material is None or not material.use_nodes:
+        return None
+    bsdf = next((n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None or bsdf.inputs["Base Color"].is_linked:
+        return None
+    r, g, b, _ = bsdf.inputs["Base Color"].default_value
+    metallic = bsdf.inputs["Metallic"].default_value
+    q = lambda v: max(0, min(255, round(v * 255 / 8) * 8))
+    return "%02x%02x%02x%s" % (q(r), q(g), q(b), "m" if metallic > 0.5 else "")
 
 
 def make_materials():
@@ -328,10 +364,28 @@ def main():
             copy.data = reduced
             reduced.calc_loop_triangles()
             count = len(reduced.loop_triangles)
-        classes = [material_class(slot.material.name if slot.material else "", system) for slot in obj.material_slots] or ["plain"]
+        classes = []
+        for slot in obj.material_slots:
+            cls = material_class(slot.material.name if slot.material else "", system)
+            if cls == "covering":
+                colour = film_colour(slot.material)
+                cls = "covering_" + colour if colour else cls
+            classes.append(cls)
+        classes = classes or ["plain"]
         copy.data.materials.clear()
         order = sorted(set(classes))
         for cls in order:
+            if cls not in materials:  # a film colour: the covering class in that colour
+                film = bpy.data.materials.new("XPL_" + cls)
+                bsdf = film.node_tree.nodes["Principled BSDF"]
+                hexa = cls[len("covering_"):]
+                rgb = [int(hexa[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+                bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+                bsdf.inputs["Metallic"].default_value = 1.0 if hexa.endswith("m") else 0.0
+                bsdf.inputs["Roughness"].default_value = 0.25
+                bsdf.inputs["Alpha"].default_value = MATERIALS["covering"][3]
+                film.surface_render_method = "BLENDED"
+                materials[cls] = film
             copy.data.materials.append(materials[cls])
         if copy.data.polygons:
             remap = np.array([order.index(c) for c in classes], np.int64)
