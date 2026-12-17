@@ -1896,6 +1896,17 @@
       }
     },
     {
+      "visual_family": "mega-stick",
+      "paint_slots": [],
+      "marking_slots": [],
+      "smoke_slots": [],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
+    },
+    {
       "visual_family": "guaro3d-twin-porter",
       "paint_slots": [
         {

@@ -6,6 +6,8 @@ Fly **Mega Stick**, built from the owner's ultra-detailed Ultra Stick delivery, 
 
 **Name.** The owner named the aircraft **Mega Stick** on 17 December 2026; the catalog ID is `mega-stick` ([MGS-D1](#owner-decisions)). "Ultra Stick" remains only the name of the source delivery. Each later variant is its own ID with a suffix, for example `mega-stick-low-wing`.
 
+**Progress (17 December 2026).** MGS-00 and MGS-01 are done. The Low tier (MGS-02/03), model manifest and flight data (MGS-06) exist and fly on the GDScript reference backend: the standard card's trim, stall, top speed, roll and pull tests are valid, and with a catalog entry applied the render contract and a headless God Test pass succeed. Catalog exposure with its fleet registrations (MGS-05/14), native registration and the skin streak defect (MGS-04) are next. [Results and limits](../research/mega-stick/2026-12-17-low-tier.md).
+
 [Model review and measurements](../research/mega-stick/2026-12-17-delivery.md) · [Exploration mode plan](aircraft-exploration-mode.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Blender delivery contract](../BLENDER-AIRCRAFT-DELIVERY.md) · [Model packages](../aircraft/model-packages.md) · [Fixed-wing physics baseline](fixed-wing-physics-unification.md) · [Roadmap](../../ROADMAP.md) · [Track owners](../TRACKS.md)
 
 ## Pilot outcome
@@ -24,7 +26,7 @@ The [review](../research/mega-stick/2026-12-17-delivery.md) measured the deliver
 - Motion comes from native drivers on root properties. There are no armatures and most parts have no pivot of their own.
 - Model units are nominal: 206 mm per unit from a 2,060 mm span.
 - The author states there is no mass, balance, strength or capacity data and that the drawn 123 cc engine on this airframe is not a flight project.
-- The drawn propeller (three blades, about 495 mm) does not match the drawn engine.
+- The drawn propeller (three blades, about 590 mm or 23 in) is smaller than the 25–26 in the engine maker lists for the drawn engine.
 
 Earlier integrations set the route and the lessons:
 
@@ -240,7 +242,7 @@ Realistic expectation before measurement, to be confirmed or corrected in MGS-13
 | --- | --- | --- | --- |
 | MGS-D1 | Catalog name and ID | **Decided by the owner, 17 December 2026** | **Mega Stick**, ID `mega-stick`. The source delivery keeps its own name in custody records only |
 | MGS-D2 | First variant | Any of the six | 01 High wing: fits the contract without new capabilities |
-| MGS-D3 | Installation the physics models | (a) The drawn GP123 with a propeller sized for it, if ground clearance allows; (b) a 30 cc class engine matching the airframe and the drawn propeller, with the GP123 shown; (c) as drawn, engine and propeller mismatched | (a) or a consistent (b), never (c). Physics should match what the pilot sees; choose after MGS-02 measures clearance. State the choice in the catalog note |
+| MGS-D3 | Installation the physics models | **Decided by the owner, 17 December 2026** | **GP123 with a 26×12 three-blade propeller**, main gear raised 70 mm for ground clearance, tail ballast for balance. The drawn propeller is scaled about its hub in the derived mesh; the GP123 curve reuses the Big Gasser's estimated installation. The catalog note states the estimate |
 | MGS-D4 | Hardware target for the first release | High and mid-range only; or all three tiers | Build Low first because it is the quickest path to flight, then decide exposure per tier from MGS-13 |
 | MGS-D5 | Finishes and marks | Which of the 59 finishes to port; whether brand names stay | A neutral clear-film default plus owner-original finishes; hold finishes with third-party marks for a rights review |
 | MGS-D6 | Where the master lives | Drive only; a release asset; external storage with hashes | Hashes and recipe in the repository, files outside Git |

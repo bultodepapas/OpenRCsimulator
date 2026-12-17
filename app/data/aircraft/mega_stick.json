@@ -1,0 +1,2373 @@
+{
+  "format": "openrc-aircraft v2",
+  "physical_identity_version": 1,
+  "id": "mega-stick",
+  "description": "EXPERIMENTAL Mega Stick. Ultra Stick 30cc-class airframe with a GP123 twin and 26x12 three-blade; estimated mass, power and control response, not flight-validated.",
+  "convention_id": "openrc-le-frd-v1",
+  "frames": {
+    "le_frame": "positions in metres from the wing leading edge at the fuselage centreline: [x_aft, y_right, z_up]; z = 0 on the thrust line",
+    "body": "simulation body axes FRD about the CG: x forward = -x_aft, y right, z down = -z_up"
+  },
+  "capabilities": {
+    "controls": "conventional",
+    "gear": "fixed_taildragger",
+    "propulsion_layout": "single_tractor",
+    "energy": "finite_liquid_fuel",
+    "damage": "terminal_hull",
+    "flaps": "not_simulated"
+  },
+  "reference": {
+    "wing_area": {
+      "value": 0.878,
+      "unit": "m2",
+      "kind": "manual",
+      "source": "HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) p.2, 1360 sq in"
+    },
+    "wing_span": {
+      "value": 2.06,
+      "unit": "m",
+      "kind": "manual",
+      "source": "HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) p.2, 81.0 in"
+    },
+    "mean_chord": {
+      "value": 0.4262135922330097,
+      "unit": "m",
+      "kind": "derived",
+      "source": "wing area / span (rectangular planform)"
+    },
+    "aero_reference_point": {
+      "value": [
+        0.11801977422725071,
+        0.0,
+        0.074160009623
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale; chordwise fraction kept, height = wing chord line above the thrust line (MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json))"
+    },
+    "planform": "rectangular"
+  },
+  "start": {
+    "level_speed": {
+      "value": 20.0,
+      "unit": "m/s",
+      "kind": "estimated",
+      "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+    }
+  },
+  "balance": {
+    "plan_cg": {
+      "value": [
+        0.10528962612136547,
+        0.0,
+        0.005264517915334108
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, full tank first moments; empty tank at 115 mm by tail ballast"
+    },
+    "firewall": {
+      "value": [
+        -0.381244,
+        0.0,
+        0.0
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json)"
+    },
+    "configuration": "estimated-full-tank-v1",
+    "cg_tolerance": {
+      "value": 0.001,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+    }
+  },
+  "inventory": [
+    {
+      "id": "engine",
+      "name": "GP123 V2 123 cc opposed twin",
+      "mass": {
+        "value": 2.3,
+        "unit": "kg",
+        "kind": "manual",
+        "source": "GP123 V2 manual 2023-06-28 p.2 (docs/research/mega-stick/2026-12-17-evidence.md)"
+      },
+      "position": {
+        "value": [
+          -0.395779076815,
+          0.0,
+          -0.02
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.15,
+          0.3,
+          0.16
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "ignition",
+      "name": "GP123 ignition",
+      "mass": {
+        "value": 0.202,
+        "unit": "kg",
+        "kind": "manual",
+        "source": "GP123 V2 manual 2023-06-28 p.2 (docs/research/mega-stick/2026-12-17-evidence.md)"
+      },
+      "position": {
+        "value": [
+          -0.19,
+          0.0,
+          0.01
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.09,
+          0.05,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "muffler_left",
+      "name": "left GP123 muffler",
+      "mass": {
+        "value": 0.165,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "GP123 V2 manual 2023-06-28 p.2 (docs/research/mega-stick/2026-12-17-evidence.md), 330 g pair"
+      },
+      "position": {
+        "value": [
+          -0.365779076815,
+          -0.12,
+          -0.08
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.11,
+          0.06,
+          0.06
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "muffler_right",
+      "name": "right GP123 muffler",
+      "mass": {
+        "value": 0.165,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "GP123 V2 manual 2023-06-28 p.2 (docs/research/mega-stick/2026-12-17-evidence.md), 330 g pair"
+      },
+      "position": {
+        "value": [
+          -0.365779076815,
+          0.12,
+          -0.08
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.11,
+          0.06,
+          0.06
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "mount",
+      "name": "Standoffs and mount",
+      "mass": {
+        "value": 0.2,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      },
+      "position": {
+        "value": [
+          -0.23,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.08,
+          0.12,
+          0.12
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "propeller",
+      "name": "26x12 three-blade and spinner",
+      "mass": {
+        "value": 0.43,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, owner decision MGS-D3 (2026-12-17), wood three-blade and carbon spinner"
+      },
+      "position": {
+        "value": [
+          -0.485779076815,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.07,
+          0.66,
+          0.66
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "wing_left",
+      "name": "left wing half with aileron, flap, joiner and servos",
+      "mass": {
+        "value": 0.76,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "airframe share of the HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) 5.4-6.35 kg flying weight less the listed 30 cc installation"
+      },
+      "position": {
+        "value": [
+          0.175,
+          -0.45,
+          0.074
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.42,
+          1.03,
+          0.066
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "wing_right",
+      "name": "right wing half with aileron, flap, joiner and servos",
+      "mass": {
+        "value": 0.76,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "airframe share of the HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) 5.4-6.35 kg flying weight less the listed 30 cc installation"
+      },
+      "position": {
+        "value": [
+          0.175,
+          0.45,
+          0.074
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.42,
+          1.03,
+          0.066
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "fuselage",
+      "name": "Fuselage structure, hatch and tank tray",
+      "mass": {
+        "value": 1.25,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "airframe share of the HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) 5.4-6.35 kg flying weight less the listed 30 cc installation"
+      },
+      "position": {
+        "value": [
+          0.35,
+          0.0,
+          0.02
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          1.4,
+          0.15,
+          0.16
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "horizontal_tail",
+      "name": "Stabilizer and elevator",
+      "mass": {
+        "value": 0.3,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "airframe share of the HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) 5.4-6.35 kg flying weight less the listed 30 cc installation"
+      },
+      "position": {
+        "value": [
+          1.03,
+          0.0,
+          0.006
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.24,
+          0.7,
+          0.013
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "vertical_tail",
+      "name": "Fin and rudder",
+      "mass": {
+        "value": 0.13,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "airframe share of the HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) 5.4-6.35 kg flying weight less the listed 30 cc installation"
+      },
+      "position": {
+        "value": [
+          1.08,
+          0.0,
+          0.14
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.35,
+          0.012,
+          0.24
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "main_gear",
+      "name": "Main gear strap and wheels, 70 mm longer",
+      "mass": {
+        "value": 0.46,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "airframe share of the HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) 5.4-6.35 kg flying weight less the listed 30 cc installation, plus 40 g for the longer strap (owner decision MGS-D3 (2026-12-17))"
+      },
+      "position": {
+        "value": [
+          -0.041200011969,
+          0.0,
+          -0.18
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.07,
+          0.47,
+          0.24
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "tailwheel",
+      "name": "Tailwheel assembly",
+      "mass": {
+        "value": 0.06,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "airframe share of the HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) 5.4-6.35 kg flying weight less the listed 30 cc installation"
+      },
+      "position": {
+        "value": [
+          1.211280107498,
+          0.0,
+          -0.11
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.08,
+          0.03,
+          0.06
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "tail_servo_left",
+      "name": "left elevator servo",
+      "mass": {
+        "value": 0.065,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 8-servo kit list in HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md)"
+      },
+      "position": {
+        "value": [
+          0.9,
+          -0.04,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "tail_servo_right",
+      "name": "right elevator servo",
+      "mass": {
+        "value": 0.065,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 8-servo kit list in HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md)"
+      },
+      "position": {
+        "value": [
+          0.9,
+          0.04,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "rudder_servo",
+      "name": "Rudder servo",
+      "mass": {
+        "value": 0.065,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 8-servo kit list in HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md)"
+      },
+      "position": {
+        "value": [
+          0.9,
+          0.0,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "throttle_servo",
+      "name": "Throttle servo",
+      "mass": {
+        "value": 0.045,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      },
+      "position": {
+        "value": [
+          -0.14,
+          0.0,
+          -0.02
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.02,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "radio",
+      "name": "Receiver, 2S LiFe pack, switch and wiring",
+      "mass": {
+        "value": 0.23,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 6.6 V 2200 mAh receiver pack in HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md)"
+      },
+      "position": {
+        "value": [
+          0.06,
+          0.0,
+          -0.01
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.2,
+          0.08,
+          0.06
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "ignition_pack",
+      "name": "Ignition battery and switch",
+      "mass": {
+        "value": 0.11,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      },
+      "position": {
+        "value": [
+          -0.09,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.1,
+          0.04,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "fuel_tank",
+      "name": "Tank 0.75 l, plumbing and straps",
+      "mass": {
+        "value": 0.12,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, tank shell 181 x 70 x 78 mm outside on the model"
+      },
+      "position": {
+        "value": [
+          -0.045,
+          0.0,
+          0.012
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.181,
+          0.07,
+          0.078
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "tail_ballast",
+      "name": "Tail ballast",
+      "mass": {
+        "value": 0.8031,
+        "unit": "kg",
+        "kind": "derived",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, solves the empty-tank balance point to the HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) 115 mm behind the leading edge (owner decision MGS-D3 (2026-12-17))"
+      },
+      "position": {
+        "value": [
+          1.181280107498,
+          0.0,
+          0.05
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.06,
+          0.03,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      }
+    },
+    {
+      "id": "fuel_flight",
+      "name": "40:1 premix, full",
+      "mass": {
+        "value": 0.56089,
+        "unit": "kg",
+        "kind": "derived",
+        "source": "MGS-06: 0.75 l x gasoline_premix_40_1 in app/data/fuels/openrc-fuel-registry.json"
+      },
+      "position": {
+        "value": [
+          -0.045,
+          0.0,
+          0.012
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, component station on the model"
+      },
+      "size": {
+        "value": [
+          0.171,
+          0.064,
+          0.07
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+      },
+      "energy_source": "gasoline"
+    }
+  ],
+  "fuel_system": {
+    "tanks": [
+      {
+        "id": "main_tank",
+        "fuel": "gasoline_premix_40_1",
+        "liquid_inventory_id": "fuel_flight",
+        "shell_inventory_id": "fuel_tank",
+        "capacity": {
+          "value": 0.75,
+          "unit": "l",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, model tank shell less walls"
+        },
+        "unusable": {
+          "value": 0.01,
+          "unit": "l",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+        },
+        "pickup": "felt_clunk",
+        "feed": "pumped_diaphragm"
+      }
+    ]
+  },
+  "plausibility": {
+    "mass_range": {
+      "value": [
+        7.5,
+        11.0
+      ],
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, GP123 conversion of a 5.4-6.35 kg airframe"
+    },
+    "inertia_reference": {
+      "value": [
+        0.07151,
+        0.08636,
+        0.15364
+      ],
+      "unit": "kg·m2",
+      "kind": "borrowed",
+      "source": "UltraStick25e Jxx Jyy Jzz (1.959 kg, 1.27 m span); compared after scaling by m·b²"
+    }
+  },
+  "crash_hull": {
+    "value": [
+      [
+        0.09610629921259842,
+        -0.9572782152230972,
+        0.09610629921259842
+      ],
+      [
+        0.09610629921259842,
+        0.9572782152230972,
+        0.09610629921259842
+      ],
+      [
+        0.0,
+        -0.9449776902887139,
+        0.12287007874015747
+      ],
+      [
+        0.0,
+        0.9449776902887139,
+        0.12287007874015747
+      ],
+      [
+        0.17207217847769027,
+        -0.9698490813648294,
+        0.1535538057742782
+      ],
+      [
+        0.17207217847769027,
+        0.9698490813648294,
+        0.1535538057742782
+      ],
+      [
+        0.0355498687664042,
+        -0.9444370078740157,
+        0.14774146981627295
+      ],
+      [
+        0.0355498687664042,
+        0.9444370078740157,
+        0.14774146981627295
+      ],
+      [
+        0.36482545931758525,
+        -1.0191863517060367,
+        0.12543832020997375
+      ],
+      [
+        0.36482545931758525,
+        1.0191863517060367,
+        0.12543832020997375
+      ],
+      [
+        0.41200000000000003,
+        -1.0287834645669292,
+        0.12706036745406823
+      ],
+      [
+        0.41200000000000003,
+        1.0287834645669292,
+        0.12706036745406823
+      ],
+      [
+        1.2734422572178479,
+        -0.37766666666666665,
+        -0.05487926509186351
+      ],
+      [
+        1.2734422572178479,
+        0.37766666666666665,
+        -0.05487926509186351
+      ],
+      [
+        1.2138320209973754,
+        0.0,
+        0.2476325459317585
+      ],
+      [
+        1.3145341207349082,
+        0.0,
+        0.2123530183727034
+      ],
+      [
+        1.3688727034120733,
+        0.0,
+        0.07718241469816273
+      ],
+      [
+        1.345488188976378,
+        0.0,
+        0.013652230971128608
+      ],
+      [
+        1.211280107498,
+        0.0,
+        -0.130809977474
+      ],
+      [
+        -0.23830577427821523,
+        -0.05041863517060367,
+        -0.05825853018372703
+      ],
+      [
+        -0.23830577427821523,
+        0.05041863517060367,
+        -0.05825853018372703
+      ],
+      [
+        -0.3456312335958005,
+        0.10516272965879264,
+        0.08569816272965879
+      ],
+      [
+        -0.3080538057742782,
+        0.0,
+        0.10759580052493439
+      ],
+      [
+        -0.33495275590551177,
+        -0.008380577427821521,
+        0.10124278215223097
+      ],
+      [
+        -0.3763149606299212,
+        0.0,
+        -0.016490813648293964
+      ],
+      [
+        -0.565779076815,
+        0.0,
+        0.0
+      ],
+      [
+        -0.485779076815,
+        -0.23348665914779798,
+        -0.23348665914779798
+      ],
+      [
+        -0.485779076815,
+        0.23348665914779798,
+        -0.23348665914779798
+      ],
+      [
+        -0.485779076815,
+        0.0,
+        -0.3302
+      ]
+    ],
+    "unit": "m",
+    "kind": "derived",
+    "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, Stik probes at geometric similarity and the 26 in disc"
+  },
+  "crash_hull_ids": [
+    "probe_wing_left_tip",
+    "probe_wing_right_tip",
+    "probe_wing_left_le",
+    "probe_wing_right_le",
+    "probe_wing_left_top",
+    "probe_wing_right_top",
+    "probe_wing_left_top_front",
+    "probe_wing_right_top_front",
+    "probe_wing_left_outer",
+    "probe_wing_right_outer",
+    "probe_wing_left_te",
+    "probe_wing_right_te",
+    "probe_stabilizer_left_tip",
+    "probe_stabilizer_right_tip",
+    "probe_fin_top",
+    "probe_rudder_top_te",
+    "probe_rudder_te",
+    "probe_tail_end",
+    "probe_tail_skid",
+    "probe_nose_bottom_left",
+    "probe_nose_bottom_right",
+    "probe_engine_head",
+    "probe_engine_top",
+    "probe_engine_front_top",
+    "probe_engine_front_bottom",
+    "probe_spinner_tip",
+    "probe_propeller_left",
+    "probe_propeller_right",
+    "probe_propeller_bottom"
+  ],
+  "crash_hull_components": [
+    "left_wing_tip",
+    "right_wing_tip",
+    "left_wing_tip",
+    "right_wing_tip",
+    "left_wing_tip",
+    "right_wing_tip",
+    "left_wing_tip",
+    "right_wing_tip",
+    "left_wing_tip",
+    "right_wing_tip",
+    "left_wing_tip",
+    "right_wing_tip",
+    "left_stab_tip",
+    "right_stab_tip",
+    "fin_top",
+    "fin_top",
+    "tail_end",
+    "tail_end",
+    "tail_end",
+    "nose",
+    "nose",
+    "engine",
+    "engine",
+    "engine",
+    "engine",
+    "spinner",
+    "propeller",
+    "propeller",
+    "propeller"
+  ],
+  "controls": {
+    "surface_ids": {
+      "aileron_left": "surface_aileron_left",
+      "aileron_right": "surface_aileron_right",
+      "elevator": "surface_elevator",
+      "rudder": "surface_rudder"
+    },
+    "rates": {
+      "normal": {
+        "aileron": {
+          "value": 0.447,
+          "unit": "1",
+          "kind": "manual",
+          "source": "HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) p.27 low/high rate"
+        },
+        "elevator": {
+          "value": 0.49,
+          "unit": "1",
+          "kind": "manual",
+          "source": "HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) p.27 low/high rate"
+        },
+        "rudder": {
+          "value": 0.5,
+          "unit": "1",
+          "kind": "manual",
+          "source": "HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) p.27 low/high rate"
+        },
+        "aileron_expo": {
+          "value": 0.3,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, sport expo"
+        },
+        "elevator_expo": {
+          "value": 0.3,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, sport expo"
+        },
+        "rudder_expo": {
+          "value": 0.3,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, sport expo"
+        }
+      },
+      "sport": {
+        "aileron_expo": {
+          "value": 0.6871,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, Sport matches Normal centre slope (BG-04 method)"
+        }
+      }
+    },
+    "max_throw": {
+      "aileron": {
+        "value": 38.4,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) p.27 high rate at the trailing edge, measured chord (MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json))"
+      },
+      "elevator": {
+        "value": 42.2,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) p.27 high rate at the trailing edge, measured chord (MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json))"
+      },
+      "rudder": {
+        "value": 31.3,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) p.27 high rate at the trailing edge, measured chord (MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json))"
+      }
+    },
+    "servo_full_throw_time": {
+      "value": 0.12,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, standard digital servo"
+    }
+  },
+  "aero": {
+    "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale",
+    "envelope": {
+      "CL_max": {
+        "value": 1.1,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CL_min": {
+        "value": -0.8,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "stall_blend_width": {
+        "value": 6.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CD90": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "sideslip_blend": {
+        "value": [
+          15.0,
+          25.0
+        ],
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      }
+    },
+    "conventions": {
+      "alpha_beta": "rad",
+      "rates": "p_hat = p·b/(2V), q_hat = q·c/(2V), r_hat = r·b/(2V)",
+      "elevator": "per radian, positive = trailing edge DOWN (dCm/dElev < 0)",
+      "aileron": "per radian per surface, positive = trailing edge DOWN; right and left listed separately",
+      "rudder": "per radian, positive = trailing edge LEFT (dCn/dRud < 0)",
+      "drag": "CD = CD0 + k·(CL - CL_minD)² + sum |dCD/dδ·δ|",
+      "axes": "lift, drag, side force in wind axes; roll, pitch, yaw moments in body axes about the aero reference point"
+    },
+    "coefficients": {
+      "CL0": {
+        "value": 0.1068,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CLa": {
+        "value": 4.58,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CLq": {
+        "value": 2.724536213439501,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
+      },
+      "CLde": {
+        "value": 0.0983,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CLda_each": {
+        "value": 0.23755,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CD0": {
+        "value": 0.0434,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CL_minD": {
+        "value": 0.23,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "k_induced": {
+        "value": 0.0814934,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CDda_each": {
+        "value": 0.0151,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CDdr": {
+        "value": 0.0303,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CDde": {
+        "value": 0.0135,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "CYb": {
+        "value": -0.35,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family"
+      },
+      "CYp": {
+        "value": -0.018870566897636488,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
+      },
+      "CYr": {
+        "value": 0.16543507489193457,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
+      },
+      "CYdr": {
+        "value": 0.10478808960898635,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, fin force and arm (loader consistency law)"
+      },
+      "Clb": {
+        "value": -0.039,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family"
+      },
+      "Clp": {
+        "value": -0.4496,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "Clr": {
+        "value": 0.1086,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "Clda_right": {
+        "value": -0.0823,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "Clda_left": {
+        "value": 0.0823,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "Cldr": {
+        "value": 0.001684829703297574,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, fin force and arm (loader consistency law)"
+      },
+      "Cm0": {
+        "value": -0.0278,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "Cma": {
+        "value": -0.723,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "Cmq": {
+        "value": -5.44229033350269,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference; CG damping transferred to ARP by research/aero/rate_moments.py"
+      },
+      "Cmde": {
+        "value": -0.8488,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "Cmda_each": {
+        "value": 0.02335,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "Cnb": {
+        "value": 0.046,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family"
+      },
+      "Cnp": {
+        "value": 0.118,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "Cnr": {
+        "value": -0.1008027166975369,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference; CG damping transferred to ARP by research/aero/rate_moments.py"
+      },
+      "Cnda_right": {
+        "value": 0.01040721638979645,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
+      },
+      "Cnda_left": {
+        "value": -0.01040721638979645,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
+      },
+      "Cndr": {
+        "value": -0.04484708836205135,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, fin force and arm (loader consistency law)"
+      }
+    },
+    "surfaces": {
+      "body_cn_beta": {
+        "value": -0.03554016065827516,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family, less the fin term"
+      },
+      "wing_body_cl_beta": {
+        "value": -0.03593667326673168,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family, less the fin term"
+      },
+      "body_cy_beta": {
+        "value": -0.1594762007109339,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family, less the fin term"
+      },
+      "body_crossflow_area": {
+        "value": 0.13527003034561624,
+        "unit": "m2",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.3852118897637795,
+          0.0,
+          -0.00832245406824147
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "wing_aileron_effectiveness": {
+        "value": 0.24969956187487058,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "attached_limit": {
+        "value": 8.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "tail_local_limit": {
+        "value": 12.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "tail_stall_end": {
+        "value": 24.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "tail_CD0": {
+        "value": 0.012,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "tail_k": {
+        "value": 0.08,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "tail_CD90": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "horizontal": {
+        "area": {
+          "value": 0.18305601286320003,
+          "unit": "m2",
+          "kind": "derived",
+          "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), 0.95 x span x chord of stabilizer and elevator"
+        },
+        "position": {
+          "value": [
+            0.9693860000000001,
+            0.0,
+            0.021871009622999996
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), quarter chord"
+        },
+        "lift_slope": {
+          "value": 1.75,
+          "unit": "1/rad",
+          "kind": "borrowed",
+          "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        },
+        "control_effectiveness": {
+          "value": 1.174,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        },
+        "incidence": {
+          "value": 0.02205,
+          "unit": "rad",
+          "kind": "borrowed",
+          "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        },
+        "downwash_gradient": {
+          "value": 0.457,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        }
+      },
+      "vertical": {
+        "area": {
+          "value": 0.06969995657325001,
+          "unit": "m2",
+          "kind": "derived",
+          "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), 0.75 x height x chord of the swept fin and rudder (triangular fin plus rectangular rudder)"
+        },
+        "position": {
+          "value": [
+            0.99965625,
+            0.0,
+            0.107281609623
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), quarter chord at 40 % height"
+        },
+        "lift_slope": {
+          "value": 2.4,
+          "unit": "1/rad",
+          "kind": "borrowed",
+          "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        },
+        "control_effectiveness": {
+          "value": 0.55,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "borrowed",
+          "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        }
+      }
+    },
+    "ground_effect": {
+      "induced_coefficient": {
+        "value": 33.0,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "induced_exponent": {
+        "value": 1.5,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "downwash_coefficient": {
+        "value": 25.0,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      },
+      "downwash_exponent": {
+        "value": 2.0,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      }
+    },
+    "reference_coefficients": {
+      "CLadot": {
+        "value": 1.9724,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+      }
+    }
+  },
+  "propulsion": {
+    "id": "propulsion_main",
+    "kind": "glow_prop",
+    "engine": {
+      "name": "GP123 V2 123 cc twin",
+      "shaft": {
+        "power_curve": {
+          "value": [
+            [
+              1000.0,
+              700.0
+            ],
+            [
+              1500.0,
+              1100.0
+            ],
+            [
+              2000.0,
+              1550.0
+            ],
+            [
+              3000.0,
+              2440.0
+            ],
+            [
+              4000.0,
+              3500.0
+            ],
+            [
+              5000.0,
+              4620.0
+            ],
+            [
+              6000.0,
+              5760.0
+            ],
+            [
+              6700.0,
+              6470.0
+            ],
+            [
+              7000.0,
+              6350.0
+            ],
+            [
+              7600.0,
+              6010.0
+            ],
+            [
+              8200.0,
+              5180.0
+            ],
+            [
+              8900.0,
+              2950.0
+            ],
+            [
+              9600.0,
+              820.0
+            ]
+          ],
+          "unit": "rpm, W",
+          "kind": "estimated",
+          "source": "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraft.py), no dynamometer data"
+        },
+        "friction_torque": {
+          "value": [
+            0.5,
+            0.14
+          ],
+          "unit": "N·m, N·m/krpm",
+          "kind": "borrowed",
+          "source": "P51-05 gasoline twin surrogate"
+        },
+        "idle_power": {
+          "value": 195.00436979591998,
+          "unit": "W",
+          "kind": "derived",
+          "source": "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraft.py), no dynamometer data, static idle equilibrium"
+        },
+        "peak_indicated_power": {
+          "value": 7478.932952675874,
+          "unit": "W",
+          "kind": "derived",
+          "source": "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraft.py), no dynamometer data, brake plus friction"
+        }
+      },
+      "peak_power": {
+        "value": 6470.0,
+        "unit": "W",
+        "kind": "estimated",
+        "source": "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraft.py), no dynamometer data"
+      },
+      "peak_power_rpm": {
+        "value": 6700.0,
+        "unit": "rpm",
+        "kind": "estimated",
+        "source": "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraft.py), no dynamometer data"
+      },
+      "max_rpm_static": {
+        "value": 6236.66461,
+        "unit": "rpm",
+        "kind": "derived",
+        "source": "MGS-06: research/p51/p51-06/bem.py, 26x12 three-blade estimated planform and effective pitch, no measured map, WOT torque balance at 1.225 kg/m3"
+      },
+      "idle_rpm": {
+        "value": 1500.0,
+        "unit": "rpm",
+        "kind": "manual",
+        "source": "GP123 V2 manual 2023-06-28 p.2 (docs/research/mega-stick/2026-12-17-evidence.md), 1500-8900 rpm range"
+      },
+      "lag_time_constant": {
+        "value": 0.4,
+        "unit": "s",
+        "kind": "estimated",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, fallback only"
+      }
+    },
+    "propeller": {
+      "name": "26x12 three-blade (estimated)",
+      "diameter": {
+        "value": 0.6604,
+        "unit": "m",
+        "kind": "manual",
+        "source": "GP123 V2 manual 2023-06-28 p.2 (docs/research/mega-stick/2026-12-17-evidence.md) p.5 three-blade size, owner decision MGS-D3 (2026-12-17)"
+      },
+      "rotation": "clockwise_from_rear",
+      "ct_table": {
+        "value": [
+          [
+            0.0,
+            0.0982
+          ],
+          [
+            0.05,
+            0.09346
+          ],
+          [
+            0.1,
+            0.08814
+          ],
+          [
+            0.15,
+            0.08222
+          ],
+          [
+            0.2,
+            0.07566
+          ],
+          [
+            0.25,
+            0.06845
+          ],
+          [
+            0.3,
+            0.06067
+          ],
+          [
+            0.35,
+            0.05241
+          ],
+          [
+            0.4,
+            0.04369
+          ],
+          [
+            0.45,
+            0.03453
+          ],
+          [
+            0.5,
+            0.02496
+          ],
+          [
+            0.55,
+            0.01498
+          ],
+          [
+            0.6,
+            0.00418
+          ],
+          [
+            0.65,
+            -0.0091
+          ],
+          [
+            0.7,
+            -0.02437
+          ],
+          [
+            0.75,
+            -0.04
+          ],
+          [
+            0.8,
+            -0.05518
+          ],
+          [
+            0.85,
+            -0.06906
+          ],
+          [
+            0.9,
+            -0.08138
+          ],
+          [
+            0.95,
+            -0.09182
+          ],
+          [
+            1.0,
+            -0.10036
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "MGS-06: research/p51/p51-06/bem.py, 26x12 three-blade estimated planform and effective pitch, no measured map"
+      },
+      "cp_table": {
+        "value": [
+          [
+            0.0,
+            0.03472
+          ],
+          [
+            0.05,
+            0.03488
+          ],
+          [
+            0.1,
+            0.03476
+          ],
+          [
+            0.15,
+            0.03432
+          ],
+          [
+            0.2,
+            0.03348
+          ],
+          [
+            0.25,
+            0.03216
+          ],
+          [
+            0.3,
+            0.03033
+          ],
+          [
+            0.35,
+            0.02798
+          ],
+          [
+            0.4,
+            0.02504
+          ],
+          [
+            0.45,
+            0.02145
+          ],
+          [
+            0.5,
+            0.01718
+          ],
+          [
+            0.55,
+            0.01216
+          ],
+          [
+            0.6,
+            0.00608
+          ],
+          [
+            0.65,
+            -0.00232
+          ],
+          [
+            0.7,
+            -0.01315
+          ],
+          [
+            0.75,
+            -0.02552
+          ],
+          [
+            0.8,
+            -0.03855
+          ],
+          [
+            0.85,
+            -0.05152
+          ],
+          [
+            0.9,
+            -0.06389
+          ],
+          [
+            0.95,
+            -0.07534
+          ],
+          [
+            1.0,
+            -0.08509
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "MGS-06: research/p51/p51-06/bem.py, 26x12 three-blade estimated planform and effective pitch, no measured map"
+      },
+      "rotating_inertia": {
+        "value": 0.013993524399999999,
+        "unit": "kg·m2",
+        "kind": "derived",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 330 g blade set plus spinner and crank"
+      },
+      "thrust_angles": {
+        "value": [
+          0.0,
+          0.0
+        ],
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), crankshaft axis on the model"
+      },
+      "thrust_line_offset": {
+        "value": [
+          -0.5910687029363655,
+          0.0,
+          -0.005264517915334108
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), wet CG"
+      },
+      "normal_force": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.000103
+          ],
+          [
+            0.1,
+            0.00034
+          ],
+          [
+            0.15,
+            0.000742
+          ],
+          [
+            0.2,
+            0.001323
+          ],
+          [
+            0.25,
+            0.002088
+          ],
+          [
+            0.3,
+            0.003032
+          ],
+          [
+            0.35,
+            0.004148
+          ],
+          [
+            0.4,
+            0.00542
+          ],
+          [
+            0.45,
+            0.00683
+          ],
+          [
+            0.5,
+            0.008356
+          ],
+          [
+            0.55,
+            0.00997
+          ],
+          [
+            0.6,
+            0.01162
+          ],
+          [
+            0.65,
+            0.013154
+          ],
+          [
+            0.7,
+            0.014507
+          ],
+          [
+            0.75,
+            0.015719
+          ],
+          [
+            0.8,
+            0.016821
+          ],
+          [
+            0.85,
+            0.017883
+          ],
+          [
+            0.9,
+            0.01895
+          ],
+          [
+            0.95,
+            0.020095
+          ],
+          [
+            1.0,
+            0.021373
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "MGS-06: research/p51/p51-06/bem.py, 26x12 three-blade estimated planform and effective pitch, no measured map, P51-05 McCormick estimate"
+      },
+      "pfactor_moment": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.000776
+          ],
+          [
+            0.1,
+            0.001584
+          ],
+          [
+            0.15,
+            0.002406
+          ],
+          [
+            0.2,
+            0.003223
+          ],
+          [
+            0.25,
+            0.004015
+          ],
+          [
+            0.3,
+            0.004765
+          ],
+          [
+            0.35,
+            0.00546
+          ],
+          [
+            0.4,
+            0.006082
+          ],
+          [
+            0.45,
+            0.006618
+          ],
+          [
+            0.5,
+            0.007053
+          ],
+          [
+            0.55,
+            0.007372
+          ],
+          [
+            0.6,
+            0.00752
+          ],
+          [
+            0.65,
+            0.0073
+          ],
+          [
+            0.7,
+            0.006701
+          ],
+          [
+            0.75,
+            0.005867
+          ],
+          [
+            0.8,
+            0.004885
+          ],
+          [
+            0.85,
+            0.003877
+          ],
+          [
+            0.9,
+            0.002905
+          ],
+          [
+            0.95,
+            0.002052
+          ],
+          [
+            1.0,
+            0.001361
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "MGS-06: research/p51/p51-06/bem.py, 26x12 three-blade estimated planform and effective pitch, no measured map, P51-05 McCormick estimate"
+      },
+      "slipstream": {
+        "hub": {
+          "value": [
+            -0.485779076815,
+            0.0,
+            0.0
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json)"
+        },
+        "pieces": [
+          {
+            "surface": "vertical",
+            "area": {
+              "value": 0.06969995657325001,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json)"
+            },
+            "root": {
+              "value": [
+                0.99965625,
+                0.0,
+                0.021871009622999996
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "unit": "1",
+              "kind": "estimated",
+              "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+            },
+            "span": {
+              "value": 0.263559,
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+            },
+            "chords": {
+              "value": [
+                0.2909024250000001,
+                0.23801107500000007
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), near-rectangular"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.09152800643160001,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json)"
+            },
+            "root": {
+              "value": [
+                0.9693860000000001,
+                0.0,
+                0.021871009622999996
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "estimated",
+              "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+            },
+            "span": {
+              "value": 0.35370599999999996,
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+            },
+            "chords": {
+              "value": [
+                0.28464546000000013,
+                0.23289174000000007
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), near-rectangular"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.09152800643160001,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json)"
+            },
+            "root": {
+              "value": [
+                0.9693860000000001,
+                0.0,
+                0.021871009622999996
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "estimated",
+              "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+            },
+            "span": {
+              "value": 0.35370599999999996,
+              "unit": "m",
+              "kind": "estimated",
+              "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+            },
+            "chords": {
+              "value": [
+                0.28464546000000013,
+                0.23289174000000007
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), near-rectangular"
+            }
+          }
+        ],
+        "wash_factor": {
+          "value": [
+            0.8,
+            1.8
+          ],
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "borrowed P51-12/26 tail wash estimates (as Big Gasser BG-05), unmeasured"
+        },
+        "swirl_factor": {
+          "value": 0.6,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "borrowed P51-12/26 tail wash estimates (as Big Gasser BG-05), unmeasured"
+        },
+        "vertical_drift": {
+          "value": 0.56,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "borrowed P51-12/26 tail wash estimates (as Big Gasser BG-05), unmeasured"
+        },
+        "propeller_sidewash": {
+          "value": 1.0,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "borrowed P51-12/26 tail wash estimates (as Big Gasser BG-05), unmeasured"
+        }
+      }
+    },
+    "fuel_consumption": {
+      "law": "gasoline_bsfc_v1",
+      "tank_id": "main_tank",
+      "bsfc": {
+        "value": 0.5,
+        "unit": "kg/kWh",
+        "kind": "borrowed",
+        "source": "P51 FUEL-05c"
+      },
+      "idle_flow": {
+        "value": 8e-05,
+        "unit": "kg/s",
+        "kind": "borrowed",
+        "source": "P51 FUEL-05c"
+      }
+    },
+    "description": "GP123 gasoline twin on a 26x12 three-blade: shaft balance, normal force, P-factor and tail wash."
+  },
+  "landing_gear": {
+    "description": "Fixed strap gear 70 mm longer than drawn (MGS-D3), rudder-linked tailwheel, estimated compliance",
+    "contacts": [
+      {
+        "id": "contact_main_left",
+        "name": "main_left",
+        "position": {
+          "value": [
+            -0.041200011969,
+            -0.234839990735,
+            -0.336081454448
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), tire bottom"
+        },
+        "stiffness": {
+          "value": 29078.582401115505,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, fleet frequency rule with static load split"
+        },
+        "damping": {
+          "value": 179.61969227060487,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 0.3 damping ratio, mass/3 per support"
+        },
+        "max_compression": {
+          "value": 0.035,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+        }
+      },
+      {
+        "id": "contact_main_right",
+        "name": "main_right",
+        "position": {
+          "value": [
+            -0.041200011969,
+            0.234839990735,
+            -0.336081454448
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), tire bottom"
+        },
+        "stiffness": {
+          "value": 29078.582401115505,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, fleet frequency rule with static load split"
+        },
+        "damping": {
+          "value": 179.61969227060487,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 0.3 damping ratio, mass/3 per support"
+        },
+        "max_compression": {
+          "value": 0.035,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+        }
+      },
+      {
+        "id": "contact_tail",
+        "name": "tail",
+        "position": {
+          "value": [
+            1.211280107498,
+            -0.000411782705,
+            -0.130809977474
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json), tire bottom"
+        },
+        "stiffness": {
+          "value": 10863.780708168966,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, fleet frequency rule with static load split"
+        },
+        "damping": {
+          "value": 109.78874684953271,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 0.3 damping ratio, mass/3 per support"
+        },
+        "max_compression": {
+          "value": 0.02,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+        },
+        "max_steering": {
+          "value": -30.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+        }
+      }
+    ],
+    "rolling_resistance": {
+      "value": 0.04,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+    },
+    "side_friction": {
+      "value": 0.8,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+    },
+    "peak_slip_angle": {
+      "value": 6.0,
+      "unit": "deg",
+      "kind": "estimated",
+      "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+    },
+    "breakaway_factor": {
+      "value": 1.25,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+    }
+  }
+}

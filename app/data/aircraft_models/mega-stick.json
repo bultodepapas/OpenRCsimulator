@@ -1,0 +1,222 @@
+{
+  "schema": "openrc-aircraft-model",
+  "version": 2,
+  "family_id": "mega-stick",
+  "builder": {
+    "script": "res://aircraft/imported_model.gd",
+    "adapter": "imported_glb"
+  },
+  "surface_method": "apply_surfaces",
+  "datum": {
+    "model_z_le": 0.0,
+    "model_y_thrust": -0.074160009623
+  },
+  "coordinates": {
+    "units": "m",
+    "nose": "-Z",
+    "right": "+X",
+    "up": "+Y"
+  },
+  "root_node": "airplane",
+  "source_registry": {
+    "path": "assets/aircraft/mega-stick/model-bindings.json",
+    "sha256": "4922b4c0742d7b0097facfa6df5d3ad8deb10d55525f4f79f5fcd9a987fbf251",
+    "hash_mode": "lf_text"
+  },
+  "geometry": {
+    "script": "res://aircraft/mega_stick_geometry.gd",
+    "source": {
+      "path": "assets/aircraft/mega-stick/geometry.json",
+      "sha256": "e8bf0b33d142a4a2ca5a553e12ed566e715dcbafe851beacad3ef33179a33b20",
+      "hash_mode": "lf_text"
+    },
+    "revision": "low-v1-6f2f1234d456",
+    "datum_source": {
+      "model_z_le": {
+        "value": 0
+      },
+      "model_y_thrust": {
+        "value": -0.074160009623
+      }
+    }
+  },
+  "asset": {
+    "kind": "imported_glb",
+    "identity": "mega_stick",
+    "revision": "low-v1-6f2f1234d456",
+    "path": "res://assets/aircraft/mega-stick/mega-stick.glb",
+    "sha256": "6f2f1234d456365a66f3eea0b9c4657b22a005aeef9319e8999da0307fca1cf5"
+  },
+  "bindings": {
+    "controls": {
+      "aileron_left": {
+        "visual_only": false,
+        "hinges": [
+          {
+            "key": "aileron_left",
+            "node": "aileron_left_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.aileron_left_hinge"
+          }
+        ]
+      },
+      "aileron_right": {
+        "visual_only": false,
+        "hinges": [
+          {
+            "key": "aileron_right",
+            "node": "aileron_right_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.aileron_right_hinge"
+          }
+        ]
+      },
+      "elevator": {
+        "visual_only": false,
+        "hinges": [
+          {
+            "key": "elevator",
+            "node": "elevator_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.elevator_hinge"
+          }
+        ]
+      },
+      "rudder": {
+        "visual_only": false,
+        "hinges": [
+          {
+            "key": "rudder",
+            "node": "rudder_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.rudder_hinge"
+          }
+        ]
+      },
+      "flap_left": {
+        "visual_only": true,
+        "hinges": [
+          {
+            "key": "flap_left",
+            "node": "flap_left_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.flap_left_hinge"
+          }
+        ]
+      },
+      "flap_right": {
+        "visual_only": true,
+        "hinges": [
+          {
+            "key": "flap_right",
+            "node": "flap_right_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.flap_right_hinge"
+          }
+        ]
+      }
+    },
+    "rotor": {
+      "present": true,
+      "node": "propeller",
+      "spin_node": "propeller_spin",
+      "authored_diameter_m": 0.6604,
+      "source": "geometry_articulation",
+      "geometry_ref": "articulations.propeller_spin"
+    },
+    "gear": {
+      "keys": {
+        "left": "left",
+        "right": "right",
+        "tail": "tail"
+      }
+    },
+    "crash": {
+      "provider": "gltf_extras",
+      "metadata_script": "",
+      "asset_node": ""
+    }
+  },
+  "authoring_sources": [
+    {
+      "path": "assets/aircraft/mega-stick/geometry.json",
+      "sha256": "e8bf0b33d142a4a2ca5a553e12ed566e715dcbafe851beacad3ef33179a33b20",
+      "hash_mode": "lf_text",
+      "role": "geometry"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "res://aircraft/imported_model.gd",
+      "sha256": "9c652ba260167d5b89346f051a8e5b5dd01447265928afe34a0d3544a76ea464",
+      "hash_mode": "lf_text",
+      "role": "builder"
+    },
+    {
+      "path": "res://aircraft/imported_model_contract.gd",
+      "sha256": "f209b87b1e4a8b8de5e6b501fab57f5fb4e578a9fd24044b43810ce8cb585d23",
+      "hash_mode": "lf_text",
+      "role": "script_dependency"
+    },
+    {
+      "path": "res://aircraft/mega_stick_geometry.gd",
+      "sha256": "bb72c328dfd955653d47f90d433944df6782fd96715d954109ecd2b87b70ea66",
+      "hash_mode": "lf_text",
+      "role": "generated_geometry"
+    },
+    {
+      "path": "res://aircraft/model_manifest.gd",
+      "sha256": "6c6a7a0a3f20a862c302088e40c58a547f05abc2a1475f1924d7a30edc0815e4",
+      "hash_mode": "lf_text",
+      "role": "script_dependency"
+    },
+    {
+      "path": "res://aircraft/retractable_model.gd",
+      "sha256": "ba6cbf65c686fd244ffe4ce1c3debe9fe0e1a22b7bf32cf5d3ddf99e356cea83",
+      "hash_mode": "lf_text",
+      "role": "script_dependency"
+    },
+    {
+      "path": "res://assets/aircraft/mega-stick/mega-stick.glb",
+      "sha256": "6f2f1234d456365a66f3eea0b9c4657b22a005aeef9319e8999da0307fca1cf5",
+      "hash_mode": "raw",
+      "role": "imported_asset"
+    },
+    {
+      "path": "res://assets/aircraft/mega-stick/mega-stick.glb.import",
+      "sha256": "5d1d0e707d3b821fab0f5b488af8c8bd3adfafcac27c9458bb10c3f17f5f9d1c",
+      "hash_mode": "lf_text",
+      "role": "resource_dependency"
+    }
+  ],
+  "construction": {
+    "version": 1,
+    "hinge_axis": "+X",
+    "rotor": {
+      "frame_node": "thrust_frame",
+      "geometry_ref": "thrust",
+      "axis": "+X"
+    },
+    "gear": [
+      {
+        "role": "left",
+        "node": "wheel_left_axle",
+        "wrapper": "gear_left_wheel",
+        "geometry_ref": "articulations.wheel_left_axle"
+      },
+      {
+        "role": "right",
+        "node": "wheel_right_axle",
+        "wrapper": "gear_right_wheel",
+        "geometry_ref": "articulations.wheel_right_axle"
+      },
+      {
+        "role": "tail",
+        "node": "tailwheel_axle",
+        "wrapper": "gear_tail_wheel",
+        "geometry_ref": "articulations.tailwheel_axle"
+      }
+    ],
+    "material_grow": []
+  }
+}
