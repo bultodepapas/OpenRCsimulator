@@ -223,7 +223,7 @@ def main():
     root = bpy.data.objects[D.ROOT_NAME]
     root.matrix_world = Matrix.Identity(4)
     bpy.context.view_layer.update()
-    repairs = D.apply_repairs(spec)
+    repairs = D.apply_repairs(spec, interior=True)
     visible = sorted((o for o in scene.objects if o.type == "MESH" and o.visible_get() and D.ROOT_NAME in D.ancestors(o)),
                      key=lambda o: o.name)
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -414,7 +414,8 @@ def main():
             "Labels are English glossary renderings of the source names; sides come from geometry.",
         ] + ([f"The wing-mounted main legs stand {gear_moved_m * 1000:.0f} mm further forward than drawn, as in the "
               "flight model (drawn behind the CG); they are not lengthened here."] if gear_moved_m else []) + (
-            [f"Design repairs of this variant: {len(repairs)} parts dropped or turned to the underside."] if repairs else []),
+            [f"Design repairs: {len(repairs)} parts dropped, turned to the underside or moved into contact "
+             "(research/mega-stick/derive_low.py apply_repairs)."] if repairs else []),
     }
     with open(os.path.join(out, pack_id + ".json"), "w", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(pack, ensure_ascii=False, indent=1) + "\n")

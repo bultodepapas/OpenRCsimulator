@@ -75,7 +75,8 @@ VARIANTS = {
                     # The upper wing is a copy of the low wing and carries hardware that only the low wing uses:
                     # the fuselage receptor doublers float 70-120 mm above it, and the harness connectors face up
                     # at its root, away from the cabane the leads run down.
-                    repairs=dict(drop=("BIP · Refuerzo_receptor_",), to_underside=("BIP · E172 · ",),
+                    repairs=dict(drop=("BIP · Refuerzo_receptor_", "BIP · G168 · Útil oculto"),
+                                 to_underside=("BIP · E172 · ",),
                                  plane=("BIP · Ala_fija_Der", "BIP · Ala_fija_Izq"))),
 }
 ROOT_NAME = "AVION_ULTRA_STICK"
@@ -432,12 +433,66 @@ def drop_hidden_shells(obj):
     return join(keep, base)
 
 
-def apply_repairs(spec):
+# Interior parts that every master leaves floating (research/exploration/design_audit.py): the receiver antenna
+# elements about 10 mm and the wing-lead sleeves 11-18 mm from any surface. They are moved into contact.
+SNAP_INTERIOR = ("E10_Elemento_antena_01", "E10_Elemento_antena_02", "V51_Manga_Ala_Izq", "V51_Manga_Ala_Der",
+                 "V51_Manga_Acelerador")
+SNAP_REACH_M = 0.08
+SNAP_LEAVE_M = 0.0001  # stop 0.1 mm short of the surface
+
+
+def _world_points(obj, depsgraph, limit=1500):
+    evaluated = obj.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    points = [obj.matrix_world @ v.co for v in mesh.vertices]
+    polys = [tuple(p.vertices) for p in mesh.polygons]
+    evaluated.to_mesh_clear()
+    step = max(1, len(points) // limit)
+    return points, polys, points[::step]
+
+
+def snap_into_contact(obj, others):
+    """Move obj along its shortest gap to the nearest visible part until it touches. Returns the move (units)."""
+    from mathutils.bvhtree import BVHTree
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    _, _, samples = _world_points(obj, depsgraph)
+    if not samples:
+        return None
+    reach = SNAP_REACH_M / UNIT_M
+    lo = Vector([min(p[i] for p in samples) for i in range(3)])
+    hi = Vector([max(p[i] for p in samples) for i in range(3)])
+    best = (float("inf"), None, None)
+    for other in others:
+        if other == obj:
+            continue
+        corners = [other.matrix_world @ Vector(c) for c in other.bound_box]
+        olo = Vector([min(p[i] for p in corners) for i in range(3)])
+        ohi = Vector([max(p[i] for p in corners) for i in range(3)])
+        if any(olo[i] > hi[i] + reach or ohi[i] < lo[i] - reach for i in range(3)):
+            continue
+        verts, polys, _ = _world_points(other, depsgraph, 10 ** 9)
+        if not polys:
+            continue
+        tree = BVHTree.FromPolygons(verts, polys)
+        for p in samples:
+            hit = tree.find_nearest(p, best[0])
+            if hit[0] is not None and hit[3] < best[0]:
+                best = (hit[3], p, hit[0])
+    if best[1] is None:
+        return None
+    gap = best[2] - best[1]
+    move = gap * max(0.0, 1.0 - (SNAP_LEAVE_M / UNIT_M) / max(gap.length, 1e-12))
+    obj.matrix_world = Matrix.Translation(move) @ obj.matrix_world
+    return move
+
+
+def apply_repairs(spec, interior=False):
     """MGS-16: fixes of the delivered design in the loaded master (never saved), shared by every derived output.
 
     drop: object-name prefixes removed from view (parts that do not belong in this airframe); to_underside: parts
     turned 180 degrees about the span axis and mirrored through the plane's mid-height, so they face the other way.
-    Returns a log of what changed."""
+    interior=True also snaps the floating interior parts (SNAP_INTERIOR) into contact; the exterior Low tier has
+    none of them. Returns a log of what changed."""
     repairs = spec.get("repairs") or {}
     changed = []
     for obj in list(bpy.data.objects):
@@ -461,6 +516,17 @@ def apply_repairs(spec):
             obj.matrix_world = turn @ world
             changed.append(("to underside", obj.name))
     bpy.context.view_layer.update()
+    if interior:
+        scene = bpy.data.scenes["Scene"]
+        shown = [o for o in scene.objects if o.type == "MESH" and o.visible_get() and ROOT_NAME in ancestors(o)]
+        for name in SNAP_INTERIOR:
+            obj = bpy.data.objects.get(name)
+            if obj is None or not obj.visible_get():
+                continue
+            move = snap_into_contact(obj, shown)
+            if move is not None and move.length > 0.0:
+                changed.append(("snapped %.1f mm" % (move.length * UNIT_M * 1000), obj.name))
+        bpy.context.view_layer.update()
     return changed
 
 
