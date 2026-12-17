@@ -581,6 +581,54 @@ class RealHistoricalReferenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not the pinned identity"):
             gate.check_p51_bytes(previous)
 
+    def test_extra_fwu_blocks_are_the_only_change_from_the_prior_pin(self) -> None:
+        project = gate.ROOT / "app"
+        fuel = (project / "data/fuels/openrc-fuel-registry.json").read_bytes()
+        avanti = (project / "data/aircraft/sebart_avanti_s_a200.json").read_bytes()
+        extra = (project / gate.EXTRA_PATH).read_bytes()
+        stik = (project / gate.STIK_PATH).read_bytes()
+        gate.check_input_bytes(fuel, avanti, extra, stik)
+        previous = extra
+        for current_block, prior_block in gate.EXTRA_FWU_EDITS:
+            previous = gate.replace_once(previous, current_block, prior_block, "test")
+        self.assertEqual(gate.sha(previous), gate.EXTRA_FWU_PRIOR)
+        # The prior FWU state is no longer admitted on its own.
+        with self.assertRaisesRegex(ValueError, "not the pinned identity"):
+            gate.check_input_bytes(fuel, avanti, previous, stik)
+        for current_block, _ in gate.EXTRA_FWU_EDITS:
+            for altered in (extra.replace(current_block, b"", 1), extra + current_block,
+                            extra.replace(current_block, current_block.replace(b'"value":', b'"VALUE":', 1), 1)):
+                with self.subTest(block=current_block[:40], length=len(altered)), \
+                     mock.patch.object(gate, "EXTRA_CURRENT", gate.sha(altered)), self.assertRaises(ValueError):
+                    gate.check_input_bytes(fuel, avanti, altered, stik)
+
+    def test_stik_fwu_blocks_are_the_only_change_from_the_prior_pin(self) -> None:
+        project = gate.ROOT / "app"
+        fuel = (project / "data/fuels/openrc-fuel-registry.json").read_bytes()
+        avanti = (project / "data/aircraft/sebart_avanti_s_a200.json").read_bytes()
+        extra = (project / gate.EXTRA_PATH).read_bytes()
+        stik = (project / gate.STIK_PATH).read_bytes()
+        gate.check_input_bytes(fuel, avanti, extra, stik)
+        previous = stik
+        for current_block, prior_block in gate.STIK_FWU_EDITS:
+            previous = gate.replace_once(previous, current_block, prior_block, "test")
+            json.loads(previous.decode("utf-8"))  # every intermediate stays a valid aircraft document
+        self.assertEqual(gate.sha(previous), gate.STIK_PRIOR)
+        # The pre-promotion Stik is no longer admitted on its own.
+        with self.assertRaisesRegex(ValueError, "not the pinned identity"):
+            gate.check_input_bytes(fuel, avanti, extra, previous)
+        for current_block, _ in gate.STIK_FWU_EDITS:
+            for altered in (stik.replace(current_block, b"", 1), stik + current_block,
+                            stik.replace(current_block, current_block.replace(b'"value":', b'"VALUE":', 1), 1)):
+                with self.subTest(block=current_block[:40], length=len(altered)), \
+                     mock.patch.object(gate, "STIK_CURRENT", gate.sha(altered)), self.assertRaises(ValueError):
+                    gate.check_input_bytes(fuel, avanti, extra, altered)
+        altered = stik.replace(b'"format":', b'"FORMAT":', 1)
+        self.assertNotEqual(stik, altered)
+        with mock.patch.object(gate, "STIK_CURRENT", gate.sha(altered)), \
+             self.assertRaisesRegex(ValueError, "evolution differs"):
+            gate.check_input_bytes(fuel, avanti, extra, altered)
+
     def test_trace_declarations_are_the_historical_laws_for_the_gate_aircraft(self) -> None:
         history = subprocess.run(["git", "-C", str(gate.ROOT), "show", "fa9f387f6:app/" + gate.SESSION_PATH],
                                  capture_output=True, check=False)
@@ -591,11 +639,17 @@ class RealHistoricalReferenceTests(unittest.TestCase):
         # The old owner can produce neither key the new declarations test, so they declare its own laws.
         for key in (b"elevator_camber", b"hover_h_force"):
             self.assertNotIn(key, old_decoder.stdout)
-        # No gate aircraft authors either key in the candidate.
+        # No gate aircraft authors the hub H-force. Only the Extra authors the FWU-33 camber fraction, which the
+        # backported decoder admits, so both sides declare split camber for it alone.
         for path in ("data/aircraft/sebart_avanti_s_a200.json", gate.EXTRA_PATH, gate.STIK_PATH, gate.P51_PATH):
             data = (gate.ROOT / "app" / path).read_bytes()
-            self.assertNotIn(b'"elevator_camber_fraction"', data, path)
+            self.assertEqual(data.count(b'"elevator_camber_fraction"'), 1 if path == gate.EXTRA_PATH else 0, path)
             self.assertNotIn(b'"hover_h_force"', data, path)
+        decoder = old_decoder.stdout.replace(b"\r\n", b"\n")
+        for before, after in gate.REFERENCE_IDENTITY_EDITS[gate.AIRCRAFT_DATA_PATH]:
+            decoder = gate.replace_once(decoder, before, after, "test")
+        self.assertEqual(decoder.count(b"horizontal.elevator_camber_gain = "), 1)
+        self.assertNotIn(b"hover_h_force", decoder)
         # The declarations land in the candidate's metadata order.
         patched = history.stdout.replace(b"\r\n", b"\n")
         for before, after in gate.REFERENCE_IDENTITY_EDITS[gate.SESSION_PATH]:
@@ -624,6 +678,34 @@ class RealHistoricalReferenceTests(unittest.TestCase):
             self.assertIn(b"\tfor key in written_meta:\n" + block + b'\t\tlines.append("# %s: %s" % [key, encoded])\n',
                           source)
 
+    def test_fwu38_step2_backport_is_the_candidate_loader_law_exactly(self) -> None:
+        history = subprocess.run(["git", "-C", str(gate.ROOT), "show", "fa9f387f6:app/" + gate.AIRCRAFT_DATA_PATH],
+                                 capture_output=True, check=False)
+        if history.returncode:
+            self.skipTest("historical reference commit is not present in this checkout")
+        old = history.stdout.replace(b"\r\n", b"\n")
+        candidate = (gate.ROOT / "app" / gate.AIRCRAFT_DATA_PATH).read_bytes().replace(b"\r\n", b"\n")
+        self.assertIn(b"envelope.induced_map = blended\n", candidate)
+        for before, after in gate.FWU38_STEP2_EDITS:
+            # Each historical anchor and each candidate block occurs exactly once: if the candidate's step-2 law or the
+            # pinned historical loader text changes, the overlay stops applying and the gate fails before capture.
+            self.assertEqual(old.count(before), 1)
+            self.assertEqual(candidate.count(after), 1)
+            self.assertIn(after, gate.CANDIDATE_IDENTITY_MARKERS[gate.AIRCRAFT_DATA_PATH])
+        self.assertIn(b"envelope.induced_map = e_map\n", old)
+        for mutation in (b"\tvar blended := antisymmetric_blend(", b"static func converged_roll_damping("):
+            changed = candidate.replace(mutation, mutation.replace(b"(", b" (", 1), 1)
+            self.assertNotEqual(changed, candidate)
+            self.assertTrue(any(changed.count(after) != 1 for _, after in gate.FWU38_STEP2_EDITS))
+        # The backport leaves the historical loader otherwise intact: reverting the blocks restores it.
+        patched = old
+        for before, after in gate.FWU38_STEP2_EDITS:
+            patched = gate.replace_once(patched, before, after, "test")
+        self.assertIn(b"envelope.induced_map = blended\n", patched)
+        for before, after in reversed(gate.FWU38_STEP2_EDITS):
+            patched = gate.replace_once(patched, after, before, "test")
+        self.assertEqual(patched, old)
+
     def test_backported_decoders_and_contract_admit_exactly_the_candidate_fields(self) -> None:
         history = subprocess.run(["git", "-C", str(gate.ROOT), "show", "fa9f387f6:app/" + gate.AIRCRAFT_DATA_PATH],
                                  capture_output=True, check=False)
@@ -634,24 +716,44 @@ class RealHistoricalReferenceTests(unittest.TestCase):
         # The decoders land in the candidate's order (insertion order is part of the normalized model) and are
         # the candidate's exact bytes; nothing else in the historical decoder changes.
         old = history.stdout.replace(b"\r\n", b"\n")
-        (before, after), = gate.REFERENCE_IDENTITY_EDITS[gate.AIRCRAFT_DATA_PATH]
-        patched = old.replace(before, after, 1)
+        patched = old
+        for before, after in gate.REFERENCE_IDENTITY_EDITS[gate.AIRCRAFT_DATA_PATH]:
+            patched = gate.replace_once(patched, before, after, "test")
         candidate = (gate.ROOT / "app" / gate.AIRCRAFT_DATA_PATH).read_bytes().replace(b"\r\n", b"\n")
-        markers = (b"out.wing_cm_ac = float(cm_ac)", gate.EXTRA_DECODER, b"out.body_crossflow_area = float(body_cda)",
-                   gate.CROSSFLOW_DECODER, gate.DECODER_TAIL)
-        for source in (patched, candidate):
-            positions = [source.index(marker) for marker in markers]
-            self.assertEqual(positions, sorted(positions))
-        self.assertEqual(patched.replace(gate.EXTRA_DECODER, b"", 1).replace(gate.CROSSFLOW_DECODER, b"", 1), old)
-        # Only the conventional-surfaces rule gains the two keys; the tailless rule is untouched.
+        orders = ((b"out.wing_cm_ac = float(cm_ac)", gate.EXTRA_DECODER, b"out.body_crossflow_area = float(body_cda)",
+                   gate.CROSSFLOW_DECODER, gate.DECODER_TAIL),
+                  # FWU-33: decoded just before the downwash gradient; its gain derived right after elevator_tau.
+                  (gate.DECODER_TAIL, gate.HORIZONTAL_RAW_LINE + gate.ELEVATOR_CAMBER_DECODER,
+                   b'\tif horizontal_raw.get("downwash_gradient") != null:\n'),
+                  (gate.ELEVATOR_TAU_LINE + gate.ELEVATOR_CAMBER_GAIN, b"\t\thorizontal.downwash_per_cl = per_cl\n"))
+        for markers in orders:
+            for source in (patched, candidate):
+                positions = [source.index(marker) for marker in markers]
+                self.assertEqual(positions, sorted(positions))
+        removed = patched
+        for before, after in reversed(gate.FWU38_STEP2_EDITS):
+            removed = gate.replace_once(removed, after, before, "test")
+        for block in (gate.EXTRA_DECODER, gate.CROSSFLOW_DECODER, gate.ELEVATOR_CAMBER_DECODER, gate.ELEVATOR_CAMBER_GAIN):
+            removed = gate.replace_once(removed, block, b"", "test")
+        self.assertEqual(removed, old)
+        # Only the conventional-surfaces rule gains the two keys and the horizontal rule the camber fraction; the
+        # tailless rule and every other rule are untouched.
         rules = {}
         for name, data in (("old", old_contract.stdout), ("overlay", old_contract.stdout.replace(b"\r\n", b"\n")
                                                          .replace(gate.CONTRACT_BEFORE, gate.CONTRACT_AFTER, 1))):
-            rules[name] = [rule for rule in json.loads(data)["object_rules"] if rule["path"] == "/aero/surfaces"]
-        self.assertEqual(rules["old"][0], rules["overlay"][0])
-        self.assertNotIn("when", rules["overlay"][1])
-        self.assertEqual(rules["overlay"][1]["allowed"],
-                         rules["old"][1]["allowed"] + ["wing_separated_force_offset", "body_crossflow_position"])
+            rules[name] = json.loads(data)["object_rules"]
+        surfaces = {name: [rule for rule in value if rule["path"] == "/aero/surfaces"] for name, value in rules.items()}
+        self.assertEqual(surfaces["old"][0], surfaces["overlay"][0])
+        self.assertNotIn("when", surfaces["overlay"][1])
+        self.assertEqual(surfaces["overlay"][1]["allowed"],
+                         surfaces["old"][1]["allowed"] + ["wing_separated_force_offset", "body_crossflow_position"])
+        horizontal = {name: [rule for rule in value if rule["path"] == "/aero/surfaces/horizontal"]
+                      for name, value in rules.items()}
+        self.assertEqual(len(horizontal["old"]), 1)
+        self.assertEqual(horizontal["overlay"][0]["allowed"], horizontal["old"][0]["allowed"] + ["elevator_camber_fraction"])
+        self.assertEqual(horizontal["overlay"][0]["required"], horizontal["old"][0]["required"])
+        untouched = lambda value: [rule for rule in value if rule["path"] not in {"/aero/surfaces", "/aero/surfaces/horizontal"}]
+        self.assertEqual(untouched(rules["old"]), untouched(rules["overlay"]))
 
 
 if __name__ == "__main__":

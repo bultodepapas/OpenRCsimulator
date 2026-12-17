@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from roll_damping import refer_to_wing, surface_roll_damping  # noqa: E402
 sys.path.insert(0, str(ROOT / "research" / "fuel-systems"))
 import fuel_registry  # noqa: E402
 KEROSENE_BLEND = "kerosene_5pct_turbine_oil"
@@ -572,10 +573,18 @@ CYr = -2 * CYb_v * l_v / b
 # (Cl_CG = Cl_ARP + CY (z_ARP - z_CG)/b, app/physics/aero.gd), as ex05 does; the body side force stays at the ARP.
 arp_above_cg = z_arp - cg[2]
 Clb_cg = Clb_sweep + Clb_dihedral + Clb_body + CYb_v * z_v / b
-Clp_cg = -(CLa_w / 12) * (1 + 3 * lam_geo) / (1 + lam_geo) - eta_h * (CLa_h / 12) * (Sh / S) * (bh / b) ** 2 + 2 * CYb_v * (z_v / b) ** 2
+# FWU-38: the wing and stabiliser roll damping come from the kappa-Weissinger lattice of research/aero/roll_damping.py
+# (own lift slope and kappa). The strip form overstated them by 37-47 %, and its wing term mixed the geometric taper with
+# a lattice at another one: the wing term now uses lam_geo throughout (the lattice and the strip ratio see one planform).
+# The stabiliser used no taper factor before; it now uses its own strip taper, kappa 0.9 as for CLa_h. The wing strip-drag
+# term follows CD0, below.
+lam_h = tst[-1][2] / tst[0][2]
+Clp_wing = surface_roll_damping(CLa_w, b, S, lam_geo, math.degrees(sweep_qc), math.degrees(dihedral), kappa=kappa)
+Clp_tail = refer_to_wing(surface_roll_damping(CLa_h, bh, Sh, lam_h, kappa=0.9), surface_area=Sh, surface_span=bh,
+                         wing_area=S, wing_span=b, dynamic_pressure_ratio=eta_h)
+Clp_fin = 2 * CYb_v * (z_v / b) ** 2
 Clr_cg = CL_ref / 4 * (1 + 0.0 * sweep_qc) - 2 * l_v * z_v / b ** 2 * CYb_v
 Clb = Clb_cg - CYb_v * arp_above_cg / b
-Clp = Clp_cg - CYp * arp_above_cg / b
 Clr = Clr_cg - CYr * arp_above_cg / b
 Cnp_cg = -CL_ref / 8 - 2 * l_v * z_v / b ** 2 * CYb_v
 Cnr_cg = -0.25 * 0.02 + 2 * (l_v / b) ** 2 * CYb_v - 0.02
@@ -625,6 +634,13 @@ cd0_how = (
 CD0 = note("drag", "CD0", D_q / S, cd0_how)
 e_osw = note("drag", "Oswald e", v("aero.oswald_e"), src("aero.oswald_e")[1])
 k_ind = 1 / (math.pi * e_osw * AR)
+
+# FWU-38: wing strip drag turning with the roll flow, -CD_ref (1 + 3 lambda) / (12 (1 + lambda)), at the trim drag
+# CD0 + k CL_ref^2 (symmetric sections, so no CL offset). A couple about the roll axis: the transfer to the ARP leaves it unchanged.
+CD_ref = note("drag", "CD_ref at CL_ref", CD0 + k_ind * CL_ref ** 2, "CD0 + k_induced CL_ref^2, level flight at the start speed; sets the wing strip-drag term of Clp")
+Clp_drag = -CD_ref * (1 + 3 * lam_geo) / (12 * (1 + lam_geo))
+Clp_cg = Clp_wing + Clp_tail + Clp_drag + Clp_fin
+Clp = Clp_cg - CYp * arp_above_cg / b
 
 
 # D11-R1: match the authored roll derivative through the current induced-flow map.
@@ -714,7 +730,7 @@ coefficients = {
     "CYr": coeff(CYr, "1/rad", "derived", "fin behind the CG"),
     "CYdr": coeff(CYdr, "1/rad", "derived", "fin slope x Sv/S x rudder effectiveness (must equal the vertical surface)"),
     "Clb": coeff(Clb, "1/rad", "derived", "wing sweep at CL_ref + dihedral + wing-body + fin, the fin arm from the ARP (FWU-39)"),
-    "Clp": coeff(Clp, "1/rad", "derived", "strip theory with taper + stab + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"),
+    "Clp": coeff(Clp, "1/rad", "derived", "FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"),
     "Clr": coeff(Clr, "1/rad", "derived", "CL_ref/4 + fin about CG, minus CYr*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"),
     "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory"),
     "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory"),
@@ -1096,7 +1112,7 @@ data = {
         "conventions": stik["aero"]["conventions"],
         "coefficients": coefficients,
         "surfaces": {
-            "wing_aileron_effectiveness": q(wing_ail_eff, "1", "derived", D("D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration")),
+            "wing_aileron_effectiveness": q(wing_ail_eff, "1", "derived", D("D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration")),
             "attached_limit": same("attached_limit"),
             "tail_local_limit": same("tail_local_limit"),
             "tail_stall_end": same("tail_stall_end"),

@@ -101,12 +101,15 @@ func _run() -> void:
 		quit(1)
 		return
 	await _garage(app)
+	app.set_livery("apex_solar")
+	_check("Home offers Apex Solar on the quad", app.home.livery_button.visible and app.home.livery_id == "apex_solar")
 	var activity: Node = await _launch(app)
 	if activity == null:
 		await ui.close_app(app)
 		print("%d checks, %d failed" % [_count, _failures])
 		quit(1)
 		return
+	_check("Fly keeps the selected quad paint", activity.vehicle_skin == "apex_solar")
 	_frame_alignment(activity)
 	await _held_switch(activity)
 	await _flight(activity)

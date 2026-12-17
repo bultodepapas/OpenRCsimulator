@@ -17,12 +17,15 @@ The current generator writes `app/data/aircraft/moonrunner_x99.json` and `app/da
 | Elevons | span 244–878 mm: strip coverage 0.025 / 1.0 / 0.647; chord fraction 0.221 | derived |
 | Winglets | one centreline element of both winglets: 0.0679 m², quarter chord 0.485 m aft of D0, 0.101 m up; lift slope 1.28/rad solved for Cnβ 0.0198 | derived |
 | Side force and dihedral | body CYβ −0.154 (CYβ minus the winglets), wing-body Clβ −0.0592 (Clβ minus the winglets), crossflow area 0.057 m² | derived / estimated |
+| Crossflow point (FWU-25) | side-profile centroid of the drawn centre body, [0.0727, 0, 0.0122] m: 6.3 cm ahead of the CG | derived |
+| Ground effect (FWU-24/31) | induced pair only (tailless): c 17.344, e 1.1707 from the image-VLM fit [fit_ground_effect.py](../../../../research/skywalker-x8/X8-06/fit_ground_effect.py), supported from h/b 0.06; the belly rests at h/b ≈ 0.026 | derived |
 | Washout | −2.5° linear from root rib to tip, zero-mean per strip (+0.84°/+0.26°/−1.10° per strip, root → tip) | derived |
 | Envelope | CL_max 1.05, CL_min −0.70, 8° blend, CD90 1.2, sideslip blend 15–25° | estimated |
 | Mass | 3.132 kg: measured NTNU wings (2 × 459 g) and body (439 g), the author's equipment ledger, 6S pack 773 g, 69 g nose lead | measured / estimated |
 | CG | 435 mm from the nose, the middle of the manual 430–440 mm range (declared `cg_range`); pack at the front of its tray, then lead | derived |
 | Controls | per-elevon roll share 23.26°, pitch share 19.47°, end point 26.76° (the author's radio rig); servo full throw 0.075 s; expo 0.3 | estimated |
 | Drive | 520 Kv, 0.06 Ω, 1.0 A no-load; APC 12x6E(P) UIUC tables; rotor 2.2×10⁻⁴ kg·m²; hub 846 mm, on the body axis | manual / estimated / borrowed |
+| Propeller normal force and P-factor (FWU-34) | McCormick/Selig tables from the UIUC Ct and APC's 12x6E blade table (σ 0.0725); aft of the CG they add 8 % yaw and 4 % pitch stiffness | derived |
 | Crash hull | 28 points from the drawn model (GP-07 method), worst sink 11.7 mm over 6000 attitudes, propeller excluded | derived |
 | Crash tolerance | 12.5 J/kg, 0.12 m, presentation durability 4 | estimated |
 
@@ -47,3 +50,4 @@ The current generator writes `app/data/aircraft/moonrunner_x99.json` and `app/da
 - The drive (Kv, resistance, no-load current, rotor inertia) and the throws are estimates; measured static thrust and current would calibrate the drive.
 - The X8 manual's CG marks and throws were unreadable (403). The elevon span differs between the NTNU scan and the asset.
 - The crash thresholds are estimates for EPO until drop tests exist.
+- Since FWU-34 the card's rudderless stall departure ends in a spin rather than a recoverable spiral; ±1 % rotor inertia flips the baseline the same way, so the branch reflects the low strip yaw damping above. Near the ground, ground effect pitches this swept wing nose-up. Both need pilot review ([record](../../fixed-wing-unification/FWU-moonrunner-landing.md)).

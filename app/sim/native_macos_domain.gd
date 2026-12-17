@@ -28,24 +28,24 @@ const WEATHER_IDS := ["calm", "steady", "crosswind", "gusty", "updraft", "turbul
 
 # Exact aircraft bytes for the screened stock fleet. Unknown modes and future catalog entries fail closed.
 const AIRCRAFT := {
-	"jensen-das-ugly-stik-60": {"ideal": ["res://data/aircraft/jensen_ugly_stik_60.json", "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"]},
-	"stik-glow-61fx-2t": {"ideal": ["res://data/aircraft/stik_glow_61fx_2t.json", "a214c7d144f3b1a978a01f9f52bb80d2ce76de27644c1d8571d669f291a05350"]},
-	"stik-glow-55ax-2t": {"ideal": ["res://data/aircraft/stik_glow_55ax_2t.json", "a71cf12e61a511a868b6e7ff005e116f1fe6cc57633c47850b9ae02d1838d0b9"]},
-	"stik-glow-fs64v-4t": {"ideal": ["res://data/aircraft/stik_glow_fs64v_4t.json", "47c0972622f328dbeb62c64fcde0f13057414c18a026cd9c1e74499096b885d8"]},
+	"jensen-das-ugly-stik-60": {"ideal": ["res://data/aircraft/jensen_ugly_stik_60.json", "9a8c92ae229c5ec637181e20134b67d6aeb63dbf8690adc19acbcac7228d3d43"]},
+	"stik-glow-61fx-2t": {"ideal": ["res://data/aircraft/stik_glow_61fx_2t.json", "d70f1a95d859283121333b5d532ced62e4077afe648beb5fbad8203dc3c9118f"]},
+	"stik-glow-55ax-2t": {"ideal": ["res://data/aircraft/stik_glow_55ax_2t.json", "0b1434c44fca50702005e25bb94a57aae510d209928c923448d8952a56229160"]},
+	"stik-glow-fs64v-4t": {"ideal": ["res://data/aircraft/stik_glow_fs64v_4t.json", "f9b42116527b8ff1648c2c2ee24811cbf942ba8968993678222fc6d7e8cc6bfe"]},
 	"stik-electric-6s": {
-		"ideal": ["res://data/aircraft/stik_electric_6s.json", "830137e2daaf43295c404ad0af6676ac44a8fb0102c2d2b81c2c0b4a395337e6"],
-		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "fbbfd74512b8e3141adc530296687721c5ca7e3d94a38c384fbaf10f03c2c73e"]},
-	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "c06c300335e1c6482433cff225287347242aa70a34e9b87a250c604414574053"]},
-	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"]},
-	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "942866606b0965806bf8e7ccb04ab407ffa7f370df046363d65319651906044d"]},
-	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "52ec066763aa05baca356737bedb1150c18562b9618b611bfbb6ce305e517f10"]},
-	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "cde5e976b666afa1988c0469a50b90519930d6376bc6adbdf0eee61cee345fc3"]},
+		"ideal": ["res://data/aircraft/stik_electric_6s.json", "b4f2a0440ec0af4ee5c6134fd2273cd9bb4b013d36fc0bf82dabdace07fd7839"],
+		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "95606097df0f168ed4ab2058a688fe55ce1b908cb185064b974fabc7c16defae"]},
+	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "089de693c1c10be47175d67fa5c9fb5921a8cd72ba3d29103ccf652db1242f8a"]},
+	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "0fd497505711474efdf5b900c2e23cdf5ea9fb938b731b593ae4e1e3df0a2b53"]},
+	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "2f6673d8968ab045f68b8d587d4368a7074450f4ec771d7bacaec485c1c35a17"]},
+	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "fc9518986ec42a8629dfc1f808bb7af34d4770d845972df8d309f767de6706c1"]},
+	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "1096be89ace23da16259e9cc08445269114432e35990480e1be99d210c4f028c"]},
 	"turbo-lumber-evolution": {
-		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "f60d13643bfce5f5e90568bcb49561e522cb88d8aa4d8b528458f2173fe6a39b"],
-		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "6f93586ac3ef7ecd1664f183624eebe5a692c6997585e27541b54540191d99fb"]},
+		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "06c47dce3d6ed3968b77b963b05f412066330241f9834e01656700e78ae4e7cb"],
+		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "1b4be425348a10a3ed1e4f44aaca9b256af8dd794fcd64566997fd7e0b8835a8"]},
 	"moonrunner-x99": {
-		"ideal": ["res://data/aircraft/moonrunner_x99.json", "051b63f37dcd57cd39a7bb3c37ec38ddbc6176eeba9126eec96a0dc21f30ba7c"],
-		"pack": ["res://data/aircraft/battery/moonrunner_x99_6s_pack.json", "2df4233db38a2f964fe87db0bba11d91463918dd5d0823c5db37f90062d6d3c0"]},
+		"ideal": ["res://data/aircraft/moonrunner_x99.json", "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854"],
+		"pack": ["res://data/aircraft/battery/moonrunner_x99_6s_pack.json", "ee71a47d82dce6897c7d94d9129a7996d9b3c2c65d9d0ab7f88d44e2933ea7bf"]},
 }
 const STIKS := ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t"]
 const GLOW_STIKS := ["stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t"]

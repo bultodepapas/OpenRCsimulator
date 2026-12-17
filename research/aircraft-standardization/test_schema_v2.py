@@ -390,6 +390,15 @@ def build_cases(app: Path) -> list[Case]:
     pusher_wake = add("reject:electric-pusher-wake", fleet["moonrunner_x99"], schema_ok=True, loader_ok=False,
                       classification="coupled-runtime-only")
     pusher_wake["propulsion"]["propeller"]["slipstream"] = deepcopy(corsair_prop["slipstream"])
+    # FWU-24: the tailless law takes the induced ground-effect pair only; conventional wings keep the downwash pair.
+    ge_pair = {key: {"value": value, "unit": "1", "kind": "estimated", "source": "FWU-24 schema fixture"}
+               for key, value in (("induced_coefficient", 17.0), ("induced_exponent", 1.2))}
+    tailless_ge = add("tailless-ground-effect:induced-pair", fleet["moonrunner_x99"], schema_ok=True, loader_ok=True)
+    tailless_ge["aero"]["ground_effect"] = deepcopy(ge_pair)
+    add("reject:tailless-ground-effect-downwash", tailless_ge, schema_ok=False, loader_ok=False)["aero"][
+        "ground_effect"]["downwash_coefficient"] = {"value": 20.0, "unit": "1", "kind": "estimated", "source": "FWU-24 refusal fixture"}
+    conventional_ge = add("reject:conventional-ground-effect-without-downwash", stik, schema_ok=False, loader_ok=False)
+    conventional_ge["aero"]["ground_effect"] = deepcopy(ge_pair)
     gear_contradiction = add("reject:locked-up-with-contacts", stik, schema_ok=False, loader_ok=False)
     gear_contradiction["capabilities"]["gear"] = "locked_up"
     zero_inertia = add("reject:zero-inertia-reference", stik, schema_ok=False, loader_ok=False)

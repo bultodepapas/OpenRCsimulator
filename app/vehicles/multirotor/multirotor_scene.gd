@@ -85,6 +85,7 @@ var night_options := {}
 var sky_config: Dictionary = SkyAppearance.defaults()
 var enable_audio := true
 var enable_world := true
+var vehicle_skin := ""
 ## Test seam: the frame model the visual loads (a missing path exercises the lab fixture).
 var frame_model: String = Visual.MODEL_PATH
 ## Deterministic test seam: tick -> 9-value pilot frame (FC layout), replacing the input adapter on physics ticks.
@@ -246,7 +247,7 @@ func prepare_activity() -> void:
 	if startup_checkpoint.is_valid() and not await startup_checkpoint.call("Preparing aircraft"):
 		return
 	visual = Visual.new()
-	if not visual.build(session.data, frame_model):
+	if not visual.build(session.data, frame_model, true, true, vehicle_skin):
 		startup_error = str(visual.error) if not str(visual.error).is_empty() else "FPV quad visual could not be built"
 		_disable()
 		return

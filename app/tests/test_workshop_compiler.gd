@@ -132,6 +132,19 @@ func _test_scale_policies(base: Dictionary) -> void:
 			is_equal_approx(mini.raw.propulsion.propeller.diameter.value, base.propulsion.propeller.diameter.value * 0.5)
 			and is_equal_approx(mini.raw.propulsion.propeller.rotating_inertia.value,
 				base.propulsion.propeller.rotating_inertia.value * 0.0625))
+		var base_prop: Dictionary = base.propulsion.propeller
+		if base_prop.has("slipstream"):
+			var mini_wake: Dictionary = mini.raw.propulsion.propeller.slipstream
+			_check("propeller slipstream geometry scales while its nondimensional laws stay (WS-NF)",
+				mini_wake.hub.value == base_prop.slipstream.hub.value.map(func(v: float) -> float: return v * 0.5)
+				and is_equal_approx(mini_wake.pieces[0].area.value, base_prop.slipstream.pieces[0].area.value * 0.25)
+				and mini_wake.wash_factor == base_prop.slipstream.wash_factor
+				and mini_wake.swirl_factor == base_prop.slipstream.swirl_factor
+				and mini_wake.vertical_drift == base_prop.slipstream.vertical_drift)
+		for table_key: String in ["normal_force", "pfactor_moment", "thrust_angles"]:
+			if base_prop.has(table_key):
+				_check("scale leaves the nondimensional propeller %s unchanged (WS-NF)" % table_key,
+					mini.raw.propulsion.propeller[table_key] == base_prop[table_key])
 		_check("contact coordinates scale with the airframe",
 			small_contact.position.value == base_contact.position.value.map(func(v: float) -> float: return v * 0.5))
 		_check("donor inertia comparison remains unchanged evidence",
@@ -201,6 +214,10 @@ func _test_power_and_controls(base: Dictionary) -> void:
 			and powered.raw.propulsion.engine.peak_power_rpm == base.propulsion.engine.peak_power_rpm
 			and powered.raw.propulsion.propeller.ct_table == base.propulsion.propeller.ct_table
 			and powered.raw.propulsion.propeller.cp_table == base.propulsion.propeller.cp_table)
+		_check("power proposal leaves the nondimensional normal-force and P-factor tables intact (WS-NF)",
+			powered.raw.propulsion.propeller.get("normal_force", {}) == base.propulsion.propeller.get("normal_force", {})
+			and powered.raw.propulsion.propeller.get("pfactor_moment", {}) == base.propulsion.propeller.get("pfactor_moment", {})
+			and powered.raw.propulsion.propeller.get("thrust_angles", {}) == base.propulsion.propeller.get("thrust_angles", {}))
 	_test_surface_control_overrides(base, base_data)
 	var weighted: Dictionary = Compiler.compile(base, {"scale": 1.25, "weight_multiplier": 1.5})
 	_check("uniform weight multiplier composes with constant-wing-loading scale", weighted.ok, str(weighted.errors))

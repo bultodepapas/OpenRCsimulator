@@ -1337,22 +1337,28 @@
     },
     "max_throw": {
       "aileron": {
-        "value": 13.543793,
+        "value": 15.507277,
         "unit": "deg",
         "kind": "derived",
-        "source": "high rate = the CARF manual's recommended normal-rate throw / the median low/high ratio of three Corsair manuals. CARF manual (https://carf-models.com/files/product/34/ed/06/corsair_manual.pdf): aileron 20 mm up / 15 mm down (mean), elevator 20 mm, rudder 70 mm, converted on this airframe's widest surface chords (aileron 0.093, elevator 0.128, rudder 0.235 m; NACA area fractions)"
+        "source": "up-going aileron; high rate = the CARF manual's recommended normal-rate throw / the median low/high ratio of three Corsair manuals. CARF manual (https://carf-models.com/files/product/34/ed/06/corsair_manual.pdf): aileron 20 mm up / 15 mm down (differential), elevator 20 mm, rudder 70 mm, converted on this airframe's widest surface chords (aileron 0.093, elevator 0.128, rudder 0.235 m; NACA area fractions)"
+      },
+      "aileron_down": {
+        "value": 11.590512,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "FWU-32 down-going aileron: CARF 15 mm down on the 0.093 m aileron chord / the same median low/high ratio as the up throw"
       },
       "elevator": {
         "value": 11.203222,
         "unit": "deg",
         "kind": "derived",
-        "source": "high rate = the CARF manual's recommended normal-rate throw / the median low/high ratio of three Corsair manuals. CARF manual (https://carf-models.com/files/product/34/ed/06/corsair_manual.pdf): aileron 20 mm up / 15 mm down (mean), elevator 20 mm, rudder 70 mm, converted on this airframe's widest surface chords (aileron 0.093, elevator 0.128, rudder 0.235 m; NACA area fractions)"
+        "source": "high rate = the CARF manual's recommended normal-rate throw / the median low/high ratio of three Corsair manuals. CARF manual (https://carf-models.com/files/product/34/ed/06/corsair_manual.pdf): aileron 20 mm up / 15 mm down (differential), elevator 20 mm, rudder 70 mm, converted on this airframe's widest surface chords (aileron 0.093, elevator 0.128, rudder 0.235 m; NACA area fractions)"
       },
       "rudder": {
         "value": 25.865051,
         "unit": "deg",
         "kind": "derived",
-        "source": "high rate = the CARF manual's recommended normal-rate throw / the median low/high ratio of three Corsair manuals. CARF manual (https://carf-models.com/files/product/34/ed/06/corsair_manual.pdf): aileron 20 mm up / 15 mm down (mean), elevator 20 mm, rudder 70 mm, converted on this airframe's widest surface chords (aileron 0.093, elevator 0.128, rudder 0.235 m; NACA area fractions)"
+        "source": "high rate = the CARF manual's recommended normal-rate throw / the median low/high ratio of three Corsair manuals. CARF manual (https://carf-models.com/files/product/34/ed/06/corsair_manual.pdf): aileron 20 mm up / 15 mm down (differential), elevator 20 mm, rudder 70 mm, converted on this airframe's widest surface chords (aileron 0.093, elevator 0.128, rudder 0.235 m; NACA area fractions)"
       }
     },
     "rates": {
@@ -1546,10 +1552,10 @@
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + wing-body (gull strip dihedral, low-wing interference, CL term; rule: fin + wing_body_cl_beta)"
       },
       "Clp": {
-        "value": -0.551733,
+        "value": -0.394393,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: strip theory on measured chord + stab + fin at reference CG, transferred with CYp to ARP"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: FWU-38 step 1: kappa-Weissinger ratio on the measured wing chord (research/aero/roll_damping.py, f3D x the strip integral) + stabilizer lattice + wing strip drag at CL_ref + fin at reference CG, transferred with CYp to ARP"
       },
       "Clr": {
         "value": 0.135752,
@@ -1644,10 +1650,10 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.276621,
+        "value": 0.307926,
         "unit": "1",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and FWU-38 step 2 antisymmetric induced-flow map (48-strip rolling response); model consistency, not flight calibration"
       },
       "wing_station_incidence": {
         "value": [
@@ -1741,6 +1747,12 @@
           "unit": "1",
           "kind": "derived",
           "source": "research/f4u-corsair/F4U-07/derive_physics.py: F4U-07 VLM tail downwash"
+        },
+        "elevator_camber_fraction": {
+          "value": 0.6,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "FWU-33 (BG-05d law): the first tenth whose isolated-tail normal-force derivative to elevator stays positive from 0 to 33 deg incidence at neutral and across this throw, on this tail's tau, slope and provisional stall limits (docs/research/fixed-wing-unification/FWU-f4u-landing.md); removes the installed up-elevator reversal at 16-30 deg alpha. No measured Corsair tail polar"
         }
       },
       "vertical": {
@@ -1802,6 +1814,16 @@
         "unit": "m2",
         "kind": "derived",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: Allen-Perkins eta 0.65 x c_d 1.4 x side area (D10-R3)"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.55842,
+          0.0,
+          0.035022
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: FWU-25: centroid of the side profile behind body_crossflow_area (0.611031 m2 over the fuselage stations from the cowl front to the tail cone), where a crossflow load uniform in eta c_d along the body acts; 404 mm aft of and +97 mm above the flight CG; canopy, gear and fin left out as in the area; not flight identified"
       }
     },
     "ground_effect": {

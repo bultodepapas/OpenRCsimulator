@@ -9,6 +9,8 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "research/aero"))
+from roll_damping import refer_to_wing, roll_damping_factor, strip_roll_damping_ratio, surface_roll_damping  # noqa: E402
 SCRIPT = Path(__file__).with_name("derive_physics.py")
 AIRCRAFT = ROOT / "app/data/aircraft/f4u_corsair_250.json"
 
@@ -39,9 +41,16 @@ class PhysicsInvariants(unittest.TestCase):
 
         # qbar*S=1; rate hats=1. Apply r_ARP/CG x F in dimensional units.
         integral = g["integral"]
-        roll_other = (-4 * g["CLa_w"] / (g["S"] * b * b)
-                      * integral(lambda y: g["chord"](y) * y * y)
-                      - g["eta_h"] * (g["CLa_h"] / 12) * (g["Sh"] / g["S"]) * (g["bh"] / b) ** 2)
+        # FWU-38 step 1: wing = strip integral x f3D (measured chords), stabilizer lattice on its measured chords, strip drag.
+        planform = list(zip(g["ys"], g["cs"]))
+        wing = (-4 * g["CLa_w"] / (g["S"] * b * b) * integral(lambda y: g["chord"](y) * y * y)
+                * roll_damping_factor(b, None, None, kappa=g["kappa"], chords=planform))
+        stab = refer_to_wing(surface_roll_damping(g["CLa_h"], g["bh"], None, None, kappa=0.9,
+                                                  chords=[(r["station"], r["chord"]) for r in g["SS"]]),
+                             surface_area=g["Sh"], surface_span=g["bh"], wing_area=g["S"], wing_span=b,
+                             dynamic_pressure_ratio=g["eta_h"])
+        drag = (g["CD0"] + g["k_ind"] * (g["CL_ref"] - round(g["CL0_w"] * 0.5, 6)) ** 2) * strip_roll_damping_ratio(chords=planform)
+        roll_other = wing + stab + drag
         self.assertAlmostEqual((a["Clp"] * b - dz * a["CYp"]) / b,
                                roll_other + zv / b * a["CYp"], delta=1e-6)
         self.assertAlmostEqual((a["Clr"] * b - dz * a["CYr"]) / b,

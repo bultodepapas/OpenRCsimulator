@@ -55,7 +55,9 @@ func _initialize() -> void:
 	_authority(model)
 	_scalar_agreement(model)
 	_session_lag(model)
-	_check("production Stik remains unconfigured", AD.load_file("res://data/aircraft/jensen_ugly_stik_60.json").model.propulsion.get("slipstream", {}).is_empty())
+	# FWU-34 (2026-12-17): the production Stik carries the segmented wake since FWU-stik-family-promotion.md; this test keeps
+	# its own fixture wake above.
+	_check("production Stik carries the FWU-34 wake", not AD.load_file("res://data/aircraft/jensen_ugly_stik_60.json").model.propulsion.get("slipstream", {}).is_empty())
 	print("E0b3a: %d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed else 0)
 

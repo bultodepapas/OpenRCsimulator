@@ -169,9 +169,12 @@ func _test_same_state_wind_loads_and_ground_separation() -> void:
 	var actual: PackedFloat64Array = session._wash_loads(state, session.sim.continuous, stage_time)
 	var air: Dictionary = session.air_data(state, stage_time)
 	var downwash_cl: float = session.sim.aux[lag_index] if lag_index >= 0 else NAN
+	# transported_dv is the wash-transport block only (one speed per wake piece, dynamics.gd); the wheel rim speeds
+	# that follow it in sim.continuous are not wake state. Empty here: the Stik's wake has no transport.
+	var wash_state: PackedFloat64Array = session.sim.continuous.slice(0, session._rotor_index())
 	var expected_aircraft: PackedFloat64Array = Dynamics.loads(state, session.aircraft.model,
 		session._deflections(session.sim.aux), session.sim.aux[FlightSession.AUX_RPM], Air.RHO_SEA_LEVEL,
-		session.wind_at(stage_time), downwash_cl, session.sim.continuous, session._ground_up(state)) # M5-GE-1: same ground
+		session.wind_at(stage_time), downwash_cl, wash_state, session._ground_up(state)) # M5-GE-1: same ground
 	var anchors: PackedFloat64Array = session.sim.aux.slice(FlightSession.AUX_ANCHORS,
 		FlightSession.AUX_ANCHORS + session.anchor_count() * Ground.ANCHOR_STRIDE)
 	var expected_ground: PackedFloat64Array
@@ -188,7 +191,7 @@ func _test_same_state_wind_loads_and_ground_separation() -> void:
 		expected_total[axis] += expected_ground[axis]
 	var calm_aircraft: PackedFloat64Array = Dynamics.loads(state, session.aircraft.model,
 		session._deflections(session.sim.aux), session.sim.aux[FlightSession.AUX_RPM], Air.RHO_SEA_LEVEL,
-		M.v3(0.0, 0.0, 0.0), downwash_cl, session.sim.continuous, session._ground_up(state))
+		M.v3(0.0, 0.0, 0.0), downwash_cl, wash_state, session._ground_up(state))
 	_check("same-state session loads equal Dynamics(wind, lag, wash) plus ground contacts",
 		actual.to_byte_array() == expected_total.to_byte_array(),
 		"total %s; wind aircraft delta %.9f N" % [str(actual), _max_diff(expected_aircraft, calm_aircraft)])
@@ -227,6 +230,41 @@ func _test_windy_runway_hold(session: Node, initial_state: PackedFloat64Array) -
 	_check("wind-on Stik runway idle hold stays parked for 10 seconds",
 		session.sim.fault_reason.is_empty() and _norm3(delta) < 1e-6 and _norm3(velocity) < 1e-6,
 		"drift %.12f m, ground speed %.12f m/s, fault '%s'" % [_norm3(delta), _norm3(velocity), session.sim.fault_reason])
+
+
+## FWU wake-in-wind repair, on a non-prescribed route (the P-51's coupled gas shaft idles on the runway): the runway
+## solve's quasi-static loads (downwash NAN, with the ground) equal the held-lag loads the session ticks with.
+func _test_quasi_static_wake_matches_held_lag() -> void:
+	var session: Node = _new_session("res://data/aircraft/p51d_mustang_120.json", _weather({ "speed_mps": 1.5, "from_deg": 90.0 }))
+	if session == null:
+		return
+	var loaded_field: Dictionary = FieldLoader.load_from()
+	var started: bool = loaded_field.ok and session.set_field(loaded_field.field)
+	if started:
+		var spot: Dictionary = GroundStart.threshold(loaded_field.field)
+		started = session.reset_on_runway(float(spot.north), float(spot.east), float(spot.heading))
+	_check("P-51 wind-aware runway static solve succeeds", started, str(session.start_error))
+	if not started:
+		session.free()
+		return
+	var state: PackedFloat64Array = session.sim.state.duplicate()
+	var model: Dictionary = session.aircraft.model
+	var lag_index: int = session.downwash_index()
+	var rpm: float = session.sim.aux[FlightSession.AUX_RPM]
+	var deflections: Dictionary = session._deflections(session.sim.aux)
+	var ground_up: float = session._ground_up(state)
+	var held_lag: float = session.sim.aux[lag_index] if lag_index >= 0 else NAN
+	var held: PackedFloat64Array = Dynamics.loads(state, model, deflections, rpm, session.air_density(state),
+		session.wind_at(0.0), held_lag, PackedFloat64Array(), ground_up)
+	var quasi_static: PackedFloat64Array = Dynamics.loads(state, model, deflections, rpm, session.air_density(state),
+		session.wind_at(0.0), NAN, PackedFloat64Array(), ground_up)
+	_check("P-51 idle wake in wind: quasi-static runway loads equal the session's held-lag loads",
+		lag_index >= 0 and is_finite(ground_up) and rpm >= Propulsion.STOPPED_RPM
+			and not model.propulsion.get("slipstream", {}).is_empty()
+			and held.to_byte_array() == quasi_static.to_byte_array(),
+		"max difference %s N or N·m at %.1f rpm, held lag %.9f m/s" % [
+			String.num_scientific(_max_diff(held, quasi_static)), rpm, held_lag])
+	session.free()
 
 
 func _test_stage_wind_sampling() -> void:
@@ -459,6 +497,7 @@ func _initialize() -> void:
 	Engine.physics_ticks_per_second = 240
 	_test_uniform_galilean_invariance()
 	_test_same_state_wind_loads_and_ground_separation()
+	_test_quasi_static_wake_matches_held_lag()
 	_test_stage_wind_sampling()
 	_test_rk4_cosine_gust_integral()
 	_test_p51_shaft_uses_air_inflow()

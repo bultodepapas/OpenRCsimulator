@@ -145,6 +145,10 @@ func _check_stage(session: Node) -> void:
 		var drawn := _stage_state(context, context.surfaces, context.lake)
 		var s: PackedFloat64Array = drawn.s
 		var aux := _stage_aux(context, session, s)
+		# FWU wake-in-wind: a quasi-static stage (no held lag) gives the wake the ground-aware wing source.
+		var lag: int = session.downwash_index()
+		if lag >= 0 and _rng.randf() < 0.1:
+			aux[lag] = NAN
 		session.sim.aux = aux
 		var time_now: float = dt * _rng.randi_range(0, 240 * 120)
 		_native.set_tick_context(aux, session.sim.inputs, Adapter.deflection_array(session._deflections(aux)), time_now)
@@ -191,6 +195,9 @@ func _check_stage(session: Node) -> void:
 		var group := "stage_" + str(drawn.kind)
 		_tally(group, "states")
 		if drawn.malformed: _tally(group, "malformed")
+		if lag >= 0 and is_nan(aux[lag]) and is_finite(wake_up) and not stage_reference.is_empty() \
+				and not context.model.propulsion.get("slipstream", {}).is_empty():
+			_tally(group, "quasi_static_wake")
 		if not hull_reference.is_empty(): _tally(group, "hull_loaded")
 		if not stage_reference.is_empty():
 			_tally(group, "stage_shaped")
@@ -230,7 +237,8 @@ func _check_stage_refusals(session: Node) -> void:
 			"spatial_weather", "turbulence", "vertical_atmosphere", "weather_pending_reset", "not_calm", "slipstream",
 			"rotor_dynamics"]:
 		var flagged := base.duplicate()
-		flagged[flag] = true
+		# A flag that disagrees with the model must refuse, whatever the base holds (the basic Stik has a wake since FWU).
+		flagged[flag] = not bool(base[flag])
 		cases["session_" + flag] = flagged
 	var tilted := base.duplicate(true)
 	# Tilted axes are now qualified; malformed geometry must still refuse.

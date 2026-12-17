@@ -26,6 +26,7 @@ app/captures/
 /app/native/ground_vehicle/
 /app/native/kernel/
 /app/native/shadow_core/
+/app/native/paint_motion/
 
 # Local isolated worktrees.
 /.drafts/

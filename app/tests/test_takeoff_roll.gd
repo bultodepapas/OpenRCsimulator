@@ -45,8 +45,8 @@ func _initialize() -> void:
 	var spot := GroundStart.threshold(f.field)
 	_check("runway start", session.reset_on_runway(spot.north, spot.east, spot.heading))
 	var model: Dictionary = session.aircraft.model
-	_check("record: propeller wash is OFF for the Stik (no slipstream data); E0b may change this roll",
-		model.propulsion.get("slipstream", {}).is_empty())
+	_check("record: the Stik's propeller wash is ON (FWU-34, FWU-stik-family-promotion.md); it shortened this roll",
+		not model.propulsion.get("slipstream", {}).is_empty())
 	var rest: PackedFloat64Array = session.sim.state.duplicate()
 	var aux0: PackedFloat64Array = session.sim.aux.duplicate()
 	var d: Dictionary = session._deflections(aux0)

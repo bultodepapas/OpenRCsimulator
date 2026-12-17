@@ -7,13 +7,15 @@
 #   airspeed); the prop's torque is trimmed out by aileron/rudder.
 #   glide: X = flight-path angle gamma; engine stopped.
 # Surfaces in the data conventions (rad; elevator and ailerons +TE down, rudder +TE left; aileron is antisymmetric:
-# right = +aileron, left = −aileron). Results also give the pilot-side trims (−1…1), as on a radio.
+# right = +aileron, left = −aileron; with a differential aileron the unknown is the roll command and the runtime's up/down
+# law builds both ailerons, see _deflections). Results also give the pilot-side trims (−1…1), as on a radio.
 extends RefCounted
 
 const M := preload("res://physics/math3d.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const Air := preload("res://physics/air_data.gd")
 const Propulsion := preload("res://physics/propulsion.gd")
+const Surfaces := preload("res://physics/control_surfaces.gd")
 const Dynamics := preload("res://physics/dynamics.gd")
 const FixedDatum := preload("res://physics/fixed_datum_body.gd")
 
@@ -41,7 +43,19 @@ static func banked(model: Dictionary) -> bool:
 	return model.get("controls", {}).get("layout", "") == "elevon"
 
 
-static func _deflections(x: PackedFloat64Array, rudderless := false) -> Dictionary:
+## The data-convention surfaces for unknowns x. With a differential aileron (`controls.throw_rad.aileron_down`) the
+## aileron unknown x[4] is the pilot's roll command r = −x[4] / throw_up, and both ailerons come from the runtime's own
+## pilot-command law (`ControlSurfaces.surface_deflections_deg`, then `deflections_from_surfaces`): the up-going aileron
+## takes the up throw, the down-going one the down throw, so the common-mode part is solved with elevator and alpha.
+## Symmetric ailerons keep the exact antisymmetric pair. FWU-red-tests-2026-12-17: the start trim ignored the differential.
+static func _deflections(x: PackedFloat64Array, rudderless := false, model: Dictionary = {}) -> Dictionary:
+	var controls: Dictionary = model.get("controls", {})
+	var rad: Dictionary = controls.get("throw_rad", {})
+	var deg: Dictionary = controls.get("throw_deg", {})
+	if not rudderless and rad.has("aileron_down") and deg.has("aileron_down") and rad.has("aileron") and deg.has("aileron"):
+		var surfaces: Dictionary = Surfaces.surface_deflections_deg({roll = -x[4] / rad.aileron, pitch = 0.0, yaw = 0.0}, deg)
+		var angles: Dictionary = Surfaces.deflections_from_surfaces(surfaces)
+		return { elevator = x[1], aileron_right = angles.aileron_right, aileron_left = angles.aileron_left, rudder = x[5] }
 	return { elevator = x[1], aileron_right = x[4], aileron_left = -x[4], rudder = 0.0 if rudderless else x[5] }
 
 
@@ -54,7 +68,7 @@ static func _evaluate(x: PackedFloat64Array, mode: String, V: float, model: Dict
 	var s := state_for(V, x[0], gamma, 0.0, M.v3(0, 0, -100), x[3], x[5] if bank else 0.0)
 	var throttle := x[2] if mode == "level" else 0.0
 	var rpm: float = steady_rpm if not is_nan(steady_rpm) else _rpm(throttle, s, mode, model, rho, engine_charge_ratio)
-	var result: Dictionary = Dynamics.evaluate(s, model, _deflections(x, bank), rpm, rho, M.v3(0, 0, 0), g)
+	var result: Dictionary = Dynamics.evaluate(s, model, _deflections(x, bank, model), rpm, rho, M.v3(0, 0, 0), g)
 	if Propulsion.is_electric(model.propulsion):
 		result["rpm"] = rpm
 	# A session may freeze its launch inventory for a static trim query. The original
@@ -318,7 +332,7 @@ static func _evaluate_electric(x: PackedFloat64Array, mode: String, V: float, mo
 			if not operating_point.get("ok", false):
 				return {ok = false, message = str(operating_point.get("message", "no stable electric equilibrium")), operating_point = operating_point}
 			rpm = float(operating_point.rpm)
-	var result: Dictionary = Dynamics.evaluate(state, model, _deflections(x, bank), rpm, rho, M.v3(0, 0, 0), g)
+	var result: Dictionary = Dynamics.evaluate(state, model, _deflections(x, bank, model), rpm, rho, M.v3(0, 0, 0), g)
 	result["ok"] = true
 	result["rpm"] = rpm
 	return result

@@ -46,10 +46,19 @@ const RB := preload("res://physics/rigid_body.gd")
 ## D11g derivative re-derivation change the Stik's mass properties and mode centers. Current centers were independently
 ## checked against a manual Air/Aero/Propulsion/RigidBody Jacobian and SciPy eigenvalues at three central-difference
 ## steps; see the D10-R5 report follow-up. The ±3% regression tolerance is unchanged.
+## FWU-38 step 2 (2026-12-17): the local map's rolling response follows the 48-strip map, so the 10 m/s trim (partly in
+## the local regime) rolls less damped. Only its lateral centers move, from the same tree before the change: roll τ
+## 0.07194 → 0.08318 s (recorded 0.07259273), dutch roll 0.5287 → 0.5439 Hz (recorded 0.53017550), spiral 0.2567 →
+## 0.2699 1/s (recorded 0.25744320). 15 and 25 m/s move below 1e-7 relative. Report:
+## docs/research/fixed-wing-unification/FWU-38-step2-antisymmetric-map.md.
+## FWU-37/FWU-34 Stik family promotion (2026-12-17): body side force, propeller normal force and P-factor, and the
+## swirl-free tail wake. The wake at trim thrust raises the dutch roll 17-20 % and the short period 7-8 %; the spiral is
+## near neutral at 15 m/s (-0.0388 -> -0.0031 1/s) and stays stable at 25 m/s. D10-R2's criteria still hold
+## (test_rudder_authority). Old -> new per value: docs/research/fixed-wing-unification/FWU-stik-family-promotion.md.
 const BANDS := {
-	10.0: [0.98059613, 0.78050534, 0.16922381, 0.06812455, 0.07259273, 0.53017550, 0.30952332, 0.25744320, -10.97754419],
-	15.0: [1.33173894, 0.94390684, 0.10098099, 0.24573005, 0.05141645, 0.55865673, 0.32391459, -0.03877979, -15.36997587],
-	25.0: [2.13422156, 0.99312549, 0.05936862, 0.76391739, 0.03061378, 0.87203407, 0.32387780, -0.04671448, -25.19923635],
+	10.0: [0.97553910, 0.78517656, 0.16824100, 0.06875516, 0.08298846, 0.65492715, 0.32872105, 0.28532619, -10.96187817],
+	15.0: [1.42057780, 0.93446895, 0.11104254, 0.21317975, 0.05137087, 0.64399385, 0.31716236, -0.00313318, -14.85495037],
+	25.0: [2.30904571, 0.97629713, 0.07087611, 0.62419719, 0.03058804, 0.98835866, 0.31545728, -0.02788365, -24.14841003],
 }
 const TOL := 0.03
 ## Short-period damping floor per speed (default 0.5). D11d had to pin 10 m/s at 0.45 (ζ 0.47 with the tail's Cmq at

@@ -56,6 +56,8 @@ func _initialize() -> void:
 			other_lag == expected_lag and (not declares_lag or other.sim.aux.size() > other_lag))
 		var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.entry(id).data))
 		raw.aero.surfaces.horizontal.erase("downwash_gradient")
+		# The split elevator camber (FWU-33, Extra) is itself a gradient-dependent law: the loader refuses it first.
+		raw.aero.surfaces.horizontal.erase("elevator_camber_fraction")
 		var gradient_free := AD.validate_and_derive(raw.duplicate(true))
 		var stripped := FlightSession.new()
 		stripped.setup(Catalog.entry(id).data)

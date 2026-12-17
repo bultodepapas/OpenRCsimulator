@@ -69,7 +69,7 @@ def catalog(app=APP):
             if not skins or skins[0] != extract(data, r'^const DEFAULT_SKIN := "([^"]+)"$'):
                 raise ValueError("Review airship default skin")
         elif kind in ("GROUND", "MULTIROTOR"):
-            skins = [""] + (painted(vehicle) if kind == "GROUND" else [])
+            skins = [""] + painted(vehicle)
         else:
             raise ValueError(f"Unknown vehicle family {kind}")
         add(vehicle, skins)
@@ -125,7 +125,7 @@ def schedule(stock, suite):
 
 
 def favorites(stock):
-    """Factory choices for the paint-rotation control, excluding the paintless quad."""
+    """Factory choices for the paint-rotation control on vehicles with paint choices."""
     return {v: skins[0] for v, skins in stock.items() if len(skins) > 1}
 
 
@@ -172,8 +172,8 @@ def main():
         for row in schedule(stock, args.suite):
             print(json.dumps(row))
         return
-    capacity = int(extract((APP / "ui/home_scene.gd").read_text(encoding="utf-8"),
-                           r"^const PREVIEW_MODEL_LIMIT := (\d+)\b"))
+    capacity = int(extract((APP / "ui/home_preview_capacity.gd").read_text(encoding="utf-8"),
+                           r"^const BASE := (\d+)\b"))
     print(json.dumps(dict(root_capacity=capacity, vehicles=len(stock),
                           looks=sum(map(len, stock.values())), suites={
                               s: replay(schedule(stock, s), capacity, stock) for s in SUITES

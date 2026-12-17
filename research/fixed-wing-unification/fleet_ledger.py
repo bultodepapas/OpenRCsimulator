@@ -320,7 +320,10 @@ def run_check(args, fleet):
 
 def run_write_profile(args, fleet):
     path = Path(args.write_profile)
-    old = read_profile(path) if path.exists() else None
+    # Waivers and their reasons come from the target when it exists, else from the committed profile,
+    # so a trial write to a scratch path shows the same result as writing in place.
+    source = path if path.exists() else PROFILE
+    old = read_profile(source) if source.exists() else None
     profile = build_profile(fleet, old)
     path.write_text(json.dumps(profile, indent=1) + "\n")
     gaps = sum(1 for e in profile["aircraft"].values() for w in e["waivers"].values() if w["status"] == "gap")

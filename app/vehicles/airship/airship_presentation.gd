@@ -114,7 +114,9 @@ static func instance(visual: RefCounted, skin_id := "") -> Dictionary:
 				errors.append("blimp paint target is missing: %s#%d" % [target.node_path, surface])
 				continue
 			var material := mesh.get_active_material(surface)
-			if not (material is StandardMaterial3D) or str(material.resource_name) != str(target.material):
+			var is_shader: bool = target.kind == "shader_color"
+			var correct_type := material is ShaderMaterial if is_shader else material is StandardMaterial3D
+			if not correct_type or str(material.resource_name) != str(target.material):
 				errors.append("blimp paint target material changed: %s#%d" % [target.node_path, surface])
 	var bindings: Dictionary = described.bindings
 	for slot: Dictionary in bindings.marking_slots:

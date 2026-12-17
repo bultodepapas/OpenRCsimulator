@@ -219,6 +219,9 @@ func _test_historical_saved_record() -> void:
 	if not record is Dictionary:
 		_check("disposable saved record parses", false)
 		return
+	# The fixture's aircraft-byte pin dates from the bytes it was generated against; FWU-24/31/34 renewed those bytes.
+	# This test is about the historical presentation pins, so bind the old descriptor to the bytes the record carries.
+	old.base_sha256 = FileAccess.get_sha256("res://data/aircraft/moonrunner_x99.json")
 	record.workshop_descriptor = old
 	record.presentation_profile = Profile.defaults(companion.families[0])
 	var file := FileAccess.open(revision, FileAccess.WRITE)

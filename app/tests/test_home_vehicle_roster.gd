@@ -45,8 +45,8 @@ func _run() -> void:
 	check("step wraps through the whole roster", Roster.step(ids[ids.size() - 1], 1) == ids[0] and Roster.step(ids[0], -1) == ids[ids.size() - 1]
 		and Roster.step("unknown", 1).is_empty())
 	check("the blimp has one paint per skin; aircraft use their own liveries", Roster.skin_choices("rc-blimp-5m").size() == AirshipCatalog.SKIN_IDS.size()
-		and Roster.skin_choices(Catalog.DEFAULT_ID).is_empty() and Roster.skin_choices("openrc-fpv5-x1").is_empty())
-	for car_id: String in GroundCatalog.IDS:
+		and Roster.skin_choices(Catalog.DEFAULT_ID).is_empty())
+	for car_id: String in GroundCatalog.IDS + ["openrc-fpv5-x1"]:
 		var paints: Array = Roster.skin_choices(car_id)
 		check("%s offers its delivered paint first, then stock paints" % car_id, paints.size() >= 2 and paints[0].id == ""
 			and Roster.resolve_skin(car_id, str(paints[1].id)) == str(paints[1].id) and Roster.resolve_skin(car_id, "nope") == "")
@@ -96,9 +96,11 @@ func _run() -> void:
 		and sanitized.airship_skin == AirshipCatalog.DEFAULT_SKIN)
 	# RC car stock paints: one per car in [vehicle_skins]; stale or foreign entries are dropped, never fatal.
 	var car_paint := str(Roster.skin_choices("monster-car-2")[1].id)
+	sanitized.paint_favorites = {"openrc-fpv5-x1": "apex_solar"}
 	sanitized.vehicle_skins = {"monster-car-2": car_paint, "mt8-bisonte": "retired", "rc-blimp-5m": "historico"}
 	check("RC car paints save", Preferences.save_to(PREFS, sanitized) == OK)
 	var painted := Preferences.load_from(PREFS)
+	check("the quad favorite survives reload", painted.paint_favorites == sanitized.paint_favorites)
 	check("only the valid RC car paint loads back", painted.vehicle_skins == {"monster-car-2": car_paint}, str(painted.vehicle_skins))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	print("Home vehicle roster: %d checks, %d failures" % [checks, failures])

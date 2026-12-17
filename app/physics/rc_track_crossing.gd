@@ -13,6 +13,10 @@ const FRACTION_TOLERANCE := 5.960464477539063e-8 # Existing 24-bisection timing 
 const LEAF_WIDTH := 9.094947017729282e-13 # 2^-40; uncertainty is retained, never assumed clear.
 const MAX_INTERVALS := 8192
 const ROUNDING := 1.0e-12
+## Contact-point travel that may separate a reported hit from an earlier
+## unresolved instant (pass 2). Hull and relief are authored to millimetres;
+## the allowance is 5e-11 m at 51 m. 1 um admits grazing down to ~0.006 deg.
+const POSE_RESOLUTION_M := 1.0e-6
 
 
 ## ok=false means unresolved/invalid: the owning transaction must refuse the tick.
@@ -52,27 +56,46 @@ static func first(previous: PackedFloat64Array, current: PackedFloat64Array,
 	var vertical_translation: float = absf(translation[2])
 	var terrain_gradient := _terrain_gradient_bound(surfaces)
 	if not is_finite(angular_bound + horizontal_translation + vertical_translation + terrain_gradient): return {ok = false}
-	var best: Dictionary = none
-	var lower_bound := INF
-	var work := {remaining = budget}
-	for index: int in hull.size() / 3:
-		var point := hull.slice(3 * index, 3 * index + 3)
-		var horizontal_bound := horizontal_translation + angular_bound * M.norm(point)
-		var vertical_bound := vertical_translation + angular_bound * M.norm(point)
-		var found := _point_first(previous, current, point, track, surfaces, minimum_relief,
-			horizontal_bound, vertical_bound, terrain_gradient, float(best.fraction), lake, work)
-		if not found.ok: return {ok = false}
-		lower_bound = minf(lower_bound, float(found.fraction) - float(found.uncertainty))
-		if float(found.fraction) < float(best.fraction):
-			best = {ok = true, fraction = found.fraction, index = index, uncertainty = found.uncertainty}
-	if int(best.index) >= 0: best.uncertainty = maxf(0.0, float(best.fraction) - lower_bound)
-	return best
+	# Pass 1 resolves contact timing to 2^-24 tick. Near an entry whose normal
+	# approach is slow, the 1e-12 |p| rounding allowance leaves a band of about
+	# 2 ROUNDING |p| / (depth rate) that no refinement can prove clear; below
+	# about 0.4 m/s at 51 m it exceeds 2^-24 tick, and pass 1 refuses. Pass 2
+	# runs only after that refusal, so pass-1 answers are unchanged: it accepts
+	# the same proven penetration once each hull point's possible travel across
+	# the unresolved window is at most POSE_RESOLUTION_M, and reports that window
+	# as uncertainty for the caller's event arbitration. It has its own budget.
+	for resolved: bool in [false, true]:
+		var best: Dictionary = none
+		var lower_bound := INF
+		var work := {remaining = budget}
+		var refused := false
+		for index: int in hull.size() / 3:
+			var point := hull.slice(3 * index, 3 * index + 3)
+			var horizontal_bound := horizontal_translation + angular_bound * M.norm(point)
+			var vertical_bound := vertical_translation + angular_bound * M.norm(point)
+			var window := FRACTION_TOLERANCE
+			if resolved:
+				var travel := horizontal_bound + vertical_bound
+				window = INF if travel <= 0.0 else maxf(FRACTION_TOLERANCE, POSE_RESOLUTION_M / travel)
+			var found := _point_first(previous, current, point, track, surfaces, minimum_relief,
+				horizontal_bound, vertical_bound, terrain_gradient, float(best.fraction), lake, work, window)
+			if not found.ok:
+				refused = true
+				break
+			lower_bound = minf(lower_bound, float(found.fraction) - float(found.uncertainty))
+			if float(found.fraction) < float(best.fraction):
+				best = {ok = true, fraction = found.fraction, index = index, uncertainty = found.uncertainty}
+		if refused: continue
+		if int(best.index) >= 0: best.uncertainty = maxf(0.0, float(best.fraction) - lower_bound)
+		return best
+	return {ok = false}
 
 
 static func _point_first(previous: PackedFloat64Array, current: PackedFloat64Array,
 		body_point: PackedFloat64Array, track: Dictionary, surfaces: PackedFloat64Array,
 		minimum_relief: float, horizontal_bound: float, vertical_bound: float,
-		terrain_gradient: float, stop: float, lake: Dictionary, work: Dictionary) -> Dictionary:
+		terrain_gradient: float, stop: float, lake: Dictionary, work: Dictionary,
+		window: float = FRACTION_TOLERANCE) -> Dictionary:
 	work.remaining -= 1
 	if int(work.remaining) < 0: return {ok = false}
 	var initial := Pose.state_at_fraction(previous, current, 0.0)
@@ -92,7 +115,7 @@ static func _point_first(previous: PackedFloat64Array, current: PackedFloat64Arr
 		var low: float = interval[0]
 		var high: float = minf(interval[1], best)
 		if low >= best: continue
-		if is_finite(best) and best - low <= FRACTION_TOLERANCE:
+		if is_finite(best) and best - low <= window:
 			earliest_uncertain = minf(earliest_uncertain, low)
 			continue # An observed hit already bounds this entire unresolved time window.
 		var middle: float = low + (high - low) * 0.5
@@ -149,7 +172,7 @@ static func _point_first(previous: PackedFloat64Array, current: PackedFloat64Arr
 		# cannot win; earlier unresolved intervals stay in the uncertainty bound.
 		if best > middle: stack.append(PackedFloat64Array([middle, high]))
 		stack.append(PackedFloat64Array([low, middle]))
-	if earliest_uncertain < INF and (not is_finite(best) or best - earliest_uncertain > FRACTION_TOLERANCE):
+	if earliest_uncertain < INF and (not is_finite(best) or best - earliest_uncertain > window):
 		return {ok = false}
 	return {ok = true, fraction = best, uncertainty = maxf(0.0, best - earliest_uncertain) if earliest_uncertain < INF else 0.0}
 

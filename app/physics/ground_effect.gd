@@ -37,6 +37,8 @@ static func law(x: float, coefficient: float, exponent: float) -> float:
 ## Per-evaluation factors for state s with the ground `ground_up` metres above the NED datum under the CG:
 ## [σ_strip_1 … σ_strip_n (envelope.station_ys order), σ_mean, σ_tail]. Strip heights are the aero reference
 ## point's height at each station (the strips' force application point), so bank lowers one wing's strips.
+## FWU-24: a tailless wing's strips act at their own swept stations (surfaces.tailless.station_x), so their heights
+## use that x and pitch raises or lowers the outboard strips; σ_tail is exactly 1 (no tail, no downwash constants).
 ## σ_tail uses the strips' mean height ratio (the wing wake's height), as the research table is parametrised.
 ## Returns an EMPTY array when the module is absent, ground_up is NAN or every strip is above the fade height:
 ## callers then take their unchanged legacy path.
@@ -63,13 +65,15 @@ static func factors(s: PackedFloat64Array, model: Dictionary, ground_up: float) 
 	var d2 := 1.0 - 2.0 * (qx * qx + qy * qy)
 	var c_i: float = ge.induced_coefficient
 	var e_i: float = ge.induced_exponent
+	var station_x: PackedFloat64Array = model.get("surfaces", {}).get("tailless", {}).get("station_x", PackedFloat64Array())
 	var out := PackedFloat64Array()
 	out.resize(n + 2)
 	var sum := 0.0
 	var x_sum := 0.0
 	var active := false
 	for i in n:
-		var height := -(s[RB.POS + 2] + d0 * ax + d1 * (ay + ys[i]) + d2 * az) - ground_up
+		var ax_i: float = ax if station_x.is_empty() else -(station_x[i] - cg[0])
+		var height := -(s[RB.POS + 2] + d0 * ax_i + d1 * (ay + ys[i]) + d2 * az) - ground_up
 		var x := maxf(height, 0.0) / b
 		var f := law(x, c_i, e_i)
 		out[i] = f
@@ -80,7 +84,7 @@ static func factors(s: PackedFloat64Array, model: Dictionary, ground_up: float) 
 	if not active:
 		return PackedFloat64Array()
 	out[n] = sum / n
-	out[n + 1] = law(x_sum / n, ge.downwash_coefficient, ge.downwash_exponent)
+	out[n + 1] = law(x_sum / n, ge.downwash_coefficient, ge.downwash_exponent) if ge.has("downwash_coefficient") else 1.0
 	return out
 
 
@@ -95,4 +99,8 @@ static func reach(model: Dictionary) -> float:
 	var ax: float = arp[0] - cg[0]
 	var ay: float = absf(arp[1] - cg[1]) + 0.5 * b
 	var az: float = arp[2] - cg[2]
+	# FWU-24: swept tailless strips may sit farther fore or aft than the reference point.
+	for x: float in model.get("surfaces", {}).get("tailless", {}).get("station_x", PackedFloat64Array()):
+		if absf(x - cg[0]) > absf(ax):
+			ax = x - cg[0]
 	return FADE_SPAN_RATIO * b + sqrt(ax * ax + ay * ay + az * az)

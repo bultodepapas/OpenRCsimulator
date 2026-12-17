@@ -35,7 +35,10 @@ func _initialize() -> void:
 			_check(reused.to_byte_array() == separate.to_byte_array(), name + " propeller stage " + str(sample))
 			var d := {aileron_left = .01, aileron_right = -.01, elevator = .03, rudder = -.02}
 			var reference: PackedFloat64Array = Dynamics.loads_from_air(body, model, d, rpm, rho, air)
-			var combined: PackedFloat64Array = Dynamics.loads_from_air(body, model, d, rpm, rho, air, NAN, PackedFloat64Array(), NAN, reused)
+			# EX-14c contract (dynamics.gd): a washed installation passes the same stage's thrust and torque with its loads, as
+			# physics/glow/flight.gd does; the Stik variants carry the wake since FWU-stik-family-promotion.md.
+			var combined: PackedFloat64Array = Dynamics.loads_from_air(body, model, d, rpm, rho, air, NAN, PackedFloat64Array(), NAN, reused,
+				PackedFloat64Array([point.thrust_n, point.torque_nm]))
 			_check(combined.to_byte_array() == reference.to_byte_array(), name + " total stage " + str(sample))
 	_test_evaluator_identity()
 	print("Glow stage reuse: %d comparisons, %d failed (2000 byte-exact load checks)" % [checks, failures])

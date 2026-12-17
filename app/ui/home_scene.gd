@@ -2,6 +2,7 @@
 # The shell supplies presentation time and visible controls. The world clock stays fixed.
 extends Node3D
 
+const UiTheme := preload("res://ui/ui_theme.gd")
 const Spec := preload("res://spec.gd")
 const Frames := preload("res://render/frames.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
@@ -293,6 +294,9 @@ func update_showcase(delta: float, travel: bool, area: Rect2) -> void:
 	if area.has_area() and area != _showcase_area:
 		_showcase_area = area
 		_render_budget.view_changed()
+	var motion: RefCounted = airplane.get("paint_motion")
+	if motion != null and not UiTheme.reduced_motion:
+		motion.preview(delta)
 	showcase.advance(delta, travel and not preview_pending and not presentation_pending and not _render_budget.hold_camera)
 	_render_budget.camera_moving = showcase.moving
 	if showcase.pose(camera, get_viewport().get_visible_rect().size, _showcase_area) and is_instance_valid(_navigation_kit):

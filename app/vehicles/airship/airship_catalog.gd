@@ -9,12 +9,15 @@ const DATA_PATH := "res://data/airships/rc-blimp-5m.json"
 const VEHICLE := "airship"
 const DISPLAY_NAME := "RC blimp (experimental)"
 const DEFAULT_SKIN := "tiburon-blanco"
-const SKIN_IDS := ["tiburon-blanco", "historico", "cromo-carbono-azul", "open_horizon"]
+const SKIN_IDS := ["tiburon-blanco", "historico", "cromo-carbono-azul", "open_horizon", "lucid_leviathan", "tidal_bloom", "lotus_leap"]
 const SKINS := {
 	"tiburon-blanco": {"name": "Tiburón Blanco", "model": "res://assets/airships/rc-blimp-5m/tiburon-blanco.glb"},
 	"historico": {"name": "Histórico", "model": "res://assets/airships/rc-blimp-5m/historico.glb"},
 	"cromo-carbono-azul": {"name": "Cromo Carbono Azul", "model": "res://assets/airships/rc-blimp-5m/cromo-carbono-azul.glb"},
 	"open_horizon": {"name": "Open Horizon · OpenAI", "model": "res://assets/airships/rc-blimp-5m/historico.glb", "paint": "open_horizon"},
+	"lucid_leviathan": {"name": "Lucid Leviathan", "model": "res://assets/airships/rc-blimp-5m/historico.glb", "paint": "lucid_leviathan"},
+	"tidal_bloom": {"name": "Tidal Bloom", "model": "res://assets/airships/rc-blimp-5m/historico.glb", "paint": "tidal_bloom", "motion_ticks": 1440},
+	"lotus_leap": {"name": "Lotus Leap", "model": "res://assets/airships/rc-blimp-5m/historico.glb", "paint": "lotus_leap", "motion_ticks": 1440},
 }
 
 

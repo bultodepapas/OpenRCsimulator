@@ -1453,10 +1453,10 @@
         "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"
       },
       "Clp": {
-        "value": -0.561203,
+        "value": -0.41605,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: strip theory with taper + stab + fin about the CG, transferred to the ARP (FWU-39)"
+        "source": "research/p51/p51-05/derive_physics.py: FWU-38: kappa-Weissinger wing (5 deg dihedral) and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin about the CG, transferred to the ARP (FWU-39)"
       },
       "Clr": {
         "value": 0.134975,
@@ -1551,10 +1551,10 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.27786,
+        "value": 0.307823,
         "unit": "1",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"
+        "source": "research/p51/p51-05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"
       },
       "wing_station_incidence": {
         "value": [

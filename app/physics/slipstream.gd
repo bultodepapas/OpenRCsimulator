@@ -402,7 +402,10 @@ static func wake(v_air: PackedFloat64Array, thrust: float, torque: float, prop: 
 	var k_w: float = lerpf(ss.wash_factor[0], ss.wash_factor[1], clampf(m / 0.75, 0.0, 1.0))
 	# k_w/2 is an estimated swirl attenuation, not a consequence of the axial decay law. The current radius
 	# is still the ideal contracted radius; no expanded mass-flow or missing reaction is tracked (E0b6).
-	var swirl: float = ss.swirl_factor * 0.5 * k_w * torque / (rho * area * maxf(u + w, SWIRL_SPEED_FLOOR))
+	# Zero density: torque and mass flow vanish together (0/0). Every wake load carries ½ρ, so its exact limit is zero
+	# for any finite swirl; zero mass flow takes zero swirl, as vs above already takes zero speed (FWU Case 3).
+	var swirl_flow: float = rho * area * maxf(u + w, SWIRL_SPEED_FLOOR)
+	var swirl: float = 0.0 if swirl_flow == 0.0 else ss.swirl_factor * 0.5 * k_w * torque / swirl_flow
 	return { u = u, w = w, vs = u + 2.0 * w, dv = k_w * w, rs = R * sqrt(ratio), swirl = swirl, core = 0.3 * R }
 
 
@@ -577,7 +580,9 @@ static func sidewash(v: PackedFloat64Array, rpm: float, prop: Dictionary, w: Dic
 	var along: float = v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2]
 	var out := PackedFloat64Array([0.0, 0.0, 0.0])
 	for c in 3:
-		out[c] = gain * (0.5 * g * normal[c] / mass_flow + (h - 1.0) * (v[c] - ax[c] * along))
+		# Zero density: N and ṁ vanish together (0/0); the jet term is zero there, as in wake(). Positive ṁ is unchanged.
+		var jet: float = 0.0 if mass_flow == 0.0 else 0.5 * g * normal[c] / mass_flow
+		out[c] = gain * (jet + (h - 1.0) * (v[c] - ax[c] * along))
 	return out
 
 

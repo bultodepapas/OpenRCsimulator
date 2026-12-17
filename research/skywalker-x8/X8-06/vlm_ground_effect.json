@@ -1,0 +1,691 @@
+{
+  "generator": "research/skywalker-x8/X8-06/fit_ground_effect.py",
+  "geometry": "research/skywalker-x8/X8-06/derive_physics.py LE_S/LE_X/TE_S/TE_X/PLAN (r4 delivery source/scripts/x8_skywalker_blender.py (author's parametric master from the Skywalker three-view))",
+  "method": "P51-20 image-method Weissinger VLM, 80 cosine-spaced panels on the author's planform to s 1000 mm (path_A dihedral, washout -2.5 deg joint to tip, root at alpha 4.0 deg), ground plane parallel to the free stream, Trefftz drag on trailing legs moved to one station (FWU-31), x = aero-reference-point height / B_REF 2.10 m (runtime reference.b); no winglets, centre-body thickness, propeller or elevon deflection",
+  "wing": {
+    "span": 2.0,
+    "reference_span": 2.1,
+    "lattice_area": 0.7050331136423997,
+    "polyline_area": 0.7051379,
+    "reference_area": 0.75,
+    "aero_reference_point": [
+      0.12541899999999997,
+      0.0,
+      0.007
+    ],
+    "centreline_chord": 0.796,
+    "mean_chord": 0.35251655682119987,
+    "mean_aerodynamic_chord": 0.4367214837867359,
+    "trapezoid_root_chord": 0.5442857142857143,
+    "washout_deg": -2.5,
+    "dihedral_deg": 1.5
+  },
+  "free_air": {
+    "CL": 0.2294476521296659,
+    "CLa_per_rad": 3.2865955215539375,
+    "CL_root_at_zero_angle": -0.05096971606230265,
+    "CLa_slope_per_rad": 4.016682924891463,
+    "e_trefftz": 0.9396840593975733,
+    "oracle_CLa_per_rad": 4.3993,
+    "numpy_lattice_CL": 0.22944765212966586,
+    "spanwise_doubled_CL": 0.22864479678653327,
+    "chordwise_4_CL": 0.22938300414127882,
+    "spanwise_doubled_e": 0.9321267150298984,
+    "chordwise_4_e": 0.937657724064513
+  },
+  "rows": [
+    {
+      "x": 0.01,
+      "cl_ratio_same_alpha": 9.410778807353179,
+      "cdi_ratio_same_cl": 0.12763369628806093
+    },
+    {
+      "x": 0.015,
+      "cl_ratio_same_alpha": 6.0414371117671,
+      "cdi_ratio_same_cl": 0.17114257839680017
+    },
+    {
+      "x": 0.02,
+      "cl_ratio_same_alpha": 4.394278013842831,
+      "cdi_ratio_same_cl": 0.2104038470992966
+    },
+    {
+      "x": 0.025,
+      "cl_ratio_same_alpha": 3.4616197400517947,
+      "cdi_ratio_same_cl": 0.2454030102080878
+    },
+    {
+      "x": 0.03,
+      "cl_ratio_same_alpha": 2.880689300494986,
+      "cdi_ratio_same_cl": 0.2765296004549614
+    },
+    {
+      "x": 0.04,
+      "cl_ratio_same_alpha": 2.22136940098199,
+      "cdi_ratio_same_cl": 0.3295881719115071
+    },
+    {
+      "x": 0.05,
+      "cl_ratio_same_alpha": 1.872435919798575,
+      "cdi_ratio_same_cl": 0.3740404785042674
+    },
+    {
+      "x": 0.06,
+      "cl_ratio_same_alpha": 1.6635164012477912,
+      "cdi_ratio_same_cl": 0.4128717487598546
+    },
+    {
+      "x": 0.08,
+      "cl_ratio_same_alpha": 1.4326440191898961,
+      "cdi_ratio_same_cl": 0.4796009080352804
+    },
+    {
+      "x": 0.1,
+      "cl_ratio_same_alpha": 1.3116520562172462,
+      "cdi_ratio_same_cl": 0.5361005702666773
+    },
+    {
+      "x": 0.12,
+      "cl_ratio_same_alpha": 1.2386888359478878,
+      "cdi_ratio_same_cl": 0.5848023674083778
+    },
+    {
+      "x": 0.15,
+      "cl_ratio_same_alpha": 1.1720553599006176,
+      "cdi_ratio_same_cl": 0.646166424585686
+    },
+    {
+      "x": 0.2,
+      "cl_ratio_same_alpha": 1.1119565100008948,
+      "cdi_ratio_same_cl": 0.724693230594628
+    },
+    {
+      "x": 0.25,
+      "cl_ratio_same_alpha": 1.0792941186247924,
+      "cdi_ratio_same_cl": 0.7819071901395926
+    },
+    {
+      "x": 0.3,
+      "cl_ratio_same_alpha": 1.0591868032253717,
+      "cdi_ratio_same_cl": 0.8243520134571802
+    },
+    {
+      "x": 0.4,
+      "cl_ratio_same_alpha": 1.0364682824971172,
+      "cdi_ratio_same_cl": 0.8809273524067303
+    },
+    {
+      "x": 0.5,
+      "cl_ratio_same_alpha": 1.024561242449977,
+      "cdi_ratio_same_cl": 0.9151208010517746
+    },
+    {
+      "x": 0.75,
+      "cl_ratio_same_alpha": 1.0115303061214975,
+      "cdi_ratio_same_cl": 0.957107588395068
+    },
+    {
+      "x": 0.9,
+      "cl_ratio_same_alpha": 1.0081074292269565,
+      "cdi_ratio_same_cl": 0.9691164874312542
+    },
+    {
+      "x": 1.0,
+      "cl_ratio_same_alpha": 1.006598146140743,
+      "cdi_ratio_same_cl": 0.9745708432214099
+    },
+    {
+      "x": 1.5,
+      "cl_ratio_same_alpha": 1.002953157446451,
+      "cdi_ratio_same_cl": 0.988223477675377
+    }
+  ],
+  "fit_induced": {
+    "coefficient": 17.344141529836786,
+    "exponent": 1.170654296875,
+    "rms": 0.009153157856280623,
+    "range": "x 0.06-1.5 (h/c_mean >= 0.3), faded runtime law"
+  },
+  "fit_vs_lattice": [
+    {
+      "x": 0.02,
+      "law": 0.15130524701615755,
+      "lattice_cdi_ratio_same_cl": 0.2104038470992966,
+      "pitched_cdi_ratio_same_cl": 0.11827774588190805
+    },
+    {
+      "x": 0.03,
+      "law": 0.22292350356088275,
+      "lattice_cdi_ratio_same_cl": 0.2765296004549614,
+      "pitched_cdi_ratio_same_cl": 0.19849396904140107
+    },
+    {
+      "x": 0.04,
+      "law": 0.286836222552159,
+      "lattice_cdi_ratio_same_cl": 0.3295881719115071,
+      "pitched_cdi_ratio_same_cl": 0.2634795044252693
+    },
+    {
+      "x": 0.05,
+      "law": 0.34336642284443064,
+      "lattice_cdi_ratio_same_cl": 0.3740404785042674,
+      "pitched_cdi_ratio_same_cl": 0.3170528339268019
+    },
+    {
+      "x": 0.06,
+      "law": 0.39328470049549213,
+      "lattice_cdi_ratio_same_cl": 0.4128717487598546,
+      "pitched_cdi_ratio_same_cl": 0.3628353808040381
+    },
+    {
+      "x": 0.1,
+      "law": 0.5426890902221623,
+      "lattice_cdi_ratio_same_cl": 0.5361005702666773,
+      "pitched_cdi_ratio_same_cl": 0.5028928520126444
+    },
+    {
+      "x": 0.2,
+      "law": 0.7326532586763471,
+      "lattice_cdi_ratio_same_cl": 0.724693230594628,
+      "pitched_cdi_ratio_same_cl": 0.7092039678639909
+    },
+    {
+      "x": 0.5,
+      "law": 0.9030686218165502,
+      "lattice_cdi_ratio_same_cl": 0.9151208010517746,
+      "pitched_cdi_ratio_same_cl": 0.9121842330252955
+    },
+    {
+      "x": 0.9,
+      "law": 0.9648074232714697,
+      "lattice_cdi_ratio_same_cl": 0.9691164874312542,
+      "pitched_cdi_ratio_same_cl": 0.968457677119926
+    },
+    {
+      "x": 1.0,
+      "law": 0.9727433415629317,
+      "lattice_cdi_ratio_same_cl": 0.9745708432214099,
+      "pitched_cdi_ratio_same_cl": 0.9740798732581234
+    }
+  ],
+  "validity": {
+    "lowest_supported_x": 0.06,
+    "rule": "one chordwise panel: rows with h below 0.3 mean chords (x < 0.0504) are extrapolation evidence, not fit input",
+    "x_at_h_over_c_0.3": {
+      "mean_chord": 0.05035950811731427,
+      "mean_aerodynamic_chord": 0.06238878339810512,
+      "trapezoid_root_chord": 0.07775510204081633,
+      "centreline_chord": 0.11371428571428571
+    },
+    "below_supported_range": "below x 0.06 the law extrapolates. The drawn hull stops the ARP at x 0.024-0.039 (0-8 deg pitch); at x 0.025 the law gives 0.188, between the planar lattice's 0.245 (weaker ground effect) and the 4 deg pitched lattice's 0.160 (stronger), so at touchdown it is neither the most conservative nor the most aggressive reading. The runtime limit sigma -> 0 at x -> 0 (full cancellation) lies below ground contact, where the lattice still gives finite ratios: it is aggressive there but unreachable in a landing (only a wing sinking through the ground in a crash reaches it)",
+    "ground_contact_x": [
+      {
+        "pitch_deg": 0.0,
+        "h_m": 0.055499997705221175,
+        "x": 0.026428570335819607
+      },
+      {
+        "pitch_deg": 2.0,
+        "h_m": 0.05105479929819324,
+        "x": 0.024311809189615827
+      },
+      {
+        "pitch_deg": 4.0,
+        "h_m": 0.05710407448655092,
+        "x": 0.027192416422167104
+      },
+      {
+        "pitch_deg": 6.0,
+        "h_m": 0.07005968743874805,
+        "x": 0.03336175592321335
+      },
+      {
+        "pitch_deg": 8.0,
+        "h_m": 0.08292994345366861,
+        "x": 0.039490449263651715
+      }
+    ],
+    "ground_contact_note": "x when the lowest vertex of the drawn r4 model (dp.drawn_parts(), propeller excluded) touches the ground at each nose-up pitch (deg): the X99's belly-landing heights",
+    "extended_fit_comparison": {
+      "coefficient": 13.858315199130221,
+      "exponent": 1.047119140625,
+      "rms": 0.01570504639742537,
+      "range": "x 0.02-1.5 incl. the extrapolation rows; not used"
+    },
+    "geometry": "the shared lattice is planar (small angle): its points lie on the chord surface, the mirror plane is parallel to the body axis and alpha enters only the boundary condition, so its lowest point is the root chord at the ARP height and no image crosses the wing for any x > 0. Pitched to alpha about the ARP over a ground parallel to the free stream, the lattice's lowest point and the physical trailing edge drop below the ARP by the depths below (the pitched lattice's legs bend at the trailing edge, so they coincide); checks[].pitched gives that lattice's ratios where it clears the ground",
+    "pitched_lattice_drop_m": 0.025879651759070487,
+    "pitched_trailing_edge_drop_m": 0.025879651759070487,
+    "x_pitched_lattice_touches": 0.01232364369479547,
+    "x_pitched_trailing_edge_touches": 0.01232364369479547,
+    "rows_monotonic_and_bounded": true,
+    "excluded_from_fit": [
+      0.01,
+      0.015,
+      0.02,
+      0.025,
+      0.03,
+      0.04,
+      0.05
+    ],
+    "max_cdi_change_chordwise_in_fit": 0.006246993510014565,
+    "max_cdi_change_spanwise_in_fit": 0.0033482400465112416,
+    "checks": [
+      {
+        "x": 0.01,
+        "h_m": 0.021,
+        "h_over_mean_chord": 0.05957167002130746,
+        "h_over_centreline_chord": 0.026381909547738693,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 9.237661368596562,
+          "cdi_ratio_same_cl": 0.13306708772666187
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 4.718875816851427,
+          "cdi_ratio_same_cl": 0.14524633479075
+        },
+        "pitched_lattice_clearance_m": -0.004879651759070486,
+        "pitched_trailing_edge_clearance_m": -0.004879651759070486
+      },
+      {
+        "x": 0.015,
+        "h_m": 0.0315,
+        "h_over_mean_chord": 0.08935750503196119,
+        "h_over_centreline_chord": 0.03957286432160804,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 5.9756497548591625,
+          "cdi_ratio_same_cl": 0.17621501510245047
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 3.3461658746631295,
+          "cdi_ratio_same_cl": 0.18037567862448517
+        },
+        "pitched_lattice_clearance_m": 0.005620348240929513,
+        "pitched_trailing_edge_clearance_m": 0.005620348240929513,
+        "pitched": {
+          "cl_ratio_same_alpha": 8.12334719533052,
+          "cdi_ratio_same_cl": 0.07024541343325187
+        }
+      },
+      {
+        "x": 0.02,
+        "h_m": 0.042,
+        "h_over_mean_chord": 0.11914334004261493,
+        "h_over_centreline_chord": 0.052763819095477386,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 4.361315975908099,
+          "cdi_ratio_same_cl": 0.21519294988826074
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 2.7139765273815306,
+          "cdi_ratio_same_cl": 0.21215459514015292
+        },
+        "pitched_lattice_clearance_m": 0.016120348240929516,
+        "pitched_trailing_edge_clearance_m": 0.016120348240929516,
+        "pitched": {
+          "cl_ratio_same_alpha": 5.317687558425769,
+          "cdi_ratio_same_cl": 0.11827774588190805
+        }
+      },
+      {
+        "x": 0.025,
+        "h_m": 0.052500000000000005,
+        "h_over_mean_chord": 0.14892917505326866,
+        "h_over_centreline_chord": 0.06595477386934674,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 3.442273379151364,
+          "cdi_ratio_same_cl": 0.24992401974953904
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 2.3490302171529227,
+          "cdi_ratio_same_cl": 0.24187780788399782
+        },
+        "pitched_lattice_clearance_m": 0.026620348240929518,
+        "pitched_trailing_edge_clearance_m": 0.026620348240929518,
+        "pitched": {
+          "cl_ratio_same_alpha": 3.93106179065854,
+          "cdi_ratio_same_cl": 0.1604660540740568
+        }
+      },
+      {
+        "x": 0.03,
+        "h_m": 0.063,
+        "h_over_mean_chord": 0.17871501006392237,
+        "h_over_centreline_chord": 0.07914572864321608,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 2.8680567088841595,
+          "cdi_ratio_same_cl": 0.28080907848057174
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 2.109633260870283,
+          "cdi_ratio_same_cl": 0.26979804497093435
+        },
+        "pitched_lattice_clearance_m": 0.03712034824092951,
+        "pitched_trailing_edge_clearance_m": 0.03712034824092951,
+        "pitched": {
+          "cl_ratio_same_alpha": 3.140682882898007,
+          "cdi_ratio_same_cl": 0.19849396904140107
+        }
+      },
+      {
+        "x": 0.04,
+        "h_m": 0.084,
+        "h_over_mean_chord": 0.23828668008522985,
+        "h_over_centreline_chord": 0.10552763819095477,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 2.2147642249322606,
+          "cdi_ratio_same_cl": 0.3334728706859553
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.8122574659810151,
+          "cdi_ratio_same_cl": 0.3207466534838616
+        },
+        "pitched_lattice_clearance_m": 0.058120348240929515,
+        "pitched_trailing_edge_clearance_m": 0.058120348240929515,
+        "pitched": {
+          "cl_ratio_same_alpha": 2.3136248511364146,
+          "cdi_ratio_same_cl": 0.2634795044252693
+        }
+      },
+      {
+        "x": 0.05,
+        "h_m": 0.10500000000000001,
+        "h_over_mean_chord": 0.29785835010653733,
+        "h_over_centreline_chord": 0.13190954773869348,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.868362451382066,
+          "cdi_ratio_same_cl": 0.377625694309011
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.6338103970409164,
+          "cdi_ratio_same_cl": 0.36603560382018346
+        },
+        "pitched_lattice_clearance_m": 0.07912034824092952,
+        "pitched_trailing_edge_clearance_m": 0.07912034824092952,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.9076230133310452,
+          "cdi_ratio_same_cl": 0.3170528339268019
+        }
+      },
+      {
+        "x": 0.06,
+        "h_m": 0.126,
+        "h_over_mean_chord": 0.35743002012784475,
+        "h_over_centreline_chord": 0.15829145728643215,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.6607455159535582,
+          "cdi_ratio_same_cl": 0.41621998880636585
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.5147280227183364,
+          "cdi_ratio_same_cl": 0.40662475524984004
+        },
+        "pitched_lattice_clearance_m": 0.10012034824092951,
+        "pitched_trailing_edge_clearance_m": 0.10012034824092951,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.6758357274167788,
+          "cdi_ratio_same_cl": 0.3628353808040381
+        }
+      },
+      {
+        "x": 0.08,
+        "h_m": 0.168,
+        "h_over_mean_chord": 0.4765733601704597,
+        "h_over_centreline_chord": 0.21105527638190955,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.4311138980072988,
+          "cdi_ratio_same_cl": 0.48257960958366314
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.3662835390759045,
+          "cdi_ratio_same_cl": 0.4766572149996134
+        },
+        "pitched_lattice_clearance_m": 0.14212034824092953,
+        "pitched_trailing_edge_clearance_m": 0.14212034824092953,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.4302813040519649,
+          "cdi_ratio_same_cl": 0.4394774549222545
+        }
+      },
+      {
+        "x": 0.1,
+        "h_m": 0.21000000000000002,
+        "h_over_mean_chord": 0.5957167002130747,
+        "h_over_centreline_chord": 0.26381909547738697,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.310671571447571,
+          "cdi_ratio_same_cl": 0.5387854200356812
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.278148344591426,
+          "cdi_ratio_same_cl": 0.5352293736198319
+        },
+        "pitched_lattice_clearance_m": 0.18412034824092954,
+        "pitched_trailing_edge_clearance_m": 0.18412034824092954,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.30627537688907,
+          "cdi_ratio_same_cl": 0.5028928520126444
+        }
+      },
+      {
+        "x": 0.12,
+        "h_m": 0.252,
+        "h_over_mean_chord": 0.7148600402556895,
+        "h_over_centreline_chord": 0.3165829145728643,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.2379964776993206,
+          "cdi_ratio_same_cl": 0.5872384852472499
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.220285659504828,
+          "cdi_ratio_same_cl": 0.5850441657308743
+        },
+        "pitched_lattice_clearance_m": 0.22612034824092953,
+        "pitched_trailing_edge_clearance_m": 0.22612034824092953,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.2330630435569432,
+          "cdi_ratio_same_cl": 0.5568142390929443
+        }
+      },
+      {
+        "x": 0.15,
+        "h_m": 0.315,
+        "h_over_mean_chord": 0.8935750503196119,
+        "h_over_centreline_chord": 0.39572864321608037,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.1715917124695638,
+          "cdi_ratio_same_cl": 0.6482883287644048
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.1636734959548716,
+          "cdi_ratio_same_cl": 0.6471031368705458
+        },
+        "pitched_lattice_clearance_m": 0.2891203482409295,
+        "pitched_trailing_edge_clearance_m": 0.2891203482409295,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.1671674837623405,
+          "cdi_ratio_same_cl": 0.6240467155776717
+        }
+      },
+      {
+        "x": 0.2,
+        "h_m": 0.42000000000000004,
+        "h_over_mean_chord": 1.1914334004261493,
+        "h_over_centreline_chord": 0.5276381909547739,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.1116684882678018,
+          "cdi_ratio_same_cl": 0.7264033160952632
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.1091744256284106,
+          "cdi_ratio_same_cl": 0.7257794337585081
+        },
+        "pitched_lattice_clearance_m": 0.39412034824092956,
+        "pitched_trailing_edge_clearance_m": 0.39412034824092956,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.1083939975936448,
+          "cdi_ratio_same_cl": 0.7092039678639909
+        }
+      },
+      {
+        "x": 0.25,
+        "h_m": 0.525,
+        "h_over_mean_chord": 1.4892917505326866,
+        "h_over_centreline_chord": 0.6595477386934673,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.0790904225536133,
+          "cdi_ratio_same_cl": 0.7833048537540607
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.078189859342015,
+          "cdi_ratio_same_cl": 0.7828221164673914
+        },
+        "pitched_lattice_clearance_m": 0.49912034824092955,
+        "pitched_trailing_edge_clearance_m": 0.49912034824092955,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.076633956328055,
+          "cdi_ratio_same_cl": 0.7707254765918279
+        }
+      },
+      {
+        "x": 0.3,
+        "h_m": 0.63,
+        "h_over_mean_chord": 1.7871501006392239,
+        "h_over_centreline_chord": 0.7914572864321607,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.059032391753865,
+          "cdi_ratio_same_cl": 0.8255081623844536
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.058690104124393,
+          "cdi_ratio_same_cl": 0.8250728116512855
+        },
+        "pitched_lattice_clearance_m": 0.6041203482409295,
+        "pitched_trailing_edge_clearance_m": 0.6041203482409295,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.0571190428370516,
+          "cdi_ratio_same_cl": 0.8160906060246925
+        }
+      },
+      {
+        "x": 0.4,
+        "h_m": 0.8400000000000001,
+        "h_over_mean_chord": 2.3828668008522986,
+        "h_over_centreline_chord": 1.0552763819095479,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.0363690595871842,
+          "cdi_ratio_same_cl": 0.8817442052585226
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.0363387281637007,
+          "cdi_ratio_same_cl": 0.8813686508898513
+        },
+        "pitched_lattice_clearance_m": 0.8141203482409296,
+        "pitched_trailing_edge_clearance_m": 0.8141203482409296,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.0350945551169928,
+          "cdi_ratio_same_cl": 0.8761550563421663
+        }
+      },
+      {
+        "x": 0.5,
+        "h_m": 1.05,
+        "h_over_mean_chord": 2.978583501065373,
+        "h_over_centreline_chord": 1.3190954773869346,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.024491835656982,
+          "cdi_ratio_same_cl": 0.9157201595937475
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.0245190538487512,
+          "cdi_ratio_same_cl": 0.9154046064538711
+        },
+        "pitched_lattice_clearance_m": 1.0241203482409296,
+        "pitched_trailing_edge_clearance_m": 1.0241203482409296,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.0235691006351912,
+          "cdi_ratio_same_cl": 0.9121842330252955
+        }
+      },
+      {
+        "x": 0.75,
+        "h_m": 1.5750000000000002,
+        "h_over_mean_chord": 4.46787525159806,
+        "h_over_centreline_chord": 1.9786432160804022,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.011495619318706,
+          "cdi_ratio_same_cl": 0.9574231047556845
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.0115260821270573,
+          "cdi_ratio_same_cl": 0.9572267546072392
+        },
+        "pitched_lattice_clearance_m": 1.5491203482409297,
+        "pitched_trailing_edge_clearance_m": 1.5491203482409297,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.0109967021201105,
+          "cdi_ratio_same_cl": 0.9560296600839746
+        }
+      },
+      {
+        "x": 0.9,
+        "h_m": 1.8900000000000001,
+        "h_over_mean_chord": 5.361450301917672,
+        "h_over_centreline_chord": 2.3743718592964824,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.0080824835015327,
+          "cdi_ratio_same_cl": 0.9693466794795962
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.008106202207905,
+          "cdi_ratio_same_cl": 0.9691962629209132
+        },
+        "pitched_lattice_clearance_m": 1.8641203482409296,
+        "pitched_trailing_edge_clearance_m": 1.8641203482409296,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.0077099953076367,
+          "cdi_ratio_same_cl": 0.968457677119926
+        }
+      },
+      {
+        "x": 1.0,
+        "h_m": 2.1,
+        "h_over_mean_chord": 5.957167002130746,
+        "h_over_centreline_chord": 2.638190954773869,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.0065776136423406,
+          "cdi_ratio_same_cl": 0.9747615763939078
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.0065976129394338,
+          "cdi_ratio_same_cl": 0.9746340635792734
+        },
+        "pitched_lattice_clearance_m": 2.0741203482409296,
+        "pitched_trailing_edge_clearance_m": 2.0741203482409296,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.0062645075910897,
+          "cdi_ratio_same_cl": 0.9740798732581234
+        }
+      },
+      {
+        "x": 1.5,
+        "h_m": 3.1500000000000004,
+        "h_over_mean_chord": 8.93575050319612,
+        "h_over_centreline_chord": 3.9572864321608043,
+        "spanwise_doubled": {
+          "cl_ratio_same_alpha": 1.002943659050858,
+          "cdi_ratio_same_cl": 0.988313316596576
+        },
+        "chordwise_4": {
+          "cl_ratio_same_alpha": 1.0029531737056085,
+          "cdi_ratio_same_cl": 0.98824940257073
+        },
+        "pitched_lattice_clearance_m": 3.12412034824093,
+        "pitched_trailing_edge_clearance_m": 3.12412034824093,
+        "pitched": {
+          "cl_ratio_same_alpha": 1.00278795771648,
+          "cdi_ratio_same_cl": 0.9880732005723962
+        }
+      }
+    ]
+  }
+}

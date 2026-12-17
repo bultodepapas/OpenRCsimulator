@@ -371,8 +371,14 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 			const auto tq = m.glow.ready ? std::array<R, 3>{glow_trial.blade.thrust_n, glow_trial.blade.torque_nm, 0.0} :
 				shared_hub ? local_tq : prop_thrust_torque(air.v, rpm, m.prop, rho);
 			const WakePointSampler sampler = spatial_wake_sampler(point_context);
+			// Dynamics._wake_downwash: without a held lag, on the ground, the wake takes the tail's ground-aware source.
+			R wake_downwash = downwash_cl;
+			if (is_nan(downwash_cl) && !is_nan(ground_up) && m.aero.horizontal.present && m.aero.horizontal.free) {
+				ge_factors(s, m.aero, ground_up, scratch.ge);
+				wake_downwash = wing_lift_coefficient_with(s, air, ctx.deflections, m.aero, scratch.ge, true);
+			}
 			const auto wash = wake_loads(s, air, ctx.deflections, m.aero, m.prop, m.wake, rpm, rho,
-				tq[0], tq[1], downwash_cl, expected > 0 ? values : nullptr,
+				tq[0], tq[1], wake_downwash, expected > 0 ? values : nullptr,
 				m.spatial_weather ? spatial_flow.wake_source_delta.data() : nullptr, m.spatial_weather ? &sampler : nullptr);
 			for (int i = 0; i < 6; ++i) total[i] += wash[i];
 		}

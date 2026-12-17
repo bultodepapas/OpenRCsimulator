@@ -3,6 +3,7 @@
 Discrete Prandtl lifting line and Weissinger (one chordwise panel) for equal-span strips; prints the known answers
 that app/tests/test_strip_induced.gd checks the GDScript map against, a refinement table for the AR 5 rectangular
 Ugly Stik wing, and the Stik calibration (section slope a0 so the 3-per-side wing carries CLa minus the tail share).
+FWU-38 step 2 appends the antisymmetric section slope a0_A and the blended map for the Stik and one tapered wing.
 Written independently of app/physics/aircraft_data.gd; it matches the knowledge base VLM
 (docs/research/roadmap-investigations/02-aerodynamics-rc-scale.md, T2).
 """
@@ -129,3 +130,75 @@ for AR_e in [5, 10, 20, 50]:
     st = strips(b_e, ce2, 200); S_num = sum(s['c'] * s['w'] for s in st)
     CLw, _ = responses_w(st, 2 * math.pi, S_num, b_e)
     print("  %3d  %.4f  %.4f  %.4f" % (AR_e, CLw, 2 * math.pi / (1 + 2 / AR_e), 2 * math.pi * AR_e / (2 + math.sqrt(AR_e ** 2 + 4))))
+
+# --- FWU-38 step 2 (appended; every table above is unchanged) ---------------------------------------------------------
+# Antisymmetric section slope a0_A: the 3-per-side map's roll damping must equal the same Weissinger map converged at 48
+# equal-area strips per side, whose own a0 is refitted to the same lift target. Stored map E' = E(a0)·P_S + (a0_A/a0)·
+# E(a0_A)·P_A with the mirror projectors P_S = (I + J)/2, P_A = (I - J)/2. Full 2n systems, bisection, explicit
+# projector products: independent of AircraftData's half-system Newton solve and its element-wise blend.
+def strips_equal_area(b, root, tip, n_side):
+    """2*n_side equal-area strips (left tip -> right tip) of a straight-tapered wing; c = chord at the area centroid."""
+    h = b / 2; s = (tip - root) / h
+    A = lambda y: root * y + s * y * y / 2          # area from the root
+    Q = lambda y: root * y * y / 2 + s * y ** 3 / 3  # first moment from the root
+    half = A(h); right = [0.0]
+    for k in range(1, n_side + 1):
+        T = half * k / n_side
+        right.append(h if k == n_side else (T / root if s == 0 else (math.sqrt(root * root + 2 * s * T) - root) / s))
+    out = []
+    for k in range(n_side):
+        a, e = right[k], right[k + 1]
+        yc = (Q(e) - Q(a)) / (A(e) - A(a))
+        out.append(dict(a=a, b=e, y=yc, c=root + s * yc, w=e - a, area=A(e) - A(a)))
+    left = [dict(a=-r['b'], b=-r['a'], y=-r['y'], c=r['c'], w=r['w'], area=r['area']) for r in reversed(out)]
+    return left + out
+
+def inverse(A):
+    n = len(A); cols = [solve(A, [1.0 if i == j else 0.0 for i in range(n)]) for j in range(n)]
+    return [[cols[j][i] for j in range(n)] for i in range(n)]
+
+def matmul(A, B):
+    return [[sum(A[i][k] * B[k][j] for k in range(len(B))) for j in range(len(B[0]))] for i in range(len(A))]
+
+def lift_and_roll(st, a0, S, b):
+    n = len(st); K = K_weissinger(st)
+    A = [[(1.0 if i == j else 0.0) + a0 * K[i][j] for j in range(n)] for i in range(n)]
+    cl = [a0 * x for x in solve(A, [1.0] * n)]
+    cl2 = [a0 * x for x in solve(A, [2 * s['y'] / b for s in st])]
+    CLa = sum(s['area'] * c for s, c in zip(st, cl)) / S
+    Clp = -sum(s['area'] * c * s['y'] for s, c in zip(st, cl2)) / (S * b)
+    return CLa, Clp
+
+def bisect(f, target, lo=0.1, hi=50.0, iterations=60):  # f increasing in a0
+    for _ in range(iterations):
+        mid = 0.5 * (lo + hi)
+        if f(mid) < target: lo = mid
+        else: hi = mid
+    return 0.5 * (lo + hi)
+
+def antisymmetric_case(label, st3, st48, S, b, target):
+    a0 = bisect(lambda a: lift_and_roll(st3, a, S, b)[0], target)
+    a48 = bisect(lambda a: lift_and_roll(st48, a, S, b)[0], target)
+    clp48 = lift_and_roll(st48, a48, S, b)[1]
+    clp3 = lift_and_roll(st3, a0, S, b)[1]
+    aA = bisect(lambda a: -lift_and_roll(st3, a, S, b)[1], -clp48)
+    n = len(st3); K = K_weissinger(st3)
+    E = lambda a: inverse([[(1.0 if i == j else 0.0) + a * K[i][j] for j in range(n)] for i in range(n)])
+    J = [[1.0 if j == n - 1 - i else 0.0 for j in range(n)] for i in range(n)]
+    PS = [[0.5 * ((i == j) + J[i][j]) for j in range(n)] for i in range(n)]
+    PA = [[0.5 * ((i == j) - J[i][j]) for j in range(n)] for i in range(n)]
+    Es, Ea = matmul(E(a0), PS), matmul(E(aA), PA)
+    Ep = [[Es[i][j] + aA / a0 * Ea[i][j] for j in range(n)] for i in range(n)]
+    roll = lambda M, ang: -sum(st3[i]['area'] * a0 * sum(M[i][k] * ang[k] for k in range(n)) * st3[i]['y'] for i in range(n)) / (S * b)
+    clp_blend = roll(Ep, [2 * s['y'] / b for s in st3])
+    right = [1.0 if s['y'] > 0 else 0.0 for s in st3]
+    factor = roll(Ep, right) / roll(E(a0), right)
+    print("%s: a0 %.6f Clp3 %.6f | 48/side a0 %.6f Clp %.6f | a0_A %.6f blended Clp3 %.6f right-only roll factor %.6f E'[:,0] %s"
+          % (label, a0, clp3, a48, clp48, aA, clp_blend, factor, [round(Ep[i][0], 6) for i in range(n)]))
+
+print("FWU-38 step 2, antisymmetric slope (3 per side fitted to 48 per side, each a0 refitted to the target):")
+st3 = strips(b, lambda y: c, 3); st48 = strips(b, lambda y: c, 48)
+for s in st3 + st48: s['area'] = s['c'] * s['w']
+antisymmetric_case("  Stik", st3, st48, S, b, target)
+antisymmetric_case("  tapered b 1.8 m, chords 0.44/0.23 m, target 4.1", strips_equal_area(1.8, 0.44, 0.23, 3),
+                   strips_equal_area(1.8, 0.44, 0.23, 48), 1.8 * (0.44 + 0.23) / 2, 1.8, 4.1)

@@ -610,13 +610,7 @@
     {
       "family": "glow_prop",
       "path": "propeller.normal_force",
-      "law": "propeller.normal_force.v1",
-      "compiler_transform_reason": "normal-force propeller coupling has no V1 virtual transform",
-      "compiler_transforms": {
-        "scale": false,
-        "weight": false,
-        "power": false
-      }
+      "law": "propeller.normal_force.v1"
     },
     {
       "family": "glow_prop",
@@ -641,13 +635,7 @@
     {
       "family": "electric_prop",
       "path": "propeller.normal_force",
-      "law": "propeller.normal_force.v1",
-      "compiler_transform_reason": "normal-force propeller coupling has no V1 virtual transform",
-      "compiler_transforms": {
-        "scale": false,
-        "weight": false,
-        "power": false
-      }
+      "law": "propeller.normal_force.v1"
     },
     {
       "family": "electric_prop",

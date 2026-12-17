@@ -157,8 +157,16 @@ static func _validate_relations(root: Dictionary, issues: PackedStringArray) -> 
 	var tailless: bool = capabilities.get("airframe_layout", "") == "tailless"
 	if (capabilities.get("controls", "") == "elevon") != tailless:
 		_issue(issues, "/capabilities/controls", "elevon controls require airframe_layout tailless, and tailless requires elevons")
-	if tailless and root.get("aero", {}) is Dictionary and root.get("aero", {}).has("ground_effect"):
-		_issue(issues, "/aero/ground_effect", "is not supported by the tailless airframe law")
+	# FWU-24: the tailless law has no horizontal tail, so its ground-effect block carries the induced pair only; every
+	# conventional wing keeps the downwash pair for its tail.
+	var aero_root: Variant = root.get("aero", {})
+	if aero_root is Dictionary and aero_root.get("ground_effect", null) is Dictionary:
+		var ground_effect: Dictionary = aero_root.ground_effect
+		for key: String in ["downwash_coefficient", "downwash_exponent"]:
+			if tailless and ground_effect.has(key):
+				_issue(issues, "/aero/ground_effect/" + key, "is not part of the tailless airframe law (no horizontal tail)")
+			elif not tailless and not ground_effect.has(key):
+				_issue(issues, "/aero/ground_effect", "missing required field '%s'" % key)
 	var fuel_consumption: Variant = propulsion.get("fuel_consumption", null)
 	var has_liquid_adapter: bool = fuel_consumption is Dictionary
 	if has_liquid_adapter:

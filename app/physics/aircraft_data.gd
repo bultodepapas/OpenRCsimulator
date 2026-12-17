@@ -32,6 +32,8 @@ const MassInventory := preload("res://physics/mass_inventory.gd")
 const Turbine := preload("res://physics/turbine.gd")
 ## The full-envelope blend may not start below this |α|: the linear model is the test oracle up to here (D9a).
 const ORACLE_ALPHA_DEG := 8.0
+## FWU-38 step 2: equal-area strips per side of the converged map that sets the three-strip map's rolling response.
+const CONVERGED_STRIPS_PER_SIDE := 48
 ## CR-01d: names a crash-hull point may carry (crash_hull_components). Same list as the contract's enum path;
 ## test_crash_hull_labels.gd keeps them equal. Left/right follow y_right in the le frame. GP-07b: `engine` names an
 ## exposed engine point (a side-mounted glow cylinder head sits off the centreline, unlike the nose).
@@ -542,7 +544,7 @@ static func _validate_legacy(raw: Dictionary, domain: Dictionary = {}, layout: D
 		errors.append("aero.surfaces.wing_separated_force_offset: supported only on conventional wings without flaps")
 	if errors.is_empty() and not envelope.is_empty() and not surfaces.is_empty():
 		if not _induced_map(envelope, surfaces, aero, area, span, chords):
-			errors.append("aero.surfaces: induced wing calibration cannot reproduce CLa with a finite positive section slope in [0.1, 50] 1/rad")
+			errors.append("aero.surfaces: induced wing calibration cannot reproduce CLa and the converged roll damping with finite positive section slopes in [0.1, 50] 1/rad")
 		elif tailless:
 			_derive_tailless(errors, envelope, surfaces, aero, chord, arp)
 	if errors.is_empty() and aero_node.has("wing_polar"):
@@ -550,8 +552,6 @@ static func _validate_legacy(raw: Dictionary, domain: Dictionary = {}, layout: D
 		if not polar.is_empty():
 			envelope.wing_polar = polar
 			warnings.append("Experimental tabulated wing polar: provenance and aircraft-specific post-stall validation must be reviewed")
-	if tailless and aero_node.has("ground_effect"):
-		errors.append("aero.ground_effect: the tailless airframe law has no ground-effect coupling yet")
 	if errors.is_empty() and aero_node.has("ground_effect"):
 		var ground_effect := _ground_effect(errors, aero_node.ground_effect, envelope, surfaces)
 		if not ground_effect.is_empty():
@@ -864,8 +864,9 @@ static func ground_support(points: Array, cg: PackedFloat64Array) -> Dictionary:
 ## Spanwise positions (m, ±) of the equal-area wing strips for the asymmetric stall (D9b), left side first.
 ## chords = [root, tip] (linear taper to the tip) or empty (rectangular). Each strip carries S / (2n) and its load
 ## acts at the strip's area centroid, so the strips' rolling moments add up to the wing's. Rectangular: ±(k + ½)/n.
-static func station_ys(span: float, chords: PackedFloat64Array) -> PackedFloat64Array:
-	var n: int = Aero.WING_STATIONS_PER_SIDE
+## per_side other than the runtime's count serves only the converged reference map (FWU-38 step 2).
+static func station_ys(span: float, chords: PackedFloat64Array, per_side: int = Aero.WING_STATIONS_PER_SIDE) -> PackedFloat64Array:
+	var n: int = per_side
 	var h := span / 2.0
 	var centres := PackedFloat64Array()
 	if chords.is_empty() or is_equal_approx(chords[0], chords[1]):
@@ -892,8 +893,8 @@ static func station_ys(span: float, chords: PackedFloat64Array) -> PackedFloat64
 
 
 ## D11d: strip edges (m, left tip … right tip, 2n + 1 values) with the same equal-area split as station_ys().
-static func station_edges(span: float, chords: PackedFloat64Array) -> PackedFloat64Array:
-	var n: int = Aero.WING_STATIONS_PER_SIDE
+static func station_edges(span: float, chords: PackedFloat64Array, per_side: int = Aero.WING_STATIONS_PER_SIDE) -> PackedFloat64Array:
+	var n: int = per_side
 	var h := span / 2.0
 	var right := PackedFloat64Array([0.0])
 	if chords.is_empty() or is_equal_approx(chords[0], chords[1]):
@@ -921,6 +922,8 @@ static func station_edges(span: float, chords: PackedFloat64Array) -> PackedFloa
 ## Consistency with the oracle, solved here: a0 makes the local wing + horizontal tail lift slope equal aero.CLa, and the
 ## per-strip offset strip_cl0 makes their CL at α 0 equal aero.CL0 (the same airplane in two models, not a fit to
 ## flight data). Clp is then a prediction. Stores envelope.strip_slope (a0), strip_cl0 (per strip), induced_map (E).
+## FWU-38 step 2: induced_map is E(a0)·P_S + (a0_A/a0)·E(a0_A)·P_A (antisymmetric_blend), a0_A fitted so the rolling
+## response equals the same map's converged at 48 strips per side (converged_roll_damping); symmetric loads keep E(a0).
 ## Returns false if the target cannot be reproduced; publish derived fields only after a finite solve.
 static func _induced_map(envelope: Dictionary, surfaces: Dictionary, aero: Dictionary, area: float, span: float,
 		chords: PackedFloat64Array) -> bool:
@@ -984,9 +987,20 @@ static func _induced_map(envelope: Dictionary, surfaces: Dictionary, aero: Dicti
 			return false
 		cl0.append(offset)
 		row_sums.append(row)
+	# FWU-38 step 2: three strips per side overstate the antisymmetric (rolling) response by 12–17 % against the same
+	# map converged at 48. The antisymmetric slope a0_A makes the three-strip roll damping equal the converged map's;
+	# the stored map keeps E(a0) on symmetric angles, so everything above (a0, offsets, row sums) is unchanged.
+	var converged := converged_roll_damping(span, area, chords, target, a0)
+	var a0_anti := antisymmetric_slope(k_map, ys, span, converged) if is_finite(converged) else NAN
+	if not is_finite(a0_anti):
+		return false
+	var blended := antisymmetric_blend(e_map, effective_angle_map(k_map, a0_anti, n), a0_anti / a0, n)
+	for value in blended:
+		if not is_finite(value):
+			return false
 	envelope.strip_slope = a0
 	envelope.strip_cl0 = cl0
-	envelope.induced_map = e_map
+	envelope.induced_map = blended
 	# M5-GE-1: the strips' zero-lift shift and map row sums; strip i's induced angle at uniform α is
 	# (α + strip_alpha_zero)·(1 − strip_row_sum[i]). Derived bookkeeping, not additional aircraft data.
 	envelope.strip_alpha_zero = alpha_s
@@ -1165,6 +1179,221 @@ static func _row_mean(e_map: PackedFloat64Array, n: int) -> float:
 	for v in e_map:
 		total += v
 	return total / float(n)
+
+
+## FWU-38 step 2: wing roll damping Clp (per p̂ = pb/2V; lift only, moment about the root) of a strip map at section
+## slope a0 over equal-area stations ys: strip angles α_k = 2·y_k/b, lift a0·(E·α), each strip carrying S/n.
+static func strip_roll_damping(e_map: PackedFloat64Array, a0: float, ys: PackedFloat64Array, span: float) -> float:
+	var n := ys.size()
+	var moment := 0.0
+	for i in n:
+		var mapped := 0.0
+		for k in n:
+			mapped += e_map[i * n + k] * 2.0 * ys[k] / span
+		moment += a0 * mapped * ys[i]
+	return -moment / (float(n) * span)
+
+
+## FWU-38 step 2: the stored map E′ = E(a0)·P_S + (a0_A/a0)·E(a0_A)·P_A over mirror-paired stations (station k pairs
+## with n − 1 − k): P_S, P_A take the mirror-symmetric and -antisymmetric parts of the strip angles. The runtime's one
+## slope a0 then lifts a symmetric angle distribution by a0·E(a0) and an antisymmetric one by a0_A·E(a0_A).
+## Row sums are E's: P_A removes uniform angles exactly.
+static func antisymmetric_blend(e_sym: PackedFloat64Array, e_anti: PackedFloat64Array, ratio: float, n: int) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	out.resize(n * n)
+	for i in n:
+		for k in n:
+			var mirror := n - 1 - k
+			out[i * n + k] = 0.5 * (e_sym[i * n + k] + e_sym[i * n + mirror]) \
+				+ ratio * 0.5 * (e_anti[i * n + k] - e_anti[i * n + mirror])
+	return out
+
+
+## FWU-38 step 2: the antisymmetric section slope a0_A at which the strip map k_map (stations ys) has roll damping
+## `target` (< 0). |Clp| rises monotonically with the slope, as the lift slope does; bisection over [0.1, 50] 1/rad.
+## Returns NAN when the target lies outside that range.
+static func antisymmetric_slope(k_map: PackedFloat64Array, ys: PackedFloat64Array, span: float, target: float) -> float:
+	var n := ys.size()
+	var lo := 0.1
+	var hi := 50.0
+	for iteration in 80:
+		var a := 0.5 * (lo + hi)
+		if a == lo or a == hi:
+			break
+		if strip_roll_damping(effective_angle_map(k_map, a, n), a, ys, span) > target:
+			lo = a
+		else:
+			hi = a
+	var a := 0.5 * (lo + hi)
+	var solved := strip_roll_damping(effective_angle_map(k_map, a, n), a, ys, span)
+	if not is_finite(solved) or absf(solved - target) > 1e-10 * maxf(1.0, absf(target)):
+		return NAN
+	return a
+
+
+## FWU-38 step 2: wing roll damping Clp of the same strip map with per_side equal-area strips per side, its section
+## slope refitted so the strips carry `target` per radian of uniform α (the converged column of the FWU-38 record:
+## a map refined from 3 to 48 strips per side moves Clp by 12–17 %, the next doubling by under 2 %). Mirror symmetry
+## splits the 2·per_side system into a symmetric (lift) and an antisymmetric (roll) half. Newton from `start` on
+## a·mean(x), x = (I + a·K_S)⁻¹·1, whose derivative is mean(x) − a·mean((I + a·K_S)⁻¹·K_S·x). NAN if not converged.
+static func converged_roll_damping(span: float, area: float, chords: PackedFloat64Array, target: float, start: float,
+		per_side: int = CONVERGED_STRIPS_PER_SIDE) -> float:
+	var edges := station_edges(span, chords, per_side)
+	var ys := station_ys(span, chords, per_side)
+	var h := span / 2.0
+	var chord := PackedFloat64Array()
+	for y in ys:
+		chord.append(area / span if chords.is_empty() else chords[0] + (chords[1] - chords[0]) * absf(y) / h)
+	var halves := _half_influence(edges, ys, chord)
+	var k_sym: PackedFloat64Array = halves[0]
+	var k_anti: PackedFloat64Array = halves[1]
+	var m := per_side
+	var ones := PackedFloat64Array()
+	ones.resize(m)
+	ones.fill(1.0)
+	var a := start
+	var converged := false
+	for iteration in 40:
+		# The converged map's own slope is reference arithmetic, not admitted data: a three-strip a0 at its 50 1/rad bound
+		# needs several hundred here, because the finer map saturates lower. Only nonfinite or runaway values fail.
+		if not is_finite(a) or not (a > 0.0) or a > 1e4:
+			return NAN
+		var factors := _lu_factor(k_sym, a, m)
+		if factors.is_empty():
+			return NAN
+		var x := _lu_solve(factors, ones)
+		var mean_x := 0.0
+		for r in m:
+			mean_x += x[r] / float(m)
+		var residual := a * mean_x - target
+		if not is_finite(residual):
+			return NAN
+		# The same tolerance as the three-strip a0 fit, tightened a hundredfold: Newton reaches it quadratically.
+		if absf(residual) <= 1e-12 * maxf(1.0, absf(target)):
+			converged = true
+			break
+		var w := _lu_solve(factors, _mat_vec(k_sym, x))
+		var mean_w := 0.0
+		for r in m:
+			mean_w += w[r] / float(m)
+		var slope := mean_x - a * mean_w
+		if not is_finite(slope) or not (slope > 0.0):
+			return NAN
+		a -= residual / slope
+	if not converged:
+		return NAN
+	var anti := _lu_factor(k_anti, a, m)
+	if anti.is_empty():
+		return NAN
+	var angles := PackedFloat64Array()
+	for r in m:
+		angles.append(2.0 * ys[m + r] / span)
+	var z := _lu_solve(anti, angles)
+	var moment := 0.0
+	for r in m:
+		moment += a * z[r] * ys[m + r]
+	# The left half mirrors the right (z and y both change sign): Σ over 2m strips is twice the right half's.
+	return -moment / (float(m) * span)
+
+
+## FWU-38 step 2: the right half (root → tip) of strip_influence() folded with its mirror image: K_S[r][s] adds and
+## K_A[r][s] subtracts the influence of right strip s's mirror. Same element formula as strip_influence().
+static func _half_influence(edges: PackedFloat64Array, ys: PackedFloat64Array, chord: PackedFloat64Array) -> Array:
+	var m := ys.size() / 2
+	var k_sym := PackedFloat64Array()
+	var k_anti := PackedFloat64Array()
+	k_sym.resize(m * m)
+	k_anti.resize(m * m)
+	for r in m:
+		var i := m + r
+		var px: float = chord[i] / 2.0
+		var py: float = ys[i]
+		for s in m:
+			var own := 0.0
+			var mirrored := 0.0
+			for side in 2:
+				var j := m + s if side == 0 else m - 1 - s
+				var a: float = edges[j]
+				var b: float = edges[j + 1]
+				var w: float = _vortex_z(px, py, 1e5, a, 0.0, a) + _vortex_z(px, py, 0.0, a, 0.0, b) + _vortex_z(px, py, 0.0, b, 1e5, b)
+				var value: float = -w * 0.5 * chord[j] - (1.0 / TAU if i == j else 0.0)
+				if side == 0:
+					own = value
+				else:
+					mirrored = value
+			k_sym[r * m + s] = own + mirrored
+			k_anti[r * m + s] = own - mirrored
+	return [k_sym, k_anti]
+
+
+## LU factors of (I + a·K) (row-major m×m) with partial pivoting: [factors, pivots], or [] when singular.
+static func _lu_factor(k_map: PackedFloat64Array, a: float, m: int) -> Array:
+	var lu := PackedFloat64Array()
+	lu.resize(m * m)
+	for i in m:
+		for j in m:
+			lu[i * m + j] = (1.0 if i == j else 0.0) + a * k_map[i * m + j]
+	var pivots := PackedInt32Array()
+	pivots.resize(m)
+	for col in m:
+		var pivot := col
+		for r in range(col + 1, m):
+			if absf(lu[r * m + col]) > absf(lu[pivot * m + col]):
+				pivot = r
+		pivots[col] = pivot
+		if pivot != col:
+			for k in m:
+				var t := lu[col * m + k]
+				lu[col * m + k] = lu[pivot * m + k]
+				lu[pivot * m + k] = t
+		var d := lu[col * m + col]
+		if not is_finite(d) or absf(d) < 1e-14:
+			return []
+		for r in range(col + 1, m):
+			var f := lu[r * m + col] / d
+			lu[r * m + col] = f
+			if f != 0.0:
+				for k in range(col + 1, m):
+					lu[r * m + k] -= f * lu[col * m + k]
+	return [lu, pivots]
+
+
+## Solves (I + a·K)·x = rhs from _lu_factor()'s factors.
+static func _lu_solve(factors: Array, rhs: PackedFloat64Array) -> PackedFloat64Array:
+	var lu: PackedFloat64Array = factors[0]
+	var pivots: PackedInt32Array = factors[1]
+	var m := pivots.size()
+	var x := rhs.duplicate()
+	for col in m:
+		var pivot := pivots[col]
+		if pivot != col:
+			var t := x[col]
+			x[col] = x[pivot]
+			x[pivot] = t
+	for i in m:
+		var sum := x[i]
+		for k in i:
+			sum -= lu[i * m + k] * x[k]
+		x[i] = sum
+	for i in range(m - 1, -1, -1):
+		var sum := x[i]
+		for k in range(i + 1, m):
+			sum -= lu[i * m + k] * x[k]
+		x[i] = sum / lu[i * m + i]
+	return x
+
+
+## Row-major m×m matrix times vector.
+static func _mat_vec(matrix: PackedFloat64Array, vector: PackedFloat64Array) -> PackedFloat64Array:
+	var m := vector.size()
+	var out := PackedFloat64Array()
+	out.resize(m)
+	for i in m:
+		var sum := 0.0
+		for k in m:
+			sum += matrix[i * m + k] * vector[k]
+		out[i] = sum
+	return out
 
 
 ## z-velocity (up) at planar point (px, py) from a unit vortex segment (x1, y1) → (x2, y2) in the wing plane.
@@ -2390,15 +2619,19 @@ static func _envelope(errors: PackedStringArray, node: Variant, aero: Dictionary
 ## law of the same form scales the wing's downwash at the horizontal tail. The four constants are fitted law
 ## coefficients with their own provenance, not force gains. Requires the coupled strip map (an induced angle to free)
 ## and the E0a2 free tail law (a downwash to reduce); absence of the module adds nothing anywhere.
+## FWU-24: on the tailless law (no tail, no downwash) the block carries the induced pair only; the downwash pair is
+## refused there and required on every conventional wing.
 static func _ground_effect(errors: PackedStringArray, node: Variant, envelope: Dictionary, surfaces: Dictionary) -> Dictionary:
 	var path := "aero.ground_effect"
 	var raw := _dictionary(errors, path, node)
+	var tailless := surfaces.has("tailless")
 	var specs := {
 		induced_coefficient = [1.0, 1000.0],
 		induced_exponent = [0.5, 4.0],
-		downwash_coefficient = [1.0, 1000.0],
-		downwash_exponent = [0.5, 4.0],
 	}
+	if not tailless:
+		specs.downwash_coefficient = [1.0, 1000.0]
+		specs.downwash_exponent = [0.5, 4.0]
 	var out := {}
 	for key in specs:
 		var bounds: Array = specs[key]
@@ -2406,11 +2639,13 @@ static func _ground_effect(errors: PackedStringArray, node: Variant, envelope: D
 		if value != null:
 			out[key] = float(value)
 	for key in raw:
-		if not specs.has(key):
+		if tailless and key in ["downwash_coefficient", "downwash_exponent"]:
+			errors.append("%s.%s: a tailless airframe has no horizontal tail whose downwash it could reduce" % [path, key])
+		elif not specs.has(key):
 			errors.append("%s.%s: unknown field" % [path, key])
 	if not envelope.has("induced_map"):
 		errors.append("%s: requires the calibrated local wing (aero.envelope and the strip induced map)" % path)
-	if not surfaces.get("horizontal", {}).has("free_slope"):
+	if not tailless and not surfaces.get("horizontal", {}).has("free_slope"):
 		errors.append("%s: requires aero.surfaces.horizontal.downwash_gradient (the free tail law whose downwash it reduces)" % path)
 	if out.size() != specs.size() or not errors.is_empty():
 		return {}

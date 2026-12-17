@@ -21,7 +21,11 @@ func _check(label: String, ok: bool, detail := "") -> void:
 
 func _raw() -> Dictionary:
 	# Preserve D1 v1 default/error contract; production positives above load v2.
-	return AD.legacy_v1_input(JSON.parse_string(FileAccess.get_file_as_string(PATH)))
+	var legacy: Dictionary = AD.legacy_v1_input(JSON.parse_string(FileAccess.get_file_as_string(PATH)))
+	# FWU-25 (Stik promotion, 2026-12-17): the crossflow position is v2-only; the adapter passes it through so the v1
+	# path refuses it (test_aircraft_contract), so this v1 contract fixture leaves it out.
+	legacy.aero.surfaces.erase("body_crossflow_position")
+	return legacy
 
 
 ## Inventory CG without the declared tanks' liquid, summed left to right as the loader does.
@@ -100,14 +104,19 @@ func _initialize() -> void:
 	_check("E0b2 hub is explicitly ahead of the CG", m.propulsion.offset[0] < -0.4)
 	# Moving a force along its own axial line leaves r x F unchanged, including windmill drag.
 	# The half-tank datum sits 0.2 mm above the thrust line, so only the axial component moves (FUEL-05f).
-	var previous_prop: Dictionary = m.propulsion.duplicate(true)
+	# FWU-34 (2026-12-17): the in-plane normal force and P-factor are not axial, so the axial-move identity holds for
+	# the shaft's axial loads only; both copies leave those two tables out.
+	var axial_prop: Dictionary = m.propulsion.duplicate(true)
+	axial_prop.erase("normal_force")
+	axial_prop.erase("pfactor_moment")
+	var previous_prop: Dictionary = axial_prop.duplicate(true)
 	previous_prop.offset = PackedFloat64Array([0.0, 0.0, m.propulsion.offset[2]])
 	var identical_loads: bool = true
 	var signed_zero_changes: int = 0
 	for speed: float in [-10.0, 0.0, 5.0, 15.0, 50.0]:
 		for rpm: float in [0.0, m.propulsion.idle_rpm, m.propulsion.max_rpm]:
 			var velocity: PackedFloat64Array = PackedFloat64Array([speed, 2.0, -3.0])
-			var now: PackedFloat64Array = Propulsion.loads(velocity, rpm, m.propulsion, 1.225)
+			var now: PackedFloat64Array = Propulsion.loads(velocity, rpm, axial_prop, 1.225)
 			var before: PackedFloat64Array = Propulsion.loads(velocity, rpm, previous_prop, 1.225)
 			for component in 6:
 				identical_loads = identical_loads and now[component] == before[component]

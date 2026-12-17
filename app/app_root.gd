@@ -1607,6 +1607,7 @@ func start_multirotor(vehicle_id: String = "") -> void:
 	if candidate != null:
 		candidate.departure_managed = true
 		candidate.vehicle_id = vehicle_id
+		candidate.vehicle_skin = _home_paint_for(vehicle_id) if departing_home != null else ""
 		candidate.field_path = field_path
 		candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)
 		candidate.night_options = _night_options_from_preferences()
@@ -1802,8 +1803,8 @@ func set_livery(livery: String) -> void:
 		_home_activity_revision += 1
 	if not home.activity_id.is_empty():
 		var vehicle: String = home.activity_id
-		if VehicleRoster.family(vehicle) == VehicleRoster.GROUND:
-			# RC cars: one stock paint per car; the delivered paint ("") keeps no entry.
+		if VehicleRoster.uses_stock_paints(vehicle):
+			# The delivered paint ("") keeps no entry.
 			var skins: Dictionary = (preferences.get("vehicle_skins", {}) as Dictionary).duplicate()
 			if resolved.is_empty():
 				skins.erase(vehicle)
@@ -1888,7 +1889,6 @@ func close_livery_picker() -> void:
 	if screens.is_top("liveries"): screens.pop()
 
 
-func open_skin_tools(load_file := false) -> void:
 ## MGS-16: the Variants try-on panel; choosing a card selects that variant as the Home aircraft at once.
 func open_variant_picker(from: Control = null) -> void:
 	if _loading_active or home == null or not screens.is_top("home") or not home.activity_id.is_empty(): return
@@ -1923,6 +1923,7 @@ func open_explorer(from: Control = null) -> void:
 	if not screens.push("explorer", screen, from): screen.free()
 
 
+func open_skin_tools(load_file := false) -> void:
 	if _loading_active or home == null or not CustomSkin.supports(home.aircraft_id): return
 	close_livery_picker()
 	if not screens.is_top("home"): return

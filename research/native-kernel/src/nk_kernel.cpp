@@ -409,13 +409,18 @@ bool decode_aero(Decoder &dec, const Dictionary &model, nk::AeroModel &m) {
 	}
 	m.ground_effect = envelope.has("ground_effect");
 	if (m.ground_effect) {
+		// FWU-24: the tailless law (no horizontal tail) carries the induced pair only; conventional wings need both pairs.
+		m.ge_downwash = m.tailless.station_x.empty();
 		if (!dec.only(ground_effect, "envelope.ground_effect", {"induced_coefficient", "induced_exponent",
 					"downwash_coefficient", "downwash_exponent"}) ||
 				!dec.number(ground_effect, "induced_coefficient", m.ge_induced_coefficient, true) ||
 				!dec.number(ground_effect, "induced_exponent", m.ge_induced_exponent, true) ||
-				!dec.number(ground_effect, "downwash_coefficient", m.ge_downwash_coefficient, true) ||
-				!dec.number(ground_effect, "downwash_exponent", m.ge_downwash_exponent, true)) {
+				!dec.number(ground_effect, "downwash_coefficient", m.ge_downwash_coefficient, m.ge_downwash) ||
+				!dec.number(ground_effect, "downwash_exponent", m.ge_downwash_exponent, m.ge_downwash)) {
 			return false;
+		}
+		if (!m.ge_downwash && (ground_effect.has("downwash_coefficient") || ground_effect.has("downwash_exponent"))) {
+			return dec.fail("tailless ground effect has no tail downwash constants");
 		}
 		if (!m.has_strip_alpha_zero || static_cast<int>(m.strip_row_sum.size()) != stations || !envelope.has("strip_slope")) {
 			return dec.fail("ground effect without strip_slope, strip_alpha_zero and strip_row_sum");
@@ -476,7 +481,7 @@ bool decode_aero(Decoder &dec, const Dictionary &model, nk::AeroModel &m) {
 			return false;
 		}
 	}
-	if (m.ground_effect && !(m.horizontal.present && m.horizontal.free)) {
+	if (m.ground_effect && m.ge_downwash && !(m.horizontal.present && m.horizontal.free)) {
 		return dec.fail("ground effect requires the E0a2 horizontal tail");
 	}
 	return true;

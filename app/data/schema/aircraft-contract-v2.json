@@ -635,9 +635,7 @@
       "path": "/aero/ground_effect",
       "required": [
         "induced_coefficient",
-        "induced_exponent",
-        "downwash_coefficient",
-        "downwash_exponent"
+        "induced_exponent"
       ],
       "allowed": [
         "induced_coefficient",

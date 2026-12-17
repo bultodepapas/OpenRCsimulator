@@ -47,7 +47,11 @@ func _initialize() -> void:
 			_near(point.propeller.thrust_n,expected.thrust_n,label+" thrust samples hub")
 			_near(point.propeller.torque_nm,expected.torque_nm,label+" torque samples hub")
 			_near(point.propeller.thrust_power_w,expected.thrust_power_w,label+" work samples hub")
-			var loads:=Propulsion.loads_from_thrust_torque(case.v,6000.,model.propulsion,1.225,point.propeller.thrust_n,0.)
+			# The closure is the shaft's axial power: the in-plane normal force and P-factor (FWU-34) do separate work.
+			var axial_prop: Dictionary=model.propulsion.duplicate(true)
+			axial_prop.erase("normal_force")
+			axial_prop.erase("pfactor_moment")
+			var loads:=Propulsion.loads_from_thrust_torque(case.v,6000.,axial_prop,1.225,point.propeller.thrust_n,0.)
 			var datum_power: float=M.dot(loads.slice(0,3),case.v)+M.dot(loads.slice(3,6),case.w)
 			_near(datum_power,point.propeller.thrust_power_w,label+" force and arm moment close hub power")
 			_check(body.to_byte_array()==body_before and values.to_byte_array()==values_before,label+" observer preserves state")

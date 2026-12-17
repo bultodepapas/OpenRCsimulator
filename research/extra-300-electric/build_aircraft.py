@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "research/aero"))
 sys.path.insert(0, str(ROOT / "research/aircraft-standardization"))
 from aileron_effectiveness import derive_effectiveness
 from rate_moments import rate_moments_at_arp
+from roll_damping import refer_to_wing, surface_roll_damping
 from physical_identity import validate_physical_identity
 
 SCRIPT = "research/extra-300-electric/build_aircraft.py"
@@ -57,6 +58,10 @@ PROP_SRC = ("UIUC Propeller Database Volume 1 APC 9x6 Thin Electric: "
     "apce_9x6_rd0992_6015.txt (6015 rpm, J 0.477-0.825). Selected knots, "
     "unmeasured interpolation to static and between runs; outside this J range saturated; "
     "RPM/Reynolds scaling to this installation not measured.")
+ROLL_NOTE = {
+    "Clp": "; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py), wing strip drag and fin at the CG, transferred to ARP",
+    "Clr": "; FWU-39: CL_ref/4 and fin at the CG, transferred to ARP",
+    "Cnp": "; FWU-39: -CL_ref/8 and fin at the CG, transferred to ARP"}
 
 
 def q(value, unit, kind="estimated", source=EST):
@@ -228,7 +233,9 @@ def build():
     a["envelope"]["CL_min"] = q(-1.05,"1")
     a["envelope"]["CD90"] = q(1.11+.018*ar,"1","derived",EST + "; Viterna aspect-ratio estimate")
     surf = a["surfaces"]
-    for key in ("wing_separated_force_offset",):
+    # A donor body_crossflow_position (FWU-25; the Extra's waits for FWU-41) would be the donor's own side-area centroid;
+    # this airplane authors its own. Its horizontal tail, with the donor's FWU-33 elevator_camber_fraction, is replaced below.
+    for key in ("wing_separated_force_offset", "body_crossflow_position"):
         surf.pop(key, None)
     surf["horizontal"] = {"area":q(Sh,"m2","derived",SOURCE + "; coarse stab/elevator plan polygon"),
         "position":q(hpos,"m"),"lift_slope":q(slope_h,"1/rad","derived",EST + "; Helmbold times 0.9 and downwash"),
@@ -237,7 +244,7 @@ def build():
     surf["vertical"] = {"area":q(Sv,"m2","derived",SOURCE + "; simplified fin/rudder polygons"),
         "position":q(vpos,"m"), "lift_slope":q(av,"1/rad","derived",EST + "; end-plated Helmbold and assumed sidewash"),
         "control_effectiveness":q(ce_v,"1","derived",EST + "; assumed rudder fraction"), "incidence":q(0.0,"rad")}
-    surf["wing_aileron_effectiveness"] = q(derive_effectiveness(S,b,CL_a,slope_h*Sh/S,Clda,(cr,ct)),"1","derived",EST + "; six-strip induced-map calibration to strip-theory roll derivative")
+    surf["wing_aileron_effectiveness"] = q(derive_effectiveness(S,b,CL_a,slope_h*Sh/S,Clda,(cr,ct)),"1","derived",EST + "; six-strip induced-map calibration (FWU-38 step 2 antisymmetric map) to strip-theory roll derivative")
     surf["body_cy_beta"] = q(-2*1.3*.8*.12*.14/S,"1/rad","derived",EST + "; assumed body cross-section, DATCOM")
     surf["body_crossflow_area"] = q(.65*1.4*.68*.11,"m2","derived",EST + "; assumed body side area, crossflow coefficient")
     surf["wing_body_cl_beta"] = q(-.034*clref,"1/rad","derived",EST + "; borrowed wing dihedral-effect estimate")
@@ -253,24 +260,43 @@ def build():
         cmq_cg=-2*ah*.9*Sh/S*((hpos[0]-cg[0])/c)**2,
         cnr_cg=2*cy_v*((vpos[0]-cg[0])/b)**2-.03, clq=clq, cyr=cyr,
         cg_aft_of_arp=cg[0]-arp[0], chord=c, span=b)
+    # FWU-38/39: the wing and stabiliser roll damping come from the kappa-Weissinger lattice of
+    # research/aero/roll_damping.py on their own lift slopes (the wing strip form overstated it by 45 %), plus the
+    # wing strip drag. The fin's rate side force uses CG arms (CYp, CYr); its moments are formed about the CG and
+    # transferred once to the ARP, from which app/physics/aero.gd moves the whole wrench back to the CG.
+    lam = ct/cr
+    stab_chords = [(s/1000, (211-26*s/212-te)/1000) for s, te in ((0,136.5),(5.3,116),(49.5,68),(212,88))]
+    clp_wing = surface_roll_damping(aw, b, S, lam, kappa=.9)
+    clp_tail = refer_to_wing(surface_roll_damping(ah, .424, None, None, kappa=.9, chords=stab_chords),
+        surface_area=Sh, surface_span=.424, wing_area=S, wing_span=b, dynamic_pressure_ratio=.9)
+    clp_drag = -(.045+clref**2/(math.pi*.78*ar))*(1+3*lam)/(12*(1+lam))
+    lv, zv = vpos[0]-cg[0], vpos[2]-cg[2]
+    cyp = 2*cy_v*zv/b
+    dx, dz = cg[0]-arp[0], cg[2]-arp[2]  # body FRD vector from the CG to the ARP
+    fin_pr = -2*cy_v*lv*zv/b**2  # fin roll moment per yaw rate, and yaw moment per roll rate, about the CG
+    clp = clp_wing+clp_tail+clp_drag+2*cy_v*(zv/b)**2+dz*cyp/b
+    clr = clref/4+fin_pr+dz*cyr/b
+    cnp = -clref/8+fin_pr-dx*cyp/b
     coeff = {
         "CL0":0.0, "CLa":CL_a, "CLq":clq,
         "CLde":CLde,"CLda_each":CLda,"CD0":.045,"CL_minD":0.0,
         "k_induced":1/(math.pi*.78*ar),"CYb":cy_v+surf["body_cy_beta"]["value"],
         "CYp":2*cy_v*(vpos[2]-cg[2])/b,"CYr":cyr,
         "CYdr":cy_dr,"Clb":cy_v*delta_z/b+surf["wing_body_cl_beta"]["value"],
-        "Clp":-(aw/12)*(1+3*ct/cr)/(1+ct/cr),"Clr":clref/4,
+        "Clp":clp,"Clr":clr,
         "Clda_right":Clda,"Clda_left":-Clda,"Cldr":cy_dr*delta_z/b,
         "Cm0":0.0,"Cma":-slope_h*Sh/S*arm_h/c,
         "Cmq":cmq,
         "Cmde":-CLde*arm_h/c,"Cmda_each":-CLda*.12,
-        "Cnb":-cy_v*arm_v/b,"Cnp":-clref/8,"Cnr":cnr,
+        "Cnb":-cy_v*arm_v/b,"Cnp":cnp,"Cnr":cnr,
         "Cnda_right":-2*.15*clref*Clda,"Cnda_left":2*.15*clref*Clda,
         "Cndr":-cy_dr*arm_v/b}
     for key,value in coeff.items():
         a["coefficients"][key] = q(value, a["coefficients"][key]["unit"], "derived" if key not in ("CD0","CL_minD") else "estimated", EST + "; simple wing/tail estimate")
         if key in ("Cmq", "Cnr"):
             a["coefficients"][key]["source"] += "; CG damping transferred to ARP by research/aero/rate_moments.py"
+        if key in ROLL_NOTE:
+            a["coefficients"][key]["source"] += ROLL_NOTE[key]
     for key in ("CDda_each","CDdr","CDde"):
         a["coefficients"][key]["kind"] = "borrowed"
         a["coefficients"][key]["source"] = "Borrowed generic UltraStick control-drag coefficient; no Extra EP measurement"

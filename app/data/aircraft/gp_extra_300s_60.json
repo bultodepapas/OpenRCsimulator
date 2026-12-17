@@ -1109,10 +1109,10 @@
         "source": "research/extra-300/ex05/derive_physics.py: wing at CL_ref + low-wing interference + fin moment about ARP"
       },
       "Clp": {
-        "value": -0.598009,
+        "value": -0.418796,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300/ex05/derive_physics.py: strip theory with taper + stab + fin at reference CG, transferred with CYp to ARP"
+        "source": "research/extra-300/ex05/derive_physics.py: FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin at reference CG, transferred with CYp to ARP"
       },
       "Clr": {
         "value": 0.101796,
@@ -1213,10 +1213,10 @@
         "source": "research/extra-300/ex05/derive_physics.py: EX-14j: existing DATCOM wing-at-CL_ref plus low-wing interference, carried into the local law; exact closure of the serialized oracle Clb and fin force arm; estimated, not separated-flow identification"
       },
       "wing_aileron_effectiveness": {
-        "value": 0.467909,
+        "value": 0.526617,
         "unit": "1",
         "kind": "derived",
-        "source": "research/extra-300/ex05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"
+        "source": "research/extra-300/ex05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"
       },
       "body_cy_beta": {
         "value": -0.12419,
@@ -1306,6 +1306,12 @@
           "unit": "1",
           "kind": "derived",
           "source": "research/extra-300/ex05/derive_physics.py: d(eps)/d(alpha) at the tail: elliptic-wing estimate 2 CLa_w / (pi AR), the same value folded into lift_slope, control_effectiveness and incidence"
+        },
+        "elevator_camber_fraction": {
+          "value": 0.5,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "FWU-33 (BG-05d split-camber elevator law): this share of the effective elevator angle adds camber lift without moving the tail's stall; the first tenth with a positive minimum dCN/d(delta) in the BG-05d isolated tail normal-force scan of this tail (research/fixed-wing-unification/tail_camber_scan.gd: +0.074 /rad, 0.4 gives -0.30, 0 gives -1.80); docs/research/fixed-wing-unification/FWU-extra-300s-landing.md. No measured Extra tail polar"
         }
       },
       "wing_separated_force_offset": {

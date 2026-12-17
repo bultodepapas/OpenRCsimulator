@@ -1326,16 +1326,16 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
       },
       "Clp": {
-        "value": -0.5799062787505128,
-        "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
-      },
-      "Clr": {
-        "value": 0.08544574372653332,
+        "value": -0.428408297985337,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-38: Extra 300 EP kappa-Weissinger wing and stabiliser terms by similarity, this airplane's strip drag and fin at the wet CG, fin moment about the ARP"
+      },
+      "Clr": {
+        "value": 0.12346019818876573,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-39: wing CL/4 plus the fin's yaw-rate side force at the wet CG, moment about the ARP"
       },
       "Clda_right": {
         "value": -0.19581757908284023,
@@ -1392,10 +1392,10 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
       },
       "Cnp": {
-        "value": -0.04272287186326666,
+        "value": -0.009781166323568485,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
+        "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-39: wing -CL/8 plus the fin's roll-rate side force at the wet CG, moment about the ARP"
       },
       "Cnr": {
         "value": -0.1976063271388998,
@@ -1430,7 +1430,7 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, 22 m/s reference"
       },
       "wing_aileron_effectiveness": {
-        "value": 0.5356813600664524,
+        "value": 0.6028426512170166,
         "unit": "1",
         "kind": "borrowed",
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"

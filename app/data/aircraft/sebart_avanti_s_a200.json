@@ -1666,10 +1666,10 @@
         "source": "research/avanti-s/av06/derive_physics.py: wing sweep at CL_ref + dihedral + wing-body + fin, the fin arm from the ARP (FWU-39)"
       },
       "Clp": {
-        "value": -0.607291,
+        "value": -0.444057,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: strip theory with taper + stab + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"
+        "source": "research/avanti-s/av06/derive_physics.py: FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"
       },
       "Clr": {
         "value": 0.124915,
@@ -1764,10 +1764,10 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.38063,
+        "value": 0.428528,
         "unit": "1",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"
+        "source": "research/avanti-s/av06/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"
       },
       "attached_limit": {
         "value": 8.0,

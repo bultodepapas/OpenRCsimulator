@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from roll_damping import refer_to_wing, surface_roll_damping  # noqa: E402
 from rate_moments import rate_moments_at_arp  # noqa: E402
 MIGRATOR_DIR = ROOT / "research/aircraft-standardization"
 if str(MIGRATOR_DIR) not in sys.path:
@@ -503,7 +504,13 @@ Clb_wing = note("lateral", "Clb wing sweep/taper at CL_ref (1/rad)", -0.03 * CL_
 # incidence, and transferred once to the ARP with the runtime's signs; the force derivatives keep their CG arms.
 dx_arp_cg, dz_arp_cg = cg_model_z - x_arp, cg_model_y - arp_y  # body FRD position of the ARP relative to the CG
 Clb = Clb_wing + Clb_dihedral + dihedral_low + CYb_v * (fin_cy - arp_y) / b
-Clp_cg = -(CLa_w / 12) * (1 + 3 * lam) / (1 + lam) - eta_h * (CLa_h / 12) * (Sh / S) * (bh / b) ** 2 * (1 + 3 * lh_) / (1 + lh_) + 2 * CYb_v * (z_v / b) ** 2
+# FWU-38: the wing and stabiliser roll damping come from the kappa-Weissinger lattice of research/aero/roll_damping.py
+# (own lift slope and kappa; the 5 deg dihedral tilts the lattice); the strip form overstated them by 37-47 %.
+# The wing strip-drag term follows CD0, below.
+Clp_wing = surface_roll_damping(CLa_w, b, S, lam, math.degrees(sweep_qc), math.degrees(dihedral), kappa=kappa)
+Clp_tail = refer_to_wing(surface_roll_damping(CLa_h, bh, Sh, lh_, kappa=0.9), surface_area=Sh, surface_span=bh,
+                         wing_area=S, wing_span=b, dynamic_pressure_ratio=eta_h)
+Clp_fin = 2 * CYb_v * (z_v / b) ** 2
 Clr_cg = CL_ref / 4 - 2 * l_v * z_v / b ** 2 * CYb_v
 Cnp_cg = -CL_ref / 8 - 2 * l_v * z_v / b ** 2 * CYb_v
 Cnr_cg = -0.25 * 0.03 + 2 * (l_v / b) ** 2 * CYb_v - 0.02
@@ -511,7 +518,6 @@ CYp = 2 * CYb_v * z_v / b
 CYr = -2 * CYb_v * l_v / b
 # Roll-rate and roll-axis terms locally: research/aero/rate_moments.py carries only pitch and yaw damping (a shared
 # roll helper would replace these three lines and their copy in research/extra-300/ex05).
-Clp = Clp_cg + dz_arp_cg * CYp / b
 Clr = Clr_cg + dz_arp_cg * CYr / b
 Cnp = Cnp_cg - dx_arp_cg * CYp / b
 K_adv = 0.15
@@ -546,6 +552,13 @@ CD0 = note("drag", "CD0", D_q / S, f"gear UP (P51-11b: the gear drag area is the
 e_osw = note("drag", "Oswald e", 0.75, "full-size P-51D 0.70-0.75 (Loftin, NASA SP-468: L/D max 14.6 with CD0 0.0163); no measured value")
 k_ind = 1 / (math.pi * e_osw * AR)
 
+# FWU-38: wing strip drag turning with the roll flow, -CD_ref (1 + 3 lambda) / (12 (1 + lambda)), at the reference-CG
+# trim drag. A couple about the roll axis, so the CG-to-ARP transfer leaves it unchanged.
+CD_ref = note("drag", "CD_ref at CL_ref", CD0 + k_ind * (CL_ref - 0.5 * CL0_w) ** 2, "CD0 + k_induced (CL_ref - CL0_w/2)^2, level flight at the start speed, gear up; sets the wing strip-drag term of Clp")
+Clp_drag = -CD_ref * (1 + 3 * lam) / (12 * (1 + lam))
+Clp_cg = Clp_wing + Clp_tail + Clp_drag + Clp_fin
+Clp = Clp_cg + dz_arp_cg * CYp / b
+
 # P51-25: the destabilizing body (fuselage, spinner, canopy, propeller) yaw, calibrated to the P-51D's steady sideslips.
 # NACA RM L6J25 Table I (production tail, clean, +-1 deg): rudder per sideslip 0.46 / 0.55 / 0.31 at 103 / 200 / 350 mph.
 # The 200 mph value is used (closest to the model's flight CL; the report notes that its slopes are approximate). The
@@ -558,7 +571,7 @@ RUDDER_PER_SIDESLIP = 0.55
 Cnb_fin = Cnb
 _rx = cg_model_z - x_arp  # CG aft of the ARP (m), body x forward is -le z
 _rz = -(arp_y - cg[2])  # body z (down) of the ARP relative to the CG
-_CD_ref = CD0 + k_ind * (CL_ref - 0.5 * CL0_w) ** 2
+_CD_ref = CD_ref
 _CY_beta = CYb_v + CYb_B - _CD_ref  # wind-axis side force and drag rotated into body y
 _Clb_cg, _Cldr_cg = Clb - _rz / b * _CY_beta, Cldr - _rz / b * CYdr
 _Cndr_cg = Cndr + _rx / b * CYdr
@@ -880,7 +893,7 @@ coefficients = {
     "CYr": coeff(CYr, "1/rad", "derived", "fin behind the CG"),
     "CYdr": coeff(CYdr, "1/rad", "derived", "fin slope x Sv/S x rudder effectiveness (must equal the vertical surface)"),
     "Clb": coeff(Clb, "1/rad", "derived", "5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"),
-    "Clp": coeff(Clp, "1/rad", "derived", "strip theory with taper + stab + fin about the CG, transferred to the ARP (FWU-39)"),
+    "Clp": coeff(Clp, "1/rad", "derived", "FWU-38: kappa-Weissinger wing (5 deg dihedral) and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin about the CG, transferred to the ARP (FWU-39)"),
     "Clr": coeff(Clr, "1/rad", "derived", "CL_ref/4 + fin about the CG, transferred to the ARP (FWU-39)"),
     "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory"),
     "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory"),
@@ -986,7 +999,7 @@ data = {
         "conventions": stik["aero"]["conventions"],
         "coefficients": coefficients,
         "surfaces": {
-            "wing_aileron_effectiveness": q(wing_ail_eff, "1", "derived", D("D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration")),
+            "wing_aileron_effectiveness": q(wing_ail_eff, "1", "derived", D("D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration")),
             "wing_station_incidence": q([float(x) for x in strip_inc], "rad", "derived", D("per-strip angle offsets root -> tip, zero mean: linear washout + Schrenk loading + Re-dependent section clmax (NACA TN 1945); see derivation.md 'stall'")),
             # D11j: the cambered section's pitching moment about its aerodynamic centre, carried by every strip of the
             # local wing as a pure couple; the oracle's Cm0 already contains cm_ac x MAC / c_ref, so the two regimes

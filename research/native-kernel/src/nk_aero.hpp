@@ -93,6 +93,8 @@ struct AeroModel {
 	WingPolarModel polar;
 	FlapModel flaps;
 	bool ground_effect = false;
+	// FWU-24: false on the tailless law (no horizontal tail): the tail factor is exactly 1.
+	bool ge_downwash = false;
 	R ge_induced_coefficient = 0, ge_induced_exponent = 0, ge_downwash_coefficient = 0, ge_downwash_exponent = 0;
 	// surfaces
 	R wing_aileron_effectiveness = 0, attached_limit = 0, tail_local_limit = 0, tail_stall_end = 0;
@@ -178,8 +180,10 @@ inline void ge_factors(const R *s, const AeroModel &m, R ground_up, std::vector<
 	R sum = 0.0;
 	R x_sum = 0.0;
 	bool active = false;
+	const bool swept = !m.tailless.station_x.empty(); // FWU-24: tailless strips at their own swept stations
 	for (int i = 0; i < n; ++i) {
-		const R height = -(s[2] + d0 * ax + d1 * (ay + m.ys[i]) + d2 * az) - ground_up;
+		const R ax_i = !swept ? ax : -(m.tailless.station_x[i] - m.cg[0]);
+		const R height = -(s[2] + d0 * ax_i + d1 * (ay + m.ys[i]) + d2 * az) - ground_up;
 		const R x = maxf(height, 0.0) / b;
 		const R f = ge_law(x, m.ge_induced_coefficient, m.ge_induced_exponent);
 		out[i] = f;
@@ -194,7 +198,8 @@ inline void ge_factors(const R *s, const AeroModel &m, R ground_up, std::vector<
 		return;
 	}
 	out[n] = sum / static_cast<double>(n);
-	out[n + 1] = ge_law(x_sum / static_cast<double>(n), m.ge_downwash_coefficient, m.ge_downwash_exponent);
+	out[n + 1] = m.ge_downwash ? ge_law(x_sum / static_cast<double>(n), m.ge_downwash_coefficient, m.ge_downwash_exponent)
+		: R(1.0);
 }
 
 // aero.gd _smoothstep (branching form; distinct from the lake's clamped one).
@@ -661,10 +666,32 @@ inline Loads global_loads(const R *s, const Air &air, const Deflections &d, cons
 		const R attached = 1.0 - w;
 		R wing_gain = 0.0;
 		R roll_gain = 0.0;
-		for (int i = 0; i < stations; ++i) {
-			const R dcl = a0 * (alpha + alpha_zero) * (1.0 - ge[i]) * (1.0 - m.strip_row_sum[i]);
-			wing_gain += dcl / static_cast<double>(stations);
-			roll_gain -= dcl * m.ys[i] / static_cast<double>(stations) / b;
+		const bool ge_tailless = !m.tailless.station_x.empty();
+		if (!ge_tailless) {
+			for (int i = 0; i < stations; ++i) {
+				const R dcl = a0 * (alpha + alpha_zero) * (1.0 - ge[i]) * (1.0 - m.strip_row_sum[i]);
+				wing_gain += dcl / static_cast<double>(stations);
+				roll_gain -= dcl * m.ys[i] / static_cast<double>(stations) / b;
+			}
+		} else {
+			// FWU-24: aero.gd _global_loads tailless branch (washout + elevon coupled like alpha; swept pitch arms).
+			R g[16];
+			for (int k = 0; k < stations; ++k) {
+				g[k] = (!m.station_incidence.empty() ? m.station_incidence[k] : R(0.0)) + elevon_strip_angle(k, m.ys[k], d, m.tailless);
+			}
+			const R arp_x = m.arp[0];
+			R pitch_gain = 0.0;
+			for (int i = 0; i < stations; ++i) {
+				R coupled_g = 0.0;
+				for (int k = 0; k < stations; ++k) {
+					coupled_g += m.induced_map[i * stations + k] * g[k];
+				}
+				const R dcl = a0 * ((alpha + alpha_zero) * (1.0 - m.strip_row_sum[i]) + g[i] - coupled_g) * (1.0 - ge[i]);
+				wing_gain += dcl / static_cast<double>(stations);
+				roll_gain -= dcl * m.ys[i] / static_cast<double>(stations) / b;
+				pitch_gain -= dcl * (m.tailless.station_x[i] - arp_x) / static_cast<double>(stations) / c;
+			}
+			co_pitch += attached * pitch_gain;
 		}
 		co_cl += attached * wing_gain;
 		co_roll += attached * roll_gain;
@@ -674,17 +701,19 @@ inline Loads global_loads(const R *s, const Air &air, const Deflections &d, cons
 			cd_ge = (1.0 - w) * cd_ge + w * (cd0 + m.CD90 * sin_ge * sin_ge);
 		}
 		co_cd = cd_ge + absf(m.CDda_each * dar) + absf(m.CDda_each * dal) + absf(m.CDdr * dr) + absf(m.CDde * de);
-		const Tail &ge_tail = m.horizontal;
-		static const std::vector<R> kNoGround;
-		const R wake_free = wing_lift_coefficient_with(s, air, d, m, kNoGround, true);
-		wake_ge = wing_lift_coefficient_with(s, air, d, m, ge, true);
-		wake_ge_known = true;
-		const R tail_speed = tail_plane_speed(s, air, m, ge_tail);
-		const R tail_cl = ge_tail.free_slope * ge_tail.area / S *
-			(downwash_angle(wake_free, ge_tail.downwash_per_cl, tail_speed) -
-			 downwash_angle(wake_ge * ge[stations + 1], ge_tail.downwash_per_cl, tail_speed));
-		co_cl += tail_cl;
-		co_pitch -= tail_cl * (ge_tail.position[0] - m.arp[0]) / c;
+		if (!ge_tailless) {
+			const Tail &ge_tail = m.horizontal;
+			static const std::vector<R> kNoGround;
+			const R wake_free = wing_lift_coefficient_with(s, air, d, m, kNoGround, true);
+			wake_ge = wing_lift_coefficient_with(s, air, d, m, ge, true);
+			wake_ge_known = true;
+			const R tail_speed = tail_plane_speed(s, air, m, ge_tail);
+			const R tail_cl = ge_tail.free_slope * ge_tail.area / S *
+				(downwash_angle(wake_free, ge_tail.downwash_per_cl, tail_speed) -
+				 downwash_angle(wake_ge * ge[stations + 1], ge_tail.downwash_per_cl, tail_speed));
+			co_cl += tail_cl;
+			co_pitch -= tail_cl * (ge_tail.position[0] - m.arp[0]) / c;
+		}
 	}
 	if (!is_nan(downwash_cl)) {
 		const Tail &tail = m.horizontal;

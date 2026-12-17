@@ -130,6 +130,40 @@ on detached preview state. These posed stills inspect paint, hinge clearance and
 the speed disc; they do not run or validate the simulation. Use `--size=1920x1080`
 for authoring, then review Home and flight at the actual display target.
 
+### RC blimp: Lucid Leviathan (BL-09)
+
+Run [build_airship_leviathan.py](build_airship_leviathan.py) with the pinned
+visual environment. Its `--check` verifies the painted envelope and three
+fixed-fin maps byte for byte. The two mirrored flanks meet along the lunar
+calendar and belly eclipse. Check those joins with the airship preview above
+using `--skin=lucid_leviathan --views=left,right,top,below`. The catalog
+reuses the Histórico model and Workshop targets.
+
+### RC blimp — Tidal Bloom (BL-09)
+
+Choose **Tidal Bloom** in the blimp paint picker. For a repeatable still use
+`airship_paint_preview.gd` with `--skin=tidal_bloom --paint-tick=240`.
+The preview reports which driver ran. Ticks 0 and 1440 show the same pose.
+Flight samples the accepted tick. Home uses a separate 240 Hz preview clock
+and holds the paint still with reduced motion enabled.
+
+On Linux x86_64, use the [pinned godot-cpp build](../../research/rc-monster-truck/native/README.md#pinned-build-tools)
+to populate the local archive, then run `bash tools/skins/build_paint_motion.sh`.
+Restart the simulator after rebuilding. This development extension loads on
+demand and stays outside exports. Without it the reference driver supplies
+the same channels. Run `test_airship_presentation.gd` to compare a full cycle.
+
+[PaintMotion](../../app/render/paint_motion.gd) binds one instance-local
+`spatial_shader` surface marked with `metadata/paint_motion = true`.
+Another vehicle can retain this binding, call `seek(tick)` on the displayed
+model and pass it to Home as `paint_motion`. Use a positive period in ticks.
+The [C++ driver](paint_motion.cpp) writes one `vec4 motion` when the tick or
+material changes. XY rotate once, Z oscillates twice and W advances from
+zero to one at varying speed. Wrap W with whole cycles for seamless motion.
+The [shader](../../app/assets/vehicle-paints/rc-blimp-5m/tidal_bloom.gdshader)
+uses model coordinates and a Workshop `tint` parameter. Low drops the threads
+and sparks. The effect needs no frame atlas, video decoder or texture uploads.
+
 ### Extra 300 EP: Radiolink T16D
 
 "Signal Sweep": every surface shares one graphic logic. On the fuselage a bold red

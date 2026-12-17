@@ -213,6 +213,8 @@ func load_checks(model: Dictionary) -> void:
 	check("full-angle/rate sweep is finite", finite)
 	check("scalar loads agree with independent helper composition", equivalent < 1e-10, str(equivalent))
 	check("horizontal coverage height does not move aerodynamic pressure arm", check_height)
-	check("default Stik remains unconfigured", AD.load_file("res://data/aircraft/jensen_ugly_stik_60.json").model.propulsion.get("slipstream", {}).is_empty())
+	# FWU-34 (2026-12-17): the default Stik carries the segmented (legacy-chord) wake, not this smooth profile.
+	check("default Stik carries the segmented wake, not the smooth profile", not AD.load_file("res://data/aircraft/jensen_ugly_stik_60.json").model.propulsion.get("slipstream", {}).has("edge_fraction")
+		and not AD.load_file("res://data/aircraft/jensen_ugly_stik_60.json").model.propulsion.get("slipstream", {}).is_empty())
 
 var check_height: bool = true

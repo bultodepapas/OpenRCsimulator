@@ -8,11 +8,15 @@ const Pack := preload("res://physics/battery/pack_ecm.gd")
 const Supervisor := preload("res://physics/battery/esc_supervisor.gd")
 # Complete fixed-law output identities captured BEFORE shared-assembly changes.
 # SHA256 of Godot Variant byte serialization encoded as hex; pinned engine law.
-const FIXED_PREPARED_HEX_SHA256 := "55c9bc8e3d999080afa8ddd30bfd26a82e3bf37abd02504ca7fec7f0d2b78b76"
+# Re-pinned 2026-12-17 for FWU-38 step 2 (stored induced map with a fitted antisymmetric slope): the prepared installation embeds
+# the loaded model's envelope.induced_map and the evaluations embed the wing's rolling response, so both identities moved while
+# candidate and reference stay byte-identical. Undoing that one loader change reproduces the previous pins
+# (55c9bc8e..., ea0e39db..., 93b792e6..., 988e1e14...); see docs/research/fixed-wing-unification/FWU-red-tests-2026-12-17.md.
+const FIXED_PREPARED_HEX_SHA256 := "8254413d905a0995ad6628b7ac69826098cd91354f83fad5ebc01c077dafbe4b"
 const FIXED_RESULTS_HEX_SHA256 := [
-	"ea0e39db53693ad30e4da1a36960e3b351f7d7a4e22d0fa756edc86637c266ab",
-	"93b792e6ec421bc88ab0ab55cade79eb5338b7c3cd10e1b80fbcd57325e1ddd6",
-	"988e1e14508a1b11cdbb8767b078b05ce4702a228a1b16d27294f72ace2eaccc"]
+	"014d3d1b14507285988dcd0d4744257c40c1e54eae47c9ddfb192538ee2adc3f",
+	"6bbed332d93461c05d3e1d8199954d33f2af9d4c37627ce563604e00aab61411",
+	"1136f647487c61338debe47ce4609d4599b84bbefe47ac5f137b283f67d0a5a1"]
 var maximum_motor_port_residual_w := 0.0
 var maximum_pack_port_residual_w := 0.0
 var maximum_stage_mechanical_residual_w := 0.0

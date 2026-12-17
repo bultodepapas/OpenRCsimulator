@@ -28,6 +28,10 @@ EST = "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, ficti
 GEO = "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m"
 AERO = "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
 PROP = "BG-03: research/p51/p51-06/bem.py, estimated 28x10 blade geometry and effective pitch, no measured prop map"
+ROLL_NOTE = dict(
+    Clp="; FWU-38: Extra 300 EP kappa-Weissinger wing and stabiliser terms by similarity, this airplane's strip drag and fin at the wet CG, fin moment about the ARP",
+    Clr="; FWU-39: wing CL/4 plus the fin's yaw-rate side force at the wet CG, moment about the ARP",
+    Cnp="; FWU-39: wing -CL/8 plus the fin's roll-rate side force at the wet CG, moment about the ARP")
 SHAFT = "BG-03: hypothetical twin brake curve, GP123 class (https://www.gpengine.world/product/17/25), no dynamometer data"
 
 
@@ -78,9 +82,22 @@ def inventory():
     return items
 
 
+def roll_terms(data, cl, cyp):
+    """FWU-38/39: the strip-drag and fin parts of Clp about the ARP; they follow loading and CG, not shape alone."""
+    ref, aero = data["reference"], data["aero"]
+    c = {k: v["value"] for k, v in aero["coefficients"].items()}
+    span, taper = ref["wing_span"]["value"], ref["tip_chord"]["value"]/ref["root_chord"]["value"]
+    fin_z = aero["surfaces"]["vertical"]["position"]["value"][2]
+    drag = -(c["CD0"]+c["k_induced"]*(cl-c["CL_minD"])**2)*(1+3*taper)/(12*(1+taper))
+    return drag + cyp*(fin_z-ref["aero_reference_point"]["value"][2])/span
+
+
 def geometry(donor, mass, cg):
     ref = donor["reference"]
     aero = donor["aero"]
+    donor_mass = sum(item["mass"]["value"] for item in donor["inventory"])
+    donor_cl = donor_mass*9.80665/(.5*RHO*donor["start"]["level_speed"]["value"]**2*ref["wing_area"]["value"])
+    donor_roll = roll_terms(donor, donor_cl, aero["coefficients"]["CYp"]["value"])
 
     def rescale(obj, key, power=1):
         v = obj[key]["value"]
@@ -121,14 +138,23 @@ def geometry(donor, mass, cg):
     cmq, cnr = rate_moments_at_arp(
         cmq_cg=-2*ah*arm**2, cnr_cg=2*cy*yaw**2-.03, clq=clq, cyr=cyr,
         cg_aft_of_arp=cg[0]-ref["aero_reference_point"]["value"][0], chord=chord, span=SPAN)
-    changes = dict(CLq=clq, Cmq=cmq, CYp=2*cy*(vz-cg[2])/SPAN,
-                   CYr=cyr, Cnr=cnr, Clr=cl/4, Cnp=-cl/8,
+    # FWU-38/39: the fin's rate side force uses wet-CG arms (CYp, CYr); its moments act about the ARP. The donor's
+    # wing and stabiliser roll damping are ratios of geometry and survive similarity; its strip-drag and fin terms
+    # are replaced by this airplane's own (loading at 22 m/s, wet CG).
+    arp = ref["aero_reference_point"]["value"]
+    cyp = 2*cy*(vz-cg[2])/SPAN
+    clr, cnp = cl/4+cyr*(vz-arp[2])/SPAN, -cl/8-cyp*(vx-arp[0])/SPAN
+    clp = coeff["Clp"]["value"]-donor_roll+roll_terms(donor, cl, cyp)
+    changes = dict(CLq=clq, Cmq=cmq, CYp=cyp, Clp=clp,
+                   CYr=cyr, Cnr=cnr, Clr=clr, Cnp=cnp,
                    Clb=cy*(vz-ref["aero_reference_point"]["value"][2])/SPAN-.034*cl,
                    Cnda_right=-adverse, Cnda_left=adverse)
     for key, value in changes.items():
         coeff[key] = q(value, coeff[key]["unit"], "derived", AERO + ", wet CG and 22 m/s reference")
         if key in ("Cmq", "Cnr"):
             coeff[key]["source"] += "; CG damping transferred to ARP by research/aero/rate_moments.py"
+        if key in ROLL_NOTE:
+            coeff[key]["source"] += ROLL_NOTE[key]
     # The force point is near quarter MAC. Allow separated pressure to
     # shift halfway toward mid-chord without changing the attached oracle.
     surfaces["wing_separated_force_offset"] = q(

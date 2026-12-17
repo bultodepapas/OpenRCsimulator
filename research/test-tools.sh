@@ -17,6 +17,7 @@ for test in \
   native-kernel/ledger/test_switch_ab.py \
   flight-test/test_run.py \
   fixed-wing-unification/test_fleet_ledger.py \
+  aero/test_roll_damping.py \
   performance/test_session_baseline.py \
   performance/test_package_flight_summary.py \
   performance/test_app_cpu_per_sim.py \

@@ -131,11 +131,17 @@ func _initialize() -> void:
 
 	# 4. The purpose: where the local law takes over, the Stik's static Clβ about the CG keeps the oracle's magnitude
 	# within the fuselage side-force transfer the local law does not have (D10-R3), instead of collapsing to the fin.
+	# FWU-37 (2026-12-17): the Stik now carries the fuselage side force too; "fin only" strips it from this comparison.
+	var fin_raw: Dictionary = _variant(raw, null)
+	for key: String in ["body_cy_beta", "body_crossflow_area", "body_crossflow_position"]:
+		fin_raw.aero.surfaces.erase(key)
+	var fin_only: Dictionary = AD.validate_and_derive(fin_raw)
+	_check("the fin-only form (no wing-body or body side-force keys) loads", fin_only.ok, str(fin_only.get("errors", [])))
 	var worst_without := 0.0
 	var worst_with := INF
 	for alpha_deg: float in [0.0, 4.0, 8.0]:
 		var oracle := _clb(mw, deg_to_rad(alpha_deg), false)
-		worst_without = maxf(worst_without, _clb(m0, deg_to_rad(alpha_deg), true) / oracle)
+		worst_without = maxf(worst_without, _clb(fin_only.model if fin_only.ok else m0, deg_to_rad(alpha_deg), true) / oracle)
 		worst_with = minf(worst_with, _clb(mw, deg_to_rad(alpha_deg), true) / oracle)
 	_check("without the module the local Clβ is under 20 % of the oracle's (fin only)", worst_without < 0.2, "%.3f" % worst_without)
 	_check("with the module the local Clβ keeps over 80 % of the oracle's at α 0–8°", worst_with > 0.8, "%.3f" % worst_with)

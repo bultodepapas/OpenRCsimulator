@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
 from rate_moments import rate_moments_at_arp  # noqa: E402
+from roll_damping import refer_to_wing, strip_roll_damping_ratio, surface_roll_damping  # noqa: E402
 IDENTITY_DIR = ROOT / "research/aircraft-standardization"
 if str(IDENTITY_DIR) not in sys.path:
     sys.path.insert(0, str(IDENTITY_DIR))
@@ -163,7 +164,17 @@ def derive(inputs=None):
     dx_cg_arp, dz_cg_arp = cg_x-xarp, cg[2]-arp_up
     cyp_fin, cyr_fin = 2*cyb_v*(zv-cg[2])/b, -2*cyb_v*(xv-cg_x)/b
     clb_cg = -aw*gamma/4+cyb_v*zv_cg/b-v("high_wing_dihedral_effect")
-    clp_cg = -aw/6+2*cyb_v*(zv_cg/b)**2
+    # FWU-38 step 1: the wing term is the kappa-Weissinger lattice value (kappa = the generator's section factor, rectangular
+    # wing, dihedral from the geometry) instead of the strip form -a_w/6, which overstates it by 32 % (f3D 0.679). The
+    # stabiliser (none before) is the same lattice at its own free slope without the pressure ratio, its measured tip/root
+    # taper and the slope() section factor 0.9, referred to the wing with eta_h = tail_pressure_ratio; its sweep is not
+    # modelled. The wing's strip drag term is -CD_ref (1+3 lambda)/(12 (1+lambda)) with CD_ref the polar at the reference CL.
+    cd_ref = cd0+k*(clref-v("minimum_drag_lift"))**2
+    clp_wing = surface_roll_damping(aw, b, s, 1.0, 0.0, gv("wing","dihedral_deg"), kappa=v("section_slope_factor"))
+    clp_stab = refer_to_wing(surface_roll_damping(slope(bh*bh/sh), bh, sh, gv("tail","tip_chord")/gv("tail","root_chord"), kappa=0.9),
+                             surface_area=sh, surface_span=bh, wing_area=s, wing_span=b, dynamic_pressure_ratio=v("tail_pressure_ratio"))
+    clp_drag = cd_ref*strip_roll_damping_ratio(1.0)
+    clp_cg = clp_wing+clp_stab+clp_drag+2*cyb_v*(zv_cg/b)**2
     clr_cg = clref/4-2*lv_cg*zv_cg/b**2*cyb_v
     cnp_cg = -clref/8-2*lv_cg*zv_cg/b**2*cyb_v
     cnr_cg = 2*(lv_cg/b)**2*cyb_v-cd0/3
@@ -182,6 +193,7 @@ def derive(inputs=None):
         Cnb=av*sv/s*lv/b,Cnp=cnp_cg-cyp_fin*dx_cg_arp/b,Cnr=cnr_arp,
         Cnda_right=-v("adverse_yaw_factor")*clref*clda,Cnda_left=v("adverse_yaw_factor")*clref*clda,Cndr=-cydr*lv/b)
     coefficients={name:q(val,"1" if name in ["CL0","CD0","CL_minD","k_induced","Cm0"] else "1/rad",source=SOURCE+": Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md") for name,val in values.items()}
+    coefficients["Clp"]["source"]=SOURCE+": FWU-38 step 1: kappa-Weissinger wing term (research/aero/roll_damping.py, lattice Clp/CLa instead of the strip -1/6, f3D 0.679) plus the referred stabiliser term, the wing strip drag term -CD_ref/6 at the reference CL and the fin's kinematic term, transferred once to the ARP; model estimate, not flight identified; see derivation.md"
     # The local strip adapter's uniform effectiveness reproduces the integrated roll derivative.
     effectiveness=derive_effectiveness(s, b, cla, ah*sh/s, clda)
     # FWU-30/FWU-37: the local law's wing-body rolling couple and fuselage side force. Each is the exact residual of the
@@ -210,7 +222,7 @@ def derive(inputs=None):
         m0,m1=0.5*(lo0+hi0),0.5*(lo1+hi1)
         moment_z+=(x1-x0)*(h0*(2*m0+m1)+h1*(m0+2*m1))/6
     side_centroid=[moment_x/side_area,0.0,moment_z/side_area]
-    surfaces={"wing_aileron_effectiveness":q(effectiveness,"1",source=SOURCE+": D11-R1 research/aero/aileron_effectiveness.py; match Clda_right through calibrated section slope and induced-flow map; model consistency, not flight calibration"),"wing_section_cm_ac":eq("wing_section_moment","1"),
+    surfaces={"wing_aileron_effectiveness":q(effectiveness,"1",source=SOURCE+": D11-R1 research/aero/aileron_effectiveness.py; match Clda_right through calibrated section slope and the FWU-38 step 2 antisymmetric induced-flow map (48-strip rolling response); model consistency, not flight calibration"),"wing_section_cm_ac":eq("wing_section_moment","1"),
         "wing_body_cl_beta":q(wing_body_clb,"1/rad","estimated",SOURCE+": FWU-30: exact residual of the oracle Clb minus the fin term -a_v S_v/S (z_fin - z_ARP)/b; since FWU-39 builds Clb about the CG and transfers the fin's side force once to the ARP, it equals the Helmbold wing dihedral term -a_w Gamma/4 plus the estimated high_wing_dihedral_effect up to rounding; not flight identified"),
         "body_cy_beta":q(body_cyb,"1/rad","estimated",SOURCE+": FWU-37: the oracle CYb minus the fin term -a_v S_v/S, i.e. the estimated body_side_slope; not flight identified"),
         "body_crossflow_area":q(body_cda,"m2","estimated",SOURCE+f": FWU-37 (EX-14d method): Allen-Perkins eta {v('body_crossflow_eta')} x crossflow c_d {v('body_crossflow_cd')} (both estimated, inputs.json) x fuselage side area {side_area:.6f} m2 integrated from the spinner tip over geometry.json fuselage stations"),

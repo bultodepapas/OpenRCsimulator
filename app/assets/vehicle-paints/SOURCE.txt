@@ -1,5 +1,17 @@
 Stock vehicle paint textures
 
+- ion-r5/ Prism Venom: original procedural opal facets, gold, iris, blade
+  films and translucent green battery. The six cell patterns use view parallax
+  on the shell. Carbon edges reuse ambientCG Fabric004 (shared/LICENSES.txt,
+  CC0). No extra geometry, animated clock or new imported textures.
+
+- ion-r5/ Copperline: original projected finishes, foil markings and winged
+  hexagon for the supplied ION R5. Uses the existing ambientCG Metal009
+  roughness map (CC0, shared/LICENSES.txt) for grain and fine cross scratches.
+  Chrome represents metallized polymer. Compatibility approximates horizon
+  reflections in the lit finish. The transparent filters use alpha and Fresnel
+  shading without tracing refraction. No new imported artwork or geometry.
+
 - big-gasser-123/diamond*: original real-time faceted diamond approximation.
   Optical reference: https://www.gia.edu/gia-news-research/virtual-facet-patterns-and-diamond-design
   The full material samples the opaque scene. Low uses scene lighting without
@@ -27,6 +39,16 @@ Stock vehicle paint textures
   Godot Engine logo by the Godot Engine contributors, scaled proportionally
   from https://godotengine.org/press/ under CC BY 4.0
   https://creativecommons.org/licenses/by/4.0/
+
+- rc-blimp-5m/tidal_bloom.gdshader and tidal_bloom.tres: original
+  procedural currents, pearls and starlight for the Histórico envelope.
+  No external textures, video frames or fonts.
+
+- rc-blimp-5m/lucid_leviathan_*.png: original procedural artwork for the
+  Histórico GLB. The stairway iris, melting planet, lunar phases, checker
+  ribbons, eclipses and fin eyespots use no external graphics or fonts.
+  tools/skins/build_airship_leviathan.py pins the source GLB and reports
+  SHA-256 for the envelope and three fins. Use --check to verify them.
 
 - rc-blimp-5m/open_horizon_*.png: original Open Horizon point-field, five flowing
   trajectories, gondola/door sill and service marks, and geometric fixed-fin cuffs.

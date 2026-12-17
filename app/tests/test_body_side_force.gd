@@ -126,10 +126,12 @@ func _initialize() -> void:
 	undeclared.aero.surfaces.erase("body_crossflow_area")
 	_check("without the fields the old data form (CYb free) still loads", AD.validate_and_derive(undeclared).get("ok", false))
 
-	# Aircraft without the fields: no D10-R3 keys reach the model.
+	# FWU-37 (2026-12-17): the Stik family carries the body side force since its promotion
+	# (docs/research/fixed-wing-unification/FWU-stik-family-promotion.md); the opt-out form is the undeclared copy above.
 	var stik: Dictionary = AD.load_file(STIK)
-	_check("Stik model carries no fuselage side force (opt-in)", stik.get("ok", false)
-		and not stik.model.surfaces.has("body_cy_beta") and not stik.model.surfaces.has("body_crossflow_area"))
+	_check("Stik model carries the FWU-37 fuselage side force and crossflow", stik.get("ok", false)
+		and float(stik.model.surfaces.get("body_cy_beta", 0.0)) < 0.0 and float(stik.model.surfaces.get("body_crossflow_area", 0.0)) > 0.0
+		and stik.model.surfaces.has("body_crossflow_position"))
 	_reverse_flow_checks()
 	_finish()
 
@@ -139,7 +141,8 @@ func _initialize() -> void:
 func _reverse_flow_checks() -> void:
 	var neutral := {elevator = 0.0, aileron_right = 0.0, aileron_left = 0.0, rudder = 0.0}
 	for path in [EXTRA, "res://data/aircraft/f4u_corsair_250.json", "res://data/aircraft/turbo_lumber_evolution.json",
-			"res://data/aircraft/p51d_mustang_120.json", "res://data/aircraft/sebart_avanti_s_a200.json"]:
+			"res://data/aircraft/p51d_mustang_120.json", "res://data/aircraft/sebart_avanti_s_a200.json",
+			"res://data/aircraft/stik_glow_61fx_2t.json", STIK]:
 		var loaded := AD.load_file(path)
 		_check("reverse-flow fixture loads: " + path, loaded.get("ok", false))
 		if not loaded.get("ok", false):

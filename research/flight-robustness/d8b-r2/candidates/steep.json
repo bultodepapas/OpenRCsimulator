@@ -286,6 +286,28 @@
         "unit": "1/rad",
         "value": -0.0532
       },
+      "body_crossflow_area": {
+        "kind": "estimated",
+        "source": "FWU-37 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14d method (research/extra-300/ex05/derive_physics.py): eta 0.65 x c_d 1.4 x side area 0.081357 m2 of the nine fuselage stations in assets/aircraft/ugly-stik-60/geometry.json, firewall to tail post (engine, gear, fin and ventral left out); L/h 11.1 against the Extra's 6.7, so eta 0.65 is on the low side; not measured",
+        "unit": "m2",
+        "value": 0.074035
+      },
+      "body_crossflow_position": {
+        "kind": "derived",
+        "source": "FWU-25 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): area centroid of the same side profile in the LE frame [aft, right, up] (uniform crossflow loading assumed); not measured",
+        "unit": "m",
+        "value": [
+          0.284982,
+          0.0,
+          -0.006157
+        ]
+      },
+      "body_cy_beta": {
+        "kind": "derived",
+        "source": "FWU-37 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): exact residual of the borrowed oracle CYb -0.4889 minus the fin -0.25006727 (-a_v S_v/S) as the loader computes it, so the local side force equals the oracle's; a consistency residual of a borrowed coefficient, 6.8 times the slender-body estimate -2 S0/S = -0.0349 (S0 = 0.8 w h of the largest station); not measured",
+        "unit": "1/rad",
+        "value": -0.23883272553093016
+      },
       "horizontal": {
         "area": {
           "kind": "derived",
@@ -396,9 +418,9 @@
       },
       "wing_aileron_effectiveness": {
         "kind": "derived",
-        "source": "D11-R1: research/aero/aileron_effectiveness.py; matches the borrowed Clda_right through the calibrated section slope and induced-flow map (six equal-area strips). Replaces uncoupled CLa estimate 0.144; model consistency, not measured flight calibration. docs/research/aero-consistency/D11-R1/README.md",
+        "source": "FWU-38 step 2 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): research/aero/aileron_effectiveness.py with the D11-R1 inputs on the loader's antisymmetric induced map (docs/research/fixed-wing-unification/FWU-38-step2-antisymmetric-map.md); matches the borrowed Clda_right through the calibrated section slope; the plain map gives the former D11-R1 0.215115; model consistency, not measured flight calibration",
         "unit": "1",
-        "value": 0.21511460134103116
+        "value": 0.24969956187487055
       },
       "wing_body_cl_beta": {
         "kind": "derived",
@@ -416,19 +438,19 @@
         "unit": "deg, 1, 1, 1",
         "value": [
           8.0,
-          0.49034227299376204,
+          0.4903422729937617,
           0.0434,
           1.0,
           10.0,
-          0.6376424559478633,
+          0.6376424559478628,
           0.0434,
           1.0,
           14.0,
-          0.8585927303790151,
+          0.8585927303790148,
           0.0834,
           0.85,
           25.0,
-          0.42929636518950753,
+          0.4292963651895074,
           0.2634,
           0.4,
           45.0,
@@ -451,19 +473,19 @@
         "unit": "deg, 1, 1, 1",
         "value": [
           8.0,
-          0.6880591906390479,
+          0.6880591906390476,
           0.0434,
           1.0,
           10.0,
-          0.835359373593149,
+          0.8353593735931488,
           0.0434,
           1.0,
           14.0,
-          1.056309648024301,
+          1.0563096480243006,
           0.0834,
           0.85,
           25.0,
-          0.5281548240121505,
+          0.5281548240121503,
           0.2634,
           0.4,
           45.0,
@@ -1722,6 +1744,196 @@
         "value": 0.3048
       },
       "name": "APC 12x6 Sport (LP12060)",
+      "normal_force": {
+        "kind": "derived",
+        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) of this propeller's own ct_table (APC 12x6 Sport (LP12060)), solidity 0.0706, section slope and cd0 of the same APC Sport 12x6 blade of app/data/glow/stik_61fx_2t.json; not measured",
+        "unit": "1",
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.000102
+          ],
+          [
+            0.1,
+            0.000338
+          ],
+          [
+            0.15,
+            0.000734
+          ],
+          [
+            0.2,
+            0.001306
+          ],
+          [
+            0.25,
+            0.002064
+          ],
+          [
+            0.3,
+            0.003012
+          ],
+          [
+            0.35,
+            0.004153
+          ],
+          [
+            0.4,
+            0.00543
+          ],
+          [
+            0.45,
+            0.006761
+          ],
+          [
+            0.5,
+            0.008185
+          ],
+          [
+            0.55,
+            0.009661
+          ],
+          [
+            0.6,
+            0.01122
+          ],
+          [
+            0.65,
+            0.012841
+          ],
+          [
+            0.7,
+            0.014472
+          ],
+          [
+            0.75,
+            0.01611
+          ],
+          [
+            0.8,
+            0.017662
+          ],
+          [
+            0.85,
+            0.019124
+          ],
+          [
+            0.9,
+            0.020486999999999998
+          ],
+          [
+            0.95,
+            0.021723
+          ],
+          [
+            1.0,
+            0.022803
+          ],
+          [
+            1.05,
+            0.0237
+          ]
+        ]
+      },
+      "pfactor_moment": {
+        "kind": "derived",
+        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick P-factor yawing moment per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D5; same Ct(J) and section; not measured",
+        "unit": "1",
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.000888
+          ],
+          [
+            0.1,
+            0.001799
+          ],
+          [
+            0.15,
+            0.002732
+          ],
+          [
+            0.2,
+            0.003683
+          ],
+          [
+            0.25,
+            0.004649
+          ],
+          [
+            0.3,
+            0.005625
+          ],
+          [
+            0.35,
+            0.006608
+          ],
+          [
+            0.4,
+            0.007449
+          ],
+          [
+            0.45,
+            0.008008
+          ],
+          [
+            0.5,
+            0.008457
+          ],
+          [
+            0.55,
+            0.008755
+          ],
+          [
+            0.6,
+            0.009001
+          ],
+          [
+            0.65,
+            0.009177
+          ],
+          [
+            0.7,
+            0.009231
+          ],
+          [
+            0.75,
+            0.009188
+          ],
+          [
+            0.8,
+            0.008951
+          ],
+          [
+            0.85,
+            0.008555
+          ],
+          [
+            0.9,
+            0.008021
+          ],
+          [
+            0.95,
+            0.007345
+          ],
+          [
+            1.0,
+            0.006522
+          ],
+          [
+            1.05,
+            0.005551
+          ]
+        ]
+      },
       "rotating_inertia": {
         "kind": "estimated",
         "source": "Propeller + spinner + crankshaft about the shaft, for gyroscopic precession: APC Sport 12x6 about 37 g as a rod (m L^2 / 12 = 2.9e-4) plus spinner, nut and crankshaft (about 0.6e-4). Turns clockwise seen from behind (+x)",
@@ -1729,6 +1941,188 @@
         "value": 0.00035
       },
       "rotation": "clockwise_from_rear",
+      "slipstream": {
+        "hub": {
+          "kind": "derived",
+          "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): this installation's propeller disc centre (datum plus thrust_line_offset; the base Stik hub of research/propwash/e0b2/derive_geometry.py)",
+          "unit": "m",
+          "value": [
+            -0.293276,
+            0.0,
+            0.0
+          ]
+        },
+        "pieces": [
+          {
+            "area": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); the aero surface's own area (vertical/fin), so the per-area tail law is unchanged; footprint 0.047589 m2",
+              "unit": "m2",
+              "value": 0.0484
+            },
+            "chords": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); linear chord with the footprint's area and spanwise centroid (0.0998 m from the root)",
+              "unit": "m",
+              "value": [
+                0.259605,
+                0.194045
+              ]
+            },
+            "root": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); x at the aero surface position, height of the rudder bottom edge",
+              "unit": "m",
+              "value": [
+                0.8609,
+                0.0,
+                -0.02667
+              ]
+            },
+            "span": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); footprint span",
+              "unit": "m",
+              "value": 0.209804
+            },
+            "span_dir": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); outward from the root",
+              "unit": "1",
+              "value": [
+                0.0,
+                0.0,
+                1.0
+              ]
+            },
+            "surface": "vertical"
+          },
+          {
+            "area": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); the aero surface's own area (half the horizontal/stabilizer), so the per-area tail law is unchanged; footprint 0.046295 m2",
+              "unit": "m2",
+              "value": 0.0478
+            },
+            "chords": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); linear chord with the footprint's area and spanwise centroid (0.1314 m from the root)",
+              "unit": "m",
+              "value": [
+                0.195365,
+                0.136021
+              ]
+            },
+            "root": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); x at the aero surface position, height of the neutral stabilizer plane",
+              "unit": "m",
+              "value": [
+                0.8409,
+                0.0,
+                -0.04064
+              ]
+            },
+            "span": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); footprint span",
+              "unit": "m",
+              "value": 0.2794
+            },
+            "span_dir": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); outward from the root",
+              "unit": "1",
+              "value": [
+                0.0,
+                1.0,
+                0.0
+              ]
+            },
+            "surface": "horizontal"
+          },
+          {
+            "area": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); the aero surface's own area (half the horizontal/stabilizer), so the per-area tail law is unchanged; footprint 0.046295 m2",
+              "unit": "m2",
+              "value": 0.0478
+            },
+            "chords": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); linear chord with the footprint's area and spanwise centroid (0.1314 m from the root)",
+              "unit": "m",
+              "value": [
+                0.195365,
+                0.136021
+              ]
+            },
+            "root": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); x at the aero surface position, height of the neutral stabilizer plane",
+              "unit": "m",
+              "value": [
+                0.8409,
+                0.0,
+                -0.04064
+              ]
+            },
+            "span": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); footprint span",
+              "unit": "m",
+              "value": 0.2794
+            },
+            "span_dir": {
+              "kind": "derived",
+              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); outward from the root",
+              "unit": "1",
+              "value": [
+                0.0,
+                -1.0,
+                0.0
+              ]
+            },
+            "surface": "horizontal"
+          }
+        ],
+        "propeller_sidewash": {
+          "kind": "borrowed",
+          "source": "Ribner, NACA ARR L4I12a (1944) eq. 8: far-wake crossflow of a propeller at incidence, applied as published (1); also selects the piecewise swirl quadrature (P51-26). The quasi-static segmented wake is the one the Glow and prescribed routes support (EX-14c)",
+          "unit": "1",
+          "value": 1.0
+        },
+        "swirl_factor": {
+          "kind": "estimated",
+          "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): swirl left out. With the fleet's 0.6 the scripted full-throttle dive (app/tests/test_glow_dive_support.gd, pitch and roll held, no rudder) yaws off and ends at -59 deg instead of -79 deg; the torque-scaled swirl has no measurement (physics/slipstream.gd); pilot acceptance of 0.6 is open (docs/research/fixed-wing-unification/FWU-stik-61fx-witness.md)",
+          "unit": "1",
+          "value": 0.0
+        },
+        "vertical_drift": {
+          "kind": "derived",
+          "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): 1 - d(eps)/d(alpha) of aero.surfaces.horizontal.downwash_gradient: the wake drifts with the downwashed flow",
+          "unit": "1",
+          "value": 0.543
+        },
+        "wash_factor": {
+          "kind": "borrowed",
+          "source": "velocity added at the tail per disc induced velocity w (Selig, AIAA 2010-7938, eqs. 17-19, m = V/(V + w)): 0.8 at m = 0 and 1.8 at m >= 0.75 (Fig. 5); the fleet value (P-51, Extra). No Stik wake measurement",
+          "unit": "1",
+          "value": [
+            0.8,
+            1.8
+          ]
+        }
+      },
+      "thrust_angles": {
+        "kind": "estimated",
+        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): axial shaft, as every Stik variant; the propeller laws require an authored axis; no measured downthrust or right thrust",
+        "unit": "deg",
+        "value": [
+          0.0,
+          0.0
+        ]
+      },
       "thrust_line_offset": {
         "kind": "derived",
         "source": "research/propwash/e0b2/derive_geometry.py: assets/aircraft/ugly-stik-60/geometry.json (estimated visual installation/outline); derived, not a measured airframe; hub minus the authored inventory CG (the fixed body datum, FUEL-05f) in [aft,right,up]; visual datum subtracts wing.leading_z and equipment.shaft_y; shaft height remains zero in LE",

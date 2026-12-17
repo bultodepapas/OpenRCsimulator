@@ -1624,12 +1624,10 @@
         },
         "ground_effect": {
           "type": "object",
-          "description": "M5-GE-1 optional wing/tail ground-effect law constants (app/physics/ground_effect.gd): sigma = c*(h/b)^e/(1+c*(h/b)^e) for the strips' induced angle/drag and for the tail downwash. Runtime also requires the coupled strip map and the free tail law.",
+          "description": "M5-GE-1 optional wing/tail ground-effect law constants (app/physics/ground_effect.gd): sigma = c*(h/b)^e/(1+c*(h/b)^e) for the strips' induced angle/drag and for the tail downwash. Runtime also requires the coupled strip map and the free tail law. FWU-24: tailless wings carry the induced pair only.",
           "required": [
             "induced_coefficient",
-            "induced_exponent",
-            "downwash_coefficient",
-            "downwash_exponent"
+            "induced_exponent"
           ],
           "additionalProperties": false,
           "properties": {
@@ -7910,12 +7908,23 @@
       "then": {
         "properties": {
           "aero": {
-            "not": {
-              "required": [
-                "ground_effect"
-              ]
-            },
             "properties": {
+              "ground_effect": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "downwash_coefficient"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "downwash_exponent"
+                      ]
+                    }
+                  ]
+                }
+              },
               "surfaces": {
                 "required": [
                   "tailless"
@@ -7953,6 +7962,12 @@
         "properties": {
           "aero": {
             "properties": {
+              "ground_effect": {
+                "required": [
+                  "downwash_coefficient",
+                  "downwash_exponent"
+                ]
+              },
               "surfaces": {
                 "required": [
                   "horizontal",

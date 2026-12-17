@@ -12,7 +12,12 @@ Inputs, all frozen in the repository:
     washout, dihedral) for strip stations, elevon coverage and winglet area;
   * the NTNU Skywalker X8 studies (docs/research/skywalker-x8/X8-01/README.md): Løw-Hansen et al. 2026 clean
     flight-identified coefficients (S05, CC BY 4.0), Gryte et al. 2018 wind tunnel (S01), bifilar inertia (S12);
-  * UIUC APC 12x6E measured propeller tables (references/rc-propellers-12x6/uiuc, local copies with SHA256SUMS);
+    the roll damping Clp is the exception: FWU-38 replaces the identified value with the kappa-Weissinger lattice of
+    research/aero/roll_damping.py (evidence table: docs/research/fixed-wing-unification/FWU-38-step1-moonrunner.md);
+  * UIUC APC 12x6E measured propeller tables (references/rc-propellers-12x6/uiuc, local copies with SHA256SUMS) and
+    APC's published 12x6E blade geometry (references/rc-propellers-12x6/pe0-extract/12x6E-PERF.PE0) for the propeller's
+    normal force and P-factor (FWU-34);
+  * the image-VLM ground-effect fit of this wing (vlm_ground_effect.json, written by fit_ground_effect.py; FWU-31);
   * the generated 6S 5000 mAh LiPo class pack (app/data/batteries/packs/lipo-6s1p-5000-30c-class.json).
 
 Frames: the LE frame is the delivery's datum D0 (symmetry plane, wing leading edge at the root rib, thrust-axis
@@ -35,6 +40,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/f4u-corsair/F4U-04"))
 import preflight_glb as glb  # noqa: E402  (stdlib glTF reader shared with F4U-04/05 and X8-02)
+sys.path.insert(0, str(ROOT / "research/aero"))
+from roll_damping import surface_roll_damping  # noqa: E402  (FWU-38 kappa-Weissinger roll damping)
 
 trapz = getattr(np, "trapezoid", None) or np.trapz  # numpy 2 renamed trapz
 
@@ -109,6 +116,12 @@ def planform_check():
     s = np.linspace(0.0, 1000.0, 20001)
     chord = np.interp(s, TE_S, TE_X) - np.interp(s, LE_S, LE_X)
     return 2.0 * float(trapz(chord, s)) * 1e-6
+
+
+def quarter_chord_sweep_deg():
+    """Sweep (deg) of the author's quarter-chord line from the wing joint to the tip (the lattice's straight line)."""
+    qc = lambda s_mm: edge_x(LE_S, LE_X, s_mm) + 0.25 * (edge_x(TE_S, TE_X, s_mm) - edge_x(LE_S, LE_X, s_mm))
+    return math.degrees(math.atan((qc(PLAN["s_tip"]) - qc(PLAN["s_joint"])) / (PLAN["s_tip"] - PLAN["s_joint"])))
 
 
 def winglet():
@@ -423,6 +436,96 @@ def propeller_tables():
     return ct, cp, source
 
 
+# --- Propeller in a crossflow (FWU-34): normal force and P-factor of the pusher --------------------------------------------
+# McCormick's blade-element result as used by Selig (AIAA 2010-7938), per radian of disc angle of attack, q = ½ρV²,
+# V = JnD (the Extra 300S and P-51 generators' method):
+#   C̄l = (3J/2π)·[16·Ct/(σπ²J) + C̄d]
+#   C_N = σπJ²/16 · [C̄l + (aJ/2π)·ln(1 + (π/J)²) + (π/J)·C̄d]   (× ρn²D⁴)
+#   C_M = σπJ²/32 · [(2π/3J)·C̄l + (a/2)·(1 − (J/π)²·ln(1 + (π/J)²)) − (π/J)·C̄d]   (× ρn²D⁵)
+# σ = blade area / disc area from APC's own 12x6E station/chord table (the ignored local PE0 copy is checked when present),
+# a = 0.9·2π and C̄d 0.02 as the P-51 (research synthesis), Ct(J) from the measured table above. No ram-drag normal force.
+APC_PE0 = ROOT / "references/rc-propellers-12x6/pe0-extract/12x6E-PERF.PE0"
+APC_PE0_SHA256 = "cc966735fa0a80cda6eebf6548c25d0d2410beaaf218f115d973d6f243429ad2"
+APC_12X6E_BLADE = [  # [station in, chord in] root -> tip, 12x6E-PERF.PE0 (v2022-0915) airfoil summary table
+    [1.1, 0.8516], [1.17, 0.8815], [1.24, 0.9092], [1.31, 0.9346], [1.38, 0.9579], [1.45, 0.9791], [1.52, 0.9983],
+    [1.5952, 1.0169], [1.7295, 1.0454], [1.869, 1.0687], [2.0085, 1.0859], [2.148, 1.0974], [2.2875, 1.1035],
+    [2.427, 1.1043], [2.5665, 1.1004], [2.706, 1.0919], [2.8455, 1.0793], [2.985, 1.0627], [3.1245, 1.0425],
+    [3.264, 1.0191], [3.4035, 0.9927], [3.543, 0.9636], [3.6825, 0.9322], [3.822, 0.8987], [3.9615, 0.8636],
+    [4.101, 0.827], [4.2405, 0.7893], [4.38, 0.7508], [4.5194, 0.7118], [4.6589, 0.6727], [4.7984, 0.6336],
+    [4.9379, 0.5951], [5.0774, 0.5573], [5.2169, 0.5205], [5.3564, 0.4852], [5.4959, 0.4515], [5.6354, 0.4199],
+    [5.7724, 0.3866], [5.9004, 0.2926], [6.0, 0.0001],
+]
+
+
+def apc_blade_rows():
+    rows, start = [], False
+    for line in APC_PE0.read_text(encoding="latin-1").splitlines():
+        if "STATION" in line and "CHORD" in line:
+            start = True
+            continue
+        if not start:
+            continue
+        try:
+            values = [float(x) for x in line.split()]
+        except ValueError:
+            values = []
+        if len(values) < 9:
+            if rows:
+                break
+            continue
+        rows.append(values[:2])
+    return rows
+
+
+def propeller_crossflow(ct):
+    if APC_PE0.exists():
+        if hashlib.sha256(APC_PE0.read_bytes()).hexdigest() != APC_PE0_SHA256:
+            raise SystemExit("X8-06: local APC 12x6E PE0 copy differs from the pinned bytes")
+        if apc_blade_rows() != APC_12X6E_BLADE:
+            raise SystemExit("X8-06: carried APC 12x6E blade rows differ from the local PE0 copy")
+    radius = APC_12X6E_BLADE[-1][0]
+    blade_area = sum(0.5 * (a[1] + b[1]) * (b[0] - a[0]) for a, b in zip(APC_12X6E_BLADE, APC_12X6E_BLADE[1:]))
+    sigma = 2.0 * blade_area / (math.pi * radius * radius)
+    a_bl, cd_bl = 0.9 * 2.0 * math.pi, 0.02
+    nf_rows, pm_rows = [], []
+    for k in range(14):
+        J = 0.05 * k
+        if J == 0.0:
+            nf_rows.append([0.0, 0.0])
+            pm_rows.append([0.0, 0.0])
+            continue
+        ct_j = float(np.interp(J, [r[0] for r in ct], [r[1] for r in ct]))
+        lg = math.log(1.0 + (math.pi / J) ** 2)
+        clb = 3.0 * J / (2.0 * math.pi) * (16.0 * ct_j / (sigma * math.pi ** 2 * J) + cd_bl)
+        cn = sigma * math.pi * J ** 2 / 16.0 * (clb + a_bl * J / (2.0 * math.pi) * lg + math.pi / J * cd_bl)
+        cm = sigma * math.pi * J ** 2 / 32.0 * (2.0 * math.pi / (3.0 * J) * clb + a_bl / 2.0 * (1.0 - (J / math.pi) ** 2 * lg) - math.pi / J * cd_bl)
+        nf_rows.append([round(J, 2), round(max(cn, 0.0), 6)])
+        pm_rows.append([round(J, 2), round(max(cm, 0.0), 6)])
+    return nf_rows, pm_rows, sigma
+
+
+# --- Ground effect (FWU-31) and the body crossflow point (FWU-25) ---------------------------------------------------------
+GE_FIT = Path(__file__).with_name("vlm_ground_effect.json")
+GE_FIT_REL = "research/skywalker-x8/X8-06/vlm_ground_effect.json"
+
+
+def crossflow_centroid(parts, dx=0.005):
+    """Side-profile area centroid (x_le, z_le) of the centre body (fuselage core with hatch) from the drawn model:
+    the vertical extent of its vertices in dx bins along x. The crossflow area itself stays the estimate above."""
+    pts = np.vstack([parts["fuselage_core"], parts["canopy_hatch"]])
+    edges = np.arange(pts[:, 0].min(), pts[:, 0].max() + dx, dx)
+    area = mx = mz = 0.0
+    for a, b in zip(edges, edges[1:]):
+        sel = pts[(pts[:, 0] >= a) & (pts[:, 0] < b)]
+        if len(sel) == 0:
+            continue
+        lo, hi = float(sel[:, 2].min()), float(sel[:, 2].max())
+        area += (hi - lo) * dx
+        mx += (hi - lo) * dx * 0.5 * (a + b)
+        mz += (hi - lo) * dx * 0.5 * (lo + hi)
+    return area, mx / area, mz / area
+
+
 # --- Aircraft ---------------------------------------------------------------------------------------------------------------
 def build():
     pack_bytes = PACK_FILE.read_bytes()
@@ -476,8 +579,21 @@ def build():
 
     vs = math.sqrt(2.0 * mass * 9.80665 / (1.225 * S_REF * 1.05))
     start_speed = 1.6 * vs
+    # FWU-38 roll damping: kappa-Weissinger wing term on the identified lift slope (the X8 states no section slope: kappa 0.9 as
+    # the fleet's Extra and Turbo Lumber), the winglet element's side force at its height, and the wing strip drag at the start speed.
+    # No stabiliser; the coefficients are authored at the ARP, so there is no CG transfer.
+    cl_ref = mass * 9.80665 / (0.5 * 1.225 * start_speed ** 2 * S_REF)
+    cd_ref = cd0 + k_induced * cl_ref ** 2
+    taper = tip_chord / root_chord
+    clp_wing = surface_roll_damping(4.3993, B_REF, S_REF, taper, quarter_chord_sweep_deg(), PLAN["dihedral"], kappa=0.9)
+    clp_fin = 2.0 * (-fin_slope * fin_area / S_REF) * ((wl_z - arp[2]) / B_REF) ** 2
+    clp_drag = -cd_ref * (1.0 + 3.0 * taper) / (12.0 * (1.0 + taper))
+    clp = clp_wing + clp_fin + clp_drag
     ct, cp, prop_source = propeller_tables()
     hub = [le_x(846.0), 0.0, 0.0]
+    nf_rows, pm_rows, prop_sigma = propeller_crossflow(ct)
+    ge_fit = json.loads(GE_FIT.read_text(encoding="utf-8"))
+    side_area, side_x, side_z = crossflow_centroid(parts)
 
     der = lambda value, unit, source: q(value, unit, "derived", SCRIPT + ": " + source)
     est = lambda value, unit, source: q(value, unit, "estimated", source)
@@ -502,7 +618,7 @@ def build():
         "CYr": b(0.108, "1/rad", "Løw-Hansen et al. 2025 (S04) Table 8 CYr; the 2026 clean value 0.539 is five times XFLR5's 0.084 (S01) and 2024's 0.186, treated as an outlier"),
         "CYdr": der(0.0, "1/rad", "no rudder"),
         "Clb": b(clb, "1/rad", S05 + ": Clβ (winglets + wing-body sweep; split below)"),
-        "Clp": b(-0.2124, "1/rad", S05 + ": Clp"),
+        "Clp": der(clp, "1/rad", "FWU-38: kappa-Weissinger wing term (kappa 0.9, CLα 4.3993, taper %.4f, quarter-chord sweep %.2f°, dihedral 1.5°) %.4f + winglet side force 2·CYβ,v·(z_v/b)² %.4f + wing strip drag −CD_ref(1+3λ)/(12(1+λ)) %.4f at CD_ref %.4f; supersedes the flight-identified −0.2124 (S05 Table 12; other flight sets −0.16 to −0.47, XFLR5 and CFD −0.40 to −0.41): evidence table docs/research/fixed-wing-unification/FWU-38-step1-moonrunner.md" % (taper, quarter_chord_sweep_deg(), clp_wing, clp_fin, clp_drag, cd_ref)),
         "Clr": b(0.1135, "1/rad", S05 + ": Clr"),
         "Clda_right": der(-0.0865 / 2.0, "1/rad", S05 + " Clδa 0.0865 with δa = (δel−δer)/2: per-elevon antisymmetric right term −Clδa/2"),
         "Clda_left": der(0.0865 / 2.0, "1/rad", S05 + " Clδa 0.0865: left term +Clδa/2"),
@@ -524,6 +640,7 @@ def build():
         "wing_station_incidence": der(incidence, "rad", AUTHOR + " washout −2.5° linear from the root rib to the tip at the strips' centroids; zero mean (CL0 carries it)"),
         "body_cy_beta": der(body_cy, "1/rad", "CYβ minus the winglets' side force (the centre body and swept wing carry the rest)"),
         "body_crossflow_area": est(0.057, "m2", "Allen-Perkins crossflow η·c_d·S_side: centre-body side area 0.79 m × ~0.10 m (" + AUTHOR + "), c_d 1.2, η 0.6; estimated"),
+        "body_crossflow_position": der([side_x, 0.0, side_z], "m", "FWU-25: side-profile area centroid of the drawn centre body (fuselage core and hatch, %.3f m² in 5 mm bins along x) behind body_crossflow_area" % side_area),
         "wing_body_cl_beta": der(wing_body_cl, "1/rad", "Clβ minus the winglets' rolling term: the swept wing's dihedral effect"),
         "attached_limit": est(8.0, "deg", "fleet value (Ugly Stik, Turbo Lumber): local attached-flow/oracle boundary"),
         "tail_local_limit": est(12.0, "deg", "fleet value (Ugly Stik, Turbo Lumber): fin attached-flow limit"),
@@ -610,6 +727,10 @@ def build():
                 "sideslip_blend": est([15, 25], "deg", S01 + " tunnel β ±15° linear; fleet blend end"),
             },
             "surfaces": surfaces,
+            "ground_effect": {
+                "induced_coefficient": der(ge_fit["fit_induced"]["coefficient"], "1", "FWU-31: image-method Weissinger lattice of this wing (%s, fit_ground_effect.py), same-CL induced-drag ratio fitted over reference-point h/b %s; the belly rests at h/b ~0.026, below the fit range: the law there lies between the planar and the 4°-pitched lattices" % (GE_FIT_REL, ge_fit["fit_induced"]["range"])),
+                "induced_exponent": der(ge_fit["fit_induced"]["exponent"], "1", "FWU-31: same fit (%s), rms %.4f; tailless: no tail downwash pair" % (GE_FIT_REL, ge_fit["fit_induced"]["rms"])),
+            },
         },
         "propulsion": {
             "kind": "electric_prop",
@@ -633,6 +754,8 @@ def build():
                 "rotating_inertia": est(2.2e-4, "kg·m2", "APC 12x6E (~32 g, ~1.5e-4 kg·m²) plus adapter and outrunner bell; not measured (NTNU 14x8: 3.46e-4, S03)"),
                 "thrust_angles": q([0.0, 0.0], "deg", "measured", AUTHOR + ": motor axis along the body axis, no down or side thrust"),
                 "thrust_line_offset": der([hub[0] - cg[0], hub[1] - cg[1], hub[2] - cg[2]], "m", "delivery propeller hub (846 mm from the nose, thrust-axis height) minus inventory CG; pusher aft of the CG"),
+                "normal_force": der(nf_rows, "1", "FWU-34: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) above, solidity %.4f from APC's 12x6E station/chord table (12x6E-PERF.PE0), section slope 0.9·2π and C̄d 0.02 estimated as the P-51; aft of the CG it stabilises in pitch and yaw" % prop_sigma),
+                "pfactor_moment": der(pm_rows, "1", "FWU-34: McCormick P-factor yawing moment per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D5; same blade data; sign follows the loader's single (clockwise-from-behind) rotation sense"),
             },
             "id": "propulsion_main",
         },

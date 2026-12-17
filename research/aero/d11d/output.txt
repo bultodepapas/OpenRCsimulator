@@ -23,3 +23,6 @@ Elliptic wing, a0 = 2pi, 200 strips/side: AR  Weissinger  Prandtl  Helmbold
    10  5.0501  5.2360  5.1510
    20  5.6422  5.7120  5.6862
    50  6.0260  6.0415  6.0369
+FWU-38 step 2, antisymmetric slope (3 per side fitted to 48 per side, each a0 refitted to the target):
+  Stik: a0 6.081756 Clp3 -0.473840 | 48/side a0 6.971222 Clp -0.410046 | a0_A 4.608787 blended Clp3 -0.410046 right-only roll factor 0.861494 E'[:,0] [0.372878, 0.092641, 0.04148, 0.025737, 0.022689, 0.0296]
+  tapered b 1.8 m, chords 0.44/0.23 m, target 4.1: a0 5.460816 Clp3 -0.444685 | 48/side a0 6.109898 Clp -0.393872 | a0_A 4.494040 blended Clp3 -0.393872 right-only roll factor 0.886576 E'[:,0] [0.532775, 0.10602, 0.047462, 0.031092, 0.027459, 0.041165]

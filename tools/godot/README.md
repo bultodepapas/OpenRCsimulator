@@ -76,25 +76,36 @@ The current Avanti must reduce to the previous pinned bytes by reverting exactly
 the two reviewed FWU blocks (`Clb`/`Clp`/`Clr`; the `aero.surfaces` body keys and
 `aero.ground_effect`), and those to the AV-17-R4 prior by replacing exactly the Cmq
 value and provenance; prior and historical pins remain admitted.
-The current Extra must reduce to the previous pinned bytes by removing exactly the
-two reviewed EX-14i/j additions. The current P-51 must reduce to the reference's own
+The current Extra must reduce to the previous pinned bytes by reverting exactly
+the reviewed FWU-33 block (the added `horizontal.elevator_camber_fraction`),
+and those by removing exactly the two reviewed EX-14i/j additions. The current P-51 must reduce to the reference's own
 pinned P-51 by reverting exactly the four reviewed FWU blocks (oracle `Clb`/`Clp`/
 `Clr`, `Cmq`, `Cnb`/`Cnp`/`Cnr`; `body_cn_beta` and the added body keys); the
-reference then flies the candidate's P-51 bytes. Exact-once edits update the glow
+reference then flies the candidate's P-51 bytes. The current Stik must reduce to the
+previously admitted Stik bytes by reverting exactly the four reviewed family-promotion
+blocks (`wing_aileron_effectiveness`; the body side-force and crossflow keys;
+`thrust_angles` with the normal-force and P-factor tables; the tail wake); the
+reference then flies the candidate's Stik bytes. Exact-once edits update the glow
 flight and trace law declarations, the aero loads law declaration, the propulsion
 coefficient declaration and non-turbine configuration identity, and add the
 candidate's `elevator_model` and `propeller_h_force` trace declarations. The old
 owner can produce neither `elevator_camber_gain` nor `hover_h_force`, so those
 declarations state its own laws (`effective-angle-v1`, `none`); no gate aircraft
-authors either key. One more trace edit gives the reference the candidate's
+authors the hub force, and only the Extra authors the camber fraction (below). One more trace edit gives the reference the candidate's
 full-precision header encoding of `fuel_capacity_kg` and `fuel_unusable_kg`; it
 changes only how those two values are written. A separately pinned contract
-edit admits the Extra's new conventional-wing offset and the Avanti's FWU-25
-`body_crossflow_position`; one pinned decoder edit adds both values, in the
-candidate's order and bytes, to the normalized model used by the checkpoint
-configuration hash. The historical aerodynamic evaluator reads neither field and
-retains its original numerical equations (it applies the crossflow force at the
-ARP). In the captured launch states that difference leaves the jet's and the
+edit admits the Extra's new conventional-wing offset, the FWU-25
+`body_crossflow_position` and the Extra's FWU-33 `elevator_camber_fraction`;
+pinned decoder edits add these values, and the camber gain derived from the
+fraction, in the candidate's order and bytes, to the normalized model used by the
+checkpoint configuration hash. A further pinned loader edit backports the seven
+FWU-38 step 2 hunks of `aircraft_data.gd` (the candidate's exact text: the stored
+`induced_map` blends a fitted antisymmetric slope), so the reference flies the same
+derived strip map; without it every gate aircraft's configuration hash, and the
+trims that hold aileron, differ. The historical aerodynamic evaluator reads none of
+the decoded fields above and retains its original numerical equations (it applies the crossflow force
+at the ARP and the original tail polar; the two tail laws coincide while both tail
+angles stay below the 12° blend onset, as in the Extra's trimmed launch). In the captured launch states that difference leaves the jet's and the
 P-51's checkpoints and three-tick states bit-identical; the full-value comparison,
 not an argument, decides. Original pins and derived overlay bytes are checked
 before and after capture; `reference-overlays.json` records their hashes. The

@@ -331,6 +331,13 @@ func _test_builds_and_paint() -> void:
 		var envelope_mesh := blimp.get_node("Model/airship/airship_mesh") as MeshInstance3D
 		var stock_target: Dictionary = built.customization_bindings.paint_slots.filter(func(slot: Dictionary) -> bool: return slot.id == "envelope")[0].targets[0]
 		var stock_finish := envelope_mesh.get_active_material(int(stock_target.surface)) as StandardMaterial3D
+		if skin == "lucid_leviathan":
+			var maps := {9: "envelope", 2: "fin_port", 4: "fin_dorsal", 5: "fin_starboard"}
+			for surface: int in maps:
+				var finish := envelope_mesh.get_active_material(surface) as StandardMaterial3D
+				var path := "res://assets/vehicle-paints/rc-blimp-5m/lucid_leviathan_%s.png" % maps[surface]
+				_check("Leviathan artwork on " + maps[surface], finish != null and finish.albedo_texture != null
+					and finish.albedo_texture.resource_path == path and finish.albedo_color == Color.WHITE)
 		var checked := Presentation.validate(_painted_profile(built.customization_bindings), built.customization_bindings)
 		var applied := Customization.apply(built, checked.get("profile", {}))
 		_check("paint and markings apply (%s)" % skin, bool(applied.ok) and int(applied.get("marking_count", 0)) == 2, str(applied.get("errors")))
@@ -341,15 +348,48 @@ func _test_builds_and_paint() -> void:
 			index += 1
 			for target: Dictionary in slot.targets:
 				var mesh := blimp.get_node(NodePath(str(target.node_path))) as MeshInstance3D
-				var material := mesh.get_surface_override_material(int(target.surface)) as StandardMaterial3D
-				painted = painted and material != null and material.albedo_color.is_equal_approx(expected)
+				var material := mesh.get_surface_override_material(int(target.surface))
+				if target.kind == "shader_color":
+					painted = painted and material is ShaderMaterial and material.get_shader_parameter(target.parameter).is_equal_approx(expected)
+				else:
+					painted = painted and material is StandardMaterial3D and material.albedo_color.is_equal_approx(expected)
 		_check("every paint slot recolors its target surfaces (%s)" % skin, painted)
 		var restored := Customization.apply(built, {})
-		var stock := envelope_mesh.get_surface_override_material(int(stock_target.surface)) as StandardMaterial3D
-		_check("empty profile restores the stock finish (%s)" % skin, bool(restored.ok)
-			and stock.albedo_color.is_equal_approx(stock_finish.albedo_color)
-			and stock.albedo_texture == stock_finish.albedo_texture and stock.metallic == stock_finish.metallic
-			and stock.roughness == stock_finish.roughness)
+		if skin in ["tidal_bloom", "lotus_leap"]:
+			var motion: RefCounted = blimp.get_meta("airship_visual").paint_motion
+			var silk := envelope_mesh.get_active_material(int(stock_target.surface)) as ShaderMaterial
+			_check("%s restores untinted paint" % skin, restored.ok and silk.get_shader_parameter("tint") == Color.WHITE)
+			_check("a paused tick only writes once", motion.seek(360) and not motion.seek(360))
+			var quarter: Vector4 = silk.get_shader_parameter("motion")
+			_check("quarter cycle rotates the motion vector", quarter.is_equal_approx(Vector4(0, 1, 0, 0.25)))
+			for tick: int in [719, 1440, 1441, 11, 0, 360 + 1440]:
+				motion.seek(tick)
+				var channels: Vector4 = silk.get_shader_parameter("motion")
+				_check("absolute paint phase at %d" % tick, channels.is_equal_approx(motion.sample_reference(tick, 1440)))
+			_check("loop closes on the original phase", silk.get_shader_parameter("motion") == quarter)
+			var other := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, skin)
+			var second: RefCounted = other.root.get_meta("airship_visual").paint_motion
+			if FileAccess.file_exists(motion.EXTENSION):
+				_check("installed native motion is active", motion._native != null)
+			second._native = null
+			second.preview(0.5)
+			var second_mesh := other.root.get_node("Model/airship/airship_mesh") as MeshInstance3D
+			_check("isolated preview clock", second_mesh.get_active_material(9).get_shader_parameter("motion").is_equal_approx(
+				motion.sample_reference(120, 1440)) and silk.get_shader_parameter("motion") == quarter)
+			var fallback := second_mesh.get_active_material(9) as ShaderMaterial
+			var matches := true
+			for tick in range(1440):
+				motion.seek(tick)
+				second.seek(tick)
+				matches = matches and silk.get_shader_parameter("motion").is_equal_approx(fallback.get_shader_parameter("motion"))
+			_check("reference and active drivers agree through the whole cycle", matches)
+			other.root.free()
+		else:
+			var stock := envelope_mesh.get_surface_override_material(int(stock_target.surface)) as StandardMaterial3D
+			_check("empty profile restores the stock finish (%s)" % skin, bool(restored.ok)
+				and stock.albedo_color.is_equal_approx(stock_finish.albedo_color)
+				and stock.albedo_texture == stock_finish.albedo_texture and stock.metallic == stock_finish.metallic
+				and stock.roughness == stock_finish.roughness)
 		blimp.free()
 	_check("custom paint kits are refused", AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "custom:abc").is_empty())
 

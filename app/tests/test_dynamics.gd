@@ -8,6 +8,7 @@ const RB := preload("res://physics/rigid_body.gd")
 const Air := preload("res://physics/air_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const Propulsion := preload("res://physics/propulsion.gd")
+const Slipstream := preload("res://physics/slipstream.gd")
 const AD := preload("res://physics/aircraft_data.gd")
 const L := preload("res://physics/linearize.gd")
 const Trim := preload("res://physics/trim.gd")
@@ -61,8 +62,11 @@ func _state_from_mode_x(x: PackedFloat64Array) -> PackedFloat64Array:
 func _mode_output_no_rotor(x: PackedFloat64Array, model: Dictionary, d: Dictionary, rpm: float, downwash_cl := NAN) -> PackedFloat64Array:
 	var s := _state_from_mode_x(x)
 	var air := Air.compute(s, M.v3(0, 0, 0))
-	var loads := _sum_loads(Aero.loads(s, air, d, model, Air.RHO_SEA_LEVEL, downwash_cl),
-		Propulsion.loads(air.v_air, rpm, model.propulsion, Air.RHO_SEA_LEVEL))
+	# The propeller wake on the tail (E0b) is part of the same physics and depends on q through the tail rates;
+	# it enters through its own public entry, so the difference to the full matrix isolates the rotor term.
+	var loads := _sum_loads(_sum_loads(Aero.loads(s, air, d, model, Air.RHO_SEA_LEVEL, downwash_cl),
+		Propulsion.loads(air.v_air, rpm, model.propulsion, Air.RHO_SEA_LEVEL)),
+		Slipstream.loads(s, air, d, model, rpm, Air.RHO_SEA_LEVEL, downwash_cl))
 	var dot := RB.derivative(s, model.mass_kg, model.inertia, RB.inertia_inverse(model.inertia),
 		M.v3(loads[0], loads[1], loads[2]), M.v3(loads[3], loads[4], loads[5]), G)
 	var phi := x[6]
@@ -82,7 +86,9 @@ func _initialize() -> void:
 	var air := Air.compute(s, wind, rho)
 	var aero_loads := Aero.loads(s, air, d, model, rho)
 	var propulsion_loads := Propulsion.loads(air.v_air, rpm, model.propulsion, rho)
-	var manual_loads := _sum_loads(aero_loads, propulsion_loads)
+	# E0b: an airplane with a propeller wake adds its tail loads (Slipstream.loads, quasi-static, out of ground effect).
+	var wake_loads := Slipstream.loads(s, air, d, model, rpm, rho)
+	var manual_loads := _sum_loads(_sum_loads(aero_loads, propulsion_loads), wake_loads)
 	var h := Dynamics.rotor_momentum(model, rpm)
 	var manual_derivative := RB.derivative(s, model.mass_kg, model.inertia, RB.inertia_inverse(model.inertia),
 		M.v3(manual_loads[0], manual_loads[1], manual_loads[2]), M.v3(manual_loads[3], manual_loads[4], manual_loads[5]), G, h)

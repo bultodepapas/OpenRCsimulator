@@ -30,7 +30,8 @@ static func rotor_momentum(model: Dictionary, rpm: float) -> PackedFloat64Array:
 ## downwash_cl: E0a2b's lagged wing CL for the tail (aux); NAN = quasi-static (trim, linearisation, static solves).
 ## transported_dv: E0b5's stage wash speed per piece; empty = quasi-static (including trim/static solves).
 ## ground_up: M5-GE-1 ground height under the CG (m above the NED datum) for the aero ground-effect module;
-## NAN = out of ground effect (trim, linearisation, static solves and aircraft without the module).
+## NAN = out of ground effect (trim, linearisation, static solves and aircraft without the module). With a ground and
+## downwash_cl NAN (the runway start), the tail and the wake share one ground-aware wing lift-velocity (_wake_downwash).
 static func loads(state: PackedFloat64Array, model: Dictionary, d: Dictionary, rpm: float,
 		rho: float, wind_ned: PackedFloat64Array, downwash_cl := NAN, transported_dv := PackedFloat64Array(),
 		ground_up := NAN) -> PackedFloat64Array:
@@ -131,7 +132,8 @@ static func _components_from_air(state: PackedFloat64Array, model: Dictionary, d
 		total[i] += propulsion_loads[i]
 	# E0b (P51-12, opt-in): the propeller's slipstream on the tail surfaces. Absent data adds nothing at all.
 	if washed:
-		var wash := Slipstream.stage_loads(state, air, d, model, rpm, rho, downwash_cl, transported_dv, 1, wake_thrust_torque)
+		var wash := Slipstream.stage_loads(state, air, d, model, rpm, rho,
+			_wake_downwash(state, air, d, model, downwash_cl, ground_up), transported_dv, 1, wake_thrust_torque)
 		for i in 6:
 			total[i] += wash[i]
 	return {
@@ -140,6 +142,16 @@ static func _components_from_air(state: PackedFloat64Array, model: Dictionary, d
 		propulsion_loads = propulsion_loads,
 		loads = total,
 	}
+
+
+## FWU wake-in-wind repair: a quasi-static evaluation (downwash_cl = NAN) on the ground gives the wake the same
+## instantaneous wing lift-velocity as the tail law in Aero.loads, ground effect included. The session's held lag
+## starts at and relaxes to that value (FlightSession._wing_cl). Out of ground effect, or with a held lag, nothing changes.
+static func _wake_downwash(state: PackedFloat64Array, air: Dictionary, d: Dictionary, model: Dictionary,
+		downwash_cl: float, ground_up: float) -> float:
+	if not is_nan(downwash_cl) or is_nan(ground_up) or not model.surfaces.horizontal.has("free_slope"):
+		return downwash_cl
+	return Aero.wing_wake_velocity(state, air, d, model, ground_up)
 
 
 static func _invalid_components(air: Dictionary, message: String) -> Dictionary:

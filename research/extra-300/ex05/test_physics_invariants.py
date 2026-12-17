@@ -48,9 +48,16 @@ class PhysicsInvariants(unittest.TestCase):
         self.assertAlmostEqual(a["CLq"], 2 * g["tail_q"] * tail_arm / c + wing_lift, delta=5.1e-7)
 
         # qbar*S=1; rate hats=1. Apply r_ARP/CG x F in dimensional units.
-        roll_other = (-(g["CLa_w"] / 12) * (1 + 3 * g["lam"]) / (1 + g["lam"])
-                      - g["eta_h"] * (g["CLa_h"] / 12) * (g["Sh"] / g["S"])
-                      * (g["bh"] / b) ** 2 * (1 + 3 * g["lh_"]) / (1 + g["lh_"]))
+        # FWU-38: kappa-Weissinger wing and stabiliser terms and the wing strip drag, recomputed from the shared tool
+        # with the data's own lift slopes; the strip form they replace overstated the damping by 37-47 %.
+        from roll_damping import refer_to_wing, surface_roll_damping
+        kappa = g["kappa"]
+        wing = surface_roll_damping(g["CLa_w"], b, g["S"], g["lam"], math.degrees(g["sweep_qc"]), 0.0, kappa=kappa)
+        tail = refer_to_wing(surface_roll_damping(g["CLa_h"], g["bh"], g["Sh"], g["lh_"], kappa=kappa),
+                             surface_area=g["Sh"], surface_span=g["bh"], wing_area=g["S"], wing_span=b,
+                             dynamic_pressure_ratio=g["eta_h"])
+        drag = -(g["CD0"] + g["k_ind"] * g["CL_ref"] ** 2) * (1 + 3 * g["lam"]) / (12 * (1 + g["lam"]))
+        roll_other = wing + tail + drag
         self.assertAlmostEqual((a["Clp"] * b - dz * a["CYp"]) / b,
                                roll_other + zv / b * a["CYp"], delta=1e-6)
         self.assertAlmostEqual((a["Clr"] * b - dz * a["CYr"]) / b,

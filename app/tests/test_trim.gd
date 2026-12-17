@@ -10,6 +10,7 @@ const Aero := preload("res://physics/aero.gd")
 const Propulsion := preload("res://physics/propulsion.gd")
 const AD := preload("res://physics/aircraft_data.gd")
 const Trim := preload("res://physics/trim.gd")
+const Dynamics := preload("res://physics/dynamics.gd")
 
 const G := 9.80665
 var THROWS := { elevator = deg_to_rad(20.0), aileron = deg_to_rad(20.0), rudder = deg_to_rad(25.0) }
@@ -30,11 +31,11 @@ func _fly(model: Dictionary, t: Dictionary, seconds: float) -> PackedFloat64Arra
 	var j_inv := RB.inertia_inverse(model.inertia)
 	var d := { elevator = t.elevator, aileron_right = t.aileron, aileron_left = -t.aileron, rudder = t.rudder }
 	var rpm: float = t.rpm
+	# The trim balances the full force model (Dynamics: aero, propeller and, since the Stik family's FWU-34 promotion, the
+	# tail wake), so the hands-off flight integrates that same model.
 	var f := func(s: PackedFloat64Array) -> PackedFloat64Array:
-		var air := Air.compute(s, M.v3(0, 0, 0))
-		var l := Aero.loads(s, air, d, model, Air.RHO_SEA_LEVEL)
-		var p := Propulsion.loads(air.v_air, rpm, model.propulsion, Air.RHO_SEA_LEVEL)
-		return RB.derivative(s, model.mass_kg, model.inertia, j_inv, M.v3(l[0] + p[0], l[1] + p[1], l[2] + p[2]), M.v3(l[3] + p[3], l[4] + p[4], l[5] + p[5]), G)
+		var l := Dynamics.loads(s, model, d, rpm, Air.RHO_SEA_LEVEL, M.v3(0, 0, 0))
+		return RB.derivative(s, model.mass_kg, model.inertia, j_inv, M.v3(l[0], l[1], l[2]), M.v3(l[3], l[4], l[5]), G)
 	var s: PackedFloat64Array = t.state
 	for i in roundi(seconds * 240.0):
 		s = RK.rk4_step(s, 1.0 / 240.0, f)

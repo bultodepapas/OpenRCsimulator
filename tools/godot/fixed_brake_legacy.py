@@ -33,12 +33,14 @@ FUEL_CRLF = "cae59374afdc9345a05774342c9c9be1fdec8573f6f75c97eed8aae6257d5df1"
 AVANTI_OLD = "3ebd08c2869207e869c3c127da6f0db7be1409a32ab0903b17d3211d0b2807b1"
 AVANTI_R4_PRIOR = "048305d4000829fbcf4b1854bd0a89e506b7b01a6ed4a64f1c758519716dbbbd"
 AVANTI_PRIOR = "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"
-AVANTI_CURRENT = "cde5e976b666afa1988c0469a50b90519930d6376bc6adbdf0eee61cee345fc3"
+AVANTI_CURRENT = "1096be89ace23da16259e9cc08445269114432e35990480e1be99d210c4f028c"
 EXTRA_PRIOR = "0485b9f5713d0f4c7608c027a1ab3dbe2b0d8999820ec0c8548aa452c2f3ecfc"
-EXTRA_CURRENT = "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
-STIK_CURRENT = "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
+EXTRA_FWU_PRIOR = "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
+EXTRA_CURRENT = "0fd497505711474efdf5b900c2e23cdf5ea9fb938b731b593ae4e1e3df0a2b53"
+STIK_PRIOR = "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
+STIK_CURRENT = "9a8c92ae229c5ec637181e20134b67d6aeb63dbf8690adc19acbcac7228d3d43"
 P51_PRIOR = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
-P51_CURRENT = "942866606b0965806bf8e7ccb04ab407ffa7f370df046363d65319651906044d"
+P51_CURRENT = "2f6673d8968ab045f68b8d587d4368a7074450f4ec771d7bacaec485c1c35a17"
 SESSION_OLD = "2bc02a0f52601a60193c4724c597f47d57b11f5fb0a7a851095fd08c5f29a864"
 SESSION_IDENTITY_OVERLAY = "76ad2006378d7796054a7b24e628ece954a09984ee3b2fc6f5532460a99896f0"
 TRACE_OLD = "1c529262fb33b7db3137f9cba064be0e32a6d9c7620ae224cc06500a5a05a62e"
@@ -56,7 +58,7 @@ P51_PATH = "data/aircraft/p51d_mustang_120.json"
 AIRCRAFT_DATA_PATH = "physics/aircraft_data.gd"
 CONTRACT_PATH = "data/schema/aircraft-contract-v2.json"
 CONTRACT_OLD_LF = "e06159d51a54feea95c498ee81e05903d85246bb512e7dcc7af95f0d8079af34"
-CONTRACT_OVERLAY_LF = "6bbb824dd0f9c840f310065ec52893018378f270d56bebc745c012a9171d0eea"
+CONTRACT_OVERLAY_LF = "95ed5cd9bba9fbc0cf1161ab48b6ff990eacbdec8d3d7e46f7b634d297a1dd94"
 # AV-17-R4 changes only this quantity and its provenance (AVANTI_R4_PRIOR -> AVANTI_PRIOR). Both the full
 # bytes and the exact recovered previous bytes are checked before admission.
 AVANTI_CMQ_PRIOR = (
@@ -75,8 +77,9 @@ AVANTI_CMQ_CURRENT = (
     b'        "source": "research/avanti-s/av06/derive_physics.py: tail damping about authored inventory CG x1.1 for wing/fuselage, minus CLq*(x_CG-x_ARP)/c for the ARP moment contract; AV-17-R4"\r\n'
     b'      },\r\n'
 )
-# The FWU jet landing (FWU-39 fin roll arms in Clb/Clp/Clr; FWU-30/37/25 body keys; FWU-31 ground effect) changes
-# only these two regions of the AV-17-R4 bytes (AVANTI_PRIOR): (current block, prior block) pairs, both checked.
+# The FWU jet landing (FWU-39 fin roll arms in Clb/Clp/Clr; FWU-30/37/25 body keys; FWU-31 ground effect; FWU-38 step 1: the Clp
+# value and the wing_aileron_effectiveness) changes
+# only these regions of the AV-17-R4 bytes (AVANTI_PRIOR): (current block, prior block) pairs, both checked.
 AVANTI_FWU_EDITS = (
     ((
         b'      "Clb": {\r\n'
@@ -86,10 +89,10 @@ AVANTI_FWU_EDITS = (
         b'        "source": "research/avanti-s/av06/derive_physics.py: wing sweep at CL_ref + dihedral + wing-body + fin, the fin arm from the ARP (FWU-39)"\r\n'
         b'      },\r\n'
         b'      "Clp": {\r\n'
-        b'        "value": -0.607291,\r\n'
+        b'        "value": -0.444057,\r\n'
         b'        "unit": "1/rad",\r\n'
         b'        "kind": "derived",\r\n'
-        b'        "source": "research/avanti-s/av06/derive_physics.py: strip theory with taper + stab + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator\'s own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"\r\n'
         b'      },\r\n'
         b'      "Clr": {\r\n'
         b'        "value": 0.124915,\r\n'
@@ -178,6 +181,21 @@ AVANTI_FWU_EDITS = (
         b'        }\r\n'
         b'      }\r\n'
     )),
+    ((
+        b'      "wing_aileron_effectiveness": {\r\n'
+        b'        "value": 0.428528,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "wing_aileron_effectiveness": {\r\n'
+        b'        "value": 0.38063,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"\r\n'
+        b'      },\r\n'
+    )),
 )
 # These are the only two changes from the previously pinned Extra. Both the
 # full current bytes and the exact recovered previous bytes are checked.
@@ -195,8 +213,56 @@ EXTRA_ADDITIONS = (
     b'        "source": "EX-14i candidate: maximum aft shift in strip chords relative to the modeled wing force point; quasi-steady separated-pressure estimate, SAND80-2114 NACA 0015 moment trend; not Extra flight identification"\r\n'
     b'      },\r\n',
 )
+# The FWU-33 landing on the Extra (2026-12-17) changes only this region of EXTRA_FWU_PRIOR: the added horizontal
+# elevator_camber_fraction. Its FWU-25 crossflow point was qualified and not adopted (waits for FWU-41).
+# The FWU-38 step 1 landing (2026-12-17) adds the Clp and wing_aileron_effectiveness pairs: the kappa-Weissinger roll damping and the
+# aileron effectiveness re-derived through the antisymmetric strip map. Neither touches the symmetric launch the gate captures.
+# (current block, prior block) pairs, both checked; the prior then reduces to EXTRA_PRIOR by EXTRA_ADDITIONS.
+EXTRA_FWU_EDITS = (
+    ((
+        b'        },\r\n'
+        b'        "elevator_camber_fraction": {\r\n'
+        b'          "value": 0.5,\r\n'
+        b'          "unit": "1",\r\n'
+        b'          "kind": "estimated",\r\n'
+        b'          "source": "FWU-33 (BG-05d split-camber elevator law): this share of the effective elevator angle adds camber lift without moving the tail\'s stall; the first tenth with a positive minimum dCN/d(delta) in the BG-05d isolated tail normal-force scan of this tail (research/fixed-wing-unification/tail_camber_scan.gd: +0.074 /rad, 0.4 gives -0.30, 0 gives -1.80); docs/research/fixed-wing-unification/FWU-extra-300s-landing.md. No measured Extra tail polar"\r\n'
+        b'        }\r\n'
+    ), (
+        b'        }\r\n'
+    )),
+    ((
+        b'      "Clp": {\r\n'
+        b'        "value": -0.418796,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator\'s own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin at reference CG, transferred with CYp to ARP"\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "Clp": {\r\n'
+        b'        "value": -0.598009,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: strip theory with taper + stab + fin at reference CG, transferred with CYp to ARP"\r\n'
+        b'      },\r\n'
+    )),
+    ((
+        b'      "wing_aileron_effectiveness": {\r\n'
+        b'        "value": 0.526617,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "wing_aileron_effectiveness": {\r\n'
+        b'        "value": 0.467909,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"\r\n'
+        b'      },\r\n'
+    )),
+)
 # The two FWU P-51 landings (FWU-39 roll/yaw/pitch arms from the ARP in Clb/Clp/Clr/Cmq/Cnb/Cnp/Cnr; FWU-30/37/25
-# body keys after a re-fitted body_cn_beta) change only these four regions of the pinned P-51 (P51_PRIOR, the
+# body keys after a re-fitted body_cn_beta; FWU-38 step 1: the Clp value and the wing_aileron_effectiveness) change only these regions of the pinned P-51 (P51_PRIOR, the
 # historical reference bytes): (current block, prior block) pairs, both checked. The old evaluator implements
 # body_cn_beta, wing_body_cl_beta, body_cy_beta and the crossflow at the ARP; it ignores body_crossflow_position.
 P51_FWU_EDITS = (
@@ -208,10 +274,10 @@ P51_FWU_EDITS = (
         b'        "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"\r\n'
         b'      },\r\n'
         b'      "Clp": {\r\n'
-        b'        "value": -0.561203,\r\n'
+        b'        "value": -0.41605,\r\n'
         b'        "unit": "1/rad",\r\n'
         b'        "kind": "derived",\r\n'
-        b'        "source": "research/p51/p51-05/derive_physics.py: strip theory with taper + stab + fin about the CG, transferred to the ARP (FWU-39)"\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: FWU-38: kappa-Weissinger wing (5 deg dihedral) and stabiliser roll damping on the generator\'s own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin about the CG, transferred to the ARP (FWU-39)"\r\n'
         b'      },\r\n'
         b'      "Clr": {\r\n'
         b'        "value": 0.134975,\r\n'
@@ -328,6 +394,294 @@ P51_FWU_EDITS = (
         b'        "kind": "derived",\r\n'
         b'        "source": "research/p51/p51-05/derive_physics.py: CALIBRATED (P51-25): destabilizing body yaw about the ARP so the oracle steady sideslip, balanced about the CG, needs 0.55 deg rudder per deg sideslip, the production P-51D value at 200 mph (NACA RM L6J25 Table I, ntrs.nasa.gov/citations/20050019329; approximate slopes over +-1 deg, climb power); DATCOM fuselage alone -0.0232. Lumps fuselage, spinner, canopy and propeller in yaw; geometric scaling does not establish it for the RC model"\r\n'
     )),
+    ((
+        b'      "wing_aileron_effectiveness": {\r\n'
+        b'        "value": 0.307823,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "wing_aileron_effectiveness": {\r\n'
+        b'        "value": 0.27786,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"\r\n'
+        b'      },\r\n'
+    )),
+)
+# The Stik family promotion (2026-12-17, docs/research/fixed-wing-unification/FWU-stik-family-promotion.md) changes
+# only these regions of the previously admitted Stik (STIK_PRIOR): the FWU-38 step 2 wing_aileron_effectiveness, the
+# FWU-37/25 body side force and crossflow keys (W2), the FWU-34 axial thrust_angles with the McCormick normal-force and
+# P-factor tables (W3), and the segmented tail wake with swirl 0 (W4). (current block, prior block) pairs, applied in
+# order, both checked; every intermediate is valid JSON. The historical decoder reads all of them except
+# body_crossflow_position, which joins the normalized model through CROSSFLOW_DECODER while the pinned historical
+# evaluator keeps the crossflow at the ARP (zero at the captured trimmed launch, sideslip 0). The full-value comparison
+# decides.
+def _stik_rows(rows: tuple[tuple[bytes, bytes], ...]) -> bytes:
+    """[J, coefficient] rows exactly as the Stik file writes them (CRLF, ten-space indent)."""
+    return b",\r\n".join(b"          [\r\n            " + j + b",\r\n            " + v + b"\r\n          ]"
+                         for j, v in rows) + b"\r\n"
+
+
+STIK_NORMAL_FORCE_ROWS = (
+    (b'0.0', b'0.0'), (b'0.05', b'0.000102'), (b'0.1', b'0.000338'), (b'0.15', b'0.000734'),
+    (b'0.2', b'0.001306'), (b'0.25', b'0.002064'), (b'0.3', b'0.003012'), (b'0.35', b'0.004153'),
+    (b'0.4', b'0.00543'), (b'0.45', b'0.006761'), (b'0.5', b'0.008185'), (b'0.55', b'0.009661'),
+    (b'0.6', b'0.01122'), (b'0.65', b'0.012841'), (b'0.7', b'0.014472'), (b'0.75', b'0.01611'),
+    (b'0.8', b'0.017662'), (b'0.85', b'0.019124'), (b'0.9', b'0.020487'), (b'0.95', b'0.021723'),
+    (b'1.0', b'0.022803'), (b'1.05', b'0.0237'),
+)
+STIK_PFACTOR_ROWS = (
+    (b'0.0', b'0.0'), (b'0.05', b'0.000888'), (b'0.1', b'0.001799'), (b'0.15', b'0.002732'),
+    (b'0.2', b'0.003683'), (b'0.25', b'0.004649'), (b'0.3', b'0.005625'), (b'0.35', b'0.006608'),
+    (b'0.4', b'0.007449'), (b'0.45', b'0.008008'), (b'0.5', b'0.008457'), (b'0.55', b'0.008755'),
+    (b'0.6', b'0.009001'), (b'0.65', b'0.009177'), (b'0.7', b'0.009231'), (b'0.75', b'0.009188'),
+    (b'0.8', b'0.008951'), (b'0.85', b'0.008555'), (b'0.9', b'0.008021'), (b'0.95', b'0.007345'),
+    (b'1.0', b'0.006522'), (b'1.05', b'0.005551'),
+)
+STIK_FWU_EDITS = (
+    ((
+        b'      "wing_aileron_effectiveness": {\r\n'
+        b'        "value": 0.24969956187487058,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-38 step 2 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): research/aero/aileron_effectiveness.py with the D11-R1 inputs on the loader\'s antisymmetric induced map (docs/research/fixed-wing-unification/FWU-38-step2-antisymmetric-map.md); matches the borrowed Clda_right through the calibrated section slope; the plain map gives the former D11-R1 0.215115; model consistency, not measured flight calibration"\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "wing_aileron_effectiveness": {\r\n'
+        b'        "value": 0.21511460134103116,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "D11-R1: research/aero/aileron_effectiveness.py; matches the borrowed Clda_right through the calibrated section slope and induced-flow map (six equal-area strips). Replaces uncoupled CLa estimate 0.144; model consistency, not measured flight calibration. docs/research/aero-consistency/D11-R1/README.md"\r\n'
+        b'      },\r\n'
+    )),
+    ((
+        b'      "body_cy_beta": {\r\n'
+        b'        "value": -0.23883272553093016,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-37 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): exact residual of the borrowed oracle CYb -0.4889 minus the fin -0.25006727 (-a_v S_v/S) as the loader computes it, so the local side force equals the oracle\'s; a consistency residual of a borrowed coefficient, 6.8 times the slender-body estimate -2 S0/S = -0.0349 (S0 = 0.8 w h of the largest station); not measured"\r\n'
+        b'      },\r\n'
+        b'      "body_crossflow_area": {\r\n'
+        b'        "value": 0.074035,\r\n'
+        b'        "unit": "m2",\r\n'
+        b'        "kind": "estimated",\r\n'
+        b'        "source": "FWU-37 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14d method (research/extra-300/ex05/derive_physics.py): eta 0.65 x c_d 1.4 x side area 0.081357 m2 of the nine fuselage stations in assets/aircraft/ugly-stik-60/geometry.json, firewall to tail post (engine, gear, fin and ventral left out); L/h 11.1 against the Extra\'s 6.7, so eta 0.65 is on the low side; not measured"\r\n'
+        b'      },\r\n'
+        b'      "body_crossflow_position": {\r\n'
+        b'        "value": [\r\n'
+        b'          0.284982,\r\n'
+        b'          0.0,\r\n'
+        b'          -0.006157\r\n'
+        b'        ],\r\n'
+        b'        "unit": "m",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-25 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): area centroid of the same side profile in the LE frame [aft, right, up] (uniform crossflow loading assumed); not measured"\r\n'
+        b'      },\r\n'
+    ), b''),
+    ((
+        b'      },\r\n'
+        b'      "thrust_angles": {\r\n'
+        b'        "value": [\r\n'
+        b'          0.0,\r\n'
+        b'          0.0\r\n'
+        b'        ],\r\n'
+        b'        "unit": "deg",\r\n'
+        b'        "kind": "estimated",\r\n'
+        b'        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): axial shaft, as every Stik variant; the propeller laws require an authored axis; no measured downthrust or right thrust"\r\n'
+        b'      },\r\n'
+        b'      "normal_force": {\r\n'
+        b'        "value": [\r\n'
+    ) + _stik_rows(STIK_NORMAL_FORCE_ROWS) + (
+        b'        ],\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) of this propeller\'s own ct_table (APC 12x6 Sport (LP12060)), solidity 0.0706, section slope and cd0 of the same APC Sport 12x6 blade of app/data/glow/stik_61fx_2t.json; not measured"\r\n'
+        b'      },\r\n'
+        b'      "pfactor_moment": {\r\n'
+        b'        "value": [\r\n'
+    ) + _stik_rows(STIK_PFACTOR_ROWS) + (
+        b'        ],\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick P-factor yawing moment per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D5; same Ct(J) and section; not measured"\r\n'
+    ), b''),
+    ((
+        b'      },\r\n'
+        b'      "slipstream": {\r\n'
+        b'        "hub": {\r\n'
+        b'          "value": [\r\n'
+        b'            -0.293276,\r\n'
+        b'            0.0,\r\n'
+        b'            0.0\r\n'
+        b'          ],\r\n'
+        b'          "unit": "m",\r\n'
+        b'          "kind": "derived",\r\n'
+        b'          "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): this installation\'s propeller disc centre (datum plus thrust_line_offset; the base Stik hub of research/propwash/e0b2/derive_geometry.py)"\r\n'
+        b'        },\r\n'
+        b'        "wash_factor": {\r\n'
+        b'          "value": [\r\n'
+        b'            0.8,\r\n'
+        b'            1.8\r\n'
+        b'          ],\r\n'
+        b'          "unit": "1",\r\n'
+        b'          "kind": "borrowed",\r\n'
+        b'          "source": "velocity added at the tail per disc induced velocity w (Selig, AIAA 2010-7938, eqs. 17-19, m = V/(V + w)): 0.8 at m = 0 and 1.8 at m >= 0.75 (Fig. 5); the fleet value (P-51, Extra). No Stik wake measurement"\r\n'
+        b'        },\r\n'
+        b'        "swirl_factor": {\r\n'
+        b'          "value": 0.0,\r\n'
+        b'          "unit": "1",\r\n'
+        b'          "kind": "estimated",\r\n'
+        b'          "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): swirl left out. With the fleet\'s 0.6 the scripted full-throttle dive (app/tests/test_glow_dive_support.gd, pitch and roll held, no rudder) yaws off and ends at -59 deg instead of -79 deg; the torque-scaled swirl has no measurement (physics/slipstream.gd); pilot acceptance of 0.6 is open (docs/research/fixed-wing-unification/FWU-stik-61fx-witness.md)"\r\n'
+        b'        },\r\n'
+        b'        "vertical_drift": {\r\n'
+        b'          "value": 0.543,\r\n'
+        b'          "unit": "1",\r\n'
+        b'          "kind": "derived",\r\n'
+        b'          "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): 1 - d(eps)/d(alpha) of aero.surfaces.horizontal.downwash_gradient: the wake drifts with the downwashed flow"\r\n'
+        b'        },\r\n'
+        b'        "propeller_sidewash": {\r\n'
+        b'          "value": 1.0,\r\n'
+        b'          "unit": "1",\r\n'
+        b'          "kind": "borrowed",\r\n'
+        b'          "source": "Ribner, NACA ARR L4I12a (1944) eq. 8: far-wake crossflow of a propeller at incidence, applied as published (1); also selects the piecewise swirl quadrature (P51-26). The quasi-static segmented wake is the one the Glow and prescribed routes support (EX-14c)"\r\n'
+        b'        },\r\n'
+        b'        "pieces": [\r\n'
+        b'          {\r\n'
+        b'            "surface": "vertical",\r\n'
+        b'            "area": {\r\n'
+        b'              "value": 0.0484,\r\n'
+        b'              "unit": "m2",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); the aero surface\'s own area (vertical/fin), so the per-area tail law is unchanged; footprint 0.047589 m2"\r\n'
+        b'            },\r\n'
+        b'            "root": {\r\n'
+        b'              "value": [\r\n'
+        b'                0.8609,\r\n'
+        b'                0.0,\r\n'
+        b'                -0.02667\r\n'
+        b'              ],\r\n'
+        b'              "unit": "m",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); x at the aero surface position, height of the rudder bottom edge"\r\n'
+        b'            },\r\n'
+        b'            "span_dir": {\r\n'
+        b'              "value": [\r\n'
+        b'                0.0,\r\n'
+        b'                0.0,\r\n'
+        b'                1.0\r\n'
+        b'              ],\r\n'
+        b'              "unit": "1",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); outward from the root"\r\n'
+        b'            },\r\n'
+        b'            "span": {\r\n'
+        b'              "value": 0.209804,\r\n'
+        b'              "unit": "m",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); footprint span"\r\n'
+        b'            },\r\n'
+        b'            "chords": {\r\n'
+        b'              "value": [\r\n'
+        b'                0.259605,\r\n'
+        b'                0.194045\r\n'
+        b'              ],\r\n'
+        b'              "unit": "m",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): vertical footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); linear chord with the footprint\'s area and spanwise centroid (0.0998 m from the root)"\r\n'
+        b'            }\r\n'
+        b'          },\r\n'
+        b'          {\r\n'
+        b'            "surface": "horizontal",\r\n'
+        b'            "area": {\r\n'
+        b'              "value": 0.0478,\r\n'
+        b'              "unit": "m2",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); the aero surface\'s own area (half the horizontal/stabilizer), so the per-area tail law is unchanged; footprint 0.046295 m2"\r\n'
+        b'            },\r\n'
+        b'            "root": {\r\n'
+        b'              "value": [\r\n'
+        b'                0.8409,\r\n'
+        b'                0.0,\r\n'
+        b'                -0.04064\r\n'
+        b'              ],\r\n'
+        b'              "unit": "m",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); x at the aero surface position, height of the neutral stabilizer plane"\r\n'
+        b'            },\r\n'
+        b'            "span_dir": {\r\n'
+        b'              "value": [\r\n'
+        b'                0.0,\r\n'
+        b'                1.0,\r\n'
+        b'                0.0\r\n'
+        b'              ],\r\n'
+        b'              "unit": "1",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); outward from the root"\r\n'
+        b'            },\r\n'
+        b'            "span": {\r\n'
+        b'              "value": 0.2794,\r\n'
+        b'              "unit": "m",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); footprint span"\r\n'
+        b'            },\r\n'
+        b'            "chords": {\r\n'
+        b'              "value": [\r\n'
+        b'                0.195365,\r\n'
+        b'                0.136021\r\n'
+        b'              ],\r\n'
+        b'              "unit": "m",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_right footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); linear chord with the footprint\'s area and spanwise centroid (0.1314 m from the root)"\r\n'
+        b'            }\r\n'
+        b'          },\r\n'
+        b'          {\r\n'
+        b'            "surface": "horizontal",\r\n'
+        b'            "area": {\r\n'
+        b'              "value": 0.0478,\r\n'
+        b'              "unit": "m2",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); the aero surface\'s own area (half the horizontal/stabilizer), so the per-area tail law is unchanged; footprint 0.046295 m2"\r\n'
+        b'            },\r\n'
+        b'            "root": {\r\n'
+        b'              "value": [\r\n'
+        b'                0.8409,\r\n'
+        b'                0.0,\r\n'
+        b'                -0.04064\r\n'
+        b'              ],\r\n'
+        b'              "unit": "m",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); x at the aero surface position, height of the neutral stabilizer plane"\r\n'
+        b'            },\r\n'
+        b'            "span_dir": {\r\n'
+        b'              "value": [\r\n'
+        b'                0.0,\r\n'
+        b'                -1.0,\r\n'
+        b'                0.0\r\n'
+        b'              ],\r\n'
+        b'              "unit": "1",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); outward from the root"\r\n'
+        b'            },\r\n'
+        b'            "span": {\r\n'
+        b'              "value": 0.2794,\r\n'
+        b'              "unit": "m",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); footprint span"\r\n'
+        b'            },\r\n'
+        b'            "chords": {\r\n'
+        b'              "value": [\r\n'
+        b'                0.195365,\r\n'
+        b'                0.136021\r\n'
+        b'              ],\r\n'
+        b'              "unit": "m",\r\n'
+        b'              "kind": "derived",\r\n'
+        b'              "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): horizontal_left footprint of research/propwash/e0b2/derive_geometry.py (assets/aircraft/ugly-stik-60/geometry.json, the R06-A piece geometry); linear chord with the footprint\'s area and spanwise centroid (0.1314 m from the root)"\r\n'
+        b'            }\r\n'
+        b'          }\r\n'
+        b'        ]\r\n'
+    ), b''),
 )
 GLOW_LAW_OLD = b"glow-mean-cycle-carburettor-v4"
 GLOW_LAW_CURRENT = b"glow-mean-cycle-zero-line-trial-v7"
@@ -381,6 +735,23 @@ CROSSFLOW_DECODER = (b'\tif node.has("body_crossflow_position"):\n'
                      b'\t\t\t\terrors.append("aero.surfaces.body_crossflow_position: y %s m must be 0 (a centreline body)" % crossflow_at[1])\n'
                      b'\t\t\telse:\n'
                      b'\t\t\t\tout.body_crossflow_position = crossflow_at\n')
+# The Extra's FWU-33 split elevator camber is admitted the same way: the candidate's exact decoder and its derived
+# gain (elevator_tau x fraction, in _induced_map) join the normalized model, while the pinned historical tail law
+# never reads them. Camber acts only where the tail's angle, or its stall coordinate e - f tau delta, passes the
+# 12 deg blend onset; the captured launch is the trimmed 22 m/s level flight (alpha 3.6 deg, elevator -2.0 deg),
+# where both stay a few degrees from zero, so the old and new tail lift are the same arithmetic. The full-value
+# comparison decides.
+HORIZONTAL_RAW_LINE = (b'\tvar horizontal_raw := _dictionary(errors, "aero.surfaces.horizontal", node.get("horizontal", {}))'
+                       b' if not tailless else {}\n')
+ELEVATOR_CAMBER_DECODER = (
+    b'\tif horizontal_raw.has("elevator_camber_fraction"):\n'
+    b'\t\tif horizontal_raw.get("downwash_gradient") == null:\n'
+    b'\t\t\terrors.append("aero.surfaces.horizontal.elevator_camber_fraction requires downwash_gradient")\n'
+    b'\t\tout.horizontal.elevator_camber_fraction = _dq(domain, errors, "aero.surfaces.horizontal.elevator_camber_fraction",\n'
+    b'\t\t\thorizontal_raw.elevator_camber_fraction, "1", 0.0, 1.0)\n')
+ELEVATOR_TAU_LINE = b'\t\thorizontal.elevator_tau = float(horizontal.control_effectiveness) * keep\n'
+ELEVATOR_CAMBER_GAIN = (b'\t\tif horizontal.has("elevator_camber_fraction"):\n'
+                        b'\t\t\thorizontal.elevator_camber_gain = horizontal.elevator_tau * horizontal.elevator_camber_fraction\n')
 # Pinned historical bytes between the two insertion points, so one exact-once edit places both decoders where the
 # candidate has them (dictionary insertion order is part of the normalized model).
 BODY_DECODER_SPAN = (
@@ -410,15 +781,22 @@ BODY_DECODER_SPAN = (
     b'\t\t\tout.body_crossflow_area = float(body_cda)\n'
 )
 DECODER_TAIL = b'\tfor name in (["vertical"] if tailless else ["horizontal", "vertical"]):'
+# The span runs on through the horizontal tail rule, whose allowed keys gain the Extra's FWU-33 camber fraction.
+CONTRACT_HORIZONTAL_RULE = (b'\n      "required": [\n        "area",\n        "position",\n        "lift_slope",\n'
+                            b'        "control_effectiveness",\n        "incidence"\n      ],\n      "allowed": [\n'
+                            b'        "area",\n        "position",\n        "lift_slope",\n        "control_effectiveness",\n'
+                            b'        "incidence",\n        "downwash_gradient"')
 CONTRACT_BEFORE = (b'        "horizontal",\n        "vertical"\n      ]\n    },\n'
-                   b'    {\n      "path": "/aero/surfaces/horizontal",')
+                   b'    {\n      "path": "/aero/surfaces/horizontal",' + CONTRACT_HORIZONTAL_RULE + b'\n      ]')
 CONTRACT_AFTER = (b'        "horizontal",\n        "vertical",\n'
                   b'        "wing_separated_force_offset",\n        "body_crossflow_position"\n      ]\n    },\n'
-                  b'    {\n      "path": "/aero/surfaces/horizontal",')
+                  b'    {\n      "path": "/aero/surfaces/horizontal",' + CONTRACT_HORIZONTAL_RULE
+                  + b',\n        "elevator_camber_fraction"\n      ]')
 # Trace identity lines the candidate session writes and the historical one does not (b3e343110, 826e6a16a). The old
-# owner has no split-camber elevator and no hub H-force: its decoder produces neither elevator_camber_gain nor
-# hover_h_force and its contract admits neither authored key. For it these exact candidate expressions therefore
-# evaluate to the historical laws, "effective-angle-v1" (or "none" without a stabilizer) and "none".
+# owner has no split-camber elevator and no hub H-force: its own decoder produces neither elevator_camber_gain nor
+# hover_h_force. For it these exact candidate expressions evaluate to its historical laws, "effective-angle-v1" (or
+# "none" without a stabilizer) and "none", except for the Extra, whose FWU-33 fraction the backported decoder above
+# admits, so both sides declare "split-camber-v1" for it in states where the two tail laws coincide.
 TRACE_AERO_MODEL = (b'\t\taero_model = "global-derivatives-v1" if model.get("envelope", {}).is_empty() else Aero.LOADS_LAW'
                     b' + " with bounded attached oracle",\n')
 ELEVATOR_MODEL_DECLARATION = (
@@ -426,6 +804,345 @@ ELEVATOR_MODEL_DECLARATION = (
     b'\t\t\t"split-camber-v1" if model.surfaces.horizontal.has("elevator_camber_gain") else "effective-angle-v1"),\n')
 TRACE_PROPULSION_MODEL = b'\t\tpropulsion_model = propulsion_model,\n'
 PROPELLER_H_FORCE_DECLARATION = b'\t\tpropeller_h_force = "hub-h-force-v1" if prop.has("hover_h_force") else "none",\n'
+# FWU-38 step 2 (2026-12-17, docs/research/fixed-wing-unification/FWU-38-step2-antisymmetric-map.md): the loader now
+# stores induced_map = E(a0)P_S + (a0_A/a0)E(a0_A)P_A, a0_A fitted to the 48-strip roll damping. The map is derived
+# aircraft data that every gate aircraft's normalized model (and so its checkpoint configuration hash) carries, and its
+# antisymmetric part moves trims that hold aileron. These are the candidate's seven loader hunks, exact bytes with
+# their diff context (the tailless ground-effect hunks of FWU-24 are not included), backported into the pinned
+# historical loader so the reference flies the same derived map; the historical aerodynamic evaluator is unchanged.
+# Diagnosis on a matched reference: without these edits all four aircraft differ (the Avanti in its configuration
+# hash only); with them alone all four checkpoints, metadata, CSV and three-tick states are byte-identical.
+def _lf_lines(*lines: str) -> bytes:
+    """UTF-8 source lines, each ending in LF (the overlay adapts the line ending)."""
+    return "".join(line + "\n" for line in lines).encode("utf-8")
+
+
+FWU38_STEP2_EDITS = (
+    (_lf_lines(
+        '## The full-envelope blend may not start below this |α|: the linear model is the test oracle up to here (D9a).',
+        'const ORACLE_ALPHA_DEG := 8.0',
+        "## CR-01d: names a crash-hull point may carry (crash_hull_components). Same list as the contract's enum path;",
+        '## test_crash_hull_labels.gd keeps them equal. Left/right follow y_right in the le frame. GP-07b: `engine` names an',
+    ), _lf_lines(
+        '## The full-envelope blend may not start below this |α|: the linear model is the test oracle up to here (D9a).',
+        'const ORACLE_ALPHA_DEG := 8.0',
+        "## FWU-38 step 2: equal-area strips per side of the converged map that sets the three-strip map's rolling response.",
+        'const CONVERGED_STRIPS_PER_SIDE := 48',
+        "## CR-01d: names a crash-hull point may carry (crash_hull_components). Same list as the contract's enum path;",
+        '## test_crash_hull_labels.gd keeps them equal. Left/right follow y_right in the le frame. GP-07b: `engine` names an',
+    )),
+    (_lf_lines(
+        '\tif errors.is_empty() and not envelope.is_empty() and not surfaces.is_empty():',
+        '\t\tif not _induced_map(envelope, surfaces, aero, area, span, chords):',
+        '\t\t\terrors.append("aero.surfaces: induced wing calibration cannot reproduce CLa with a finite positive section slope in [0.1, 50] 1/rad")',
+        '\t\telif tailless:',
+        '\t\t\t_derive_tailless(errors, envelope, surfaces, aero, chord, arp)',
+    ), _lf_lines(
+        '\tif errors.is_empty() and not envelope.is_empty() and not surfaces.is_empty():',
+        '\t\tif not _induced_map(envelope, surfaces, aero, area, span, chords):',
+        '\t\t\terrors.append("aero.surfaces: induced wing calibration cannot reproduce CLa and the converged roll damping with finite positive section slopes in [0.1, 50] 1/rad")',
+        '\t\telif tailless:',
+        '\t\t\t_derive_tailless(errors, envelope, surfaces, aero, chord, arp)',
+    )),
+    (_lf_lines(
+        '## chords = [root, tip] (linear taper to the tip) or empty (rectangular). Each strip carries S / (2n) and its load',
+        "## acts at the strip's area centroid, so the strips' rolling moments add up to the wing's. Rectangular: ±(k + ½)/n.",
+        'static func station_ys(span: float, chords: PackedFloat64Array) -> PackedFloat64Array:',
+        '\tvar n: int = Aero.WING_STATIONS_PER_SIDE',
+        '\tvar h := span / 2.0',
+        '\tvar centres := PackedFloat64Array()',
+    ), _lf_lines(
+        '## chords = [root, tip] (linear taper to the tip) or empty (rectangular). Each strip carries S / (2n) and its load',
+        "## acts at the strip's area centroid, so the strips' rolling moments add up to the wing's. Rectangular: ±(k + ½)/n.",
+        "## per_side other than the runtime's count serves only the converged reference map (FWU-38 step 2).",
+        'static func station_ys(span: float, chords: PackedFloat64Array, per_side: int = Aero.WING_STATIONS_PER_SIDE) -> PackedFloat64Array:',
+        '\tvar n: int = per_side',
+        '\tvar h := span / 2.0',
+        '\tvar centres := PackedFloat64Array()',
+    )),
+    (_lf_lines(
+        '',
+        '## D11d: strip edges (m, left tip … right tip, 2n + 1 values) with the same equal-area split as station_ys().',
+        'static func station_edges(span: float, chords: PackedFloat64Array) -> PackedFloat64Array:',
+        '\tvar n: int = Aero.WING_STATIONS_PER_SIDE',
+        '\tvar h := span / 2.0',
+        '\tvar right := PackedFloat64Array([0.0])',
+    ), _lf_lines(
+        '',
+        '## D11d: strip edges (m, left tip … right tip, 2n + 1 values) with the same equal-area split as station_ys().',
+        'static func station_edges(span: float, chords: PackedFloat64Array, per_side: int = Aero.WING_STATIONS_PER_SIDE) -> PackedFloat64Array:',
+        '\tvar n: int = per_side',
+        '\tvar h := span / 2.0',
+        '\tvar right := PackedFloat64Array([0.0])',
+    )),
+    (_lf_lines(
+        '## per-strip offset strip_cl0 makes their CL at α 0 equal aero.CL0 (the same airplane in two models, not a fit to',
+        '## flight data). Clp is then a prediction. Stores envelope.strip_slope (a0), strip_cl0 (per strip), induced_map (E).',
+        '## Returns false if the target cannot be reproduced; publish derived fields only after a finite solve.',
+        'static func _induced_map(envelope: Dictionary, surfaces: Dictionary, aero: Dictionary, area: float, span: float,',
+    ), _lf_lines(
+        '## per-strip offset strip_cl0 makes their CL at α 0 equal aero.CL0 (the same airplane in two models, not a fit to',
+        '## flight data). Clp is then a prediction. Stores envelope.strip_slope (a0), strip_cl0 (per strip), induced_map (E).',
+        '## FWU-38 step 2: induced_map is E(a0)·P_S + (a0_A/a0)·E(a0_A)·P_A (antisymmetric_blend), a0_A fitted so the rolling',
+        "## response equals the same map's converged at 48 strips per side (converged_roll_damping); symmetric loads keep E(a0).",
+        '## Returns false if the target cannot be reproduced; publish derived fields only after a finite solve.',
+        'static func _induced_map(envelope: Dictionary, surfaces: Dictionary, aero: Dictionary, area: float, span: float,',
+    )),
+    (_lf_lines(
+        '\t\tcl0.append(offset)',
+        '\t\trow_sums.append(row)',
+        '\tenvelope.strip_slope = a0',
+        '\tenvelope.strip_cl0 = cl0',
+        '\tenvelope.induced_map = e_map',
+        "\t# M5-GE-1: the strips' zero-lift shift and map row sums; strip i's induced angle at uniform α is",
+        '\t# (α + strip_alpha_zero)·(1 − strip_row_sum[i]). Derived bookkeeping, not additional aircraft data.',
+    ), _lf_lines(
+        '\t\tcl0.append(offset)',
+        '\t\trow_sums.append(row)',
+        '\t# FWU-38 step 2: three strips per side overstate the antisymmetric (rolling) response by 12–17 % against the same',
+        "\t# map converged at 48. The antisymmetric slope a0_A makes the three-strip roll damping equal the converged map's;",
+        '\t# the stored map keeps E(a0) on symmetric angles, so everything above (a0, offsets, row sums) is unchanged.',
+        '\tvar converged := converged_roll_damping(span, area, chords, target, a0)',
+        '\tvar a0_anti := antisymmetric_slope(k_map, ys, span, converged) if is_finite(converged) else NAN',
+        '\tif not is_finite(a0_anti):',
+        '\t\treturn false',
+        '\tvar blended := antisymmetric_blend(e_map, effective_angle_map(k_map, a0_anti, n), a0_anti / a0, n)',
+        '\tfor value in blended:',
+        '\t\tif not is_finite(value):',
+        '\t\t\treturn false',
+        '\tenvelope.strip_slope = a0',
+        '\tenvelope.strip_cl0 = cl0',
+        '\tenvelope.induced_map = blended',
+        "\t# M5-GE-1: the strips' zero-lift shift and map row sums; strip i's induced angle at uniform α is",
+        '\t# (α + strip_alpha_zero)·(1 − strip_row_sum[i]). Derived bookkeeping, not additional aircraft data.',
+    )),
+    (_lf_lines(
+        '',
+        '',
+        '## z-velocity (up) at planar point (px, py) from a unit vortex segment (x1, y1) → (x2, y2) in the wing plane.',
+        'static func _vortex_z(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:',
+    ), _lf_lines(
+        '',
+        '',
+        '## FWU-38 step 2: wing roll damping Clp (per p̂ = pb/2V; lift only, moment about the root) of a strip map at section',
+        '## slope a0 over equal-area stations ys: strip angles α_k = 2·y_k/b, lift a0·(E·α), each strip carrying S/n.',
+        'static func strip_roll_damping(e_map: PackedFloat64Array, a0: float, ys: PackedFloat64Array, span: float) -> float:',
+        '\tvar n := ys.size()',
+        '\tvar moment := 0.0',
+        '\tfor i in n:',
+        '\t\tvar mapped := 0.0',
+        '\t\tfor k in n:',
+        '\t\t\tmapped += e_map[i * n + k] * 2.0 * ys[k] / span',
+        '\t\tmoment += a0 * mapped * ys[i]',
+        '\treturn -moment / (float(n) * span)',
+        '',
+        '',
+        '## FWU-38 step 2: the stored map E′ = E(a0)·P_S + (a0_A/a0)·E(a0_A)·P_A over mirror-paired stations (station k pairs',
+        "## with n − 1 − k): P_S, P_A take the mirror-symmetric and -antisymmetric parts of the strip angles. The runtime's one",
+        '## slope a0 then lifts a symmetric angle distribution by a0·E(a0) and an antisymmetric one by a0_A·E(a0_A).',
+        "## Row sums are E's: P_A removes uniform angles exactly.",
+        'static func antisymmetric_blend(e_sym: PackedFloat64Array, e_anti: PackedFloat64Array, ratio: float, n: int) -> PackedFloat64Array:',
+        '\tvar out := PackedFloat64Array()',
+        '\tout.resize(n * n)',
+        '\tfor i in n:',
+        '\t\tfor k in n:',
+        '\t\t\tvar mirror := n - 1 - k',
+        '\t\t\tout[i * n + k] = 0.5 * (e_sym[i * n + k] + e_sym[i * n + mirror]) \\',
+        '\t\t\t\t+ ratio * 0.5 * (e_anti[i * n + k] - e_anti[i * n + mirror])',
+        '\treturn out',
+        '',
+        '',
+        '## FWU-38 step 2: the antisymmetric section slope a0_A at which the strip map k_map (stations ys) has roll damping',
+        '## `target` (< 0). |Clp| rises monotonically with the slope, as the lift slope does; bisection over [0.1, 50] 1/rad.',
+        '## Returns NAN when the target lies outside that range.',
+        'static func antisymmetric_slope(k_map: PackedFloat64Array, ys: PackedFloat64Array, span: float, target: float) -> float:',
+        '\tvar n := ys.size()',
+        '\tvar lo := 0.1',
+        '\tvar hi := 50.0',
+        '\tfor iteration in 80:',
+        '\t\tvar a := 0.5 * (lo + hi)',
+        '\t\tif a == lo or a == hi:',
+        '\t\t\tbreak',
+        '\t\tif strip_roll_damping(effective_angle_map(k_map, a, n), a, ys, span) > target:',
+        '\t\t\tlo = a',
+        '\t\telse:',
+        '\t\t\thi = a',
+        '\tvar a := 0.5 * (lo + hi)',
+        '\tvar solved := strip_roll_damping(effective_angle_map(k_map, a, n), a, ys, span)',
+        '\tif not is_finite(solved) or absf(solved - target) > 1e-10 * maxf(1.0, absf(target)):',
+        '\t\treturn NAN',
+        '\treturn a',
+        '',
+        '',
+        '## FWU-38 step 2: wing roll damping Clp of the same strip map with per_side equal-area strips per side, its section',
+        '## slope refitted so the strips carry `target` per radian of uniform α (the converged column of the FWU-38 record:',
+        '## a map refined from 3 to 48 strips per side moves Clp by 12–17 %, the next doubling by under 2 %). Mirror symmetry',
+        '## splits the 2·per_side system into a symmetric (lift) and an antisymmetric (roll) half. Newton from `start` on',
+        '## a·mean(x), x = (I + a·K_S)⁻¹·1, whose derivative is mean(x) − a·mean((I + a·K_S)⁻¹·K_S·x). NAN if not converged.',
+        'static func converged_roll_damping(span: float, area: float, chords: PackedFloat64Array, target: float, start: float,',
+        '\t\tper_side: int = CONVERGED_STRIPS_PER_SIDE) -> float:',
+        '\tvar edges := station_edges(span, chords, per_side)',
+        '\tvar ys := station_ys(span, chords, per_side)',
+        '\tvar h := span / 2.0',
+        '\tvar chord := PackedFloat64Array()',
+        '\tfor y in ys:',
+        '\t\tchord.append(area / span if chords.is_empty() else chords[0] + (chords[1] - chords[0]) * absf(y) / h)',
+        '\tvar halves := _half_influence(edges, ys, chord)',
+        '\tvar k_sym: PackedFloat64Array = halves[0]',
+        '\tvar k_anti: PackedFloat64Array = halves[1]',
+        '\tvar m := per_side',
+        '\tvar ones := PackedFloat64Array()',
+        '\tones.resize(m)',
+        '\tones.fill(1.0)',
+        '\tvar a := start',
+        '\tvar converged := false',
+        '\tfor iteration in 40:',
+        "\t\t# The converged map's own slope is reference arithmetic, not admitted data: a three-strip a0 at its 50 1/rad bound",
+        '\t\t# needs several hundred here, because the finer map saturates lower. Only nonfinite or runaway values fail.',
+        '\t\tif not is_finite(a) or not (a > 0.0) or a > 1e4:',
+        '\t\t\treturn NAN',
+        '\t\tvar factors := _lu_factor(k_sym, a, m)',
+        '\t\tif factors.is_empty():',
+        '\t\t\treturn NAN',
+        '\t\tvar x := _lu_solve(factors, ones)',
+        '\t\tvar mean_x := 0.0',
+        '\t\tfor r in m:',
+        '\t\t\tmean_x += x[r] / float(m)',
+        '\t\tvar residual := a * mean_x - target',
+        '\t\tif not is_finite(residual):',
+        '\t\t\treturn NAN',
+        '\t\t# The same tolerance as the three-strip a0 fit, tightened a hundredfold: Newton reaches it quadratically.',
+        '\t\tif absf(residual) <= 1e-12 * maxf(1.0, absf(target)):',
+        '\t\t\tconverged = true',
+        '\t\t\tbreak',
+        '\t\tvar w := _lu_solve(factors, _mat_vec(k_sym, x))',
+        '\t\tvar mean_w := 0.0',
+        '\t\tfor r in m:',
+        '\t\t\tmean_w += w[r] / float(m)',
+        '\t\tvar slope := mean_x - a * mean_w',
+        '\t\tif not is_finite(slope) or not (slope > 0.0):',
+        '\t\t\treturn NAN',
+        '\t\ta -= residual / slope',
+        '\tif not converged:',
+        '\t\treturn NAN',
+        '\tvar anti := _lu_factor(k_anti, a, m)',
+        '\tif anti.is_empty():',
+        '\t\treturn NAN',
+        '\tvar angles := PackedFloat64Array()',
+        '\tfor r in m:',
+        '\t\tangles.append(2.0 * ys[m + r] / span)',
+        '\tvar z := _lu_solve(anti, angles)',
+        '\tvar moment := 0.0',
+        '\tfor r in m:',
+        '\t\tmoment += a * z[r] * ys[m + r]',
+        "\t# The left half mirrors the right (z and y both change sign): Σ over 2m strips is twice the right half's.",
+        '\treturn -moment / (float(m) * span)',
+        '',
+        '',
+        '## FWU-38 step 2: the right half (root → tip) of strip_influence() folded with its mirror image: K_S[r][s] adds and',
+        "## K_A[r][s] subtracts the influence of right strip s's mirror. Same element formula as strip_influence().",
+        'static func _half_influence(edges: PackedFloat64Array, ys: PackedFloat64Array, chord: PackedFloat64Array) -> Array:',
+        '\tvar m := ys.size() / 2',
+        '\tvar k_sym := PackedFloat64Array()',
+        '\tvar k_anti := PackedFloat64Array()',
+        '\tk_sym.resize(m * m)',
+        '\tk_anti.resize(m * m)',
+        '\tfor r in m:',
+        '\t\tvar i := m + r',
+        '\t\tvar px: float = chord[i] / 2.0',
+        '\t\tvar py: float = ys[i]',
+        '\t\tfor s in m:',
+        '\t\t\tvar own := 0.0',
+        '\t\t\tvar mirrored := 0.0',
+        '\t\t\tfor side in 2:',
+        '\t\t\t\tvar j := m + s if side == 0 else m - 1 - s',
+        '\t\t\t\tvar a: float = edges[j]',
+        '\t\t\t\tvar b: float = edges[j + 1]',
+        '\t\t\t\tvar w: float = _vortex_z(px, py, 1e5, a, 0.0, a) + _vortex_z(px, py, 0.0, a, 0.0, b) + _vortex_z(px, py, 0.0, b, 1e5, b)',
+        '\t\t\t\tvar value: float = -w * 0.5 * chord[j] - (1.0 / TAU if i == j else 0.0)',
+        '\t\t\t\tif side == 0:',
+        '\t\t\t\t\town = value',
+        '\t\t\t\telse:',
+        '\t\t\t\t\tmirrored = value',
+        '\t\t\tk_sym[r * m + s] = own + mirrored',
+        '\t\t\tk_anti[r * m + s] = own - mirrored',
+        '\treturn [k_sym, k_anti]',
+        '',
+        '',
+        '## LU factors of (I + a·K) (row-major m×m) with partial pivoting: [factors, pivots], or [] when singular.',
+        'static func _lu_factor(k_map: PackedFloat64Array, a: float, m: int) -> Array:',
+        '\tvar lu := PackedFloat64Array()',
+        '\tlu.resize(m * m)',
+        '\tfor i in m:',
+        '\t\tfor j in m:',
+        '\t\t\tlu[i * m + j] = (1.0 if i == j else 0.0) + a * k_map[i * m + j]',
+        '\tvar pivots := PackedInt32Array()',
+        '\tpivots.resize(m)',
+        '\tfor col in m:',
+        '\t\tvar pivot := col',
+        '\t\tfor r in range(col + 1, m):',
+        '\t\t\tif absf(lu[r * m + col]) > absf(lu[pivot * m + col]):',
+        '\t\t\t\tpivot = r',
+        '\t\tpivots[col] = pivot',
+        '\t\tif pivot != col:',
+        '\t\t\tfor k in m:',
+        '\t\t\t\tvar t := lu[col * m + k]',
+        '\t\t\t\tlu[col * m + k] = lu[pivot * m + k]',
+        '\t\t\t\tlu[pivot * m + k] = t',
+        '\t\tvar d := lu[col * m + col]',
+        '\t\tif not is_finite(d) or absf(d) < 1e-14:',
+        '\t\t\treturn []',
+        '\t\tfor r in range(col + 1, m):',
+        '\t\t\tvar f := lu[r * m + col] / d',
+        '\t\t\tlu[r * m + col] = f',
+        '\t\t\tif f != 0.0:',
+        '\t\t\t\tfor k in range(col + 1, m):',
+        '\t\t\t\t\tlu[r * m + k] -= f * lu[col * m + k]',
+        '\treturn [lu, pivots]',
+        '',
+        '',
+        "## Solves (I + a·K)·x = rhs from _lu_factor()'s factors.",
+        'static func _lu_solve(factors: Array, rhs: PackedFloat64Array) -> PackedFloat64Array:',
+        '\tvar lu: PackedFloat64Array = factors[0]',
+        '\tvar pivots: PackedInt32Array = factors[1]',
+        '\tvar m := pivots.size()',
+        '\tvar x := rhs.duplicate()',
+        '\tfor col in m:',
+        '\t\tvar pivot := pivots[col]',
+        '\t\tif pivot != col:',
+        '\t\t\tvar t := x[col]',
+        '\t\t\tx[col] = x[pivot]',
+        '\t\t\tx[pivot] = t',
+        '\tfor i in m:',
+        '\t\tvar sum := x[i]',
+        '\t\tfor k in i:',
+        '\t\t\tsum -= lu[i * m + k] * x[k]',
+        '\t\tx[i] = sum',
+        '\tfor i in range(m - 1, -1, -1):',
+        '\t\tvar sum := x[i]',
+        '\t\tfor k in range(i + 1, m):',
+        '\t\t\tsum -= lu[i * m + k] * x[k]',
+        '\t\tx[i] = sum / lu[i * m + i]',
+        '\treturn x',
+        '',
+        '',
+        '## Row-major m×m matrix times vector.',
+        'static func _mat_vec(matrix: PackedFloat64Array, vector: PackedFloat64Array) -> PackedFloat64Array:',
+        '\tvar m := vector.size()',
+        '\tvar out := PackedFloat64Array()',
+        '\tout.resize(m)',
+        '\tfor i in m:',
+        '\t\tvar sum := 0.0',
+        '\t\tfor k in m:',
+        '\t\t\tsum += matrix[i * m + k] * vector[k]',
+        '\t\tout[i] = sum',
+        '\treturn out',
+        '',
+        '',
+        '## z-velocity (up) at planar point (px, py) from a unit vortex segment (x1, y1) → (x2, y2) in the wing plane.',
+        'static func _vortex_z(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:',
+    )),
+)
 # Each path takes exact-once (before, after) edits, applied in order.
 REFERENCE_IDENTITY_EDITS = {
     AERO_PATH: ((AERO_OLD, AERO_CURRENT),),
@@ -435,7 +1152,10 @@ REFERENCE_IDENTITY_EDITS = {
                    (TRACE_PROPULSION_MODEL, TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION)),
     AIRCRAFT_DATA_PATH: ((b'\t\t\tout.wing_cm_ac = float(cm_ac)\n' + BODY_DECODER_SPAN + DECODER_TAIL,
                           b'\t\t\tout.wing_cm_ac = float(cm_ac)\n' + EXTRA_DECODER + BODY_DECODER_SPAN
-                          + CROSSFLOW_DECODER + DECODER_TAIL),),
+                          + CROSSFLOW_DECODER + DECODER_TAIL),
+                         (ELEVATOR_TAU_LINE, ELEVATOR_TAU_LINE + ELEVATOR_CAMBER_GAIN),
+                         (HORIZONTAL_RAW_LINE, HORIZONTAL_RAW_LINE + ELEVATOR_CAMBER_DECODER),
+                         *FWU38_STEP2_EDITS),
 }
 # LF-normalized hashes still bind every byte apart from checkout line endings.
 REFERENCE_IDENTITY_HASHES = {
@@ -446,7 +1166,8 @@ REFERENCE_IDENTITY_HASHES = {
     SESSION_PATH: ("32b4ce2a20bee139d59260ef0f93da0904a9fc72e4537f018a9de8dad74d5654",
                    "b59e6473dd07dda778fa8eb52cfdd22f3f2fa5229540200c1bd9cabb7bef5bda"),
     AIRCRAFT_DATA_PATH: ("189e1178c1c939804528e1036e2f67299f5b8c51af3d35ee002f48f0e574fa2b",
-                         "8c32b9479b4ebeece8d1f1149d2b09e65c49ed809f114007398209d2175d6541"),
+                         # Decoders and camber gain, then FWU38_STEP2_EDITS (was 09ff9adf… before FWU-38 step 2).
+                         "9a327ea0c48fbe329d13a35ae9d82220616dbbd70ad16bead184ae31372e552b"),
 }
 CANDIDATE_IDENTITY_MARKERS = {
     AERO_PATH: (AERO_CURRENT,
@@ -459,7 +1180,8 @@ CANDIDATE_IDENTITY_MARKERS = {
                    b'\t\tparts.append(Propulsion.COEFFICIENT_LAW)\n\tif gear_is_retractable():',
                    TRACE_AERO_MODEL + ELEVATOR_MODEL_DECLARATION,
                    TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION),
-    AIRCRAFT_DATA_PATH: (EXTRA_DECODER, CROSSFLOW_DECODER),
+    AIRCRAFT_DATA_PATH: (EXTRA_DECODER, CROSSFLOW_DECODER, ELEVATOR_TAU_LINE + ELEVATOR_CAMBER_GAIN,
+                         HORIZONTAL_RAW_LINE + ELEVATOR_CAMBER_DECODER, *(after for _, after in FWU38_STEP2_EDITS)),
     TRACE_PATH: (TRACE_HEADER_ENCODING[1],),
 }
 CARB_R3 = "16d8065ae5ce49d1d79d8d6f14ea3f7e613983587b5b00eeb0f357e536505505"
@@ -533,10 +1255,17 @@ def check_input_bytes(fuel: bytes, avanti: bytes, extra: bytes, stik: bytes) -> 
         require(sha(previous_avanti) == AVANTI_R4_PRIOR, "candidate Avanti evolution differs from the pinned prior data")
     require(sha(extra) == EXTRA_CURRENT, "candidate Extra is not the pinned identity")
     previous = extra
+    for current_block, prior_block in EXTRA_FWU_EDITS:
+        previous = replace_once(previous, current_block, prior_block, "candidate Extra FWU block")
+    require(sha(previous) == EXTRA_FWU_PRIOR, "candidate Extra evolution differs from the pinned prior data")
     for block in EXTRA_ADDITIONS:
         previous = replace_once(previous, block, b"", "candidate Extra addition")
     require(sha(previous) == EXTRA_PRIOR, "candidate Extra evolution differs from the pinned prior data")
     require(sha(stik) == STIK_CURRENT, "candidate Stik is not the pinned identity")
+    previous = stik
+    for current_block, prior_block in STIK_FWU_EDITS:
+        previous = replace_once(previous, current_block, prior_block, "candidate Stik FWU block")
+    require(sha(previous) == STIK_PRIOR, "candidate Stik evolution differs from the pinned prior data")
 
 
 def check_p51_bytes(p51: bytes) -> None:

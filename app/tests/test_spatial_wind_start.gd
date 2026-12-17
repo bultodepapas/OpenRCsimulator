@@ -105,14 +105,18 @@ func _has_distinct_candidate_positions(states: Array[PackedFloat64Array]) -> boo
 
 func _initialize() -> void:
 	var fixture := _base_fixture()
+	# Re-pinned 2026-12-17 for intended changes only (docs/research/fixed-wing-unification/FWU-red-tests-2026-12-17.md,
+	# Case 4): zero wind f8762c8a… → 5e163501… by the Stik promotion data (FWU-34); uniform wind 79833b3d… → 4ea2e595…
+	# by that data (its wake also feels today's Dynamics._wake_downwash) plus FWU-38 step 2's blended induced map.
+	# Committed data with step 2 undone reproduces both old pins; the ground_start.gd retry changes neither.
 	var zero: Dictionary = GroundStart.solve(fixture.model, fixture.surfaces, 15.0, -47.0, PI / 2.0,
 		fixture.d, 0.0, 2500.0, 1.225, G)
 	_check("legacy zero-wind no-callback result retains pre-seam bytes",
-		_hash_value(zero) == "f8762c8a62052540c78f396e96a18aae0cf246fa8da80e1c1ac12d6007fb35f9")
+		_hash_value(zero) == "5e163501521ef8d2dd87fce5d931c8246cb690889995940df1c225261f7b9135")
 	var uniform: Dictionary = GroundStart.solve(fixture.model, fixture.surfaces, 15.0, -47.0, PI / 2.0,
 		fixture.d, 0.0, 2500.0, 1.225, G, PackedFloat64Array([0.7, -1.25, 0.2]), false)
 	_check("legacy uniform-wind no-callback result retains pre-seam bytes",
-		_hash_value(uniform) == "79833b3dc04c2451f01c633dbcf6f745d5f7f50a853520f1a2c80aacff146ac9")
+		_hash_value(uniform) == "4ea2e595ac69dde405be6b777c4b4ed558a83bac345290c350890751dc56af3e")
 
 	for heading in [PI / 2.0, -PI / 2.0]:
 		var run := _solve_with_linear_weather(fixture, heading)

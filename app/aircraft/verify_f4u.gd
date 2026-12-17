@@ -230,7 +230,7 @@ func _built_model() -> void:
 		var low: float = 0.0 if role.begins_with("flap") else -limit
 		if low < float(model.hinges[role].range_deg[0]) or limit > float(model.hinges[role].range_deg[1]):
 			outside.append(role)
-	_check("full throws (13.5, 11.2, 25.9 deg) and 30 deg flaps lie inside the swept clearance envelopes", outside.is_empty(), str(outside))
+	_check("full throws (aileron 15.5 up / 11.6 down, 11.2, 25.9 deg) and 30 deg flaps lie inside the swept clearance envelopes", outside.is_empty(), str(outside))
 	_fold_checks(model)
 	_mechanism_checks(model, described.manifest)
 	var rig: Dictionary = model.gear_retraction

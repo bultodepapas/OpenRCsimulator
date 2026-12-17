@@ -92,6 +92,7 @@ Propeller: static 4951 rpm, static thrust 235 N (24.0 kgf), thrust/weight 1.12; 
 | drag | gear drag area (m2) | 0.022 | gear-down item x1.1 excrescences: carried by the retractable-gear module (P51-11b), not CD0 |
 | drag | CD0 | 0.02864 | gear UP (P51-11b: the gear drag area is the retraction module's); skin friction (30 % laminar on surfaces) x form factors (Raymer ch. 12) + scoop + cooling, x1.1 excrescences: wing 0.0112 m2, tails 0.0039 m2, fuselage 0.0093 m2, belly scoop (wetted + inlet spill) 0.0053 m2, gear down: wheels, struts, doors 0.0200 m2, cooling flow, exhausts, cowl leaks 0.0060 m2 |
 | drag | Oswald e | 0.75 | full-size P-51D 0.70-0.75 (Loftin, NASA SP-468: L/D max 14.6 with CD0 0.0163); no measured value |
+| drag | CD_ref at CL_ref | 0.03749 | CD0 + k_induced (CL_ref - CL0_w/2)^2, level flight at the start speed, gear up; sets the wing strip-drag term of Clp |
 | lateral | rudder per sideslip, fin-only Cnb (deg/deg) | 1.742 | attached-oracle steady sideslip about the CG (ARP 58 mm ahead, 97 mm below; CD 0.0375 at CL_ref); XP-51 cruise about 0.85 (NACA MR L-566 Fig. 39), P-51D 0.31-0.55 (RM L6J25 Table I) |
 | lateral | Cnb body, flight-calibrated (1/rad) | -0.08289 | CALIBRATED (P51-25): total Cnb 0.0566 about the ARP (0.0471 about the CG) gives 0.55 deg rudder per deg sideslip (P-51D, RM L6J25, 200 mph); fin 0.1395; the DATCOM fuselage estimate -0.0232 supplies 28%, the rest lumps spinner, bubble canopy and propeller-in-yaw. Munk-type couple in the local model, faded over the declared sideslip blend |
 | propulsion | BEM calibration (pitch x, chord x, rms) | 1.441, 0.5812, 0.065 | fitted to Mejzlik's manufacturer-simulated 26x12 2-blade and 3-blade tables together (research/p51/p51-06/fit_mejzlik.py); the 4-blade is the calibrated model's prediction (no 4-blade gas datasheet exists) |
@@ -143,7 +144,7 @@ Propeller: static 4951 rpm, static thrust 235 N (24.0 kgf), thrust/weight 1.12; 
 | CYr | 0.26723 | derived |
 | CYdr | 0.15183 | derived |
 | Clb | -0.089621 | derived |
-| Clp | -0.5612 | derived |
+| Clp | -0.41605 | derived |
 | Clr | 0.13498 | derived |
 | Clda_right | -0.098712 | derived |
 | Clda_left | 0.098712 | derived |
@@ -203,7 +204,7 @@ transfer, removed here: the runtime's about-CG value changes by minus that amoun
 | Derivative | Formed about the CG | Authored about the ARP | Second transfer removed |
 | --- | --- | --- | --- |
 | Clb (fin part) | -0.027064 | -0.036893 | +0.009829 |
-| Clp | -0.559333 | -0.561203 | +0.001870 |
+| Clp | -0.414180 | -0.416050 | +0.001870 |
 | Clr | 0.125743 | 0.134975 | -0.009232 |
 | Cnp | -0.024743 | -0.023625 | -0.001117 |
 | Cnr | -0.152994 | -0.158510 | +0.005516 |

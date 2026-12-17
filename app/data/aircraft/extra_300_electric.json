@@ -781,16 +781,16 @@
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
       },
       "Clp": {
-        "value": -0.5799062787505128,
+        "value": -0.42846539666429007,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py), wing strip drag and fin at the CG, transferred to ARP"
       },
       "Clr": {
-        "value": 0.08598037881588533,
+        "value": 0.12319270192332077,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate; FWU-39: CL_ref/4 and fin at the CG, transferred to ARP"
       },
       "Clda_right": {
         "value": -0.19581757908284023,
@@ -847,10 +847,10 @@
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
       },
       "Cnp": {
-        "value": -0.042990189407942664,
+        "value": -0.009863681530323904,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate; FWU-39: -CL_ref/8 and fin at the CG, transferred to ARP"
       },
       "Cnr": {
         "value": -0.19406971738973092,
@@ -885,10 +885,10 @@
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; borrowed wing dihedral-effect estimate"
       },
       "wing_aileron_effectiveness": {
-        "value": 0.5356813600664524,
+        "value": 0.6028426512170166,
         "unit": "1",
         "kind": "derived",
-        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; six-strip induced-map calibration to strip-theory roll derivative"
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; six-strip induced-map calibration (FWU-38 step 2 antisymmetric map) to strip-theory roll derivative"
       },
       "body_cy_beta": {
         "value": -0.1834063970484761,

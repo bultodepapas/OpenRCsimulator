@@ -1,0 +1,56 @@
+# FWU-38 step 1 on the Turbo Lumber and the F4U (2026-12-17)
+
+Step 1 ([repair item 1](FWU-38-roll-damping.md#repair-q5)) of the [fleet plan](../../plans/fixed-wing-physics-unification.md): each generator's wing term of `Clp` becomes the κ-Weissinger value from [`research/aero/roll_damping.py`](../../../research/aero/roll_damping.py), with the stabiliser and strip-drag terms added. The loader's antisymmetric map ([step 2](FWU-38-step2-antisymmetric-map.md)) was already in place, so each airplane's `wing_aileron_effectiveness` is re-derived by the same generator run. Labels: **C** computed, **M** measured. The Extra 300S, P-51D and jet land separately.
+
+## Turbo Lumber Evolution
+
+### Prediction (written before any run)
+
+- **Wing term** `surface_roll_damping(a_w 4.32856, b 1.555, S 0.327007, taper 1, sweep 0, dihedral 1.977°, κ 0.9)`: f3D 0.6792, −0.7214 → −0.4900 (C, shared tool).
+- **Stabiliser** (none today): own slope `slope(AR_h 4.686)` = 3.7366 /rad without the pressure ratio, taper 0.7224 from the measured tip/root chord (0.106568/0.147511), η_h = `tail_pressure_ratio` 0.9, S_h 0.075715, b_h 0.596, κ 0.9: −0.0110.
+- **Strip drag** −CD_ref/6 (λ = 1) with CD_ref = `CD0 + k(CL_ref − CL_minD)²` at the generator's reference CL (1.6 V_s, 0.625): 0.0433 + 0.0538·0.1056 = 0.0490: −0.0082.
+- **`Clp`** −0.7214 → −0.5092 ± 0.0005 (the fin term and its CG-to-ARP transfer, −1.2e-5, are unchanged). **`wing_aileron_effectiveness`** 0.305408 → 0.344781 (the step-2 value; the generator already reproduces it, the only leaf a regeneration changes before this edit).
+- **Roll helix** (full aileron, start speed): oracle 0.222 → 0.3145 p̂ (214 → 303 °/s; the plan's 307 included the local non-map remainder), local 0.289 → 0.324 (313 °/s). Ratio 1.30 → about 1.03. The step-2 estimate was 1.0–1.07.
+- **Unchanged:** trim, every pitch and yaw derivative, `controls.rates` (derived from the manual's throws, not from `Clp`), stall, ground handling, ground effect. The pack file is a deep copy of the aircraft file, so it moves with the same leaves.
+
+### Result
+
+- **Identity.** `turbo_lumber_evolution.json` `f60d1364…a39b` → `06c47dce…e7cb`; `battery/turbo_lumber_evolution_4s_pack.json` `6f93586a…99fb` → `1b4be425…35a8` (both CRLF kept). The pack file embeds the whole airframe (`derive_pack_variant` deep-copies it), so it moves by exactly the same leaves; the pack record `app/data/batteries/packs/…` keeps its bytes.
+- **Changed leaves** (JSON-aware diff of both files against the working-tree bytes before the run; 4 leaves each, nothing else):
+  - `Clp` −0.721439 → −0.509228 (predicted −0.5092; wing −0.4900 as predicted, stabiliser −0.01104, drag −0.00817 at CD_ref 0.0490);
+  - `wing_aileron_effectiveness` 0.305408 → 0.344781 (as predicted);
+  - the two source strings, which now name the κ-Weissinger ratio, FWU-38 step 1 and the step 2 antisymmetric map.
+- **No other derivative moved** (`controls.rates` derive from the manual's throws, not from `Clp`). `derive_physics.py --check`, `sensitivity.py --check` and `test_derive` (5) pass.
+- **Roll helix** (`test_lateral_regime_consistency`, full aileron at 13 m/s): oracle 0.222 → 0.315 p̂ (predicted 0.3145), local 0.287 → 0.325 (predicted 0.324); ratio 1.29 → 1.03 (predicted about 1.03). The `roll = 0.33` exception is removed.
+- **Flight card** (frozen-bytes baseline `--data` against landed, live app, 5 tests, valid 5/5 in both arms): full-aileron peak rate at start speed 312.6/320.8 → 341.1/343.8 °/s (left/right, +7 to +9 %), time to 360° 1.54/1.56 → 1.36/1.35 s; at 1.3 V_s 314/318 → 338/339 °/s; at 0.8 V_max 454/446 → 594/583 °/s. **The prediction missed here:** the card's peak rate is not the helix (the helix says ×1.42, the card +9 % at start speed). The card rolls at full stick through 22°–29° of sideslip, so the local blend and the adverse-yaw coupling limit it; I did not isolate the cause. Lead's note: a full-stick roll flies largely in the local regime (helix angle 0.32 rad of tip incidence, beyond the attached limit), and the local helix moved 0.287 → 0.325 (+13 %), not ×1.42; the card's +7 to +9 % at the start speed and +31 % at 0.8 V_max sit between the two regimes' changes, as the blend predicts. Both spin cases still enter and recover (left 0.69 → 0.75 turns in 6 s, recovery 0.46 → 0.40 s; right 0.91 → 0.93). `trim_sweep`, `stall_power_off` and `vmax` did not move.
+
+## F4U-1D Corsair
+
+### Prediction (written before the F4U runs)
+
+- **Wing term**: the generator's measured-chord strip integral (−0.535665) × `roll_damping_factor(b 2.7778, None, None, κ 0.8350, chords=zip(ys, cs))` with the 157 stations the integral uses: f3D 0.6939, wing −0.5357 → −0.3717 (C, matches the FWU-38 record). The gull dihedral and the measured quarter-chord sweep are not modelled by the lattice (planar, unswept, as in the record's table; the measured half-chord sweep is −1.5°).
+- **Stabiliser**: the generator's slope `CLα_h` 3.9764 (Helmbold, AR_h 5.01, κ 0.9, no pressure ratio), η_h 0.9, S_h 0.25646, b_h 1.13324, and its measured section chords (root 0.3257 m, rounded tip 0.034 m) as the lattice planform: −0.008837 (no taper factor) → −0.009896. The equivalent trapezoid (taper 0.389) gives −0.009790; taper 1.0 would give −0.010791.
+- **Strip drag** −CD_ref × (measured-chord strip ratio −0.14443) with CD_ref = `CD0 + k_ind (CL_ref − CL_minD)²` = 0.02868 + 0.07924 (0.4517 − 0.09998)² = 0.03848 at the start-speed reference CL: −0.005557.
+- **`Clp`** about the ARP −0.5517 → −0.3944 ± 0.0005. **`wing_aileron_effectiveness`** 0.276621 → 0.307926 (step 2). `pb/2V` at full aileron check 0.078 → about 0.109.
+- **Roll helix** (full aileron, 23 m/s): oracle 0.078 → 0.109 p̂ (74 → 103 °/s; the FWU-38 table's 101 used the lattice value without the measured stabiliser and drag terms), local 0.103 → 0.115 (98 → 109 °/s); ratio 1.32 → 1.05, inside the default 15 % band, so the `roll = 0.35` exception goes.
+- **Unchanged:** trim, pitch and yaw derivatives (the fin term and the CG-to-ARP transfer are untouched), stall, flaps, ground handling, `controls.max_throw`, the CARF differential and elevator camber from the first landing.
+
+### Result
+
+- **Identity.** `f4u_corsair_250.json` `eeddcb47…6b53` → `fc951898…06c1` (CRLF kept). A JSON-aware diff against the working-tree bytes before the run (which already carry the [first landing](FWU-f4u-landing.md)) shows 4 leaves and nothing else: `Clp` −0.551733 → −0.394393 (predicted −0.3944), `wing_aileron_effectiveness` 0.276621 → 0.307926 (as predicted) and their two source strings. Wing −0.3717 (f3D 0.6939, reproduced exactly), stabiliser −0.009896 (measured chords; taper 1.0 would give −0.01079), strip drag −0.005557 at CD_ref 0.03848.
+- **Generator.** `Clp` is completed after the drag build-up (it needs `CD0` and `k_ind`), so the `pb/2V` check line moved below it: `pb/2V` at the full throw 0.078 → 0.109 in `derivation.md`. `test_physics_invariants.py` rebuilds the three terms from the shared tool instead of the old strip form. `derive_physics.py --check`, `test_physics_invariants` and `test_generated_identity` pass.
+- **Roll helix:** oracle 0.078 → 0.109 p̂ (predicted 0.109), local 0.103 → 0.115 (predicted 0.115), ratio 1.32 → 1.05 (predicted 1.05). The `roll = 0.35` exception is removed; the Cnβ exception (1.117) stays.
+- **Flight card** (5 tests, valid 5/5 in both arms, frozen-bytes `--data` against landed): full-aileron peak rate at start speed 61.0/74.4 → 86.8/104.7 °/s (left/right, +41 %; the helix predicts ×1.40); at 1.3 V_s 55/73 → 73/105; at 0.8 V_max 133/127 → 177/169 °/s, 360° in 3.90/4.05 → 2.87/2.95 s. The card never completes 360° at start speed (null in both arms). Height loss in the 1.3 V_s and start-speed rolls rises 10–26 %. The right spin recovers in 0.84 turns (0.89), the left's peak α 37.6° → 37.0°; stall altitude loss −3 %. `trim_sweep` and `vmax` did not move.
+
+## Tests, both airplanes (real counts; each run alone, one Godot process at a time)
+
+- **Pass, 0 failed:** `test_lateral_regime_consistency` (after the edits 126 checks; 153 before), `test_regime_consistency` 143, `test_damping_regimes` 20, `test_aircraft_contract` 5766 (Lumber tree) and 5850 (F4U tree), `test_body_side_force` 53/60, `test_body_crossflow_position` 26, `test_ground_effect` 58, `test_rates` 96, `test_controller_rates` 67, `test_tail_rate_moments`, `test_electric_data` 59, `test_electric_propeller_laws` 58, `test_strip_induced` 67, `test_strip_antisymmetric` 21, `test_rc_track_crossing` 96, `test_timber_data` 10, `test_timber_handling` 36, `test_timber_ground` 23, `test_timber_detail_sampling` 9, `test_timber_detail_textures` 23, `test_timber_paint_grid` 157, `test_timber_visual_lods` 138, `verify_f4u.gd` 113, `test_generator_rate_datums` 281, `test_induced_integrity` 177, `test_envelope_integrity` 64, `test_body_directional` 14, `test_spatial_wind_aerodynamics` 231, `test_flap_aero` 28, `test_aero` 23, `test_aero_continuity` 64, `test_retractable_gear` 77, `test_battery_session` 43, `test_economy_catalog` 180, `test_cost_profiles` 83, `test_workshop_descriptor` 150, `test_native_macos_domain_world` 9. No hard-coded roll-rate number needed re-recording: `test_timber_handling` and the other roll criteria derive from the data.
+- **Skips (stale native library):** `test_native_macos_start_guard` exits 0 and skips.
+- **Failing for another airplane's pending work, not run again after it settles:** `test_aircraft_data` (3: a Stik fixture rejects `body_crossflow_position` without v2, and the E0b2 hub check), `test_trace_metadata` (1: "Stik/Extra no propwash"), `test_wing_body_roll` (1, Stik), `test_crash_energy` (1: `mega_stick.json` has no energy-test class), `test_fuel_system_contract` (1, the Mega Stick file; the first F4U landing recorded the same test failing before). Earlier in this session `test_aircraft_data` 88/0 and `test_trace_metadata` 654/0 passed with the Lumber landed.
+- **Python:** both `derive_physics.py --check`, `tt07/test_derive` 5, `tt07/sensitivity.py --check`, F4U `test_physics_invariants` and `test_generated_identity`, `research/aero` unittest 30, `build_descriptors.py --check` (15), the three crash-economics `--check` and their five unit tests, `fleet_ledger.py --check` and `test_fleet_ledger`.
+
+## Identities and what stays open
+
+- **Renewed:** both Workshop descriptors (written alone), `aircraft-costing.json`, `cost-profiles.json` (hash order flipped: ideal `06c47dce…` before pack `1b4be425…`), `worked-examples.json` and the two `app/data/economy` files through the generators, the three pins in `app/sim/native_macos_domain.gd`, `fleet_profile.json` (no mechanism change on either airplane; the Stik rows moved with another engineer's landing and were left).
+- **Left on purpose:** `research/native-kernel/**` (still names `4bab2845…`/`51900696…` for the Lumber and `52ec0667…` for the F4U), the F4U `source.json` pins in `app/captures/vq01b`, and the history records above.
+- **Open:** the native library rebuild; exact replay of preserved `.orfl` baselines and tick cost (plan rule 1 D); the rest of the flight card (only five tests were flown per airplane); physical validation (no roll datum exists for either airplane); the stabiliser's sweep and the F4U's gull dihedral in the lattice.

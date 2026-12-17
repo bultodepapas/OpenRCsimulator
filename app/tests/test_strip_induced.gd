@@ -4,6 +4,9 @@
 # matches the knowledge base's VLM (02-aerodynamics-rc-scale.md: 4.32/4.17/4.08, Clp −0.481/−0.449/−0.427). For every
 # catalog aircraft the calibration is exact (local wing + tail CLα = aero.CLa, CL(0) = aero.CL0), the section slope is
 # physically plausible and the map is mirror-symmetric.
+# FWU-38 step 2: the stored map's antisymmetric part comes from the section slope a0_A at which three strips per side
+# roll like the same map converged at 48 (its a0 refitted to the same target); _induced_map reproduces the independent
+# reference's a0, converged Clp, a0_A, first map column and right-only aileron factor for the Stik and a tapered wing.
 # Run: godot --headless --path . --script res://tests/test_strip_induced.gd
 extends SceneTree
 
@@ -13,6 +16,14 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 ## Independent Weissinger reference (research/aero/d11d/lifting_line.py), AR 5 rectangular, a0 = 2π:
 ## strips per side → [CLα, Clp].
 const REFERENCE := { 3: [4.3171, -0.4814], 5: [4.1699, -0.4494], 8: [4.0789, -0.4274] }
+## FWU-38 step 2 lines of research/aero/d11d/output.txt: [span, area, chords, wing lift target] → [a0, converged Clp,
+## a0_A, right-only roll factor against E(a0), E′ first column]. Stik: S = b·c, target 4.58 − 0.0956/0.4645148·1.75.
+const ANTISYMMETRIC_REFERENCE := [
+	[[1.524, 1.524 * 0.3048, [], 4.58 - 0.0956 / 0.4645148 * 1.75],
+		[6.081756, -0.410046, 4.608787, 0.861494, [0.372878, 0.092641, 0.04148, 0.025737, 0.022689, 0.0296]]],
+	[[1.8, 1.8 * (0.44 + 0.23) / 2.0, [0.44, 0.23], 4.1],
+		[5.460816, -0.393872, 4.494040, 0.886576, [0.532775, 0.10602, 0.047462, 0.031092, 0.027459, 0.041165]]],
+]
 
 var _failures := 0
 var _count := 0
@@ -50,6 +61,8 @@ func _initialize() -> void:
 		var ref: Array = REFERENCE[n]
 		_check("AR 5 rectangular, %d strips per side: CLα %.4f, Clp %.4f match the independent Weissinger %.4f, %.4f" % [n, r.CLa, r.Clp, ref[0], ref[1]],
 			absf(r.CLa - ref[0]) < 1e-3 and absf(r.Clp - ref[1]) < 1e-3)
+	for case in ANTISYMMETRIC_REFERENCE:
+		_antisymmetric(case[0], case[1])
 	for id in Catalog.airplane_flyable_ids(): # TT-06: previews carry no data file
 		_aircraft(id)
 	print("%d checks, %d failed" % [_count, _failures])
@@ -88,6 +101,40 @@ func _aircraft(id: String) -> void:
 		for k in n:
 			mirror = mirror and absf(e[i * n + k] - e[(n - 1 - i) * n + (n - 1 - k)]) < 1e-12
 	_check("%s: the map is mirror-symmetric" % id, mirror)
+
+
+## FWU-38 step 2: the loader's own calibration on a bare wing (no tail) against the independent reference.
+func _antisymmetric(input: Array, ref: Array) -> void:
+	var span: float = input[0]
+	var area: float = input[1]
+	var chords := PackedFloat64Array(input[2])
+	var label := "FWU-38 %s wing" % ("rectangular" if chords.is_empty() else "tapered")
+	var envelope := { station_ys = AD.station_ys(span, chords) }
+	if not AD._induced_map(envelope, {}, { CLa = input[3], CL0 = 0.0 }, area, span, chords):
+		_check(label + ": calibrates", false)
+		return
+	var ys: PackedFloat64Array = envelope.station_ys
+	var n := ys.size()
+	var a0: float = envelope.strip_slope
+	var e: PackedFloat64Array = envelope.induced_map
+	var k := AD.strip_influence(AD.station_edges(span, chords), ys, envelope.station_chords)
+	var plain := AD.effective_angle_map(k, a0, n)
+	var converged := AD.converged_roll_damping(span, area, chords, input[3], a0)
+	var anti := AD.antisymmetric_slope(k, ys, span, converged)
+	var stored := AD.strip_roll_damping(e, a0, ys, span)
+	var right_new := 0.0
+	var right_old := 0.0
+	var column_error := 0.0
+	for i in n:
+		for j in range(n / 2, n):
+			right_new += e[i * n + j] * ys[i]
+			right_old += plain[i * n + j] * ys[i]
+		column_error = maxf(column_error, absf(e[i * n] - float(ref[4][i])))
+	_check("%s: a0 %.6f, converged Clp %.6f, a0_A %.6f match the reference %.6f, %.6f, %.6f" % [label, a0, converged, anti, ref[0], ref[1], ref[2]],
+		absf(a0 - float(ref[0])) < 2e-6 and absf(converged - float(ref[1])) < 2e-6 and absf(anti - float(ref[2])) < 2e-6)
+	_check("%s: the stored map rolls like the converged map (Clp %.6f)" % [label, stored], absf(stored - converged) < 1e-10)
+	_check("%s: right-only aileron factor %.6f and first map column match the reference" % [label, right_new / right_old],
+		absf(right_new / right_old - float(ref[3])) < 2e-6 and column_error < 2e-6, "column error %s" % String.num_scientific(column_error))
 
 
 ## Equal-span strips (both sides), control points at mid-span of each strip.

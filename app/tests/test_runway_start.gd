@@ -10,10 +10,14 @@ const RB := preload("res://physics/rigid_body.gd")
 const Ground := preload("res://physics/ground_contact.gd")
 const GroundStart := preload("res://physics/ground_start.gd")
 const Propulsion := preload("res://physics/propulsion.gd")
+const Slipstream := preload("res://physics/slipstream.gd")
 const Air := preload("res://physics/air_data.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const Trial := preload("res://workshop/trial.gd")
+const Qualification := preload("res://workshop/start_qualification.gd")
+const WindConfig := preload("res://physics/wind_config.gd")
 
 const G := 9.80665
 
@@ -92,6 +96,7 @@ func _initialize() -> void:
 	# The other end of the runway works too.
 	_check("west-bound runway start solves", session.reset_on_runway(west.north, west.east, west.heading))
 	_refusals(field)
+	_capacity_retry(field)
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -100,13 +105,18 @@ func _physics_checks(session: Node, model: Dictionary, gear: Dictionary, solved:
 	var rows := _rows(solved)
 	var thrust: float = Propulsion.thrust_torque(PackedFloat64Array([0.0, 0.0, 0.0]), session.sim.aux[0], model.propulsion, Air.RHO_SEA_LEVEL)[0]
 	var ground := Ground.loads(solved, gear, session.sim.aux[3], session.ground_surfaces, anchors, session.sim.continuous.slice(session.wheel_index()))
-	# Horizontal balance in NED: thrust along body x plus the ground's tangential force.
+	# FWU-34: an idling propeller's wake also loads the tail at rest (the Stik family carries the segmented wake since
+	# docs/research/fixed-wing-unification/FWU-stik-family-promotion.md); it is part of the static balance.
+	var lag: int = session.downwash_index()
+	var wash := Slipstream.loads(solved, Air.compute(solved, M.v3(0.0, 0.0, 0.0), Air.RHO_SEA_LEVEL), session._deflections(session.sim.aux),
+		model, session.sim.aux[0], Air.RHO_SEA_LEVEL, session.sim.aux[lag] if lag >= 0 else NAN)
+	# Horizontal balance in NED: thrust along body x, the wake's force and the ground's tangential force.
 	var gn: float = rows[0][0] * ground[0] + rows[0][1] * ground[1] + rows[0][2] * ground[2]
 	var ge: float = rows[1][0] * ground[0] + rows[1][1] * ground[1] + rows[1][2] * ground[2]
-	var tn: float = rows[0][0] * thrust
-	var te: float = rows[1][0] * thrust
-	_check("anchors hold the idle thrust: Σ horizontal = 0 within 1e-9 N", absf(gn + tn) < 1e-9 and absf(ge + te) < 1e-9,
-		"thrust %.4f N, ground north %s N, east %.6f N" % [thrust, String.num_scientific(gn), ge])
+	var tn: float = rows[0][0] * thrust + rows[0][0] * wash[0] + rows[0][1] * wash[1] + rows[0][2] * wash[2]
+	var te: float = rows[1][0] * thrust + rows[1][0] * wash[0] + rows[1][1] * wash[1] + rows[1][2] * wash[2]
+	_check("anchors hold the idle thrust and wake: Σ horizontal = 0 within 1e-9 N", absf(gn + tn) < 1e-9 and absf(ge + te) < 1e-9,
+		"thrust %.4f N, wake [%.6f, %.6f, %.6f] N, ground north %s N, east %.6f N" % [thrust, wash[0], wash[1], wash[2], String.num_scientific(gn), ge])
 	# Lean onto the anchors relative to the engine-off rest pose: T/Σk.
 	var sum_k := 0.0
 	for c in gear.contacts:
@@ -150,6 +160,7 @@ func _physics_checks(session: Node, model: Dictionary, gear: Dictionary, solved:
 	var thrust_moment: float = p_x * t_z - p_z * t_x
 	# N_m + N_n = W − T_Z ; x_m·N_m + x_n·N_n + friction_moment + thrust_moment = 0
 	var vertical: float = weight - t_z
+	var w_up: float = -(rows[2][0] * wash[0] + rows[2][1] * wash[1] + rows[2][2] * wash[2])
 	var nose_expect: float = (-(friction_moment + thrust_moment) - x_m * vertical) / (xs[2] - x_m)
 	var comp := Ground.compressions(solved, gear, session.ground_surfaces)
 	var nose: float = gear.contacts[2].stiffness * comp[2]
@@ -157,8 +168,42 @@ func _physics_checks(session: Node, model: Dictionary, gear: Dictionary, solved:
 	# On micro-relief, normals and anchor forces are tilted. Compare total upward support,
 	# not the sum of scalar normal magnitudes, with the independent vertical weight/thrust balance.
 	var support_up: float = -(rows[2][0] * ground[0] + rows[2][1] * ground[1] + rows[2][2] * ground[2])
-	_check("terrain-projected ground support balances weight and vertical thrust within 1e-9 N",
-		absf(support_up - vertical) < 1e-9, "support %.9f N, expected %.9f N" % [support_up, vertical])
+	_check("terrain-projected ground support balances weight, vertical thrust and the wake's lift within 1e-9 N",
+		absf(support_up - (vertical - w_up)) < 1e-9, "support %.9f N, expected %.9f N" % [support_up, vertical - w_up])
+
+
+## FWU runway idle stage: after the authored 10 mm / 0.1° caps refuse, the solver retries once with caps raised to the
+## pose change its anchor springs allow inside their own friction capacity. A 1.5× Workshop Stik needs 10.2 mm.
+func _capacity_retry(field: Dictionary) -> void:
+	var stik: Dictionary = Catalog.entry(Catalog.DEFAULT_ID)
+	var frozen: Dictionary = Trial.freeze({"base_id": Catalog.DEFAULT_ID, "base_bytes": FileAccess.get_file_as_bytes(str(stik.data)),
+		"recipe": {"scale": 1.5}})
+	var scaled: Dictionary = Qualification.qualify(frozen, field, WindConfig.defaults(), "runway") if frozen.get("ok", false) else {}
+	var diagnostics: Dictionary = scaled.get("diagnostics", {}).get("runway_diagnostics", {})
+	var retry: Dictionary = diagnostics.get("capacity_fallback", {})
+	var shift: PackedFloat64Array = diagnostics.get("achieved_minus_requested", PackedFloat64Array())
+	var offset: float = sqrt(shift[0] * shift[0] + shift[1] * shift[1]) if shift.size() == 4 else INF
+	_check("1.5× Workshop Stik starts through the capacity retry, offset beyond 10 mm but inside the derived cap",
+		scaled.get("available", false) and retry.get("accepted", false) and offset > 0.010
+		and offset <= float(retry.get("horizontal_cap_m", 0.0)) + 1e-9
+		and absf(shift[3]) <= float(retry.get("heading_cap_rad", 0.0)) + 1e-9,
+		"offset %.3f mm, cap %.3f mm" % [offset * 1000.0, float(retry.get("horizontal_cap_m", NAN)) * 1000.0])
+	var spot := GroundStart.threshold(field)
+	var windy := FlightSession.new()
+	windy.setup()
+	root.add_child(windy)
+	windy.input_enabled = false
+	windy.setup_weather(WindConfig.preset("crosswind"))
+	windy.reset()
+	windy.input_enabled = false
+	windy.set_field(field)
+	var refused: bool = not windy.reset_on_runway(spot.north, spot.east, spot.heading)
+	var refusal: Dictionary = windy.runway_start_outcome.get("diagnostics", {}).get("capacity_fallback", {})
+	_check("Stik crosswind start stays refused: a main wheel's fore-aft hold binds even with the capacity caps",
+		refused and not refusal.is_empty() and not refusal.get("accepted", true)
+		and windy.start_error.ends_with("idle support pose unresolved: bounded line search found no feasible descent step"),
+		str(windy.start_error))
+	windy.queue_free()
 
 
 func _refusals(field: Dictionary) -> void:

@@ -908,6 +908,14 @@ Execution status: GP-08a, GP-09a, GP-10a/b and GP-14a in the opening ledger are 
 
 **Found defect (2026-12-13, SC-FIREFLY-RT captures on the Uranio RTX 3060 Ti lane, reference physics):** `--start=runway` refuses the flight with `idle support pose unresolved: bounded line search found no feasible descent step` ([`ground_start.gd`](../../app/physics/ground_start.gd) 217) when the start wind is 2 m/s (`--wind-speed=2`, default Stik, night, Club). The same start with 1 m/s succeeds. A 2 m/s breeze is ordinary at a field; the idle-pose solver should find a supported pose or report a bounded fallback. Owner: GP-09/GP-10 support solver; reproduce headless first.
 
+**Same defect, fleet evidence (2026-12-17, FWU Stik 61FX witness, reference backend):** the Stik family refuses in `crosswind` and `spatial-crosswind-v1`, soft hull on or off, while `calm` and `steady` start. The refusal is in the idle stage; the engine-off stage converges, and the stuck contacts report zero lateral request. A fuselage side force makes the idle residual larger, not feasible (side 0.29 → 0.66 m/s², yaw −1.41 → −1.86 rad/s²), so missing aerodynamics is ruled out as the cause. Numbers and probe: [witness record](../research/fixed-wing-unification/FWU-stik-61fx-witness.md#crosswind-runway-start-reference-backend-reset-probe-built-as-in-fleetgd). The native fleet lists this as `STIK_RUNWAY_REFUSAL` in [`fleet.gd`](../../research/native-kernel/fleet.gd).
+
+**Diagnosed and partly fixed (2026-12-17):** the idle stage does include static friction, as the stuck anchors' springs. Two things refuse it.
+- The 0.1° and 10 mm caps bound the springs' numerical flex. Fixed: after a refusal the stage retries once with caps raised to the pose change the springs allow inside their own friction capacity. Starts that succeeded before keep identical bytes, and 12 more start and stay parked.
+- With elastic-only anchors, a main wheel's fore-aft request reaches its free-rolling hold (about 1 N) before equilibrium. The session's contact law would slip and re-latch that wheel. Open: this still refuses the Stik family in `crosswind`.
+
+Numbers, the bound and the friction-sharing design: [idle-stage record](../research/fixed-wing-unification/FWU-runway-idle-stage.md).
+
 ### 12.3 P1 — realistic support and flight transitions
 
 | Step / priority | Existing foundation and gap | Change and exact integration | Physical justification / implementation | Dependency, risk and acceptance gate |

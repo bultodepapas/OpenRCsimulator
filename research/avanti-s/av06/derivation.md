@@ -110,6 +110,7 @@ Throws (manual high rate): aileron 30.0° up / 25.0° down, elevator ±30.0°, r
 | lateral | Clb wing-body (1/rad) | -0.001641 | DATCOM: 1.2 sqrt(AR) (z_w/b)(2d/b): mid/low wing, sign with the wing above (+) or below (-) the body centre |
 | drag | CD0 | 0.03515 | estimated Raymer build-up at V_start=29 m/s (about Mach 0.09), cf_mix laminar fractions 0.15 wing/tails and 0.05 fuselage, fixed wing Raymer Mach multiplier evaluated at M=0.34, tail form factor 1.12, listed item drag areas, then x excrescence factor 1.15; not matched to measured local Re/Mach or Avanti flight data. Components: wing 0.0073 m2, tails 0.0037 m2, fuselage 0.0068 m2, side intakes, spillage and tube gap 0.0025 m2, canopy and cockpit 0.0012 m2 |
 | drag | Oswald e | 0.75 | Nita-Scholz for AR 5.7, taper 0.46, 17 deg sweep: 0.71-0.77 (docs/research/avanti-s-av06-aero-references.md) |
+| drag | CD_ref at CL_ref | 0.04232 | CD0 + k_induced CL_ref^2, level flight at the start speed; sets the wing strip-drag term of Clp |
 | performance | maximum level speed (m/s) | 73.41 | full thrust minus ram drag meets the drag polar (264 km/h; manual: tested to 250 km/h) |
 | performance | static thrust / weight (installed) | 0.8202 | installed factor 0.92 |
 | performance | full-throttle climb rate at 29 m/s (m/s) | 18.39 | excess power / weight |
@@ -141,7 +142,7 @@ The clean-airframe coefficient is an estimate, not an Avanti flight measurement 
 | CYr | 0.38881 | derived |
 | CYdr | 0.32028 | derived |
 | Clb | -0.1409 | derived |
-| Clp | -0.60729 | derived |
+| Clp | -0.44406 | derived |
 | Clr | 0.12491 | derived |
 | Clda_right | -0.14334 | derived |
 | Clda_left | 0.14334 | derived |
@@ -208,7 +209,7 @@ Earlier keyboard and yaw evidence: `docs/research/avanti-realism/AV-17-R1/README
 
 FWU-39: the fin's roll arms in Clb, Clp and Clr are built about the flight CG, then transferred once to the ARP, which lies
 5.2 mm below the CG on the root wing plane: `Cl_ARP = Cl_CG - CY*(z_ARP - z_CG)/b` with the fin's CYb, CYp and CYr
-(Clb -0.139170 -> -0.140897, Clp -0.606879 -> -0.607291, Clr 0.123898 -> 0.124915), so the runtime's transfer applies
+(Clb -0.139170 -> -0.140897, Clp -0.443645 -> -0.444057, Clr 0.123898 -> 0.124915), so the runtime's transfer applies
 once. The body side force stays at the ARP, where the oracle's CYb puts it; Cldr takes its height from the ARP's.
 
 FWU-30/FWU-37: `wing_body_cl_beta` -0.060381 /rad is the exact residual of the oracle Clb minus the

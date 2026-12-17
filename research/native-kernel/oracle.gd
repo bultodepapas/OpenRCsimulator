@@ -958,6 +958,12 @@ func _check_aero(context: Dictionary) -> void:
 		{name = "variant_uncoupled", model = _aero_variant_uncoupled(context.model), states = _variant_states},
 		{name = "variant_legacy_horizontal", model = _aero_variant_legacy_tail(context.model), states = _variant_states},
 	]
+	# FWU-24: the tailless law with the induced ground-effect pair (no downwash constants), on the catalog flying wing.
+	var tailless_ge := _aero_variant_tailless_ground_effect()
+	if tailless_ge.is_empty():
+		_failures.append("FWU-24 tailless ground-effect variant data failed")
+	else:
+		cases.append({name = "variant_tailless_ground_effect", model = tailless_ge, states = _variant_states})
 	# NK-3 breadth: validate each prepared catalog geometry with the actual flap, polar and tailless laws.
 	# This qualifies components only; fleet.gd separately requires the production native stage on every tick.
 	for id: String in Catalog.airplane_flyable_ids():
@@ -1114,6 +1120,17 @@ func _aero_variant_crossflow_position(model: Dictionary) -> Dictionary:
 	return out
 
 
+# FWU-24: the MoonRunner's tailless strips with the induced pair of its image-VLM fit (c 17.344, e 1.1707), whatever
+# its shipped file declares; ground_up near the runway puts the swept strips well inside two spans.
+func _aero_variant_tailless_ground_effect() -> Dictionary:
+	var loaded: Dictionary = AircraftData.load_file(Catalog.data_for("moonrunner-x99"))
+	if not loaded.ok:
+		return {}
+	var out: Dictionary = loaded.model.duplicate(true)
+	out.envelope.ground_effect = {induced_coefficient = 17.344, induced_exponent = 1.1707}
+	return out
+
+
 func _aero_variant_no_ge(model: Dictionary) -> Dictionary:
 	var out := model.duplicate(true)
 	out.envelope.erase("ground_effect")
@@ -1164,6 +1181,16 @@ func _check_refusals(context: Dictionary) -> void:
 	orphan_crossflow.surfaces.body_crossflow_position = PackedFloat64Array([0.3, 0.0, 0.05])
 	checks.aero_crossflow_position_without_area = _native.prepare_aero(orphan_crossflow)
 	offset_errors.aero_crossflow_position_without_area = "body_crossflow_position requires a positive body_crossflow_area"
+	# FWU-24: the tailless block refuses the tail's downwash constants; a conventional wing still requires them.
+	var tailless_ge := _aero_variant_tailless_ground_effect()
+	if not tailless_ge.is_empty():
+		tailless_ge.envelope.ground_effect.downwash_coefficient = 20.0
+		checks.aero_tailless_ground_effect_downwash = _native.prepare_aero(tailless_ge)
+		offset_errors.aero_tailless_ground_effect_downwash = "tailless ground effect has no tail downwash constants"
+	var no_downwash := model.duplicate(true)
+	no_downwash.envelope.ground_effect.erase("downwash_exponent")
+	checks.aero_ground_effect_without_downwash = _native.prepare_aero(no_downwash)
+	offset_errors.aero_ground_effect_without_downwash = "missing downwash_exponent"
 	for name: String in {"nan": NAN, "negative": -0.01, "above_max": 0.26}:
 		var invalid := model.duplicate(true)
 		invalid.surfaces.wing_separated_force_offset = {"nan": NAN, "negative": -0.01, "above_max": 0.26}[name]

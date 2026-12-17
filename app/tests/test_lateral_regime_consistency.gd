@@ -39,37 +39,46 @@ const BANDS := { CYb = 0.10, Clb = 0.10, Cnb = 0.10, roll = 0.15 }
 ## Clδa 0.043). 0.01 for side force is 0.0017·q·S at 10°, about 0.4 % of the weight at CL 0.4.
 const FLOORS := { CYb = 0.01, Clb = 0.002, Cnb = 0.002, roll = 0.0 }
 ## Documented exceptions (aircraft id → { quantity: relative band }), measured 2026-12-16 with a 0.02–0.03 margin.
-## Side force (FWU-37 after FWU-25; audit F4): fin + body keys below the oracle's CYb. Basic and electric Stiks follow the
-## 61FX witness and the donor. The same missing force at the reference point, 7 cm above the Stik CG, gives the family's
-## Clβ step about the CG (0.84 although its dihedral key matches) and, 3.7 cm ahead of the electric Stik's CG, its Cnβ step.
+## Side force (FWU-37 with FWU-25): the Stik family adopted the body side force on 2026-12-17 (61FX witness, then the
+## basic Stik, its glow variants and the electric Stik's aero: docs/research/fixed-wing-unification/FWU-stik-family-promotion.md).
+## With the side force present the family sits at CYβ 0.93, Clβ 0.97–0.98 and Cnβ 1.02–1.04 (the electric Stik's former
+## Cnβ step, 1.12, came from the same missing force ahead of its CG), so no Stik needs an exception.
 ## Dihedral (FWU-30; audit F4): the Turbo Lumber, the P-51 and the jet adopted FWU-30 and FWU-37 on 2026-12-16; the jet
 ## also authors its crossflow at the side-area centroid (FWU-25), 0.20 m ahead of its CG, which leaves its Cnβ at 0.99.
 ## P-51 Cnβ (FWU-25, 2026-12-16): its crossflow acts at the side-area centroid 0.33 m aft of the CG. At the 4.1° trim α the
 ## crossflow's slope −½ρ·A·|w|·V, which the linear oracle lacks, then yaws the nose into the wind: local/oracle 1.108.
+## F4U Cnβ (FWU-25, 2026-12-17): the same cause with the centroid 0.40 m aft of and 0.10 m above the CG, at the 3.5° trim
+## α: local/oracle 1.117 (Clβ 1.009): docs/research/fixed-wing-unification/FWU-f4u-landing.md.
+## F4U roll (FWU-38 step 1, 2026-12-17): the wing Clp is the κ-Weissinger value on the measured chord plus stabiliser and strip drag (−0.552 → −0.394) and the
+## aileron effectiveness follows the antisymmetric map: helix 0.078/0.103 (1.32) → 0.109/0.115 (1.05); exception removed.
 ## Turbo Lumber (FWU-39 and FWU-25, 2026-12-16): the oracle Clβ about the CG is 10 % weaker once the fin's roll arm is
 ## taken from the ARP, and the local law follows through its residual. Its crossflow acts 0.165 m aft of and 0.014 m below
 ## the CG instead of 0.098 m above it, so at the 4.3° trim α the slope puts Cnβ at 1.06 and Clβ at 0.95, inside the bands.
+## Turbo Lumber roll (FWU-38 step 1, 2026-12-17): the generator's wing Clp is now the κ-Weissinger value plus stabiliser and strip drag
+## (−0.722 → −0.510) and its aileron effectiveness follows the antisymmetric map: helix 0.222/0.287 (1.29) → 0.315/0.325 (1.03); exception removed.
+## Extra 300S roll (FWU-38 step 1, 2026-12-17): the generator's wing Clp is now the κ-Weissinger value plus stabiliser and strip drag
+## (−0.598 → −0.419) and its aileron effectiveness follows the antisymmetric map: helix 0.175/0.228 (1.31) → 0.250/0.257 (1.03); exception removed.
+## P-51D roll (FWU-38 step 1, 2026-12-17): the generator's wing Clp is now the κ-Weissinger value (5° dihedral) plus stabiliser and strip drag
+## (−0.561 → −0.416) and its aileron effectiveness follows the antisymmetric map: helix 0.111/0.139 (1.25) → 0.150/0.154 (1.03); roll exception removed, Cnβ kept.
+## Jet roll (FWU-38 step 1, 2026-12-17): the generator's wing Clp is now the κ-Weissinger value on one taper (0.461) plus the tapered stabiliser and strip drag
+## (−0.607 → −0.444) and its aileron effectiveness follows the antisymmetric map: helix 0.227/0.282 (1.24) → 0.310/0.318 (1.03); exception removed.
+## Extra 300 EP roll (FWU-38 step 1 with FWU-39, 2026-12-17): κ-Weissinger wing and stabiliser, strip drag and fin (−0.580 → −0.428) and the
+## antisymmetric-map aileron effectiveness: helix 0.354/0.440 (1.24) → 0.480/0.497 (1.04); exception removed.
+## Big Gasser roll (same steps, 2026-12-17): the EP's wing and stabiliser terms by similarity, its own strip drag and fin (−0.580 → −0.428):
+## helix 0.354/0.440 (1.24) → 0.480/0.497 (1.04); exception removed.
+## Twin Porter roll (same steps, 2026-12-17): κ-Weissinger wing and stabiliser (taper 0.6 assumed), strip drag and fin (−0.732 → −0.527):
+## helix 0.183/0.230 (1.26) → 0.253/0.257 (1.02); exception removed.
 ## Roll helix (FWU-40 is the nearest step; no step owns Clp yet): the local strips' roll damping is 76–81 % of the
 ## oracle's Clp on every conventional airplane except the Stiks (1.07), while full-throw aileron power at p = 0 matches
 ## the oracle on EXG, P51, F4U and TL. The full-span aileron of audit F8 is therefore not the main cause here.
-## MoonRunner: strip Clp is 2.1 times the identified value (audit X99 row), so it rolls at about half the oracle's rate.
+## MoonRunner roll (FWU-38 step 1, 2026-12-17): the oracle Clp is the κ-Weissinger wing term plus winglet and strip drag (−0.2124 → −0.4208), no longer the
+## flight-identified value; Clδa stays as authored: helix 0.165/0.090 (0.55) → 0.083/0.090 (1.08); roll exception removed: docs/research/fixed-wing-unification/FWU-38-step1-moonrunner.md.
 ## MoonRunner CYβ (not in the audit): its fin + body keys equal CYb, but CD/|CYb| is, with the Turbo Lumber's, the fleet's largest (0.18), so the
 ## wing drag missing from the local side force (see above) puts it 14 % low. No plan step owns it yet.
 const EXCEPTIONS := {
-	"jensen-das-ugly-stik-60": { CYb = 0.56, Clb = 0.19 },
-	"stik-glow-61fx-2t": { CYb = 0.56, Clb = 0.19 },
-	"stik-glow-55ax-2t": { CYb = 0.56, Clb = 0.19 },
-	"stik-glow-fs64v-4t": { CYb = 0.56, Clb = 0.19 },
-	"stik-electric-6s": { CYb = 0.56, Clb = 0.19, Cnb = 0.14 },
-	"gp-extra-300s-60": { roll = 0.33 },
-	"extra-300-electric": { roll = 0.27 },
-	"big-gasser-123": { roll = 0.27 },
-	"guaro3d-twin-porter": { roll = 0.29 },
-	"p51d-mustang-120": { Cnb = 0.13, roll = 0.27 },
-	"f4u-corsair-250": { roll = 0.35 },
-	"sebart-avanti-s-a200-p100rx": { roll = 0.27 },
-	"turbo-lumber-evolution": { roll = 0.33 },
-	"moonrunner-x99": { CYb = 0.16, roll = 0.48 },
+	"p51d-mustang-120": { Cnb = 0.13 },
+	"f4u-corsair-250": { Cnb = 0.14 },
+	"moonrunner-x99": { CYb = 0.16 },
 }
 
 var _failures := 0

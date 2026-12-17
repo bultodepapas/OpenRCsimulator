@@ -18,3 +18,13 @@ python3 research/fixed-wing-unification/fleet_ledger.py --write-profile research
 | `aircraft.STEM.waivers.CODE` | `{status, reason}` for each absent applicable tier-0 code; status `gap` (open), `waived` or `not_applicable` |
 
 A data change updates the profile in the same commit: run `--write-profile`, which refreshes `present`, keeps existing waivers and drops those for mechanisms now present. Then review any new `gap` and replace its reason with the real one. Tests: `python3 -m unittest research/fixed-wing-unification/test_fleet_ledger.py`.
+
+## Tail camber scan (FWU-33)
+
+`tail_camber_scan.gd` runs the Big Gasser record's isolated tail normal-force scan on one airplane's own free tail and prints, for each camber fraction 0…1, the least small-signal elevator authority past the tail stall and the peak normal-force gain at a given deflection. The rule is the first tenth with positive authority. It reproduces the Gasser table with `res://data/aircraft/big_gasser_123.json 30`.
+
+```sh
+"$(app/get-godot.sh)" --headless --path app --script "$PWD/research/fixed-wing-unification/tail_camber_scan.gd" -- res://data/aircraft/gp_extra_300s_60.json 23.921943
+```
+
+`fwu41/` holds the prototypes of the [FWU-41 slender-body design study](../../docs/research/fixed-wing-unification/FWU-41-slender-body-design.md): `body_law.py` (the candidate law), `fleet.py`, `analysis.py`, `spiral.py` (needs numpy), `converge.py` and `letko_validate.py`. They are analysis tools, not generators; the record lists the commands.

@@ -4,6 +4,11 @@ Uses the D11d Weissinger algebra (d11d/lifting_line.py) and AircraftData's
 equal-area geometry and section-slope calibration. The returned angle gain
 matches the antisymmetric attached roll derivative about the aerodynamic
 reference point. This establishes model consistency, not measured authority.
+
+FWU-38 step 2: AircraftData stores E(a0)·P_S + (a0_A/a0)·E(a0_A)·P_A, with a0_A
+fitted so the six-strip roll damping equals the same map converged at 48
+strips per side. derive_effectiveness() uses that map by default;
+antisymmetric_fit=False returns the value for the earlier plain map E(a0).
 """
 
 from __future__ import annotations
@@ -13,6 +18,7 @@ from collections.abc import Sequence
 
 
 STRIPS_PER_SIDE = 3
+CONVERGED_STRIPS_PER_SIDE = 48  # AircraftData.CONVERGED_STRIPS_PER_SIDE
 
 
 def _number(value: float, name: str, *, positive: bool = True) -> float:
@@ -27,7 +33,7 @@ def _number(value: float, name: str, *, positive: bool = True) -> float:
     return value
 
 
-def _geometry(area: float, span: float, chords: Sequence[float] | None):
+def _geometry(area: float, span: float, chords: Sequence[float] | None, per_side: int = STRIPS_PER_SIDE):
     root = tip = area / span
     if chords is not None:
         if not isinstance(chords, Sequence) or isinstance(chords, (str, bytes)) or len(chords) != 2:
@@ -41,10 +47,10 @@ def _geometry(area: float, span: float, chords: Sequence[float] | None):
     centres = []
     # Godot is_equal_approx(root, tip), used by station_ys/station_edges.
     rectangular = abs(root - tip) < max(1e-5, 1e-5 * abs(root))
-    for k in range(STRIPS_PER_SIDE):
-        target = (root * half + slope * half * half / 2.0) * (k + 1) / STRIPS_PER_SIDE
-        end = half if k == STRIPS_PER_SIDE - 1 else (
-            (k + 1) * half / STRIPS_PER_SIDE if rectangular
+    for k in range(per_side):
+        target = (root * half + slope * half * half / 2.0) * (k + 1) / per_side
+        end = half if k == per_side - 1 else (
+            (k + 1) * half / per_side if rectangular
             else 2.0 * target / (root + math.sqrt(root * root + 2.0 * slope * target))
         )
         start = right[-1]
@@ -128,9 +134,84 @@ def _calibrate(influence, target):
     return slope, angle_map
 
 
+def _roll_damping(angle_map, slope, ys, span):
+    """Wing Clp per p_hat of a strip map at section slope `slope` (AircraftData.strip_roll_damping)."""
+    return -slope * sum(y * sum(value * 2.0 * source / span for value, source in zip(row, ys))
+                        for y, row in zip(ys, angle_map)) / (len(ys) * span)
+
+
+def _solve(matrix, rhs):
+    """Gaussian elimination with partial pivoting on a copy (square list-of-lists)."""
+    n = len(rhs)
+    rows = [row[:] + [value] for row, value in zip(matrix, rhs)]
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda row: abs(rows[row][col]))
+        rows[col], rows[pivot] = rows[pivot], rows[col]
+        if not math.isfinite(rows[col][col]) or abs(rows[col][col]) < 1e-14:
+            raise ValueError("singular converged induced-flow map")
+        for row in range(col + 1, n):
+            factor = rows[row][col] / rows[col][col]
+            if factor:
+                rows[row] = [a - factor * b for a, b in zip(rows[row], rows[col])]
+    x = [0.0] * n
+    for row in reversed(range(n)):
+        x[row] = (rows[row][n] - sum(rows[row][k] * x[k] for k in range(row + 1, n))) / rows[row][row]
+    return x
+
+
+def converged_roll_damping(area, span, chords, target, start, per_side=CONVERGED_STRIPS_PER_SIDE):
+    """Wing Clp of the per_side map with its section slope refitted to `target` (AircraftData.converged_roll_damping).
+
+    Mirror symmetry folds the 2·per_side system into a symmetric (lift) and an antisymmetric (roll) half; Newton on
+    a·mean(x), x = (I + a·K_S)^-1·1, from `start`.
+    """
+    edges, ys, local_chords = _geometry(area, span, chords, per_side)
+    full = _influence(edges, ys, local_chords)
+    m = per_side
+    k_sym = [[full[m + r][m + s] + full[m + r][m - 1 - s] for s in range(m)] for r in range(m)]
+    k_anti = [[full[m + r][m + s] - full[m + r][m - 1 - s] for s in range(m)] for r in range(m)]
+    system = lambda k, a: [[float(i == j) + a * value for j, value in enumerate(row)] for i, row in enumerate(k)]
+    slope = start
+    for _ in range(40):
+        if not 0.0 < slope <= 1e4:  # reference arithmetic, not admitted data (AircraftData.converged_roll_damping)
+            raise ValueError("converged section slope is nonpositive or runaway")
+        x = _solve(system(k_sym, slope), [1.0] * m)
+        residual = slope * sum(x) / m - target
+        if abs(residual) <= 1e-12 * max(1.0, abs(target)):
+            break
+        w = _solve(system(k_sym, slope), [sum(a * b for a, b in zip(row, x)) for row in k_sym])
+        slope -= residual / (sum(x) / m - slope * sum(w) / m)
+    else:
+        raise ValueError("converged induced-flow calibration did not converge")
+    z = _solve(system(k_anti, slope), [2.0 * y / span for y in ys[m:]])
+    return -sum(slope * value * y for value, y in zip(z, ys[m:])) / (m * span)
+
+
+def antisymmetric_map(influence, ys, span, section_slope, target_clp):
+    """(a0_A, E') with E' = E(a0)·P_S + (a0_A/a0)·E(a0_A)·P_A and the six-strip Clp at a0_A equal to target_clp."""
+    low, high = 0.1, 50.0
+    for _ in range(80):
+        middle = (low + high) / 2.0
+        if middle == low or middle == high:
+            break
+        if _roll_damping(_angle_map(influence, middle), middle, ys, span) > target_clp:
+            low = middle
+        else:
+            high = middle
+    anti = (low + high) / 2.0
+    anti_map = _angle_map(influence, anti)
+    if abs(_roll_damping(anti_map, anti, ys, span) - target_clp) > 1e-10 * max(1.0, abs(target_clp)):
+        raise ValueError("antisymmetric section slope cannot reach the converged roll damping in (0.1, 50)")
+    sym_map = _angle_map(influence, section_slope)
+    n, ratio = len(ys), anti / section_slope
+    blended = [[0.5 * (sym_map[i][k] + sym_map[i][n - 1 - k]) + ratio * 0.5 * (anti_map[i][k] - anti_map[i][n - 1 - k])
+                for k in range(n)] for i in range(n)]
+    return anti, blended
+
+
 def derive_effectiveness(area: float, span: float, lift_slope: float,
                          tail_lift_share: float, clda_right: float,
-                         chords: Sequence[float] | None = None) -> float:
+                         chords: Sequence[float] | None = None, *, antisymmetric_fit: bool = True) -> float:
     """Return authored tau in [0.01, 1], or raise ValueError for invalid inputs.
 
     Dimensions: area m², span/chords m, lift slopes and Clda_right per radian.
@@ -138,6 +219,8 @@ def derive_effectiveness(area: float, span: float, lift_slope: float,
     Clda_right is negative for trailing-edge down; the symmetric left derivative
     is its opposite. The calibration uses clean attached flow at alpha=0,
     before polar/stall continuation, without ground effect or propulsion.
+    antisymmetric_fit=False uses the plain map E(a0) of the loader before
+    FWU-38 step 2 (for before/after comparisons only).
     """
     area = _number(area, "area")
     span = _number(span, "span")
@@ -151,7 +234,11 @@ def derive_effectiveness(area: float, span: float, lift_slope: float,
     magnitude = _number(-clda_right, "negative clda_right")
     try:
         edges, ys, local_chords = _geometry(area, span, chords)
-        slope, angle_map = _calibrate(_influence(edges, ys, local_chords), target)
+        influence = _influence(edges, ys, local_chords)
+        slope, angle_map = _calibrate(influence, target)
+        if antisymmetric_fit:
+            converged = converged_roll_damping(area, span, chords, target, slope)
+            _, angle_map = antisymmetric_map(influence, ys, span, slope, converged)
         # Unit right-only incidence. Symmetry supplies the opposite left value;
         # differential control doubles both the target and this response.
         derivative = -slope * sum(y * sum(row[STRIPS_PER_SIDE:])

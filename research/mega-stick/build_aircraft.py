@@ -6,7 +6,12 @@ family donor for dimensionless aerodynamics (app/data/aircraft/stik_glow_61fx_2t
 and GP123 manual values in docs/research/mega-stick/2026-12-17-evidence.md, and owner decision
 MGS-D3 (GP123, 26x12 three-blade, main gear 70 mm longer, tail ballast).
 
-    python3 research/mega-stick/build_aircraft.py [--check]
+    python3 research/mega-stick/build_aircraft.py [--check] [--id <catalog id>]
+
+MGS-16: the shape variants (AIRFRAMES) reuse the high wing's estimate and change only what their
+geometry changes: wing span, area and height, sweep, the biplane's second wing, the moved gear,
+the balance point, tail-volume terms and the wing-body dihedral effect. Approximations, stated in
+each value's source.
 
 Everything not taken from a manual or the model is an estimate and says so in its source.
 """
@@ -50,7 +55,61 @@ PROP = "MGS-06: research/p51/p51-06/bem.py, 26x12 three-blade estimated planform
 SHAFT = "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraft.py), no dynamometer data"
 
 
-CM0_REGIME_STEP = 0.0127  # measured 2026-12-17; see aerodynamics()
+CM0_REGIME_STEP = {"mega-stick": 0.0127}  # measured 2026-12-17 per airframe; see aerodynamics()
+HIGH_GEOMETRY = ROOT / "assets/aircraft/mega-stick/geometry.json"
+VARIANT = "MGS-16 variant estimate (research/mega-stick/build_aircraft.py)"
+# Catalog ID: settings. The high wing keeps its original paths and values.
+AIRFRAMES = {
+    "mega-stick": dict(title="high wing"),
+    "mega-stick-low-wing": dict(title="low wing", wing="low"),
+    "mega-stick-forward-sweep": dict(title="5° forward-swept low wing", wing="low", sweep_deg=-5.0),
+    "mega-stick-aft-sweep": dict(title="7.5° aft-swept low wing", wing="low", sweep_deg=7.5),
+    "mega-stick-glider": dict(title="extended high wing"),
+    "mega-stick-biplane": dict(title="biplane", wing="low", biplane=True),
+}
+# The biplane's upper wing relative to its lower wing, from the master's "BIP · V143_ALA_BAJA" placement
+# (-0.557, 0, +1.990) model units at 206 mm per unit: 115 mm forward, 410 mm up.
+UPPER_WING = (-0.1147, 0.0, 0.4099)
+BIPLANE_LIFT_SHARE = 0.80  # each wing of an equal-span biplane at gap/span 0.2 lifts about 80 % of a lone wing
+BIPLANE_CD0_FACTOR = 1.30  # second wing, struts and interference
+SPEC = AIRFRAMES["mega-stick"]
+AC_SHIFT = 0.0  # variant aerodynamic-centre shift (m aft) relative to the high wing
+
+
+def configure(airframe):
+    """Point the module at one airframe: paths, span, area, balance point."""
+    global ID, GEOMETRY, OUT, WHEELS, SPAN, AREA, TARGET_CG_X, SPEC, GEO, AC_SHIFT
+    ID, SPEC = airframe, AIRFRAMES[airframe]
+    stem = airframe.replace("-", "_")
+    if airframe == "mega-stick":
+        return
+    GEOMETRY = ROOT / "assets/aircraft/mega-stick/variants" / airframe / "geometry.json"
+    GEO = "MGS-16: measured on the runtime model (%s)" % GEOMETRY.relative_to(ROOT)
+    OUT = DATA / "aircraft" / (stem + ".json")
+    WHEELS = DATA / "ground" / stem / "wheel_profiles.json"
+    if not GEOMETRY.is_file():
+        return  # not derived yet
+    high = json.loads(HIGH_GEOMETRY.read_text(encoding="utf-8"))["dimensions"]["span_m"]
+    mine = json.loads(GEOMETRY.read_text(encoding="utf-8"))["dimensions"]["span_m"]
+    SPAN = round(2.06 * mine / high, 4)
+    AREA = round(0.878 * mine / high * (2 * BIPLANE_LIFT_SHARE if SPEC.get("biplane") else 1.0), 4)
+    # The balance point moves with the wing's aerodynamic centre: sweep at the mean-chord station (span / 4),
+    # and for the biplane halfway to the staggered upper wing.
+    AC_SHIFT = SPAN / 4 * math.tan(math.radians(SPEC.get("sweep_deg", 0.0)))
+    if SPEC.get("biplane"):
+        AC_SHIFT += UPPER_WING[0] / 2
+    TARGET_CG_X = round(0.115 + AC_SHIFT, 4)
+
+
+def wing_height_shift(m):
+    """How far this airframe's wing sits above the high wing's (m, LE frame), measured on both models."""
+    def mid(geometry):
+        frame = Frame(geometry)
+        b = geometry["mesh_bounds"]["mesh_wing_right"]
+        return (frame.point(b["min"])[2] + frame.point(b["max"])[2]) / 2
+    if ID == "mega-stick":
+        return 0.0
+    return mid(m["geometry"]) - mid(json.loads(HIGH_GEOMETRY.read_text(encoding="utf-8")))
 
 
 def q(value, unit, kind="estimated", source=EST):
@@ -97,7 +156,7 @@ def measured(geometry):
     wheels["main_left"]["bottom"][1], wheels["main_right"]["bottom"][1], wheels["tail"]["bottom"][1] = -half, half, 0.0
     lo, hi = union("mesh_core")
     return dict(frame=frame, hub=hub, horizontal=horizontal, vertical=vertical, wheels=wheels,
-                fuselage=dict(front=frame.point([0, 0, lo[2]])[0]))
+                fuselage=dict(front=frame.point([0, 0, lo[2]])[0]), geometry=geometry)
 
 
 def inventory(m):
@@ -122,13 +181,32 @@ def inventory(m):
     add("mount", "Standoffs and mount", 0.200, -230, 0, 0, [80, 120, 120])
     add("propeller", "26x12 three-blade and spinner", 0.430, hub_x, 0, 0, [70, 660, 660],
         EST + ", " + D3 + ", wood three-blade and carbon spinner")
-    pair("wing", "wing half with aileron, flap, joiner and servos", 0.760, 175, 450, 74, [420, 1030, 66], frame)
+    if ID == "mega-stick":
+        pair("wing", "wing half with aileron, flap, joiner and servos", 0.760, 175, 450, 74, [420, 1030, 66], frame)
+    else:
+        ratio = SPAN / 2.06
+        dz = wing_height_shift(m) * 1000
+        sweep = math.tan(math.radians(SPEC.get("sweep_deg", 0.0)))
+        source = frame + "; " + VARIANT + ", mass with span, station with the measured wing height and sweep"
+        pair("wing", "wing half with aileron, flap, joiner and servos", round(0.760 * ratio, 4), 175 + 450 * ratio * sweep,
+             450 * ratio, 74 + dz, [420, 1030 * ratio, 66], source)
+        if SPEC.get("biplane"):
+            ux, _, uz = (v * 1000 for v in UPPER_WING)
+            pair("upper_wing", "upper wing half with aileron, flap and servos", 0.760, 175 + ux, 450, 74 + dz + uz,
+                 [420, 1030, 66], source + ", upper wing placed as in the master")
+            add("cabane", "Cabane and interplane struts", 0.180, 175 + ux / 2, 0, 74 + dz + uz / 2, [300, 900, 410],
+                EST + ", " + VARIANT)
     add("fuselage", "Fuselage structure, hatch and tank tray", 1.250, 350, 0, 20, [1400, 150, 160], frame)
     add("horizontal_tail", "Stabilizer and elevator", 0.300, 1030, 0, 6, [240, 700, 13], frame)
     add("vertical_tail", "Fin and rudder", 0.130, 1080, 0, 140, [350, 12, 240], frame)
     gear = m["wheels"]
-    add("main_gear", "Main gear strap and wheels, 70 mm longer", 0.460, gear["main_left"]["bottom"][0] * 1000, 0, -180,
-        [70, 470, 240], frame + ", plus 40 g for the longer strap (" + D3 + ")")
+    if m["geometry"]["dimensions"].get("gear_shift_forward_m"):
+        add("main_gear", "Wing-mounted trailing-link legs and wheels, 70 mm longer, moved forward", 0.560,
+            gear["main_left"]["bottom"][0] * 1000, 0, gear["main_left"]["bottom"][2] * 1000 + 120, [90, 560, 240],
+            EST + ", " + VARIANT + ", two oleo legs with wheels and doors")
+    else:
+        add("main_gear", "Main gear strap and wheels, 70 mm longer", 0.460, gear["main_left"]["bottom"][0] * 1000, 0, -180,
+            [70, 470, 240], frame + ", plus 40 g for the longer strap (" + D3 + ")")
     add("tailwheel", "Tailwheel assembly", 0.060, gear["tail"]["bottom"][0] * 1000, 0, -110, [80, 30, 60], frame)
     pair("tail_servo", "elevator servo", 0.065, 900, 40, 30, [40, 20, 40], EST + ", 8-servo kit list in " + MANUAL)
     add("rudder_servo", "Rudder servo", 0.065, 900, 0, 30, [40, 20, 40], EST + ", 8-servo kit list in " + MANUAL)
@@ -145,7 +223,9 @@ def inventory(m):
     if ballast < 0:
         raise SystemExit(f"no tail ballast needed ({ballast:.3f} kg); revisit the inventory")
     add("tail_ballast", "Tail ballast", round(ballast, 4), ballast_x * 1000, 0, 50, [60, 30, 30],
-        EST + f", solves the empty-tank balance point to the {MANUAL} 115 mm behind the leading edge ({D3})", "derived")
+        EST + f", solves the empty-tank balance point to the {MANUAL} 115 mm behind the leading edge ({D3})"
+        + ("" if ID == "mega-stick" else f", moved {AC_SHIFT * 1000:+.0f} mm with the wing's aerodynamic centre ({VARIANT})"),
+        "derived")
     density = (40 * 745 + 862) / 41000
     add("fuel_flight", "40:1 premix, full", round(CAPACITY * density, 6), -45, 0, 12, [171, 64, 70])
     items[-1]["energy_source"] = "gasoline"
@@ -162,13 +242,19 @@ def aerodynamics(donor, m, mass, cg):
     aero = json.loads(json.dumps(donor["aero"]))
     similar = SPAN / donor["reference"]["wing_span"]["value"]
     chord = AREA / SPAN
-    ref["wing_area"] = q(AREA, "m2", "manual", MANUAL + " p.2, 1360 sq in")
-    ref["wing_span"] = q(SPAN, "m", "manual", MANUAL + " p.2, 81.0 in")
+    if ID == "mega-stick":
+        ref["wing_area"] = q(AREA, "m2", "manual", MANUAL + " p.2, 1360 sq in")
+        ref["wing_span"] = q(SPAN, "m", "manual", MANUAL + " p.2, 81.0 in")
+    else:
+        ref["wing_area"] = q(AREA, "m2", "derived", MANUAL + " p.2 1360 sq in scaled with the measured span ("
+                             + GEO + ")" + (f"; biplane: two wings at {BIPLANE_LIFT_SHARE:.0%} each" if SPEC.get("biplane") else ""))
+        ref["wing_span"] = q(SPAN, "m", "derived", MANUAL + " p.2 81.0 in scaled with the measured span (" + GEO + ")")
     ref["mean_chord"] = q(chord, "m", "derived", "wing area / span (rectangular planform)")
     arp = donor["reference"]["aero_reference_point"]["value"]
-    ref["aero_reference_point"] = q([arp[0] / donor["reference"]["mean_chord"]["value"] * chord, 0.0,
-                                     -m["frame"].y_thrust], "m", "derived",
-                                    AERO + "; chordwise fraction kept, height = wing chord line above the thrust line (" + GEO + ")")
+    ref["aero_reference_point"] = q([arp[0] / donor["reference"]["mean_chord"]["value"] * chord + AC_SHIFT, 0.0,
+                                     -m["frame"].y_thrust + (UPPER_WING[2] / 2 if SPEC.get("biplane") else 0.0)], "m", "derived",
+                                    AERO + "; chordwise fraction kept, height = wing chord line above the thrust line (" + GEO + ")"
+                                    + ("" if ID == "mega-stick" else "; " + VARIANT + ", moved with the wing's aerodynamic centre"))
     aero["source"] = AERO
     surfaces = aero["surfaces"]
     for group in (aero["coefficients"], aero["reference_coefficients"], aero["envelope"], surfaces,
@@ -210,6 +296,8 @@ def aerodynamics(donor, m, mass, cg):
     fin_height = v["position"]["value"][2] - arp[2]
     fin = v["lift_slope"]["value"] * v["area"]["value"] / AREA
     identified = dict(Cnb=0.046, CYb=-0.35, Clb=-0.039)
+    if ID != "mega-stick":
+        identified["Clb"] = round(identified["Clb"] + dihedral_change(cl), 5)
     sister = ("Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, "
               "docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family")
     surfaces["body_cn_beta"] = q(identified["Cnb"] - fin * fin_arm / SPAN, "1/rad", "derived", sister + ", less the fin term")
@@ -225,10 +313,50 @@ def aerodynamics(donor, m, mass, cg):
     # The borrowed Stik Cm0 leaves the global-derivative law 0.0128 nose-down of the local strip law on this geometry
     # (test_regime_consistency at the 20 m/s trim: local +0.0059, oracle -0.0069). Cm0 belongs to the global law, so
     # it takes that measured step and the regime switch carries no trim jump; the derivatives already agree.
-    cm0 = coeff["Cm0"]["value"] + CM0_REGIME_STEP
+    if ID != "mega-stick":
+        tail_volume_terms(coeff, h, cg, chord)
+        if SPEC.get("biplane"):
+            coeff["CD0"] = q(round(coeff["CD0"]["value"] * BIPLANE_CD0_FACTOR, 5), "1", "derived",
+                             AERO + "; " + VARIANT + f", x{BIPLANE_CD0_FACTOR} for the second wing, struts and interference")
+    cm0 = coeff["Cm0"]["value"] + CM0_REGIME_STEP.get(ID, 0.0)
     coeff["Cm0"] = q(round(cm0, 5), "1", "derived", AERO + "; Stik Cm0 shifted by the measured local-versus-oracle static "
                      "step at the 20 m/s trim (app/tests/test_regime_consistency.gd)")
     return ref, aero
+
+
+def dihedral_change(cl):
+    """Change of the wing-body dihedral effect from the high wing (DATCOM-style estimates, per rad).
+    Wing height: 1.2 sqrt(A) (z_w / b) (2 d / b) about 0.014 each side of the fuselage, so a low wing loses
+    0.028. Sweep: -CL tan(sweep) / (2 (1 + 4 / A)). A biplane averages its high and low wings."""
+    aspect = 2.06 ** 2 / 0.878
+    low = 0.028 if SPEC.get("wing") == "low" else 0.0
+    if SPEC.get("biplane"):
+        low /= 2
+    sweep = -cl * math.tan(math.radians(SPEC.get("sweep_deg", 0.0))) / (2 * (1 + 4 / aspect))
+    return low + sweep
+
+
+def tail_volume_terms(coeff, h, cg, chord):
+    """Pitch stability and elevator power follow the tail volume: a larger or staggered wing sees the same tail
+    as a smaller lever. Scale the tail part of Cma and all of Cmde by the volume ratio to the high wing."""
+    high = json.loads((DATA / "aircraft/mega_stick.json").read_text(encoding="utf-8"))
+    h_high = high["aero"]["surfaces"]["horizontal"]
+    ref_high = high["reference"]
+    cg_high = high["balance"]["plan_cg"]["value"]
+
+    def volume(area, arm_from, h_area, h_x, c):
+        return h_area * (h_x - arm_from) / (area * c)
+    v_high = volume(ref_high["wing_area"]["value"], ref_high["aero_reference_point"]["value"][0], h_high["area"]["value"],
+                    h_high["position"]["value"][0], ref_high["mean_chord"]["value"])
+    v_mine = volume(AREA, cg[0] - (cg_high[0] - ref_high["aero_reference_point"]["value"][0]) * chord
+                    / ref_high["mean_chord"]["value"], h["area"]["value"], h["position"]["value"][0], chord)
+    ratio = v_mine / v_high
+    cla = coeff["CLa"]["value"]
+    wing_term = cla * (cg_high[0] - ref_high["aero_reference_point"]["value"][0]) / ref_high["mean_chord"]["value"]
+    tail_term = wing_term - high["aero"]["coefficients"]["Cma"]["value"]
+    source = AERO + "; " + VARIANT + f", tail volume {ratio:.3f} of the high wing's"
+    coeff["Cma"] = q(round(wing_term - tail_term * ratio, 5), "1/rad", "derived", source)
+    coeff["Cmde"] = q(round(high["aero"]["coefficients"]["Cmde"]["value"] * ratio, 5), "1/rad", "derived", source)
 
 
 def wake(m, surfaces):
@@ -339,7 +467,9 @@ def ground(m, mass, cg):
                             wheel_inertia=q(inertia, "kg·m2", source=EST + ", disk, main 60 g or tail 20 g"),
                             spin_relaxation=q(0.03, "s", "borrowed", "GP-02 shared tire relaxation"),
                             brake_torque=q(0.0, "N·m"), brake_availability="unspecified")
-    gear = dict(description="Fixed strap gear 70 mm longer than drawn (MGS-D3), rudder-linked tailwheel, estimated compliance",
+    gear = dict(description=("Wing-mounted trailing-link legs moved forward and 70 mm longer (MGS-16, MGS-D3)"
+                             if m["geometry"]["dimensions"].get("gear_shift_forward_m") else
+                             "Fixed strap gear 70 mm longer than drawn (MGS-D3)") + ", rudder-linked tailwheel, estimated compliance",
                 contacts=contacts, rolling_resistance=q(0.04, "1"), side_friction=q(0.8, "1"),
                 peak_slip_angle=q(6.0, "deg"), breakaway_factor=q(1.25, "1"))
     profile = dict(description="Mega Stick estimated wheel inertia and friction", contacts=wheels)
@@ -359,6 +489,20 @@ def crash_hull(donor, m):
         probes.append([hub[0], sign * r / math.sqrt(2), -r / math.sqrt(2) if sign else -r])
         ids.append("probe_propeller_" + side)
         components.append("propeller")
+    if ID != "mega-stick":
+        ratio = SPAN / 2.06
+        dz = wing_height_shift(m)
+        sweep = math.tan(math.radians(SPEC.get("sweep_deg", 0.0)))
+        wing = [i for i, name in enumerate(ids) if name.startswith("probe_wing_")]
+        for i in wing:
+            x, y, z = probes[i]
+            probes[i] = [x + abs(y * ratio) * sweep, y * ratio, z + dz]
+        if SPEC.get("biplane"):
+            for i in wing:
+                x, y, z = probes[i]
+                probes.append([x + UPPER_WING[0], y, z + UPPER_WING[2]])
+                ids.append(ids[i].replace("probe_wing_", "probe_upper_wing_"))
+                components.append(components[i])
     tail = m["wheels"]["tail"]["bottom"]
     if "probe_tail_skid" in ids:
         # Aft of and above the tail-wheel contact: a hull probe may not coincide with a wheel support.
@@ -394,8 +538,9 @@ def build():
                 unusable=q(0.01, "l"), pickup="felt_clunk", feed="pumped_diaphragm")
     probes, ids, components = crash_hull(donor, m)
     data = dict(format="openrc-aircraft v2", physical_identity_version=1, id=ID,
-                description="EXPERIMENTAL Mega Stick. Ultra Stick 30cc-class airframe with a GP123 twin and 26x12 three-blade; "
-                            "estimated mass, power and control response, not flight-validated.",
+                description=("EXPERIMENTAL Mega Stick" + ("" if ID == "mega-stick" else ", " + SPEC["title"]) +
+                             ". Ultra Stick 30cc-class airframe with a GP123 twin and 26x12 three-blade; "
+                             "estimated mass, power and control response, not flight-validated."),
                 convention_id="openrc-le-frd-v1",
                 frames=dict(le_frame="positions in metres from the wing leading edge at the fuselage centreline: "
                                      "[x_aft, y_right, z_up]; z = 0 on the thrust line",
@@ -407,7 +552,8 @@ def build():
                              firewall=q([m["fuselage"]["front"], 0.0, 0.0], "m", "derived", GEO),
                              configuration="estimated-full-tank-v1", cg_tolerance=q(0.001, "m")),
                 inventory=items, fuel_system=dict(tanks=[tank]),
-                plausibility=dict(mass_range=q([7.5, 11.0], "kg", source=EST + ", GP123 conversion of a 5.4-6.35 kg airframe"),
+                plausibility=dict(mass_range=q([7.5, 11.0 if ID == "mega-stick" else 12.5], "kg",
+                                               source=EST + ", GP123 conversion of a 5.4-6.35 kg airframe"),
                                   inertia_reference=donor["plausibility"]["inertia_reference"]),
                 crash_hull=q(probes, "m", "derived", AERO + ", Stik probes at geometric similarity and the 26 in disc"),
                 crash_hull_ids=ids, crash_hull_components=components, controls=controls, aero=aero,
@@ -416,10 +562,7 @@ def build():
     return data, wheels, dict(mass=mass, cg=cg, ballast=ballast)
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true")
-    args = parser.parse_args()
+def write(args):
     aircraft, registry, summary = build()
     # Aircraft JSON is stored with CRLF (.gitattributes); wheel profiles with LF.
     for path, obj, eol in ((OUT, aircraft, "\r\n"), (WHEELS, registry, "\n")):
@@ -431,4 +574,21 @@ if __name__ == "__main__":
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(blob)
         print(hashlib.sha256(blob).hexdigest(), path.relative_to(ROOT))
-    print("mass %.3f kg, full-tank CG %s, tail ballast %.3f kg" % (summary["mass"], [round(v, 4) for v in summary["cg"]], summary["ballast"]))
+    print("%s: mass %.3f kg, full-tank CG %s, tail ballast %.3f kg"
+          % (ID, summary["mass"], [round(v, 4) for v in summary["cg"]], summary["ballast"]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--id", choices=sorted(AIRFRAMES), help="one airframe (default: every airframe with a geometry)")
+    args = parser.parse_args()
+    for airframe in [args.id] if args.id else AIRFRAMES:
+        configure(airframe)
+        if not GEOMETRY.is_file():
+            continue
+        write(args)
+
+
+if __name__ == "__main__":
+    main()

@@ -181,7 +181,7 @@ func run_all() -> void:
 	check("native source gate rejects the old data hash for the new path",
 		NativeStage._source_error({mirrored_sources = {new_wing_source: wing_hash}}) \
 		== "mirrored source differs from the verified native build: " + new_wing_source)
-	var new_wing_hash := "051b63f37dcd57cd39a7bb3c37ec38ddbc6176eeba9126eec96a0dc21f30ba7c"
+	var new_wing_hash := "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854"
 	check("native source gate accepts the current data hash",
 		NativeStage._source_error({mirrored_sources = {new_wing_source: new_wing_hash}}).is_empty())
 	var status: Dictionary = NativeStage.library_status(_experimental_native_macos)

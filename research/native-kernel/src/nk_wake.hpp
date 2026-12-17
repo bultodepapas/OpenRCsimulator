@@ -64,7 +64,9 @@ inline WakeState wake_state(const R *v, R thrust, R torque, const PropModel &pro
 		ss.smooth ? R(0.25) : R(0.7071) * R(0.7071), R(1.5) * R(1.5));
 	const R m = w > 0.0 ? u / maxf(u + w, 1e-6) : R(1.0);
 	const R kw = lerpf(ss.wash_factor[0], ss.wash_factor[1], clampf(m / 0.75, 0.0, 1.0));
-	const R swirl = ss.swirl_factor * 0.5 * kw * torque / (rho * area * maxf(u + w, 1.0));
+	// Zero density: torque and mass flow vanish together (0/0); zero mass flow takes zero swirl (slipstream.gd wake()).
+	const R swirl_flow = rho * area * maxf(u + w, 1.0);
+	const R swirl = swirl_flow == 0.0 ? R(0.0) : ss.swirl_factor * 0.5 * kw * torque / swirl_flow;
 	return {u, w, u + 2.0 * w, kw * w, radius * sqrt_(ratio), swirl, 0.3 * radius};
 }
 
@@ -156,7 +158,9 @@ inline std::array<R, 3> wake_sidewash(const R *v, R rpm, const PropModel &prop,
 	const R along = v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2];
 	std::array<R, 3> out{};
 	for (int c = 0; c < 3; ++c) {
-		out[c] = gain * (0.5 * g * normal[c] / mass_flow + (h - 1.0) * (v[c] - ax[c] * along));
+		// Zero density: N and mass flow vanish together (0/0); the jet term is zero there (slipstream.gd sidewash()).
+		const R jet = mass_flow == 0.0 ? R(0.0) : 0.5 * g * normal[c] / mass_flow;
+		out[c] = gain * (jet + (h - 1.0) * (v[c] - ax[c] * along));
 	}
 	return out;
 }

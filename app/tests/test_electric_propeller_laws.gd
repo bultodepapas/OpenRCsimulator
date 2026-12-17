@@ -41,7 +41,12 @@ func _check(label: String, ok: bool, detail: String = "") -> void:
 
 
 func _json(path: String) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(path))
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if path == PUSHER:
+		# FWU-34: the shipped pusher carries its own normal force and P-factor; the specimens start without them.
+		raw.propulsion.propeller.erase("normal_force")
+		raw.propulsion.propeller.erase("pfactor_moment")
+	return raw
 
 
 func _q(value: Variant, unit: String) -> Dictionary:
@@ -215,8 +220,10 @@ func _initialize() -> void:
 			continue
 		electric_files += 1
 		var prop: Dictionary = loaded.model.propulsion
-		_check("no electric propeller terms: " + path, not prop.has("normal_force") and not prop.has("pfactor_moment")
-			and not prop.has("slipstream"))
+		# FWU-34 adopters carry the normal force and P-factor; no electric file carries a wake yet.
+		var adopter := path.get_file().begins_with("moonrunner_x99")
+		_check(("only the FWU-34 terms: " if adopter else "no electric propeller terms: ") + path,
+			prop.has("normal_force") == adopter and prop.has("pfactor_moment") == adopter and not prop.has("slipstream"))
 	_check("installed electric aircraft found", electric_files >= 10, str(electric_files))
 	_check("installed electric aircraft keep the same native admission path", _native_term_admission())
 

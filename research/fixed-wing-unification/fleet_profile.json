@@ -148,6 +148,7 @@
    "present": [
     "BCN",
     "BCY",
+    "CAM",
     "CMA",
     "DW",
     "FC",
@@ -168,6 +169,7 @@
   "gp_extra_300s_60": {
    "present": [
     "BCY",
+    "CAM",
     "CGR",
     "DW",
     "GE",
@@ -220,42 +222,44 @@
   "jensen_ugly_stik_60": {
    "present": [
     "BCN",
+    "BCY",
     "DW",
     "GE",
+    "NF",
+    "PF",
     "RT",
-    "WBL"
+    "SS",
+    "TA",
+    "WBL",
+    "XF"
    ],
-   "waivers": {
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
-    "TA": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 thrust axis"
-    },
-    "NF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
-    },
-    "SS": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 tail wake"
-    }
-   }
+   "waivers": {}
+  },
+  "mega_stick": {
+   "present": [
+    "BCN",
+    "BCY",
+    "DW",
+    "FC",
+    "GE",
+    "NF",
+    "PF",
+    "RT",
+    "SH",
+    "SS",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
   },
   "moonrunner_x99": {
    "present": [
     "BCY",
     "CGR",
+    "GE",
+    "NF",
+    "PF",
     "RT",
     "TA",
     "TW",
@@ -263,18 +267,6 @@
     "XF"
    ],
    "waivers": {
-    "GE": {
-     "status": "gap",
-     "reason": "Open: the loader refuses ground effect on the tailless layout; closes with FWU-24 then FWU-31"
-    },
-    "NF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
-    },
     "SS": {
      "status": "not_applicable",
      "reason": "Pusher disc aft of the trailing edge and inboard of the elevons and winglets: no surface sits in the wake"
@@ -320,199 +312,113 @@
   "stik_electric_6s": {
    "present": [
     "BCN",
+    "BCY",
     "DW",
     "GE",
     "RT",
     "TA",
-    "WBL"
+    "WBL",
+    "XF"
    ],
    "waivers": {
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
     "NF": {
      "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
+     "reason": "Open: the electric propeller has no blade section in its data, so the Stik family rule (research/glow-engines/stik_witness.py) cannot derive its normal force cleanly; FWU-34 electric adoption, docs/research/fixed-wing-unification/FWU-stik-family-promotion.md"
     },
     "PF": {
      "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
+     "reason": "Open: the electric propeller has no blade section in its data, so the Stik family rule (research/glow-engines/stik_witness.py) cannot derive its P-factor cleanly; FWU-34 electric adoption, docs/research/fixed-wing-unification/FWU-stik-family-promotion.md"
     },
     "SS": {
      "status": "gap",
-     "reason": "Open: closes with FWU-34 tail wake"
+     "reason": "Open: the electric propeller has no blade section in its data, so the Stik family rule (research/glow-engines/stik_witness.py) cannot derive its tail wake (kept with the propeller terms) cleanly; FWU-34 electric adoption, docs/research/fixed-wing-unification/FWU-stik-family-promotion.md"
     }
    }
   },
   "stik_glow_55ax_2t": {
    "present": [
     "BCN",
+    "BCY",
     "DW",
     "GE",
     "GI",
+    "NF",
+    "PF",
     "RT",
+    "SS",
     "TA",
-    "WBL"
+    "WBL",
+    "XF"
    ],
-   "waivers": {
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
-    "NF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
-    },
-    "SS": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 tail wake"
-    }
-   }
+   "waivers": {}
   },
   "stik_glow_55ax_2t_apc_13x6": {
    "present": [
     "BCN",
+    "BCY",
     "DW",
     "GE",
     "GI",
+    "NF",
+    "PF",
     "RT",
+    "SS",
     "TA",
-    "WBL"
+    "WBL",
+    "XF"
    ],
-   "waivers": {
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
-    "NF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
-    },
-    "SS": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 tail wake"
-    }
-   }
+   "waivers": {}
   },
   "stik_glow_61fx_2t": {
    "present": [
     "BCN",
+    "BCY",
     "DW",
     "GE",
     "GI",
+    "NF",
+    "PF",
     "RT",
+    "SS",
     "TA",
-    "WBL"
+    "WBL",
+    "XF"
    ],
-   "waivers": {
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
-    "NF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
-    },
-    "SS": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 tail wake"
-    }
-   }
+   "waivers": {}
   },
   "stik_glow_fs64v_4t": {
    "present": [
     "BCN",
+    "BCY",
     "DW",
     "GE",
     "GI",
+    "NF",
+    "PF",
     "RT",
+    "SS",
     "TA",
-    "WBL"
+    "WBL",
+    "XF"
    ],
-   "waivers": {
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
-    "NF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
-    },
-    "SS": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 tail wake"
-    }
-   }
+   "waivers": {}
   },
   "stik_glow_fs64v_4t_apc_13x6": {
    "present": [
     "BCN",
+    "BCY",
     "DW",
     "GE",
     "GI",
+    "NF",
+    "PF",
     "RT",
+    "SS",
     "TA",
-    "WBL"
+    "WBL",
+    "XF"
    ],
-   "waivers": {
-    "BCY": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body side force"
-    },
-    "XF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-37 body crossflow"
-    },
-    "NF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
-    },
-    "SS": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 tail wake"
-    }
-   }
+   "waivers": {}
   },
   "synthetic_stik_electric_4s": {
    "present": [

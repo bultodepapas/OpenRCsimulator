@@ -47,7 +47,9 @@ func _initialize() -> void:
 				expected = false
 			elif choice == "runway" and str(variant.id) == STIK_ID:
 				var scale_value: float = float(variant.recipe.get("scale", 1.0))
-				expected = scale_value == 0.1 or (scale_value >= 0.5 and scale_value <= 1.25)
+				# FWU runway idle stage: 1.5–5× start through the capacity retry and stay parked 10 s. The 10–35 %
+				# Stiks are refused: the 10 % start the old caps admitted (before the tail wake) crept 72 mm in 10 s.
+				expected = scale_value >= 0.5
 			var result: Dictionary = Qualification.qualify(frozen, field, weather, choice)
 			var label: String = "%s %s %s" % [variant.id, variant.recipe, choice]
 			_check(label + " is assessed", result.get("ok", false), str(result.get("reason", "")))
@@ -95,9 +97,14 @@ func _test_runway_support(label: String, diagnostics: Dictionary) -> void:
 			and float(contact.get("compression_m", INF)) <= float(contact.get("max_compression_m", -1.0))
 			and float(contact.get("normal_load_n", 0.0)) > 0.0)
 	var shift: PackedFloat64Array = runway.get("achieved_minus_requested", PackedFloat64Array())
-	_check(label + " remains inside authored placement bounds", shift.size() == 4
-		and sqrt(shift[0] * shift[0] + shift[1] * shift[1]) <= 0.010000001
-		and absf(shift[3]) <= 0.001745339)
+	# The authored caps (10 mm, 0.1°), or the loosen-only capacity caps when the solver's retry admitted the start.
+	var retry: Dictionary = runway.get("capacity_fallback", {})
+	var horizontal_cap: float = float(retry.horizontal_cap_m) if retry.get("accepted", false) else 0.010
+	var heading_cap: float = float(retry.heading_cap_rad) if retry.get("accepted", false) else 0.0017453292519943296
+	_check(label + " remains inside its placement bounds", shift.size() == 4 and horizontal_cap >= 0.010
+		and heading_cap >= 0.0017453292519943296
+		and sqrt(shift[0] * shift[0] + shift[1] * shift[1]) <= horizontal_cap + 1.0e-9
+		and absf(shift[3]) <= heading_cap + 1.0e-9)
 
 
 func _test_rejections(frozen: Dictionary, field: Dictionary, weather: Dictionary) -> void:

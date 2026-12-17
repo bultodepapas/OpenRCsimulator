@@ -91,6 +91,9 @@ func _check_case(case: Dictionary) -> void:
 			body[6 + axis] = attitude[axis]
 		var wind := PackedFloat64Array([_rng.randf_range(-3.0, 3.0), _rng.randf_range(-3.0, 3.0), _rng.randf_range(-1.0, 1.0)])
 		var rho := _rng.randf_range(0.9, 1.3)
+		# FWU red tests Case 3: the vacuum limit and a near-vacuum density (zero-denominator swirl and jet term).
+		if i % 46 == 5: rho = 0.0
+		elif i % 46 == 28: rho = 1e-9
 		var air: Dictionary = Air.compute(body, wind, rho)
 		var source_delta := PackedFloat64Array()
 		if i % 3 == 0:
@@ -109,6 +112,7 @@ func _check_case(case: Dictionary) -> void:
 		elif i % 19 == 0:
 			rpm = 1.0
 		var tq := PackedFloat64Array([_rng.randf_range(-10.0, 120.0), _rng.randf_range(-1.0, 3.0)])
+		if rho < 1e-6: tq = PackedFloat64Array([tq[0] * rho / 1.225, tq[1] * rho / 1.225]) # T and Q scale with density
 		var lagged := PackedFloat64Array()
 		if WashTransport.enabled(prop):
 			for _piece: Variant in ss.pieces:
@@ -135,6 +139,7 @@ func _check_case(case: Dictionary) -> void:
 		if not source_delta.is_empty(): _tally(group, "hub_delta")
 		if not is_nan(downwash): _tally(group, "held_wake")
 		if not lagged.is_empty(): _tally(group, "transport")
+		if rho < 1e-6: _tally(group, "zero_density" if rho == 0.0 else "near_zero_density")
 		if reference != PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]): _tally(group, "nonzero_load")
 	var invalid: Dictionary = ss.duplicate(true)
 	invalid.unsupported_future_law = 1.0

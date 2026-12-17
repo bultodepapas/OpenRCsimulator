@@ -103,16 +103,26 @@ func _run() -> void:
 	selector.item_selected.emit(2)
 	check(activity.skin_id == "cromo-carbono-azul" and app.preferences.airship_skin == activity.skin_id
 		and paused_tick == activity.session.sim.tick, "changing paint in Pause updates the saved selection at the same tick")
-	var horizon_index: int = Catalog.SKIN_IDS.find("open_horizon")
-	selector.select(horizon_index)
-	selector.item_selected.emit(horizon_index)
-	check(activity.skin_id == "open_horizon" and app.preferences.airship_skin == "open_horizon"
-		and paused_tick == activity.session.sim.tick, "Open Horizon selection preserves the paused tick and saved skin")
-	var reloaded: Dictionary = AppRoot.Preferences.load_from(app.preferences_path)
-	check(reloaded.airship_skin == "open_horizon", "Open Horizon survives preference reload")
+	for paint: String in ["open_horizon", "lucid_leviathan", "tidal_bloom", "lotus_leap"]:
+		var paint_index: int = Catalog.SKIN_IDS.find(paint)
+		selector.select(paint_index)
+		selector.item_selected.emit(paint_index)
+		check(activity.skin_id == paint and app.preferences.airship_skin == paint and paused_tick == activity.session.sim.tick,
+			"%s selection preserves the paused tick and saved skin" % paint)
+		var reloaded: Dictionary = AppRoot.Preferences.load_from(app.preferences_path)
+		check(reloaded.airship_skin == paint, "%s survives preference reload" % paint)
+	var silk: ShaderMaterial = activity.visual.model.get_node("airship/airship_mesh").get_active_material(9)
+	var frozen: Vector4 = silk.get_shader_parameter("motion")
+	await process_frame
+	check(frozen == silk.get_shader_parameter("motion") and frozen.is_equal_approx(
+		activity.visual.paint_motion.sample_reference(paused_tick, 1440)), "skin swap samples the frozen flight tick")
 	activity.hud.resume_button.pressed.emit()
 	for i in 10:
 		await physics_frame
+	# process_frame precedes Node._process. Allow one complete display update after physics.
+	await process_frame
+	await process_frame
+	check(silk.get_shader_parameter("motion") != frozen, "flight resumes paint motion")
 	check(not activity.session.paused and activity.session.sim.tick > paused_tick, "explicit resume continues the flight")
 	app.flight_loading_enabled = false
 	activity.handle_action("home")
@@ -120,7 +130,7 @@ func _run() -> void:
 		await process_frame
 	check(app.ground_vehicle == null and app.home != null, "Home returns after the blimp activity")
 	if app.home != null:
-		check(app.home.activity_id == Catalog.STOCK_ID and app.home.airship_skin_id == "open_horizon" and app.home.livery_id == "open_horizon",
+		check(app.home.activity_id == Catalog.STOCK_ID and app.home.airship_skin_id == "lotus_leap" and app.home.livery_id == "lotus_leap",
 			"Home remembers the blimp and its skin (%s %s %s)" % [app.home.activity_id, app.home.airship_skin_id, app.home.livery_id])
 		app.set_start_choice("airborne")
 		app.window_focus_probe = func() -> bool: return false

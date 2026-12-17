@@ -25,6 +25,7 @@ var root: Node3D
 var model: Node3D
 var error := ""
 var active_skin := ""
+var paint_motion: RefCounted
 ## Builder-compatible presentation dictionary (see AirshipPresentation.instance); empty until bound.
 var customization: Dictionary = {}
 var _bindings := {}
@@ -75,6 +76,11 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 		var painted := VehiclePaint.apply(model, Catalog.STOCK_ID, str(chosen.paint))
 		if not painted.ok or str(painted.skin) != str(chosen.paint) or int(painted.materials) == 0:
 			return _refuse_build("Blimp stock paint is unavailable: " + str(chosen.paint))
+	paint_motion = null
+	if chosen.has("motion_ticks"):
+		paint_motion = preload("res://render/paint_motion.gd").bind(model, int(chosen.motion_ticks))
+		if paint_motion == null:
+			return _refuse_build("Missing animated paint surface")
 	var bindings: Dictionary = presentation.get("bindings", {})
 	for key: String in VECTOR_KEYS + FIN_KEYS + ROTOR_KEYS:
 		var binding: Variant = bindings.get(key)

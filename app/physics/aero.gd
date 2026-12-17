@@ -175,10 +175,35 @@ static func _global_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary,
 		var attached: float = 1.0 - w
 		var wing_gain := 0.0
 		var roll_gain := 0.0
-		for i in stations:
-			var dcl: float = a0 * (alpha + alpha_zero) * (1.0 - ge[i]) * (1.0 - row_sum[i])
-			wing_gain += dcl / stations
-			roll_gain -= dcl * ys[i] / stations / b
+		var ge_tailless: Dictionary = model.surfaces.get("tailless", {})
+		if ge_tailless.is_empty():
+			for i in stations:
+				var dcl: float = a0 * (alpha + alpha_zero) * (1.0 - ge[i]) * (1.0 - row_sum[i])
+				wing_gain += dcl / stations
+				roll_gain -= dcl * ys[i] / stations / b
+		else:
+			# FWU-24: a tailless strip's own angle also carries its washout t_i and elevon e_i, which the induced map couples
+			# like α: the freed induced angle is (α + α_s)·(1 − Σ_k E_ik) + g_i − Σ_k E_ik·g_k with g = t + e, exactly the
+			# local strips' a0·(α_i + α_s) − base_i at uniform α. Each increment acts at its swept station: a pitching moment
+			# about the ARP (nose-down when the strip is aft of it). No horizontal tail, so no downwash term below.
+			var e_map: PackedFloat64Array = env.induced_map
+			var twist: PackedFloat64Array = model.surfaces.get("station_incidence", PackedFloat64Array())
+			var station_x: PackedFloat64Array = ge_tailless.station_x
+			var arp_x: float = ref.arp_le[0]
+			var g := PackedFloat64Array()
+			g.resize(stations)
+			for k in stations:
+				g[k] = (twist[k] if not twist.is_empty() else 0.0) + elevon_strip_angle(k, ys[k], d, ge_tailless)
+			var pitch_gain := 0.0
+			for i in stations:
+				var coupled_g := 0.0
+				for k in stations:
+					coupled_g += e_map[i * stations + k] * g[k]
+				var dcl: float = a0 * ((alpha + alpha_zero) * (1.0 - row_sum[i]) + g[i] - coupled_g) * (1.0 - ge[i])
+				wing_gain += dcl / stations
+				roll_gain -= dcl * ys[i] / stations / b
+				pitch_gain -= dcl * (station_x[i] - arp_x) / stations / c
+			co_pitch += attached * pitch_gain
 		co_cl += attached * wing_gain
 		co_roll += attached * roll_gain
 		var cd_ge: float = cd0 + ge[stations] * a.k_induced * M.pow_(co_cl - a.CL_minD, 2)
@@ -186,18 +211,19 @@ static func _global_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary,
 			var sin_ge := M.sin_(alpha)
 			cd_ge = (1.0 - w) * cd_ge + w * (cd0 + float(env.CD90) * sin_ge * sin_ge)
 		co_cd = cd_ge + absf(a.CDda_each * dar) + absf(a.CDda_each * dal) + absf(a.CDdr * dr) + absf(a.CDde * de)
-		# The oracle's static tail sees the free-air downwash k_ε·CL_free(now); the ground leaves k_ε·σ_ε·CL_ge(now), so the
-		# tail's angle grows by k_ε·(CL_free − σ_ε·CL_ge) on the free slope. The strips' tail law gives the same difference.
-		var ge_tail: Dictionary = model.surfaces.horizontal
-		var wake_free := _wing_lift_coefficient_with(s, air, d, model, PackedFloat64Array(), true)
-		wake_ge = _wing_lift_coefficient_with(s, air, d, model, ge, true)
-		wake_ge_known = true
-		var tail_speed := _tail_plane_speed(s, air, model, ge_tail)
-		var tail_cl: float = float(ge_tail.free_slope) * float(ge_tail.area) / S * (
-			downwash_angle(wake_free, float(ge_tail.downwash_per_cl), tail_speed)
-			- downwash_angle(wake_ge * ge[stations+1], float(ge_tail.downwash_per_cl), tail_speed))
-		co_cl += tail_cl
-		co_pitch -= tail_cl * (float(ge_tail.position[0]) - float(ref.arp_le[0])) / c
+		if ge_tailless.is_empty():
+			# The oracle's static tail sees the free-air downwash k_ε·CL_free(now); the ground leaves k_ε·σ_ε·CL_ge(now), so the
+			# tail's angle grows by k_ε·(CL_free − σ_ε·CL_ge) on the free slope. The strips' tail law gives the same difference.
+			var ge_tail: Dictionary = model.surfaces.horizontal
+			var wake_free := _wing_lift_coefficient_with(s, air, d, model, PackedFloat64Array(), true)
+			wake_ge = _wing_lift_coefficient_with(s, air, d, model, ge, true)
+			wake_ge_known = true
+			var tail_speed := _tail_plane_speed(s, air, model, ge_tail)
+			var tail_cl: float = float(ge_tail.free_slope) * float(ge_tail.area) / S * (
+				downwash_angle(wake_free, float(ge_tail.downwash_per_cl), tail_speed)
+				- downwash_angle(wake_ge * ge[stations+1], float(ge_tail.downwash_per_cl), tail_speed))
+			co_cl += tail_cl
+			co_pitch -= tail_cl * (float(ge_tail.position[0]) - float(ref.arp_le[0])) / c
 	if not is_nan(downwash_cl):
 		# D11g: the tail's downwash lag (E0a2b) in the oracle. Its static coefficients hold the settled downwash; a lagged
 		# wing CL turns the tail's angle by k_ε·(CL_wing − lag) on the free slope, at the tail's arm: the oracle's CLα̇ and

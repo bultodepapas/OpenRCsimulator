@@ -5,6 +5,7 @@ extends SceneTree
 const Slipstream = preload("res://physics/slipstream.gd")
 const AircraftData = preload("res://physics/aircraft_data.gd")
 const Propulsion = preload("res://physics/propulsion.gd")
+const Air = preload("res://physics/air_data.gd")
 var _count: int = 0
 var _failures: int = 0
 
@@ -13,6 +14,7 @@ func _initialize() -> void:
 	_static_limit()
 	_conservation()
 	_zero_thrust()
+	_zero_density()
 	_shaft_projection()
 	_operating_points()
 	print("E0b1 wake: %d checks, %d failed" % [_count, _failures])
@@ -97,6 +99,36 @@ func _zero_thrust() -> void:
 	_check("zero thrust in forward flow has no contraction or induction", moving.w == 0.0 and moving.dv == 0.0 and _near(moving.rs, 0.1524))
 
 
+# FWU Case 3 (2026-12-17): at fixed rpm thrust, torque, normal force and mass flow all scale with density, so the wake
+# velocities stay finite and every wake load scales with ½ρ. Zero density must give exactly zero, finite loads (it gave
+# 0/0 = NaN in the swirl and Ribner sidewash terms), and loads/ρ must stay constant down to ρ = 1e-12.
+func _zero_density() -> void:
+	var ok: bool = true
+	var detail: String = ""
+	var state := PackedFloat64Array([0.0, 0.0, -1.0, 15.0, 2.0, 1.5, 1.0, 0.0, 0.0, 0.0, 0.3, -0.2, 0.25])
+	var d := {elevator = 0.1, aileron_left = 0.05, aileron_right = -0.05, rudder = 0.1}
+	# The Stik has the sidewash with zero swirl; the P-51 has both (swirl_factor 0.6).
+	for path: String in ["res://data/aircraft/jensen_ugly_stik_60.json", "res://data/aircraft/p51d_mustang_120.json"]:
+		var model: Dictionary = AircraftData.load_file(path).model
+		var per_rho := PackedFloat64Array()
+		for rho: float in [1e-3, 1e-9, 1e-12, 0.0]:
+			var air: Dictionary = Air.compute(state, PackedFloat64Array([0.0, 0.0, 0.0]), rho)
+			var tq: PackedFloat64Array = Propulsion.thrust_torque(air.v_air, 6000.0, model.propulsion, rho)
+			var loads: PackedFloat64Array = Slipstream.stage_loads(state, air, d, model, 6000.0, rho, NAN,
+				PackedFloat64Array(), 1, tq.slice(0, 2))
+			for i in 6:
+				if rho == 0.0:
+					ok = ok and loads[i] == 0.0
+				elif rho == 1e-3:
+					per_rho.append(loads[i] / rho)
+				else:
+					ok = ok and absf(loads[i] / rho - per_rho[i]) <= 1e-9 * maxf(absf(per_rho[i]), 1e-6)
+			if rho == 0.0:
+				detail += "%s rho=0 %s; " % [path.get_file(), str(loads)]
+		ok = ok and per_rho.size() == 6 and absf(per_rho[2]) > 1e-3
+	_check("zero density gives exactly zero wake loads, continuous in loads/rho from 1e-3 to 1e-12", ok, detail)
+
+
 func _shaft_projection() -> void:
 	var axial: Dictionary = _ideal_prop(0.3048)
 	var tilted: Dictionary = axial.duplicate(true)
@@ -114,7 +146,15 @@ func _operating_points() -> void:
 		return
 	var model: Dictionary = loaded.model
 	var prop: Dictionary = model.propulsion.duplicate(true)
-	_check("Stik remains opted out of wash pending E0b2 onward", prop.get("slipstream", {}).is_empty())
+	# FWU-34 (2026-12-17): the Stik family carries the segmented wake (fin and two stabilizer halves) since its promotion
+	# (docs/research/fixed-wing-unification/FWU-stik-family-promotion.md); the electric Stik is an open gap (no blade
+	# section for its propeller). The operating points below replace it with the ideal test wake.
+	for stik_path: String in ["res://data/aircraft/jensen_ugly_stik_60.json", "res://data/aircraft/stik_glow_55ax_2t.json",
+			"res://data/aircraft/stik_glow_fs64v_4t.json", "res://data/aircraft/stik_glow_61fx_2t.json"]:
+		var stik: Dictionary = AircraftData.load_file(stik_path)
+		_check("%s carries the FWU-34 segmented wake (fin and two stabilizer halves, swirl 0)" % stik_path.get_file(), stik.ok
+			and stik.model.propulsion.get("slipstream", {}).get("pieces", []).size() == 3
+			and stik.model.propulsion.slipstream.has("propeller_sidewash") and stik.model.propulsion.slipstream.swirl_factor == 0.0)
 	prop.slipstream = _ideal_prop(prop.diameter).slipstream
 	var rho: float = 1.225
 	for u: float in [5.0, 15.0]:

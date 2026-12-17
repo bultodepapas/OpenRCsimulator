@@ -97,10 +97,14 @@ static func step(id: String, delta: int) -> String:
 	return "" if index < 0 or list.is_empty() else list[posmod(index + delta, list.size())]
 
 
+static func uses_stock_paints(id: String) -> bool:
+	return family(id) in [GROUND, MULTIROTOR]
+
+
 ## Skins of a vehicle that has paint choices, as livery-picker choices [{id, label}]; [] for the others.
-## RC cars list their stock paints (data/vehicle_paints.json) with the delivered paint first as id "".
+## RC cars and the FPV quad list their stock paints (data/vehicle_paints.json) with the delivered paint first as id "".
 static func skin_choices(id: String) -> Array:
-	if family(id) == GROUND:
+	if uses_stock_paints(id):
 		return VehiclePaint.choices(id)
 	if family(id) != AIRSHIP:
 		return []
@@ -112,7 +116,7 @@ static func skin_choices(id: String) -> Array:
 
 ## The skin id that is actually flown for `wanted` (the default skin for an unknown one).
 static func resolve_skin(id: String, wanted: String) -> String:
-	if family(id) == GROUND:
+	if uses_stock_paints(id):
 		return VehiclePaint.resolve(id, wanted)
 	if family(id) != AIRSHIP:
 		return ""

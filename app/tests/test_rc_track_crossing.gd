@@ -82,7 +82,9 @@ func _run() -> void:
 	_test_rotation(track)
 	_test_height_envelopes(track)
 	_test_threshold(track)
+	_test_rounding_limited_entry(track)
 	_test_stock_hull(track)
+	_test_crest_graze_ticks(track)
 	_test_session(track, previous, below_datum)
 	_test_three_way_order()
 	_test_lake(track)
@@ -153,6 +155,29 @@ func _test_threshold(track: Dictionary) -> void:
 	_check("eligibility threshold crossing is searched independently of depth", entered.ok and entered.index == 0)
 
 
+## A level point crossing the 51 m roller crest at 24 m/s (0.1 m per tick),
+## 0.025-0.75 mm low: ordinary penetrations whose slow entry (< 0.4 m/s normal)
+## puts the 2^-24 tick pass inside the rounding band. That pass refused all three
+## (whole tick refused); the bounded second pass must place an actually
+## penetrating hit whose uncertainty window contains the independent first root
+## and spans at most POSE_RESOLUTION_M of point travel.
+func _test_rounding_limited_entry(track: Dictionary) -> void:
+	var crest: float = float(Track.sample(track, 51.0, -4.0).height_m)
+	var travel := 0.1
+	for delta: float in [0.000025, 0.0002, 0.00075]:
+		var a := _state(51.0, -4.05, crest - delta)
+		var b := _state(51.0, -3.95, crest - delta)
+		var found := Crossing.first(a, b, point, track, PackedFloat64Array(), 0.05)
+		var label := "slow crest entry %.3f mm deep" % (delta * 1000.0)
+		_check(label + " is resolved, not refused", found.ok and found.index == 0)
+		if not (found.ok and found.index == 0): continue
+		var root := _first_monotone_root(a, b, track, 0.5)
+		_check(label + " pose actually penetrates", _depth(Pose.state_at_fraction(a, b, found.fraction), track) > 0.0)
+		_check(label + " uncertainty window contains the first root", found.fraction >= root - 1.0e-15 \
+			and found.fraction - found.uncertainty <= root)
+		_check(label + " window is within the pose resolution", found.uncertainty * travel <= Crossing.POSE_RESOLUTION_M)
+
+
 func _test_stock_hull(track: Dictionary) -> void:
 	var session := ObservedSession.new()
 	session.input_enabled = false
@@ -197,6 +222,44 @@ func _test_stock_hull(track: Dictionary) -> void:
 			and _all_clear(raw[1], hull, track, session.ground_surfaces))
 	else: _check("real RK candidate captured", false)
 	session.free()
+
+
+## The single 0.2 mm tick above accepted only while the aircraft's first-tick
+## loads happened to put the entry outside the rounding band; any data change
+## moved it in. Real ticks across the crest at offsets that reached the band with
+## the Corsair (old and new data) or the Stik must never be refused. One tick
+## sags the hull by about 0.1 mm, so -0.5 mm and lower must contact.
+func _test_crest_graze_ticks(track: Dictionary) -> void:
+	for path: String in ["res://data/aircraft/f4u_corsair_250.json", "res://data/aircraft/jensen_ugly_stik_60.json"]:
+		for offset_mm: float in [-0.75, -0.5, -0.25, 0.0, 0.25]:
+			var session := Session.new()
+			session.input_enabled = false
+			session.crash_auto_restart = false
+			session.setup(path)
+			var label := "%s crest graze %+.2f mm" % [path.get_file().get_basename(), offset_mm]
+			if not session.aircraft.get("ok", false):
+				_check(label + " fixture loads", false)
+				session.free()
+				continue
+			var hull: PackedFloat64Array = session.aircraft.model.crash_hull
+			var q := M.q_from_euler(0.0, 0.0, 0.6)
+			var lowest := PackedFloat64Array([0.0, 0.0, -INF])
+			for offset in range(0, hull.size(), 3):
+				var rotated := M.q_rotate(q, hull.slice(offset, offset + 3))
+				if rotated[2] > lowest[2]: lowest = rotated
+			session.soft_hull_contacts = false
+			var installed: bool = session.set_rc_track(track)
+			var peak: float = session.environment.ground(51.0, -4.0)[0]
+			var start := _state(51.0 - lowest[0], -4.05 - lowest[1], peak + offset_mm * 0.001 + lowest[2])
+			for axis in 4: start[RB.ATT + axis] = q[axis]
+			var velocity := M.q_rotate(PackedFloat64Array([q[0], -q[1], -q[2], -q[3]]), PackedFloat64Array([0.0, 24.0, 0.0]))
+			for axis in 3: start[RB.VEL + axis] = velocity[axis]
+			_check(label + " installs and resets", installed and session.sim.reset(start))
+			session.sim.set_paused(false)
+			session.sim.step()
+			_check(label + " tick is accepted", session.sim.tick == 1 and session.sim.fault_reason.is_empty())
+			if offset_mm <= -0.5: _check(label + " publishes the contact", not session.crash.is_empty())
+			session.free()
 
 
 func _test_session(track: Dictionary, previous: PackedFloat64Array, candidate: PackedFloat64Array) -> void:

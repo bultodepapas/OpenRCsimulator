@@ -26,6 +26,7 @@ if str(GLOW_DIR) not in sys.path:
     sys.path.insert(0, str(GLOW_DIR))
 import carburetor  # noqa: E402
 import cycle_oracle  # noqa: E402
+import stik_witness  # noqa: E402
 
 GLOW_BLEND = 'glow_10n_18castor'
 START_FILL = 1.0  # FUEL D4: finite-fuel aircraft start with a full tank
@@ -343,6 +344,11 @@ def aircraft(two, install, suffix='', fx61=False):
         for key in ['stiffness','damping']:
             if key in contact:
                 contact[key]=q(contact[key]['value']*.8,contact[key]['unit'])
+    # FWU-34 Stik family rule (research/glow-engines/stik_witness.py): W2 and the aileron gain arrive with the donor;
+    # the propeller terms and the tail wake are re-derived from this installation's own surrogate and hub.
+    glow_path='app/data/glow/stik_'+tag+suffix+'.json'
+    raw=stik_witness.apply(raw,stik_witness.glow_ct(install),stik_witness.section_of(install),
+                           'this installation\'s Glow propeller surrogate ('+glow_path+')','that surrogate',('W3','W4'))
     validate_physical_identity(raw)
     return raw
 

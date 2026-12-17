@@ -87,8 +87,8 @@ const DEFAULTS := {
 	# F4U-16: the paint scheme chosen per catalog aircraft ([liveries] section). Additive: no schema change. Home
 	# resolves an ID the aircraft no longer offers to its default paint.
 	liveries = {},
-	# Stock paint per RC car ([vehicle_skins] section, render/vehicle_paint.gd). Additive: no schema change. The
-	# delivered paint keeps no entry; an ID the car no longer offers is dropped on load.
+	# Stock paint per car or quad ([vehicle_skins] section, render/vehicle_paint.gd). Additive: no schema change. The
+	# delivered paint keeps no entry; an ID the vehicle no longer offers is dropped on load.
 	vehicle_skins = {},
 	# An absent key allows a random paint. An empty value pins factory paint.
 	paint_favorites = {},
@@ -337,15 +337,15 @@ static func _valid_paint_favorite(vehicle: Variant, paint: Variant) -> bool:
 	if not vehicle is String or not paint is String:
 		return false
 	if VehicleRoster.is_activity(vehicle):
-		return (VehicleRoster.family(vehicle) == VehicleRoster.GROUND and VehicleRoster.resolve_skin(vehicle, paint) == paint) \
+		return (VehicleRoster.uses_stock_paints(vehicle) and VehicleRoster.resolve_skin(vehicle, paint) == paint) \
 			or (VehicleRoster.family(vehicle) == VehicleRoster.AIRSHIP and AirshipCatalog.contains(paint))
 	return Catalog.is_player_selectable(vehicle) and (paint.is_empty() or ModelManifest.is_livery_id(paint))
 
 
-## A non-default stock paint that the RC car still offers.
+## A non-default stock paint that the vehicle still offers.
 static func _valid_vehicle_skin(vehicle_id: Variant, skin: Variant) -> bool:
 	return typeof(vehicle_id) == TYPE_STRING and typeof(skin) == TYPE_STRING and not str(skin).is_empty() \
-		and VehicleRoster.family(vehicle_id) == VehicleRoster.GROUND and VehicleRoster.resolve_skin(vehicle_id, skin) == skin
+		and VehicleRoster.uses_stock_paints(vehicle_id) and VehicleRoster.resolve_skin(vehicle_id, skin) == skin
 
 
 ## Resolve only the stock Home selection. Keep the technical ID until explicit selection/Fly persists.

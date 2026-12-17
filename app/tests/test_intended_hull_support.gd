@@ -327,6 +327,7 @@ func _v2_pipeline() -> void:
 	var legacy := AircraftData.legacy_v1_input(source)
 	check("explicit v1 numerical adapter strips new module and capability", not legacy.has("intended_hull_support") and not legacy.has("capabilities"))
 	var historical_raw := AircraftData.legacy_v1_input(wheel_raw)
+	historical_raw.aero.surfaces.erase("body_crossflow_position") # FWU-25: v2-only; the Stik authors it since 2026-12-17
 	historical_raw.intended_hull_support = source.intended_hull_support.duplicate(true)
 	# Historical v1 remains permissive about unrelated root metadata, but cannot
 	# acquire v2 role semantics from that ignored metadata or from crash labels.

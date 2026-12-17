@@ -187,6 +187,8 @@ static func solve(model: Dictionary, surfaces: PackedFloat64Array, north: float,
 			candidate_air = air_sample.air
 		return _accelerations(state, model, inv, gear, surfaces, d, steer, rpm,
 			float(local_environment.rho_kgm3), g, anchors, true, wind_ned, enhanced, candidate_air)
+	# The placement caps; only the capacity retry (_capacity_retry) raises them, after this solve refuses.
+	var caps := {"horizontal": MAX_HORIZONTAL_START_SHIFT, "heading": MAX_HEADING_START_SHIFT}
 	var idle_feasible: Callable = func(x: PackedFloat64Array) -> Dictionary:
 		var state: PackedFloat64Array = idle_state_at.call(x)
 		var horizontal_shift := sqrt(x[0] * x[0] + x[1] * x[1])
@@ -194,9 +196,9 @@ static func solve(model: Dictionary, surfaces: PackedFloat64Array, north: float,
 		var heading_shift := wrapf(yaw - heading, -PI, PI)
 		var rotation_shift := M.norm(PackedFloat64Array([x[3], x[4], x[5]]))
 		budget.feasibility_checks = int(budget.feasibility_checks) + 1
-		if horizontal_shift > MAX_HORIZONTAL_START_SHIFT + 1.0e-12:
+		if horizontal_shift > float(caps.horizontal) + 1.0e-12:
 			return {ok = false, signature = "", contacts = [], reason = "horizontal placement limit exceeded"}
-		if absf(heading_shift) > MAX_HEADING_START_SHIFT + 1.0e-12:
+		if absf(heading_shift) > float(caps.heading) + 1.0e-12:
 			return {ok = false, signature = "", contacts = [], reason = "heading placement limit exceeded"}
 		if rotation_shift >= PI:
 			return {ok = false, signature = "", contacts = [], reason = "local rotation left the principal rotation chart"}
@@ -207,6 +209,10 @@ static func solve(model: Dictionary, surfaces: PackedFloat64Array, north: float,
 		PackedFloat64Array([length_scale, length_scale, length_scale, 1.0, 1.0, 1.0]),
 		PackedFloat64Array([g, g, g, g / length_scale, g / length_scale, g / length_scale]),
 		idle_feasible, budget, "idle")
+	if not idle.ok and environment_error[0] == "" and candidate_air_error[0] == "":
+		idle = _capacity_retry(idle, rest_state, gear, surfaces, anchors, steer, enhanced, caps, idle_residual, idle_feasible,
+			PackedFloat64Array([length_scale, length_scale, length_scale, 1.0, 1.0, 1.0]),
+			PackedFloat64Array([g, g, g, g / length_scale, g / length_scale, g / length_scale]), budget, diagnostics)
 	diagnostics.stage2 = idle.diagnostics
 	diagnostics.total_residual_evaluations = int(budget.evaluations)
 	diagnostics.feasibility_checks = int(budget.feasibility_checks)
@@ -239,6 +245,71 @@ static func solve(model: Dictionary, surfaces: PackedFloat64Array, north: float,
 	return { ok = true, status = "converged", state = state, anchors = anchors, rest_state = rest_state,
 		iterations = rest.iterations + idle.iterations, residual = idle.residual, scaled_residual = idle.scaled_residual,
 		diagnostics = diagnostics, message = "" }
+
+
+## FWU runway idle stage. The 0.1° / 10 mm placement caps end up bounding the flex of the numerical anchor springs
+## (k = m·ω²·share): at a fixed fraction of the weight that flex is the same length at any model scale, while the lever
+## arms shrink with it. Only after the unchanged idle solve refuses, retry once with each cap raised to the outer bound
+## of the pose change that keeps every stuck spring inside its own force capacity (_capacity_bounds). Tolerances, force
+## limits and anchors are unchanged. Loosen-only; a start accepted today never reaches this, and a refused retry returns
+## the first refusal unchanged. (A residual-scaled tolerance would admit the 10 % Workshop Stik, whose start creeps.)
+static func _capacity_retry(first: Dictionary, rest_state: PackedFloat64Array, gear: Dictionary,
+		surfaces: PackedFloat64Array, anchors: PackedFloat64Array, steer: float, enhanced: bool, caps: Dictionary,
+		residual: Callable, feasible: Callable, variable_scales: PackedFloat64Array, residual_scales: PackedFloat64Array,
+		budget: Dictionary, diagnostics: Dictionary) -> Dictionary:
+	var bounds := _capacity_bounds(rest_state, gear, surfaces, anchors, steer, enhanced)
+	var record := {"first_reason": str(first.get("reason", "")), "first_iterations": int(first.get("iterations", 0)),
+		"bounds": bounds, "accepted": false}
+	diagnostics["capacity_fallback"] = record
+	if not bounds.get("ok", false):
+		return first
+	caps.horizontal = maxf(MAX_HORIZONTAL_START_SHIFT, float(bounds.position_m))
+	caps.heading = maxf(MAX_HEADING_START_SHIFT, float(bounds.heading_rad))
+	record["horizontal_cap_m"] = float(caps.horizontal)
+	record["heading_cap_rad"] = float(caps.heading)
+	var retry := _bounded_scaled_newton(residual, PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]), variable_scales,
+		residual_scales, feasible, budget, "idle_capacity")
+	record["reason"] = str(retry.reason)
+	record["iterations"] = int(retry.iterations)
+	if not retry.ok:
+		return first
+	record.accepted = true
+	return retry
+
+
+## Outer bound on the idle pose change while every stuck anchor spring stays inside its own force capacity.
+## flex_i = μN_i / k_i: the friction-circle limit at the engine-off pose over the anchor stiffness. A small planar
+## rigid motion moves contact i by u_i = d + θ ẑ × r_i (r_i its horizontal body position about the CG); |u_i| ≤ flex_i
+## for all i implies |θ| ≤ min over pairs (flex_i + flex_j) / |r_i − r_j| and |d| ≤ min_i (flex_i + θ_max |r_i|).
+static func _capacity_bounds(state: PackedFloat64Array, gear: Dictionary, surfaces: PackedFloat64Array,
+		anchors: PackedFloat64Array, steer: float, enhanced: bool) -> Dictionary:
+	var support: Dictionary = _contact_feasibility(state, gear, surfaces, anchors, true, steer, enhanced)
+	var contacts: Array = support.get("contacts", [])
+	var n: int = gear.contacts.size()
+	if not support.get("ok", false) or contacts.size() != n or n < 2:
+		return {ok = false, reason = "engine-off support has no complete stuck contact set"}
+	var flex := PackedFloat64Array()
+	for i in n:
+		var k: float = float(gear.contacts[i].get("anchor_stiffness", 0.0))
+		var capacity: float = float(contacts[i].get("lateral_friction_limit_n", 0.0))
+		if not is_finite(k) or k <= 0.0 or not is_finite(capacity) or capacity <= 0.0:
+			return {ok = false, reason = "contact %d has no positive anchor stiffness or friction capacity" % i}
+		flex.append(capacity / k)
+	var heading_bound := INF
+	for i in n:
+		var ri: PackedFloat64Array = gear.contacts[i].position
+		for j in range(i + 1, n):
+			var rj: PackedFloat64Array = gear.contacts[j].position
+			var separation := sqrt((ri[0] - rj[0]) * (ri[0] - rj[0]) + (ri[1] - rj[1]) * (ri[1] - rj[1]))
+			if separation > 0.0:
+				heading_bound = minf(heading_bound, (flex[i] + flex[j]) / separation)
+	if not is_finite(heading_bound):
+		return {ok = false, reason = "contacts have no horizontal separation"}
+	var position_bound := INF
+	for i in n:
+		var r: PackedFloat64Array = gear.contacts[i].position
+		position_bound = minf(position_bound, flex[i] + heading_bound * sqrt(r[0] * r[0] + r[1] * r[1]))
+	return {ok = true, heading_rad = heading_bound, position_m = position_bound, flex_m = flex}
 
 
 ## Sample density at the candidate state. An absent callback preserves the legacy scalar-density behavior.

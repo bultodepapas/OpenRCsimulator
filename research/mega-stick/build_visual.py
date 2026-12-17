@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""MGS-03: geometry, bindings and generated script for the Mega Stick runtime GLB.
+"""MGS-03 / MGS-16: geometry, bindings and generated scripts for the Mega Stick runtime GLBs.
 
-Reads the committed runtime GLB written by derive_low.py and its derivation report, measures
-every articulated node's rest transform and the surfaces' chords from the GLB itself, and writes:
+Reads each committed runtime GLB written by derive_low.py and its derivation report, measures
+every articulated node's rest transform and the surfaces' chords from the GLB itself, and writes,
+for the high wing and for every derived shape variant (VARIANTS below):
 
-  assets/aircraft/mega-stick/geometry.json
-  assets/aircraft/mega-stick/model-bindings.json
-  app/aircraft/mega_stick_geometry.gd
+  assets/aircraft/mega-stick/geometry.json            (variants: .../variants/<id>/geometry.json)
+  app/aircraft/mega_stick_geometry.gd                 (variants: mega_stick_<variant>_geometry.gd)
+  assets/aircraft/mega-stick/model-bindings.json      (one family per airframe)
 
     python3 research/mega-stick/build_visual.py [--check]
 
@@ -24,14 +25,29 @@ import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GLB = ROOT / "app/assets/aircraft/mega-stick/mega-stick.glb"
-REPORT = ROOT / "assets/aircraft/mega-stick/derive-low-report.json"
-GEOMETRY = ROOT / "assets/aircraft/mega-stick/geometry.json"
 BINDINGS = ROOT / "assets/aircraft/mega-stick/model-bindings.json"
-SCRIPT = ROOT / "app/aircraft/mega_stick_geometry.gd"
 GENERATOR = "research/mega-stick/build_visual.py"
-FAMILY = "mega-stick"
-RES_PATH = "res://assets/aircraft/mega-stick/mega-stick.glb"
+# Airframes in catalog order: (family / catalog ID, variant key, title). The high wing keeps its original paths.
+VARIANTS = (
+    ("mega-stick", "high_wing", "high-wing"),
+    ("mega-stick-low-wing", "low_wing", "low-wing"),
+    ("mega-stick-forward-sweep", "forward_sweep", "5° forward-swept low-wing"),
+    ("mega-stick-aft-sweep", "aft_sweep", "7.5° aft-swept low-wing"),
+    ("mega-stick-glider", "glider", "extended high-wing"),
+    ("mega-stick-biplane", "biplane", "biplane"),
+)
+
+
+def paths(family: str, variant: str) -> dict:
+    """Where one airframe's inputs and outputs live."""
+    base = family == "mega-stick"
+    folder = ROOT / "assets/aircraft/mega-stick" / ("" if base else "variants/" + family)
+    stem = "mega_stick" if base else "mega_stick_" + variant
+    return {"glb": ROOT / "app/assets/aircraft/mega-stick" / (family + ".glb"),
+            "res": "res://assets/aircraft/mega-stick/%s.glb" % family,
+            "report": folder / "derive-low-report.json", "geometry": folder / "geometry.json",
+            "script": ROOT / "app/aircraft" / (stem + "_geometry.gd"),
+            "script_res": "res://aircraft/%s_geometry.gd" % stem, "alias": stem}
 # HAN2365 manual p.27, high rate, millimetres at the trailing edge (docs/research/mega-stick/2026-12-17-evidence.md).
 HIGH_RATE_MM = {"aileron": (68.0, 55.0), "elevator": (55.0, 55.0), "rudder": (70.0, 70.0), "flap": (55.0, 0.0)}
 HINGES = {  # node: (role, kind, mesh group)
@@ -41,6 +57,11 @@ HINGES = {  # node: (role, kind, mesh group)
     "rudder_hinge": ("rudder", "rudder", "mesh_rudder"),
     "flap_left_hinge": ("flap_left", "flap", "mesh_flap_left"),
     "flap_right_hinge": ("flap_right", "flap", "mesh_flap_right"),
+    # The biplane's upper wing (derive_low.py upper_prefix): same channels as the lower surfaces.
+    "aileron_upper_left_hinge": ("aileron_left", "aileron", "mesh_aileron_upper_left"),
+    "aileron_upper_right_hinge": ("aileron_right", "aileron", "mesh_aileron_upper_right"),
+    "flap_upper_left_hinge": ("flap_left", "flap", "mesh_flap_upper_left"),
+    "flap_upper_right_hinge": ("flap_right", "flap", "mesh_flap_upper_right"),
 }
 GEAR = (("left", "wheel_left_axle"), ("right", "wheel_right_axle"), ("tail", "tailwheel_axle"))
 SECTIONS = {"core", "wing_left", "wing_right", "wing_center", "horizontal_tail", "vertical_tail", "engine",
@@ -78,12 +99,14 @@ def clean(v):
     return [0.0 if abs(c) < 5e-13 else round(c, 12) for c in v]
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true")
-    args = parser.parse_args()
+def build(family: str, variant: str, title: str):
+    """One airframe: returns ([(path, bytes)], family binding)."""
+    where = paths(family, variant)
+    GLB, REPORT, GEOMETRY, SCRIPT = where["glb"], where["report"], where["geometry"], where["script"]
     glb = GLB.read_bytes()
     report = json.loads(REPORT.read_text(encoding="utf-8"))
+    if report.get("variant", "high_wing") != variant:
+        raise SystemExit(f"{REPORT}: report is for {report.get('variant')}, not {variant}")
     if report["glb_sha256"] != sha(glb):
         raise SystemExit("runtime GLB does not match its derivation report")
     doc = read_glb(glb)
@@ -185,9 +208,9 @@ def main() -> None:
     data = {
         "schema": "openrc-mega-stick-geometry v1",
         "revision": "low-v1-" + sha(glb)[:12],
-        "catalog_id": FAMILY,
-        "source_alias": "mega_stick",
-        "status": "Experimental Low tier derived from the owner's Ultra Stick high-wing master",
+        "catalog_id": family,
+        "source_alias": where["alias"],
+        "status": f"Experimental Low tier derived from the owner's Ultra Stick {title} master",
         "generator": GENERATOR,
         "inputs": {"master_sha256": report["master_sha256"], "deriver": report["generator"],
                    "glb": str(GLB.relative_to(ROOT)), "glb_sha256": sha(glb),
@@ -213,27 +236,28 @@ def main() -> None:
             "Source parts named Izq/Babor sit on the pilot's right; sides here follow geometry.",
             "Control ranges convert manual throws with measured chords; no clearance sweep yet.",
             "MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched 70 mm in the derived mesh.",
-        ],
+        ] + ([f"MGS-16: the wing-mounted main legs moved {report['gear_shift_forward_m'] * 1000:.0f} mm forward so the "
+              "wheels stand ahead of the CG (drawn behind it)."] if report.get("gear_shift_forward_m") else []),
     }
+    if report.get("gear_shift_forward_m"):
+        data["dimensions"]["gear_shift_forward_m"] = round(report["gear_shift_forward_m"], 5)
     json_bytes = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
     script = ("# Generated by " + GENERATOR + "; do not edit.\nextends RefCounted\n\nconst DATA := "
               + json.dumps(data, ensure_ascii=False, indent="\t") + "\n").encode()
     controls = {}
     for name, (role, _, _) in HINGES.items():
-        if name in articulations and role in ("aileron_left", "aileron_right", "elevator", "rudder"):
-            controls[role] = {"visual_only": False, "hinges": [{"key": role, "node": name, "source": "geometry_articulation",
-                                                                "geometry_ref": "articulations." + name}]}
-    for role in ("flap_left", "flap_right"):
-        name = role + "_hinge"
-        if name in articulations:
-            controls[role] = {"visual_only": True, "hinges": [{"key": role, "node": name, "source": "geometry_articulation",
-                                                               "geometry_ref": "articulations." + name}]}
-    bindings = {"schema": "openrc-aircraft-model-bindings", "version": 2, "families": [{
-        "family_id": FAMILY, "builder": {"script": "res://aircraft/imported_model.gd", "adapter": "imported_glb"},
-        "geometry": {"script": "res://aircraft/mega_stick_geometry.gd", "source": str(GEOMETRY.relative_to(ROOT)),
+        if name not in articulations:
+            continue
+        hinge = {"key": role if "_upper_" not in name else name[:-len("_hinge")], "node": name,
+                 "source": "geometry_articulation", "geometry_ref": "articulations." + name}
+        entry = controls.setdefault(role, {"visual_only": role.startswith("flap"), "hinges": []})
+        entry["hinges"].append(hinge)
+    binding = {
+        "family_id": family, "builder": {"script": "res://aircraft/imported_model.gd", "adapter": "imported_glb"},
+        "geometry": {"script": where["script_res"], "source": str(GEOMETRY.relative_to(ROOT)),
                      "revision_path": "revision", "identity_path": "catalog_id",
                      "datum": {"model_z_le": {"value": 0}, "model_y_thrust": {"value": hub_y}}},
-        "asset": {"kind": "imported_glb", "path": RES_PATH, "identity_path": "source_alias"},
+        "asset": {"kind": "imported_glb", "path": where["res"], "identity_path": "source_alias"},
         "bindings": {"controls": controls,
                      "rotor": {"present": True, "node": "propeller", "spin_node": "propeller_spin",
                                "diameter": {"path": "thrust.propeller_diameter.value"}, "source": "geometry_articulation",
@@ -245,16 +269,32 @@ def main() -> None:
                          "rotor": {"frame_node": "thrust_frame", "geometry_ref": "thrust", "axis": "+X"},
                          "gear": [{"role": role, "node": node, "wrapper": "gear_" + role + "_wheel",
                                    "geometry_ref": "articulations." + node} for role, node in GEAR],
-                         "material_grow": []}}]}
+                         "material_grow": []}}
+    return [(GEOMETRY, json_bytes), (SCRIPT, script)], binding, data["revision"]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    outputs, families, revisions = [], [], []
+    for family, variant, title in VARIANTS:
+        if family != "mega-stick" and not paths(family, variant)["report"].is_file():
+            continue  # a variant joins once its Low tier is derived and committed
+        files, binding, revision = build(family, variant, title)
+        outputs += files
+        families.append(binding)
+        revisions.append(revision)
+    bindings = {"schema": "openrc-aircraft-model-bindings", "version": 2, "families": families}
     bindings_bytes = (json.dumps(bindings, ensure_ascii=False, indent=2) + "\n").encode()
-    for path, content in ((GEOMETRY, json_bytes), (SCRIPT, script), (BINDINGS, bindings_bytes)):
+    for path, content in outputs + [(BINDINGS, bindings_bytes)]:
         if args.check:
             if not path.is_file() or path.read_bytes() != content:
                 raise SystemExit("stale output: " + str(path.relative_to(ROOT)))
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content)
-    print("build_visual", "checked" if args.check else "wrote", data["revision"])
+    print("build_visual", "checked" if args.check else "wrote", ", ".join(revisions))
 
 
 if __name__ == "__main__":

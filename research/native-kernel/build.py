@@ -884,7 +884,9 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
         coverage = data["coverage"]
         if key == "propeller":
             ids = ELECTRIC_IDS | (LIQUID_IDS - {"sebart-avanti-s-a200-p100rx"}) | {
-                "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"}
+                "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter",
+                # Mega Stick: sampled through the flyable catalog since MGS (1ad7c3089); its REFERENCE_SOURCES pin and fleet rows belong to the Mega Stick track
+                "mega-stick"}
             _require(set(coverage) == {"propeller_" + name for name in ids}, "incomplete propeller catalog")
             accepted = sum(row["states"] for row in coverage.values())
             _require(all(_positive(row["states"], MIN_COMPONENT_STATES) for row in coverage.values()),

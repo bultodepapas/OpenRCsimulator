@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from roll_damping import refer_to_wing, roll_damping_factor, strip_roll_damping_ratio, surface_roll_damping  # noqa: E402
 HERE = Path(__file__).resolve().parent
 for extra in ("research/aircraft-standardization", "research/fuel-systems", "research/p51/p51-06"):
     if str(ROOT / extra) not in sys.path:
@@ -240,6 +241,24 @@ side_area = sum((s1["x"] - s0["x"]) * 0.5 * ((s0["top"] - s0["bottom"]) + (s1["t
 note("fuselage", "side area (m2)", side_area, "integrated stations")
 
 
+def shoelace(points):
+    a = cu = cv = 0.0
+    for (u0, v0), (u1, v1) in zip(points, points[1:] + points[:1]):
+        cross = u0 * v1 - u1 * v0
+        a += cross
+        cu += (u0 + u1) * cross
+        cv += (v0 + v1) * cross
+    a *= 0.5
+    return abs(a), cu / (6 * a), cv / (6 * a)
+
+
+# FWU-25: the crossflow force acts at the centroid of the same side profile (uniform eta c_d along the body): the
+# closed polygon out along the station top line and back along the bottom line, whose area is the strip integral above.
+_side_a, side_cx, side_cz = shoelace([(s_["x"], s_["top"]) for s_ in FS] + [(s_["x"], s_["bottom"]) for s_ in reversed(FS)])
+assert abs(_side_a - side_area) < 1e-12
+note("fuselage", "side-area centroid (x_aft, z_up m)", [side_cx, side_cz], "polygon through the station top and bottom lines; same area as the strip integral")
+
+
 def fus_top(x):
     for s0, s1 in zip(FS, FS[1:]):
         if s0["x"] <= x <= s1["x"]:
@@ -353,24 +372,30 @@ SURFACE_CHORD = {"aileron": chord_ail, "elevator": chord_elev, "rudder": chord_r
 per_setup = {s_["name"]: {axis: {rate: throw_deg(mm, s_["span_m"], SURFACE_CHORD[axis]) for rate, mm in rates.items()}
                           for axis, rates in s_["throws_mm"].items()} for s_ in SETUPS}
 KT = KS["throws_mm"]
-kit_mm = {"aileron": 0.5 * (KT["aileron"]["up"] + KT["aileron"]["down"]), "elevator": KT["elevator"]["up"], "rudder": KT["rudder"]["each_side"]}
+kit_mm = {"aileron": KT["aileron"]["up"], "elevator": KT["elevator"]["up"], "rudder": KT["rudder"]["each_side"]}
 # The CARF manual gives one recommended set: the throws a pilot flies by the manual, i.e. the normal rate. The maximum
 # (high-rate) throw adds the other Corsair manuals' median high/low ratio; the elevator's stays inside CARF's
 # 35 mm take-off allowance.
 normal_deg = {k: throw_deg(mm, KS["span_m"], SURFACE_CHORD[k]) for k, mm in kit_mm.items()}
 low_fraction = {k: median([per_setup[n][k]["low"] / per_setup[n][k]["high"] for n in per_setup]) for k in normal_deg}
 throws = {k: normal_deg[k] / low_fraction[k] for k in normal_deg}
+# FWU-32: the CARF differential (less down than up) on the same chord and the same normal/high ratio, so the normal rate
+# moves each aileron exactly the manual's millimetres.
+normal_aileron_down = throw_deg(KT["aileron"]["down"], KS["span_m"], chord_ail)
+aileron_down = normal_aileron_down / low_fraction["aileron"]
 assert throws["elevator"] <= throw_deg(KT["elevator"]["up_take_off"], KS["span_m"], chord_elev)
 EXPO = next(s_["expo"] for s_ in SETUPS if "expo" in s_)
-THROW_SRC = (f"high rate = the CARF manual's recommended normal-rate throw / the median low/high ratio of three Corsair manuals. CARF manual ({KS['url']}): aileron {KT['aileron']['up']:.0f} mm up / {KT['aileron']['down']:.0f} mm down (mean), elevator {KT['elevator']['up']:.0f} mm, "
+THROW_SRC = (f"high rate = the CARF manual's recommended normal-rate throw / the median low/high ratio of three Corsair manuals. CARF manual ({KS['url']}): aileron {KT['aileron']['up']:.0f} mm up / {KT['aileron']['down']:.0f} mm down (differential), elevator {KT['elevator']['up']:.0f} mm, "
              f"rudder {KT['rudder']['each_side']:.0f} mm, converted on this airframe's widest surface chords (aileron {chord_ail:.3f}, elevator {chord_elev:.3f}, rudder {chord_rud:.3f} m; NACA area fractions)")
 for k in throws:
     note("controls", f"{k} high (deg), normal (deg), normal fraction", [throws[k], normal_deg[k], low_fraction[k]], "normal = the CARF manual's recommended throw; high = normal / the median low/high of three Corsair manuals (" + ", ".join(f"{per_setup[n][k]['low'] / per_setup[n][k]['high']:.2f}" for n in per_setup) + "); their high rates on this airframe: " + ", ".join(f"{per_setup[n][k]['high']:.1f}" for n in per_setup))
+note("controls", "aileron down high (deg), normal (deg)", [aileron_down, normal_aileron_down], f"FWU-32: CARF {KT['aileron']['down']:.0f} mm down against {KT['aileron']['up']:.0f} mm up, the same normal fraction as the up throw")
 note("controls", "elevator take-off up throw (deg)", throw_deg(KT["elevator"]["up_take_off"], KS["span_m"], chord_elev), f"CARF: up to {KT['elevator']['up_take_off']:.0f} mm for take-off only; the elevator high rate stays below it")
 flap_settings = {k: KS["flaps_deg"][k] for k in ("take_off", "landing")}
 note("controls", "flap take-off / landing (deg)", [flap_settings["take_off"], flap_settings["landing"]], f"CARF manual: no flap for take-off, at most 30 deg on approach (useful {KS['flaps_deg']['useful_max']:.0f}, mechanical {KS['flaps_deg']['max']:.0f}); the three smaller manuals' landing settings on this flap chord ({chord_flap:.3f} m): " + ", ".join(f"{per_setup[n]['flaps']['landing']:.1f}" for n in per_setup))
 k_flap = note("controls", "flap effectiveness correction", 0.8, "estimated (DATCOM range 0.6-0.9), as the P-51")
 tau_e = flap_tau(cf_e) * k_flap
+ELEVATOR_CAMBER_FRACTION = note("tail", "elevator camber fraction", 0.6, "FWU-33: split-camber elevator (BG-05d); chosen by the tail normal-force scan in docs/research/fixed-wing-unification/FWU-f4u-landing.md (0.5 leaves -0.02/rad at 20 deg incidence)")
 ce_h = note("controls", "elevator effectiveness (local)", tau_e / (1 - deps), f"tau {tau_e:.3f} / (1 - deps/dalpha)")
 CLde = note("aero", "CLde (1/rad)", slope_h * ce_h * Sh / S, "")
 Cmde = note("aero", "CMde (1/rad)", -CLde * l_h / c_ref, "")
@@ -556,10 +581,12 @@ ce_v = note("lateral", "rudder effectiveness (local)", tau_r / sidewash, f"tau {
 CYb_v = -slope_v * Sv / S
 CYb_B = note("lateral", "CYb body (1/rad)", -2 * 1.3 * 0.8 * fus_w * fus_d / S, "-2 K_i S0/S, K_i 1.3 low wing (DATCOM), S0 0.8 w d")
 crossflow = note("lateral", "body crossflow drag area (m2)", 0.65 * 1.4 * side_area, "Allen-Perkins eta 0.65 x c_d 1.4 x side area, as the Extra (EX-14d)")
+note("lateral", "crossflow centroid from the flight CG: aft, up (m)", [side_cx - cg[0], side_cz - cg[2]], "FWU-25: aero.surfaces.body_crossflow_position; the attached body side-force slope stays at the ARP")
 arm_v_arp = xv_ac - x_arp
 CYdr = slope_v * Sv / S * ce_v
 Cnb_fin = slope_v * Sv / S * arm_v_arp / b
 Cnb_body = note("lateral", "Cnb body (1/rad)", -0.001 * 1.4 * 57.3 * (side_area / S) * (fus_len / b), "DATCOM -K_N K_Rl (S_side/S)(L/b), K_N 0.001/deg, K_Rl 1.4: estimated and NOT calibrated (the P-51's flight calibration needed more than DATCOM; the radial cowl suggests the same)")
+note("lateral", "Cnb of the body side force at the ARP about the CG (1/rad)", CYb_B * (cg[0] - x_arp) / b, "the runtime carries body_cy_beta from the ARP to the CG; DATCOM's K_N already is the whole body's yaw, so this arm overlaps it (kept; FWU-41)")
 Cndr = -CYdr * arm_v_arp / b
 Cldr = CYdr * (fin_cz - arp_z) / b
 Clb_dihedral = note("lateral", "Clb gull dihedral (1/rad)", -2 * CLa_w / (S * b) * integral(lambda y: chord(y) * math.sin(dihedral(y)) * y), "strip integral over the measured local dihedral (anhedral inboard, dihedral outboard)")
@@ -570,15 +597,24 @@ Clb_fin = CYb_v * (fin_cz - arp_z) / b
 # Rotational inflow uses the half-tank reference-inventory CG. Form complete
 # moments there, then transfer their associated rate forces once to the ARP at
 # alpha=beta=0; the runtime separately transfers from ARP to the live CG.
-Clp_cg = (-4 * CLa_w / (S * b * b) * integral(lambda y: chord(y) * y * y)
-       - eta_h * (CLa_h / 12) * (Sh / S) * (bh / b) ** 2 + 2 * CYb_v * (z_v / b) ** 2)
+# FWU-38 step 1: the wing's strip integral is multiplied by f3D, the kappa-Weissinger lattice ratio over the strip ratio on
+# the same measured stations and chords, with this generator's own kappa. The lattice is planar and unswept: the gull
+# dihedral (-> Clb, not Clp) and the measured sweep are not modelled. The stabiliser is the same lattice on its measured
+# section chords at the free slope CLa_h, referred with eta_h (S_h/S)(b_h/b)^2; before, it had no taper factor. The wing's
+# strip drag term needs CD0 and is added where the drag is built up below.
+_wing_planform = list(zip(ys, cs))
+Clp_strip = -4 * CLa_w / (S * b * b) * integral(lambda y: chord(y) * y * y)
+f3D = roll_damping_factor(b, None, None, kappa=kappa, chords=_wing_planform)
+Clp_wing = note("lateral", "Clp wing (1/rad)", f3D * Clp_strip, f"FWU-38 step 1: measured-chord strip integral {Clp_strip:.4f} x f3D {f3D:.4f} (kappa-Weissinger ratio over the strip ratio, kappa {kappa:.4f}); gull dihedral and sweep not modelled")
+Clp_stab = note("lateral", "Clp stabilizer (1/rad)", refer_to_wing(surface_roll_damping(CLa_h, bh, None, None, kappa=0.9, chords=[(r["station"], r["chord"]) for r in SS]),
+                surface_area=Sh, surface_span=bh, wing_area=S, wing_span=b, dynamic_pressure_ratio=eta_h), "FWU-38 step 1: lattice on the measured stabilizer chords, kappa 0.9, free slope CLa_h, eta_h (S_h/S)(b_h/b)2")
+Clp_cg = Clp_wing + Clp_stab + 2 * CYb_v * (z_v / b) ** 2  # without the wing drag term
 Clr_cg = CL_ref / 4 - 2 * l_v * z_v / b ** 2 * CYb_v
 Cnp_cg = -CL_ref / 8 - 2 * l_v * z_v / b ** 2 * CYb_v
 Cnr_cg = -0.25 * 0.03 + 2 * (l_v / b) ** 2 * CYb_v - 0.02
 CYp = 2 * CYb_v * z_v / b
 CYr = -2 * CYb_v * l_v / b
 dx_arp_cg, dz_arp_cg = cg[0] - x_arp, cg[2] - arp_z  # body FRD ARP minus reference CG
-Clp = Clp_cg + dz_arp_cg * CYp / b
 Clr = Clr_cg + dz_arp_cg * CYr / b
 Cnp = Cnp_cg - dx_arp_cg * CYp / b
 Cnr = Cnr_cg - dx_arp_cg * CYr / b
@@ -594,7 +630,6 @@ x_cp_ail = integral(lambda y: (at(y, les) + cp_frac * chord(y)) * chord(y), y1a,
 Cmda = -CLda_each * (x_cp_ail - x_arp) / c_ref
 # D11-R1: match the authored roll derivative through the current induced-flow map.
 wing_ail_eff = derive_effectiveness(S, b, CLa, slope_h * Sh / S, Clda, (cr, ct))
-pb2v = note("lateral", "steady pb/2V at full aileron (rad)", abs(2 * Clda * math.radians(throws["aileron"]) / Clp), f"check: NACA RM A7C05 full-size 0.064 at the full-size throw (not recovered); this is the RC high-rate throw of {throws['aileron']:.1f} deg")
 
 # --- Drag build-up --------------------------------------------------------------------------------------------------
 V = V_start
@@ -611,6 +646,12 @@ GEAR_CDA = note("drag", "gear drag area (m2)", 1.1 * parts["gear down: wheels, s
 CD0 = note("drag", "CD0", (sum(parts.values()) - parts["gear down: wheels, struts, doors"]) * 1.1 / S, "gear UP; skin friction (30 % laminar on surfaces) x Raymer form factors, radial-cowl fuselage x1.15, cooling flow, x1.1 excrescences: " + ", ".join(f"{k} {v:.4f} m2" for k, v in parts.items()))
 e_osw = note("drag", "Oswald e", 0.75, f"estimated as the P-51; the inviscid VLM of the gull planform gives {GE['free_air']['e_trefftz']:.3f}")
 k_ind = 1 / (math.pi * e_osw * AR)
+CL_minD = round(CL0_w * 0.5, 6)
+# FWU-38 step 1: wing strip drag term -CD_ref x (measured-chord strip ratio), CD_ref the polar at the reference CL.
+CD_ref = note("drag", "CD_ref at CL_ref", CD0 + k_ind * (CL_ref - CL_minD) ** 2, "CD0 + k (CL_ref - CL_minD)2 at the start-speed level-flight CL")
+Clp_drag = note("lateral", "Clp wing strip drag (1/rad)", CD_ref * strip_roll_damping_ratio(chords=_wing_planform), "FWU-38 step 1: -CD_ref (1 + 3 lambda)/(12 (1 + lambda)) for the measured chord")
+Clp = Clp_cg + Clp_drag + dz_arp_cg * CYp / b
+pb2v = note("lateral", "steady pb/2V at full aileron (rad)", abs(Clda * math.radians(throws["aileron"] + aileron_down) / Clp), f"check: NACA RM A7C05 full-size 0.064 at the full-size throw (not recovered); this is the RC high-rate throw of {throws['aileron']:.1f} deg up / {aileron_down:.1f} deg down")
 
 # --- Propeller: BEM calibrated on the Mejzlik 32x18 2-blade and the P-51's 26x12 pair (fit_propeller.py) ----------
 calib = load_json(CALIB)
@@ -830,7 +871,7 @@ coefficients = {
     "CLde": coeff(CLde, "1/rad", "tail slope x elevator effectiveness"),
     "CLda_each": coeff(CLda_each, "1/rad", "strip theory over the measured aileron span"),
     "CD0": coeff(CD0, "1", f"component drag build-up at {V_start} m/s, gear up"),
-    "CL_minD": q(round(CL0_w * 0.5, 6), "1", "estimated", "minimum drag near half the zero-alpha wing lift"),
+    "CL_minD": q(CL_minD, "1", "estimated", "minimum drag near half the zero-alpha wing lift"),
     "k_induced": coeff(k_ind, "1", "1/(pi e AR), e 0.75 estimated"),
     "CDda_each": q(stik["aero"]["coefficients"]["CDda_each"]["value"], "1/rad", "borrowed", "OpenFlightSim UltraStick25e (via the Stik data file)"),
     "CDdr": q(stik["aero"]["coefficients"]["CDdr"]["value"], "1/rad", "borrowed", "OpenFlightSim UltraStick25e (via the Stik data file)"),
@@ -840,7 +881,7 @@ coefficients = {
     "CYr": coeff(CYr, "1/rad", "fin behind the CG"),
     "CYdr": coeff(CYdr, "1/rad", "fin slope x Sv/S x rudder effectiveness"),
     "Clb": coeff(Clb_fin + wing_body_cl, "1/rad", "fin + wing-body (gull strip dihedral, low-wing interference, CL term; rule: fin + wing_body_cl_beta)"),
-    "Clp": coeff(Clp, "1/rad", "strip theory on measured chord + stab + fin at reference CG, transferred with CYp to ARP"),
+    "Clp": coeff(Clp, "1/rad", "FWU-38 step 1: kappa-Weissinger ratio on the measured wing chord (research/aero/roll_damping.py, f3D x the strip integral) + stabilizer lattice + wing strip drag at CL_ref + fin at reference CG, transferred with CYp to ARP"),
     "Clr": coeff(Clr, "1/rad", "CL_ref/4 + fin at reference CG, transferred with CYr to ARP"),
     "Clda_right": coeff(Clda, "1/rad", "strip theory"),
     "Clda_left": coeff(-Clda, "1/rad", "strip theory"),
@@ -905,7 +946,12 @@ data = {
     },
     "controls": {
         "surface_ids": {"aileron_left": "surface_aileron_left", "aileron_right": "surface_aileron_right", "elevator": "surface_elevator", "rudder": "surface_rudder"},
-        "max_throw": {k: q(float(v), "deg", "derived", THROW_SRC) for k, v in throws.items()},
+        "max_throw": {
+            "aileron": q(float(throws["aileron"]), "deg", "derived", "up-going aileron; " + THROW_SRC),
+            "aileron_down": q(float(aileron_down), "deg", "derived", f"FWU-32 down-going aileron: CARF {KT['aileron']['down']:.0f} mm down on the {chord_ail:.3f} m aileron chord / the same median low/high ratio as the up throw"),
+            "elevator": q(float(throws["elevator"]), "deg", "derived", THROW_SRC),
+            "rudder": q(float(throws["rudder"]), "deg", "derived", THROW_SRC),
+        },
         "rates": {"normal": {
             **{k: q(low_fraction[k], "1", "estimated", "normal rate = the CARF manual's recommended throw, as a fraction of the high rate (the median low/high of three Corsair manuals: " + "; ".join(SETUPS[i]["name"] for i in range(len(SETUPS))) + ")") for k in throws},
             **{k + "_expo": q(EXPO[k], "1", "estimated", "Phoenix Model F4U 1.8 m manual expo (the only manual that lists one)") for k in throws},
@@ -924,7 +970,7 @@ data = {
         "conventions": stik["aero"]["conventions"],
         "coefficients": coefficients,
         "surfaces": {
-            "wing_aileron_effectiveness": q(wing_ail_eff, "1", "derived", D("D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration")),
+            "wing_aileron_effectiveness": q(wing_ail_eff, "1", "derived", D("D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and FWU-38 step 2 antisymmetric induced-flow map (48-strip rolling response); model consistency, not flight calibration")),
             "wing_station_incidence": q([float(x) for x in strip_inc], "rad", "derived", D("per-strip offsets root -> tip, zero mean: measured twist + Schrenk/Re stall order")),
             "wing_section_cm_ac": q(cm_ac, "1", "derived", D("XFOIL 230-series section moment, chord-weighted")),
             "attached_limit": same("attached_limit"), "tail_local_limit": same("tail_local_limit"), "tail_stall_end": same("tail_stall_end"),
@@ -936,6 +982,7 @@ data = {
                 "control_effectiveness": q(ce_h, "1", "derived", D("thin-airfoil tau x 0.8 / (1 - deps/dalpha)")),
                 "incidence": q(inc_eff, "rad", "derived", D("(1.25 deg stabilizer - eps0)/(1 - deps/dalpha)")),
                 "downwash_gradient": q(deps, "1", "derived", D("F4U-07 VLM tail downwash")),
+                "elevator_camber_fraction": q(ELEVATOR_CAMBER_FRACTION, "1", "estimated", "FWU-33 (BG-05d law): the first tenth whose isolated-tail normal-force derivative to elevator stays positive from 0 to 33 deg incidence at neutral and across this throw, on this tail's tau, slope and provisional stall limits (docs/research/fixed-wing-unification/FWU-f4u-landing.md); removes the installed up-elevator reversal at 16-30 deg alpha. No measured Corsair tail polar"),
             },
             "vertical": {
                 "area": q(Sv, "m2", "derived", D(f"NACA area x ({SCALE_TXT})2")),
@@ -948,6 +995,7 @@ data = {
             "wing_body_cl_beta": q(wing_body_cl, "1/rad", "derived", D("gull strip dihedral + low-wing interference + wing CL term (D10-R5)")),
             "body_cy_beta": q(CYb_B, "1/rad", "derived", D("DATCOM body side force (D10-R3)")),
             "body_crossflow_area": q(crossflow, "m2", "derived", D("Allen-Perkins eta 0.65 x c_d 1.4 x side area (D10-R3)")),
+            "body_crossflow_position": q([side_cx, 0.0, side_cz], "m", "derived", D(f"FWU-25: centroid of the side profile behind body_crossflow_area ({side_area:.6f} m2 over the fuselage stations from the cowl front to the tail cone), where a crossflow load uniform in eta c_d along the body acts; {1000 * (side_cx - cg[0]):.0f} mm aft of and {1000 * (side_cz - cg[2]):+.0f} mm above the flight CG; canopy, gear and fin left out as in the area; not flight identified")),
         },
         "ground_effect": {
             "induced_coefficient": q(GE["fit_induced"]["coefficient"], "1", "derived", f"{GE['generator']}: faded runtime law fitted to the gull-planform VLM induced-drag ratio, rms {GE['fit_induced']['rms']:.4f}"),
@@ -1045,7 +1093,7 @@ report = f"""# F4U-07: F4U Corsair {SCALE_TXT} physics derivation
 Generated by `{SCRIPT}` from `{GEOMETRY.relative_to(ROOT).as_posix()}`, `source.json` and `vlm_ground_effect.json`; do not edit (regenerate). Output: `{OUT.relative_to(ROOT).as_posix() if OUT.is_relative_to(ROOT) else OUT.name}`, the catalog aircraft's data (F4U-09). PROVISIONAL: geometry from the R59 visual master at {SCALE_TXT}; D1/D4/D5 as in source.json ({KIT['name']}, {E['name'].split(' (')[0]}, {PR['name']}). Software derivation, not physical validation.
 
 Flight mass {mass:.3f} kg, CG {100 * cg_mac:.1f} % MAC, stick-fixed power-off neutral point {np_mac:.1f} % MAC (static margin {sm:.1f} % MAC), CL_max {CL_max:.3f}, 1-g stall {Vs:.1f} m/s, start {V_start} m/s.
-Throws (CARF manual as the normal rate on this airframe's surface chords): aileron {normal_deg['aileron']:.1f}°, elevator {normal_deg['elevator']:.1f}°, rudder {normal_deg['rudder']:.1f}° normal; {throws['aileron']:.1f}°, {throws['elevator']:.1f}°, {throws['rudder']:.1f}° high rate; slotted flaps {flap_settings['take_off']:.1f}° / {flap_settings['landing']:.1f}°.
+Throws (CARF manual as the normal rate on this airframe's surface chords): aileron {normal_deg['aileron']:.1f}° up / {normal_aileron_down:.1f}° down, elevator {normal_deg['elevator']:.1f}°, rudder {normal_deg['rudder']:.1f}° normal; {throws['aileron']:.1f}° / {aileron_down:.1f}°, {throws['elevator']:.1f}°, {throws['rudder']:.1f}° high rate; slotted flaps {flap_settings['take_off']:.1f}° / {flap_settings['landing']:.1f}°.
 Engine and propeller: peak torque {Q0:.2f} N·m from the Moki manual's static points, installed peak {P_peak:.0f} W ({100 * P_peak / P_rated:.0f} % of the 15 hp rating) at the {LIMIT:.0f} rpm ignition limit; static {rpm_static:.0f} rpm on the 30x18 three-blade (manual {CHK['static_rpm']:.0f}), static thrust {thrust_static:.0f} N ({thrust_static / G0:.1f} kgf), thrust/weight {thrust_static / (mass * G0):.2f}.
 
 ## Checks against independent data (not calibrations)
@@ -1056,7 +1104,7 @@ Engine and propeller: peak torque {Q0:.2f} N·m from the Moki manual's static po
 | CG | {100 * cg_mac:.1f} % MAC | NACA: 26.5-32.5 % MAC tested; CARF {spar_cg[1]:.1f} % MAC if its spar sits at 30 % chord ({spar_cg[0]:.1f}-{spar_cg[2]:.1f} for 25-33 %) | Mean of three Corsair manuals |
 | Static rpm, 30x18 three-blade | {rpm_static:.0f} | Moki manual: {CHK['static_rpm']:.0f} | Half of the torque anchor comes from this point |
 | Static thrust, Moki S300 on a SEP 34x18 at {TC['static_rpm']:.0f} rpm | {tc_kgf:.1f} kgf (Mejzlik 32x18 Ct) | {TC['thrust_kgf']} kgf, forum measurement | Supports the two-blade table as a stand-in for wooden propellers |
-| Roll response | pb/2V {pb2v:.3f} at {throws['aileron']:.1f}° | NACA: 0.064 clean, 0.06-0.076 flaps and gear down | Full-size aileron throw not recovered |
+| Roll response | pb/2V {pb2v:.3f} at {throws['aileron']:.1f}° up / {aileron_down:.1f}° down | NACA: 0.064 clean, 0.06-0.076 flaps and gear down | Full-size aileron throw not recovered |
 | Slotted-flap method | {tr664:.2f} | NACA TR 664: about 1.1 | Roskam chain on TR 664's own flap |
 | Section clmax at Re 1 million | {section('clmax', 0.12, 1e6) + FINISH:.2f} (23012, before finish) | NACA TR 586: {clmax_23012(1e6):.2f} | The anchor itself; XFOIL gives {xfoil('clmax', 0.12, 1e6):.2f} |
 | Wing area | {S_r59:.4f} m² measured | {S:.4f} m² published | CARF quotes {KIT['wing_area_m2']} m² |
@@ -1083,6 +1131,7 @@ Engine and propeller: peak torque {Q0:.2f} N·m from the Moki manual's static po
 - The CARF manual's handling notes (full power on take-off lifts the tail beyond the low-rate elevator; land tail-up; never noticeably exceed 200 km/h) are targets for F4U-08/12, not checked here.
 - The fin carries no offset; RC right thrust stands in for the full-size 2° left fin offset. The full-size airplane's left roll-off in the power-on stall is not modelled as an asymmetry.
 - CL-dependent cross terms are frozen at CL_ref = {CL_ref:.2f}.
+- Roll damping Clp (FWU-38 step 1) is the kappa-Weissinger value on the measured chords, planar and unswept: the gull dihedral and the measured sweep are not in the lattice, and the stabilizer's rounded tip is part of its measured chords. There is no flight or tunnel roll datum for this airplane.
 """
 
 if "--dry" in sys.argv:

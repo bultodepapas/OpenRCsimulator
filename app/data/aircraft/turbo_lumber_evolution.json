@@ -660,10 +660,10 @@
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Clp": {
-        "value": -0.7214385455704181,
+        "value": -0.5092279105817942,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
+        "source": "research/timber/tt07/derive_physics.py: FWU-38 step 1: kappa-Weissinger wing term (research/aero/roll_damping.py, lattice Clp/CLa instead of the strip -1/6, f3D 0.679) plus the referred stabiliser term, the wing strip drag term -CD_ref/6 at the reference CL and the fin's kinematic term, transferred once to the ARP; model estimate, not flight identified; see derivation.md"
       },
       "Clr": {
         "value": 0.15632467581068732,
@@ -758,10 +758,10 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.3054078629360949,
+        "value": 0.34478052239529067,
         "unit": "1",
         "kind": "derived",
-        "source": "research/timber/tt07/derive_physics.py: D11-R1 research/aero/aileron_effectiveness.py; match Clda_right through calibrated section slope and induced-flow map; model consistency, not flight calibration"
+        "source": "research/timber/tt07/derive_physics.py: D11-R1 research/aero/aileron_effectiveness.py; match Clda_right through calibrated section slope and the FWU-38 step 2 antisymmetric induced-flow map (48-strip rolling response); model consistency, not flight calibration"
       },
       "wing_section_cm_ac": {
         "value": -0.035,

@@ -640,6 +640,10 @@ def add_v2_overlay(schema: dict, spec: dict):
         "type": "array", "minItems": 3, "maxItems": 3, "items": centreline,
         "prefixItems": [centreline, {"type": "number", "minimum": -1e-9, "maximum": 1e-9}, centreline]})
     surfaces.setdefault("dependentRequired", {})["body_crossflow_position"] = ["body_crossflow_area"]
+    # FWU-24: the tailless law carries the induced pair only; the branch rules below require or forbid the downwash pair.
+    ground_effect = aero_props["ground_effect"]
+    ground_effect["required"] = ["induced_coefficient", "induced_exponent"]
+    ground_effect["description"] = ground_effect["description"] + " FWU-24: tailless wings carry the induced pair only."
     surfaces["required"] = [name for name in surfaces["required"] if name not in ("wing_aileron_effectiveness", "horizontal")]
     station_triplet = {"type": "array", "minItems": 3, "maxItems": 3}
     surfaces["properties"]["tailless"] = {
@@ -796,11 +800,13 @@ def add_v2_overlay(schema: dict, spec: dict):
                               "control_effectiveness": {"properties": {"value": {"minimum": 0.01}}}}}}}}},
                   }}})
     rules.append({"if": {"properties": {"capabilities": {"required": ["airframe_layout"]}}},
-                  "then": {"properties": {"aero": {"not": {"required": ["ground_effect"]}, "properties": {"surfaces": {
+                  "then": {"properties": {"aero": {"properties": {"ground_effect": {"not": {"anyOf": [
+                      {"required": ["downwash_coefficient"]}, {"required": ["downwash_exponent"]}]}}, "surfaces": {
                       "required": ["tailless"], "not": {"anyOf": [
                           {"required": ["horizontal"]}, {"required": ["wing_aileron_effectiveness"]},
                           {"required": ["wing_section_cm_ac"]}, {"required": ["wing_separated_force_offset"]}]}}}}}},
-                  "else": {"properties": {"aero": {"properties": {"surfaces": {
+                  "else": {"properties": {"aero": {"properties": {
+                      "ground_effect": {"required": ["downwash_coefficient", "downwash_exponent"]}, "surfaces": {
                       "required": ["horizontal", "wing_aileron_effectiveness"], "not": {"required": ["tailless"]}}}}}}})
     rules.append({"if": branch_condition(["capabilities", "damage"], "tolerant_hull"),
                   "then": {"required": ["crash_tolerance"]},

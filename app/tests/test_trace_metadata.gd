@@ -71,7 +71,7 @@ func _initialize() -> void:
 		_check("reload " + entry.id, session.reload().begins_with("aircraft reloaded:"))
 		var meta: Dictionary = session.trace_meta()
 		var tail_model := "none" if not session.aircraft.model.surfaces.has("horizontal") else (
-			"split-camber-v1" if entry.id == "big-gasser-123" else "effective-angle-v1")
+			"split-camber-v1" if entry.id in ["big-gasser-123", "f4u-corsair-250", "gp-extra-300s-60"] else "effective-angle-v1")
 		_check("%s elevator law" % entry.id, meta.elevator_model == tail_model)
 		_check("active aircraft " + entry.id, meta.aircraft.begins_with(entry.id))
 		# The catalog can add installations or profiled wheels independently of the test.
@@ -164,7 +164,10 @@ func _initialize() -> void:
 				meta.propwash_model == ("tail-slipstream-increment-v1" if washed else "none") and meta.continuous_layout.find("axial wash") < 0)
 		else:
 			_check("Stik/Extra lag " + entry.id, meta.propulsion_model == "propeller-rpm-lag-v1")
-			_check("Stik/Extra no propwash", meta.propwash_model == "none")
+			# FWU-34 (2026-12-17): the prescribed Stik declares the quasi-static tail slipstream since its promotion.
+			var prescribed_washed: bool = not session.aircraft.model.propulsion.get("slipstream", {}).is_empty()
+			_check("prescribed propwash is named exactly as declared " + entry.id,
+				meta.propwash_model == ("tail-slipstream-increment-v1" if prescribed_washed else "none") and meta.continuous_layout.find("axial wash") < 0)
 
 		# T may start recording after takeoff. The snapshot must describe that instant,
 		# not the trim solution or the previous aircraft's initial state.

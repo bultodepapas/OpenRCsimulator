@@ -1326,11 +1326,33 @@
         "kind": "derived",
         "source": "D10-R5 (docs/research/flight-dynamics/stik-roll-sideslip-2026-10-19, research/flight-dynamics/stik-lateral-directional/directional_prediction.py, roll_regimes.gd): borrowed Clb -0.0545 less the vertical-fin term about the ARP -0.00082, so the local law matches the oracle; independently predicted -0.0537 (lifting-line dihedral -0.0134 per deg of the estimated 2.86 deg plus DATCOM high-wing interference -0.0155); not measured"
       },
+      "body_cy_beta": {
+        "value": -0.23883272553093016,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "FWU-37 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): exact residual of the borrowed oracle CYb -0.4889 minus the fin -0.25006727 (-a_v S_v/S) as the loader computes it, so the local side force equals the oracle's; a consistency residual of a borrowed coefficient, 6.8 times the slender-body estimate -2 S0/S = -0.0349 (S0 = 0.8 w h of the largest station); not measured"
+      },
+      "body_crossflow_area": {
+        "value": 0.074035,
+        "unit": "m2",
+        "kind": "estimated",
+        "source": "FWU-37 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14d method (research/extra-300/ex05/derive_physics.py): eta 0.65 x c_d 1.4 x side area 0.081357 m2 of the nine fuselage stations in assets/aircraft/ugly-stik-60/geometry.json, firewall to tail post (engine, gear, fin and ventral left out); L/h 11.1 against the Extra's 6.7, so eta 0.65 is on the low side; not measured"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.284982,
+          0.0,
+          -0.006157
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "FWU-25 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): area centroid of the same side profile in the LE frame [aft, right, up] (uniform crossflow loading assumed); not measured"
+      },
       "wing_aileron_effectiveness": {
-        "value": 0.21511460134103116,
+        "value": 0.24969956187487058,
         "unit": "1",
         "kind": "derived",
-        "source": "D11-R1: research/aero/aileron_effectiveness.py; matches the borrowed Clda_right through the calibrated section slope and induced-flow map (six equal-area strips). Replaces uncoupled CLa estimate 0.144; model consistency, not measured flight calibration. docs/research/aero-consistency/D11-R1/README.md"
+        "source": "FWU-38 step 2 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md): research/aero/aileron_effectiveness.py with the D11-R1 inputs on the loader's antisymmetric induced map (docs/research/fixed-wing-unification/FWU-38-step2-antisymmetric-map.md); matches the borrowed Clda_right through the calibrated section slope; the plain map gives the former D11-R1 0.215115; model consistency, not measured flight calibration"
       },
       "attached_limit": {
         "value": 8.0,

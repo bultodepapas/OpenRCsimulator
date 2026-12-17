@@ -33,7 +33,13 @@ static func visible_geometry(node: Node3D) -> Dictionary:
 			continue
 		var surfaces := []
 		for surface in item.mesh.get_surface_count():
-			var material := item.get_active_material(surface) as BaseMaterial3D
+			var active := item.get_active_material(surface)
+			if active is ShaderMaterial:
+				var paint := active as ShaderMaterial
+				surfaces.append([var_to_bytes(item.mesh.surface_get_arrays(surface)), paint.shader,
+					paint.get_shader_parameter("part"), paint.get_shader_parameter("fine_detail")])
+				continue
+			var material := active as BaseMaterial3D
 			surfaces.append([var_to_bytes(item.mesh.surface_get_arrays(surface)), material.albedo_color,
 				material.metallic, material.roughness, material.transparency])
 		out[str(node.get_path_to(item))] = [Blur.relative(node, item), surfaces]
@@ -49,15 +55,18 @@ func _run() -> void:
 		return
 	for path: String in [Visual.MODEL_PATH, "res://assets/multirotors/missing-preview.glb"]:
 		await compare(prepared.prepared, path)
+	await compare(prepared.prepared, Visual.MODEL_PATH, "apex_solar")
+	await compare(prepared.prepared, Visual.MODEL_PATH, "copperline")
+	await compare(prepared.prepared, Visual.MODEL_PATH, "prism_venom")
 	print("MR visual: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
 
-func compare(data: Dictionary, path: String) -> void:
+func compare(data: Dictionary, path: String, skin := "") -> void:
 	var parked := Visual.new()
 	var flight := Visual.new()
-	check("parked visual builds", parked.build(data, path, false, false))
-	check("default flight visual builds", flight.build(data, path))
+	check("parked visual builds", parked.build(data, path, false, false, skin))
+	check("default flight visual builds", flight.build(data, path, true, true, skin))
 	root.add_child(parked.root)
 	root.add_child(flight.root)
 	await process_frame
@@ -89,6 +98,11 @@ func compare(data: Dictionary, path: String) -> void:
 				return light.is_visible_in_tree() and light.light_energy > 0.0)))
 		ScenePolicy.level = saved_level
 		flight.pose(body, stopped, 0.0)
+	if skin == "apex_solar":
+		for blade: MeshInstance3D in parked.root.find_children("ION_R5_blades_*", "MeshInstance3D", true, false):
+			var front := Blur.relative(parked.root, blade).origin.z < 0.0
+			var color := (blade.get_active_material(0) as BaseMaterial3D).albedo_color
+			check("Apex Solar separates front and rear props", color.r > color.b if front else color.b > color.r)
 	var before := visible_geometry(parked.root)
 	check("preview retains exact visible geometry, transforms and materials", before == visible_geometry(flight.root))
 	check("preview retains Home bounds", Presentation.mesh_bounds(parked.root, parked.root) == Presentation.mesh_bounds(flight.root, flight.root))
@@ -101,6 +115,38 @@ func compare(data: Dictionary, path: String) -> void:
 	flight.prepare_rotor_draw(true)
 	check("covered draw exercises both fade surfaces without spinning the rotors", flight.rotors.all(func(r: Dictionary) -> bool:
 		return r.blur.blur > 0.0 and r.blur.blur < 1.0 and r.speed == 0.0 and r.phase == 0.0))
+	if skin in ["copperline", "prism_venom"]:
+		for rotor: Dictionary in flight.rotors:
+			var observer := rotor.blur as Blur
+			var blade := observer._fade_materials.front() as ShaderMaterial
+			# Empty radial bands can also contribute a plain transparent material.
+			check("%s blades and swept discs use separate opacity controls" % skin, blade != null
+				and is_equal_approx(blade.get_shader_parameter("rotor_opacity"), 1.0 - observer.blur)
+				and observer._disc_materials.any(func(disc: Material) -> bool:
+					return disc is ShaderMaterial and disc != blade and disc.shader == blade.shader \
+						and disc.get_shader_parameter("swept_disc") and disc.get_shader_parameter("rotor_opacity") > 0.0))
+		var frame := parked.root.find_child("ION_R5_body", true, false) as MeshInstance3D
+		var finishes := {}
+		for i in frame.mesh.get_surface_count():
+			var paint := frame.get_active_material(i) as ShaderMaterial
+			if paint != null:
+				finishes[paint.resource_name] = paint
+		if skin == "prism_venom":
+			check("Prism Venom binds separate opal and battery shaders", finishes.has_all(["ION_Carbon_17", "ION_LiPo_28"])
+				and finishes.ION_Carbon_17.shader != finishes.ION_LiPo_28.shader)
+			for rotor: Dictionary in parked.rotors:
+				var front := (rotor.pivot as Node3D).position.z < 0.0
+				var blades := rotor.pivot.find_child("ION_R5_blades_*", false, false) as MeshInstance3D
+				var bell := rotor.pivot.find_child("ION_R5_bell_*", false, false) as MeshInstance3D
+				var film := blades.get_active_material(0) as ShaderMaterial
+				check("front and rear films stay off the gold motor hubs", film != null
+					and film.get_shader_parameter("part") == (2 if front else 1)
+					and (bell.get_active_material(0) as ShaderMaterial).shader != film.shader)
+		else:
+			check("brushed arm faces leave the carbon edges intact", finishes.has("ION_Carbon_17")
+				and finishes.ION_Carbon_17.get_shader_parameter("brushing") is Texture2D and not finishes.has("ION_Carbon_16"))
+			check("passive filters and lens are glazed separately from powered diodes", finishes.has_all(
+				["ION_LED_18", "ION_LED_20", "ION_LED_22", "ION_Optics_08"]) and parked._indicators.size() == 2)
 	flight.prepare_rotor_draw(false)
 	check("handoff restores the complete parked geometry", before == visible_geometry(flight.root))
 	flight.pose(body, PackedFloat64Array([0.0, 60.0, 500.0, 1500.0]), 0.016)

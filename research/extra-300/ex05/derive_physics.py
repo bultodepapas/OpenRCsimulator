@@ -6,7 +6,7 @@ manual values below, and the Ugly Stik data file (same O.S. .61FX engine and pro
 app/data/aircraft/gp_extra_300s_60.json (openrc-aircraft v2) and research/extra-300/ex05/derivation.md.
 
 Methods are textbook estimates, not flight identification: Helmbold/DATCOM lift slopes, tail-volume static and
-damping derivatives, strip theory for ailerons and roll damping, a skin-friction drag build-up, and a component
+damping derivatives, strip theory for ailerons, a kappa-Weissinger lattice for roll damping (FWU-38), a skin-friction drag build-up, and a component
 inventory. Every number written carries its unit, evidence kind and source. Nothing here validates the airplane:
 it is the first traceable estimate (EX-09 owns the independent contrast).
 
@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from roll_damping import refer_to_wing, surface_roll_damping  # noqa: E402
 MIGRATOR_DIR = ROOT / "research/aircraft-standardization"
 if str(MIGRATOR_DIR) not in sys.path:
     sys.path.insert(0, str(MIGRATOR_DIR))
@@ -232,6 +233,13 @@ throws = {
 k_flap = note("controls", "flap effectiveness correction", 0.8, "estimated: real/thin-airfoil effectiveness with gap, low Re and large throws (DATCOM range 0.6-0.9)")
 tau_e = flap_tau(cf_e) * k_flap
 ce_h = note("controls", "elevator effectiveness (local)", tau_e / (1 - deps), f"tau {tau_e:.3f} / (1 - deps/dalpha): deflection is not downwashed")
+# FWU-33 (BG-05d law): the share of the effective elevator angle that adds camber lift without shifting the tail's stall.
+# Chosen by the Big Gasser record's isolated tail normal-force scan run on THIS tail (free slope, tau, 12-24 deg blend,
+# CD90 1.2; research/fixed-wing-unification/tail_camber_scan.gd): minimum dCN/d(delta) over 0-33 deg incidence is
+# -1.80 /rad at 0 (the old law), -0.30 at 0.4 and +0.074 at 0.5, the first tenth with positive authority; the CN peak gain
+# at full 23.9 deg elevator is then 0.43. Not a measured Extra tail polar.
+ELEVATOR_CAMBER_FRACTION = note("controls", "elevator camber fraction (FWU-33)", 0.5,
+                                "first tenth with a positive minimum dCN/d(delta) in the BG-05d tail normal-force scan of this tail (+0.074 /rad; 0.4 gives -0.30)")
 CLde = note("aero", "CLde (1/rad)", slope_h * ce_h * Sh / S, "")
 Cmde = note("aero", "Cmde (1/rad)", -CLde * l_h / c_ref, "")
 
@@ -366,6 +374,17 @@ S_side = note("lateral", "fuselage side area (m2)", sum(0.5 * (h0 + h1) * (z1 - 
 eta_ap = note("lateral", "crossflow finite-length factor eta", 0.65, "estimated: Allen-Perkins eta at fineness L/h 6.7 (literature value, not in the local files); Selig 2010 eq. 7 aspect-ratio correction at AR = L/h gives 0.62")
 cd_cross = note("lateral", "fuselage crossflow drag coefficient", 1.4, "estimated: Polhamus NASA TR R-29 Fig. 7(a), rounded rectangle r/b 0.2, subcritical (crossflow Re 0.6-2.3e5 at 33 m/s); sharp corners give ~1.6")
 body_cda = note("lateral", "body crossflow drag area eta c_d S_side (m2)", eta_ap * cd_cross * S_side, "Allen-Perkins: CY_cross = -(eta c_d S_side / S) |sin beta| sin beta at zero alpha")
+# FWU-25 (qualified 2026-12-17, NOT authored): the centroid of the same side profile (uniform eta c_d along the body)
+# is where the crossflow force would act. Authoring it alone adds only the stabilising half of the body yaw, without
+# the forebody (Munk) half this file lacks (no body_cn_beta), and made full-power knife-edge sink 12.8 -> 18.2 m/s;
+# it waits for the body law (FWU-41). Computed for that step: the closed
+# polygon from the spinner tip on the thrust line, out along the station top line and back along the bottom line, whose
+# area equals the trapezoid sum above.
+_side_poly = [(g["spinner"]["tip_z"], 0.0)] + [(r_[0], r_[2]) for r_ in st] + [(r_[0], r_[3]) for r_ in reversed(st)]
+_a_side, _zc_side, _yc_side = shoelace(_side_poly)
+assert abs(_a_side - S_side) < 1e-12
+side_c = note("lateral", "side-area centroid (model z, y)", [_zc_side, _yc_side],
+              f"{1000 * (_zc_side - cg_model_z):.0f} mm aft of and {1000 * (_yc_side - cg_model_y):+.0f} mm above the loaded CG; {1000 * (_yc_side - W['chord_plane_y']):+.0f} mm above the ARP")
 arm_v_arp = xv_ac - x_arp
 CYdr = slope_v * Sv / S * ce_v
 Cnb = slope_v * Sv / S * arm_v_arp / b
@@ -381,14 +400,18 @@ Clb = Clb_wing + dihedral_low + CYb_v * (fin_cy - arp_y) / b
 # Rate-induced flow is set by the full-tank reference CG, not by the moment datum.
 # Form the reference-CG moments first, including empirical wing/body terms, then
 # transfer each complete force/moment pair to the ARP at alpha=beta=0.
-Clp_cg = -(CLa_w / 12) * (1 + 3 * lam) / (1 + lam) - eta_h * (CLa_h / 12) * (Sh / S) * (bh / b) ** 2 * (1 + 3 * lh_) / (1 + lh_) + 2 * CYb_v * (z_v / b) ** 2
+# FWU-38: the wing and stabiliser roll damping come from the kappa-Weissinger lattice of research/aero/roll_damping.py
+# (own lift slope and kappa); the strip form overstated them by 37-47 %. The wing strip-drag term follows CD0, below.
+Clp_wing = surface_roll_damping(CLa_w, b, S, lam, math.degrees(sweep_qc), 0.0, kappa=kappa)
+Clp_tail = refer_to_wing(surface_roll_damping(CLa_h, bh, Sh, lh_, kappa=kappa), surface_area=Sh, surface_span=bh,
+                         wing_area=S, wing_span=b, dynamic_pressure_ratio=eta_h)
+Clp_fin = 2 * CYb_v * (z_v / b) ** 2
 Clr_cg = CL_ref / 4 - 2 * l_v * z_v / b ** 2 * CYb_v
 Cnp_cg = -CL_ref / 8 - 2 * l_v * z_v / b ** 2 * CYb_v
 Cnr_cg = -0.25 * 0.035 + 2 * (l_v / b) ** 2 * CYb_v - 0.02
 CYp = 2 * CYb_v * z_v / b
 CYr = -2 * CYb_v * l_v / b
 dx_arp_cg, dz_arp_cg = cg_model_z - x_arp, cg_model_y - arp_y  # body FRD ARP minus reference CG
-Clp = Clp_cg + dz_arp_cg * CYp / b
 Clr = Clr_cg + dz_arp_cg * CYr / b
 Cnp = Cnp_cg - dx_arp_cg * CYp / b
 Cnr = Cnr_cg - dx_arp_cg * CYr / b
@@ -421,6 +444,13 @@ D_q = sum(parts.values()) * 1.1  # +10 % excrescences (hinge gaps, horns, canopy
 CD0 = note("drag", "CD0", D_q / S, "skin friction (40 % laminar on surfaces) x form factors (Raymer ch. 12) + gear + engine, x1.1 excrescences: " + ", ".join(f"{k} {v:.4f} m2" for k, v in parts.items()))
 e_osw = note("drag", "Oswald e", 0.78, "estimated: Stik/UltraStick identified value (0.78) at similar AR and Re; Raymer's 0.885 is optimistic at Re 3e5")
 k_ind = 1 / (math.pi * e_osw * AR)
+
+# FWU-38: wing strip drag turning with the roll flow, -CD_ref (1 + 3 lambda) / (12 (1 + lambda)), at the reference-CG
+# trim drag CD0 + k CL_ref^2. A couple about the roll axis, so the CG-to-ARP transfer leaves it unchanged.
+CD_ref = note("drag", "CD_ref at CL_ref", CD0 + k_ind * CL_ref ** 2, "CD0 + k_induced CL_ref^2, level flight at the start speed; sets the wing strip-drag term of Clp")
+Clp_drag = -CD_ref * (1 + 3 * lam) / (12 * (1 + lam))
+Clp_cg = Clp_wing + Clp_tail + Clp_drag + Clp_fin
+Clp = Clp_cg + dz_arp_cg * CYp / b
 
 # Local-model aileron effectiveness: equal-area strips (as the loader builds them) must give Clda_right.
 # D11-R1: match the authored roll derivative through the current induced-flow map.
@@ -605,7 +635,7 @@ coefficients = {
     "CYr": coeff(CYr, "1/rad", "derived", "fin behind the CG"),
     "CYdr": coeff(CYdr, "1/rad", "derived", "fin slope x Sv/S x rudder effectiveness (must equal the vertical surface)"),
     "Clb": coeff(Clb, "1/rad", "derived", "wing at CL_ref + low-wing interference + fin moment about ARP"),
-    "Clp": coeff(Clp, "1/rad", "derived", "strip theory with taper + stab + fin at reference CG, transferred with CYp to ARP"),
+    "Clp": coeff(Clp, "1/rad", "derived", "FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin at reference CG, transferred with CYp to ARP"),
     "Clr": coeff(Clr, "1/rad", "derived", "CL_ref/4 + fin at reference CG, transferred with CYr to ARP"),
     "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory"),
     "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory"),
@@ -715,7 +745,7 @@ data = {
         "coefficients": coefficients,
         "surfaces": {
             "wing_body_cl_beta": q(Clb_wing + dihedral_low, "1/rad", "derived", D("EX-14j: existing DATCOM wing-at-CL_ref plus low-wing interference, carried into the local law; exact closure of the serialized oracle Clb and fin force arm; estimated, not separated-flow identification")),
-            "wing_aileron_effectiveness": q(wing_ail_eff, "1", "derived", D("D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration")),
+            "wing_aileron_effectiveness": q(wing_ail_eff, "1", "derived", D("D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration")),
             "body_cy_beta": q(CYb_B, "1/rad", "derived", D("EX-14d (D10-R3): the DATCOM body side-force slope -2 K_i S0/S (K_i 1.3 low wing), as in the oracle's CYb; NACA TN 3551 fuselage-alone -1.5/rad on A_max x K_i gives -0.116")),
             "body_crossflow_area": q(body_cda, "m2", "derived", D("EX-14d (D10-R3): Allen-Perkins eta 0.65 x c_d 1.4 (Polhamus TR R-29, subcritical rounded rectangle) x fuselage side area from geometry.json; estimated factors")),
             "attached_limit": same("attached_limit"),
@@ -734,6 +764,7 @@ data = {
                 # downwash as the lagged wing lift); without it the local tail would use the downwashed slope for pitch
                 # rate and the inflated tau for its stall (docs/research/flight-dynamics/elevator-repair-2026-10-13.md).
                 "downwash_gradient": q(deps, "1", "derived", D("d(eps)/d(alpha) at the tail: elliptic-wing estimate 2 CLa_w / (pi AR), the same value folded into lift_slope, control_effectiveness and incidence")),
+                "elevator_camber_fraction": q(ELEVATOR_CAMBER_FRACTION, "1", "estimated", "FWU-33 (BG-05d split-camber elevator law): this share of the effective elevator angle adds camber lift without moving the tail's stall; the first tenth with a positive minimum dCN/d(delta) in the BG-05d isolated tail normal-force scan of this tail (research/fixed-wing-unification/tail_camber_scan.gd: +0.074 /rad, 0.4 gives -0.30, 0 gives -1.80); docs/research/fixed-wing-unification/FWU-extra-300s-landing.md. No measured Extra tail polar"),
             },
             "wing_separated_force_offset": q(0.25, "1", "estimated", "EX-14i candidate: maximum aft shift in strip chords relative to the modeled wing force point; quasi-steady separated-pressure estimate, SAND80-2114 NACA 0015 moment trend; not Extra flight identification"),
             "vertical": {
@@ -816,7 +847,7 @@ coef_rows = ["| Coefficient | Value | Kind |", "| --- | --- | --- |"] + [f"| {k}
 report = f"""# EX-05: Extra 300S .60 physics derivation
 
 Generated by `{SCRIPT}` from `{GEOMETRY.relative_to(ROOT).as_posix()}` and the manual; do not edit (regenerate). Output:
-`{OUT.relative_to(ROOT).as_posix()}`. **Experimental**: textbook estimates from measured geometry, not flight identification.
+`app/data/aircraft/{OUT.name}`. **Experimental**: textbook estimates from measured geometry, not flight identification.
 EX-08 flies the envelope, EX-09 looks for an independent contrast.
 
 The final JSON is upgraded to `openrc-aircraft v2` by the ID-gated standardizer. Migration numeric parity: {parity['preserved_numeric_leaves']} original leaves preserved, {parity['relocated_cladot_numeric_leaves']} relocated CLadot leaves, {parity['added_numeric_leaves']} explicit compatibility-default leaves added, {parity['numeric_differences']} differences.
@@ -835,7 +866,8 @@ Throws (manual p43 high rate): aileron {throws['aileron']:.1f}°, elevator {thro
 ## Known simplifications
 
 - The plan-derived 2° right / 0.5° down thrust axis and actual propeller hub are now applied through `thrust_angles` and the CG-relative hub offset. The physics names an APC 12×6 Sport, but the Ct/Cp tables remain a borrowed UIUC APC 11×6 proxy; the exact prototype propeller is unknown.
-- EX-14d (D10-R3): the local model carries the fuselage side force at the ARP (attached slope = the oracle's body CYb, plus Allen-Perkins crossflow drag with estimated eta and c_d). Its yaw moment is not: the slender-body part acts on the forebody (destabilizing) and the crossflow part at the side-area centroid about 0.2 m behind the CG (stabilizing); they roughly cancel near knife-edge sideslip, and the oracle's Cnb stays the fin term (v1 contract), as for the Stik. Canopy, gear and wheel-pant side areas are left out.
+- EX-14d (D10-R3): the local model carries the fuselage side force at the ARP (attached slope = the oracle's body CYb, plus Allen-Perkins crossflow drag with estimated eta and c_d). Its yaw moment is not: the slender-body part acts on the forebody (destabilizing) and the crossflow part at the side-area centroid, model (z, y) ({side_c[0]:.4f}, {side_c[1]:.4f}) m, {1000 * (side_c[0] - cg_model_z):.0f} mm behind the loaded CG (stabilizing). Placing only the crossflow part there (FWU-25) was qualified and not adopted: without the forebody half it made full-power knife-edge sink 12.8 -> 18.2 m/s (docs/research/fixed-wing-unification/FWU-extra-300s-landing.md); both halves wait for the body law (FWU-41). The oracle's Cnb stays the fin term (v1 contract), as for the Stik. Canopy, gear and wheel-pant side areas are left out.
+- FWU-33: the elevator uses the BG-05d split-camber tail law with fraction {ELEVATOR_CAMBER_FRACTION}, chosen by the isolated tail normal-force scan of this tail (the first tenth with positive authority past the tail stall). Below the tail's 12° blend onset the loads are unchanged; the fraction is an estimate, not a measured tail polar.
 - The induced-flow strip map calibrates section slope and offsets so integrated wing-plus-horizontal-tail lift slope and
   zero-alpha lift reproduce aircraft-level CLa and CL0. This is a consistency calibration, not independent section data;
   Clp and detailed spanwise attached/post-stall loading remain model predictions at the current strip resolution.
@@ -852,12 +884,12 @@ if "--check" in sys.argv:
     if not REPORT.exists() or REPORT.read_text() != report:
         stale.append(REPORT)
     if stale:
-        sys.exit("stale: " + ", ".join(str(p.relative_to(ROOT)) for p in stale) + f" (run {SCRIPT})")
+        sys.exit("stale: " + ", ".join(str(p.relative_to(ROOT) if p.is_relative_to(ROOT) else p) for p in stale) + f" (run {SCRIPT})")
     print("gp_extra_300s_60.json and derivation.md are up to date")
 else:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(text.encode("utf-8"))
     REPORT.write_text(report)
-    print(f"wrote {OUT.relative_to(ROOT)} and {REPORT.relative_to(ROOT)}")
+    print(f"wrote {OUT} and {REPORT}")
     print(f"dry {dry_mass:.3f} kg / {100 * dry_cg_mac:.2f} % MAC; loaded {mass:.3f} kg / {100 * cg_loaded_mac:.2f} % MAC; SM {sm:.2f} % MAC, stall {Vs:.2f} m/s, start {V_start} m/s")

@@ -9,6 +9,8 @@
 ## Legacy frame-only assets and the lab fixture retain procedural rotors. Rendering never feeds back into physics.
 extends RefCounted
 
+const VehiclePaint := preload("res://render/vehicle_paint.gd")
+const Catalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
 const Frames = preload("res://render/frames.gd")
 const PropellerBlur = preload("res://render/propeller_blur.gd")
 const Indicator := preload("res://render/lighting/equipment_indicator.gd")
@@ -46,7 +48,7 @@ var rotors: Array[Dictionary] = []
 ## data: the session's prepared multirotor document (rotors[].hub_frd/spin/diameter_m, camera.mount_frd).
 ## model: the frame scene to load (tests point it at a missing path to exercise the fixture).
 ## Home's parked preview disables rotor blur: retain the same solid geometry without measuring or building observers.
-func build(data: Dictionary, frame_model: String = MODEL_PATH, with_rotor_blur := true, electronics_powered := true) -> bool:
+func build(data: Dictionary, frame_model: String = MODEL_PATH, with_rotor_blur := true, electronics_powered := true, skin := "") -> bool:
 	var prepared_rotors: Variant = data.get("rotors")
 	if typeof(prepared_rotors) != TYPE_ARRAY or prepared_rotors.size() != 4:
 		error = "FPV quad visual: the prepared data has no four rotors"
@@ -62,6 +64,9 @@ func build(data: Dictionary, frame_model: String = MODEL_PATH, with_rotor_blur :
 	root.add_child(model)
 	_electronics_powered = electronics_powered
 	if complete_rotors:
+		# Bind while all four blades still belong to the frame, before lights and blur take their copies.
+		if not skin.is_empty():
+			VehiclePaint.apply(model, Catalog.ID, skin)
 		var body := model.find_child("ION_R5_body", true, false) as MeshInstance3D
 		for id: String in ["ION_LED_19", "ION_LED_23"]:
 			var indicator := Indicator.new()
