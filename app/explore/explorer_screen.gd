@@ -67,6 +67,7 @@ var running := false # the cyclic mechanism (the engine) turns
 var run_rpm := 60.0
 var mechanism_values: Dictionary = {} # mechanism id -> value (crank: degrees)
 var show_flow := false # the pack's illustrative fuel path glows, part by part
+var limits_open := false # the part card shows all of the pack's limits, not only the first
 var flow_head := 0.0 # position of the glow along the path, in parts
 
 var _screen: Control
@@ -414,6 +415,10 @@ func _build_panel() -> void:
 	_card.fit_content = true
 	_card.selection_enabled = true
 	_card.scroll_active = false
+	_card.meta_clicked.connect(func(meta: Variant) -> void:
+		if str(meta) == "limits":
+			limits_open = not limits_open
+			select_part(selected, false))
 	_card_panel.add_child(_card)
 
 	shell.add_child(Widgets.label("Drag: orbit · Right-drag: pan · Wheel: zoom · Click: select · Double-click: focus · F: frame all",
@@ -1140,8 +1145,14 @@ func select_part(id: String, sync_list := true) -> void:
 			mesh.material_overlay = null
 	selected = id if by_id.has(id) else ""
 	if selected.is_empty():
-		_card.text = "[i]%s[/i]\n[font_size=14][color=#9aa3ad]%s[/color][/font_size]" % [
-			tr("Select a part in the list or click it in the view."), " ".join(pack.get("limits", []))]
+		# The pack's limits fold to their first statement; the link opens the rest (they covered the model).
+		var limits: Array = pack.get("limits", [])
+		var shown := " ".join(limits) if limits_open else (str(limits[0]) if not limits.is_empty() else "")
+		var link := ""
+		if limits.size() > 1:
+			link = " [url=limits]%s[/url]" % (tr("Less") if limits_open else tr("More about this model…"))
+		_card.text = "[i]%s[/i]\n[font_size=14][color=#9aa3ad]%s[/color]%s[/font_size]" % [
+			tr("Select a part in the list or click it in the view."), shown, link]
 		if isolate or ghost:
 			_apply()
 		return
