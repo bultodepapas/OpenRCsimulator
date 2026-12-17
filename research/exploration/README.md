@@ -8,6 +8,7 @@ Generators for the [Anatomy exploration mode](../../docs/plans/aircraft-explorat
 | XPL-09 | [export_airframe_pack.py](export_airframe_pack.py) (Blender 5.2.2, `--variant`) | A Mega Stick master `.blend` from the [delivery](../../assets/source-deliveries/ultra-stick-delivery/README.md) (SHA-256 pinned in [derive_low.py](../mega-stick/derive_low.py) `VARIANTS`) | `app/assets/exploration/mega-stick/<pack id>.glb` and `app/data/exploration/<pack id>.json` |
 | XPL-09 | [glossary.py](glossary.py) (pure Python; [test_glossary.py](test_glossary.py)) | Source part names and metadata | English part labels and material, process and standard texts for both exporters; the Spanish source text stays in `source_text` |
 | XPL-06/07 | [mechanisms.py](mechanisms.py) (Blender) | A master's own rigs | Pack `mechanisms`: each moving part's measured motion per control value |
+| XPL-09 | [make_materials.py](make_materials.py) (Python, `--check`) | none (procedural) | Tileable balsa, lite-ply, spruce, hardwood and carbon textures in `app/explore/materials/` for [explorer_materials.gd](../../app/explore/explorer_materials.gd) |
 | MGS-16 | [design_audit.py](design_audit.py) (Blender, `--variant`, `--repaired`) | A Mega Stick master | `design-audit-<variant>.json`: parts that touch nothing, with their gap and nearest neighbour |
 
 ```sh
@@ -23,6 +24,10 @@ The airframe exporter keeps every visible part of a master (1,449 on the high wi
 blender -b --factory-startup --disable-autoexec <master>.blend \
   --python research/exploration/export_airframe_pack.py -- --variant high_wing --out <dir>
 ```
+
+Materials: the exporter names each surface `XPL_<class>`: woods by species from the master's material names (balsa, lite-ply, spruce spar caps, hardwood), epoxy joints, hardware by finish, and films by their own colour (`XPL_covering_<rrggbb>`). The explorer replaces them with triplanar textured woods, a see-through film shader whose opacity rises toward grazing angles, and opaque films for the Solid mode. Before the budgeted decimation every part is welded and its coplanar faces are merged (1°), so laser-cut plates keep their outlines.
+
+Additions: the masters glue the firewall to the fuselage with nothing behind it; stick kit plans fillet that joint with balsa triangle stock on all four sides (the RHB Ultra Stick 120 plan in `references/ultra-stick-120/`). The exporter adds four 1/2 in strips there, labelled "(added)".
 
 The design audit pads every visible part's box by 1 mm and measures the true gap of any part whose box meets no other, from its vertices to the surfaces within 80 mm; a part more than 1.5 mm from everything floats. On 17 December 2026 it found, on all six masters, the receiver antenna elements (about 10 mm) and the wing-lead and throttle sleeves (2 to 18 mm) floating inside the fuselage, and on the biplane 16 fuselage receptor doublers 70 to 120 mm above the upper wing and four slot helpers between the wings, all copied from the low wing. [derive_low.py](../mega-stick/derive_low.py) `apply_repairs` drops the copied parts, turns the upper wing's root connectors to its underside and moves the floating interior parts into contact; with `--repaired` the audit then reports nothing on the biplane and high wing beyond the sleeve now also snapped.
 

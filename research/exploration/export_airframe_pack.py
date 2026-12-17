@@ -42,11 +42,12 @@ COVERING_RATIO = 0.04
 TRIANGLE_BUDGET = 260000  # whole pack, after decimation; keeps a variant GLB near 10 MB
 PART_FLOOR = 96  # parts at or under this keep every triangle
 WELD_M = 1e-5  # the masters store split faces; welding lets decimation and shared normals work
+DISSOLVE_DEG = 1.0  # coplanar faces within this angle merge before decimation
 RADIAL = 0.45
-SECTION_OFFSETS = {  # metres in the model frame (+X right, +Y up, -Z nose), full explode
-    "wing_left": (-0.55, 0.30, 0.0), "wing_right": (0.55, 0.30, 0.0),
-    "horizontal_tail": (0.0, 0.25, 0.45), "vertical_tail": (0.0, 0.45, 0.45),
-    "engine": (0.0, 0.0, -0.45), "propeller": (0.0, 0.0, -0.80), "gear": (0.0, -0.40, 0.0),
+SECTION_OFFSETS = {  # metres in the game frame (+X right, +Y nose, +Z up), full explode; rows convert to the model
+    "wing_left": (-0.55, 0.0, 0.30), "wing_right": (0.55, 0.0, 0.30),
+    "horizontal_tail": (0.0, -0.45, 0.25), "vertical_tail": (0.0, -0.45, 0.45),
+    "engine": (0.0, 0.45, 0.0), "propeller": (0.0, 0.80, 0.0), "gear": (0.0, 0.0, -0.40),
     "core": (0.0, 0.0, 0.0),
 }
 SECTION_OF_GROUP = {
@@ -246,6 +247,90 @@ def sample_mechanisms(scene, root, objects, centres):
     return out
 
 
+FIREWALL = "Mamparo_frontal_sin_perforaciones"
+NOSE_DOUBLERS = ("F05_Refuerzo_lateral_morro_Der", "F05_Refuerzo_lateral_morro_Izq")
+TRIANGLE_LEG_M = 0.0127  # 1/2 in balsa triangle stock
+
+
+COVER_LIFT_M = 0.26  # films lift off their frame along their thickness axis
+SURFACE_AFT_M = 0.14  # control surfaces slide aft off their hinges
+LAYER_SPREAD = Vector((0.22, 0.5, 2.6))  # wing and tail structure (game axes: span x, chord y, height z): layers fan out vertically
+CONTROL_GROUPS = ("aileron", "flap", "elevator", "rudder")
+
+
+def explode_offset(section, system, group, centre, extent, section_centre):
+    """XPL-09 explanatory layout in the game frame (+X right, +Y nose, +Z up). Assemblies
+    move apart by SECTION_OFFSETS; then films lift off along their thinnest axis, control surfaces slide aft off
+    their hinges, wing and tail structure fans out in height (spars, caps and sheeting apart from the ribs) with
+    little spanwise spread, and the fuselage spreads outward."""
+    base = Vector(SECTION_OFFSETS[section])
+    away = centre - section_centre
+    if system == "covering":
+        axis = min(range(3), key=lambda i: extent[i])
+        direction = Vector((0.0, 0.0, 0.0))
+        direction[axis] = 1.0 if away[axis] >= 0.0 else -1.0
+        local = direction * COVER_LIFT_M + away * 0.15
+    elif group.startswith(CONTROL_GROUPS):
+        local = Vector((0.0, -SURFACE_AFT_M, 0.0)) + away * 0.2
+    elif section in ("wing_left", "wing_right", "horizontal_tail", "vertical_tail"):
+        spread = LAYER_SPREAD if section != "vertical_tail" else Vector((2.6, 0.5, 0.22))
+        local = Vector((away.x * spread.x, away.y * spread.y, away.z * spread.z))
+    elif section == "core":
+        local = Vector((away.x * 2.0, away.y * 2.0, away.z * 0.6)) * RADIAL
+    else:
+        local = away * RADIAL
+    return base + local
+
+
+def add_triangle_stock(scene, root):
+    """The masters glue the firewall to the fuselage with nothing behind it; stick kits (RHB Ultra Stick plan:
+    'balsa triangle stock 4 sides') fillet that joint with triangle stock. Adds four balsa strips along the
+    firewall's rear inner edges, as generated parts. Returns a repair log."""
+    firewall = bpy.data.objects.get(FIREWALL)
+    doublers = [bpy.data.objects.get(n) for n in NOSE_DOUBLERS]
+    if firewall is None or None in doublers or not firewall.visible_get():
+        return []
+
+    def box(obj):
+        pts = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+        return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
+    flo, fhi = box(firewall)
+    inner_y = min(min(abs(lo.y), abs(hi.y)) for lo, hi in (box(d) for d in doublers))
+    zs = [box(d) for d in doublers]
+    z_low, z_high = max(lo.z for lo, _ in zs), min(hi.z for _, hi in zs)
+    leg = TRIANGLE_LEG_M / D.UNIT_M
+    x0 = fhi.x  # the firewall's rear face (the nose is -X)
+    balsa = next((m for m in bpy.data.materials if m.name.startswith("V56 | Lite · Balsa")), None)
+    made = []
+    # (name, start, end, the two leg directions in the plane across the strip)
+    strips = (
+        ("Triangulo_cortafuegos_superior", Vector((x0, -inner_y, z_high)), Vector((x0, inner_y, z_high)), Vector((0, 0, -1))),
+        ("Triangulo_cortafuegos_inferior", Vector((x0, -inner_y, z_low)), Vector((x0, inner_y, z_low)), Vector((0, 0, 1))),
+        ("Triangulo_cortafuegos_Der", Vector((x0, -inner_y, z_low + leg)), Vector((x0, -inner_y, z_high - leg)), Vector((0, 1, 0))),
+        ("Triangulo_cortafuegos_Izq", Vector((x0, inner_y, z_low + leg)), Vector((x0, inner_y, z_high - leg)), Vector((0, -1, 0))),
+    )
+    aft = Vector((1, 0, 0))
+    for name, a, b, inward in strips:
+        verts = [a, a + aft * leg, a + inward * leg, b, b + aft * leg, b + inward * leg]
+        faces = [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([tuple(v) for v in verts], [], faces)
+        fix = bmesh.new()
+        fix.from_mesh(mesh)
+        bmesh.ops.recalc_face_normals(fix, faces=fix.faces)
+        fix.to_mesh(mesh)
+        fix.free()
+        mesh.update()
+        if balsa is not None:
+            mesh.materials.append(balsa)
+        obj = bpy.data.objects.new(name, mesh)
+        scene.collection.objects.link(obj)
+        obj.parent = root
+        made.append(("added", name))
+    bpy.context.view_layer.update()
+    return made
+
+
 def main():
     variant = arg("--variant", "high_wing")
     out = arg("--out")
@@ -260,6 +345,7 @@ def main():
     root.matrix_world = Matrix.Identity(4)
     bpy.context.view_layer.update()
     repairs = D.apply_repairs(spec, interior=True)
+    repairs += add_triangle_stock(scene, root)
     visible = sorted((o for o in scene.objects if o.type == "MESH" and o.visible_get() and D.ROOT_NAME in D.ancestors(o)),
                      key=lambda o: o.name)
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -320,7 +406,7 @@ def main():
             system = "covering"
         else:
             system = next((s for pattern, s in SYSTEM_RULES if re.search(pattern, names, re.IGNORECASE)), "structure")
-        parts.append((obj, section, system))
+        parts.append((obj, section, system, group))
     # Section centres in the model frame, for the radial spread.
     centres = collections.defaultdict(list)
     built = []
@@ -332,12 +418,16 @@ def main():
     used = set()
     triangles = 0
     staged = []
-    for obj, section, system in parts:
+    for obj, section, system, group in parts:
         mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph), depsgraph=depsgraph)
         mesh.transform(to_game @ obj.matrix_world)
         weld = bmesh.new()
         weld.from_mesh(mesh)
         bmesh.ops.remove_doubles(weld, verts=weld.verts, dist=WELD_M)
+        # Laser-cut plywood and balsa parts are flat: merging coplanar faces first keeps their outlines exact and
+        # leaves the triangle budget to curved parts; collapse decimation on raw plates folds them into stars.
+        bmesh.ops.dissolve_limit(weld, angle_limit=math.radians(DISSOLVE_DEG), use_dissolve_boundaries=False,
+                                 verts=weld.verts, edges=weld.edges, delimit={"MATERIAL"})
         weld.to_mesh(mesh)
         weld.free()
         mesh.calc_loop_triangles()
@@ -345,9 +435,9 @@ def main():
         if count == 0:
             bpy.data.meshes.remove(mesh)
             continue
-        staged.append((obj, section, system, mesh, count))
-    ratio = budget_ratio([(count, system) for _, _, system, _, count in staged])
-    for obj, section, system, mesh, count in staged:
+        staged.append((obj, section, system, group, mesh, count))
+    ratio = budget_ratio([(count, system) for _, _, system, _, _, count in staged])
+    for obj, section, system, group, mesh, count in staged:
         node_id = slug(obj.name)
         while node_id in used:
             node_id += "_x"
@@ -394,6 +484,7 @@ def main():
             copy.data.polygons.foreach_set("material_index", remap[np.clip(indices, 0, len(remap) - 1)])
         corners = [Vector(c) for c in copy.bound_box]
         centre = sum(corners, Vector()) / 8
+        extent = Vector([max(c[i] for c in corners) - min(c[i] for c in corners) for i in range(3)])
         copy.data.transform(Matrix.Translation(-centre))
         copy.matrix_world = Matrix.Translation(centre)
         copy.parent = pack_root
@@ -401,19 +492,14 @@ def main():
         copy.data.set_sharp_from_angle(angle=math.radians(35))
         triangles += count
         centres[section].append(centre)
-        built.append((obj, node_id, section, system, centre, count))
+        built.append((obj, node_id, section, system, group, centre, extent, count))
     section_centre = {s: sum(v, Vector()) / len(v) for s, v in centres.items()}
-    for obj, node_id, section, system, centre, count in built:
+    for obj, node_id, section, system, group, centre, extent, count in built:
         side = side_of(centre.x)
         if obj.name in engine_delta:
             offset = engine_delta[obj.name] + Vector(SECTION_OFFSETS[section])
         else:
-            spread = (centre - section_centre[section]) * RADIAL
-            if section == "core":
-                spread = Vector((spread.x * 2.0, spread.y * 2.0, spread.z * 0.6))
-            if system == "covering":
-                spread *= 1.6
-            offset = Vector(SECTION_OFFSETS[section]) + spread
+            offset = explode_offset(section, system, group, centre, extent, section_centre[section])
         mass = obj.get("masa_g")
         rows.append({
             "id": node_id, "node": node_id, "source_name": obj.name, "label": label(obj.name, side),
@@ -434,7 +520,7 @@ def main():
         row["label"] = text
     game_to_master = to_game.inverted()
     mechanism_rows = sample_mechanisms(scene, root, {node_id: obj for obj, node_id, *_ in built},
-                                       {node_id: game_to_master @ centre for _, node_id, _, _, centre, _ in built})
+                                       {node_id: game_to_master @ centre for _, node_id, _, _, _, centre, _, _ in built})
     for obj in list(scene.objects):
         if obj.name not in {o.name for o in export.objects}:
             bpy.data.objects.remove(obj, do_unlink=True)
