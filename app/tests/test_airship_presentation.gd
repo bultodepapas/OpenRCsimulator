@@ -38,6 +38,7 @@ func _run() -> void:
 	_test_describe()
 	_test_stock_covering()
 	_test_builds_and_paint()
+	_test_pond()
 	_test_expected_presentation()
 	_test_activity_views_and_skin()
 	_test_rotors()
@@ -355,12 +356,24 @@ func _test_builds_and_paint() -> void:
 					painted = painted and material is StandardMaterial3D and material.albedo_color.is_equal_approx(expected)
 		_check("every paint slot recolors its target surfaces (%s)" % skin, painted)
 		var restored := Customization.apply(built, {})
-		if skin in ["tidal_bloom", "lotus_leap"]:
+		if Catalog.SKINS[skin].has("motion_ticks"):
 			var motion: RefCounted = blimp.get_meta("airship_visual").paint_motion
 			var silk := envelope_mesh.get_active_material(int(stock_target.surface)) as ShaderMaterial
 			_check("%s restores untinted paint" % skin, restored.ok and silk.get_shader_parameter("tint") == Color.WHITE)
 			_check("a paused tick only writes once", motion.seek(360) and not motion.seek(360))
 			var quarter: Vector4 = silk.get_shader_parameter("motion")
+			if skin == "prism_flutter":
+				var fins_lit := true
+				for surface in [2,4,5]:
+					var fin := envelope_mesh.get_active_material(surface) as StandardMaterial3D
+					fins_lit = fins_lit and fin != null and fin.emission_enabled and fin.emission.get_luminance() > 0.0
+				_check("Prism Flutter restores all three luminous fins after Workshop paint", fins_lit)
+				var swarm := blimp.get_node("Model/Butterflies") as MultiMeshInstance3D
+				var glow := blimp.get_node("Model/Aureoles") as MultiMeshInstance3D
+				_check("butterflies and halos share the flight phase and population",
+					swarm.multimesh.instance_count >= 44 and swarm.multimesh.instance_count == glow.multimesh.instance_count
+					and swarm.material_override.get_shader_parameter("motion") == quarter
+					and glow.material_override.get_shader_parameter("motion") == quarter)
 			_check("quarter cycle rotates the motion vector", quarter.is_equal_approx(Vector4(0, 1, 0, 0.25)))
 			for tick: int in [719, 1440, 1441, 11, 0, 360 + 1440]:
 				motion.seek(tick)
@@ -392,6 +405,78 @@ func _test_builds_and_paint() -> void:
 				and stock.roughness == stock_finish.roughness)
 		blimp.free()
 	_check("custom paint kits are refused", AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "custom:abc").is_empty())
+
+
+func _test_pond() -> void:
+	var built := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "glasswater_garden")
+	if built.is_empty():
+		_check("glass pond builds", false)
+		return
+	var model: Node3D = built.root
+	var visual: RefCounted = model.get_meta("airship_visual")
+	var motion: RefCounted = visual.paint_motion
+	var pond: RefCounted = motion.interior
+	var mesh := model.get_node("Model/airship/airship_mesh") as MeshInstance3D
+	var glass := mesh.get_active_material(9) as ShaderMaterial
+	_check("glass and water draw separately behind solid fins", glass.render_priority > pond._surface.render_priority
+		and mesh.get_active_material(2) is StandardMaterial3D)
+	model.rotation = Vector3(0.21, -0.14, 0.38)
+	motion.seek(10)
+	var frame: Basis = glass.get_shader_parameter("pond_basis")
+	_check("banking keeps the water level in world space", (model.basis * frame.y).is_equal_approx(Vector3.UP))
+	var rest: Transform3D = pond._pad.transform
+	_check("leaf and water share the same surface frame", frame == pond._surface.get_shader_parameter("pond_basis")
+		and rest.basis.y.dot(frame.y) > 0.97)
+	var controls := PackedFloat64Array()
+	controls.resize(10)
+	var body := PackedFloat64Array(REST)
+	var parity := true
+	if motion._native != null:
+		_check("native driver includes slosh", motion._native.has_method("slosh"))
+		pond._fallback(10)
+	for step in range(1, 121):
+		body[3] = minf(1.0, step * 0.12)
+		visual.pose(body, controls, 0.0)
+		var tick := 10 + step * 6
+		motion.seek(tick)
+		frame = glass.get_shader_parameter("pond_basis")
+		if motion._native != null:
+			parity = parity and frame.y.distance_to((Vector3.UP + pond._fallback(tick)).normalized()) < 0.00001
+		if step == 10:
+			_check("forward acceleration raises the stern waterline", frame.y.z < -0.04)
+			var frozen: Transform3D = pond._pad.transform
+			_check("paused water holds the leaf", not motion.seek(tick) and frozen == pond._pad.transform)
+	_check("water settles at constant speed", frame.y.distance_to(Vector3.UP) < 0.001)
+	_check("native and portable water agree", parity)
+	_check("tongue extends during the strike", pond._tongue.visible and pond._tongue.scale.z > 0.95)
+	var tip: Vector3 = pond._tongue.transform * Vector3(0, 0, -0.263)
+	_check("fly meets the extended tongue", pond._fly.visible and tip.distance_to(pond._fly.position) < 0.04)
+	var duck_start: Vector3 = pond._duck.position
+	var fish_start: Vector3 = pond._fish[0].position
+	var tail_start: Basis = pond._fans[0].basis
+	motion.seek(900)
+	_check("fly disappears after the catch", not pond._fly.visible and not pond._tongue.visible)
+	motion.seek(1200)
+	_check("duck drifts on the water independently of the leaf", pond._duck.position.distance_to(duck_start) > 0.1
+		and pond._duck.position.distance_to(pond._pad.position) > 0.5 and absf(pond._duck.position.y + 0.068) < 0.03)
+	_check("three koi share geometry but swim independently", pond._fish.size() == 3
+		and pond._fish[0].mesh == pond._fish[1].mesh and pond._fish[0].position.distance_to(fish_start) > 0.1
+		and pond._fish[0].position != pond._fish[1].position and pond._fans[0].basis != tail_start)
+	var submerged := true
+	var separated := true
+	for tick in range(0, 1440, 12):
+		motion.seek(tick)
+		for fish: MeshInstance3D in pond._fish:
+			submerged = submerged and fish.position.y < -0.18 and fish.position.y > -0.36
+		for i in range(1, pond._fish.size()):
+			separated = separated and pond._fish[i].position.z - pond._fish[i-1].position.z > 0.3
+	_check("koi remain underwater through a level cycle", submerged)
+	_check("swim paths leave room for the fins", separated)
+	_check("the fly returns for the next loop", pond._fly.visible)
+	motion.seek(360)
+	_check("seeking resets inertia, retracts tongue and drifts the pad", not pond._tongue.visible
+		and pond._pad.position.z > 0.2 and glass.get_shader_parameter("pond_basis").is_equal_approx(Basis.IDENTITY))
+	model.free()
 
 
 func _test_stock_covering() -> void:

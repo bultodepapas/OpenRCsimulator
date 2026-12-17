@@ -23,6 +23,9 @@ def catalog(app=APP):
 
     def entries(path, key):
         block = extract(read(path), rf"^const {key} := \[\n([\s\S]*?)^\]")
+        # Explore tabs contain nested dictionaries unrelated to vehicle or paint identity.
+        block = re.sub(r'^\t\texploration = \[\n(?:\t\t\t\{label = "[^"\n]+", path = "[^"\n]+"\},\n)+\t\t\],$',
+                       "", block, flags=re.MULTILINE)
         rows = re.findall(r"^\t\{\n([\s\S]*?)^\t\},", block, re.MULTILINE)
         if not rows or len(rows) != block.count("{") or len(rows) != block.count("}"):
             raise ValueError(f"Review changed catalog structure in {path}")

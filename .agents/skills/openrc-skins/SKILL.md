@@ -129,6 +129,33 @@ Home lists fixed-wing registry paints after the delivered liveries.
   the high-quality compression flag. Avoid the HX-700 gear's `Plastico_Grafito`
   binding because its copied surface has a dummy-renderer teardown error.
 
+## Animated stock paint — Lotus Leap
+
+Start with [the motion workflow](../../../tools/skins/README.md#rc-blimp--tidal-bloom-bl-09).
+Lotus Leap draws an original 2D frog on both flanks of the existing envelope.
+Use its [shader](../../../app/assets/vehicle-paints/rc-blimp-5m/lotus_leap.gdshader)
+as a worked example. Project rest coordinates through `paint_to_model`, draw
+layered ellipses and line segments with derivative-softened edges, mirror the
+limbs, then aim each pupil separately at the moving firefly. Use overlapping
+smoothstep windows for the blink, tongue, gulp and landing. Low drops fine
+ripples and stars while retaining the character and action.
+
+Bind a per-instance `spatial_shader` template with `metadata/paint_motion`,
+a Workshop `shader_color` tint and a catalog period of 1440 ticks. The C++
+driver and portable fallback map the accepted tick to a periodic `motion`
+vector. W is eased, so check actual poses at tick 720 (catch) and 1253
+(hop). Use the isolated Home preview clock. Never advance from shader TIME.
+Compare both flanks, first and last frames, native and fallback channels,
+pause/resume and Workshop restoration with the checked airship tests.
+Keep displays and moving interior props detached from simulation.
+
+For a moving 3D interior, see [Glasswater Garden](../../../tools/skins/README.md#rc-blimp--glasswater-garden-bl-09).
+Use an instance-local prop on the paint driver, batch rigid parts by motion,
+and order transparent layers explicitly. Check the simulated surface and
+floating prop against the same height field during bank and acceleration.
+Review the reverse side and underside for sorting errors. A posed studio
+capture cannot establish that accepted flight ticks drive the prop.
+
 ## Shared-host verification
 
 Follow [host limits and turns](../../../docs/tools/test-hosts.md#parallel-work-and-turns). Budget space and time for snapshots, copies and imports. Reuse only compatible complete caches. Keep the session handle through cleanup. While queued, review references or generators away from the measured host.

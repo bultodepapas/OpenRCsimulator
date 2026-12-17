@@ -29,6 +29,8 @@ sys.path.insert(0, str(ROOT / "research/p51/p51-06"))
 from physical_identity import validate_physical_identity  # noqa: E402
 from bem import bem_tables  # noqa: E402
 from rate_moments import rate_moments_at_arp  # noqa: E402
+from roll_damping import weissinger_derivatives  # noqa: E402
+from aileron_effectiveness import derive_effectiveness  # noqa: E402
 
 ID = "mega-stick"
 DATA = ROOT / "app/data"
@@ -45,7 +47,9 @@ EST = "research/mega-stick/build_aircraft.py, MGS-06 estimate"
 GEO = "MGS-02: measured on the runtime model (assets/aircraft/mega-stick/geometry.json)"
 AERO = "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
 D3 = "owner decision MGS-D3 (2026-12-17)"
-SPAN = 2.06
+SPAN = 2.06  # reference span (the biplane's is Prandtl's equivalent-monoplane span)
+SPAN_GEO = 2.06  # measured wing span
+BIPLANE_SIGMA = None
 AREA = 0.878
 TARGET_CG_X = 0.115
 DIAMETER = 26 * 0.0254
@@ -55,7 +59,9 @@ PROP = "MGS-06: research/p51/p51-06/bem.py, 26x12 three-blade estimated planform
 SHAFT = "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraft.py), no dynamometer data"
 
 
-CM0_REGIME_STEP = {"mega-stick": 0.0127}  # measured 2026-12-17 per airframe; see aerodynamics()
+# Measured 2026-12-17 per airframe (test_regime_consistency static Cm step at the 20 m/s trim); see aerodynamics().
+CM0_REGIME_STEP = {"mega-stick": 0.0127, "mega-stick-low-wing": 0.0125, "mega-stick-forward-sweep": 0.0123,
+                   "mega-stick-aft-sweep": 0.0162, "mega-stick-glider": 0.0194, "mega-stick-biplane": 0.0258}
 HIGH_GEOMETRY = ROOT / "assets/aircraft/mega-stick/geometry.json"
 VARIANT = "MGS-16 variant estimate (research/mega-stick/build_aircraft.py)"
 # Catalog ID: settings. The high wing keeps its original paths and values.
@@ -64,21 +70,25 @@ AIRFRAMES = {
     "mega-stick-low-wing": dict(title="low wing", wing="low"),
     "mega-stick-forward-sweep": dict(title="5° forward-swept low wing", wing="low", sweep_deg=-5.0),
     "mega-stick-aft-sweep": dict(title="7.5° aft-swept low wing", wing="low", sweep_deg=7.5),
-    "mega-stick-glider": dict(title="extended high wing"),
+    "mega-stick-glider": dict(title="extended high wing", ailerons=(1.011, 1.426)),
     "mega-stick-biplane": dict(title="biplane", wing="low", biplane=True),
 }
 # The biplane's upper wing relative to its lower wing, from the master's "BIP · V143_ALA_BAJA" placement
 # (-0.557, 0, +1.990) model units at 206 mm per unit: 115 mm forward, 410 mm up.
 UPPER_WING = (-0.1147, 0.0, 0.4099)
-BIPLANE_LIFT_SHARE = 0.80  # each wing of an equal-span biplane at gap/span 0.2 lifts about 80 % of a lone wing
-BIPLANE_CD0_FACTOR = 1.30  # second wing, struts and interference
+# Aileron span stations (m from the centreline), measured in Blender 5.2.2 on the runtime GLBs (mesh_aileron_*): the
+# glider keeps the high wing's ailerons 0.5 m further out; every other airframe has the high wing's.
+AILERONS_HIGH = (0.511, 0.926)
+BIPLANE_CD0_FACTOR = 1.30  # dimensional parasite drag of the cellule against the monoplane: second wing, struts, interference
+PRANDTL = "Prandtl, Induced drag of multiplanes, NACA TN 182 (1924), eq. (5) and Table I"
 SPEC = AIRFRAMES["mega-stick"]
 AC_SHIFT = 0.0  # variant aerodynamic-centre shift (m aft) relative to the high wing
+AREA_SINGLE = 0.878  # one wing's area at this airframe's span (the biplane's AREA is both wings)
 
 
 def configure(airframe):
     """Point the module at one airframe: paths, span, area, balance point."""
-    global ID, GEOMETRY, OUT, WHEELS, SPAN, AREA, TARGET_CG_X, SPEC, GEO, AC_SHIFT
+    global ID, GEOMETRY, OUT, WHEELS, SPAN, SPAN_GEO, BIPLANE_SIGMA, AREA, AREA_SINGLE, TARGET_CG_X, SPEC, GEO, AC_SHIFT
     ID, SPEC = airframe, AIRFRAMES[airframe]
     stem = airframe.replace("-", "_")
     if airframe == "mega-stick":
@@ -91,13 +101,19 @@ def configure(airframe):
         return  # not derived yet
     high = json.loads(HIGH_GEOMETRY.read_text(encoding="utf-8"))["dimensions"]["span_m"]
     mine = json.loads(GEOMETRY.read_text(encoding="utf-8"))["dimensions"]["span_m"]
-    SPAN = round(2.06 * mine / high, 4)
-    AREA = round(0.878 * mine / high * (2 * BIPLANE_LIFT_SHARE if SPEC.get("biplane") else 1.0), 4)
+    SPAN = SPAN_GEO = round(2.06 * mine / high, 4)
+    AREA_SINGLE = round(0.878 * mine / high, 4)
+    AREA = round(AREA_SINGLE * (2 if SPEC.get("biplane") else 1), 4)
     # The balance point moves with the wing's aerodynamic centre: sweep at the mean-chord station (span / 4),
     # and for the biplane halfway to the staggered upper wing.
-    AC_SHIFT = SPAN / 4 * math.tan(math.radians(SPEC.get("sweep_deg", 0.0)))
+    AC_SHIFT = SPAN_GEO / 4 * math.tan(math.radians(SPEC.get("sweep_deg", 0.0)))
     if SPEC.get("biplane"):
         AC_SHIFT += UPPER_WING[0] / 2
+        # Prandtl's equivalent monoplane: both laws (oracle and strips) see one wing of both wings' area at the span
+        # b / sqrt((1 + sigma) / 2), so the strips' roll damping and induced flow match the oracle's.
+        gap = UPPER_WING[2] / SPAN_GEO
+        BIPLANE_SIGMA = (1 - 0.66 * gap) / (1.05 + 3.7 * gap)
+        SPAN = round(SPAN_GEO / math.sqrt((1 + BIPLANE_SIGMA) / 2), 4)
     TARGET_CG_X = round(0.115 + AC_SHIFT, 4)
 
 
@@ -184,7 +200,7 @@ def inventory(m):
     if ID == "mega-stick":
         pair("wing", "wing half with aileron, flap, joiner and servos", 0.760, 175, 450, 74, [420, 1030, 66], frame)
     else:
-        ratio = SPAN / 2.06
+        ratio = SPAN_GEO / 2.06
         dz = wing_height_shift(m) * 1000
         sweep = math.tan(math.radians(SPEC.get("sweep_deg", 0.0)))
         source = frame + "; " + VARIANT + ", mass with span, station with the measured wing height and sweep"
@@ -240,18 +256,25 @@ def scale_point(p, factor):
 def aerodynamics(donor, m, mass, cg):
     ref = json.loads(json.dumps(donor["reference"]))
     aero = json.loads(json.dumps(donor["aero"]))
-    similar = SPAN / donor["reference"]["wing_span"]["value"]
+    similar = SPAN_GEO / donor["reference"]["wing_span"]["value"]
     chord = AREA / SPAN
     if ID == "mega-stick":
         ref["wing_area"] = q(AREA, "m2", "manual", MANUAL + " p.2, 1360 sq in")
         ref["wing_span"] = q(SPAN, "m", "manual", MANUAL + " p.2, 81.0 in")
     else:
         ref["wing_area"] = q(AREA, "m2", "derived", MANUAL + " p.2 1360 sq in scaled with the measured span ("
-                             + GEO + ")" + (f"; biplane: two wings at {BIPLANE_LIFT_SHARE:.0%} each" if SPEC.get("biplane") else ""))
+                             + GEO + ")" + ("; biplane: both wings (total area); kind estimated" if SPEC.get("biplane") else ""))
+        if SPEC.get("biplane"):
+            ref["wing_area"]["kind"] = "estimated"
         ref["wing_span"] = q(SPAN, "m", "derived", MANUAL + " p.2 81.0 in scaled with the measured span (" + GEO + ")")
+        if SPEC.get("biplane"):
+            ref["wing_span"] = q(SPAN, "m", "estimated", f"{VARIANT}: Prandtl's equivalent-monoplane span of the two "
+                                 f"{SPAN_GEO} m wings, b / sqrt((1 + sigma) / 2), sigma {BIPLANE_SIGMA:.3f} at G/b "
+                                 f"{UPPER_WING[2] / SPAN_GEO:.3f} ({PRANDTL}); an aerodynamic reference, not the drawn span")
     ref["mean_chord"] = q(chord, "m", "derived", "wing area / span (rectangular planform)")
     arp = donor["reference"]["aero_reference_point"]["value"]
-    ref["aero_reference_point"] = q([arp[0] / donor["reference"]["mean_chord"]["value"] * chord + AC_SHIFT, 0.0,
+    # The chordwise fraction applies to one wing's physical chord (the biplane's reference chord S/b spans both wings).
+    ref["aero_reference_point"] = q([arp[0] / donor["reference"]["mean_chord"]["value"] * AREA_SINGLE / SPAN_GEO + AC_SHIFT, 0.0,
                                      -m["frame"].y_thrust + (UPPER_WING[2] / 2 if SPEC.get("biplane") else 0.0)], "m", "derived",
                                     AERO + "; chordwise fraction kept, height = wing chord line above the thrust line (" + GEO + ")"
                                     + ("" if ID == "mega-stick" else "; " + VARIANT + ", moved with the wing's aerodynamic centre"))
@@ -289,6 +312,7 @@ def aerodynamics(donor, m, mass, cg):
         coeff[key] = q(value, coeff[key]["unit"], "derived", AERO + f", wet CG and {SPEED:g} m/s reference")
         if key in ("Cmq", "Cnr"):
             coeff[key]["source"] += "; CG damping transferred to ARP by research/aero/rate_moments.py"
+    rate_cross_terms(coeff, cl, cy, v, cg, ref["aero_reference_point"]["value"])
     # Static lateral-directional totals from the flight-identified sister airframe (Ultra Stick 25e, Dorobantu 2013
     # eq. 3.26). The fin terms follow the loader's consistency law; the body terms take the remainder.
     arp = ref["aero_reference_point"]["value"]
@@ -302,6 +326,19 @@ def aerodynamics(donor, m, mass, cg):
               "docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family")
     surfaces["body_cn_beta"] = q(identified["Cnb"] - fin * fin_arm / SPAN, "1/rad", "derived", sister + ", less the fin term")
     surfaces["body_cy_beta"] = q(identified["CYb"] + fin, "1/rad", "derived", sister + ", less the fin term")
+    if ID != "mega-stick":
+        # A variant keeps the high wing's fuselage: its body terms keep their dimensional value, referred to this
+        # wing's area and span, and the totals are body plus this airframe's fin (a copied total would scale the
+        # fuselage with the wing: a positive, refused body Cn_beta on the glider and the biplane).
+        high = json.loads((DATA / "aircraft/mega_stick.json").read_text(encoding="utf-8"))
+        hs, hr = high["aero"]["surfaces"], high["reference"]
+        s_high, b_high = hr["wing_area"]["value"], hr["wing_span"]["value"]
+        body = VARIANT + ", the high wing's body term (mega_stick.json) at the same dimensional value, referred to this wing"
+        surfaces["body_cn_beta"] = q(round(hs["body_cn_beta"]["value"] * s_high * b_high / (AREA * SPAN), 5), "1/rad", "derived", body)
+        surfaces["body_cy_beta"] = q(round(hs["body_cy_beta"]["value"] * s_high / AREA, 5), "1/rad", "derived", body)
+        identified["Cnb"] = surfaces["body_cn_beta"]["value"] + fin * fin_arm / SPAN
+        identified["CYb"] = surfaces["body_cy_beta"]["value"] - fin
+        sister = VARIANT + ", body term plus this airframe's fin term (loader consistency law); " + sister
     surfaces["wing_body_cl_beta"] = q(identified["Clb"] + fin * fin_height / SPAN, "1/rad", "derived", sister + ", less the fin term")
     cy_r = fin * v["control_effectiveness"]["value"]
     consistent = dict(CYdr=cy_r, Cndr=-cy_r * fin_arm / SPAN, Cldr=cy_r * fin_height / SPAN,
@@ -313,15 +350,94 @@ def aerodynamics(donor, m, mass, cg):
     # The borrowed Stik Cm0 leaves the global-derivative law 0.0128 nose-down of the local strip law on this geometry
     # (test_regime_consistency at the 20 m/s trim: local +0.0059, oracle -0.0069). Cm0 belongs to the global law, so
     # it takes that measured step and the regime switch carries no trim jump; the derivatives already agree.
-    if ID != "mega-stick":
+    if ID != "mega-stick" and planform_terms(coeff):
+        aileron_gain(coeff, surfaces)
         tail_volume_terms(coeff, h, cg, chord)
-        if SPEC.get("biplane"):
-            coeff["CD0"] = q(round(coeff["CD0"]["value"] * BIPLANE_CD0_FACTOR, 5), "1", "derived",
-                             AERO + "; " + VARIANT + f", x{BIPLANE_CD0_FACTOR} for the second wing, struts and interference")
     cm0 = coeff["Cm0"]["value"] + CM0_REGIME_STEP.get(ID, 0.0)
     coeff["Cm0"] = q(round(cm0, 5), "1", "derived", AERO + "; Stik Cm0 shifted by the measured local-versus-oracle static "
                      "step at the 20 m/s trim (app/tests/test_regime_consistency.gd)")
     return ref, aero
+
+
+def rate_cross_terms(coeff, cl, cy_fin, v, cg, arp):
+    """MGS-16: the Mega Stick's wing loading differs from the Stik's, so its Clr, Cnp and Cnr follow the FWU-39 fleet rule
+    (research/glow-engines/stik_witness.py fleet_rule) on its own CL_ref and fin, about the CG and transferred to the
+    ARP with the runtime's signs: Clr = CL/4 + fin, Cnp = -CL/8 + fin, Cnr = -0.25 CD0 + fin + body -0.0013."""
+    vx, _, vz = v["position"]["value"]
+    l_v, z_v = vx - cg[0], vz - cg[2]
+    dx, dz = cg[0] - arp[0], cg[2] - arp[2]
+    fin_cross = -2 * l_v * z_v / SPAN ** 2 * cy_fin
+    cyp, cyr = coeff["CYp"]["value"], coeff["CYr"]["value"]
+    rule = "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref %.4f at %g m/s " \
+           "and fin, about the CG, transferred to the ARP (%s); derived, not measured" % (cl, SPEED, EST if ID == "mega-stick" else VARIANT)
+    values = dict(Clr=cl / 4 + fin_cross + dz * cyr / SPAN, Cnp=-cl / 8 + fin_cross - dx * cyp / SPAN,
+                  Cnr=-0.25 * coeff["CD0"]["value"] + 2 * (l_v / SPAN) ** 2 * cy_fin - 0.0013 - dx * cyr / SPAN)
+    for key, value in values.items():
+        coeff[key] = q(value, coeff[key]["unit"], "derived", rule)
+
+
+def planform_terms(coeff):
+    """MGS-16: the borrowed Stik CLa, Clp and k_induced belong to the high wing's planform (geometric similarity).
+    A variant whose wing differs (aspect ratio by more than 1 %, sweep, or the biplane) multiplies them by the
+    kappa-Weissinger lattice ratio of its own wing to the high wing (research/aero/roll_damping.py, kappa 0.9, the fleet
+    generators' section factor; the borrowed CLa includes the tail, so kappa cannot be fitted to it), and k_induced by
+    the ratio of the aspect ratios.
+
+    Biplane: Prandtl's equivalent monoplane. Both wings are the reference area; the mutual-interference factor
+    sigma(G/b) gives the cellule's induced drag (1 + sigma)/2 * L^2 / (pi q b^2), i.e. an effective span
+    b / sqrt((1 + sigma)/2). Parasite drag is referred to the doubled area at the monoplane's dimensional value times
+    BIPLANE_CD0_FACTOR; the body terms follow the general variant rule in aerodynamics(). Not modelled: stagger and
+    decalage (zero-lift angle, lift split between the wings) and the ground-effect fit (borrowed as for one wing). A
+    two-surface treatment is the unification plan's station-record step (FWU-40)."""
+    sweep = SPEC.get("sweep_deg", 0.0)
+    span, why = SPAN, VARIANT + ", planform scaling"
+    if SPEC.get("biplane"):
+        why = (f"{VARIANT}, biplane equivalent monoplane: G/b {UPPER_WING[2] / SPAN_GEO:.3f} (410 mm gap), sigma "
+               f"{BIPLANE_SIGMA:.3f} ({PRANDTL}), reference span {SPAN} m on both wings' area")
+    aspect_high, aspect = 2.06 ** 2 / 0.878, span ** 2 / AREA
+    if not SPEC.get("biplane") and not sweep and abs(aspect / aspect_high - 1) <= 0.01:
+        return False
+    kappa = 0.9
+    cla_high, clp_high = weissinger_derivatives(2.06, 0.878, 1.0, kappa=kappa)
+    cla_mine, clp_mine = weissinger_derivatives(span, AREA, 1.0, sweep, kappa=kappa)
+    lattice = (f"; aspect ratio {aspect:.2f} against the high wing's {aspect_high:.2f}"
+               + (f", quarter-chord sweep {sweep:g} deg" if sweep else "")
+               + f"; kappa-Weissinger lattice ratio (research/aero/roll_damping.py, kappa {kappa})")
+    estimated = dict(
+        CLa=(coeff["CLa"]["value"] * cla_mine / cla_high, "; Stik CLa scaled" + lattice
+             + ("; open: stagger and decalage (zero-lift angle, lift split between the wings) and the ground-effect fit "
+                "are not modelled; two-surface treatment is FWU-40" if SPEC.get("biplane") else "")),
+        Clp=(coeff["Clp"]["value"] * clp_mine / clp_high, "; Stik Clp scaled" + lattice),
+        k_induced=(coeff["k_induced"]["value"] * aspect_high / aspect, "; Stik k_induced times the aspect-ratio ratio" + lattice))
+    if SPEC.get("biplane"):
+        estimated["CD0"] = (coeff["CD0"]["value"] * BIPLANE_CD0_FACTOR * AREA_SINGLE / AREA,
+                            f"; monoplane parasite drag x{BIPLANE_CD0_FACTOR} (second wing, struts, interference) "
+                            "referred to both wings' area")
+    for key, (value, detail) in estimated.items():
+        coeff[key] = q(round(value, 5), coeff[key]["unit"], "estimated", why + detail)
+    # Aileron authority: the same aileron chord, so the strip-theory rolling moment goes with y2^2 - y1^2 of its span
+    # stations (both wings on the biplane), referred to this wing's S b; the local law's gain is then authored to it.
+    y1, y2 = SPEC.get("ailerons", AILERONS_HIGH)
+    pairs = 2 if SPEC.get("biplane") else 1
+    ratio = pairs * (y2 ** 2 - y1 ** 2) / (AILERONS_HIGH[1] ** 2 - AILERONS_HIGH[0] ** 2) * 2.06 * 0.878 / (SPAN * AREA)
+    if abs(ratio - 1) > 0.01:
+        detail = (f"; Stik aileron derivative times the strip-theory moment ratio {ratio:.3f}: aileron stations "
+                  f"{y1}-{y2} m against the high wing's {AILERONS_HIGH[0]}-{AILERONS_HIGH[1]} m"
+                  + (" on both wings" if pairs == 2 else "") + ", referred to this wing's S b (measured on the runtime GLB)")
+        for key in ("Clda_right", "Clda_left"):
+            coeff[key] = q(round(coeff[key]["value"] * ratio, 5), coeff[key]["unit"], "estimated", why + detail)
+    return True
+
+
+def aileron_gain(coeff, surfaces):
+    """The local law's aileron gain authored so its six-strip roll derivative equals the oracle's Clda
+    (research/aero/aileron_effectiveness.py, FWU-38 step 2 antisymmetric map), as the Extra and Timber generators do."""
+    h = surfaces["horizontal"]
+    share = h["lift_slope"]["value"] * h["area"]["value"] / AREA  # the D11-R1 inputs (stik_witness.aileron)
+    tau = derive_effectiveness(AREA, SPAN, coeff["CLa"]["value"], share, coeff["Clda_right"]["value"])
+    surfaces["wing_aileron_effectiveness"] = q(round(tau, 6), "1", "derived", VARIANT + "; six-strip induced-map "
+                                               "calibration (research/aero/aileron_effectiveness.py, FWU-38 step 2 "
+                                               "antisymmetric map) to this airframe's Clda")
 
 
 def dihedral_change(cl):
@@ -477,7 +593,7 @@ def ground(m, mass, cg):
 
 
 def crash_hull(donor, m):
-    similar = SPAN / donor["reference"]["wing_span"]["value"]
+    similar = SPAN_GEO / donor["reference"]["wing_span"]["value"]
     probes = [scale_point(p, similar) for p in donor["crash_hull"]["value"]]
     ids = list(donor["crash_hull_ids"])
     components = list(donor["crash_hull_components"])
@@ -490,7 +606,7 @@ def crash_hull(donor, m):
         ids.append("probe_propeller_" + side)
         components.append("propeller")
     if ID != "mega-stick":
-        ratio = SPAN / 2.06
+        ratio = SPAN_GEO / 2.06
         dz = wing_height_shift(m)
         sweep = math.tan(math.radians(SPEC.get("sweep_deg", 0.0)))
         wing = [i for i, name in enumerate(ids) if name.startswith("probe_wing_")]

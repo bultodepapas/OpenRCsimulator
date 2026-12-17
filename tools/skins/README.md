@@ -164,6 +164,48 @@ The [shader](../../app/assets/vehicle-paints/rc-blimp-5m/tidal_bloom.gdshader)
 uses model coordinates and a Workshop `tint` parameter. Low drops the threads
 and sparks. The effect needs no frame atlas, video decoder or texture uploads.
 
+### RC blimp — Lotus Leap (BL-09)
+
+The [frog shader](../../app/assets/vehicle-paints/rc-blimp-5m/lotus_leap.gdshader)
+uses the same six-second paint clock as Tidal Bloom. In the airship preview,
+use `--skin=lotus_leap --views=left,right` with `--paint-tick=720` for the
+firefly catch or `--paint-tick=1253` for the hop. Low keeps the character
+animation and omits the stars and fine ripples.
+
+### RC blimp — Glasswater Garden (BL-09)
+
+Use `--skin=glasswater_garden --paint-tick=720 --views=front34,left,right,top,below`
+in the airship preview. The frog faces port. Tick 720 extends the tongue,
+and tick 360 shows the leaf near its aft limit. The 3D interior uses the
+same isolated motion clock as Lotus Leap. Godot builds five coloured meshes
+for the leaf and flower, frog, eyes, throat and tongue. The original fins
+remain opaque. The duck and leaf sample the water height and its two derivatives.
+
+Rebuild the duck, koi, fly, wings and tail with Blender 5.2.2. From the
+repository root, run `blender -b --factory-startup --python-exit-code 1 --python tools/skins/build_pond_life.py`.
+The [generator](build_pond_life.py) exports `pond_life.glb` with five mesh
+pivots and one vertex-colour material. It also saves an editable inspection
+layout at `tmp/glasswater-garden/pond-life.blend`. Reimport with the pinned
+Godot engine before testing. The three fish share the koi and fan geometry.
+The fly approaches the tongue in leaf space, rides the tip back to the
+mouth and returns after the gulp. Inspect ticks 120, 720 and 900 for the
+approach, catch and disappearance.
+
+The glass shader shades the wet wall and meniscus. A separate two-sided
+surface clips to squared radii sampled at 33 evenly spaced stations on
+Histórico surface 9. Recheck that profile if the source envelope changes.
+Water draws before glass. Low keeps the waves and frog but reduces geometry
+and drops the caustics and bubbles.
+
+The C++ driver filters world velocity changes with a damped spring. The
+render adapter combines the filtered acceleration with gravity in the
+blimp frame. A portable implementation covers builds without the extension.
+The accepted ticks determine the elapsed interval. Reversals and gaps over
+60 ticks clear the spring. Slosh depends on the displayed velocity samples,
+so different render cadences can differ. The fill is visual and approximate.
+It adds no mass, forces or collisions. Run `test_airship_presentation.gd`
+for bank, acceleration, damping, pause, seek and driver comparisons.
+
 ### Extra 300 EP: Radiolink T16D
 
 "Signal Sweep": every surface shares one graphic logic. On the fuselage a bold red

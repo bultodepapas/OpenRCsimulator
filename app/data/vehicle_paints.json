@@ -942,6 +942,308 @@
 							}
 						}
 					}
+				},
+				{
+					"id": "glasswater_garden",
+					"label": "Glasswater Garden",
+					"materials": {
+						"historico_historico_v1_tela_solidaria_babor_estabilizador": {
+							"albedo": "#02767c",
+							"albedo_texture": null,
+							"roughness": 0.39,
+							"metallic": 0.54,
+							"clearcoat": 0.85
+						},
+						"historico_historico_v1_tela_solidaria_babor_timon_movil": {
+							"albedo": "#fa9474",
+							"albedo_texture": null,
+							"roughness": 0.28,
+							"metallic": 0.14,
+							"clearcoat": 0.5
+						},
+						"historico_historico_v1_tela_solidaria_dorsal_estabilizador": {
+							"albedo": "#009895",
+							"albedo_texture": null,
+							"roughness": 0.39,
+							"metallic": 0.54,
+							"clearcoat": 0.85
+						},
+						"historico_historico_v1_tela_solidaria_dorsal_timon_movil": {
+							"albedo": "#ffb64a",
+							"albedo_texture": null,
+							"roughness": 0.28,
+							"metallic": 0.14,
+							"clearcoat": 0.5
+						},
+						"historico_historico_v1_tela_solidaria_estribor_estabilizador": {
+							"albedo": "#02767c",
+							"albedo_texture": null,
+							"roughness": 0.39,
+							"metallic": 0.54,
+							"clearcoat": 0.85
+						},
+						"historico_historico_v1_tela_solidaria_estribor_timon_movil": {
+							"albedo": "#fa9474",
+							"albedo_texture": null,
+							"roughness": 0.28,
+							"metallic": 0.14,
+							"clearcoat": 0.5
+						},
+						"historico_historico_v1_envolvente_de_algodon_aluminizado": {
+							"spatial_shader": "res://assets/vehicle-paints/rc-blimp-5m/glasswater_garden.tres",
+							"render_priority": 5
+						},
+						"historico_historico_v1_gondola_marfil_y_gris": {
+							"albedo": "#0d545c",
+							"albedo_texture": null,
+							"roughness": 0.26,
+							"metallic": 0.13,
+							"clearcoat": 0.8
+						},
+						"historico_historico_v1_puerta_solidaria_marfil_y_gris": {
+							"albedo": "#e7b461",
+							"albedo_texture": null,
+							"roughness": 0.29,
+							"metallic": 0.18,
+							"clearcoat": 0.53
+						},
+						"historico_historico_v1_esmalte_marfil_calido": {
+							"albedo": "#ffd284",
+							"albedo_texture": null,
+							"roughness": 0.21,
+							"metallic": 0.52,
+							"clearcoat": 0.32
+						},
+						"historico_historico_v1_marcas_de_pala_rojo_oscuro": {
+							"albedo": "#ff6576",
+							"albedo_texture": null,
+							"roughness": 0.34,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_aluminio_satinado_envejecido": {
+							"albedo": "#e9af58",
+							"albedo_texture": null,
+							"roughness": 0.23,
+							"metallic": 0.61,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_acero_pulido_funcional": {
+							"albedo": "#baffec",
+							"albedo_texture": null,
+							"roughness": 0.16,
+							"metallic": 0.48,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_grafito_y_juntas": {
+							"albedo": "#182533",
+							"albedo_texture": null,
+							"roughness": 0.52,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_costura_heredada_plata_tenue": {
+							"albedo": "#ffd44e",
+							"albedo_texture": null,
+							"roughness": 0.39,
+							"metallic": 0.28,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_revestimiento_interior_lino_crema": {
+							"albedo": "#22587a",
+							"albedo_texture": null,
+							"roughness": 0.77,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_caucho_negro_mate": {
+							"albedo": "#112932",
+							"albedo_texture": null,
+							"roughness": 0.82,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_cristal_azul_ahumado": {
+							"albedo": "#25e6cf99",
+							"albedo_texture": null,
+							"roughness": 0.09,
+							"metallic": 0.1,
+							"clearcoat": 0.7
+						}
+					},
+					"nodes": {
+						"rotor_*_mesh": {
+							"historico_historico_v1_aluminio_satinado_envejecido": {
+								"albedo": "#1cf4cf",
+								"albedo_texture": null,
+								"roughness": 0.28,
+								"metallic": 0.0,
+								"clearcoat": 0.4
+							},
+							"historico_historico_v1_esmalte_marfil_calido": {
+								"albedo": "#ff468a",
+								"albedo_texture": null,
+								"roughness": 0.26,
+								"metallic": 0.14,
+								"clearcoat": 0.0
+							}
+						}
+					}
+				},
+				{
+					"id": "prism_flutter",
+					"label": "Prism Flutter",
+					"materials": {
+						"historico_historico_v1_tela_solidaria_babor_estabilizador": {
+							"albedo": "#452aa2",
+							"emission": "#25145b",
+							"albedo_texture": null,
+							"roughness": 0.39,
+							"metallic": 0.54,
+							"clearcoat": 0.85
+						},
+						"historico_historico_v1_tela_solidaria_babor_timon_movil": {
+							"albedo": "#f948ab",
+							"emission": "#992454",
+							"albedo_texture": null,
+							"roughness": 0.28,
+							"metallic": 0.14,
+							"clearcoat": 0.5
+						},
+						"historico_historico_v1_tela_solidaria_dorsal_estabilizador": {
+							"albedo": "#752bc3",
+							"emission": "#371464",
+							"albedo_texture": null,
+							"roughness": 0.39,
+							"metallic": 0.54,
+							"clearcoat": 0.85
+						},
+						"historico_historico_v1_tela_solidaria_dorsal_timon_movil": {
+							"albedo": "#35f6eb",
+							"emission": "#0d908f",
+							"albedo_texture": null,
+							"roughness": 0.28,
+							"metallic": 0.14,
+							"clearcoat": 0.5
+						},
+						"historico_historico_v1_tela_solidaria_estribor_estabilizador": {
+							"albedo": "#452aa2",
+							"emission": "#25145b",
+							"albedo_texture": null,
+							"roughness": 0.39,
+							"metallic": 0.54,
+							"clearcoat": 0.85
+						},
+						"historico_historico_v1_tela_solidaria_estribor_timon_movil": {
+							"albedo": "#f948ab",
+							"emission": "#992454",
+							"albedo_texture": null,
+							"roughness": 0.28,
+							"metallic": 0.14,
+							"clearcoat": 0.5
+						},
+						"historico_historico_v1_envolvente_de_algodon_aluminizado": {
+							"spatial_shader": "res://assets/vehicle-paints/rc-blimp-5m/prism_flutter.tres",
+							"render_priority": 5
+						},
+						"historico_historico_v1_gondola_marfil_y_gris": {
+							"albedo": "#2a1759",
+							"emission": "#190f39",
+							"albedo_texture": null,
+							"roughness": 0.26,
+							"metallic": 0.13,
+							"clearcoat": 0.8
+						},
+						"historico_historico_v1_puerta_solidaria_marfil_y_gris": {
+							"albedo": "#e7b461",
+							"albedo_texture": null,
+							"roughness": 0.29,
+							"metallic": 0.18,
+							"clearcoat": 0.53
+						},
+						"historico_historico_v1_esmalte_marfil_calido": {
+							"albedo": "#ffd284",
+							"albedo_texture": null,
+							"roughness": 0.21,
+							"metallic": 0.52,
+							"clearcoat": 0.32
+						},
+						"historico_historico_v1_marcas_de_pala_rojo_oscuro": {
+							"albedo": "#ff61b4",
+							"albedo_texture": null,
+							"roughness": 0.34,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_aluminio_satinado_envejecido": {
+							"albedo": "#e9af58",
+							"albedo_texture": null,
+							"roughness": 0.23,
+							"metallic": 0.61,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_acero_pulido_funcional": {
+							"albedo": "#baffec",
+							"albedo_texture": null,
+							"roughness": 0.16,
+							"metallic": 0.48,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_grafito_y_juntas": {
+							"albedo": "#182533",
+							"albedo_texture": null,
+							"roughness": 0.52,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_costura_heredada_plata_tenue": {
+							"albedo": "#ffd44e",
+							"albedo_texture": null,
+							"roughness": 0.39,
+							"metallic": 0.28,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_revestimiento_interior_lino_crema": {
+							"albedo": "#512979",
+							"albedo_texture": null,
+							"roughness": 0.77,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_caucho_negro_mate": {
+							"albedo": "#112932",
+							"albedo_texture": null,
+							"roughness": 0.82,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_cristal_azul_ahumado": {
+							"albedo": "#58dcff99",
+							"emission": "#106081",
+							"albedo_texture": null,
+							"roughness": 0.09,
+							"metallic": 0.1,
+							"clearcoat": 0.7
+						}
+					},
+					"nodes": {
+						"rotor_*_mesh": {
+							"historico_historico_v1_aluminio_satinado_envejecido": {
+								"albedo": "#1cf4cf",
+								"albedo_texture": null,
+								"roughness": 0.28,
+								"metallic": 0.0,
+								"clearcoat": 0.4
+							},
+							"historico_historico_v1_esmalte_marfil_calido": {
+								"albedo": "#ff468a",
+								"albedo_texture": null,
+								"roughness": 0.26,
+								"metallic": 0.14,
+								"clearcoat": 0.0
+							}
+						}
+					}
 				}
 			]
 		},

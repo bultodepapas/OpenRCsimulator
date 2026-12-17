@@ -15,12 +15,38 @@ class OpenRCPaintMotion : public RefCounted {
 	int64_t last_tick = 0;
 	int64_t last_period = 0;
 
+	// Render-space, bounded slosh. Never write to the simulation.
+	Vector3 previous_velocity, tilt, rate;
+	int64_t water_tick = -1;
+
 protected:
 	static void _bind_methods() {
+		ClassDB::bind_method(D_METHOD("slosh", "velocity", "tick"), &OpenRCPaintMotion::slosh);
 		ClassDB::bind_method(D_METHOD("seek", "material", "tick", "period"), &OpenRCPaintMotion::seek);
 	}
 
 public:
+	// A damped oscillator driven by changes in world velocity. Integrate only
+	// the elapsed accepted ticks. Discard stale history after a seek or stall.
+	Vector3 slosh(Vector3 velocity, int64_t tick) {
+		const int64_t steps = tick - water_tick;
+		if (steps == 0) return tilt;
+		if (water_tick < 0 || steps < 0 || steps > 60) {
+			tilt = rate = Vector3();
+		} else {
+			Vector3 drive = (velocity - previous_velocity) * (240.0 / (9.81 * steps));
+			drive.y = 0;
+			drive = drive.limit_length(0.24);
+			for (int64_t i = 0; i < steps; ++i) {
+				rate += ((drive - tilt) * 36.0 - rate * 4.8) / 240.0;
+				tilt += rate / 240.0;
+			}
+		}
+		previous_velocity = velocity;
+		water_tick = tick;
+		return tilt;
+	}
+
 	// Unit rotor for ribbon displacement, counter-current and a travelling crest.
 	bool seek(Object *material, int64_t tick, int64_t period) {
 		if (!material || period <= 0) return false;

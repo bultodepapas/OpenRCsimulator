@@ -22,26 +22,26 @@ class HomeSwitchTests(unittest.TestCase):
     def test_current_stock_snapshot(self):
         expected = [
             ("jensen-das-ugly-stik-60", 5), ("stik-electric-6s", 5),
-            ("gp-extra-300s-60", 2), ("extra-300-electric", 2), ("big-gasser-123", 10),
+            ("gp-extra-300s-60", 2), ("extra-300-electric", 2), ("big-gasser-123", 10), ("mega-stick", 1),
             ("guaro3d-twin-porter", 3), ("p51d-mustang-120", 2),
             ("f4u-corsair-250", 13), ("sebart-avanti-s-a200-p100rx", 9),
             ("turbo-lumber-evolution", 6), ("moonrunner-x99", 2),
             ("xcell-60-research", 7), ("openrc-fpv5-x1", 4),
-            ("rc-blimp-5m", 7), ("mt8-bisonte", 4), ("monster-car-2", 3),
+            ("rc-blimp-5m", 8), ("mt8-bisonte", 4), ("monster-car-2", 3),
         ]
         self.assertEqual([(v, len(s)) for v, s in self.stock.items()], expected)
         rows = home.schedule(self.stock, "stock")
-        self.assertEqual(len(rows), 84)
-        self.assertEqual(len({(r["vehicle"], r["skin"]) for r in rows}), 84)
-        self.assertEqual([r["seq"] for r in rows], list(range(84)))
-        self.assertEqual(sum(r["action"] == "paint" for r in rows), 68)
+        self.assertEqual(len(rows), 86)
+        self.assertEqual(len({(r["vehicle"], r["skin"]) for r in rows}), 86)
+        self.assertEqual([r["seq"] for r in rows], list(range(86)))
+        self.assertEqual(sum(r["action"] == "paint" for r in rows), 69)
 
     def test_delivery_ids(self):
         self.assertEqual(self.stock["moonrunner-x99"], ["", "bolido"])
         self.assertNotIn("midnight", self.stock["f4u-corsair-250"])
         self.assertIn("nacar_abisal", self.stock["xcell-60-research"])
         self.assertEqual(self.stock["rc-blimp-5m"], [
-            "tiburon-blanco", "historico", "cromo-carbono-azul", "open_horizon", "lucid_leviathan", "tidal_bloom", "lotus_leap"])
+            "tiburon-blanco", "historico", "cromo-carbono-azul", "open_horizon", "lucid_leviathan", "tidal_bloom", "lotus_leap", "glasswater_garden"])
         self.assertEqual(self.stock["openrc-fpv5-x1"], ["", "apex_solar", "copperline", "prism_venom"])
 
     def test_repeated_gallery_try_on(self):
@@ -61,7 +61,7 @@ class HomeSwitchTests(unittest.TestCase):
         ids = list(self.stock)
         for suite in ("forward", "reverse", "turn"):
             rows = home.schedule(self.stock, suite)
-            self.assertEqual(len(rows), 33)
+            self.assertEqual(len(rows), 35)
             for before, after in zip(rows, rows[1:]):
                 delta = 1 if after["action"] == "next" else -1
                 expected = ids[(ids.index(before["vehicle"]) + delta) % len(ids)]
@@ -72,8 +72,8 @@ class HomeSwitchTests(unittest.TestCase):
 
     def test_settled_reuse(self):
         for suite, hits, guesses, useful in [
-                ("pair", 3, 0, 0), ("four", 0, 0, 0), ("forward", 0, 31, 31),
-                ("reverse", 0, 31, 31), ("turn", 2, 31, 29), ("jump", 4, 0, 0),
+                ("pair", 3, 0, 0), ("four", 0, 0, 0), ("forward", 0, 33, 33),
+                ("reverse", 0, 33, 33), ("turn", 2, 33, 31), ("jump", 8, 0, 0),
                 ("stock", 0, 0, 0), ("paint", 6, 0, 0)]:
             with self.subTest(suite=suite):
                 rows = home.schedule(self.stock, suite)
@@ -95,7 +95,7 @@ class HomeSwitchTests(unittest.TestCase):
     def test_jump_reproducible_without_repeats(self):
         rows = home.schedule(self.stock, "jump")
         self.assertEqual(rows, home.schedule(self.stock, "jump"))
-        self.assertEqual(len(rows), 33)
+        self.assertEqual(len(rows), 35)
         for a, b in zip(rows, rows[1:]):
             self.assertNotEqual(a["vehicle"], b["vehicle"])
             self.assertEqual(b["action"], "row")
@@ -139,7 +139,7 @@ class HomeSwitchTests(unittest.TestCase):
                     [sys.executable, "-B", str(SCRIPT), *args], cwd=tmp, text=True)
             summary = json.loads(run())
             self.assertEqual(summary["root_capacity"], 3)
-            self.assertEqual(summary["looks"], 84)
+            self.assertEqual(summary["looks"], 86)
             prefs = json.loads(run("--favorites"))
             self.assertEqual(len(prefs), 16)
             self.assertEqual(prefs["openrc-fpv5-x1"], "")

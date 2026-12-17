@@ -78,7 +78,12 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 			return _refuse_build("Blimp stock paint is unavailable: " + str(chosen.paint))
 	paint_motion = null
 	if chosen.has("motion_ticks"):
-		paint_motion = preload("res://render/paint_motion.gd").bind(model, int(chosen.motion_ticks))
+		var prop: RefCounted
+		if chosen.get("aquarium", false):
+			prop = preload("res://vehicles/airship/glasswater_garden.gd").new(model)
+		elif chosen.get("butterflies", false):
+			prop = preload("res://vehicles/airship/prism_flutter.gd").new(model)
+		paint_motion = preload("res://render/paint_motion.gd").bind(model, int(chosen.motion_ticks), prop)
 		if paint_motion == null:
 			return _refuse_build("Missing animated paint surface")
 	var bindings: Dictionary = presentation.get("bindings", {})
@@ -147,6 +152,8 @@ func pose(body: PackedFloat64Array, continuous: PackedFloat64Array, frame_dt: fl
 	if root == null:
 		return
 	root.transform = Transform3D(Frames.quat_to_render(body.slice(6, 10)), Frames.ned_to_render([body[0], body[1], body[2]]))
+	if paint_motion != null and paint_motion.interior != null and "velocity" in paint_motion.interior:
+		paint_motion.interior.velocity = root.basis * Frames.ned_to_render([body[3], body[4], body[5]])
 	for i in 3:
 		_turn(VECTOR_KEYS[i], continuous[4 + i])
 		_turn(FIN_KEYS[i], continuous[7 + i])

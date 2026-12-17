@@ -1149,6 +1149,11 @@ func _aero_variant_legacy_tail(model: Dictionary) -> Dictionary:
 	out.envelope.erase("ground_effect")
 	for key: String in ["free_slope", "elevator_tau", "downwash_per_cl", "free_incidence", "downwash_lag_length"]:
 		out.surfaces.horizontal.erase(key)
+	# FWU-33 split camber exists only on the free tail: the loader reads elevator_camber_fraction (it requires
+	# downwash_gradient) and derives elevator_camber_gain = elevator_tau * fraction. Drop both with the free-tail keys;
+	# _check_refusals proves camber on a legacy tail is refused by both backends.
+	for key: String in ["elevator_camber_fraction", "elevator_camber_gain"]:
+		out.surfaces.horizontal.erase(key)
 	return out
 
 
@@ -1191,6 +1196,23 @@ func _check_refusals(context: Dictionary) -> void:
 	no_downwash.envelope.ground_effect.erase("downwash_exponent")
 	checks.aero_ground_effect_without_downwash = _native.prepare_aero(no_downwash)
 	offset_errors.aero_ground_effect_without_downwash = "missing downwash_exponent"
+	# FWU-33: split camber on a legacy (non-free) tail. Native refuses the prepared model; the reference loader refuses
+	# the same data at the source (camber fraction without downwash_gradient). Each backend's own reason is required.
+	var cambered_legacy := _aero_variant_legacy_tail(model)
+	cambered_legacy.surfaces.horizontal.elevator_camber_fraction = 0.5
+	cambered_legacy.surfaces.horizontal.elevator_camber_gain = 0.25
+	checks.aero_camber_legacy_tail = _native.prepare_aero(cambered_legacy)
+	offset_errors.aero_camber_legacy_tail = "invalid elevator camber gain"
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(Catalog.data_for(AIRCRAFT)))
+	if raw is Dictionary and raw.aero.surfaces.horizontal.has("elevator_camber_fraction"):
+		raw.aero.surfaces.horizontal.erase("downwash_gradient")
+		var refused: Dictionary = AircraftData.validate_and_derive(raw)
+		var reason := "aero.surfaces.horizontal.elevator_camber_fraction requires downwash_gradient"
+		_report.refusals.reference_camber_legacy_tail = {refused = not refused.ok, error = str(refused.get("errors", []))}
+		if refused.ok or reason not in refused.get("errors", []):
+			_failures.append("D6: reference loader did not refuse camber on a legacy tail: " + str(refused.get("errors", [])))
+	else:
+		_failures.append("D6: %s data carries no elevator_camber_fraction for the legacy-tail refusal" % AIRCRAFT)
 	for name: String in {"nan": NAN, "negative": -0.01, "above_max": 0.26}:
 		var invalid := model.duplicate(true)
 		invalid.surfaces.wing_separated_force_offset = {"nan": NAN, "negative": -0.01, "above_max": 0.26}[name]

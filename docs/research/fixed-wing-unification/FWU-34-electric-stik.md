@@ -52,6 +52,8 @@ The card flew 13 tests on the ideal source (trim sweep, both stalls, vmax, modes
 
 **The ratio is out of the band at B0, and the wake is not the cause.** B0's 1.277 comes from the inventory's yaw inertia, 0.277 kg·m² against the basic Stik's 0.466 (aligned-box estimate; the 247 g balance fixture and the glow engine are gone): Iz/(m·b²) is 0.0459 against 0.0698, a factor √(0.0698/0.0459) = 1.233 on the frequency. The basic Stik's accepted 1.037 × 1.233 = 1.279 (B0), and 1.181 × 1.233 = 1.456 (landed, measured 1.468). The wake's own relative effect is +14.9 % here against +13.9 % on the basic Stik. The brief's rule leaves the wake out unless geometry explains the excess; the inertia does, so the wake lands. Nothing was tuned. The excess is a finding about the unbuilt inventory's inertia: a real conversion would put mass back in the tail and the nose. The other criteria hold.
 
+**Lead decision 2026-12-17: the wake stays.** The 0.8–1.2 band is the basic Stik's flight-referenced criterion, and the electric Stik was outside it before this change for a reason the wake does not touch: its yaw inertia. The wake's relative effect is the same as on the basic Stik (+14.9 % against +13.9 %). What this exposes is the inventory's aligned-box yaw inertia of 0.277 kg·m², 59 % of the glow Stik's; that estimate is the item to check, with the swing test the Stik lateral record already asks for.
+
 ## Swirl data point (full set, swirl 0.6, same card)
 
 | Quantity | Swirl 0 (landed) | Swirl 0.6 |

@@ -152,7 +152,8 @@ func _write_specimens() -> bool:
 		_failures.append("specimen sources failed to load")
 		return false
 	var angles := _quantity([0.5, 2.0], "deg", "GP Extra 300S 60 down/right thrust")
-	# Extra 300 EP tractor: tilted axis, all three terms, sidewash; ideal and finite pack; its key-free control.
+	# Extra 300 EP tractor: tilted axis, all three terms, sidewash; ideal and finite pack; its stock control (since
+	# FWU-34 an adopter with its own terms and swirl-0.6 wake).
 	for battery: String in ["ideal", "pack"]:
 		var raw := _raw(TRACTOR_EXTRA if battery == "ideal" else TRACTOR_EXTRA_PACK)
 		raw.propulsion.propeller.thrust_angles = angles
@@ -171,14 +172,31 @@ func _write_specimens() -> bool:
 			raw.propulsion.propeller[key] = _stik_wake(stik_model) if key == "slipstream" else tables[key].duplicate(true)
 		_add_specimen(id, "ideal", _write_specimen(directory, id, raw))
 	_add_specimen("stik-el-control", "ideal", _write_specimen(directory, "stik-el-control", _raw(TRACTOR_STIK)))
-	# Moonrunner X99 pusher: normal force and P-factor only (the loader refuses a wake behind a pusher).
+	# FWU-34 (2026-12-17): the stock Extra 300 EP and electric Stik now carry all three terms (EP tail wake swirl 0.6,
+	# Stik swirl 0; docs/research/fixed-wing-unification/FWU-34-electric-stik.md, FWU-31-34-extra-ep-lineage.md), so the
+	# stock controls above are real adopters, not key-free. The key-free control is the stock Stik with the three keys
+	# erased; the keys must be its only model difference, and the stock terms must change its loads on the grid.
+	var keyfree := _raw(TRACTOR_STIK)
+	for key: String in TERMS:
+		keyfree.propulsion.propeller.erase(key)
+	var keyfree_path := _write_specimen(directory, "stik-el-keyfree", keyfree)
+	_add_specimen("stik-el-keyfree", "ideal", keyfree_path)
+	if not keyfree_path.is_empty():
+		var stripped: Dictionary = stik_model.propulsion.duplicate(true)
+		for key: String in TERMS:
+			stripped.erase(key)
+		if var_to_bytes(stripped) != var_to_bytes(AircraftData.load_file(keyfree_path).model.propulsion):
+			_failures.append("key-free specimen differs from the stock electric Stik beyond the three keys")
+	# Moonrunner X99 pusher: normal force and P-factor only (the loader refuses a wake behind a pusher). Its stock file
+	# (FWU-34) carries both terms and no wake, so its control is an adopter: the pair checks a table swap, not admission.
 	var pusher := _raw(PUSHER)
 	for key: String in ["normal_force", "pfactor_moment"]:
 		pusher.propulsion.propeller[key] = tables[key].duplicate(true)
 	_add_specimen("moonrunner-nf-pf", "ideal", _write_specimen(directory, "moonrunner-nf-pf", pusher))
 	_add_specimen("moonrunner-control", "ideal", _write_specimen(directory, "moonrunner-control", _raw(PUSHER)))
 	_controls = {"extra-ep-all": "extra-ep-control", "stik-el-nf": "stik-el-control", "stik-el-pf": "stik-el-control",
-		"stik-el-ss": "stik-el-control", "stik-el-all": "stik-el-control", "moonrunner-nf-pf": "moonrunner-control"}
+		"stik-el-ss": "stik-el-control", "stik-el-all": "stik-el-control", "moonrunner-nf-pf": "moonrunner-control",
+		"stik-el-control": "stik-el-keyfree"}
 	return _failures.is_empty()
 
 

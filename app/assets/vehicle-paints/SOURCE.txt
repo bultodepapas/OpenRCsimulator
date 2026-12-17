@@ -40,6 +40,27 @@ Stock vehicle paint textures
   from https://godotengine.org/press/ under CC BY 4.0
   https://creativecommons.org/licenses/by/4.0/
 
+- rc-blimp-5m/pond_life.glb: original Blender 5.2.2 duck, koi, tail, fly
+  and wing meshes from tools/skins/build_pond_life.py. No external assets.
+  SHA-256 78f5cf44520c71fff690c8b339062b440a73669fcae335808c31df4ccb5ec885
+
+- rc-blimp-5m/prism_flutter.* and flutter* are original procedural glass,
+  butterfly wing markings and light halos. The paired instanced meshes use
+  the stock paint clock and geometry from vehicles/airship/prism_flutter.gd.
+  No external images or models.
+
+- rc-blimp-5m/glasswater_garden.*, pond.gdshaderinc and pond_surface.gdshader are original procedural
+  materials. The frog, lotus and flower are original runtime geometry.
+  Visual references only, with no downloaded models or images included:
+  https://www.rawpixel.com/image/13041761/photo-image-plant-leaf-lotus
+  (golden eyes, green skin and orange toes), https://sketchfab.com/tags/lilypad
+  (leaf silhouettes), https://jettelly.com/blog/a-real-time-potion-shader-breakdown-in-unity
+  (motion-driven liquid plane).
+
+- rc-blimp-5m/lotus_leap.gdshader and lotus_leap.tres: original procedural
+  frog, firefly and moonlit pond. All shapes and movement are generated
+  in model space with the shared paint motion driver. No external artwork.
+
 - rc-blimp-5m/tidal_bloom.gdshader and tidal_bloom.tres: original
   procedural currents, pearls and starlight for the Histórico envelope.
   No external textures, video frames or fonts.
