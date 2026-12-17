@@ -145,7 +145,8 @@ func _check_fixture(path: String, expected_kv: float, expected_voltage: float) -
 
 
 ## FWU-20/21: normal force, P-factor and the segmented wake are opt-in with authored thrust_angles; the
-## combustion-only hub force, wing stations and smooth/transported wake stay refused; sub-objects stay closed.
+## combustion-only smooth/transported wake stays refused; sub-objects stay closed. FWU-22/23 admitted the hub force
+## (it still needs normal force) and the wing stations (they still need the segmented sidewash wake).
 func _check_propeller_terms() -> void:
 	var donor: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PROPWASH_DONOR)).propulsion.propeller
 	var axial := {value = [0.0, 0.0], unit = "deg", kind = "estimated", source = "FWU-20 axial shaft"}
@@ -160,10 +161,16 @@ func _check_propeller_terms() -> void:
 		_check("electric %s accepted with thrust_angles" % key, accepted.ok and accepted.model.propulsion.has(key),
 			str(accepted.errors))
 	var mutations := {
-		"hub in-plane force": [func(p: Dictionary) -> void: p.hover_h_force = {value = 0.01, unit = "1", kind = "estimated", source = "FWU-20"},
-			"hover_h_force: shaft engines only"],
-		"wing stations": [func(p: Dictionary) -> void: p.slipstream.wing_stations = {value = [0.1, 0.3, 0.6, 0.2], unit = "m", kind = "estimated", source = "FWU-21"},
-			"wing_stations: electric_prop has no propeller-wing wake law"],
+		"hub in-plane force without normal force": [func(p: Dictionary) -> void:
+			p.erase("normal_force")
+			p.hover_h_force = {value = 0.01, unit = "1", kind = "estimated", source = "FWU-22"},
+			"hover_h_force: requires normal_force"],
+		"unknown hub force field": [func(p: Dictionary) -> void: p.hover_h_force = {value = 0.01, unit = "1", kind = "estimated", source = "FWU-22", instrument = "synthetic"},
+			"hover_h_force: unsupported field"],
+		"wing stations without the segmented wake": [func(p: Dictionary) -> void:
+			p.slipstream.erase("propeller_sidewash")
+			p.slipstream.wing_stations = {value = [0.1, 0.3, 0.6, 0.2], unit = "m", kind = "estimated", source = "FWU-23"},
+			"wing_stations: requires"],
 		"smooth edge": [func(p: Dictionary) -> void: p.slipstream.edge_fraction = {value = 0.1, unit = "1", kind = "estimated", source = "FWU-21"},
 			"edge_fraction: electric_prop admits the segmented (legacy) wake only"],
 		"reverse fade": [func(p: Dictionary) -> void: p.slipstream.reverse_fade = {value = [0.1, 0.2], unit = "1", kind = "estimated", source = "FWU-21"},

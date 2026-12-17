@@ -581,6 +581,14 @@ def _family_stage_verification(key: str, data: dict, components: dict) -> None:
         _counts(components, ("glow_stage_loads", "glow_stage_body", "glow_stage_derivative", "glow_stage_rotor"), shaped)
         _require(components["glow_stage_snapshot_refusal"]["count"] >= 31
                  and components["glow_event_command"]["count"] == 2 * len(ids), "missing glow snapshot or command guards")
+        # FWU-22/23: the Extra 300S installation with the hub force and the tilted wing wake, against its key-free control.
+        specimens = _named(evidence["specimens"], {"gp-extra-300s-60-hover-wing/" + weather for weather in ("calm", "hot-high")})
+        _require(all(_positive(row["states"], MIN_CASE_STATES) and _positive(row["finite"]) and _positive(row["refused"])
+                     and row["finite"] + row["refused"] == row["states"] and _positive(row["loads_differ"])
+                     for row in specimens.values()), "missing or inactive glow hub-force and wing-wake specimens")
+        _counts(components, ("glow_specimen_shape",), sum(row["states"] for row in specimens.values()))
+        _counts(components, ("glow_specimen_loads", "glow_specimen_body", "glow_specimen_derivative", "glow_specimen_rotor"),
+                components["glow_specimen_bytes"]["count"])
         nominal = {"stik-glow-61fx-2t/calm/nominal", "stik-glow-55ax-2t/turbulent/nominal",
                    "stik-glow-fs64v-4t/hot-high/nominal", "gp-extra-300s-60/spatial-thermal-soaring-v2/nominal"}
         names = nominal | {name + "/calm/" + event for name in ids
@@ -830,6 +838,7 @@ def _prescribed_stage_verification(data: dict, components: dict) -> None:
     expected = {(mode, field) for mode in PRESCRIBED_MODES for field in
                 ("source_mismatch", "mode", "extra_key", "unregistered_source_on_both_sides", "rotor_capability")}
     expected |= {(mode, "inverse") for mode in ("shaft-coupled", "shaft-coupled-transport")}
+    expected |= {(mode, "hover_transport") for mode in ("shaft-split-transport", "shaft-coupled-transport")}
     _require(len(pairs) == len(refusals) and pairs >= expected, "incomplete prescribed snapshot refusals")
     _counts(components, ("prescribed_snapshot_refusal",), len(refusals))
     transitions = _named(evidence["shaft_transitions"], {"gearless-split-coupled-split"})
@@ -852,6 +861,9 @@ def _electric_terms_verification(data: dict, components: dict) -> None:
     full = {"normal_force", "pfactor_moment", "slipstream"}
     _require(full in terms and set().union(*terms) == full and set() in terms,
              "specimens must carry each term, all three together, and a key-free control")
+    _require(any(row.get("hover") is True for row in specimens.values())
+             and any(row.get("wing") is True for row in specimens.values()),
+             "missing FWU-22/23 hub-force and wing-wake specimens")
     grid = fwu["grid"]
     _require(isinstance(grid, list) and grid and all(_positive(row["points"], 720) and row["mismatched"] == 0
              and type(row["finite"]) is int and row["finite"] * 10 >= row["points"] * 9 for row in grid),
@@ -980,9 +992,16 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
         elif key in {"weather", "weather_stage"}:
             _weather_verification(key, data, components)
         elif key == "wake":
+            # FWU-23 specimens: the wing increment with a tilted shaft on glow, gas-shaft and electric tractors.
+            wing = {"extra-300s-wing-tilted", "big-gasser-right-thrust", "extra-ep-wing-tilted"}
             names = {"f4u-corsair-250", "p51d-mustang-120", "big-gasser-123", "gp-extra-300s-60", "manufactured_legacy",
-                     "manufactured_smooth", "manufactured_smooth_swirl", "manufactured_transport"}
-            _require(set(coverage) == {"wake_" + name for name in names}, "incomplete wake models")
+                     "manufactured_smooth", "manufactured_smooth_swirl", "manufactured_transport"} | wing
+            _require(set(coverage) == {"wake_" + name for name in names} | {"wake_wing_refusals"}, "incomplete wake models")
+            _require(all(_positive(coverage["wake_" + name].get("wing_increment")) for name in wing | {"big-gasser-123"})
+                     and set(coverage["wake_wing_refusals"]) == {"hub_behind_reference_point", "no_segmented_sidewash"}
+                     and all(row["reference_refused"] is True and row["native_refused"] is True
+                             for row in data["wing_refusals"].values()), "missing FWU-23 wing increment or refusals")
+            coverage = {name: row for name, row in coverage.items() if name != "wake_wing_refusals"}
             for row in coverage.values():
                 _require(_positive(row["states"], MIN_COMPONENT_STATES) and all(_positive(row[name]) for name in
                          ("held_wake", "hub_delta", "nonzero_load", "reverse_flow", "stopped")), "incomplete wake branches")

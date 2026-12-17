@@ -869,6 +869,12 @@ bool decode_stage(Decoder &dec, const Dictionary &config, nk::StageModel &m) {
 		return dec.fail("invalid wake model or capability flag");
 	}
 	m.wake = wake_candidate.model();
+	// FWU-22: the hub H-force law needs a rotor with shaft dynamics (electric motor, glow installation or gas shaft)
+	// and the quasi-static wake; the transported wash target samples the datum, not the hub (AircraftData refuses both).
+	if (m.prop.hover_h_force > 0.0 && !(m.electric || m.glow.ready || (m.liquid.ready && m.liquid.gas) || m.prescribed.gas())) {
+		return dec.fail("hover H-force requires a rotor with shaft dynamics");
+	}
+	if (m.prop.hover_h_force > 0.0 && m.wake.transport) return dec.fail("hover H-force requires the quasi-static wake");
 	if (!config.has("surfaces") || config["surfaces"].get_type() != Variant::PACKED_FLOAT64_ARRAY ||
 			!config.has("lake_valid") || config["lake_valid"].get_type() != Variant::BOOL ||
 			!config.has("soft_hull") || config["soft_hull"].get_type() != Variant::BOOL) {

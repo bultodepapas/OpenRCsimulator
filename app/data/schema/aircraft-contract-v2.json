@@ -881,6 +881,7 @@
         "cp_table",
         "thrust_angles",
         "normal_force",
+        "hover_h_force",
         "pfactor_moment",
         "slipstream"
       ]

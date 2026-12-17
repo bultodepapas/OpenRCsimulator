@@ -232,6 +232,12 @@ func _check_snapshot_refusals(mode: String, config: Dictionary, session: Node) -
 		changed = config.duplicate(true)
 		changed.inverse[0] += 0.001
 		variants.append({name = "inverse", config = changed})
+	if mode.ends_with("-transport"):
+		# FWU-22 kept refusal: the transported wash target samples the datum, the hub force the hub.
+		changed = config.duplicate(true)
+		changed.prescribed.source.hover_h_force = 0.02
+		changed.model.propulsion.hover_h_force = 0.02
+		variants.append({name = "hover_transport", config = changed})
 	for item: Dictionary in variants:
 		var result: Dictionary = _native.prepare_stage(item.config)
 		var refused: bool = not result.get("ok", true) and not str(result.get("error", "")).is_empty()
@@ -239,6 +245,8 @@ func _check_snapshot_refusals(mode: String, config: Dictionary, session: Node) -
 		_report.prescribed_stage.refusals.append({mode = mode, name = item.name, refused = refused})
 		if not refused or not _native.stage(session.sim.state, session.sim.continuous, session.sim.time()).is_empty():
 			_failures.append("prescribed snapshot refusal failed: %s/%s" % [mode, item.name])
+		elif item.name == "hover_transport" and str(result.get("error", "")) != "hover H-force requires the quasi-static wake":
+			_failures.append("hover transport refused for another reason: %s (%s)" % [mode, str(result.get("error", ""))])
 
 
 func _check_preview(mode: String, weather_id: String) -> void:

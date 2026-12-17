@@ -142,8 +142,9 @@ private:
 		if (ss.has("wing_stations")) {
 			auto &st = out.wing_stations;
 			if (!dec.packed(ss, "wing_stations", st, 6)) return false;
+			// FWU-23: any finite tractor axis (axis[0] > 0, checked above as nonzero); the law turns the tube with it.
 			if (!out.segmented || aero.flaps.enabled || !aero.tailless.station_x.empty() || !aero.station_incidence.empty() ||
-					axis[0] != 1.0 || axis[1] != 0.0 || axis[2] != 0.0 || hub[0] >= aero.arp[0] ||
+					axis[0] <= 0.0 || hub[0] >= aero.arp[0] ||
 					st[0] < 0.0 || st[0] >= st[1] || st[1] >= st[2] || st[2] > .5*aero.b ||
 					st[3] <= aero.arp[0] || st[3] > st[4] || st[4] <= 0.0 || st[5] <= 0.0 || st[5] > st[4] ||
 					aero.strip_slope <= 0.0 || aero.CD90 <= 0.0) return dec.fail("invalid hover wing geometry");

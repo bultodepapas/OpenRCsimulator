@@ -134,7 +134,8 @@ func _write_specimen(directory: String, name: String, raw: Dictionary) -> String
 	for key: String in TERMS:
 		if prop.has(key): present.append(key)
 	_report.fwu20.specimens[name] = {path = path, sha256 = FileAccess.get_sha256(path), terms = present,
-		axis = _hex(prop.axis), sidewash = prop.get("slipstream", {}).has("propeller_sidewash")}
+		axis = _hex(prop.axis), sidewash = prop.get("slipstream", {}).has("propeller_sidewash"),
+		hover = prop.has("hover_h_force"), wing = prop.get("slipstream", {}).has("wing_stations")}
 	return path
 
 
@@ -163,6 +164,17 @@ func _write_specimens() -> bool:
 		raw.propulsion.propeller.slipstream = _extra_wake(extra_model, scale)
 		_add_specimen("extra-ep-all", battery, _write_specimen(directory, "extra-ep-all-" + battery, raw))
 		_add_specimen("extra-ep-control", battery, _write_specimen(directory, "extra-ep-control-" + battery, control))
+	# FWU-22/23: the stock EP with the same tilted axis plus the hub in-plane force (k4 of the APC Electric 12x6 row),
+	# or plus the wing stations (the Big Gasser's unscaled stations, BG = EP x 2.567); control: extra-ep-control.
+	var hover := _raw(TRACTOR_EXTRA)
+	hover.propulsion.propeller.thrust_angles = angles
+	hover.propulsion.propeller.hover_h_force = _quantity(0.021, "1", "Gill and D'Andrea APC Electric 12x6 k4")
+	_add_specimen("extra-ep-hover", "ideal", _write_specimen(directory, "extra-ep-hover", hover))
+	var wing := _raw(TRACTOR_EXTRA)
+	wing.propulsion.propeller.thrust_angles = angles
+	wing.propulsion.propeller.slipstream.wing_stations = _quantity([0.0384, 0.1155, 0.5135, 0.18237], "m",
+		"body side, aileron ends and inboard hinge")
+	_add_specimen("extra-ep-wing", "ideal", _write_specimen(directory, "extra-ep-wing", wing))
 	# Stik electric tractor: axial shaft, each term alone and all together (no sidewash); stock file as control.
 	var stik_terms := {"stik-el-nf": ["normal_force"], "stik-el-pf": ["pfactor_moment"], "stik-el-ss": ["slipstream"],
 		"stik-el-all": TERMS}
@@ -194,7 +206,8 @@ func _write_specimens() -> bool:
 		pusher.propulsion.propeller[key] = tables[key].duplicate(true)
 	_add_specimen("moonrunner-nf-pf", "ideal", _write_specimen(directory, "moonrunner-nf-pf", pusher))
 	_add_specimen("moonrunner-control", "ideal", _write_specimen(directory, "moonrunner-control", _raw(PUSHER)))
-	_controls = {"extra-ep-all": "extra-ep-control", "stik-el-nf": "stik-el-control", "stik-el-pf": "stik-el-control",
+	_controls = {"extra-ep-all": "extra-ep-control", "extra-ep-hover": "extra-ep-control", "extra-ep-wing": "extra-ep-control",
+		"stik-el-nf": "stik-el-control", "stik-el-pf": "stik-el-control",
 		"stik-el-ss": "stik-el-control", "stik-el-all": "stik-el-control", "moonrunner-nf-pf": "moonrunner-control",
 		"stik-el-control": "stik-el-keyfree"}
 	return _failures.is_empty()

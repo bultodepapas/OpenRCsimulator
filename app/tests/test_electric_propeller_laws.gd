@@ -247,9 +247,15 @@ func _initialize() -> void:
 	var smooth := _specimen(TRACTOR, ["slipstream"], tractor_none)
 	smooth.propulsion.propeller.slipstream.transport_speed_floor = _q(0.5, "m/s")
 	_refused(smooth, "a transported wake", "transport_speed_floor")
-	var hover := _specimen(TRACTOR, ["normal_force"], tractor_none)
+	# FWU-22: the hub in-plane force is admitted with the normal-force table it replaces near hover, never without it.
+	var hover := _specimen(TRACTOR, [], tractor_none)
 	hover.propulsion.propeller.hover_h_force = _q(0.01, "1")
-	_refused(hover, "a hub in-plane force", "hover_h_force")
+	_refused(hover, "a hub in-plane force without normal force", "normal_force")
+	var hover_nf := _specimen(TRACTOR, ["normal_force"], tractor_none)
+	hover_nf.propulsion.propeller.hover_h_force = _q(0.01, "1")
+	var admitted: Dictionary = AD.validate_and_derive(hover_nf)
+	_check("admits a hub in-plane force with normal force", admitted.ok and admitted.model.propulsion.get("hover_h_force") == 0.01,
+		str(admitted.errors))
 	_finish()
 
 

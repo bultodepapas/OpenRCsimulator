@@ -69,15 +69,51 @@ func _checks() -> void:
 		for event_kind: String in ["exhaustion", "overheat", "stall", "cut_restart"]:
 			_check_glow_trajectory(id, scenarios[0], maxi(12, ticks), event_kind)
 		index += 1
+	_check_glow_specimen(scenarios)
 
 
-func _glow_session(id: String, weather: Dictionary) -> Node:
+## FWU-22/23: the Extra 300S glow installation with the hub in-plane force and the wing stations on its tilted axis.
+## Keyed and key-free files are written beside --output; the key-free control proves the keys change reference loads.
+func _check_glow_specimen(scenarios: Array[Dictionary]) -> void:
+	_report.glow_stage.specimens = []
+	var directory := _output.get_base_dir().path_join(_output.get_file().get_basename() + "-specimens")
+	if DirAccess.make_dir_recursive_absolute(directory) != OK:
+		_failures.append("cannot create glow specimen directory " + directory)
+		return
+	var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/aircraft/gp_extra_300s_60.json"))
+	var keyed := stock.duplicate(true)
+	keyed.propulsion.propeller.hover_h_force = {value = 0.021, unit = "1", kind = "estimated",
+		source = "FWU-22 native parity specimen: Gill and D'Andrea APC Electric 12x6 k4"}
+	keyed.propulsion.propeller.slipstream.wing_stations = {value = [0.0758, 0.262, 0.8042, 0.2886], unit = "m",
+		kind = "estimated", source = "FWU-23 native parity specimen: body side, aileron ends, inboard hinge"}
+	var keyfree := stock.duplicate(true)
+	keyfree.propulsion.propeller.erase("hover_h_force")
+	keyfree.propulsion.propeller.slipstream.erase("wing_stations")
+	var paths := {}
+	for name: String in ["extra-hover-wing", "extra-keyfree"]:
+		var path := directory.path_join(name + ".json")
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if file == null:
+			_failures.append("cannot write glow specimen " + path)
+			return
+		file.store_string(JSON.stringify(keyed if name == "extra-hover-wing" else keyfree, "\t", false, true))
+		file.close()
+		paths[name] = path
+	for scenario: Dictionary in [scenarios[0], scenarios[3]]: # calm and hot-high: no turbulence state to step
+		var control := _glow_session("gp-extra-300s-60", scenario.config, paths["extra-keyfree"])
+		if control == null: return
+		_check_glow_stage("gp-extra-300s-60-hover-wing", scenario, _states, paths["extra-hover-wing"], control)
+		control.free()
+
+
+func _glow_session(id: String, weather: Dictionary, specimen := "") -> Node:
 	var session: Node = Session.new()
 	session.input_enabled = true
 	session.physics_enabled = true
 	session.crash_auto_restart = false
 	session.soft_hull_contacts = true
-	session.setup(Catalog.data_for(id), id)
+	if specimen.is_empty(): session.setup(Catalog.data_for(id), id)
+	else: session.setup(specimen, "")
 	if not session.is_flyable() or not session.glow_is_active():
 		_failures.append("glow session failed: %s (%s)" % [id, session.pause_reason])
 		session.free()
@@ -120,9 +156,11 @@ func _glow_aux(context: Dictionary, session: Node, state: PackedFloat64Array) ->
 	return aux
 
 
-func _check_glow_stage(id: String, scenario: Dictionary, count: int) -> void:
+func _check_glow_stage(id: String, scenario: Dictionary, count: int, specimen := "", control: Node = null) -> void:
 	var label := "%s/%s" % [id, str(scenario.id)]
-	var session := _glow_session(id, scenario.config)
+	var session := _glow_session(id, scenario.config, specimen)
+	var prefix := "glow_stage" if specimen.is_empty() else "glow_specimen"
+	var loads_differ := 0
 	if session == null: return
 	var config: Dictionary = GlowAdapter.config_for(session)
 	var prepared: Dictionary = _native.prepare_stage(config) if not config.is_empty() else {ok = false, error = "provider identity refused"}
@@ -187,14 +225,26 @@ func _check_glow_stage(id: String, scenario: Dictionary, count: int) -> void:
 			stage_time = aux[ti + 6] + session.sim.dt() * [0.0, 0.5, 1.0][i % 3]
 		var reference: Dictionary = GlowFlight.evaluate(state, values, stage_time, session)
 		var native: Dictionary = _native.stage(state, values, stage_time)
-		_compare_glow_stage(reference, native, [label, i, state, aux, values, stage_time, session.sim.inputs, session.engine_running])
+		_compare_glow_stage(reference, native, [label, i, state, aux, values, stage_time, session.sim.inputs, session.engine_running], prefix)
 		if _glow_finite_stage(reference, values.size()): finite += 1
 		else: refused += 1
-		_tally("glow_stage", "states")
+		if control != null and _glow_finite_stage(reference, values.size()):
+			control.sim.aux = aux
+			control.sim.inputs[3] = session.sim.inputs[3]
+			control.engine_running = session.engine_running
+			var other: Dictionary = GlowFlight.evaluate(state, values, stage_time, control)
+			if _glow_finite_stage(other, values.size()) and other.loads != reference.loads: loads_differ += 1
+		_tally(prefix, "states")
 	if finite == 0 or refused == 0: _failures.append("glow stage %s missed finite or refused stages" % label)
-	_report.glow_stage.cases.append({name = label, states = count, finite = finite, refused = refused,
-		family = install.profile.family, feed = install.has("fuel_feed"), wheel_count = session.wheel_count()})
-	if scenario.id == "calm": _check_glow_snapshot_guards(id, config, session)
+	var row := {name = label, states = count, finite = finite, refused = refused,
+		family = install.profile.family, feed = install.has("fuel_feed"), wheel_count = session.wheel_count()}
+	if not specimen.is_empty():
+		row.loads_differ = loads_differ
+		_report.glow_stage.specimens.append(row)
+		if loads_differ == 0: _failures.append("glow specimen %s: the keys changed no reference load" % label)
+	else:
+		_report.glow_stage.cases.append(row)
+	if scenario.id == "calm" and specimen.is_empty(): _check_glow_snapshot_guards(id, config, session)
 	session.free()
 
 
@@ -428,15 +478,15 @@ func _check_glow_line_transition(session: Node, with_feed: bool) -> void:
 			events = names, native_stage_calls = calls})
 
 
-func _compare_glow_stage(reference: Dictionary, native: Dictionary, inputs: Array) -> void:
-	_compare("glow_stage_shape", PackedFloat64Array([reference.size(), 1.0 if reference.keys() == native.keys() else 0.0]),
+func _compare_glow_stage(reference: Dictionary, native: Dictionary, inputs: Array, prefix := "glow_stage") -> void:
+	_compare(prefix + "_shape", PackedFloat64Array([reference.size(), 1.0 if reference.keys() == native.keys() else 0.0]),
 		PackedFloat64Array([native.size(), 1.0]), inputs)
 	if reference.is_empty() or native.is_empty(): return
-	_compare("glow_stage_loads", reference.loads, native.loads, inputs)
-	_compare("glow_stage_derivative", reference.derivative, native.derivative, inputs)
-	_compare("glow_stage_rotor", reference.rotor_momentum, native.rotor_momentum, inputs)
-	_compare("glow_stage_body", reference.body_derivative, native.body_derivative, inputs)
-	_compare("glow_stage_bytes", var_to_bytes(reference), var_to_bytes(native), inputs)
+	_compare(prefix + "_loads", reference.loads, native.loads, inputs)
+	_compare(prefix + "_derivative", reference.derivative, native.derivative, inputs)
+	_compare(prefix + "_rotor", reference.rotor_momentum, native.rotor_momentum, inputs)
+	_compare(prefix + "_body", reference.body_derivative, native.body_derivative, inputs)
+	_compare(prefix + "_bytes", var_to_bytes(reference), var_to_bytes(native), inputs)
 
 
 static func _glow_finite_stage(stage: Dictionary, derivative_size: int) -> bool:

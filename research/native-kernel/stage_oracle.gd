@@ -253,11 +253,17 @@ func _check_stage_refusals(session: Node) -> void:
 	var washed := base.duplicate(true)
 	washed.layout.rotor_index = 2
 	cases["layout_wash_pieces"] = washed
+	# FWU-22: the hub in-plane force needs shaft dynamics; the prescribed-RPM Stik has none (the loader refuses it too).
+	var hover := base.duplicate(true)
+	hover.model.propulsion.hover_h_force = 0.02
+	cases["prop_hover_without_shaft_dynamics"] = hover
 	for name: String in cases:
 		var result: Dictionary = _native.prepare_stage(cases[name])
 		_report.refusals[name] = {refused = not result.ok, error = result.error}
 		if result.ok:
 			_failures.append("D6: native stage accepted " + name)
+		elif name == "prop_hover_without_shaft_dynamics" and str(result.error) != "hover H-force requires a rotor with shaft dynamics":
+			_failures.append("D6: hover refused for another reason: " + str(result.error))
 	var again: Dictionary = _native.prepare_stage(base)
 	if not again.ok:
 		_failures.append("prepare_stage of the unmodified config failed after refusals")

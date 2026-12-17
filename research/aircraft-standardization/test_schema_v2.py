@@ -371,19 +371,28 @@ def build_cases(app: Path) -> list[Case]:
     electric_engine["propulsion"]["engine"] = deepcopy(stik["propulsion"]["engine"])
 
     # FWU-20/21: an electric propeller admits the combustion normal force, P-factor and segmented tail wake
-    # with authored thrust_angles. Hub in-plane force, wing stations and the smooth/transported wake stay refused.
+    # with authored thrust_angles. FWU-22/23 admit the hub in-plane force (with normal force) and the wing stations
+    # (with the segmented sidewash wake); the smooth/transported wake stays refused.
     corsair_prop = fleet["f4u_corsair_250"]["propulsion"]["propeller"]
     electric_terms = add("electric-propeller:terms", fleet["stik_electric_6s"], schema_ok=True, loader_ok=True)
     for key in ("normal_force", "pfactor_moment", "slipstream"):
         electric_terms["propulsion"]["propeller"][key] = deepcopy(corsair_prop[key])
     add("reject:electric-propeller-terms-without-thrust-angles", electric_terms,
         schema_ok=False, loader_ok=False)["propulsion"]["propeller"].pop("thrust_angles")
-    add("reject:electric-propeller-hover-h-force", electric_terms, schema_ok=False, loader_ok=False)[
-        "propulsion"]["propeller"]["hover_h_force"] = {
-            "value": 0.01, "unit": "1", "kind": "estimated", "source": "FWU-20 refusal fixture"}
-    add("reject:electric-propeller-wing-stations", electric_terms, schema_ok=False, loader_ok=False)[
-        "propulsion"]["propeller"]["slipstream"]["wing_stations"] = {
-            "value": [0.1, 0.3, 0.6, 0.2], "unit": "m", "kind": "estimated", "source": "FWU-21 refusal fixture"}
+    hub_force = {"value": 0.01, "unit": "1", "kind": "estimated", "source": "FWU-22 fixture"}
+    add("electric-propeller:hover-h-force", electric_terms, schema_ok=True, loader_ok=True)[
+        "propulsion"]["propeller"]["hover_h_force"] = deepcopy(hub_force)
+    bare_hub = add("reject:electric-propeller-hover-h-force-without-normal-force", electric_terms,
+                   schema_ok=False, loader_ok=False)["propulsion"]["propeller"]
+    bare_hub.pop("normal_force")
+    bare_hub["hover_h_force"] = deepcopy(hub_force)
+    stations = {"value": [0.1, 0.3, 0.6, 0.2], "unit": "m", "kind": "estimated", "source": "FWU-23 fixture"}
+    add("electric-propeller:wing-stations", electric_terms, schema_ok=True, loader_ok=True)[
+        "propulsion"]["propeller"]["slipstream"]["wing_stations"] = deepcopy(stations)
+    plain_wake = add("reject:electric-propeller-wing-stations-without-sidewash", electric_terms,
+                     schema_ok=False, loader_ok=False)["propulsion"]["propeller"]["slipstream"]
+    plain_wake.pop("propeller_sidewash")
+    plain_wake["wing_stations"] = deepcopy(stations)
     add("reject:electric-propeller-transported-wake", electric_terms, schema_ok=False, loader_ok=False)[
         "propulsion"]["propeller"]["slipstream"]["transport_speed_floor"] = {
             "value": 0.5, "unit": "m/s", "kind": "estimated", "source": "FWU-21 refusal fixture"}

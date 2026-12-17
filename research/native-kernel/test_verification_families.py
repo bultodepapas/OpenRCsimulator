@@ -121,6 +121,12 @@ def make_family_stage(family):
                        if event in {"overheat", "stall"} else [])
             evidence["trajectories"].append(tape(name, event_kind=event, located=located, cut_ok=True, restart_ok=True))
         comparisons(data, ("glow_trajectory_tick",), len(names) * 65)
+        # FWU-22/23: the Extra 300S installation with the hub force and the tilted wing wake.
+        evidence["specimens"] = [dict(name="gp-extra-300s-60-hover-wing/" + weather, states=500, finite=490, refused=10,
+                                      loads_differ=300, family="glow_2t") for weather in ("calm", "hot-high")]
+        comparisons(data, ("glow_specimen_shape",), 1000)
+        comparisons(data, ("glow_specimen_bytes", "glow_specimen_loads", "glow_specimen_body", "glow_specimen_derivative",
+                           "glow_specimen_rotor"), 980)
     return finish(data)
 
 
@@ -246,9 +252,13 @@ def make_other(key):
                            "propeller_normal", "propeller_pfactor", "propeller_flow_validity"), len(ids) * 1000)
     elif key == "wake":
         names = {"f4u-corsair-250", "p51d-mustang-120", "big-gasser-123", "gp-extra-300s-60", "manufactured_legacy",
-                 "manufactured_smooth", "manufactured_smooth_swirl", "manufactured_transport"}
+                 "manufactured_smooth", "manufactured_smooth_swirl", "manufactured_transport",
+                 "extra-300s-wing-tilted", "big-gasser-right-thrust", "extra-ep-wing-tilted"}
         coverage.update({"wake_" + name: dict(states=1000, held_wake=1, hub_delta=1, nonzero_load=1,
-            reverse_flow=1, stopped=1, transport=1) for name in names})
+            reverse_flow=1, stopped=1, transport=1, wing_increment=1) for name in names})
+        coverage["wake_wing_refusals"] = {"hub_behind_reference_point": 1, "no_segmented_sidewash": 1}
+        data["wing_refusals"] = {name: dict(reference_refused=True, native_refused=True)
+                                 for name in ("hub_behind_reference_point", "no_segmented_sidewash")}
         comparisons(data, ("wake_loads", "wake_state"), len(names) * 1000)
         comparisons(data, ("wash_derivative", "wash_target"), 1000)
         comparisons(data, ("wake_reverse_weight",), 1)
@@ -316,6 +326,8 @@ def make_electric_propeller_terms():
     events = [tape("extra-ep-all/ideal/rotor-stop-restart", event_observed=True, cut_ok=True)]
     data["fwu20"] = {"specimens": {name: {"terms": keys} for name, keys in terms.items()}, "grid": grid,
                      "activity": activity}
+    data["fwu20"]["specimens"]["extra-ep-hover"] = {"terms": [], "hover": True, "wing": False}
+    data["fwu20"]["specimens"]["extra-ep-wing"] = {"terms": [], "hover": False, "wing": True}
     data["electric_stage"] = {"cases": cases, "trajectories": trajectories, "events": events, "event_not_applicable": []}
     comparisons(data, ("fwu_grid_bytes",), sum(row["finite"] for row in grid))
     comparisons(data, ("electric_trajectory_tick",), 65)
@@ -341,6 +353,7 @@ def make_prescribed_stage():
     refusals = [dict(mode=mode, name=field, refused=True) for mode in builder.PRESCRIBED_MODES
                 for field in ("source_mismatch", "mode", "extra_key", "unregistered_source_on_both_sides", "rotor_capability")]
     refusals += [dict(mode=mode, name="inverse", refused=True) for mode in ("shaft-coupled", "shaft-coupled-transport")]
+    refusals += [dict(mode=mode, name="hover_transport", refused=True) for mode in ("shaft-split-transport", "shaft-coupled-transport")]
     data["prescribed_stage"] = dict(cases=cases, trajectories=trajectories, events=events,
         callback_routes=callbacks, previews=previews, refusals=refusals,
         shaft_transitions=[dict(name="gearless-split-coupled-split", complete=True, initial_body_owned=True,

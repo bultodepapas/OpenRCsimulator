@@ -295,9 +295,12 @@ static func _validate_slipstream_relations(propulsion: Dictionary, issues: Packe
 	if not propeller is Dictionary:
 		return
 	if propeller.has("hover_h_force"):
+		# FWU-22: a rotor with shaft dynamics: legacy shaft, glow installation or electric motor.
 		var engine: Variant = propulsion.get("engine", {})
-		if not engine is Dictionary or not engine.has("shaft") or not propeller.has("normal_force") or not propeller.has("thrust_angles"):
-			_issue(issues, "/propulsion/propeller/hover_h_force", "requires shaft, normal_force and thrust_angles")
+		var dynamics: bool = propulsion.get("kind") == "electric_prop" \
+			or (engine is Dictionary and (engine.has("shaft") or engine.has("glow_installation")))
+		if not dynamics or not propeller.has("normal_force") or not propeller.has("thrust_angles"):
+			_issue(issues, "/propulsion/propeller/hover_h_force", "requires shaft dynamics (shaft, glow installation or electric motor), normal_force and thrust_angles")
 	var slipstream: Variant = propeller.get("slipstream", null)
 	if not slipstream is Dictionary:
 		return

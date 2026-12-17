@@ -44,6 +44,7 @@ func _checks() -> void:
 	var swirl: Dictionary = SmoothFixture.combined_raw()
 	swirl.propulsion.propeller.slipstream.swirl_factor.value = 0.4
 	raw_cases.append({name = "manufactured_smooth_swirl", raw = swirl})
+	raw_cases.append_array(_hover_wing_specimens())
 	for fixture: Dictionary in raw_cases:
 		var loaded: Dictionary = AircraftData.validate_and_derive(fixture.raw)
 		if not loaded.ok:
@@ -52,6 +53,58 @@ func _checks() -> void:
 			cases.append({name = fixture.name, model = loaded.model})
 	for case: Dictionary in cases:
 		_check_case(case)
+	_check_wing_refusals()
+
+
+static func _q(value: Variant, unit: String, source: String) -> Dictionary:
+	return {value = value, unit = unit, kind = "estimated", source = "FWU-22/23 native parity specimen: " + source}
+
+
+static func _stock(path: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
+
+
+## FWU-23: the propeller jet over the wing with a tilted shaft on a glow installation (the Extra 300S's own angles and
+## stations), right thrust on the Big Gasser, and an electric tractor (Extra 300 EP, the Big Gasser's unscaled stations).
+static func _hover_wing_specimens() -> Array[Dictionary]:
+	var extra := _stock("res://data/aircraft/gp_extra_300s_60.json")
+	extra.propulsion.propeller.slipstream.wing_stations = _q([0.0758, 0.262, 0.8042, 0.2886], "m", "Extra 300S body side, aileron ends, hinge")
+	var gasser := _stock("res://data/aircraft/big_gasser_123.json")
+	gasser.propulsion.propeller.thrust_angles = _q([0.0, 2.5], "deg", "right thrust")
+	var ep := _stock("res://data/aircraft/extra_300_electric.json")
+	ep.propulsion.propeller.thrust_angles = _q([1.0, 2.5], "deg", "down and right thrust")
+	ep.propulsion.propeller.slipstream.wing_stations = _q([0.0384, 0.1155, 0.5135, 0.18237], "m", "the Big Gasser's unscaled stations")
+	return [{name = "extra-300s-wing-tilted", raw = extra}, {name = "big-gasser-right-thrust", raw = gasser},
+		{name = "extra-ep-wing-tilted", raw = ep}]
+
+
+## Kept FWU-23 refusals on both backends: a hub behind the reference point (pusher geometry) and a wing increment
+## without the segmented sidewash wake. The loader refuses the file; the decoder refuses the prepared wake.
+func _check_wing_refusals() -> void:
+	_report.wing_refusals = {}
+	var base: Dictionary = _hover_wing_specimens()[0].raw
+	var model: Dictionary = AircraftData.validate_and_derive(base).get("model", {})
+	if model.is_empty() or not _native.prepare_aero(model).ok or not _native.prepare_propeller(_prop_geometry(model.propulsion)).ok:
+		_failures.append("wing refusal base failed to prepare")
+		return
+	var arp: PackedFloat64Array = model.reference.arp_le
+	var aft := base.duplicate(true)
+	aft.propulsion.propeller.slipstream.hub.value[0] = arp[0] + 0.01
+	var aft_ss: Dictionary = model.propulsion.slipstream.duplicate(true)
+	aft_ss.hub[0] = arp[0] + 0.01
+	var bare := base.duplicate(true)
+	bare.propulsion.propeller.slipstream.erase("propeller_sidewash")
+	var bare_ss: Dictionary = model.propulsion.slipstream.duplicate(true)
+	bare_ss.erase("propeller_sidewash")
+	for row: Array in [["hub_behind_reference_point", aft, aft_ss], ["no_segmented_sidewash", bare, bare_ss]]:
+		var loaded: Dictionary = AircraftData.validate_and_derive(row[1])
+		var prepared: Dictionary = _native.prepare_wake(row[2])
+		_report.wing_refusals[row[0]] = {reference_refused = not loaded.ok, reference_error = str(loaded.get("errors", [])),
+			native_refused = not prepared.ok, native_error = str(prepared.get("error", ""))}
+		_tally("wake_wing_refusals", row[0])
+		if loaded.ok or prepared.ok:
+			_failures.append("wing increment refusal not kept on both backends: " + row[0])
 
 
 func _prop_geometry(prop: Dictionary) -> Dictionary:
@@ -77,6 +130,11 @@ func _check_case(case: Dictionary) -> void:
 		_failures.append("%s wake prepare failed: %s" % [label, prepared.error])
 		return
 	var group := "wake_" + label
+	# FWU-23 activity: states whose loads change when the wing stations are removed.
+	var no_wing: Dictionary = {}
+	if ss.has("wing_stations"):
+		no_wing = model.duplicate(true)
+		no_wing.propulsion.slipstream.erase("wing_stations")
 	for i in _states:
 		var body := PackedFloat64Array([_rng.randf_range(-100.0, 100.0), _rng.randf_range(-100.0, 100.0),
 			-_rng.randf_range(1.0, 100.0), _rng.randf_range(-15.0, 40.0), _rng.randf_range(-5.0, 5.0),
@@ -141,6 +199,8 @@ func _check_case(case: Dictionary) -> void:
 		if not lagged.is_empty(): _tally(group, "transport")
 		if rho < 1e-6: _tally(group, "zero_density" if rho == 0.0 else "near_zero_density")
 		if reference != PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]): _tally(group, "nonzero_load")
+		if not no_wing.is_empty() and Slipstream.stage_loads(body, air, d, no_wing, rpm, rho, downwash, lagged, 1, tq) != reference:
+			_tally(group, "wing_increment")
 	var invalid: Dictionary = ss.duplicate(true)
 	invalid.unsupported_future_law = 1.0
 	if _native.prepare_wake(invalid).ok:

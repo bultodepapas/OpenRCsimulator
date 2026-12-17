@@ -487,6 +487,9 @@ inline R wake_wing_pressure(R u, R z, R sine, R cosine, R slope, R limit) {
 	return -slope * normal * speed2 / sqrt_(speed2 + (ratio*ratio - 1.0)*normal*normal);
 }
 
+// FWU-23. A tilted shaft carries the jet tube along its axis a: the centreline leaves the hub along -a, occupancy
+// uses the distance perpendicular to a, the jet adds sqrt(2) w a and the swirl turns about a. An exactly axial
+// shaft [1, 0, 0] keeps the BG-05c arithmetic bit for bit.
 inline void wake_wing_increment(Loads &out, const R *state, const R *v, const Deflections &d,
 		const AeroModel &m, const PropModel &prop, const WakeModel &ss, const WakeState &w,
 		const R *source, R rho, const WakePointSampler *sampler) {
@@ -497,21 +500,44 @@ inline void wake_wing_increment(Loads &out, const R *state, const R *v, const De
 	const R gain = 1.0 - blend*blend*(3.0 - 2.0*blend);
 	const auto &st = ss.wing_stations;
 	const R radius = .5*prop.diameter, radius2 = radius*radius;
-	const R travel = (st[3] - ss.hub[0]) / (w.u + w.w);
-	const R centre = ss.hub[1] - source[1]*travel;
-	const R dz = ss.hub[2] + source[2]*travel - m.arp[2];
-	const R reach2 = 1.5*radius2 - dz*dz;
-	if (reach2 <= 0.0) return;
-	const R reach = sqrt_(reach2);
+	const auto ax = wake_axis(prop);
+	const bool tilted = ax[1] != 0.0 || ax[2] != 0.0;
+	R run = st[3] - ss.hub[0];
+	if (tilted) run = run / ax[0];
+	const R travel = run / (w.u + w.w);
+	R centre = ss.hub[1] - source[1]*travel;
+	R dz = ss.hub[2] + source[2]*travel - m.arp[2];
+	R lo_dy, hi_dy;
+	if (tilted) {
+		centre -= ax[1]*run;
+		dz += ax[2]*run;
+		// Perpendicular distance squared dy^2 + dz^2 - (a1 dy + a2 dz)^2 < 1.5 R^2 is a quadratic in dy.
+		const R qa = 1.0 - ax[1]*ax[1];
+		const R qb = ax[1]*ax[2]*dz;
+		const R qc = (1.0 - ax[2]*ax[2])*dz*dz - 1.5*radius2;
+		const R disc = qb*qb - qa*qc;
+		if (disc <= 0.0) return;
+		const R root = sqrt_(disc);
+		lo_dy = (qb - root)/qa;
+		hi_dy = (qb + root)/qa;
+	} else {
+		const R reach2 = 1.5*radius2 - dz*dz;
+		if (reach2 <= 0.0) return;
+		const R reach = sqrt_(reach2);
+		lo_dy = -reach;
+		hi_dy = reach;
+	}
 	const R x = m.cg[0] - m.arp[0], z = m.cg[2] - m.arp[2];
 	const R axial = sqrt_(2.0) * w.w;
 	static constexpr double nodes[5] = {-0.906179845938664, -0.538469310105683, 0.0, 0.538469310105683, 0.906179845938664};
 	static constexpr double weights[5] = {0.236926885056189, 0.478628670499366, 0.568888888888889, 0.478628670499366, 0.236926885056189};
 	for (double sign_y : {-1.0, 1.0}) {
 		const R control = sign_y > 0.0 ? d.aileron_right : d.aileron_left;
+		const R near = sign_y > 0.0 ? lo_dy : -hi_dy;
+		const R far = sign_y > 0.0 ? hi_dy : -lo_dy;
 		for (int part = 0; part < 3; ++part) {
-			const R lo = maxf(st[part], sign_y*centre - reach);
-			const R hi = minf(part < 2 ? st[part+1] : .5*m.b, sign_y*centre + reach);
+			const R lo = maxf(st[part], sign_y*centre + near);
+			const R hi = minf(part < 2 ? st[part+1] : .5*m.b, sign_y*centre + far);
 			if (hi <= lo) continue;
 			const R angle = part == 1 ? m.wing_aileron_effectiveness*control : R(0.0);
 			const R sine = sin_(angle), cosine = cos_(angle);
@@ -519,7 +545,18 @@ inline void wake_wing_increment(Loads &out, const R *state, const R *v, const De
 			for (int i = 0; i < 5; ++i) {
 				const R eta = mid + half*nodes[i];
 				const R y = sign_y*eta - m.cg[1], dy = sign_y*eta - centre;
-				const R r2 = dy*dy + dz*dz;
+				R r2, swirl_x = 0.0, swirl_z;
+				if (tilted) {
+					const R along = ax[1]*dy + ax[2]*dz;
+					const R n0 = -ax[0]*along, n1 = dy - ax[1]*along, n2 = dz - ax[2]*along;
+					r2 = n0*n0 + n1*n1 + n2*n2;
+					const R k = w.swirl / maxf(r2, w.core*w.core);
+					swirl_x = (ax[1]*n2 - ax[2]*n1)*k;
+					swirl_z = (ax[0]*n1 - ax[1]*n0)*k;
+				} else {
+					r2 = dy*dy + dz*dz;
+					swirl_z = w.swirl * dy / maxf(r2, w.core*w.core);
+				}
 				const R t = clampf(1.5 - r2/radius2, 0.0, 1.0);
 				const R chord = st[4] + (st[5]-st[4])*(2.0*eta/m.b);
 				const R area = half * weights[i] * chord * t*t*(3.0-2.0*t);
@@ -531,9 +568,10 @@ inline void wake_wing_increment(Loads &out, const R *state, const R *v, const De
 				}
 				const R u = local[0] + (state[11]*z - state[12]*y);
 				const R vz = local[2] + (state[10]*y - state[11]*x);
-				const R swirl = w.swirl * dy / maxf(r2, w.core*w.core);
 				const R free = wake_wing_pressure(u, vz, sine, cosine, m.strip_slope, m.CD90);
-				const R washed = wake_wing_pressure(u+axial, vz-swirl, sine, cosine, m.strip_slope, m.CD90);
+				const R washed = tilted
+					? wake_wing_pressure((u + axial*ax[0]) - swirl_x, (vz + axial*ax[2]) - swirl_z, sine, cosine, m.strip_slope, m.CD90)
+					: wake_wing_pressure(u+axial, vz-swirl_z, sine, cosine, m.strip_slope, m.CD90);
 				const R load_n = .5*rho*area*gain*(washed-free);
 				const R fx = load_n*sine, fz = load_n*cosine;
 				out[0] += fx;

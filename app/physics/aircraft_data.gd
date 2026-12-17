@@ -261,6 +261,9 @@ static func _validate_with_domain(raw: Dictionary, domain: Dictionary) -> Dictio
 		if raw.has("flaps"):
 			if result.model.surfaces.has("wing_separated_force_offset"):
 				return {ok=false,errors=PackedStringArray(["aero.surfaces.wing_separated_force_offset: flap force/moment composition is not supported"]),warnings=result.warnings,model={}}
+			# The v1 input drops flaps, so the wing-station rule above cannot see them (FWU-23; flaps in the jet: FWU-42).
+			if result.model.propulsion.get("slipstream", {}).has("wing_stations"):
+				return {ok=false,errors=PackedStringArray(["propulsion.propeller.slipstream.wing_stations: flaps inside the propeller jet are not supported"]),warnings=result.warnings,model={}}
 			var flap_errors := PackedStringArray()
 			var flap_model := _flaps(flap_errors, raw.get("flaps"), result.model.reference, result.model.envelope)
 			if not flap_errors.is_empty():
@@ -559,15 +562,17 @@ static func _validate_legacy(raw: Dictionary, domain: Dictionary = {}, layout: D
 	var prop := _propulsion(errors, raw.get("propulsion"), domain)
 	# Hover wing strips use the aircraft's trapezoid and measured control bounds.
 	# Append the two derived chords once, outside the force evaluator.
+	# FWU-23: any propeller tractor (glow, shaft or electric) and any thrust angles; the law turns the jet tube with
+	# the shaft. A pusher hub (behind the reference point) has no wake over the wing.
 	if errors.is_empty() and prop.get("slipstream", {}).has("wing_stations"):
 		var stations: PackedFloat64Array = prop.slipstream.wing_stations
 		var root: float = area/span if chords.is_empty() else float(chords[0])
 		if tailless or raw.has("flaps") or surfaces.has("station_incidence") \
-				or prop.get("kind", "glow_prop") != "glow_prop" or not prop.slipstream.has("propeller_sidewash") \
-				or prop.get("axis") != PackedFloat64Array([1., 0., 0.]) or prop.slipstream.hub[0] >= arp[0] \
+				or not (prop.get("kind", "glow_prop") in ["glow_prop", "electric_prop"]) or not prop.slipstream.has("propeller_sidewash") \
+				or not prop.has("axis") or prop.slipstream.hub[0] >= arp[0] \
 				or stations[0] >= stations[1] or stations[1] >= stations[2] or stations[2] > span * .5 \
 				or stations[3] <= arp[0] or stations[3] > root:
-			errors.append("slipstream.wing_stations: requires an axial tractor, segmented wake, conventional untwisted unflapped wing and ordered stations")
+			errors.append("slipstream.wing_stations: requires a propeller tractor hub ahead of the reference point, segmented wake, conventional untwisted unflapped wing and ordered stations")
 		else:
 			stations.append_array(chords if not chords.is_empty() else PackedFloat64Array([area/span, area/span]))
 			prop.slipstream.wing_stations = stations
@@ -1523,9 +1528,11 @@ static func _propulsion(errors: PackedStringArray, node: Variant, domain: Dictio
 		if not out.has("axis"):
 			errors.append("propulsion.propeller.normal_force: needs thrust_angles (give [0, 0] for an axial shaft)")
 		out.normal_force = _table(errors, "propulsion.propeller.normal_force", pr.get("normal_force"), 0.0, 1.0)
+	# FWU-22: any rotor with shaft dynamics (legacy shaft or glow installation; electric in _electric_propeller_terms).
+	# The prescribed-RPM lag route has none and stays refused.
 	if pr.has("hover_h_force"):
-		if not out.has("shaft") or not out.has("normal_force"):
-			errors.append("propulsion.propeller.hover_h_force: requires shaft and normal_force")
+		if not (out.has("shaft") or e.has("glow_installation")) or not out.has("normal_force"):
+			errors.append("propulsion.propeller.hover_h_force: requires shaft dynamics (engine.shaft or engine.glow_installation) and normal_force")
 		out.hover_h_force = _q(errors, "propulsion.propeller.hover_h_force", pr.hover_h_force, "1", .001, .1)
 	if pr.has("pfactor_moment"):
 		if not out.has("axis"):
@@ -1653,13 +1660,21 @@ static func _electric_propulsion(errors: PackedStringArray, node: Dictionary) ->
 
 ## FWU-20/21: optional electric normal force, P-factor and segmented tail/fin wake, each with the combustion law's
 ## bounds and closed evidence objects. Each requires authored thrust_angles: electric always derives an axis, so the
-## combustion `out.has("axis")` test cannot express the opt-in. Hub in-plane force, wing stations and the smooth or
-## transported wake stay combustion-only; the wake is modelled behind a tractor hub only. Absent keys return {}.
+## combustion `out.has("axis")` test cannot express the opt-in. FWU-22/23: the hub in-plane force (with normal force)
+## and the wing stations (validated with the wing) as on a combustion shaft. The smooth or transported wake stays
+## combustion-only; the wake is modelled behind a tractor hub only. Absent keys return {}.
 static func _electric_propeller_terms(errors: PackedStringArray, prop_raw: Dictionary, offset: PackedFloat64Array) -> Dictionary:
 	var out := {}
 	var quantity_keys := ["value", "unit", "kind", "source"]
 	if prop_raw.has("hover_h_force"):
-		errors.append("propulsion.propeller.hover_h_force: shaft engines only; electric_prop has no hub in-plane force law")
+		if not prop_raw.has("normal_force"):
+			errors.append("propulsion.propeller.hover_h_force: requires normal_force")
+		var hover_node: Variant = prop_raw.get("hover_h_force")
+		if typeof(hover_node) == TYPE_DICTIONARY:
+			_reject_unknown_keys(errors, "propulsion.propeller.hover_h_force", hover_node, quantity_keys)
+		var hover: Variant = _q(errors, "propulsion.propeller.hover_h_force", hover_node, "1", .001, .1)
+		if hover != null:
+			out.hover_h_force = hover
 	for key: String in ["normal_force", "pfactor_moment"]:
 		if not prop_raw.has(key):
 			continue
@@ -1681,11 +1696,9 @@ static func _electric_propeller_terms(errors: PackedStringArray, prop_raw: Dicti
 		for key: String in ["edge_fraction", "reverse_fade", "transport_speed_floor"]:
 			if ss.has(key):
 				errors.append("%s.%s: electric_prop admits the segmented (legacy) wake only" % [path, key])
-		if ss.has("wing_stations"):
-			errors.append(path + ".wing_stations: electric_prop has no propeller-wing wake law")
-		var refused := ["edge_fraction", "reverse_fade", "transport_speed_floor", "wing_stations"]
+		var refused := ["edge_fraction", "reverse_fade", "transport_speed_floor"]
 		_reject_unknown_keys(errors, path, ss, ["hub", "wash_factor", "swirl_factor", "vertical_drift", "pieces",
-			"propeller_sidewash"] + refused)
+			"propeller_sidewash", "wing_stations"] + refused)
 		for key: String in ss:
 			if key != "pieces" and not refused.has(key) and typeof(ss[key]) == TYPE_DICTIONARY:
 				_reject_unknown_keys(errors, "%s.%s" % [path, key], ss[key], quantity_keys)

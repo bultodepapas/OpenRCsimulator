@@ -4654,8 +4654,17 @@
           "then": {
             "properties": {
               "engine": {
-                "required": [
-                  "shaft"
+                "anyOf": [
+                  {
+                    "required": [
+                      "shaft"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "glow_installation"
+                    ]
+                  }
                 ]
               },
               "propeller": {
@@ -5962,6 +5971,19 @@
             }
           }
         },
+        "hover_h_force": {
+          "$ref": "#/$defs/evidence",
+          "properties": {
+            "value": {
+              "type": "number",
+              "maximum": 0.1,
+              "minimum": 0.001
+            },
+            "unit": {
+              "const": "1"
+            }
+          }
+        },
         "slipstream": {
           "allOf": [
             {
@@ -5984,11 +6006,6 @@
                     "required": [
                       "transport_speed_floor"
                     ]
-                  },
-                  {
-                    "required": [
-                      "wing_stations"
-                    ]
                   }
                 ]
               }
@@ -6005,6 +6022,10 @@
           "thrust_angles"
         ],
         "slipstream": [
+          "thrust_angles"
+        ],
+        "hover_h_force": [
+          "normal_force",
           "thrust_angles"
         ]
       }

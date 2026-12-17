@@ -281,6 +281,9 @@ static func _wing_pressure(u: float, z: float, sine: float, cosine: float, slope
 ## Equal-area static jet. Pressure occupancy is cubic in squared radius, with
 ## mean area equal to the disk. At rest rho A (sqrt(2) w)^2 = thrust. Limit
 ## this approximation to low advance, fading before reverse-flow recirculation.
+## FWU-23: a tilted shaft carries the tube along its axis a: the centreline leaves the hub along -a, occupancy uses
+## the distance perpendicular to a, the jet adds sqrt(2) w a and the swirl turns about a. The fade and the drift
+## keep their body-axis definitions. An exactly axial shaft [1, 0, 0] keeps the BG-05c arithmetic bit for bit.
 static func _wing_increment(out: PackedFloat64Array, state: PackedFloat64Array, v: PackedFloat64Array,
 		d: Dictionary, model: Dictionary, w: Dictionary, source: PackedFloat64Array,
 		rho: float, sampler: Callable, subdivisions: int) -> void:
@@ -295,13 +298,34 @@ static func _wing_increment(out: PackedFloat64Array, state: PackedFloat64Array, 
 	var radius: float = .5*model.propulsion.diameter
 	var radius2 := radius*radius
 	var gamma: float = w.swirl
-	var travel: float = (st[3] - ss.hub[0]) / (w.u + induced)
+	var ax := Propulsion.axis(model.propulsion)
+	var tilted: bool = ax[1] != 0. or ax[2] != 0.
+	var run: float = st[3] - ss.hub[0]
+	if tilted: run = run / ax[0]
+	var travel: float = run / (w.u + induced)
 	var centre: float = ss.hub[1] - source[1]*travel
 	var arp: PackedFloat64Array = model.reference.arp_le
 	var dz: float = ss.hub[2] + source[2]*travel - arp[2]
-	var reach2 := 1.5*radius2 - dz*dz
-	if reach2 <= 0.: return
-	var reach := sqrt(reach2)
+	var lo_dy: float
+	var hi_dy: float
+	if tilted:
+		centre -= ax[1]*run
+		dz += ax[2]*run
+		# Perpendicular distance squared dy^2 + dz^2 - (a1 dy + a2 dz)^2 < 1.5 R^2 is a quadratic in dy.
+		var qa: float = 1. - ax[1]*ax[1]
+		var qb: float = ax[1]*ax[2]*dz
+		var qc: float = (1. - ax[2]*ax[2])*dz*dz - 1.5*radius2
+		var disc: float = qb*qb - qa*qc
+		if disc <= 0.: return
+		var root := sqrt(disc)
+		lo_dy = (qb - root)/qa
+		hi_dy = (qb + root)/qa
+	else:
+		var reach2 := 1.5*radius2 - dz*dz
+		if reach2 <= 0.: return
+		var reach := sqrt(reach2)
+		lo_dy = -reach
+		hi_dy = reach
 	var cg: PackedFloat64Array = model.cg_le
 	var x := cg[0] - arp[0]
 	var z := cg[2] - arp[2]
@@ -311,10 +335,12 @@ static func _wing_increment(out: PackedFloat64Array, state: PackedFloat64Array, 
 	var axial := sqrt(2.) * induced
 	for sign_y: float in [-1., 1.]:
 		var control: float = d.aileron_right if sign_y > 0. else d.aileron_left
+		var near: float = lo_dy if sign_y > 0. else -hi_dy
+		var far: float = hi_dy if sign_y > 0. else -lo_dy
 		for part in 3:
 			# Split at both ends of the hinge. Never credit fixed skin as aileron.
-			var lo := maxf(st[part], sign_y*centre - reach)
-			var hi := minf(st[part+1] if part < 2 else .5*span, sign_y*centre + reach)
+			var lo := maxf(st[part], sign_y*centre + near)
+			var hi := minf(st[part+1] if part < 2 else .5*span, sign_y*centre + far)
 			if hi <= lo: continue
 			var angle: float = model.surfaces.wing_aileron_effectiveness*control if part == 1 else 0.
 			var sine := M.sin_(angle)
@@ -326,7 +352,21 @@ static func _wing_increment(out: PackedFloat64Array, state: PackedFloat64Array, 
 					var eta := mid + half*PROFILE_X[i]
 					var y := sign_y*eta - cg[1]
 					var dy := sign_y*eta - centre
-					var r2 := dy*dy + dz*dz
+					var r2: float
+					var swirl_x := 0.
+					var swirl_z: float
+					if tilted:
+						var along: float = ax[1]*dy + ax[2]*dz
+						var n0: float = -ax[0]*along
+						var n1: float = dy - ax[1]*along
+						var n2: float = dz - ax[2]*along
+						r2 = n0*n0 + n1*n1 + n2*n2
+						var k: float = gamma / maxf(r2, w.core*w.core)
+						swirl_x = (ax[1]*n2 - ax[2]*n1)*k
+						swirl_z = (ax[0]*n1 - ax[1]*n0)*k
+					else:
+						r2 = dy*dy + dz*dz
+						swirl_z = gamma * dy / maxf(r2, w.core*w.core)
 					var t := clampf(1.5 - r2/radius2, 0., 1.)
 					var chord := st[4] + (st[5]-st[4])*(2.*eta/span)
 					var area := half * PROFILE_W[i] * chord * t*t*(3.-2.*t)
@@ -338,9 +378,9 @@ static func _wing_increment(out: PackedFloat64Array, state: PackedFloat64Array, 
 							return
 					var u := local[0] + (state[RB.RATE+1]*z - state[RB.RATE+2]*y)
 					var vz := local[2] + (state[RB.RATE]*y - state[RB.RATE+1]*x)
-					var swirl: float = gamma * dy / maxf(r2, w.core*w.core)
 					var free := _wing_pressure(u, vz, sine, cosine, slope, limit)
-					var washed := _wing_pressure(u+axial, vz-swirl, sine, cosine, slope, limit)
+					var washed := _wing_pressure((u + axial*ax[0]) - swirl_x, (vz + axial*ax[2]) - swirl_z,
+						sine, cosine, slope, limit) if tilted else _wing_pressure(u+axial, vz-swirl_z, sine, cosine, slope, limit)
 					var load_n := .5*rho*area*gain*(washed-free)
 					var fx := load_n*sine
 					var fz := load_n*cosine

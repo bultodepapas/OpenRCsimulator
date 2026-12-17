@@ -496,9 +496,10 @@ def add_v2_overlay(schema: dict, spec: dict):
         "if": {"required": ["hover_h_force"]},
         "then": {"properties": {"slipstream": {"not": {"required": ["transport_speed_floor"]}}}},
     })
+    # FWU-22: a rotor with shaft dynamics, the legacy shaft or the glow installation (electric below).
     glow.setdefault("allOf", []).append({
         "if": {"properties": {"propeller": {"required": ["hover_h_force"]}}},
-        "then": {"properties": {"engine": {"required": ["shaft"]},
+        "then": {"properties": {"engine": {"anyOf": [{"required": ["shaft"]}, {"required": ["glow_installation"]}]},
                                 "propeller": {"required": ["normal_force", "thrust_angles"]}}},
     })
 
@@ -516,14 +517,16 @@ def add_v2_overlay(schema: dict, spec: dict):
     electric = schema["$defs"]["electricPropulsion"]
     add_text_field(schema["$defs"]["electricPropeller"]["properties"], "name", nonempty=True)
     # FWU-20/21: the combustion normal-force, P-factor and segmented wake inputs, each with authored thrust_angles.
-    # Hub in-plane force, wing stations and the smooth or transported wake remain combustion-only.
+    # FWU-22/23: the hub in-plane force (with normal force) and the wing stations. The smooth or transported wake
+    # remains combustion-only.
     electric_prop = schema["$defs"]["electricPropeller"]
-    for field in ("normal_force", "pfactor_moment"):
+    for field in ("normal_force", "pfactor_moment", "hover_h_force"):
         electric_prop["properties"][field] = copy.deepcopy(glow_prop["properties"][field])
     electric_prop["properties"]["slipstream"] = {"allOf": [{"$ref": "#/$defs/slipstream"}, {"not": {"anyOf": [
-        {"required": [field]} for field in ("edge_fraction", "reverse_fade", "transport_speed_floor", "wing_stations")]}}]}
+        {"required": [field]} for field in ("edge_fraction", "reverse_fade", "transport_speed_floor")]}}]}
     electric_prop["dependentRequired"] = {field: ["thrust_angles"]
                                           for field in ("normal_force", "pfactor_moment", "slipstream")}
+    electric_prop["dependentRequired"]["hover_h_force"] = ["normal_force", "thrust_angles"]
 
     # Keep OCV `contains` strict while allowing the full evidence envelope.
     # The legacy selector described only `soc.value` and v2 object closure would
