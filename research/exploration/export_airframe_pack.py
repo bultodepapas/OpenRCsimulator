@@ -171,7 +171,7 @@ def make_materials():
 # The master's own rigs (XPL-06 / XPL-08), sampled: root properties drive the control surfaces, servo arms and
 # linkages; the embedded GP123 keeps its crank action and throttle control.
 AIRFRAME_MECHANISMS = (
-    dict(id="crank", label="Engine running", kind="cyclic", unit="deg", values=[5.0 * k for k in range(72)],
+    dict(id="crank", label="Engine running", kind="cyclic", unit="deg", direction=-1, values=[5.0 * k for k in range(72)],
          crank="GP123_Ciguenal", source="the embedded GP123's crank action and its drivers; the propeller turns with it"),
     dict(id="throttle", label="Throttle", kind="range", unit="fraction", engine_prop="acelerador",
          values=[k / 10 for k in range(11)], source="GP123_Control_Motor acelerador"),

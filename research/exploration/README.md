@@ -9,6 +9,7 @@ Generators for the [Anatomy exploration mode](../../docs/plans/aircraft-explorat
 | XPL-09 | [glossary.py](glossary.py) (pure Python; [test_glossary.py](test_glossary.py)) | Source part names and metadata | English part labels and material, process and standard texts for both exporters; the Spanish source text stays in `source_text` |
 | XPL-06/07 | [mechanisms.py](mechanisms.py) (Blender) | A master's own rigs | Pack `mechanisms`: each moving part's measured motion per control value |
 | XPL-09 | [make_materials.py](make_materials.py) (Python, `--check`) | none (procedural) | Tileable balsa, lite-ply, spruce, hardwood and carbon textures in `app/explore/materials/` for [explorer_materials.gd](../../app/explore/explorer_materials.gd) |
+| XPL-06/07 | [engine/engine_lab.py](engine/engine_lab.py) (Blender, called by the engine exporter) | The engine file | The engine pack's `labs[0].data` (crank geometry, port timing, chamber, venturi, trigger, routing points) and the crank's `direction`; record: [engine-lab.md](../../docs/research/exploration/engine-lab.md) |
 | MGS-16 | [design_audit.py](design_audit.py) (Blender, `--variant`, `--repaired`) | A Mega Stick master | `design-audit-<variant>.json`: parts that touch nothing, with their gap and nearest neighbour |
 
 ```sh

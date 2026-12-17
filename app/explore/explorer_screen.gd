@@ -592,6 +592,27 @@ func _attach_labs() -> void:
 		labs.append(lab)
 
 
+## Camera from a yaw and pitch in degrees about the current target (labs' view presets).
+func view_from(yaw_deg: float, pitch_deg: float) -> void:
+	_yaw = deg_to_rad(yaw_deg)
+	_pitch = clampf(deg_to_rad(pitch_deg), -1.5, 1.5)
+	_place_camera()
+
+
+## Runs or stops the cyclic mechanism (the engine), keeping its control in step.
+func set_running(on: bool) -> void:
+	running = on
+	_motion_dirty = true
+	_view_dirty = true
+
+
+## Shows or hides the source's section cut, keeping its control in step.
+func set_section(on: bool) -> void:
+	section = on
+	_view_dirty = true
+	_motion_dirty = true
+
+
 ## A lab's one-line status, shown with the operation readout.
 func set_lab_status(text: String) -> void:
 	_lab_status = text
@@ -806,7 +827,9 @@ func step() -> void:
 	if running:
 		for id: String in _mechanisms:
 			if _mechanisms[id].kind == "cyclic":
-				set_mechanism(id, float(mechanism_values[id]) + 360.0 * run_rpm / 60.0 / TICK_HZ)
+				# A cyclic rig turns the way its source does (the GP123 crank action runs 0 to -360 degrees).
+				var turn := float(_mechanisms[id].get("direction", 1))
+				set_mechanism(id, float(mechanism_values[id]) + turn * 360.0 * run_rpm / 60.0 / TICK_HZ)
 	for lab: Object in labs:
 		if lab.has_method("tick"):
 			lab.tick()
@@ -970,6 +993,8 @@ func _update_readout() -> void:
 	for id: String in _mechanisms:
 		var mechanism: Dictionary = _mechanisms[id]
 		var value := float(mechanism_values[id])
+		if mechanism.kind == "cyclic" and not _lab_status.is_empty():
+			continue # the lab reports the crank in its own terms (degrees after top dead centre)
 		if mechanism.kind == "cyclic":
 			var spark := false
 			for part_id: String in mechanism.get("visibility", {}):

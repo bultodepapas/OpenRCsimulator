@@ -27,6 +27,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glossary import ENGINE_FUEL_PATH, ENGINE_NOTES, NOTES_SOURCE, disambiguate, flows, label, metadata, side_of  # noqa: E402
 import mechanisms  # noqa: E402
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "engine"))
+import engine_lab  # noqa: E402  (XPL-06/07: the engine lab's declaration and measured geometry)
+
 GENERATOR = "research/exploration/export_engine_pack.py"
 SOURCE_SHA256 = "ce4519cc92c8f79ff50539502f5cee8d6db907728515a574a3bf2b3ccde3efb0"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -210,6 +213,7 @@ def main():
     def to_model(v):
         return [round(-v.x, 6) + 0.0, round(v.z, 6) + 0.0, round(v.y, 6) + 0.0]
 
+    lab = engine_lab.lab_entry()  # measured at the rest pose, before any copies exist
     depsgraph = bpy.context.evaluated_depsgraph_get()
     export = bpy.data.collections.new("EXPORT_exploration")
     scene.collection.children.link(export)
@@ -278,6 +282,10 @@ def main():
     for row, text in zip(rows, disambiguate([r["label"] for r in rows])):
         row["label"] = text
     mechanism_rows = sample_mechanisms(control, parts + effects, ids, rest, centres)
+    for row in mechanism_rows:
+        if row["id"] == "crank":
+            # The file's crank action runs 0 to -360 degrees: the engine turns toward decreasing values.
+            row["direction"] = lab["data"]["crank"]["direction"]
     section = section_cut(control, parts, ids, rest, export, root, used, centres)
     for row in rows:
         row.update(section.get(row["id"], {}))
@@ -306,6 +314,7 @@ def main():
         "mechanisms": mechanism_rows,
         "notes": {"assemblies": ENGINE_NOTES, "source": NOTES_SOURCE},
         "flows": flows(ENGINE_FUEL_PATH, {r["id"] for r in rows}),
+        "labs": [lab],
         "section": {"label": "Section cut",
                     "source": "the file's corte control: its cutting modifiers open the carburettor, cylinders and crankcase"},
         "parts": rows,
