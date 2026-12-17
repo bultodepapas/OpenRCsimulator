@@ -27,6 +27,7 @@ func _initialize() -> void:
 	var model := Model.new(labs[0].get("data", {}) if not labs.is_empty() else {})
 	_check("the lab model reads the measured data", model.ok)
 	_check_measured(model, pack)
+	_check_added(pack)
 	_check_bench(model)
 	await _check_in_explorer()
 	print("Engine lab: %d checks, %d failed" % [_checks, _failed])
@@ -87,6 +88,36 @@ func _check_measured(model: Model, pack: Dictionary) -> void:
 			spark_angles.append(model.theta_from_value(float(values[k])))
 	_check("the file's own spark shows 25–35° before TDC", not spark_angles.is_empty()
 		and spark_angles.all(func(t: float) -> bool: return t > 325.0 and t < 336.0), str(spark_angles))
+
+
+## The generated internal parts: labelled as added, fitted without interference, routed for the gas parcels.
+func _check_added(pack: Dictionary) -> void:
+	var added: Array = pack.parts.filter(func(p: Dictionary) -> bool: return p.get("added", false))
+	_check("13 added parts: 4 transfer passages, the impulse line (3) and 2 muffler interiors (3 each)", added.size() == 13, str(added.size()))
+	_check("added parts say so in their labels", added.all(func(p: Dictionary) -> bool: return str(p.label).ends_with("(added)")))
+	var entries: Array = pack.labs[0].data.get("added", [])
+	var hidden: Array = entries.filter(func(e: Dictionary) -> bool: return e.section_only).map(func(e: Dictionary) -> String: return e.kind)
+	_check("interior parts are section-only; the external impulse line is not",
+		hidden.count("transfer_passage") == 4 and hidden.count("muffler_baffle") == 2 and not hidden.has("impulse_hose"))
+	var worst_static := INF
+	var worst_moving := INF
+	var clean := true
+	for entry: Dictionary in entries:
+		var c: Dictionary = entry.clearance
+		clean = clean and c.overlaps.is_empty() and int(c.moving_overlap_steps) == 0
+		worst_static = minf(worst_static, float(c.clear_mm))
+		worst_moving = minf(worst_moving, float(c.moving_clear_mm))
+	_check("no added part intersects any part, nor the crank train over a turn", clean)
+	_check("added parts clear static parts by 0.1 mm and the crank train by 1.5 mm", worst_static >= 0.1 and worst_moving >= 1.5,
+		"%.2f / %.2f mm" % [worst_static, worst_moving])
+	var passage: Dictionary = {}
+	for entry: Dictionary in entries:
+		if entry.kind == "transfer_passage":
+			passage = entry
+	var bottom := Vector3(passage.path[0][0], passage.path[0][1], passage.path[0][2])
+	var window := Vector3(passage.path[-1][0], passage.path[-1][1], passage.path[-1][2])
+	_check("a transfer passage runs from the crankcase mouth to its port window", absf(bottom.x) < 0.035
+		and absf(window.x) > 0.062 and absf(window.x) < 0.0712, "%s %s" % [bottom, window])
 
 
 func _check_bench(model: Model) -> void:
@@ -214,6 +245,38 @@ func _check_in_explorer() -> void:
 	lab.set_view("cylinder")
 	explorer._flush()
 	_check("the cylinder view opens the section cut", explorer.section)
+	var duct: Node3D = explorer.parts["derived_transfer_d_rear"]
+	var baffle: Node3D = explorer.parts["derived_muffler_baffle_d"]
+	_check("in the cylinder view the section shows the transfer passages", duct.visible and explorer.section)
+	var stream := _stream(lab, "transfer_left_1")
+	var routed := false
+	for p: Vector3 in stream.path:
+		routed = routed or p.distance_to(Vector3(lab.model.data.added[0].path[1][0], lab.model.data.added[0].path[1][1],
+			lab.model.data.added[0].path[1][2])) < 1e-6
+	_check("transfer parcels ride the added passage's centreline", routed)
+	lab.set_view("exhaust")
+	explorer._flush()
+	_check("the exhaust view ghosts the muffler interior through the can, without the section",
+		not explorer.section and baffle.visible and not duct.visible
+		and explorer.meshes["derived_muffler_baffle_d"].all(func(m: MeshInstance3D) -> bool: return m.material_override != null))
+	_check("the exhaust view shows only the exhaust flow", _stream(lab, "exhaust_left").node.visible
+		and not _stream(lab, "transfer_left_1").node.visible and not _stream(lab, "intake").node.visible)
+	lab.set_view("ignition")
+	explorer._flush()
+	_check("other views hide the interior parts again and drop the ghost", not baffle.visible and not duct.visible
+		and explorer.meshes["derived_muffler_baffle_d"].all(func(m: MeshInstance3D) -> bool: return m.material_override == null))
+	lab.set_view("cylinder")
+	explorer._distance = 0.2
+	explorer._place_camera()
+	explorer._flush()
+	var near: int = (_stream(lab, "exhaust_left").multimesh as MultiMesh).visible_instance_count
+	explorer._distance = 1.2
+	explorer._place_camera()
+	explorer._flush()
+	var far: int = (_stream(lab, "exhaust_left").multimesh as MultiMesh).visible_instance_count
+	_check("parcels thin out as the camera backs off", near == _stream(lab, "exhaust_left").count and far < near / 2, "%d -> %d" % [near, far])
+	explorer._distance = 0.3
+	explorer._place_camera()
 	explorer.amount = 0.5
 	explorer._layout_dirty = true
 	explorer._flush()

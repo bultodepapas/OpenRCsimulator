@@ -931,6 +931,7 @@ func _apply_view() -> void:
 			and not (system == "covering" and covering_mode == Covering.HIDDEN) \
 			and not (cutaway and float(seat[0]) < -0.02) \
 			and not (section and part.get("hidden_in_section", false)) \
+			and not (part.get("section_only", false) and not section) \
 			and (focus.is_empty() or part.assembly == focus)
 		if part.get("effect", false):
 			shown = shown and running and _effect_shown(id)
@@ -1070,6 +1071,8 @@ func select_part(id: String, sync_list := true) -> void:
 		movers.append(tr(str(mechanism.label)))
 	if not movers.is_empty():
 		lines.append("%s: %s" % [tr("Moves with"), ", ".join(movers)])
+	if part.get("added", false):
+		lines.append("[font_size=15][color=#d9b25c]%s[/color][/font_size]" % tr("Added for explanation: generated to show a part the source design does not model; its shape is fitted, not measured."))
 	lines.append("[font_size=15][color=#9aa3ad]%s: %s[/color][/font_size]" % [tr("Source part"), str(part.source_name)])
 	var notes: Dictionary = pack.get("notes", {})
 	var note := str(notes.get("assemblies", {}).get(part.assembly, notes.get("systems", {}).get(system, "")))

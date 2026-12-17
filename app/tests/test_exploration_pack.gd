@@ -48,6 +48,7 @@ func _check_refusals() -> void:
 		"parts[0].assembly": func(p: Dictionary) -> void: p.parts[0].assembly = "missing",
 		"parts[1].explode": func(p: Dictionary) -> void: p.parts[1].explode = [0, NAN, 0],
 		"parts[1].mass": func(p: Dictionary) -> void: p.parts[1].mass.unit = "lb",
+		"parts[0].section_only": func(p: Dictionary) -> void: p.parts[0].section_only = "yes",
 		"asset": func(p: Dictionary) -> void: p.asset.path = "/tmp/x.glb",
 		"assemblies: 'lid' has no parts": func(p: Dictionary) -> void: p.parts.pop_back(),
 	}

@@ -79,6 +79,7 @@ const LUT := 96 # samples along each stream path
 const COLOR_STEPS := 24
 var xray := true
 var size_scale := 1.0 # parcels shrink for close views (the carburettor)
+var _density := 1.0
 var show_columns := true
 
 
@@ -103,6 +104,19 @@ func free_all() -> void:
 	sparks = []
 	glow_copies = {}
 	glow_sources = {}
+
+
+## The pack's added part of a kind (lab data `added`), optionally by side and transfer normal sign.
+func _added(kind: String, side := "", normal_sign := 0.0) -> Dictionary:
+	for entry: Dictionary in model.data.get("added", []):
+		if entry.kind != kind:
+			continue
+		if not side.is_empty() and str(entry.get("side", "")) != side:
+			continue
+		if normal_sign != 0.0 and signf(float(entry.get("normal", [0, 0, 0])[2])) != normal_sign:
+			continue
+		return entry
+	return {}
 
 
 func _v(values: Variant) -> Vector3:
@@ -152,10 +166,14 @@ func _build_streams() -> void:
 		Vector3(ax + 0.0095, throttle_y + 0.0015, az - 0.002), Vector3(ax + 0.004, throttle_y + 0.006, az),
 		Vector3(ax, -0.050, az)]
 	_add_stream("idle", idle, [0.0012, 0.0012, 0.0012, 0.004, 0.006], 16, "idle", FUEL, FUEL, -1, -1, "")
+	# Crankcase pulses reach the pump through the added impulse line (hose centreline from the pack).
 	var pump := _seat("wj71_diafragma_de_bomba", Vector3(0.004, -0.085, -0.028))
-	var impulse := [Vector3(0.002, -0.030, -0.022), Vector3(0.012, -0.046, -0.026), Vector3(0.012, -0.072, -0.0295),
-		pump + Vector3(0.0, 0.0, -0.0015)]
-	_add_stream("impulse", impulse, [0.0016], 8, "impulse", FRESH, FRESH, -1, -1, "")
+	var hose: Dictionary = _added("impulse_hose")
+	var impulse: Array = [Vector3(0.002, -0.030, -0.022)]
+	for p: Variant in hose.get("path", [[0.012, -0.046, -0.026], [0.012, -0.072, -0.0295]]):
+		impulse.append(_v(p))
+	impulse.append(pump + Vector3(0.0, 0.0, -0.0015))
+	_add_stream("impulse", impulse, [0.0008], 10, "impulse", FRESH, FRESH, -1, -1, "")
 	for cylinder: Dictionary in data.get("cylinders", []):
 		var side := str(cylinder.side)
 		for port: Dictionary in cylinder.ports:
@@ -163,13 +181,22 @@ func _build_streams() -> void:
 				continue
 			var n := signf(float(port.normal[2]))
 			var pu: float = 0.5 * (float(port.top) + float(port.bottom))
-			var path := [_cyl(cylinder, 0.012, -0.004, n * 0.010), _cyl(cylinder, 0.034, 0.0, n * 0.027),
-				_cyl(cylinder, 0.058, 0.0, n * 0.027), _cyl(cylinder, pu, 0.0, n * 0.022),
-				_cyl(cylinder, pu + 0.006, 0.009, n * 0.009), _cyl(cylinder, 0.088, 0.017, n * 0.002),
+			# Up the added transfer passage (the cast channel's centreline), through the window, round the loop.
+			var passage: Dictionary = _added("transfer_passage", side, n)
+			var path: Array = [_cyl(cylinder, 0.016, 0.0, n * 0.020)]
+			var radii: Array = [0.005]
+			for p: Variant in passage.get("path", []):
+				path.append(_v(p))
+				radii.append(0.0019)
+			if passage.is_empty():
+				path += [_cyl(cylinder, 0.034, 0.0, n * 0.027), _cyl(cylinder, 0.058, 0.0, n * 0.027), _cyl(cylinder, pu, 0.0, n * 0.022)]
+				radii += [0.0025, 0.0025, 0.0025]
+			var gate := path.size()
+			path += [_cyl(cylinder, pu + 0.006, 0.009, n * 0.009), _cyl(cylinder, 0.088, 0.017, n * 0.002),
 				_cyl(cylinder, model.head - 0.002, 0.006, 0.0), _cyl(cylinder, 0.096, -0.012, 0.0),
 				_cyl(cylinder, 0.082, -0.018, 0.0)]
-			_add_stream("transfer_%s_%d" % [side, int(n)], path, [0.003, 0.0025, 0.0025, 0.0025, 0.0025, 0.0025, 0.0025, 0.0025, 0.0025],
-				16, "transfer", FRESH, FRESH, 3, 9, side)
+			radii += [0.0025, 0.0025, 0.0025, 0.0025, 0.0025]
+			_add_stream("transfer_%s_%d" % [side, int(n)], path, radii, 18, "transfer", FRESH, FRESH, 3, gate, side)
 		var exhaust_port: Dictionary = {}
 		for port: Dictionary in cylinder.ports:
 			if port.kind == "exhaust":
@@ -179,12 +206,22 @@ func _build_streams() -> void:
 		var body := _v(cylinder.muffler_body)
 		var outlet := _v(cylinder.muffler_outlet)
 		var out_dir := _v(cylinder.axis)
-		var exhaust := [_cyl(cylinder, model.head - 0.003, 0.002, 0.0), _cyl(cylinder, 0.088, -0.012, 0.0),
-			_cyl(cylinder, eu + 0.002, -0.019, 0.0), _cyl(cylinder, eu, -0.028, 0.0), gasket,
-			gasket + Vector3(0.0, -0.012, 0.0), body, body.lerp(outlet, 0.6) + Vector3(0.0, -0.004, 0.0), outlet,
-			outlet + out_dir * 0.035 + Vector3(0.0, -0.01, 0.0)]
-		_add_stream("exhaust_" + side, exhaust, [0.003, 0.003, 0.003, 0.004, 0.004, 0.006, 0.010, 0.009, 0.003, 0.008],
-			28, "exhaust", EXHAUST_HOT, EXHAUST_COOL, 3, 3, side)
+		var exhaust: Array = [_cyl(cylinder, model.head - 0.003, 0.002, 0.0), _cyl(cylinder, 0.088, -0.012, 0.0),
+			_cyl(cylinder, eu + 0.002, -0.019, 0.0), _cyl(cylinder, eu, -0.028, 0.0), gasket]
+		var radii: Array = [0.003, 0.003, 0.003, 0.004, 0.004]
+		# Through the added muffler interior: stub, inlet pipe, first chamber, baffle holes, second chamber, outlet pipe.
+		var muffler: Array = _added("muffler_outlet", side).get("path", [])
+		if muffler.size() >= 8:
+			var widths := [0.004, 0.0035, 0.0045, 0.009, 0.003, 0.008, 0.0032, 0.0028]
+			for k in range(1, muffler.size()):
+				exhaust.append(_v(muffler[k]))
+				radii.append(widths[mini(k, widths.size() - 1)])
+			exhaust.append(_v(muffler[-1]) + out_dir * 0.03 + Vector3(0.0, -0.008, 0.0))
+		else:
+			exhaust += [gasket + Vector3(0.0, -0.012, 0.0), body, body.lerp(outlet, 0.6), outlet, outlet + out_dir * 0.035]
+			radii += [0.006, 0.010, 0.009, 0.003]
+		radii.append(0.008)
+		_add_stream("exhaust_" + side, exhaust, radii, 32, "exhaust", EXHAUST_HOT, EXHAUST_COOL, 3, 3, side)
 
 
 ## A conveyor of `count` parcels along `points`. color_from -> color_to blends after point `blend_at` (or along
@@ -227,6 +264,21 @@ func _add_stream(id: String, points: Array, radii: Array, count: int, kind: Stri
 		var a := float(i) * 2.399963
 		var r := sqrt(fposmod(float(i) * 0.618034, 1.0))
 		jitter.append(Vector3(cos(a) * r, sin(a) * r, fposmod(float(i) * 0.4142, 1.0) * 2.0 - 1.0) * 0.85)
+	# Slot order by radical inverse: the first n slots of any n spread evenly along the path (thinning).
+	var order := PackedInt32Array()
+	var keys: Array = []
+	for i in count:
+		var inverse := 0.0
+		var f := 0.5
+		var k := i
+		while k > 0:
+			inverse += f * float(k & 1)
+			k >>= 1
+			f *= 0.5
+		keys.append([inverse, i])
+	keys.sort()
+	for key: Array in keys:
+		order.append(int(key[1]))
 	var gate_s := 0.0
 	if gate_until >= 0 and gate_until < lengths.size():
 		gate_s = lengths[gate_until] / total
@@ -248,7 +300,7 @@ func _add_stream(id: String, points: Array, radii: Array, count: int, kind: Stri
 		lut_position.append(path[segment - 1].lerp(path[segment], t))
 		lut_radius.append(lerpf(radius_list[segment - 1], radius_list[segment], t))
 	streams.append({"id": id, "kind": kind, "path": path, "lengths": lengths, "total": total, "count": count,
-		"lut_position": lut_position, "lut_radius": lut_radius, "colors": PackedColorArray(),
+		"lut_position": lut_position, "lut_radius": lut_radius, "colors": PackedColorArray(), "order": order,
 		"multimesh": multimesh, "node": instance, "from": color_from, "to": color_to, "blend": blend_s,
 		"gate": gate_s, "side": side, "radii": radius_list, "jitter": jitter, "buffer": PackedFloat32Array(),
 		"advance": 1.0, "table": PackedFloat32Array(), "cumulative": PackedFloat32Array(), "peak": 1.0})
@@ -410,8 +462,10 @@ func set_operating(op: Dictionary) -> void:
 
 
 ## Fills every effect for the crank angle theta (degrees ATDC) and the lab's operating point.
-## kinds: the stream kinds to show (intake, transfer, exhaust, feed, main, idle, impulse); crankcase: tint it.
-func update(theta: float, op: Dictionary, shown: bool, kinds: Dictionary, show_crankcase: bool) -> void:
+## kinds: the stream kinds to show (intake, transfer, exhaust, feed, main, idle, impulse); crankcase: tint it;
+## density: the share of each stream's parcels drawn (fewer when the camera is far).
+func update(theta: float, op: Dictionary, shown: bool, kinds: Dictionary, show_crankcase: bool, density := 1.0) -> void:
+	_density = clampf(density, 0.05, 1.0)
 	if root == null:
 		return
 	root.visible = shown
@@ -443,6 +497,9 @@ func _update_stream(stream: Dictionary, theta: float, op: Dictionary, flows: boo
 	if not visible:
 		return
 	var count: int = stream.count
+	var drawn := clampi(int(round(count * _density)), mini(4, count), count)
+	(stream.multimesh as MultiMesh).visible_instance_count = drawn
+	var order: PackedInt32Array = stream.order
 	var rate := Model.sample(stream.table, theta) / float(stream.peak)
 	var offset: float = float(stream.advance) * Model.cumulative_at(stream.cumulative, fposmod(theta, 360.0))
 	var gate_open := 1.0
@@ -490,7 +547,8 @@ func _update_stream(stream: Dictionary, theta: float, op: Dictionary, flows: boo
 	var lut_position: PackedVector3Array = stream.lut_position
 	var lut_radius: PackedFloat32Array = stream.lut_radius
 	var gate_s: float = stream.gate
-	for i in count:
+	for slot in drawn:
+		var i := order[slot]
 		var s := fposmod(float(i) / count + offset, 1.0)
 		var x := s * LUT
 		var j := mini(int(x), LUT - 1)
@@ -507,7 +565,7 @@ func _update_stream(stream: Dictionary, theta: float, op: Dictionary, flows: boo
 		if fuel:
 			scale = size * (0.55 if s < 0.5 else 0.55 * (1.4 - s))
 		var color := colors[int(s * COLOR_STEPS)]
-		var k := i * 16
+		var k := slot * 16
 		buffer[k] = scale
 		buffer[k + 1] = 0.0
 		buffer[k + 2] = 0.0

@@ -42,7 +42,7 @@
    ]
   }
  },
- "triangles": 435419,
+ "triangles": 441515,
  "mechanisms": [
   {
    "id": "crank",
@@ -40836,6 +40836,565 @@
      -0.000216,
      0.071956,
      0.114098
+    ],
+    "added": [
+     {
+      "id": "derived_transfer_d_rear",
+      "kind": "transfer_passage",
+      "host": "cilindro_d",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.15,
+       "nearest": "Carter_Trasero",
+       "overlaps": {},
+       "moving_clear_mm": 1.61,
+       "moving_nearest": "Piston_D_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "left",
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "path": [
+       [
+        -0.0315,
+        0.0,
+        0.01875
+       ],
+       [
+        -0.046925,
+        0.0,
+        0.01875
+       ],
+       [
+        -0.06235,
+        0.0,
+        0.01875
+       ],
+       [
+        -0.0666,
+        0.0,
+        0.01775
+       ],
+       [
+        -0.0666,
+        0.0,
+        0.0146
+       ]
+      ],
+      "measured": {
+       "channel_inner_mm": 25.0,
+       "channel_outer_mm": 30.0,
+       "half_width_mm": 8.2,
+       "window_half_width_mm": 8.0,
+       "top_mm": 71.2,
+       "window_bottom_mm": 62.0
+      }
+     },
+     {
+      "id": "derived_transfer_d_front",
+      "kind": "transfer_passage",
+      "host": "cilindro_d",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.15,
+       "nearest": "Carter_Delantero",
+       "overlaps": {},
+       "moving_clear_mm": 1.61,
+       "moving_nearest": "Piston_D_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "left",
+      "normal": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "path": [
+       [
+        -0.0315,
+        0.0,
+        -0.03625
+       ],
+       [
+        -0.046925,
+        0.0,
+        -0.03625
+       ],
+       [
+        -0.06235,
+        0.0,
+        -0.03625
+       ],
+       [
+        -0.0666,
+        0.0,
+        -0.03525
+       ],
+       [
+        -0.0666,
+        0.0,
+        -0.0321
+       ]
+      ],
+      "measured": {
+       "channel_inner_mm": 25.0,
+       "channel_outer_mm": 30.0,
+       "half_width_mm": 8.2,
+       "window_half_width_mm": 8.0,
+       "top_mm": 71.2,
+       "window_bottom_mm": 62.0
+      }
+     },
+     {
+      "id": "derived_transfer_i_rear",
+      "kind": "transfer_passage",
+      "host": "cilindro_i",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.15,
+       "nearest": "Carter_Trasero",
+       "overlaps": {},
+       "moving_clear_mm": 1.61,
+       "moving_nearest": "Piston_I_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "right",
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "path": [
+       [
+        0.0315,
+        0.0,
+        0.03625
+       ],
+       [
+        0.046925,
+        0.0,
+        0.03625
+       ],
+       [
+        0.06235,
+        0.0,
+        0.03625
+       ],
+       [
+        0.0666,
+        0.0,
+        0.03525
+       ],
+       [
+        0.0666,
+        0.0,
+        0.0321
+       ]
+      ],
+      "measured": {
+       "channel_inner_mm": 25.0,
+       "channel_outer_mm": 30.0,
+       "half_width_mm": 8.2,
+       "window_half_width_mm": 8.0,
+       "top_mm": 71.2,
+       "window_bottom_mm": 62.0
+      }
+     },
+     {
+      "id": "derived_transfer_i_front",
+      "kind": "transfer_passage",
+      "host": "cilindro_i",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.15,
+       "nearest": "Carter_Delantero",
+       "overlaps": {},
+       "moving_clear_mm": 1.61,
+       "moving_nearest": "Piston_I_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "right",
+      "normal": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "path": [
+       [
+        0.0315,
+        0.0,
+        -0.01875
+       ],
+       [
+        0.046925,
+        0.0,
+        -0.01875
+       ],
+       [
+        0.06235,
+        0.0,
+        -0.01875
+       ],
+       [
+        0.0666,
+        0.0,
+        -0.01775
+       ],
+       [
+        0.0666,
+        0.0,
+        -0.0146
+       ]
+      ],
+      "measured": {
+       "channel_inner_mm": 25.0,
+       "channel_outer_mm": 30.0,
+       "half_width_mm": 8.2,
+       "window_half_width_mm": 8.0,
+       "top_mm": 71.2,
+       "window_bottom_mm": 62.0
+      }
+     },
+     {
+      "id": "derived_impulse_nipple_crankcase",
+      "kind": "impulse_nipple",
+      "host": "carter_delantero",
+      "section_only": false,
+      "clearance": {
+       "clear_mm": 6.89,
+       "nearest": "Junta_Adm_1",
+       "overlaps": {},
+       "moving_clear_mm": 12.57,
+       "moving_nearest": "Ciguenal",
+       "moving_overlap_steps": 0
+      },
+      "path": [
+       [
+        0.004,
+        -0.036,
+        -0.035908
+       ],
+       [
+        0.004051,
+        -0.040916,
+        -0.038375
+       ]
+      ]
+     },
+     {
+      "id": "derived_impulse_nipple_pump",
+      "kind": "impulse_nipple",
+      "host": "carburador_tapa",
+      "section_only": false,
+      "clearance": {
+       "clear_mm": 1.18,
+       "nearest": "WJ71 · diafragma de bomba",
+       "overlaps": {},
+       "moving_clear_mm": 47.1,
+       "moving_nearest": "Ciguenal",
+       "moving_overlap_steps": 0
+      },
+      "path": [
+       [
+        0.004,
+        -0.0775,
+        -0.02992
+       ],
+       [
+        0.004,
+        -0.0775,
+        -0.03542
+       ]
+      ]
+     },
+     {
+      "id": "derived_impulse_hose",
+      "kind": "impulse_hose",
+      "host": "carburador_tapa",
+      "section_only": false,
+      "clearance": {
+       "clear_mm": 1.85,
+       "nearest": "Carburador_Tapa",
+       "overlaps": {},
+       "moving_clear_mm": 15.52,
+       "moving_nearest": "Ciguenal",
+       "moving_overlap_steps": 0
+      },
+      "path": [
+       [
+        0.004028,
+        -0.038681,
+        -0.037254
+       ],
+       [
+        0.004045,
+        -0.040166,
+        -0.038095
+       ],
+       [
+        0.004069,
+        -0.042365,
+        -0.03923
+       ],
+       [
+        0.00409,
+        -0.045082,
+        -0.040119
+       ],
+       [
+        0.004113,
+        -0.048644,
+        -0.040815
+       ],
+       [
+        0.004117,
+        -0.051172,
+        -0.041514
+       ],
+       [
+        0.004075,
+        -0.050509,
+        -0.042438
+       ],
+       [
+        0.004018,
+        -0.049275,
+        -0.043291
+       ],
+       [
+        0.003993,
+        -0.052173,
+        -0.043524
+       ],
+       [
+        0.003994,
+        -0.0591,
+        -0.043193
+       ],
+       [
+        0.004,
+        -0.066,
+        -0.0425
+       ],
+       [
+        0.004,
+        -0.071476,
+        -0.041582
+       ],
+       [
+        0.004,
+        -0.076008,
+        -0.040288
+       ],
+       [
+        0.004,
+        -0.078236,
+        -0.038235
+       ],
+       [
+        0.004,
+        -0.078052,
+        -0.035216
+       ],
+       [
+        0.004,
+        -0.0775,
+        -0.03292
+       ],
+       [
+        0.004,
+        -0.0775,
+        -0.03292
+       ]
+      ]
+     },
+     {
+      "id": "derived_muffler_inlet_d",
+      "kind": "muffler_inlet",
+      "host": "silenciador_d",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.29,
+       "nearest": "Silenciador_D",
+       "overlaps": {},
+       "moving_clear_mm": 28.22,
+       "moving_nearest": "Piston_D_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "left"
+     },
+     {
+      "id": "derived_muffler_baffle_d",
+      "kind": "muffler_baffle",
+      "host": "silenciador_d",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.5,
+       "nearest": "Silenciador_D",
+       "overlaps": {},
+       "moving_clear_mm": 28.32,
+       "moving_nearest": "Piston_D_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "left"
+     },
+     {
+      "id": "derived_muffler_outlet_d",
+      "kind": "muffler_outlet",
+      "host": "silenciador_d",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.54,
+       "nearest": "Silenciador_D",
+       "overlaps": {},
+       "moving_clear_mm": 38.72,
+       "moving_nearest": "Piston_D_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "left",
+      "path": [
+       [
+        -0.060643,
+        -0.037204,
+        -0.008816
+       ],
+       [
+        -0.060643,
+        -0.049804,
+        -0.008816
+       ],
+       [
+        -0.060643,
+        -0.063804,
+        -0.008816
+       ],
+       [
+        -0.074728,
+        -0.064,
+        -0.008816
+       ],
+       [
+        -0.086728,
+        -0.066,
+        -0.001316
+       ],
+       [
+        -0.090728,
+        -0.066,
+        -0.008816
+       ],
+       [
+        -0.092728,
+        -0.066,
+        -0.00875
+       ],
+       [
+        -0.122,
+        -0.066,
+        -0.00875
+       ]
+      ],
+      "measured": {
+       "can_inner_length_mm": 64.4,
+       "can_inner_height_mm": 30.4,
+       "stinger_inner_radius_mm": 4.7
+      }
+     },
+     {
+      "id": "derived_muffler_inlet_i",
+      "kind": "muffler_inlet",
+      "host": "silenciador_i",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.29,
+       "nearest": "Silenciador_I",
+       "overlaps": {},
+       "moving_clear_mm": 28.22,
+       "moving_nearest": "Piston_I_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "right"
+     },
+     {
+      "id": "derived_muffler_baffle_i",
+      "kind": "muffler_baffle",
+      "host": "silenciador_i",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.5,
+       "nearest": "Silenciador_I",
+       "overlaps": {},
+       "moving_clear_mm": 28.32,
+       "moving_nearest": "Piston_I_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "right"
+     },
+     {
+      "id": "derived_muffler_outlet_i",
+      "kind": "muffler_outlet",
+      "host": "silenciador_i",
+      "section_only": true,
+      "clearance": {
+       "clear_mm": 0.54,
+       "nearest": "Silenciador_I",
+       "overlaps": {},
+       "moving_clear_mm": 38.72,
+       "moving_nearest": "Piston_I_Segmento",
+       "moving_overlap_steps": 0
+      },
+      "side": "right",
+      "path": [
+       [
+        0.060643,
+        -0.037206,
+        0.008684
+       ],
+       [
+        0.060643,
+        -0.049804,
+        0.008684
+       ],
+       [
+        0.060643,
+        -0.063804,
+        0.008684
+       ],
+       [
+        0.074728,
+        -0.064,
+        0.008684
+       ],
+       [
+        0.086728,
+        -0.066,
+        0.016184
+       ],
+       [
+        0.090728,
+        -0.066,
+        0.008684
+       ],
+       [
+        0.092728,
+        -0.066,
+        0.00875
+       ],
+       [
+        0.122,
+        -0.066,
+        0.00875
+       ]
+      ],
+      "measured": {
+       "can_inner_length_mm": 64.4,
+       "can_inner_height_mm": 30.4,
+       "stinger_inner_radius_mm": 4.7
+      }
+     }
     ]
    }
   }
@@ -43289,6 +43848,370 @@
     "process": "torneada, cara fresada a 2,24°"
    },
    "hidden_in_section": true
+  },
+  {
+   "id": "derived_impulse_hose",
+   "node": "derived_impulse_hose",
+   "source_name": "Derived_Impulse_Hose",
+   "label": "Impulse line to the fuel pump (added)",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "Fuel-proof tubing, 4 mm (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.004057,
+    -0.059039,
+    -0.039096
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 3904,
+   "surface_materials": [
+    "Derived pulse hose"
+   ],
+   "added": true,
+   "section_only": false
+  },
+  {
+   "id": "derived_impulse_nipple_crankcase",
+   "node": "derived_impulse_nipple_crankcase",
+   "source_name": "Derived_Impulse_Nipple_Crankcase",
+   "label": "Impulse nipple, crankcase (added)",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "Brass (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.004023,
+    -0.038234,
+    -0.037029
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.06
+   ],
+   "triangles": 168,
+   "surface_materials": [
+    "Derived brass nipple"
+   ],
+   "added": true,
+   "section_only": false
+  },
+  {
+   "id": "derived_impulse_nipple_pump",
+   "node": "derived_impulse_nipple_pump",
+   "source_name": "Derived_Impulse_Nipple_Pump",
+   "label": "Impulse nipple, pump cover (added)",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "Brass (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.004,
+    -0.0775,
+    -0.03242
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 168,
+   "surface_materials": [
+    "Derived brass nipple"
+   ],
+   "added": true,
+   "section_only": false
+  },
+  {
+   "id": "derived_muffler_baffle_d",
+   "node": "derived_muffler_baffle_d",
+   "source_name": "Derived_Muffler_Baffle_D",
+   "label": "Muffler baffle, left (added)",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "Perforated steel plate (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.087228,
+    -0.066,
+    -0.00875
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 552,
+   "surface_materials": [
+    "Derived muffler steel"
+   ],
+   "added": true,
+   "section_only": true
+  },
+  {
+   "id": "derived_muffler_baffle_i",
+   "node": "derived_muffler_baffle_i",
+   "source_name": "Derived_Muffler_Baffle_I",
+   "label": "Muffler baffle, right (added)",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "Perforated steel plate (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.087228,
+    -0.066,
+    0.00875
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 552,
+   "surface_materials": [
+    "Derived muffler steel"
+   ],
+   "added": true,
+   "section_only": true
+  },
+  {
+   "id": "derived_muffler_inlet_d",
+   "node": "derived_muffler_inlet_d",
+   "source_name": "Derived_Muffler_Inlet_D",
+   "label": "Muffler inlet pipe, left (added)",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "Steel tube (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.060643,
+    -0.057504,
+    -0.008816
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 160,
+   "surface_materials": [
+    "Derived muffler steel"
+   ],
+   "added": true,
+   "section_only": true
+  },
+  {
+   "id": "derived_muffler_inlet_i",
+   "node": "derived_muffler_inlet_i",
+   "source_name": "Derived_Muffler_Inlet_I",
+   "label": "Muffler inlet pipe, right (added)",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "Steel tube (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.060643,
+    -0.057504,
+    0.008684
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 160,
+   "surface_materials": [
+    "Derived muffler steel"
+   ],
+   "added": true,
+   "section_only": true
+  },
+  {
+   "id": "derived_muffler_outlet_d",
+   "node": "derived_muffler_outlet_d",
+   "source_name": "Derived_Muffler_Outlet_D",
+   "label": "Muffler outlet pipe, left (added)",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "Steel tube (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.101764,
+    -0.066,
+    -0.00875
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 160,
+   "surface_materials": [
+    "Derived muffler steel"
+   ],
+   "added": true,
+   "section_only": true
+  },
+  {
+   "id": "derived_muffler_outlet_i",
+   "node": "derived_muffler_outlet_i",
+   "source_name": "Derived_Muffler_Outlet_I",
+   "label": "Muffler outlet pipe, right (added)",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "Steel tube (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.101764,
+    -0.066,
+    0.00875
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 160,
+   "surface_materials": [
+    "Derived muffler steel"
+   ],
+   "added": true,
+   "section_only": true
+  },
+  {
+   "id": "derived_transfer_d_front",
+   "node": "derived_transfer_d_front",
+   "source_name": "Derived_Transfer_D_front",
+   "label": "Transfer passage, left front (added)",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "Gas volume of the cast transfer channel (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.051175,
+    0.0,
+    -0.03525
+   ],
+   "explode": [
+    -0.115,
+    0.0,
+    0.0
+   ],
+   "triangles": 28,
+   "surface_materials": [
+    "Derived transfer passage"
+   ],
+   "added": true,
+   "section_only": true
+  },
+  {
+   "id": "derived_transfer_d_rear",
+   "node": "derived_transfer_d_rear",
+   "source_name": "Derived_Transfer_D_rear",
+   "label": "Transfer passage, left rear (added)",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "Gas volume of the cast transfer channel (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.051175,
+    0.0,
+    0.01775
+   ],
+   "explode": [
+    -0.115,
+    0.0,
+    0.0
+   ],
+   "triangles": 28,
+   "surface_materials": [
+    "Derived transfer passage"
+   ],
+   "added": true,
+   "section_only": true
+  },
+  {
+   "id": "derived_transfer_i_front",
+   "node": "derived_transfer_i_front",
+   "source_name": "Derived_Transfer_I_front",
+   "label": "Transfer passage, right front (added)",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "Gas volume of the cast transfer channel (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.051175,
+    0.0,
+    -0.01775
+   ],
+   "explode": [
+    0.115,
+    0.0,
+    0.0
+   ],
+   "triangles": 28,
+   "surface_materials": [
+    "Derived transfer passage"
+   ],
+   "added": true,
+   "section_only": true
+  },
+  {
+   "id": "derived_transfer_i_rear",
+   "node": "derived_transfer_i_rear",
+   "source_name": "Derived_Transfer_I_rear",
+   "label": "Transfer passage, right rear (added)",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "Gas volume of the cast transfer channel (drawn)",
+   "process": "Generated by research/exploration/engine/derived_parts.py",
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.051175,
+    0.0,
+    0.03525
+   ],
+   "explode": [
+    0.115,
+    0.0,
+    0.0
+   ],
+   "triangles": 28,
+   "surface_materials": [
+    "Derived transfer passage"
+   ],
+   "added": true,
+   "section_only": true
   },
   {
    "id": "encendido_modulo",
@@ -48029,6 +48952,7 @@
   "Geometry is the owner's interpretive 1:1 model; dimensions are nominal.",
   "Part materials, processes and masses are the file's inherited metadata, not verified for calculation.",
   "Explode offsets are the author's explanatory view, not an interference-free disassembly path.",
-  "Heavy parts are decimated to a third of their triangles; fine threads and fillets are simplified."
+  "Heavy parts are decimated to a third of their triangles; fine threads and fillets are simplified.",
+  "Parts marked (added) are generated to show passages and parts the source does not model (research/exploration/engine/derived_parts.py); their shapes are fitted to the model, not measured on an engine."
  ]
 }

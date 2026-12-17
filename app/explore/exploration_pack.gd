@@ -65,6 +65,9 @@ static func validate(data: Variant) -> Dictionary:
 			errors.append(base + ".label: must be a nonempty string")
 		if part.has("system") and not systems.has(part.get("system")):
 			errors.append(base + ".system: not listed in systems")
+		for key in ["added", "section_only", "hidden_in_section", "effect"]:
+			if part.has(key) and not part.get(key) is bool:
+				errors.append(base + "." + key + ": must be true or false")
 		for key in ["seat", "explode"]:
 			if not _vector(part.get(key)):
 				errors.append(base + "." + key + ": must be three finite numbers")

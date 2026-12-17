@@ -16,9 +16,10 @@ const Widgets := preload("res://ui/widgets.gd")
 const VIEWS := [["cylinder", "Cylinder"], ["ignition", "Ignition"], ["carburettor", "Carburettor"], ["exhaust", "Exhaust"]]
 const SPEEDS := [[2.0, "1 turn in 30 s"], [6.0, "1 turn in 10 s"], [15.0, "1 turn in 4 s"], [60.0, "1 turn a second"]]
 const STEP := 5.0 # degrees per step button
+const NEAR_DISTANCE := 0.32 # m: closer than this every gas parcel is drawn
 const VIEW_FLOWS := {
 	"cylinder": {"intake": true, "transfer": true, "exhaust": true},
-	"exhaust": {"exhaust": true, "transfer": true},
+	"exhaust": {"exhaust": true},
 	"carburettor": {"intake": true, "feed": true, "main": true, "idle": true, "impulse": true},
 	"ignition": {},
 }
@@ -73,6 +74,10 @@ var _op_inputs := []
 var _signature := []
 var _text_key := ""
 var _spark_parts: Array = []
+var _section_parts: Dictionary = {} # added part id -> kind (shown only in the section view or ghosted)
+var _ghosted: Dictionary = {}
+var _ghost: StandardMaterial3D
+var _stage: Node3D
 
 
 func attach(owner: Object, panel: VBoxContainer, stage: Node3D) -> void:
@@ -90,8 +95,12 @@ func attach(owner: Object, panel: VBoxContainer, stage: Node3D) -> void:
 		_spark_parts.append(str(cylinder.spark))
 	_operate()
 	_build_ui(panel)
+	_stage = stage
 	effects = Effects.new(self, stage)
 	effects.set_operating(op)
+	for entry: Dictionary in model.data.get("added", []):
+		if entry.get("section_only", false):
+			_section_parts[str(entry.id)] = str(entry.kind)
 	_prev_value = float(explorer.mechanism_values.get("crank", 0.0))
 	theta = model.theta_from_value(_prev_value)
 
@@ -106,23 +115,15 @@ func detach() -> void:
 
 # --- Clock -----------------------------------------------------------------------------------------------------
 
-## One 240 Hz tick: keep the crank turning the file's way, drive slow motion, catch fast sparks.
+## One 240 Hz tick: drive slow motion and catch fast sparks. The explorer's own run turns the crank the file's
+## way (the crank mechanism's direction).
 func tick() -> void:
 	if explorer == null or model == null or not model.ok:
 		return
 	var value := float(explorer.mechanism_values.get("crank", 0.0))
-	var forward := 360.0 * float(explorer.run_rpm) / 60.0 / float(explorer.TICK_HZ)
 	if explorer.running:
 		if playing:
 			play(false)
-		# The explorer advances cyclic mechanisms by +value; this file's crank turns the other way (its action
-		# runs 0 to -360 degrees). Undo the explorer's step and take it the true way; a no-op once the explorer
-		# honours a mechanism direction itself.
-		if not is_nan(_prev_value):
-			var moved := Model.angle_delta(value, _prev_value)
-			if model.direction < 0 and absf(moved - forward) < 1e-6:
-				value = fposmod(_prev_value - forward, 360.0)
-				explorer.set_mechanism("crank", value)
 	elif playing:
 		value = fposmod(value + float(model.direction) * 360.0 * play_rpm / 60.0 / float(explorer.TICK_HZ), 360.0)
 		explorer.set_mechanism("crank", value)
@@ -150,7 +151,9 @@ func flush() -> void:
 	var since_fire := fposmod(theta - float(op.fire), 360.0)
 	spark_active = since_fire < Model.SPARK_SHOW or _spark_ticks > 0
 	var shown: bool = float(explorer.amount) < 0.002
-	var signature := [theta, op.get("fire"), _op_inputs, shown, flows, glow, xray, view, spark_active, explorer.section]
+	_show_parts(shown)
+	var density := _density()
+	var signature := [theta, op.get("fire"), _op_inputs, shown, flows, glow, xray, view, spark_active, explorer.section, density]
 	if signature == _signature:
 		return
 	_signature = signature
@@ -160,17 +163,64 @@ func flush() -> void:
 		"reed": model.reed_open(theta, float(op.throttle)), "spark": spark_active}
 	effects.size_scale = 0.5 if view == "carburettor" else 1.0
 	effects.show_columns = view == "cylinder"
-	effects.update(theta, op, shown, VIEW_FLOWS.get(view, {}) if flows else {}, flows and view == "cylinder")
+	effects.update(theta, op, shown, VIEW_FLOWS.get(view, {}) if flows else {}, flows and view == "cylinder", density)
 	effects.glow(_glow_ids() if glow and shown else {}, theta, op)
-	for id: String in _spark_parts:
-		var node: Node3D = explorer.parts.get(id)
-		if node != null:
-			node.visible = spark_active and shown # the file's spark mesh follows the lab's ignition timing
 	_update_text()
 	_sync_controls(throttle, choke)
 	if _diagram != null and is_instance_valid(_diagram):
 		_diagram.queue_redraw()
 	explorer.set_lab_status("%d° after TDC · %s" % [int(round(theta)), tr(str(state.phase.title))])
+
+
+## Every frame, after the explorer's view pass: the file's spark meshes follow the lab's ignition timing, and the
+## added interior parts (section_only) show in the section view, or ghosted through the muffler shell in the exhaust
+## view, and stay hidden otherwise. Cutaway and isolation still apply.
+func _show_parts(shown: bool) -> void:
+	for id: String in _spark_parts:
+		var node: Node3D = explorer.parts.get(id)
+		if node != null:
+			node.visible = spark_active and shown
+	var focus := ""
+	if explorer.isolate and not str(explorer.selected).is_empty():
+		focus = str(explorer.by_id[explorer.selected].assembly)
+	for id: String in _section_parts:
+		var node: Node3D = explorer.parts.get(id)
+		if node == null:
+			continue
+		var part: Dictionary = explorer.by_id[id]
+		var ghosted: bool = not explorer.section and view == "exhaust" and str(_section_parts[id]).begins_with("muffler")
+		var allowed: bool = not (explorer.cutaway and float(part.seat[0]) < -0.02) and (focus.is_empty() or part.assembly == focus)
+		node.visible = allowed and (explorer.section or ghosted)
+		if ghosted != _ghosted.has(id):
+			for mesh: MeshInstance3D in explorer.meshes.get(id, []):
+				mesh.material_override = _ghost_material() if ghosted else null
+			if ghosted:
+				_ghosted[id] = true
+			else:
+				_ghosted.erase(id)
+
+
+func _ghost_material() -> StandardMaterial3D:
+	if _ghost == null:
+		_ghost = StandardMaterial3D.new()
+		_ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ghost.albedo_color = Color(0.7, 0.9, 1.0, 0.5)
+		_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_ghost.no_depth_test = true
+		_ghost.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_ghost.render_priority = 1
+	return _ghost
+
+
+## The share of gas parcels drawn: all of them up close, fewer as the camera backs off (steps of 0.1).
+func _density() -> float:
+	if _stage == null or not is_instance_valid(_stage):
+		return 1.0
+	var camera := _stage.get_viewport().get_camera_3d() if _stage.is_inside_tree() else null
+	if camera == null:
+		return 1.0
+	var distance := camera.global_position.distance_to(_stage.global_position)
+	return clampf(round(10.0 * NEAR_DISTANCE / maxf(distance, 0.01)) / 10.0, 0.2, 1.0)
 
 
 func _operate() -> void:

@@ -13,6 +13,7 @@ GDScript; it reads no simulation state and feeds nothing back.
 | [engine_lab_model.gd](../../../app/explore/labs/engine_lab_model.gd) | Kinematics, port timing, phases, CDI stages and the illustrative bench |
 | [engine_lab_effects.gd](../../../app/explore/labs/engine_lab_effects.gd) | 3D effects under the lab stage |
 | [engine_lab_diagram.gd](../../../app/explore/labs/engine_lab_diagram.gd) | Panel diagrams: cycle, ignition, carburettor |
+| [derived_parts.py](../../../research/exploration/engine/derived_parts.py) | The added internal parts (below), their fit and clearance checks |
 | [test_engine_lab.gd](../../../app/tests/test_engine_lab.gd) | Checks, including the XPL-06 piston gate |
 
 ## Measured from the engine file
@@ -40,6 +41,32 @@ Crank angles below are degrees after top dead centre (ATDC) in the engine's true
 The port timings sit in the usual range for loop-scavenged gasoline two-strokes; GP does not publish them, and the
 model is the owner's interpretive 1:1 build, so they are the model's values, not verified engine data.
 
+## Added parts
+
+The file models the transfer channels as voids in the cylinder casting (25–30 mm from the bore axis, 16.4 mm wide,
+open through the base gasket into the crankcase mouth, joining the bore at the port window), but not the gas in them;
+it has no pulse line to the pump; and its mufflers are empty 0.8 mm cans (64.4 mm long inside, 30.4 mm tall) with a
+solid inlet stub. [derived_parts.py](../../../research/exploration/engine/derived_parts.py) generates 13 parts, fitted
+to those measurements and exported into the pack with labels ending "(added)":
+
+| Part | Shape | Shown |
+| --- | --- | --- |
+| Transfer passage ×4 | The gas volume of each cast channel, 0.35 mm inside its walls, from the crankcase mouth (31.5 mm from the crank axis) through the window to the bore | Section view only (translucent) |
+| Impulse nipple ×2, impulse line | Brass nipples on the crankcase's lower front face and on the pump cover, joined by a 4 mm hose in front of the carburettor's mounting face | Always (external) |
+| Muffler inlet pipe, baffle, outlet pipe ×2 | Inlet pipe under the stub, a plate following the can's measured section 62 % along it with seven 4.4 mm holes, outlet pipe into the 9.4 mm stinger | Section view; ghosted through the can in the lab's exhaust view |
+
+Clearances, checked in the generator by triangle overlap and nearest distance against every other part, and against
+the crank, webs, counterweights, rods and pistons at 36 crank angles (values in the pack's lab data):
+
+| Part | Nearest static part | Crank train |
+| --- | --- | --- |
+| Transfer passages | 0.15 mm (cylinder and crankcase walls of the void they fill), no overlap | 1.61 mm (piston ring passing the window), no overlap at any angle |
+| Impulse line | 1.85 mm (pump cover); nipples 1.18 mm (pump diaphragm) and 6.89 mm, seated in their hosts by design | 15.5 mm |
+| Muffler interiors | 0.29 mm (inlet pipe to the can), baffle 0.50 mm, outlet 0.54 mm, no overlap | over 28 mm |
+
+The muffler's inlet stub is solid in the model, so the exhaust parcels cross it; the routing through the passages,
+pipes, chambers and baffle holes is drawn along these parts' centrelines.
+
 ## Sourced facts
 
 | Fact | Source |
@@ -59,7 +86,7 @@ model is the owner's interpretive 1:1 build, so they are the model's values, not
 | Delivery ratio | 0.22 at idle to 0.85 at full throttle; it sets the combustion pressure rise, air flow and scavenging reach |
 | Cylinder pressure | Polytropic compression (n 1.3) from 1.02 bar at exhaust closing over the measured volumes, a Wiebe burn of 55° from the spark, blowdown to ambient after the exhaust opens (about 46 bar peak at full throttle, 16 bar at idle) |
 | Crankcase pressure | Polytropic compression over the measured swept volume with a crankcase compression ratio of 1.35 until the transfers open, then emptying, then suction below the intake pressure while the reed is open |
-| Gas and fuel flow | Parcels ride conveyors whose speed follows each passage's flow; the transfer ducts, impulse channel and muffler interior are not in the model, so their routing is drawn, not measured |
+| Gas and fuel flow | Parcels ride conveyors whose speed follows each passage's flow, along the cast transfer channels and the added impulse line and muffler interior (above); paths through the crankcase, cylinder and carburettor are drawn |
 | Scavenging and flame | The cylinder gas column's fresh/burnt boundary follows the loop path with the transfer flow; the flame is a sphere from the plug growing with the burned fraction |
 | Carburettor | Venturi speed and suction follow the illustrative air flow (Bernoulli). The circuit split, mixture (12.5:1 with the manual's needle settings), needle effect and choke enrichment are a calibration, not a flow law |
 | CDI internals | "About 300 V" step-up, capacitor and switch stages are generic CDI practice; recharge drawn over 60° of crank |
@@ -79,11 +106,11 @@ The lab advances on the explorer's 240 Hz tick: its own slow motion (one turn in
 crank slider; the explorer's **Engine running** also works and is turned the file's way. Every effect and diagram is a
 pure function of the crank angle and the controls, so a scrubbed angle and a played one give the same image. On the
 development VM (headless, cylinder view, flows on, the engine running) the lab's four ticks and one flush cost about
-0.6 ms a frame; most of it is filling about 150 gas parcels.
+0.5 ms a frame; most of it is filling about 180 gas parcels.
 
 ## Gaps
 
 - GP123 port, ignition and compression data are unpublished; the measured values describe the model.
 - The WJ-71's own circuit description was not found; the circuit is generic Walbro diaphragm practice.
-- The muffler's internal baffles, transfer ducts and impulse passage are not modelled; their flows are drawn.
-- The explorer's camera presets per view need an explorer hook (`view_from`); the lab calls it when present.
+- The added parts are fitted to the model, not measured on a GP123; the muffler stub stays solid.
+- Gas parcels thin with camera distance (all within 0.32 m, down to a fifth when far) and each view shows only its own flows.
