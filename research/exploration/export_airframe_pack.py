@@ -223,6 +223,7 @@ def main():
     root = bpy.data.objects[D.ROOT_NAME]
     root.matrix_world = Matrix.Identity(4)
     bpy.context.view_layer.update()
+    repairs = D.apply_repairs(spec)
     visible = sorted((o for o in scene.objects if o.type == "MESH" and o.visible_get() and D.ROOT_NAME in D.ancestors(o)),
                      key=lambda o: o.name)
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -233,6 +234,17 @@ def main():
     le_x = float(band[:, 0].min())
     datum = Vector((le_x, 0.0, float(band[band[:, 0] < le_x + 0.004][:, 2].mean())))
     to_game = Matrix.Translation(-(D.AXES @ datum) * D.UNIT_M) @ Matrix.Scale(D.UNIT_M, 4) @ D.AXES.to_4x4()
+    gear_moved_m = 0.0
+    if spec.get("gear") == "r168":
+        # As in the flight model: the drawn legs stand behind the CG; move the whole gear forward (not stretched).
+        shift = D.gear_shift(visible, le_x)
+        movers = [o for o in bpy.data.objects if o.name.startswith(D.R168_PREFIXES)]
+        names = set(o.name for o in movers)
+        for obj in movers:
+            if obj.parent is None or obj.parent.name not in names:
+                obj.matrix_world = Matrix.Translation((shift, 0.0, 0.0)) @ obj.matrix_world
+        bpy.context.view_layer.update()
+        gear_moved_m = -shift * D.UNIT_M
 
     def model(v):  # Blender game frame (x right, y nose, z up) -> glTF/Godot (x, z, -y)
         return [round(v.x, 6) + 0.0, round(v.z, 6) + 0.0, round(-v.y, 6) + 0.0]
@@ -400,7 +412,9 @@ def main():
             "Airframe explode offsets are an explanatory layout, not a disassembly path.",
             "Parts are welded and decimated to a %d-triangle budget for interactive use; covering film keeps %d %% of its triangles." % (TRIANGLE_BUDGET, round(COVERING_RATIO * 100)),
             "Labels are English glossary renderings of the source names; sides come from geometry.",
-        ],
+        ] + ([f"The wing-mounted main legs stand {gear_moved_m * 1000:.0f} mm further forward than drawn, as in the "
+              "flight model (drawn behind the CG); they are not lengthened here."] if gear_moved_m else []) + (
+            [f"Design repairs of this variant: {len(repairs)} parts dropped or turned to the underside."] if repairs else []),
     }
     with open(os.path.join(out, pack_id + ".json"), "w", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(pack, ensure_ascii=False, indent=1) + "\n")

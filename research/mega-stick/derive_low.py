@@ -71,7 +71,12 @@ VARIANTS = {
                     file="Ultra_Stick_V283_Biplano.blend", catalog_id="mega-stick-biplane",
                     pack_id="mega-stick-biplane", title="Mega Stick · biplane", wing_objects=WING_OBJECTS,
                     wing_rule="band", upper_prefix="BIP · ", gear="r168", wing_target=11000,
-                    upper_driver="BIP · MANDOS SUPERIORES · grados"),
+                    upper_driver="BIP · MANDOS SUPERIORES · grados",
+                    # The upper wing is a copy of the low wing and carries hardware that only the low wing uses:
+                    # the fuselage receptor doublers float 70-120 mm above it, and the harness connectors face up
+                    # at its root, away from the cabane the leads run down.
+                    repairs=dict(drop=("BIP · Refuerzo_receptor_",), to_underside=("BIP · E172 · ",),
+                                 plane=("BIP · Ala_fija_Der", "BIP · Ala_fija_Izq"))),
 }
 ROOT_NAME = "AVION_ULTRA_STICK"
 UNIT_M = 0.206  # author's convention: 206 mm per model unit
@@ -427,6 +432,47 @@ def drop_hidden_shells(obj):
     return join(keep, base)
 
 
+def apply_repairs(spec):
+    """MGS-16: fixes of the delivered design in the loaded master (never saved), shared by every derived output.
+
+    drop: object-name prefixes removed from view (parts that do not belong in this airframe); to_underside: parts
+    turned 180 degrees about the span axis and mirrored through the plane's mid-height, so they face the other way.
+    Returns a log of what changed."""
+    repairs = spec.get("repairs") or {}
+    changed = []
+    for obj in list(bpy.data.objects):
+        if obj.type == "MESH" and obj.name.startswith(tuple(repairs.get("drop", ()))) and obj.visible_get():
+            obj.hide_set(True)
+            changed.append(("dropped", obj.name))
+    flip = [o for o in bpy.data.objects if o.name.startswith(tuple(repairs.get("to_underside", ())))]
+    if flip:
+        plane = [bpy.data.objects[n] for n in repairs["plane"]]
+        zs = [(o.matrix_world @ Vector(c)).z for o in plane for c in o.bound_box]
+        middle = (min(zs) + max(zs)) / 2
+        flipped = set(o.name for o in flip)
+        for obj in flip:
+            if obj.parent is not None and obj.parent.name in flipped:
+                continue  # children follow their parent
+            world = obj.matrix_world.copy()
+            corners = [world @ Vector(c) for c in obj.bound_box]
+            centre = sum(corners, Vector()) / 8
+            target = Vector((centre.x, centre.y, 2 * middle - centre.z))
+            turn = Matrix.Translation(target) @ Matrix.Rotation(math.pi, 4, "Y") @ Matrix.Translation(-centre)
+            obj.matrix_world = turn @ world
+            changed.append(("to underside", obj.name))
+    bpy.context.view_layer.update()
+    return changed
+
+
+def gear_shift(visible, datum_x):
+    """MGS-16: model units the R168 legs move forward so they stand just behind the wing-root leading edge."""
+    legs = [o for o in visible if o.name.startswith(R168_LEG)]
+    if not legs:
+        return 0.0
+    xs = [(o.matrix_world @ Vector(c)).x for o in legs for c in o.bound_box]
+    return (datum_x + R168_LEG_BEHIND_LE) - (min(xs) + max(xs)) / 2
+
+
 def control_pivot(root, empty_name, prop):
     """`root` is the object holding the driving property (the aircraft root, or the biplane's upper-wing holder)."""
     """Drive the master's own control property and recover the pivot axis and point (root-local)."""
@@ -495,6 +541,7 @@ def main():
     root.matrix_world = Matrix.Identity(4)
     bpy.context.view_layer.update()
     log("root reset; ground attitude", attitude)
+    log("repairs", apply_repairs(spec))
 
     def under_root(o):
         return ROOT_NAME in ancestors(o)

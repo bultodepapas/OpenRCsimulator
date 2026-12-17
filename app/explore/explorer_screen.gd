@@ -78,7 +78,15 @@ var _solid_covering: Dictionary = {} # Material -> opaque copy
 var _system_materials: Dictionary = {}
 var _highlight: StandardMaterial3D
 var _previous_3d_disabled := false
-var _layout: Dictionary = {} # part id -> Vector3, for the current explode amount
+var _seat: Dictionary = {} # part id -> Vector3 (rest pivot)
+var _group: Dictionary = {} # part id -> Vector3 (its assembly's mean offset)
+var _spread: Dictionary = {} # part id -> Vector3 (its own offset less the assembly's)
+var _ramp_a := 0.0 # assembly and part explode levels for the current amount (explode_layout.gd)
+var _ramp_b := 0.0
+var _tracks: Dictionary = {} # mechanism id -> {part id: Array of [Vector3, Quaternion]}
+var _phase: Dictionary = {} # mechanism id -> [low, high, t, nearest] for its current value
+var _dirty_parts: Dictionary = {} # part ids whose mechanisms changed since the last frame
+var _to_local: Dictionary = {} # part id -> its parent's inverse global transform (set once; parents never move)
 var _layout_dirty := true
 var _view_dirty := true
 var _motion_dirty := true
@@ -401,6 +409,13 @@ func _clear_model() -> void:
 	_section_nodes = {}
 	_moved_by = {}
 	_mechanisms = {}
+	_tracks = {}
+	_phase = {}
+	_dirty_parts = {}
+	_seat = {}
+	_group = {}
+	_spread = {}
+	_to_local = {}
 	mechanism_values = {}
 	running = false
 	section = false
@@ -428,6 +443,13 @@ func _finish_loading(scene: PackedScene) -> void:
 			list.append(child)
 		meshes[part.id] = list
 		_rest_basis[part.id] = node.global_transform.basis
+		var parent := node.get_parent() as Node3D
+		_to_local[part.id] = parent.global_transform.affine_inverse() if parent != null else Transform3D.IDENTITY
+		# The reference layout's terms, once: seat + group * a + (explode - group) * b (explode_layout.gd).
+		var group: Vector3 = offsets.get(part.assembly, Vector3.ZERO)
+		_seat[part.id] = Vector3(part.seat[0], part.seat[1], part.seat[2])
+		_group[part.id] = group
+		_spread[part.id] = Vector3(part.explode[0], part.explode[1], part.explode[2]) - group
 		if part.has("section_node"):
 			var cut := _model.find_child(str(part.section_node), true, false) as Node3D
 			if cut != null:
@@ -435,7 +457,15 @@ func _finish_loading(scene: PackedScene) -> void:
 				cut.visible = false
 	for mechanism: Dictionary in pack.get("mechanisms", []):
 		_mechanisms[mechanism.id] = mechanism
+		var parsed := {}
+		for id: String in mechanism.get("parts", {}):
+			var samples: Array = []
+			for sample: Array in mechanism.parts[id]:
+				samples.append([Vector3(sample[0], sample[1], sample[2]), Quaternion(sample[3], sample[4], sample[5], sample[6])])
+			parsed[id] = samples
+		_tracks[mechanism.id] = parsed
 		mechanism_values[mechanism.id] = clampf(0.0, float(mechanism["values"][0]), float(mechanism["values"][-1]))
+		_update_phase(mechanism)
 		for id: String in mechanism.get("parts", {}).keys() + mechanism.get("visibility", {}).keys():
 			if not _moved_by.has(id):
 				_moved_by[id] = []
@@ -562,15 +592,19 @@ func set_mechanism(id: String, value: float) -> void:
 	else:
 		value = clampf(value, float(mechanism["values"][0]), float(mechanism["values"][-1]))
 	mechanism_values[id] = value
+	_update_phase(mechanism)
 	_motion_dirty = true
+	for part_id: String in mechanism.get("parts", {}):
+		_dirty_parts[part_id] = true
+	for part_id: String in mechanism.get("visibility", {}):
+		_dirty_parts[part_id] = true
 	var slider: HSlider = _mechanism_sliders.get(id)
 	if slider != null and is_instance_valid(slider) and not is_equal_approx(slider.value, value):
 		slider.set_value_no_signal(value)
 
 
-## A mechanism's sampled motion for one part at the current value: [delta: Vector3, rotation: Quaternion, shown].
-func motion(mechanism: Dictionary, id: String) -> Array:
-	var track: Array = mechanism.get("parts", {}).get(id, [])
+## Where a mechanism's current value falls between its samples: [low, high, t, nearest].
+func _update_phase(mechanism: Dictionary) -> void:
 	var values: Array = mechanism["values"]
 	var value := float(mechanism_values.get(mechanism.id, values[0]))
 	var count := values.size()
@@ -586,18 +620,23 @@ func motion(mechanism: Dictionary, id: String) -> Array:
 				break
 	var low := int(floor(position)) % count
 	var high := (low + 1) % count if mechanism.kind == "cyclic" else mini(low + 1, count - 1)
-	var t: float = position - floor(position)
+	_phase[mechanism.id] = [low, high, position - floor(position), int(round(position)) % count]
+
+
+## A mechanism's sampled motion for one part at the current value: [delta: Vector3, rotation: Quaternion, shown].
+func motion(mechanism: Dictionary, id: String) -> Array:
+	var phase: Array = _phase[mechanism.id]
 	var shown := true
 	var visibility: Array = mechanism.get("visibility", {}).get(id, [])
 	if not visibility.is_empty():
-		shown = int(visibility[int(round(position)) % count]) == 1
+		shown = int(visibility[phase[3]]) == 1
+	var track: Array = _tracks.get(mechanism.id, {}).get(id, [])
 	if track.is_empty():
 		return [Vector3.ZERO, Quaternion.IDENTITY, shown]
-	var a: Array = track[low]
-	var b: Array = track[high]
-	var qa := Quaternion(a[3], a[4], a[5], a[6])
-	var qb := Quaternion(b[3], b[4], b[5], b[6])
-	return [Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), t), qa.slerp(qb, t), shown]
+	var a: Array = track[phase[0]]
+	var b: Array = track[phase[1]]
+	var t: float = phase[2]
+	return [(a[0] as Vector3).lerp(b[0], t), (a[1] as Quaternion).slerp(b[1], t), shown]
 
 
 func _fill_tree() -> void:
@@ -676,8 +715,10 @@ func step() -> void:
 func _flush() -> void:
 	if parts.is_empty():
 		return
-	if _layout_dirty or _motion_dirty:
-		_apply_transforms(parts.keys() if _layout_dirty else _moved_by.keys())
+	if _layout_dirty:
+		_apply_transforms(parts.keys())
+	elif _motion_dirty:
+		_apply_transforms(_dirty_parts.keys())
 	if _view_dirty:
 		_apply_view()
 	_update_readout()
@@ -695,24 +736,27 @@ func _apply() -> void:
 ## Explode layout plus each part's mechanism motion about its seat.
 func _apply_transforms(ids: Array) -> void:
 	if _layout_dirty:
-		_layout = Layout.positions(pack, amount, offsets)
+		var levels: Dictionary = pack.get("explode", {}).get("levels", {"assemblies": [0.0, 0.5], "parts": [0.5, 1.0]})
+		_ramp_a = Layout._ramp(amount, levels.assemblies)
+		_ramp_b = Layout._ramp(amount, levels.parts)
 		_layout_dirty = false
 	_motion_dirty = false
+	_dirty_parts = {}
 	var spark_changed := false
 	for id: String in ids:
 		var node: Node3D = parts.get(id)
 		if node == null:
 			continue
-		var position: Vector3 = _layout[id]
+		var position: Vector3 = _seat[id] + _group[id] * _ramp_a + _spread[id] * _ramp_b
 		var basis: Basis = _rest_basis[id]
 		for mechanism: Dictionary in _moved_by.get(id, []):
 			var move := motion(mechanism, id)
 			position += move[0]
 			basis = Basis(move[1]) * basis
-		var transform := Transform3D(basis, position)
-		node.global_transform = transform
+		var transform: Transform3D = _to_local[id] * Transform3D(basis, position)
+		node.transform = transform
 		if _section_nodes.has(id):
-			(_section_nodes[id] as Node3D).global_transform = transform
+			(_section_nodes[id] as Node3D).transform = transform
 		if by_id[id].get("effect", false):
 			spark_changed = true
 	if spark_changed:
