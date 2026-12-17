@@ -258,6 +258,9 @@ SOURCE_RULES = (
     (r"Larguero([12])_alma_.*vano_(\d+)", lambda m: "%s web, bay %d" % (_SPAR[m[1]], int(m[2]))),
     (r"F05_Larguero_(superior|inferior)", lambda m: "Fuselage longeron, %s" % _FACE[m[1].lower()]),
     (r"Chapa_tubo_D_(Sup|Inf)", lambda m: "D-tube sheeting, %s" % _FACE[m[1].lower()]),  # airframe_additions.py
+    # The airframe's own GP123 mufflers (V266 "123MF" L/R; the side comes from geometry, the letter is the author's).
+    (r"V266 · 123MF[LR] \| (Brida de montaje|Collar de acceso \d|Cuello de entrada|Cámara compacta conformada|"
+     r"Soldadura perimetral TIG|Tubo de descarga hueco)", lambda m: "Muffler " + _MUFFLER_PART(m[1])),
     # The tip bay's P23 "tapeta" pieces are its cap strips (rib 12, aileron rib 6) and capping strips.
     (r"P23_Tapeta_R(\d+)_(Sup|Inf)", lambda m: "Rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),
     (r"P23_Tapeta_AR(\d+)_(Sup|Inf)", lambda m: "Aileron rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),
@@ -312,6 +315,15 @@ SOURCE_RULES = (
 )
 
 
+def _MUFFLER_PART(text):
+    index = re.search(r"\d", text)
+    base = re.sub(r" \d$", "", text)
+    english = {"Brida de montaje": "mounting flange", "Collar de acceso": "access collar", "Cuello de entrada": "inlet neck",
+               "Cámara compacta conformada": "chamber", "Soldadura perimetral TIG": "TIG seam",
+               "Tubo de descarga hueco": "outlet pipe"}[base]
+    return english + (" " + index.group(0) if index else "")
+
+
 def _source_rule(name):
     for pattern, caption in SOURCE_RULES:
         match = re.search(pattern, name, re.IGNORECASE)
@@ -327,6 +339,8 @@ def stem(name):
 
 def has_side(name):
     """True when the source name carries a side (Izq/Der, Babor/Estribor, _D/_I)."""
+    if re.search(r"123MF[LR] \|", name):  # the GP123 mufflers: one per side
+        return True
     text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     return any(re.sub(r"\d+$", "", t) in SIDE_TOKENS or t in {"d", "i"}  # "der1": a side glued to an index
                for t in re.split(r"[^a-z0-9]+", re.sub(r"\.\d+$", "", text)))

@@ -1,7 +1,7 @@
 """MGS-17: visual audit renders of a Mega Stick master (runs inside Blender on the GPU host).
 
     blender -b --factory-startup --disable-autoexec <master>.blend \\
-        --python research/exploration/visual_audit.py -- --variant <key> --out <dir> [--repaired] [--engine <GP123 engine .blend>] [--samples N]
+        --python research/exploration/visual_audit.py -- --variant <key> --out <dir> [--repaired] [--samples N]
 
 Renders close-ups of the areas a builder inspects: the engine installation from ahead and below, the tank and
 radio bays with the covering and hatch hidden, the wing root, the aileron and flap linkages from below, the tail
@@ -32,6 +32,7 @@ SHOTS = (
     ("aircraft_rear", ("AVION_ULTRA_STICK",), (1.0, 0.7, 0.6), False, (), 1.05),
     ("engine_front", ("GP123_", "Mamparo_frontal"), (-1.0, -0.6, 0.35), False, (), 1.15),
     ("engine_below", ("GP123_", "Mamparo_frontal"), (-0.6, -0.5, -0.8), False, (), 1.15),
+    ("exhaust", ("GP123_Junta_Escape", "V266", "GP123_Tornillo_Escape"), (-0.7, -0.7, -0.45), False, (), 1.6),
     ("nose_bay_top", ("V29_Tanque", "Mamparo_frontal", "Tapa_delantera"), (0.2, -0.3, 1.0), True,
      ("Tapa_delantera", "Techo_translucido"), 1.6),
     ("radio_bay_top", ("F05_Bandeja_radio", "V08_Caja_servo", "E10_Pack_RX"), (0.3, -0.3, 1.0), True,
@@ -107,9 +108,6 @@ def main():
     bpy.context.view_layer.update()
     if arg("--repaired"):
         D.apply_repairs(spec, interior=True)
-    if arg("--engine"):  # place the GP123 mufflers from the engine file, as the exporter does
-        import airframe_additions
-        print("AUDIT mufflers", airframe_additions.mufflers(arg("--engine"))[1])
     scene = bpy.data.scenes["Scene"]
     camera = setup(scene, samples)
     shown = [o for o in scene.objects if o.type == "MESH" and o.visible_get() and D.ROOT_NAME in D.ancestors(o)]

@@ -1,7 +1,7 @@
 """MGS-17: mechanical and assembly audit of a Mega Stick master (runs inside Blender, on a host that can hold it).
 
     blender -b --factory-startup --disable-autoexec <master>.blend \\
-        --python research/exploration/assembly_audit.py -- --variant <key> --out <dir> [--repaired] [--engine <GP123 engine .blend>]
+        --python research/exploration/assembly_audit.py -- --variant <key> --out <dir> [--repaired]
 
 Complements design_audit.py (parts that touch nothing). With the master's own rigs, this reports:
 
@@ -180,9 +180,6 @@ def main():
     bpy.context.view_layer.update()
     scene = bpy.data.scenes["Scene"]
     repairs = D.apply_repairs(spec, interior=True) if arg("--repaired") else []
-    if arg("--engine"):  # place the GP123 mufflers from the engine file, as the exporter does
-        import airframe_additions
-        print("AUDIT mufflers", airframe_additions.mufflers(arg("--engine"))[1])
     unit = D.UNIT_M
     parts = sorted((o for o in scene.objects if o.type == "MESH" and o.visible_get() and D.ROOT_NAME in D.ancestors(o)),
                    key=lambda o: o.name)

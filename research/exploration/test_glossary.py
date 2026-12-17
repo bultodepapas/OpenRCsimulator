@@ -12,6 +12,10 @@ from glossary import METADATA, label, metadata  # noqa: E402
 CASES = [
     # noun phrases invert ("screw of the aileron horn"), indices and measured sides follow
     ("W08_Tornillo_cabeza_1_1_Aleron_Der", "left", "Aileron cap screw 1 (left)"),
+    ("V266 · 123MFL | Cámara compacta conformada", "right", "Muffler chamber (right)"),
+    ("V266 · 123MFR | Tubo de descarga hueco", "left", "Muffler outlet pipe (left)"),
+    ("V266 · 123MFR | Collar de acceso 2", "left", "Muffler access collar 2 (left)"),
+    ("V266 · 123MFL | Soldadura perimetral TIG", "right", "Muffler TIG seam (right)"),
     ("V48_H_Pasador_horquilla_Aleron_Izq", "right", "Aileron clevis pin (right)"),
     ("Bloque_bisagra_Flap_Der_3_fijo", "left", "Fixed flap hinge block 3 (left)"),
     ("Costilla_fija_Der_08", "left", "Fixed rib 8 (left)"),

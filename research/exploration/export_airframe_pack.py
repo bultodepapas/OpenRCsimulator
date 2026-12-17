@@ -36,6 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mega-stick"))
 import derive_low as D  # noqa: E402
 import explode_rules as R  # noqa: E402
+import linkage_followers  # noqa: E402
 import airframe_additions  # noqa: E402  (D-tube sheeting the masters leave out)
 from glossary import AIRFRAME_FUEL_PATH, NOTES_SOURCE, SYSTEM_NOTES, disambiguate, flows, label, metadata, side_of  # noqa: E402
 import mechanisms  # noqa: E402
@@ -551,8 +552,11 @@ def main():
             [f"Parts marked (added) are generated where the master has none ({len(added)}: firewall triangle stock, "
              "D-tube sheeting); rib cap strips are trimmed back to the main spar under the sheeting and the covering "
              "lies on it there instead of sagging between ribs (" + airframe_additions.GENERATOR + ")."] if added else []) + [
-            "D-tube sheeting not generated: " + n.split(": ", 1)[1] for n in addition_notes if n.startswith("D-tube")],
+            "D-tube sheeting not generated: " + n.split(": ", 1)[1] for n in addition_notes if n.startswith("D-tube")] + [
+            "The elevator and rudder pushrods follow their clevises; the master's rigs leave them still "
+            "(research/exploration/linkage_followers.py)."],
     }
+    linkage_followers.follow(pack)  # the long pushrods ride on their clevises (the rigs leave them still)
     with open(os.path.join(out, pack_id + ".json"), "w", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(pack, ensure_ascii=False, indent=1) + "\n")
     print("EXPORT_AIRFRAME_DONE", variant, len(rows), "parts", triangles, "triangles")
