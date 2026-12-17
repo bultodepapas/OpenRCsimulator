@@ -2,7 +2,7 @@
 
 [Plan](../../plans/fixed-wing-physics-unification.md) · [FWU-03 rates](FWU-03-rate-derivatives.md) · [moment references](2026-12-16-oracle-moment-references.md) · [61FX witness](FWU-stik-61fx-witness.md) · [promotion](FWU-stik-family-promotion.md) · [FWU-41](FWU-41-slender-body-design.md) · [D10-R2](../flight-dynamics/stik-lateral-directional-2026-10-18/README.md) · [D10-R5](../flight-dynamics/stik-roll-sideslip-2026-10-19/README.md)
 
-**Study only, nothing landed.** The rule-derived set (B) fails the D10-R2 Dutch-roll criteria, because its physically supported adverse `Cnp` removes a proverse donor value that the accepted criterion was matched with. **Recommended: GD**, the rule for `Clβ`, `Clp`, `Clr`, `Cnr`, `CYp`, `CYr` (and `wing_body_cl_beta`), with the current `CYβ` and `Cnp` kept for stated reasons, plus elevator camber 0.5. Scratch candidates of `jensen_ugly_stik_60.json` (`9a8c92ae…`, verified) come from [`derive_lateral.py`](../../../research/fixed-wing-unification/stik-lateral/derive_lateral.py). They were loaded and flown on the GDScript reference backend (Godot 4.8-beta2, tree `4149ab67b`→`b1fdaaea1` with other engineers' uncommitted work; card runs by `--data`). Labels: **F** file, **C** computed (script named), **M** measured in a run, **L** literature, **E** estimate.
+**Study only, nothing landed.** The rule-derived set (B) fails the D10-R2 Dutch-roll criteria, because its physically supported adverse `Cnp` removes a proverse donor value that the accepted criterion was matched with. GD (§7) kept that donor. **Recommended now: H1 (§9)**, which is GD plus the rule's `Cnp` and a power-off oracle `Cnβ` whose powered value, with the propeller wake on the fin, equals the Ultra Stick 25e flight identification. It meets every D10-R2 criterion with both derivatives on their evidence. It adds one regime-band row (the electric Stik's `Cnβ`, 0.00013 over) and changes the roll entry a pilot feels, so landing needs pilot acceptance. Scratch candidates of `jensen_ugly_stik_60.json` (`9a8c92ae…`, verified) come from [`derive_lateral.py`](../../../research/fixed-wing-unification/stik-lateral/derive_lateral.py). They were loaded and flown on the GDScript reference backend (Godot 4.8-beta2, tree `4149ab67b`→`b1fdaaea1`, candidate H at `4bbdbe939`→`adf51167f`, with other engineers' uncommitted work; card runs by `--data`). Labels: **F** file, **C** computed (script named), **M** measured in a run, **L** literature, **E** estimate.
 
 ## 1. The rule on the Stik (C: `derive_lateral.py`)
 
@@ -129,7 +129,7 @@ The glow Stiks' `Clr` exceptions stay under any set while variants inherit one c
 
 ## 7. Decision material
 
-**(i) Recommended: GD.** Values are rule-derived (C, `derive_lateral.py`). Proposed `{value, unit, kind, source}`; the source names this record and the script:
+**(i) GD (superseded by H1, §9; H1 takes every GD leaf below and changes `Cnp`, `Cnb` and `body_cn_beta`).** Values are rule-derived (C, `derive_lateral.py`). Proposed `{value, unit, kind, source}`; the source names this record and the script:
 
 | Leaf | Old → new | Kind |
 | --- | --- | --- |
@@ -191,6 +191,162 @@ Every GD leaf is plain data to the C++ kernel: no new key and no law change.
   - the build receipt, and backend-pinned exact replay;
   - `research/one-engine/stik/prepare.gd` (already stale).
 
+## 9. Candidate H: the rule's Cnp with a power-off Cnβ
+
+GD keeps `Cnp` +0.117 about the CG, a value that theory, the US120 flight and FASER all contradict, only to hold a criterion met through compensating errors. H tests the coherent alternative.
+- **H** is GD, plus the rule's `Cnp` (−0.0426 at the ARP), plus an oracle `Cnβ` treated as a **power-off** value.
+- `CYβ` keeps −0.489, for the reason in §7 (iii). `body_cy_beta` and `wing_body_cl_beta` stay as in GD.
+- `Cnβ` moves through `body_cn_beta` (D10-R2's placement), so the loader identity `Cnb = fin × arm/b + body_cn_beta` stays closed.
+- H1E is H1 with swirl 0.6.
+- The script is [`derive_lateral.py`](../../../research/fixed-wing-unification/stik-lateral/derive_lateral.py), section `candidate_h_cnb`.
+
+**The wake acts in attached flight (F, M).**
+- `Dynamics._components_from_air` adds `Slipstream.stage_loads` after `Aero.loads`, whatever the regime (`app/physics/dynamics.gd:134-138`).
+- The wake term is an increment of the local tail law with efficiency 1: F(washed flow) − F(free stream). So an oracle airplane carries it too.
+- A scratch probe differentiates `Dynamics.evaluate`'s components over ±0.25° of sideslip at the current file's level trim for the 25e CL (18.82 m/s, 6397 rpm, 4.55 N of thrust). About the CG (M):
+
+| Term | Cnβ |
+| --- | --- |
+| Oracle aero | 0.0655 |
+| Propeller | −0.0033 |
+| Wake on the tail | +0.0191 |
+| **Powered total** | **0.0813** (1.24 × the aero term; 1.29 × at 15 m/s) |
+
+D10-R2 chose its 0.074 by geometry before W4 put the fin in the wake, then checked it against a powered Dutch roll. With W4, the authored value therefore acts as a power-off value.
+
+**The two H values (C, from that measurement).** The wake and propeller terms do not depend on the authored `Cnb`: d(aero)/d(Cnb) is 0.99998 (M).
+
+| | Rule for the oracle `Cnβ` about the CG at the 25e trim | `Cnb` (ARP) | `body_cn_beta` | Powered total (M) |
+| --- | --- | --- | --- | --- |
+| H1 | 0.046 (25e flight) + 0.0033 − 0.0191 = 0.0302 | 0.0389239 | −0.088489 | 0.04598 |
+| H2 | 0.033 (25e tunnel baseline, taken as is) | 0.0417465 | −0.085666 | 0.0488 |
+
+**Fin efficiency η_v(1 + dσ/dβ) that each implies, against D10-R2's DATCOM 0.684:**
+- **H1:** 0.41 with D10-R2's Raymer fuselage, 0.46 with Munk's.
+- **H2:** 0.43 and 0.48.
+- **Wake scaled by the same efficiency:** if the wake increment also carried that efficiency (it uses 1), H1's fixed point would be η 0.48 and `Cnb` ≈ 0.049.
+- **Tension:** each is below every DATCOM estimate. It mirrors the 25e itself: its geometry-based OpenFlightSim value, 0.0723, is 1.6 × its own flight identification. Either a Stick's fin works below the handbook value or the identification is low. This is not established.
+
+**D10-R2 criteria (M: `probe.gd` static modes and flights, `run_checked` `ok`):**
+
+| | DR ratio (0.8–1.2) | DR ζ (0.264–0.396) | Spiral at 25e CL | Spiral λ at 10 / 15 / 25 m/s (1/s) | Small-bank bank at 41 s, +/− | Doublet decay R/L (≤ 10 %) |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | 1.181 ✓ | 0.315 ✓ | stable, τ 46.0 s | +0.285 / −0.003 / −0.028 | 2.55 / −1.74° | 6.5 / 6.4 % |
+| GD | 1.155 ✓ | 0.325 ✓ | stable, 20.6 s | +0.254 / −0.033 / −0.050 | 0.72 / −0.56° | 6.2 / 6.0 % |
+| **H1** | **1.158 ✓** | **0.330 ✓** | **stable, 8.1 s** | +0.160 / −0.118 / −0.110 | 0.01 / −0.01° | 4.5 / 4.1 % |
+| H2 | 1.182 ✓ | 0.325 ✓ | stable, 8.9 s | +0.169 / −0.106 / −0.101 | 0.01 / −0.01° | 4.8 / 4.5 % |
+| H1E | 1.153 ✓ | 0.331 ✓ | stable, 7.7 s | +0.165 / −0.121 / −0.116 | 0.00 / −0.00° | 4.7 / 3.4 % |
+
+- H's frequency stays put because two moves cancel. The adverse `Cnp` raises it by about 24 % (§2), and the halved `Cnβ` lowers it by about the same.
+- Dutch-roll frequency and ζ at 10/15/25 m/s:
+  - H1: 0.606/0.636/0.964 Hz, ζ 0.341/0.326/0.336.
+  - A: 0.655/0.644/0.988 Hz, ζ 0.329/0.317/0.316.
+- The US120's Froude-scaled spiral is stable with τ 4.3 s; H is nearest it.
+
+**Power-off against power-on at the same speed (M).** Glide is the engine-stopped trim; level is trimmed cruise.
+
+| | Cnβ powered / glide at 15 m/s | Dutch roll at 15 m/s, level / glide | At the 25e CL (18.82 m/s), level / glide |
+| --- | --- | --- | --- |
+| A | 0.0842 / 0.0654 (× 1.29) | 0.644 / 0.557 Hz (× 1.157) | 0.769 / 0.673 Hz, ratio 1.181 / 1.033 |
+| GD | 0.0842 / 0.0654 | 0.634 / 0.546 Hz (× 1.162) | ratio 1.155 / 1.004 |
+| H1 | 0.0489 / 0.0301 (× 1.62) | 0.636 / 0.543 Hz (× 1.172) | 0.754 / 0.650 Hz, ratio 1.158 / 0.998 |
+| H2 | 0.0517 / 0.0329 (× 1.57) | 0.648 / 0.557 Hz (× 1.164) | ratio 1.182 / 1.027 |
+
+- **The 25e pair.** Flight 0.046 against the tunnel baseline 0.033 is × 1.39.
+- **It is not a clean power effect.** The baseline comes from Ultra Stick Mini tunnel data, and its CYβ (−0.89) and Cnr (−0.41) differ from flight by 2.5 × and 2.4 ×.
+- **What it shows.** The model's wake effect (× 1.24–1.29 on A's stiffness) is the same size as the gap between the 25e's powered and unpowered values.
+
+**Regime consistency (M, as §5; family files patched in scratch).**
+
+| | Basic Stik Cnβ local/oracle | Lateral rows outside the 10 % band | Rate rows outside band (5 airframes) | Stik-family rows |
+| --- | --- | --- | --- | --- |
+| A | 1.039 | 0 | 18 | 18 |
+| GD | 1.039 | 0 | 8 (Cnp × 5, Clr × 3) | 8 |
+| **H1** | 1.088 | **1**: electric 1.105 (0.00274 against ±0.00261) | 4 (basic Cnp; Clr on 3 glow) | 5 |
+| H2 | 1.080 | 0 (electric 1.094, margin 0.00016) | 4 | 4 |
+
+- **`Cnp`.** H clears the four variant `Cnp` rows. The basic Stik's stays: oracle −0.043 against local −0.067 is 0.0244 apart, over the 0.020 floor, as in B. The local strips are further from the US120 (−0.038) and FASER (≈ 0) than the oracle is, so the cause is the strips.
+- **`Cnβ` gap.** The local law's Cnβ exceeds the oracle's by a fixed absolute amount whatever the authored value:
+  - +0.0014 at α 0, +0.0026 at the 15 m/s trim and +0.0032 at 6°, the same in A and H1;
+  - it is the strips' wing yaw due to sideslip, a term the oracle lacks;
+  - DATCOM's unswept-wing term CL²/(4πA) = 0.441²/(4π × 5.0) = +0.0031 at CL_ref has the same size.
+- **Why the band now binds.** Halving the oracle doubles the relative gap. The 10 % band is not wrong; the oracle lacks a physical term.
+- **What closes it:**
+  - a wing term in the identity, `Cnb = fin + body_cn_beta + wing`, as `wing_body_cl_beta` did for roll. This is a loader and native-decoder contract change; its owner is FWU-41 §9 with the fin-efficiency move;
+  - until then, a documented electric-Stik `Cnb` exception (band 0.12, cause named).
+
+**Pilot-facing numbers (M: card `ft-card-v5` plus `spin`, `--data`; roll entry from `probe.gd`).**
+
+| | A | GD | H1 | H2 | H1E |
+| --- | --- | --- | --- | --- | --- |
+| Roll entry at 15 m/s, rudder free: peak β; adverse heading swing R / L | 12.6°; −3.3 / +4.0° | 12.5°; −3.3 / +4.0° | **23.2°; −12.0 / +13.1°** | 22.8°; −11.6 / +12.7° | 23.1°; −11.1 / +13.9° |
+| Card roll β at start / 1.3 Vs (R/L) | 12.6/14.0, 15.6/18.2° | 12.5/13.9, 15.3/17.7° | 23.2/23.8, 24.7/26.1° | 22.8/23.4, 24.3/25.8° | 23.1/23.8, 24.8/26.0° |
+| Roll rate at start / 0.8 Vmax (R/L, °/s) | 185/180, 230/222 | 181/174, 231/221 | 176/168, 198/199 | 176/169, 198/200 | 179/167, 208/198 |
+| Rudder step: bank at 2.75 s R/L, peak p | 136/−151°, 77 °/s | 210/−226°, 90 | 207/−223°, 82 | 208/−224°, 84 | 194/−234°, 82 |
+| Knife-edge sink at 100 / 50 % power (m/s) | 0.3 / 13.5 | 0.3 / 13.5 | 0.05 / 12.8 | 0.05 / 12.8 | 0.07 / 12.3 |
+| Hands-off bank at 30 s | 16.4° | 6.9° | 0.2° | 0.2° | 0.3° |
+| Takeoff, rudder-free heading change in 3 s | 1.3° | 1.2° | 3.0° | 3.1° | **−26.1°** |
+| Stall: bank in first second / height lost | −85.7° / 38.5 m | −82.1 / 33.6 | −81.8 / 34.6 | −81.8 / 34.6 | −78.9 / 33.9 |
+| Upright spin R/L: time per turn; max α | 1.23/1.23 s; 27° | 2.18/2.04 s; 42–44° | 2.20/2.76 s; 47–48° | 2.18/2.79 s; 46–47° | 2.23/2.73 s; 47–48° |
+| Spin recovery R/L: turns; height lost | 0.33/0.25; 121/115 m | 0.16/0.25; 100/101 m | 0.21/0.30; 100/98 m | 0.23/0.29; 101/98 m | 0.23/0.31; 101/98 m |
+
+- **Spin.**
+  - Every candidate entered the spin and recovered both ways.
+  - G, which is GD without the camber, spins like A (1.23/1.19 s, 27°). The slower, flatter spin therefore comes from the camber.
+  - H then slows the left spin further (2.76 against 2.04 s) and adds 3–4° of α. Recovery stays within a third of a turn.
+  - The FASER and Extra 260 spins show the model's spin as roll-dominated and too steep: α 19–23° against about 30–35° ([sources](../flight-dynamics/rc-aero-data-sources.md)).
+  - GD and H raise the peak α to 42–48° and halve the turn rate. A peak is not the steady α, so whether they reach the references needs `research/flight-test/spin_state.py`. No Stik spin has been measured.
+- **Negative controls held**: trim, Cmα −0.4877, stall at 9.67 m/s and α 19.0°, pull-up 2.21 g and 95.3 °/s, Vmax 32.68 m/s, and knife-edge still sustained.
+- **Takeoff lift-off.** The card's lift-off moves from 15.92 to 14.84 m/s and its ground roll from 14.3 to 12.4 m. This is a threshold artifact: the takeoff traces of GD and H1 agree within 1 mm of height and 0.01 m/s to 3.6 s, but the last wheel leaves contact 0.12 s earlier.
+- **Goldens (H1).**
+  - `roll_15`: bank at 1.25 s goes from 101.7 to 91.1°.
+  - `pull_throttle`: end heading goes from −75.1 to −81.8°.
+  - `rudder_doublet`: end bank goes from 20.3 to 5.4°.
+  - `glide_15` is unchanged.
+- **H1E (swirl).** The rudder-free takeoff swing becomes −26.1°, three times ME's −8.2°, because yaw stiffness is lower. Swirl stays out.
+
+**What a real Stik does in an uncoordinated aileron roll.** No measured roll-entry time history exists for any Stik in this repository's sources. The two flight-identified sister airframes bracket the sign:
+
+| Source | Cnp/Cnβ | Character |
+| --- | --- | --- |
+| US120 | −1.03 | adverse |
+| H1, effective | −0.93 | matches the US120 |
+| 25e | +1.04 | proverse; its Np was identified together with Lr, and the source warns its model is over-parametrised |
+| A and GD | +1.44 | beyond the 25e |
+
+- **Magnitude caution.** H's 23–26° peak sits at the 25° oracle-to-local blend end. Near that edge the model's predicted magnitude deserves little trust.
+- **Roll rate.** H rolls 5 % slower at the start speed and 10–14 % slower at 0.8 Vmax. The adverse sideslip acts through the stronger `Clβ`.
+- **What the pilot will notice:**
+  - more adverse yaw in a fast aileron entry;
+  - a clearly self-levelling spiral;
+  - a slower roll at speed.
+
+**Evidence scoreboard (about the CG; powered values where the source flew powered).**
+
+| Derivative | A | GD | H1 | H2 | Closest source |
+| --- | --- | --- | --- | --- | --- |
+| Cnβ powered at the 25e CL | 0.081 | 0.081 | **0.046** | 0.049 | 25e flight 0.046 (H1); US120 0.037 |
+| Cnβ power-off (oracle) | 0.065 | 0.065 | 0.030 | **0.033** | Mini tunnel 0.033 and FASER 0.034 (H2, then H1) |
+| Cnp | +0.117 | +0.117 | **−0.043** | **−0.043** | US120 −0.038, theory −0.055, FASER ≈ 0 (H) |
+| CYβ | −0.489 | −0.489 | −0.489 | −0.489 | tie, inside the −0.35…−0.59 flight span |
+| Clβ | −0.077 | −0.083 | −0.083 | −0.083 | FASER corrected for dihedral −0.082 (GD/H); flights −0.039…−0.060 (A) |
+| Clp, Clr, Cnr, CYp, CYr | current | rule | rule | rule | as §1 (GD = H) |
+| Spiral | τ 46 s | 20.6 s | **8.1 s** | 8.9 s | US120 stable, τ 4.3 s (H) |
+
+**Verdict: land H1 on the reference airplane, subject to pilot acceptance of its roll entry.**
+- **Why H1.** It meets every D10-R2 criterion: ratio margin 0.042, ζ 0.066, spiral stable, decay margin 5.5 points. It does so with `Cnp` and the powered `Cnβ` both on their evidence, so it is right for the right reasons.
+- **Exceptions.** Five Stik-family rows remain (18 today, 8 with GD).
+- **The one criterion it fails.** The electric Stik's lateral `Cnβ` regime band, 1.105 against 1.10, i.e. 0.00013 in absolute terms.
+  - That band is not contradicted by evidence. The oracle lacks the wing's yaw due to sideslip, so the replacement is a documented exception now and the wing term in the identity later. Do not drop the band.
+- **H2 as the alternative.** It passes every band, but with a Dutch-roll ratio margin of 0.018. Its 0.033 also comes from another airframe's tunnel model, whose other derivatives miss flight by 2.5 ×. Choose H2 only if no new exception is acceptable.
+- **Requirements before landing:**
+  - pilot acceptance of the stronger adverse yaw and the 10–14 % slower roll at speed;
+  - the §7 cascade, plus `Cnb`, `body_cn_beta` and `Cnp` in `stik_witness.py`, the five variants and the electric file;
+  - `test_yaw_damping`'s fin/body split;
+  - the D10-R2 acceptance probe.
+- **Native kernel.** The three leaves are plain decoded data, as §8 says.
+- **Re-closing.** If the fin-efficiency move (FWU-41 §9) later scales the wake, H1 re-closes on the same target, 0.046 powered, at a `Cnb` of about 0.049.
+
 ## Limits and identities
 
 - **Not established:**
@@ -202,5 +358,6 @@ Every GD leaf is plain data to the C++ kernel: no new key and no law change.
   - the native backend;
   - the full test suites;
   - golden re-recording;
-  - separate flown arms for D, E and F. Their static rows equal B (D, F) or differ only by swirl (E); the swirl effect was flown as ME.
+  - separate flown arms for D and E. Their static rows equal B (D) or differ only by swirl (E); the swirl effect was flown as ME and H1E;
+  - F (`CLq` 2.358) was not flown at all; its static row equals D's to 1e-4.
 - **Files:** the Stik-family files and `mega_stick.json` kept their sha256 from start to end (`9a8c92ae`, `48e7ea3c`, `0b1434c4`, `14aa5e03`, `d70f1a95`, `f9b42116`, `c67ba2e8`, `1477524b`).

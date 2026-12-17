@@ -4,7 +4,8 @@ lines 354-453), on the Stik's own geometry, mass properties and reference CL. Wr
   python3 derive_lateral.py                 # derivative table (current / fleet rule / 25e flight / local / theory)
   python3 derive_lateral.py --out DIR       # also write the scratch candidates (A current, B rule, C B with CYb -0.35,
                                             # D B + camber 0.5, E D + swirl 0.6, F D + CLq 2.358, M B with the current
-                                            # Cnp, MD M + camber, G the rule except CYb and Cnp, GD G + camber) as
+                                            # Cnp, MD M + camber, G the rule except CYb and Cnp, GD G + camber,
+                                            # H1/H2 GD + the rule's Cnp + a power-off Cnb, H1E H1 + swirl 0.6) as
                                             # DIR/<name>/jensen_ugly_stik_60.json; never under app/
   python3 derive_lateral.py --modes         # linear 4x4 lateral modes about the CG for every candidate (numpy)
 
@@ -46,6 +47,10 @@ FREE_SLOPE_H = 3.22283609576427
 FLIGHT_25E = dict(CYb=-0.35, Clb=-0.039, Cnb=0.046, Cnr=-0.17, Clp=-0.38)
 # FWU-03 local strip law at 15 m/s (basic Stik, about the CG), FWU-03-rate-derivatives.md and the promotion record.
 LOCAL_15 = dict(Clp=-0.422, Cnr=-0.1336, CYp=-0.0246, CYr=0.247, Clr=0.1033, Cnp=-0.0674)
+# Dorobantu 2013 wind-tunnel baseline (Ultra Stick Mini data), D10-R2 record table: Cnb 0.033.
+TUNNEL_25E_CNB = 0.033
+# d(oracle Cnb about the CG at the 25e trim)/d(authored Cnb): 0.99998 measured between A and H1 (record "Candidate H").
+AERO_PER_CNB = 1.0
 
 
 def v(x):
@@ -205,7 +210,49 @@ def candidates(raw):
     GD = copy.deepcopy(G)
     GD['aero']['surfaces']['horizontal']['elevator_camber_fraction'] = copy.deepcopy(D['aero']['surfaces']['horizontal']['elevator_camber_fraction'])
     out['GD'] = GD
+    # H: GD plus the rule's Cnp and a power-off oracle Cnb (record section "Candidate H"); HE adds swirl 0.6 (static row).
+    for name, value in candidate_h_cnb(raw).items():
+        H = build(raw, rule, parts, [k for k in keys if k != 'CYb'])
+        H['aero']['surfaces']['horizontal']['elevator_camber_fraction'] = copy.deepcopy(D['aero']['surfaces']['horizontal']['elevator_camber_fraction'])
+        set_cnb(H, value, name)
+        out[name] = H
+        if name == 'H1':
+            HE = copy.deepcopy(H)
+            HE['propulsion']['propeller']['slipstream']['swirl_factor']['value'] = 0.6
+            out['H1E'] = HE
     return out, rule, parts
+
+
+# Candidate H, measured on the reference backend (Godot 4.8-beta2) with a scratch probe that splits the yaw stiffness about
+# the CG at the level trim of the Ultra Stick 25e CL (18.82 m/s, 6397 rpm, 4.55 N) into Dynamics.evaluate's components
+# (finite difference of +-0.25 deg of sideslip): the oracle aero term, the propeller and the wake on the tail
+# (Slipstream.stage_loads, added on top of either aero regime). Current file: aero 0.0654664 for the authored Cnb
+# 0.0742129, propeller -0.0033269, wake +0.0191495. The wake and propeller terms do not depend on the authored Cnb.
+TRIM_25E = dict(aero=0.0654664, prop=-0.0033269, wake=0.0191495, slope=AERO_PER_CNB)
+FIN_TERM = 0.12741  # a_v S_v/S x arm/b about the ARP, D10-R2
+BODY_RAYMER, BODY_MUNK = -0.0130, -0.0192  # D10-R2 fuselage Cnb
+
+
+def candidate_h_cnb(raw):
+    """Authored (ARP) Cnb for H1 (powered effective stiffness = the 25e flight 0.046) and H2 (oracle about the CG = the
+    25e tunnel baseline 0.033); the oracle's about-CG value at the trim moves AERO_PER_CNB per unit of authored Cnb."""
+    c0 = v(raw['aero']['coefficients']['Cnb'])
+    t = TRIM_25E
+    aero_h1 = FLIGHT_25E['Cnb'] - t['prop'] - t['wake']
+    return {'H1': c0 + (aero_h1 - t['aero']) / t['slope'], 'H2': c0 + (TUNNEL_25E_CNB - t['aero']) / t['slope']}
+
+
+def set_cnb(data, value, name):
+    c, s = data['aero']['coefficients'], data['aero']['surfaces']
+    delta = value - v(c['Cnb'])
+    c['Cnb']['value'] = value
+    s['body_cn_beta']['value'] = v(s['body_cn_beta']) + delta
+    eta = (value - BODY_RAYMER) / FIN_TERM
+    what = ('the oracle aero term about the CG at the Ultra Stick 25e trim (18.82 m/s, level) such that it plus the measured propeller (%.7f) and wake (%.7f) terms equals the 25e flight identification 0.046 (Dorobantu 2013 eq. 3.26)' % (TRIM_25E['prop'], TRIM_25E['wake'])
+            if name == 'H1' else 'the oracle aero term about the CG at the Ultra Stick 25e trim equal to the 25e wind-tunnel baseline 0.033 (Dorobantu 2013, Ultra Stick Mini tunnel data)')
+    c['Cnb']['kind'] = 'estimated'
+    c['Cnb']['source'] = 'FWU-39 candidate %s (%s; %s): power-off oracle, %s; fin term %.5f x 1 plus body_cn_beta; implies a fin efficiency eta_v(1 + dsigma/dbeta) %.3f with the Raymer fuselage term; not measured' % (name, SCRIPT, RECORD, what, FIN_TERM, eta)
+    s['body_cn_beta']['source'] = 'FWU-39 candidate %s (%s; %s): exact residual of the oracle Cnb minus the fin term %.5f (efficiency 1); D10-R2 placed the fin-efficiency deficit and the fuselage here; not measured' % (name, SCRIPT, RECORD, FIN_TERM)
 
 
 def modes(coef_cg, V, CLa=4.58, CL0=0.1068, CD0=0.0434, k=0.0814934, CLmd=0.23, S=0.464515, b=1.524):
