@@ -46,6 +46,11 @@ func _json(path: String) -> Dictionary:
 		# FWU-34: the shipped pusher carries its own normal force and P-factor; the specimens start without them.
 		raw.propulsion.propeller.erase("normal_force")
 		raw.propulsion.propeller.erase("pfactor_moment")
+	if path == TRACTOR:
+		# FWU-34 (docs/research/fixed-wing-unification/FWU-34-electric-stik.md): the shipped electric Stik carries all
+		# three terms; the specimens start without them.
+		for key: String in TERMS:
+			raw.propulsion.propeller.erase(key)
 	return raw
 
 
@@ -209,7 +214,7 @@ func _initialize() -> void:
 		Dynamics.loads(flight, tractor_none, controls, RPM, RHO, M.v3(1.0, -0.5, 0.2)).to_byte_array()
 		== Dynamics.loads(flight, explicit, controls, RPM, RHO, M.v3(1.0, -0.5, 0.2)).to_byte_array())
 
-	# Every installed electric aircraft keeps none of the terms and its native admission path.
+	# Every installed electric aircraft carries exactly its adopted terms and keeps its native admission path.
 	var electric_files := 0
 	for path: String in _aircraft_files("res://data/aircraft"):
 		if not "\"electric_prop\"" in FileAccess.get_file_as_string(path):
@@ -220,10 +225,13 @@ func _initialize() -> void:
 			continue
 		electric_files += 1
 		var prop: Dictionary = loaded.model.propulsion
-		# FWU-34 adopters carry the normal force and P-factor; no electric file carries a wake yet.
-		var adopter := path.get_file().begins_with("moonrunner_x99")
-		_check(("only the FWU-34 terms: " if adopter else "no electric propeller terms: ") + path,
-			prop.has("normal_force") == adopter and prop.has("pfactor_moment") == adopter and not prop.has("slipstream"))
+		# FWU-34 adopters carry the normal force and P-factor; the Extra 300 EP (both files, 2026-12-17) also carries the
+		# first electric tail wake (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md).
+		var washed := path.get_file().begins_with("extra_300_electric") or path.get_file().begins_with("stik_electric_6s") \
+			or path.get_file().begins_with("turbo_lumber_evolution") # FWU-33/34 Turbo Lumber, both files
+		var adopter := path.get_file().begins_with("moonrunner_x99") or washed
+		_check(("the FWU-34 terms: " if adopter else "no electric propeller terms: ") + path,
+			prop.has("normal_force") == adopter and prop.has("pfactor_moment") == adopter and prop.has("slipstream") == washed)
 	_check("installed electric aircraft found", electric_files >= 10, str(electric_files))
 	_check("installed electric aircraft keep the same native admission path", _native_term_admission())
 

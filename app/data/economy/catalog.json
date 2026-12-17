@@ -4,8 +4,8 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "8f77f12e1521788face06f69e8b65ee3b53d75b84e839b43c9a65062e9207b64",
-    "aircraft_catalog_sha256": "405c029a187e797f8464e2dc220342ddd7b87c12a0424e5c636c337e7ad07ea6",
+    "aircraft_costing_sha256": "67ebb5b4857675ff62a06fcf37250a5323cad5e3eb24feb025f44398deeee696",
+    "aircraft_catalog_sha256": "bfa22cc68cd88d797eb3ab28b3fc1b99c3273af89f4f5dd5178ec391fc60e894",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
   },
@@ -5372,7 +5372,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "stik-electric-6s",
-      "source_sha256": "b4f2a0440ec0af4ee5c6134fd2273cd9bb4b013d36fc0bf82dabdace07fd7839",
+      "source_sha256": "48e7ea3c829cfefb58810d236b5703562271c540e3920f9580531e4a079e2cb2",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",
@@ -6490,7 +6490,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "extra-300-electric",
-      "source_sha256": "22f404d2d82d1764420378b501768d4b2fb2895aed09b43e39d6359b8ba53cce",
+      "source_sha256": "b17dd1566666a86e7fc99ea69217a26c910586b65a58c32b7b94c89a338946af",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",
@@ -8229,7 +8229,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "guaro3d-twin-porter",
-      "source_sha256": "a6d5f77cd4859b39bce7ff52802e1082f02ce935fc29754d5f17f53315b6e332",
+      "source_sha256": "5af60648cef64aae6e9b6f259d1db12f00a09494e251dd1d2974b0f8b138c78b",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",
@@ -10897,7 +10897,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "turbo-lumber-evolution",
-      "source_sha256": "06c47dce3d6ed3968b77b963b05f412066330241f9834e01656700e78ae4e7cb",
+      "source_sha256": "14c2c4380fd7715fb19ef7b71f34e9e2ce2fb8b0280a57a5a1edf3612651965f",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

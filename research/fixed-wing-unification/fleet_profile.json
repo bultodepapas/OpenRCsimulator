@@ -116,33 +116,18 @@
   "extra_300_electric": {
    "present": [
     "BCY",
+    "CAM",
     "DW",
+    "GE",
+    "NF",
+    "PF",
+    "RT",
+    "SS",
     "TA",
     "WBL",
     "XF"
    ],
-   "waivers": {
-    "GE": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-31 ground effect"
-    },
-    "NF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
-    },
-    "SS": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 tail wake"
-    },
-    "RT": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-32 declared rates"
-    }
-   }
+   "waivers": {}
   },
   "f4u_corsair_250": {
    "present": [
@@ -192,30 +177,24 @@
     "BCY",
     "CMA",
     "DW",
+    "GE",
+    "RT",
     "TA",
     "WBL",
     "XF"
    ],
    "waivers": {
-    "GE": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-31 ground effect"
-    },
     "NF": {
-     "status": "gap",
-     "reason": "Open: two wing propellers fly as one centreline drive (GTP-03); closes with AS-16, GTP-10/11 and FWU-43"
+     "status": "waived",
+     "reason": "Two discs and two rotors: the two wing propellers fly as one centreline drive (GTP-03); a per-disc wake, normal force and P-factor wait for FWU-43, GTP-10/11 and AS-16 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md)"
     },
     "PF": {
-     "status": "gap",
-     "reason": "Open: two wing propellers fly as one centreline drive (GTP-03); closes with AS-16, GTP-10/11 and FWU-43"
+     "status": "waived",
+     "reason": "Two discs and two rotors: the two wing propellers fly as one centreline drive (GTP-03); a per-disc wake, normal force and P-factor wait for FWU-43, GTP-10/11 and AS-16 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md)"
     },
     "SS": {
-     "status": "gap",
-     "reason": "Open: two wing propellers fly as one centreline drive (GTP-03); closes with AS-16, GTP-10/11 and FWU-43"
-    },
-    "RT": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-32 declared rates"
+     "status": "waived",
+     "reason": "Two discs and two rotors: the two wing propellers fly as one centreline drive (GTP-03); a per-disc wake, normal force and P-factor wait for FWU-43, GTP-10/11 and AS-16 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md)"
     }
    }
   },
@@ -315,25 +294,15 @@
     "BCY",
     "DW",
     "GE",
+    "NF",
+    "PF",
     "RT",
+    "SS",
     "TA",
     "WBL",
     "XF"
    ],
-   "waivers": {
-    "NF": {
-     "status": "gap",
-     "reason": "Open: the electric propeller has no blade section in its data, so the Stik family rule (research/glow-engines/stik_witness.py) cannot derive its normal force cleanly; FWU-34 electric adoption, docs/research/fixed-wing-unification/FWU-stik-family-promotion.md"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: the electric propeller has no blade section in its data, so the Stik family rule (research/glow-engines/stik_witness.py) cannot derive its P-factor cleanly; FWU-34 electric adoption, docs/research/fixed-wing-unification/FWU-stik-family-promotion.md"
-    },
-    "SS": {
-     "status": "gap",
-     "reason": "Open: the electric propeller has no blade section in its data, so the Stik family rule (research/glow-engines/stik_witness.py) cannot derive its tail wake (kept with the propeller terms) cleanly; FWU-34 electric adoption, docs/research/fixed-wing-unification/FWU-stik-family-promotion.md"
-    }
-   }
+   "waivers": {}
   },
   "stik_glow_55ax_2t": {
    "present": [
@@ -595,28 +564,19 @@
   "turbo_lumber_evolution": {
    "present": [
     "BCY",
+    "CAM",
     "CMA",
     "DW",
     "GE",
+    "NF",
+    "PF",
     "RT",
+    "SS",
     "TA",
     "WBL",
     "XF"
    ],
-   "waivers": {
-    "NF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 propeller normal force"
-    },
-    "PF": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 P-factor"
-    },
-    "SS": {
-     "status": "gap",
-     "reason": "Open: closes with FWU-34 tail wake"
-    }
-   }
+   "waivers": {}
   }
  }
 }

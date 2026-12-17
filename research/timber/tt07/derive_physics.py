@@ -39,6 +39,28 @@ BELLY_PROBE_IDS_BY_STATION = {
     0.74: "probe_belly_tail_end",
 }
 
+# FWU-34/FWU-33 mechanisms. `derive(terms=..., swirl=..., camber=...)` selects them so each can be qualified alone on a scratch
+# copy (docs/research/fixed-wing-unification/FWU-33-34-turbo-lumber.md); the defaults are the landed set.
+ALL_TERMS = ("NF", "PF", "SS")
+LANDED_TERMS = ALL_TERMS
+# Swirl 0: the fleet's 0.6 turns the airplane left on a rudder-free takeoff (-15.5 deg in 3 s instead of +15.3 deg) and lets the
+# propeller windmill on after a 3 s full-power climb (app/tests/test_timber_handling.gd, source-off check: 515 rpm against the
+# 100 rpm bound), a physics criterion; see docs/research/fixed-wing-unification/FWU-33-34-turbo-lumber.md.
+LANDED_SWIRL = 0.0
+LANDED_CAMBER = 0.5
+FLEET_SWIRL = 0.6
+# Blade planform of the propeller whose Ct(J) this airplane flies: UIUC propeller database Vol. 1, APC Sport 11x7 (two blades)
+# geometry file, r/R, c/R (the beta column is not needed). The EFL5962 11x7.3 three-blade has no published planform, so the
+# borrowed table's own blade stands in (kind estimated). The local copy under references/ is ignored by git; its pinned bytes
+# are checked when present.
+APC_GEOM = ROOT / "references/rc-propellers-12x6/uiuc/apcsp_11x7_geom.txt"
+APC_GEOM_SHA256 = "8aa96682a952698b1ef6d921166a24e1cf9052b82aa324090687f8355f1c0fb0"
+APC_GEOM_URL = "https://m-selig.ae.illinois.edu/props/volume-1/data/apcsp_11x7_geom.txt"
+APC_SP_11X7_BLADE = [[0.15, 0.167], [0.20, 0.166], [0.25, 0.167], [0.30, 0.164], [0.35, 0.162], [0.40, 0.161], [0.45, 0.162],
+                     [0.50, 0.163], [0.55, 0.163], [0.60, 0.162], [0.65, 0.159], [0.70, 0.153], [0.75, 0.143], [0.80, 0.129],
+                     [0.85, 0.110], [0.90, 0.084], [0.95, 0.051], [1.00, 0.017]]
+APC_SP_11X7_BLADES = 2
+
 
 def q(value, unit, kind="derived", source=""):
     return dict(value=value, unit=unit, kind=kind, source=source or SOURCE + ": estimated geometry/textbook derivation; not flight identified")
@@ -82,7 +104,62 @@ def tensor(items, cg):
     return j
 
 
-def derive(inputs=None):
+def apc_blade_check():
+    """The carried r/R, c/R rows must equal the pinned local copy of the UIUC file when it is present."""
+    if not APC_GEOM.exists():
+        return
+    data = APC_GEOM.read_bytes()
+    import hashlib
+    if hashlib.sha256(data).hexdigest() != APC_GEOM_SHA256:
+        raise SystemExit("FWU-34: local APC Sport 11x7 geometry differs from the pinned bytes")
+    rows = [[float(x) for x in line.split()[:2]] for line in data.decode("ascii").splitlines()[1:] if line.strip()]
+    if rows != APC_SP_11X7_BLADE:
+        raise SystemExit("FWU-34: carried APC Sport 11x7 blade rows differ from the local copy")
+
+
+def blade_solidity():
+    """sigma = blades x blade area / disc area = N/pi x integral of (c/R) d(r/R), trapezoid rule over the carried rows."""
+    area = _sequential_float_sum(0.5 * (a[1] + b[1]) * (b[0] - a[0]) for a, b in zip(APC_SP_11X7_BLADE, APC_SP_11X7_BLADE[1:]))
+    return APC_SP_11X7_BLADES * area / math.pi
+
+
+def table_ct(table):
+    """Ct(J) of the propeller's own ct_table, linear between rows."""
+    def ct(j):
+        for (j0, c0), (j1, c1) in zip(table, table[1:]):
+            if j0 <= j <= j1:
+                return c0 + (c1 - c0) * (j - j0) / (j1 - j0)
+        raise ValueError("J outside the Ct table")
+    return ct
+
+
+def mccormick_tables(ct_of_j, sigma, j_max, lift_slope=0.9 * 2 * math.pi, cd_blade=0.02):
+    """EX-14c / X8-06 method: McCormick blade-element normal force and P-factor per radian of disc angle of attack
+    (Selig, AIAA 2010-7938), x rho n2 D4 and rho n2 D5, from Ct(J), the solidity, a section slope and a mean blade cd."""
+    nf, pm = [], []
+    for k in range(int(round(j_max / 0.05)) + 1):
+        j = 0.05 * k
+        if k == 0:
+            nf.append([0.0, 0.0])
+            pm.append([0.0, 0.0])
+            continue
+        ct = ct_of_j(j)
+        lg = math.log(1 + (math.pi / j) ** 2)
+        clb = 3 * j / (2 * math.pi) * (16 * ct / (sigma * math.pi ** 2 * j) + cd_blade)
+        cn = sigma * math.pi * j ** 2 / 16 * (clb + lift_slope * j / (2 * math.pi) * lg + math.pi / j * cd_blade)
+        cm = sigma * math.pi * j ** 2 / 32 * (2 * math.pi / (3 * j) * clb + lift_slope / 2 * (1 - (j / math.pi) ** 2 * lg)
+                                             - math.pi / j * cd_blade)
+        nf.append([round(j, 2), round(max(cn, 0.0), 6)])
+        pm.append([round(j, 2), round(max(cm, 0.0), 6)])
+    return nf, pm
+
+
+def derive(inputs=None, terms=None, swirl=None, camber=None):
+    terms = LANDED_TERMS if terms is None else tuple(terms)
+    swirl = LANDED_SWIRL if swirl is None else swirl
+    camber = LANDED_CAMBER if camber is None else camber
+    if not camber:
+        camber = None
     i = copy.deepcopy(inputs if inputs is not None else json.loads((HERE / "inputs.json").read_text()))
     g = json.loads(GEOMETRY.read_text())
     v = lambda name: i["estimates"][name]["value"]
@@ -231,6 +308,10 @@ def derive(inputs=None):
         "tail_CD0":eq("tail_CD0","1"),"tail_k":eq("tail_k","1"),"tail_CD90":q(1.11+0.018*ar,"1"),
         "horizontal":dict(area=g["tail"]["area"],position=q([xh,0,zh],"m"),lift_slope=q(ah,"1/rad"),control_effectiveness=q(ceh,"1"),incidence=q(ih,"rad"),downwash_gradient=q(deps,"1")),
         "vertical":dict(area=g["fin"]["area_above_fuselage"],position=q([xv,0,zv],"m"),lift_slope=q(av,"1/rad"),control_effectiveness=q(cev,"1"),incidence=q(0.0,"rad"))}
+    if camber is not None:
+        surfaces["horizontal"]["elevator_camber_fraction"]=q(camber,"1","estimated",SOURCE+f": FWU-33: split elevator camber, fraction {camber} chosen by research/fixed-wing-unification/tail_camber_scan.gd on this airplane's own free tail "
+            f"(free slope {ah_free:.4f} /rad, elevator tau {tau_e:.4f}, throw {throw_degrees(g['controls']['manual_mm']['elevator']['high'],g['controls']['elevator']['r']['value']):.3f} deg): the first tenth whose small-signal elevator authority stays positive past the tail stall; "
+            "the Big Gasser's 0.5 and the F4U's 0.6 do not transfer (rule 3); not flight identified")
     # FWU-31: image-VLM ground effect, fitted by ground_effect_vlm.py on this planform (rectangular high wing, measured
     # dihedral, stabilizer 0.130 m below the reference point); x = reference-point height / span.
     vlm=json.loads((HERE/"vlm_ground_effect.json").read_text(encoding="utf-8"))
@@ -279,6 +360,42 @@ def derive(inputs=None):
     for field,estimate in [("ct_table","ct_scale"),("cp_table","cp_scale")]:
         prop[field]["value"]=[[x,y*v(estimate)] for x,y in prop[field]["value"]]
         prop[field]["source"]+=f"; explicit estimated mismatch multiplier {v(estimate)}; saturation outside J endpoints, unmeasured static-to-tunnel bridge"
+    if terms:
+        apc_blade_check()
+        sigma=blade_solidity()
+        ct_of_j=table_ct(prop["ct_table"]["value"])
+        j_top=0.85  # last 0.05 step inside the Ct table (0.876): the tables saturate beyond it like the thrust table
+        nf_rows,pm_rows=mccormick_tables(ct_of_j,sigma,j_top)
+        method=(f"FWU-34 (EX-14c method, Selig AIAA 2010-7938): Ct(J) of this propeller's own ct_table, solidity {sigma:.4f} = {APC_SP_11X7_BLADES} blades x blade area / disc area from the "
+                f"UIUC Vol. 1 APC Sport 11x7 blade planform of the borrowed table's propeller ({APC_GEOM_URL}, sha256 {APC_GEOM_SHA256}), the EFL5962 11x7.3 three-blade having no published planform; "
+                f"section slope 0.9*2pi and mean blade cd 0.02 estimated as the Extra, P-51 and MoonRunner; J 0-{j_top}")
+        if "NF" in terms:
+            prop["normal_force"]=q(nf_rows,"1","estimated",SOURCE+": "+method+"; McCormick normal force per rad of disc angle of attack x rho n2 D4; not measured")
+        if "PF" in terms:
+            prop["pfactor_moment"]=q(pm_rows,"1","estimated",SOURCE+": "+method+"; McCormick P-factor yawing moment per rad of disc angle of attack x rho n2 D5; not measured")
+        if "SS" in terms:
+            hub_le=[c+o for c,o in zip(cg,prop["thrust_line_offset"]["value"])]
+            tail_site=SOURCE+": FWU-34: "
+            half_span=bh/2
+            def piece(surface,area,root,direction,span,chords,what):
+                return dict(surface=surface,area=q(area,"m2","derived",tail_site+what+"; the aero surface's own area, so the per-area tail law is unchanged"),
+                            root=q(root,"m","derived",tail_site+what+"; axial station of the aero surface position, "+("neutral stabilizer plane height" if surface=="horizontal" else "fin root height above the fuselage")),
+                            span_dir=q(direction,"1","derived",tail_site+what+"; outward from the root"),
+                            span=q(span,"m","derived",tail_site+what+"; "+("half the stabilizer span" if surface=="horizontal" else "fin height above the fuselage")+" (geometry.json)"),
+                            chords=q(chords,"m","derived",tail_site+what+"; linear chord, root and tip from geometry.json"))
+            stab_chords=[gv("tail","root_chord"),gv("tail","tip_chord")]
+            fin_chords=[gv("fin","root_chord"),gv("fin","tip_chord")]
+            pieces=[piece("vertical",sv,[xv,0.0,gv("fin","root_y")],[0.0,0.0,1.0],hv,fin_chords,"fin (area above the fuselage, root_y to top_y)"),
+                    piece("horizontal",sh/2,[xh,0.0,zh],[0.0,1.0,0.0],half_span,stab_chords,"right stabilizer half"),
+                    piece("horizontal",sh/2,[xh,0.0,zh],[0.0,-1.0,0.0],half_span,stab_chords,"left stabilizer half")]
+            prop["slipstream"]=dict(
+                hub=q(hub_le,"m","derived",tail_site+"this propeller's disc centre (inventory CG plus thrust_line_offset, geometry.json thrust origin)"),
+                wash_factor=q([0.8,1.8],"1","borrowed","velocity added at the tail per disc induced velocity w (Selig, AIAA 2010-7938, eqs. 17-19, m = V/(V + w)): 0.8 at m = 0 and 1.8 at m >= 0.75 (Fig. 5); the fleet value (P-51, Extra, Stik). No Timber wake measurement"),
+                swirl_factor=q(swirl,"1","estimated",(SOURCE+": FWU-34: part of the propeller's angular momentum that reaches the tail: research synthesis 0.5-0.8, the fleet value (Extra 300S, P-51D); physics/slipstream.gd warns that the torque-scaled swirl has no measurement behind it; qualified on this airplane's rudder-free takeoff and hands-off segments (FWU-33-34-turbo-lumber.md)") if swirl else
+                    (SOURCE+": FWU-34: swirl left out; the fleet's 0.6 failed a criterion on this airplane (docs/research/fixed-wing-unification/FWU-33-34-turbo-lumber.md); the torque-scaled swirl has no measurement (physics/slipstream.gd)")),
+                vertical_drift=q(1-deps,"1","derived",tail_site+"1 - d(eps)/d(alpha) of aero.surfaces.horizontal.downwash_gradient: the wake drifts with the downwashed flow"),
+                propeller_sidewash=q(1.0,"1","borrowed","Ribner, NACA ARR L4I12a (1944) eq. 8: far-wake crossflow of a propeller at incidence, applied as published (1); also selects the piecewise swirl quadrature (P51-26). The quasi-static segmented wake is the one the electric route supports (FWU-21)"),
+                pieces=pieces)
     landmarks=g["landmarks"]
     # R1's tip landmark selected a navigation lens, while r2's max-span cap selects an aft vertex.
     # Use a stable leading-skin sample for collision: outermost measured right-wing station, mirrored left.

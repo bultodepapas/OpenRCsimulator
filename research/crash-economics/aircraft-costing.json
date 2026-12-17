@@ -1806,7 +1806,7 @@
       ],
       "notes": "Independent partial inventory costing, reviewed 2026-10-20. Known replacement-parts subtotal $465.87 across seven physical rows; five physical groups and assembly remain unpriced. Wing value remains a composite of the wing and four servo offers; the physical propeller_main row is costed as separate $7.99 blade and $8.99 spinner economic lines without duplicate physical IDs. Six servo proxies are counted once: four in the wing and two in tail_servos. Complete package alternatives remain excluded. A blade strike replaces only the propeller_main blade line; spinner_main is inspection-only unless a spinner-specific contact occurs.",
       "dossier": {
-        "expected_source_sha256": "06c47dce3d6ed3968b77b963b05f412066330241f9834e01656700e78ae4e7cb",
+        "expected_source_sha256": "14c2c4380fd7715fb19ef7b71f34e9e2ce2fb8b0280a57a5a1edf3612651965f",
         "lines": [
           {
             "id": "wing_main",
@@ -2430,7 +2430,7 @@
       ],
       "notes": "Independent unpriced electric inventory; no inherited glow engine, tank or fuel valuation. Contact maps identify inspection scope, not damage or replacement claims.",
       "dossier": {
-        "expected_source_sha256": "b4f2a0440ec0af4ee5c6134fd2273cd9bb4b013d36fc0bf82dabdace07fd7839",
+        "expected_source_sha256": "48e7ea3c829cfefb58810d236b5703562271c540e3920f9580531e4a079e2cb2",
         "lines": [
           {
             "id": "item_spinner_main",
@@ -2746,7 +2746,7 @@
       ],
       "notes": "Independent unpriced electric inventory. Contact maps identify inspection scope, not confirmed damage or replacement.",
       "dossier": {
-        "expected_source_sha256": "22f404d2d82d1764420378b501768d4b2fb2895aed09b43e39d6359b8ba53cce",
+        "expected_source_sha256": "b17dd1566666a86e7fc99ea69217a26c910586b65a58c32b7b94c89a338946af",
         "lines": [
           {
             "id": "item_wing_main",
@@ -2951,7 +2951,7 @@
       ],
       "notes": "Independent unpriced twin-electric inventory. Contact mappings are game inspection scopes, not confirmed damage. The centerline rotor is virtual and cannot identify either physical propeller.",
       "dossier": {
-        "expected_source_sha256": "a6d5f77cd4859b39bce7ff52802e1082f02ce935fc29754d5f17f53315b6e332",
+        "expected_source_sha256": "5af60648cef64aae6e9b6f259d1db12f00a09494e251dd1d2974b0f8b138c78b",
         "lines": [
           {
             "id": "item_fuselage_main",

@@ -71,7 +71,7 @@ func _initialize() -> void:
 		_check("reload " + entry.id, session.reload().begins_with("aircraft reloaded:"))
 		var meta: Dictionary = session.trace_meta()
 		var tail_model := "none" if not session.aircraft.model.surfaces.has("horizontal") else (
-			"split-camber-v1" if entry.id in ["big-gasser-123", "f4u-corsair-250", "gp-extra-300s-60"] else "effective-angle-v1")
+			"split-camber-v1" if entry.id in ["big-gasser-123", "extra-300-electric", "f4u-corsair-250", "gp-extra-300s-60", "turbo-lumber-evolution"] else "effective-angle-v1")
 		_check("%s elevator law" % entry.id, meta.elevator_model == tail_model)
 		_check("active aircraft " + entry.id, meta.aircraft.begins_with(entry.id))
 		# The catalog can add installations or profiled wheels independently of the test.
@@ -156,7 +156,10 @@ func _initialize() -> void:
 			_check("%s has a known electric battery law" % entry.id, ELECTRIC_LAWS.has(battery_kind))
 			_check("%s coupled electric motor" % entry.id, meta.propulsion_model == ELECTRIC_LAWS.get(battery_kind, "")
 				and meta.shaft_integrator == "coupled-rk4")
-			_check("%s no unmodeled propwash" % entry.id, meta.propwash_model == "none")
+			# FWU-34: an electric airplane that declares the segmented tail wake names it, never transported.
+			var electric_washed: bool = not session.aircraft.model.propulsion.get("slipstream", {}).is_empty()
+			_check("%s propwash is named exactly as declared" % entry.id,
+				meta.propwash_model == ("tail-slipstream-increment-v1" if electric_washed else "none"))
 		elif glow_profiled:
 			# EX-14c: a glow aircraft may declare the quasi-static tail slipstream (the Extra); it is then named, never transported.
 			var washed: bool = not session.aircraft.model.propulsion.get("slipstream", {}).is_empty()
@@ -238,7 +241,8 @@ func _initialize() -> void:
 			config is Dictionary and config.get("battery", {}).get("kind", "") == variant.battery)
 		_check("electric Stik %s names the exact coupled law" % variant.name,
 			electric_meta.propulsion_model == variant.law and electric_meta.shaft_integrator == "coupled-rk4")
-		_check("electric Stik %s has no propwash" % variant.name, electric_meta.propwash_model == "none")
+		# FWU-34: the shipped electric Stik carries the segmented tail wake (docs/research/fixed-wing-unification/FWU-34-electric-stik.md).
+		_check("electric Stik %s names its tail wake" % variant.name, electric_meta.propwash_model == "tail-slipstream-increment-v1")
 
 	# Remove opt-ins while retaining the P-51 ID: dispatch must follow configuration.
 	session.aircraft_path = Catalog.entry("p51d-mustang-120").data

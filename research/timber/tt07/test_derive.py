@@ -3,7 +3,7 @@ import copy
 import json
 import math
 import unittest
-from derive_physics import derive, throw_degrees, HERE, _sequential_float_sum
+from derive_physics import derive, throw_degrees, HERE, _sequential_float_sum, blade_solidity
 from sensitivity import summary
 
 
@@ -51,6 +51,27 @@ class TimberAuthoring(unittest.TestCase):
         self.assertTrue(0 <= left[0] < .04 and 0 <= right[0] < .04)
         self.assertTrue(left[1] < -.75 and right[1] > .75)
         self.assertAlmostEqual(left[0],right[0],places=12)
+
+    def test_fwu_33_34_terms_and_switches(self):
+        model,_=derive()
+        prop=model['propulsion']['propeller']
+        self.assertAlmostEqual(blade_solidity(),0.0761079,places=6)
+        self.assertEqual(prop['normal_force']['value'][0],[0.0,0.0])
+        self.assertEqual(prop['normal_force']['value'][-1][0],0.85)
+        self.assertEqual(prop['pfactor_moment']['kind'],'estimated')
+        wake=prop['slipstream']
+        self.assertEqual(wake['swirl_factor']['value'],0.0)
+        self.assertEqual([p['surface'] for p in wake['pieces']],['vertical','horizontal','horizontal'])
+        hub=wake['hub']['value']
+        self.assertTrue(all(p['root']['value'][0]>hub[0] for p in wake['pieces']))
+        self.assertAlmostEqual(sum(p['area']['value'] for p in wake['pieces'] if p['surface']=='horizontal'),model['aero']['surfaces']['horizontal']['area']['value'],places=12)
+        self.assertEqual(model['aero']['surfaces']['horizontal']['elevator_camber_fraction']['value'],0.5)
+        bare,_=derive(terms=(),camber=0)
+        for key in ['normal_force','pfactor_moment','slipstream']:
+            self.assertNotIn(key,bare['propulsion']['propeller'])
+        self.assertNotIn('elevator_camber_fraction',bare['aero']['surfaces']['horizontal'])
+        fleet,_=derive(swirl=0.6)
+        self.assertEqual(fleet['propulsion']['propeller']['slipstream']['swirl_factor']['value'],0.6)
 
 
 if __name__=='__main__':unittest.main()

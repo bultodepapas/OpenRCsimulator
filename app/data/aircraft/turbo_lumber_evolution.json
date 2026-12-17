@@ -873,6 +873,12 @@
           "unit": "1",
           "kind": "derived",
           "source": "research/timber/tt07/derive_physics.py: estimated geometry/textbook derivation; not flight identified"
+        },
+        "elevator_camber_fraction": {
+          "value": 0.5,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/timber/tt07/derive_physics.py: FWU-33: split elevator camber, fraction 0.5 chosen by research/fixed-wing-unification/tail_camber_scan.gd on this airplane's own free tail (free slope 3.3629 /rad, elevator tau 0.6198, throw 17.893 deg): the first tenth whose small-signal elevator authority stays positive past the tail stall; the Big Gasser's 0.5 and the F4U's 0.6 do not transfer (rule 3); not flight identified"
         }
       },
       "vertical": {
@@ -1283,6 +1289,337 @@
         "unit": "m",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: imported propeller hub minus inventory CG, structural axes"
+      },
+      "normal_force": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.000105
+          ],
+          [
+            0.1,
+            0.000359
+          ],
+          [
+            0.15,
+            0.000792
+          ],
+          [
+            0.2,
+            0.001426
+          ],
+          [
+            0.25,
+            0.002273
+          ],
+          [
+            0.3,
+            0.003343
+          ],
+          [
+            0.35,
+            0.004641
+          ],
+          [
+            0.4,
+            0.006132
+          ],
+          [
+            0.45,
+            0.007758
+          ],
+          [
+            0.5,
+            0.009494
+          ],
+          [
+            0.55,
+            0.011287
+          ],
+          [
+            0.6,
+            0.01313
+          ],
+          [
+            0.65,
+            0.015058
+          ],
+          [
+            0.7,
+            0.017095
+          ],
+          [
+            0.75,
+            0.019168
+          ],
+          [
+            0.8,
+            0.021244
+          ],
+          [
+            0.85,
+            0.023325
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/timber/tt07/derive_physics.py: FWU-34 (EX-14c method, Selig AIAA 2010-7938): Ct(J) of this propeller's own ct_table, solidity 0.0761 = 2 blades x blade area / disc area from the UIUC Vol. 1 APC Sport 11x7 blade planform of the borrowed table's propeller (https://m-selig.ae.illinois.edu/props/volume-1/data/apcsp_11x7_geom.txt, sha256 8aa96682a952698b1ef6d921166a24e1cf9052b82aa324090687f8355f1c0fb0), the EFL5962 11x7.3 three-blade having no published planform; section slope 0.9*2pi and mean blade cd 0.02 estimated as the Extra, P-51 and MoonRunner; J 0-0.85; McCormick normal force per rad of disc angle of attack x rho n2 D4; not measured"
+      },
+      "pfactor_moment": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.000959
+          ],
+          [
+            0.1,
+            0.001965
+          ],
+          [
+            0.15,
+            0.003016
+          ],
+          [
+            0.2,
+            0.004108
+          ],
+          [
+            0.25,
+            0.005238
+          ],
+          [
+            0.3,
+            0.0064
+          ],
+          [
+            0.35,
+            0.007591
+          ],
+          [
+            0.4,
+            0.008712
+          ],
+          [
+            0.45,
+            0.009652
+          ],
+          [
+            0.5,
+            0.010421
+          ],
+          [
+            0.55,
+            0.010975
+          ],
+          [
+            0.6,
+            0.011357
+          ],
+          [
+            0.65,
+            0.011677
+          ],
+          [
+            0.7,
+            0.011989
+          ],
+          [
+            0.75,
+            0.012199
+          ],
+          [
+            0.8,
+            0.01229
+          ],
+          [
+            0.85,
+            0.012294
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/timber/tt07/derive_physics.py: FWU-34 (EX-14c method, Selig AIAA 2010-7938): Ct(J) of this propeller's own ct_table, solidity 0.0761 = 2 blades x blade area / disc area from the UIUC Vol. 1 APC Sport 11x7 blade planform of the borrowed table's propeller (https://m-selig.ae.illinois.edu/props/volume-1/data/apcsp_11x7_geom.txt, sha256 8aa96682a952698b1ef6d921166a24e1cf9052b82aa324090687f8355f1c0fb0), the EFL5962 11x7.3 three-blade having no published planform; section slope 0.9*2pi and mean blade cd 0.02 estimated as the Extra, P-51 and MoonRunner; J 0-0.85; McCormick P-factor yawing moment per rad of disc angle of attack x rho n2 D5; not measured"
+      },
+      "slipstream": {
+        "hub": {
+          "value": [
+            -0.2515,
+            0.0,
+            0.0
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "research/timber/tt07/derive_physics.py: FWU-34: this propeller's disc centre (inventory CG plus thrust_line_offset, geometry.json thrust origin)"
+        },
+        "wash_factor": {
+          "value": [
+            0.8,
+            1.8
+          ],
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "velocity added at the tail per disc induced velocity w (Selig, AIAA 2010-7938, eqs. 17-19, m = V/(V + w)): 0.8 at m = 0 and 1.8 at m >= 0.75 (Fig. 5); the fleet value (P-51, Extra, Stik). No Timber wake measurement"
+        },
+        "swirl_factor": {
+          "value": 0.0,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/timber/tt07/derive_physics.py: FWU-34: swirl left out; the fleet's 0.6 failed a criterion on this airplane (docs/research/fixed-wing-unification/FWU-33-34-turbo-lumber.md); the torque-scaled swirl has no measurement (physics/slipstream.gd)"
+        },
+        "vertical_drift": {
+          "value": 0.6273336046469419,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/timber/tt07/derive_physics.py: FWU-34: 1 - d(eps)/d(alpha) of aero.surfaces.horizontal.downwash_gradient: the wake drifts with the downwashed flow"
+        },
+        "propeller_sidewash": {
+          "value": 1.0,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Ribner, NACA ARR L4I12a (1944) eq. 8: far-wake crossflow of a propeller at incidence, applied as published (1); also selects the piecewise swirl quadrature (P51-26). The quasi-static segmented wake is the one the electric route supports (FWU-21)"
+        },
+        "pieces": [
+          {
+            "surface": "vertical",
+            "area": {
+              "value": 0.024848,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: fin (area above the fuselage, root_y to top_y); the aero surface's own area, so the per-area tail law is unchanged"
+            },
+            "root": {
+              "value": [
+                0.718243398432685,
+                0.0,
+                0.03
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: fin (area above the fuselage, root_y to top_y); axial station of the aero surface position, fin root height above the fuselage"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "unit": "1",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: fin (area above the fuselage, root_y to top_y); outward from the root"
+            },
+            "span": {
+              "value": 0.148,
+              "unit": "m",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: fin (area above the fuselage, root_y to top_y); fin height above the fuselage (geometry.json)"
+            },
+            "chords": {
+              "value": [
+                0.216549,
+                0.11924
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: fin (area above the fuselage, root_y to top_y); linear chord, root and tip from geometry.json"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.0378575,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: right stabilizer half; the aero surface's own area, so the per-area tail law is unchanged"
+            },
+            "root": {
+              "value": [
+                0.6598155,
+                0.0,
+                -0.032
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: right stabilizer half; axial station of the aero surface position, neutral stabilizer plane height"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: right stabilizer half; outward from the root"
+            },
+            "span": {
+              "value": 0.298,
+              "unit": "m",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: right stabilizer half; half the stabilizer span (geometry.json)"
+            },
+            "chords": {
+              "value": [
+                0.147511,
+                0.106568
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: right stabilizer half; linear chord, root and tip from geometry.json"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.0378575,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: left stabilizer half; the aero surface's own area, so the per-area tail law is unchanged"
+            },
+            "root": {
+              "value": [
+                0.6598155,
+                0.0,
+                -0.032
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: left stabilizer half; axial station of the aero surface position, neutral stabilizer plane height"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: left stabilizer half; outward from the root"
+            },
+            "span": {
+              "value": 0.298,
+              "unit": "m",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: left stabilizer half; half the stabilizer span (geometry.json)"
+            },
+            "chords": {
+              "value": [
+                0.147511,
+                0.106568
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "research/timber/tt07/derive_physics.py: FWU-34: left stabilizer half; linear chord, root and tip from geometry.json"
+            }
+          }
+        ]
       }
     },
     "id": "propulsion_main"
