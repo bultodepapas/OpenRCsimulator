@@ -1,4 +1,4 @@
-## XPL-04a: the reference explode layout. Pure functions of the pack and one explode value in [0, 1]:
+## XPL-04a: the reference explode layout. Pure functions of the pack and one explode value in [0, 1] (each stage eased):
 ## assemblies separate over the first half, parts within their assembly over the second half. At 0
 ## every part sits on its seat; at 1 it is displaced by its full measured offset.
 extends RefCounted
@@ -31,10 +31,12 @@ static func positions(pack: Dictionary, amount: float, offsets: Dictionary = {})
 	return result
 
 
+## Eased (smoothstep) so each stage starts and settles gently; 0, 1 and the stage ends are unchanged.
 static func _ramp(amount: float, span: Array) -> float:
 	var low := float(span[0])
 	var high := float(span[1])
-	return clampf((amount - low) / maxf(high - low, 1e-9), 0.0, 1.0)
+	var t := clampf((amount - low) / maxf(high - low, 1e-9), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
 
 
 static func _v(value: Array) -> Vector3:
