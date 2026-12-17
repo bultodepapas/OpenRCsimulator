@@ -6,6 +6,8 @@ Let the player take an RC aircraft apart, see how every part works and watch it 
 
 "Anatomy" is a working name. The Workshop already names the aircraft editor and Hangar names the catalog page, so this mode needs its own name ([XPL-D1](#owner-decisions)).
 
+**Progress (17 December 2026).** The first slice exists as a standalone bench: the `openrc-exploration v1` loader and validator (XPL-02), the GDScript reference explode layout (XPL-04a) and the GP123 + WJ-71 engine pack with 211 parts, measured explode offsets and source metadata (XPL-05). Open it with `"$(app/get-godot.sh)" --path app res://explore/explorer.tscn`. Hangar entry (XPL-03) waits for the Mega Stick catalog exposure, because the screen stack lives in a companion-pinned file. [Generators](../../research/exploration/README.md) · [checks](../../app/tests/test_exploration_pack.gd).
+
 [Model review and measurements](../research/mega-stick/2026-12-17-delivery.md) · [Flyable aircraft plan](mega-stick.md) · [Roadmap](../../ROADMAP.md) · [Track owners](../TRACKS.md) · [Blender tooling](../../tools/blender/README.md)
 
 ## Player outcome

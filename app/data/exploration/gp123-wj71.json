@@ -1,0 +1,6202 @@
+{
+ "format": "openrc-exploration v1",
+ "id": "gp123-wj71",
+ "title": "GP123 V2 twin with Walbro WJ-71",
+ "generator": "research/exploration/export_engine_pack.py",
+ "source": {
+  "file": "engines/GP123_Walbro_WJ71_R7_Escala_Real.blend",
+  "sha256": "ce4519cc92c8f79ff50539502f5cee8d6db907728515a574a3bf2b3ccde3efb0",
+  "blender": "5.2.2 LTS"
+ },
+ "asset": {
+  "path": "res://assets/exploration/gp123-wj71/gp123-wj71.glb",
+  "root_node": "GP123_WJ71"
+ },
+ "units": "m",
+ "axes": {
+  "right": "+X",
+  "up": "+Y",
+  "forward": "-Z"
+ },
+ "assemblies": [
+  "crankcase",
+  "rotating",
+  "cylinders",
+  "intake",
+  "carburettor",
+  "ignition",
+  "exhaust",
+  "mount",
+  "propeller"
+ ],
+ "explode": {
+  "vector": "model-frame displacement at full explode, measured by driving the source's despiece control",
+  "levels": {
+   "assemblies": [
+    0.0,
+    0.5
+   ],
+   "parts": [
+    0.5,
+    1.0
+   ]
+  }
+ },
+ "triangles": 355649,
+ "parts": [
+  {
+   "id": "arandela_buje_0_t",
+   "node": "arandela_buje_0_t",
+   "source_name": "Arandela_Buje_0_T",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7092 5",
+   "mass": {
+    "value": 0.32,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.014289,
+    0.00825,
+    -0.093495
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.07
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_buje_1_t",
+   "node": "arandela_buje_1_t",
+   "source_name": "Arandela_Buje_1_T",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7092 5",
+   "mass": {
+    "value": 0.32,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0165,
+    -0.093495
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.07
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_buje_2_t",
+   "node": "arandela_buje_2_t",
+   "source_name": "Arandela_Buje_2_T",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7092 5",
+   "mass": {
+    "value": 0.32,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.014289,
+    0.00825,
+    -0.093495
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.07
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_buje_3_t",
+   "node": "arandela_buje_3_t",
+   "source_name": "Arandela_Buje_3_T",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7092 5",
+   "mass": {
+    "value": 0.32,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.014289,
+    -0.00825,
+    -0.093495
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.07
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_buje_4_t",
+   "node": "arandela_buje_4_t",
+   "source_name": "Arandela_Buje_4_T",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7092 5",
+   "mass": {
+    "value": 0.32,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    -0.0165,
+    -0.093495
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.07
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_buje_5_t",
+   "node": "arandela_buje_5_t",
+   "source_name": "Arandela_Buje_5_T",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7092 5",
+   "mass": {
+    "value": 0.32,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.014289,
+    -0.00825,
+    -0.093495
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.07
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_cdi_0_t",
+   "node": "arandela_cdi_0_t",
+   "source_name": "Arandela_CDI_0_T",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7089 3",
+   "mass": {
+    "value": 0.12,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.039723,
+    0.071862,
+    0.125502
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.1288
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_cdi_1_t",
+   "node": "arandela_cdi_1_t",
+   "source_name": "Arandela_CDI_1_T",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7089 3",
+   "mass": {
+    "value": 0.12,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.040228,
+    0.071886,
+    0.12271
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.1288
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_central",
+   "node": "arandela_central",
+   "source_name": "Arandela_Central",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7089 10",
+   "mass": {
+    "value": 3.55,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.127955
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.128
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_cortafuegos_0",
+   "node": "arandela_cortafuegos_0",
+   "source_name": "Arandela_Cortafuegos_0",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7093 6",
+   "mass": {
+    "value": 2.77,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035,
+    0.035,
+    0.130385
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.1675
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_cortafuegos_1",
+   "node": "arandela_cortafuegos_1",
+   "source_name": "Arandela_Cortafuegos_1",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7093 6",
+   "mass": {
+    "value": 2.77,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    0.035,
+    0.12794
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.1675
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_cortafuegos_2",
+   "node": "arandela_cortafuegos_2",
+   "source_name": "Arandela_Cortafuegos_2",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7093 6",
+   "mass": {
+    "value": 2.77,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    -0.035,
+    0.126719
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.1675
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "arandela_cortafuegos_3",
+   "node": "arandela_cortafuegos_3",
+   "source_name": "Arandela_Cortafuegos_3",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 200 HV zincado",
+   "process": "troquelada",
+   "standard": "ISO 7093 6",
+   "mass": {
+    "value": 2.77,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035,
+    -0.035,
+    0.129163
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.1675
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "biela_d",
+   "node": "biela_d",
+   "source_name": "Biela_D",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "42CrMo4 templado y revenido",
+   "process": "forjada, ojos rectificados, recubrimiento de cobre",
+   "standard": null,
+   "mass": {
+    "value": 48.88,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.05,
+    0.0,
+    -0.00875
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1444,
+   "surface_materials": [
+    "M_Cobre"
+   ]
+  },
+  {
+   "id": "biela_d_agujas",
+   "node": "biela_d_agujas",
+   "source_name": "Biela_D_Agujas",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodillos de agujas con jaula",
+   "standard": null,
+   "mass": {
+    "value": 5.31,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.0505,
+    0.0,
+    -0.00875
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1424,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "biela_i",
+   "node": "biela_i",
+   "source_name": "Biela_I",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "42CrMo4 templado y revenido",
+   "process": "forjada, ojos rectificados, recubrimiento de cobre",
+   "standard": null,
+   "mass": {
+    "value": 48.88,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.05,
+    0.0,
+    0.00875
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1444,
+   "surface_materials": [
+    "M_Cobre"
+   ]
+  },
+  {
+   "id": "biela_i_agujas",
+   "node": "biela_i_agujas",
+   "source_name": "Biela_I_Agujas",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodillos de agujas con jaula",
+   "standard": null,
+   "mass": {
+    "value": 5.31,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0505,
+    0.0,
+    0.00875
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1424,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "brida_montaje",
+   "node": "brida_montaje",
+   "source_name": "Brida_Montaje",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "mecanizado",
+   "standard": null,
+   "mass": {
+    "value": 74.71,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    -1e-06,
+    0.04975
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.095
+   ],
+   "triangles": 1918,
+   "surface_materials": [
+    "M_Aluminio_Fundido",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "brida_tapa_trasera",
+   "node": "brida_tapa_trasera",
+   "source_name": "Brida_Tapa_Trasera",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "mecanizado",
+   "standard": null,
+   "mass": {
+    "value": 19.79,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    0.048
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.095
+   ],
+   "triangles": 2562,
+   "surface_materials": [
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "buje_arandela",
+   "node": "buje_arandela",
+   "source_name": "Buje_Arandela",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "mecanizado, anodizado azul",
+   "standard": null,
+   "mass": {
+    "value": 16.05,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.12535
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.11
+   ],
+   "triangles": 2542,
+   "surface_materials": [
+    "M_Anodizado_Azul"
+   ]
+  },
+  {
+   "id": "buje_helice",
+   "node": "buje_helice",
+   "source_name": "Buje_Helice",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "mecanizado, anodizado azul",
+   "standard": null,
+   "mass": {
+    "value": 71.42,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.083375
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.11
+   ],
+   "triangles": 3912,
+   "surface_materials": [
+    "M_Anodizado_Azul"
+   ]
+  },
+  {
+   "id": "bujia_d_arandela",
+   "node": "bujia_d_arandela",
+   "source_name": "Bujia_D_Arandela",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "cobre Cu-ETP recocido",
+   "process": "arandela de estanqueidad",
+   "standard": null,
+   "mass": {
+    "value": 0.57,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.116603,
+    0.0,
+    -0.00875
+   ],
+   "explode": [
+    -0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Cobre"
+   ]
+  },
+  {
+   "id": "bujia_d_ceramica",
+   "node": "bujia_d_ceramica",
+   "source_name": "Bujia_D_Ceramica",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "alúmina Al2O3 96 %",
+   "process": "sinterizada",
+   "standard": null,
+   "mass": {
+    "value": 2.11,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.13275,
+    0.0,
+    -0.00875
+   ],
+   "explode": [
+    -0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 2000,
+   "surface_materials": [
+    "M_Ceramica_Bujia"
+   ]
+  },
+  {
+   "id": "bujia_d_hex",
+   "node": "bujia_d_hex",
+   "source_name": "Bujia_D_Hex",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero C15 niquelado",
+   "process": "torneado y laminado",
+   "standard": null,
+   "mass": {
+    "value": 3.73,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.119952,
+    0.0,
+    -0.00875
+   ],
+   "explode": [
+    -0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 92,
+   "surface_materials": [
+    "M_Acero_Zincado"
+   ]
+  },
+  {
+   "id": "bujia_d_metal",
+   "node": "bujia_d_metal",
+   "source_name": "Bujia_D_Metal",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero C15 niquelado",
+   "process": "torneado y laminado",
+   "standard": null,
+   "mass": {
+    "value": 4.66,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.127125,
+    -1.8e-05,
+    -0.008746
+   ],
+   "explode": [
+    -0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 1124,
+   "surface_materials": [
+    "M_Acero_Zincado"
+   ]
+  },
+  {
+   "id": "bujia_i_arandela",
+   "node": "bujia_i_arandela",
+   "source_name": "Bujia_I_Arandela",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "cobre Cu-ETP recocido",
+   "process": "arandela de estanqueidad",
+   "standard": null,
+   "mass": {
+    "value": 0.57,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.116603,
+    0.0,
+    0.00875
+   ],
+   "explode": [
+    0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 576,
+   "surface_materials": [
+    "M_Cobre"
+   ]
+  },
+  {
+   "id": "bujia_i_ceramica",
+   "node": "bujia_i_ceramica",
+   "source_name": "Bujia_I_Ceramica",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "alúmina Al2O3 96 %",
+   "process": "sinterizada",
+   "standard": null,
+   "mass": {
+    "value": 2.11,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.13275,
+    0.0,
+    0.00875
+   ],
+   "explode": [
+    0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 2000,
+   "surface_materials": [
+    "M_Ceramica_Bujia"
+   ]
+  },
+  {
+   "id": "bujia_i_hex",
+   "node": "bujia_i_hex",
+   "source_name": "Bujia_I_Hex",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero C15 niquelado",
+   "process": "torneado y laminado",
+   "standard": null,
+   "mass": {
+    "value": 3.73,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.119953,
+    0.0,
+    0.00875
+   ],
+   "explode": [
+    0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 92,
+   "surface_materials": [
+    "M_Acero_Zincado"
+   ]
+  },
+  {
+   "id": "bujia_i_metal",
+   "node": "bujia_i_metal",
+   "source_name": "Bujia_I_Metal",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero C15 niquelado",
+   "process": "torneado y laminado",
+   "standard": null,
+   "mass": {
+    "value": 4.66,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.127125,
+    1.4e-05,
+    0.008781
+   ],
+   "explode": [
+    0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 1124,
+   "surface_materials": [
+    "M_Acero_Zincado"
+   ]
+  },
+  {
+   "id": "cable_at_d",
+   "node": "cable_at_d",
+   "source_name": "Cable_AT_D",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "silicona con conductor de cobre de 7 mm",
+   "process": "cable de alta tensión",
+   "standard": null,
+   "mass": {
+    "value": 17.4,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.101623,
+    0.03724,
+    0.050077
+   ],
+   "explode": [
+    -0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 774,
+   "surface_materials": [
+    "M_Silicona_Roja"
+   ]
+  },
+  {
+   "id": "cable_at_i",
+   "node": "cable_at_i",
+   "source_name": "Cable_AT_I",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "silicona con conductor de cobre de 7 mm",
+   "process": "cable de alta tensión",
+   "standard": null,
+   "mass": {
+    "value": 16.78,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.101202,
+    0.037278,
+    0.057282
+   ],
+   "explode": [
+    0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 774,
+   "surface_materials": [
+    "M_Silicona_Roja"
+   ]
+  },
+  {
+   "id": "cable_casquillo",
+   "node": "cable_casquillo",
+   "source_name": "Cable_Casquillo",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "silicona con trenza de cobre",
+   "process": "",
+   "standard": null,
+   "mass": {
+    "value": 0.38,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0281,
+    -0.0555
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 144,
+   "surface_materials": [
+    "M_Plastico_Negro"
+   ]
+  },
+  {
+   "id": "cable_conector",
+   "node": "cable_conector",
+   "source_name": "Cable_Conector",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "silicona con trenza de cobre",
+   "process": "",
+   "standard": null,
+   "mass": {
+    "value": 1.36,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.150781,
+    0.005249,
+    0.05428
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 444,
+   "surface_materials": [
+    "M_Plastico_Negro"
+   ]
+  },
+  {
+   "id": "cable_sensor",
+   "node": "cable_sensor",
+   "source_name": "Cable_Sensor",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "silicona con trenza de cobre",
+   "process": "",
+   "standard": null,
+   "mass": {
+    "value": 8.25,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.073159,
+    0.029721,
+    -0.001286
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1338,
+   "surface_materials": [
+    "M_Cable_Trenzado"
+   ]
+  },
+  {
+   "id": "capuchon_bujia_d",
+   "node": "capuchon_bujia_d",
+   "source_name": "Capuchon_Bujia_D",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "latón niquelado con supresor de 5 kΩ",
+   "process": "capuchón apantallado",
+   "standard": null,
+   "mass": {
+    "value": 9.7,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.1367,
+    0.0,
+    -0.00875
+   ],
+   "explode": [
+    -0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 1360,
+   "surface_materials": [
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "capuchon_bujia_i",
+   "node": "capuchon_bujia_i",
+   "source_name": "Capuchon_Bujia_I",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "latón niquelado con supresor de 5 kΩ",
+   "process": "capuchón apantallado",
+   "standard": null,
+   "mass": {
+    "value": 9.7,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.1367,
+    0.0,
+    0.00875
+   ],
+   "explode": [
+    0.14,
+    0.0,
+    0.0
+   ],
+   "triangles": 1360,
+   "surface_materials": [
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "carburador_acelerador",
+   "node": "carburador_acelerador",
+   "source_name": "Carburador_Acelerador",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "acero inoxidable 1.4301",
+   "process": "estampado y remachado",
+   "standard": null,
+   "mass": {
+    "value": 5.64,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.000925,
+    -0.066,
+    -0.0115
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 352,
+   "surface_materials": [
+    "M_Acero",
+    "WJ71 | Latón satinado con pátina leve",
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "carburador_admision",
+   "node": "carburador_admision",
+   "source_name": "Carburador_Admision",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "PA66-GF30 (aislante térmico)",
+   "process": "inyectado",
+   "standard": null,
+   "mass": {
+    "value": 22.19,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.00196,
+    -0.04875,
+    -0.011525
+   ],
+   "explode": [
+    0.0,
+    -0.04,
+    0.0
+   ],
+   "triangles": 4672,
+   "surface_materials": [
+    "GP123_M_Anodizado_Negro"
+   ]
+  },
+  {
+   "id": "carburador_agujas",
+   "node": "carburador_agujas",
+   "source_name": "Carburador_Agujas",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "latón CuZn39Pb3",
+   "process": "torneado",
+   "standard": null,
+   "mass": {
+    "value": 3.97,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.006455,
+    -0.079996,
+    -0.01445
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 992,
+   "surface_materials": [
+    "GP123_M_Acero",
+    "WJ71 | R6 · acero pavonado del resorte"
+   ]
+  },
+  {
+   "id": "carburador_cuerpo",
+   "node": "carburador_cuerpo",
+   "source_name": "Carburador_Cuerpo",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "EN AC-46000 (ADC12)",
+   "process": "fundición a presión, venturi mecanizado",
+   "standard": null,
+   "mass": {
+    "value": 120.03,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.002,
+    -0.08,
+    -0.011545
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 17068,
+   "surface_materials": [
+    "WJ71 R4 · aluminio de fundición microgranulado"
+   ]
+  },
+  {
+   "id": "carburador_estrangulador",
+   "node": "carburador_estrangulador",
+   "source_name": "Carburador_Estrangulador",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "acero inoxidable 1.4301",
+   "process": "estampado y remachado",
+   "standard": null,
+   "mass": {
+    "value": 4.71,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.0012,
+    -0.089706,
+    -0.0085
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 972,
+   "surface_materials": [
+    "M_Acero",
+    "WJ71 R4 · latón, improntas del estrangulador",
+    "WJ71 | Acero oscuro"
+   ]
+  },
+  {
+   "id": "carburador_membrana",
+   "node": "carburador_membrana",
+   "source_name": "Carburador_Membrana",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "NBR-tejido 0.4 mm",
+   "process": "membrana de la bomba",
+   "standard": null,
+   "mass": {
+    "value": 0.34,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.004,
+    -0.085,
+    -0.028323
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1346,
+   "surface_materials": [
+    "WJ71 | R6 · junta fibra carbón"
+   ]
+  },
+  {
+   "id": "carburador_membrana_dosif",
+   "node": "carburador_membrana_dosif",
+   "source_name": "Carburador_Membrana_Dosif",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "NBR-tejido 0.3 mm",
+   "process": "membrana de la cámara de dosificación",
+   "standard": null,
+   "mass": {
+    "value": 0.2,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.004,
+    -0.085,
+    0.005017
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1348,
+   "surface_materials": [
+    "WJ71 | R6 · junta fibra carbón"
+   ]
+  },
+  {
+   "id": "carburador_placa",
+   "node": "carburador_placa",
+   "source_name": "Carburador_Placa",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "acero DC04 cromado",
+   "process": "estampado",
+   "standard": null,
+   "mass": {
+    "value": 21.37,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.002042,
+    -0.103175,
+    -0.010494
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 3824,
+   "surface_materials": [
+    "WJ71 R4 · cara mecanizada, satinado fino",
+    "WJ71 R4 · aluminio de fundición microgranulado"
+   ]
+  },
+  {
+   "id": "carburador_racor",
+   "node": "carburador_racor",
+   "source_name": "Carburador_Racor",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "latón CuZn39Pb3",
+   "process": "torneado",
+   "standard": null,
+   "mass": {
+    "value": 0.92,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.022295,
+    -0.063,
+    -0.017299
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1488,
+   "surface_materials": [
+    "WJ71 | Latón satinado con pátina leve"
+   ]
+  },
+  {
+   "id": "carburador_resortes",
+   "node": "carburador_resortes",
+   "source_name": "Carburador_Resortes",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "acero de muelles inox 1.4310",
+   "process": "alambre enrollado",
+   "standard": null,
+   "mass": {
+    "value": 0.83,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.00339,
+    -0.08,
+    -0.014047
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2010,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "carburador_tapa",
+   "node": "carburador_tapa",
+   "source_name": "Carburador_Tapa",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "mecanizado",
+   "standard": null,
+   "mass": {
+    "value": 5.78,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.004,
+    -0.085,
+    -0.029875
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1952,
+   "surface_materials": [
+    "WJ71 R4 · chapa prensada satinada"
+   ]
+  },
+  {
+   "id": "carburador_tapa_dosif",
+   "node": "carburador_tapa_dosif",
+   "source_name": "Carburador_Tapa_Dosif",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "mecanizado",
+   "standard": null,
+   "mass": {
+    "value": 3.85,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.004,
+    -0.085,
+    0.006625
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2254,
+   "surface_materials": [
+    "WJ71 R4 · chapa prensada satinada"
+   ]
+  },
+  {
+   "id": "carter_delantero",
+   "node": "carter_delantero",
+   "source_name": "Carter_Delantero",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "EN AC-46000 (AlSi9Cu3(Fe), ADC12)",
+   "process": "fundición a presión, caras de junta y alojamientos mecanizados",
+   "standard": null,
+   "mass": {
+    "value": 328.83,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0001,
+    0.0005,
+    -0.033078
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.06
+   ],
+   "triangles": 13448,
+   "surface_materials": [
+    "M_Aluminio_Fundido",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "carter_trasero",
+   "node": "carter_trasero",
+   "source_name": "Carter_Trasero",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "EN AC-46000 (AlSi9Cu3(Fe), ADC12)",
+   "process": "fundición a presión, caras de junta y alojamientos mecanizados",
+   "standard": null,
+   "mass": {
+    "value": 310.78,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0001,
+    0.0005,
+    0.023452
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.055
+   ],
+   "triangles": 19084,
+   "surface_materials": [
+    "M_Aluminio_Fundido",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "chaveta_buje",
+   "node": "chaveta_buje",
+   "source_name": "Chaveta_Buje",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "C45 estirado",
+   "process": "DIN 6885 A",
+   "standard": "DIN 6885 A 3x3x8",
+   "mass": {
+    "value": 0.5,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.004703,
+    -0.0995
+   ],
+   "explode": [
+    0.0,
+    0.008,
+    0.0
+   ],
+   "triangles": 140,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "ciguenal",
+   "node": "ciguenal",
+   "source_name": "Ciguenal",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "42CrMo4 templado y revenido",
+   "process": "forjado; brazos con alojamientos H7 para muñequillas prensadas",
+   "standard": null,
+   "mass": {
+    "value": 199.75,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.001,
+    0.0,
+    -0.07743
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 3770,
+   "surface_materials": [
+    "M_Acero_Forjado",
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "ciguenal_alma",
+   "node": "ciguenal_alma",
+   "source_name": "Ciguenal_Alma",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "42CrMo4 templado y revenido",
+   "process": "forjado; brazos con alojamientos H7 para muñequillas prensadas",
+   "standard": null,
+   "mass": {
+    "value": 33.07,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1044,
+   "surface_materials": [
+    "M_Acero_Forjado"
+   ]
+  },
+  {
+   "id": "ciguenal_muneq_a",
+   "node": "ciguenal_muneq_a",
+   "source_name": "Ciguenal_Muneq_A",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "16MnCr5 cementado y rectificado",
+   "process": "muñequilla prensada H7/s6",
+   "standard": null,
+   "mass": {
+    "value": 19.62,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.0185,
+    0.0,
+    -0.01075
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 320,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "ciguenal_muneq_b",
+   "node": "ciguenal_muneq_b",
+   "source_name": "Ciguenal_Muneq_B",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "16MnCr5 cementado y rectificado",
+   "process": "muñequilla prensada H7/s6",
+   "standard": null,
+   "mass": {
+    "value": 19.62,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0185,
+    0.0,
+    0.01075
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 320,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "ciguenal_trasero",
+   "node": "ciguenal_trasero",
+   "source_name": "Ciguenal_Trasero",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "42CrMo4 templado y revenido",
+   "process": "forjado; brazos con alojamientos H7 para muñequillas prensadas",
+   "standard": null,
+   "mass": {
+    "value": 130.73,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.001,
+    0.0,
+    0.0293
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1925,
+   "surface_materials": [
+    "M_Acero_Forjado"
+   ]
+  },
+  {
+   "id": "cilindro_d",
+   "node": "cilindro_d",
+   "source_name": "Cilindro_D",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "EN AC-42100 (AlSi7Mg0.3, A356-T6)",
+   "process": "fundición en coquilla, camisa con Nikasil (Ni-SiC)",
+   "standard": null,
+   "mass": {
+    "value": 547.4,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.080974,
+    -0.000667,
+    -0.00875
+   ],
+   "explode": [
+    -0.115,
+    0.0,
+    0.0
+   ],
+   "triangles": 15460,
+   "surface_materials": [
+    "M_Aluminio_Granallado",
+    "M_Hueco_Oscuro",
+    "M_Nikasil",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "cilindro_i",
+   "node": "cilindro_i",
+   "source_name": "Cilindro_I",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "EN AC-42100 (AlSi7Mg0.3, A356-T6)",
+   "process": "fundición en coquilla, camisa con Nikasil (Ni-SiC)",
+   "standard": null,
+   "mass": {
+    "value": 547.4,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.080974,
+    0.000667,
+    0.00875
+   ],
+   "explode": [
+    0.115,
+    0.0,
+    0.0
+   ],
+   "triangles": 15460,
+   "surface_materials": [
+    "M_Aluminio_Granallado",
+    "M_Hueco_Oscuro",
+    "M_Nikasil",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "cono_helice",
+   "node": "cono_helice",
+   "source_name": "Cono_Helice",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "torneado, anodizado azul",
+   "standard": null,
+   "mass": {
+    "value": 42.17,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.158955
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.15
+   ],
+   "triangles": 1208,
+   "surface_materials": [
+    "M_Anodizado_Azul"
+   ]
+  },
+  {
+   "id": "contrapeso_w_d0",
+   "node": "contrapeso_w_d0",
+   "source_name": "Contrapeso_W_D0",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "aleación pesada W-Ni-Fe (tipo Densimet 18)",
+   "process": "sinterizado, prensado en el contrapeso",
+   "standard": null,
+   "mass": {
+    "value": 18.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.017616,
+    0.007118,
+    -0.0195
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 320,
+   "surface_materials": [
+    "M_Metal_Pesado_W"
+   ]
+  },
+  {
+   "id": "contrapeso_w_d1",
+   "node": "contrapeso_w_d1",
+   "source_name": "Contrapeso_W_D1",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "aleación pesada W-Ni-Fe (tipo Densimet 18)",
+   "process": "sinterizado, prensado en el contrapeso",
+   "standard": null,
+   "mass": {
+    "value": 18.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.017616,
+    -0.007118,
+    -0.0195
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 320,
+   "surface_materials": [
+    "M_Metal_Pesado_W"
+   ]
+  },
+  {
+   "id": "contrapeso_w_t0",
+   "node": "contrapeso_w_t0",
+   "source_name": "Contrapeso_W_T0",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "aleación pesada W-Ni-Fe (tipo Densimet 18)",
+   "process": "sinterizado, prensado en el contrapeso",
+   "standard": null,
+   "mass": {
+    "value": 18.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.017616,
+    -0.007118,
+    0.0195
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 320,
+   "surface_materials": [
+    "M_Metal_Pesado_W"
+   ]
+  },
+  {
+   "id": "contrapeso_w_t1",
+   "node": "contrapeso_w_t1",
+   "source_name": "Contrapeso_W_T1",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "aleación pesada W-Ni-Fe (tipo Densimet 18)",
+   "process": "sinterizado, prensado en el contrapeso",
+   "standard": null,
+   "mass": {
+    "value": 18.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.017616,
+    0.007118,
+    0.0195
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 320,
+   "surface_materials": [
+    "M_Metal_Pesado_W"
+   ]
+  },
+  {
+   "id": "cortafuegos",
+   "node": "cortafuegos",
+   "source_name": "Cortafuegos",
+   "assembly": "mount",
+   "effect": false,
+   "material": "contrachapado de abedul 6,35 mm (1/4\")",
+   "process": "cortado (estructura del avión)",
+   "standard": null,
+   "mass": {
+    "value": 168.64,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.007817,
+    -0.003907,
+    0.119086
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.11
+   ],
+   "triangles": 1496,
+   "surface_materials": [
+    "M_Contrachapado"
+   ]
+  },
+  {
+   "id": "cuna_0",
+   "node": "cuna_0",
+   "source_name": "Cuna_0",
+   "assembly": "mount",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "torneada, cara fresada a 2,24°",
+   "standard": null,
+   "mass": {
+    "value": 1.78,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035,
+    0.035,
+    0.128401
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.135
+   ],
+   "triangles": 564,
+   "surface_materials": [
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "cuna_1",
+   "node": "cuna_1",
+   "source_name": "Cuna_1",
+   "assembly": "mount",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "torneada, cara fresada a 2,24°",
+   "standard": null,
+   "mass": {
+    "value": 1.78,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    0.035,
+    0.125956
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.135
+   ],
+   "triangles": 564,
+   "surface_materials": [
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "cuna_2",
+   "node": "cuna_2",
+   "source_name": "Cuna_2",
+   "assembly": "mount",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "torneada, cara fresada a 2,24°",
+   "standard": null,
+   "mass": {
+    "value": 1.78,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    -0.035,
+    0.124735
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.135
+   ],
+   "triangles": 564,
+   "surface_materials": [
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "cuna_3",
+   "node": "cuna_3",
+   "source_name": "Cuna_3",
+   "assembly": "mount",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "torneada, cara fresada a 2,24°",
+   "standard": null,
+   "mass": {
+    "value": 1.78,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035,
+    -0.035,
+    0.127179
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.135
+   ],
+   "triangles": 564,
+   "surface_materials": [
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "encendido_modulo",
+   "node": "encendido_modulo",
+   "source_name": "Encendido_Modulo",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "caja de PA66 con electrónica encapsulada",
+   "process": "módulo CDI",
+   "standard": null,
+   "mass": {
+    "value": 86.58,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -2.2e-05,
+    0.072203,
+    0.106612
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.07
+   ],
+   "triangles": 658,
+   "surface_materials": [
+    "M_Anodizado_Negro"
+   ]
+  },
+  {
+   "id": "helice",
+   "node": "helice",
+   "source_name": "Helice",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "haya laminada",
+   "process": "hélice 26x10 mecanizada y barnizada",
+   "standard": null,
+   "mass": {
+    "value": 64.62,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.110132
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.095
+   ],
+   "triangles": 830,
+   "surface_materials": [
+    "M_Madera_Laminada"
+   ]
+  },
+  {
+   "id": "iman_encendido",
+   "node": "iman_encendido",
+   "source_name": "Iman_Encendido",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "NdFeB N42 niquelado",
+   "process": "sinterizado",
+   "standard": null,
+   "mass": {
+    "value": 0.6,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.010469,
+    0.019752,
+    -0.065
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.11
+   ],
+   "triangles": 144,
+   "surface_materials": [
+    "M_Iman_Niquelado"
+   ]
+  },
+  {
+   "id": "junta_adm_1",
+   "node": "junta_adm_1",
+   "source_name": "Junta_Adm_1",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "fibra celulosa-NBR 0.4 mm",
+   "process": "troquelada",
+   "standard": null,
+   "mass": {
+    "value": 0.58,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.002,
+    -0.0417,
+    -0.0115
+   ],
+   "explode": [
+    0.0,
+    -0.008,
+    0.0
+   ],
+   "triangles": 494,
+   "surface_materials": [
+    "M_Junta_Fibra"
+   ]
+  },
+  {
+   "id": "junta_adm_2",
+   "node": "junta_adm_2",
+   "source_name": "Junta_Adm_2",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "fibra celulosa-NBR 0.4 mm",
+   "process": "troquelada",
+   "standard": null,
+   "mass": {
+    "value": 0.63,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.002,
+    -0.0441,
+    -0.0115
+   ],
+   "explode": [
+    0.0,
+    -0.028,
+    0.0
+   ],
+   "triangles": 502,
+   "surface_materials": [
+    "M_Junta_Fibra"
+   ]
+  },
+  {
+   "id": "junta_adm_3",
+   "node": "junta_adm_3",
+   "source_name": "Junta_Adm_3",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "fibra celulosa-NBR 0.4 mm",
+   "process": "troquelada",
+   "standard": null,
+   "mass": {
+    "value": 0.64,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.001976,
+    -0.0578,
+    -0.01155
+   ],
+   "explode": [
+    0.0,
+    -0.05,
+    0.0
+   ],
+   "triangles": 1356,
+   "surface_materials": [
+    "GP123_M_Junta_Fibra"
+   ]
+  },
+  {
+   "id": "junta_carter",
+   "node": "junta_carter",
+   "source_name": "Junta_Carter",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "fibra aramida-NBR 0.3 mm",
+   "process": "troquelada",
+   "standard": null,
+   "mass": {
+    "value": 0.91,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0001,
+    0.0005,
+    0.0
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.028
+   ],
+   "triangles": 1118,
+   "surface_materials": [
+    "M_Junta_Fibra"
+   ]
+  },
+  {
+   "id": "junta_d",
+   "node": "junta_d",
+   "source_name": "Junta_D",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "fibra aramida-NBR 0.4 mm",
+   "process": "troquelada",
+   "standard": null,
+   "mass": {
+    "value": 1.65,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035,
+    0.0,
+    -0.00875
+   ],
+   "explode": [
+    -0.035,
+    0.0,
+    0.0
+   ],
+   "triangles": 822,
+   "surface_materials": [
+    "M_Junta_Verde"
+   ]
+  },
+  {
+   "id": "junta_escape_d",
+   "node": "junta_escape_d",
+   "source_name": "Junta_Escape_D",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "grafito expandido con alma de acero 0.4 mm",
+   "process": "troquelada",
+   "standard": null,
+   "mass": {
+    "value": 0.47,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.06065,
+    -0.037205,
+    -0.00875
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 610,
+   "surface_materials": [
+    "M_Junta_Fibra"
+   ]
+  },
+  {
+   "id": "junta_escape_i",
+   "node": "junta_escape_i",
+   "source_name": "Junta_Escape_I",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "grafito expandido con alma de acero 0.4 mm",
+   "process": "troquelada",
+   "standard": null,
+   "mass": {
+    "value": 0.47,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.06065,
+    -0.037205,
+    0.00875
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 610,
+   "surface_materials": [
+    "M_Junta_Fibra"
+   ]
+  },
+  {
+   "id": "junta_i",
+   "node": "junta_i",
+   "source_name": "Junta_I",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "fibra aramida-NBR 0.4 mm",
+   "process": "troquelada",
+   "standard": null,
+   "mass": {
+    "value": 1.65,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    0.0,
+    0.00875
+   ],
+   "explode": [
+    0.035,
+    0.0,
+    0.0
+   ],
+   "triangles": 824,
+   "surface_materials": [
+    "M_Junta_Verde"
+   ]
+  },
+  {
+   "id": "piston_d",
+   "node": "piston_d",
+   "source_name": "Piston_D",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "AA 4032-T6 (Al-Si12 hipereutéctico)",
+   "process": "forjado y mecanizado",
+   "standard": null,
+   "mass": {
+    "value": 51.67,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.0812,
+    -6e-06,
+    -0.008734
+   ],
+   "explode": [
+    -0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 1324,
+   "surface_materials": [
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "piston_d_bulon",
+   "node": "piston_d_bulon",
+   "source_name": "Piston_D_Bulon",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "16MnCr5 cementado y rectificado",
+   "process": "tubo rectificado",
+   "standard": null,
+   "mass": {
+    "value": 15.23,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.083,
+    0.0,
+    -0.00875
+   ],
+   "explode": [
+    -0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 768,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "piston_d_clips",
+   "node": "piston_d_clips",
+   "source_name": "Piston_D_Clips",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "acero de muelles C75S",
+   "process": "alambre conformado",
+   "standard": null,
+   "mass": {
+    "value": 0.2,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.082736,
+    0.0,
+    -0.00875
+   ],
+   "explode": [
+    -0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 1016,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "piston_d_pasador",
+   "node": "piston_d_pasador",
+   "source_name": "Piston_D_Pasador",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "acero inoxidable 1.4310",
+   "process": "pasador antigiro del segmento, prensado",
+   "standard": null,
+   "mass": {
+    "value": 0.02,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.09735,
+    0.02185,
+    -0.00875
+   ],
+   "explode": [
+    -0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 128,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "piston_d_segmento",
+   "node": "piston_d_segmento",
+   "source_name": "Piston_D_Segmento",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "fundición gris aleada, flanco cromado",
+   "process": "mecanizado",
+   "standard": null,
+   "mass": {
+    "value": 2.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.09735,
+    -4e-06,
+    -0.00875
+   ],
+   "explode": [
+    -0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 596,
+   "surface_materials": [
+    "M_Acero_Forjado"
+   ]
+  },
+  {
+   "id": "piston_i",
+   "node": "piston_i",
+   "source_name": "Piston_I",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "AA 4032-T6 (Al-Si12 hipereutéctico)",
+   "process": "forjado y mecanizado",
+   "standard": null,
+   "mass": {
+    "value": 51.67,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0812,
+    -7e-06,
+    0.008746
+   ],
+   "explode": [
+    0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 1324,
+   "surface_materials": [
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "piston_i_bulon",
+   "node": "piston_i_bulon",
+   "source_name": "Piston_I_Bulon",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "16MnCr5 cementado y rectificado",
+   "process": "tubo rectificado",
+   "standard": null,
+   "mass": {
+    "value": 15.23,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.083,
+    0.0,
+    0.00875
+   ],
+   "explode": [
+    0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 768,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "piston_i_clips",
+   "node": "piston_i_clips",
+   "source_name": "Piston_I_Clips",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "acero de muelles C75S",
+   "process": "alambre conformado",
+   "standard": null,
+   "mass": {
+    "value": 0.2,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.082736,
+    0.0,
+    0.00875
+   ],
+   "explode": [
+    0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 1016,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "piston_i_pasador",
+   "node": "piston_i_pasador",
+   "source_name": "Piston_I_Pasador",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "acero inoxidable 1.4310",
+   "process": "pasador antigiro del segmento, prensado",
+   "standard": null,
+   "mass": {
+    "value": 0.02,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.09735,
+    0.02185,
+    0.00875
+   ],
+   "explode": [
+    0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 128,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "piston_i_segmento",
+   "node": "piston_i_segmento",
+   "source_name": "Piston_I_Segmento",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "fundición gris aleada, flanco cromado",
+   "process": "mecanizado",
+   "standard": null,
+   "mass": {
+    "value": 2.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.09735,
+    -4e-06,
+    0.00875
+   ],
+   "explode": [
+    0.032,
+    0.0,
+    0.0
+   ],
+   "triangles": 596,
+   "surface_materials": [
+    "M_Acero_Forjado"
+   ]
+  },
+  {
+   "id": "refuerzo_cortafuegos",
+   "node": "refuerzo_cortafuegos",
+   "source_name": "Refuerzo_Cortafuegos",
+   "assembly": "mount",
+   "effect": false,
+   "material": "contrachapado de abedul 3,2 mm (1/8\")",
+   "process": "pegado con epoxi detrás del cortafuegos",
+   "standard": null,
+   "mass": {
+    "value": 28.7,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.000278,
+    -0.000139,
+    0.124199
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.122
+   ],
+   "triangles": 1096,
+   "surface_materials": [
+    "M_Contrachapado"
+   ]
+  },
+  {
+   "id": "reten_delantero",
+   "node": "reten_delantero",
+   "source_name": "Reten_Delantero",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "FKM con armadura de acero",
+   "process": "retén de labio",
+   "standard": null,
+   "mass": {
+    "value": 2.98,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.0625
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.06
+   ],
+   "triangles": 768,
+   "surface_materials": [
+    "M_Goma_Negra"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_1_bolas",
+   "node": "rodamiento_delantero_1_bolas",
+   "source_name": "Rodamiento_Delantero_1_Bolas",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodamiento rígido de bolas",
+   "standard": null,
+   "mass": {
+    "value": 6.67,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -5e-06,
+    -1e-06,
+    -0.032502
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1160,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_1_exterior",
+   "node": "rodamiento_delantero_1_exterior",
+   "source_name": "Rodamiento_Delantero_1_Exterior",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodamiento rígido de bolas",
+   "standard": null,
+   "mass": {
+    "value": 24.27,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.0325
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1920,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_1_interior",
+   "node": "rodamiento_delantero_1_interior",
+   "source_name": "Rodamiento_Delantero_1_Interior",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodamiento rígido de bolas",
+   "standard": null,
+   "mass": {
+    "value": 13.52,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.0325
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1926,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_1_jaula",
+   "node": "rodamiento_delantero_1_jaula",
+   "source_name": "Rodamiento_Delantero_1_Jaula",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "acero DC04",
+   "process": "jaula de chapa estampada y remachada",
+   "standard": null,
+   "mass": {
+    "value": 0.68,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.032502
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 680,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_1_sello",
+   "node": "rodamiento_delantero_1_sello",
+   "source_name": "Rodamiento_Delantero_1_Sello",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "NBR con armadura",
+   "process": "obturación 2RS",
+   "standard": null,
+   "mass": {
+    "value": 0.43,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.0325
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 674,
+   "surface_materials": [
+    "M_Goma_Negra"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_2_bolas",
+   "node": "rodamiento_delantero_2_bolas",
+   "source_name": "Rodamiento_Delantero_2_Bolas",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodamiento rígido de bolas",
+   "standard": null,
+   "mass": {
+    "value": 6.67,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -2e-06,
+    1e-06,
+    -0.047
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1160,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_2_exterior",
+   "node": "rodamiento_delantero_2_exterior",
+   "source_name": "Rodamiento_Delantero_2_Exterior",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodamiento rígido de bolas",
+   "standard": null,
+   "mass": {
+    "value": 24.27,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.047
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1920,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_2_interior",
+   "node": "rodamiento_delantero_2_interior",
+   "source_name": "Rodamiento_Delantero_2_Interior",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodamiento rígido de bolas",
+   "standard": null,
+   "mass": {
+    "value": 13.52,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.047
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1926,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_2_jaula",
+   "node": "rodamiento_delantero_2_jaula",
+   "source_name": "Rodamiento_Delantero_2_Jaula",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "acero DC04",
+   "process": "jaula de chapa estampada y remachada",
+   "standard": null,
+   "mass": {
+    "value": 0.68,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.047002
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 680,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "rodamiento_delantero_2_sello",
+   "node": "rodamiento_delantero_2_sello",
+   "source_name": "Rodamiento_Delantero_2_Sello",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "NBR con armadura",
+   "process": "obturación 2RS",
+   "standard": null,
+   "mass": {
+    "value": 0.43,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.047
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 674,
+   "surface_materials": [
+    "M_Goma_Negra"
+   ]
+  },
+  {
+   "id": "rodamiento_trasero_bolas",
+   "node": "rodamiento_trasero_bolas",
+   "source_name": "Rodamiento_Trasero_Bolas",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodamiento rígido de bolas",
+   "standard": null,
+   "mass": {
+    "value": 9.71,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -6e-06,
+    1e-06,
+    0.032493
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1160,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "rodamiento_trasero_exterior",
+   "node": "rodamiento_trasero_exterior",
+   "source_name": "Rodamiento_Trasero_Exterior",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodamiento rígido de bolas",
+   "standard": null,
+   "mass": {
+    "value": 35.05,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    0.0325
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1920,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "rodamiento_trasero_interior",
+   "node": "rodamiento_trasero_interior",
+   "source_name": "Rodamiento_Trasero_Interior",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "100Cr6 (AISI 52100)",
+   "process": "rodamiento rígido de bolas",
+   "standard": null,
+   "mass": {
+    "value": 19.46,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    0.0325
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 1926,
+   "surface_materials": [
+    "M_Acero_Pulido"
+   ]
+  },
+  {
+   "id": "rodamiento_trasero_jaula",
+   "node": "rodamiento_trasero_jaula",
+   "source_name": "Rodamiento_Trasero_Jaula",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "acero DC04",
+   "process": "jaula de chapa estampada y remachada",
+   "standard": null,
+   "mass": {
+    "value": 0.89,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    -1e-06,
+    0.0325
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 674,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "rodamiento_trasero_sello",
+   "node": "rodamiento_trasero_sello",
+   "source_name": "Rodamiento_Trasero_Sello",
+   "assembly": "rotating",
+   "effect": false,
+   "material": "NBR con armadura",
+   "process": "obturación 2RS",
+   "standard": null,
+   "mass": {
+    "value": 0.56,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    0.0325
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 674,
+   "surface_materials": [
+    "M_Goma_Negra"
+   ]
+  },
+  {
+   "id": "sensor_encendido",
+   "node": "sensor_encendido",
+   "source_name": "Sensor_Encendido",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "PA66-GF30",
+   "process": "inyectado",
+   "standard": null,
+   "mass": {
+    "value": 1.85,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.01952,
+    -0.0565
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.06
+   ],
+   "triangles": 1726,
+   "surface_materials": [
+    "M_Plastico_Negro"
+   ]
+  },
+  {
+   "id": "separador_0",
+   "node": "separador_0",
+   "source_name": "Separador_0",
+   "assembly": "mount",
+   "effect": false,
+   "material": "AA 7075-T6",
+   "process": "torneado CNC, caras de llave fresadas, pie a 2,24°, anodizado tipo II gris",
+   "standard": null,
+   "mass": {
+    "value": 37.15,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.034996,
+    0.035036,
+    0.085671
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.055
+   ],
+   "triangles": 2032,
+   "surface_materials": [
+    "M_Aluminio_7075_Anodizado",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "separador_1",
+   "node": "separador_1",
+   "source_name": "Separador_1",
+   "assembly": "mount",
+   "effect": false,
+   "material": "AA 7075-T6",
+   "process": "torneado CNC, caras de llave fresadas, pie a 2,24°, anodizado tipo II gris",
+   "standard": null,
+   "mass": {
+    "value": 35.84,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035051,
+    0.035005,
+    0.084448
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.055
+   ],
+   "triangles": 2032,
+   "surface_materials": [
+    "M_Aluminio_7075_Anodizado",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "separador_2",
+   "node": "separador_2",
+   "source_name": "Separador_2",
+   "assembly": "mount",
+   "effect": false,
+   "material": "AA 7075-T6",
+   "process": "torneado CNC, caras de llave fresadas, pie a 2,24°, anodizado tipo II gris",
+   "standard": null,
+   "mass": {
+    "value": 35.19,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    -0.034982,
+    0.083837
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.055
+   ],
+   "triangles": 2032,
+   "surface_materials": [
+    "M_Aluminio_7075_Anodizado",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "separador_3",
+   "node": "separador_3",
+   "source_name": "Separador_3",
+   "assembly": "mount",
+   "effect": false,
+   "material": "AA 7075-T6",
+   "process": "torneado CNC, caras de llave fresadas, pie a 2,24°, anodizado tipo II gris",
+   "standard": null,
+   "mass": {
+    "value": 36.49,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.034998,
+    -0.034995,
+    0.08506
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.055
+   ],
+   "triangles": 2032,
+   "surface_materials": [
+    "M_Aluminio_7075_Anodizado",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "silenciador_d",
+   "node": "silenciador_d",
+   "source_name": "Silenciador_D",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "bote soldado, brida mecanizada",
+   "standard": null,
+   "mass": {
+    "value": 30.68,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.083999,
+    -0.059709,
+    -0.008698
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 662,
+   "surface_materials": [
+    "M_Aluminio_Fundido",
+    "M_Hueco_Oscuro"
+   ]
+  },
+  {
+   "id": "silenciador_i",
+   "node": "silenciador_i",
+   "source_name": "Silenciador_I",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "bote soldado, brida mecanizada",
+   "standard": null,
+   "mass": {
+    "value": 30.68,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.083999,
+    -0.059709,
+    0.00875
+   ],
+   "explode": [
+    0.0,
+    -0.07,
+    0.0
+   ],
+   "triangles": 664,
+   "surface_materials": [
+    "M_Aluminio_Fundido",
+    "M_Hueco_Oscuro"
+   ]
+  },
+  {
+   "id": "tornillo_bancada_0",
+   "node": "tornillo_bancada_0",
+   "source_name": "Tornillo_Bancada_0",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 10.9 zincado",
+   "process": "ISO 7380, rosca laminada",
+   "standard": "ISO 7380 M6x16 - 10.9",
+   "mass": {
+    "value": 4.26,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035,
+    0.035,
+    0.053097
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.06
+   ],
+   "triangles": 1292,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_bancada_1",
+   "node": "tornillo_bancada_1",
+   "source_name": "Tornillo_Bancada_1",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 10.9 zincado",
+   "process": "ISO 7380, rosca laminada",
+   "standard": "ISO 7380 M6x16 - 10.9",
+   "mass": {
+    "value": 4.26,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    0.034984,
+    0.053096
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.06
+   ],
+   "triangles": 1292,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_bancada_2",
+   "node": "tornillo_bancada_2",
+   "source_name": "Tornillo_Bancada_2",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 10.9 zincado",
+   "process": "ISO 7380, rosca laminada",
+   "standard": "ISO 7380 M6x16 - 10.9",
+   "mass": {
+    "value": 4.26,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    -0.035,
+    0.053098
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.06
+   ],
+   "triangles": 1292,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_bancada_3",
+   "node": "tornillo_bancada_3",
+   "source_name": "Tornillo_Bancada_3",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 10.9 zincado",
+   "process": "ISO 7380, rosca laminada",
+   "standard": "ISO 7380 M6x16 - 10.9",
+   "mass": {
+    "value": 4.26,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035,
+    -0.034984,
+    0.053098
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.06
+   ],
+   "triangles": 1292,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_brida_0",
+   "node": "tornillo_brida_0",
+   "source_name": "Tornillo_Brida_0",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x16 - 8.8",
+   "mass": {
+    "value": 2.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.02,
+    0.024004,
+    0.046754
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.125
+   ],
+   "triangles": 1522,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_brida_1",
+   "node": "tornillo_brida_1",
+   "source_name": "Tornillo_Brida_1",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x16 - 8.8",
+   "mass": {
+    "value": 2.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.02,
+    0.024,
+    0.046754
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.125
+   ],
+   "triangles": 1522,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_brida_2",
+   "node": "tornillo_brida_2",
+   "source_name": "Tornillo_Brida_2",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x16 - 8.8",
+   "mass": {
+    "value": 2.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.023,
+    -0.021,
+    0.046755
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.125
+   ],
+   "triangles": 1522,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_brida_3",
+   "node": "tornillo_brida_3",
+   "source_name": "Tornillo_Brida_3",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x16 - 8.8",
+   "mass": {
+    "value": 2.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.023,
+    -0.021,
+    0.046755
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.125
+   ],
+   "triangles": 1522,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_buje_0",
+   "node": "tornillo_buje_0",
+   "source_name": "Tornillo_Buje_0",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x40 - 8.8",
+   "mass": {
+    "value": 7.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.014289,
+    0.00825,
+    -0.109455
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.155
+   ],
+   "triangles": 1942,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_buje_1",
+   "node": "tornillo_buje_1",
+   "source_name": "Tornillo_Buje_1",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x40 - 8.8",
+   "mass": {
+    "value": 7.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0165,
+    -0.109455
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.155
+   ],
+   "triangles": 1942,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_buje_2",
+   "node": "tornillo_buje_2",
+   "source_name": "Tornillo_Buje_2",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x40 - 8.8",
+   "mass": {
+    "value": 7.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.014289,
+    0.00825,
+    -0.109455
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.155
+   ],
+   "triangles": 1942,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_buje_3",
+   "node": "tornillo_buje_3",
+   "source_name": "Tornillo_Buje_3",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x40 - 8.8",
+   "mass": {
+    "value": 7.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.014289,
+    -0.008255,
+    -0.109455
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.155
+   ],
+   "triangles": 1942,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_buje_4",
+   "node": "tornillo_buje_4",
+   "source_name": "Tornillo_Buje_4",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x40 - 8.8",
+   "mass": {
+    "value": 7.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    -0.0165,
+    -0.109455
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.155
+   ],
+   "triangles": 1942,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_buje_5",
+   "node": "tornillo_buje_5",
+   "source_name": "Tornillo_Buje_5",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x40 - 8.8",
+   "mass": {
+    "value": 7.3,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.014285,
+    -0.00825,
+    -0.109455
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.155
+   ],
+   "triangles": 1942,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cdi_0",
+   "node": "tornillo_cdi_0",
+   "source_name": "Tornillo_CDI_0",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M3x16 - 8.8",
+   "mass": {
+    "value": 1.18,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.040096,
+    0.07205,
+    0.122863
+   ],
+   "explode": [
+    -0.00052,
+    0.00026,
+    0.03001
+   ],
+   "triangles": 2100,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cdi_1",
+   "node": "tornillo_cdi_1",
+   "source_name": "Tornillo_CDI_1",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M3x16 - 8.8",
+   "mass": {
+    "value": 1.17,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.039846,
+    0.072068,
+    0.120072
+   ],
+   "explode": [
+    -0.00052,
+    0.00026,
+    0.03001
+   ],
+   "triangles": 2100,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_carb_0",
+   "node": "tornillo_carb_0",
+   "source_name": "Tornillo_Carb_0",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x70 - 8.8",
+   "mass": {
+    "value": 7.46,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.01214,
+    -0.07595,
+    -0.00512
+   ],
+   "explode": [
+    0.0,
+    -0.107,
+    0.0
+   ],
+   "triangles": 1276,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "tornillo_carb_1",
+   "node": "tornillo_carb_1",
+   "source_name": "Tornillo_Carb_1",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x70 - 8.8",
+   "mass": {
+    "value": 7.46,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.01614,
+    -0.07595,
+    -0.01788
+   ],
+   "explode": [
+    0.0,
+    -0.107,
+    0.0
+   ],
+   "triangles": 1276,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "tornillo_carter_0",
+   "node": "tornillo_carter_0",
+   "source_name": "Tornillo_Carter_0",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x20 - 8.8",
+   "mass": {
+    "value": 2.61,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.015996,
+    0.037504,
+    -0.001004
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.095
+   ],
+   "triangles": 1884,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_carter_1",
+   "node": "tornillo_carter_1",
+   "source_name": "Tornillo_Carter_1",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x20 - 8.8",
+   "mass": {
+    "value": 2.61,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.016,
+    0.037504,
+    -0.001005
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.095
+   ],
+   "triangles": 1884,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_carter_2",
+   "node": "tornillo_carter_2",
+   "source_name": "Tornillo_Carter_2",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x20 - 8.8",
+   "mass": {
+    "value": 2.61,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.0265,
+    -0.036,
+    -0.001005
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.095
+   ],
+   "triangles": 1884,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_carter_3",
+   "node": "tornillo_carter_3",
+   "source_name": "Tornillo_Carter_3",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x20 - 8.8",
+   "mass": {
+    "value": 2.61,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.03,
+    -0.036,
+    -0.001005
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.095
+   ],
+   "triangles": 1884,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cil_d0",
+   "node": "tornillo_cil_d0",
+   "source_name": "Tornillo_Cil_D0",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x14 - 8.8",
+   "mass": {
+    "value": 2.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035005,
+    0.026003,
+    0.01925
+   ],
+   "explode": [
+    -0.155,
+    0.0,
+    0.0
+   ],
+   "triangles": 1340,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cil_d1",
+   "node": "tornillo_cil_d1",
+   "source_name": "Tornillo_Cil_D1",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x14 - 8.8",
+   "mass": {
+    "value": 2.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035005,
+    0.026003,
+    -0.03675
+   ],
+   "explode": [
+    -0.155,
+    0.0,
+    0.0
+   ],
+   "triangles": 1340,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cil_d2",
+   "node": "tornillo_cil_d2",
+   "source_name": "Tornillo_Cil_D2",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x14 - 8.8",
+   "mass": {
+    "value": 2.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035005,
+    -0.025997,
+    -0.03675
+   ],
+   "explode": [
+    -0.155,
+    0.0,
+    0.0
+   ],
+   "triangles": 1340,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cil_d3",
+   "node": "tornillo_cil_d3",
+   "source_name": "Tornillo_Cil_D3",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x14 - 8.8",
+   "mass": {
+    "value": 2.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035005,
+    -0.025997,
+    0.01925
+   ],
+   "explode": [
+    -0.155,
+    0.0,
+    0.0
+   ],
+   "triangles": 1340,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cil_i0",
+   "node": "tornillo_cil_i0",
+   "source_name": "Tornillo_Cil_I0",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x14 - 8.8",
+   "mass": {
+    "value": 2.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035005,
+    0.025996,
+    0.03675
+   ],
+   "explode": [
+    0.155,
+    0.0,
+    0.0
+   ],
+   "triangles": 1340,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cil_i1",
+   "node": "tornillo_cil_i1",
+   "source_name": "Tornillo_Cil_I1",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x14 - 8.8",
+   "mass": {
+    "value": 2.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035004,
+    0.026003,
+    -0.019254
+   ],
+   "explode": [
+    0.155,
+    0.0,
+    0.0
+   ],
+   "triangles": 1340,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cil_i2",
+   "node": "tornillo_cil_i2",
+   "source_name": "Tornillo_Cil_I2",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x14 - 8.8",
+   "mass": {
+    "value": 2.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035005,
+    -0.026,
+    -0.019254
+   ],
+   "explode": [
+    0.155,
+    0.0,
+    0.0
+   ],
+   "triangles": 1340,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cil_i3",
+   "node": "tornillo_cil_i3",
+   "source_name": "Tornillo_Cil_I3",
+   "assembly": "cylinders",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M4x14 - 8.8",
+   "mass": {
+    "value": 2.14,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035005,
+    -0.026,
+    0.036754
+   ],
+   "explode": [
+    0.155,
+    0.0,
+    0.0
+   ],
+   "triangles": 1340,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cortafuegos_0",
+   "node": "tornillo_cortafuegos_0",
+   "source_name": "Tornillo_Cortafuegos_0",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M6x25 - 8.8",
+   "mass": {
+    "value": 7.48,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035005,
+    0.035005,
+    0.12169
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.175
+   ],
+   "triangles": 1656,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cortafuegos_1",
+   "node": "tornillo_cortafuegos_1",
+   "source_name": "Tornillo_Cortafuegos_1",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M6x25 - 8.8",
+   "mass": {
+    "value": 7.49,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    0.035,
+    0.119245
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.175
+   ],
+   "triangles": 1656,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cortafuegos_2",
+   "node": "tornillo_cortafuegos_2",
+   "source_name": "Tornillo_Cortafuegos_2",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M6x25 - 8.8",
+   "mass": {
+    "value": 7.49,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.035,
+    -0.035,
+    0.118024
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.175
+   ],
+   "triangles": 1656,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_cortafuegos_3",
+   "node": "tornillo_cortafuegos_3",
+   "source_name": "Tornillo_Cortafuegos_3",
+   "assembly": "mount",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M6x25 - 8.8",
+   "mass": {
+    "value": 7.48,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.035,
+    -0.035,
+    0.120466
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.175
+   ],
+   "triangles": 1656,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_escape_d0",
+   "node": "tornillo_escape_d0",
+   "source_name": "Tornillo_Escape_D0",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x14 - 8.8",
+   "mass": {
+    "value": 3.61,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.060645,
+    -0.036914,
+    -0.026745
+   ],
+   "explode": [
+    0.0,
+    -0.1,
+    0.0
+   ],
+   "triangles": 1182,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_escape_d1",
+   "node": "tornillo_escape_d1",
+   "source_name": "Tornillo_Escape_D1",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x14 - 8.8",
+   "mass": {
+    "value": 3.61,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.060645,
+    -0.036915,
+    0.00925
+   ],
+   "explode": [
+    0.0,
+    -0.1,
+    0.0
+   ],
+   "triangles": 1182,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_escape_i0",
+   "node": "tornillo_escape_i0",
+   "source_name": "Tornillo_Escape_I0",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x14 - 8.8",
+   "mass": {
+    "value": 3.61,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.06065,
+    -0.036915,
+    -0.00925
+   ],
+   "explode": [
+    0.0,
+    -0.1,
+    0.0
+   ],
+   "triangles": 1182,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_escape_i1",
+   "node": "tornillo_escape_i1",
+   "source_name": "Tornillo_Escape_I1",
+   "assembly": "exhaust",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M5x14 - 8.8",
+   "mass": {
+    "value": 3.61,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.06065,
+    -0.036915,
+    0.02675
+   ],
+   "explode": [
+    0.0,
+    -0.1,
+    0.0
+   ],
+   "triangles": 1182,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_sensor_0",
+   "node": "tornillo_sensor_0",
+   "source_name": "Tornillo_Sensor_0",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M3x12 - 8.8",
+   "mass": {
+    "value": 1.0,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.01,
+    0.020605,
+    -0.0575
+   ],
+   "explode": [
+    0.0,
+    0.025,
+    -0.06
+   ],
+   "triangles": 1594,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_sensor_1",
+   "node": "tornillo_sensor_1",
+   "source_name": "Tornillo_Sensor_1",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 4762 M3x12 - 8.8",
+   "mass": {
+    "value": 1.0,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.01,
+    0.020604,
+    -0.057497
+   ],
+   "explode": [
+    0.0,
+    0.025,
+    -0.06
+   ],
+   "triangles": 1594,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_tapa_0",
+   "node": "tornillo_tapa_0",
+   "source_name": "Tornillo_Tapa_0",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 7045 M2.5x8 - 8.8",
+   "mass": {
+    "value": 0.4,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.015417,
+    0.015412,
+    0.04384
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.113
+   ],
+   "triangles": 1326,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_tapa_1",
+   "node": "tornillo_tapa_1",
+   "source_name": "Tornillo_Tapa_1",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 7045 M2.5x8 - 8.8",
+   "mass": {
+    "value": 0.4,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.015417,
+    0.015418,
+    0.04384
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.113
+   ],
+   "triangles": 1326,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_tapa_2",
+   "node": "tornillo_tapa_2",
+   "source_name": "Tornillo_Tapa_2",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 7045 M2.5x8 - 8.8",
+   "mass": {
+    "value": 0.4,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.015417,
+    -0.015412,
+    0.04384
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.113
+   ],
+   "triangles": 1326,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tornillo_tapa_3",
+   "node": "tornillo_tapa_3",
+   "source_name": "Tornillo_Tapa_3",
+   "assembly": "crankcase",
+   "effect": false,
+   "material": "acero 8.8 zincado",
+   "process": "estampado en frío, rosca laminada",
+   "standard": "ISO 7045 M2.5x8 - 8.8",
+   "mass": {
+    "value": 0.4,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.015417,
+    -0.015418,
+    0.04384
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.113
+   ],
+   "triangles": 1326,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tuerca_buje_0",
+   "node": "tuerca_buje_0",
+   "source_name": "Tuerca_Buje_0",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero clase 8 zincado",
+   "process": "estampado en frío",
+   "standard": "ISO 4032 M5 - 8",
+   "mass": {
+    "value": 1.41,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.014289,
+    0.00825,
+    -0.090635
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.065
+   ],
+   "triangles": 1704,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tuerca_buje_1",
+   "node": "tuerca_buje_1",
+   "source_name": "Tuerca_Buje_1",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero clase 8 zincado",
+   "process": "estampado en frío",
+   "standard": "ISO 4032 M5 - 8",
+   "mass": {
+    "value": 1.41,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0165,
+    -0.090635
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.065
+   ],
+   "triangles": 1710,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tuerca_buje_2",
+   "node": "tuerca_buje_2",
+   "source_name": "Tuerca_Buje_2",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero clase 8 zincado",
+   "process": "estampado en frío",
+   "standard": "ISO 4032 M5 - 8",
+   "mass": {
+    "value": 1.41,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.014289,
+    0.00825,
+    -0.090635
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.065
+   ],
+   "triangles": 1704,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tuerca_buje_3",
+   "node": "tuerca_buje_3",
+   "source_name": "Tuerca_Buje_3",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero clase 8 zincado",
+   "process": "estampado en frío",
+   "standard": "ISO 4032 M5 - 8",
+   "mass": {
+    "value": 1.41,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.014289,
+    -0.00825,
+    -0.090635
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.065
+   ],
+   "triangles": 1704,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tuerca_buje_4",
+   "node": "tuerca_buje_4",
+   "source_name": "Tuerca_Buje_4",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero clase 8 zincado",
+   "process": "estampado en frío",
+   "standard": "ISO 4032 M5 - 8",
+   "mass": {
+    "value": 1.41,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    -0.0165,
+    -0.090635
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.065
+   ],
+   "triangles": 1710,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tuerca_buje_5",
+   "node": "tuerca_buje_5",
+   "source_name": "Tuerca_Buje_5",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "acero clase 8 zincado",
+   "process": "estampado en frío",
+   "standard": "ISO 4032 M5 - 8",
+   "mass": {
+    "value": 1.41,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.014289,
+    -0.00825,
+    -0.090635
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.065
+   ],
+   "triangles": 1704,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tuerca_cdi_0",
+   "node": "tuerca_cdi_0",
+   "source_name": "Tuerca_CDI_0",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero clase 8 zincado",
+   "process": "estampado en frío",
+   "standard": "ISO 4032 M3 - 8",
+   "mass": {
+    "value": 0.37,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    -0.039672,
+    0.071836,
+    0.12696
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.14
+   ],
+   "triangles": 1500,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tuerca_cdi_1",
+   "node": "tuerca_cdi_1",
+   "source_name": "Tuerca_CDI_1",
+   "assembly": "ignition",
+   "effect": false,
+   "material": "acero clase 8 zincado",
+   "process": "estampado en frío",
+   "standard": "ISO 4032 M3 - 8",
+   "mass": {
+    "value": 0.37,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.040279,
+    0.071861,
+    0.124169
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.14
+   ],
+   "triangles": 1500,
+   "surface_materials": [
+    "M_Acero"
+   ]
+  },
+  {
+   "id": "tuerca_central",
+   "node": "tuerca_central",
+   "source_name": "Tuerca_Central",
+   "assembly": "propeller",
+   "effect": false,
+   "material": "latón CuZn39Pb3 niquelado",
+   "process": "torneado",
+   "standard": "ISO 8673 M10x1.25 - 8 (latón niquelado)",
+   "mass": {
+    "value": 10.73,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.0,
+    0.0,
+    -0.13316
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    -0.14
+   ],
+   "triangles": 1868,
+   "surface_materials": [
+    "M_Laton"
+   ]
+  },
+  {
+   "id": "valvula_laminas_base",
+   "node": "valvula_laminas_base",
+   "source_name": "Valvula_Laminas_Base",
+   "assembly": "intake",
+   "effect": false,
+   "material": "AA 6061-T6",
+   "process": "mecanizado, anodizado negro",
+   "standard": null,
+   "mass": {
+    "value": 7.5,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.002,
+    -0.0429,
+    -0.0115
+   ],
+   "explode": [
+    0.0,
+    -0.018,
+    0.0
+   ],
+   "triangles": 628,
+   "surface_materials": [
+    "M_Anodizado_Negro",
+    "M_Aluminio_Mecanizado"
+   ]
+  },
+  {
+   "id": "valvula_laminas_jaula",
+   "node": "valvula_laminas_jaula",
+   "source_name": "Valvula_Laminas_Jaula",
+   "assembly": "intake",
+   "effect": false,
+   "material": "PA66-GF30",
+   "process": "inyectado",
+   "standard": null,
+   "mass": {
+    "value": 0.61,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.002,
+    -0.036954,
+    -0.011499
+   ],
+   "explode": [
+    0.0,
+    -0.018,
+    0.0
+   ],
+   "triangles": 836,
+   "surface_materials": [
+    "M_Plastico_Negro"
+   ]
+  },
+  {
+   "id": "valvula_laminas_petalo_n",
+   "node": "valvula_laminas_petalo_n",
+   "source_name": "Valvula_Laminas_Petalo_N",
+   "assembly": "intake",
+   "effect": false,
+   "material": "epoxi-vidrio G10 0.35 mm",
+   "process": "cortado",
+   "standard": null,
+   "mass": {
+    "value": 0.13,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.002,
+    -0.036941,
+    -0.015291
+   ],
+   "explode": [
+    0.0,
+    -0.018,
+    0.0
+   ],
+   "triangles": 12,
+   "surface_materials": [
+    "M_Lamina_Fibra"
+   ]
+  },
+  {
+   "id": "valvula_laminas_petalo_p",
+   "node": "valvula_laminas_petalo_p",
+   "source_name": "Valvula_Laminas_Petalo_P",
+   "assembly": "intake",
+   "effect": false,
+   "material": "epoxi-vidrio G10 0.35 mm",
+   "process": "cortado",
+   "standard": null,
+   "mass": {
+    "value": 0.13,
+    "unit": "g",
+    "kind": "as_modelled",
+    "source": "engine file part metadata; the author marks it inherited and unverified"
+   },
+   "seat": [
+    0.002,
+    -0.036941,
+    -0.007709
+   ],
+   "explode": [
+    0.0,
+    -0.018,
+    0.0
+   ],
+   "triangles": 12,
+   "surface_materials": [
+    "M_Lamina_Fibra"
+   ]
+  },
+  {
+   "id": "wj71_r6_aguja_de_entrada",
+   "node": "wj71_r6_aguja_de_entrada",
+   "source_name": "WJ71 · R6 aguja de entrada",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0016,
+    -0.085,
+    0.00307
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1292,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_r6_aro_del_tamiz",
+   "node": "wj71_r6_aro_del_tamiz",
+   "source_name": "WJ71 · R6 aro del tamiz",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0021,
+    -0.08942,
+    0.001337
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1152,
+   "surface_materials": [
+    "WJ71 | Latón satinado con pátina leve"
+   ]
+  },
+  {
+   "id": "wj71_r6_eje_de_balancin",
+   "node": "wj71_r6_eje_de_balancin",
+   "source_name": "WJ71 · R6 eje de balancín",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0017,
+    -0.085,
+    0.0039
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 220,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_r6_palanca_de_dosificacion",
+   "node": "wj71_r6_palanca_de_dosificacion",
+   "source_name": "WJ71 · R6 palanca de dosificación",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.001545,
+    -0.085,
+    0.003971
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1420,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_r6_resorte_de_dosificacion",
+   "node": "wj71_r6_resorte_de_dosificacion",
+   "source_name": "WJ71 · R6 resorte de dosificación",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.003552,
+    -0.085,
+    0.003495
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 956,
+   "surface_materials": [
+    "WJ71 | R6 · acero pavonado del resorte"
+   ]
+  },
+  {
+   "id": "wj71_r6_tamiz_de_entrada",
+   "node": "wj71_r6_tamiz_de_entrada",
+   "source_name": "WJ71 · R6 tamiz de entrada",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0021,
+    -0.08942,
+    0.00142
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 4442,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_r6_tornillo_reten_del_eje",
+   "node": "wj71_r6_tornillo_reten_del_eje",
+   "source_name": "WJ71 · R6 tornillo retén del eje",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0017,
+    -0.0814,
+    0.00327
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 572,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_r7_inserto_del_surtidor_principal",
+   "node": "wj71_r7_inserto_del_surtidor_principal",
+   "source_name": "WJ71 · R7 inserto del surtidor principal",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.01084,
+    -0.0811,
+    -0.0146
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 720,
+   "surface_materials": [
+    "WJ71 | Latón satinado con pátina leve"
+   ]
+  },
+  {
+   "id": "wj71_r7_punta_de_aguja_h",
+   "node": "wj71_r7_punta_de_aguja_h",
+   "source_name": "WJ71 · R7 punta de aguja H",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.020721,
+    -0.079,
+    -0.018
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 556,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_r7_punta_de_aguja_l",
+   "node": "wj71_r7_punta_de_aguja_l",
+   "source_name": "WJ71 · R7 punta de aguja L",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.020721,
+    -0.07,
+    -0.018
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 556,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_r7_tapon_de_galeria_del_tamiz",
+   "node": "wj71_r7_tapon_de_galeria_del_tamiz",
+   "source_name": "WJ71 · R7 tapón de galería del tamiz",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0021,
+    -0.08942,
+    0.002442
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 860,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_arandela_de_horquilla",
+   "node": "wj71_arandela_de_horquilla",
+   "source_name": "WJ71 · arandela de horquilla",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.02803,
+    -0.072051,
+    0.006518
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 512,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_asiento_tapa1",
+   "node": "wj71_asiento_tapa1",
+   "source_name": "WJ71 · asiento Tapa1",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0162,
+    -0.0972,
+    -0.03001
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1616,
+   "surface_materials": [
+    "WJ71 | Aluminio mecanizado"
+   ]
+  },
+  {
+   "id": "wj71_asiento_tapa2",
+   "node": "wj71_asiento_tapa2",
+   "source_name": "WJ71 · asiento Tapa2",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0162,
+    -0.0728,
+    -0.03001
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1616,
+   "surface_materials": [
+    "WJ71 | Aluminio mecanizado"
+   ]
+  },
+  {
+   "id": "wj71_asiento_tapa3",
+   "node": "wj71_asiento_tapa3",
+   "source_name": "WJ71 · asiento Tapa3",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0082,
+    -0.0972,
+    -0.03001
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1616,
+   "surface_materials": [
+    "WJ71 | Aluminio mecanizado"
+   ]
+  },
+  {
+   "id": "wj71_asiento_tapa4",
+   "node": "wj71_asiento_tapa4",
+   "source_name": "WJ71 · asiento Tapa4",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0082,
+    -0.0728,
+    -0.03001
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1616,
+   "surface_materials": [
+    "WJ71 | Aluminio mecanizado"
+   ]
+  },
+  {
+   "id": "wj71_asiento_tapa_dosif1",
+   "node": "wj71_asiento_tapa_dosif1",
+   "source_name": "WJ71 · asiento Tapa_Dosif1",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0142,
+    -0.0952,
+    0.00692
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1616,
+   "surface_materials": [
+    "WJ71 | Aluminio mecanizado"
+   ]
+  },
+  {
+   "id": "wj71_asiento_tapa_dosif2",
+   "node": "wj71_asiento_tapa_dosif2",
+   "source_name": "WJ71 · asiento Tapa_Dosif2",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0142,
+    -0.0748,
+    0.00692
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1616,
+   "surface_materials": [
+    "WJ71 | Aluminio mecanizado"
+   ]
+  },
+  {
+   "id": "wj71_asiento_tapa_dosif3",
+   "node": "wj71_asiento_tapa_dosif3",
+   "source_name": "WJ71 · asiento Tapa_Dosif3",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0062,
+    -0.0952,
+    0.00692
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1616,
+   "surface_materials": [
+    "WJ71 | Aluminio mecanizado"
+   ]
+  },
+  {
+   "id": "wj71_asiento_tapa_dosif4",
+   "node": "wj71_asiento_tapa_dosif4",
+   "source_name": "WJ71 · asiento Tapa_Dosif4",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0062,
+    -0.0748,
+    0.00692
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1616,
+   "surface_materials": [
+    "WJ71 | Aluminio mecanizado"
+   ]
+  },
+  {
+   "id": "wj71_boton_del_diafragma",
+   "node": "wj71_boton_del_diafragma",
+   "source_name": "WJ71 · botón del diafragma",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.004,
+    -0.085,
+    0.005196
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1792,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_diafragma_de_bomba",
+   "node": "wj71_diafragma_de_bomba",
+   "source_name": "WJ71 · diafragma de bomba",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.004,
+    -0.085,
+    -0.028138
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 720,
+   "surface_materials": [
+    "WJ71 | R6 · película de bomba ámbar oscuro"
+   ]
+  },
+  {
+   "id": "wj71_diafragma_de_dosificacion",
+   "node": "wj71_diafragma_de_dosificacion",
+   "source_name": "WJ71 · diafragma de dosificación",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.004,
+    -0.085,
+    0.005383
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 3606,
+   "surface_materials": [
+    "WJ71 | R6 · diafragma negro reforzado"
+   ]
+  },
+  {
+   "id": "wj71_fijacion_avellanada_visible_1",
+   "node": "wj71_fijacion_avellanada_visible_1",
+   "source_name": "WJ71 · fijación avellanada visible 1",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.018288,
+    -0.054013,
+    -0.011235
+   ],
+   "explode": [
+    0.0,
+    -0.04,
+    0.0
+   ],
+   "triangles": 1148,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_fijacion_avellanada_visible_2",
+   "node": "wj71_fijacion_avellanada_visible_2",
+   "source_name": "WJ71 · fijación avellanada visible 2",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.022288,
+    -0.054013,
+    -0.011765
+   ],
+   "explode": [
+    0.0,
+    -0.04,
+    0.0
+   ],
+   "triangles": 1148,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_fijacion_central_acelerador",
+   "node": "wj71_fijacion_central_acelerador",
+   "source_name": "WJ71 · fijación central Acelerador",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.002,
+    -0.067588,
+    -0.011281
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1920,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_fijacion_central_estrangulador",
+   "node": "wj71_fijacion_central_estrangulador",
+   "source_name": "WJ71 · fijación central Estrangulador",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.002,
+    -0.094,
+    -0.00991
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 1920,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_fijacion_independiente_del_adaptador_1",
+   "node": "wj71_fijacion_independiente_del_adaptador_1",
+   "source_name": "WJ71 · fijación independiente del adaptador 1",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.013,
+    -0.04585,
+    -0.023
+   ],
+   "explode": [
+    0.0,
+    -0.04,
+    0.0
+   ],
+   "triangles": 804,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_fijacion_independiente_del_adaptador_2",
+   "node": "wj71_fijacion_independiente_del_adaptador_2",
+   "source_name": "WJ71 · fijación independiente del adaptador 2",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.017,
+    -0.04585,
+    -0.023
+   ],
+   "explode": [
+    0.0,
+    -0.04,
+    0.0
+   ],
+   "triangles": 804,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_palanca_estampada_con_retorno",
+   "node": "wj71_palanca_estampada_con_retorno",
+   "source_name": "WJ71 · palanca estampada con retorno",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.025348,
+    -0.069026,
+    -0.002491
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 7042,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_placa_123cbp_gp",
+   "node": "wj71_placa_123cbp_gp",
+   "source_name": "WJ71 · placa 123CBP · GP",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.001814,
+    -0.055398,
+    -0.011248
+   ],
+   "explode": [
+    0.0,
+    -0.04,
+    0.0
+   ],
+   "triangles": 4904,
+   "surface_materials": [
+    "WJ71 R5 · aluminio mecanizado 123CBP"
+   ]
+  },
+  {
+   "id": "wj71_tornillo_phillips_tapa_1",
+   "node": "wj71_tornillo_phillips_tapa_1",
+   "source_name": "WJ71 · tornillo Phillips Tapa 1",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0162,
+    -0.0972,
+    -0.0278
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2246,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_tornillo_phillips_tapa_2",
+   "node": "wj71_tornillo_phillips_tapa_2",
+   "source_name": "WJ71 · tornillo Phillips Tapa 2",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0162,
+    -0.0728,
+    -0.0278
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2246,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_tornillo_phillips_tapa_3",
+   "node": "wj71_tornillo_phillips_tapa_3",
+   "source_name": "WJ71 · tornillo Phillips Tapa 3",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0082,
+    -0.0972,
+    -0.0278
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2246,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_tornillo_phillips_tapa_4",
+   "node": "wj71_tornillo_phillips_tapa_4",
+   "source_name": "WJ71 · tornillo Phillips Tapa 4",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0082,
+    -0.0728,
+    -0.0278
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2246,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_tornillo_phillips_tapa_dosif_1",
+   "node": "wj71_tornillo_phillips_tapa_dosif_1",
+   "source_name": "WJ71 · tornillo Phillips Tapa_Dosif 1",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0142,
+    -0.0952,
+    0.00471
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2246,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_tornillo_phillips_tapa_dosif_2",
+   "node": "wj71_tornillo_phillips_tapa_dosif_2",
+   "source_name": "WJ71 · tornillo Phillips Tapa_Dosif 2",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.0142,
+    -0.0748,
+    0.00471
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2246,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_tornillo_phillips_tapa_dosif_3",
+   "node": "wj71_tornillo_phillips_tapa_dosif_3",
+   "source_name": "WJ71 · tornillo Phillips Tapa_Dosif 3",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0062,
+    -0.0952,
+    0.00471
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2246,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "wj71_tornillo_phillips_tapa_dosif_4",
+   "node": "wj71_tornillo_phillips_tapa_dosif_4",
+   "source_name": "WJ71 · tornillo Phillips Tapa_Dosif 4",
+   "assembly": "carburettor",
+   "effect": false,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.0062,
+    -0.0748,
+    0.00471
+   ],
+   "explode": [
+    0.0,
+    -0.062,
+    0.0
+   ],
+   "triangles": 2246,
+   "surface_materials": [
+    "WJ71 | Acero zincado"
+   ]
+  },
+  {
+   "id": "chispa_d",
+   "node": "chispa_d",
+   "source_name": "Chispa_D",
+   "assembly": "ignition",
+   "effect": true,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    -0.10465,
+    0.0004,
+    -0.00875
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 80,
+   "surface_materials": [
+    "M_Chispa"
+   ]
+  },
+  {
+   "id": "chispa_i",
+   "node": "chispa_i",
+   "source_name": "Chispa_I",
+   "assembly": "ignition",
+   "effect": true,
+   "material": null,
+   "process": null,
+   "standard": null,
+   "mass": null,
+   "seat": [
+    0.10465,
+    0.0004,
+    0.00875
+   ],
+   "explode": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "triangles": 80,
+   "surface_materials": [
+    "M_Chispa"
+   ]
+  }
+ ],
+ "limits": [
+  "Geometry is the owner's interpretive 1:1 model; dimensions are nominal.",
+  "Part materials, processes and masses are the file's inherited metadata, not verified for calculation.",
+  "Explode offsets are the author's explanatory view, not an interference-free disassembly path.",
+  "Heavy parts are decimated to a third of their triangles; fine threads and fillets are simplified."
+ ]
+}
