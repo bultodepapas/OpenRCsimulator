@@ -380,6 +380,16 @@ const DATA := {
 			"source": "26x12 three-blade (GP123 manual p.5), owner decision MGS-D3; drawn blade scaled about the hub"
 		}
 	},
+	"landmarks": {
+		"nose_spinner_tip": {
+			"model_m": [
+				0.0,
+				-0.074160009623,
+				-0.61666
+			],
+			"source": "foremost spinner point on the hub axis; the spinner turns about that axis"
+		}
+	},
 	"wheels": {
 		"tailwheel": {
 			"radius_m": 0.02369

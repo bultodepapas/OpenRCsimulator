@@ -138,6 +138,13 @@ func _run() -> void:
 		home.aircraft_id == "big-gasser-123" and app.home_scene.airplane.aircraft_id == home.aircraft_id
 		and not home.fly_button.disabled and Catalog.has_finite_fuel(home.aircraft_id)
 		and home.aircraft_status_label.text.begins_with("Experimental"), home.aircraft_id)
+	# MGS-05: the experimental Mega Stick follows the Big Gasser.
+	await ui.tap(KEY_ENTER)
+	await _preview(app)
+	_check("Mega Stick loads its own experimental gasoline Home preview",
+		home.aircraft_id == "mega-stick" and app.home_scene.airplane.aircraft_id == home.aircraft_id
+		and not home.fly_button.disabled and Catalog.has_finite_fuel(home.aircraft_id)
+		and home.aircraft_status_label.text.begins_with("Experimental"), home.aircraft_id)
 	await ui.tap(KEY_ENTER)
 	await _preview(app)
 	_check("Twin Porter: experimental, flyable Home preview defaults to a finite pack",

@@ -131,7 +131,7 @@ func _initialize() -> void:
 		_check("auxiliary layout", JSON.parse_string(meta.aux_layout) == Trace.COLUMNS.slice(30))
 		_check("initial auxiliary snapshot", _aux_matches(meta.recording_start_aux, session.sim.aux.slice(0, Session.AUX_LAYOUT.size())))
 		_check("powered start", meta.recording_start_engine_running == "true")
-		if entry.id in ["p51d-mustang-120", "f4u-corsair-250", "big-gasser-123"]:
+		if entry.id in ["p51d-mustang-120", "f4u-corsair-250", "big-gasser-123", "mega-stick"]:
 			# These gasoline installations share the coupled shaft law and the tail slipstream.
 			_check("%s records the configured coupled shaft law" % entry.id,
 				meta.propulsion_model == "propeller-shaft-coupled-rk4-v1" and meta.shaft_integrator == "coupled-rk4")

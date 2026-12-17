@@ -14,7 +14,6 @@ const DATA_DIR := "res://data/aircraft/"
 const DATA_ONLY_AIRPLANE_CONFIGS := [
 	{"file": "stik_glow_55ax_2t_apc_13x6.json", "id": "stik-glow-55ax-2t"},
 	{"file": "stik_glow_fs64v_4t_apc_13x6.json", "id": "stik-glow-fs64v-4t"},
-	{"file": "mega_stick.json", "id": "mega-stick"},
 	{"file": "synthetic_stik_electric_4s.json", "id": "synthetic_stik_electric_4s"},
 	{"file": "synthetic_stik_electric_4s_battery.json", "id": "synthetic_stik_electric_4s_battery"},
 	{"file": "synthetic_stik_electric_6s.json", "id": "synthetic_stik_electric_6s"},

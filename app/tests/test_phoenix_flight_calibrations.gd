@@ -66,7 +66,8 @@ func _check_fleet(id: String, profile: Dictionary, field: Dictionary, surface_pa
 		flight.setup(entry.data, entry.id)
 		var label := "%s on %s" % [entry.id, profile.field]
 		var blocked := not Library.runway_blocker(calibration, entry.id).is_empty()
-		var restricted: bool = entry.id == "p51d-mustang-120" and profile.field in ["airfield-field.json", "carrier-field.json"]
+		# MGS-05: the Mega Stick's 26x12 three-blade out-pulls the paved strips' rolling hold at idle, like the Mustang.
+		var restricted: bool = entry.id in ["p51d-mustang-120", "mega-stick"] and profile.field in ["airfield-field.json", "carrier-field.json"]
 		_check(blocked == restricted, label + " has the qualified launch policy")
 		_check(flight.set_field(field, surface_path), label + " installs contacts")
 		flight.start_choice = FlightSession.START_RUNWAY

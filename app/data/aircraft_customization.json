@@ -2159,7 +2159,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "mega-stick",
-      "model_manifest_sha256": "b568e21b3451f5ff3d71767ec531cc2c4e94353dcaa2a3e590698cb42f1970a8",
+      "model_manifest_sha256": "705a877be06f6049ca59e6623236a9e1bafb02592be13913c6a4929bd25c7920",
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [],
@@ -2283,7 +2283,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "44216d77c269354b0f82fc151f1d61cae8bae7dfe5109bf7eb8295e0c65a801b"
+      "slots_sha256": "c375ac378137e9d1ecd5c0bfa0dedf1db56c2c24bbdffc86fc3c99003d2dcd7b"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

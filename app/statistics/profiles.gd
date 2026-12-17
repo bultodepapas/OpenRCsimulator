@@ -23,6 +23,18 @@ const _PROFILES := {
 			"contact_tail": [-1.4486379907600433, 0.0, 0.11821731317042844],
 		},
 	},
+	# MGS-14: estimated Mega Stick installation (GP123, 70 mm longer main gear); main and tail roles
+	# reviewed against the generated full-tank contacts. This is not a physical landing test.
+	"mega-stick": {
+		"span_m": 2.06,
+		"main_ids": ["contact_main_left", "contact_main_right"],
+		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
+		"points": {
+			"contact_main_left": [0.14648963809036547, -0.234839990735, 0.34134597236333414],
+			"contact_main_right": [0.14648963809036547, 0.234839990735, 0.34134597236333414],
+			"contact_tail": [-1.1059904813766346, 0.0, 0.1360744953893341],
+		},
+	},
 	# Estimated Extra 300 EP installation: support roles and datum-relative points
 	# reviewed against its authored main and tail contacts, not a landing test.
 	"extra-300-electric": {

@@ -29,6 +29,10 @@ const ESSENTIAL = {
 		"propulsion": ["engine", "propeller_blade", "spinner"],
 		"electrical": ["ignition", "pack_left", "pack_right", "radio"],
 		"controls": ["aileron_inner_left", "aileron_inner_right", "aileron_outer_left", "aileron_outer_right", "elevator_left", "elevator_right", "rudder", "throttle"]},
+	"mega-stick": {"wing": ["wing_left", "wing_right"], "body": ["fuselage"],
+		"tail": ["horizontal_tail", "vertical_tail"], "gear": ["main_gear", "tailwheel"],
+		"propulsion": ["engine", "mount", "propeller_blade", "spinner"], "electrical": ["ignition", "ignition_pack", "radio"],
+		"controls": ["tail_servo_left", "tail_servo_right", "rudder_servo", "throttle_servo"]},
 	"guaro3d-twin-porter": {"wing": ["item_wing_main"], "body": ["item_fuselage_main"],
 		"tail": ["item_horizontal_tail", "item_vertical_tail"], "gear": ["item_main_gear", "item_tail_gear"],
 		"propulsion": ["motor_pair", "propeller_pair", "spinner_pair"],
@@ -65,7 +69,7 @@ func _initialize() -> void:
 	route_ids.sort()
 	var expected_ids := ESSENTIAL.keys()
 	expected_ids.sort()
-	check("all fourteen fixed-wing routes are independently listed", route_ids == expected_ids)
+	check("all fifteen fixed-wing routes are independently listed", route_ids == expected_ids)
 	for id: String in route_ids:
 		var loaded: Dictionary = Catalog.load_for(id)
 		var physical: Dictionary = Aircraft.load_file(Routes.entry(id).data)

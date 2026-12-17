@@ -885,9 +885,9 @@
         0.013652230971128608
       ],
       [
-        1.211280107498,
+        1.251280107498,
         0.0,
-        -0.130809977474
+        -0.09080997747399999
       ],
       [
         -0.23830577427821523,
@@ -1262,10 +1262,10 @@
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, fin force and arm (loader consistency law)"
       },
       "Cm0": {
-        "value": -0.0278,
+        "value": -0.0151,
         "unit": "1",
-        "kind": "borrowed",
-        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        "kind": "derived",
+        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale; Stik Cm0 shifted by the measured local-versus-oracle static step at the 20 m/s trim (app/tests/test_regime_consistency.gd)"
       },
       "Cma": {
         "value": -0.723,
@@ -1594,7 +1594,7 @@
           "source": "P51-05 gasoline twin surrogate"
         },
         "idle_power": {
-          "value": 195.00436979591998,
+          "value": 136.6662231238115,
           "unit": "W",
           "kind": "derived",
           "source": "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraft.py), no dynamometer data, static idle equilibrium"
@@ -1625,10 +1625,10 @@
         "source": "MGS-06: research/p51/p51-06/bem.py, 26x12 three-blade estimated planform and effective pitch, no measured map, WOT torque balance at 1.225 kg/m3"
       },
       "idle_rpm": {
-        "value": 1500.0,
+        "value": 1250.0,
         "unit": "rpm",
-        "kind": "manual",
-        "source": "GP123 V2 manual 2023-06-28 p.2 (docs/research/mega-stick/2026-12-17-evidence.md), 1500-8900 rpm range"
+        "kind": "estimated",
+        "source": "GP123 V2 manual 2023-06-28 p.2 (docs/research/mega-stick/2026-12-17-evidence.md) 1500-8900 rpm range; idle stop set lower so the 26x12 three-blade's idle thrust stays below the rolling breakaway hold"
       },
       "lag_time_constant": {
         "value": 0.4,
@@ -2312,7 +2312,7 @@
         "position": {
           "value": [
             1.211280107498,
-            -0.000411782705,
+            0.0,
             -0.130809977474
           ],
           "unit": "m",

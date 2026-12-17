@@ -201,6 +201,10 @@ def main() -> None:
                        "ground_attitude_deg": round(report["ground_attitude_deg"], 6)},
         "articulations": articulations,
         "thrust": thrust,
+        "landmarks": {"nose_spinner_tip": {
+            "model_m": [thrust["rest_translation"][0], thrust["rest_translation"][1],
+                        model_bounds("mesh_spinner")["min"][2]],
+            "source": "foremost spinner point on the hub axis; the spinner turns about that axis"}},
         "wheels": {k: {"radius_m": round(v, 5)} for k, v in sorted(report["wheel_radius_m"].items())},
         "mesh_bounds": {n.get("name"): model_bounds(n.get("name")) for n in nodes if "mesh" in n},
         "triangles": report["triangles"],

@@ -1,12 +1,14 @@
 # Mega Stick · Experimental ultra-detailed aircraft
 
-**OpenRC Simulator · MGS-00…16 · 17 December 2026 · Status: proposed, nothing implemented**
+**OpenRC Simulator · MGS-00…16 · 17 December 2026 · Status: in progress (experimental, in the player catalog)**
 
 Fly **Mega Stick**, built from the owner's ultra-detailed Ultra Stick delivery, as an experimental aircraft, with its wood structure, servos, linkages, radio, fuel system and GP123 engine visible and working. Keep as much of the delivered detail as real hardware allows, scale it down cleanly for weaker machines and leave flight physics identical at every graphics setting.
 
 **Name.** The owner named the aircraft **Mega Stick** on 17 December 2026; the catalog ID is `mega-stick` ([MGS-D1](#owner-decisions)). "Ultra Stick" remains only the name of the source delivery. Each later variant is its own ID with a suffix, for example `mega-stick-low-wing`.
 
 **Progress (17 December 2026).** MGS-00 and MGS-01 are done. The Low tier (MGS-02/03), model manifest and flight data (MGS-06) exist and fly on the GDScript reference backend: the standard card's trim, stall, top speed, roll and pull tests are valid, and with a catalog entry applied the render contract and a headless God Test pass succeed. Catalog exposure with its fleet registrations (MGS-05/14), native registration and the skin streak defect (MGS-04) are next. [Results and limits](../research/mega-stick/2026-12-17-low-tier.md).
+
+**Progress (17 December 2026, later).** The Mega Stick is in the player catalog as Experimental, after the Big Gasser. Registered: economy route ([build_costing_entry.py](../../research/mega-stick/build_costing_entry.py), unpriced with game allowances), Workshop descriptor, parked club shells, statistics profile, FPV nose mount, telemetry contract, God Test scenario `mega-stick-pass` and the fleet lists in the tests. Data fixes found by the catalog suites: Cm0 now matches the strip law at the 20 m/s trim (regime switch without a trim step); the carburettor idle stop is 1250 rpm because at 1500 rpm the 26×12 three-blade out-pulls the wheels' rolling hold and no parked runway pose exists. Airfield and Aircraft Carrier X98 stay preview-only for it, as for the Mustang: no idle hold is possible on their asphalt. Open: a player paint kit (`test_skin_fleet` reports no kit, as for the Big Gasser), native registration, MGS-04.
 
 [Model review and measurements](../research/mega-stick/2026-12-17-delivery.md) · [Exploration mode plan](aircraft-exploration-mode.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Blender delivery contract](../BLENDER-AIRCRAFT-DELIVERY.md) · [Model packages](../aircraft/model-packages.md) · [Fixed-wing physics baseline](fixed-wing-physics-unification.md) · [Roadmap](../../ROADMAP.md) · [Track owners](../TRACKS.md)
 

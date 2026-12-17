@@ -27,7 +27,7 @@
     "script": "res://aircraft/mega_stick_geometry.gd",
     "source": {
       "path": "assets/aircraft/mega-stick/geometry.json",
-      "sha256": "e8bf0b33d142a4a2ca5a553e12ed566e715dcbafe851beacad3ef33179a33b20",
+      "sha256": "15a98c012bd35ffbb4ab4f6daa991e4aef5d279c576bb3673a5e89c2dc8a9121",
       "hash_mode": "lf_text"
     },
     "revision": "low-v1-6f2f1234d456",
@@ -140,7 +140,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/mega-stick/geometry.json",
-      "sha256": "e8bf0b33d142a4a2ca5a553e12ed566e715dcbafe851beacad3ef33179a33b20",
+      "sha256": "15a98c012bd35ffbb4ab4f6daa991e4aef5d279c576bb3673a5e89c2dc8a9121",
       "hash_mode": "lf_text",
       "role": "geometry"
     }
@@ -160,7 +160,7 @@
     },
     {
       "path": "res://aircraft/mega_stick_geometry.gd",
-      "sha256": "bb72c328dfd955653d47f90d433944df6782fd96715d954109ecd2b87b70ea66",
+      "sha256": "a0480e9fb969d3022f7430d7e1309d21e1ea0e0ef302b667690d04cefcfeb2a6",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },

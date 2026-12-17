@@ -109,6 +109,17 @@ const ENTRIES := [
 		data = "res://data/aircraft/big_gasser_123.json",
 	},
 	{
+		# MGS-05: experimental Ultra Stick airframe with the owner's GP123 (MGS-D3).
+		id = "mega-stick",
+		visual_family = "mega-stick",
+		name = "Mega Stick",
+		short_name = "Mega Stick",
+		summary = "Ultra Stick airframe · 2.06 m · 123 cc gasoline twin",
+		status = EXPERIMENTAL,
+		status_note = "Experimental: Ultra Stick 30cc-class airframe with a GP123 twin and 26×12 three-blade; mass, handling and propulsion are estimates, not flight-validated.",
+		data = "res://data/aircraft/mega_stick.json",
+	},
+	{
 		id = "guaro3d-twin-porter",
 		visual_family = "guaro3d-twin-porter",
 		name = "Guaro3d Twin Porter RC",

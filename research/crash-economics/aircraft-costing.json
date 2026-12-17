@@ -3573,6 +3573,365 @@
           "fuselage"
         ]
       }
+    },
+    {
+      "aircraft_id": "mega-stick",
+      "status": "independent_partial_inventory_costing",
+      "price_observations": [],
+      "replacement_total_minor": null,
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced.",
+        "The estimated GP123 conversion, ballast and fit require physical verification."
+      ],
+      "notes": "Independent unpriced gasoline inventory for an experimental conversion. Contact identifies inspection scope, not confirmed damage. The combined propeller/spinner is not an automatic propeller-only replacement.",
+      "dossier": {
+        "expected_source_sha256": "1477524b8dd264fbce27f7ce73d81dc241e5bd2daccd993439ccc12b98452bb8",
+        "lines": [
+          {
+            "id": "engine",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "engine"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: GP123 V2 123 cc opposed twin. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "ignition",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "ignition"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: GP123 ignition. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "muffler_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "muffler_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: left GP123 muffler. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "muffler_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "muffler_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: right GP123 muffler. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "mount",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "mount"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Standoffs and mount. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "propeller",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "propeller"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: 26x12 three-blade and spinner. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "wing_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: left wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "wing_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "wing_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: right wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "fuselage",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuselage"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Fuselage structure, hatch and tank tray. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "horizontal_tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "horizontal_tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Stabilizer and elevator. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "vertical_tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "vertical_tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Fin and rudder. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "main_gear",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "main_gear"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Main gear strap and wheels, 70 mm longer. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "tailwheel",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tailwheel"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Tailwheel assembly. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "tail_servo_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tail_servo_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: left elevator servo. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "tail_servo_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tail_servo_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: right elevator servo. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "rudder_servo",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "rudder_servo"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Rudder servo. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "throttle_servo",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "throttle_servo"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Throttle servo. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "radio",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "radio"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Receiver, 2S LiFe pack, switch and wiring. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "ignition_pack",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "ignition_pack"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Ignition battery and switch. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "fuel_tank",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_tank"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Tank 0.75 l, plumbing and straps. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "tail_ballast",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "tail_ballast"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: Tail ballast. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "fuel_flight",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "fuel_flight"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed group: 40:1 premix, full. No matched current replacement offer is asserted."
+          },
+          {
+            "id": "final_assembly_and_commissioning",
+            "quantity": 1,
+            "physical_inventory_ids": [],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced assembly and commissioning labor; not onboard salvage."
+          }
+        ],
+        "contact_components": {
+          "probe_wing_left_tip": [
+            "wing_left"
+          ],
+          "probe_wing_right_tip": [
+            "wing_right"
+          ],
+          "probe_wing_left_le": [
+            "wing_left",
+            "fuselage"
+          ],
+          "probe_wing_right_le": [
+            "wing_right",
+            "fuselage"
+          ],
+          "probe_wing_left_top": [
+            "wing_left"
+          ],
+          "probe_wing_right_top": [
+            "wing_right"
+          ],
+          "probe_wing_left_top_front": [
+            "wing_left",
+            "fuselage"
+          ],
+          "probe_wing_right_top_front": [
+            "wing_right",
+            "fuselage"
+          ],
+          "probe_wing_left_outer": [
+            "wing_left"
+          ],
+          "probe_wing_right_outer": [
+            "wing_right"
+          ],
+          "probe_wing_left_te": [
+            "wing_left"
+          ],
+          "probe_wing_right_te": [
+            "wing_right"
+          ],
+          "probe_stabilizer_left_tip": [
+            "horizontal_tail",
+            "tail_servo_left"
+          ],
+          "probe_stabilizer_right_tip": [
+            "horizontal_tail",
+            "tail_servo_right"
+          ],
+          "probe_fin_top": [
+            "vertical_tail",
+            "rudder_servo"
+          ],
+          "probe_rudder_top_te": [
+            "vertical_tail",
+            "rudder_servo"
+          ],
+          "probe_rudder_te": [
+            "vertical_tail",
+            "rudder_servo"
+          ],
+          "probe_tail_end": [
+            "fuselage",
+            "vertical_tail",
+            "tail_ballast"
+          ],
+          "probe_tail_skid": [
+            "tailwheel",
+            "fuselage"
+          ],
+          "probe_nose_bottom_left": [
+            "mount",
+            "engine",
+            "fuselage"
+          ],
+          "probe_nose_bottom_right": [
+            "mount",
+            "engine",
+            "fuselage"
+          ],
+          "probe_engine_head": [
+            "engine",
+            "ignition",
+            "muffler_left",
+            "muffler_right"
+          ],
+          "probe_engine_top": [
+            "engine",
+            "ignition"
+          ],
+          "probe_engine_front_top": [
+            "engine",
+            "propeller"
+          ],
+          "probe_engine_front_bottom": [
+            "engine",
+            "mount",
+            "muffler_left",
+            "muffler_right"
+          ],
+          "probe_spinner_tip": [
+            "propeller",
+            "engine",
+            "mount",
+            "fuselage"
+          ],
+          "probe_propeller_left": [
+            "propeller"
+          ],
+          "probe_propeller_right": [
+            "propeller"
+          ],
+          "probe_propeller_bottom": [
+            "propeller"
+          ],
+          "contact_main_left": [
+            "main_gear",
+            "fuselage"
+          ],
+          "contact_main_right": [
+            "main_gear",
+            "fuselage"
+          ],
+          "contact_tail": [
+            "tailwheel",
+            "fuselage"
+          ],
+          "propeller/propulsion_main": [
+            "propeller"
+          ]
+        },
+        "propeller_component_id": "",
+        "propeller_inspection_ids": [
+          "engine",
+          "propeller",
+          "mount",
+          "fuselage"
+        ]
+      }
     }
   ],
   "research_only_specimens": {

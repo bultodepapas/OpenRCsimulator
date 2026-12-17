@@ -17,6 +17,7 @@ const CATALOG_AIRPLANE_TAGS := {
 	"gp-extra-300s-60": "glow_fuel",
 	"extra-300-electric": "lipo",
 	"big-gasser-123": "gasoline",
+	"mega-stick": "gasoline",
 	"guaro3d-twin-porter": "lipo",
 	"p51d-mustang-120": "gasoline",
 	"f4u-corsair-250": "gasoline",
@@ -27,8 +28,6 @@ const CATALOG_AIRPLANE_TAGS := {
 const DATA_ONLY_AIRPLANE_TAGS := {
 	"stik_glow_55ax_2t_apc_13x6.json": {"id": "stik-glow-55ax-2t", "tag": "glow_fuel"},
 	"stik_glow_fs64v_4t_apc_13x6.json": {"id": "stik-glow-fs64v-4t", "tag": "glow_fuel"},
-	# MGS-06: generated before its catalog entry (MGS-05).
-	"mega_stick.json": {"id": "mega-stick", "tag": "gasoline"},
 	"synthetic_stik_electric_4s.json": {"id": "synthetic_stik_electric_4s", "tag": ""},
 	"synthetic_stik_electric_4s_battery.json": {"id": "synthetic_stik_electric_4s_battery", "tag": ""},
 	"synthetic_stik_electric_6s.json": {"id": "synthetic_stik_electric_6s", "tag": ""},

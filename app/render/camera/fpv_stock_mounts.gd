@@ -24,6 +24,9 @@ const NOSES := {
 	# Foremost spinner vertex measured from the Big Gasser's own imported visual.
 	"big-gasser-123": {sha = "4abf75a995daffb0c9dc4ef4a13d0d8ebf7e5a344a30fb72a7d95bd31e3ce02f",
 		station = Vector3(0.0003830773, 0.0895671508, -0.4530747968)},
+	# MGS-14: foremost spinner point on the hub axis of the Mega Stick Low-tier visual (geometry.json).
+	"mega-stick": {sha = "705a877be06f6049ca59e6623236a9e1bafb02592be13913c6a4929bd25c7920",
+		station = Vector3(0.0, -0.074160, -0.616660)},
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
 	"gp-extra-300s-60": {sha = "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",
 		station = Vector3(0.002548, -0.000637, -0.443653)},

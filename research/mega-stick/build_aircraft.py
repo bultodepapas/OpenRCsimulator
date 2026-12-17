@@ -50,6 +50,9 @@ PROP = "MGS-06: research/p51/p51-06/bem.py, 26x12 three-blade estimated planform
 SHAFT = "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraft.py), no dynamometer data"
 
 
+CM0_REGIME_STEP = 0.0127  # measured 2026-12-17; see aerodynamics()
+
+
 def q(value, unit, kind="estimated", source=EST):
     return dict(value=value, unit=unit, kind=kind, source=source)
 
@@ -89,6 +92,9 @@ def measured(geometry):
         centre = frame.point(geometry["articulations"][node]["rest_translation"])
         radius = geometry["wheels"]["tailwheel" if key == "tail" else ("wheel_left" if key == "main_left" else "wheel_right")]["radius_m"]
         wheels[key] = dict(bottom=[centre[0], centre[1], centre[2] - radius], radius=radius)
+    # The mesh centres differ from exact symmetry by tenths of a millimetre; contacts are symmetric.
+    half = (abs(wheels["main_left"]["bottom"][1]) + abs(wheels["main_right"]["bottom"][1])) / 2
+    wheels["main_left"]["bottom"][1], wheels["main_right"]["bottom"][1], wheels["tail"]["bottom"][1] = -half, half, 0.0
     lo, hi = union("mesh_core")
     return dict(frame=frame, hub=hub, horizontal=horizontal, vertical=vertical, wheels=wheels,
                 fuselage=dict(front=frame.point([0, 0, lo[2]])[0]))
@@ -216,6 +222,12 @@ def aerodynamics(donor, m, mass, cg):
         kind = "borrowed" if key in identified else "derived"
         coeff[key] = q(value, coeff[key]["unit"], kind, sister if key in identified else
                        AERO + ", fin force and arm (loader consistency law)")
+    # The borrowed Stik Cm0 leaves the global-derivative law 0.0128 nose-down of the local strip law on this geometry
+    # (test_regime_consistency at the 20 m/s trim: local +0.0059, oracle -0.0069). Cm0 belongs to the global law, so
+    # it takes that measured step and the regime switch carries no trim jump; the derivatives already agree.
+    cm0 = coeff["Cm0"]["value"] + CM0_REGIME_STEP
+    coeff["Cm0"] = q(round(cm0, 5), "1", "derived", AERO + "; Stik Cm0 shifted by the measured local-versus-oracle static "
+                     "step at the 20 m/s trim (app/tests/test_regime_consistency.gd)")
     return ref, aero
 
 
@@ -272,7 +284,10 @@ def propulsion(m, cg, surfaces):
             low = r
         else:
             high = r
-    idle = 1500.0
+    # Carburettor idle stop: below the manual's 1500 rpm range floor. At 1500 rpm the 26x12 three-blade makes about
+    # 14 N statically, more than the wheels' rolling breakaway hold (about 11 N), so the airplane would creep and no
+    # parked runway pose exists; at 1250 rpm it makes about 10 N.
+    idle = 1250.0
     peak_rpm, peak_w = max(curve, key=lambda pair: pair[1])
     shaft = dict(power_curve=q(curve, "rpm, W", source=SHAFT),
                  friction_torque=q([0.5, 0.14], "N·m, N·m/krpm", "borrowed", "P51-05 gasoline twin surrogate"),
@@ -281,7 +296,8 @@ def propulsion(m, cg, surfaces):
     engine = dict(name="GP123 V2 123 cc twin", shaft=shaft,
                   peak_power=q(peak_w, "W", source=SHAFT), peak_power_rpm=q(peak_rpm, "rpm", source=SHAFT),
                   max_rpm_static=q(round(low, 5), "rpm", "derived", PROP + ", WOT torque balance at 1.225 kg/m3"),
-                  idle_rpm=q(idle, "rpm", "manual", GP + ", 1500-8900 rpm range"),
+                  idle_rpm=q(idle, "rpm", "estimated", GP + " 1500-8900 rpm range; idle stop set lower so the 26x12 "
+                                                                  "three-blade's idle thrust stays below the rolling breakaway hold"),
                   lag_time_constant=q(0.4, "s", source=EST + ", fallback only"))
     mc = PROP + ", P51-05 McCormick estimate"
     prop = dict(name="26x12 three-blade (estimated)", diameter=q(DIAMETER, "m", "manual", GP + " p.5 three-blade size, " + D3),
@@ -345,7 +361,8 @@ def crash_hull(donor, m):
         components.append("propeller")
     tail = m["wheels"]["tail"]["bottom"]
     if "probe_tail_skid" in ids:
-        probes[ids.index("probe_tail_skid")] = [tail[0], 0.0, tail[2]]
+        # Aft of and above the tail-wheel contact: a hull probe may not coincide with a wheel support.
+        probes[ids.index("probe_tail_skid")] = [tail[0] + 0.04, 0.0, tail[2] + 0.04]
     return probes, ids, components
 
 
