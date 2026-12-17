@@ -49,7 +49,9 @@ func _initialize() -> void:
 			check(label + " all wheels stay on runway with 0.5 m margin", result.min_runway_margin_m >= Driver.EDGE_MARGIN, str(result.min_runway_margin_m))
 			check(label + " stops and holds at idle for >=2 s", result.stop_time_s > 0.0 and result.dwell_s >= Driver.STOP_DWELL and not result.stopped_then_moved and result.max_stop_drift_m < 0.002
 				and result.engine_running and result.final_throttle == 0.0 and absf(result.final_rpm-result.idle_rpm) < 1e-6, str(result.stop_time_s))
-			check(label + " baseline wash remains off", not result.wash_enabled)
+			# FWU-34 (2026-12-17): the Stik family carries the segmented tail wake by decision (it was opted out of the
+			# wash before its promotion), so the landing is flown, and its criteria above are held, with the wake on.
+			check(label + " flies the Stik with its tail wake (FWU-34)", result.wash_enabled)
 			print("landing: ", JSON.stringify({hz=hz, eastbound=eastbound, touchdown_time_s=result.touchdown_time_s,
 				touchdown_east_m=result.touchdown_east_m, sink_mps=result.max_contact_sink_mps,
 				stop_east_m=result.stop_east_m, stop_time_s=result.stop_time_s,
