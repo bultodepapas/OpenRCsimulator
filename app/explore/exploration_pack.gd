@@ -83,6 +83,16 @@ static func validate(data: Variant) -> Dictionary:
 		mechanisms = []
 	for index in mechanisms.size():
 		_mechanism(errors, "mechanisms[%d]" % index, mechanisms[index], ids)
+	var labs: Variant = pack.get("labs", [])
+	if not labs is Array:
+		errors.append("labs: must be an array")
+		labs = []
+	for index in labs.size():
+		var lab: Variant = labs[index]
+		if not lab is Dictionary or str(lab.get("label", "")).is_empty() or not str(lab.get("script", "")).begins_with("res://"):
+			errors.append("labs[%d]: needs an id, a label and a res:// script" % index)
+		else:
+			_identifier(errors, "labs[%d].id" % index, lab.get("id"))
 	var flows: Variant = pack.get("flows", [])
 	if not flows is Array:
 		errors.append("flows: must be an array")

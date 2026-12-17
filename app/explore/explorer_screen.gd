@@ -4,6 +4,14 @@
 ## source file's own mechanisms (XPL-06/07): the engine running, throttle and choke, measured motion replayed, plus
 ## the file's section cut. Explode and mechanism play advance on an integer 240 Hz tick clock; transforms are
 ## applied once per frame. No shader reads TIME. Nothing here touches simulation state.
+##
+## Labs (XPL-06 onward): a pack may list `labs` [{id, label, script}]. Each script is instantiated with new() and
+## receives, in order: attach(explorer, panel: VBoxContainer, stage: Node3D) once the model is bound; tick() on every
+## 240 Hz tick after the explorer's own step; flush() once per frame after transforms and view are applied; detach()
+## before the model is freed. A lab builds its UI in `panel` and its 3D effects under `stage` (the explorer's isolated
+## world, model frame). It may read pack, parts, meshes, by_id, mechanism_values, running, run_rpm, amount, section,
+## selected and tick, and call set_mechanism(), select_part(), focus_part(), motion() and set_lab_status(). Labs animate
+## from `tick` only (TICK_HZ per second), never from frame time or a shader's TIME.
 extends CanvasLayer
 
 const Screen = preload("res://ui/screen.gd")
@@ -104,6 +112,9 @@ var _run_check: CheckButton
 var _section_check: CheckButton
 var _ghost: StandardMaterial3D
 var _view_checks: Dictionary = {} # property -> CheckButton
+var labs: Array = [] # lab instances for the current pack
+var _labs_box: VBoxContainer
+var _lab_status := ""
 var _flow_parts: Array = [] # part ids in path order
 var _flow_overlays: Dictionary = {} # part id -> StandardMaterial3D
 var _flow_check: CheckButton
@@ -286,6 +297,10 @@ func _build_panel() -> void:
 		button.pressed.connect(func() -> void: direction = value)
 		play.add_child(button)
 
+	_labs_box = VBoxContainer.new()
+	_labs_box.name = "Labs"
+	_labs_box.add_theme_constant_override("separation", 8)
+	body.add_child(_labs_box)
 	_operation_label = Widgets.label("Operation", "SectionLabel")
 	body.add_child(_operation_label)
 	_operation_box = VBoxContainer.new()
@@ -415,6 +430,14 @@ func open_source(index: int) -> void:
 
 
 func _clear_model() -> void:
+	for lab: Object in labs:
+		if lab.has_method("detach"):
+			lab.detach()
+	labs = []
+	_lab_status = ""
+	if _labs_box != null:
+		for child in _labs_box.get_children():
+			child.queue_free()
 	if _model != null:
 		_model.queue_free()
 	_model = null
@@ -510,6 +533,7 @@ func _finish_loading(scene: PackedScene) -> void:
 	_fill_operation()
 	_fill_tree()
 	_apply()
+	_attach_labs()
 	frame_all()
 	select_part("")
 
@@ -543,6 +567,31 @@ func _count_system(system: String) -> int:
 	for part: Dictionary in pack.parts:
 		count += int(part.get("system", "") == system)
 	return count
+
+
+## Instantiates the pack's labs (see the header). A lab that fails to load is reported and skipped.
+func _attach_labs() -> void:
+	for spec: Dictionary in pack.get("labs", []):
+		var script := load(str(spec.script)) as Script
+		if script == null:
+			push_error("Exploration lab missing: " + str(spec.script))
+			continue
+		var lab: Object = script.new()
+		var section := VBoxContainer.new()
+		section.name = "Lab_" + str(spec.id)
+		_labs_box.add_child(section)
+		section.add_child(Widgets.label(tr(str(spec.label)), "SectionLabel"))
+		var stage := Node3D.new()
+		stage.name = "LabStage_" + str(spec.id)
+		_model.add_child(stage)
+		if lab.has_method("attach"):
+			lab.attach(self, section, stage)
+		labs.append(lab)
+
+
+## A lab's one-line status, shown with the operation readout.
+func set_lab_status(text: String) -> void:
+	_lab_status = text
 
 
 ## The source's mechanisms as controls: a cyclic one runs (with a speed), a range one is a slider.
@@ -755,6 +804,9 @@ func step() -> void:
 		for id: String in _mechanisms:
 			if _mechanisms[id].kind == "cyclic":
 				set_mechanism(id, float(mechanism_values[id]) + 360.0 * run_rpm / 60.0 / TICK_HZ)
+	for lab: Object in labs:
+		if lab.has_method("tick"):
+			lab.tick()
 	if direction == 0:
 		return
 	amount = clampf(amount + direction * PLAY_RATE / TICK_HZ, 0.0, 1.0)
@@ -775,6 +827,9 @@ func _flush() -> void:
 	if _view_dirty:
 		_apply_view()
 	_update_flow()
+	for lab: Object in labs:
+		if lab.has_method("flush"):
+			lab.flush()
 	_update_readout()
 
 
@@ -902,6 +957,8 @@ func _update_readout() -> void:
 				/ maxf(float(mechanism["values"][-1]) - float(mechanism["values"][0]), 1e-9)))])
 	if show_flow:
 		lines.append(tr("fuel path (illustrative)"))
+	if not _lab_status.is_empty():
+		lines.append(_lab_status)
 	_readout.text = " · ".join(lines)
 
 
