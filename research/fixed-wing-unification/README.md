@@ -27,4 +27,6 @@ A data change updates the profile in the same commit: run `--write-profile`, whi
 "$(app/get-godot.sh)" --headless --path app --script "$PWD/research/fixed-wing-unification/tail_camber_scan.gd" -- res://data/aircraft/gp_extra_300s_60.json 23.921943
 ```
 
+`stik-lateral/derive_lateral.py` derives the Ugly Stik's lateral-directional oracle by the ex05 rule and writes scratch candidates outside `app/` for the [Stik lateral oracle study](../../docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md) (`--out DIR`, `--modes`). It changes no shipped bytes and no `--check`.
+
 `fwu41/` holds the prototypes of the [FWU-41 slender-body design study](../../docs/research/fixed-wing-unification/FWU-41-slender-body-design.md): `body_law.py` (the candidate law), `fleet.py`, `analysis.py`, `spiral.py` (needs numpy), `converge.py` and `letko_validate.py`. They are analysis tools, not generators; the record lists the commands.
