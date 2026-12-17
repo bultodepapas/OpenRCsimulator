@@ -36,6 +36,10 @@ A separate point-based extrapolation using each chart's 22.2 V speed/current, sa
 
 The finite pack model at rest, 288.15 K, zero rpm and full duty produced 194.85 A motor current, 24.93 V open circuit and 18.65 V terminal voltage. This is an idealized severe startup transient from estimated electrical parameters, beyond both hardware current labels; neither the motor nor the ideal ESC law has a current limiter, thermal protection or startup ramp. Do not interpret the steady screening table as protection or verified startup behavior. The software soft cutoff responds to modeled low pack voltage and is not motor-current or overspeed protection.
 
+## Propeller terms (FWU-34, 2026-12-17)
+
+The aircraft files carry the Stik family's propeller normal force, P-factor and tail wake (swirl 0), derived by `research/glow-engines/stik_witness.py` from this propeller's `ct_table` and the solidity (0.07169) of APC's published 12x8E blade table, kept in `installation.json` (`blade_geometry`, source and sha256 included). Section slope and cd0 are the family's estimates. Scratch variants: `--draft-dir DIR --terms W3|W4|W3,W4|none --swirl X`. Record: [FWU-34](../../../docs/research/fixed-wing-unification/FWU-34-electric-stik.md). The identity table below is the 2026-11-08 history; current hashes are in the record.
+
 ## Inventory and geometry
 
 The unchanged donor's 247.7 g virtual balance fixture, glow engine/muffler, fuel/tank, engine mount and receiver battery are excluded. The unused throttle servo is removed from the three equal estimated fuselage servos, retaining elevator and rudder servos. The motor, propeller, mount, adapter, ESC, wiring, pack and restraint are inventoried; the selected pack's 0.606 kg matches its BAT record exactly. Nothing is added solely to reach the 3.0–3.4 kg planning aim.

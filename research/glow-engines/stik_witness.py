@@ -9,7 +9,8 @@ the FWU-38 step 2 aileron gain, and the unshipped FWU-39 re-reference (W1).
 
 `apply()` is the one function: the basic Stik (hand-owned file, prescribed engine and its own ct_table) and each glow
 variant (research/glow-engines/build_installations.py, its Glow surrogate) call it with their own propeller and hub.
-The basic Stik's additions are reproducible: `python3 research/glow-engines/stik_witness.py [--check]` strips the keys
+The electric Stik (research/propulsion/stik-6s/build_aircraft.py, FWU-34) calls it too, with its own ct_table and the solidity of
+APC's published 12x8E blade table. The basic Stik's additions are reproducible: `python3 research/glow-engines/stik_witness.py [--check]` strips the keys
 this rule owns from app/data/aircraft/jensen_ugly_stik_60.json, re-derives them and writes (or compares) the bytes.
 Nothing here is measured. Records: docs/research/fixed-wing-unification/FWU-stik-family-promotion.md (promotion),
 docs/research/fixed-wing-unification/FWU-stik-61fx-witness.md (witness).
@@ -224,9 +225,11 @@ def table_ct(table):
 def propeller_tables(ct_of_j, section):
     """research/extra-300/ex05/derive_physics.py EX-14c: McCormick blade-element normal force and P-factor per radian of
     disc angle of attack (Selig, AIAA 2010-7938), from Ct(J) and the blade section {blades, chord_m, diameter_m,
-    lift_slope, cd0}."""
+    lift_slope, cd0}. A section may carry its own `solidity` (blade area over disc area, from a manufacturer's station/chord
+    table: the electric Stik's APC 12x8E, FWU-34) in place of the single-chord estimate of the glow and basic Stik."""
     d = section['diameter_m']
-    sigma = section['blades'] * section['chord_m'] * 0.8 * (d / 2) / (math.pi * (d / 2) ** 2)
+    sigma = section['solidity'] if 'solidity' in section else \
+        section['blades'] * section['chord_m'] * 0.8 * (d / 2) / (math.pi * (d / 2) ** 2)
     a_bl, cd_bl = section['lift_slope'], section['cd0']
     nf, pm = [], []
     for k in range(22):

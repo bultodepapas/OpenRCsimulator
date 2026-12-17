@@ -17,7 +17,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "research/aircraft-standardization"))
+sys.path.insert(0, str(ROOT / "research/glow-engines"))
 from physical_identity import validate_physical_identity
+import stik_witness
 
 SOURCE = HERE / "installation.json"
 IDEAL = ROOT / "app/data/aircraft/stik_electric_6s.json"
@@ -62,7 +64,28 @@ def record(item_id, name, mass, position, size, source, kind="estimated", energy
     return row
 
 
-def aircraft(source, pack, pack_bytes):
+def blade_solidity(blade):
+    """sigma = blades * integral(chord dr) / (pi R^2): trapezoid over the manufacturer's station/chord rows (inches)."""
+    rows = blade["station_chord_in"]
+    area = sum_left(0.5 * (a[1] + b[1]) * (b[0] - a[0]) for a, b in zip(rows, rows[1:]))
+    return blade["blades"] * area / (math.pi * rows[-1][0] ** 2)
+
+
+def family_terms(raw, prop, terms, swirl):
+    """FWU-34: the Stik family's one rule (research/glow-engines/stik_witness.py apply) on this propeller: its own
+    Ct(J) table and the solidity of the manufacturer's blade table; section slope and cd0 are the family's estimates."""
+    section = stik_witness.section_of(json.loads((ROOT / "app/data/glow/stik_61fx_2t.json").read_text(encoding="utf-8")))
+    sigma = blade_solidity(prop["blade_geometry"])
+    section.update(blades=prop["blade_geometry"]["blades"], diameter_m=prop["diameter_m"], solidity=sigma)
+    ct = stik_witness.table_ct(raw["propulsion"]["propeller"]["ct_table"]["value"])
+    ct_note = "this propeller's own ct_table (APC PER3_12x8E rows of installation.json, computed, 10,000 rpm)"
+    section_note = ("the Stik family (estimated slope %g and cd0 %g, app/data/glow/stik_61fx_2t.json); the solidity is derived "
+                    "from the APC LP12080E 12x8E blade station/chord table, blade_geometry of installation.json "
+                    "(docs/research/fixed-wing-unification/FWU-34-electric-stik.md)" % (section["lift_slope"], section["cd0"]))
+    return stik_witness.apply(raw, ct, section, ct_note, section_note, mechanisms=terms, swirl=swirl)
+
+
+def aircraft(source, pack, pack_bytes, terms=("W3", "W4"), swirl=stik_witness.SHIPPED_SWIRL):
     raw = json.loads((ROOT / source["airframe_source"]).read_text(encoding="utf-8"))
     donor_cg = cg(raw["inventory"])
     offset = raw["propulsion"]["propeller"]["thrust_line_offset"]["value"]
@@ -159,6 +182,8 @@ def aircraft(source, pack, pack_bytes):
                       "rotating_inertia": q(rotor_inertia, "kg·m2", "estimated", EST + "uniform prop box polar inertia plus assumed motor rotor 0.00004 kg·m2; mass distribution unmeasured"),
                       "thrust_angles": q([0.0, 0.0], "deg", "estimated", EST + "donor thrust direction"),
                       "thrust_line_offset": q([hub[k] - datum[k] for k in range(3)], "m", "derived", EST + "donor fixed LE-frame hub minus new inventory CG")}}
+    if terms:
+        raw = family_terms(raw, prop, terms, swirl)
     validate_physical_identity(raw)
     variant = copy.deepcopy(raw)
     variant["description"] = variant["description"].replace("Fixed 22.2 V supply; no depletion.", "Estimated finite 6S pack_ecm with sag and depletion; no validated ESC firmware.")
@@ -192,13 +217,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--draft-dir", type=Path)
+    parser.add_argument("--terms", default="W3,W4", help="scratch variants only (--draft-dir): Stik-family mechanisms, or none")
+    parser.add_argument("--swirl", type=float, default=stik_witness.SHIPPED_SWIRL, help="scratch variants only")
     args = parser.parse_args()
     if args.check and args.draft_dir:
         parser.error("--check and --draft-dir cannot be combined")
+    terms = tuple(x for x in args.terms.split(",") if x and x != "none")
+    if not args.draft_dir and (terms != ("W3", "W4") or args.swirl != stik_witness.SHIPPED_SWIRL):
+        parser.error("--terms and --swirl are for --draft-dir variants only")
     source = json.loads(SOURCE.read_text(encoding="utf-8"))
     pack_bytes = (ROOT / "app/data/batteries/packs" / (source["pack_id"] + ".json")).read_bytes()
     pack = json.loads(pack_bytes)
-    ideal, finite = aircraft(source, pack, pack_bytes)
+    ideal, finite = aircraft(source, pack, pack_bytes, terms, args.swirl)
     paths = (IDEAL, PACK_VARIANT)
     if args.draft_dir:
         args.draft_dir.mkdir(parents=True, exist_ok=True)
