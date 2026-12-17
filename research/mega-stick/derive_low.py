@@ -76,8 +76,11 @@ VARIANTS = {
                     # the fuselage receptor doublers float 70-120 mm above it, and the harness connectors face up
                     # at its root, away from the cabane the leads run down. MGS-17: its copy also left the author's
                     # boolean cutters and drilling helpers ("Útil", "UTIL": 74 boxes and cylinders) visible.
+                    # MGS-17: the upper wing's four-channel module is a placeholder box with its four connector
+                    # sets (housing, plug, lock) drawn inside it; they move aft to plug in at its rear face.
                     repairs=dict(drop=("BIP · Refuerzo_receptor_", "BIP · G168 · Útil oculto", "BIP · B171 · Útil",
                                        "BIP · E172 · Útil", "BIP · Útil ", "BIP · UTIL "),
+                                 move=((("BIP · Conector módulo ",), (0.021, 0.0, 0.0)),),
                                  to_underside=("BIP · E172 · ",),
                                  plane=("BIP · Ala_fija_Der", "BIP · Ala_fija_Izq"))),
 }
@@ -498,8 +501,9 @@ def apply_repairs(spec, interior=False):
 
     drop: object-name prefixes removed from view (parts that do not belong in this airframe); to_underside: parts
     turned 180 degrees about the span axis and mirrored through the plane's mid-height, so they face the other way.
-    interior=True also snaps the floating interior parts (SNAP_INTERIOR) into contact; the exterior Low tier has
-    none of them. Returns a log of what changed."""
+    interior=True also snaps the floating interior parts (SNAP_INTERIOR) into contact, applies `move` (prefixes,
+    offset in metres in the root frame) and aligns ALIGN_INTERIOR_HEIGHT; the exterior Low tier has none of them.
+    Returns a log of what changed."""
     repairs = spec.get("repairs") or {}
     changed = []
     for obj in list(bpy.data.objects):
@@ -533,6 +537,12 @@ def apply_repairs(spec, interior=False):
             move = snap_into_contact(obj, shown)
             if move is not None and move.length > 0.0:
                 changed.append(("snapped %.1f mm" % (move.length * UNIT_M * 1000), obj.name))
+        for prefixes, offset_m in repairs.get("move", ()):  # interior parts drawn in the wrong place
+            for obj in [o for o in bpy.data.objects if o.name.startswith(prefixes) and o.visible_get()]:
+                if obj.parent is not None and obj.parent.name.startswith(prefixes):
+                    continue
+                obj.matrix_world = Matrix.Translation(Vector(offset_m) / UNIT_M) @ obj.matrix_world
+                changed.append(("moved %s mm" % ", ".join("%.0f" % (v * 1000) for v in offset_m), obj.name))
         for name, reference in ALIGN_INTERIOR_HEIGHT:
             obj, ref = bpy.data.objects.get(name), bpy.data.objects.get(reference)
             if obj is None or ref is None or not obj.visible_get():

@@ -43,11 +43,18 @@ SHOTS = (
     ("tail_linkages", ("Horn_elevador", "Horn_Timon", "Estabilizador", "Deriva"), (1.0, -0.8, 0.5), False, (), 1.2),
     ("tail_wheel", ("Alambre_rueda_cola", "Rueda_cola"), (0.4, -1.0, 0.2), False, (), 2.5),
     ("main_gear", ("V45_M_Fleje", "Rueda_principal"), (-1.0, -0.4, -0.15), False, (), 1.25),
+    # ("*",): only the anchor parts render (internal assemblies the structure would hide).
+    ("upper_module", ("BIP · Módulo auxiliar", "BIP · Conector módulo"), (0.5, -0.6, 0.8), False, ("*",), 1.3),
+    ("upper_module_below", ("BIP · Módulo auxiliar", "BIP · Conector módulo"), (0.3, -0.5, -0.9), False, ("*",), 1.3),
 )
 
 
+def anchor_parts(objects, anchors):
+    return [o for o in objects if any(o.name.startswith(a) or a in o.name or a in D.ancestors(o) for a in anchors)]
+
+
 def anchors_box(objects, anchors):
-    chosen = [o for o in objects if any(o.name.startswith(a) or a in o.name or a in D.ancestors(o) for a in anchors)]
+    chosen = anchor_parts(objects, anchors)
     points = [o.matrix_world @ Vector(c) for o in chosen for c in o.bound_box]
     if not points:
         return None
@@ -125,7 +132,11 @@ def main():
         if box is None:
             print("VISUAL_AUDIT skipped", name)
             continue
-        hidden = [o for o in shown if (bare and o in covering) or any(h in o.name for h in hide)]
+        if hide == ("*",):
+            chosen = set(anchor_parts(shown, anchors))
+            hidden = [o for o in shown if o not in chosen]
+        else:
+            hidden = [o for o in shown if (bare and o in covering) or any(h in o.name for h in hide)]
         for o in hidden:
             o.hide_render = True
         lo, hi = box

@@ -188,6 +188,7 @@ The data loads only if valid. It runs on the qualified native backend with the G
 | MGS-14 | Final fleet registration: the remaining lists, pins and tests from the dry run | Required CI green |
 | MGS-15 | Experimental exposure decision | Catalog note states the limits; owner review and a recorded pilot flight, reported as acceptance and not as validation |
 | MGS-16 | Next variant, following the [variant order](#variant-order) | Per-variant repeat of MGS-01 to MGS-15 where affected |
+| MGS-17 | Assembly, mechanism and visual audit of every master against the manual, the plan and photos; repairs through the derivation generators | [Audit record](../research/mega-stick/2026-12-17-assembly-audit.md); no buried part, broken linkage or crank collision left unexplained |
 
 **First useful build:** MGS-00 to MGS-06 with the Low tier: the aircraft flies privately. **Feature complete for one variant:** through MGS-15.
 
