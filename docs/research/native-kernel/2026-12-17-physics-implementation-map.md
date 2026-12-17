@@ -174,6 +174,7 @@ Library pins not covering every input: `mega_stick.json` and its `ground/mega_st
 | Not run on 2026-12-17 | Windows and macOS libraries, full campaign, tick cost, `.orfl` replay; no native-parity golden test | same record |
 | Tick cost, reference to native | paired ratio 1.58-2.77x, Intel i5-10500 Linux, 2026-10-28 ([NK-3](NK-3/README.md)); step 455 to 338-356 us (Corsair), 303 to 204 (Stik), live Windows 2026-11-26 ([NK-6a](NK-6a/README.md#gain)); headless airborne Stik 234 to 135 us | records |
 | Native tick split | pristine tick 117-251 us; kernel 30-61 us; GDScript callbacks inside `integrate_tick` 24-128 us; guards 14-18 us; Windows, 2026-12-03 ([NK-10](NK-10/README.md#first-rows)) | record |
+| Native tick split, caution | The [roadmap](../../plans/native-kernel-roadmap.md#nk-10--cost-ledger) quotes 15.5–44.2 µs of callbacks airborne and 114 µs on the runway, and the 3 December clear-marker may postdate the row above. Treat the split as indicative until the ledger is rerun | note |
 | Live tick | 0.35-0.42 ms Windows, 0.53-0.66 ms M1, 2026-11-28; Gate P is open | NK roadmap |
 | This checkout today | receipt head `1ad7c3089`; 10 of 148 pinned files differ from the tree (9 aircraft and pack JSON, `native_macos_domain.gd`) | my hash check |
 
@@ -182,7 +183,7 @@ Library pins not covering every input: `mega_stick.json` and its `ground/mega_st
 | # | Gap | Evidence | Owner | Risk |
 | --- | --- | --- | --- | --- |
 | 1 | The start path runs GDScript: loader derivation, trim, runway solver. Both backends fly from what they produce, and two defects were found there. | Section 2 rows 1-3; FWU "Found on the way" | unowned (ONE-1f touches only the reader) | Start bytes pin replay identity and every card baseline; a port needs byte-equal results first. |
-| 2 | Silent native refusal. Stale library, Workshop, RC track, servo law, weather and start cases fly GDScript with an engine warning only; the owner requires disclosure beyond a log. No HUD consumer of `stage_backend_status` found (grep). | Refusal table; `main.gd:1392` | decision [native-execution](../../decisions/native-execution.md); no step found | Flight feel and cost differ; recorded backend identity differs. |
+| 2 | Native refusal is disclosed only in the Pause menu. Stale library, Workshop, RC track, servo law, weather and start cases fly GDScript; `app/ui/pause_menu.gd` `physics_backend_text` then shows "Physics: compatibility. Native physics is not running: <reason>" (test `test_ui_pause.gd`), and an engine warning fires for a stale or missing library. Nothing appears during flight or at its start. (Corrected 2026-12-17: an earlier wording said no player-visible disclosure existed.) | Refusal table; `main.gd:1392`; `pause_menu.gd:730-751` | decision [native-execution](../../decisions/native-execution.md); whether Pause-only is enough is undecided | Flight feel and cost differ; recorded backend identity differs. |
 | 3 | Pins do not cover all inputs, and every data change stales every dev library until 20 gates rerun. | Section 5; `native_stage.gd:1610` | ONE-0d, ONE-7a; Mega Stick open in the 2026-12-17 record | Admits unqualified data natively; renewal cost slows data work. |
 | 4 | Per-tick GDScript around the kernel: input conditioning, deflection mapping, pre-step residue (failures, shaft/turbine rpm), guards. | Table 1 rows 2, 4, 6, 8 | ONE-5 (controls); NK-11, NK-12 (crossings); rest unowned | Half the native tick; changes touch replay inputs. |
 | 5 | Contact, crash, scenery, lake and RC-track resolution is GDScript. C++ only proves "clear". RC track disables native. | Rows 23-24 | NK-5d/6v/11d delivered; ONE-7e(c) lake; hits unowned | Terminal events decide crashes and statistics. |
@@ -200,6 +201,6 @@ Library pins not covering every input: `mega_stick.json` and its `ground/mega_st
 | `nk_wake.hpp:1-4`, `nk_retractable.hpp:1-4` | "draft", "research-only", "not qualified for native admission" | Both run in production and have gates (wake, wake_spatial, gear). |
 | `nk_stage.hpp:1-6` | One stage for "calm weather, fixed gear, no glow/live mass" | The stage also covers weather, retractable gear and finite mass via other headers. |
 | [STACK](../../STACK.md#native-backend-policy) | source installs check "source/data identities" | Only the 148 pinned files; at least 10 shipped data files are unpinned. |
-| `native-kernel` decision | fallback must be visible to the player beyond a log | `push_warning`, debug bridge and telemetry kind only. |
+| `native-kernel` decision | fallback must be visible to the player beyond a log | Shown in the Pause menu only (`pause_menu.gd:730-751`); otherwise `push_warning`, debug bridge and telemetry kind. |
 
 Unverified: Windows and macOS runtime behaviour on a stale library; which stock airplanes have no continuous block; CI coverage of the 50-odd `test_native_*` scripts; whether the GDScript glow, liquid and prescribed cores are textual copies.

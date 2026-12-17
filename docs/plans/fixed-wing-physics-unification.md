@@ -138,6 +138,29 @@ Kind L. These are candidates, not commitments. Each starts only when a Phase D a
 | --- | --- | --- |
 | **FWU-50** | Make the ledger check blocking and state the baseline in the contract. Removal of superseded keys, copies and unused routes is [ONE-9d](one-engine-physics.md#delivery-order)'s work; this step supplies its fixed-wing list | Every remaining difference between two airplanes is data or a recorded waiver |
 
+### Phase G · Native first
+
+The C++ kernel is the product and the GDScript model is its specification and checking tool ([decision](../decisions/native-execution.md#native-acceleration-keeps-the-reference-as-its-specification); the owner confirmed this on 17 December 2026). The [native-kernel roadmap](native-kernel-roadmap.md) owns the order of kernel work, its cost evidence and its admission rule; this phase adds only what the fixed-wing campaign must do and what it found. The [implementation map](../research/native-kernel/2026-12-17-physics-implementation-map.md) is the inventory: of 26 steps in a fixed-wing tick none is C++ only and 8 are GDScript only; Godot's own physics engine takes no part in flight.
+
+**What the evidence says about performance.** The live tick measured 0.35–0.42 ms on the Windows workstation and 0.53–0.66 ms on the M1 in November, against a 500 µs budget, and most of it is glue around the kernel, not the laws ([roadmap](native-kernel-roadmap.md#where-the-cost-is)). Packaged releases carry a verified kernel and cannot go stale; a stale library is a developer-checkout problem. So more C++ is justified by correctness and maintainability, and by measured cost only where the roadmap's rule admits it.
+
+| Step | Work | Owner | Exit |
+| --- | --- | --- | --- |
+| **FWU-60** | Keep CI running for this campaign's changes. Since 16 December the source-identity preflight has stopped every run before the kernel qualification jobs, because the AI companions pin the physics sources and the Stik. Requalify the companions on the new physics and renew the behaviour pins | AFC-02 procedure | The Linux, Windows and macOS kernel jobs run on main and every gate compares identical |
+| **FWU-61** | Price what this campaign added. A tail wake, propeller terms and ground effect now run on many more airplanes. Add their rows to the [cost ledger](native-kernel-roadmap.md#nk-10--cost-ledger) by its method, on the accepted host, and check them against Gate P | NK-10 | Ledger rows for an airplane with and without the new terms; no airplane newly over budget, or a named follow-up |
+| **FWU-65** | New laws are written in C++ first and mirrored in GDScript for the gate, from FWU-22 onward. The mirror is a weak oracle when the same author writes both, so each law step also names an independent answer (analytic, literature or refinement) as rule L requires | This plan | Each law step names its oracle, its independent answer and its sampled states |
+
+Proposed to their owners, not owned here:
+
+| Finding | Proposal | Owner |
+| --- | --- | --- |
+| One changed data file refuses the kernel for every airplane on a developer checkout: the receipt pins 148 files all-or-nothing | Keep the pin, but record data hashes per aircraft, so a changed file refuses only the airplanes that use it and only their fleet rows rerun. Admitting data by decoder validation alone would be unsound: a never-sampled combination of laws could fly natively | NK |
+| Fallback is disclosed only in the Pause menu ("Physics: compatibility. Native physics is not running: …") | Decide whether that is enough; if not, a start-of-flight notice and a test of a fallback case | UI, [decision](../decisions/native-execution.md#native-acceleration-keeps-the-reference-as-its-specification) |
+| The start trim, runway start solver and loader derivation are GDScript only (about 4,700 lines). Both solver defects of this campaign were logic errors there; a byte-equal port would have copied them | Guard first: the regime-consistency tests that caught them, and a start-state residual check evaluated through the native stage. Port later, for loading time and one implementation, not for frame time | Unowned |
+| Per-tick GDScript around the kernel | – | [NK-11, NK-12](native-kernel-roadmap.md) |
+| Native tests skip without a library and there is no native-parity golden flight; the macOS release ships the reference backend | – | NK-P, DT-MAC |
+| An RC track disables the kernel for the flight | – | NK |
+
 ## Delivered
 
 | Step | Aircraft or scope | Evidence |
