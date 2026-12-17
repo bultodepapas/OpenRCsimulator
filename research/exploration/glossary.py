@@ -35,7 +35,7 @@ GLOSSARY = {
 }
 GLOSSARY.update({
     "gp123": "GP123", "inf": "lower", "sup": "upper", "alma": "web", "vano": "bay", "vastago": "shank",
-    "gas": "throttle", "interior": "inner", "tapeta": "hatch", "rx": "receiver", "exterior": "outer",
+    "gas": "throttle", "interior": "inner", "tapeta": "hatch", "pack": "battery pack", "rx": "receiver", "exterior": "outer",
     "bloque": "block", "travesano": "cross-member", "brida": "flange", "cdi": "CDI", "fijacion": "mount",
     "fijo": "fixed", "cuello": "neck", "pasador": "pin", "raiz": "root", "oreja": "lug", "pines": "pins",
     "rodamiento": "bearing", "casquillo": "bushing", "casquillos": "bushings", "movil": "moving", "hoja": "leaf",
@@ -43,8 +43,8 @@ GLOSSARY.update({
     "orejeta": "tab", "hall": "Hall", "guia": "guide", "bandeja": "tray", "cierre": "latch",
     "acelerador": "throttle", "contraplaca": "backing plate", "fus": "fuselage", "cil": "cylinder",
     "central": "centre", "tornillos": "screws", "ojal": "eyelet", "elastico": "elastic", "cincha": "strap",
-    "pasante": "through", "canto": "edge", "laser": "laser-cut", "fuga": "leak", "radial": "radial",
-    "alivio": "relief", "montaje": "mounting", "cuerpo": "body", "dosif": "metering", "escape": "exhaust",
+    "pasante": "through", "canto": "edge", "laser": "laser-cut", "fuga": "trailing edge", "radial": "radial",
+    "alivio": "strain relief", "montaje": "mounting", "cuerpo": "body", "dosif": "metering", "escape": "exhaust",
     "frente": "front", "anclaje": "anchor", "alojamiento": "housing", "carcasa": "shell", "ign": "ignition",
     "propo": "radio", "sw": "switch", "centro": "centre", "collarin": "collar", "trasera": "rear",
     "iman": "magnet", "reten": "seal", "dorso": "back", "posterior": "rear", "estria": "spline",
@@ -54,7 +54,7 @@ GLOSSARY.update({
     "zapata": "shoe", "testa": "head", "columna": "column", "liquida": "liquid", "puerto": "port",
     "acceso": "access", "hebilla": "buckle", "batt": "battery", "bat": "battery", "abrazadera": "clamp",
     "vaina": "sleeve", "calce": "shim", "manguillo": "sleeve", "modelo": "model", "serie": "series",
-    "codo": "elbow", "toma": "intake", "manga": "sleeve", "rigida": "rigid", "cojinete": "bearing",
+    "codo": "elbow", "toma": "socket", "manga": "sleeve", "rigida": "rigid", "cojinete": "bearing",
     "agujas": "needle-bearing", "racor": "fitting", "adm": "intake", "bolas": "ball", "sello": "seal",
     "cartabon": "gusset", "continuo": "continuous", "continua": "continuous", "pescante": "clunk",
     "tach": "tachometer", "conductor": "lead", "enchufe": "plug", "pestana": "tab", "corredera": "slide",
@@ -71,10 +71,10 @@ GLOSSARY.update({
     "hexagonal": "hex", "reparto": "distribution", "ext": "outer", "lado": "side", "reborde": "rim",
     "etiqueta": "label", "cara": "face", "mejilla": "cheek", "tope": "stop", "reductor": "reducer",
     "silicona": "silicone", "corto": "short", "largo": "long", "larga": "long", "solapa": "flap",
-    "ancla": "anchor", "hembra": "female", "neg": "negative", "pos": "positive", "conservado": "kept",
+    "ancla": "anchor", "hembra": "female contact", "neg": "negative", "pos": "positive", "conservado": "kept",
     "recorte": "cut-out", "alambre": "wire", "interno": "internal", "palanca": "lever", "plataforma": "platform",
     "aligerada": "lightened", "admision": "intake", "estrangulador": "choke", "resortes": "springs",
-    "chaveta": "key", "base": "base", "perforaciones": "holes", "guias": "guides", "cajeado": "pocketed",
+    "chaveta": "key", "base": "base", "perforaciones": "holes", "guias": "guides", "cajeado": "pocket",
     "retornos": "returns", "corona": "crown", "alta": "high", "cerrado": "closed", "sumergido": "submerged",
     "combustible": "fuel", "almohadilla": "pad", "bicilindrica": "twin-cylinder", "anillo": "ring",
     "arnes": "harness", "polarizada": "polarised", "ramal": "branch", "baja": "low", "tension": "voltage",
@@ -123,7 +123,7 @@ HEADS = {
     "punta", "surtidor", "galeria", "tabla", "calce", "zapata", "segmento", "piston", "biela", "rodamiento",
     "terminal", "enchufe", "capuchon", "iman", "sensor", "modulo", "silenciador", "codo", "toma",
     "hoja", "fondo", "pack", "tapeta", "clevis", "buje", "conjunto", "cubo", "nariz", "reductor", "estriado",
-    "alivio", "canto",
+    "alivio", "canto", "pad",
 }
 PREPOSITIONS = {"con": "with", "sin": "without", "contra": "against", "para": "for", "sobre": "over"}
 # Whole components named first in the engine file's hierarchical names ("Piston_D_Pasador": piston, pin).
@@ -183,9 +183,9 @@ OVERRIDES = {
     "wj71 tornillo reten eje": "WJ71 rocker shaft retaining screw", "wj71 eje balancin": "WJ71 metering rocker shaft",
     "wj71 punta aguja": "WJ71 mixture needle tip", "wj71 inserto surtidor principal": "WJ71 main jet insert",
     "wj71 arandela horquilla": "WJ71 throttle clevis washer", "piston clips": "Piston pin clips",
-    "triangulo cortafuegos superior": "Firewall triangle stock, top (added)",
-    "triangulo cortafuegos inferior": "Firewall triangle stock, bottom (added)",
-    "triangulo cortafuegos": "Firewall triangle stock (added)",
+    "triangulo cortafuegos superior": "Firewall triangle stock, top",
+    "triangulo cortafuegos inferior": "Firewall triangle stock, bottom",
+    "triangulo cortafuegos": "Firewall triangle stock",
     "mamparo frontal sin perforaciones": "Firewall",
     "tornillo bancada": "Mount tray screw", "tornillo carb": "Carburettor mounting screw",
     "tornillo tapa": "Crankcase cover screw", "tornillo cil": "Cylinder screw",
@@ -217,7 +217,9 @@ def _tokens(name):
             out.append("#" + raw)  # kept only if it ends the name (crankpin A, needle H); else a drawing code
             continue
         joined = re.fullmatch(r"([a-z]{3,})(\d+)", token)
-        if joined:  # "larguero2" -> spar 2
+        if joined and joined.group(1) in SIDE_TOKENS:  # "Elevador_Der1": the side is measured, keep the index
+            out.append(joined.group(2))
+        elif joined:  # "larguero2" -> spar 2
             out += [joined.group(1), joined.group(2)]
         elif re.fullmatch(r"\d{1,2}", token):
             out.append(token)
@@ -230,6 +232,94 @@ def _tokens(name):
     return out
 
 
+_FACE = {"sup": "top", "superior": "top", "inf": "bottom", "inferior": "bottom"}
+_SPAR = {"1": "Main spar", "2": "Rear spar"}
+_EDGE = {"A": "leading-edge", "S": "trailing-edge"}
+_SURFACE = {"A": "Aileron", "F": "Flap"}
+_SERVO = {"aleron": "Aileron", "flap": "Flap", "elevador": "Elevator", "timon": "Rudder", "gas": "Throttle"}
+_MAKE = {"jr": "JR", "cnc": "CNC", "propo": "radio"}
+_LEAD = {"BATT_RX": "Receiver-battery", "PACK": "Battery pack", "SW_IN": "Switch input", "SW_OUT": "Switch output"}
+_CONTACT = {"toma": "socket", "pines": "pins", "casquillos": "terminal sleeves"}
+_HALF = {"FUS": "fuselage", "ALA": "wing"}
+_TIP = {"BA": "leading-edge", "BS": "trailing-edge", "AFr": "aileron leading-edge", "ASa": "aileron trailing-edge"}
+
+# Families whose generic reading is wrong or loses a number: the wing's P24 "apoyo" strips are the capping strips
+# the covering rests on (RHB Ultra Stick plan: "1/16 x 3/8 cap strip on all ribs"); "larguero" 1 and 2 are the
+# main and rear spars, and the F05 "larguero" pair are fuselage longerons. Matched on the source name; the side
+# is added as usual.
+SOURCE_RULES = (
+    (r"P24_Apoyo_C(\d+)_(Sup|Inf)", lambda m: "Rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),
+    (r"P24_Apoyo_A(\d+)_(Sup|Inf)", lambda m: "Aileron rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),
+    (r"P24_Apoyo_F(\d+)_(Sup|Inf)", lambda m: "Flap rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),
+    (r"P24_Apoyo_L([12])_(Sup|Inf)", lambda m: "%s capping strip, %s" % (_SPAR[m[1]], _FACE[m[2].lower()])),
+    (r"P24_Apoyo_([AF])B([AS])_(Sup|Inf)",
+     lambda m: "%s %s capping strip, %s" % (_SURFACE[m[1]], _EDGE[m[2]], _FACE[m[3].lower()])),
+    (r"Larguero([12])_cabeza_(superior|inferior)", lambda m: "%s cap, %s" % (_SPAR[m[1]], _FACE[m[2].lower()])),
+    (r"Larguero([12])_alma_.*vano_(\d+)", lambda m: "%s web, bay %d" % (_SPAR[m[1]], int(m[2]))),
+    (r"F05_Larguero_(superior|inferior)", lambda m: "Fuselage longeron, %s" % _FACE[m[1].lower()]),
+    (r"Chapa_tubo_D_(Sup|Inf)", lambda m: "D-tube sheeting, %s" % _FACE[m[1].lower()]),  # airframe_additions.py
+    # The tip bay's P23 "tapeta" pieces are its cap strips (rib 12, aileron rib 6) and capping strips.
+    (r"P23_Tapeta_R(\d+)_(Sup|Inf)", lambda m: "Rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),
+    (r"P23_Tapeta_AR(\d+)_(Sup|Inf)", lambda m: "Aileron rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),
+    (r"P23_Tapeta_L([12])[SI]_(Sup|Inf)", lambda m: "%s capping strip, %s, tip bay" % (_SPAR[m[1]], _FACE[m[2].lower()])),
+    (r"P23_Tapeta_BA_Frente", lambda m: "Leading-edge nose strip, tip bay"),
+    (r"P23_Tapeta_(BA|BS|AFr|ASa)_(Sup|Inf)",
+     lambda m: ("%s capping strip, %s, tip bay" % (_TIP[m[1]], _FACE[m[2].lower()])).capitalize()),
+    # Radio installation (E10, V50, V52): sockets, pins and terminal sleeves of the receiver, battery and switch leads.
+    (r"V50_(Toma|Pines|Casquillos)_(BATT_RX|PACK|SW_IN|SW_OUT)",
+     lambda m: "%s %s" % (_LEAD[m[2].upper()], _CONTACT[m[1].lower()])),
+    (r"V50_RX_(Pines|Casquillos)_C(\d+)", lambda m: "Receiver %s, connector %d" % (_CONTACT[m[1].lower()], int(m[2]))),
+    (r"V50_Raiz_(Pines|Casquillos)_(FUS|ALA)_C(\d+)",
+     lambda m: "Wing-root %s, %s side, connector %d" % (_CONTACT[m[1].lower()], _HALF[m[2].upper()], int(m[3]))),
+    (r"E10_Conector_raiz_C(\d+)_(FUS|ALA)", lambda m: "Wing-root connector %d, %s side" % (int(m[1]), _HALF[m[2].upper()])),
+    (r"E10_Conector_RX_C(\d+)", lambda m: "Receiver connector %d" % int(m[1])),
+    (r"V52_P01_RCY_SY([PR])02T", lambda m: "RCY SY%s-02T %s housing" % (m[1], "plug" if m[1] == "P" else "receptacle")),
+    (r"V52_P01_Hembra_(NEG|POS)", lambda m: "Female contact, %s" % ("negative" if m[1] == "NEG" else "positive")),
+    # Servos (V30, V42, V44, W08): the case parts carry the surface they drive.
+    (r"V30_(Aleron|Flap|Elevador|Timon|Gas)_(?:(?:Der|Izq)_)?tapa_(JR|cnc|PROPO)",
+     lambda m: "%s servo cover (%s)" % (_SERVO[m[1].lower()], _MAKE[m[2].lower()])),
+    (r"V30_Gas_etiqueta_(JR|PROPO)", lambda m: "Throttle servo label (%s)" % _MAKE[m[1].lower()]),
+    (r"V30_Gas_alivio_cable", lambda m: "Throttle servo lead strain relief"),
+    (r"V44_(Aleron|Flap|Elevador|Timon|Gas)_(?:(?:Der|Izq)_)?laser_(modelo|serie)",
+     lambda m: "%s servo laser-etched %s" % (_SERVO[m[1].lower()], "model marking" if m[2] == "modelo" else "serial number")),
+    (r"V42_JR_Orejeta_corta_(Aleron|Flap|Elevador|Timon|Gas)_(?:(?:Der|Izq)_)?(Cola|Frente)",
+     lambda m: "%s servo mounting ear, %s" % (_SERVO[m[1].lower()], "rear" if m[2] == "Cola" else "front")),
+    (r"W08_Cojinete_salida_(Aleron|Flap)", lambda m: "%s servo output bearing" % _SERVO[m[1].lower()]),
+    (r"V31_(Elevador|Timon|Aleron|Flap|Gas)_(?:(?:Der|Izq)_)?collar_salida", lambda m: "%s servo output collar" % _SERVO[m[1].lower()]),
+    (r"E10_Conector_switch_salida", lambda m: "Switch output connector"),
+    (r"E10_Receptor_generico", lambda m: "Generic receiver"),
+    (r"E10_Pie_pack", lambda m: "Battery pack foot"),
+    (r"E10_Plataforma_pack", lambda m: "Battery pack platform"),
+    (r"Hall · salida baja tensi", lambda m: "Hall sensor low-voltage lead to the CDI"),
+    (r"Hall · salida con alivio", lambda m: "Hall sensor lead exit with strain relief"),
+    # Hinges and trailing edges.
+    (r"CA20_Hoja_(Aleron|Flap|Elevador|Timon)", lambda m: "%s CA hinge leaf" % _SERVO[m[1].lower()]),
+    (r"P25_Fuga_(Aleron|Flap)", lambda m: "%s trailing edge" % _SERVO[m[1].lower()]),
+    (r"V(?:53|97)_M_Puente_balsa_fuga_(centro|lamina_intrados)",
+     lambda m: "Centre trailing-edge balsa bridge, %s" % ("top" if m[1] == "centro" else "bottom")),
+    (r"V34_Puente_elevadores", lambda m: "Elevator joiner"),
+    # Fuselage, covering and gear.
+    (r"V32_F_Flanco_(?:Babor|Estribor)_(anterior|asiento)",
+     lambda m: "Fuselage flank, %s" % ("front" if m[1] == "anterior" else "at the wing seat")),
+    (r"Film retorno (Dorso|Panza anterior|Panza de popa)( preciso)?",
+     lambda m: "Covering wrap, %s%s" % ({"Dorso": "top deck", "Panza anterior": "front belly", "Panza de popa": "rear belly"}[m[1]],
+                                         ", trimmed" if m[2] else "")),
+    (r"Film de corona de F2", lambda m: "Covering over the F2 crown"),
+    (r"Filtro · collar torneado (salida|entrada)", lambda m: "Fuel filter %s collar" % ("outlet" if m[1] == "salida" else "inlet")),
+    (r"H18_Lengueta_delantera_tapa", lambda m: "Hatch cover front tongue"),
+    (r"V51_PACK_Solapa", lambda m: "Battery pack strap flap"),
+    (r"Fleje_continuo_HAN(\d+)", lambda m: "Main gear strap, one piece (HAN%s pattern)" % m[1]),
+)
+
+
+def _source_rule(name):
+    for pattern, caption in SOURCE_RULES:
+        match = re.search(pattern, name, re.IGNORECASE)
+        if match:
+            return caption(match)
+    return None
+
+
 def stem(name):
     """The normalized Spanish name without codes, sides and indices (OVERRIDES keys)."""
     return " ".join(t for t in _tokens(name) if not t.isdigit() and not t.startswith("#"))
@@ -238,7 +328,8 @@ def stem(name):
 def has_side(name):
     """True when the source name carries a side (Izq/Der, Babor/Estribor, _D/_I)."""
     text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    return any(t in SIDE_TOKENS or t in {"d", "i"} for t in re.split(r"[^a-z0-9]+", re.sub(r"\.\d+$", "", text)))
+    return any(re.sub(r"\d+$", "", t) in SIDE_TOKENS or t in {"d", "i"}  # "der1": a side glued to an index
+               for t in re.split(r"[^a-z0-9]+", re.sub(r"\.\d+$", "", text)))
 
 
 def _english(tokens):
@@ -259,6 +350,9 @@ def _english(tokens):
 
 def label(name, side):
     """English label: hierarchical prefix, then the inverted noun phrase, then indices, then the measured side."""
+    ruled = _source_rule(name)
+    if ruled is not None:
+        return ruled + (" (%s)" % side if side and has_side(name) else "")
     tokens = [t for t in _tokens(name) if t not in FILLERS]
     alpha = [i for i, t in enumerate(tokens) if not t.isdigit()]
     tokens = [t for i, t in enumerate(tokens)
@@ -428,7 +522,10 @@ ENGINE_NOTES = {
     "propeller": "The hub is keyed to the crankshaft; the spinner and backplate clamp the propeller.",
 }
 SYSTEM_NOTES = {
-    "structure": "Built-up balsa and plywood: ribs and spars in the wings and tail, formers and doublers in the fuselage.",
+    "structure": "Built-up balsa and plywood. In the wing the ribs hold the airfoil shape, the main and rear spars with "
+                 "their vertical-grain shear webs carry the bending, and the leading-edge sheeting closes a D-tube with "
+                 "the main spar that stops the wing twisting. The fuselage is a lite-ply box of sides, formers and "
+                 "doublers; the plywood firewall carries the engine on through-bolts with a backing plate.",
     "covering": "Heat-shrink film stretched over the frame: it carries the colour and closes the lifting surfaces.",
     "controls": "Each surface has its own servo. The servo arm turns, a pushrod and clevis carry the motion to the horn, "
                 "and the horn turns the surface on its hinges.",
