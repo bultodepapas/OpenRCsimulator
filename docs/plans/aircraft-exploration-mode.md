@@ -16,6 +16,14 @@ Let the player take an RC aircraft apart, see how every part works and watch it 
 
 **Progress (17 December 2026, late).** The engine pack adds the passages its file leaves out as marked *(added)* parts: four transfer passages, the impulse line to the carburettor's pump, and the muffler's inlet, baffle and outlet pipes, each checked clear of every part at 36 crank angles; gas follows them. Parts flagged `section_only` show only with the section cut. The airframe was read against the RHB Ultra Stick plan it is drawn from ([structural comparison](../research/exploration/airframe-structure.md)): the master leaves the wing's D-tube open, so the pack adds leading-edge sheeting lofted through the measured rib profiles, trims the cap strips under it and lays the covering on it. Cap strips, spars, tip-bay pieces, servo, radio and covering parts got correct English names.
 
+**Progress (17 December 2026, night).** The explode layout is rebuilt (XPL-09b). Small parts now travel with the part they touch, and the fuselage opens as a shell with its equipment lifted out. 26 wing and tailplane parts that the Low-tier section rule had left in the fuselage now join their own assembly. The rules live in [explode_rules.py](../../research/exploration/explode_rules.py), shared by the exporter and by [relayout_pack.py](../../research/exploration/relayout_pack.py), which re-lays an existing pack from its GLB without the master.
+
+The explorer also changed:
+
+- **Backdrop and lighting:** a studio gradient backdrop with sky ambient light and a rim light, so dark parts (tyres, servo cases, carbon) read.
+- **Framing:** "Frame all" fits the box's projected corners into the area left of the panel.
+- **Speed:** nodes are found in one walk at load. The explode pass reads arrays in part order: 5.8 → 2.7 ms for the 1,457-part airframe on the development VM. A moving spark updates only effect visibility instead of the whole view: a running engine drops from 130 to 40 ms of work per second.
+
 [Model review and measurements](../research/mega-stick/2026-12-17-delivery.md) · [Flyable aircraft plan](mega-stick.md) · [Roadmap](../../ROADMAP.md) · [Track owners](../TRACKS.md) · [Blender tooling](../../tools/blender/README.md)
 
 ## Player outcome

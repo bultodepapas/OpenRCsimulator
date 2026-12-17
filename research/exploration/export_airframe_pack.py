@@ -10,7 +10,8 @@ names (with English labels from a glossary), sit in the same model frame as the 
 - a section (wing, tail, fuselage, engine, propeller, gear) used for the first explode level;
 - a system (structure, covering, controls, radio, fuel, engine, propeller, gear) used for filters;
 - an explode offset: the GP123's own offsets measured by driving the master's `despiece` control,
-  and for the airframe a section offset plus a radial spread from the section centre.
+  and for the airframe the XPL-09b layout of explode_rules.py (sections apart, films lifted, surfaces slid
+  aft, wing layers fanned, the fuselage opened as a shell, small parts kept with the part they touch).
 
 Materials are simple classes (wood, covering film, metal, plastic, rubber, carbon); the covering is a
 translucent film so the structure reads through it, as in the delivered finish.
@@ -34,6 +35,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mega-stick"))
 import derive_low as D  # noqa: E402
+import explode_rules as R  # noqa: E402
 import airframe_additions  # noqa: E402  (D-tube sheeting the masters leave out)
 from glossary import AIRFRAME_FUEL_PATH, NOTES_SOURCE, SYSTEM_NOTES, disambiguate, flows, label, metadata, side_of  # noqa: E402
 import mechanisms  # noqa: E402
@@ -44,13 +46,7 @@ TRIANGLE_BUDGET = 260000  # whole pack, after decimation; keeps a variant GLB ne
 PART_FLOOR = 96  # parts at or under this keep every triangle
 WELD_M = 1e-5  # the masters store split faces; welding lets decimation and shared normals work
 DISSOLVE_DEG = 1.0  # coplanar faces within this angle merge before decimation
-RADIAL = 0.45
-SECTION_OFFSETS = {  # metres in the game frame (+X right, +Y nose, +Z up), full explode; rows convert to the model
-    "wing_left": (-0.55, 0.0, 0.30), "wing_right": (0.55, 0.0, 0.30),
-    "horizontal_tail": (0.0, -0.45, 0.25), "vertical_tail": (0.0, -0.45, 0.45),
-    "engine": (0.0, 0.45, 0.0), "propeller": (0.0, 0.80, 0.0), "gear": (0.0, 0.0, -0.40),
-    "core": (0.0, 0.0, 0.0),
-}
+SECTION_OFFSETS = R.SECTION_OFFSETS
 SECTION_OF_GROUP = {
     "aileron_left": "wing_left", "flap_left": "wing_left", "aileron_right": "wing_right", "flap_right": "wing_right",
     "elevator": "horizontal_tail", "rudder": "vertical_tail", "spinner": "propeller", "wheel_left": "gear",
@@ -253,36 +249,6 @@ NOSE_DOUBLERS = ("F05_Refuerzo_lateral_morro_Der", "F05_Refuerzo_lateral_morro_I
 TRIANGLE_LEG_M = 0.0127  # 1/2 in balsa triangle stock
 
 
-COVER_LIFT_M = 0.26  # films lift off their frame along their thickness axis
-SURFACE_AFT_M = 0.14  # control surfaces slide aft off their hinges
-LAYER_SPREAD = Vector((0.22, 0.5, 2.6))  # wing and tail structure (game axes: span x, chord y, height z): layers fan out vertically
-CONTROL_GROUPS = ("aileron", "flap", "elevator", "rudder")
-
-
-def explode_offset(section, system, group, centre, extent, section_centre):
-    """XPL-09 explanatory layout in the game frame (+X right, +Y nose, +Z up). Assemblies
-    move apart by SECTION_OFFSETS; then films lift off along their thinnest axis, control surfaces slide aft off
-    their hinges, wing and tail structure fans out in height (spars, caps and sheeting apart from the ribs) with
-    little spanwise spread, and the fuselage spreads outward."""
-    base = Vector(SECTION_OFFSETS[section])
-    away = centre - section_centre
-    if system == "covering":
-        axis = min(range(3), key=lambda i: extent[i])
-        direction = Vector((0.0, 0.0, 0.0))
-        direction[axis] = 1.0 if away[axis] >= 0.0 else -1.0
-        local = direction * COVER_LIFT_M + away * 0.15
-    elif group.startswith(CONTROL_GROUPS):
-        local = Vector((0.0, -SURFACE_AFT_M, 0.0)) + away * 0.2
-    elif section in ("wing_left", "wing_right", "horizontal_tail", "vertical_tail"):
-        spread = LAYER_SPREAD if section != "vertical_tail" else Vector((2.6, 0.5, 0.22))
-        local = Vector((away.x * spread.x, away.y * spread.y, away.z * spread.z))
-    elif section == "core":
-        local = Vector((away.x * 2.0, away.y * 2.0, away.z * 0.6)) * RADIAL
-    else:
-        local = away * RADIAL
-    return base + local
-
-
 def add_triangle_stock(scene, root):
     """The masters glue the firewall to the fuselage with nothing behind it; stick kits (RHB Ultra Stick plan:
     'balsa triangle stock 4 sides') fillet that joint with triangle stock. Adds four balsa strips along the
@@ -416,8 +382,6 @@ def main():
         else:
             system = next((s for pattern, s in SYSTEM_RULES if re.search(pattern, names, re.IGNORECASE)), "structure")
         parts.append((obj, section, system, group))
-    # Section centres in the model frame, for the radial spread.
-    centres = collections.defaultdict(list)
     built = []
     materials = make_materials()
     export = bpy.data.collections.new("EXPORT_exploration")
@@ -500,15 +464,18 @@ def main():
         copy.data.shade_smooth()
         copy.data.set_sharp_from_angle(angle=math.radians(35))
         triangles += count
-        centres[section].append(centre)
         built.append((obj, node_id, section, system, group, centre, extent, count))
-    section_centre = {s: sum(v, Vector()) / len(v) for s, v in centres.items()}
-    for obj, node_id, section, system, group, centre, extent, count in built:
+    # XPL-09b: one layout for every exported part (research/exploration/explode_rules.py); the engine keeps the
+    # master's measured despiece offsets.
+    placed = R.layout([{"id": node_id, "section": section, "system": system, "group": group, "centre": tuple(centre),
+                        "extent": tuple(extent)} for obj, node_id, section, system, group, centre, extent, count in built],
+                      measured={node_id: tuple(engine_delta[obj.name] + Vector(SECTION_OFFSETS[section]))
+                                for obj, node_id, section, system, group, centre, extent, count in built
+                                if obj.name in engine_delta})
+    for obj, node_id, _, system, group, centre, extent, count in built:
         side = side_of(centre.x)
-        if obj.name in engine_delta:
-            offset = engine_delta[obj.name] + Vector(SECTION_OFFSETS[section])
-        else:
-            offset = explode_offset(section, system, group, centre, extent, section_centre[section])
+        section, offset = placed[node_id]
+        offset = Vector(offset)
         mass = obj.get("masa_g")
         rows.append({
             "id": node_id, "node": node_id, "source_name": obj.name, "label": label(obj.name, side),
@@ -568,7 +535,7 @@ def main():
         "assemblies": order, "systems": systems, "mechanisms": mechanism_rows,
         "notes": {"systems": {s: SYSTEM_NOTES[s] for s in systems if s in SYSTEM_NOTES}, "source": NOTES_SOURCE},
         "flows": flows(AIRFRAME_FUEL_PATH, {r["id"] for r in rows}),
-        "explode": {"vector": "GP123 parts: the master's despiece control measured; airframe: section offset plus radial spread",
+        "explode": {"vector": "GP123 parts: the master's despiece control measured; " + R.NOTE,
                     "levels": {"assemblies": [0.0, 0.5], "parts": [0.5, 1.0]}},
         "triangles": triangles, "parts": rows,
         "limits": [

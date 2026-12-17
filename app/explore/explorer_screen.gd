@@ -101,6 +101,19 @@ var _to_local: Dictionary = {} # part id -> its parent's inverse global transfor
 var _layout_dirty := true
 var _view_dirty := true
 var _motion_dirty := true
+var _effects_dirty := false # an effect part (spark, flame) moved: only effect visibility needs updating
+# The transform pass's inputs in part order, filled once at load (the hot loop reads arrays, not dictionaries).
+var _index: Dictionary = {} # part id -> index into the arrays below
+var _nodes: Array[Node3D] = []
+var _seats := PackedVector3Array()
+var _groups := PackedVector3Array()
+var _spreads := PackedVector3Array()
+var _bases: Array[Basis] = []
+var _locals: Array[Transform3D] = []
+var _cuts: Array = [] # Node3D or null
+var _movers: Array = [] # Array of mechanism dictionaries (empty when none moves the part)
+var _effect_flags := PackedByteArray()
+var _effect_ids: Array[String] = []
 var _rest_basis: Dictionary = {} # part id -> global Basis at load
 var _section_nodes: Dictionary = {} # part id -> Node3D (cut mesh)
 var _moved_by: Dictionary = {} # part id -> Array of mechanism dictionaries that move it
@@ -209,12 +222,24 @@ func _build_view() -> void:
 	_stage = Node3D.new()
 	_viewport.add_child(_stage)
 	var world := WorldEnvironment.new()
+	# A studio backdrop: a static grey-blue gradient (built-in procedural sky, no time input) that dark parts such
+	# as tyres, servo cases and carbon read against, and that lights the model's shadowed sides.
+	var backdrop := ProceduralSkyMaterial.new()
+	backdrop.sky_top_color = Color(0.46, 0.49, 0.56)
+	backdrop.sky_horizon_color = Color(0.3, 0.32, 0.37)
+	backdrop.ground_horizon_color = Color(0.3, 0.32, 0.37)
+	backdrop.ground_bottom_color = Color(0.2, 0.21, 0.24)
+	backdrop.sun_angle_max = 0.0
+	backdrop.use_debanding = true
+	var sky := Sky.new()
+	sky.sky_material = backdrop
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.09, 0.1, 0.12)
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.6, 0.62, 0.68)
-	environment.ambient_light_energy = 0.55
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.9
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = environment
 	_stage.add_child(world)
@@ -226,6 +251,10 @@ func _build_view() -> void:
 	fill.rotation = Vector3(deg_to_rad(-20.0), deg_to_rad(150.0), 0.0)
 	fill.light_energy = 0.45
 	_stage.add_child(fill)
+	var rim := DirectionalLight3D.new() # from behind and above: edges silhouettes against the backdrop
+	rim.rotation = Vector3(deg_to_rad(-30.0), deg_to_rad(200.0), 0.0)
+	rim.light_energy = 0.7
+	_stage.add_child(rim)
 	_camera = Camera3D.new()
 	_camera.fov = 38.0
 	_camera.near = 0.01
@@ -459,6 +488,8 @@ func _clear_model() -> void:
 	_group = {}
 	_spread = {}
 	_to_local = {}
+	by_id = {}
+	_pack_arrays() # empty: no pass touches the freed model's nodes
 	_flow_parts = []
 	_flow_overlays = {}
 	show_flow = false
@@ -477,9 +508,15 @@ func _finish_loading(scene: PackedScene) -> void:
 	_model = scene.instantiate() as Node3D
 	_stage.add_child(_model)
 	_materials.apply(_model)
+	# Every node by name in one walk (the first in tree order wins, as find_child would): a per-part find_child
+	# searched the whole tree for each of the airframe's 1,457 parts.
+	var named := {}
+	for child: Node in _model.find_children("*", "Node3D", true, false):
+		if not named.has(child.name):
+			named[child.name] = child
 	var missing := 0
 	for part: Dictionary in pack.parts:
-		var node := _model.find_child(str(part.node), true, false) as Node3D
+		var node := named.get(StringName(str(part.node))) as Node3D
 		if node == null:
 			missing += 1
 			continue
@@ -499,7 +536,7 @@ func _finish_loading(scene: PackedScene) -> void:
 		_group[part.id] = group
 		_spread[part.id] = Vector3(part.explode[0], part.explode[1], part.explode[2]) - group
 		if part.has("section_node"):
-			var cut := _model.find_child(str(part.section_node), true, false) as Node3D
+			var cut := named.get(StringName(str(part.section_node))) as Node3D
 			if cut != null:
 				_section_nodes[part.id] = cut
 				cut.visible = false
@@ -529,6 +566,7 @@ func _finish_loading(scene: PackedScene) -> void:
 				glow.no_depth_test = true
 				_flow_overlays[id] = glow
 		break # one flow (fuel) for now
+	_pack_arrays()
 	if missing > 0:
 		push_error("Exploration pack: %d part nodes missing in %s" % [missing, pack.asset.path])
 	_status.text = tr("%d parts · %s") % [parts.size(), str(pack.get("title", ""))]
@@ -539,6 +577,35 @@ func _finish_loading(scene: PackedScene) -> void:
 	_attach_labs()
 	frame_all()
 	select_part("")
+
+
+## The transform pass's inputs as arrays in part order (after the part, section and mechanism tables are built).
+func _pack_arrays() -> void:
+	_index.clear()
+	_nodes.clear()
+	_bases.clear()
+	_locals.clear()
+	_cuts.clear()
+	_movers.clear()
+	_effect_ids.clear()
+	_seats.resize(0)
+	_groups.resize(0)
+	_spreads.resize(0)
+	_effect_flags.resize(0)
+	for id: String in parts:
+		_index[id] = _nodes.size()
+		_nodes.append(parts[id])
+		_seats.append(_seat[id])
+		_groups.append(_group[id])
+		_spreads.append(_spread[id])
+		_bases.append(_rest_basis[id])
+		_locals.append(_to_local[id])
+		_cuts.append(_section_nodes.get(id))
+		_movers.append(_moved_by.get(id, []))
+		var effect := bool(by_id[id].get("effect", false))
+		_effect_flags.append(1 if effect else 0)
+		if effect:
+			_effect_ids.append(id)
 
 
 func _fill_systems() -> void:
@@ -847,11 +914,13 @@ func _flush() -> void:
 	if parts.is_empty():
 		return
 	if _layout_dirty:
-		_apply_transforms(parts.keys())
+		_apply_transforms(parts.keys(), true)
 	elif _motion_dirty:
 		_apply_transforms(_dirty_parts.keys())
 	if _view_dirty:
 		_apply_view()
+	elif _effects_dirty:
+		_apply_effects()
 	_update_flow()
 	for lab: Object in labs:
 		if lab.has_method("flush"):
@@ -882,12 +951,12 @@ func _apply() -> void:
 	if parts.is_empty():
 		return
 	_layout_dirty = true
-	_apply_transforms(parts.keys())
+	_apply_transforms(parts.keys(), true)
 	_apply_view()
 
 
-## Explode layout plus each part's mechanism motion about its seat.
-func _apply_transforms(ids: Array) -> void:
+## Explode layout plus each part's mechanism motion about its seat. `every`: ids is parts.keys(), in the arrays' order.
+func _apply_transforms(ids: Array, every := false) -> void:
 	if _layout_dirty:
 		var levels: Dictionary = pack.get("explode", {}).get("levels", {"assemblies": [0.0, 0.5], "parts": [0.5, 1.0]})
 		_ramp_a = Layout._ramp(amount, levels.assemblies)
@@ -895,46 +964,40 @@ func _apply_transforms(ids: Array) -> void:
 		_layout_dirty = false
 	_motion_dirty = false
 	_dirty_parts = {}
-	var spark_changed := false
-	for id: String in ids:
-		var node: Node3D = parts.get(id)
-		if node == null:
+	var a := _ramp_a
+	var b := _ramp_b
+	for n in ids.size():
+		var k: int = n if every else int(_index.get(ids[n], -1))
+		if k < 0:
 			continue
-		var position: Vector3 = _seat[id] + _group[id] * _ramp_a + _spread[id] * _ramp_b
-		var basis: Basis = _rest_basis[id]
-		for mechanism: Dictionary in _moved_by.get(id, []):
-			var move := motion(mechanism, id)
-			position += move[0]
-			basis = Basis(move[1]) * basis
-		var transform: Transform3D = _to_local[id] * Transform3D(basis, position)
-		node.transform = transform
-		if _section_nodes.has(id):
-			(_section_nodes[id] as Node3D).transform = transform
-		if by_id[id].get("effect", false):
-			spark_changed = true
-	if spark_changed:
-		_view_dirty = true
+		var position: Vector3 = _seats[k] + _groups[k] * a + _spreads[k] * b
+		var basis: Basis = _bases[k]
+		var movers: Array = _movers[k]
+		if not movers.is_empty():
+			var id: String = ids[n]
+			for mechanism: Dictionary in movers:
+				var move := motion(mechanism, id)
+				position += move[0]
+				basis = Basis(move[1]) * basis
+		var transform: Transform3D = _locals[k] * Transform3D(basis, position)
+		_nodes[k].transform = transform
+		var cut: Node3D = _cuts[k]
+		if cut != null:
+			cut.transform = transform
+		if _effect_flags[k] == 1:
+			_effects_dirty = true
 
 
 ## Visibility and material overrides for the view options.
 func _apply_view() -> void:
 	_view_dirty = false
-	var focus := ""
-	if isolate and not selected.is_empty():
-		focus = str(by_id[selected].assembly)
+	_effects_dirty = false
+	var focus := _focus_assembly()
 	for id: String in parts:
 		var node: Node3D = parts[id]
 		var part: Dictionary = by_id[id]
 		var system := str(part.get("system", ""))
-		var seat: Array = part.seat
-		var shown: bool = not hidden_systems.has(system) \
-			and not (system == "covering" and covering_mode == Covering.HIDDEN) \
-			and not (cutaway and float(seat[0]) < -0.02) \
-			and not (section and part.get("hidden_in_section", false)) \
-			and not (part.get("section_only", false) and not section) \
-			and (focus.is_empty() or part.assembly == focus)
-		if part.get("effect", false):
-			shown = shown and running and _effect_shown(id)
+		var shown := _part_shown(id, part, focus)
 		var cut: Node3D = _section_nodes.get(id)
 		node.visible = shown and not (section and cut != null)
 		if cut != null:
@@ -957,6 +1020,37 @@ func _apply_view() -> void:
 		(_view_checks[property] as CheckButton).set_pressed_no_signal(bool(get(property)))
 	if _covering.selected != _covering.get_item_index(covering_mode):
 		_covering.select(_covering.get_item_index(covering_mode))
+
+
+## Only the effect parts' visibility (a spark or flame moved with its mechanism; nothing else changed).
+func _apply_effects() -> void:
+	_effects_dirty = false
+	var focus := _focus_assembly()
+	for id: String in _effect_ids:
+		var shown := _part_shown(id, by_id[id], focus)
+		var cut: Node3D = _section_nodes.get(id)
+		(parts[id] as Node3D).visible = shown and not (section and cut != null)
+		if cut != null:
+			cut.visible = shown and section
+
+
+func _focus_assembly() -> String:
+	return str(by_id[selected].assembly) if isolate and not selected.is_empty() else ""
+
+
+## Whether a part shows under the current view options (systems, covering, cutaway, section, isolation, effects).
+func _part_shown(id: String, part: Dictionary, focus: String) -> bool:
+	var system := str(part.get("system", ""))
+	var seat: Array = part.seat
+	var shown: bool = not hidden_systems.has(system) \
+		and not (system == "covering" and covering_mode == Covering.HIDDEN) \
+		and not (cutaway and float(seat[0]) < -0.02) \
+		and not (section and part.get("hidden_in_section", false)) \
+		and not (part.get("section_only", false) and not section) \
+		and (focus.is_empty() or part.assembly == focus)
+	if part.get("effect", false):
+		shown = shown and running and _effect_shown(id)
+	return shown
 
 
 ## Covering films: each film surface shows its library film, the film's opaque version (Solid) or nothing (Hidden).
@@ -1135,12 +1229,30 @@ func _bounds(ids: Array, include_hidden := false) -> AABB:
 	return box
 
 
-func _frame(box: AABB, margin := 1.15) -> void:
+func _frame(box: AABB, margin := 1.1) -> void:
 	_target = box.get_center()
-	var radius := maxf(box.size.length() * 0.5, 0.02)
-	# The bounding sphere overstates a long, flat airframe: frame about two thirds of it.
-	_distance = clampf(radius * margin * 0.7 / sin(deg_to_rad(_camera.fov * 0.5)), 0.08, 60.0)
+	# Fit the box's eight corners, as the camera sees them from the current angle, into the free area left of the
+	# side panel: a corner at depth t beyond the target needs distance >= its lateral offset / tan(half field) - t.
+	var forward := -Vector3(cos(_pitch) * sin(_yaw), -sin(_pitch), cos(_pitch) * cos(_yaw))
+	var right := forward.cross(Vector3.UP).normalized()
+	var up := right.cross(forward)
+	var tan_v := tan(deg_to_rad(_camera.fov * 0.5))
+	var height := maxf(_screen.size.y, 1.0)
+	var free := _screen.size.x - _covered_width()
+	var tan_h := tan_v * maxf(free, 1.0) / height
+	var needed := 0.08
+	for i in 8:
+		var corner := box.get_endpoint(i) - _target
+		var depth := corner.dot(forward)
+		needed = maxf(needed, absf(corner.dot(right)) * margin / tan_h - depth)
+		needed = maxf(needed, absf(corner.dot(up)) * margin / tan_v - depth)
+	_distance = clampf(needed, 0.08, 60.0)
 	_place_camera()
+
+
+## Screen width hidden by the side panel (none on a narrow screen, where the panel would leave too little).
+func _covered_width() -> float:
+	return PANEL_WIDTH + 40.0 if _screen.size.x > (PANEL_WIDTH + 40.0) * 2.0 else 0.0
 
 
 func _on_view_input(event: InputEvent) -> void:
@@ -1222,8 +1334,7 @@ func _place_camera() -> void:
 	_camera.look_at(_target, Vector3.UP)
 	# Centre the target in the area left of the side panel: shift the camera right by half the panel's width,
 	# expressed in world units at the target's distance (the vertical field of view is kept).
-	var covered := PANEL_WIDTH + 40.0 if _screen.size.x > (PANEL_WIDTH + 40.0) * 2.0 else 0.0
-	_camera.h_offset = covered * _distance * tan(deg_to_rad(_camera.fov * 0.5)) / maxf(_screen.size.y, 1.0)
+	_camera.h_offset = _covered_width() * _distance * tan(deg_to_rad(_camera.fov * 0.5)) / maxf(_screen.size.y, 1.0)
 
 
 ## The nearest visible part under a point of the view. Part boxes hit by the ray are sorted by entry distance;
