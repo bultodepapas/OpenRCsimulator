@@ -62,6 +62,25 @@ ROLL_NOTE = {
     "Clp": "; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py), wing strip drag and fin at the CG, transferred to ARP",
     "Clr": "; FWU-39: CL_ref/4 and fin at the CG, transferred to ARP",
     "Cnp": "; FWU-39: -CL_ref/8 and fin at the CG, transferred to ARP"}
+# FWU-31/32/33/34 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md): ground effect, Normal rates,
+# split elevator camber, propeller normal force and P-factor, tail wake. A scratch driver may build a subset to
+# qualify one mechanism at a time; the installed files carry MECHANISMS with SWIRL.
+RECORD = "docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md"
+MECHANISMS = ("GE", "RT", "CAM", "NF", "WAKE")
+SWIRL = 0.6
+GE_FIT = Path(__file__).with_name("vlm_ground_effect.json")
+# APC's own 9x6E station/chord table (PE0-FILES_WEB-202306.zipx member 9x6E-PERF.PE0, v2022-0915; archive URL, date
+# and sha256 in docs/research/extra-300-realism/EX-14/propeller-sources.json). The ignored local extract is checked
+# when present.
+APC_PE0 = ROOT / "references/rc-propellers-12x6/pe0-extract/9x6E-PERF.PE0"
+APC_PE0_SHA256 = "9d675139ccb65bd27e5dfe64f0c9b607a5fbf66826677959c14be9c071422ea4"
+APC_9X6E_BLADE = [  # [station in, chord in] root -> tip, airfoil summary table
+    [1.0, .8667], [1.05, .8902], [1.1, .9105], [1.15, .9278], [1.2, .9435], [1.25, .9577], [1.3, .9706],
+    [1.3551, .9833], [1.4492, 1.0014], [1.5483, 1.0157], [1.6475, 1.0254], [1.7467, 1.0306], [1.8458, 1.0317],
+    [1.945, 1.0289], [2.0442, 1.0223], [2.1433, 1.0123], [2.2425, .9991], [2.3417, .9829], [2.4408, .9639],
+    [2.54, .9424], [2.6392, .9185], [2.7383, .8927], [2.8375, .8649], [2.9367, .8356], [3.0358, .805], [3.135, .7732],
+    [3.2342, .7405], [3.3333, .7072], [3.4325, .6734], [3.5317, .6395], [3.6308, .6056], [3.73, .572], [3.8292, .5388],
+    [3.9283, .5065], [4.0275, .4751], [4.1267, .4449], [4.2258, .4162], [4.3235, .3712], [4.4105, .285], [4.5, .0088]]
 
 
 def q(value, unit, kind="estimated", source=EST):
@@ -76,6 +95,12 @@ LE0 = 727.82472
 
 def le(x, s=0.0, z=-35.9):
     return [(LE0 - x) / 1000.0, -s / 1000.0, (z + 1.75) / 1000.0]
+
+
+# Coarse plan polygons (mm): one stabilizer/elevator half (X, s from the centreline) and the fin and rudder (X, Z).
+STAB = [(211,0),(185,212),(88,212),(68,49.5),(116,5.3),(136.5,0)]
+FIN = [(136.5,28),(136.5,136.5),(178,136.5),(214.4,56),(219,49),(226,46.2),(234,44.4),(242,43.4),(242,28)]
+RUDDER = [(135.5,-22.5),(40,-12.5),(77,178.5),(159,178.5),(178,137.5),(135.5,137.5)]
 
 
 def polygon_area(points):
@@ -99,7 +124,91 @@ def item(identity, name, mass, station, size, mass_source=EST):
             "size": q(size, "m", "estimated", EST + "; aligned inertia envelope")}
 
 
-def build():
+def apc_blade_rows():
+    rows, start = [], False
+    for line in APC_PE0.read_text(encoding="latin-1").splitlines():
+        if "STATION" in line and "CHORD" in line:
+            start = True
+            continue
+        if not start:
+            continue
+        try:
+            values = [float(x) for x in line.split()]
+        except ValueError:
+            values = []
+        if len(values) < 9:
+            if rows:
+                break
+            continue
+        rows.append(values[:2])
+    return rows
+
+
+def propeller_tables():
+    """FWU-34: McCormick blade-element normal force and P-factor per radian of disc angle of attack (Selig, AIAA
+    2010-7938; the Extra 300S, P-51, X8 and Stik-family form) from this propeller's own UIUC Ct(J) and APC's 9x6E
+    blade: sigma = blade area / disc area, section slope 0.9*2pi and mean Cd 0.02 estimated as the P-51 and X8."""
+    if APC_PE0.exists():
+        if hashlib.sha256(APC_PE0.read_bytes()).hexdigest() != APC_PE0_SHA256:
+            raise SystemExit("FWU-34: local APC 9x6E PE0 copy differs from the pinned bytes")
+        if apc_blade_rows() != APC_9X6E_BLADE:
+            raise SystemExit("FWU-34: carried APC 9x6E blade rows differ from the local PE0 copy")
+    radius = APC_9X6E_BLADE[-1][0]
+    blade = sum(.5*(a[1]+b[1])*(b[0]-a[0]) for a, b in zip(APC_9X6E_BLADE, APC_9X6E_BLADE[1:]))
+    sigma = 2*blade/(math.pi*radius*radius)
+    a_bl, cd_bl = .9*2*math.pi, .02
+    nf, pm = [[0.0, 0.0]], [[0.0, 0.0]]
+    for k in range(1, 17):  # J 0.05-0.80, inside the measured Ct table
+        j = .05*k
+        ct = next(c0+(c1-c0)*(j-j0)/(j1-j0) for (j0, c0, _), (j1, c1, _) in zip(PROP_ROWS, PROP_ROWS[1:]) if j0 <= j <= j1)
+        lg = math.log(1+(math.pi/j)**2)
+        clb = 3*j/(2*math.pi)*(16*ct/(sigma*math.pi**2*j)+cd_bl)
+        cn = sigma*math.pi*j**2/16*(clb+a_bl*j/(2*math.pi)*lg+math.pi/j*cd_bl)
+        cm = sigma*math.pi*j**2/32*(2*math.pi/(3*j)*clb+a_bl/2*(1-(j/math.pi)**2*lg)-math.pi/j*cd_bl)
+        nf.append([round(j, 2), round(max(cn, 0.0), 6)])
+        pm.append([round(j, 2), round(max(cm, 0.0), 6)])
+    return nf, pm, sigma
+
+
+def linear_chords(polygons, span):
+    """Linear chord [root, tip] (m) with plan polygons' own area and spanwise centroid; points (chordwise, spanwise
+    distance from the root) in mm, as research/glow-engines/stik_witness.py fits the Stik's footprints."""
+    area = moment = 0.0
+    for points in polygons:
+        edges = list(zip(points, points[1:]+points[:1]))
+        signed = sum(x0*y1-x1*y0 for (x0, y0), (x1, y1) in edges)/2
+        area += abs(signed)
+        moment += abs(signed)*sum((y0+y1)*(x0*y1-x1*y0) for (x0, y0), (x1, y1) in edges)/(6*signed)
+    centroid = moment/area
+    k = 2*area/span
+    c0 = 2*k-6*area*centroid/span**2
+    return [c0/1000, (k-c0)/1000], area/1e6, centroid/1000
+
+
+def rates_from_donor(donor, coeff, throws, cg, arp, c, b):
+    """FWU-32: Normal travel fractions with the same linear response as the donor's manual low rate: steady roll
+    helix 2 Clda da/|Clp|, static angle of attack Cmde de/Cma and sideslip Cndr dr/Cnb, moments about each CG."""
+    dc = {k: v["value"] for k, v in donor["aero"]["coefficients"].items()}
+    dref = donor["reference"]
+    inv = donor["inventory"]
+    dmass = sum(x["mass"]["value"] for x in inv)
+    dcg = [sum(x["mass"]["value"]*x["position"]["value"][i] for x in inv)/dmass for i in range(3)]
+
+    def response(k, thr, cgx, arpx, chord, span):
+        dx = cgx-arpx
+        return (2*abs(k["Clda_right"])*thr["aileron"]/abs(k["Clp"]),
+                abs(k["Cmde"]+k["CLde"]*dx/chord)*thr["elevator"]/abs(k["Cma"]+k["CLa"]*dx/chord),
+                abs(k["Cndr"]+k["CYdr"]*dx/span)*thr["rudder"]/(k["Cnb"]+k["CYb"]*dx/span))
+    rad = lambda node: {k: math.radians(v["value"]) for k, v in node.items()}
+    normal = donor["controls"]["rates"]["normal"]
+    full = response(dc, rad(donor["controls"]["max_throw"]), dcg[0], dref["aero_reference_point"]["value"][0],
+                    dref["mean_chord"]["value"], dref["wing_span"]["value"])
+    target = [f*normal[axis]["value"] for f, axis in zip(full, ("aileron", "elevator", "rudder"))]
+    own = response(coeff, rad(throws), cg[0], arp[0], c, b)
+    return [t/o for t, o in zip(target, own)], target
+
+
+def build(mechanisms=MECHANISMS, swirl=SWIRL):
     donor = json.loads(DONOR.read_text(encoding="utf-8"))
     power = json.loads(POWER.read_text(encoding="utf-8"))
     pack_bytes = PACK.read_bytes()
@@ -192,14 +301,13 @@ def build():
     ctrl["max_throw"] = {k:q(v, "deg", "derived", SOURCE + "; v11 linkage audit after elevator relief: ±30 aileron, ±35 elevator/rudder; no flight acceptance")
                          for k,v in (("aileron",30.0),("elevator",35.0),("rudder",35.0))}
     ctrl["servo_full_throw_time"] = q(.14, "s", "estimated", EST + "; assumed installed neutral-to-stop servo time")
-    ctrl.pop("rates", None)
+    if "RT" not in mechanisms:  # FWU-32 replaces the donor's rates in place below
+        ctrl.pop("rates", None)
 
     # Aerodynamics use the EX-05 geometry methods with only the source's
     # linear wing and a coarse tail polygon. They are not identified polars.
-    Sh = polygon_area([(211,0),(185,212),(88,212),(68,49.5),(116,5.3),(136.5,0)]) * 2
-    fin = [(136.5,28),(136.5,136.5),(178,136.5),(214.4,56),(219,49),(226,46.2),(234,44.4),(242,43.4),(242,28)]
-    rud = [(135.5,-22.5),(40,-12.5),(77,178.5),(159,178.5),(178,137.5),(135.5,137.5)]
-    Sv = polygon_area(fin) + polygon_area(rud)
+    Sh = polygon_area(STAB) * 2
+    Sv = polygon_area(FIN) + polygon_area(RUDDER)
     hpos = le(172,0,25.9)
     vpos = le(142,0,85)
     ar = b*b/S
@@ -241,6 +349,11 @@ def build():
         "position":q(hpos,"m"),"lift_slope":q(slope_h,"1/rad","derived",EST + "; Helmbold times 0.9 and downwash"),
         "control_effectiveness":q(ce_h,"1","derived",EST + "; estimated 45% elevator chord and flap effectiveness"),
         "incidence":q(0.0,"rad"),"downwash_gradient":q(downwash,"1","derived",EST + "; 2 a_w/(pi AR)")}
+    if "CAM" in mechanisms:
+        surf["horizontal"]["elevator_camber_fraction"] = q(.5, "1", "estimated", "FWU-33 (" + SCRIPT + "; " + RECORD +
+            "): the first tenth with positive small-signal elevator authority past the tail stall in the BG-05d isolated "
+            "tail normal-force scan of this tail (research/fixed-wing-unification/tail_camber_scan.gd, 35 deg: +0.107/rad "
+            "at 0.5, -0.258 at 0.4); no measured tail polar")
     surf["vertical"] = {"area":q(Sv,"m2","derived",SOURCE + "; simplified fin/rudder polygons"),
         "position":q(vpos,"m"), "lift_slope":q(av,"1/rad","derived",EST + "; end-plated Helmbold and assumed sidewash"),
         "control_effectiveness":q(ce_v,"1","derived",EST + "; assumed rudder fraction"), "incidence":q(0.0,"rad")}
@@ -300,6 +413,27 @@ def build():
     for key in ("CDda_each","CDdr","CDde"):
         a["coefficients"][key]["kind"] = "borrowed"
         a["coefficients"][key]["source"] = "Borrowed generic UltraStick control-drag coefficient; no Extra EP measurement"
+    if "GE" in mechanisms:
+        fit = json.loads(GE_FIT.read_text(encoding="utf-8"))
+        a["ground_effect"] = {f"{term}_{key}": q(fit[term][key], "1", "derived",
+            "FWU-31 (" + RECORD + "): research/extra-300-electric/fit_ground_effect.py, image Weissinger VLM of this wing and "
+            "stabilizer at 4 deg (research/p51/p51-20/ground_effect_vlm.py), x = ARP height/span 0.06-1.5; "
+            + ("induced drag at equal lift" if term == "induced" else "tail downwash per unit wing lift")
+            + "; equal to the Big Gasser's fit of the same planform scaled 2.567 (the lattice is scale-free); no fuselage")
+            for term in ("induced", "downwash") for key in ("coefficient", "exponent")}
+    if "RT" in mechanisms:
+        fractions, target = rates_from_donor(donor, {k: v["value"] for k, v in a["coefficients"].items()},
+                                             ctrl["max_throw"], cg, arp, c, b)
+        how = ("FWU-32 (" + SCRIPT + "; " + RECORD + "): no manual for this airframe; the Great Planes Extra 300S .60 "
+               "manual EXT6P03 p43 low rate of app/data/aircraft/gp_extra_300s_60.json carried through this airplane's own "
+               "linear oracle at equal %s; a derived estimate, not a builder's setting")
+        ctrl["rates"] = {"normal": {axis: q(f, "1", "derived", how % what) for axis, f, what in zip(
+            ("aileron", "elevator", "rudder"), fractions,
+            ("steady roll helix pb/2V = 2 Clda da/|Clp| (%.4f)" % target[0],
+             "static angle of attack Cmde de/Cma about the CG (%.2f deg)" % math.degrees(target[1]),
+             "steady sideslip Cndr dr/Cnb about the CG (%.2f deg)" % math.degrees(target[2])))}}
+        ctrl["rates"]["normal"].update({axis + "_expo": q(0.0, "1", "estimated", "FWU-32: the Extra 300S manual lists no "
+            "expo; 0 until a transmitter setup is documented") for axis in ("aileron", "elevator", "rudder")})
 
     motor = power["motor"]
     motor_source = "Borrowed X2212-10 1250 Kv II class from " + str(POWER.relative_to(ROOT)).replace('\\','/') + "; actual modeled 2830 motor Kv and resistance unknown"
@@ -319,6 +453,46 @@ def build():
                      "rotating_inertia":q(.01786*.2286**2/12+.000008,"kg·m2","estimated",EST + "; slender prop rod plus assumed motor rotor"),
                      "thrust_angles":q([0.0,0.0],"deg","estimated",SOURCE + "; modeled axis, no down/right thrust established"),
                      "thrust_line_offset":q([hub[i]-cg[i] for i in range(3)],"m","derived",SOURCE + "; prop hub X=878, Z=-1.75; minus inventory CG")}}
+    prop = d["propulsion"]["propeller"]
+    if "NF" in mechanisms:
+        nf, pm, sigma = propeller_tables()
+        mc = ("FWU-34 (" + SCRIPT + "; " + RECORD + "): McCormick blade-element %s per rad of disc angle of attack (Selig, "
+              "AIAA 2010-7938), x rho n2 D%d; Ct(J) of this propeller's UIUC ct_table, solidity %.5f from APC's 9x6E "
+              "station/chord table (9x6E-PERF.PE0 sha256 %s), section slope 0.9*2pi and mean Cd 0.02 estimated as the "
+              "P-51 and X8; not measured")
+        prop["normal_force"] = q(nf, "1", "derived", mc % ("normal force", 4, sigma, APC_PE0_SHA256[:12]))
+        prop["pfactor_moment"] = q(pm, "1", "derived", mc % ("P-factor yawing moment", 5, sigma, APC_PE0_SHA256[:12]))
+    if "WAKE" in mechanisms:
+        how = "FWU-34 (" + SCRIPT + "; " + RECORD + "): "
+        h_chords, h_area, h_centroid = linear_chords([[(x, s) for x, s in STAB]], 212.0)
+        v_chords, v_area, v_centroid = linear_chords([[(x, z+22.5) for x, z in FIN], [(x, z+22.5) for x, z in RUDDER]], 201.0)
+
+        def piece(surface, area, root, direction, span, chords, footprint, centroid):
+            return {"surface": surface,
+                    "area": q(area, "m2", "derived", how + "the aero surface's own area, so the per-area tail law is unchanged; "
+                              "plan footprint %.6f m2" % footprint),
+                    "root": q(root, "m", "derived", how + "x at the aero surface position; height of the " +
+                              ("stabilizer plane" if surface == "horizontal" else "rudder bottom edge")),
+                    "span_dir": q(direction, "1", "derived", how + "outward from the root"),
+                    "span": q(span, "m", "derived", how + "plan polygon span"),
+                    "chords": q(chords, "m", "derived", how + "linear chord with the plan polygon's area and spanwise "
+                                "centroid (%.4f m from the root)" % centroid)}
+        pieces = [piece("vertical", Sv, [vpos[0], 0.0, le(0, 0, -22.5)[2]], [0.0, 0.0, 1.0], .201, v_chords, v_area, v_centroid)]
+        pieces += [piece("horizontal", Sh/2, [hpos[0], 0.0, hpos[2]], [0.0, side, 0.0], .212, h_chords, h_area, h_centroid)
+                   for side in (1.0, -1.0)]
+        prop["slipstream"] = {
+            "hub": q(hub, "m", "derived", how + "the propeller disc centre, prop hub X=878, Z=-1.75"),
+            "wash_factor": q([0.8, 1.8], "1", "borrowed", "velocity added at the tail per disc induced velocity w (Selig, "
+                             "AIAA 2010-7938, eqs. 17-19, m = V/(V + w)): 0.8 at m = 0 and 1.8 at m >= 0.75 (Fig. 5); the fleet "
+                             "value (P-51, Extra 300S, Stik). No Extra EP wake measurement"),
+            "swirl_factor": q(swirl, "1", "estimated", how + ("part of the propeller's angular momentum that reaches the tail: "
+                              "research synthesis 0.5-0.8, the fleet value; physics/slipstream.gd warns that the torque-scaled "
+                              "swirl has no measurement behind it" if swirl == .6 else "swirl left out; see the record")),
+            "vertical_drift": q(1-downwash, "1", "derived", how + "1 - d(eps)/d(alpha) of aero.surfaces.horizontal."
+                                "downwash_gradient: the wake drifts with the downwashed flow"),
+            "propeller_sidewash": q(1.0, "1", "borrowed", "Ribner, NACA ARR L4I12a (1944) eq. 8: far-wake crossflow of a "
+                                    "propeller at incidence, applied as published (1); also selects the piecewise swirl quadrature"),
+            "pieces": pieces}
 
     main, tail = le(725.4,-98.3,-173.4), le(101,0,-63.9)
     pitch = math.atan2(tail[2]-main[2],tail[0]-main[0])

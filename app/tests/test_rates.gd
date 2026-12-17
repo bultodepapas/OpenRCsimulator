@@ -2,8 +2,9 @@
 # profile loaded from the aircraft data, and the session: "full" (the default of every FlightSession, so scripted
 # maneuvers and goldens are untouched) flies the maximum throws; "normal" shapes the keyboard sticks by the manual's
 # travel fractions and expo, adds the trims in maximum-throw units afterwards, and aircraft without controls.rates
-# (the Twin Porter) are unaffected under either name. The Stik flies the Durafly Ugly Stik V2 low/high
-# ratios (D6e-S); the Lumber its own manual's low/high throws as hinge angles (FWU-32).
+# (the Twin Porter's file with the key removed) are unaffected under either name. The Stik flies the Durafly Ugly Stik V2
+# low/high ratios (D6e-S); the Lumber its own manual's low/high throws as hinge angles (FWU-32); the Extra 300 EP and the
+# Twin Porter, which have no manual, derived fractions (FWU-32, 2026-12-17).
 # Run: godot --headless --path . --script res://tests/test_rates.gd
 extends SceneTree
 
@@ -13,8 +14,10 @@ const FlightSession := preload("res://sim/flight_session.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const FlightLog := preload("res://sim/flight_log.gd")
 const Reader := preload("res://tools/flight_log_cli.gd")
+const WheelProfiles := preload("res://physics/wheel_profiles.gd")
 
-## No controls.rates (FWU-32 lists it: whoever adopts rates there moves this control).
+## Every catalog airplane declares controls.rates since FWU-32 (2026-12-17); the control is this airplane's own file with
+## the key removed (_without_rates).
 const NO_RATES_ID := "guaro3d-twin-porter"
 
 var _failures := 0
@@ -79,8 +82,20 @@ func _initialize() -> void:
 	_check("Lumber normal rates are its manual's low/high hinge-angle ratios (0.753, 0.749, 0.665) with no expo",
 		not tr.is_empty() and absf(tr.aileron - 25.946 / 34.475) < 1e-4 and absf(tr.elevator - 13.396 / 17.893) < 1e-4
 		and absf(tr.rudder - 12.214 / 18.364) < 1e-4 and tr.aileron_expo == 0.0 and tr.elevator_expo == 0.0 and tr.rudder_expo == 0.0, str(tr))
+	# FWU-32 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md): no manual, so each airplane's Normal
+	# travel carries a manual low rate's linear response (roll helix, static alpha, sideslip) through its own oracle.
+	var extra: Dictionary = AD.load_file(Catalog.entry("extra-300-electric").data)
+	var er: Dictionary = extra.model.controls.get("rates", {}).get("normal", {}) if extra.ok else {}
+	_check("Extra 300 EP normal rates carry the Extra 300S manual low rate (0.205, 0.278, 0.419) with no expo",
+		not er.is_empty() and absf(er.aileron - 0.2054) < 1e-3 and absf(er.elevator - 0.2783) < 1e-3
+		and absf(er.rudder - 0.4190) < 1e-3 and er.aileron_expo == 0.0 and er.elevator_expo == 0.0 and er.rudder_expo == 0.0, str(er))
 	var porter: Dictionary = AD.load_file(Catalog.entry(NO_RATES_ID).data)
-	_check("Twin Porter declares no rates", porter.ok and not porter.model.controls.has("rates"))
+	var pr: Dictionary = porter.model.controls.get("rates", {}).get("normal", {}) if porter.ok else {}
+	_check("Twin Porter normal rates carry the Lumber's manual low rate (0.934, 0.400, 0.469) with no expo",
+		not pr.is_empty() and absf(pr.aileron - 0.9335) < 1e-3 and absf(pr.elevator - 0.4002) < 1e-3
+		and absf(pr.rudder - 0.4686) < 1e-3 and pr.aileron_expo == 0.0 and pr.elevator_expo == 0.0 and pr.rudder_expo == 0.0, str(pr))
+	var bare_data := _without_rates()
+	_check("the control copy loads without rates", bare_data.ok and not bare_data.model.controls.has("rates"), str(bare_data.get("errors", [])))
 	# Loader rejects an incomplete profile.
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.entry("sebart-avanti-s-a200-p100rx").data))
 	raw.controls.rates.normal.erase("rudder_expo")
@@ -118,19 +133,19 @@ func _initialize() -> void:
 	_check("Stik under 'normal': a full pull is half the throw plus the trim", stik_session.rates_active()
 		and absf(stik_flown.pitch - clampf(0.5 + stik_session.trims.pitch, -1.0, 1.0)) < 1e-12, str(stik_flown))
 	var bare_session := FlightSession.new()
-	bare_session.setup(Catalog.entry(NO_RATES_ID).data, NO_RATES_ID)
+	bare_session.setup(Catalog.entry(NO_RATES_ID).data, "", bare_data) # an in-memory copy has no file identity
 	root.add_child(bare_session)
 	bare_session.input_enabled = false
 	bare_session.rate_profile = "normal"
 	if not bare_session.is_flyable():
-		_check("Twin Porter under 'normal': no profile, so the maximum throws", false, "Twin Porter data does not load")
+		_check("Twin Porter without rates under 'normal': no profile, so the maximum throws", false, "Twin Porter data does not load")
 	else:
 		bare_session.commands = { roll = 1.0, pitch = 1.0, yaw = 1.0, throttle = bare_session.start.throttle }
-		_check("Twin Porter under 'normal': no profile, so the maximum throws", not bare_session.rates_active()
+		_check("Twin Porter without rates under 'normal': no profile, so the maximum throws", not bare_session.rates_active()
 			and bare_session.flown_commands().pitch == clampf(1.0 + bare_session.trims.pitch, -1.0, 1.0))
 	_lumber_normal()
 	_sport(session, stik_session, bare_session)
-	_check("no rates to select on the Twin Porter", not bare_session.select_rate_profile("sport"))
+	_check("no rates to select on the Twin Porter without rates", not bare_session.select_rate_profile("sport"))
 	_check("unknown profile refused", not stik_session.select_rate_profile("other"))
 	_check("Stik can fly Full via the same selector", stik_session.select_rate_profile("full")
 		and stik_session.select_rate_profile("normal") and stik_session.toggle_rate_profile()
@@ -143,6 +158,18 @@ func _initialize() -> void:
 	_rate_switch(session, bare_session, "sport", "joystick")
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## The Twin Porter's own data with controls.rates removed, validated and wheel-profiled as AircraftData.load_file does.
+func _without_rates() -> Dictionary:
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.entry(NO_RATES_ID).data))
+	raw.controls.erase("rates")
+	var data: Dictionary = AD.validate_and_derive(raw)
+	if data.ok:
+		var applied: Dictionary = WheelProfiles.apply_to_model(data.model)
+		data.ok = applied.ok
+		data.model = applied.get("model", {})
+	return data
 
 
 ## FWU-32: under "normal" the Lumber's full keyboard deflection gives its manual's low-rate travel; "full" (scripted

@@ -1,0 +1,112 @@
+{
+  "panels": 80,
+  "wing": {
+    "span": 1.6,
+    "root_chord": 0.20163,
+    "tip_chord": 0.19766999999999998,
+    "le_z_root": 0.0,
+    "le_z_tip": 0.0105,
+    "chord_plane_y": 0.004369411165137485,
+    "incidence_deg": 0.0,
+    "dihedral_deg": 0.0,
+    "washout_deg": 0.0
+  },
+  "tail": {
+    "stab_half_span": 0.2632,
+    "stab_y": -0.04421199812329544,
+    "stab_root_le_z": 0.6209532805984838,
+    "stab_tip_le_z": 0.6378829929677792,
+    "stab_root_chord": 0.16929712369295377,
+    "stab_tip_chord": 0.10157827421577226
+  },
+  "rows": [
+    {
+      "x": 0.06,
+      "cl_ratio_same_alpha": 1.3825341614904587,
+      "cdi_ratio_same_cl": 0.3829476112764152,
+      "tail_downwash_ratio_per_lift": 0.10195706833983188
+    },
+    {
+      "x": 0.08,
+      "cl_ratio_same_alpha": 1.2485745833534214,
+      "cdi_ratio_same_cl": 0.45956974839910364,
+      "tail_downwash_ratio_per_lift": 0.17781200935158092
+    },
+    {
+      "x": 0.1,
+      "cl_ratio_same_alpha": 1.1817762276415575,
+      "cdi_ratio_same_cl": 0.5214368335930383,
+      "tail_downwash_ratio_per_lift": 0.25465522709488364
+    },
+    {
+      "x": 0.12,
+      "cl_ratio_same_alpha": 1.1423185424961326,
+      "cdi_ratio_same_cl": 0.5728751213277293,
+      "tail_downwash_ratio_per_lift": 0.3292369623288019
+    },
+    {
+      "x": 0.15,
+      "cl_ratio_same_alpha": 1.1063521728871986,
+      "cdi_ratio_same_cl": 0.6358521898467643,
+      "tail_downwash_ratio_per_lift": 0.43236443264047475
+    },
+    {
+      "x": 0.2,
+      "cl_ratio_same_alpha": 1.0731789074998581,
+      "cdi_ratio_same_cl": 0.7146288289528488,
+      "tail_downwash_ratio_per_lift": 0.5741172440052642
+    },
+    {
+      "x": 0.25,
+      "cl_ratio_same_alpha": 1.0542968726731528,
+      "cdi_ratio_same_cl": 0.7715717671647684,
+      "tail_downwash_ratio_per_lift": 0.6791905670091143
+    },
+    {
+      "x": 0.3,
+      "cl_ratio_same_alpha": 1.0420886264438274,
+      "cdi_ratio_same_cl": 0.8140052054662734,
+      "tail_downwash_ratio_per_lift": 0.7550876031044975
+    },
+    {
+      "x": 0.4,
+      "cl_ratio_same_alpha": 1.0274134356385092,
+      "cdi_ratio_same_cl": 0.8714261654697854,
+      "tail_downwash_ratio_per_lift": 0.8496887663777482
+    },
+    {
+      "x": 0.5,
+      "cl_ratio_same_alpha": 1.0191618162206089,
+      "cdi_ratio_same_cl": 0.9069664577498056,
+      "tail_downwash_ratio_per_lift": 0.901318640553209
+    },
+    {
+      "x": 0.75,
+      "cl_ratio_same_alpha": 1.009465504168646,
+      "cdi_ratio_same_cl": 0.9519386198262989,
+      "tail_downwash_ratio_per_lift": 0.9567592838390151
+    },
+    {
+      "x": 1.0,
+      "cl_ratio_same_alpha": 1.0055473152197432,
+      "cdi_ratio_same_cl": 0.9712094071792065,
+      "tail_downwash_ratio_per_lift": 0.9765053268683599
+    },
+    {
+      "x": 1.5,
+      "cl_ratio_same_alpha": 1.0025351816290402,
+      "cdi_ratio_same_cl": 0.9865542007914893,
+      "tail_downwash_ratio_per_lift": 0.9901426112609807
+    }
+  ],
+  "induced": {
+    "coefficient": 16.475754447962704,
+    "exponent": 1.18096923828125,
+    "rms": 0.005697594291720432
+  },
+  "downwash": {
+    "coefficient": 30.064942063414094,
+    "exponent": 1.961181640625,
+    "rms": 0.0041624721159670836
+  }
+}

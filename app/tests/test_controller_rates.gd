@@ -11,6 +11,8 @@ const Actions := preload("res://input/controller_actions.gd")
 const Store := preload("res://input/controller_profile_store.gd")
 const Screen := preload("res://ui/screen.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const AircraftData := preload("res://physics/aircraft_data.gd")
+const WheelProfiles := preload("res://physics/wheel_profiles.gd")
 const STORE_PATH := "user://controller_rates_regression.cfg"
 
 var checks := 0
@@ -288,8 +290,16 @@ func _test_routing_and_shaping() -> void:
 	var no_rates := Session.new()
 	no_rates.physics_enabled = false
 	no_rates.input_enabled = false
-	# The Lumber adopted rates in FWU-32; the Twin Porter has none yet.
-	no_rates.setup(Catalog.entry("guaro3d-twin-porter").data, "guaro3d-twin-porter")
+	# Every catalog airplane declares rates since FWU-32 (2026-12-17): fly the Twin Porter's own file without them.
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.entry("guaro3d-twin-porter").data))
+	raw.controls.erase("rates")
+	var bare: Dictionary = AircraftData.validate_and_derive(raw)
+	if bare.ok:
+		var applied: Dictionary = WheelProfiles.apply_to_model(bare.model)
+		bare.ok = applied.ok
+		bare.model = applied.get("model", {})
+	check("the rate-less Twin Porter copy loads", bare.ok and not bare.model.controls.has("rates"), str(bare.get("errors", [])))
+	no_rates.setup(Catalog.entry("guaro3d-twin-porter").data, "", bare) # an in-memory copy has no file identity
 	flight.session = no_rates
 	check("aircraft without rates advertises no rate capability", not flight.controller_capabilities().rates and not no_rates.toggle_rate_profile())
 	flight.controller_action("rates_toggle")

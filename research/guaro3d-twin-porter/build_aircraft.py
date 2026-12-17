@@ -62,6 +62,13 @@ PROP_ROWS = [
     (.690990, .015231, .024099), (.721262, .006234, .018103),
     (.753659, -.004839, .010271),
 ]
+RECORD = "docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md"
+MECHANISMS = ("GE", "RT")  # FWU-31, FWU-32; a scratch driver may build a subset
+GE_FIT = Path(__file__).with_name("vlm_ground_effect.json")
+# FWU-32: the Turbo Lumber Evolution's Normal rate (EFL105250B manual p.14 low/high throws, a high-wing electric utility
+# airplane of this class) as linear response about its CG, frozen from turbo_lumber_evolution.json sha256 06c47dce3d6e:
+# steady roll helix 2 Clda da/|Clp|, static angle of attack Cmde de/Cma (rad) and sideslip Cndr dr/Cnb (rad).
+LUMBER_NORMAL = (0.23716536357396775, 0.2566797855566427, 0.14847229125607728)
 ROLL_NOTE = {
     "Clp": "; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py, stabiliser taper 0.6 assumed), wing strip drag and fin at the inventory CG, transferred to ARP",
     "Clr": "; FWU-39: CL_ref/4 and fin at the inventory CG, transferred to ARP",
@@ -117,7 +124,7 @@ def belly_vertices():
     return [point(p[2],p[0],p[1]) for p in (min(rows,key=lambda p:p[1]) for rows in regions)]
 
 
-def build():
+def build(mechanisms=MECHANISMS):
     # The donor supplies only generic conventions and the explicitly labelled
     # legacy inertia plausibility reference; all aircraft inputs below are new.
     d = json.loads(TEMPLATE.read_text(encoding="utf-8"))
@@ -302,6 +309,32 @@ def build():
                     else "; simple geometry and actual inventory CG")) for k,v in coeff.items()}
     for k,v in (("CDda_each",.0151),("CDdr",.0303),("CDde",.0135)):
         a["coefficients"][k] = q(v,"1/rad","borrowed","app/data/aircraft/extra_300_electric.json generic UltraStick control-drag coefficient; no Twin Porter measurement")
+    if "GE" in mechanisms:
+        fit = json.loads(GE_FIT.read_text(encoding="utf-8"))
+        a["ground_effect"] = {f"{term}_{key}": q(fit[term][key], "1", "derived",
+            "FWU-31 (" + RECORD + "): research/guaro3d-twin-porter/fit_ground_effect.py, image Weissinger VLM of this high "
+            "wing and its low stabilizer at 4 deg (research/p51/p51-20/ground_effect_vlm.py), x = ARP height/span 0.06-1.5; "
+            + ("induced drag at equal lift" if term == "induced" else "tail downwash per unit wing lift")
+            + "; no fuselage, nacelles or propeller wake")
+            for term in ("induced", "downwash") for key in ("coefficient", "exponent")}
+    if "RT" in mechanisms:
+        # FWU-32: no manual for this fictional airframe. Normal travel gives the Turbo Lumber's manual low-rate response
+        # through this airplane's own linear oracle (moments about the inventory CG); its manual lists no expo.
+        throw = {k: math.radians(v["value"]) for k, v in d["controls"]["max_throw"].items()}
+        cma_cg, cmde_cg = coeff["Cma"]+CLa*cg_aft_of_arp/c, coeff["Cmde"]+CLde*cg_aft_of_arp/c
+        cnb_cg, cndr_cg = coeff["Cnb"]+coeff["CYb"]*cg_aft_of_arp/b, coeff["Cndr"]+cy_dr*cg_aft_of_arp/b
+        own = (2*abs(Clda)*throw["aileron"]/abs(clp), abs(cmde_cg)*throw["elevator"]/abs(cma_cg), abs(cndr_cg)*throw["rudder"]/cnb_cg)
+        how = ("FWU-32 (" + SCRIPT + "; " + RECORD + "): no manual for this airframe; the Turbo Lumber Evolution's manual low rate "
+               "(EFL105250B p.14) carried through this airplane's own linear oracle at equal %s; a derived estimate, not a builder's setting")
+        rates = {axis: q(target/full, "1", "derived", how % what) for axis, target, full, what in zip(
+            ("aileron", "elevator", "rudder"), LUMBER_NORMAL, own,
+            ("steady roll helix pb/2V = 2 Clda da/|Clp| (%.4f)" % LUMBER_NORMAL[0],
+             "static angle of attack Cmde de/Cma about the CG (%.2f deg)" % math.degrees(LUMBER_NORMAL[1]),
+             "steady sideslip Cndr dr/Cnb about the CG (%.2f deg)" % math.degrees(LUMBER_NORMAL[2])))}
+        rates.update({axis + "_expo": q(0.0, "1", "estimated", "FWU-32: the Turbo Lumber manual lists no expo; 0 until a "
+                      "transmitter setup is documented") for axis in ("aileron", "elevator", "rudder")})
+        d["controls"] = {"surface_ids": d["controls"]["surface_ids"], "rates": {"normal": rates},
+                         **{k: v for k, v in d["controls"].items() if k != "surface_ids"}}
 
     hub = point(95.19,0,54.439)
     motor_src = MOTOR + "; two identical motors in parallel, same duty and RPM"

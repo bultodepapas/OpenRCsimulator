@@ -23,9 +23,11 @@ const FieldLoader := preload("res://data/field_loader.gd")
 
 const STIK_PATH := "res://data/aircraft/jensen_ugly_stik_60.json"
 const EXTRA_ID := "gp-extra-300s-60"
-# Control without the module: the Extra declared none until EX-14e, the Lumber until FWU-31; the Twin Porter has none
-# yet (FWU-31 lists it: whoever adopts it there moves this control).
+# Control without the module: the Extra declared none until EX-14e, the Lumber until FWU-31, the Extra 300 EP and the
+# Twin Porter until FWU-31 on 2026-12-17. Every catalog airplane now carries it, so the control is the Twin Porter's own
+# file with aero.ground_effect removed (_without_module).
 const CONTROL_ID := "guaro3d-twin-porter"
+const WheelProfiles := preload("res://physics/wheel_profiles.gd")
 # FWU-31: the Lumber's own image-VLM fit, a high wing with the stabilizer 0.13 m below it.
 const LUMBER_ID := "turbo-lumber-evolution"
 const RHO := 1.225
@@ -141,7 +143,9 @@ func _exact_inactivity(session: Node) -> void:
 	var extra_data: Dictionary = AD.load_file(Catalog.entry(EXTRA_ID).data)
 	_check("the Extra declares aero.ground_effect (EX-14e)", extra_data.get("ok", false) and GroundEffect.enabled(extra_data.model))
 	var control := FlightSession.new()
-	control.setup(Catalog.entry(CONTROL_ID).data)
+	var bare := _without_module()
+	_check("the control copy loads without the module", bare.ok and not GroundEffect.enabled(bare.model), str(bare.get("errors", [])))
+	control.setup(Catalog.entry(CONTROL_ID).data, "", bare) # an in-memory copy has no file identity
 	root.add_child(control)
 	control.input_enabled = false
 	control.reset()
@@ -150,11 +154,11 @@ func _exact_inactivity(session: Node) -> void:
 	control_state[RB.POS + 2] = -0.5
 	var control_d: Dictionary = control._deflections(control.sim.aux)
 	var control_air := Air.compute(control_state, ZERO_WIND, RHO)
-	_check("Twin Porter (no module): no factors at 0.5 m and reach 0", not GroundEffect.enabled(control_model)
+	_check("Twin Porter without the module: no factors at 0.5 m and reach 0", not GroundEffect.enabled(control_model)
 		and GroundEffect.factors(control_state, control_model, 0.0).is_empty() and GroundEffect.reach(control_model) == 0.0)
-	_check("Twin Porter: loads with a ground are byte-identical", Aero.loads(control_state, control_air, control_d, control_model, RHO, NAN, 0.0).to_byte_array()
+	_check("Twin Porter without the module: loads with a ground are byte-identical", Aero.loads(control_state, control_air, control_d, control_model, RHO, NAN, 0.0).to_byte_array()
 		== Aero.loads(control_state, control_air, control_d, control_model, RHO).to_byte_array())
-	_check("Twin Porter: the session never samples a ground", control._ground_effect_reach == 0.0 and is_nan(control._ground_up(control_state)))
+	_check("Twin Porter without the module: the session never samples a ground", control._ground_effect_reach == 0.0 and is_nan(control._ground_up(control_state)))
 	control.free()
 
 
@@ -459,3 +463,15 @@ func _data_contract() -> void:
 	var r2: Dictionary = AD.validate_and_derive(absent)
 	_check("the absent module derives without it and with another identity", r2.ok and not r2.model.envelope.has("ground_effect")
 		and r2.model.data_sha256 != ok.model.data_sha256)
+
+
+## The Twin Porter's own data with aero.ground_effect removed, validated and wheel-profiled as AircraftData.load_file does.
+func _without_module() -> Dictionary:
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.entry(CONTROL_ID).data))
+	raw.aero.erase("ground_effect")
+	var data: Dictionary = AD.validate_and_derive(raw)
+	if data.ok:
+		var applied: Dictionary = WheelProfiles.apply_to_model(data.model)
+		data.ok = applied.ok
+		data.model = applied.get("model", {})
+	return data
