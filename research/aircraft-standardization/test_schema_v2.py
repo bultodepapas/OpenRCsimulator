@@ -36,6 +36,7 @@ EXPECTED_FLEET = {
     "stik_electric_6s",
     "extra_300_electric",
     "big_gasser_123",
+    "mega_stick",
     "guaro3d_twin_porter",
     "synthetic_stik_electric_4s_battery",
     "synthetic_stik_electric_6s_battery",
