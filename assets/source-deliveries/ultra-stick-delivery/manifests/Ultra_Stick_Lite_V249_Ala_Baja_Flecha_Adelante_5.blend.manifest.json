@@ -1,0 +1,38 @@
+{
+  "original_name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend",
+  "original_bytes": 453051341,
+  "original_sha256": "06ffea2dedbb2460f9df3fcb2b73ba8277f70a8fc63043d19ea13f1b85729732",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend.001",
+      "bytes": 94371840,
+      "sha256": "eed23e86f2bd2104786759006c53fda188b27e43366556810c73a38cf4c5a2c2",
+      "md5": "5890563f62f01134999f16c2681593ec"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend.002",
+      "bytes": 94371840,
+      "sha256": "245bdbe66fa03f4615506f2838729366cecb9ba2d12ff19997a3a089a4ec69eb",
+      "md5": "c21f380b6c333deec6d47b3723528a3b"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend.003",
+      "bytes": 94371840,
+      "sha256": "1131199bf08673c8783c0ac53db0039e3e573665bf45bbf98d9de3f6f390e0d6",
+      "md5": "4401d2079f721774025f3e88f853e476"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend.004",
+      "bytes": 94371840,
+      "sha256": "168ee317b9a7a26ceaba101a7609e7a2d6e90a3b4505ef54428b7119fa84ab75",
+      "md5": "d0a070a80c47e5e65176f86a80fa3d92"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend.005",
+      "bytes": 75563981,
+      "sha256": "006c1b3b79df8b8e48aec19e889c3ceef60e3f7fd18192f1154217ce321b5724",
+      "md5": "70ae93b28f44dd51643df423531acc66"
+    }
+  ],
+  "restore": "Join parts in numerical order and verify SHA-256 with restore_blender.py."
+}

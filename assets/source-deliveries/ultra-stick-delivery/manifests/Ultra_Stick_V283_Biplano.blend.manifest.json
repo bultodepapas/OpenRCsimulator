@@ -1,0 +1,38 @@
+{
+  "original_name": "Ultra_Stick_V283_Biplano.blend",
+  "original_bytes": 400231498,
+  "original_sha256": "e439469796a3d24a2ccb605072d90083b6b38d2eff688ff0adb416364b9b82e6",
+  "parts": [
+    {
+      "name": "Ultra_Stick_V283_Biplano.blend.001",
+      "bytes": 94371840,
+      "sha256": "fff4b313a00604cfa653b0e6bd7e079d8495c2cb1f1c89e1df1c83233a8bb591",
+      "md5": "3ede6301bbe6f10639bacecb132d8cd0"
+    },
+    {
+      "name": "Ultra_Stick_V283_Biplano.blend.002",
+      "bytes": 94371840,
+      "sha256": "f9d873ba30d2c503f4cc465bd47946b18170fea795750b898b0b8d91c108618f",
+      "md5": "fd60ec36843f5992b3335e8656915826"
+    },
+    {
+      "name": "Ultra_Stick_V283_Biplano.blend.003",
+      "bytes": 94371840,
+      "sha256": "2fda8804c21d16f969823e1658cb18b9e01f7295f14db6b88c6466198ede74f7",
+      "md5": "1ee2e7a59a9fc0cb5f9661df10476ca9"
+    },
+    {
+      "name": "Ultra_Stick_V283_Biplano.blend.004",
+      "bytes": 94371840,
+      "sha256": "ecc8f639dfecdbbe4f89e3be213f77f0939b47f4a57a64d21da43e08b735b0b5",
+      "md5": "b97422c0a6cd4c2fed6353e177db0efb"
+    },
+    {
+      "name": "Ultra_Stick_V283_Biplano.blend.005",
+      "bytes": 22744138,
+      "sha256": "4385ebca58aaa8d7d029d7d3d0f45286f0c41cb21780986c8532a5e65a02b6a9",
+      "md5": "ea955d5ca58ecc9f4f25bbdd216d5fb5"
+    }
+  ],
+  "restore": "Join parts in numerical order and verify SHA-256 with restore_blender.py."
+}

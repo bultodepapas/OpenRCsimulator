@@ -1,0 +1,38 @@
+{
+  "original_name": "Ultra_Stick_Lite_V249_Ala_Alta.blend",
+  "original_bytes": 436245692,
+  "original_sha256": "0db1b168af237fafd1490e9f019ac999c7afa968357d9487bed39258c3c2af1a",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Alta.blend.001",
+      "bytes": 94371840,
+      "sha256": "9568cb286fd28b7d233a1cb33e3fd250e1913d6237a59cbada7a7723016bb7a5",
+      "md5": "d1d781e0108ace19ba25ebc3486bdec6"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Alta.blend.002",
+      "bytes": 94371840,
+      "sha256": "599278b7536b38d5eae160182278bfeb3ea3c1d03f4c131a95a59d2da32194c9",
+      "md5": "624b48a44d0c870e39bbc18c9e6ffc3e"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Alta.blend.003",
+      "bytes": 94371840,
+      "sha256": "aed34e34de647ded5ea6d521d232f38780b739e6bfd69fcf1b873366e1c16009",
+      "md5": "a49d897101bae10ac9be781357d4b19c"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Alta.blend.004",
+      "bytes": 94371840,
+      "sha256": "f66808b283f486912a910eeadb9cffc6ea8f970419f17bd69e8ea3e5594b57a0",
+      "md5": "7394aebef6d71869f8a5185f2677095b"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Alta.blend.005",
+      "bytes": 58758332,
+      "sha256": "b1ecac9e277b6eea629e2e2d138995477d4878c2a84c29c5619f6869fead522b",
+      "md5": "34c3f26714d6e2747918a5a78e742334"
+    }
+  ],
+  "restore": "Join parts in numerical order and verify SHA-256 with restore_blender.py."
+}

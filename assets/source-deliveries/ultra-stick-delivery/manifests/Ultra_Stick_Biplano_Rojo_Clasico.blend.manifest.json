@@ -1,0 +1,38 @@
+{
+  "original_name": "Ultra_Stick_Biplano_Rojo_Clasico.blend",
+  "original_bytes": 400230209,
+  "original_sha256": "1c28d6f12540707a1058ce5c4f1f611096c908846e77bd030b643e07d16756bd",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Biplano_Rojo_Clasico.blend.001",
+      "bytes": 94371840,
+      "sha256": "274f0bcf753eb086b2d86c8912f5fbea5b03ab6ee3d425fea125dc1de62d7cdc",
+      "md5": "03997299a8ba3b04a874c3d07ca2e0c8"
+    },
+    {
+      "name": "Ultra_Stick_Biplano_Rojo_Clasico.blend.002",
+      "bytes": 94371840,
+      "sha256": "773077131a0f2370b8cc0eacd62ac01e60d9d31575a21e7e8078db40f9d9ab03",
+      "md5": "10e177c68c939fd0db2b172ff909849c"
+    },
+    {
+      "name": "Ultra_Stick_Biplano_Rojo_Clasico.blend.003",
+      "bytes": 94371840,
+      "sha256": "dfe828f5e9adb4f3f98e61a73dbfa8cfe21c93b487477b08278e35bf51852a2d",
+      "md5": "0bd9d7cac0b796666dffdb5be51d43d6"
+    },
+    {
+      "name": "Ultra_Stick_Biplano_Rojo_Clasico.blend.004",
+      "bytes": 94371840,
+      "sha256": "39d6b55d9231f71209c16aba8a60d30cc61d6af6936b86bf61211e0329f28f64",
+      "md5": "6e78a36b69e8a342488c1b8f219f4ffd"
+    },
+    {
+      "name": "Ultra_Stick_Biplano_Rojo_Clasico.blend.005",
+      "bytes": 22742849,
+      "sha256": "fc5ddb2734059befdd832f5f9f3d1dd6a40a5196d412bd2e22462de1b3efbeb3",
+      "md5": "fb152ed8917b06768843f9b328244c8a"
+    }
+  ],
+  "restore": "Join parts in numerical order and verify SHA-256 with restore_blender.py."
+}

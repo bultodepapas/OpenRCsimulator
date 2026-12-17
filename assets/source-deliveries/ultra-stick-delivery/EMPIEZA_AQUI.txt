@@ -1,0 +1,22 @@
+ULTRA STICK | ENTREGA FINAL EDITABLE
+
+01 - Blender finales
+Seis modelos estructurales finales V296: ala alta, ala baja recta, ala baja con flecha hacia adelante de 5°, ala baja con flecha hacia atrás de 7,5°, ala alta planeadora y biplano. Los nombres internos conservan V249, V272 o V283 según el historial. No son versiones anteriores.
+
+02 - Skins editables
+Ultra_Stick_Final_V142.blend contiene el selector de 59 acabados. En Blender: selecciona AVION_ULTRA_STICK > Object Properties > Custom Properties > V109_Skin (0–58). Consulta Indice_Skins.csv. Se mantienen los 59 en su geometría maestra, no portados a los seis V296. Los 30 acabados del V109 están incluidos en esos 59. Variantes editables separadas: Biplano Rojo Clásico, Biplano Derrame Carbono y Flecha hacia atrás XENO.
+
+03 - Scripts y fuentes
+Incluye Scripts_originales_recuperados_de_Blender.zip (258 copias con procedencia; 43 contenidos distintos), paquetes originales de modelado y pruebas V02/V17/V18/V38, scripts y arte V130–V135 y paquete portátil de render V25. También planos de Jairo (incluye originales CAD en su ZIP), auditorías y comparativas. No se recuperaron los generadores completos de V296 ni de V142. Los scripts son fuentes originales de distintas etapas, no un instalador ni un pipeline de reconstrucción garantizado. No hay que ejecutarlos para editar los modelos.
+
+04 - Escenas y componentes finales
+Escenas separadas Aeroclub Final (fuente exacta del render V25), Flecha Delantera 5° R2, Ala Baja Walbro WJ71 R7 y el GP123 a escala real 1:1 como recurso separado.
+
+CÓMO ABRIR UN BLEND ENTREGADO EN PARTES
+Descarga la subcarpeta del modelo en Drive, extrae el ZIP de descarga si Drive te lo genera y deja todas las partes .001, .002, etc. junto al .blend.manifest.json. Descarga restore_blender.py de la raíz. Abre una terminal y ejecuta:
+    Windows:  python restore_blender.py "ruta a la subcarpeta del modelo"
+    Mac/Linux: python3 restore_blender.py "ruta a la subcarpeta del modelo"
+El script deja el .blend junto a las partes y comprueba los SHA-256 de cada parte y del archivo completo. No sobrescribe un .blend que ya exista. Luego abre el .blend, no la parte .001. Si ya tienes un .blend entero y coincide con el SHA-256 del inventario, no hace falta unir nada.
+
+VERIFICACIÓN
+El inventario registra los SHA-256 de los Blender originales. En Blender 5.3.0 se abrieron los seis modelos finales, el maestro editable V142 y los dos Biplanos con skin; en esos nueve, las imágenes estaban empaquetadas y no había bibliotecas enlazadas ni imágenes externas detectadas. Verificacion_Blender.json conserva el detalle. Esta entrega preserva el modelado digital, no certifica la aeronavegabilidad física.

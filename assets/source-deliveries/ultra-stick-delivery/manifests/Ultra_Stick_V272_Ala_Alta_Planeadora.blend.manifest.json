@@ -1,0 +1,38 @@
+{
+  "original_name": "Ultra_Stick_V272_Ala_Alta_Planeadora.blend",
+  "original_bytes": 439546840,
+  "original_sha256": "598cd27b790ee4fcdf452af9fe721facbe3bbe2b7e6cceeb60205043e2f89388",
+  "parts": [
+    {
+      "name": "Ultra_Stick_V272_Ala_Alta_Planeadora.blend.001",
+      "bytes": 94371840,
+      "sha256": "77567fda98c0b3972c46291601fe289a53e369665f8cce155086d1114bbb262a",
+      "md5": "8f7bb5c5815dba68b45050b0875fc109"
+    },
+    {
+      "name": "Ultra_Stick_V272_Ala_Alta_Planeadora.blend.002",
+      "bytes": 94371840,
+      "sha256": "b23e07a743b7bd544d71e16e7fb6444e220a82bf59b41a0b792e230cabbb5c9c",
+      "md5": "7d40de58882255a59862025e25246b9c"
+    },
+    {
+      "name": "Ultra_Stick_V272_Ala_Alta_Planeadora.blend.003",
+      "bytes": 94371840,
+      "sha256": "7a91be3ee69bce7738d259d3231fff78f0cce3b05001584eeb6595943c8f2b63",
+      "md5": "bf7d2bd3d95211aaa824991c2e16449d"
+    },
+    {
+      "name": "Ultra_Stick_V272_Ala_Alta_Planeadora.blend.004",
+      "bytes": 94371840,
+      "sha256": "08221e8c1474aa881dd1ac2a23cd346ac5b00ad906625295648ac0bd07a0b5cb",
+      "md5": "a3aeb3ea79bdbdd310aa5604378b5725"
+    },
+    {
+      "name": "Ultra_Stick_V272_Ala_Alta_Planeadora.blend.005",
+      "bytes": 62059480,
+      "sha256": "2c7dbdeead30b59f9b682e5b93fde3fc9286a8ff36e6b8d01d0abfbac9c6f5a8",
+      "md5": "f26422cb6d06286e8d36bbea89cf5cb4"
+    }
+  ],
+  "restore": "Join parts in numerical order and verify SHA-256 with restore_blender.py."
+}

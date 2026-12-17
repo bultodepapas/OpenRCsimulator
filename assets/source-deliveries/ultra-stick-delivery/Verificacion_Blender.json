@@ -1,0 +1,6118 @@
+[
+  {
+    "file": "Ultra_Stick_Biplano_Derrame_Carbono.blend",
+    "blender": "5.3.0",
+    "objects": 5757,
+    "scenes": 1,
+    "materials": 1206,
+    "packed_images": 240,
+    "external_images": [],
+    "linked_libraries": [],
+    "selector": 21,
+    "skin_selector_exists": true,
+    "embedded_texts": [
+      {
+        "name": "LEEME · Ultra Stick Biplano",
+        "chars": 833
+      }
+    ],
+    "selector_UI": {
+      "subtype": "NONE",
+      "description": "47 = Plumas de Vuelo Exhibición. 46 = Plumas de Vuelo original. 0–45 disponibles. | 48: Plumas de Vuelo · Perfil de Águila | 49: Plumas de Vuelo · Águila de Luz | 50: Águila de Luz · Cola en Abanico | 51: Águila de Luz · Espectro | 52: Águila de Luz · Perfil Real | 53: Águila de Luz · Perfil N54CE | 54: Águila de Luz · Pico y Abanico | 55: Águila de Luz · Film translúcido | 56: Discovery · Escudo orbital | 57: Discovery · Teselas y pátina | 58: Discovery · Huellas de reentrada",
+      "min": 0,
+      "max": 58,
+      "soft_min": 0,
+      "soft_max": 58,
+      "step": 1,
+      "default": 47
+    }
+  },
+  {
+    "file": "Ultra_Stick_Biplano_Rojo_Clasico.blend",
+    "blender": "5.3.0",
+    "objects": 5757,
+    "scenes": 1,
+    "materials": 1206,
+    "packed_images": 240,
+    "external_images": [],
+    "linked_libraries": [],
+    "selector": 6,
+    "skin_selector_exists": true,
+    "embedded_texts": [
+      {
+        "name": "LEEME · Ultra Stick Biplano",
+        "chars": 717
+      }
+    ],
+    "selector_UI": {
+      "subtype": "NONE",
+      "description": "47 = Plumas de Vuelo Exhibición. 46 = Plumas de Vuelo original. 0–45 disponibles. | 48: Plumas de Vuelo · Perfil de Águila | 49: Plumas de Vuelo · Águila de Luz | 50: Águila de Luz · Cola en Abanico | 51: Águila de Luz · Espectro | 52: Águila de Luz · Perfil Real | 53: Águila de Luz · Perfil N54CE | 54: Águila de Luz · Pico y Abanico | 55: Águila de Luz · Film translúcido | 56: Discovery · Escudo orbital | 57: Discovery · Teselas y pátina | 58: Discovery · Huellas de reentrada",
+      "min": 0,
+      "max": 58,
+      "soft_min": 0,
+      "soft_max": 58,
+      "step": 1,
+      "default": 47
+    }
+  },
+  {
+    "file": "Ultra_Stick_Final_V142.blend",
+    "blender": "5.3.0",
+    "objects": 3464,
+    "scenes": 3,
+    "materials": 1149,
+    "packed_images": 242,
+    "external_images": [],
+    "linked_libraries": [],
+    "selector": 58,
+    "skin_selector_exists": true,
+    "embedded_texts": [
+      {
+        "name": "add_electronics_v10.py",
+        "chars": 23366
+      },
+      {
+        "name": "auditoria_fotos.json",
+        "chars": 10764
+      },
+      {
+        "name": "build_ultra_stick.py",
+        "chars": 21497
+      },
+      {
+        "name": "continue_hinge_slots.py",
+        "chars": 3481
+      },
+      {
+        "name": "coordinated_controls.py",
+        "chars": 3681
+      },
+      {
+        "name": "DISENO_PREVIO_V114",
+        "chars": 3592
+      },
+      {
+        "name": "E10_MANIFIESTO_ELECTRONICA_JSON",
+        "chars": 105891
+      },
+      {
+        "name": "enhance_fairings.py",
+        "chars": 4773
+      },
+      {
+        "name": "evidencia_variantes_v08.json",
+        "chars": 6877
+      },
+      {
+        "name": "fuselage_structure.py",
+        "chars": 9681
+      },
+      {
+        "name": "improve_model.py",
+        "chars": 10676
+      },
+      {
+        "name": "improve_v03.py",
+        "chars": 10045
+      },
+      {
+        "name": "improve_v04.py",
+        "chars": 3338
+      },
+      {
+        "name": "improve_v05.py",
+        "chars": 6485
+      },
+      {
+        "name": "improve_v06.py",
+        "chars": 6449
+      },
+      {
+        "name": "improve_v07.py",
+        "chars": 6695
+      },
+      {
+        "name": "improve_v08.py",
+        "chars": 9909
+      },
+      {
+        "name": "interfaz_cableado_alar_v10.json",
+        "chars": 6774
+      },
+      {
+        "name": "LEEME_ULTRA_STICK",
+        "chars": 3110
+      },
+      {
+        "name": "LEEME_V100_DERRAME_METALES",
+        "chars": 1353
+      },
+      {
+        "name": "LEEME_V101_DERRAME_POLICROMIA",
+        "chars": 1140
+      },
+      {
+        "name": "LEEME_V102_SPINNER",
+        "chars": 684
+      },
+      {
+        "name": "LEEME_V103_CRISTAL",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V104_CRISTAL_RINES_SPINNER",
+        "chars": 573
+      },
+      {
+        "name": "LEEME_V105_ACABADOS",
+        "chars": 1524
+      },
+      {
+        "name": "LEEME_V107_ACUARIO",
+        "chars": 1084
+      },
+      {
+        "name": "LEEME_V108_COLA_ACUARIO",
+        "chars": 1310
+      },
+      {
+        "name": "LEEME_V109_COLECCION",
+        "chars": 5593
+      },
+      {
+        "name": "LEEME_V110_R3_PIEL",
+        "chars": 1440
+      },
+      {
+        "name": "LEEME_V111_DONA_EXPRES",
+        "chars": 1207
+      },
+      {
+        "name": "LEEME_V112_PLANET_EXPRESS",
+        "chars": 4959
+      },
+      {
+        "name": "LEEME_V113_ORBITAL_COURIER",
+        "chars": 2074
+      },
+      {
+        "name": "LEEME_V114_HANGAR_22_35",
+        "chars": 2091
+      },
+      {
+        "name": "LEEME_V115_PATROUILLE_SUISSE",
+        "chars": 1936
+      },
+      {
+        "name": "LEEME_V116_BLUE_AND_GOLD",
+        "chars": 3303
+      },
+      {
+        "name": "LEEME_V117_ASIENTO_DIRECTO",
+        "chars": 1234
+      },
+      {
+        "name": "LEEME_V118_THUNDERBIRD_AIRSHOW",
+        "chars": 3161
+      },
+      {
+        "name": "LEEME_V119_TIGRES_VOLADORES",
+        "chars": 3345
+      },
+      {
+        "name": "LEEME_V120_TIGRES_VOLADORES_TALLER",
+        "chars": 2009
+      },
+      {
+        "name": "LEEME_V121_TIGRES_VERDE_AHUMADO",
+        "chars": 909
+      },
+      {
+        "name": "LEEME_V122_R2_RETORNO_GRIS",
+        "chars": 484
+      },
+      {
+        "name": "LEEME_V122_TIGRES_CANTOS_REPASADOS",
+        "chars": 764
+      },
+      {
+        "name": "LEEME_V123_TIGRES_VOLADORES_DIGITAL",
+        "chars": 672
+      },
+      {
+        "name": "LEEME_V124_TIGRES_VOLADORES_MARINO_DIGITAL",
+        "chars": 701
+      },
+      {
+        "name": "LEEME_V125_STIK_RUBI_CROMO",
+        "chars": 723
+      },
+      {
+        "name": "LEEME_V126_STIK_RUBI_CROMO_CRISTALINO",
+        "chars": 775
+      },
+      {
+        "name": "LEEME_V127_TRANSICIONES_ATAQUE_FUGA",
+        "chars": 794
+      },
+      {
+        "name": "LEEME_V128_PLUMAS_DE_VUELO",
+        "chars": 740
+      },
+      {
+        "name": "LEEME_V129_PLUMAS_EDICION_EXHIBICION",
+        "chars": 927
+      },
+      {
+        "name": "LEEME_V12_GP123",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V13",
+        "chars": 5473
+      },
+      {
+        "name": "LEEME_V14",
+        "chars": 6225
+      },
+      {
+        "name": "LEEME_V15",
+        "chars": 2889
+      },
+      {
+        "name": "LEEME_V16",
+        "chars": 1043
+      },
+      {
+        "name": "LEEME_V17",
+        "chars": 1537
+      },
+      {
+        "name": "LEEME_V18",
+        "chars": 1820
+      },
+      {
+        "name": "LEEME_V19",
+        "chars": 2294
+      },
+      {
+        "name": "LEEME_V20",
+        "chars": 3703
+      },
+      {
+        "name": "LEEME_V21",
+        "chars": 4669
+      },
+      {
+        "name": "LEEME_V22",
+        "chars": 4322
+      },
+      {
+        "name": "LEEME_V23",
+        "chars": 5612
+      },
+      {
+        "name": "LEEME_V24",
+        "chars": 3790
+      },
+      {
+        "name": "LEEME_V25",
+        "chars": 1573
+      },
+      {
+        "name": "LEEME_V26",
+        "chars": 1956
+      },
+      {
+        "name": "LEEME_V27",
+        "chars": 2389
+      },
+      {
+        "name": "LEEME_V28",
+        "chars": 3012
+      },
+      {
+        "name": "LEEME_V29",
+        "chars": 1981
+      },
+      {
+        "name": "LEEME_V30",
+        "chars": 1415
+      },
+      {
+        "name": "LEEME_V31",
+        "chars": 1067
+      },
+      {
+        "name": "LEEME_V33_ALA_LITE",
+        "chars": 650
+      },
+      {
+        "name": "LEEME_V34_MANDOS_COLA",
+        "chars": 399
+      },
+      {
+        "name": "LEEME_V35_Ultra_Stick_Lite_Entelado",
+        "chars": 2014
+      },
+      {
+        "name": "LEEME_V36_Cobertura_de_mandos",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V37_Membrana_y_apoyos",
+        "chars": 1836
+      },
+      {
+        "name": "LEEME_V38_Lamina_y_reflejo",
+        "chars": 1356
+      },
+      {
+        "name": "LEEME_V40",
+        "chars": 1488
+      },
+      {
+        "name": "LEEME_V41",
+        "chars": 1208
+      },
+      {
+        "name": "LEEME_V42_SERVOS",
+        "chars": 1110
+      },
+      {
+        "name": "LEEME_V43_JR_ROJOS",
+        "chars": 1068
+      },
+      {
+        "name": "LEEME_V44_SERVOS",
+        "chars": 929
+      },
+      {
+        "name": "LEEME_V45_TREN_PRINCIPAL",
+        "chars": 1257
+      },
+      {
+        "name": "LEEME_V46_PATIN_COLA",
+        "chars": 958
+      },
+      {
+        "name": "LEEME_V47_PATIN_COLA",
+        "chars": 1012
+      },
+      {
+        "name": "LEEME_V48_FLAPS_Y_ALERONES",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V49_ANCLAJE_ALAR",
+        "chars": 563
+      },
+      {
+        "name": "LEEME_V50_CABLEADO_RC",
+        "chars": 697
+      },
+      {
+        "name": "LEEME_V51_RADIO",
+        "chars": 521
+      },
+      {
+        "name": "LEEME_V52_RADIO",
+        "chars": 825
+      },
+      {
+        "name": "LEEME_V53_UNION_ALAR",
+        "chars": 781
+      },
+      {
+        "name": "LEEME_V58_PRISMA",
+        "chars": 1364
+      },
+      {
+        "name": "LEEME_V59_HELICE",
+        "chars": 1499
+      },
+      {
+        "name": "LEEME_V60_HELICE_AFINADA",
+        "chars": 1079
+      },
+      {
+        "name": "LEEME_V61_MONTAJE_GP123",
+        "chars": 1985
+      },
+      {
+        "name": "LEEME_V62_SPINNER",
+        "chars": 1736
+      },
+      {
+        "name": "LEEME_V63_TREN_PRINCIPAL",
+        "chars": 2593
+      },
+      {
+        "name": "LEEME_V64_FILM_TRANSPARENTE",
+        "chars": 2061
+      },
+      {
+        "name": "LEEME_V65_CURARE",
+        "chars": 1779
+      },
+      {
+        "name": "LEEME_V66_THUNDERBIRDS",
+        "chars": 1603
+      },
+      {
+        "name": "LEEME_V67_MEMBRANA",
+        "chars": 1731
+      },
+      {
+        "name": "LEEME_V68_CAIDA_DEL_FILM",
+        "chars": 1173
+      },
+      {
+        "name": "LEEME_V69_ROJO_CLASICO",
+        "chars": 1117
+      },
+      {
+        "name": "LEEME_V70_ABISAL",
+        "chars": 1575
+      },
+      {
+        "name": "LEEME_V71_ABISAL_ORGANICO",
+        "chars": 1205
+      },
+      {
+        "name": "LEEME_V72_LAZOS_DE_PALACIO",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V73_VUELO_ROSA",
+        "chars": 984
+      },
+      {
+        "name": "LEEME_V74_ARMADURA_CARMESI",
+        "chars": 1302
+      },
+      {
+        "name": "LEEME_V75_OJO_DEL_TIEMPO",
+        "chars": 1432
+      },
+      {
+        "name": "LEEME_V76_GRUNON_DE_NAVIDAD",
+        "chars": 1237
+      },
+      {
+        "name": "LEEME_V77_CROMO_ESPEJO",
+        "chars": 1690
+      },
+      {
+        "name": "LEEME_V78_CROMO_BRONCE_TEXTURA",
+        "chars": 2187
+      },
+      {
+        "name": "LEEME_V79_PLACA_Y_COVERFILM",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V80_CHAPA_REMACHADA",
+        "chars": 2487
+      },
+      {
+        "name": "LEEME_V81_CARBONO_Y_HIERRO",
+        "chars": 1656
+      },
+      {
+        "name": "LEEME_V82_FIBRA_DE_CARBONO_NEGRA",
+        "chars": 2203
+      },
+      {
+        "name": "LEEME_V83_ENCUENTRO_DELANTERO_DEL_ALA",
+        "chars": 1461
+      },
+      {
+        "name": "LEEME_V84_LOMO_Y_APOYOS",
+        "chars": 1358
+      },
+      {
+        "name": "LEEME_V85_LOMO_RECTO",
+        "chars": 1890
+      },
+      {
+        "name": "LEEME_V86_ENCUENTRO_DE_COLA",
+        "chars": 1599
+      },
+      {
+        "name": "LEEME_V88_ENCASTRE_DE_DERIVA",
+        "chars": 1431
+      },
+      {
+        "name": "LEEME_V89_COLA_ENSAMBLADA",
+        "chars": 1665
+      },
+      {
+        "name": "LEEME_V90_ELEVADOR_LITE",
+        "chars": 1413
+      },
+      {
+        "name": "LEEME_V92_PANZA_RECTA_LITE",
+        "chars": 1284
+      },
+      {
+        "name": "LEEME_V93_AJUSTES_DEL_PLANO",
+        "chars": 1385
+      },
+      {
+        "name": "LEEME_V94_ENCASTRES_Y_MADERAS",
+        "chars": 1060
+      },
+      {
+        "name": "LEEME_V95_ENSAMBLE_DE_MADERAS",
+        "chars": 1651
+      },
+      {
+        "name": "LEEME_V96_APOYOS_Y_ENCASTRES",
+        "chars": 1262
+      },
+      {
+        "name": "LEEME_V97_ENCASTRES",
+        "chars": 1546
+      },
+      {
+        "name": "LEEME_V98_DERRAME_CROMATICO",
+        "chars": 897
+      },
+      {
+        "name": "livery.py",
+        "chars": 7941
+      },
+      {
+        "name": "MANIFIESTO_CANALES_V10.json",
+        "chars": 13658
+      },
+      {
+        "name": "manifiesto_canales_v10.json",
+        "chars": 13658
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V15.json",
+        "chars": 138146
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V16.json",
+        "chars": 56158
+      },
+      {
+        "name": "MANIFIESTO_ROTULAS_ALARES_V13.json",
+        "chars": 42401
+      },
+      {
+        "name": "MANIFIESTO_TREN_PRINCIPAL_V14.json",
+        "chars": 63114
+      },
+      {
+        "name": "mechanism_diagnostics.py",
+        "chars": 5151
+      },
+      {
+        "name": "MEDICIONES_GEOMETRICAS_V07.json",
+        "chars": 1897
+      },
+      {
+        "name": "native_controls.py",
+        "chars": 1531
+      },
+      {
+        "name": "plan_electronica_v10.json",
+        "chars": 32241
+      },
+      {
+        "name": "plan_electronics_v10.py",
+        "chars": 9892
+      },
+      {
+        "name": "PLAN_Y_EVIDENCIA_V05",
+        "chars": 3210
+      },
+      {
+        "name": "pose_controls.py",
+        "chars": 2664
+      },
+      {
+        "name": "refine_body_tailgear.py",
+        "chars": 9287
+      },
+      {
+        "name": "refine_elevator_shape_v09.py",
+        "chars": 6963
+      },
+      {
+        "name": "refine_exterior_v11.py",
+        "chars": 5845
+      },
+      {
+        "name": "refine_fairing_tail.py",
+        "chars": 1981
+      },
+      {
+        "name": "refine_fuselage_supports.py",
+        "chars": 2648
+      },
+      {
+        "name": "refine_fuselage_v11.py",
+        "chars": 4262
+      },
+      {
+        "name": "refine_hardware.py",
+        "chars": 10931
+      },
+      {
+        "name": "refine_linkage_hardware.py",
+        "chars": 7665
+      },
+      {
+        "name": "refine_main_gear.py",
+        "chars": 11769
+      },
+      {
+        "name": "refine_main_gear_seats_v09.py",
+        "chars": 15219
+      },
+      {
+        "name": "refine_service_v11.py",
+        "chars": 12174
+      },
+      {
+        "name": "refine_spar_joints.py",
+        "chars": 4405
+      },
+      {
+        "name": "refine_tail_connections_v09.py",
+        "chars": 4892
+      },
+      {
+        "name": "refine_tail_servos_v10.py",
+        "chars": 20791
+      },
+      {
+        "name": "refine_tailwheel.py",
+        "chars": 6996
+      },
+      {
+        "name": "refine_wing_mounts_v09.py",
+        "chars": 18107
+      },
+      {
+        "name": "refine_wing_servos.py",
+        "chars": 24427
+      },
+      {
+        "name": "refine_wing_servos_v10.py",
+        "chars": 8400
+      },
+      {
+        "name": "refine_wingfix_v11.py",
+        "chars": 11924
+      },
+      {
+        "name": "servo_diagnostics_v10.py",
+        "chars": 24511
+      },
+      {
+        "name": "tail_joint_shapes_v10.py",
+        "chars": 6067
+      },
+      {
+        "name": "tail_linkages_v08.py",
+        "chars": 16478
+      },
+      {
+        "name": "V116_Diseno_antes_de_Blender",
+        "chars": 3233
+      },
+      {
+        "name": "V118_Diseno_antes_de_Blender",
+        "chars": 5183
+      },
+      {
+        "name": "V119_Diseno_antes_de_Blender",
+        "chars": 5254
+      },
+      {
+        "name": "V120_Diseno_antes_de_Blender",
+        "chars": 5002
+      },
+      {
+        "name": "V121_Diseno_Verde_Ahumado",
+        "chars": 1447
+      },
+      {
+        "name": "V122_Diagnostico_de_los_cantos",
+        "chars": 1317
+      },
+      {
+        "name": "V123_Diseno_Tigres_Voladores_Digital",
+        "chars": 1223
+      },
+      {
+        "name": "V124_Diseno_Marino_Digital",
+        "chars": 1680
+      },
+      {
+        "name": "V125_Diseno_Stik_Rubi_Cromo",
+        "chars": 3643
+      },
+      {
+        "name": "V128_Diseno_Previo_Plumas_de_Vuelo",
+        "chars": 3943
+      },
+      {
+        "name": "V129_Diseno_previo_de_Exhibicion",
+        "chars": 3791
+      },
+      {
+        "name": "V130 · Perfil de Águila",
+        "chars": 2107
+      },
+      {
+        "name": "V131 · Águila de Luz",
+        "chars": 1031
+      },
+      {
+        "name": "V132 · Cola en Abanico",
+        "chars": 627
+      },
+      {
+        "name": "V133 · Águila de Luz · Espectro",
+        "chars": 1031
+      },
+      {
+        "name": "V134 · Perfil Real",
+        "chars": 677
+      },
+      {
+        "name": "V135 · Perfil N54CE",
+        "chars": 797
+      },
+      {
+        "name": "V136 · Pico y Abanico",
+        "chars": 577
+      },
+      {
+        "name": "V137 · Águila de Luz translúcida",
+        "chars": 166
+      },
+      {
+        "name": "V138 · Discovery · Escudo orbital",
+        "chars": 1377
+      },
+      {
+        "name": "V139 · Discovery · Teselas y pátina",
+        "chars": 882
+      },
+      {
+        "name": "V140 · Discovery · Huellas de reentrada",
+        "chars": 547
+      },
+      {
+        "name": "V141 · Anclaje del tren principal",
+        "chars": 1069
+      },
+      {
+        "name": "V142 · Revisión final de cobertura",
+        "chars": 218
+      },
+      {
+        "name": "V18_02_MANDOS_Y_GALGAS.txt",
+        "chars": 4060
+      },
+      {
+        "name": "V18_COTAS_Y_GP123",
+        "chars": 4547
+      },
+      {
+        "name": "V18_MANIFIESTO_MANDOS.json",
+        "chars": 127090
+      },
+      {
+        "name": "V18_Manual_servicio_tren",
+        "chars": 1002
+      },
+      {
+        "name": "V19_03_ENLACE_DE_FLAP.txt",
+        "chars": 1831
+      },
+      {
+        "name": "V19_03_GALGAS_Y_FLAPS.txt",
+        "chars": 2928
+      },
+      {
+        "name": "V19_MANIFIESTO_ENLACE_FLAP.json",
+        "chars": 40577
+      },
+      {
+        "name": "V19_MANIFIESTO_GALGAS.json",
+        "chars": 20458
+      },
+      {
+        "name": "V20_02_ALERONES.txt",
+        "chars": 1656
+      },
+      {
+        "name": "V20_03_MANDOS_Y_LIMITES.txt",
+        "chars": 1661
+      },
+      {
+        "name": "V20_MANIFIESTO_ALERONES.json",
+        "chars": 77930
+      },
+      {
+        "name": "V20_MANIFIESTO_MANDOS.json",
+        "chars": 19638
+      },
+      {
+        "name": "V32_00_LEER_VARIANTE_LITE.txt",
+        "chars": 569
+      },
+      {
+        "name": "V39 | LEER - Montaje y controles",
+        "chars": 615
+      },
+      {
+        "name": "V39_M10_LEER_INSPECCION_MORRO.txt",
+        "chars": 807
+      },
+      {
+        "name": "V54_GUIA_BANCO",
+        "chars": 2395
+      },
+      {
+        "name": "V55_LEEME_UNION_TUBULAR",
+        "chars": 2485
+      },
+      {
+        "name": "wing_details.py",
+        "chars": 7714
+      },
+      {
+        "name": "wing_linkages.py",
+        "chars": 5881
+      },
+      {
+        "name": "wing_structure.py",
+        "chars": 8297
+      }
+    ],
+    "selector_UI": {
+      "subtype": "NONE",
+      "description": "47 = Plumas de Vuelo Exhibición. 46 = Plumas de Vuelo original. 0–45 disponibles. | 48: Plumas de Vuelo · Perfil de Águila | 49: Plumas de Vuelo · Águila de Luz | 50: Águila de Luz · Cola en Abanico | 51: Águila de Luz · Espectro | 52: Águila de Luz · Perfil Real | 53: Águila de Luz · Perfil N54CE | 54: Águila de Luz · Pico y Abanico | 55: Águila de Luz · Film translúcido | 56: Discovery · Escudo orbital | 57: Discovery · Teselas y pátina | 58: Discovery · Huellas de reentrada",
+      "min": 0,
+      "max": 58,
+      "soft_min": 0,
+      "soft_max": 58,
+      "step": 1,
+      "default": 47
+    }
+  },
+  {
+    "file": "Ultra_Stick_Lite_V249_Ala_Alta.blend",
+    "blender": "5.3.0",
+    "objects": 3702,
+    "scenes": 3,
+    "materials": 1203,
+    "packed_images": 242,
+    "external_images": [],
+    "linked_libraries": [],
+    "selector": 45,
+    "skin_selector_exists": true,
+    "embedded_texts": [
+      {
+        "name": "add_electronics_v10.py",
+        "chars": 23366
+      },
+      {
+        "name": "auditoria_fotos.json",
+        "chars": 10764
+      },
+      {
+        "name": "build_ultra_stick.py",
+        "chars": 21497
+      },
+      {
+        "name": "continue_hinge_slots.py",
+        "chars": 3481
+      },
+      {
+        "name": "coordinated_controls.py",
+        "chars": 3681
+      },
+      {
+        "name": "DISENO_PREVIO_V114",
+        "chars": 3592
+      },
+      {
+        "name": "E10_MANIFIESTO_ELECTRONICA_JSON",
+        "chars": 105891
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V243 · Encastre y carpintería",
+        "chars": 7401
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V245 · Desmontaje del ala alta",
+        "chars": 1418
+      },
+      {
+        "name": "enhance_fairings.py",
+        "chars": 4773
+      },
+      {
+        "name": "evidencia_variantes_v08.json",
+        "chars": 6877
+      },
+      {
+        "name": "fuselage_structure.py",
+        "chars": 9681
+      },
+      {
+        "name": "improve_model.py",
+        "chars": 10676
+      },
+      {
+        "name": "improve_v03.py",
+        "chars": 10045
+      },
+      {
+        "name": "improve_v04.py",
+        "chars": 3338
+      },
+      {
+        "name": "improve_v05.py",
+        "chars": 6485
+      },
+      {
+        "name": "improve_v06.py",
+        "chars": 6449
+      },
+      {
+        "name": "improve_v07.py",
+        "chars": 6695
+      },
+      {
+        "name": "improve_v08.py",
+        "chars": 9909
+      },
+      {
+        "name": "interfaz_cableado_alar_v10.json",
+        "chars": 6774
+      },
+      {
+        "name": "LEEME_ULTRA_STICK",
+        "chars": 3110
+      },
+      {
+        "name": "LEEME_V100_DERRAME_METALES",
+        "chars": 1353
+      },
+      {
+        "name": "LEEME_V101_DERRAME_POLICROMIA",
+        "chars": 1140
+      },
+      {
+        "name": "LEEME_V102_SPINNER",
+        "chars": 684
+      },
+      {
+        "name": "LEEME_V103_CRISTAL",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V104_CRISTAL_RINES_SPINNER",
+        "chars": 573
+      },
+      {
+        "name": "LEEME_V105_ACABADOS",
+        "chars": 1524
+      },
+      {
+        "name": "LEEME_V107_ACUARIO",
+        "chars": 1084
+      },
+      {
+        "name": "LEEME_V108_COLA_ACUARIO",
+        "chars": 1310
+      },
+      {
+        "name": "LEEME_V109_COLECCION",
+        "chars": 5593
+      },
+      {
+        "name": "LEEME_V110_R3_PIEL",
+        "chars": 1440
+      },
+      {
+        "name": "LEEME_V111_DONA_EXPRES",
+        "chars": 1207
+      },
+      {
+        "name": "LEEME_V112_PLANET_EXPRESS",
+        "chars": 4959
+      },
+      {
+        "name": "LEEME_V113_ORBITAL_COURIER",
+        "chars": 2074
+      },
+      {
+        "name": "LEEME_V114_HANGAR_22_35",
+        "chars": 2091
+      },
+      {
+        "name": "LEEME_V115_PATROUILLE_SUISSE",
+        "chars": 1936
+      },
+      {
+        "name": "LEEME_V116_BLUE_AND_GOLD",
+        "chars": 3303
+      },
+      {
+        "name": "LEEME_V117_ASIENTO_DIRECTO",
+        "chars": 1234
+      },
+      {
+        "name": "LEEME_V118_THUNDERBIRD_AIRSHOW",
+        "chars": 3161
+      },
+      {
+        "name": "LEEME_V119_TIGRES_VOLADORES",
+        "chars": 3345
+      },
+      {
+        "name": "LEEME_V120_TIGRES_VOLADORES_TALLER",
+        "chars": 2009
+      },
+      {
+        "name": "LEEME_V121_TIGRES_VERDE_AHUMADO",
+        "chars": 909
+      },
+      {
+        "name": "LEEME_V122_R2_RETORNO_GRIS",
+        "chars": 484
+      },
+      {
+        "name": "LEEME_V122_TIGRES_CANTOS_REPASADOS",
+        "chars": 764
+      },
+      {
+        "name": "LEEME_V123_TIGRES_VOLADORES_DIGITAL",
+        "chars": 672
+      },
+      {
+        "name": "LEEME_V124_TIGRES_VOLADORES_MARINO_DIGITAL",
+        "chars": 701
+      },
+      {
+        "name": "LEEME_V125_STIK_RUBI_CROMO",
+        "chars": 723
+      },
+      {
+        "name": "LEEME_V126_STIK_RUBI_CROMO_CRISTALINO",
+        "chars": 775
+      },
+      {
+        "name": "LEEME_V127_TRANSICIONES_ATAQUE_FUGA",
+        "chars": 794
+      },
+      {
+        "name": "LEEME_V128_PLUMAS_DE_VUELO",
+        "chars": 740
+      },
+      {
+        "name": "LEEME_V129_PLUMAS_EDICION_EXHIBICION",
+        "chars": 927
+      },
+      {
+        "name": "LEEME_V12_GP123",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V13",
+        "chars": 5473
+      },
+      {
+        "name": "LEEME_V14",
+        "chars": 6225
+      },
+      {
+        "name": "LEEME_V15",
+        "chars": 2889
+      },
+      {
+        "name": "LEEME_V155_CUNA_ALA_ALTA",
+        "chars": 1380
+      },
+      {
+        "name": "LEEME_V16",
+        "chars": 1043
+      },
+      {
+        "name": "LEEME_V17",
+        "chars": 1537
+      },
+      {
+        "name": "LEEME_V18",
+        "chars": 1820
+      },
+      {
+        "name": "LEEME_V19",
+        "chars": 2294
+      },
+      {
+        "name": "LEEME_V20",
+        "chars": 3703
+      },
+      {
+        "name": "LEEME_V203_COLA_COMÚN",
+        "chars": 332
+      },
+      {
+        "name": "LEEME_V204_FILM_RUBI",
+        "chars": 352
+      },
+      {
+        "name": "LEEME_V21",
+        "chars": 4669
+      },
+      {
+        "name": "LEEME_V22",
+        "chars": 4322
+      },
+      {
+        "name": "LEEME_V23",
+        "chars": 5612
+      },
+      {
+        "name": "LEEME_V24",
+        "chars": 3790
+      },
+      {
+        "name": "LEEME_V25",
+        "chars": 1573
+      },
+      {
+        "name": "LEEME_V26",
+        "chars": 1956
+      },
+      {
+        "name": "LEEME_V27",
+        "chars": 2389
+      },
+      {
+        "name": "LEEME_V28",
+        "chars": 3012
+      },
+      {
+        "name": "LEEME_V29",
+        "chars": 1981
+      },
+      {
+        "name": "LEEME_V30",
+        "chars": 1415
+      },
+      {
+        "name": "LEEME_V31",
+        "chars": 1067
+      },
+      {
+        "name": "LEEME_V33_ALA_LITE",
+        "chars": 650
+      },
+      {
+        "name": "LEEME_V34_MANDOS_COLA",
+        "chars": 399
+      },
+      {
+        "name": "LEEME_V35_Ultra_Stick_Lite_Entelado",
+        "chars": 2014
+      },
+      {
+        "name": "LEEME_V36_Cobertura_de_mandos",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V37_Membrana_y_apoyos",
+        "chars": 1836
+      },
+      {
+        "name": "LEEME_V38_Lamina_y_reflejo",
+        "chars": 1356
+      },
+      {
+        "name": "LEEME_V40",
+        "chars": 1488
+      },
+      {
+        "name": "LEEME_V41",
+        "chars": 1208
+      },
+      {
+        "name": "LEEME_V42_SERVOS",
+        "chars": 1110
+      },
+      {
+        "name": "LEEME_V43_JR_ROJOS",
+        "chars": 1068
+      },
+      {
+        "name": "LEEME_V44_SERVOS",
+        "chars": 929
+      },
+      {
+        "name": "LEEME_V45_TREN_PRINCIPAL",
+        "chars": 1257
+      },
+      {
+        "name": "LEEME_V46_PATIN_COLA",
+        "chars": 958
+      },
+      {
+        "name": "LEEME_V47_PATIN_COLA",
+        "chars": 1012
+      },
+      {
+        "name": "LEEME_V48_FLAPS_Y_ALERONES",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V49_ANCLAJE_ALAR",
+        "chars": 563
+      },
+      {
+        "name": "LEEME_V50_CABLEADO_RC",
+        "chars": 697
+      },
+      {
+        "name": "LEEME_V51_RADIO",
+        "chars": 521
+      },
+      {
+        "name": "LEEME_V52_RADIO",
+        "chars": 825
+      },
+      {
+        "name": "LEEME_V53_UNION_ALAR",
+        "chars": 781
+      },
+      {
+        "name": "LEEME_V58_PRISMA",
+        "chars": 1364
+      },
+      {
+        "name": "LEEME_V59_HELICE",
+        "chars": 1499
+      },
+      {
+        "name": "LEEME_V60_HELICE_AFINADA",
+        "chars": 1079
+      },
+      {
+        "name": "LEEME_V61_MONTAJE_GP123",
+        "chars": 1985
+      },
+      {
+        "name": "LEEME_V62_SPINNER",
+        "chars": 1736
+      },
+      {
+        "name": "LEEME_V63_TREN_PRINCIPAL",
+        "chars": 2593
+      },
+      {
+        "name": "LEEME_V64_FILM_TRANSPARENTE",
+        "chars": 2061
+      },
+      {
+        "name": "LEEME_V65_CURARE",
+        "chars": 1779
+      },
+      {
+        "name": "LEEME_V66_THUNDERBIRDS",
+        "chars": 1603
+      },
+      {
+        "name": "LEEME_V67_MEMBRANA",
+        "chars": 1731
+      },
+      {
+        "name": "LEEME_V68_CAIDA_DEL_FILM",
+        "chars": 1173
+      },
+      {
+        "name": "LEEME_V69_ROJO_CLASICO",
+        "chars": 1117
+      },
+      {
+        "name": "LEEME_V70_ABISAL",
+        "chars": 1575
+      },
+      {
+        "name": "LEEME_V71_ABISAL_ORGANICO",
+        "chars": 1205
+      },
+      {
+        "name": "LEEME_V72_LAZOS_DE_PALACIO",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V73_VUELO_ROSA",
+        "chars": 984
+      },
+      {
+        "name": "LEEME_V74_ARMADURA_CARMESI",
+        "chars": 1302
+      },
+      {
+        "name": "LEEME_V75_OJO_DEL_TIEMPO",
+        "chars": 1432
+      },
+      {
+        "name": "LEEME_V76_GRUNON_DE_NAVIDAD",
+        "chars": 1237
+      },
+      {
+        "name": "LEEME_V77_CROMO_ESPEJO",
+        "chars": 1690
+      },
+      {
+        "name": "LEEME_V78_CROMO_BRONCE_TEXTURA",
+        "chars": 2187
+      },
+      {
+        "name": "LEEME_V79_PLACA_Y_COVERFILM",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V80_CHAPA_REMACHADA",
+        "chars": 2487
+      },
+      {
+        "name": "LEEME_V81_CARBONO_Y_HIERRO",
+        "chars": 1656
+      },
+      {
+        "name": "LEEME_V82_FIBRA_DE_CARBONO_NEGRA",
+        "chars": 2203
+      },
+      {
+        "name": "LEEME_V83_ENCUENTRO_DELANTERO_DEL_ALA",
+        "chars": 1461
+      },
+      {
+        "name": "LEEME_V84_LOMO_Y_APOYOS",
+        "chars": 1358
+      },
+      {
+        "name": "LEEME_V85_LOMO_RECTO",
+        "chars": 1890
+      },
+      {
+        "name": "LEEME_V86_ENCUENTRO_DE_COLA",
+        "chars": 1599
+      },
+      {
+        "name": "LEEME_V88_ENCASTRE_DE_DERIVA",
+        "chars": 1431
+      },
+      {
+        "name": "LEEME_V89_COLA_ENSAMBLADA",
+        "chars": 1665
+      },
+      {
+        "name": "LEEME_V90_ELEVADOR_LITE",
+        "chars": 1413
+      },
+      {
+        "name": "LEEME_V92_PANZA_RECTA_LITE",
+        "chars": 1284
+      },
+      {
+        "name": "LEEME_V93_AJUSTES_DEL_PLANO",
+        "chars": 1385
+      },
+      {
+        "name": "LEEME_V94_ENCASTRES_Y_MADERAS",
+        "chars": 1060
+      },
+      {
+        "name": "LEEME_V95_ENSAMBLE_DE_MADERAS",
+        "chars": 1651
+      },
+      {
+        "name": "LEEME_V96_APOYOS_Y_ENCASTRES",
+        "chars": 1262
+      },
+      {
+        "name": "LEEME_V97_ENCASTRES",
+        "chars": 1546
+      },
+      {
+        "name": "LEEME_V98_DERRAME_CROMATICO",
+        "chars": 897
+      },
+      {
+        "name": "livery.py",
+        "chars": 7941
+      },
+      {
+        "name": "MANIFIESTO_CANALES_V10.json",
+        "chars": 13658
+      },
+      {
+        "name": "manifiesto_canales_v10.json",
+        "chars": 13658
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V15.json",
+        "chars": 138146
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V16.json",
+        "chars": 56158
+      },
+      {
+        "name": "MANIFIESTO_ROTULAS_ALARES_V13.json",
+        "chars": 42401
+      },
+      {
+        "name": "MANIFIESTO_TREN_PRINCIPAL_V14.json",
+        "chars": 63114
+      },
+      {
+        "name": "mechanism_diagnostics.py",
+        "chars": 5151
+      },
+      {
+        "name": "MEDICIONES_GEOMETRICAS_V07.json",
+        "chars": 1897
+      },
+      {
+        "name": "native_controls.py",
+        "chars": 1531
+      },
+      {
+        "name": "plan_electronica_v10.json",
+        "chars": 32241
+      },
+      {
+        "name": "plan_electronics_v10.py",
+        "chars": 9892
+      },
+      {
+        "name": "PLAN_Y_EVIDENCIA_V05",
+        "chars": 3210
+      },
+      {
+        "name": "pose_controls.py",
+        "chars": 2664
+      },
+      {
+        "name": "refine_body_tailgear.py",
+        "chars": 9287
+      },
+      {
+        "name": "refine_elevator_shape_v09.py",
+        "chars": 6963
+      },
+      {
+        "name": "refine_exterior_v11.py",
+        "chars": 5845
+      },
+      {
+        "name": "refine_fairing_tail.py",
+        "chars": 1981
+      },
+      {
+        "name": "refine_fuselage_supports.py",
+        "chars": 2648
+      },
+      {
+        "name": "refine_fuselage_v11.py",
+        "chars": 4262
+      },
+      {
+        "name": "refine_hardware.py",
+        "chars": 10931
+      },
+      {
+        "name": "refine_linkage_hardware.py",
+        "chars": 7665
+      },
+      {
+        "name": "refine_main_gear.py",
+        "chars": 11769
+      },
+      {
+        "name": "refine_main_gear_seats_v09.py",
+        "chars": 15219
+      },
+      {
+        "name": "refine_service_v11.py",
+        "chars": 12174
+      },
+      {
+        "name": "refine_spar_joints.py",
+        "chars": 4405
+      },
+      {
+        "name": "refine_tail_connections_v09.py",
+        "chars": 4892
+      },
+      {
+        "name": "refine_tail_servos_v10.py",
+        "chars": 20791
+      },
+      {
+        "name": "refine_tailwheel.py",
+        "chars": 6996
+      },
+      {
+        "name": "refine_wing_mounts_v09.py",
+        "chars": 18107
+      },
+      {
+        "name": "refine_wing_servos.py",
+        "chars": 24427
+      },
+      {
+        "name": "refine_wing_servos_v10.py",
+        "chars": 8400
+      },
+      {
+        "name": "refine_wingfix_v11.py",
+        "chars": 11924
+      },
+      {
+        "name": "servo_diagnostics_v10.py",
+        "chars": 24511
+      },
+      {
+        "name": "tail_joint_shapes_v10.py",
+        "chars": 6067
+      },
+      {
+        "name": "tail_linkages_v08.py",
+        "chars": 16478
+      },
+      {
+        "name": "V116_Diseno_antes_de_Blender",
+        "chars": 3233
+      },
+      {
+        "name": "V118_Diseno_antes_de_Blender",
+        "chars": 5183
+      },
+      {
+        "name": "V119_Diseno_antes_de_Blender",
+        "chars": 5254
+      },
+      {
+        "name": "V120_Diseno_antes_de_Blender",
+        "chars": 5002
+      },
+      {
+        "name": "V121_Diseno_Verde_Ahumado",
+        "chars": 1447
+      },
+      {
+        "name": "V122_Diagnostico_de_los_cantos",
+        "chars": 1317
+      },
+      {
+        "name": "V123_Diseno_Tigres_Voladores_Digital",
+        "chars": 1223
+      },
+      {
+        "name": "V124_Diseno_Marino_Digital",
+        "chars": 1680
+      },
+      {
+        "name": "V125_Diseno_Stik_Rubi_Cromo",
+        "chars": 3643
+      },
+      {
+        "name": "V128_Diseno_Previo_Plumas_de_Vuelo",
+        "chars": 3943
+      },
+      {
+        "name": "V129_Diseno_previo_de_Exhibicion",
+        "chars": 3791
+      },
+      {
+        "name": "V130 · Perfil de Águila",
+        "chars": 2107
+      },
+      {
+        "name": "V131 · Águila de Luz",
+        "chars": 1031
+      },
+      {
+        "name": "V132 · Cola en Abanico",
+        "chars": 627
+      },
+      {
+        "name": "V133 · Águila de Luz · Espectro",
+        "chars": 1031
+      },
+      {
+        "name": "V134 · Perfil Real",
+        "chars": 677
+      },
+      {
+        "name": "V135 · Perfil N54CE",
+        "chars": 797
+      },
+      {
+        "name": "V136 · Pico y Abanico",
+        "chars": 577
+      },
+      {
+        "name": "V137 · Águila de Luz translúcida",
+        "chars": 166
+      },
+      {
+        "name": "V138 · Discovery · Escudo orbital",
+        "chars": 1377
+      },
+      {
+        "name": "V139 · Discovery · Teselas y pátina",
+        "chars": 882
+      },
+      {
+        "name": "V140 · Discovery · Huellas de reentrada",
+        "chars": 547
+      },
+      {
+        "name": "V141 · Anclaje del tren principal",
+        "chars": 1069
+      },
+      {
+        "name": "V142 · Revisión final de cobertura",
+        "chars": 218
+      },
+      {
+        "name": "V18_02_MANDOS_Y_GALGAS.txt",
+        "chars": 4060
+      },
+      {
+        "name": "V18_COTAS_Y_GP123",
+        "chars": 4547
+      },
+      {
+        "name": "V18_MANIFIESTO_MANDOS.json",
+        "chars": 127090
+      },
+      {
+        "name": "V18_Manual_servicio_tren",
+        "chars": 1002
+      },
+      {
+        "name": "V19_03_ENLACE_DE_FLAP.txt",
+        "chars": 1831
+      },
+      {
+        "name": "V19_03_GALGAS_Y_FLAPS.txt",
+        "chars": 2928
+      },
+      {
+        "name": "V19_MANIFIESTO_ENLACE_FLAP.json",
+        "chars": 40577
+      },
+      {
+        "name": "V19_MANIFIESTO_GALGAS.json",
+        "chars": 20458
+      },
+      {
+        "name": "V20_02_ALERONES.txt",
+        "chars": 1656
+      },
+      {
+        "name": "V20_03_MANDOS_Y_LIMITES.txt",
+        "chars": 1661
+      },
+      {
+        "name": "V20_MANIFIESTO_ALERONES.json",
+        "chars": 77930
+      },
+      {
+        "name": "V20_MANIFIESTO_MANDOS.json",
+        "chars": 19638
+      },
+      {
+        "name": "V249 | Carpintería del fuselaje",
+        "chars": 497
+      },
+      {
+        "name": "V256 | Revisión de madera y forro",
+        "chars": 303
+      },
+      {
+        "name": "V257 | Film adherido sin marca",
+        "chars": 223
+      },
+      {
+        "name": "V32_00_LEER_VARIANTE_LITE.txt",
+        "chars": 569
+      },
+      {
+        "name": "V39 | LEER - Montaje y controles",
+        "chars": 615
+      },
+      {
+        "name": "V39_M10_LEER_INSPECCION_MORRO.txt",
+        "chars": 807
+      },
+      {
+        "name": "V54_GUIA_BANCO",
+        "chars": 2395
+      },
+      {
+        "name": "V55_LEEME_UNION_TUBULAR",
+        "chars": 2485
+      },
+      {
+        "name": "wing_details.py",
+        "chars": 7714
+      },
+      {
+        "name": "wing_linkages.py",
+        "chars": 5881
+      },
+      {
+        "name": "wing_structure.py",
+        "chars": 8297
+      }
+    ],
+    "selector_UI": {
+      "subtype": "NONE",
+      "description": "47 = Plumas de Vuelo Exhibición. 46 = Plumas de Vuelo original. 0–45 disponibles. | 48: Plumas de Vuelo · Perfil de Águila | 49: Plumas de Vuelo · Águila de Luz | 50: Águila de Luz · Cola en Abanico | 51: Águila de Luz · Espectro | 52: Águila de Luz · Perfil Real | 53: Águila de Luz · Perfil N54CE | 54: Águila de Luz · Pico y Abanico | 55: Águila de Luz · Film translúcido | 56: Discovery · Escudo orbital | 57: Discovery · Teselas y pátina | 58: Discovery · Huellas de reentrada",
+      "min": 0,
+      "max": 58,
+      "soft_min": 0,
+      "soft_max": 58,
+      "step": 1,
+      "default": 47
+    }
+  },
+  {
+    "file": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend",
+    "blender": "5.3.0",
+    "objects": 5224,
+    "scenes": 3,
+    "materials": 1273,
+    "packed_images": 248,
+    "external_images": [],
+    "linked_libraries": [],
+    "selector": 45,
+    "skin_selector_exists": true,
+    "embedded_texts": [
+      {
+        "name": "add_electronics_v10.py",
+        "chars": 23366
+      },
+      {
+        "name": "auditoria_fotos.json",
+        "chars": 10764
+      },
+      {
+        "name": "build_ultra_stick.py",
+        "chars": 21497
+      },
+      {
+        "name": "continue_hinge_slots.py",
+        "chars": 3481
+      },
+      {
+        "name": "coordinated_controls.py",
+        "chars": 3681
+      },
+      {
+        "name": "DISENO_PREVIO_V114",
+        "chars": 3592
+      },
+      {
+        "name": "E10_MANIFIESTO_ELECTRONICA_JSON",
+        "chars": 105891
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V243 · Encastre y carpintería",
+        "chars": 9384
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V244 · Central y apoyo del timón",
+        "chars": 234
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V246 · Espigas y cantos de encastre",
+        "chars": 357
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V247 · Apoyos del registro superior",
+        "chars": 275
+      },
+      {
+        "name": "enhance_fairings.py",
+        "chars": 4773
+      },
+      {
+        "name": "evidencia_variantes_v08.json",
+        "chars": 6877
+      },
+      {
+        "name": "fuselage_structure.py",
+        "chars": 9681
+      },
+      {
+        "name": "Histórico V175 · Desmontaje anterior",
+        "chars": 413
+      },
+      {
+        "name": "improve_model.py",
+        "chars": 10676
+      },
+      {
+        "name": "improve_v03.py",
+        "chars": 10045
+      },
+      {
+        "name": "improve_v04.py",
+        "chars": 3338
+      },
+      {
+        "name": "improve_v05.py",
+        "chars": 6485
+      },
+      {
+        "name": "improve_v06.py",
+        "chars": 6449
+      },
+      {
+        "name": "improve_v07.py",
+        "chars": 6695
+      },
+      {
+        "name": "improve_v08.py",
+        "chars": 9909
+      },
+      {
+        "name": "interfaz_cableado_alar_v10.json",
+        "chars": 6774
+      },
+      {
+        "name": "LEEME V156 · Remates ventrales",
+        "chars": 343
+      },
+      {
+        "name": "LEEME V157 · Solo remate trasero",
+        "chars": 285
+      },
+      {
+        "name": "LEEME V158 · Terminación del borde de fuga",
+        "chars": 218
+      },
+      {
+        "name": "LEEME V159 · Labios interiores del borde de fuga",
+        "chars": 235
+      },
+      {
+        "name": "LEEME V160 · Rubí y cromo cristalino · Ala baja",
+        "chars": 210
+      },
+      {
+        "name": "LEEME V161 · Rubí, carbono y film miel · Ala baja",
+        "chars": 314
+      },
+      {
+        "name": "LEEME_ULTRA_STICK",
+        "chars": 3110
+      },
+      {
+        "name": "LEEME_V100_DERRAME_METALES",
+        "chars": 1353
+      },
+      {
+        "name": "LEEME_V101_DERRAME_POLICROMIA",
+        "chars": 1140
+      },
+      {
+        "name": "LEEME_V102_SPINNER",
+        "chars": 684
+      },
+      {
+        "name": "LEEME_V103_CRISTAL",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V104_CRISTAL_RINES_SPINNER",
+        "chars": 573
+      },
+      {
+        "name": "LEEME_V105_ACABADOS",
+        "chars": 1524
+      },
+      {
+        "name": "LEEME_V107_ACUARIO",
+        "chars": 1084
+      },
+      {
+        "name": "LEEME_V108_COLA_ACUARIO",
+        "chars": 1310
+      },
+      {
+        "name": "LEEME_V109_COLECCION",
+        "chars": 5593
+      },
+      {
+        "name": "LEEME_V110_R3_PIEL",
+        "chars": 1440
+      },
+      {
+        "name": "LEEME_V111_DONA_EXPRES",
+        "chars": 1207
+      },
+      {
+        "name": "LEEME_V112_PLANET_EXPRESS",
+        "chars": 4959
+      },
+      {
+        "name": "LEEME_V113_ORBITAL_COURIER",
+        "chars": 2074
+      },
+      {
+        "name": "LEEME_V114_HANGAR_22_35",
+        "chars": 2091
+      },
+      {
+        "name": "LEEME_V115_PATROUILLE_SUISSE",
+        "chars": 1936
+      },
+      {
+        "name": "LEEME_V116_BLUE_AND_GOLD",
+        "chars": 3303
+      },
+      {
+        "name": "LEEME_V117_ASIENTO_DIRECTO",
+        "chars": 1234
+      },
+      {
+        "name": "LEEME_V118_THUNDERBIRD_AIRSHOW",
+        "chars": 3161
+      },
+      {
+        "name": "LEEME_V119_TIGRES_VOLADORES",
+        "chars": 3345
+      },
+      {
+        "name": "LEEME_V120_TIGRES_VOLADORES_TALLER",
+        "chars": 2009
+      },
+      {
+        "name": "LEEME_V121_TIGRES_VERDE_AHUMADO",
+        "chars": 909
+      },
+      {
+        "name": "LEEME_V122_R2_RETORNO_GRIS",
+        "chars": 484
+      },
+      {
+        "name": "LEEME_V122_TIGRES_CANTOS_REPASADOS",
+        "chars": 764
+      },
+      {
+        "name": "LEEME_V123_TIGRES_VOLADORES_DIGITAL",
+        "chars": 672
+      },
+      {
+        "name": "LEEME_V124_TIGRES_VOLADORES_MARINO_DIGITAL",
+        "chars": 701
+      },
+      {
+        "name": "LEEME_V125_STIK_RUBI_CROMO",
+        "chars": 723
+      },
+      {
+        "name": "LEEME_V126_STIK_RUBI_CROMO_CRISTALINO",
+        "chars": 775
+      },
+      {
+        "name": "LEEME_V127_TRANSICIONES_ATAQUE_FUGA",
+        "chars": 794
+      },
+      {
+        "name": "LEEME_V128_PLUMAS_DE_VUELO",
+        "chars": 740
+      },
+      {
+        "name": "LEEME_V129_PLUMAS_EDICION_EXHIBICION",
+        "chars": 927
+      },
+      {
+        "name": "LEEME_V12_GP123",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V13",
+        "chars": 5473
+      },
+      {
+        "name": "LEEME_V14",
+        "chars": 6225
+      },
+      {
+        "name": "LEEME_V143_ALA_BAJA",
+        "chars": 2622
+      },
+      {
+        "name": "LEEME_V144_AJUSTE_DEL_ALA",
+        "chars": 1316
+      },
+      {
+        "name": "LEEME_V145_PANZA_Y_ATAQUE",
+        "chars": 1394
+      },
+      {
+        "name": "LEEME_V146_LOMO_Y_ALA",
+        "chars": 909
+      },
+      {
+        "name": "LEEME_V147_ENCASTRE",
+        "chars": 1352
+      },
+      {
+        "name": "LEEME_V148_CONTACTOS",
+        "chars": 1754
+      },
+      {
+        "name": "LEEME_V149_MADERA",
+        "chars": 1061
+      },
+      {
+        "name": "LEEME_V15",
+        "chars": 2889
+      },
+      {
+        "name": "LEEME_V150_PLANO_JAIRO",
+        "chars": 1414
+      },
+      {
+        "name": "LEEME_V151_FORRO",
+        "chars": 771
+      },
+      {
+        "name": "LEEME_V152_CALADOS",
+        "chars": 1490
+      },
+      {
+        "name": "LEEME_V153_REGISTRO_FUNCIONAL",
+        "chars": 1105
+      },
+      {
+        "name": "LEEME_V154_ANCLAJE",
+        "chars": 1043
+      },
+      {
+        "name": "LEEME_V16",
+        "chars": 1043
+      },
+      {
+        "name": "LEEME_V168 · Tren principal retráctil",
+        "chars": 1105
+      },
+      {
+        "name": "LEEME_V17",
+        "chars": 1537
+      },
+      {
+        "name": "LEEME_V18",
+        "chars": 1820
+      },
+      {
+        "name": "LEEME_V189_MANDOS",
+        "chars": 360
+      },
+      {
+        "name": "LEEME_V19",
+        "chars": 2294
+      },
+      {
+        "name": "LEEME_V190_COLA",
+        "chars": 554
+      },
+      {
+        "name": "LEEME_V191_CRUCE",
+        "chars": 512
+      },
+      {
+        "name": "LEEME_V192_ESTRUCTURA",
+        "chars": 558
+      },
+      {
+        "name": "LEEME_V193_BISELES",
+        "chars": 371
+      },
+      {
+        "name": "LEEME_V194_PERFIL",
+        "chars": 410
+      },
+      {
+        "name": "LEEME_V195_CORONA",
+        "chars": 407
+      },
+      {
+        "name": "LEEME_V196_PERFIL",
+        "chars": 445
+      },
+      {
+        "name": "LEEME_V198_UNIONES",
+        "chars": 386
+      },
+      {
+        "name": "LEEME_V199_CANTO",
+        "chars": 334
+      },
+      {
+        "name": "LEEME_V20",
+        "chars": 3703
+      },
+      {
+        "name": "LEEME_V200_ESTABILIZADOR",
+        "chars": 368
+      },
+      {
+        "name": "LEEME_V201_ELEVADOR_LITE",
+        "chars": 355
+      },
+      {
+        "name": "LEEME_V202_RAICES",
+        "chars": 375
+      },
+      {
+        "name": "LEEME_V203_COLA_COMÚN",
+        "chars": 237
+      },
+      {
+        "name": "LEEME_V204_FILM_RUBI",
+        "chars": 352
+      },
+      {
+        "name": "LEEME_V205_FLECHA_ADELANTADA",
+        "chars": 672
+      },
+      {
+        "name": "LEEME_V207_ENCASTRE_FLECHA",
+        "chars": 391
+      },
+      {
+        "name": "LEEME_V208_CARPINTERIA",
+        "chars": 954
+      },
+      {
+        "name": "LEEME_V209_CAJEOS",
+        "chars": 661
+      },
+      {
+        "name": "LEEME_V21",
+        "chars": 4669
+      },
+      {
+        "name": "LEEME_V211_ENCASTRE",
+        "chars": 470
+      },
+      {
+        "name": "LEEME_V22",
+        "chars": 4322
+      },
+      {
+        "name": "LEEME_V23",
+        "chars": 5612
+      },
+      {
+        "name": "LEEME_V24",
+        "chars": 3790
+      },
+      {
+        "name": "LEEME_V25",
+        "chars": 1573
+      },
+      {
+        "name": "LEEME_V26",
+        "chars": 1956
+      },
+      {
+        "name": "LEEME_V27",
+        "chars": 2389
+      },
+      {
+        "name": "LEEME_V28",
+        "chars": 3012
+      },
+      {
+        "name": "LEEME_V29",
+        "chars": 1981
+      },
+      {
+        "name": "LEEME_V30",
+        "chars": 1415
+      },
+      {
+        "name": "LEEME_V31",
+        "chars": 1067
+      },
+      {
+        "name": "LEEME_V33_ALA_LITE",
+        "chars": 650
+      },
+      {
+        "name": "LEEME_V34_MANDOS_COLA",
+        "chars": 399
+      },
+      {
+        "name": "LEEME_V35_Ultra_Stick_Lite_Entelado",
+        "chars": 2014
+      },
+      {
+        "name": "LEEME_V36_Cobertura_de_mandos",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V37_Membrana_y_apoyos",
+        "chars": 1836
+      },
+      {
+        "name": "LEEME_V38_Lamina_y_reflejo",
+        "chars": 1356
+      },
+      {
+        "name": "LEEME_V40",
+        "chars": 1488
+      },
+      {
+        "name": "LEEME_V41",
+        "chars": 1208
+      },
+      {
+        "name": "LEEME_V42_SERVOS",
+        "chars": 1110
+      },
+      {
+        "name": "LEEME_V43_JR_ROJOS",
+        "chars": 1068
+      },
+      {
+        "name": "LEEME_V44_SERVOS",
+        "chars": 929
+      },
+      {
+        "name": "LEEME_V45_TREN_PRINCIPAL",
+        "chars": 1257
+      },
+      {
+        "name": "LEEME_V46_PATIN_COLA",
+        "chars": 958
+      },
+      {
+        "name": "LEEME_V47_PATIN_COLA",
+        "chars": 1012
+      },
+      {
+        "name": "LEEME_V48_FLAPS_Y_ALERONES",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V49_ANCLAJE_ALAR",
+        "chars": 563
+      },
+      {
+        "name": "LEEME_V50_CABLEADO_RC",
+        "chars": 697
+      },
+      {
+        "name": "LEEME_V51_RADIO",
+        "chars": 521
+      },
+      {
+        "name": "LEEME_V52_RADIO",
+        "chars": 825
+      },
+      {
+        "name": "LEEME_V53_UNION_ALAR",
+        "chars": 781
+      },
+      {
+        "name": "LEEME_V58_PRISMA",
+        "chars": 1364
+      },
+      {
+        "name": "LEEME_V59_HELICE",
+        "chars": 1499
+      },
+      {
+        "name": "LEEME_V60_HELICE_AFINADA",
+        "chars": 1079
+      },
+      {
+        "name": "LEEME_V61_MONTAJE_GP123",
+        "chars": 1985
+      },
+      {
+        "name": "LEEME_V62_SPINNER",
+        "chars": 1736
+      },
+      {
+        "name": "LEEME_V63_TREN_PRINCIPAL",
+        "chars": 2593
+      },
+      {
+        "name": "LEEME_V64_FILM_TRANSPARENTE",
+        "chars": 2061
+      },
+      {
+        "name": "LEEME_V65_CURARE",
+        "chars": 1779
+      },
+      {
+        "name": "LEEME_V66_THUNDERBIRDS",
+        "chars": 1603
+      },
+      {
+        "name": "LEEME_V67_MEMBRANA",
+        "chars": 1731
+      },
+      {
+        "name": "LEEME_V68_CAIDA_DEL_FILM",
+        "chars": 1173
+      },
+      {
+        "name": "LEEME_V69_ROJO_CLASICO",
+        "chars": 1117
+      },
+      {
+        "name": "LEEME_V70_ABISAL",
+        "chars": 1575
+      },
+      {
+        "name": "LEEME_V71_ABISAL_ORGANICO",
+        "chars": 1205
+      },
+      {
+        "name": "LEEME_V72_LAZOS_DE_PALACIO",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V73_VUELO_ROSA",
+        "chars": 984
+      },
+      {
+        "name": "LEEME_V74_ARMADURA_CARMESI",
+        "chars": 1302
+      },
+      {
+        "name": "LEEME_V75_OJO_DEL_TIEMPO",
+        "chars": 1432
+      },
+      {
+        "name": "LEEME_V76_GRUNON_DE_NAVIDAD",
+        "chars": 1237
+      },
+      {
+        "name": "LEEME_V77_CROMO_ESPEJO",
+        "chars": 1690
+      },
+      {
+        "name": "LEEME_V78_CROMO_BRONCE_TEXTURA",
+        "chars": 2187
+      },
+      {
+        "name": "LEEME_V79_PLACA_Y_COVERFILM",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V80_CHAPA_REMACHADA",
+        "chars": 2487
+      },
+      {
+        "name": "LEEME_V81_CARBONO_Y_HIERRO",
+        "chars": 1656
+      },
+      {
+        "name": "LEEME_V82_FIBRA_DE_CARBONO_NEGRA",
+        "chars": 2203
+      },
+      {
+        "name": "LEEME_V83_ENCUENTRO_DELANTERO_DEL_ALA",
+        "chars": 1461
+      },
+      {
+        "name": "LEEME_V84_LOMO_Y_APOYOS",
+        "chars": 1358
+      },
+      {
+        "name": "LEEME_V85_LOMO_RECTO",
+        "chars": 1890
+      },
+      {
+        "name": "LEEME_V86_ENCUENTRO_DE_COLA",
+        "chars": 1599
+      },
+      {
+        "name": "LEEME_V88_ENCASTRE_DE_DERIVA",
+        "chars": 1431
+      },
+      {
+        "name": "LEEME_V89_COLA_ENSAMBLADA",
+        "chars": 1665
+      },
+      {
+        "name": "LEEME_V90_ELEVADOR_LITE",
+        "chars": 1413
+      },
+      {
+        "name": "LEEME_V92_PANZA_RECTA_LITE",
+        "chars": 1284
+      },
+      {
+        "name": "LEEME_V93_AJUSTES_DEL_PLANO",
+        "chars": 1385
+      },
+      {
+        "name": "LEEME_V94_ENCASTRES_Y_MADERAS",
+        "chars": 1060
+      },
+      {
+        "name": "LEEME_V95_ENSAMBLE_DE_MADERAS",
+        "chars": 1651
+      },
+      {
+        "name": "LEEME_V96_APOYOS_Y_ENCASTRES",
+        "chars": 1262
+      },
+      {
+        "name": "LEEME_V97_ENCASTRES",
+        "chars": 1546
+      },
+      {
+        "name": "LEEME_V98_DERRAME_CROMATICO",
+        "chars": 897
+      },
+      {
+        "name": "livery.py",
+        "chars": 7941
+      },
+      {
+        "name": "MANIFIESTO_CANALES_V10.json",
+        "chars": 13658
+      },
+      {
+        "name": "manifiesto_canales_v10.json",
+        "chars": 13658
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V15.json",
+        "chars": 138146
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V16.json",
+        "chars": 56158
+      },
+      {
+        "name": "MANIFIESTO_ROTULAS_ALARES_V13.json",
+        "chars": 42401
+      },
+      {
+        "name": "MANIFIESTO_TREN_PRINCIPAL_V14.json",
+        "chars": 63114
+      },
+      {
+        "name": "mechanism_diagnostics.py",
+        "chars": 5151
+      },
+      {
+        "name": "MEDICIONES_GEOMETRICAS_V07.json",
+        "chars": 1897
+      },
+      {
+        "name": "native_controls.py",
+        "chars": 1531
+      },
+      {
+        "name": "plan_electronica_v10.json",
+        "chars": 32241
+      },
+      {
+        "name": "plan_electronics_v10.py",
+        "chars": 9892
+      },
+      {
+        "name": "PLAN_Y_EVIDENCIA_V05",
+        "chars": 3210
+      },
+      {
+        "name": "pose_controls.py",
+        "chars": 2664
+      },
+      {
+        "name": "refine_body_tailgear.py",
+        "chars": 9287
+      },
+      {
+        "name": "refine_elevator_shape_v09.py",
+        "chars": 6963
+      },
+      {
+        "name": "refine_exterior_v11.py",
+        "chars": 5845
+      },
+      {
+        "name": "refine_fairing_tail.py",
+        "chars": 1981
+      },
+      {
+        "name": "refine_fuselage_supports.py",
+        "chars": 2648
+      },
+      {
+        "name": "refine_fuselage_v11.py",
+        "chars": 4262
+      },
+      {
+        "name": "refine_hardware.py",
+        "chars": 10931
+      },
+      {
+        "name": "refine_linkage_hardware.py",
+        "chars": 7665
+      },
+      {
+        "name": "refine_main_gear.py",
+        "chars": 11769
+      },
+      {
+        "name": "refine_main_gear_seats_v09.py",
+        "chars": 15219
+      },
+      {
+        "name": "refine_service_v11.py",
+        "chars": 12174
+      },
+      {
+        "name": "refine_spar_joints.py",
+        "chars": 4405
+      },
+      {
+        "name": "refine_tail_connections_v09.py",
+        "chars": 4892
+      },
+      {
+        "name": "refine_tail_servos_v10.py",
+        "chars": 20791
+      },
+      {
+        "name": "refine_tailwheel.py",
+        "chars": 6996
+      },
+      {
+        "name": "refine_wing_mounts_v09.py",
+        "chars": 18107
+      },
+      {
+        "name": "refine_wing_servos.py",
+        "chars": 24427
+      },
+      {
+        "name": "refine_wing_servos_v10.py",
+        "chars": 8400
+      },
+      {
+        "name": "refine_wingfix_v11.py",
+        "chars": 11924
+      },
+      {
+        "name": "servo_diagnostics_v10.py",
+        "chars": 24511
+      },
+      {
+        "name": "tail_joint_shapes_v10.py",
+        "chars": 6067
+      },
+      {
+        "name": "tail_linkages_v08.py",
+        "chars": 16478
+      },
+      {
+        "name": "V116_Diseno_antes_de_Blender",
+        "chars": 3233
+      },
+      {
+        "name": "V118_Diseno_antes_de_Blender",
+        "chars": 5183
+      },
+      {
+        "name": "V119_Diseno_antes_de_Blender",
+        "chars": 5254
+      },
+      {
+        "name": "V120_Diseno_antes_de_Blender",
+        "chars": 5002
+      },
+      {
+        "name": "V121_Diseno_Verde_Ahumado",
+        "chars": 1447
+      },
+      {
+        "name": "V122_Diagnostico_de_los_cantos",
+        "chars": 1317
+      },
+      {
+        "name": "V123_Diseno_Tigres_Voladores_Digital",
+        "chars": 1223
+      },
+      {
+        "name": "V124_Diseno_Marino_Digital",
+        "chars": 1680
+      },
+      {
+        "name": "V125_Diseno_Stik_Rubi_Cromo",
+        "chars": 3643
+      },
+      {
+        "name": "V128_Diseno_Previo_Plumas_de_Vuelo",
+        "chars": 3943
+      },
+      {
+        "name": "V129_Diseno_previo_de_Exhibicion",
+        "chars": 3791
+      },
+      {
+        "name": "V130 · Perfil de Águila",
+        "chars": 2107
+      },
+      {
+        "name": "V131 · Águila de Luz",
+        "chars": 1031
+      },
+      {
+        "name": "V132 · Cola en Abanico",
+        "chars": 627
+      },
+      {
+        "name": "V133 · Águila de Luz · Espectro",
+        "chars": 1031
+      },
+      {
+        "name": "V134 · Perfil Real",
+        "chars": 677
+      },
+      {
+        "name": "V135 · Perfil N54CE",
+        "chars": 797
+      },
+      {
+        "name": "V136 · Pico y Abanico",
+        "chars": 577
+      },
+      {
+        "name": "V137 · Águila de Luz translúcida",
+        "chars": 166
+      },
+      {
+        "name": "V138 · Discovery · Escudo orbital",
+        "chars": 1377
+      },
+      {
+        "name": "V139 · Discovery · Teselas y pátina",
+        "chars": 882
+      },
+      {
+        "name": "V140 · Discovery · Huellas de reentrada",
+        "chars": 547
+      },
+      {
+        "name": "V141 · Anclaje del tren principal",
+        "chars": 1069
+      },
+      {
+        "name": "V142 · Revisión final de cobertura",
+        "chars": 218
+      },
+      {
+        "name": "V168 · Plan y referencias",
+        "chars": 3867
+      },
+      {
+        "name": "V170 · Auditoría y plan de integración",
+        "chars": 1923
+      },
+      {
+        "name": "V171 · Maderas y apoyos",
+        "chars": 2295
+      },
+      {
+        "name": "V172 · Central y cableado",
+        "chars": 1615
+      },
+      {
+        "name": "V176 · Carenados y compuertas",
+        "chars": 1680
+      },
+      {
+        "name": "V177 · Acabados y lógica del tren",
+        "chars": 1873
+      },
+      {
+        "name": "V178 · Tubo y fundas",
+        "chars": 289
+      },
+      {
+        "name": "V179 | Bancada y alcance",
+        "chars": 912
+      },
+      {
+        "name": "V180 | Vigas inferiores",
+        "chars": 646
+      },
+      {
+        "name": "V181 | Caja y procedimiento de servicio",
+        "chars": 660
+      },
+      {
+        "name": "V182 | Cierre de auditoría y recorrido probado",
+        "chars": 1192
+      },
+      {
+        "name": "V183 | Guía de registro",
+        "chars": 921
+      },
+      {
+        "name": "V184 | OPENRC · Unión estructural de bancada",
+        "chars": 946
+      },
+      {
+        "name": "V185 | Remate del fuselaje y paso del elevador",
+        "chars": 559
+      },
+      {
+        "name": "V186 | Plancha continua y unión de popa",
+        "chars": 446
+      },
+      {
+        "name": "V187 | Flancos enterizos y galce inferior",
+        "chars": 399
+      },
+      {
+        "name": "V188 | Popa cortada y unida",
+        "chars": 358
+      },
+      {
+        "name": "V18_02_MANDOS_Y_GALGAS.txt",
+        "chars": 4060
+      },
+      {
+        "name": "V18_COTAS_Y_GP123",
+        "chars": 4547
+      },
+      {
+        "name": "V18_MANIFIESTO_MANDOS.json",
+        "chars": 127090
+      },
+      {
+        "name": "V18_Manual_servicio_tren",
+        "chars": 1002
+      },
+      {
+        "name": "V19_03_ENLACE_DE_FLAP.txt",
+        "chars": 1831
+      },
+      {
+        "name": "V19_03_GALGAS_Y_FLAPS.txt",
+        "chars": 2928
+      },
+      {
+        "name": "V19_MANIFIESTO_ENLACE_FLAP.json",
+        "chars": 40577
+      },
+      {
+        "name": "V19_MANIFIESTO_GALGAS.json",
+        "chars": 20458
+      },
+      {
+        "name": "V20_02_ALERONES.txt",
+        "chars": 1656
+      },
+      {
+        "name": "V20_03_MANDOS_Y_LIMITES.txt",
+        "chars": 1661
+      },
+      {
+        "name": "V20_MANIFIESTO_ALERONES.json",
+        "chars": 77930
+      },
+      {
+        "name": "V20_MANIFIESTO_MANDOS.json",
+        "chars": 19638
+      },
+      {
+        "name": "V248 | Carpintería registro superior",
+        "chars": 339
+      },
+      {
+        "name": "V249 | Carpintería del fuselaje",
+        "chars": 296
+      },
+      {
+        "name": "V256 | Revisión de madera y forro",
+        "chars": 303
+      },
+      {
+        "name": "V257 | Film adherido sin marca",
+        "chars": 223
+      },
+      {
+        "name": "V32_00_LEER_VARIANTE_LITE.txt",
+        "chars": 569
+      },
+      {
+        "name": "V39 | LEER - Montaje y controles",
+        "chars": 615
+      },
+      {
+        "name": "V39_M10_LEER_INSPECCION_MORRO.txt",
+        "chars": 807
+      },
+      {
+        "name": "V54_GUIA_BANCO",
+        "chars": 2395
+      },
+      {
+        "name": "V55_LEEME_UNION_TUBULAR",
+        "chars": 2485
+      },
+      {
+        "name": "wing_details.py",
+        "chars": 7714
+      },
+      {
+        "name": "wing_linkages.py",
+        "chars": 5881
+      },
+      {
+        "name": "wing_structure.py",
+        "chars": 8297
+      }
+    ],
+    "selector_UI": {
+      "subtype": "NONE",
+      "description": "47 = Plumas de Vuelo Exhibición. 46 = Plumas de Vuelo original. 0–45 disponibles. | 48: Plumas de Vuelo · Perfil de Águila | 49: Plumas de Vuelo · Águila de Luz | 50: Águila de Luz · Cola en Abanico | 51: Águila de Luz · Espectro | 52: Águila de Luz · Perfil Real | 53: Águila de Luz · Perfil N54CE | 54: Águila de Luz · Pico y Abanico | 55: Águila de Luz · Film translúcido | 56: Discovery · Escudo orbital | 57: Discovery · Teselas y pátina | 58: Discovery · Huellas de reentrada",
+      "min": 0,
+      "max": 58,
+      "soft_min": 0,
+      "soft_max": 58,
+      "step": 1,
+      "default": 47
+    }
+  },
+  {
+    "file": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend",
+    "blender": "5.3.0",
+    "objects": 5386,
+    "scenes": 4,
+    "materials": 1305,
+    "packed_images": 248,
+    "external_images": [],
+    "linked_libraries": [],
+    "selector": 45,
+    "skin_selector_exists": true,
+    "embedded_texts": [
+      {
+        "name": "add_electronics_v10.py",
+        "chars": 23366
+      },
+      {
+        "name": "auditoria_fotos.json",
+        "chars": 10764
+      },
+      {
+        "name": "build_ultra_stick.py",
+        "chars": 21497
+      },
+      {
+        "name": "continue_hinge_slots.py",
+        "chars": 3481
+      },
+      {
+        "name": "coordinated_controls.py",
+        "chars": 3681
+      },
+      {
+        "name": "DISENO_PREVIO_V114",
+        "chars": 3592
+      },
+      {
+        "name": "E10_MANIFIESTO_ELECTRONICA_JSON",
+        "chars": 105891
+      },
+      {
+        "name": "EMPIEZA AQUÍ | Ultra Stick · Flecha hacia atrás",
+        "chars": 1047
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V225 · Encastre en movimiento",
+        "chars": 2119
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V226 · Costillas y estructura del ala",
+        "chars": 1329
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V229 · Encendido GP-123",
+        "chars": 669
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V230 · Film negro sobre film",
+        "chars": 729
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V231 · Retornos del film rubí",
+        "chars": 449
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V232 · Film transparente",
+        "chars": 345
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V233 · Satinado integral Rubí 45",
+        "chars": 320
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V234 · Carpintería de fuselaje",
+        "chars": 513
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V235 · Apoyos reales del fuselaje",
+        "chars": 427
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V236 · Revisión de las marcas",
+        "chars": 348
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V237 · Recta inferior del fuselaje",
+        "chars": 293
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V238 · Encastre de cola",
+        "chars": 350
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V239 · Dorso y estructura",
+        "chars": 454
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V240 · Nariz y pared de fuego",
+        "chars": 2812
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V241 · Enrasado exterior de la nariz",
+        "chars": 928
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V242 · Auditoría interior / exterior del fuselaje",
+        "chars": 3469
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V243 · Encastre y carpintería",
+        "chars": 1137
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V244 · Central y apoyo del timón",
+        "chars": 234
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V246 · Espigas y cantos de encastre",
+        "chars": 408
+      },
+      {
+        "name": "enhance_fairings.py",
+        "chars": 4773
+      },
+      {
+        "name": "evidencia_variantes_v08.json",
+        "chars": 6877
+      },
+      {
+        "name": "fuselage_structure.py",
+        "chars": 9681
+      },
+      {
+        "name": "Histórico V175 · Desmontaje anterior",
+        "chars": 413
+      },
+      {
+        "name": "improve_model.py",
+        "chars": 10676
+      },
+      {
+        "name": "improve_v03.py",
+        "chars": 10045
+      },
+      {
+        "name": "improve_v04.py",
+        "chars": 3338
+      },
+      {
+        "name": "improve_v05.py",
+        "chars": 6485
+      },
+      {
+        "name": "improve_v06.py",
+        "chars": 6449
+      },
+      {
+        "name": "improve_v07.py",
+        "chars": 6695
+      },
+      {
+        "name": "improve_v08.py",
+        "chars": 9909
+      },
+      {
+        "name": "interfaz_cableado_alar_v10.json",
+        "chars": 6774
+      },
+      {
+        "name": "LEEME V156 · Remates ventrales",
+        "chars": 343
+      },
+      {
+        "name": "LEEME V157 · Solo remate trasero",
+        "chars": 285
+      },
+      {
+        "name": "LEEME V158 · Terminación del borde de fuga",
+        "chars": 218
+      },
+      {
+        "name": "LEEME V159 · Labios interiores del borde de fuga",
+        "chars": 235
+      },
+      {
+        "name": "LEEME V160 · Rubí y cromo cristalino · Ala baja",
+        "chars": 210
+      },
+      {
+        "name": "LEEME V161 · Rubí, carbono y film miel · Ala baja",
+        "chars": 314
+      },
+      {
+        "name": "LEEME V224 | Segunda auditoría del encastre",
+        "chars": 924
+      },
+      {
+        "name": "LEEME_ULTRA_STICK",
+        "chars": 3110
+      },
+      {
+        "name": "LEEME_V100_DERRAME_METALES",
+        "chars": 1353
+      },
+      {
+        "name": "LEEME_V101_DERRAME_POLICROMIA",
+        "chars": 1140
+      },
+      {
+        "name": "LEEME_V102_SPINNER",
+        "chars": 684
+      },
+      {
+        "name": "LEEME_V103_CRISTAL",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V104_CRISTAL_RINES_SPINNER",
+        "chars": 573
+      },
+      {
+        "name": "LEEME_V105_ACABADOS",
+        "chars": 1524
+      },
+      {
+        "name": "LEEME_V107_ACUARIO",
+        "chars": 1084
+      },
+      {
+        "name": "LEEME_V108_COLA_ACUARIO",
+        "chars": 1310
+      },
+      {
+        "name": "LEEME_V109_COLECCION",
+        "chars": 5593
+      },
+      {
+        "name": "LEEME_V110_R3_PIEL",
+        "chars": 1440
+      },
+      {
+        "name": "LEEME_V111_DONA_EXPRES",
+        "chars": 1207
+      },
+      {
+        "name": "LEEME_V112_PLANET_EXPRESS",
+        "chars": 4959
+      },
+      {
+        "name": "LEEME_V113_ORBITAL_COURIER",
+        "chars": 2074
+      },
+      {
+        "name": "LEEME_V114_HANGAR_22_35",
+        "chars": 2091
+      },
+      {
+        "name": "LEEME_V115_PATROUILLE_SUISSE",
+        "chars": 1936
+      },
+      {
+        "name": "LEEME_V116_BLUE_AND_GOLD",
+        "chars": 3303
+      },
+      {
+        "name": "LEEME_V117_ASIENTO_DIRECTO",
+        "chars": 1234
+      },
+      {
+        "name": "LEEME_V118_THUNDERBIRD_AIRSHOW",
+        "chars": 3161
+      },
+      {
+        "name": "LEEME_V119_TIGRES_VOLADORES",
+        "chars": 3345
+      },
+      {
+        "name": "LEEME_V120_TIGRES_VOLADORES_TALLER",
+        "chars": 2009
+      },
+      {
+        "name": "LEEME_V121_TIGRES_VERDE_AHUMADO",
+        "chars": 909
+      },
+      {
+        "name": "LEEME_V122_R2_RETORNO_GRIS",
+        "chars": 484
+      },
+      {
+        "name": "LEEME_V122_TIGRES_CANTOS_REPASADOS",
+        "chars": 764
+      },
+      {
+        "name": "LEEME_V123_TIGRES_VOLADORES_DIGITAL",
+        "chars": 672
+      },
+      {
+        "name": "LEEME_V124_TIGRES_VOLADORES_MARINO_DIGITAL",
+        "chars": 701
+      },
+      {
+        "name": "LEEME_V125_STIK_RUBI_CROMO",
+        "chars": 723
+      },
+      {
+        "name": "LEEME_V126_STIK_RUBI_CROMO_CRISTALINO",
+        "chars": 775
+      },
+      {
+        "name": "LEEME_V127_TRANSICIONES_ATAQUE_FUGA",
+        "chars": 794
+      },
+      {
+        "name": "LEEME_V128_PLUMAS_DE_VUELO",
+        "chars": 740
+      },
+      {
+        "name": "LEEME_V129_PLUMAS_EDICION_EXHIBICION",
+        "chars": 927
+      },
+      {
+        "name": "LEEME_V12_GP123",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V13",
+        "chars": 5473
+      },
+      {
+        "name": "LEEME_V14",
+        "chars": 6225
+      },
+      {
+        "name": "LEEME_V143_ALA_BAJA",
+        "chars": 2622
+      },
+      {
+        "name": "LEEME_V144_AJUSTE_DEL_ALA",
+        "chars": 1316
+      },
+      {
+        "name": "LEEME_V145_PANZA_Y_ATAQUE",
+        "chars": 1394
+      },
+      {
+        "name": "LEEME_V146_LOMO_Y_ALA",
+        "chars": 909
+      },
+      {
+        "name": "LEEME_V147_ENCASTRE",
+        "chars": 1352
+      },
+      {
+        "name": "LEEME_V148_CONTACTOS",
+        "chars": 1754
+      },
+      {
+        "name": "LEEME_V149_MADERA",
+        "chars": 1061
+      },
+      {
+        "name": "LEEME_V15",
+        "chars": 2889
+      },
+      {
+        "name": "LEEME_V150_PLANO_JAIRO",
+        "chars": 1414
+      },
+      {
+        "name": "LEEME_V151_FORRO",
+        "chars": 771
+      },
+      {
+        "name": "LEEME_V152_CALADOS",
+        "chars": 1490
+      },
+      {
+        "name": "LEEME_V153_REGISTRO_FUNCIONAL",
+        "chars": 1105
+      },
+      {
+        "name": "LEEME_V154_ANCLAJE",
+        "chars": 1043
+      },
+      {
+        "name": "LEEME_V16",
+        "chars": 1043
+      },
+      {
+        "name": "LEEME_V168 · Tren principal retráctil",
+        "chars": 1105
+      },
+      {
+        "name": "LEEME_V17",
+        "chars": 1537
+      },
+      {
+        "name": "LEEME_V18",
+        "chars": 1820
+      },
+      {
+        "name": "LEEME_V189_MANDOS",
+        "chars": 360
+      },
+      {
+        "name": "LEEME_V19",
+        "chars": 2294
+      },
+      {
+        "name": "LEEME_V190_COLA",
+        "chars": 554
+      },
+      {
+        "name": "LEEME_V191_CRUCE",
+        "chars": 512
+      },
+      {
+        "name": "LEEME_V192_ESTRUCTURA",
+        "chars": 558
+      },
+      {
+        "name": "LEEME_V193_BISELES",
+        "chars": 371
+      },
+      {
+        "name": "LEEME_V194_PERFIL",
+        "chars": 410
+      },
+      {
+        "name": "LEEME_V195_CORONA",
+        "chars": 407
+      },
+      {
+        "name": "LEEME_V196_PERFIL",
+        "chars": 445
+      },
+      {
+        "name": "LEEME_V198_UNIONES",
+        "chars": 386
+      },
+      {
+        "name": "LEEME_V199_CANTO",
+        "chars": 334
+      },
+      {
+        "name": "LEEME_V20",
+        "chars": 3703
+      },
+      {
+        "name": "LEEME_V200_ESTABILIZADOR",
+        "chars": 368
+      },
+      {
+        "name": "LEEME_V201_ELEVADOR_LITE",
+        "chars": 355
+      },
+      {
+        "name": "LEEME_V202_RAICES",
+        "chars": 375
+      },
+      {
+        "name": "LEEME_V203_COLA_COMÚN",
+        "chars": 237
+      },
+      {
+        "name": "LEEME_V204_FILM_RUBI",
+        "chars": 352
+      },
+      {
+        "name": "LEEME_V205_FLECHA_ADELANTADA",
+        "chars": 672
+      },
+      {
+        "name": "LEEME_V207_ENCASTRE_FLECHA",
+        "chars": 391
+      },
+      {
+        "name": "LEEME_V208_CARPINTERIA",
+        "chars": 954
+      },
+      {
+        "name": "LEEME_V209_CAJEOS",
+        "chars": 661
+      },
+      {
+        "name": "LEEME_V21",
+        "chars": 4669
+      },
+      {
+        "name": "LEEME_V211_ENCASTRE",
+        "chars": 470
+      },
+      {
+        "name": "LEEME_V22",
+        "chars": 4322
+      },
+      {
+        "name": "LEEME_V23",
+        "chars": 5612
+      },
+      {
+        "name": "LEEME_V24",
+        "chars": 3790
+      },
+      {
+        "name": "LEEME_V25",
+        "chars": 1573
+      },
+      {
+        "name": "LEEME_V26",
+        "chars": 1956
+      },
+      {
+        "name": "LEEME_V27",
+        "chars": 2389
+      },
+      {
+        "name": "LEEME_V28",
+        "chars": 3012
+      },
+      {
+        "name": "LEEME_V29",
+        "chars": 1981
+      },
+      {
+        "name": "LEEME_V30",
+        "chars": 1415
+      },
+      {
+        "name": "LEEME_V31",
+        "chars": 1067
+      },
+      {
+        "name": "LEEME_V33_ALA_LITE",
+        "chars": 650
+      },
+      {
+        "name": "LEEME_V34_MANDOS_COLA",
+        "chars": 399
+      },
+      {
+        "name": "LEEME_V35_Ultra_Stick_Lite_Entelado",
+        "chars": 2014
+      },
+      {
+        "name": "LEEME_V36_Cobertura_de_mandos",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V37_Membrana_y_apoyos",
+        "chars": 1836
+      },
+      {
+        "name": "LEEME_V38_Lamina_y_reflejo",
+        "chars": 1356
+      },
+      {
+        "name": "LEEME_V40",
+        "chars": 1488
+      },
+      {
+        "name": "LEEME_V41",
+        "chars": 1208
+      },
+      {
+        "name": "LEEME_V42_SERVOS",
+        "chars": 1110
+      },
+      {
+        "name": "LEEME_V43_JR_ROJOS",
+        "chars": 1068
+      },
+      {
+        "name": "LEEME_V44_SERVOS",
+        "chars": 929
+      },
+      {
+        "name": "LEEME_V45_TREN_PRINCIPAL",
+        "chars": 1257
+      },
+      {
+        "name": "LEEME_V46_PATIN_COLA",
+        "chars": 958
+      },
+      {
+        "name": "LEEME_V47_PATIN_COLA",
+        "chars": 1012
+      },
+      {
+        "name": "LEEME_V48_FLAPS_Y_ALERONES",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V49_ANCLAJE_ALAR",
+        "chars": 563
+      },
+      {
+        "name": "LEEME_V50_CABLEADO_RC",
+        "chars": 697
+      },
+      {
+        "name": "LEEME_V51_RADIO",
+        "chars": 521
+      },
+      {
+        "name": "LEEME_V52_RADIO",
+        "chars": 825
+      },
+      {
+        "name": "LEEME_V53_UNION_ALAR",
+        "chars": 781
+      },
+      {
+        "name": "LEEME_V58_PRISMA",
+        "chars": 1364
+      },
+      {
+        "name": "LEEME_V59_HELICE",
+        "chars": 1499
+      },
+      {
+        "name": "LEEME_V60_HELICE_AFINADA",
+        "chars": 1079
+      },
+      {
+        "name": "LEEME_V61_MONTAJE_GP123",
+        "chars": 1985
+      },
+      {
+        "name": "LEEME_V62_SPINNER",
+        "chars": 1736
+      },
+      {
+        "name": "LEEME_V63_TREN_PRINCIPAL",
+        "chars": 2593
+      },
+      {
+        "name": "LEEME_V64_FILM_TRANSPARENTE",
+        "chars": 2061
+      },
+      {
+        "name": "LEEME_V65_CURARE",
+        "chars": 1779
+      },
+      {
+        "name": "LEEME_V66_THUNDERBIRDS",
+        "chars": 1603
+      },
+      {
+        "name": "LEEME_V67_MEMBRANA",
+        "chars": 1731
+      },
+      {
+        "name": "LEEME_V68_CAIDA_DEL_FILM",
+        "chars": 1173
+      },
+      {
+        "name": "LEEME_V69_ROJO_CLASICO",
+        "chars": 1117
+      },
+      {
+        "name": "LEEME_V70_ABISAL",
+        "chars": 1575
+      },
+      {
+        "name": "LEEME_V71_ABISAL_ORGANICO",
+        "chars": 1205
+      },
+      {
+        "name": "LEEME_V72_LAZOS_DE_PALACIO",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V73_VUELO_ROSA",
+        "chars": 984
+      },
+      {
+        "name": "LEEME_V74_ARMADURA_CARMESI",
+        "chars": 1302
+      },
+      {
+        "name": "LEEME_V75_OJO_DEL_TIEMPO",
+        "chars": 1432
+      },
+      {
+        "name": "LEEME_V76_GRUNON_DE_NAVIDAD",
+        "chars": 1237
+      },
+      {
+        "name": "LEEME_V77_CROMO_ESPEJO",
+        "chars": 1690
+      },
+      {
+        "name": "LEEME_V78_CROMO_BRONCE_TEXTURA",
+        "chars": 2187
+      },
+      {
+        "name": "LEEME_V79_PLACA_Y_COVERFILM",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V80_CHAPA_REMACHADA",
+        "chars": 2487
+      },
+      {
+        "name": "LEEME_V81_CARBONO_Y_HIERRO",
+        "chars": 1656
+      },
+      {
+        "name": "LEEME_V82_FIBRA_DE_CARBONO_NEGRA",
+        "chars": 2203
+      },
+      {
+        "name": "LEEME_V83_ENCUENTRO_DELANTERO_DEL_ALA",
+        "chars": 1461
+      },
+      {
+        "name": "LEEME_V84_LOMO_Y_APOYOS",
+        "chars": 1358
+      },
+      {
+        "name": "LEEME_V85_LOMO_RECTO",
+        "chars": 1890
+      },
+      {
+        "name": "LEEME_V86_ENCUENTRO_DE_COLA",
+        "chars": 1599
+      },
+      {
+        "name": "LEEME_V88_ENCASTRE_DE_DERIVA",
+        "chars": 1431
+      },
+      {
+        "name": "LEEME_V89_COLA_ENSAMBLADA",
+        "chars": 1665
+      },
+      {
+        "name": "LEEME_V90_ELEVADOR_LITE",
+        "chars": 1413
+      },
+      {
+        "name": "LEEME_V92_PANZA_RECTA_LITE",
+        "chars": 1284
+      },
+      {
+        "name": "LEEME_V93_AJUSTES_DEL_PLANO",
+        "chars": 1385
+      },
+      {
+        "name": "LEEME_V94_ENCASTRES_Y_MADERAS",
+        "chars": 1060
+      },
+      {
+        "name": "LEEME_V95_ENSAMBLE_DE_MADERAS",
+        "chars": 1651
+      },
+      {
+        "name": "LEEME_V96_APOYOS_Y_ENCASTRES",
+        "chars": 1262
+      },
+      {
+        "name": "LEEME_V97_ENCASTRES",
+        "chars": 1546
+      },
+      {
+        "name": "LEEME_V98_DERRAME_CROMATICO",
+        "chars": 897
+      },
+      {
+        "name": "livery.py",
+        "chars": 7941
+      },
+      {
+        "name": "MANIFIESTO_CANALES_V10.json",
+        "chars": 13658
+      },
+      {
+        "name": "manifiesto_canales_v10.json",
+        "chars": 13658
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V15.json",
+        "chars": 138146
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V16.json",
+        "chars": 56158
+      },
+      {
+        "name": "MANIFIESTO_ROTULAS_ALARES_V13.json",
+        "chars": 42401
+      },
+      {
+        "name": "MANIFIESTO_TREN_PRINCIPAL_V14.json",
+        "chars": 63114
+      },
+      {
+        "name": "mechanism_diagnostics.py",
+        "chars": 5151
+      },
+      {
+        "name": "MEDICIONES_GEOMETRICAS_V07.json",
+        "chars": 1897
+      },
+      {
+        "name": "native_controls.py",
+        "chars": 1531
+      },
+      {
+        "name": "plan_electronica_v10.json",
+        "chars": 32241
+      },
+      {
+        "name": "plan_electronics_v10.py",
+        "chars": 9892
+      },
+      {
+        "name": "PLAN_Y_EVIDENCIA_V05",
+        "chars": 3210
+      },
+      {
+        "name": "pose_controls.py",
+        "chars": 2664
+      },
+      {
+        "name": "refine_body_tailgear.py",
+        "chars": 9287
+      },
+      {
+        "name": "refine_elevator_shape_v09.py",
+        "chars": 6963
+      },
+      {
+        "name": "refine_exterior_v11.py",
+        "chars": 5845
+      },
+      {
+        "name": "refine_fairing_tail.py",
+        "chars": 1981
+      },
+      {
+        "name": "refine_fuselage_supports.py",
+        "chars": 2648
+      },
+      {
+        "name": "refine_fuselage_v11.py",
+        "chars": 4262
+      },
+      {
+        "name": "refine_hardware.py",
+        "chars": 10931
+      },
+      {
+        "name": "refine_linkage_hardware.py",
+        "chars": 7665
+      },
+      {
+        "name": "refine_main_gear.py",
+        "chars": 11769
+      },
+      {
+        "name": "refine_main_gear_seats_v09.py",
+        "chars": 15219
+      },
+      {
+        "name": "refine_service_v11.py",
+        "chars": 12174
+      },
+      {
+        "name": "refine_spar_joints.py",
+        "chars": 4405
+      },
+      {
+        "name": "refine_tail_connections_v09.py",
+        "chars": 4892
+      },
+      {
+        "name": "refine_tail_servos_v10.py",
+        "chars": 20791
+      },
+      {
+        "name": "refine_tailwheel.py",
+        "chars": 6996
+      },
+      {
+        "name": "refine_wing_mounts_v09.py",
+        "chars": 18107
+      },
+      {
+        "name": "refine_wing_servos.py",
+        "chars": 24427
+      },
+      {
+        "name": "refine_wing_servos_v10.py",
+        "chars": 8400
+      },
+      {
+        "name": "refine_wingfix_v11.py",
+        "chars": 11924
+      },
+      {
+        "name": "servo_diagnostics_v10.py",
+        "chars": 24511
+      },
+      {
+        "name": "tail_joint_shapes_v10.py",
+        "chars": 6067
+      },
+      {
+        "name": "tail_linkages_v08.py",
+        "chars": 16478
+      },
+      {
+        "name": "V116_Diseno_antes_de_Blender",
+        "chars": 3233
+      },
+      {
+        "name": "V118_Diseno_antes_de_Blender",
+        "chars": 5183
+      },
+      {
+        "name": "V119_Diseno_antes_de_Blender",
+        "chars": 5254
+      },
+      {
+        "name": "V120_Diseno_antes_de_Blender",
+        "chars": 5002
+      },
+      {
+        "name": "V121_Diseno_Verde_Ahumado",
+        "chars": 1447
+      },
+      {
+        "name": "V122_Diagnostico_de_los_cantos",
+        "chars": 1317
+      },
+      {
+        "name": "V123_Diseno_Tigres_Voladores_Digital",
+        "chars": 1223
+      },
+      {
+        "name": "V124_Diseno_Marino_Digital",
+        "chars": 1680
+      },
+      {
+        "name": "V125_Diseno_Stik_Rubi_Cromo",
+        "chars": 3643
+      },
+      {
+        "name": "V128_Diseno_Previo_Plumas_de_Vuelo",
+        "chars": 3943
+      },
+      {
+        "name": "V129_Diseno_previo_de_Exhibicion",
+        "chars": 3791
+      },
+      {
+        "name": "V130 · Perfil de Águila",
+        "chars": 2107
+      },
+      {
+        "name": "V131 · Águila de Luz",
+        "chars": 1031
+      },
+      {
+        "name": "V132 · Cola en Abanico",
+        "chars": 627
+      },
+      {
+        "name": "V133 · Águila de Luz · Espectro",
+        "chars": 1031
+      },
+      {
+        "name": "V134 · Perfil Real",
+        "chars": 677
+      },
+      {
+        "name": "V135 · Perfil N54CE",
+        "chars": 797
+      },
+      {
+        "name": "V136 · Pico y Abanico",
+        "chars": 577
+      },
+      {
+        "name": "V137 · Águila de Luz translúcida",
+        "chars": 166
+      },
+      {
+        "name": "V138 · Discovery · Escudo orbital",
+        "chars": 1377
+      },
+      {
+        "name": "V139 · Discovery · Teselas y pátina",
+        "chars": 882
+      },
+      {
+        "name": "V140 · Discovery · Huellas de reentrada",
+        "chars": 547
+      },
+      {
+        "name": "V141 · Anclaje del tren principal",
+        "chars": 1069
+      },
+      {
+        "name": "V142 · Revisión final de cobertura",
+        "chars": 218
+      },
+      {
+        "name": "V168 · Plan y referencias",
+        "chars": 3867
+      },
+      {
+        "name": "V170 · Auditoría y plan de integración",
+        "chars": 1923
+      },
+      {
+        "name": "V171 · Maderas y apoyos",
+        "chars": 2295
+      },
+      {
+        "name": "V172 · Central y cableado",
+        "chars": 1615
+      },
+      {
+        "name": "V176 · Carenados y compuertas",
+        "chars": 1680
+      },
+      {
+        "name": "V177 · Acabados y lógica del tren",
+        "chars": 1873
+      },
+      {
+        "name": "V178 · Tubo y fundas",
+        "chars": 289
+      },
+      {
+        "name": "V179 | Bancada y alcance",
+        "chars": 912
+      },
+      {
+        "name": "V180 | Vigas inferiores",
+        "chars": 646
+      },
+      {
+        "name": "V181 | Caja y procedimiento de servicio",
+        "chars": 660
+      },
+      {
+        "name": "V182 | Cierre de auditoría y recorrido probado",
+        "chars": 1192
+      },
+      {
+        "name": "V183 | Guía de registro",
+        "chars": 921
+      },
+      {
+        "name": "V184 | OPENRC · Unión estructural de bancada",
+        "chars": 946
+      },
+      {
+        "name": "V185 | Remate del fuselaje y paso del elevador",
+        "chars": 559
+      },
+      {
+        "name": "V186 | Plancha continua y unión de popa",
+        "chars": 446
+      },
+      {
+        "name": "V187 | Flancos enterizos y galce inferior",
+        "chars": 399
+      },
+      {
+        "name": "V188 | Popa cortada y unida",
+        "chars": 358
+      },
+      {
+        "name": "V18_02_MANDOS_Y_GALGAS.txt",
+        "chars": 4060
+      },
+      {
+        "name": "V18_COTAS_Y_GP123",
+        "chars": 4547
+      },
+      {
+        "name": "V18_MANIFIESTO_MANDOS.json",
+        "chars": 127090
+      },
+      {
+        "name": "V18_Manual_servicio_tren",
+        "chars": 1002
+      },
+      {
+        "name": "V19_03_ENLACE_DE_FLAP.txt",
+        "chars": 1831
+      },
+      {
+        "name": "V19_03_GALGAS_Y_FLAPS.txt",
+        "chars": 2928
+      },
+      {
+        "name": "V19_MANIFIESTO_ENLACE_FLAP.json",
+        "chars": 40577
+      },
+      {
+        "name": "V19_MANIFIESTO_GALGAS.json",
+        "chars": 20458
+      },
+      {
+        "name": "V20_02_ALERONES.txt",
+        "chars": 1656
+      },
+      {
+        "name": "V20_03_MANDOS_Y_LIMITES.txt",
+        "chars": 1661
+      },
+      {
+        "name": "V20_MANIFIESTO_ALERONES.json",
+        "chars": 77930
+      },
+      {
+        "name": "V20_MANIFIESTO_MANDOS.json",
+        "chars": 19638
+      },
+      {
+        "name": "V248 | Carpintería registro superior",
+        "chars": 339
+      },
+      {
+        "name": "V249 | Carpintería del fuselaje",
+        "chars": 296
+      },
+      {
+        "name": "V256 | Revisión de madera y forro",
+        "chars": 303
+      },
+      {
+        "name": "V257 | Film adherido sin marca",
+        "chars": 223
+      },
+      {
+        "name": "V32_00_LEER_VARIANTE_LITE.txt",
+        "chars": 569
+      },
+      {
+        "name": "V39 | LEER - Montaje y controles",
+        "chars": 615
+      },
+      {
+        "name": "V39_M10_LEER_INSPECCION_MORRO.txt",
+        "chars": 807
+      },
+      {
+        "name": "V54_GUIA_BANCO",
+        "chars": 2395
+      },
+      {
+        "name": "V55_LEEME_UNION_TUBULAR",
+        "chars": 2485
+      },
+      {
+        "name": "wing_details.py",
+        "chars": 7714
+      },
+      {
+        "name": "wing_linkages.py",
+        "chars": 5881
+      },
+      {
+        "name": "wing_structure.py",
+        "chars": 8297
+      }
+    ],
+    "selector_UI": {
+      "subtype": "NONE",
+      "description": "47 = Plumas de Vuelo Exhibición. 46 = Plumas de Vuelo original. 0–45 disponibles. | 48: Plumas de Vuelo · Perfil de Águila | 49: Plumas de Vuelo · Águila de Luz | 50: Águila de Luz · Cola en Abanico | 51: Águila de Luz · Espectro | 52: Águila de Luz · Perfil Real | 53: Águila de Luz · Perfil N54CE | 54: Águila de Luz · Pico y Abanico | 55: Águila de Luz · Film translúcido | 56: Discovery · Escudo orbital | 57: Discovery · Teselas y pátina | 58: Discovery · Huellas de reentrada",
+      "min": 0,
+      "max": 58,
+      "soft_min": 0,
+      "soft_max": 58,
+      "step": 1,
+      "default": 47
+    }
+  },
+  {
+    "file": "Ultra_Stick_Lite_V249_Ala_Baja_Recta.blend",
+    "blender": "5.3.0",
+    "objects": 5221,
+    "scenes": 3,
+    "materials": 1292,
+    "packed_images": 248,
+    "external_images": [],
+    "linked_libraries": [],
+    "selector": 45,
+    "skin_selector_exists": true,
+    "embedded_texts": [
+      {
+        "name": "add_electronics_v10.py",
+        "chars": 23366
+      },
+      {
+        "name": "auditoria_fotos.json",
+        "chars": 10764
+      },
+      {
+        "name": "build_ultra_stick.py",
+        "chars": 21497
+      },
+      {
+        "name": "continue_hinge_slots.py",
+        "chars": 3481
+      },
+      {
+        "name": "coordinated_controls.py",
+        "chars": 3681
+      },
+      {
+        "name": "DISENO_PREVIO_V114",
+        "chars": 3592
+      },
+      {
+        "name": "E10_MANIFIESTO_ELECTRONICA_JSON",
+        "chars": 105891
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V243 · Encastre y carpintería",
+        "chars": 9136
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V244 · Central y apoyo del timón",
+        "chars": 234
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V246 · Espigas y cantos de encastre",
+        "chars": 358
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V247 · Apoyos del registro superior",
+        "chars": 263
+      },
+      {
+        "name": "enhance_fairings.py",
+        "chars": 4773
+      },
+      {
+        "name": "evidencia_variantes_v08.json",
+        "chars": 6877
+      },
+      {
+        "name": "fuselage_structure.py",
+        "chars": 9681
+      },
+      {
+        "name": "Histórico V175 · Desmontaje anterior",
+        "chars": 413
+      },
+      {
+        "name": "improve_model.py",
+        "chars": 10676
+      },
+      {
+        "name": "improve_v03.py",
+        "chars": 10045
+      },
+      {
+        "name": "improve_v04.py",
+        "chars": 3338
+      },
+      {
+        "name": "improve_v05.py",
+        "chars": 6485
+      },
+      {
+        "name": "improve_v06.py",
+        "chars": 6449
+      },
+      {
+        "name": "improve_v07.py",
+        "chars": 6695
+      },
+      {
+        "name": "improve_v08.py",
+        "chars": 9909
+      },
+      {
+        "name": "interfaz_cableado_alar_v10.json",
+        "chars": 6774
+      },
+      {
+        "name": "LEEME V156 · Remates ventrales",
+        "chars": 343
+      },
+      {
+        "name": "LEEME V157 · Solo remate trasero",
+        "chars": 285
+      },
+      {
+        "name": "LEEME V158 · Terminación del borde de fuga",
+        "chars": 218
+      },
+      {
+        "name": "LEEME V159 · Labios interiores del borde de fuga",
+        "chars": 235
+      },
+      {
+        "name": "LEEME V160 · Rubí y cromo cristalino · Ala baja",
+        "chars": 210
+      },
+      {
+        "name": "LEEME V161 · Rubí, carbono y film miel · Ala baja",
+        "chars": 314
+      },
+      {
+        "name": "LEEME_ULTRA_STICK",
+        "chars": 3110
+      },
+      {
+        "name": "LEEME_V100_DERRAME_METALES",
+        "chars": 1353
+      },
+      {
+        "name": "LEEME_V101_DERRAME_POLICROMIA",
+        "chars": 1140
+      },
+      {
+        "name": "LEEME_V102_SPINNER",
+        "chars": 684
+      },
+      {
+        "name": "LEEME_V103_CRISTAL",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V104_CRISTAL_RINES_SPINNER",
+        "chars": 573
+      },
+      {
+        "name": "LEEME_V105_ACABADOS",
+        "chars": 1524
+      },
+      {
+        "name": "LEEME_V107_ACUARIO",
+        "chars": 1084
+      },
+      {
+        "name": "LEEME_V108_COLA_ACUARIO",
+        "chars": 1310
+      },
+      {
+        "name": "LEEME_V109_COLECCION",
+        "chars": 5593
+      },
+      {
+        "name": "LEEME_V110_R3_PIEL",
+        "chars": 1440
+      },
+      {
+        "name": "LEEME_V111_DONA_EXPRES",
+        "chars": 1207
+      },
+      {
+        "name": "LEEME_V112_PLANET_EXPRESS",
+        "chars": 4959
+      },
+      {
+        "name": "LEEME_V113_ORBITAL_COURIER",
+        "chars": 2074
+      },
+      {
+        "name": "LEEME_V114_HANGAR_22_35",
+        "chars": 2091
+      },
+      {
+        "name": "LEEME_V115_PATROUILLE_SUISSE",
+        "chars": 1936
+      },
+      {
+        "name": "LEEME_V116_BLUE_AND_GOLD",
+        "chars": 3303
+      },
+      {
+        "name": "LEEME_V117_ASIENTO_DIRECTO",
+        "chars": 1234
+      },
+      {
+        "name": "LEEME_V118_THUNDERBIRD_AIRSHOW",
+        "chars": 3161
+      },
+      {
+        "name": "LEEME_V119_TIGRES_VOLADORES",
+        "chars": 3345
+      },
+      {
+        "name": "LEEME_V120_TIGRES_VOLADORES_TALLER",
+        "chars": 2009
+      },
+      {
+        "name": "LEEME_V121_TIGRES_VERDE_AHUMADO",
+        "chars": 909
+      },
+      {
+        "name": "LEEME_V122_R2_RETORNO_GRIS",
+        "chars": 484
+      },
+      {
+        "name": "LEEME_V122_TIGRES_CANTOS_REPASADOS",
+        "chars": 764
+      },
+      {
+        "name": "LEEME_V123_TIGRES_VOLADORES_DIGITAL",
+        "chars": 672
+      },
+      {
+        "name": "LEEME_V124_TIGRES_VOLADORES_MARINO_DIGITAL",
+        "chars": 701
+      },
+      {
+        "name": "LEEME_V125_STIK_RUBI_CROMO",
+        "chars": 723
+      },
+      {
+        "name": "LEEME_V126_STIK_RUBI_CROMO_CRISTALINO",
+        "chars": 775
+      },
+      {
+        "name": "LEEME_V127_TRANSICIONES_ATAQUE_FUGA",
+        "chars": 794
+      },
+      {
+        "name": "LEEME_V128_PLUMAS_DE_VUELO",
+        "chars": 740
+      },
+      {
+        "name": "LEEME_V129_PLUMAS_EDICION_EXHIBICION",
+        "chars": 927
+      },
+      {
+        "name": "LEEME_V12_GP123",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V13",
+        "chars": 5473
+      },
+      {
+        "name": "LEEME_V14",
+        "chars": 6225
+      },
+      {
+        "name": "LEEME_V143_ALA_BAJA",
+        "chars": 2622
+      },
+      {
+        "name": "LEEME_V144_AJUSTE_DEL_ALA",
+        "chars": 1316
+      },
+      {
+        "name": "LEEME_V145_PANZA_Y_ATAQUE",
+        "chars": 1394
+      },
+      {
+        "name": "LEEME_V146_LOMO_Y_ALA",
+        "chars": 909
+      },
+      {
+        "name": "LEEME_V147_ENCASTRE",
+        "chars": 1352
+      },
+      {
+        "name": "LEEME_V148_CONTACTOS",
+        "chars": 1754
+      },
+      {
+        "name": "LEEME_V149_MADERA",
+        "chars": 1061
+      },
+      {
+        "name": "LEEME_V15",
+        "chars": 2889
+      },
+      {
+        "name": "LEEME_V150_PLANO_JAIRO",
+        "chars": 1414
+      },
+      {
+        "name": "LEEME_V151_FORRO",
+        "chars": 771
+      },
+      {
+        "name": "LEEME_V152_CALADOS",
+        "chars": 1490
+      },
+      {
+        "name": "LEEME_V153_REGISTRO_FUNCIONAL",
+        "chars": 1105
+      },
+      {
+        "name": "LEEME_V154_ANCLAJE",
+        "chars": 1043
+      },
+      {
+        "name": "LEEME_V16",
+        "chars": 1043
+      },
+      {
+        "name": "LEEME_V168 · Tren principal retráctil",
+        "chars": 1105
+      },
+      {
+        "name": "LEEME_V17",
+        "chars": 1537
+      },
+      {
+        "name": "LEEME_V18",
+        "chars": 1820
+      },
+      {
+        "name": "LEEME_V189_MANDOS",
+        "chars": 360
+      },
+      {
+        "name": "LEEME_V19",
+        "chars": 2294
+      },
+      {
+        "name": "LEEME_V190_COLA",
+        "chars": 554
+      },
+      {
+        "name": "LEEME_V191_CRUCE",
+        "chars": 512
+      },
+      {
+        "name": "LEEME_V192_ESTRUCTURA",
+        "chars": 558
+      },
+      {
+        "name": "LEEME_V193_BISELES",
+        "chars": 371
+      },
+      {
+        "name": "LEEME_V194_PERFIL",
+        "chars": 410
+      },
+      {
+        "name": "LEEME_V195_CORONA",
+        "chars": 407
+      },
+      {
+        "name": "LEEME_V196_PERFIL",
+        "chars": 445
+      },
+      {
+        "name": "LEEME_V198_UNIONES",
+        "chars": 386
+      },
+      {
+        "name": "LEEME_V199_CANTO",
+        "chars": 334
+      },
+      {
+        "name": "LEEME_V20",
+        "chars": 3703
+      },
+      {
+        "name": "LEEME_V200_ESTABILIZADOR",
+        "chars": 368
+      },
+      {
+        "name": "LEEME_V201_ELEVADOR_LITE",
+        "chars": 355
+      },
+      {
+        "name": "LEEME_V202_RAICES",
+        "chars": 375
+      },
+      {
+        "name": "LEEME_V203_COLA_COMÚN",
+        "chars": 237
+      },
+      {
+        "name": "LEEME_V204_FILM_RUBI",
+        "chars": 352
+      },
+      {
+        "name": "LEEME_V21",
+        "chars": 4669
+      },
+      {
+        "name": "LEEME_V22",
+        "chars": 4322
+      },
+      {
+        "name": "LEEME_V23",
+        "chars": 5612
+      },
+      {
+        "name": "LEEME_V24",
+        "chars": 3790
+      },
+      {
+        "name": "LEEME_V25",
+        "chars": 1573
+      },
+      {
+        "name": "LEEME_V26",
+        "chars": 1956
+      },
+      {
+        "name": "LEEME_V27",
+        "chars": 2389
+      },
+      {
+        "name": "LEEME_V28",
+        "chars": 3012
+      },
+      {
+        "name": "LEEME_V29",
+        "chars": 1981
+      },
+      {
+        "name": "LEEME_V30",
+        "chars": 1415
+      },
+      {
+        "name": "LEEME_V31",
+        "chars": 1067
+      },
+      {
+        "name": "LEEME_V33_ALA_LITE",
+        "chars": 650
+      },
+      {
+        "name": "LEEME_V34_MANDOS_COLA",
+        "chars": 399
+      },
+      {
+        "name": "LEEME_V35_Ultra_Stick_Lite_Entelado",
+        "chars": 2014
+      },
+      {
+        "name": "LEEME_V36_Cobertura_de_mandos",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V37_Membrana_y_apoyos",
+        "chars": 1836
+      },
+      {
+        "name": "LEEME_V38_Lamina_y_reflejo",
+        "chars": 1356
+      },
+      {
+        "name": "LEEME_V40",
+        "chars": 1488
+      },
+      {
+        "name": "LEEME_V41",
+        "chars": 1208
+      },
+      {
+        "name": "LEEME_V42_SERVOS",
+        "chars": 1110
+      },
+      {
+        "name": "LEEME_V43_JR_ROJOS",
+        "chars": 1068
+      },
+      {
+        "name": "LEEME_V44_SERVOS",
+        "chars": 929
+      },
+      {
+        "name": "LEEME_V45_TREN_PRINCIPAL",
+        "chars": 1257
+      },
+      {
+        "name": "LEEME_V46_PATIN_COLA",
+        "chars": 958
+      },
+      {
+        "name": "LEEME_V47_PATIN_COLA",
+        "chars": 1012
+      },
+      {
+        "name": "LEEME_V48_FLAPS_Y_ALERONES",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V49_ANCLAJE_ALAR",
+        "chars": 563
+      },
+      {
+        "name": "LEEME_V50_CABLEADO_RC",
+        "chars": 697
+      },
+      {
+        "name": "LEEME_V51_RADIO",
+        "chars": 521
+      },
+      {
+        "name": "LEEME_V52_RADIO",
+        "chars": 825
+      },
+      {
+        "name": "LEEME_V53_UNION_ALAR",
+        "chars": 781
+      },
+      {
+        "name": "LEEME_V58_PRISMA",
+        "chars": 1364
+      },
+      {
+        "name": "LEEME_V59_HELICE",
+        "chars": 1499
+      },
+      {
+        "name": "LEEME_V60_HELICE_AFINADA",
+        "chars": 1079
+      },
+      {
+        "name": "LEEME_V61_MONTAJE_GP123",
+        "chars": 1985
+      },
+      {
+        "name": "LEEME_V62_SPINNER",
+        "chars": 1736
+      },
+      {
+        "name": "LEEME_V63_TREN_PRINCIPAL",
+        "chars": 2593
+      },
+      {
+        "name": "LEEME_V64_FILM_TRANSPARENTE",
+        "chars": 2061
+      },
+      {
+        "name": "LEEME_V65_CURARE",
+        "chars": 1779
+      },
+      {
+        "name": "LEEME_V66_THUNDERBIRDS",
+        "chars": 1603
+      },
+      {
+        "name": "LEEME_V67_MEMBRANA",
+        "chars": 1731
+      },
+      {
+        "name": "LEEME_V68_CAIDA_DEL_FILM",
+        "chars": 1173
+      },
+      {
+        "name": "LEEME_V69_ROJO_CLASICO",
+        "chars": 1117
+      },
+      {
+        "name": "LEEME_V70_ABISAL",
+        "chars": 1575
+      },
+      {
+        "name": "LEEME_V71_ABISAL_ORGANICO",
+        "chars": 1205
+      },
+      {
+        "name": "LEEME_V72_LAZOS_DE_PALACIO",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V73_VUELO_ROSA",
+        "chars": 984
+      },
+      {
+        "name": "LEEME_V74_ARMADURA_CARMESI",
+        "chars": 1302
+      },
+      {
+        "name": "LEEME_V75_OJO_DEL_TIEMPO",
+        "chars": 1432
+      },
+      {
+        "name": "LEEME_V76_GRUNON_DE_NAVIDAD",
+        "chars": 1237
+      },
+      {
+        "name": "LEEME_V77_CROMO_ESPEJO",
+        "chars": 1690
+      },
+      {
+        "name": "LEEME_V78_CROMO_BRONCE_TEXTURA",
+        "chars": 2187
+      },
+      {
+        "name": "LEEME_V79_PLACA_Y_COVERFILM",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V80_CHAPA_REMACHADA",
+        "chars": 2487
+      },
+      {
+        "name": "LEEME_V81_CARBONO_Y_HIERRO",
+        "chars": 1656
+      },
+      {
+        "name": "LEEME_V82_FIBRA_DE_CARBONO_NEGRA",
+        "chars": 2203
+      },
+      {
+        "name": "LEEME_V83_ENCUENTRO_DELANTERO_DEL_ALA",
+        "chars": 1461
+      },
+      {
+        "name": "LEEME_V84_LOMO_Y_APOYOS",
+        "chars": 1358
+      },
+      {
+        "name": "LEEME_V85_LOMO_RECTO",
+        "chars": 1890
+      },
+      {
+        "name": "LEEME_V86_ENCUENTRO_DE_COLA",
+        "chars": 1599
+      },
+      {
+        "name": "LEEME_V88_ENCASTRE_DE_DERIVA",
+        "chars": 1431
+      },
+      {
+        "name": "LEEME_V89_COLA_ENSAMBLADA",
+        "chars": 1665
+      },
+      {
+        "name": "LEEME_V90_ELEVADOR_LITE",
+        "chars": 1413
+      },
+      {
+        "name": "LEEME_V92_PANZA_RECTA_LITE",
+        "chars": 1284
+      },
+      {
+        "name": "LEEME_V93_AJUSTES_DEL_PLANO",
+        "chars": 1385
+      },
+      {
+        "name": "LEEME_V94_ENCASTRES_Y_MADERAS",
+        "chars": 1060
+      },
+      {
+        "name": "LEEME_V95_ENSAMBLE_DE_MADERAS",
+        "chars": 1651
+      },
+      {
+        "name": "LEEME_V96_APOYOS_Y_ENCASTRES",
+        "chars": 1262
+      },
+      {
+        "name": "LEEME_V97_ENCASTRES",
+        "chars": 1546
+      },
+      {
+        "name": "LEEME_V98_DERRAME_CROMATICO",
+        "chars": 897
+      },
+      {
+        "name": "livery.py",
+        "chars": 7941
+      },
+      {
+        "name": "MANIFIESTO_CANALES_V10.json",
+        "chars": 13658
+      },
+      {
+        "name": "manifiesto_canales_v10.json",
+        "chars": 13658
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V15.json",
+        "chars": 138146
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V16.json",
+        "chars": 56158
+      },
+      {
+        "name": "MANIFIESTO_ROTULAS_ALARES_V13.json",
+        "chars": 42401
+      },
+      {
+        "name": "MANIFIESTO_TREN_PRINCIPAL_V14.json",
+        "chars": 63114
+      },
+      {
+        "name": "mechanism_diagnostics.py",
+        "chars": 5151
+      },
+      {
+        "name": "MEDICIONES_GEOMETRICAS_V07.json",
+        "chars": 1897
+      },
+      {
+        "name": "native_controls.py",
+        "chars": 1531
+      },
+      {
+        "name": "plan_electronica_v10.json",
+        "chars": 32241
+      },
+      {
+        "name": "plan_electronics_v10.py",
+        "chars": 9892
+      },
+      {
+        "name": "PLAN_Y_EVIDENCIA_V05",
+        "chars": 3210
+      },
+      {
+        "name": "pose_controls.py",
+        "chars": 2664
+      },
+      {
+        "name": "refine_body_tailgear.py",
+        "chars": 9287
+      },
+      {
+        "name": "refine_elevator_shape_v09.py",
+        "chars": 6963
+      },
+      {
+        "name": "refine_exterior_v11.py",
+        "chars": 5845
+      },
+      {
+        "name": "refine_fairing_tail.py",
+        "chars": 1981
+      },
+      {
+        "name": "refine_fuselage_supports.py",
+        "chars": 2648
+      },
+      {
+        "name": "refine_fuselage_v11.py",
+        "chars": 4262
+      },
+      {
+        "name": "refine_hardware.py",
+        "chars": 10931
+      },
+      {
+        "name": "refine_linkage_hardware.py",
+        "chars": 7665
+      },
+      {
+        "name": "refine_main_gear.py",
+        "chars": 11769
+      },
+      {
+        "name": "refine_main_gear_seats_v09.py",
+        "chars": 15219
+      },
+      {
+        "name": "refine_service_v11.py",
+        "chars": 12174
+      },
+      {
+        "name": "refine_spar_joints.py",
+        "chars": 4405
+      },
+      {
+        "name": "refine_tail_connections_v09.py",
+        "chars": 4892
+      },
+      {
+        "name": "refine_tail_servos_v10.py",
+        "chars": 20791
+      },
+      {
+        "name": "refine_tailwheel.py",
+        "chars": 6996
+      },
+      {
+        "name": "refine_wing_mounts_v09.py",
+        "chars": 18107
+      },
+      {
+        "name": "refine_wing_servos.py",
+        "chars": 24427
+      },
+      {
+        "name": "refine_wing_servos_v10.py",
+        "chars": 8400
+      },
+      {
+        "name": "refine_wingfix_v11.py",
+        "chars": 11924
+      },
+      {
+        "name": "servo_diagnostics_v10.py",
+        "chars": 24511
+      },
+      {
+        "name": "tail_joint_shapes_v10.py",
+        "chars": 6067
+      },
+      {
+        "name": "tail_linkages_v08.py",
+        "chars": 16478
+      },
+      {
+        "name": "V116_Diseno_antes_de_Blender",
+        "chars": 3233
+      },
+      {
+        "name": "V118_Diseno_antes_de_Blender",
+        "chars": 5183
+      },
+      {
+        "name": "V119_Diseno_antes_de_Blender",
+        "chars": 5254
+      },
+      {
+        "name": "V120_Diseno_antes_de_Blender",
+        "chars": 5002
+      },
+      {
+        "name": "V121_Diseno_Verde_Ahumado",
+        "chars": 1447
+      },
+      {
+        "name": "V122_Diagnostico_de_los_cantos",
+        "chars": 1317
+      },
+      {
+        "name": "V123_Diseno_Tigres_Voladores_Digital",
+        "chars": 1223
+      },
+      {
+        "name": "V124_Diseno_Marino_Digital",
+        "chars": 1680
+      },
+      {
+        "name": "V125_Diseno_Stik_Rubi_Cromo",
+        "chars": 3643
+      },
+      {
+        "name": "V128_Diseno_Previo_Plumas_de_Vuelo",
+        "chars": 3943
+      },
+      {
+        "name": "V129_Diseno_previo_de_Exhibicion",
+        "chars": 3791
+      },
+      {
+        "name": "V130 · Perfil de Águila",
+        "chars": 2107
+      },
+      {
+        "name": "V131 · Águila de Luz",
+        "chars": 1031
+      },
+      {
+        "name": "V132 · Cola en Abanico",
+        "chars": 627
+      },
+      {
+        "name": "V133 · Águila de Luz · Espectro",
+        "chars": 1031
+      },
+      {
+        "name": "V134 · Perfil Real",
+        "chars": 677
+      },
+      {
+        "name": "V135 · Perfil N54CE",
+        "chars": 797
+      },
+      {
+        "name": "V136 · Pico y Abanico",
+        "chars": 577
+      },
+      {
+        "name": "V137 · Águila de Luz translúcida",
+        "chars": 166
+      },
+      {
+        "name": "V138 · Discovery · Escudo orbital",
+        "chars": 1377
+      },
+      {
+        "name": "V139 · Discovery · Teselas y pátina",
+        "chars": 882
+      },
+      {
+        "name": "V140 · Discovery · Huellas de reentrada",
+        "chars": 547
+      },
+      {
+        "name": "V141 · Anclaje del tren principal",
+        "chars": 1069
+      },
+      {
+        "name": "V142 · Revisión final de cobertura",
+        "chars": 218
+      },
+      {
+        "name": "V168 · Plan y referencias",
+        "chars": 3867
+      },
+      {
+        "name": "V170 · Auditoría y plan de integración",
+        "chars": 1923
+      },
+      {
+        "name": "V171 · Maderas y apoyos",
+        "chars": 2295
+      },
+      {
+        "name": "V172 · Central y cableado",
+        "chars": 1615
+      },
+      {
+        "name": "V176 · Carenados y compuertas",
+        "chars": 1680
+      },
+      {
+        "name": "V177 · Acabados y lógica del tren",
+        "chars": 1873
+      },
+      {
+        "name": "V178 · Tubo y fundas",
+        "chars": 289
+      },
+      {
+        "name": "V179 | Bancada y alcance",
+        "chars": 912
+      },
+      {
+        "name": "V180 | Vigas inferiores",
+        "chars": 646
+      },
+      {
+        "name": "V181 | Caja y procedimiento de servicio",
+        "chars": 660
+      },
+      {
+        "name": "V182 | Cierre de auditoría y recorrido probado",
+        "chars": 1192
+      },
+      {
+        "name": "V183 | Guía de registro",
+        "chars": 921
+      },
+      {
+        "name": "V184 | OPENRC · Unión estructural de bancada",
+        "chars": 946
+      },
+      {
+        "name": "V185 | Remate del fuselaje y paso del elevador",
+        "chars": 559
+      },
+      {
+        "name": "V186 | Plancha continua y unión de popa",
+        "chars": 446
+      },
+      {
+        "name": "V187 | Flancos enterizos y galce inferior",
+        "chars": 399
+      },
+      {
+        "name": "V188 | Popa cortada y unida",
+        "chars": 358
+      },
+      {
+        "name": "V18_02_MANDOS_Y_GALGAS.txt",
+        "chars": 4060
+      },
+      {
+        "name": "V18_COTAS_Y_GP123",
+        "chars": 4547
+      },
+      {
+        "name": "V18_MANIFIESTO_MANDOS.json",
+        "chars": 127090
+      },
+      {
+        "name": "V18_Manual_servicio_tren",
+        "chars": 1002
+      },
+      {
+        "name": "V19_03_ENLACE_DE_FLAP.txt",
+        "chars": 1831
+      },
+      {
+        "name": "V19_03_GALGAS_Y_FLAPS.txt",
+        "chars": 2928
+      },
+      {
+        "name": "V19_MANIFIESTO_ENLACE_FLAP.json",
+        "chars": 40577
+      },
+      {
+        "name": "V19_MANIFIESTO_GALGAS.json",
+        "chars": 20458
+      },
+      {
+        "name": "V20_02_ALERONES.txt",
+        "chars": 1656
+      },
+      {
+        "name": "V20_03_MANDOS_Y_LIMITES.txt",
+        "chars": 1661
+      },
+      {
+        "name": "V20_MANIFIESTO_ALERONES.json",
+        "chars": 77930
+      },
+      {
+        "name": "V20_MANIFIESTO_MANDOS.json",
+        "chars": 19638
+      },
+      {
+        "name": "V248 | Carpintería registro superior",
+        "chars": 339
+      },
+      {
+        "name": "V249 | Carpintería del fuselaje",
+        "chars": 497
+      },
+      {
+        "name": "V256 | Revisión de madera y forro",
+        "chars": 303
+      },
+      {
+        "name": "V257 | Film adherido sin marca",
+        "chars": 223
+      },
+      {
+        "name": "V277 · Estándar Rubí 45",
+        "chars": 2234
+      },
+      {
+        "name": "V32_00_LEER_VARIANTE_LITE.txt",
+        "chars": 569
+      },
+      {
+        "name": "V39 | LEER - Montaje y controles",
+        "chars": 615
+      },
+      {
+        "name": "V39_M10_LEER_INSPECCION_MORRO.txt",
+        "chars": 807
+      },
+      {
+        "name": "V54_GUIA_BANCO",
+        "chars": 2395
+      },
+      {
+        "name": "V55_LEEME_UNION_TUBULAR",
+        "chars": 2485
+      },
+      {
+        "name": "wing_details.py",
+        "chars": 7714
+      },
+      {
+        "name": "wing_linkages.py",
+        "chars": 5881
+      },
+      {
+        "name": "wing_structure.py",
+        "chars": 8297
+      }
+    ],
+    "selector_UI": {
+      "subtype": "NONE",
+      "description": "47 = Plumas de Vuelo Exhibición. 46 = Plumas de Vuelo original. 0–45 disponibles. | 48: Plumas de Vuelo · Perfil de Águila | 49: Plumas de Vuelo · Águila de Luz | 50: Águila de Luz · Cola en Abanico | 51: Águila de Luz · Espectro | 52: Águila de Luz · Perfil Real | 53: Águila de Luz · Perfil N54CE | 54: Águila de Luz · Pico y Abanico | 55: Águila de Luz · Film translúcido | 56: Discovery · Escudo orbital | 57: Discovery · Teselas y pátina | 58: Discovery · Huellas de reentrada",
+      "min": 0,
+      "max": 58,
+      "soft_min": 0,
+      "soft_max": 58,
+      "step": 1,
+      "default": 47
+    }
+  },
+  {
+    "file": "Ultra_Stick_V272_Ala_Alta_Planeadora.blend",
+    "blender": "5.3.0",
+    "objects": 3854,
+    "scenes": 3,
+    "materials": 1206,
+    "packed_images": 242,
+    "external_images": [],
+    "linked_libraries": [],
+    "selector": 45,
+    "skin_selector_exists": true,
+    "embedded_texts": [
+      {
+        "name": "add_electronics_v10.py",
+        "chars": 23366
+      },
+      {
+        "name": "auditoria_fotos.json",
+        "chars": 10764
+      },
+      {
+        "name": "build_ultra_stick.py",
+        "chars": 21497
+      },
+      {
+        "name": "continue_hinge_slots.py",
+        "chars": 3481
+      },
+      {
+        "name": "coordinated_controls.py",
+        "chars": 3681
+      },
+      {
+        "name": "DISENO_PREVIO_V114",
+        "chars": 3592
+      },
+      {
+        "name": "E10_MANIFIESTO_ELECTRONICA_JSON",
+        "chars": 105891
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V243 · Encastre y carpintería",
+        "chars": 7401
+      },
+      {
+        "name": "EMPIEZA AQUÍ | V245 · Desmontaje del ala alta",
+        "chars": 1418
+      },
+      {
+        "name": "enhance_fairings.py",
+        "chars": 4773
+      },
+      {
+        "name": "evidencia_variantes_v08.json",
+        "chars": 6877
+      },
+      {
+        "name": "fuselage_structure.py",
+        "chars": 9681
+      },
+      {
+        "name": "improve_model.py",
+        "chars": 10676
+      },
+      {
+        "name": "improve_v03.py",
+        "chars": 10045
+      },
+      {
+        "name": "improve_v04.py",
+        "chars": 3338
+      },
+      {
+        "name": "improve_v05.py",
+        "chars": 6485
+      },
+      {
+        "name": "improve_v06.py",
+        "chars": 6449
+      },
+      {
+        "name": "improve_v07.py",
+        "chars": 6695
+      },
+      {
+        "name": "improve_v08.py",
+        "chars": 9909
+      },
+      {
+        "name": "interfaz_cableado_alar_v10.json",
+        "chars": 6774
+      },
+      {
+        "name": "LEEME_ULTRA_STICK",
+        "chars": 3110
+      },
+      {
+        "name": "LEEME_V100_DERRAME_METALES",
+        "chars": 1353
+      },
+      {
+        "name": "LEEME_V101_DERRAME_POLICROMIA",
+        "chars": 1140
+      },
+      {
+        "name": "LEEME_V102_SPINNER",
+        "chars": 684
+      },
+      {
+        "name": "LEEME_V103_CRISTAL",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V104_CRISTAL_RINES_SPINNER",
+        "chars": 573
+      },
+      {
+        "name": "LEEME_V105_ACABADOS",
+        "chars": 1524
+      },
+      {
+        "name": "LEEME_V107_ACUARIO",
+        "chars": 1084
+      },
+      {
+        "name": "LEEME_V108_COLA_ACUARIO",
+        "chars": 1310
+      },
+      {
+        "name": "LEEME_V109_COLECCION",
+        "chars": 5593
+      },
+      {
+        "name": "LEEME_V110_R3_PIEL",
+        "chars": 1440
+      },
+      {
+        "name": "LEEME_V111_DONA_EXPRES",
+        "chars": 1207
+      },
+      {
+        "name": "LEEME_V112_PLANET_EXPRESS",
+        "chars": 4959
+      },
+      {
+        "name": "LEEME_V113_ORBITAL_COURIER",
+        "chars": 2074
+      },
+      {
+        "name": "LEEME_V114_HANGAR_22_35",
+        "chars": 2091
+      },
+      {
+        "name": "LEEME_V115_PATROUILLE_SUISSE",
+        "chars": 1936
+      },
+      {
+        "name": "LEEME_V116_BLUE_AND_GOLD",
+        "chars": 3303
+      },
+      {
+        "name": "LEEME_V117_ASIENTO_DIRECTO",
+        "chars": 1234
+      },
+      {
+        "name": "LEEME_V118_THUNDERBIRD_AIRSHOW",
+        "chars": 3161
+      },
+      {
+        "name": "LEEME_V119_TIGRES_VOLADORES",
+        "chars": 3345
+      },
+      {
+        "name": "LEEME_V120_TIGRES_VOLADORES_TALLER",
+        "chars": 2009
+      },
+      {
+        "name": "LEEME_V121_TIGRES_VERDE_AHUMADO",
+        "chars": 909
+      },
+      {
+        "name": "LEEME_V122_R2_RETORNO_GRIS",
+        "chars": 484
+      },
+      {
+        "name": "LEEME_V122_TIGRES_CANTOS_REPASADOS",
+        "chars": 764
+      },
+      {
+        "name": "LEEME_V123_TIGRES_VOLADORES_DIGITAL",
+        "chars": 672
+      },
+      {
+        "name": "LEEME_V124_TIGRES_VOLADORES_MARINO_DIGITAL",
+        "chars": 701
+      },
+      {
+        "name": "LEEME_V125_STIK_RUBI_CROMO",
+        "chars": 723
+      },
+      {
+        "name": "LEEME_V126_STIK_RUBI_CROMO_CRISTALINO",
+        "chars": 775
+      },
+      {
+        "name": "LEEME_V127_TRANSICIONES_ATAQUE_FUGA",
+        "chars": 794
+      },
+      {
+        "name": "LEEME_V128_PLUMAS_DE_VUELO",
+        "chars": 740
+      },
+      {
+        "name": "LEEME_V129_PLUMAS_EDICION_EXHIBICION",
+        "chars": 927
+      },
+      {
+        "name": "LEEME_V12_GP123",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V13",
+        "chars": 5473
+      },
+      {
+        "name": "LEEME_V14",
+        "chars": 6225
+      },
+      {
+        "name": "LEEME_V15",
+        "chars": 2889
+      },
+      {
+        "name": "LEEME_V155_CUNA_ALA_ALTA",
+        "chars": 1380
+      },
+      {
+        "name": "LEEME_V16",
+        "chars": 1043
+      },
+      {
+        "name": "LEEME_V17",
+        "chars": 1537
+      },
+      {
+        "name": "LEEME_V18",
+        "chars": 1820
+      },
+      {
+        "name": "LEEME_V19",
+        "chars": 2294
+      },
+      {
+        "name": "LEEME_V20",
+        "chars": 3703
+      },
+      {
+        "name": "LEEME_V203_COLA_COMÚN",
+        "chars": 332
+      },
+      {
+        "name": "LEEME_V204_FILM_RUBI",
+        "chars": 352
+      },
+      {
+        "name": "LEEME_V21",
+        "chars": 4669
+      },
+      {
+        "name": "LEEME_V22",
+        "chars": 4322
+      },
+      {
+        "name": "LEEME_V23",
+        "chars": 5612
+      },
+      {
+        "name": "LEEME_V24",
+        "chars": 3790
+      },
+      {
+        "name": "LEEME_V25",
+        "chars": 1573
+      },
+      {
+        "name": "LEEME_V26",
+        "chars": 1956
+      },
+      {
+        "name": "LEEME_V27",
+        "chars": 2389
+      },
+      {
+        "name": "LEEME_V28",
+        "chars": 3012
+      },
+      {
+        "name": "LEEME_V29",
+        "chars": 1981
+      },
+      {
+        "name": "LEEME_V30",
+        "chars": 1415
+      },
+      {
+        "name": "LEEME_V31",
+        "chars": 1067
+      },
+      {
+        "name": "LEEME_V33_ALA_LITE",
+        "chars": 650
+      },
+      {
+        "name": "LEEME_V34_MANDOS_COLA",
+        "chars": 399
+      },
+      {
+        "name": "LEEME_V35_Ultra_Stick_Lite_Entelado",
+        "chars": 2014
+      },
+      {
+        "name": "LEEME_V36_Cobertura_de_mandos",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V37_Membrana_y_apoyos",
+        "chars": 1836
+      },
+      {
+        "name": "LEEME_V38_Lamina_y_reflejo",
+        "chars": 1356
+      },
+      {
+        "name": "LEEME_V40",
+        "chars": 1488
+      },
+      {
+        "name": "LEEME_V41",
+        "chars": 1208
+      },
+      {
+        "name": "LEEME_V42_SERVOS",
+        "chars": 1110
+      },
+      {
+        "name": "LEEME_V43_JR_ROJOS",
+        "chars": 1068
+      },
+      {
+        "name": "LEEME_V44_SERVOS",
+        "chars": 929
+      },
+      {
+        "name": "LEEME_V45_TREN_PRINCIPAL",
+        "chars": 1257
+      },
+      {
+        "name": "LEEME_V46_PATIN_COLA",
+        "chars": 958
+      },
+      {
+        "name": "LEEME_V47_PATIN_COLA",
+        "chars": 1012
+      },
+      {
+        "name": "LEEME_V48_FLAPS_Y_ALERONES",
+        "chars": 821
+      },
+      {
+        "name": "LEEME_V49_ANCLAJE_ALAR",
+        "chars": 563
+      },
+      {
+        "name": "LEEME_V50_CABLEADO_RC",
+        "chars": 697
+      },
+      {
+        "name": "LEEME_V51_RADIO",
+        "chars": 521
+      },
+      {
+        "name": "LEEME_V52_RADIO",
+        "chars": 825
+      },
+      {
+        "name": "LEEME_V53_UNION_ALAR",
+        "chars": 781
+      },
+      {
+        "name": "LEEME_V58_PRISMA",
+        "chars": 1364
+      },
+      {
+        "name": "LEEME_V59_HELICE",
+        "chars": 1499
+      },
+      {
+        "name": "LEEME_V60_HELICE_AFINADA",
+        "chars": 1079
+      },
+      {
+        "name": "LEEME_V61_MONTAJE_GP123",
+        "chars": 1985
+      },
+      {
+        "name": "LEEME_V62_SPINNER",
+        "chars": 1736
+      },
+      {
+        "name": "LEEME_V63_TREN_PRINCIPAL",
+        "chars": 2593
+      },
+      {
+        "name": "LEEME_V64_FILM_TRANSPARENTE",
+        "chars": 2061
+      },
+      {
+        "name": "LEEME_V65_CURARE",
+        "chars": 1779
+      },
+      {
+        "name": "LEEME_V66_THUNDERBIRDS",
+        "chars": 1603
+      },
+      {
+        "name": "LEEME_V67_MEMBRANA",
+        "chars": 1731
+      },
+      {
+        "name": "LEEME_V68_CAIDA_DEL_FILM",
+        "chars": 1173
+      },
+      {
+        "name": "LEEME_V69_ROJO_CLASICO",
+        "chars": 1117
+      },
+      {
+        "name": "LEEME_V70_ABISAL",
+        "chars": 1575
+      },
+      {
+        "name": "LEEME_V71_ABISAL_ORGANICO",
+        "chars": 1205
+      },
+      {
+        "name": "LEEME_V72_LAZOS_DE_PALACIO",
+        "chars": 963
+      },
+      {
+        "name": "LEEME_V73_VUELO_ROSA",
+        "chars": 984
+      },
+      {
+        "name": "LEEME_V74_ARMADURA_CARMESI",
+        "chars": 1302
+      },
+      {
+        "name": "LEEME_V75_OJO_DEL_TIEMPO",
+        "chars": 1432
+      },
+      {
+        "name": "LEEME_V76_GRUNON_DE_NAVIDAD",
+        "chars": 1237
+      },
+      {
+        "name": "LEEME_V77_CROMO_ESPEJO",
+        "chars": 1690
+      },
+      {
+        "name": "LEEME_V78_CROMO_BRONCE_TEXTURA",
+        "chars": 2187
+      },
+      {
+        "name": "LEEME_V79_PLACA_Y_COVERFILM",
+        "chars": 1185
+      },
+      {
+        "name": "LEEME_V80_CHAPA_REMACHADA",
+        "chars": 2487
+      },
+      {
+        "name": "LEEME_V81_CARBONO_Y_HIERRO",
+        "chars": 1656
+      },
+      {
+        "name": "LEEME_V82_FIBRA_DE_CARBONO_NEGRA",
+        "chars": 2203
+      },
+      {
+        "name": "LEEME_V83_ENCUENTRO_DELANTERO_DEL_ALA",
+        "chars": 1461
+      },
+      {
+        "name": "LEEME_V84_LOMO_Y_APOYOS",
+        "chars": 1358
+      },
+      {
+        "name": "LEEME_V85_LOMO_RECTO",
+        "chars": 1890
+      },
+      {
+        "name": "LEEME_V86_ENCUENTRO_DE_COLA",
+        "chars": 1599
+      },
+      {
+        "name": "LEEME_V88_ENCASTRE_DE_DERIVA",
+        "chars": 1431
+      },
+      {
+        "name": "LEEME_V89_COLA_ENSAMBLADA",
+        "chars": 1665
+      },
+      {
+        "name": "LEEME_V90_ELEVADOR_LITE",
+        "chars": 1413
+      },
+      {
+        "name": "LEEME_V92_PANZA_RECTA_LITE",
+        "chars": 1284
+      },
+      {
+        "name": "LEEME_V93_AJUSTES_DEL_PLANO",
+        "chars": 1385
+      },
+      {
+        "name": "LEEME_V94_ENCASTRES_Y_MADERAS",
+        "chars": 1060
+      },
+      {
+        "name": "LEEME_V95_ENSAMBLE_DE_MADERAS",
+        "chars": 1651
+      },
+      {
+        "name": "LEEME_V96_APOYOS_Y_ENCASTRES",
+        "chars": 1262
+      },
+      {
+        "name": "LEEME_V97_ENCASTRES",
+        "chars": 1546
+      },
+      {
+        "name": "LEEME_V98_DERRAME_CROMATICO",
+        "chars": 897
+      },
+      {
+        "name": "livery.py",
+        "chars": 7941
+      },
+      {
+        "name": "MANIFIESTO_CANALES_V10.json",
+        "chars": 13658
+      },
+      {
+        "name": "manifiesto_canales_v10.json",
+        "chars": 13658
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V15.json",
+        "chars": 138146
+      },
+      {
+        "name": "MANIFIESTO_MAIN_V16.json",
+        "chars": 56158
+      },
+      {
+        "name": "MANIFIESTO_ROTULAS_ALARES_V13.json",
+        "chars": 42401
+      },
+      {
+        "name": "MANIFIESTO_TREN_PRINCIPAL_V14.json",
+        "chars": 63114
+      },
+      {
+        "name": "mechanism_diagnostics.py",
+        "chars": 5151
+      },
+      {
+        "name": "MEDICIONES_GEOMETRICAS_V07.json",
+        "chars": 1897
+      },
+      {
+        "name": "native_controls.py",
+        "chars": 1531
+      },
+      {
+        "name": "plan_electronica_v10.json",
+        "chars": 32241
+      },
+      {
+        "name": "plan_electronics_v10.py",
+        "chars": 9892
+      },
+      {
+        "name": "PLAN_Y_EVIDENCIA_V05",
+        "chars": 3210
+      },
+      {
+        "name": "pose_controls.py",
+        "chars": 2664
+      },
+      {
+        "name": "refine_body_tailgear.py",
+        "chars": 9287
+      },
+      {
+        "name": "refine_elevator_shape_v09.py",
+        "chars": 6963
+      },
+      {
+        "name": "refine_exterior_v11.py",
+        "chars": 5845
+      },
+      {
+        "name": "refine_fairing_tail.py",
+        "chars": 1981
+      },
+      {
+        "name": "refine_fuselage_supports.py",
+        "chars": 2648
+      },
+      {
+        "name": "refine_fuselage_v11.py",
+        "chars": 4262
+      },
+      {
+        "name": "refine_hardware.py",
+        "chars": 10931
+      },
+      {
+        "name": "refine_linkage_hardware.py",
+        "chars": 7665
+      },
+      {
+        "name": "refine_main_gear.py",
+        "chars": 11769
+      },
+      {
+        "name": "refine_main_gear_seats_v09.py",
+        "chars": 15219
+      },
+      {
+        "name": "refine_service_v11.py",
+        "chars": 12174
+      },
+      {
+        "name": "refine_spar_joints.py",
+        "chars": 4405
+      },
+      {
+        "name": "refine_tail_connections_v09.py",
+        "chars": 4892
+      },
+      {
+        "name": "refine_tail_servos_v10.py",
+        "chars": 20791
+      },
+      {
+        "name": "refine_tailwheel.py",
+        "chars": 6996
+      },
+      {
+        "name": "refine_wing_mounts_v09.py",
+        "chars": 18107
+      },
+      {
+        "name": "refine_wing_servos.py",
+        "chars": 24427
+      },
+      {
+        "name": "refine_wing_servos_v10.py",
+        "chars": 8400
+      },
+      {
+        "name": "refine_wingfix_v11.py",
+        "chars": 11924
+      },
+      {
+        "name": "servo_diagnostics_v10.py",
+        "chars": 24511
+      },
+      {
+        "name": "tail_joint_shapes_v10.py",
+        "chars": 6067
+      },
+      {
+        "name": "tail_linkages_v08.py",
+        "chars": 16478
+      },
+      {
+        "name": "V116_Diseno_antes_de_Blender",
+        "chars": 3233
+      },
+      {
+        "name": "V118_Diseno_antes_de_Blender",
+        "chars": 5183
+      },
+      {
+        "name": "V119_Diseno_antes_de_Blender",
+        "chars": 5254
+      },
+      {
+        "name": "V120_Diseno_antes_de_Blender",
+        "chars": 5002
+      },
+      {
+        "name": "V121_Diseno_Verde_Ahumado",
+        "chars": 1447
+      },
+      {
+        "name": "V122_Diagnostico_de_los_cantos",
+        "chars": 1317
+      },
+      {
+        "name": "V123_Diseno_Tigres_Voladores_Digital",
+        "chars": 1223
+      },
+      {
+        "name": "V124_Diseno_Marino_Digital",
+        "chars": 1680
+      },
+      {
+        "name": "V125_Diseno_Stik_Rubi_Cromo",
+        "chars": 3643
+      },
+      {
+        "name": "V128_Diseno_Previo_Plumas_de_Vuelo",
+        "chars": 3943
+      },
+      {
+        "name": "V129_Diseno_previo_de_Exhibicion",
+        "chars": 3791
+      },
+      {
+        "name": "V130 · Perfil de Águila",
+        "chars": 2107
+      },
+      {
+        "name": "V131 · Águila de Luz",
+        "chars": 1031
+      },
+      {
+        "name": "V132 · Cola en Abanico",
+        "chars": 627
+      },
+      {
+        "name": "V133 · Águila de Luz · Espectro",
+        "chars": 1031
+      },
+      {
+        "name": "V134 · Perfil Real",
+        "chars": 677
+      },
+      {
+        "name": "V135 · Perfil N54CE",
+        "chars": 797
+      },
+      {
+        "name": "V136 · Pico y Abanico",
+        "chars": 577
+      },
+      {
+        "name": "V137 · Águila de Luz translúcida",
+        "chars": 166
+      },
+      {
+        "name": "V138 · Discovery · Escudo orbital",
+        "chars": 1377
+      },
+      {
+        "name": "V139 · Discovery · Teselas y pátina",
+        "chars": 882
+      },
+      {
+        "name": "V140 · Discovery · Huellas de reentrada",
+        "chars": 547
+      },
+      {
+        "name": "V141 · Anclaje del tren principal",
+        "chars": 1069
+      },
+      {
+        "name": "V142 · Revisión final de cobertura",
+        "chars": 218
+      },
+      {
+        "name": "V18_02_MANDOS_Y_GALGAS.txt",
+        "chars": 4060
+      },
+      {
+        "name": "V18_COTAS_Y_GP123",
+        "chars": 4547
+      },
+      {
+        "name": "V18_MANIFIESTO_MANDOS.json",
+        "chars": 127090
+      },
+      {
+        "name": "V18_Manual_servicio_tren",
+        "chars": 1002
+      },
+      {
+        "name": "V19_03_ENLACE_DE_FLAP.txt",
+        "chars": 1831
+      },
+      {
+        "name": "V19_03_GALGAS_Y_FLAPS.txt",
+        "chars": 2928
+      },
+      {
+        "name": "V19_MANIFIESTO_ENLACE_FLAP.json",
+        "chars": 40577
+      },
+      {
+        "name": "V19_MANIFIESTO_GALGAS.json",
+        "chars": 20458
+      },
+      {
+        "name": "V20_02_ALERONES.txt",
+        "chars": 1656
+      },
+      {
+        "name": "V20_03_MANDOS_Y_LIMITES.txt",
+        "chars": 1661
+      },
+      {
+        "name": "V20_MANIFIESTO_ALERONES.json",
+        "chars": 77930
+      },
+      {
+        "name": "V20_MANIFIESTO_MANDOS.json",
+        "chars": 19638
+      },
+      {
+        "name": "V249 | Carpintería del fuselaje",
+        "chars": 497
+      },
+      {
+        "name": "V256 | Revisión de madera y forro",
+        "chars": 303
+      },
+      {
+        "name": "V257 | Film adherido sin marca",
+        "chars": 223
+      },
+      {
+        "name": "V32_00_LEER_VARIANTE_LITE.txt",
+        "chars": 569
+      },
+      {
+        "name": "V39 | LEER - Montaje y controles",
+        "chars": 615
+      },
+      {
+        "name": "V39_M10_LEER_INSPECCION_MORRO.txt",
+        "chars": 807
+      },
+      {
+        "name": "V54_GUIA_BANCO",
+        "chars": 2395
+      },
+      {
+        "name": "V55_LEEME_UNION_TUBULAR",
+        "chars": 2485
+      },
+      {
+        "name": "wing_details.py",
+        "chars": 7714
+      },
+      {
+        "name": "wing_linkages.py",
+        "chars": 5881
+      },
+      {
+        "name": "wing_structure.py",
+        "chars": 8297
+      }
+    ],
+    "selector_UI": {
+      "subtype": "NONE",
+      "description": "47 = Plumas de Vuelo Exhibición. 46 = Plumas de Vuelo original. 0–45 disponibles. | 48: Plumas de Vuelo · Perfil de Águila | 49: Plumas de Vuelo · Águila de Luz | 50: Águila de Luz · Cola en Abanico | 51: Águila de Luz · Espectro | 52: Águila de Luz · Perfil Real | 53: Águila de Luz · Perfil N54CE | 54: Águila de Luz · Pico y Abanico | 55: Águila de Luz · Film translúcido | 56: Discovery · Escudo orbital | 57: Discovery · Teselas y pátina | 58: Discovery · Huellas de reentrada",
+      "min": 0,
+      "max": 58,
+      "soft_min": 0,
+      "soft_max": 58,
+      "step": 1,
+      "default": 47
+    }
+  },
+  {
+    "file": "Ultra_Stick_V283_Biplano.blend",
+    "blender": "5.3.0",
+    "objects": 5757,
+    "scenes": 1,
+    "materials": 1206,
+    "packed_images": 240,
+    "external_images": [],
+    "linked_libraries": [],
+    "selector": 45,
+    "skin_selector_exists": true,
+    "embedded_texts": [
+      {
+        "name": "LEEME · Ultra Stick Biplano",
+        "chars": 614
+      }
+    ],
+    "selector_UI": {
+      "subtype": "NONE",
+      "description": "47 = Plumas de Vuelo Exhibición. 46 = Plumas de Vuelo original. 0–45 disponibles. | 48: Plumas de Vuelo · Perfil de Águila | 49: Plumas de Vuelo · Águila de Luz | 50: Águila de Luz · Cola en Abanico | 51: Águila de Luz · Espectro | 52: Águila de Luz · Perfil Real | 53: Águila de Luz · Perfil N54CE | 54: Águila de Luz · Pico y Abanico | 55: Águila de Luz · Film translúcido | 56: Discovery · Escudo orbital | 57: Discovery · Teselas y pátina | 58: Discovery · Huellas de reentrada",
+      "min": 0,
+      "max": 58,
+      "soft_min": 0,
+      "soft_max": 58,
+      "step": 1,
+      "default": 47
+    }
+  }
+]

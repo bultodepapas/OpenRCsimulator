@@ -18,6 +18,7 @@ This directory groups the source packages below. The owner-supplied packages pre
 | Radiolink T12D transmitter (owner draft) | [radiolink-t12d](radiolink-t12d/) | [package notes](radiolink-t12d/README.md) · [SC-HUM-01 evidence](../../docs/research/scenery-implementation/SC-HUM-01/README.md) · [generator](../../tools/scenery/population/generate_people.py) |
 | RC blimp 5 m: three skins (Tiburón Blanco, Histórico, Cromo Carbono Azul) | [rc-blimp-5m](rc-blimp-5m/) | [asset guide](../aircraft/rc-blimp-5m/README.md) · [source manifest](../aircraft/rc-blimp-5m/source-manifest.json) · [airship plan](../../docs/plans/rc-airship.md) |
 | Poly Haven concrete road barrier | [concrete-road-barrier-polyhaven](concrete-road-barrier-polyhaven/) | [source manifest](concrete-road-barrier-polyhaven/source-manifest.json) · [runtime LOD2](../../app/assets/landscape/track-barrier/concrete-road-barrier-lod2.glb) · [export script](../../tools/landscape/export_track_barrier_lod.py) |
+| Ultra Stick Blender delivery (six airframes, 59 finishes, GP123/WJ-71; `.blend` files kept outside Git) | [ultra-stick-delivery](ultra-stick-delivery/README.md): manifests and hashes only | [Mega Stick plan](../../docs/plans/mega-stick.md) · [model review](../../docs/research/mega-stick/2026-12-17-delivery.md) |
 
 ## Aircraft Blender scene index
 

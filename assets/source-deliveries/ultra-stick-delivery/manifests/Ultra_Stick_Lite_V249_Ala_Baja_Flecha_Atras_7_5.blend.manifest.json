@@ -1,0 +1,39 @@
+{
+  "original_name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend",
+  "original_chatgpt_path": "/OPEN RC SIMULATOR/Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend",
+  "original_bytes": 459733701,
+  "original_sha256": "95ec0d93689d4681fef55ec52f8263a7bdd529d247f677dd780d7fb62d7a9a58",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend.001",
+      "bytes": 94371840,
+      "sha256": "586412e672b4bcbc37481c99e6f1eca9b70da39a94791dbb0e4219b82d5bf02f",
+      "md5": "b7c230626d5a158180f13a93ddf43558"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend.002",
+      "bytes": 94371840,
+      "sha256": "7c930c6d3af47bfdbb32a740a2934f0a6650a666bf522f40d49b6a84c43ac0bf",
+      "md5": "45f443c0f57515e56d68f69cd785a598"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend.003",
+      "bytes": 94371840,
+      "sha256": "63ee3e51a4bc201d0ccd19ba835ef92b47bbc4e44f1f30126ea34ba7479f7295",
+      "md5": "b15dd8b29c85be5d878d57e08a70e637"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend.004",
+      "bytes": 94371840,
+      "sha256": "166dceca8bd065b00bca0d2f324c66eda3f8575856afd27a2e527139ea7119dd",
+      "md5": "ecc026aa1498f160f14a5948c1313a1a"
+    },
+    {
+      "name": "Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend.005",
+      "bytes": 82246341,
+      "sha256": "7ed2acaddf9aceab4107b8b03bf443ee710e00ec4f5761d7059b45f7c821fa16",
+      "md5": "1986742a498906cdf6d3f6f9ee1628a1"
+    }
+  ],
+  "restore": "Concatenate the numbered parts in order using restore_blender.py, then check SHA-256."
+}

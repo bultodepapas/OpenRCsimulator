@@ -1,0 +1,38 @@
+{
+  "original_name": "Ultra_Stick_Biplano_Derrame_Carbono.blend",
+  "original_bytes": 400173114,
+  "original_sha256": "8f24d0f47a937cc66c7ebef360abd4196e0a5bc9f339015b037fa2ae5a611ebc",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Biplano_Derrame_Carbono.blend.001",
+      "bytes": 94371840,
+      "sha256": "dfbc7bd1362d2cbc866812f93f379faec4e30096479e1f7b01c1ef0d144ea1d7",
+      "md5": "55b5bb2697af5b9928bbbe068cfd94ca"
+    },
+    {
+      "name": "Ultra_Stick_Biplano_Derrame_Carbono.blend.002",
+      "bytes": 94371840,
+      "sha256": "b699132d0b35f8607b001d06719252f38d6bca0a3b3b17178ce6604b8552528d",
+      "md5": "4fca4d0693235ba95458102358ffbed9"
+    },
+    {
+      "name": "Ultra_Stick_Biplano_Derrame_Carbono.blend.003",
+      "bytes": 94371840,
+      "sha256": "972da66d6913092163694cdf90d90c9a4dd7f838e59ab060dc5d05ed13116b60",
+      "md5": "cb80c491c86a2b0bd218430903e6d243"
+    },
+    {
+      "name": "Ultra_Stick_Biplano_Derrame_Carbono.blend.004",
+      "bytes": 94371840,
+      "sha256": "dc1a1e41dd0746d9cb7100b86ad429d02315e3150fb3560a713b91c71c189f0e",
+      "md5": "5d100423e55389070dfecf5a781dc43c"
+    },
+    {
+      "name": "Ultra_Stick_Biplano_Derrame_Carbono.blend.005",
+      "bytes": 22685754,
+      "sha256": "47fbf3c973bb48d40d44739c3c7559025e17fa074f502a41a96650a20474e5c6",
+      "md5": "b6d432e574e3a2ad5936b268d673ffd7"
+    }
+  ],
+  "restore": "Join parts in numerical order and verify SHA-256 with restore_blender.py."
+}

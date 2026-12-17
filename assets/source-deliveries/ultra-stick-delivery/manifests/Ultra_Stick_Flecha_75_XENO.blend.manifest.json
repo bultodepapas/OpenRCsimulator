@@ -1,0 +1,39 @@
+{
+  "original_name": "Ultra_Stick_Flecha_75_XENO.blend",
+  "original_chatgpt_path": "/OPEN RC SIMULATOR/Ultra_Stick_Flecha_75_XENO.blend",
+  "original_bytes": 454300838,
+  "original_sha256": "81d74be7734cd03203ffd9116a742441b0c5bc61ccb9cc757085fe8eca23e686",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Flecha_75_XENO.blend.001",
+      "bytes": 94371840,
+      "sha256": "5e39e669e9a79b5af8a36d507f1e2b432cf5c284dc199ab32e11c01b8b0d1781",
+      "md5": "660dc4b1890b623e7a7c64f88bf4c355"
+    },
+    {
+      "name": "Ultra_Stick_Flecha_75_XENO.blend.002",
+      "bytes": 94371840,
+      "sha256": "3722b31368e9de993a07a29cf6cc3f2848a7d784f8429b396e5a097ac7bb9f09",
+      "md5": "e112a0c36ca65c85d834197adfe377b2"
+    },
+    {
+      "name": "Ultra_Stick_Flecha_75_XENO.blend.003",
+      "bytes": 94371840,
+      "sha256": "67947bf1d4348c2dd43088080b6820d7fedea1bf1d3cee86f1c1f7f0c6a6aa8e",
+      "md5": "67bf6278bd6b18206241312aae757a26"
+    },
+    {
+      "name": "Ultra_Stick_Flecha_75_XENO.blend.004",
+      "bytes": 94371840,
+      "sha256": "ddebd0b78fb6c0415ef5a258c4191347da8e485a23cd34dd87fe25e3440ee2cb",
+      "md5": "1e270d2e32cbe01f1d20e60561e93fdf"
+    },
+    {
+      "name": "Ultra_Stick_Flecha_75_XENO.blend.005",
+      "bytes": 76813478,
+      "sha256": "98880af2b99a131cc4d41a081f5bc77c31bf32968356b18ab31653e59e3a2d32",
+      "md5": "75bba4578da9adf07115aae3db6d4e09"
+    }
+  ],
+  "restore": "Concatenate the numbered parts in order using restore_blender.py, then check SHA-256."
+}

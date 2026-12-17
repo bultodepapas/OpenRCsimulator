@@ -1,0 +1,38 @@
+{
+  "original_name": "Ultra_Stick_Flecha_Delantera5_R2.blend",
+  "original_bytes": 441179333,
+  "original_sha256": "37d3a18a77d738b66f6bdc52581bca1d2d4e0d411c2e21c8ffba78d7a757ed03",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Flecha_Delantera5_R2.blend.001",
+      "bytes": 94371840,
+      "sha256": "8a9589347141ab5ca4aae50f9c8b419533d2f5eab7b1359deda3126f831f5eb1",
+      "md5": "1e9bbb995664c4a64240f361bafac524"
+    },
+    {
+      "name": "Ultra_Stick_Flecha_Delantera5_R2.blend.002",
+      "bytes": 94371840,
+      "sha256": "54e308c90f3cde0e4ef0586104368e42f446ee1a8a78f03a84bd462fbac81469",
+      "md5": "a1842618b93bb0b7219ac07cf284b69d"
+    },
+    {
+      "name": "Ultra_Stick_Flecha_Delantera5_R2.blend.003",
+      "bytes": 94371840,
+      "sha256": "8b1fa057b7624fe6eb7be7b438eac4df2d262d9f6be126a4abe17c78916cee44",
+      "md5": "c6e3b1f98c5f1c0f8443151a536eee9f"
+    },
+    {
+      "name": "Ultra_Stick_Flecha_Delantera5_R2.blend.004",
+      "bytes": 94371840,
+      "sha256": "38908fef15a20dc08ade18835bc7cc7eaa0e8431cbc99eca983f48664a4addfc",
+      "md5": "ef03fa8c0e623e9d44be852754cb17c2"
+    },
+    {
+      "name": "Ultra_Stick_Flecha_Delantera5_R2.blend.005",
+      "bytes": 63691973,
+      "sha256": "c1fab1e021cad178fe97ff1d0bc97baca881cc25221698ad91856c5bde907781",
+      "md5": "1c5cfa39d110bc7dfaad20997d8022d3"
+    }
+  ],
+  "restore": "Join parts in numerical order and verify SHA-256 with restore_blender.py."
+}

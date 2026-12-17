@@ -1,0 +1,39 @@
+{
+  "original_name": "Ultra_Stick_Ala_Baja_Walbro_WJ71_R7.blend",
+  "original_chatgpt_path": "/Ultra_Stick_Ala_Baja_Walbro_WJ71_R7.blend",
+  "original_bytes": 455137885,
+  "original_sha256": "cb88598ca618aa6b85a6ec71b26fcb0eaed4e173b515938f6cde2e02820808b5",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Ala_Baja_Walbro_WJ71_R7.blend.001",
+      "bytes": 94371840,
+      "sha256": "9e713eb1a4f582a0344047a0a167c3e04674bee0d24edcdfde19bab15bd951bb",
+      "md5": "701cbfe246b3ab55ef5d6fdbbff1dcdc"
+    },
+    {
+      "name": "Ultra_Stick_Ala_Baja_Walbro_WJ71_R7.blend.002",
+      "bytes": 94371840,
+      "sha256": "1672349bcce290548eaf092e5f6a0dd2f83e94396af69eaadd52a45c4c378360",
+      "md5": "9a6d9635a1dd5062be5485bc2fa25310"
+    },
+    {
+      "name": "Ultra_Stick_Ala_Baja_Walbro_WJ71_R7.blend.003",
+      "bytes": 94371840,
+      "sha256": "feda9be7f1ac9b71da17851bf67a37eb84bbef8ba32f769bc774e52bb2d050d7",
+      "md5": "ce2498e1e6a1a99e06ad4e5b61ef8d47"
+    },
+    {
+      "name": "Ultra_Stick_Ala_Baja_Walbro_WJ71_R7.blend.004",
+      "bytes": 94371840,
+      "sha256": "e62aa4e3cde22c75c4ec1081755d9eb5a57d7cbc33aeffc251cb5573c0e105b1",
+      "md5": "02d1dd851e79d3308a7da2a3838983f6"
+    },
+    {
+      "name": "Ultra_Stick_Ala_Baja_Walbro_WJ71_R7.blend.005",
+      "bytes": 77650525,
+      "sha256": "94d80e3d07b5069eb088e65e6067be0a02d4ea6ba720192c51599964f370dfdc",
+      "md5": "0ace75d32c4a32e41fc12c4fee006d8c"
+    }
+  ],
+  "restore": "Concatenate the numbered parts in order using restore_blender.py, then check SHA-256."
+}

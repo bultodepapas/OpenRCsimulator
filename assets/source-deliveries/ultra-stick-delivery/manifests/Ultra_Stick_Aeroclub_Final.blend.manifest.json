@@ -1,0 +1,38 @@
+{
+  "original_name": "Ultra_Stick_Aeroclub_Final.blend",
+  "original_bytes": 431888868,
+  "original_sha256": "d7c62dfbd3bea96ec21e73505b90ac6cd8af1b4ef439199ff5af3de8e61bf2eb",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Aeroclub_Final.blend.001",
+      "bytes": 94371840,
+      "sha256": "69640c6c04220684010cdb9a5b2d2c2c96703d7aac744543de39325ccfb40874",
+      "md5": "659e039635aa1142ad7e48f08925e8dc"
+    },
+    {
+      "name": "Ultra_Stick_Aeroclub_Final.blend.002",
+      "bytes": 94371840,
+      "sha256": "68b8e41f80303a68d36829db9700358b5a98aff232a52f5a314bfab59ebda9ff",
+      "md5": "d6fbfc40920c1bffc2cb185db03a1bb0"
+    },
+    {
+      "name": "Ultra_Stick_Aeroclub_Final.blend.003",
+      "bytes": 94371840,
+      "sha256": "2576c141eb651d424c2ff216c8560656d4d79a1c30f7f1ead808b71a30479ab3",
+      "md5": "540a0b4d4109701f801639485d627d44"
+    },
+    {
+      "name": "Ultra_Stick_Aeroclub_Final.blend.004",
+      "bytes": 94371840,
+      "sha256": "e7710d6ea4b9bce7a1778f7b1ea4488195fd373ba51654e6bf49372b22da8324",
+      "md5": "9521c4be55e84579105e385b3e7ed17d"
+    },
+    {
+      "name": "Ultra_Stick_Aeroclub_Final.blend.005",
+      "bytes": 54401508,
+      "sha256": "0292f86b8d0b414e586c4ae2107330cdd6ab84298d5b30fe6fecf06408cba72e",
+      "md5": "5fdcf7f5104da489044fd06cdc6213e9"
+    }
+  ],
+  "restore": "Join parts in numerical order and verify SHA-256 with restore_blender.py."
+}

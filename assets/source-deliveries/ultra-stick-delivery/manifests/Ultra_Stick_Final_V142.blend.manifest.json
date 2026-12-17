@@ -1,0 +1,57 @@
+{
+  "original_bytes": 427701234,
+  "original_sha256": "b3b619a0f0ba6ab68b245fa42d12bf581b963324ad69a723d58def6b3383fbeb",
+  "parts": [
+    {
+      "name": "Ultra_Stick_Final_V142.blend.001",
+      "sha256": "b2db7916a1bf3646d8b4f90be21a0cde3f8db136fbd0bf1309454f6c086c2b17",
+      "bytes": 47185920
+    },
+    {
+      "name": "Ultra_Stick_Final_V142.blend.002",
+      "sha256": "fed5e8587a28c37a3e45bc3514918b92742356e9279e807d34775186af023ffa",
+      "bytes": 47185920
+    },
+    {
+      "name": "Ultra_Stick_Final_V142.blend.003",
+      "sha256": "844bdba40a04add44ce54ca4873ef7742d19e71ef0fd18f8084c961d93ef92ac",
+      "bytes": 47185920
+    },
+    {
+      "name": "Ultra_Stick_Final_V142.blend.004",
+      "sha256": "614129615a8edce01c2648bcc1a7435b815037e0334de8e22c1f29c0c2ff07c2",
+      "bytes": 47185920
+    },
+    {
+      "name": "Ultra_Stick_Final_V142.blend.005",
+      "sha256": "f22172e441acf9acfa552c8ae97d0d6962cda1ee5b64752edfd6d71970b56ee8",
+      "bytes": 47185920
+    },
+    {
+      "name": "Ultra_Stick_Final_V142.blend.006",
+      "sha256": "8f1756950a54789870de991aa12482b43cc2185f4f6dedfbef21b17cc3003c31",
+      "bytes": 47185920
+    },
+    {
+      "name": "Ultra_Stick_Final_V142.blend.007",
+      "sha256": "e4e5921cb56eaa883ad3adbe77697a9d2276709fde034def038b5bc7cf17ec7b",
+      "bytes": 47185920
+    },
+    {
+      "name": "Ultra_Stick_Final_V142.blend.008",
+      "sha256": "ea8e1d698970e16b419c41dadea560bb79f8447d9ec0df9b0f5e1911c989cc51",
+      "bytes": 47185920
+    },
+    {
+      "name": "Ultra_Stick_Final_V142.blend.009",
+      "sha256": "d0e53b58312c2a241cf6bbb58928f1e817d786c349445c7dbbd8b172e2dcd3ce",
+      "bytes": 47185920
+    },
+    {
+      "name": "Ultra_Stick_Final_V142.blend.010",
+      "sha256": "f196972c9d6b259351bd5efe7e45cadda197b48eed11519cee19215e9b793062",
+      "bytes": 3027954
+    }
+  ],
+  "original_name": "Ultra_Stick_Final_V142.blend"
+}

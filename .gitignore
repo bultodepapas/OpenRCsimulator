@@ -34,6 +34,9 @@ app/captures/
 .claude/worktrees/
 # Owner delivery drop folder: the extracted blimp deliveries live in assets/source-deliveries/rc-blimp-5m.
 /BLIMP/
+# Owner delivery drop folder for the multi-GB Ultra Stick Blender masters (Mega Stick, MGS-00).
+# Custody records live in assets/source-deliveries/ultra-stick-delivery; the .blend files never enter Git.
+/ULTRASTICK/
 
 # Personal Claude instructions and machine-specific settings.
 CLAUDE.local.md
