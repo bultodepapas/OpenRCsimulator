@@ -30,6 +30,11 @@ func _reject(label: String, table: Variant) -> void:
 func _initialize() -> void:
 	# Preserve the historical D1-R2 dotted diagnostics; catalog positives remain v2.
 	_raw = AD.legacy_v1_input(JSON.parse_string(FileAccess.get_file_as_string(P51)))
+	# FWU-25/33 (P-51D, 2026-12-17): the crossflow position and the split elevator camber fraction are v2-only
+	# (aircraft_data.gd refuses them on the v1 path), so this v1 curve-contract fixture leaves them out, as
+	# test_aircraft_data does; the curve under test is unchanged.
+	_raw.aero.surfaces.erase("body_crossflow_position")
+	_raw.aero.surfaces.horizontal.erase("elevator_camber_fraction")
 	var original: Dictionary = _raw.propulsion.engine.shaft.power_curve
 	for entry in Catalog.airplane_flyable_entries(): # TT-06: previews carry no data file
 		var result: Dictionary = AD.load_file(entry.data)
