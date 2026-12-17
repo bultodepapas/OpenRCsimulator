@@ -22,6 +22,8 @@ The explorer also changed:
 
 - **Backdrop and lighting:** a studio gradient backdrop with sky ambient light and a rim light, so dark parts (tyres, servo cases, carbon) read.
 - **Framing:** "Frame all" fits the box's projected corners into the area left of the panel.
+- **Opening view:** a pack may name the angle the explorer opens on (`view`). The engine opens from ahead on its cylinders and carburettor, instead of from behind its firewall.
+- **Part card:** the pack's limits fold to their first statement behind a "More about this model…" link.
 - **Speed:** nodes are found in one walk at load. The explode pass reads arrays in part order: 5.8 → 2.7 ms for the 1,457-part airframe on the development VM. A moving spark updates only effect visibility instead of the whole view: a running engine drops from 130 to 40 ms of work per second.
 
 [Model review and measurements](../research/mega-stick/2026-12-17-delivery.md) · [Flyable aircraft plan](mega-stick.md) · [Roadmap](../../ROADMAP.md) · [Track owners](../TRACKS.md) · [Blender tooling](../../tools/blender/README.md)

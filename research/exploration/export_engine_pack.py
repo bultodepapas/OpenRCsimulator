@@ -325,6 +325,7 @@ def main():
         "asset": {"path": RES_GLB, "root_node": "GP123_WJ71"},
         "units": "m",
         "axes": {"right": "+X", "up": "+Y", "forward": "-Z"},
+        "view": {"yaw_deg": -120.0, "pitch_deg": -18.0},  # ahead and to the left: cylinders and carburettor
         "assemblies": [a for a in ASSEMBLY_ORDER if any(r["assembly"] == a for r in rows)],
         "explode": {"vector": "model-frame displacement at full explode, measured by driving the source's despiece control",
                     "levels": {"assemblies": [0.0, 0.5], "parts": [0.5, 1.0]}},

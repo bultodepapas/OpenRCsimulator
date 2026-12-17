@@ -580,6 +580,10 @@ func _finish_loading(scene: PackedScene) -> void:
 	_fill_tree()
 	_apply()
 	_attach_labs()
+	# The pack's opening view (an engine bench is seen from ahead), else the rear quarter.
+	var view: Dictionary = pack.get("view", {})
+	_yaw = deg_to_rad(float(view.get("yaw_deg", -35.0)))
+	_pitch = deg_to_rad(float(view.get("pitch_deg", -18.0)))
 	frame_all()
 	select_part("")
 

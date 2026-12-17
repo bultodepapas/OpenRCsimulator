@@ -1,6 +1,7 @@
 ## XPL-02: loader and validator for `openrc-exploration v1` packs (docs/plans/aircraft-exploration-mode.md).
 ## A pack names one model's parts, assemblies and measured explode offsets; parts may carry an English `label` and a
-## `system` listed in the optional top-level `systems`. Invalid packs are refused
+## `system` listed in the optional top-level `systems`; an optional `view` {yaw_deg, pitch_deg} is the angle the explorer
+## opens on. Invalid packs are refused
 ## with a JSON-style path and message; nothing here touches simulation state.
 extends RefCounted
 
@@ -33,6 +34,12 @@ static func validate(data: Variant) -> Dictionary:
 		errors.append("asset: requires a res:// path and a root_node")
 	if pack.get("units") != "m":
 		errors.append("units: must be 'm'")
+	# Optional opening view: the angle the explorer first shows the pack from (an engine bench from ahead).
+	if pack.has("view"):
+		var view: Variant = pack.get("view")
+		if not view is Dictionary or not _number_in(view.get("yaw_deg"), -360.0, 360.0) \
+				or not _number_in(view.get("pitch_deg"), -85.0, 85.0):
+			errors.append("view: yaw_deg in [-360, 360] and pitch_deg in [-85, 85] degrees")
 	var assemblies: Variant = pack.get("assemblies")
 	if not assemblies is Array or assemblies.is_empty():
 		errors.append("assemblies: must be a nonempty array")
@@ -171,3 +178,7 @@ static func _vector(value: Variant) -> bool:
 
 static func _result(errors: PackedStringArray, pack: Dictionary) -> Dictionary:
 	return {"ok": errors.is_empty(), "errors": errors, "pack": pack}
+
+
+static func _number_in(value: Variant, low: float, high: float) -> bool:
+	return (value is float or value is int) and is_finite(float(value)) and float(value) >= low and float(value) <= high

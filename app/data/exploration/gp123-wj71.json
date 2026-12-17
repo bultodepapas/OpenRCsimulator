@@ -18,6 +18,10 @@
   "up": "+Y",
   "forward": "-Z"
  },
+ "view": {
+  "yaw_deg": -120.0,
+  "pitch_deg": -18.0
+ },
  "assemblies": [
   "crankcase",
   "rotating",
