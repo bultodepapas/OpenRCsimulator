@@ -58,27 +58,28 @@ class MoonRunnerQualificationTests(unittest.TestCase):
         self.assertFalse(campaign.physical_terminal_boundary(row))
         self.assertTrue(campaign.physical_terminal_boundary(dict(row, aircraft="skywalker-x8")))
 
-# Real FS64V midpoint encoded Variants (paired capture 2026-12-17); bytes avoid lossy decimal materialization.
+# Real FS64V midpoint encoded Variants (paired capture 2026-12-17, renewal 2); bytes avoid lossy decimal materialization.
 FS64V_TRIAL_HEX = (
-    "1c00000003000000210000000d0000005c68a3711c002e40e97df6485f7f47c029dd68a69c28cebf962712bc0eba773ff3c6"
-    "cae4228a2abf40edf91f333668bfea1374b5489fe63f61c5157dc0d3893f8d871b1221f58ebf3a99895db59fe63fd2015d8d"
-    "da664abf0c79f8fdd8f594bf887e5e8644c12fbf210000001600000000000000000000007e1e48838021c83f87db018ef81f"
+    "1c00000003000000210000000d00000058dce17c1c002e403f14b49d617f47c0b8190ac25e28cebf86209560f460773f879f"
+    "7bc724b42abf3cdc5a19a21d68bfa751ac064d9fe63fa15b9e10c37f893f489317f6f4a08ebfdcc9cf29be9fe63f53061db9"
+    "ac8c4abf456453f6829c94bf003b328765412fbf210000001600000000000000000000007e1e48838021c83f897d2f86f81f"
     "784000000000000000003a5cfdb1bb74983f0000000000000000000000000000000000000000000000000000000000000040"
-    "000000000000000000000000000000000000000000000000666666666666f23f00000000000000000000000000000000a87e"
-    "1f459be1ecbf00000000000000000000000000000000000000000000f03f290e3c5d8e3e463f35f869bf7f924a3fc6807758"
-    "15e2413f030001009999999999d90a40"
+    "000000000000000000000000000000000000000000000000666666666666f23f00000000000000000000000000000000d01e"
+    "6543ade2ecbf00000000000000000000000000000000000000000000f03fe24e7ba72437463f2149e129287c4a3f85f5c316"
+    "a309423f030001009999999999d90a40"
 )
 FS64V_CONTEXT_HEX = (
-    "1c00000008000000210000000e000000000000000000000039b86efd68629b3f01cf4ef3d3b7b43f6d90ea144399983f7fab"
-    "c5f8cc5b2e401537b73ad08e47c0000000000000f03f7d5d253b7ba32d404dd969dccf8e47c0000000000000f03f00c38acf"
-    "a3ff2d40ddedcf07da6147c0000000000000f03fe28e45ea8bb1f5bf210000000400000039b86efd68629b3f01cf4ef3d3b7"
-    "b43f6d90ea144399983f0000000000000000210000000500000023f1c2738aed9cbf945d9585301e83bf945d9585301e833f"
-    "95cb9ad7657785bf0000000000000000030001005555555555d50a4003000000000000000300000000000000010000000000"
+    "1c00000008000000210000000e000000000000000000000031c3be5351c09a3fe08ff3177db8b43fff2a9b65ad1b983f91b0"
+    "dc04cd5b2e409bed2dd4ce8e47c0000000000000f03fa3752f477ba32d40a181a176ce8e47c0000000000000f03f4b1a63de"
+    "a3ff2d40dd8bec9ad86147c0000000000000f03ffdb81ec591a8f5bf210000000400000031c3be5351c09a3fe08ff3177db8"
+    "b43fff2a9b65ad1b983f00000000000000002100000005000000fc88dd9e76ee9cbf4ae5891507ad82bf4ae5891507ad823f"
+    "0a0115f3cd0985bf0000000000000000030001005555555555d50a4003000000000000000300000000000000010000000000"
     "00000100000000000000"
 )
 FS64V_HISTORICAL_AIRCRAFT_SHA = "c42f72ac9f714e67801466fdd652f7bd214f59cc6577340ace348752f2f9a91a"
-FS64V_AIRCRAFT_SHA = "f9b42116527b8ff1648c2c2ee24811cbf942ba8968993678222fc6d7e8cc6bfe"
-FS64V_CAUSE_BYTES_HEX = "21000000070000000000000000000000000000000000000030699bfa480d90bf442c89836c0a903f067383ee3a0d903f8fd68326e39d343f85580189a0cd453f"
+FS64V_AIRCRAFT_SHA = "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929"
+FS64V_CAUSE_BYTES_HEX = ("2100000007000000"
+                         "00000000000000000000000000000000a59355eb600e90bf442c89836c0a903f7568783d530e903fc33e12cb9613343f85580189a0cd453f")
 
 
 # Actual terminal Variant and its full-precision oracle JSON projection,
@@ -312,7 +313,7 @@ def encode_runtime_array(items):
     return bytes(data)
 
 
-def runtime_payloads(tick=873, stage_fraction=1.0):
+def runtime_payloads(tick=801, stage_fraction=1.0):
     body, continuous = [0.0] * 13, [0.0] * 22
     body[6], continuous[8], continuous[18] = 1.0, 2.0, 1.0
     tick_time = float(tick) * (1.0 / 240.0)
@@ -328,7 +329,7 @@ def replace_runtime_payload(proof, name, data):
     proof[name + "_sha256"] = proof["native_" + name + "_sha256"] = digest
 
 
-def runtime_fixture(aircraft="stik-glow-61fx-2t", tick=873, stage_fraction=1.0,
+def runtime_fixture(aircraft="stik-glow-55ax-2t", tick=801, stage_fraction=1.0,
                     rejected_stage_calls=4, soft_hull=True):
     _, reports, guard = fixtures()
     row = {"aircraft": aircraft, "vehicle": "fixed-wing", "battery": "ideal", "case": "runway",
@@ -860,8 +861,8 @@ class FleetCampaignTests(unittest.TestCase):
     def test_model_specific_trial_phase_and_ordinal_are_not_interchangeable(self):
         for aircraft, tick, stage_fraction, calls, wrong_fraction, wrong_calls in (
                 ("stik-glow-fs64v-4t", 805, 0.5, 2, 1.0, 4),
-                ("stik-glow-61fx-2t", 873, 1.0, 4, 0.5, 2),
-                ("stik-glow-55ax-2t", 802, 0.5, 2, 1.0, 4)):
+                ("stik-glow-61fx-2t", 873, 0.5, 2, 1.0, 4),
+                ("stik-glow-55ax-2t", 801, 1.0, 4, 0.5, 2)):
             with self.subTest(aircraft=aircraft):
                 trial, context = runtime_payloads(tick, wrong_fraction)
                 with self.assertRaises(campaign.CampaignError):

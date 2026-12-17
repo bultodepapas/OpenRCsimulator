@@ -1,120 +1,120 @@
-# Native library renewal 2, 17 December 2026: stopped before installation
+# Native library renewal 2, 17 December 2026
 
 Linux x86-64 only. Implementation evidence, not physical validation. Procedure:
-[morning renewal](2026-12-17-native-renewal.md). **Status:** every gate compared identically, but the installer
-refused the `electric_propeller_terms` evidence, so the library was **not installed**; the morning's installed build
-stays stale for today's data. Post-install tests, fleet rows and native-flight checks were not run.
+[morning renewal](2026-12-17-native-renewal.md). No C++ changed. Two oracle assumptions no longer held for today's
+data; both oracles were repaired, every gate was rerun, and the library is installed.
 
 ## Starting state
 
-- HEAD `6c8cea0e6`, with other teams' uncommitted work. The installed receipt has binary `575328297533…3d48ca9` and
-  head `1ad7c3089`.
-- **No C++ or law source changed.** `git log dccd2a026..HEAD -- research/native-kernel/src app/physics app/sim` lists
-  `85f9630ac`, `adf51167f` and `6aa87fffb`. They touch only `app/sim/native_macos_domain.gd`, whose aircraft hash pins
-  changed. The native source digest is still `af37e51d6152…`.
-- **The receipt's mirrored-source comparison:** 15 of 148 sources differ. All 14 data files changed in today's
-  landings. The 15th is `native_macos_domain.gd`, `3d406481` → `b7cf1183`.
+- HEAD `6c8cea0e6`, with other teams' uncommitted work; installed receipt binary `575328297533…3d48ca9`, head
+  `1ad7c3089`. **No C++ or law source changed:** `git log dccd2a026..HEAD -- research/native-kernel/src app/physics
+  app/sim` lists `85f9630ac`, `adf51167f` and `6aa87fffb`, which change only the aircraft hash pins in
+  `app/sim/native_macos_domain.gd`; source digest still `af37e51d6152…`. 15 of 148 mirrored sources differ: that file
+  (`3d406481` → `b7cf1183`) and 14 data files.
+- Every data hash matches its landing record (receipt → now): [Stik round 2](FWU-stik-round2-landing.md) basic
+  `9a8c92ae` → `6fe43754`, 61FX `d70f1a95` → `6fcd0ffd`, 55AX `0b1434c4` → `0cedc1f8`, FS64V `f9b42116` → `62472a3c`,
+  electric Stik `b4f2a044` → `d71e782f` and pack `95606097` → `94401568`; [EP lineage](FWU-31-34-extra-ep-lineage.md)
+  EP `22f404d2` → `b17dd156`, pack `0595b517` → `c1bb8d2e`; [Twin Porter](FWU-33-twin-porter.md) `a6d5f77c` →
+  `5d0cafd8`, pack `5df00fd0` → `acf819f3`; [P-51 and jet](FWU-33-p51-jet.md) `2f6673d8` → `d8229469`, `1096be89` →
+  `46520f12`; [Turbo Lumber](FWU-33-34-turbo-lumber.md) `06c47dce` → `14c2c438`, pack `1b4be425` → `d8533603`.
+  Unchanged: Big Gasser `089de693`, Extra 300S `0fd49750`, F4U `fc951898`, MoonRunner `98d7a0d0` (pack `ee71a47d`).
+  Not mirrored: Mega Stick `1477524b`; APC variants `4935dc25`, `89ba29e3`.
 
-Each data hash matches its landing record:
+## First pass (20:25–20:36 UTC) and harness repairs
 
-| File | Receipt → now | Record |
-| --- | --- | --- |
-| basic Stik | `9a8c92ae` → `6fe43754` | [Stik round 2](FWU-stik-round2-landing.md) |
-| 61FX, 55AX, FS64V | `d70f1a95` → `6fcd0ffd`, `0b1434c4` → `0cedc1f8`, `f9b42116` → `62472a3c` | same |
-| electric Stik, pack | `b4f2a044` → `d71e782f`, `95606097` → `94401568` | same (after [FWU-34](FWU-34-electric-stik.md)) |
-| Extra 300 EP, pack | `22f404d2` → `b17dd156`, `0595b517` → `c1bb8d2e` | [EP lineage](FWU-31-34-extra-ep-lineage.md) |
-| Twin Porter, pack | `a6d5f77c` → `5d0cafd8`, `5df00fd0` → `acf819f3` | [Twin Porter](FWU-33-twin-porter.md) |
-| P-51, jet | `2f6673d8` → `d8229469`, `1096be89` → `46520f12` | [P-51 and jet](FWU-33-p51-jet.md) |
-| Turbo Lumber, pack | `06c47dce` → `14c2c438`, `1b4be425` → `d8533603` | [Turbo Lumber](FWU-33-34-turbo-lumber.md) |
+`build.py --jobs 4` reused the compiled objects: **the binary is byte-identical to the morning's**
+(`575328297533…3d48ca9`; mutant `3c8e63210bd9…`). Every comparison was identical, but two oracle assumptions failed:
 
-Unchanged: Big Gasser `089de693`, Extra 300S `0fd49750`, F4U `fc951898`, MoonRunner `98d7a0d0` (pack `ee71a47d`). Not
-mirrored: Mega Stick `1477524b`; APC variants `4935dc25` and `89ba29e3` (round-2 record).
+- **`electric_propeller_terms`: installation refused** ("specimens must carry each term, all three together, and a
+  key-free control"). The controls were the stock EP, electric Stik and MoonRunner files; since FWU-34 the EP and
+  electric Stik carry all three terms and the MoonRunner normal force and P-factor, so none was term-free. **Repair:**
+  `stik-el-keyfree`, the stock electric Stik with `normal_force`, `pfactor_moment` and `slipstream` erased; the oracle
+  requires its loaded propulsion to equal the stock propulsion minus those keys, byte for byte. It is the activity
+  control of `stik-el-control` (stock terms change reference loads at 480 of 720 grid points);
+  `test_electric_propeller_laws` checks absent keys against explicit absence. The stock files are now real adopters:
+  the EP's own swirl-0.6 wake runs in `extra-ep-control` (ideal and pack), and swirl 0.6 also in
+  `stik-el-ss`/`stik-el-all` (test wake) and `extra-ep-all` (GP Extra donor). The MoonRunner pair (normal force and
+  P-factor, no wake) now tests a table swap.
+- **Component oracle (`run.py`): verdict fail** with 646,548 of 646,548 identical, on `prepare_aero
+  variant_legacy_horizontal failed: invalid elevator camber gain`: the legacy-tail variant kept the basic Stik's
+  FWU-33 camber. **Repair:** it also erases `elevator_camber_fraction` (read by the loader, which requires
+  `downwash_gradient`) and `elevator_camber_gain` (`elevator_tau × fraction`). A new D6 case shows both backends
+  refuse camber on a legacy tail: native `invalid elevator camber gain` (`nk_kernel.cpp` 223–229), reference loader
+  `aero.surfaces.horizontal.elevator_camber_fraction requires downwash_gradient`.
 
-## Build and gates (20:25–20:36 UTC)
+## Final gates (20:47–20:57 UTC), installation
 
-`build.py --jobs 4` reused the compiled objects in 1.9 s. **The binary is byte-identical to the morning's:
-`575328297533…3d48ca9`.** The mutant is `3c8e63210bd9…`. Every gate ran in sequence with its `ORACLE_ARGUMENTS`.
-Every comparison was identical:
+`oracle.gd` is in every gate's harness, so the mutant and all gates reran in sequence with their `ORACLE_ARGUMENTS`
+(no rebuild: harness hashes are not in the build receipt). Every comparison was identical:
 
-| Gate | Compared | Gate | Compared | Gate | Compared |
-| --- | ---: | --- | ---: | --- | ---: |
-| stage_oracle | 140,729 | liquid_stage | 85,613 | weather_stage | 59,612 |
-| trajectory | 21,878 | glow | 49,713 | wake | 21,245 |
-| propeller | 83,861 | legacy_ground | 14,913 | wake_spatial | 20,792 |
-| electric | 43,659 | glow_stage | 79,988 | gear | 39,611 |
-| electric_stage | 100,638 | helicopter | 50,443 | prescribed_stage | 49,678 |
-| liquid | 21,414 | helicopter_stage | 61,589 | | |
-| electric_propeller_terms | 93,263 | weather | 21,809 | | |
+| Gate | Compared | Gate | Compared | Gate | Compared | Gate | Compared |
+| --- | ---: | --- | ---: | --- | ---: | --- | ---: |
+| stage_oracle | 140,729 | trajectory | 21,878 | propeller | 83,861 | electric | 43,659 |
+| electric_stage | 100,638 | liquid | 21,414 | electric_propeller_terms | 101,665 | liquid_stage | 85,613 |
+| glow | 49,713 | legacy_ground | 14,913 | glow_stage | 79,988 | helicopter | 50,443 |
+| helicopter_stage | 61,589 | weather | 21,809 | weather_stage | 59,612 | wake | 21,245 |
+| wake_spatial | 20,792 | gear | 39,611 | prescribed_stage | 49,678 | component (`oracle.gd`) | 657,048 |
 
-- The mutant failed as required, with 120,544 of 140,729 comparisons identical.
-- `wake_spatial` rose from 20,554 because the EP, Turbo Lumber and electric Stik now carry wakes. The other counts
-  equal the morning's.
-- The propeller gate's exact set still matches the catalog with `mega-stick`, so `build.py` was not changed. All 148
-  mirrored sources still matched the build after the gates.
-
-## Why installation was refused
-
-`build.py --install-app` stopped with this error: `needs complete passing electric_propeller_terms evidence`. The
-cause was `_electric_terms_verification`, which reports: "specimens must carry each term, all three together, and a
-key-free control".
-`electric_propeller_terms_oracle.gd` uses the **stock** EP, electric Stik and MoonRunner files as its controls. Its
-header says the specimens are written "from stock electric files (unchanged otherwise)". Today's landings gave the
-EP and the electric Stik all three terms, and the MoonRunner already carried normal force and P-factor. So no
-specimen is key-free any more. **This is a gate-harness premise broken by data, not a C++ defect.** Every
-comparison is identical, and all 19 other evidence files are accepted. The repair would go in the oracle or in
-`build.py`'s rule, and both are outside this task's write scope.
-
-- **Candidate repair, tested in scratch only:** add one key-free specimen. It is the stock electric Stik with
-  `normal_force`, `pfactor_moment` and `slipstream` removed, and it serves as the activity control of
-  `stik-el-control`. On the same seed: 101,761 of 101,761 comparisons identical. `_electric_terms_verification`
-  accepts it. The stock terms change the reference loads at 480 of 720 grid points.
-- **Component oracle (`run.py`, not an install gate):** 646,548 of 646,548 identical, but the verdict is fail. The
-  error is `prepare_aero variant_legacy_horizontal failed: invalid elevator camber gain`.
-  `_aero_variant_legacy_tail` removes the free-tail keys from the basic Stik but keeps its new camber. Both the loader
-  and `nk_kernel.cpp` 223–229 refuse camber without a free tail, so native refuses correctly. In scratch, also
-  removing the two camber keys gives 657,048 of 657,048 identical (the morning's count). Editing `oracle.gd` changes
-  the harness hash of every gate, so every gate would need to be rerun after that edit.
+- Mutant failed as required: 120,544 of 140,729 identical. `wake_spatial` (20,554 this morning) gained the new wakes;
+  `electric_propeller_terms` (93,263) the term-free specimen. The propeller exact set still matches with `mega-stick`,
+  so `build.py` is unchanged.
+- Before installation: no Mega Stick variant files in the tree and `aircraft_catalog.gd` unchanged; all 148 mirrored
+  sources matched; `--install-app` succeeded. **Receipt:** binary `575328297533…`, sources `af37e51d6152…`, lock
+  `f84581d9b037…`, ABI 2, `openrc-native-kernel-stage-v2`, engine 4.8-beta2 `34d0599a1f17…`, head `6c8cea0e6`. All 20
+  cited evidence files still match the committed harness.
 
 ## Coverage of the new data (gates' seeds; scratch probes reproduce each gate's totals)
 
-- **(a) Electric propeller terms and wakes.**
-  - **`propeller`:** normal force is nonzero in 873 of 1,192 states for the Turbo Lumber, 849 of 1,192 for the EP
-    and 885 of 1,193 for the electric Stik. P-factor is nonzero in 872, 849 and 760 states.
-  - **`wake_spatial`:** wake loads are nonzero in 42 (Lumber), 49 (EP) and 46 (electric Stik) of 85 states each.
-  - **`electric_propeller_terms`:** uses the stock EP (ideal and pack) and the stock electric Stik as controls,
-    under five weathers with grid, tape and events.
-  - **`electric` and `electric_stage`:** sample the Lumber, the EP and the MoonRunner (`ELECTRIC_IDS`, not the
-    electric Stik).
-  - **Stock terms on the 720-point terms grid** (points where reference loads change; normal force / P-factor /
-    wake): EP 348/348/448, electric Stik 408/408/376, Lumber 360/360/340. The Lumber's stock stage is compared
-    natively in `electric_stage`, not in this gate.
-- **(b) The EP's swirl 0.6 is sampled.** Its wake is compared in `wake_spatial` (85 states, 49 nonzero) and in
-  `electric_propeller_terms` (stock control). Setting swirl to 0 changes the reference loads at 396 of 720 grid
-  points.
-- **(c) Split camber past the tail limit.** `wake_spatial`'s direct aero (`spatial_aero_loads`, both laws, every
-  flyable airplane) compares about 110 states per airplane. The camber changes the loads or the domain in: P-51 67,
-  jet 66, F4U 70, basic Stik 79, 61FX 76, 55AX 83, FS64V 70, electric Stik 77, EP 63, Extra 300S 65, Big Gasser
-  58, Twin Porter 66, Lumber 66. `tail_lift` uses camber only past the tail's local limit. Flaps are deflected at
-  random where they are simulated. The component oracle also compares `aero_loads` for every catalog airplane.
-- **(d) Ground effect.** In the component oracle's `ground_effect_factors` and `aero_loads`, ground effect is active
-  in 379 of 1,500 states for the EP and 582 of 1,500 for the Twin Porter. In `wake_spatial` it is active in none,
-  because the states are 1–100 m up. The Twin Porter has no propeller terms or wake (waived): it shows 0 nonzero
-  states in `propeller` and no wake states.
+- **(a)** `propeller`: normal force nonzero in 873 of 1,192 states (Lumber), 849 of 1,192 (EP), 885 of 1,193 (electric
+  Stik); P-factor in 872, 849, 760. `wake_spatial`: wake loads nonzero in 42, 49, 46 of 85 states. On the 720-point
+  terms grid, removing one stock term changes reference loads at (normal force / P-factor / wake) EP 348/348/448,
+  electric Stik 408/408/376, Lumber 360/360/340. Stock stages: Lumber and EP in `electric` and `electric_stage`, EP
+  and electric Stik in `electric_propeller_terms`.
+- **(b)** The EP's swirl 0.6 is sampled in `wake_spatial` (49 of 85 nonzero) and `electric_propeller_terms`; swirl 0
+  changes reference loads at 396 of 720 grid points.
+- **(c)** `wake_spatial`'s direct aero (about 110 states per airplane, both laws, random flaps where simulated):
+  camber changes loads or domain in 58–83 states on each of 13 airplanes: P-51 67, jet 66, F4U 70, Stik family 70–83,
+  EP 63, Extra 300S 65, Big Gasser 58, Twin Porter 66, Lumber 66.
+- **(d)** Ground effect active in the component oracle's `aero_loads` and `ground_effect_factors` in 379 of 1,500
+  states (EP) and 582 of 1,500 (Twin Porter, whose propeller terms and wake are waived).
 
-## Checks run, and what was not run
+## After installation
 
-- **Reference backend, through the checked runner, each `ok: true`:** `test_golden` 4 flights, 0 failed (worst
-  position error 1.4e-14 m); `test_lateral_regime_consistency` 114/0; `test_rate_regime_consistency` 310/0;
-  `test_regime_consistency` 153/0; `test_wind_flight` 54/0; `test_runway_start` 20/0 (the basic Stik's
-  crosswind start still refuses in the start solver); `test_envelope` 15/0.
-- **`check-sources.sh`:** exit 0.
-- **`fleet_ledger.py --check`:** exit 1, with five findings. Each one names an uncommitted Mega Stick variant file
-  (`mega_stick_{aft_sweep,biplane,forward_sweep,glider,low_wing}.json`) that its team created at 20:42 during this
-  run. The ledger has 0 open gaps otherwise. None of these files is mirrored or in the catalog.
-- **Not run, because nothing was installed:** the post-install tests (59 `test_native*`, `test_glow_audio_state`,
-  `test_macos_fleet_domain`, `test_guaro3d_twin_porter_native_flight`, `test_extra_300_native_flight` and
-  `test_glow_audio`), every paired fleet run, the fleet-row renewals and their unit tests, and the native-flight
-  evidence for each family. The installed receipt still pins the morning's data. The loader refuses a library on the
-  first mirrored mismatch, as recorded on [16 December](2026-12-16-native-renewal.md#starting-state), so local
-  flights stay on the reference backend. I did not run a check of this.
-- **Not run at all:** the Windows and macOS libraries, the full campaign, tick cost and `.orfl` replay.
+66 tests passed through the checked runner, one at a time, each `ok: true` (37,144 counted checks): all 59
+`app/tests/test_native*.gd`, `test_glow_audio_state` 48, `test_glow_audio` 47, `test_electric_propeller_laws` 58,
+`test_extra_300_native_flight` 111, `test_guaro3d_twin_porter_native_flight` 101 and `test_macos_fleet_domain` 2,080.
+Skips are the morning's (helicopter in three fixed-wing tests, Mac-only flights, one MoonRunner event case).
+
+## Scoped native fleet (paired; warmup 60, samples 120; gusty 600/300; the backends never disagreed)
+
+| Aircraft · weather · runway rows | Declared | Observed on both backends | Row now |
+| --- | --- | --- | --- |
+| Basic Stik · crosswind, spatial-crosswind | refusal | refused | kept |
+| Glow Stiks, electric Stik (pack, ideal) · crosswind / spatial-crosswind | refusal / start | refused / start | kept |
+| EP, Twin Porter, Big Gasser, Lumber, jet · crosswind | start | start, flights identical | kept |
+| P-51 · crosswind | refusal, aircraft `2f6673d8` | refused, all proof bytes identical | pins renewed |
+| 61FX · gusty | 873, end (4 calls) | 873, mid-step (2 calls) | renewed |
+| 55AX · gusty | 802, mid-step (2 calls) | 801, end (4 calls) | renewed |
+| FS64V · gusty | 805 mid-step, aircraft `f9b42116` | 805 mid-step, new trial, context and cause | renewed |
+
+- **P-51** (`fleet.gd`, `fleet_campaign.py`): aircraft `d82294697c76`, outcome `aedaaa8bc4d2`, config
+  `8158f077994c`/`a2754b6f062d`, V9 `25505b6e26dc`/`532ddf6616b0`; frame `f1d2292bc0dc`, the legacy live-config pin
+  and the unread historical V3/V5/V6 rows unchanged.
+- **Glow reverse:** 61FX `{873, 0.5, 2}`, 55AX `{801, 1.0, 4}`; FS64V aircraft `62472a3cc6da`, trial `d1384a493fc1`,
+  context `4383d90b7569`, cause bytes. `test_fleet.gd`, `test_fleet_campaign.py` and `test_glow_rejection.gd` carry
+  the same values; the two-stroke endpoint control moved from the 61FX to the 55AX.
+- **After renewal:** the four renewed runs pass (251/251); `test_fleet.gd` 410/0 and 418/0 with
+  `--require-runtime-domain` (`NK3_RUNTIME_DOMAIN_NATIVE verdict=pass`); `test_glow_rejection.gd` 98/0;
+  `test_fleet_campaign.py` 67 OK.
+
+**Native flights with the new bytes:** every passing pair (Stik family, EP, Lumber, Twin Porter, Big Gasser, P-51,
+jet) reports `actual: native`, every tick covered, binary `575328297533…` and today's aircraft hash. MoonRunner
+(unchanged bytes): a calm run passes 257/257.
+
+## Other checks, and what was not run
+
+On the installed library: `test_golden` 4 flights, 0 failed; `test_lateral_regime_consistency` 114/0;
+`test_rate_regime_consistency` 310/0; `test_regime_consistency` 153/0; `test_wind_flight` 54/0; `test_runway_start`
+20/0; `test_envelope` 15/0. `check-sources.sh` exit 0; `fleet_ledger.py --check` clean (an earlier run failed only on
+uncommitted Mega Stick variant files, since removed). **Not run:** Windows and macOS libraries, the full campaign,
+tick cost and `.orfl` replay.

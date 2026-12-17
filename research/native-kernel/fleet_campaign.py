@@ -56,14 +56,14 @@ RUNWAY_START_CASES = {
     # Avanti crosswind runway boundary removed 2026-12-16: both backends now start (see fleet.gd).
     "p51d-mustang-120": {
         "weather": "crosswind", "batteries": {"ideal": {"default_battery": True,
-        # FWU fleet renewal (2026-12-17): paired Linux beta2 observation, as fleet.gd.
-        "aircraft_sha256": "2f6673d8968ab045f68b8d587d4368a7074450f4ec771d7bacaec485c1c35a17",
+        # FWU fleet renewals (2026-12-17, twice): paired Linux beta2 observation, as fleet.gd.
+        "aircraft_sha256": "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b",
         "frame_sha256": "f1d2292bc0dca21c449232758f9d1212848e584d261ce7e5839b259ba69f0703",
-        "outcome_sha256": "1044bc3a3648c20279abda9d7a90c60c303c6e2adb30b39c87d73de9757eaa0b",
-        "live_config_sha256": {True: "d190edddf31b66263d5c2ae57ef5b03ea02f17bb79286cf200b41d3b90487a30",
-                               False: "c8510c782f9ff2d899dbb3290ba7547bd28a579251ed3648ae18f91bbbc4b605"},
-        "config_sha256": {True: "ea9d80d021f6b31b8713f8c5d6dbb2bdc784a2f2b1d5ae199f619d3c9f34a602",
-                          False: "b309186e5df19434786a0f8d89ad65d00040003274aa193791117c1122284958"}}}},
+        "outcome_sha256": "aedaaa8bc4d2d80f37c92367fcdd1ffee393a714621d7e82178ad209973cc0b3",
+        "live_config_sha256": {True: "25505b6e26dc7670d5eecf97d890e1a3cd12684a6461a814446740f551a9408e",
+                               False: "532ddf6616b02dfeb7266289b622cd22811e91cc5e6ed40ea8718e6528849531"},
+        "config_sha256": {True: "8158f077994c09119ffa331617103d70bc7cb51b4900bd2f004996be3ac9bad1",
+                          False: "a2754b6f062d3e781dead6d79d832974367447f44f05444c0ccbb49eeea2f763"}}}},
 }
 TRIM_START_REASON = "reset failed: trim: reference-speed trim already requires more than the requested throttle"
 TRIM_START_CASES = {
@@ -78,17 +78,17 @@ TRIM_START_CASES = {
 }
 # Independent expectations for the observed source-domain boundaries. A report
 # cannot choose its own RK phase, rejection ordinal, or four-stroke feed factor.
-# FS64V hashes identify the real typed trial and context captured on 2026-12-17 (first 2026-10-29)
+# FS64V hashes identify the real typed trial and context captured on 2026-12-17, renewal 2 (first 2026-10-29)
 # at tick 805 on both backends and hull settings for the stock ideal/gusty runway tape.
 RUNTIME_CASES = {
-    "stik-glow-61fx-2t": {"tick": 873, "stage_fraction": 1.0, "rejected_stage_calls": 4},
-    "stik-glow-55ax-2t": {"tick": 802, "stage_fraction": 0.5, "rejected_stage_calls": 2},  # was 801/1.0/4 before 2026-12-17
+    "stik-glow-61fx-2t": {"tick": 873, "stage_fraction": 0.5, "rejected_stage_calls": 2},  # was 873/1.0/4 before renewal 2
+    "stik-glow-55ax-2t": {"tick": 801, "stage_fraction": 1.0, "rejected_stage_calls": 4},  # 802/0.5/2 this morning
     "stik-glow-fs64v-4t": {"tick": 805, "stage_fraction": 0.5, "rejected_stage_calls": 2, "feed_factor": 0.0,
-                            "aircraft_sha256": "f9b42116527b8ff1648c2c2ee24811cbf942ba8968993678222fc6d7e8cc6bfe",
-                            "trial_sha256": "df26d99d193ee81fde25bce1e39522b37890c76f03808c7557029c0fe5c289f6",
-                            "context_sha256": "5dabac54a43066fa44421e69f2d3f009e67dc1d1a7eaeda487ce561621cb1b63",
-                            "cause_bytes_hex": "0000000000000000000000000000000030699bfa480d90bf442c89836c0a903f"
-                                               "067383ee3a0d903f8fd68326e39d343f85580189a0cd453f"},
+                            "aircraft_sha256": "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929",
+                            "trial_sha256": "d1384a493fc108a408ff1e86edc7f8122d541f5e27988d615327754c04ecd830",
+                            "context_sha256": "4383d90b7569f3d8da4c0a7f16d58bb2ced5aa8a5260a5be0e181990d2de5b38",
+                            "cause_bytes_hex": "00000000000000000000000000000000a59355eb600e90bf442c89836c0a903f"
+                                               "7568783d530e903fc33e12cb9613343f85580189a0cd453f"},
 }
 RUNTIME_CODE = "glow_stopped_reverse_drive"
 RUNTIME_FAULT = "step rejected: RK joint stage evaluation is nonfinite or malformed"
