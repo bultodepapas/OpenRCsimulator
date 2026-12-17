@@ -84,6 +84,10 @@ var _practice_intro: Label
 signal aircraft_requested(id: String)
 ## Open the direct paint gallery; browsing does not request another 3D model.
 signal livery_picker_requested(from: Control)
+## MGS-16: open the shape-variant gallery of the selected airframe (Mega Stick).
+signal variants_requested(from: Control)
+## XPL-03: open "Explore This Model" for the selected aircraft.
+signal explore_requested(from: Control)
 signal landscape_requested(id: String)
 signal start_requested(choice: String)
 ## The player asked to edit draft flight conditions; closing the dialog returns focus to `from`.
@@ -136,6 +140,9 @@ var battery_button: Button
 ## remembers its own choice; aircraft with one paint show no row.
 var livery_id := ""
 var livery_button: Button
+## MGS-16 / XPL-03: the paint row's other two actions, shown only for aircraft that have variants or exploration packs.
+var variants_button: Button
+var explore_button: Button
 var _livery_row: VBoxContainer
 var _preview_paint_slot: VBoxContainer
 var _livery_choices: Array = []
@@ -662,6 +669,11 @@ func _init() -> void:
 	livery_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # built with tr(); livery names are proper names
 	livery_button.visible = false
 	livery_button.pressed.connect(func() -> void: livery_picker_requested.emit(livery_button))
+	# The paint row grows upward from FLY's level: the existing paint button stays the bottom one.
+	explore_button = _row_action("ExploreModel")
+	explore_button.pressed.connect(func() -> void: explore_requested.emit(explore_button))
+	variants_button = _row_action("VariantChoice")
+	variants_button.pressed.connect(func() -> void: variants_requested.emit(variants_button))
 	_livery_row.add_child(livery_button)
 	# UI-34c (UI-30 AS-5): the catalog shows the same preview state as the Flight card.
 	_catalog_preview_label = _label("", "SecondaryLabel")
@@ -2210,6 +2222,9 @@ func _update_livery() -> void:
 	else:
 		livery_id = AirplaneBuilder.resolve_livery_choice(_livery_choices, str(_livery_preferences.get(id, "")))
 	livery_button.visible = _livery_choices.size() > 1 or activity_id.is_empty() and CustomSkin.supports(id)
+	if variants_button != null:
+		variants_button.visible = activity_id.is_empty() and Catalog.variants(id).size() > 1
+		explore_button.visible = activity_id.is_empty() and not Catalog.exploration_sources(id).is_empty()
 	_update_livery_row()
 
 
@@ -2218,7 +2233,18 @@ func _update_livery_row() -> void:
 		return
 	# UI-40c: in its fixed corner the paint stays on every page; inside the Vehicles list it follows that page.
 	var in_corner := _livery_row.get_parent() == _preview_paint_slot
-	_livery_row.visible = (in_corner or _pages[0].visible or _pages[1].visible) and livery_button.visible
+	var actions := _row_actions()
+	_livery_row.visible = (in_corner or _pages[0].visible or _pages[1].visible) and not actions.is_empty()
+	var two_lines := in_corner or UiTheme.text_scale < 1.5
+	if variants_button != null and variants_button.visible:
+		var variant_name := tr(str(Catalog.entry(aircraft_id).get("variant_label", "Standard")))
+		variants_button.accessibility_name = "%s · %s" % [tr("Variants"), variant_name]
+		variants_button.text = tr("Variants") + ("\n" if two_lines else " · ") + variant_name
+		variants_button.tooltip_text = tr("Choose a shape variant (%d)") % Catalog.variants(aircraft_id).size()
+	if explore_button != null and explore_button.visible:
+		explore_button.accessibility_name = tr("Explore This Model")
+		explore_button.text = tr("Explore This Model") + ("\n" + tr("Exploded view · parts · internals") if two_lines else "")
+		explore_button.tooltip_text = tr("Take the model apart: exploded view, every part, the structure inside and the engine.")
 	if livery_button.visible:
 		var selected_paint := str(_livery_choices[_livery_index()].label)
 		var action := tr("Change skin")
@@ -2230,19 +2256,26 @@ func _update_livery_row() -> void:
 		return
 	var selected := _catalog_focus_target()
 	var beside_model := in_corner and _livery_row.visible
-	fly_button.focus_neighbor_right = fly_button.get_path_to(livery_button if beside_model else language_button)
-	next_button.focus_neighbor_right = next_button.get_path_to(livery_button) if beside_model else NodePath()
+	# The row is entered at its bottom action beside the model (level with FLY) and at its top action in the list.
+	var entry: Button = actions.back() if not actions.is_empty() else livery_button
+	var first: Button = actions.front() if not actions.is_empty() else livery_button
+	fly_button.focus_neighbor_right = fly_button.get_path_to(entry if beside_model else language_button)
+	next_button.focus_neighbor_right = next_button.get_path_to(entry) if beside_model else NodePath()
 	_page_buttons[1].focus_neighbor_bottom = _page_buttons[1].get_path_to(
-		livery_button if not in_corner and _pages[1].visible and _livery_row.visible else selected)
-	if beside_model:
-		livery_button.focus_neighbor_left = livery_button.get_path_to(next_button if fly_button.disabled else fly_button)
-		# UI-40o: under the Hangar, Up returns to the list; elsewhere it reaches the header.
-		livery_button.focus_neighbor_top = livery_button.get_path_to(selected if _hangar_mode else settings_button)
-		livery_button.focus_neighbor_bottom = NodePath()
-	else:
-		livery_button.focus_neighbor_left = NodePath()
-		livery_button.focus_neighbor_top = livery_button.get_path_to(_page_buttons[1])
-		livery_button.focus_neighbor_bottom = livery_button.get_path_to(selected)
+		first if not in_corner and _pages[1].visible and _livery_row.visible else selected)
+	for index in actions.size():
+		var action := actions[index]
+		var above: Control = actions[index - 1] if index > 0 else null
+		var below: Control = actions[index + 1] if index + 1 < actions.size() else null
+		if beside_model:
+			action.focus_neighbor_left = action.get_path_to(next_button if fly_button.disabled else fly_button)
+			# UI-40o: under the Hangar, Up returns to the list; elsewhere it reaches the header.
+			action.focus_neighbor_top = action.get_path_to(above if above != null else (selected if _hangar_mode else settings_button))
+			action.focus_neighbor_bottom = action.get_path_to(below) if below != null else NodePath()
+		else:
+			action.focus_neighbor_left = NodePath()
+			action.focus_neighbor_top = action.get_path_to(above if above != null else _page_buttons[1])
+			action.focus_neighbor_bottom = action.get_path_to(below if below != null else selected)
 	_update_hangar_bottom()
 
 
@@ -2881,6 +2914,30 @@ static func _label(text: String, variation: String, translate := true) -> Label:
 
 static func _button(text: String, variation: String) -> Button:
 	return Widgets.button(text, variation)
+
+
+## A paint-row action styled like the paint button: two lines, full row width.
+func _row_action(node_name: String) -> Button:
+	var button := _button("", "CompactPrimaryButton")
+	button.name = node_name
+	Widgets.mark_row(button, "open")
+	button.custom_minimum_size.y = 40
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # built with tr(); variant names are proper names
+	button.visible = false
+	_livery_row.add_child(button)
+	return button
+
+
+## The paint row's visible actions, top to bottom.
+func _row_actions() -> Array[Button]:
+	var out: Array[Button] = []
+	for button: Button in [explore_button, variants_button, livery_button]:
+		if button != null and button.visible:
+			out.append(button)
+	return out
 
 
 ## A small square button with a drawn arrow (the default font has no arrow glyphs, see ui/key_cap.gd).

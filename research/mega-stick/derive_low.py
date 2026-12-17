@@ -5,7 +5,7 @@ Run inside the pinned Blender 5.2.2 on a host with at least 16 GB of RAM and, fo
     blender -b --factory-startup --disable-autoexec <Ultra_Stick_Lite_V249_Ala_Alta.blend> \
         --python research/mega-stick/derive_low.py -- --out <dir>
 
-Writes <dir>/mega-stick-low.glb, <dir>/mega-stick-low-atlas.png and <dir>/derive-low-report.json.
+Writes <dir>/<catalog id>-low.glb, <dir>/<catalog id>-low-atlas.png and <dir>/derive-low-report.json (--variant picks the master).
 The master is never saved. Steps:
 
 1. Verify the master hash; put the aircraft root at the origin with zero attitude (root-local frame).
@@ -43,6 +43,36 @@ from mathutils.bvhtree import BVHTree
 
 GENERATOR = "research/mega-stick/derive_low.py"
 MASTER_SHA256 = "0db1b168af237fafd1490e9f019ac999c7afa968357d9487bed39258c3c2af1a"
+WING_OBJECTS = ("Ala_fija_Der", "Ala_fija_Izq")
+# The six final airframes of the delivery (assets/source-deliveries/ultra-stick-delivery).
+VARIANTS = {
+    "high_wing": dict(sha256=MASTER_SHA256, file="Ultra_Stick_Lite_V249_Ala_Alta.blend",
+                      catalog_id="mega-stick", pack_id="mega-stick", title="Mega Stick · high wing",
+                      wing_objects=WING_OBJECTS, wing_rule="high"),
+    "low_wing": dict(sha256="0320ae1b821a780433df88b6aa9e5c5522a94c43c4f107b825137955cfb9d56a",
+                     file="Ultra_Stick_Lite_V249_Ala_Baja_Recta.blend", catalog_id="mega-stick-low-wing",
+                     pack_id="mega-stick-low-wing", title="Mega Stick · low wing", wing_objects=WING_OBJECTS,
+                     wing_rule="band", gear="r168"),
+    "forward_sweep": dict(sha256="06ffea2dedbb2460f9df3fcb2b73ba8277f70a8fc63043d19ea13f1b85729732",
+                          file="Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend",
+                          catalog_id="mega-stick-forward-sweep", pack_id="mega-stick-forward-sweep",
+                          title="Mega Stick · 5° forward sweep", wing_objects=WING_OBJECTS, wing_rule="band",
+                          gear="r168"),
+    "aft_sweep": dict(sha256="95ec0d93689d4681fef55ec52f8263a7bdd529d247f677dd780d7fb62d7a9a58",
+                      file="Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend",
+                      catalog_id="mega-stick-aft-sweep", pack_id="mega-stick-aft-sweep",
+                      title="Mega Stick · 7.5° aft sweep", wing_objects=WING_OBJECTS, wing_rule="band",
+                      gear="r168"),
+    "glider": dict(sha256="598cd27b790ee4fcdf452af9fe721facbe3bbe2b7e6cceeb60205043e2f89388",
+                   file="Ultra_Stick_V272_Ala_Alta_Planeadora.blend", catalog_id="mega-stick-glider",
+                   pack_id="mega-stick-glider", title="Mega Stick · extended high wing", wing_objects=WING_OBJECTS,
+                   wing_rule="high", wing_target=8000),
+    "biplane": dict(sha256="e439469796a3d24a2ccb605072d90083b6b38d2eff688ff0adb416364b9b82e6",
+                    file="Ultra_Stick_V283_Biplano.blend", catalog_id="mega-stick-biplane",
+                    pack_id="mega-stick-biplane", title="Mega Stick · biplane", wing_objects=WING_OBJECTS,
+                    wing_rule="band", upper_prefix="BIP · ", gear="r168", wing_target=11000,
+                    upper_driver="BIP · MANDOS SUPERIORES · grados"),
+}
 ROOT_NAME = "AVION_ULTRA_STICK"
 UNIT_M = 0.206  # author's convention: 206 mm per model unit
 # Master root-local (+X aft, +Y pilot's right, +Z up) -> Blender game frame (+X right, +Y nose, +Z up).
@@ -64,15 +94,19 @@ TARGETS = {  # triangles after decimation
     "elevator": 2000, "rudder": 1500,
     "engine": 20000, "propeller": 2500, "spinner": 1500, "wheel_left": 1500, "wheel_right": 1500,
     "tailwheel": 800, "gear": 3000,
+    "aileron_upper_left": 1200, "aileron_upper_right": 1200, "flap_upper_left": 1200, "flap_upper_right": 1200,
 }
 SKIN_GROUPS = ("core", "wing_left", "wing_right", "horizontal_tail", "vertical_tail", "aileron_left",
-               "aileron_right", "flap_left", "flap_right", "elevator", "rudder")
+               "aileron_right", "flap_left", "flap_right", "elevator", "rudder",
+               "aileron_upper_left", "aileron_upper_right", "flap_upper_left", "flap_upper_right")
 SECTIONS = {
     "core": "core", "wing_left": "wing_left", "wing_right": "wing_right", "horizontal_tail": "horizontal_tail",
     "vertical_tail": "vertical_tail", "aileron_left": "wing_left", "aileron_right": "wing_right",
     "flap_left": "wing_left", "flap_right": "wing_right", "elevator": "horizontal_tail", "rudder": "vertical_tail",
     "engine": "engine", "propeller": "propeller", "spinner": "propeller", "wheel_left": "gear", "wheel_right": "gear",
     "tailwheel": "gear", "gear": "gear",
+    "aileron_upper_left": "wing_left", "aileron_upper_right": "wing_right",
+    "flap_upper_left": "wing_left", "flap_upper_right": "wing_right",
 }
 # Control pivots, the root property that drives each one, and the app's positive sense.
 CONTROLS = {
@@ -86,6 +120,10 @@ CONTROLS = {
 TAILWHEEL_PARTS = ("Alambre_rueda_cola", "Collarin_eje_cola", "Collarin_rueda_cola", "Rueda_cola", "V46_",
                    "Soporte_ruedacola", "Casquillo_direccion_cola", "Tornillo_soporte_cola", "G09_")
 GEAR_PREFIXES = ("V45_", "V141_M_", "Eje_rueda", "Placa_tren", "G08_", "Pantalon", "23_", "V63", "V18_Servicio_tren")
+R168_PREFIXES = ("R168 · ", "V176 · ", "V177 · ")
+R168_WHEEL = ("R168 · Neumático radial", "R168 · Rin torneado")
+R168_LEG = "R168 · Caña portante"
+R168_LEG_BEHIND_LE = 0.10  # model units (21 mm): where the moved leg stands behind the wing-root leading edge
 ENGINE_PREFIXES = ("GP123_", "V266", "V267", "V61_", "V29_Carburador")
 
 
@@ -199,6 +237,7 @@ def modify_installation(group, obj, hub, axis, drawn_diameter_m, mount_z, wheels
         co = np.array(hub) + (co - np.array(hub)) * factor
     elif group in ("wheel_left", "wheel_right"):
         co[:, 2] -= GEAR_RAISE_M / UNIT_M
+        co[:, 0] += GEAR_SHIFT_X
     elif group == "gear":
         # Stretch everything below the strap mount (strap legs, axles, nuts) linearly so the axle
         # ends GEAR_RAISE_M lower; parts at or above the mount stay where they are.
@@ -206,9 +245,10 @@ def modify_installation(group, obj, hub, axis, drawn_diameter_m, mount_z, wheels
         span = mount_z - axle_z
         scale = (span + GEAR_RAISE_M / UNIT_M) / span
         below = co[:, 2] < mount_z
-        main = np.abs(co[:, 0] - wheels["wheel_left"][0].x) < 0.6  # leave tail-wheel parts alone
+        main = np.abs(co[:, 0] - (wheels["wheel_left"][0].x - GEAR_SHIFT_X)) < 0.6  # leave tail-wheel parts alone
         sel = below & main
         co[sel, 2] = mount_z - (mount_z - co[sel, 2]) * scale
+        co[main, 0] += GEAR_SHIFT_X
     else:
         return
     mesh.vertices.foreach_set("co", co.ravel())
@@ -225,6 +265,10 @@ def classify(obj, centre):
         return "wheel_" + side
     if name.startswith(TAILWHEEL_PARTS) or any(n.startswith("G09_") for n in chain):
         return "tailwheel"
+    if UPPER_PREFIX and (UPPER_PREFIX + "CTRL_Aleron_Der" in chain or UPPER_PREFIX + "CTRL_Aleron_Izq" in chain):
+        return "aileron_upper_" + side
+    if UPPER_PREFIX and (UPPER_PREFIX + "CTRL_Flap_Der" in chain or UPPER_PREFIX + "CTRL_Flap_Izq" in chain):
+        return "flap_upper_" + side
     if "CTRL_Aleron_Der" in chain or "CTRL_Aleron_Izq" in chain:
         return "aileron_" + side
     if "CTRL_Flap_Der" in chain or "CTRL_Flap_Izq" in chain:
@@ -235,13 +279,18 @@ def classify(obj, centre):
         return "rudder"
     if "GP123_Montaje" in chain or name.startswith(ENGINE_PREFIXES):
         return "engine"
+    if name.startswith(R168_PREFIXES):  # the low wings' wing-mounted trailing-link legs
+        return ("wheel_" + side) if name.startswith(R168_WHEEL) else "gear"
     if name.startswith(GEAR_PREFIXES) or name.startswith(("Rueda_principal",)):
         return "gear"
     if "Estabilizador" in name:
         return "horizontal_tail"
     if "Deriva" in name:
         return "vertical_tail"
-    if centre.z > 1.45 and abs(centre.y) > 0.42 and centre.x < 2.0:
+    if WING_BANDS is None:  # the high-wing masters keep the rule their committed Low tier was built with
+        if centre.z > 1.45 and abs(centre.y) > 0.42 and centre.x < 2.0:
+            return "wing_" + side
+    elif abs(centre.y) > 0.42 and any(lo[0] <= centre.x <= hi[0] and lo[2] <= centre.z <= hi[2] for lo, hi in WING_BANDS):
         return "wing_" + side
     return "core"
 
@@ -271,9 +320,12 @@ COVERING_KEYS = ("V98 |", "membrana", "Film", "film", "Flancos", "Dorso", "Intra
 COVERING_FILL = (0.155, 0.008, 0.012, 1.0)  # linear ruby of the delivered finish's covering
 
 
+def is_covering_material(material):
+    return material is not None and any(key in material.name for key in COVERING_KEYS)
+
+
 def is_covering(obj):
-    return any(any(key in (slot.material.name if slot.material else "") for key in COVERING_KEYS)
-               for slot in obj.material_slots)
+    return any(is_covering_material(slot.material) for slot in obj.material_slots)
 
 
 def material_class(name):
@@ -358,22 +410,25 @@ def drop_hidden_shells(obj):
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.mesh.separate(type="LOOSE")
         bpy.ops.object.mode_set(mode="OBJECT")
+    base = obj.name  # obj itself may be a hidden shell and be removed below
     parts = [o for o in bpy.context.scene.objects if o.data is not None and o.type == "MESH"
-             and (o == obj or o.name.startswith(obj.name + "."))]
+             and (o == obj or o.name.startswith(base + "."))]
     depsgraph = bpy.context.evaluated_depsgraph_get()
     verts, tris, owner = gather(parts, depsgraph)
     hits = survey(verts, tris, owner, len(parts), directions=60, step=0.05)
     keep = [p for p, h in zip(parts, hits) if h > 0]
+    names = [p.name for p in keep]
     for part, h in zip(parts, hits):
         if h == 0:
             bpy.data.objects.remove(part, do_unlink=True)
-    name = obj.name if obj in keep else keep[0].name
-    keep.sort(key=lambda p: p.name != name)
-    log("shells", obj.name, len(parts), "kept", len(keep), "rss_mb", rss_mb())
-    return join(keep, name.split(".")[0])
+    first = base if base in names else names[0]
+    keep.sort(key=lambda p: p.name != first)
+    log("shells", base, len(parts), "kept", len(keep), "rss_mb", rss_mb())
+    return join(keep, base)
 
 
 def control_pivot(root, empty_name, prop):
+    """`root` is the object holding the driving property (the aircraft root, or the biplane's upper-wing holder)."""
     """Drive the master's own control property and recover the pivot axis and point (root-local)."""
     empty = bpy.data.objects[empty_name]
     scene = bpy.context.scene
@@ -415,13 +470,23 @@ def crank_axis():
 
 
 def main():
+    global WING_BANDS, UPPER_PREFIX
     out = arg("--out")
     if not out:
         raise SystemExit("--out is required")
     os.makedirs(out, exist_ok=True)
+    variant = arg("--variant", "high_wing")
+    spec = VARIANTS[variant]
     master = bpy.data.filepath
-    if file_sha256(master) != MASTER_SHA256:
-        raise SystemExit("unpinned master: " + master)
+    master_sha256 = file_sha256(master)
+    if master_sha256 != spec["sha256"]:
+        raise SystemExit("unpinned master for %s: %s" % (variant, master))
+    UPPER_PREFIX = spec.get("upper_prefix", "")
+    if UPPER_PREFIX:
+        for name, (prop, kind) in list(CONTROLS.items()):
+            if name.startswith(("CTRL_Aleron", "CTRL_Flap")):
+                CONTROLS[UPPER_PREFIX + name] = (prop, kind)
+    stem = spec["catalog_id"] + "-low"
     scene = bpy.data.scenes["Scene"]
     if bpy.context.scene != scene:
         raise SystemExit("expected the master to open on its main scene, got " + bpy.context.scene.name)
@@ -439,6 +504,15 @@ def main():
     depsgraph = bpy.context.evaluated_depsgraph_get()
     verts, tris, owner = gather(visible, depsgraph)
     log("gathered", len(visible), "objects", len(tris), "triangles")
+    if spec["wing_rule"] == "band":
+        # Wing parts lie within the main planes' boxes (padded for hardware and film); the fuselage is narrower.
+        WING_BANDS = []
+        for prefix in ("", UPPER_PREFIX) if UPPER_PREFIX else ("",):
+            plane = [o for o in visible if o.name in [prefix + n for n in spec["wing_objects"]]]
+            pv, _, _ = gather(plane, depsgraph)
+            lo, hi = pv.min(0), pv.max(0)
+            WING_BANDS.append(((lo[0] - 0.15, lo[1], lo[2] - 0.12), (hi[0] + 0.15, hi[1], hi[2] + 0.12)))
+        log("wing bands", WING_BANDS)
     hits = survey(verts, tris, owner, len(visible))
     log("survey done")
 
@@ -483,7 +557,12 @@ def main():
     # Pivots, thrust axis and wheels, measured on the master before anything is removed.
     pivots = {}
     for name, (prop, kind) in CONTROLS.items():
-        point, axis = control_pivot(root, name, prop)
+        if UPPER_PREFIX and name.startswith(UPPER_PREFIX):
+            # The upper wing's surfaces follow their own holder: property "Aleron_Der" for "BIP · CTRL_Aleron_Der".
+            holder = bpy.data.objects[spec["upper_driver"]]
+            point, axis = control_pivot(holder, name, name[len(UPPER_PREFIX) + len("CTRL_"):])
+        else:
+            point, axis = control_pivot(root, name, prop)
         pivots[name] = (point, axis, kind)
     thrust_axis, crank_point = crank_axis()
     if thrust_axis.x > 0:
@@ -502,17 +581,30 @@ def main():
     prop_diameter_m = float(np.linalg.norm(radial, axis=1).max()) * 2 * UNIT_M
     wheels = {}
     for key, names in (("wheel_left", None), ("wheel_right", None), ("tailwheel", ("Rueda_cola", "Rueda_cola_Llanta"))):
-        objs = [o for o in groups[key] if (names is None and o.name.startswith("Rueda_principal")) or (names and o.name in names)]
+        objs = [o for o in groups[key] if (names is None and o.name.startswith(("Rueda_principal",) + R168_WHEEL))
+                or (names and o.name in names)]
         low, high, _ = bounds(objs)
         wheels[key] = (Vector((low + high) / 2), float(max(high[0] - low[0], high[2] - low[2]) / 2))
-    strap = [o for o in groups["gear"] if o.name.startswith("V45_M_Fleje")]
-    gear_mount_z = float(bounds(strap)[1][2]) if strap else None
-    if gear_mount_z is None:
-        raise SystemExit("main gear strap V45_M_Fleje_* not found among the exterior gear parts")
+    global GEAR_SHIFT_X
+    if spec.get("gear") == "r168":
+        # The drawn legs put the wheels about 60 mm behind the CG: the taildragger would nose over at rest.
+        # Move both legs forward to stand just behind the wing-root leading edge (an installation change).
+        legs = [o for o in groups["gear"] if o.name.startswith(R168_LEG)]
+        if not legs:
+            raise SystemExit("R168 main gear legs not found among the exterior gear parts")
+        low, high, _ = bounds(legs)
+        gear_mount_z = float(high[2])
+        GEAR_SHIFT_X = (datum_master.x + R168_LEG_BEHIND_LE) - float((low[0] + high[0]) / 2)
+        log("R168 legs moved forward by", GEAR_SHIFT_X * UNIT_M, "m")
+    else:
+        strap = [o for o in groups["gear"] if o.name.startswith("V45_M_Fleje")]
+        gear_mount_z = float(bounds(strap)[1][2]) if strap else None
+        if gear_mount_z is None:
+            raise SystemExit("main gear strap V45_M_Fleje_* not found among the exterior gear parts")
     drop = GEAR_RAISE_M / UNIT_M
     for key in ("wheel_left", "wheel_right"):
         centre, radius = wheels[key]
-        wheels[key] = (centre - Vector((0.0, 0.0, drop)), radius)
+        wheels[key] = (centre + Vector((GEAR_SHIFT_X, 0.0, -drop)), radius)
     log("measured pivots, thrust, wheels")
 
     # Build the Low-tier meshes.
@@ -555,7 +647,8 @@ def main():
             apply_modifier(joined, bpy.context.evaluated_depsgraph_get)
             bpy.data.objects.remove(surface, do_unlink=True)
             log("remeshed", group, remeshed, "kept", triangles(joined))
-        count = decimate(joined, TARGETS[group])
+        target = spec.get("wing_target", TARGETS[group]) if group in ("wing_left", "wing_right") else TARGETS[group]
+        count = decimate(joined, target)
         modify_installation(group, joined, hub, thrust_axis, prop_diameter_m, gear_mount_z, wheels)
         built[group] = joined
         log("built", group, count)
@@ -637,7 +730,7 @@ def main():
                             cage_extrusion=0.04, max_ray_distance=0.12, margin=12, use_clear=False,
                             target="IMAGE_TEXTURES")
         log("baked", group, "on", scene.cycles.device)
-    atlas_path = os.path.join(out, "mega-stick-low-atlas.png")
+    atlas_path = os.path.join(out, stem + "-atlas.png")
     atlas.filepath_raw = atlas_path
     atlas.file_format = "PNG"
     atlas.save()
@@ -711,6 +804,7 @@ def main():
     link(model)
     hinge_names = {"aileron": "aileron_{side}_hinge", "flap": "flap_{side}_hinge",
                    "elevator": "elevator_hinge", "rudder": "rudder_hinge"}
+    upper_hinges = {"aileron": "aileron_upper_{side}_hinge", "flap": "flap_upper_{side}_hinge"}
     nodes_out = {}
     for empty_name, (point, axis, kind) in pivots.items():
         counts = PIVOT_GROUPS.get(empty_name)
@@ -734,7 +828,7 @@ def main():
         want = -1.0 if kind == "flap" else 1.0
         if sense * want < 0:
             g_axis = -g_axis
-        name = hinge_names[kind].format(side=group.split("_")[-1])
+        name = (upper_hinges if "_upper_" in group else hinge_names)[kind].format(side=group.split("_")[-1])
         node = empty(name, g_point, g_axis, SECTIONS[group], model)
         adopt(obj, node)
         nodes_out[name] = {"group": group, "source_pivot": empty_name, "kind": kind, "positive": positive}
@@ -759,7 +853,7 @@ def main():
         if obj.parent is None:
             adopt(obj, model)
 
-    glb = os.path.join(out, "mega-stick-low.glb")
+    glb = os.path.join(out, stem + ".glb")
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=False, export_extras=True,
                               export_yup=True, export_apply=True, export_animations=False, export_cameras=False,
                               export_lights=False, export_image_format="JPEG", export_jpeg_quality=90,
@@ -768,7 +862,9 @@ def main():
     report = {
         "schema": "openrc-mega-stick-derive-low v1",
         "generator": GENERATOR,
-        "master_sha256": MASTER_SHA256,
+        "variant": variant,
+        "master_file": spec["file"],
+        "master_sha256": master_sha256,
         "blender": bpy.app.version_string,
         "ground_attitude_deg": attitude,
         "unit_m": UNIT_M,
@@ -784,6 +880,8 @@ def main():
         "propeller_diameter_m_drawn": prop_diameter_m,
         "propeller_diameter_m": PROPELLER_DIAMETER_M,
         "gear_raise_m": GEAR_RAISE_M,
+        "gear_shift_forward_m": -GEAR_SHIFT_X * UNIT_M,
+        "gear": spec.get("gear", "strap"),
         "installation": "MGS-D3 2026-12-17: GP123 with a 26x12 three-blade propeller, main gear raised 70 mm",
         "wheel_radius_m": {k: r * UNIT_M for k, (_, r) in wheels.items()},
         "glb_sha256": file_sha256(glb),
@@ -796,5 +894,9 @@ def main():
 
 
 PIVOT_GROUPS = {}
+WING_BANDS = None  # set per variant in main(); None keeps the high-wing rule
+UPPER_PREFIX = ""  # the biplane's upper-wing name prefix
+GEAR_SHIFT_X = 0.0  # model units the main gear moves forward (the low wings' R168 legs)
 T0 = time.time()
-main()
+if __name__ == "__main__":
+    main()

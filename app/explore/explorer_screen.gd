@@ -1,0 +1,736 @@
+## XPL-03 / XPL-09: "Explore This Model", the in-app exploration screen (docs/plans/aircraft-exploration-mode.md).
+## Shows one or more `openrc-exploration v1` packs (the whole airframe, the engine) in an isolated 3D world:
+## exploded view, part list and search, system filters, covering modes, cutaway, part cards and picking.
+## Explode play advances on an integer 240 Hz tick clock; no shader reads TIME. Nothing here touches simulation state.
+extends CanvasLayer
+
+const Screen = preload("res://ui/screen.gd")
+const Widgets = preload("res://ui/widgets.gd")
+const Pack = preload("res://explore/exploration_pack.gd")
+const Layout = preload("res://explore/explode_layout.gd")
+
+signal close_requested
+
+const TICK_HZ := 240
+const PLAY_RATE := 0.25 # explode units per second while playing
+const PANEL_WIDTH := 520.0
+const ASSEMBLY_NAMES := {
+	"core": "Fuselage", "wing_left": "Left wing", "wing_right": "Right wing",
+	"horizontal_tail": "Stabilizer and elevator", "vertical_tail": "Fin and rudder", "gear": "Landing gear",
+	"engine": "Engine", "propeller": "Propeller", "crankcase": "Crankcase", "rotating": "Crank and pistons",
+	"cylinders": "Cylinders", "intake": "Intake", "carburettor": "Carburettor", "ignition": "Ignition",
+	"exhaust": "Exhaust", "mount": "Mount",
+}
+const SYSTEM_NAMES := {
+	"structure": "Structure", "covering": "Covering", "controls": "Controls", "radio": "Radio",
+	"fuel": "Fuel", "engine": "Engine", "propeller": "Propeller", "gear": "Gear",
+}
+const SYSTEM_COLORS := {
+	"structure": Color(0.86, 0.66, 0.42), "covering": Color(0.78, 0.12, 0.14), "controls": Color(0.35, 0.75, 1.0),
+	"radio": Color(0.55, 0.9, 0.45), "fuel": Color(1.0, 0.82, 0.25), "engine": Color(0.75, 0.76, 0.8),
+	"propeller": Color(0.25, 0.25, 0.28), "gear": Color(0.95, 0.5, 0.2),
+}
+enum Covering { SOLID, SEE_THROUGH, HIDDEN }
+
+var sources: Array = [] # [{label, path}]
+var aircraft_name := ""
+var pack: Dictionary = {}
+var parts: Dictionary = {} # part id -> Node3D
+var meshes: Dictionary = {} # part id -> Array[MeshInstance3D]
+var by_id: Dictionary = {} # part id -> part dictionary
+var offsets: Dictionary = {}
+var amount := 0.0
+var direction := 0 # +1 disassembling, -1 assembling, 0 idle
+var tick := 0
+var selected := ""
+var covering_mode := Covering.SEE_THROUGH
+var cutaway := false
+var color_by_system := false
+var isolate := false
+var hidden_systems: Dictionary = {}
+var load_error := ""
+
+var _screen: Control
+var _viewport: SubViewport
+var _view: SubViewportContainer
+var _stage: Node3D
+var _model: Node3D
+var _camera: Camera3D
+var _yaw := deg_to_rad(-35.0)
+var _pitch := deg_to_rad(-18.0)
+var _distance := 3.0
+var _target := Vector3.ZERO
+var _seconds := 0.0
+var _pending_path := ""
+var _source_index := 0
+var _drag_button := MOUSE_BUTTON_NONE
+var _drag_distance := 0.0
+var _faces: Dictionary = {} # Mesh -> PackedVector3Array
+var _solid_covering: Dictionary = {} # Material -> opaque copy
+var _system_materials: Dictionary = {}
+var _highlight: StandardMaterial3D
+var _previous_3d_disabled := false
+
+var _title: Label
+var _status: Label
+var _source_buttons: Array[Button] = []
+var _slider: HSlider
+var _covering: OptionButton
+var _systems_box: GridContainer
+var _systems_label: Label
+var _system_checks: Dictionary = {}
+var _search: LineEdit
+var _tree: Tree
+var _card: RichTextLabel
+var _card_panel: PanelContainer
+var done_button: Button
+
+
+func _init(pack_sources: Array = [], name_text := "", shared_theme: Theme = null) -> void:
+	name = "Explorer"
+	layer = 12
+	sources = pack_sources
+	aircraft_name = name_text
+	_screen = Screen.mount(self, "ExplorerScreen", shared_theme)
+	_screen.escape_before_gui = true
+	_screen.close_requested.connect(func() -> void: close_requested.emit())
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.07, 0.08, 0.1)
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(backdrop)
+	_build_view()
+	_build_panel()
+	_highlight = StandardMaterial3D.new()
+	_highlight.albedo_color = Color(1.0, 0.55, 0.1, 0.35)
+	_highlight.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_highlight.emission_enabled = true
+	_highlight.emission = Color(1.0, 0.45, 0.05)
+	_highlight.emission_energy_multiplier = 0.6
+	_highlight.no_depth_test = true
+
+
+func _ready() -> void:
+	# The explorer covers the whole window; the scene behind it need not render while it is open.
+	var host := get_viewport()
+	_previous_3d_disabled = host.disable_3d
+	host.disable_3d = true
+	if not sources.is_empty():
+		open_source(0)
+
+
+func _exit_tree() -> void:
+	var host := get_viewport()
+	if host != null:
+		host.disable_3d = _previous_3d_disabled
+
+
+func _build_view() -> void:
+	_view = SubViewportContainer.new()
+	_view.name = "ExplorerView"
+	_view.stretch = true
+	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_view.focus_mode = Control.FOCUS_ALL
+	_view.mouse_filter = Control.MOUSE_FILTER_STOP
+	_view.gui_input.connect(_on_view_input)
+	_screen.add_child(_view)
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.handle_input_locally = false
+	_view.add_child(_viewport)
+	_stage = Node3D.new()
+	_viewport.add_child(_stage)
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.09, 0.1, 0.12)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.6, 0.62, 0.68)
+	environment.ambient_light_energy = 0.55
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world.environment = environment
+	_stage.add_child(world)
+	var key := DirectionalLight3D.new()
+	key.rotation = Vector3(deg_to_rad(-48.0), deg_to_rad(-35.0), 0.0)
+	key.light_energy = 1.5
+	_stage.add_child(key)
+	var fill := DirectionalLight3D.new()
+	fill.rotation = Vector3(deg_to_rad(-20.0), deg_to_rad(150.0), 0.0)
+	fill.light_energy = 0.45
+	_stage.add_child(fill)
+	_camera = Camera3D.new()
+	_camera.fov = 38.0
+	_camera.near = 0.01
+	_camera.far = 200.0
+	_stage.add_child(_camera)
+
+
+func _build_panel() -> void:
+	var panel := PanelContainer.new()
+	panel.name = "ExplorerPanel"
+	panel.theme_type_variation = "Card"
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = -PANEL_WIDTH - 20.0
+	panel.offset_right = -20.0
+	panel.offset_top = 20.0
+	panel.offset_bottom = -20.0
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN # wider content grows into the view, never off screen
+	_screen.add_child(panel)
+	var shell := VBoxContainer.new()
+	shell.add_theme_constant_override("separation", 10)
+	panel.add_child(shell)
+	_title = Widgets.label("Explore This Model", "TitleLabel", true)
+	shell.add_child(_title)
+	shell.add_child(Widgets.label(aircraft_name, "SectionLabel", true, false))
+	if sources.size() > 1:
+		var tabs := HBoxContainer.new()
+		tabs.add_theme_constant_override("separation", 8)
+		shell.add_child(tabs)
+		for index in sources.size():
+			var tab := Widgets.button(str(sources[index].label), "", "ExplorerSource%d" % index)
+			tab.toggle_mode = true
+			tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tab.pressed.connect(open_source.bind(index))
+			tabs.add_child(tab)
+			_source_buttons.append(tab)
+	_status = Widgets.label("", "SecondaryLabel", true)
+	_status.name = "ExplorerStatus"
+	shell.add_child(_status)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	shell.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	scroll.add_child(body)
+
+	body.add_child(Widgets.label("Exploded view", "SectionLabel"))
+	_slider = HSlider.new()
+	_slider.name = "ExplodeSlider"
+	_slider.min_value = 0.0
+	_slider.max_value = 1.0
+	_slider.step = 0.001
+	_slider.accessibility_name = "Explode"
+	_slider.value_changed.connect(func(value: float) -> void:
+		direction = 0
+		amount = value
+		_apply())
+	body.add_child(_slider)
+	var play := HBoxContainer.new()
+	play.add_theme_constant_override("separation", 8)
+	body.add_child(play)
+	for spec: Array in [["Disassemble", 1, "Disassemble"], ["Assemble", -1, "Assemble"], ["Stop", 0, "StopPlay"]]:
+		var button := Widgets.button(spec[0], "", spec[2])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var value: int = spec[1]
+		button.pressed.connect(func() -> void: direction = value)
+		play.add_child(button)
+
+	body.add_child(Widgets.label("View", "SectionLabel"))
+	var covering_row := HBoxContainer.new()
+	body.add_child(covering_row)
+	var covering_label := Widgets.label("Covering", "")
+	covering_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	covering_row.add_child(covering_label)
+	_covering = OptionButton.new()
+	_covering.name = "CoveringMode"
+	_covering.add_item("Solid", Covering.SOLID)
+	_covering.add_item("See-through", Covering.SEE_THROUGH)
+	_covering.add_item("Hidden", Covering.HIDDEN)
+	_covering.select(Covering.SEE_THROUGH)
+	_covering.item_selected.connect(func(index: int) -> void:
+		covering_mode = _covering.get_item_id(index) as Covering
+		_apply())
+	covering_row.add_child(_covering)
+	Widgets.fit_option_popup(_covering)
+	for spec: Array in [["Cutaway: hide the left half", "Cutaway", "cutaway"],
+			["Colour by system", "ColorBySystem", "color_by_system"], ["Show only the selected assembly", "Isolate", "isolate"]]:
+		var check := CheckButton.new()
+		check.text = spec[0]
+		check.name = spec[1]
+		var property: String = spec[2]
+		check.toggled.connect(func(on: bool) -> void:
+			set(property, on)
+			_apply())
+		body.add_child(check)
+
+	_systems_label = Widgets.label("Systems", "SectionLabel")
+	body.add_child(_systems_label)
+	_systems_box = GridContainer.new()
+	_systems_box.columns = 2
+	body.add_child(_systems_box)
+
+	body.add_child(Widgets.label("Parts", "SectionLabel"))
+	_search = LineEdit.new()
+	_search.name = "PartSearch"
+	_search.placeholder_text = "Search parts"
+	_search.clear_button_enabled = true
+	_search.text_changed.connect(func(_text: String) -> void: _fill_tree())
+	body.add_child(_search)
+	_tree = Tree.new()
+	_tree.name = "PartTree"
+	_tree.hide_root = true
+	_tree.custom_minimum_size = Vector2(0, 260)
+	_tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tree.item_selected.connect(func() -> void:
+		var item := _tree.get_selected()
+		if item != null and item.get_metadata(0) != null:
+			select_part(str(item.get_metadata(0)), false))
+	_tree.item_activated.connect(func() -> void:
+		var item := _tree.get_selected()
+		if item != null and item.get_metadata(0) != null:
+			focus_part(str(item.get_metadata(0))))
+	body.add_child(_tree)
+	_tree.custom_minimum_size = Vector2(0, 360)
+	# The selected part's card floats over the view, bottom-left, so the list keeps its room.
+	_card_panel = PanelContainer.new()
+	_card_panel.name = "PartCardPanel"
+	_card_panel.theme_type_variation = "Card"
+	_card_panel.anchor_top = 1.0
+	_card_panel.anchor_bottom = 1.0
+	_card_panel.offset_left = 20.0
+	_card_panel.offset_right = 20.0 + PANEL_WIDTH
+	_card_panel.offset_bottom = -20.0
+	_card_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_card_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	_screen.add_child(_card_panel)
+	_card = RichTextLabel.new()
+	_card.name = "PartCard"
+	_card.bbcode_enabled = true
+	_card.fit_content = true
+	_card.selection_enabled = true
+	_card.scroll_active = false
+	_card_panel.add_child(_card)
+
+	shell.add_child(Widgets.label("Drag: orbit · Right-drag: pan · Wheel: zoom · Click: select · Double-click: focus · F: frame all",
+		"SecondaryLabel", true))
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 8)
+	shell.add_child(footer)
+	var frame := Widgets.button("Frame all", "", "FrameAll")
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.pressed.connect(frame_all)
+	footer.add_child(frame)
+	done_button = Widgets.button("Done", "PrimaryButton", "Done")
+	done_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	done_button.pressed.connect(func() -> void: close_requested.emit())
+	footer.add_child(done_button)
+
+
+## Loads source `index` in the background; the panel stays usable meanwhile.
+func open_source(index: int) -> void:
+	if index < 0 or index >= sources.size():
+		return
+	for i in _source_buttons.size():
+		_source_buttons[i].set_pressed_no_signal(i == index)
+	_source_index = index
+	var loaded := Pack.load_file(str(sources[index].path))
+	if not loaded.ok:
+		load_error = "; ".join(loaded.errors)
+		_status.text = tr("This model could not be opened.") + " " + load_error
+		push_error("Exploration pack refused: " + load_error)
+		return
+	load_error = ""
+	_clear_model()
+	pack = loaded.pack
+	offsets = Layout.assembly_offsets(pack)
+	by_id = {}
+	for part: Dictionary in pack.parts:
+		by_id[part.id] = part
+	amount = 0.0
+	direction = 0
+	_slider.set_value_no_signal(0.0)
+	_pending_path = str(pack.asset.path)
+	_status.text = tr("Loading the model…")
+	if ResourceLoader.load_threaded_request(_pending_path, "PackedScene") != OK:
+		_finish_loading(load(_pending_path) as PackedScene)
+
+
+func _clear_model() -> void:
+	if _model != null:
+		_model.queue_free()
+	_model = null
+	parts = {}
+	meshes = {}
+	_faces = {}
+	selected = ""
+	_pending_path = ""
+
+
+func _finish_loading(scene: PackedScene) -> void:
+	_pending_path = ""
+	if scene == null:
+		load_error = "missing model " + str(pack.asset.path)
+		_status.text = tr("This model could not be opened.")
+		return
+	_model = scene.instantiate() as Node3D
+	_stage.add_child(_model)
+	var missing := 0
+	for part: Dictionary in pack.parts:
+		var node := _model.find_child(str(part.node), true, false) as Node3D
+		if node == null:
+			missing += 1
+			continue
+		parts[part.id] = node
+		var list: Array[MeshInstance3D] = []
+		if node is MeshInstance3D:
+			list.append(node)
+		for child in node.find_children("*", "MeshInstance3D", true, false):
+			list.append(child)
+		meshes[part.id] = list
+	if missing > 0:
+		push_error("Exploration pack: %d part nodes missing in %s" % [missing, pack.asset.path])
+	_status.text = tr("%d parts · %s") % [parts.size(), str(pack.get("title", ""))]
+	_fill_systems()
+	_fill_tree()
+	_apply()
+	frame_all()
+	select_part("")
+
+
+func _fill_systems() -> void:
+	for child in _systems_box.get_children():
+		child.queue_free()
+	_system_checks = {}
+	var systems: Array = pack.get("systems", [])
+	_systems_label.visible = not systems.is_empty()
+	_systems_box.visible = not systems.is_empty()
+	_covering.get_parent().visible = systems.has("covering")
+	for system: String in systems:
+		var check := CheckBox.new()
+		check.name = "System_" + system
+		check.text = tr(SYSTEM_NAMES.get(system, system.capitalize())) + " (%d)" % _count_system(system)
+		check.button_pressed = not hidden_systems.has(system)
+		check.add_theme_color_override("font_color", SYSTEM_COLORS.get(system, Color.WHITE).lerp(Color.WHITE, 0.35))
+		check.toggled.connect(func(on: bool) -> void:
+			if on:
+				hidden_systems.erase(system)
+			else:
+				hidden_systems[system] = true
+			_apply())
+		_systems_box.add_child(check)
+		_system_checks[system] = check
+
+
+func _count_system(system: String) -> int:
+	var count := 0
+	for part: Dictionary in pack.parts:
+		count += int(part.get("system", "") == system)
+	return count
+
+
+func _fill_tree() -> void:
+	if _tree == null:
+		return
+	_tree.clear()
+	var root := _tree.create_item()
+	var query := _search.text.strip_edges().to_lower()
+	var groups := {}
+	for assembly: String in pack.get("assemblies", []):
+		var group := _tree.create_item(root)
+		group.set_text(0, tr(ASSEMBLY_NAMES.get(assembly, assembly.capitalize())))
+		group.set_selectable(0, false)
+		group.collapsed = query.is_empty()
+		groups[assembly] = group
+	for part: Dictionary in pack.parts:
+		if part.get("effect", false):
+			continue
+		var text := part_label(part)
+		if not query.is_empty() and not text.to_lower().contains(query) and not str(part.source_name).to_lower().contains(query):
+			continue
+		var item := _tree.create_item(groups.get(part.assembly, root))
+		item.set_text(0, text)
+		item.set_tooltip_text(0, str(part.source_name))
+		item.set_metadata(0, part.id)
+		if part.id == selected:
+			item.select(0)
+	for assembly in groups:
+		var group: TreeItem = groups[assembly]
+		if group.get_child_count() == 0:
+			group.free()
+		else:
+			group.set_text(0, group.get_text(0) + " (%d)" % group.get_child_count())
+
+
+static func part_label(part: Dictionary) -> String:
+	var text := str(part.get("label", ""))
+	return text if not text.is_empty() else str(part.source_name).replace("_", " ")
+
+
+func _process(delta: float) -> void:
+	if not _pending_path.is_empty():
+		var state := ResourceLoader.load_threaded_get_status(_pending_path)
+		if state == ResourceLoader.THREAD_LOAD_LOADED:
+			_finish_loading(ResourceLoader.load_threaded_get(_pending_path) as PackedScene)
+		elif state != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_finish_loading(null)
+	# Integer ticks from frame time; playback is a function of ticks, never of frame time directly.
+	_seconds += delta
+	var due := int(floor(_seconds * TICK_HZ))
+	_seconds -= float(due) / TICK_HZ
+	for _i in mini(due, TICK_HZ):
+		step()
+	if _view.has_focus():
+		_orbit_keys(delta)
+
+
+## One 240 Hz tick of assembly or disassembly play.
+func step() -> void:
+	tick += 1
+	if direction == 0:
+		return
+	amount = clampf(amount + direction * PLAY_RATE / TICK_HZ, 0.0, 1.0)
+	if amount <= 0.0 or amount >= 1.0:
+		direction = 0
+	_slider.set_value_no_signal(amount)
+	_apply()
+
+
+## Places and shows every part for the current explode value and view options.
+func _apply() -> void:
+	if parts.is_empty():
+		return
+	var where := Layout.positions(pack, amount, offsets)
+	var focus := ""
+	if isolate and not selected.is_empty():
+		focus = str(by_id[selected].assembly)
+	for id: String in parts:
+		var node: Node3D = parts[id]
+		var part: Dictionary = by_id[id]
+		node.global_position = where[id]
+		var system := str(part.get("system", ""))
+		var seat: Array = part.seat
+		node.visible = not part.get("effect", false) and not hidden_systems.has(system) \
+			and not (system == "covering" and covering_mode == Covering.HIDDEN) \
+			and not (cutaway and float(seat[0]) < -0.02) \
+			and (focus.is_empty() or part.assembly == focus)
+		for mesh: MeshInstance3D in meshes.get(id, []):
+			mesh.material_override = _override_for(mesh, system)
+
+
+func _override_for(mesh: MeshInstance3D, system: String) -> Material:
+	if color_by_system and SYSTEM_COLORS.has(system):
+		if not _system_materials.has(system):
+			var material := StandardMaterial3D.new()
+			material.albedo_color = SYSTEM_COLORS[system]
+			material.roughness = 0.6
+			if system == "covering":
+				material.albedo_color.a = 0.3
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_system_materials[system] = material
+		return _system_materials[system]
+	if system == "covering" and covering_mode == Covering.SOLID and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+		var base := mesh.mesh.surface_get_material(0)
+		if base is BaseMaterial3D:
+			if not _solid_covering.has(base):
+				var solid := (base as BaseMaterial3D).duplicate() as BaseMaterial3D
+				solid.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+				solid.albedo_color.a = 1.0
+				_solid_covering[base] = solid
+			return _solid_covering[base]
+	return null
+
+
+## Selects a part (or nothing for ""): highlight, card and, from the 3D view, the list.
+func select_part(id: String, sync_list := true) -> void:
+	if not selected.is_empty():
+		for mesh: MeshInstance3D in meshes.get(selected, []):
+			mesh.material_overlay = null
+	selected = id if by_id.has(id) else ""
+	if selected.is_empty():
+		_card.text = "[i]%s[/i]\n[font_size=14][color=#9aa3ad]%s[/color][/font_size]" % [
+			tr("Select a part in the list or click it in the view."), " ".join(pack.get("limits", []))]
+		if isolate:
+			_apply()
+		return
+	for mesh: MeshInstance3D in meshes.get(selected, []):
+		mesh.material_overlay = _highlight
+	var part: Dictionary = by_id[selected]
+	var mass: Variant = part.get("mass")
+	var mass_text := tr("not sourced") if mass == null else "%s %s (%s)" % [mass.value, mass.unit, str(mass.kind).replace("_", " ")]
+	var system := str(part.get("system", ""))
+	_card.text = "[b]%s[/b]\n%s: %s\n%s%s: %s\n%s: %s\n%s: %s\n%s: %s\n[color=#9aa3ad]%s: %s[/color]" % [
+		part_label(part), tr("Assembly"), tr(ASSEMBLY_NAMES.get(part.assembly, str(part.assembly).capitalize())),
+		"" if system.is_empty() else tr("System") + ": " + tr(SYSTEM_NAMES.get(system, system)) + "\n",
+		tr("Material"), _or_dash(part.get("material")), tr("Process"), _or_dash(part.get("process")),
+		tr("Standard"), _or_dash(part.get("standard")), tr("Mass"), mass_text,
+		tr("Source part"), str(part.source_name)]
+	if sync_list:
+		var item := _find_item(_tree.get_root(), selected)
+		if item != null:
+			item.get_parent().collapsed = false
+			item.select(0)
+			_tree.scroll_to_item(item)
+	if isolate:
+		_apply()
+
+
+func _find_item(item: TreeItem, id: String) -> TreeItem:
+	if item == null:
+		return null
+	if item.get_metadata(0) == id:
+		return item
+	for child in item.get_children():
+		var found := _find_item(child, id)
+		if found != null:
+			return found
+	return null
+
+
+func _or_dash(value: Variant) -> String:
+	return "—" if value == null or str(value).is_empty() else str(value)
+
+
+## Frames every visible part.
+func frame_all() -> void:
+	var box := _bounds(parts.keys())
+	if box.size == Vector3.ZERO:
+		return
+	_frame(box)
+
+
+## Frames one part (double-click or Enter in the list).
+func focus_part(id: String) -> void:
+	select_part(id)
+	var box := _bounds([id], true)
+	if box.size != Vector3.ZERO:
+		_frame(box, 2.2)
+
+
+func _bounds(ids: Array, include_hidden := false) -> AABB:
+	var box := AABB()
+	var first := true
+	for id in ids:
+		var node: Node3D = parts.get(id)
+		if node == null or not (include_hidden or node.visible):
+			continue
+		for mesh: MeshInstance3D in meshes.get(id, []):
+			var piece := mesh.global_transform * mesh.get_aabb()
+			box = piece if first else box.merge(piece)
+			first = false
+	return box
+
+
+func _frame(box: AABB, margin := 1.15) -> void:
+	_target = box.get_center()
+	var radius := maxf(box.size.length() * 0.5, 0.02)
+	# The bounding sphere overstates a long, flat airframe: frame about two thirds of it.
+	_distance = clampf(radius * margin * 0.7 / sin(deg_to_rad(_camera.fov * 0.5)), 0.08, 60.0)
+	_place_camera()
+
+
+func _on_view_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var button := event as InputEventMouseButton
+		if button.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			if button.pressed:
+				_view.grab_focus()
+				_drag_button = button.button_index
+				_drag_distance = 0.0
+				if button.double_click and button.button_index == MOUSE_BUTTON_LEFT:
+					var hit := pick(button.position)
+					if not hit.is_empty():
+						focus_part(hit)
+					_drag_button = MOUSE_BUTTON_NONE
+			else:
+				if _drag_button == MOUSE_BUTTON_LEFT and button.button_index == MOUSE_BUTTON_LEFT and _drag_distance < 4.0:
+					select_part(pick(button.position))
+				_drag_button = MOUSE_BUTTON_NONE
+		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_zoom(0.9)
+		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_zoom(1.0 / 0.9)
+		_view.accept_event()
+	elif event is InputEventMouseMotion and _drag_button != MOUSE_BUTTON_NONE:
+		var motion := event as InputEventMouseMotion
+		_drag_distance += motion.relative.length()
+		if _drag_button == MOUSE_BUTTON_LEFT:
+			_yaw -= motion.relative.x * 0.008
+			_pitch = clampf(_pitch - motion.relative.y * 0.008, -1.5, 1.5)
+		else:
+			var scale := _distance * 0.0018
+			var basis := _camera.global_transform.basis
+			_target += (-basis.x * motion.relative.x + basis.y * motion.relative.y) * scale
+		_place_camera()
+		_view.accept_event()
+	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F:
+		frame_all()
+		_view.accept_event()
+
+
+func _zoom(factor: float) -> void:
+	_distance = clampf(_distance * factor, 0.08, 60.0)
+	_place_camera()
+
+
+func _orbit_keys(delta: float) -> void:
+	var turn := Input.get_axis("ui_left", "ui_right")
+	var tilt := Input.get_axis("ui_down", "ui_up")
+	var zoom := float(Input.is_key_pressed(KEY_MINUS)) - float(Input.is_key_pressed(KEY_EQUAL))
+	if turn == 0.0 and tilt == 0.0 and zoom == 0.0:
+		return
+	_yaw -= turn * delta * 1.5
+	_pitch = clampf(_pitch + tilt * delta * 1.2, -1.5, 1.5)
+	_distance = clampf(_distance * (1.0 + zoom * delta), 0.08, 60.0)
+	_place_camera()
+
+
+func _place_camera() -> void:
+	var offset := Vector3(cos(_pitch) * sin(_yaw), -sin(_pitch), cos(_pitch) * cos(_yaw)) * _distance
+	_camera.position = _target + offset
+	_camera.look_at(_target, Vector3.UP)
+	# Centre the target in the area left of the side panel: shift the camera right by half the panel's width,
+	# expressed in world units at the target's distance (the vertical field of view is kept).
+	var covered := PANEL_WIDTH + 40.0 if _screen.size.x > (PANEL_WIDTH + 40.0) * 2.0 else 0.0
+	_camera.h_offset = covered * _distance * tan(deg_to_rad(_camera.fov * 0.5)) / maxf(_screen.size.y, 1.0)
+
+
+## The nearest visible part under a point of the view: each part's world box first, then its triangles.
+## See-through covering is skipped so a click reaches the structure behind it.
+func pick(screen_point: Vector2) -> String:
+	if _camera == null:
+		return ""
+	var point := screen_point / float(maxi(_view.stretch_shrink, 1))
+	var origin := _camera.project_ray_origin(point)
+	var normal := _camera.project_ray_normal(point)
+	var best := ""
+	var best_distance := INF
+	for id: String in parts:
+		if not (parts[id] as Node3D).visible:
+			continue
+		if covering_mode == Covering.SEE_THROUGH and str(by_id[id].get("system", "")) == "covering":
+			continue
+		for mesh: MeshInstance3D in meshes.get(id, []):
+			if mesh.mesh == null:
+				continue
+			var box := mesh.global_transform * mesh.get_aabb()
+			var box_hit: Variant = box.intersects_ray(origin, normal)
+			if box_hit == null and not box.has_point(origin):
+				continue
+			var inverse := mesh.global_transform.affine_inverse()
+			var local_origin := inverse * origin
+			var local_normal := (inverse.basis * normal).normalized()
+			var hit := _ray_mesh(mesh.mesh, local_origin, local_normal)
+			if hit < INF:
+				var distance := (mesh.global_transform * (local_origin + local_normal * hit)).distance_to(origin)
+				if distance < best_distance:
+					best_distance = distance
+					best = id
+	return best
+
+
+func _ray_mesh(mesh: Mesh, origin: Vector3, normal: Vector3) -> float:
+	if not _faces.has(mesh):
+		_faces[mesh] = mesh.get_faces()
+	var faces: PackedVector3Array = _faces[mesh]
+	var nearest := INF
+	for i in range(0, faces.size(), 3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(origin, normal, faces[i], faces[i + 1], faces[i + 2])
+		if hit != null:
+			nearest = minf(nearest, origin.distance_to(hit))
+	return nearest

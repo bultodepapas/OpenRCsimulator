@@ -93,7 +93,7 @@ static func short_name(id: String) -> String:
 ## The next (+1) or previous (-1) roster id, wrapping; "" for an id outside the roster.
 static func step(id: String, delta: int) -> String:
 	var list := ids()
-	var index := list.find(Catalog.canonical_id(id))
+	var index := list.find(Catalog.variant_base(id)) # MGS-16: a variant steps from its base airframe's place
 	return "" if index < 0 or list.is_empty() else list[posmod(index + delta, list.size())]
 
 

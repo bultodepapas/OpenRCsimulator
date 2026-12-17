@@ -1,5 +1,6 @@
 ## XPL-02: loader and validator for `openrc-exploration v1` packs (docs/plans/aircraft-exploration-mode.md).
-## A pack names one model's parts, assemblies and measured explode offsets. Invalid packs are refused
+## A pack names one model's parts, assemblies and measured explode offsets; parts may carry an English `label` and a
+## `system` listed in the optional top-level `systems`. Invalid packs are refused
 ## with a JSON-style path and message; nothing here touches simulation state.
 extends RefCounted
 
@@ -40,6 +41,10 @@ static func validate(data: Variant) -> Dictionary:
 	if not parts is Array or parts.is_empty():
 		errors.append("parts: must be a nonempty array")
 		parts = []
+	var systems: Variant = pack.get("systems", [])
+	if not systems is Array or not systems.all(func(v): return v is String and not v.is_empty()):
+		errors.append("systems: must be an array of names")
+		systems = []
 	var ids := {}
 	for index in parts.size():
 		var base := "parts[%d]" % index
@@ -56,6 +61,10 @@ static func validate(data: Variant) -> Dictionary:
 			errors.append(base + ".node: required")
 		if not assemblies.has(part.get("assembly")):
 			errors.append(base + ".assembly: not listed in assemblies")
+		if part.has("label") and not (part.label is String and not part.label.is_empty()):
+			errors.append(base + ".label: must be a nonempty string")
+		if part.has("system") and not systems.has(part.get("system")):
+			errors.append(base + ".system: not listed in systems")
 		for key in ["seat", "explode"]:
 			if not _vector(part.get(key)):
 				errors.append(base + "." + key + ": must be three finite numbers")

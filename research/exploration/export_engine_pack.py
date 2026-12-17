@@ -22,6 +22,9 @@ import unicodedata
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from glossary import label  # noqa: E402
+
 GENERATOR = "research/exploration/export_engine_pack.py"
 SOURCE_SHA256 = "ce4519cc92c8f79ff50539502f5cee8d6db907728515a574a3bf2b3ccde3efb0"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -154,10 +157,13 @@ def main():
         delta = moved[obj.name] - rest[obj.name].translation
         materials = [s.material.name for s in obj.material_slots if s.material]
         mass = scalar(obj, "masa_g")
+        seat = to_model(centre)
+        side = "right" if seat[0] > 0.01 else ("left" if seat[0] < -0.01 else "")  # sides measured, not named
         rows.append({
             "id": node_id,
             "node": node_id,
             "source_name": obj.name,
+            "label": label(obj.name, side),
             "assembly": assembly(obj.name),
             "effect": obj.name in EFFECT_PARTS,
             "material": scalar(obj, "material"),
@@ -165,7 +171,7 @@ def main():
             "standard": scalar(obj, "norma"),
             "mass": None if mass is None else {"value": round(float(mass), 3), "unit": "g", "kind": "as_modelled",
                                                "source": "engine file part metadata; the author marks it inherited and unverified"},
-            "seat": to_model(centre),
+            "seat": seat,
             "explode": to_model(delta),
             "triangles": count,
             "surface_materials": materials,

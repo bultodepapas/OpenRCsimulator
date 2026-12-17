@@ -5,6 +5,8 @@ Generators for the [Anatomy exploration mode](../../docs/plans/aircraft-explorat
 | Step | Script | Input | Output |
 | --- | --- | --- | --- |
 | XPL-05 | [export_engine_pack.py](export_engine_pack.py) (Blender 5.2.2) | `engines/GP123_Walbro_WJ71_R7_Escala_Real.blend` (tracked, SHA-256 pinned in the script) | `app/assets/exploration/gp123-wj71/gp123-wj71.glb` and `app/data/exploration/gp123-wj71.json` |
+| XPL-09 | [export_airframe_pack.py](export_airframe_pack.py) (Blender 5.2.2, `--variant`) | A Mega Stick master `.blend` from the [delivery](../../assets/source-deliveries/ultra-stick-delivery/README.md) (SHA-256 pinned in [derive_low.py](../mega-stick/derive_low.py) `VARIANTS`) | `app/assets/exploration/mega-stick/<pack id>.glb` and `app/data/exploration/<pack id>.json` |
+| XPL-09 | [glossary.py](glossary.py) (pure Python) | Source part names | English part labels for both exporters; sides come from geometry |
 
 ```sh
 blender -b --factory-startup --disable-autoexec engines/GP123_Walbro_WJ71_R7_Escala_Real.blend \
@@ -13,4 +15,11 @@ blender -b --factory-startup --disable-autoexec engines/GP123_Walbro_WJ71_R7_Esc
 
 The script drives the engine file's own `despiece` (explode) control from 0 to 1 and records every part's displacement as its explode offset, so no offset is hand-authored. Parts above 2,000 triangles are decimated to a third. It runs in about 10 s and 0.6 GB on the development VM. `--check` compares the pack JSON byte for byte; the GLB is rewritten to a temporary file and not compared.
 
-Open the bench with `"$(app/get-godot.sh)" --path app res://explore/explorer.tscn`. The checks are in [test_exploration_pack.gd](../../app/tests/test_exploration_pack.gd).
+The airframe exporter keeps every visible part of a master (1,449 on the high wing), classifies it by assembly and system (structure, covering, controls, radio, fuel, engine, propeller, gear), welds the split faces and decimates everything to one shared ratio that meets a 260,000-triangle budget (about 9 MB per GLB). The covering keeps 4 % of its triangles and is see-through by default. GP123 parts take the master's own `despiece` offsets; airframe parts get a section offset plus a radial spread, an explanatory layout and not a disassembly path. A run takes about 5 min on DEVIL.
+
+```sh
+blender -b --factory-startup --disable-autoexec <master>.blend \
+  --python research/exploration/export_airframe_pack.py -- --variant high_wing --out <dir>
+```
+
+In the app, **Explore This Model** on Home opens [explorer_screen.gd](../../app/explore/explorer_screen.gd) for any catalog aircraft that lists `exploration` packs. The standalone bench is `"$(app/get-godot.sh)" --path app res://explore/explorer.tscn`. The checks are in [test_exploration_pack.gd](../../app/tests/test_exploration_pack.gd) and [test_ui_explore_model.gd](../../app/tests/test_ui_explore_model.gd).

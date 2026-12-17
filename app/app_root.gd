@@ -83,6 +83,8 @@ const CompanionConfig := preload("res://ai/companions/config.gd")
 const CompanionsDialog := preload("res://ui/companions_dialog.gd")
 const HomePaints := preload("res://app_state/home_paints.gd")
 const LiveryPicker := preload("res://ui/livery_picker.gd")
+const VariantPicker := preload("res://ui/variant_picker.gd")
+const ExplorerScreen := preload("res://explore/explorer_screen.gd")
 const SkinTools := preload("res://ui/skin_tools.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const FLIGHT_SCENE := "res://main.tscn"
@@ -1273,6 +1275,8 @@ func _install_home(setup: Dictionary) -> void:
 	home.aircraft_requested.connect(set_aircraft)
 	home.activity_requested.connect(set_vehicle)
 	home.livery_picker_requested.connect(open_livery_picker)
+	home.variants_requested.connect(open_variant_picker)
+	home.explore_requested.connect(open_explorer)
 	home.landscape_requested.connect(set_landscape)
 	home.start_requested.connect(set_start_choice)
 	home.quit_requested.connect(quit_app)
@@ -1885,6 +1889,40 @@ func close_livery_picker() -> void:
 
 
 func open_skin_tools(load_file := false) -> void:
+## MGS-16: the Variants try-on panel; choosing a card selects that variant as the Home aircraft at once.
+func open_variant_picker(from: Control = null) -> void:
+	if _loading_active or home == null or not screens.is_top("home") or not home.activity_id.is_empty(): return
+	var family := Catalog.variants(home.aircraft_id)
+	if family.size() < 2: return
+	var choices: Array = []
+	for id in family:
+		var variant: Dictionary = Catalog.entry(id)
+		choices.append({id = id, label = tr(str(variant.get("variant_label", variant.short_name))),
+			summary = tr(str(variant.get("summary", ""))), thumbnail = str(variant.get("variant_thumbnail", ""))})
+	var base: Dictionary = Catalog.entry(Catalog.variant_base(home.aircraft_id))
+	var dialog := VariantPicker.new(choices, home.aircraft_id, tr(str(base.short_name)), home.theme)
+	dialog.close_requested.connect(func() -> void: if screens.is_top("variants"): screens.pop())
+	dialog.selected.connect(func(id: String) -> void:
+		if _loading_active or screens.top() != dialog or home == null or not family.has(home.aircraft_id):
+			return
+		if set_aircraft(id) and is_instance_valid(dialog):
+			dialog.mark_selected(id))
+	if not screens.push("variants", dialog, from): dialog.free()
+
+
+## XPL-03: "Explore This Model" for the Home aircraft: its exploration packs in their own 3D world.
+func open_explorer(from: Control = null) -> void:
+	if _loading_active or home == null or not screens.is_top("home") or not home.activity_id.is_empty(): return
+	var sources: Array = Catalog.exploration_sources(home.aircraft_id)
+	if sources.is_empty(): return
+	var translated: Array = []
+	for source: Dictionary in sources:
+		translated.append({label = tr(str(source.label)), path = str(source.path)})
+	var screen := ExplorerScreen.new(translated, tr(VehicleRoster.short_name(home.aircraft_id)), home.theme)
+	screen.close_requested.connect(func() -> void: if screens.is_top("explorer"): screens.pop())
+	if not screens.push("explorer", screen, from): screen.free()
+
+
 	if _loading_active or home == null or not CustomSkin.supports(home.aircraft_id): return
 	close_livery_picker()
 	if not screens.is_top("home"): return

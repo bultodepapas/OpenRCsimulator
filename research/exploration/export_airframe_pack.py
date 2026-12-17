@@ -1,0 +1,321 @@
+"""XPL-09: export a whole Mega Stick airframe as an exploration pack (every visible part, inside and out).
+
+    blender -b --factory-startup --disable-autoexec <master.blend> \
+        --python research/exploration/export_airframe_pack.py -- --variant high_wing --out <dir>
+
+Writes <dir>/<pack id>.glb and <dir>/<pack id>.json (openrc-exploration v1). Parts keep the master's
+names (with English labels from a glossary), sit in the same model frame as the flight model
+(research/mega-stick/derive_low.py: metres, nose -Z, datum at the wing-root leading edge), and carry:
+
+- a section (wing, tail, fuselage, engine, propeller, gear) used for the first explode level;
+- a system (structure, covering, controls, radio, fuel, engine, propeller, gear) used for filters;
+- an explode offset: the GP123's own offsets measured by driving the master's `despiece` control,
+  and for the airframe a section offset plus a radial spread from the section centre.
+
+Materials are simple classes (wood, covering film, metal, plastic, rubber, carbon); the covering is a
+translucent film so the structure reads through it, as in the delivered finish.
+"""
+
+from __future__ import annotations
+
+import collections
+import json
+import math
+import os
+import re
+import sys
+import unicodedata
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mega-stick"))
+import derive_low as D  # noqa: E402
+from glossary import label  # noqa: E402
+
+GENERATOR = "research/exploration/export_airframe_pack.py"
+COVERING_RATIO = 0.04
+TRIANGLE_BUDGET = 260000  # whole pack, after decimation; keeps a variant GLB near 10 MB
+PART_FLOOR = 96  # parts at or under this keep every triangle
+WELD_M = 1e-5  # the masters store split faces; welding lets decimation and shared normals work
+RADIAL = 0.45
+SECTION_OFFSETS = {  # metres in the model frame (+X right, +Y up, -Z nose), full explode
+    "wing_left": (-0.55, 0.30, 0.0), "wing_right": (0.55, 0.30, 0.0),
+    "horizontal_tail": (0.0, 0.25, 0.45), "vertical_tail": (0.0, 0.45, 0.45),
+    "engine": (0.0, 0.0, -0.45), "propeller": (0.0, 0.0, -0.80), "gear": (0.0, -0.40, 0.0),
+    "core": (0.0, 0.0, 0.0),
+}
+SECTION_OF_GROUP = {
+    "aileron_left": "wing_left", "flap_left": "wing_left", "aileron_right": "wing_right", "flap_right": "wing_right",
+    "elevator": "horizontal_tail", "rudder": "vertical_tail", "spinner": "propeller", "wheel_left": "gear",
+    "wheel_right": "gear", "tailwheel": "gear",
+}
+SYSTEM_RULES = (  # (pattern in name, system); first match wins after section rules
+    (r"Servo|servo|Varilla|Horn|Brazo|Rotula|Horquilla|ENL_|W08_|V08_Caja|JR|Bisagra|CA20|Clevis|Pin_|Mando|Contraplaca|Pasador", "controls"),
+    (r"E10_|V50|V51|V52|Mazo|Receptor|Cable|Conector|Antena|antena|Interruptor|Bateria|V270|Pack", "radio"),
+    (r"V29_|V264|V265|Tanque|Combustible|Filtro|filtro|Manguera|Pescante|Respiradero|Llenado|Rebose", "fuel"),
+)
+MATERIALS = {  # class: (base colour linear, metallic, roughness, alpha)
+    "covering": ((0.32, 0.015, 0.02), 0.0, 0.25, 0.38),
+    "wood": ((0.64, 0.46, 0.28), 0.0, 0.7, 1.0),
+    "metal": ((0.62, 0.63, 0.65), 1.0, 0.3, 1.0),
+    "blue": ((0.05, 0.22, 0.65), 0.9, 0.35, 1.0),
+    "black": ((0.03, 0.03, 0.035), 0.0, 0.5, 1.0),
+    "white": ((0.8, 0.8, 0.78), 0.0, 0.45, 1.0),
+    "rubber": ((0.025, 0.025, 0.025), 0.0, 0.85, 1.0),
+    "carbon": ((0.02, 0.02, 0.022), 0.2, 0.35, 1.0),
+    "red": ((0.6, 0.03, 0.03), 0.0, 0.45, 1.0),
+    "plain": ((0.6, 0.6, 0.6), 0.0, 0.5, 1.0),
+}
+
+
+def arg(name, default=None):
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    return argv[argv.index(name) + 1] if name in argv else default
+
+
+def slug(name):
+    text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Za-z0-9]+", "_", text).strip("_").lower() or "part"
+
+
+def part_target(count, system, ratio):
+    if system == "covering":
+        return count * COVERING_RATIO
+    return count if count <= PART_FLOOR else max(PART_FLOOR, count * ratio)
+
+
+def budget_ratio(counts):
+    """One decimation ratio for every non-covering part, solved so the pack meets TRIANGLE_BUDGET."""
+    low, high = 0.0, 1.0
+    for _ in range(40):
+        mid = (low + high) / 2
+        if sum(part_target(c, s, mid) for c, s in counts) > TRIANGLE_BUDGET:
+            high = mid
+        else:
+            low = mid
+    return low
+
+
+def material_class(material_name, system):
+    low = (material_name or "").lower()
+    if system == "covering" or any(k.lower() in low for k in D.COVERING_KEYS):
+        return "covering"
+    for keys, cls in ((("caucho", "goma", "neumat"), "rubber"), (("carbono", "carbon", "grafito"), "carbon"),
+                      (("anodizado_azul", "azul"), "blue"), (("rojo",), "red"),
+                      (("cromo", "aluminio", "acero", "metal", "inox", "nikasil", "laton", "latón", "bronce", "niquel", "zinc", "cobre"), "metal"),
+                      (("blanco",), "white"),
+                      (("negro", "plastico", "plástico", "nailon", "nylon", "termorretr", "funda", "malla", "jr "), "black"),
+                      (("madera", "balsa", "contrachapado", "chapa", "triplex", "abedul", "pino", "tilo"), "wood")):
+        if any(k in low for k in keys):
+            return cls
+    return "plain"
+
+
+def make_materials():
+    made = {}
+    for cls, (colour, metallic, roughness, alpha) in MATERIALS.items():
+        material = bpy.data.materials.new("XPL_" + cls)
+        bsdf = material.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Base Color"].default_value = (*colour, 1.0)
+        bsdf.inputs["Metallic"].default_value = metallic
+        bsdf.inputs["Roughness"].default_value = roughness
+        bsdf.inputs["Alpha"].default_value = alpha
+        if alpha < 1.0:
+            material.surface_render_method = "BLENDED"
+        made[cls] = material
+    return made
+
+
+def main():
+    variant = arg("--variant", "high_wing")
+    out = arg("--out")
+    if out is None:
+        raise SystemExit("--out is required")
+    os.makedirs(out, exist_ok=True)
+    spec = D.VARIANTS[variant]
+    if D.file_sha256(bpy.data.filepath) != spec["sha256"]:
+        raise SystemExit("unpinned master for " + variant)
+    scene = bpy.data.scenes["Scene"]
+    root = bpy.data.objects[D.ROOT_NAME]
+    root.matrix_world = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    visible = sorted((o for o in scene.objects if o.type == "MESH" and o.visible_get() and D.ROOT_NAME in D.ancestors(o)),
+                     key=lambda o: o.name)
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    verts, tris, owner = D.gather(visible, depsgraph)
+    wing = [o for o in visible if o.name in spec["wing_objects"]]
+    wv, _, _ = D.gather(wing, depsgraph)
+    band = wv[np.abs(wv[:, 1]) < 0.6]
+    le_x = float(band[:, 0].min())
+    datum = Vector((le_x, 0.0, float(band[band[:, 0] < le_x + 0.004][:, 2].mean())))
+    to_game = Matrix.Translation(-(D.AXES @ datum) * D.UNIT_M) @ Matrix.Scale(D.UNIT_M, 4) @ D.AXES.to_4x4()
+
+    def model(v):  # Blender game frame (x right, y nose, z up) -> glTF/Godot (x, z, -y)
+        return [round(v.x, 6) + 0.0, round(v.z, 6) + 0.0, round(-v.y, 6) + 0.0]
+
+    # Engine offsets: the master's own explode control, measured.
+    control = bpy.data.objects.get("GP123_Control_Motor")
+    engine_delta = {}
+    if control is not None and "despiece" in control.keys():
+        def settle(value):
+            control["despiece"] = value
+            control.update_tag()
+            scene.frame_set(scene.frame_current)
+            bpy.context.view_layer.update()
+            return {o.name: (to_game @ o.matrix_world.translation) for o in visible}
+        before, after = settle(0.0), settle(1.0)
+        settle(0.0)
+        engine_delta = {name: after[name] - before[name] for name in before if (after[name] - before[name]).length > 1e-6}
+
+    rows, parts = [], []
+    for index, obj in enumerate(visible):
+        mask = owner == index
+        if not mask.any():
+            continue
+        centre_root = Vector(verts[np.unique(tris[mask])].mean(0))
+        group = D.classify(obj, centre_root)
+        section = SECTION_OF_GROUP.get(group, group)
+        if section not in SECTION_OFFSETS:
+            section = "core"
+        names = " ".join([obj.name] + [c.name for c in obj.users_collection])
+        if group in ("propeller", "spinner"):
+            system = "propeller"
+        elif group == "engine":
+            system = "engine"
+        elif section == "gear":
+            system = "gear"
+        elif D.is_covering(obj) and all(D.is_covering_material(s.material) for s in obj.material_slots if s.material):
+            system = "covering"
+        else:
+            system = next((s for pattern, s in SYSTEM_RULES if re.search(pattern, names, re.IGNORECASE)), "structure")
+        parts.append((obj, section, system))
+    # Section centres in the model frame, for the radial spread.
+    centres = collections.defaultdict(list)
+    built = []
+    materials = make_materials()
+    export = bpy.data.collections.new("EXPORT_exploration")
+    scene.collection.children.link(export)
+    pack_root = bpy.data.objects.new("MegaStick_" + variant, None)
+    export.objects.link(pack_root)
+    used = set()
+    triangles = 0
+    staged = []
+    for obj, section, system in parts:
+        mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph), depsgraph=depsgraph)
+        mesh.transform(to_game @ obj.matrix_world)
+        weld = bmesh.new()
+        weld.from_mesh(mesh)
+        bmesh.ops.remove_doubles(weld, verts=weld.verts, dist=WELD_M)
+        weld.to_mesh(mesh)
+        weld.free()
+        mesh.calc_loop_triangles()
+        count = len(mesh.loop_triangles)
+        if count == 0:
+            bpy.data.meshes.remove(mesh)
+            continue
+        staged.append((obj, section, system, mesh, count))
+    ratio = budget_ratio([(count, system) for _, _, system, _, count in staged])
+    for obj, section, system, mesh, count in staged:
+        node_id = slug(obj.name)
+        while node_id in used:
+            node_id += "_x"
+        used.add(node_id)
+        copy = bpy.data.objects.new(node_id, mesh)
+        export.objects.link(copy)
+        target = part_target(count, system, ratio)
+        if target < count:
+            modifier = copy.modifiers.new("decimate", "DECIMATE")
+            modifier.decimate_type = "COLLAPSE"
+            modifier.ratio = max(target / count, 0.01)
+            reduced = bpy.data.meshes.new_from_object(copy.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+            copy.modifiers.clear()
+            copy.data = reduced
+            reduced.calc_loop_triangles()
+            count = len(reduced.loop_triangles)
+        classes = [material_class(slot.material.name if slot.material else "", system) for slot in obj.material_slots] or ["plain"]
+        copy.data.materials.clear()
+        order = sorted(set(classes))
+        for cls in order:
+            copy.data.materials.append(materials[cls])
+        if copy.data.polygons:
+            remap = np.array([order.index(c) for c in classes], np.int64)
+            indices = np.empty(len(copy.data.polygons), np.int64)
+            copy.data.polygons.foreach_get("material_index", indices)
+            copy.data.polygons.foreach_set("material_index", remap[np.clip(indices, 0, len(remap) - 1)])
+        corners = [Vector(c) for c in copy.bound_box]
+        centre = sum(corners, Vector()) / 8
+        copy.data.transform(Matrix.Translation(-centre))
+        copy.matrix_world = Matrix.Translation(centre)
+        copy.parent = pack_root
+        copy.data.shade_smooth()
+        copy.data.set_sharp_from_angle(angle=math.radians(35))
+        triangles += count
+        centres[section].append(centre)
+        built.append((obj, node_id, section, system, centre, count))
+    section_centre = {s: sum(v, Vector()) / len(v) for s, v in centres.items()}
+    for obj, node_id, section, system, centre, count in built:
+        side = "left" if centre.x < -0.05 else ("right" if centre.x > 0.05 else "")
+        if obj.name in engine_delta:
+            offset = engine_delta[obj.name] + Vector(SECTION_OFFSETS[section])
+        else:
+            spread = (centre - section_centre[section]) * RADIAL
+            if section == "core":
+                spread = Vector((spread.x * 2.0, spread.y * 2.0, spread.z * 0.6))
+            if system == "covering":
+                spread *= 1.6
+            offset = Vector(SECTION_OFFSETS[section]) + spread
+        mass = obj.get("masa_g")
+        rows.append({
+            "id": node_id, "node": node_id, "source_name": obj.name, "label": label(obj.name, side),
+            "assembly": section, "system": system, "effect": False,
+            "material": obj.get("material") if isinstance(obj.get("material"), str) else None,
+            "process": obj.get("proceso") if isinstance(obj.get("proceso"), str) else None,
+            "standard": obj.get("norma") if isinstance(obj.get("norma"), str) else None,
+            "mass": None if not isinstance(mass, (int, float)) else {
+                "value": round(float(mass), 3), "unit": "g", "kind": "as_modelled",
+                "source": "master part metadata; the author marks it inherited and unverified"},
+            "seat": model(centre), "explode": model(offset), "triangles": count,
+        })
+    for obj in list(scene.objects):
+        if obj.name not in {o.name for o in export.objects}:
+            bpy.data.objects.remove(obj, do_unlink=True)
+    for other in [s for s in bpy.data.scenes if s != scene]:  # the masters carry presentation scenes too
+        bpy.data.scenes.remove(other)
+    pack_id = spec["pack_id"]
+    glb = os.path.join(out, pack_id + ".glb")
+    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=False, export_extras=True,
+                              export_yup=True, export_apply=False, export_animations=False, export_cameras=False,
+                              export_lights=False, export_texcoords=False, export_normals=True,
+                              use_active_scene=True)
+    order = [s for s in ("core", "wing_left", "wing_right", "horizontal_tail", "vertical_tail", "gear", "engine", "propeller")
+             if any(r["assembly"] == s for r in rows)]
+    systems = [s for s in ("structure", "covering", "controls", "radio", "fuel", "engine", "propeller", "gear")
+               if any(r["system"] == s for r in rows)]
+    pack = {
+        "format": "openrc-exploration v1", "id": pack_id, "title": spec["title"], "generator": GENERATOR,
+        "source": {"file": spec["file"], "sha256": spec["sha256"], "blender": bpy.app.version_string},
+        "asset": {"path": "res://assets/exploration/mega-stick/%s.glb" % pack_id, "root_node": pack_root.name},
+        "units": "m", "axes": {"right": "+X", "up": "+Y", "forward": "-Z"},
+        "assemblies": order, "systems": systems,
+        "explode": {"vector": "GP123 parts: the master's despiece control measured; airframe: section offset plus radial spread",
+                    "levels": {"assemblies": [0.0, 0.5], "parts": [0.5, 1.0]}},
+        "triangles": triangles, "parts": rows,
+        "limits": [
+            "Interpretive digital model: interior positions and dimensions are inferred by the author.",
+            "Part materials, processes and masses are inherited metadata, not verified for calculation.",
+            "Airframe explode offsets are an explanatory layout, not a disassembly path.",
+            "Parts are welded and decimated to a %d-triangle budget for interactive use; covering film keeps %d %% of its triangles." % (TRIANGLE_BUDGET, round(COVERING_RATIO * 100)),
+            "Labels are English glossary renderings of the source names; sides come from geometry.",
+        ],
+    }
+    with open(os.path.join(out, pack_id + ".json"), "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(pack, ensure_ascii=False, indent=1) + "\n")
+    print("EXPORT_AIRFRAME_DONE", variant, len(rows), "parts", triangles, "triangles")
+
+
+if __name__ == "__main__":
+    main()

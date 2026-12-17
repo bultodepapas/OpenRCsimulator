@@ -118,6 +118,12 @@ const ENTRIES := [
 		status = EXPERIMENTAL,
 		status_note = "Experimental: Ultra Stick 30cc-class airframe with a GP123 twin and 26×12 three-blade; mass, handling and propulsion are estimates, not flight-validated.",
 		data = "res://data/aircraft/mega_stick.json",
+		variant_label = "High wing",
+		# XPL-03: what "Explore This Model" opens on Home, in tab order.
+		exploration = [
+			{label = "Airframe", path = "res://data/exploration/mega-stick.json"},
+			{label = "Engine · GP123 + WJ-71", path = "res://data/exploration/gp123-wj71.json"},
+		],
 	},
 	{
 		id = "guaro3d-twin-porter",
@@ -229,7 +235,7 @@ static func is_player_selectable(id: String) -> bool:
 
 
 static func player_entries() -> Array:
-	return ENTRIES.filter(func(e: Dictionary) -> bool: return is_player_selectable(str(e.id)))
+	return ENTRIES.filter(func(e: Dictionary) -> bool: return is_player_selectable(str(e.id)) and not e.has("variant_of"))
 
 
 static func player_ids() -> PackedStringArray:
@@ -239,10 +245,32 @@ static func player_ids() -> PackedStringArray:
 	return out
 
 
+## XPL-03: the exploration packs "Explore This Model" offers for `id`, as [{label, path}] ([] when it has none).
+static func exploration_sources(id: String) -> Array:
+	return entry(id).get("exploration", [])
+
+
+## MGS-16: an entry with `variant_of` is a shape variant of another entry's airframe. Variants are selectable but
+## stay out of the Home list (player_entries); Home reaches them through its Variants button.
+static func variant_base(id: String) -> String:
+	var base := str(entry(id).get("variant_of", ""))
+	return base if not base.is_empty() else canonical_id(id)
+
+
+## The airframe family of `id`, base first, then its variants in catalog order; [] for an airframe without variants.
+static func variants(id: String) -> PackedStringArray:
+	var base := variant_base(id)
+	var out := PackedStringArray()
+	for e in ENTRIES:
+		if e.id == base or str(e.get("variant_of", "")) == base:
+			out.append(e.id)
+	return out if out.size() > 1 else PackedStringArray()
+
+
 ## Hidden/unknown origins must be resolved explicitly before navigation.
 static func player_step(id: String, delta: int) -> String:
 	var list := player_ids()
-	var i := list.find(canonical_id(id))
+	var i := list.find(variant_base(id))
 	return "" if i < 0 or list.is_empty() else list[posmod(i + delta, list.size())]
 
 
