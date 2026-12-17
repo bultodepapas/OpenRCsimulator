@@ -14,6 +14,7 @@ const EXPECTED_AIRCRAFT_BLADE_COUNTS := {
 	"stik-electric-6s": 2,
 	"extra-300-electric": 2,
 	"big-gasser-123": 2,
+	"mega-stick": 3, # MGS-D3: 26x12 three-blade
 	"guaro3d-twin-porter": 3,
 	"gp-extra-300s-60": 2,
 	"p51d-mustang-120": 4,
