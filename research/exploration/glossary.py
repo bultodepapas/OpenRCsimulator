@@ -389,3 +389,37 @@ def metadata(text):
     if not isinstance(text, str):
         return text
     return METADATA.get(text, text)
+
+
+# XPL-09: short explanations for the part card, by engine assembly and by airframe system. Explanatory text from
+# general RC and two-stroke practice; nothing here is measured from the models.
+NOTES_SOURCE = "Explanatory text from general RC and two-stroke practice; not measured from the model."
+ENGINE_NOTES = {
+    "crankcase": "The two halves carry the crankshaft on ball bearings and form the sealed chamber the pistons pump: "
+                 "each upstroke draws mixture in through the reed valve, each downstroke pushes it up the transfer ports.",
+    "rotating": "Opposed pistons move out and in together on crankpins 180° apart, so both cylinders fire at once. "
+                "Needle bearings carry the connecting rods; the counterweights balance the crank.",
+    "cylinders": "Nikasil-plated bores with intake, transfer and exhaust ports that the piston uncovers in turn. "
+                 "Each cylinder has its own spark plug and exhaust gasket.",
+    "intake": "The reed valve opens when crankcase pressure falls below the intake and closes as the pistons descend; "
+              "the stop limits how far the petals lift.",
+    "carburettor": "A diaphragm carburettor: crankcase pulses drive the pump diaphragm, which lifts fuel through the "
+                   "inlet screen. When the engine draws air through the venturi, the metering diaphragm opens the inlet "
+                   "needle through its lever. The H and L needles set the mixture; the throttle and choke are butterflies.",
+    "ignition": "A Hall sensor sees the flywheel magnet pass and the CDI module fires both plugs through the high-tension "
+                "leads, a little before the pistons reach the top.",
+    "exhaust": "Each cylinder exhausts into its own muffler through a gasket.",
+    "mount": "Standoffs carry the engine ahead of the firewall at the airframe's thrust line.",
+    "propeller": "The hub is keyed to the crankshaft; the spinner and backplate clamp the propeller.",
+}
+SYSTEM_NOTES = {
+    "structure": "Built-up balsa and plywood: ribs and spars in the wings and tail, formers and doublers in the fuselage.",
+    "covering": "Heat-shrink film stretched over the frame: it carries the colour and closes the lifting surfaces.",
+    "controls": "Each surface has its own servo. The servo arm turns, a pushrod and clevis carry the motion to the horn, "
+                "and the horn turns the surface on its hinges.",
+    "radio": "Receiver, battery, switch and harness: the receiver drives the servos and the throttle from the transmitter.",
+    "fuel": "Tank with a weighted clunk that follows the fuel, a feed line to the carburettor and vent and fill lines.",
+    "engine": "GP123 twin: open the engine tab for its parts and its operation.",
+    "propeller": "The propeller turns with the crankshaft.",
+    "gear": "Main gear and wheels take the landing loads; the tailwheel steers with the rudder.",
+}

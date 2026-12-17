@@ -60488,6 +60488,19 @@
    }
   }
  ],
+ "notes": {
+  "systems": {
+   "structure": "Built-up balsa and plywood: ribs and spars in the wings and tail, formers and doublers in the fuselage.",
+   "covering": "Heat-shrink film stretched over the frame: it carries the colour and closes the lifting surfaces.",
+   "controls": "Each surface has its own servo. The servo arm turns, a pushrod and clevis carry the motion to the horn, and the horn turns the surface on its hinges.",
+   "radio": "Receiver, battery, switch and harness: the receiver drives the servos and the throttle from the transmitter.",
+   "fuel": "Tank with a weighted clunk that follows the fuel, a feed line to the carburettor and vent and fill lines.",
+   "engine": "GP123 twin: open the engine tab for its parts and its operation.",
+   "propeller": "The propeller turns with the crankshaft.",
+   "gear": "Main gear and wheels take the landing loads; the tailwheel steers with the rudder."
+  },
+  "source": "Explanatory text from general RC and two-stroke practice; not measured from the model."
+ },
  "explode": {
   "vector": "GP123 parts: the master's despiece control measured; airframe: section offset plus radial spread",
   "levels": {

@@ -34,7 +34,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mega-stick"))
 import derive_low as D  # noqa: E402
-from glossary import disambiguate, label, metadata, side_of  # noqa: E402
+from glossary import NOTES_SOURCE, SYSTEM_NOTES, disambiguate, label, metadata, side_of  # noqa: E402
 import mechanisms  # noqa: E402
 
 GENERATOR = "research/exploration/export_airframe_pack.py"
@@ -390,6 +390,7 @@ def main():
         "asset": {"path": "res://assets/exploration/mega-stick/%s.glb" % pack_id, "root_node": pack_root.name},
         "units": "m", "axes": {"right": "+X", "up": "+Y", "forward": "-Z"},
         "assemblies": order, "systems": systems, "mechanisms": mechanism_rows,
+        "notes": {"systems": {s: SYSTEM_NOTES[s] for s in systems if s in SYSTEM_NOTES}, "source": NOTES_SOURCE},
         "explode": {"vector": "GP123 parts: the master's despiece control measured; airframe: section offset plus radial spread",
                     "levels": {"assemblies": [0.0, 0.5], "parts": [0.5, 1.0]}},
         "triangles": triangles, "parts": rows,

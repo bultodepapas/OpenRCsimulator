@@ -39833,6 +39833,20 @@
    }
   }
  ],
+ "notes": {
+  "assemblies": {
+   "crankcase": "The two halves carry the crankshaft on ball bearings and form the sealed chamber the pistons pump: each upstroke draws mixture in through the reed valve, each downstroke pushes it up the transfer ports.",
+   "rotating": "Opposed pistons move out and in together on crankpins 180° apart, so both cylinders fire at once. Needle bearings carry the connecting rods; the counterweights balance the crank.",
+   "cylinders": "Nikasil-plated bores with intake, transfer and exhaust ports that the piston uncovers in turn. Each cylinder has its own spark plug and exhaust gasket.",
+   "intake": "The reed valve opens when crankcase pressure falls below the intake and closes as the pistons descend; the stop limits how far the petals lift.",
+   "carburettor": "A diaphragm carburettor: crankcase pulses drive the pump diaphragm, which lifts fuel through the inlet screen. When the engine draws air through the venturi, the metering diaphragm opens the inlet needle through its lever. The H and L needles set the mixture; the throttle and choke are butterflies.",
+   "ignition": "A Hall sensor sees the flywheel magnet pass and the CDI module fires both plugs through the high-tension leads, a little before the pistons reach the top.",
+   "exhaust": "Each cylinder exhausts into its own muffler through a gasket.",
+   "mount": "Standoffs carry the engine ahead of the firewall at the airframe's thrust line.",
+   "propeller": "The hub is keyed to the crankshaft; the spinner and backplate clamp the propeller."
+  },
+  "source": "Explanatory text from general RC and two-stroke practice; not measured from the model."
+ },
  "section": {
   "label": "Section cut",
   "source": "the file's corte control: its cutting modifiers open the carburettor, cylinders and crankcase"

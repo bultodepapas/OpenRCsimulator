@@ -840,7 +840,11 @@ func select_part(id: String, sync_list := true) -> void:
 		movers.append(tr(str(mechanism.label)))
 	if not movers.is_empty():
 		lines.append("%s: %s" % [tr("Moves with"), ", ".join(movers)])
-	lines.append("[color=#9aa3ad]%s: %s[/color]" % [tr("Source part"), str(part.source_name)])
+	lines.append("[font_size=15][color=#9aa3ad]%s: %s[/color][/font_size]" % [tr("Source part"), str(part.source_name)])
+	var notes: Dictionary = pack.get("notes", {})
+	var note := str(notes.get("assemblies", {}).get(part.assembly, notes.get("systems", {}).get(system, "")))
+	if not note.is_empty():
+		lines.append("[font_size=16][i]%s[/i] %s[/font_size]" % [tr("How it works:"), tr(note)])
 	_card.text = "\n".join(lines)
 	if sync_list:
 		var item := _find_item(_tree.get_root(), selected)
