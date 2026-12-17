@@ -6,7 +6,13 @@ const Detector := preload("res://statistics/detector.gd")
 const Service := preload("res://statistics/service.gd")
 const LegacySession := preload("res://sim/flight_session.gd")
 const LEGACY_EVENT_SHA := "146fb741db76bce8f3e5db66a6551d88b4ff8722a382e662e1ba11d1fde39830"
-const LEGACY_SAMPLE_SHA := "15622bd38ecd3f7bb101b0aa8d5d0c1e220a5da89836b2ab47c04072cb6488f1"
+# Re-pinned 2026-12-17 (FWU-60, docs/research/fixed-wing-unification/FWU-60-ci-repair.md): the sample of the default Stik's
+# trimmed start moved only with the Stik's intended data changes, two groups together: the propeller terms (normal force,
+# P-factor, tail wake, thrust angles: FWU-34) and the rule-derived lateral derivatives with the aileron effectiveness and
+# wing-body roll term (FWU-38/39). Undoing both in a scratch copy of the data (the rest stays) gives the previous pin
+# 15622bd3...88f1 byte for byte; either group alone gives a third value; the crossflow/side force, the split elevator
+# camber and CLq do not move it.
+const LEGACY_SAMPLE_SHA := "ba94360a5887dddf898a5e110623c93023d8fe95e427eb0d33b57a8cbc46b04a"
 const Rules := preload("res://statistics/rules.gd")
 
 class ObserverOwner:
