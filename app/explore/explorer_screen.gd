@@ -57,6 +57,8 @@ var section := false # the source file's section cut (alternate cut meshes)
 var running := false # the cyclic mechanism (the engine) turns
 var run_rpm := 60.0
 var mechanism_values: Dictionary = {} # mechanism id -> value (crank: degrees)
+var show_flow := false # the pack's illustrative fuel path glows, part by part
+var flow_head := 0.0 # position of the glow along the path, in parts
 
 var _screen: Control
 var _viewport: SubViewport
@@ -102,6 +104,9 @@ var _run_check: CheckButton
 var _section_check: CheckButton
 var _ghost: StandardMaterial3D
 var _view_checks: Dictionary = {} # property -> CheckButton
+var _flow_parts: Array = [] # part ids in path order
+var _flow_overlays: Dictionary = {} # part id -> StandardMaterial3D
+var _flow_check: CheckButton
 var _hover_label: Label
 var _hover_point := Vector2.ZERO
 var _hover_pending := false
@@ -429,6 +434,10 @@ func _clear_model() -> void:
 	_group = {}
 	_spread = {}
 	_to_local = {}
+	_flow_parts = []
+	_flow_overlays = {}
+	show_flow = false
+	flow_head = 0.0
 	mechanism_values = {}
 	running = false
 	section = false
@@ -483,6 +492,17 @@ func _finish_loading(scene: PackedScene) -> void:
 			if not _moved_by.has(id):
 				_moved_by[id] = []
 			_moved_by[id].append(mechanism)
+	for flow: Dictionary in pack.get("flows", []):
+		for id: String in flow.parts:
+			if parts.has(id):
+				_flow_parts.append(id)
+				var glow := StandardMaterial3D.new()
+				glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				glow.albedo_color = Color(1.0, 0.62, 0.12, 0.0)
+				glow.no_depth_test = true
+				_flow_overlays[id] = glow
+		break # one flow (fuel) for now
 	if missing > 0:
 		push_error("Exploration pack: %d part nodes missing in %s" % [missing, pack.asset.path])
 	_status.text = tr("%d parts · %s") % [parts.size(), str(pack.get("title", ""))]
@@ -532,9 +552,10 @@ func _fill_operation() -> void:
 	_mechanism_sliders = {}
 	_run_check = null
 	_section_check = null
+	_flow_check = null
 	var list: Array = pack.get("mechanisms", [])
 	var has_section := not _section_nodes.is_empty()
-	_operation_label.visible = not list.is_empty() or has_section
+	_operation_label.visible = not list.is_empty() or has_section or not _flow_parts.is_empty()
 	_operation_box.visible = _operation_label.visible
 	for mechanism: Dictionary in list:
 		var id := str(mechanism.id)
@@ -579,6 +600,16 @@ func _fill_operation() -> void:
 			slider.value_changed.connect(func(value: float) -> void: set_mechanism(id, value))
 			row.add_child(slider)
 			_mechanism_sliders[id] = slider
+	if not _flow_parts.is_empty():
+		var flow := CheckButton.new()
+		flow.name = "FuelPath"
+		flow.text = tr("Show the fuel path")
+		flow.tooltip_text = tr(str(pack.flows[0].get("source", "")))
+		flow.toggled.connect(func(on: bool) -> void:
+			show_flow = on
+			_view_dirty = true)
+		_operation_box.add_child(flow)
+		_flow_check = flow
 	if has_section:
 		var cut := CheckButton.new()
 		cut.name = "SectionCut"
@@ -714,6 +745,12 @@ func _process(delta: float) -> void:
 ## One 240 Hz tick of assembly or disassembly play.
 func step() -> void:
 	tick += 1
+	if show_flow and not _flow_parts.is_empty():
+		# Illustrative pace: brisk with the engine running and more with throttle, a slow drift at rest.
+		var rate := 1.0
+		if running:
+			rate = 2.0 + 8.0 * float(mechanism_values.get("throttle", 0.0))
+		flow_head = fposmod(flow_head + rate / TICK_HZ, float(_flow_parts.size()) + 3.0)
 	if running:
 		for id: String in _mechanisms:
 			if _mechanisms[id].kind == "cyclic":
@@ -737,7 +774,26 @@ func _flush() -> void:
 		_apply_transforms(_dirty_parts.keys())
 	if _view_dirty:
 		_apply_view()
+	_update_flow()
 	_update_readout()
+
+
+## The fuel path glow: a bright head moving along the parts in order over a faint trail of the whole path.
+func _update_flow() -> void:
+	for index in _flow_parts.size():
+		var id: String = _flow_parts[index]
+		var glow: StandardMaterial3D = _flow_overlays[id]
+		var strength := 0.0
+		if show_flow:
+			strength = 0.18 + 0.62 * clampf(1.0 - absf(float(index) - flow_head) / 2.0, 0.0, 1.0)
+		glow.albedo_color.a = strength
+		var targets: Array = meshes.get(id, [])
+		if section and _section_nodes.has(id):
+			targets = _section_nodes[id].find_children("*", "MeshInstance3D", true, false)
+		for mesh: MeshInstance3D in targets:
+			if id == selected:
+				continue
+			mesh.material_overlay = glow if show_flow else null
 
 
 ## Places and shows every part for the current explode value, mechanisms and view options, now.
@@ -812,6 +868,8 @@ func _apply_view() -> void:
 		_run_check.set_pressed_no_signal(running)
 	if _section_check != null and is_instance_valid(_section_check):
 		_section_check.set_pressed_no_signal(section)
+	if _flow_check != null and is_instance_valid(_flow_check):
+		_flow_check.set_pressed_no_signal(show_flow)
 	for property: String in _view_checks:
 		(_view_checks[property] as CheckButton).set_pressed_no_signal(bool(get(property)))
 	if _covering.selected != _covering.get_item_index(covering_mode):
@@ -842,6 +900,8 @@ func _update_readout() -> void:
 		else:
 			lines.append("%s %d %%" % [tr(str(mechanism.label)), int(round(100.0 * (value - float(mechanism["values"][0]))
 				/ maxf(float(mechanism["values"][-1]) - float(mechanism["values"][0]), 1e-9)))])
+	if show_flow:
+		lines.append(tr("fuel path (illustrative)"))
 	_readout.text = " · ".join(lines)
 
 

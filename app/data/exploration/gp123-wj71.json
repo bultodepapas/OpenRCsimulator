@@ -39847,6 +39847,31 @@
   },
   "source": "Explanatory text from general RC and two-stroke practice; not measured from the model."
  },
+ "flows": [
+  {
+   "id": "fuel",
+   "label": "Fuel path",
+   "parts": [
+    "carburador_racor",
+    "wj71_r6_tamiz_de_entrada",
+    "wj71_diafragma_de_bomba",
+    "carburador_membrana",
+    "wj71_r6_aguja_de_entrada",
+    "wj71_r6_palanca_de_dosificacion",
+    "wj71_diafragma_de_dosificacion",
+    "carburador_membrana_dosif",
+    "wj71_r7_inserto_del_surtidor_principal",
+    "carburador_cuerpo",
+    "carburador_admision",
+    "junta_adm_3",
+    "valvula_laminas_base",
+    "valvula_laminas_petalo_n",
+    "valvula_laminas_petalo_p",
+    "carter_delantero"
+   ],
+   "source": "Illustrative: the order fuel passes these parts; timing and quantity are not simulated. General diaphragm-carburettor practice."
+  }
+ ],
  "section": {
   "label": "Section cut",
   "source": "the file's corte control: its cutting modifiers open the carburettor, cylinders and crankcase"

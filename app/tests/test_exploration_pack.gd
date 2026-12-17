@@ -221,6 +221,22 @@ func _check_engine_operation(explorer: CanvasLayer) -> void:
 	_check("the section view swaps in the cut carburettor body", body != null and body.visible
 		and not explorer.parts["carburador_cuerpo"].visible)
 	explorer.section = false
+	explorer.show_flow = true
+	explorer.running = true
+	var lit := {}
+	for i in 480:
+		explorer.step()
+		explorer._flush()
+		for id: String in explorer._flow_parts:
+			if (explorer._flow_overlays[id] as StandardMaterial3D).albedo_color.a > 0.6:
+				lit[id] = true
+	explorer.running = false
+	explorer.show_flow = false
+	explorer._flush()
+	_check("the fuel glow travels from the inlet fitting to the reed valve", lit.has("carburador_racor")
+		and lit.has("wj71_diafragma_de_dosificacion") and lit.has("valvula_laminas_petalo_n"), str(lit.keys()))
+	_check("hiding the fuel path clears its overlays", explorer._flow_parts.all(func(id: String) -> bool:
+		return explorer.meshes[id].all(func(m: MeshInstance3D) -> bool: return m.material_overlay == null)))
 	explorer.set_mechanism("throttle", 0.0)
 	explorer.set_mechanism("choke", 0.0)
 	explorer._apply()

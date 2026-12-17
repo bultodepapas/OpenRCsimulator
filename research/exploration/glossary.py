@@ -185,6 +185,17 @@ OVERRIDES = {
     "wj71 arandela horquilla": "WJ71 throttle clevis washer", "piston clips": "Piston pin clips",
     "tornillo bancada": "Mount tray screw", "tornillo carb": "Carburettor mounting screw",
     "tornillo tapa": "Crankcase cover screw", "tornillo cil": "Cylinder screw",
+    "alimentacion filtro carburador": "Feed line, filter to carburettor", "alimentacion tanque filtro": "Feed line, tank to filter",
+    "columna liquida filtro carburador": "Fuel in the feed line, filter to carburettor",
+    "columna liquida tanque filtro": "Fuel in the feed line, tank to filter",
+    "columna liquida pescante sumergido": "Fuel around the submerged clunk",
+    "columna liquida llenado puerto cerrado": "Fuel in the closed fill line", "tanque combustible": "Fuel in the tank (half full)",
+    "respiradero tanque rebose": "Vent line, tank to overflow", "interior llenado": "Fill line inside the tank",
+    "interior respiradero": "Vent line inside the tank", "pescante lastrado": "Weighted clunk",
+    "espuma bajo tanque": "Foam pad under the tank", "filtro cuerpo": "Fuel filter body", "filtro banda": "Fuel filter band",
+    "filtro racor": "Fuel filter fitting", "pasamuros alimentacion": "Feed-line bulkhead fitting",
+    "reborde pasamuros fuera": "Feed-line bulkhead fitting rim", "rebose pasante": "Overflow through-fitting",
+    "reborde rebose": "Overflow fitting rim", "tanque carcasa": "Fuel tank shell", "bandeja tanque": "Tank tray",
     "iman encendido": "Flywheel ignition magnet", "gp123 iman encendido": "Flywheel ignition magnet",
 }
 MODIFIER_ORDER_FIX = {("upper", "fixed"): ("fixed", "upper"), ("lower", "fixed"): ("fixed", "lower")}
@@ -423,3 +434,28 @@ SYSTEM_NOTES = {
     "propeller": "The propeller turns with the crankshaft.",
     "gear": "Main gear and wheels take the landing loads; the tailwheel steers with the rudder.",
 }
+
+
+# XPL-07: the path fuel takes, in order, for the explorer's illustrative fuel-path animation.
+FLOW_SOURCE = ("Illustrative: the order fuel passes these parts; timing and quantity are not simulated. "
+               "General diaphragm-carburettor practice.")
+ENGINE_FUEL_PATH = (
+    "carburador_racor", "wj71_r6_tamiz_de_entrada", "wj71_diafragma_de_bomba", "carburador_membrana",
+    "wj71_r6_aguja_de_entrada", "wj71_r6_palanca_de_dosificacion", "wj71_diafragma_de_dosificacion",
+    "carburador_membrana_dosif", "wj71_r7_inserto_del_surtidor_principal", "carburador_cuerpo", "carburador_admision",
+    "junta_adm_3", "valvula_laminas_base", "valvula_laminas_petalo_n", "valvula_laminas_petalo_p", "carter_delantero",
+)
+AIRFRAME_FUEL_PATH = (
+    "v264_tanque_combustible_al_50", "v264_columna_liquida_pescante_sumergido", "v29_pescante_lastrado",
+    "v29_tubo_laton_alimentacion", "v264_columna_liquida_tanque_filtro", "v29_alimentacion_tanque_a_filtro",
+    "v29_filtro_racor_0", "v29_filtro_cuerpo", "v29_filtro_racor_1", "v264_columna_liquida_filtro_carburador",
+    "v29_alimentacion_filtro_a_carburador", "v29_pasamuros_alimentacion", "gp123_carburador_racor",
+    "gp123_carburador_membrana", "gp123_carburador_membrana_dosif", "gp123_carburador_cuerpo",
+    "gp123_carburador_admision", "gp123_valvula_laminas_petalo_n", "gp123_valvula_laminas_petalo_p",
+)
+
+
+def flows(path, part_ids):
+    """The pack's flow list: the fuel path restricted to parts this pack has, in order."""
+    present = [p for p in path if p in part_ids]
+    return [{"id": "fuel", "label": "Fuel path", "parts": present, "source": FLOW_SOURCE}] if len(present) >= 2 else []

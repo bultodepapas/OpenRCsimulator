@@ -24,7 +24,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from glossary import ENGINE_NOTES, NOTES_SOURCE, disambiguate, label, metadata, side_of  # noqa: E402
+from glossary import ENGINE_FUEL_PATH, ENGINE_NOTES, NOTES_SOURCE, disambiguate, flows, label, metadata, side_of  # noqa: E402
 import mechanisms  # noqa: E402
 
 GENERATOR = "research/exploration/export_engine_pack.py"
@@ -305,6 +305,7 @@ def main():
         "triangles": triangles + sum(v.get("section_triangles", 0) for v in section.values()),
         "mechanisms": mechanism_rows,
         "notes": {"assemblies": ENGINE_NOTES, "source": NOTES_SOURCE},
+        "flows": flows(ENGINE_FUEL_PATH, {r["id"] for r in rows}),
         "section": {"label": "Section cut",
                     "source": "the file's corte control: its cutting modifiers open the carburettor, cylinders and crankcase"},
         "parts": rows,
