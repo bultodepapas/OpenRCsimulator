@@ -118,6 +118,10 @@ func _initialize() -> void:
 	var vs := sqrt(2.0 * model.mass_kg * 9.80665 / (1.225 * model.reference.S * env.CL_max))
 	_check("full envelope: flown stall within 5%% of 1-g CL_max speed %.2f" % vs, absf(stall/vs-1.0) < 0.05, "%.2f m/s" % stall)
 	session.aircraft.model.erase("envelope") # the linear oracle in the same loop
+	# FWU: the Stik's tail wake takes its downwash source from the wing's envelope law, so the envelope-free
+	# control flies without the wake. The control only shows that the oracle alone never stalls.
+	session.aircraft.model.propulsion = session.aircraft.model.propulsion.duplicate(true)
+	session.aircraft.model.propulsion.erase("slipstream")
 	var stall_linear := _slow_flight_stall_speed(session)
 	_check("linear oracle: holds altitude below 90% of physical CL_max speed (unphysical)", stall_linear < 0.9*vs, "%.2f m/s" % stall_linear)
 
