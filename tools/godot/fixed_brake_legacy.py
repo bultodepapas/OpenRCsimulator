@@ -33,14 +33,14 @@ FUEL_CRLF = "cae59374afdc9345a05774342c9c9be1fdec8573f6f75c97eed8aae6257d5df1"
 AVANTI_OLD = "3ebd08c2869207e869c3c127da6f0db7be1409a32ab0903b17d3211d0b2807b1"
 AVANTI_R4_PRIOR = "048305d4000829fbcf4b1854bd0a89e506b7b01a6ed4a64f1c758519716dbbbd"
 AVANTI_PRIOR = "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"
-AVANTI_CURRENT = "1096be89ace23da16259e9cc08445269114432e35990480e1be99d210c4f028c"
+AVANTI_CURRENT = "46520f12c84f9a210c45d0fb3c7b039115381eb7be023d6aad1ddfb47052e829"
 EXTRA_PRIOR = "0485b9f5713d0f4c7608c027a1ab3dbe2b0d8999820ec0c8548aa452c2f3ecfc"
 EXTRA_FWU_PRIOR = "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
 EXTRA_CURRENT = "0fd497505711474efdf5b900c2e23cdf5ea9fb938b731b593ae4e1e3df0a2b53"
 STIK_PRIOR = "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
 STIK_CURRENT = "9a8c92ae229c5ec637181e20134b67d6aeb63dbf8690adc19acbcac7228d3d43"
 P51_PRIOR = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
-P51_CURRENT = "2f6673d8968ab045f68b8d587d4368a7074450f4ec771d7bacaec485c1c35a17"
+P51_CURRENT = "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b"
 SESSION_OLD = "2bc02a0f52601a60193c4724c597f47d57b11f5fb0a7a851095fd08c5f29a864"
 SESSION_IDENTITY_OVERLAY = "76ad2006378d7796054a7b24e628ece954a09984ee3b2fc6f5532460a99896f0"
 TRACE_OLD = "1c529262fb33b7db3137f9cba064be0e32a6d9c7620ae224cc06500a5a05a62e"
@@ -195,6 +195,18 @@ AVANTI_FWU_EDITS = (
         b'        "kind": "derived",\r\n'
         b'        "source": "research/avanti-s/av06/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"\r\n'
         b'      },\r\n'
+    )),
+    # The FWU-33 landing (2026-12-17): the added horizontal elevator_camber_fraction, as on the Extra (EXTRA_FWU_EDITS).
+    ((
+        b'        },\r\n'
+        b'        "elevator_camber_fraction": {\r\n'
+        b'          "value": 0.6,\r\n'
+        b'          "unit": "1",\r\n'
+        b'          "kind": "estimated",\r\n'
+        b'          "source": "research/avanti-s/av06/derive_physics.py: FWU-33 (BG-05d law): the first tenth that leaves no installed pitch-moment reversal in either elevator direction (0.5 is the first with positive small-signal isolated-tail authority, with thin margin), on this tail\'s tau, slope and provisional stall limits (docs/research/fixed-wing-unification/FWU-33-p51-jet.md); removes the installed up- and down-elevator reversals past the tail stall. No measured Avanti tail polar"\r\n'
+        b'        }\r\n'
+    ), (
+        b'        }\r\n'
     )),
 )
 # These are the only two changes from the previously pinned Extra. Both the
@@ -408,6 +420,18 @@ P51_FWU_EDITS = (
         b'        "kind": "derived",\r\n'
         b'        "source": "research/p51/p51-05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"\r\n'
         b'      },\r\n'
+    )),
+    # The FWU-33 landing (2026-12-17): the added horizontal elevator_camber_fraction, as on the Extra (EXTRA_FWU_EDITS).
+    ((
+        b'        },\r\n'
+        b'        "elevator_camber_fraction": {\r\n'
+        b'          "value": 0.6,\r\n'
+        b'          "unit": "1",\r\n'
+        b'          "kind": "estimated",\r\n'
+        b'          "source": "research/p51/p51-05/derive_physics.py: FWU-33 (BG-05d law): the first tenth that leaves no installed pitch-moment reversal in either elevator direction (0.5 is the first with positive small-signal isolated-tail authority, with thin margin), on this tail\'s tau, slope and provisional stall limits (docs/research/fixed-wing-unification/FWU-33-p51-jet.md); removes the installed up- and down-elevator reversals past the tail stall. No measured P-51 tail polar"\r\n'
+        b'        }\r\n'
+    ), (
+        b'        }\r\n'
     )),
 )
 # The Stik family promotion (2026-12-17, docs/research/fixed-wing-unification/FWU-stik-family-promotion.md) changes
@@ -735,7 +759,7 @@ CROSSFLOW_DECODER = (b'\tif node.has("body_crossflow_position"):\n'
                      b'\t\t\t\terrors.append("aero.surfaces.body_crossflow_position: y %s m must be 0 (a centreline body)" % crossflow_at[1])\n'
                      b'\t\t\telse:\n'
                      b'\t\t\t\tout.body_crossflow_position = crossflow_at\n')
-# The Extra's FWU-33 split elevator camber is admitted the same way: the candidate's exact decoder and its derived
+# The Extra's, P-51's and jet's FWU-33 split elevator camber is admitted the same way: the candidate's exact decoder and its derived
 # gain (elevator_tau x fraction, in _induced_map) join the normalized model, while the pinned historical tail law
 # never reads them. Camber acts only where the tail's angle, or its stall coordinate e - f tau delta, passes the
 # 12 deg blend onset; the captured launch is the trimmed 22 m/s level flight (alpha 3.6 deg, elevator -2.0 deg),
@@ -781,7 +805,7 @@ BODY_DECODER_SPAN = (
     b'\t\t\tout.body_crossflow_area = float(body_cda)\n'
 )
 DECODER_TAIL = b'\tfor name in (["vertical"] if tailless else ["horizontal", "vertical"]):'
-# The span runs on through the horizontal tail rule, whose allowed keys gain the Extra's FWU-33 camber fraction.
+# The span runs on through the horizontal tail rule, whose allowed keys gain the FWU-33 camber fraction of the Extra, the P-51 and the jet.
 CONTRACT_HORIZONTAL_RULE = (b'\n      "required": [\n        "area",\n        "position",\n        "lift_slope",\n'
                             b'        "control_effectiveness",\n        "incidence"\n      ],\n      "allowed": [\n'
                             b'        "area",\n        "position",\n        "lift_slope",\n        "control_effectiveness",\n'
@@ -795,8 +819,8 @@ CONTRACT_AFTER = (b'        "horizontal",\n        "vertical",\n'
 # Trace identity lines the candidate session writes and the historical one does not (b3e343110, 826e6a16a). The old
 # owner has no split-camber elevator and no hub H-force: its own decoder produces neither elevator_camber_gain nor
 # hover_h_force. For it these exact candidate expressions evaluate to its historical laws, "effective-angle-v1" (or
-# "none" without a stabilizer) and "none", except for the Extra, whose FWU-33 fraction the backported decoder above
-# admits, so both sides declare "split-camber-v1" for it in states where the two tail laws coincide.
+# "none" without a stabilizer) and "none", except for the Extra, the P-51 and the jet, whose FWU-33 fraction the backported
+# decoder above admits, so both sides declare "split-camber-v1" for them in states where the two tail laws coincide.
 TRACE_AERO_MODEL = (b'\t\taero_model = "global-derivatives-v1" if model.get("envelope", {}).is_empty() else Aero.LOADS_LAW'
                     b' + " with bounded attached oracle",\n')
 ELEVATOR_MODEL_DECLARATION = (

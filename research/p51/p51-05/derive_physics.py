@@ -223,6 +223,10 @@ eta_h = note("aero", "tail dynamic pressure ratio", 0.9, "estimated baseline fre
 deps = note("aero", "d(eps)/d(alpha)", 2 * CLa_w / (math.pi * AR), "elliptic-wing downwash estimate")
 slope_h = note("aero", "effective tail slope (1/rad)", CLa_h * eta_h * (1 - deps), "CLa_h eta (1 - deps/dalpha)")
 CLa = note("aero", "CLa airplane (1/rad)", CLa_w + slope_h * Sh / S, "wing + tail (wing-body interference ~1 for d/b 0.08)")
+# FWU-33: split elevator camber (BG-05d law). The fraction of the elevator's effect that acts as camber and so keeps
+# working past the tail's stall; chosen by research/fixed-wing-unification/tail_camber_scan.gd on this tail's own free
+# slope, tau, limits and 15 deg throw (docs/research/fixed-wing-unification/FWU-33-p51-jet.md).
+ELEVATOR_CAMBER_FRACTION = note("tail", "elevator camber fraction", 0.6, "FWU-33: split-camber elevator (BG-05d); 0.5 is the first tenth with positive small-signal dCN/ddelta from 0 to 33 deg incidence on this tail (+0.063 /rad), 0.6 the first with no installed reversal in either direction (the installed grid of 48 states shows 0 reversals at 0.6 against 2 down-elevator at 0.5 and 19 up and 23 down at 0), docs/research/fixed-wing-unification/FWU-33-p51-jet.md")
 
 x_qc_root = (qc(0) - g["spinner"]["tip_z"]) / fus_len
 x_ac_w = mac_le_z + 0.25 * mac
@@ -1021,6 +1025,7 @@ data = {
                 # downwash as the lagged wing lift); without it the local tail would use the downwashed slope for pitch
                 # rate and the inflated tau for its stall (docs/research/flight-dynamics/elevator-repair-2026-10-13.md).
                 "downwash_gradient": q(deps, "1", "derived", D("d(eps)/d(alpha) at the tail: elliptic-wing estimate 2 CLa_w / (pi AR), the same value folded into lift_slope, control_effectiveness and incidence")),
+                "elevator_camber_fraction": q(ELEVATOR_CAMBER_FRACTION, "1", "estimated", D("FWU-33 (BG-05d law): the first tenth that leaves no installed pitch-moment reversal in either elevator direction (0.5 is the first with positive small-signal isolated-tail authority, with thin margin), on this tail's tau, slope and provisional stall limits (docs/research/fixed-wing-unification/FWU-33-p51-jet.md); removes the installed up- and down-elevator reversals past the tail stall. No measured P-51 tail polar")),
             },
             "vertical": {
                 "area": q(Sv, "m2", "derived", D("fin + rudder side polygon from " + GEO_SRC)),

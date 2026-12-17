@@ -12,7 +12,7 @@ not calibrated, and the visual mesh does not calibrate physical spring/damper be
 wheel-profile hashes and rejects stale generated output/report, stale registry values or a missing/invalid geometry source.
 
 The v1 baseline is upgraded to `openrc-aircraft v2` by the ID-gated standardizer, then the AV-09 gear module is added while
-preserving the historical AS-02 migration policy. Migration numeric parity: 514 original leaves
+preserving the historical AS-02 migration policy. Migration numeric parity: 515 original leaves
 preserved, 1 relocated CLadot leaves, 41 explicit
 compatibility-default leaves added, 0 differences.
 
@@ -60,6 +60,7 @@ Throws (manual high rate): aileron 30.0° up / 25.0° down, elevator ±30.0°, r
 | aero | d(eps)/d(alpha) | 0.5088 | DATCOM: 4.44 [K_A K_lambda K_H sqrt(cos sweep)]^1.19, tail 0.065 m above the wing plane, 0.759 m behind the wing ac |
 | aero | effective tail slope (1/rad) | 1.672 | CLa_h eta (1 - deps/dalpha) |
 | aero | CLa airplane (1/rad) | 4.629 | wing + tail |
+| tail | elevator camber fraction | 0.6 | FWU-33: split-camber elevator (BG-05d); 0.5 is the first tenth with positive small-signal dCN/ddelta from 0 to 33 deg incidence on this tail (+0.028 /rad), 0.6 the first with no installed reversal in either direction (the installed grid of 48 states shows 0 reversals at 0.6 against 16 down-elevator at 0.5 and 24 up and 40 down at 0), docs/research/fixed-wing-unification/FWU-33-p51-jet.md |
 | aero | Cma fuselage (1/rad, MAC) | 0.4184 | Munk-Multhopp over the fuselage stations, Biot-Savart upwash ahead of the wing |
 | aero | textbook wing-body ac (model z) | 0.1731 | wing ac at 25 % MAC 0.2089, the fuselage moves it 35.8 mm forward |
 | aero | textbook neutral point (model z) | 0.2404 | 33.7 % MAC: blockout geometry + textbook methods alone |

@@ -308,6 +308,9 @@ deps = note("aero", "d(eps)/d(alpha)", 4.44 * (KA * KL * KH * math.sqrt(math.cos
             f"DATCOM: 4.44 [K_A K_lambda K_H sqrt(cos sweep)]^1.19, tail {h_stab:.3f} m above the wing plane, {l_h:.3f} m behind the wing ac")
 slope_h = note("aero", "effective tail slope (1/rad)", CLa_h * eta_h * (1 - deps), "CLa_h eta (1 - deps/dalpha)")
 CLa = note("aero", "CLa airplane (1/rad)", CLa_w + slope_h * Sh / S, "wing + tail")
+# FWU-33: split elevator camber (BG-05d law); chosen by research/fixed-wing-unification/tail_camber_scan.gd on this tail's
+# own free slope, tau, limits and 30 deg throw (docs/research/fixed-wing-unification/FWU-33-p51-jet.md).
+ELEVATOR_CAMBER_FRACTION = note("tail", "elevator camber fraction", 0.6, "FWU-33: split-camber elevator (BG-05d); 0.5 is the first tenth with positive small-signal dCN/ddelta from 0 to 33 deg incidence on this tail (+0.028 /rad), 0.6 the first with no installed reversal in either direction (the installed grid of 48 states shows 0 reversals at 0.6 against 16 down-elevator at 0.5 and 24 up and 40 down at 0), docs/research/fixed-wing-unification/FWU-33-p51-jet.md")
 
 # Munk-Multhopp fuselage moment: dM/dalpha = (pi/2) q sum w^2 (d eps_local/d alpha) dx. Ahead of the wing the local flow
 # angle grows by the upwash of the wing's horseshoe vortex (bound at the MAC quarter chord, span pi b/4); over the wing
@@ -1130,6 +1133,7 @@ data = {
                 # downwash as the lagged wing lift); without it the local tail would use the downwashed slope for pitch
                 # rate and the inflated tau for its stall (docs/research/flight-dynamics/elevator-repair-2026-10-13.md).
                 "downwash_gradient": q(deps, "1", "derived", D("d(eps)/d(alpha) at the tail: DATCOM 4.44 [K_A K_lambda K_H sqrt(cos sweep)]^1.19, the same value folded into lift_slope, control_effectiveness and incidence")),
+                "elevator_camber_fraction": q(ELEVATOR_CAMBER_FRACTION, "1", "estimated", D("FWU-33 (BG-05d law): the first tenth that leaves no installed pitch-moment reversal in either elevator direction (0.5 is the first with positive small-signal isolated-tail authority, with thin margin), on this tail's tau, slope and provisional stall limits (docs/research/fixed-wing-unification/FWU-33-p51-jet.md); removes the installed up- and down-elevator reversals past the tail stall. No measured Avanti tail polar")),
             },
             "vertical": {
                 "area": q(Sv, "m2", "derived", D("fin + rudder outline above the fuselage from " + GEO_SRC)),

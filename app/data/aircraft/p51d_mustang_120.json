@@ -1648,6 +1648,12 @@
           "unit": "1",
           "kind": "derived",
           "source": "research/p51/p51-05/derive_physics.py: d(eps)/d(alpha) at the tail: elliptic-wing estimate 2 CLa_w / (pi AR), the same value folded into lift_slope, control_effectiveness and incidence"
+        },
+        "elevator_camber_fraction": {
+          "value": 0.6,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/p51/p51-05/derive_physics.py: FWU-33 (BG-05d law): the first tenth that leaves no installed pitch-moment reversal in either elevator direction (0.5 is the first with positive small-signal isolated-tail authority, with thin margin), on this tail's tau, slope and provisional stall limits (docs/research/fixed-wing-unification/FWU-33-p51-jet.md); removes the installed up- and down-elevator reversals past the tail stall. No measured P-51 tail polar"
         }
       },
       "vertical": {

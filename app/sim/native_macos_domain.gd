@@ -37,9 +37,9 @@ const AIRCRAFT := {
 		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "4bf772929255013f8f3055a0a02be65e304c73ae6ea812577a6ac0ba18d43063"]},
 	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "089de693c1c10be47175d67fa5c9fb5921a8cd72ba3d29103ccf652db1242f8a"]},
 	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "0fd497505711474efdf5b900c2e23cdf5ea9fb938b731b593ae4e1e3df0a2b53"]},
-	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "2f6673d8968ab045f68b8d587d4368a7074450f4ec771d7bacaec485c1c35a17"]},
+	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b"]},
 	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "fc9518986ec42a8629dfc1f808bb7af34d4770d845972df8d309f767de6706c1"]},
-	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "1096be89ace23da16259e9cc08445269114432e35990480e1be99d210c4f028c"]},
+	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "46520f12c84f9a210c45d0fb3c7b039115381eb7be023d6aad1ddfb47052e829"]},
 	"turbo-lumber-evolution": {
 		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "14c2c4380fd7715fb19ef7b71f34e9e2ce2fb8b0280a57a5a1edf3612651965f"],
 		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "d85336035179f692e0e0731814dbc0356a30e5464f85cbbab8dec81354020c05"]},

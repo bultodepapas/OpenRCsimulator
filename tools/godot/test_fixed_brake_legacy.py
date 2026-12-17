@@ -639,11 +639,11 @@ class RealHistoricalReferenceTests(unittest.TestCase):
         # The old owner can produce neither key the new declarations test, so they declare its own laws.
         for key in (b"elevator_camber", b"hover_h_force"):
             self.assertNotIn(key, old_decoder.stdout)
-        # No gate aircraft authors the hub H-force. Only the Extra authors the FWU-33 camber fraction, which the
-        # backported decoder admits, so both sides declare split camber for it alone.
+        # No gate aircraft authors the hub H-force. The Extra, the P-51 and the jet author the FWU-33 camber fraction,
+        # which the backported decoder admits, so both sides declare split camber for them alone.
         for path in ("data/aircraft/sebart_avanti_s_a200.json", gate.EXTRA_PATH, gate.STIK_PATH, gate.P51_PATH):
             data = (gate.ROOT / "app" / path).read_bytes()
-            self.assertEqual(data.count(b'"elevator_camber_fraction"'), 1 if path == gate.EXTRA_PATH else 0, path)
+            self.assertEqual(data.count(b'"elevator_camber_fraction"'), 0 if path == gate.STIK_PATH else 1, path)
             self.assertNotIn(b'"hover_h_force"', data, path)
         decoder = old_decoder.stdout.replace(b"\r\n", b"\n")
         for before, after in gate.REFERENCE_IDENTITY_EDITS[gate.AIRCRAFT_DATA_PATH]:
