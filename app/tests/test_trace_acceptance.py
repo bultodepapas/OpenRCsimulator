@@ -102,15 +102,17 @@ class TraceAcceptance(unittest.TestCase):
 
     def test_active_aircraft_metadata(self):
         cases = [
-            ('jensen-das-ugly-stik-60', 'propeller-rpm-lag-v1', 'none', False),
+            # FWU-34 (2026-12-17): the Stik family and the Lumber carry the segmented tail wake and the propeller
+            # normal force and P-factor (docs/research/fixed-wing-unification/FWU-stik-family-promotion.md).
+            ('jensen-das-ugly-stik-60', 'propeller-rpm-lag-v1', 'tail-slipstream-increment-v1', True),
             # The Extra source installs a dedicated glow carburettor model; the P-51
             # source supplies the shaft power curve used by the coupled RPM balance.
             ('gp-extra-300s-60', 'glow-mean-cycle-zero-line-trial-v7', 'tail-slipstream-increment-v1', True),
             ('p51d-mustang-120', 'propeller-shaft-coupled-rk4-v1', 'tail-slipstream-increment-v1', True),
             ('sebart-avanti-s-a200-p100rx', 'turbine-rpm-governor-rk4-v1', 'none', False),
             # BAT-13: the Lumber flies its finite pack by default; --battery=ideal keeps the fixed bus.
-            ('turbo-lumber-evolution', 'electric-pack-ecm-coupled-events-v1', 'none', False),
-            ('turbo-lumber-evolution', 'electric-fixed-bus-coupled-stop-v1', 'none', False, '--battery=ideal'),
+            ('turbo-lumber-evolution', 'electric-pack-ecm-coupled-events-v1', 'tail-slipstream-increment-v1', True),
+            ('turbo-lumber-evolution', 'electric-fixed-bus-coupled-stop-v1', 'tail-slipstream-increment-v1', True, '--battery=ideal'),
         ]
         for aircraft, propulsion, propwash, crossflow, *extra in cases:
             with self.subTest(aircraft=aircraft, extra=extra):
