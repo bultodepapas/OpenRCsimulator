@@ -28,7 +28,7 @@ func run_case(speed: float, hold: float) -> Dictionary:
 	var initial: PackedFloat64Array = Trim.state_for(speed, float(trimmed.alpha), deg_to_rad(-45.0), 0.0, M.v3(0,0,-500))
 	assert(flight.sim.reset(initial))
 	var record := {speed_mps = speed, hold_s = hold, peak_alpha_deg = 0.0, peak_g = 0.0, peak_stall_weight = 0.0,
-		first_stall_s = -1.0, first_deep_separation_s = -1.0, recovered_s = -1.0, samples = [], completed = false}
+		first_stall_s = -1.0, first_deep_separation_s = -1.0, recovered_s = -1.0, peak_roll_rate_dps = 0.0, samples = [], completed = false}
 	flight.read_raw = func() -> Dictionary:
 		# Repeated key taps are a scripted pilot, not a runtime flight assist. Release after reaching level path.
 		var press: bool = flight.sim.time() < hold if hold >= 0 else fmod(flight.sim.time(), 0.6) < 0.45 and record.recovered_s < 0
@@ -54,6 +54,7 @@ func run_case(speed: float, hold: float) -> Dictionary:
 		var g: float = -flight.sim.last_loads[2] / (flight.aircraft.model.mass_kg * flight.sim.gravity)
 		record.peak_alpha_deg = maxf(record.peak_alpha_deg, rad_to_deg(air.alpha))
 		record.peak_g = maxf(record.peak_g, g)
+		record.peak_roll_rate_dps = maxf(record.peak_roll_rate_dps, absf(rad_to_deg(state[RB.RATE])))
 		record.peak_stall_weight = maxf(record.peak_stall_weight, weight)
 		if record.first_stall_s < 0.0 and weight >= 0.5: record.first_stall_s = flight.sim.time()
 		if record.first_deep_separation_s < 0.0 and weight > 0.9: record.first_deep_separation_s = flight.sim.time()

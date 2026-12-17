@@ -62,11 +62,16 @@ func _initialize() -> void:
 		held.completed and held.first_stall_s > 0.0 and held.first_stall_s < 2.0 and held.peak_stall_weight >= 0.5)
 	# VAL-AUD-R02 changes the response, not keyboard authority. After the one-second
 	# virtual-stick ramp, two more seconds at the endpoint still cause deep separation.
-	# Keep the original >0.9 criterion and require the event before command release.
+	# Re-recorded 2026-12-17 (FWU-60, docs/research/fixed-wing-unification/FWU-60-ci-repair.md). The earlier criterion,
+	# deep separation (weight > 0.9, 17.9 deg) before release, was reached through a roll departure (peak roll rate
+	# 330 deg/s, sideslip 7.8 deg), the overstated antisymmetric response that FWU-38 step 2 removed and the jet's wing-body
+	# roll term (FWU-30, first landing) damps further. The held endpoint now stays wings-level (peak roll rate 18 deg/s),
+	# saturates near 13.6 deg and 0.59 weight: a sustained over-pull still crosses stall onset (0.5) before release, as
+	# the two-second case above, and must not depart in roll.
 	var sustained := run_case(45.0, 3.0)
-	check("sustained endpoint reaches deep model separation before release",
-		sustained.completed and sustained.peak_stall_weight > 0.9
-			and sustained.first_deep_separation_s > 0.0 and sustained.first_deep_separation_s < 3.0)
+	check("sustained endpoint crosses model stall onset before release without a roll departure",
+		sustained.completed and sustained.peak_stall_weight >= 0.5
+			and sustained.first_stall_s > 0.0 and sustained.first_stall_s < 3.0 and sustained.peak_roll_rate_dps < 100.0)
 	# Session sampling activates it only for keyboard normal mode; full profile remains the documented override.
 	var session := Flight.new()
 	session.setup("res://data/aircraft/sebart_avanti_s_a200.json", "sebart-avanti-s-a200-p100rx")
