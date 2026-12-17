@@ -55,10 +55,14 @@ const RB := preload("res://physics/rigid_body.gd")
 ## swirl-free tail wake. The wake at trim thrust raises the dutch roll 17-20 % and the short period 7-8 %; the spiral is
 ## near neutral at 15 m/s (-0.0388 -> -0.0031 1/s) and stays stable at 25 m/s. D10-R2's criteria still hold
 ## (test_rudder_authority). Old -> new per value: docs/research/fixed-wing-unification/FWU-stik-family-promotion.md.
+## FWU-39/33 Stik round 2 (2026-12-17): the fleet rule's Clb, Clp, Clr, CYp, CYr, D11g's Cnr -0.1376 and CLq 2.358, split
+## camber 0.5 (candidate GD). As the study predicted, the spiral becomes stable at 15 m/s (-0.0031 -> -0.0330 1/s) and
+## more stable at 25 m/s, and the 25 m/s dutch roll ζ rises 4 %; other centers move below 3 %. D10-R2 still holds.
+## Old -> new per value: docs/research/fixed-wing-unification/FWU-stik-round2-landing.md.
 const BANDS := {
-	10.0: [0.97553910, 0.78517656, 0.16824100, 0.06875516, 0.08298846, 0.65492715, 0.32872105, 0.28532619, -10.96187817],
-	15.0: [1.42057780, 0.93446895, 0.11104254, 0.21317975, 0.05137087, 0.64399385, 0.31716236, -0.00313318, -14.85495037],
-	25.0: [2.30904571, 0.97629713, 0.07087611, 0.62419719, 0.03058804, 0.98835866, 0.31545728, -0.02788365, -24.14841003],
+	10.0: [0.97545319, 0.78506936, 0.16825316, 0.06876633, 0.08311647, 0.67047979, 0.31901031, 0.25387418, -10.96238399],
+	15.0: [1.42053787, 0.93447148, 0.11103637, 0.21316569, 0.05209733, 0.63407076, 0.32550531, -0.03303952, -14.85523438],
+	25.0: [2.30897449, 0.97630046, 0.07086776, 0.62421594, 0.03097625, 0.96133707, 0.32685296, -0.04941640, -24.14897072],
 }
 const TOL := 0.03
 ## Short-period damping floor per speed (default 0.5). D11d had to pin 10 m/s at 0.45 (ζ 0.47 with the tail's Cmq at

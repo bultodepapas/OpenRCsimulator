@@ -5,7 +5,13 @@ the FWU-38 step 2 aileron gain, and the unshipped FWU-39 re-reference (W1).
                 committed fuselage stations. Aerodynamic: it lives in the basic Stik and every variant inherits it.
   W3 FWU-34     propeller normal force and P-factor tables from the installation's own Ct(J) and blade section.
   W4 FWU-34     segmented quasi-static tail wake (fleet constants, swirl 0) behind the installation's hub.
-  W1 FWU-39     re-reference of the borrowed roll/yaw cross set: qualified on the 61FX, NOT shipped (D10 lateral work).
+  W1 FWU-39     re-reference of the borrowed roll/yaw cross set: qualified on the 61FX, NOT shipped (D10 lateral work);
+                superseded on the basic Stik by L below, so it now refuses the landed file (its guard wants the donor set).
+  L  FWU-39     the fleet's geometry rule (ex05) for Clb, Clp, Clr, CYp, CYr and the wing-body Clb residual, candidate GD
+                of docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md; CYb, Cnp and Cnb keep their
+                values. Cnr and CLq are D11g's (research/aero/d11g/apply_rate_derivatives.py); --check compares the rule's
+                Cnr with the stored one. Aerodynamic: it lives in the basic Stik and every variant inherits it.
+  C  FWU-33     split elevator camber fraction 0.5 from the Stik's own tail scan.
 
 `apply()` is the one function: the basic Stik (hand-owned file, prescribed engine and its own ct_table) and each glow
 variant (research/glow-engines/build_installations.py, its Glow surrogate) call it with their own propeller and hub.
@@ -13,7 +19,8 @@ The electric Stik (research/propulsion/stik-6s/build_aircraft.py, FWU-34) calls 
 APC's published 12x8E blade table. The basic Stik's additions are reproducible: `python3 research/glow-engines/stik_witness.py [--check]` strips the keys
 this rule owns from app/data/aircraft/jensen_ugly_stik_60.json, re-derives them and writes (or compares) the bytes.
 Nothing here is measured. Records: docs/research/fixed-wing-unification/FWU-stik-family-promotion.md (promotion),
-docs/research/fixed-wing-unification/FWU-stik-61fx-witness.md (witness).
+docs/research/fixed-wing-unification/FWU-stik-61fx-witness.md (witness),
+docs/research/fixed-wing-unification/FWU-stik-round2-landing.md (L and C).
 """
 import argparse
 import copy
@@ -355,6 +362,133 @@ def wake(raw, hub, swirl):
     return notes
 
 
+# --- L FWU-39 lateral derivatives by the fleet rule (candidate GD) ------------------------------------------------
+STUDY = 'docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md'
+G0 = 9.80665
+# Loader mass properties of the basic Stik (AircraftData.load_file, Godot 4.8-beta2): mass and start CG. lateral()
+# checks them against the authored inventory, so a mass or balance change forces a re-derivation.
+LOADER_MASS, LOADER_CG = 2.8786621383898, [0.10939243735198, 0.0, 0.00020837596465]
+# Rule leaves written by lateral(); Cnr is the rule's too, but stored from D11g (within RULE_CNR_TOLERANCE).
+RULE_KEYS = ('Clb', 'Clp', 'Clr', 'CYp', 'CYr')
+RULE_CNR_TOLERANCE = 5e-4
+CAMBER_FRACTION = 0.5
+
+
+def fleet_rule(raw):
+    """research/extra-300/ex05/derive_physics.py lines 354-453 on the Stik's own geometry, mass properties and CL_ref
+    (level flight at the start speed); every term about the CG, transferred once to the ARP with the runtime's signs.
+    Stik choices: the local law's own fin (slope, area, efficiency 1); wing-body Clb from D10-R5's lifting-line dihedral,
+    DATCOM high-wing interference and the fleet's -0.03 CL_ref; body CYb -0.069 plus DATCOM dihedral side force; the
+    body's own yaw damping (FWU-41) in Cnr. Moved here from research/fixed-wing-unification/stik-lateral/derive_lateral.py."""
+    aero_dir = str(ROOT / 'research/aero')
+    if aero_dir not in sys.path:
+        sys.path.insert(0, aero_dir)
+    from roll_damping import surface_roll_damping, refer_to_wing
+
+    def v(x):
+        return x['value']
+
+    ref, c, s = raw['reference'], raw['aero']['coefficients'], raw['aero']['surfaces']
+    S, b = v(ref['wing_area']), v(ref['wing_span'])
+    arp = v(ref['aero_reference_point'])
+    fin, ht = s['vertical'], s['horizontal']
+    geo = json.loads(GEOMETRY.read_text())
+    V = v(raw['start']['level_speed'])
+    CL_ref = LOADER_MASS * G0 / (0.5 * RHO * V * V * S)
+    CG = LOADER_CG
+    CYb_v = -v(fin['lift_slope']) * v(fin['area']) / S
+    l_v, z_v = v(fin['position'])[0] - CG[0], v(fin['position'])[2] - CG[2]
+    dx, dz = CG[0] - arp[0], CG[2] - arp[2]
+    body_datcom = -0.069
+    dihedral_deg = geo['wing']['dihedral_deg']
+    cy_dihedral = -0.0001 * dihedral_deg * 180.0 / math.pi
+    CYb = CYb_v + body_datcom + cy_dihedral
+    dihedral_ll = -0.01335 * dihedral_deg
+    high_wing = -0.01549
+    wing_cl = -0.03 * CL_ref
+    wing_body = dihedral_ll + high_wing + wing_cl
+    fin_arp = CYb_v * (v(fin['position'])[2] - arp[2]) / b
+    Clb = wing_body + fin_arp
+    Cnb = v(fin['lift_slope']) * v(fin['area']) / S * (v(fin['position'])[0] - arp[0]) / b + v(s['body_cn_beta'])
+    CLa_h_share = v(ht['lift_slope']) * v(ht['area']) / S
+    CLa_w = v(c['CLa']) - CLa_h_share
+    Clp_wing = surface_roll_damping(CLa_w, b, S, 1.0, 0.0, 0.0, kappa=0.9)
+    bh, Sh = geo['tail']['span'], v(ht['area'])
+    free_slope_h = 3.22283609576427  # loader free stabiliser slope of this file
+    Clp_tail = refer_to_wing(surface_roll_damping(free_slope_h, bh, Sh, 0.87, kappa=0.9), surface_area=Sh,
+                             surface_span=bh, wing_area=S, wing_span=b, dynamic_pressure_ratio=1.0)
+    CD_ref = v(c['CD0']) + v(c['k_induced']) * (CL_ref - v(c['CL_minD'])) ** 2
+    Clp_drag = -CD_ref * (1 + 3 * 1.0) / (12 * (1 + 1.0))
+    Clp_fin = 2 * CYb_v * (z_v / b) ** 2
+    Clp_cg = Clp_wing + Clp_tail + Clp_drag + Clp_fin
+    fin_cross = -2 * l_v * z_v / b ** 2 * CYb_v
+    Clr_cg = CL_ref / 4 + fin_cross
+    Cnp_cg = -CL_ref / 8 + fin_cross
+    Cnr_wing, Cnr_fin, Cnr_body = -0.25 * v(c['CD0']), 2 * (l_v / b) ** 2 * CYb_v, -0.0013
+    Cnr_cg = Cnr_wing + Cnr_fin + Cnr_body
+    CYp = 2 * CYb_v * z_v / b
+    CYr = -2 * CYb_v * l_v / b
+    out = dict(CYb=CYb, Clb=Clb, Cnb=Cnb, Clp=Clp_cg + dz * CYp / b, Clr=Clr_cg + dz * CYr / b,
+               Cnp=Cnp_cg - dx * CYp / b, Cnr=Cnr_cg - dx * CYr / b, CYp=CYp, CYr=CYr,
+               body_cy_beta=CYb - CYb_v, wing_body_cl_beta=Clb - fin_arp, body_cn_beta=v(s['body_cn_beta']))
+    parts = dict(CL_ref=CL_ref, V=V, CYb_v=CYb_v, l_v=l_v, z_v=z_v, dx=dx, dz=dz, body_datcom=body_datcom,
+                 cy_dihedral=cy_dihedral, dihedral_ll=dihedral_ll, high_wing=high_wing, wing_cl=wing_cl, fin_arp=fin_arp,
+                 CLa_w=CLa_w, Clp_wing=Clp_wing, Clp_tail=Clp_tail, Clp_drag=Clp_drag, Clp_fin=Clp_fin, Clp_cg=Clp_cg,
+                 fin_cross=fin_cross, Clr_cg=Clr_cg, Cnp_cg=Cnp_cg, Cnr_wing=Cnr_wing, Cnr_fin=Cnr_fin,
+                 Cnr_body=Cnr_body, Cnr_cg=Cnr_cg, AR=b * b / S, root_h=Sh / bh, dihedral_deg=dihedral_deg)
+    return out, parts
+
+
+def lateral(raw):
+    """Write the rule's Clb, Clp, Clr, CYp, CYr (kind derived) and the exact wing-body Clb residual; CYb, Cnp, Cnb and
+    the body keys keep their values and sources (record: why GD and not H1). Returns the rule and its parts."""
+    inv = raw['inventory']
+    mass = 0.0
+    for item in inv:
+        mass += item['mass']['value']
+    cg = _inventory_cg(inv)
+    if abs(mass - LOADER_MASS) > 1e-12 or any(abs(a - b) > 1e-12 for a, b in zip(cg, LOADER_CG)):
+        raise ValueError('L: the inventory mass or CG moved; re-derive LOADER_MASS/LOADER_CG from the loader')
+    rule, p = fleet_rule(raw)
+    D = '%s; %s' % (SCRIPT, STUDY)
+    text = {
+        'Clb': 'FWU-39 fleet rule (%s), candidate GD: wing-body couple %.6f (D10-R5 lifting-line dihedral %.6f, DATCOM '
+               'high wing %.5f, wing -0.03 CL_ref %.6f at CL_ref %.4f) + fin about the ARP %.6f; derived, not measured'
+               % (D, p['dihedral_ll'] + p['high_wing'] + p['wing_cl'], p['dihedral_ll'], p['high_wing'], p['wing_cl'],
+                  p['CL_ref'], p['fin_arp']),
+        'Clp': 'FWU-39 fleet rule (%s), candidate GD: kappa-Weissinger wing %.6f (research/aero/roll_damping.py, CLa_w '
+               '%.4f, kappa 0.9) + stabiliser %.6f + strip drag %.6f + fin %.6f about the CG, transferred with CYp to the '
+               'ARP; derived, not measured' % (D, p['Clp_wing'], p['CLa_w'], p['Clp_tail'], p['Clp_drag'], p['Clp_fin']),
+        'Clr': 'FWU-39 fleet rule (%s), candidate GD: CL_ref/4 (CL_ref %.4f, level at %.0f m/s) + fin %.6f about the CG, '
+               'transferred with CYr to the ARP; derived, not measured' % (D, p['CL_ref'], p['V'], p['fin_cross']),
+        'CYp': 'FWU-39 fleet rule (%s), candidate GD: fin 2 CYb_v z_v/b, CG arm %.4f m; derived, not measured'
+               % (D, p['z_v']),
+        'CYr': 'FWU-39 fleet rule (%s), candidate GD: fin -2 CYb_v l_v/b, CG arm %.4f m; derived, not measured'
+               % (D, p['l_v']),
+    }
+    c, s = raw['aero']['coefficients'], raw['aero']['surfaces']
+    for key in RULE_KEYS:
+        c[key]['value'] = rule[key]
+        c[key]['kind'] = 'derived'
+        c[key]['source'] = text[key]
+    s['wing_body_cl_beta']['value'] = rule['Clb'] - p['fin_arp']
+    s['wing_body_cl_beta']['source'] = (
+        'FWU-39 (%s), candidate GD: exact residual of the oracle Clb minus the fin about the ARP %.8f as the loader '
+        'computes it; D10-R5 lifting-line dihedral, DATCOM high-wing interference and the wing at CL_ref; not measured'
+        % (D, p['fin_arp']))
+    return rule, p
+
+
+def camber(raw):
+    """FWU-33 split-camber-v1 on the Stik's own tail (research/fixed-wing-unification/tail_camber_scan.gd, 20 deg)."""
+    h = raw['aero']['surfaces']['horizontal']
+    h.pop('elevator_camber_fraction', None)
+    h['elevator_camber_fraction'] = _q(CAMBER_FRACTION, '1', 'estimated',
+        'FWU-33 (research/fixed-wing-unification/tail_camber_scan.gd on this file, 20 deg throw): first tenth with '
+        'positive small-signal authority past the tail stall (f 0.4 -0.290, 0.5 +0.091 /rad); split-camber-v1; %s; not '
+        'measured' % STUDY)
+
+
 # --- The one rule -------------------------------------------------------------------------------------------------
 def apply(raw, ct_of_j, section, ct_note, section_note, mechanisms=SHIPPED, swirl=SHIPPED_SWIRL):
     """Return a copy of a Stik-family installation with the selected mechanisms derived from its own Ct(J), blade
@@ -388,6 +522,8 @@ def basic():
     for key in PROPELLER_KEYS:
         raw['propulsion']['propeller'].pop(key, None)
     aileron(raw)
+    lateral(raw)
+    camber(raw)
     install = json.loads(BASIC_SECTION.read_text(encoding='utf-8'))
     p = raw['propulsion']['propeller']
     return apply(raw, table_ct(p['ct_table']['value']), section_of(install),
@@ -407,7 +543,13 @@ def main():
     if args.check:
         if BASE.read_bytes() != data:
             raise SystemExit('Stale: ' + str(BASE.relative_to(ROOT)) + '; run ' + SCRIPT)
-        print('Basic Stik family terms current')
+        raw = json.loads(BASE.read_text(encoding='utf-8-sig'))
+        rule, _ = fleet_rule(raw)
+        stored = raw['aero']['coefficients']['Cnr']['value']
+        if abs(rule['Cnr'] - stored) > RULE_CNR_TOLERANCE:
+            raise SystemExit('Cnr: stored D11g %r differs from the rule %.5f by more than %g; run research/aero/d11g'
+                             % (stored, rule['Cnr'], RULE_CNR_TOLERANCE))
+        print('Basic Stik family terms current (Cnr: D11g %r, rule %.5f)' % (stored, rule['Cnr']))
     else:
         BASE.write_bytes(data)
         print('Wrote the basic Stik family terms')

@@ -56,10 +56,11 @@ const FLOORS := { Clp = 0.01, Cnr = 0.01, Cnp = 0.02, Clr = 0.015, CYp = 0.01, C
 ## oracle/local follows each group. Where a cause is stated it comes from the record; "not established" means it is not.
 ## Stik family and Mega Stick, Cnp (oracle +0.117, theory −CL/8 and the local wing −0.03…−0.07): the hand-authored oracle keeps
 ## the Ultra Stick 25e value, of the opposite (proverse) sign, whose moment reference is unverified (2026-12-16-oracle-moment-references.md).
-## Stik family, CYp and CYr (oracle −0.0375 and 0.150, local −0.024 and 0.25): D11g re-derived only Cmq, CLq and Cnr from the strips
-## (test_damping_regimes.gd); the fin side-force derivatives stayed at the donor's values while the Cnr built from the fin did not.
-## Glow Stiks, Clr (oracle 0.115, local 0.063–0.070): the oracle's Clr is one constant; the strips follow CL, which is 0.22–0.26 at
-## the 20 m/s start. At 15 m/s (CL 0.39–0.44) the Stik and the electric Stik agree within 0.82–0.90.
+## The FWU-39/33 round 2 landing (candidate GD, docs/research/fixed-wing-unification/FWU-stik-round2-landing.md) keeps it on purpose:
+## alone, the rule's Cnp breaks the D10-R2 Dutch-roll criterion. The same landing put CYp and CYr on the fleet rule (fin terms,
+## local/oracle 0.94–1.02), so their Stik exceptions are gone.
+## Glow Stiks, Clr (oracle 0.122 by the rule's CL_ref/4 + fin at 15 m/s, local 0.063–0.070): the oracle's Clr is one constant; the
+## strips follow CL, which is 0.22–0.26 at the 20 m/s start. At 15 m/s (CL 0.39–0.44) the Stik and the electric Stik agree within 0.77–0.85.
 ## Twin Porter and Turbo Lumber, Cnp (−0.052/−0.108, −0.072/−0.109): the oracle is theory plus fin (−CL/8 + fin); the local wing
 ## gives 1.5–1.6 times the theoretical adverse yaw at their CL 0.60–0.62; cause not established.
 ## MoonRunner (flight-identified oracle, tailless, winglets only): Cnr −0.106/−0.015 (record: FWU-moonrunner-landing.md, yaw
@@ -68,11 +69,13 @@ const FLOORS := { Clp = 0.01, Cnr = 0.01, Cnp = 0.02, Clr = 0.015, CYp = 0.01, C
 ## the oracle's Cmq about the CG agrees with the strips' (0.93–1.05) while its CLq is up to twice the tail's, so its two pitch-rate
 ## terms do not share one tail lever arm; cause not established.
 const EXCEPTIONS := {
-	"jensen-das-ugly-stik-60": { Cnp = 0.213, CYp = 0.015, CYr = 0.112 },
-	"stik-glow-61fx-2t": { Cnp = 0.179, Clr = 0.052, CYp = 0.015, CYr = 0.117 },
-	"stik-glow-55ax-2t": { Cnp = 0.175, Clr = 0.057, CYp = 0.016, CYr = 0.118 },
-	"stik-glow-fs64v-4t": { Cnp = 0.172, Clr = 0.060, CYp = 0.016, CYr = 0.115 },
-	"stik-electric-6s": { Cnp = 0.205, CYp = 0.017, CYr = 0.108 },
+	# FWU-39/33 round 2 (2026-12-17), oracle/local: Cnp 0.1176/−0.0674, 0.1178/−0.0374, 0.1178/−0.0339, 0.1177/−0.0319,
+	# 0.1174/−0.0608; glow Clr 0.1223/0.0703, 0.1220/0.0659, 0.1220/0.0632.
+	"jensen-das-ugly-stik-60": { Cnp = 0.213 },
+	"stik-glow-61fx-2t": { Cnp = 0.179, Clr = 0.060 },
+	"stik-glow-55ax-2t": { Cnp = 0.175, Clr = 0.065 },
+	"stik-glow-fs64v-4t": { Cnp = 0.173, Clr = 0.068 },
+	"stik-electric-6s": { Cnp = 0.205 },
 	"mega-stick": { Cnp = 0.215 },
 	"gp-extra-300s-60": { CLq = 2.79 },
 	"guaro3d-twin-porter": { Cnp = 0.065, CLq = 1.72 },

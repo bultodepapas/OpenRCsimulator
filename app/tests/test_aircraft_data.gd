@@ -25,6 +25,9 @@ func _raw() -> Dictionary:
 	# FWU-25 (Stik promotion, 2026-12-17): the crossflow position is v2-only; the adapter passes it through so the v1
 	# path refuses it (test_aircraft_contract), so this v1 contract fixture leaves it out.
 	legacy.aero.surfaces.erase("body_crossflow_position")
+	# FWU-33 (Stik round 2, 2026-12-17): the split elevator camber fraction is v2-only too (aircraft_data.gd refuses it on
+	# the v1 path), so the same fixture leaves it out.
+	legacy.aero.surfaces.horizontal.erase("elevator_camber_fraction")
 	return legacy
 
 

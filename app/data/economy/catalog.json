@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "a65e5d45053860802a23327044b5bbdefc5ebb24272b2ca3c7029826c4f64691",
+    "aircraft_costing_sha256": "bb1a0120a1fe0743543653499ab011ef0549ce69d6b12c8f1b85afd6552b4ebb",
     "aircraft_catalog_sha256": "bfa22cc68cd88d797eb3ab28b3fc1b99c3273af89f4f5dd5178ec391fc60e894",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -3608,7 +3608,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "jensen-das-ugly-stik-60",
-      "source_sha256": "9a8c92ae229c5ec637181e20134b67d6aeb63dbf8690adc19acbcac7228d3d43",
+      "source_sha256": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "complete_inventory_coverage_with_cost_estimates",
@@ -4049,7 +4049,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "stik-glow-61fx-2t",
-      "source_sha256": "d70f1a95d859283121333b5d532ced62e4077afe648beb5fbad8203dc3c9118f",
+      "source_sha256": "6fcd0ffd19e76aaf70ad31eb4b7a7473cc0aa8537e12ccbc64916c2238ac3570",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "inherited_complete_inventory_coverage_with_cost_estimates",
@@ -4490,7 +4490,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "stik-glow-55ax-2t",
-      "source_sha256": "0b1434c44fca50702005e25bb94a57aae510d209928c923448d8952a56229160",
+      "source_sha256": "0cedc1f81009cdd422e03277fc32a158647b63ed0516b00f79a806803afc334a",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "reconciled_variant_inventory_coverage_with_cost_estimates",
@@ -4931,7 +4931,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "stik-glow-fs64v-4t",
-      "source_sha256": "f9b42116527b8ff1648c2c2ee24811cbf942ba8968993678222fc6d7e8cc6bfe",
+      "source_sha256": "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "reconciled_variant_inventory_coverage_with_cost_estimates",
@@ -5372,7 +5372,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "stik-electric-6s",
-      "source_sha256": "48e7ea3c829cfefb58810d236b5703562271c540e3920f9580531e4a079e2cb2",
+      "source_sha256": "d71e782f1cd705a639eeaa899a2d36a3eca773961bacea0d3c7ecf342e4dccd4",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

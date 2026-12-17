@@ -521,3 +521,7 @@ report byte for byte; the aircraft and historical source strings were unchanged.
 The [qualification receipt](2026-12-16-release-v066/qualification.json) records
 the checks and the [candidate report](2026-12-16-release-v066/candidate-report.json).
 This establishes sampled Linux model consistency, not physical or package validation.
+
+### 2026-12-17 Stik round 2 write (FWU-39/33)
+
+The fleet rule's `CYr` (0.150 → 0.2466) moves the ARP transfer of `Cnr`, and the promotion's trim had already crossed `CLq`'s rounding boundary. On the rule-written aircraft (pinned Linux Godot 4.8-beta2), the generator gave ARP Cmq −8.08188, CLq 2.35802, Cnr −0.13757 (about the CG −0.13352); `apply_rate_derivatives.py --write` stored −8.082, **2.358**, **−0.1376** with the v4 source strings ([report](2026-12-17-stik-round2/candidate-report.json)). Both guards now pass on current-law provenance, so the historical admission and its `QUALIFIED_*` pins are no longer used by the Stik; they were not renewed (that needs the reconstruction above). [Landing record](../../fixed-wing-unification/FWU-stik-round2-landing.md).

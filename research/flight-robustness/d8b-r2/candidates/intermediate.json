@@ -57,9 +57,9 @@
       },
       "CLq": {
         "kind": "derived",
-        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v3 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG CLq=2.3574. Model-derived, not measured or physically validated.",
+        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG CLq=2.358. Model-derived, not measured or physically validated.",
         "unit": "1/rad",
-        "value": 2.357
+        "value": 2.358
       },
       "CYb": {
         "kind": "borrowed",
@@ -74,22 +74,22 @@
         "value": 0.13753700095798843
       },
       "CYp": {
-        "kind": "borrowed",
-        "source": "OpenFlightSim UltraStick25e",
+        "kind": "derived",
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: fin 2 CYb_v z_v/b, CG arm 0.0748 m; derived, not measured",
         "unit": "1/rad",
-        "value": -0.0375
+        "value": -0.02454453750083379
       },
       "CYr": {
-        "kind": "borrowed",
-        "source": "OpenFlightSim UltraStick25e",
+        "kind": "derived",
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: fin -2 CYb_v l_v/b, CG arm 0.7515 m; derived, not measured",
         "unit": "1/rad",
-        "value": 0.15
+        "value": 0.24662394742032037
       },
       "Clb": {
-        "kind": "borrowed",
-        "source": "OpenFlightSim UltraStick25e",
+        "kind": "derived",
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: wing-body couple -0.066901 (D10-R5 lifting-line dihedral -0.038181, DATCOM high wing -0.01549, wing -0.03 CL_ref -0.013230 at CL_ref 0.4410) + fin about the ARP -0.000820; derived, not measured",
         "unit": "1/rad",
-        "value": -0.0545
+        "value": -0.06772095632773859
       },
       "Clda_left": {
         "kind": "borrowed",
@@ -110,16 +110,16 @@
         "value": 0.00045123687978342
       },
       "Clp": {
-        "kind": "borrowed",
-        "source": "OpenFlightSim UltraStick25e",
+        "kind": "derived",
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: kappa-Weissinger wing -0.429226 (research/aero/roll_damping.py, CLa_w 4.2198, kappa 0.9) + stabiliser -0.007939 + strip drag -0.007838 + fin -0.001205 about the CG, transferred with CYp to the ARP; derived, not measured",
         "unit": "1/rad",
-        "value": -0.4496
+        "value": -0.44508313438841857
       },
       "Clr": {
-        "kind": "borrowed",
-        "source": "OpenFlightSim UltraStick25e",
+        "kind": "derived",
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: CL_ref/4 (CL_ref 0.4410, level at 15 m/s) + fin 0.012103 about the CG, transferred with CYr to the ARP; derived, not measured",
         "unit": "1/rad",
-        "value": 0.1086
+        "value": 0.11105518066262274
       },
       "Cm0": {
         "kind": "borrowed",
@@ -147,7 +147,7 @@
       },
       "Cmq": {
         "kind": "derived",
-        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v3 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cmq=-7.9288 and CLq=2.3574; ARP Cmq=-8.082 includes the CLq lift arm. Model-derived, not measured or physically validated.",
+        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cmq=-7.9283 and CLq=2.358; ARP Cmq=-8.082 includes the CLq lift arm. Model-derived, not measured or physically validated.",
         "unit": "1/rad",
         "value": -8.082
       },
@@ -183,9 +183,9 @@
       },
       "Cnr": {
         "kind": "derived",
-        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v3 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cnr=-0.13358; ARP Cnr=-0.136 includes the CYr side-force arm. Model-derived, not measured or physically validated.",
+        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cnr=-0.13352; ARP Cnr=-0.1376 includes the CYr side-force arm. Model-derived, not measured or physically validated.",
         "unit": "1/rad",
-        "value": -0.136
+        "value": -0.1376
       },
       "k_induced": {
         "kind": "borrowed",
@@ -327,6 +327,12 @@
           "unit": "1",
           "value": 0.457
         },
+        "elevator_camber_fraction": {
+          "kind": "estimated",
+          "source": "FWU-33 (research/fixed-wing-unification/tail_camber_scan.gd on this file, 20 deg throw): first tenth with positive small-signal authority past the tail stall (f 0.4 -0.290, 0.5 +0.091 /rad); split-camber-v1; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md; not measured",
+          "unit": "1",
+          "value": 0.5
+        },
         "incidence": {
           "kind": "derived",
           "source": "research/flight-dynamics/climb-trim/derive_tail_incidence.gd (D6e-R1): effective incidence at which the local model's static Cm equals the oracle's at the 15 m/s level trim (no trim step at the regime switch); with the ARP at the CG this rule reduced to the earlier Cm0/Cma = 0.03845 of docs/research/flight-repair-implementation.md; estimated provisional surface model, not measured flight data",
@@ -424,9 +430,9 @@
       },
       "wing_body_cl_beta": {
         "kind": "derived",
-        "source": "D10-R5 (docs/research/flight-dynamics/stik-roll-sideslip-2026-10-19, research/flight-dynamics/stik-lateral-directional/directional_prediction.py, roll_regimes.gd): borrowed Clb -0.0545 less the vertical-fin term about the ARP -0.00082, so the local law matches the oracle; independently predicted -0.0537 (lifting-line dihedral -0.0134 per deg of the estimated 2.86 deg plus DATCOM high-wing interference -0.0155); not measured",
+        "source": "FWU-39 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: exact residual of the oracle Clb minus the fin about the ARP -0.00082043 as the loader computes it; D10-R5 lifting-line dihedral, DATCOM high-wing interference and the wing at CL_ref; not measured",
         "unit": "1/rad",
-        "value": -0.05367956930948468
+        "value": -0.06690052563722326
       }
     },
     "wing_polar": {

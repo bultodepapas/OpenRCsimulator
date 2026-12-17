@@ -38,7 +38,7 @@ EXTRA_PRIOR = "0485b9f5713d0f4c7608c027a1ab3dbe2b0d8999820ec0c8548aa452c2f3ecfc"
 EXTRA_FWU_PRIOR = "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
 EXTRA_CURRENT = "0fd497505711474efdf5b900c2e23cdf5ea9fb938b731b593ae4e1e3df0a2b53"
 STIK_PRIOR = "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
-STIK_CURRENT = "9a8c92ae229c5ec637181e20134b67d6aeb63dbf8690adc19acbcac7228d3d43"
+STIK_CURRENT = "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"
 P51_PRIOR = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
 P51_CURRENT = "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b"
 SESSION_OLD = "2bc02a0f52601a60193c4724c597f47d57b11f5fb0a7a851095fd08c5f29a864"
@@ -706,6 +706,154 @@ STIK_FWU_EDITS = (
         b'          }\r\n'
         b'        ]\r\n'
     ), b''),
+    # The FWU-39/33 round 2 landing (2026-12-17, docs/research/fixed-wing-unification/FWU-stik-round2-landing.md):
+    # the fleet rule's CYp, CYr, Clb, Clp, Clr and wing_body_cl_beta (research/glow-engines/stik_witness.py lateral()),
+    # D11g's CLq, Cmq (source) and Cnr (research/aero/d11g/apply_rate_derivatives.py --write), and the added
+    # horizontal elevator_camber_fraction 0.5. One exact block per leaf group; these bytes take 6fe43754… back to 9a8c92ae….
+    # lateral rule: CYp, CYr
+    ((
+        b'      "CYp": {\r\n'
+        b'        "value": -0.024544537500833793,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: fin 2 CYb_v z_v/b, CG arm 0.0748 m; derived, not measured"\r\n'
+        b'      },\r\n'
+        b'      "CYr": {\r\n'
+        b'        "value": 0.24662394742032037,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: fin -2 CYb_v l_v/b, CG arm 0.7515 m; derived, not measured"\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "CYp": {\r\n'
+        b'        "value": -0.0375,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "borrowed",\r\n'
+        b'        "source": "OpenFlightSim UltraStick25e"\r\n'
+        b'      },\r\n'
+        b'      "CYr": {\r\n'
+        b'        "value": 0.15,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "borrowed",\r\n'
+        b'        "source": "OpenFlightSim UltraStick25e"\r\n'
+        b'      },\r\n'
+    )),
+    # lateral rule: Clb, Clp, Clr
+    ((
+        b'      "Clb": {\r\n'
+        b'        "value": -0.06772095632773859,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: wing-body couple -0.066901 (D10-R5 lifting-line dihedral -0.038181, DATCOM high wing -0.01549, wing -0.03 CL_ref -0.013230 at CL_ref 0.4410) + fin about the ARP -0.000820; derived, not measured"\r\n'
+        b'      },\r\n'
+        b'      "Clp": {\r\n'
+        b'        "value": -0.44508313438841857,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: kappa-Weissinger wing -0.429226 (research/aero/roll_damping.py, CLa_w 4.2198, kappa 0.9) + stabiliser -0.007939 + strip drag -0.007838 + fin -0.001205 about the CG, transferred with CYp to the ARP; derived, not measured"\r\n'
+        b'      },\r\n'
+        b'      "Clr": {\r\n'
+        b'        "value": 0.11105518066262274,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: CL_ref/4 (CL_ref 0.4410, level at 15 m/s) + fin 0.012103 about the CG, transferred with CYr to the ARP; derived, not measured"\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "Clb": {\r\n'
+        b'        "value": -0.0545,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "borrowed",\r\n'
+        b'        "source": "OpenFlightSim UltraStick25e"\r\n'
+        b'      },\r\n'
+        b'      "Clp": {\r\n'
+        b'        "value": -0.4496,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "borrowed",\r\n'
+        b'        "source": "OpenFlightSim UltraStick25e"\r\n'
+        b'      },\r\n'
+        b'      "Clr": {\r\n'
+        b'        "value": 0.1086,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "borrowed",\r\n'
+        b'        "source": "OpenFlightSim UltraStick25e"\r\n'
+        b'      },\r\n'
+    )),
+    # lateral rule: wing_body_cl_beta residual
+    ((
+        b'      "wing_body_cl_beta": {\r\n'
+        b'        "value": -0.06690052563722326,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "FWU-39 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md), candidate GD: exact residual of the oracle Clb minus the fin about the ARP -0.00082043 as the loader computes it; D10-R5 lifting-line dihedral, DATCOM high-wing interference and the wing at CL_ref; not measured"\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "wing_body_cl_beta": {\r\n'
+        b'        "value": -0.05367956930948468,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "D10-R5 (docs/research/flight-dynamics/stik-roll-sideslip-2026-10-19, research/flight-dynamics/stik-lateral-directional/directional_prediction.py, roll_regimes.gd): borrowed Clb -0.0545 less the vertical-fin term about the ARP -0.00082, so the local law matches the oracle; independently predicted -0.0537 (lifting-line dihedral -0.0134 per deg of the estimated 2.86 deg plus DATCOM high-wing interference -0.0155); not measured"\r\n'
+        b'      },\r\n'
+    )),
+    # D11g: CLq
+    ((
+        b'      "CLq": {\r\n'
+        b'        "value": 2.358,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG CLq=2.358. Model-derived, not measured or physically validated."\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "CLq": {\r\n'
+        b'        "value": 2.357,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v3 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG CLq=2.3574. Model-derived, not measured or physically validated."\r\n'
+        b'      },\r\n'
+    )),
+    # D11g: Cmq (source)
+    ((
+        b'      "Cmq": {\r\n'
+        b'        "value": -8.082,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cmq=-7.9283 and CLq=2.358; ARP Cmq=-8.082 includes the CLq lift arm. Model-derived, not measured or physically validated."\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "Cmq": {\r\n'
+        b'        "value": -8.082,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v3 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cmq=-7.9288 and CLq=2.3574; ARP Cmq=-8.082 includes the CLq lift arm. Model-derived, not measured or physically validated."\r\n'
+        b'      },\r\n'
+    )),
+    # D11g: Cnr
+    ((
+        b'      "Cnr": {\r\n'
+        b'        "value": -0.1376,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cnr=-0.13352; ARP Cnr=-0.1376 includes the CYr side-force arm. Model-derived, not measured or physically validated."\r\n'
+        b'      },\r\n'
+    ), (
+        b'      "Cnr": {\r\n'
+        b'        "value": -0.136,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v3 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cnr=-0.13358; ARP Cnr=-0.136 includes the CYr side-force arm. Model-derived, not measured or physically validated."\r\n'
+        b'      },\r\n'
+    )),
+    # FWU-33 split camber 0.5 (added leaf)
+    ((
+        b'        },\r\n'
+        b'        "elevator_camber_fraction": {\r\n'
+        b'          "value": 0.5,\r\n'
+        b'          "unit": "1",\r\n'
+        b'          "kind": "estimated",\r\n'
+        b'          "source": "FWU-33 (research/fixed-wing-unification/tail_camber_scan.gd on this file, 20 deg throw): first tenth with positive small-signal authority past the tail stall (f 0.4 -0.290, 0.5 +0.091 /rad); split-camber-v1; docs/research/fixed-wing-unification/FWU-stik-lateral-oracle-study.md; not measured"\r\n'
+        b'        }\r\n'
+    ), (
+        b'        }\r\n'
+    )),
 )
 GLOW_LAW_OLD = b"glow-mean-cycle-carburettor-v4"
 GLOW_LAW_CURRENT = b"glow-mean-cycle-zero-line-trial-v7"
@@ -759,7 +907,7 @@ CROSSFLOW_DECODER = (b'\tif node.has("body_crossflow_position"):\n'
                      b'\t\t\t\terrors.append("aero.surfaces.body_crossflow_position: y %s m must be 0 (a centreline body)" % crossflow_at[1])\n'
                      b'\t\t\telse:\n'
                      b'\t\t\t\tout.body_crossflow_position = crossflow_at\n')
-# The Extra's, P-51's and jet's FWU-33 split elevator camber is admitted the same way: the candidate's exact decoder and its derived
+# The Extra's, P-51's, jet's and Stik's FWU-33 split elevator camber is admitted the same way: the candidate's exact decoder and its derived
 # gain (elevator_tau x fraction, in _induced_map) join the normalized model, while the pinned historical tail law
 # never reads them. Camber acts only where the tail's angle, or its stall coordinate e - f tau delta, passes the
 # 12 deg blend onset; the captured launch is the trimmed 22 m/s level flight (alpha 3.6 deg, elevator -2.0 deg),
@@ -805,7 +953,7 @@ BODY_DECODER_SPAN = (
     b'\t\t\tout.body_crossflow_area = float(body_cda)\n'
 )
 DECODER_TAIL = b'\tfor name in (["vertical"] if tailless else ["horizontal", "vertical"]):'
-# The span runs on through the horizontal tail rule, whose allowed keys gain the FWU-33 camber fraction of the Extra, the P-51 and the jet.
+# The span runs on through the horizontal tail rule, whose allowed keys gain the FWU-33 camber fraction of the Extra, the P-51, the jet and the Stik.
 CONTRACT_HORIZONTAL_RULE = (b'\n      "required": [\n        "area",\n        "position",\n        "lift_slope",\n'
                             b'        "control_effectiveness",\n        "incidence"\n      ],\n      "allowed": [\n'
                             b'        "area",\n        "position",\n        "lift_slope",\n        "control_effectiveness",\n'
@@ -819,7 +967,7 @@ CONTRACT_AFTER = (b'        "horizontal",\n        "vertical",\n'
 # Trace identity lines the candidate session writes and the historical one does not (b3e343110, 826e6a16a). The old
 # owner has no split-camber elevator and no hub H-force: its own decoder produces neither elevator_camber_gain nor
 # hover_h_force. For it these exact candidate expressions evaluate to its historical laws, "effective-angle-v1" (or
-# "none" without a stabilizer) and "none", except for the Extra, the P-51 and the jet, whose FWU-33 fraction the backported
+# "none" without a stabilizer) and "none", except for the Extra, the P-51, the jet and the Stik, whose FWU-33 fraction the backported
 # decoder above admits, so both sides declare "split-camber-v1" for them in states where the two tail laws coincide.
 TRACE_AERO_MODEL = (b'\t\taero_model = "global-derivatives-v1" if model.get("envelope", {}).is_empty() else Aero.LOADS_LAW'
                     b' + " with bounded attached oracle",\n')

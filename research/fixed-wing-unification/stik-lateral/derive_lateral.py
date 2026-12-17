@@ -9,6 +9,9 @@ lines 354-453), on the Stik's own geometry, mass properties and reference CL. Wr
                                             # DIR/<name>/jensen_ugly_stik_60.json; never under app/
   python3 derive_lateral.py --modes         # linear 4x4 lateral modes about the CG for every candidate (numpy)
 
+Since GD landed (docs/research/fixed-wing-unification/FWU-stik-round2-landing.md) the base file is GD, so "A current"
+is GD and the candidates are re-derived from it; the study's own candidates came from file 9a8c92ae.
+
 Rule (ex05): wing terms at CL_ref (level flight at the start speed), the fin with its own slope, area and CG arms, the
 stabiliser and wing roll damping from research/aero/roll_damping.py, all built about the reference CG and transferred
 once to the ARP with the runtime's signs; force derivatives (CYp, CYr) keep CG arms. Stik-specific choices (each stated):
@@ -58,62 +61,9 @@ def v(x):
 
 
 def fleet_rule(raw):
-    ref, c, s = raw['reference'], raw['aero']['coefficients'], raw['aero']['surfaces']
-    S, b = v(ref['wing_area']), v(ref['wing_span'])
-    AR = b * b / S
-    arp = v(ref['aero_reference_point'])
-    fin, ht = s['vertical'], s['horizontal']
-    geo = json.loads(GEOMETRY.read_text())
-    V = v(raw['start']['level_speed'])
-    CL_ref = MASS * G0 / (0.5 * RHO * V * V * S)
-    n = {}
-    # fin, efficiency 1 (the local law's fin)
-    CYb_v = -v(fin['lift_slope']) * v(fin['area']) / S
-    l_v, z_v = v(fin['position'])[0] - CG[0], v(fin['position'])[2] - CG[2]
-    dx, dz = CG[0] - arp[0], CG[2] - arp[2]  # ex05: body FRD ARP minus reference CG (dx aft, dz up)
-    # side force
-    body_datcom = -0.069
-    dihedral_deg = geo['wing']['dihedral_deg']
-    cy_dihedral = -0.0001 * dihedral_deg * 180.0 / math.pi
-    CYb = CYb_v + body_datcom + cy_dihedral
-    # roll due to sideslip, about the ARP (couples + fin about the ARP)
-    dihedral_ll = -0.01335 * dihedral_deg
-    high_wing = -0.01549
-    wing_cl = -0.03 * CL_ref
-    wing_body = dihedral_ll + high_wing + wing_cl
-    fin_arp = CYb_v * (v(fin['position'])[2] - arp[2]) / b
-    Clb = wing_body + fin_arp
-    # yaw due to sideslip: D10-R2 unchanged (fin about the ARP x 1 + body_cn_beta)
-    Cnb = v(fin['lift_slope']) * v(fin['area']) / S * (v(fin['position'])[0] - arp[0]) / b + v(s['body_cn_beta'])
-    # roll damping
-    CLa_h_share = v(ht['lift_slope']) * v(ht['area']) / S
-    CLa_w = v(c['CLa']) - CLa_h_share
-    Clp_wing = surface_roll_damping(CLa_w, b, S, 1.0, 0.0, 0.0, kappa=0.9)
-    bh, Sh = geo['tail']['span'], v(ht['area'])
-    root_h = Sh / bh  # mean; the outline is nearly rectangular with clipped tips
-    Clp_tail = refer_to_wing(surface_roll_damping(FREE_SLOPE_H, bh, Sh, 0.87, kappa=0.9), surface_area=Sh,
-                             surface_span=bh, wing_area=S, wing_span=b, dynamic_pressure_ratio=1.0)
-    CD_ref = v(c['CD0']) + v(c['k_induced']) * (CL_ref - v(c['CL_minD'])) ** 2
-    Clp_drag = -CD_ref * (1 + 3 * 1.0) / (12 * (1 + 1.0))
-    Clp_fin = 2 * CYb_v * (z_v / b) ** 2
-    Clp_cg = Clp_wing + Clp_tail + Clp_drag + Clp_fin
-    # cross and yaw rate terms about the CG
-    fin_cross = -2 * l_v * z_v / b ** 2 * CYb_v
-    Clr_cg = CL_ref / 4 + fin_cross
-    Cnp_cg = -CL_ref / 8 + fin_cross
-    Cnr_wing, Cnr_fin, Cnr_body = -0.25 * v(c['CD0']), 2 * (l_v / b) ** 2 * CYb_v, -0.0013
-    Cnr_cg = Cnr_wing + Cnr_fin + Cnr_body
-    CYp = 2 * CYb_v * z_v / b
-    CYr = -2 * CYb_v * l_v / b
-    out = dict(CYb=CYb, Clb=Clb, Cnb=Cnb, Clp=Clp_cg + dz * CYp / b, Clr=Clr_cg + dz * CYr / b,
-               Cnp=Cnp_cg - dx * CYp / b, Cnr=Cnr_cg - dx * CYr / b, CYp=CYp, CYr=CYr,
-               body_cy_beta=CYb - CYb_v, wing_body_cl_beta=Clb - fin_arp, body_cn_beta=v(s['body_cn_beta']))
-    parts = dict(CL_ref=CL_ref, V=V, CYb_v=CYb_v, l_v=l_v, z_v=z_v, dx=dx, dz=dz, body_datcom=body_datcom,
-                 cy_dihedral=cy_dihedral, dihedral_ll=dihedral_ll, high_wing=high_wing, wing_cl=wing_cl, fin_arp=fin_arp,
-                 CLa_w=CLa_w, Clp_wing=Clp_wing, Clp_tail=Clp_tail, Clp_drag=Clp_drag, Clp_fin=Clp_fin, Clp_cg=Clp_cg,
-                 fin_cross=fin_cross, Clr_cg=Clr_cg, Cnp_cg=Cnp_cg, Cnr_wing=Cnr_wing, Cnr_fin=Cnr_fin,
-                 Cnr_body=Cnr_body, Cnr_cg=Cnr_cg, AR=AR, root_h=root_h)
-    return out, parts
+    """The rule now lives in research/glow-engines/stik_witness.py (fleet_rule, written by lateral() since the GD
+    landing, docs/research/fixed-wing-unification/FWU-stik-round2-landing.md)."""
+    return stik_witness.fleet_rule(raw)
 
 
 def about_cg(coef, raw):

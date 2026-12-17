@@ -72,7 +72,7 @@ func _initialize() -> void:
 		var meta: Dictionary = session.trace_meta()
 		var tail_model := "none" if not session.aircraft.model.surfaces.has("horizontal") else (
 			"split-camber-v1" if entry.id in ["big-gasser-123", "extra-300-electric", "f4u-corsair-250", "gp-extra-300s-60", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution",
-				"guaro3d-twin-porter"] else "effective-angle-v1")
+				"guaro3d-twin-porter", "jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t", "stik-electric-6s"] else "effective-angle-v1")
 		_check("%s elevator law" % entry.id, meta.elevator_model == tail_model)
 		_check("active aircraft " + entry.id, meta.aircraft.begins_with(entry.id))
 		# The catalog can add installations or profiled wheels independently of the test.

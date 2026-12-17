@@ -28,13 +28,13 @@ const WEATHER_IDS := ["calm", "steady", "crosswind", "gusty", "updraft", "turbul
 
 # Exact aircraft bytes for the screened stock fleet. Unknown modes and future catalog entries fail closed.
 const AIRCRAFT := {
-	"jensen-das-ugly-stik-60": {"ideal": ["res://data/aircraft/jensen_ugly_stik_60.json", "9a8c92ae229c5ec637181e20134b67d6aeb63dbf8690adc19acbcac7228d3d43"]},
-	"stik-glow-61fx-2t": {"ideal": ["res://data/aircraft/stik_glow_61fx_2t.json", "d70f1a95d859283121333b5d532ced62e4077afe648beb5fbad8203dc3c9118f"]},
-	"stik-glow-55ax-2t": {"ideal": ["res://data/aircraft/stik_glow_55ax_2t.json", "0b1434c44fca50702005e25bb94a57aae510d209928c923448d8952a56229160"]},
-	"stik-glow-fs64v-4t": {"ideal": ["res://data/aircraft/stik_glow_fs64v_4t.json", "f9b42116527b8ff1648c2c2ee24811cbf942ba8968993678222fc6d7e8cc6bfe"]},
+	"jensen-das-ugly-stik-60": {"ideal": ["res://data/aircraft/jensen_ugly_stik_60.json", "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"]},
+	"stik-glow-61fx-2t": {"ideal": ["res://data/aircraft/stik_glow_61fx_2t.json", "6fcd0ffd19e76aaf70ad31eb4b7a7473cc0aa8537e12ccbc64916c2238ac3570"]},
+	"stik-glow-55ax-2t": {"ideal": ["res://data/aircraft/stik_glow_55ax_2t.json", "0cedc1f81009cdd422e03277fc32a158647b63ed0516b00f79a806803afc334a"]},
+	"stik-glow-fs64v-4t": {"ideal": ["res://data/aircraft/stik_glow_fs64v_4t.json", "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929"]},
 	"stik-electric-6s": {
-		"ideal": ["res://data/aircraft/stik_electric_6s.json", "48e7ea3c829cfefb58810d236b5703562271c540e3920f9580531e4a079e2cb2"],
-		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "4bf772929255013f8f3055a0a02be65e304c73ae6ea812577a6ac0ba18d43063"]},
+		"ideal": ["res://data/aircraft/stik_electric_6s.json", "d71e782f1cd705a639eeaa899a2d36a3eca773961bacea0d3c7ecf342e4dccd4"],
+		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "94401568b57d117b87457523d50bb7f705efc2422d30e1a25276d5d397141ee2"]},
 	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "089de693c1c10be47175d67fa5c9fb5921a8cd72ba3d29103ccf652db1242f8a"]},
 	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "0fd497505711474efdf5b900c2e23cdf5ea9fb938b731b593ae4e1e3df0a2b53"]},
 	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b"]},
