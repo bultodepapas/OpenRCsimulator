@@ -1,0 +1,38 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "1a62879c-1061-42d9-b8d0-b25bef2cf26b",
+  "command": [
+    "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo\\.tools\\Godot_v4.8-beta2_win64_console.exe",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://tests/test_companions_airspace.gd"
+  ],
+  "cwd": "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo",
+  "started_utc": "2026-12-17T21:51:03.348856+00:00",
+  "label": "airspace",
+  "log": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\airspace-hq4ha8hv\\engine.log",
+  "report": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\airspace-hq4ha8hv\\report.json",
+  "timeout_seconds": 1200.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 5.141,
+  "log_bytes": 5139,
+  "log_sha256": "b10211ad770ea1e572401e114e66589f14dc7c69291a792b333762817d7e5123"
+}

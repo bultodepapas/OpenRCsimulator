@@ -1,0 +1,38 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "8f025cc7-ac6a-453d-bd62-2ff079e14ea1",
+  "command": [
+    "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo\\.tools\\Godot_v4.8-beta2_win64_console.exe",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://tests/test_companions_external_rejection.gd"
+  ],
+  "cwd": "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo",
+  "started_utc": "2026-12-17T21:51:42.580247+00:00",
+  "label": "external_rejection",
+  "log": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\external_rejection-ye9cibjb\\engine.log",
+  "report": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\external_rejection-ye9cibjb\\report.json",
+  "timeout_seconds": 1200.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 5.406,
+  "log_bytes": 1945,
+  "log_sha256": "e4badae3d7237bef884e899618d7d1094c450688687195660125372f7a55cdde"
+}

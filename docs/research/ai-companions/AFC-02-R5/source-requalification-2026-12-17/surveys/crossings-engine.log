@@ -1,0 +1,26 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261020-crossing-right-ai.orfl
+Flight log REC: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261020-crossing-right-player-coupled.orfl
+Flight log saved: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261020-crossing-right-ai.orfl (2880 ticks)
+Flight log saved: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261020-crossing-right-player-coupled.orfl (2880 ticks)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261020-crossing-right-player-exogenous.orfl
+Flight log saved: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261020-crossing-right-player-exogenous.orfl (2880 ticks)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261021-crossing-left-ai.orfl
+Flight log REC: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261021-crossing-left-player-coupled.orfl
+Flight log saved: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261021-crossing-left-ai.orfl (2880 ticks)
+Flight log saved: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261021-crossing-left-player-coupled.orfl (2880 ticks)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261021-crossing-left-player-exogenous.orfl
+Flight log saved: D:\OpenRC\scratch\afc-ci-20261217\out\crossings/seed-20261021-crossing-left-player-exogenous.orfl (2880 ticks)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+COMPANION ENCOUNTER SURVEY REPORT D:\OpenRC\scratch\afc-ci-20261217\out\crossings/report.json
+COMPANION ENCOUNTER SURVEY LOGS {"seed-20261020-crossing-right":{"ai":{"path":"D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261020-crossing-right-ai.orfl","rows_written":2881,"sha256":"d827c320dbf77bd977388df9586e32c28a1e56a84f7ad44ed185c9857b646631","stop_error":0,"verified":true},"player":{"path":"D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261020-crossing-right-player-coupled.orfl","rows_written":2881,"sha256":"a647c615085772f2169262b8c0a3e7ec7252371bf57cec323aba73fc8446a9b4","stop_error":0,"verified":true}},"seed-20261020-crossing-right-exogenous":{"player-exogenous":{"path":"D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261020-crossing-right-player-exogenous.orfl","rows_written":2881,"sha256":"345cf92ef2e3f9b96284ca7144fd7a3acefc98cd716a04552387889ef45aab2f","stop_error":0,"verified":true}},"seed-20261021-crossing-left":{"ai":{"path":"D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261021-crossing-left-ai.orfl","rows_written":2881,"sha256":"ba235e7c1009b62c26565f3b687e5b704c5ed257a9a99e5e10d473310a928623","stop_error":0,"verified":true},"player":{"path":"D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261021-crossing-left-player-coupled.orfl","rows_written":2881,"sha256":"36dddc2a06694760ba5a21f49a68f4e7f0ebeeebe4323c3899cb912d32decb0c","stop_error":0,"verified":true}},"seed-20261021-crossing-left-exogenous":{"player-exogenous":{"path":"D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261021-crossing-left-player-exogenous.orfl","rows_written":2881,"sha256":"8ca47a22403ab73b62bf4117fe68eba8a125deae5fea6e86764e261f1a786fe0","stop_error":0,"verified":true}}}
+COMPANION ENCOUNTER SURVEY VALID_RUNS true DETERMINISTIC_REPEAT true SEPARATION_GATES true
+COMPANION ENCOUNTER SURVEY COMPLETE

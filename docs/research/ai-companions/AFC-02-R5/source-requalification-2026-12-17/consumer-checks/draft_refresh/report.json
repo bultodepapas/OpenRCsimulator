@@ -1,0 +1,61 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "24270f10-8dfa-42af-b9a7-06df2604a5ed",
+  "command": [
+    "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo\\.tools\\Godot_v4.8-beta2_win64_console.exe",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://tests/test_companions_draft_refresh.gd"
+  ],
+  "cwd": "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo",
+  "started_utc": "2026-12-17T21:51:17.826802+00:00",
+  "label": "draft_refresh",
+  "log": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\draft_refresh-xkg5_mt4\\engine.log",
+  "report": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\draft_refresh-xkg5_mt4\\report.json",
+  "timeout_seconds": 1200.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 2
+  },
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "kind": "WARNING",
+      "line": 6,
+      "message": "Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md",
+      "context": [
+        "   at: push_warning (core/variant/variant_utility.cpp:1034)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _prepare_flight (res://main.gd:1395)"
+      ]
+    },
+    {
+      "severity": "warning",
+      "kind": "WARNING",
+      "line": 91,
+      "message": "Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md",
+      "context": [
+        "   at: push_warning (core/variant/variant_utility.cpp:1034)",
+        "   GDScript backtrace (most recent call first):",
+        "       [0] _prepare_flight (res://main.gd:1395)"
+      ]
+    }
+  ],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 23.765,
+  "log_bytes": 13407,
+  "log_sha256": "c273753eb944ae14f94640985f232df039a2b73f229761cabf82cd71a1b6b867"
+}

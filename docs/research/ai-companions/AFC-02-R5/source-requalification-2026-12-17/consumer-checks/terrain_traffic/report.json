@@ -1,0 +1,38 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "52e9a6b2-814e-4ba2-bc4d-a04031b13331",
+  "command": [
+    "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo\\.tools\\Godot_v4.8-beta2_win64_console.exe",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://tests/test_companions_terrain_traffic.gd"
+  ],
+  "cwd": "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo",
+  "started_utc": "2026-12-17T21:55:48.775672+00:00",
+  "label": "terrain_traffic",
+  "log": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\terrain_traffic-f9vho97_\\engine.log",
+  "report": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\terrain_traffic-f9vho97_\\report.json",
+  "timeout_seconds": 1200.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 0.797,
+  "log_bytes": 120,
+  "log_sha256": "c74ee7865467c81d61c817992f398eeac9384d9f7fb893b013c473de86640ec7"
+}

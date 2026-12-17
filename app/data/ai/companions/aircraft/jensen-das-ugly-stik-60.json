@@ -5,7 +5,7 @@
   "aircraft_data": {
     "path": "res://data/aircraft/jensen_ugly_stik_60.json",
     "format": "openrc-aircraft v2",
-    "sha256": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
+    "sha256": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"
   },
   "controller": {
     "path": "res://ai/companions/pilot.gd",
@@ -15,7 +15,7 @@
     }
   },
   "solver": {
-    "sha256": "01ecb2beb547b416b1fb73486be6bbc8018e773118a47908647238852c577168",
+    "sha256": "e7f7efedb396f1ad14eb196b076716af12eb6f22e5123ac6f78f9f001e8849af",
     "normalization": "utf8-lf"
   },
   "engine_version": "4.8.beta2.official.cafc17a19",

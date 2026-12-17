@@ -1,0 +1,31 @@
+  inspected docs\research\ai-companions\AFC-02-R5\source-requalification-2026-11-08\tapes\seed-20261020-crossing-right-ai.orfl.gz: stored_sha256=6530bf0715ae440f394747944f2d4bbf8ebcd74f3ba4284676ab5777eb30f748 orfl_sha256=b734623a56d7281552fe97d75eebef0cb89c51321714d99a552e8a2145c6680c
+  inspected docs\research\ai-companions\AFC-02-R5\source-requalification-2026-11-08\tapes\seed-20261020-crossing-right-player-coupled.orfl.gz: stored_sha256=bb1d604945b6439217ba740cad67f77086574ed264083d2c548fa7408aab0f13 orfl_sha256=7d81bc9c59b6b0c5bac6876a0fef1e3921980b5e3574abbd5d17c67cfde7827f
+  inspected docs\research\ai-companions\AFC-02-R5\source-requalification-2026-11-08\tapes\seed-20261020-crossing-right-player-exogenous.orfl.gz: stored_sha256=e6c72f34b123fc5f346f670fef9011a26da1464ad7cc8f7182a62510f801bbdb orfl_sha256=a027c0c3a467ae7e6d30bdde28be61a7002a42946f73c5c06693f26fc4a1c9e0
+  inspected docs\research\ai-companions\AFC-02-R5\source-requalification-2026-11-08\tapes\seed-20261021-crossing-left-ai.orfl.gz: stored_sha256=daf871bc8e5c1c95ef651c5ba0f59e7bdd97c5cd4a418c9151a5d10b96675543 orfl_sha256=52a465b632989b3299b1c0ff3917d4f075b1d58632a7ab847d98b2e28cf072b6
+  inspected docs\research\ai-companions\AFC-02-R5\source-requalification-2026-11-08\tapes\seed-20261021-crossing-left-player-coupled.orfl.gz: stored_sha256=5c731435844c63040183a636e740bbe110d4fbe24cd640ae78cbd3cb0f8abf9a orfl_sha256=92417a4b513b66f657c57179a9ae4f38386ceadbc41b1f397f4158fb2eaf06bb
+  inspected docs\research\ai-companions\AFC-02-R5\source-requalification-2026-11-08\tapes\seed-20261021-crossing-left-player-exogenous.orfl.gz: stored_sha256=430fd976950df54b0addf10867a8ea39571300fefb3869af98ea92d8bdd92401 orfl_sha256=b501c204a4b0008697b92c996865d83984611e87e66849c84a8e38af82db6f11
+  inspected docs\research\ai-companions\AFC-02-R5\source-requalification-2026-11-08\tapes\parallel-two-threats-ai.orfl.gz: stored_sha256=f487702aa244117f6552dcb3052ad55cada3f8b5197e379c85e82da51b9d789b orfl_sha256=f5dc7a8722d55f10e11270b1751b0e88f46a6796a9e937c478a5319ffef534e0
+  inspected docs\research\ai-companions\AFC-02-R5\source-requalification-2026-11-08\tapes\parallel-two-threats-peer.orfl.gz: stored_sha256=09bc3b855fd5cbccd7635eb000dfe0c52edd9d4e661bccc36d1ae51ee17d1c18 orfl_sha256=ee34da201dc920bcc260d9dbe7014c745484f1b7a64fcd27397f61c73b354d1b
+  inspected docs\research\ai-companions\AFC-02-R5\source-requalification-2026-11-08\tapes\parallel-two-threats-player.orfl.gz: stored_sha256=677e5e446f5087b954df0c95b2bd956d01c1031a6cb5ed2a12705cce37961189 orfl_sha256=e77b7dfa4dec47c7613f8da6d0129b039c4f03803647b3dd1df6e0268fb68d5d
+Solver identity changed: accepted 01ecb2be -> current e7f7efed. Replaying 9 tapes on both sides...
+  CHANGED   seed-20261020-crossing-right-ai.orfl (2881 rows)
+            {"header_changed": false, "rows_base": 2881, "rows_head": 2881, "first_differing_row": 2, "columns_changed": 23, "largest_abs_differences": {"east_m": 0.0005599618770020243, "north_m": 0.000491440907580909, "aux_13": 0.0003815465280334607, "down_m": 0.00014311785380982656, "Fz_N": 7.637676952043648e-05}}
+  CHANGED   seed-20261020-crossing-right-player-coupled.orfl (2881 rows)
+            {"header_changed": false, "rows_base": 2881, "rows_head": 2881, "first_differing_row": 2, "columns_changed": 23, "largest_abs_differences": {"aux_13": 9.525957811629127e-05, "east_m": 3.299154323599396e-05, "down_m": 2.8074256761101424e-05, "Fx_N": 1.0590485002515138e-05, "u_mps": 8.814199897955177e-06}}
+  CHANGED   seed-20261020-crossing-right-player-exogenous.orfl (2881 rows)
+            {"header_changed": false, "rows_base": 2881, "rows_head": 2881, "first_differing_row": 2, "columns_changed": 23, "largest_abs_differences": {"aux_13": 9.525957811629127e-05, "east_m": 3.299154323599396e-05, "down_m": 2.8074256761101424e-05, "Fx_N": 1.0590485002515138e-05, "u_mps": 8.814199897955177e-06}}
+  CHANGED   seed-20261021-crossing-left-ai.orfl (2881 rows)
+            {"header_changed": false, "rows_base": 2881, "rows_head": 2881, "first_differing_row": 2, "columns_changed": 23, "largest_abs_differences": {"aux_13": 0.0004632189766873296, "north_m": 0.00031629128193344513, "down_m": 0.00023119532343685023, "east_m": 0.00017609931975925974, "Fz_N": 7.647591306536583e-05}}
+  CHANGED   seed-20261021-crossing-left-player-coupled.orfl (2881 rows)
+            {"header_changed": false, "rows_base": 2881, "rows_head": 2881, "first_differing_row": 2, "columns_changed": 23, "largest_abs_differences": {"aux_13": 9.525957811717944e-05, "north_m": 2.975642388491906e-05, "down_m": 2.807425676820685e-05, "east_m": 1.566265555652535e-05, "Fx_N": 1.0590485001849004e-05}}
+  CHANGED   seed-20261021-crossing-left-player-exogenous.orfl (2881 rows)
+            {"header_changed": false, "rows_base": 2881, "rows_head": 2881, "first_differing_row": 2, "columns_changed": 23, "largest_abs_differences": {"aux_13": 9.525957811717944e-05, "north_m": 2.975642388491906e-05, "down_m": 2.807425676820685e-05, "east_m": 1.566265555652535e-05, "Fx_N": 1.0590485001849004e-05}}
+  CHANGED   parallel-two-threats-ai.orfl (2881 rows)
+            {"header_changed": false, "rows_base": 2881, "rows_head": 2881, "first_differing_row": 2, "columns_changed": 23, "largest_abs_differences": {"aux_13": 6.870089020605263e-05, "north_m": 3.706327743202564e-05, "east_m": 2.1502324415223484e-05, "down_m": 2.1472144375422886e-05, "Fz_N": 1.6851318989097308e-05}}
+  CHANGED   parallel-two-threats-peer.orfl (2881 rows)
+            {"header_changed": false, "rows_base": 2881, "rows_head": 2881, "first_differing_row": 2, "columns_changed": 23, "largest_abs_differences": {"aux_13": 9.525957811629127e-05, "down_m": 2.8074256871235548e-05, "east_m": 2.6962178480971488e-05, "north_m": 2.0094889521260484e-05, "Fx_N": 1.059048500162696e-05}}
+  CHANGED   parallel-two-threats-player.orfl (2881 rows)
+            {"header_changed": false, "rows_base": 2881, "rows_head": 2881, "first_differing_row": 2, "columns_changed": 23, "largest_abs_differences": {"aux_13": 9.525957811629127e-05, "down_m": 2.8074256761101424e-05, "east_m": 2.696217842412807e-05, "north_m": 2.0094888611765782e-05, "Fx_N": 1.059048500162696e-05}}
+Behaviour changed on the tapes above: this needs a new companion qualification, not a re-bind.
+
+--- stderr ---

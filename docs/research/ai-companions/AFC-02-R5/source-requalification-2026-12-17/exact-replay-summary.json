@@ -1,0 +1,110 @@
+[
+  {
+    "tape": "parallel-two-threats-ai.orfl",
+    "tape_sha256": "e2f6ac8f7222af5b14c2ab3174ac403fb0eadc9e8802909b118606d9b14b2d62",
+    "rows": 2881,
+    "first_tick": 0,
+    "final_tick": 2880,
+    "mode": "exact",
+    "solver_changed": false,
+    "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+    "csv_sha256": "986e51a71792e375073109ae6fa794dae9f50d832ed29eb8a8ee4a5a1694908f",
+    "report_sha256": "454ff37cea2a13df25453e285423e31320b0caa62e3a917bd2eb8bccdd136c96"
+  },
+  {
+    "tape": "parallel-two-threats-peer.orfl",
+    "tape_sha256": "407d365acd5a6bd44b10b587e08ec12ed272eedb8f1fc5924e8258904b225279",
+    "rows": 2881,
+    "first_tick": 0,
+    "final_tick": 2880,
+    "mode": "exact",
+    "solver_changed": false,
+    "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+    "csv_sha256": "ef1bd2c932a1c0cb0b6bfee4859d10fc97f344d324353cbe70f90046c2795a2f",
+    "report_sha256": "e7d3763c0c585406f5d5e523eea4e42fefcc304bf6996f44a6c6d393192f2457"
+  },
+  {
+    "tape": "parallel-two-threats-player.orfl",
+    "tape_sha256": "84bb181d8796b5671f24aa2407d70be60506734de08824dda33b692b52081cb5",
+    "rows": 2881,
+    "first_tick": 0,
+    "final_tick": 2880,
+    "mode": "exact",
+    "solver_changed": false,
+    "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+    "csv_sha256": "85349c728f512275ecc7f8ff94a065db91fc5a57ca99827bd9c0000e0faf3c2f",
+    "report_sha256": "f61359aa6dd9b579b7d08153c1821c43507a158687f6b1061ea382d1c305956e"
+  },
+  {
+    "tape": "seed-20261020-crossing-right-ai.orfl",
+    "tape_sha256": "d827c320dbf77bd977388df9586e32c28a1e56a84f7ad44ed185c9857b646631",
+    "rows": 2881,
+    "first_tick": 0,
+    "final_tick": 2880,
+    "mode": "exact",
+    "solver_changed": false,
+    "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+    "csv_sha256": "81f7008340f50f01fda4dd21bc26fc222ccc5ddfa28a029f2c5fa9c69d8ceeea",
+    "report_sha256": "d66e9f43d803d53d218e687722997528f2fc70138fa73cdf7b67fef95d7801f9"
+  },
+  {
+    "tape": "seed-20261020-crossing-right-player-coupled.orfl",
+    "tape_sha256": "a647c615085772f2169262b8c0a3e7ec7252371bf57cec323aba73fc8446a9b4",
+    "rows": 2881,
+    "first_tick": 0,
+    "final_tick": 2880,
+    "mode": "exact",
+    "solver_changed": false,
+    "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+    "csv_sha256": "660189c4db6e0b6b8e448dee8dc90d049f3286b2ce4875ababb0f25fdbb22a8b",
+    "report_sha256": "1dfa9b01a5e3c8c8993429146d2566f2e98a674268cb4397ae88fd89d1a38146"
+  },
+  {
+    "tape": "seed-20261020-crossing-right-player-exogenous.orfl",
+    "tape_sha256": "345cf92ef2e3f9b96284ca7144fd7a3acefc98cd716a04552387889ef45aab2f",
+    "rows": 2881,
+    "first_tick": 0,
+    "final_tick": 2880,
+    "mode": "exact",
+    "solver_changed": false,
+    "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+    "csv_sha256": "660189c4db6e0b6b8e448dee8dc90d049f3286b2ce4875ababb0f25fdbb22a8b",
+    "report_sha256": "4ddad47221feb9112af5c3e290ff0980a08bfac8ce0fbf42a7722dea5879bb27"
+  },
+  {
+    "tape": "seed-20261021-crossing-left-ai.orfl",
+    "tape_sha256": "ba235e7c1009b62c26565f3b687e5b704c5ed257a9a99e5e10d473310a928623",
+    "rows": 2881,
+    "first_tick": 0,
+    "final_tick": 2880,
+    "mode": "exact",
+    "solver_changed": false,
+    "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+    "csv_sha256": "552eba103909babee3d545e30f6b05b711787ccb209cb4cf2e1036a08312e60c",
+    "report_sha256": "bbaa7540f293596ff9cda9ecf449e9532474e832fe6ea84c083f42957efcb1c7"
+  },
+  {
+    "tape": "seed-20261021-crossing-left-player-coupled.orfl",
+    "tape_sha256": "36dddc2a06694760ba5a21f49a68f4e7f0ebeeebe4323c3899cb912d32decb0c",
+    "rows": 2881,
+    "first_tick": 0,
+    "final_tick": 2880,
+    "mode": "exact",
+    "solver_changed": false,
+    "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+    "csv_sha256": "fb43d0d62566db37192c69ed45f3c48ff88dd0b3600e41a3340aadb3ca8c2e24",
+    "report_sha256": "91c1eacdba8dcabeabb6f4c02ec9b1d437d6320dd15b411a04ff04c4cecf2a43"
+  },
+  {
+    "tape": "seed-20261021-crossing-left-player-exogenous.orfl",
+    "tape_sha256": "8ca47a22403ab73b62bf4117fe68eba8a125deae5fea6e86764e261f1a786fe0",
+    "rows": 2881,
+    "first_tick": 0,
+    "final_tick": 2880,
+    "mode": "exact",
+    "solver_changed": false,
+    "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+    "csv_sha256": "fb43d0d62566db37192c69ed45f3c48ff88dd0b3600e41a3340aadb3ca8c2e24",
+    "report_sha256": "954acd2b1532085c450b8b32defbeabc1f7434ee13d7aded50c1a320bb2f8c72"
+  }
+]

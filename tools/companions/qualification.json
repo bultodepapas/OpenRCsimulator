@@ -8,57 +8,57 @@
     "app/failures"
   ],
   "accepted": {
-    "solver_sha256": "01ecb2beb547b416b1fb73486be6bbc8018e773118a47908647238852c577168",
-    "rev": "3067cabccad29fd9a1c6acd1c8686967b349d431"
+    "solver_sha256": "e7f7efedb396f1ad14eb196b076716af12eb6f22e5123ac6f78f9f001e8849af",
+    "rev": "450b2a7059e8cc84c3f709ca0a9c636487c1306a"
   },
   "tapes": [
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261020-crossing-right-ai.orfl.gz",
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261020-crossing-right-player-coupled.orfl.gz",
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261020-crossing-right-player-exogenous.orfl.gz",
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261021-crossing-left-ai.orfl.gz",
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261021-crossing-left-player-coupled.orfl.gz",
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261021-crossing-left-player-exogenous.orfl.gz",
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/parallel-two-threats-ai.orfl.gz",
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/parallel-two-threats-peer.orfl.gz",
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/parallel-two-threats-player.orfl.gz"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261020-crossing-right-ai.orfl.gz",
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261020-crossing-right-player-coupled.orfl.gz",
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261020-crossing-right-player-exogenous.orfl.gz",
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261021-crossing-left-ai.orfl.gz",
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261021-crossing-left-player-coupled.orfl.gz",
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261021-crossing-left-player-exogenous.orfl.gz",
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/parallel-two-threats-ai.orfl.gz",
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/parallel-two-threats-peer.orfl.gz",
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/parallel-two-threats-player.orfl.gz"
   ],
   "receipts": "docs/research/ai-companions/AFC-02/rebinds",
   "tape_identities": {
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261020-crossing-right-ai.orfl.gz": {
-      "orfl_sha256": "b734623a56d7281552fe97d75eebef0cb89c51321714d99a552e8a2145c6680c",
-      "stored_sha256": "6530bf0715ae440f394747944f2d4bbf8ebcd74f3ba4284676ab5777eb30f748"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261020-crossing-right-ai.orfl.gz": {
+      "orfl_sha256": "d827c320dbf77bd977388df9586e32c28a1e56a84f7ad44ed185c9857b646631",
+      "stored_sha256": "7f03e4bab7c47845b46aef59a2b826256317db3358194b977e586bc9f2f1d535"
     },
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261020-crossing-right-player-coupled.orfl.gz": {
-      "orfl_sha256": "7d81bc9c59b6b0c5bac6876a0fef1e3921980b5e3574abbd5d17c67cfde7827f",
-      "stored_sha256": "bb1d604945b6439217ba740cad67f77086574ed264083d2c548fa7408aab0f13"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261020-crossing-right-player-coupled.orfl.gz": {
+      "orfl_sha256": "a647c615085772f2169262b8c0a3e7ec7252371bf57cec323aba73fc8446a9b4",
+      "stored_sha256": "f2a0e1f6b1ed2bf47ede697cfb3e107570123eabc6656d330ba9ef0b90d0b85c"
     },
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261020-crossing-right-player-exogenous.orfl.gz": {
-      "orfl_sha256": "a027c0c3a467ae7e6d30bdde28be61a7002a42946f73c5c06693f26fc4a1c9e0",
-      "stored_sha256": "e6c72f34b123fc5f346f670fef9011a26da1464ad7cc8f7182a62510f801bbdb"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261020-crossing-right-player-exogenous.orfl.gz": {
+      "orfl_sha256": "345cf92ef2e3f9b96284ca7144fd7a3acefc98cd716a04552387889ef45aab2f",
+      "stored_sha256": "c8aa4110c77a433bc6c6a11c2a0c325180c0a2d8ab0d06614f41eca54fcc3660"
     },
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261021-crossing-left-ai.orfl.gz": {
-      "orfl_sha256": "52a465b632989b3299b1c0ff3917d4f075b1d58632a7ab847d98b2e28cf072b6",
-      "stored_sha256": "daf871bc8e5c1c95ef651c5ba0f59e7bdd97c5cd4a418c9151a5d10b96675543"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261021-crossing-left-ai.orfl.gz": {
+      "orfl_sha256": "ba235e7c1009b62c26565f3b687e5b704c5ed257a9a99e5e10d473310a928623",
+      "stored_sha256": "b9954358cf9d9d91fad9ddb6e7abc094ff89b0bd7dbfb9cd409fda69da88b010"
     },
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261021-crossing-left-player-coupled.orfl.gz": {
-      "orfl_sha256": "92417a4b513b66f657c57179a9ae4f38386ceadbc41b1f397f4158fb2eaf06bb",
-      "stored_sha256": "5c731435844c63040183a636e740bbe110d4fbe24cd640ae78cbd3cb0f8abf9a"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261021-crossing-left-player-coupled.orfl.gz": {
+      "orfl_sha256": "36dddc2a06694760ba5a21f49a68f4e7f0ebeeebe4323c3899cb912d32decb0c",
+      "stored_sha256": "85887441aaa0e446ed8ad92048efc345fc6960d1fc85bd056f7ffcfc1c2362e5"
     },
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/seed-20261021-crossing-left-player-exogenous.orfl.gz": {
-      "orfl_sha256": "b501c204a4b0008697b92c996865d83984611e87e66849c84a8e38af82db6f11",
-      "stored_sha256": "430fd976950df54b0addf10867a8ea39571300fefb3869af98ea92d8bdd92401"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261021-crossing-left-player-exogenous.orfl.gz": {
+      "orfl_sha256": "8ca47a22403ab73b62bf4117fe68eba8a125deae5fea6e86764e261f1a786fe0",
+      "stored_sha256": "4183182d7170909f1a7358a62ec3bcc2a8b9f9ee15ae590be1c78a6b0ce398db"
     },
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/parallel-two-threats-ai.orfl.gz": {
-      "orfl_sha256": "f5dc7a8722d55f10e11270b1751b0e88f46a6796a9e937c478a5319ffef534e0",
-      "stored_sha256": "f487702aa244117f6552dcb3052ad55cada3f8b5197e379c85e82da51b9d789b"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/parallel-two-threats-ai.orfl.gz": {
+      "orfl_sha256": "e2f6ac8f7222af5b14c2ab3174ac403fb0eadc9e8802909b118606d9b14b2d62",
+      "stored_sha256": "61570be1f14976e27a08f44689f3ba6fb556e2677e2c9b656b7d5449b3d043ad"
     },
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/parallel-two-threats-peer.orfl.gz": {
-      "orfl_sha256": "ee34da201dc920bcc260d9dbe7014c745484f1b7a64fcd27397f61c73b354d1b",
-      "stored_sha256": "09bc3b855fd5cbccd7635eb000dfe0c52edd9d4e661bccc36d1ae51ee17d1c18"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/parallel-two-threats-peer.orfl.gz": {
+      "orfl_sha256": "407d365acd5a6bd44b10b587e08ec12ed272eedb8f1fc5924e8258904b225279",
+      "stored_sha256": "0dae97219023263b592ca4194d84ffd376b0becd6ffd5a5ba5e26019bb1e3312"
     },
-    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-11-08/tapes/parallel-two-threats-player.orfl.gz": {
-      "orfl_sha256": "e77b7dfa4dec47c7613f8da6d0129b039c4f03803647b3dd1df6e0268fb68d5d",
-      "stored_sha256": "677e5e446f5087b954df0c95b2bd956d01c1031a6cb5ed2a12705cce37961189"
+    "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/parallel-two-threats-player.orfl.gz": {
+      "orfl_sha256": "84bb181d8796b5671f24aa2407d70be60506734de08824dda33b692b52081cb5",
+      "stored_sha256": "4504b127a633f61b50be9f56ce36470b41219cfbe9897fbdd3a7a4732e977e21"
     }
   }
 }

@@ -1,0 +1,38 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "0cc90bd0-7dee-463f-8685-f84f420a473b",
+  "command": [
+    "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo\\.tools\\Godot_v4.8-beta2_win64_console.exe",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://tests/test_companions_restore.gd"
+  ],
+  "cwd": "D:\\OpenRC\\scratch\\afc-ci-20261217\\repo",
+  "started_utc": "2026-12-17T21:54:23.993445+00:00",
+  "label": "restore",
+  "log": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\restore-fj_a2ra4\\engine.log",
+  "report": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\final\\checks\\restore-fj_a2ra4\\report.json",
+  "timeout_seconds": 1200.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 18.844,
+  "log_bytes": 2508,
+  "log_sha256": "0ebb3ec9dbfabc94f7af8d58f46f35b0954dee62aab661b97c925b174213eec7"
+}

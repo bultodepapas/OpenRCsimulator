@@ -1,0 +1,289 @@
+{
+  "format": "openrc-ai-solver-rebind v1",
+  "date": "2026-12-17",
+  "accepted_before": {
+    "solver_sha256": "01ecb2beb547b416b1fb73486be6bbc8018e773118a47908647238852c577168",
+    "rev": "3067cabccad29fd9a1c6acd1c8686967b349d431"
+  },
+  "current_solver_sha256": "e7f7efedb396f1ad14eb196b076716af12eb6f22e5123ac6f78f9f001e8849af",
+  "head": "450b2a7059e8cc84c3f709ca0a9c636487c1306a",
+  "solver_tree_committed": true,
+  "changed_sources": [
+    "app/physics/aero.gd",
+    "app/physics/aircraft_contract.gd",
+    "app/physics/aircraft_data.gd",
+    "app/physics/dynamics.gd",
+    "app/physics/ground_effect.gd",
+    "app/physics/ground_start.gd",
+    "app/physics/ground_vehicle/airfield_course.gd",
+    "app/physics/ground_vehicle/nitro_dynamics.gd",
+    "app/physics/ground_vehicle/vehicle_data.gd",
+    "app/physics/ground_vehicle/vehicle_dynamics.gd",
+    "app/physics/ground_vehicle/vehicle_environment.gd",
+    "app/physics/multirotor/controlled_plant.gd",
+    "app/physics/propulsion.gd",
+    "app/physics/rc_track_crossing.gd",
+    "app/physics/rotorcraft/hx700_linkage.gd",
+    "app/physics/rotorcraft/hx700_linkage.gd.uid",
+    "app/physics/rotorcraft/main_rotor.gd",
+    "app/physics/rotorcraft/sampled_fbl.gd",
+    "app/physics/rotorcraft/sampled_fbl.gd.uid",
+    "app/physics/rotorcraft/servo_interval.gd",
+    "app/physics/rotorcraft/servo_interval.gd.uid",
+    "app/physics/rotorcraft/tail_rotor.gd",
+    "app/physics/slipstream.gd",
+    "app/physics/swirl_loads.gd",
+    "app/physics/trim.gd",
+    "app/physics/wheel_profiles.gd",
+    "app/sim/flight_session.gd",
+    "app/sim/ground_vehicle/session.gd",
+    "app/sim/helicopter_flight_session.gd",
+    "app/sim/multirotor/session.gd",
+    "app/sim/native_macos_admission.gd",
+    "app/sim/native_macos_domain.gd",
+    "app/sim/native_macos_package_admission.gd",
+    "app/sim/trace.gd"
+  ],
+  "candidate_aircraft": "app/data/aircraft/jensen_ugly_stik_60.json",
+  "identical": false,
+  "tapes": [
+    {
+      "tape": "docs\\research\\ai-companions\\AFC-02-R5\\source-requalification-2026-11-08\\tapes\\seed-20261020-crossing-right-ai.orfl.gz",
+      "orfl_sha256": "b734623a56d7281552fe97d75eebef0cb89c51321714d99a552e8a2145c6680c",
+      "rows": 2881,
+      "base_csv_sha256": "ed358e0c59b61f4b2b0347baacee918a6bccfd502aded313005fed2ba22cde8e",
+      "head_csv_sha256": "1139f139b604fead192dbab42d7d578026d3089960526fad3d64bc2d183dc861",
+      "identical": false,
+      "tape_encoding": "gzip",
+      "stored_sha256": "6530bf0715ae440f394747944f2d4bbf8ebcd74f3ba4284676ab5777eb30f748",
+      "base_replay_source_sha256": "b734623a56d7281552fe97d75eebef0cb89c51321714d99a552e8a2145c6680c",
+      "head_replay_source_sha256": "b734623a56d7281552fe97d75eebef0cb89c51321714d99a552e8a2145c6680c",
+      "difference": {
+        "header_changed": false,
+        "rows_base": 2881,
+        "rows_head": 2881,
+        "first_differing_row": 2,
+        "columns_changed": 23,
+        "largest_abs_differences": {
+          "east_m": 0.0005599618770020243,
+          "north_m": 0.000491440907580909,
+          "aux_13": 0.0003815465280334607,
+          "down_m": 0.00014311785380982656,
+          "Fz_N": 7.637676952043648e-05
+        }
+      }
+    },
+    {
+      "tape": "docs\\research\\ai-companions\\AFC-02-R5\\source-requalification-2026-11-08\\tapes\\seed-20261020-crossing-right-player-coupled.orfl.gz",
+      "orfl_sha256": "7d81bc9c59b6b0c5bac6876a0fef1e3921980b5e3574abbd5d17c67cfde7827f",
+      "rows": 2881,
+      "base_csv_sha256": "5a585628da08dc3b73c003d9213d253dbd6fcc9178c2fb44b5b7f2ed2ff69f60",
+      "head_csv_sha256": "fa6a2b21b6846d6ca1cb14386da65c5896ffdbf96c2fbdc8468a22d79cb1959d",
+      "identical": false,
+      "tape_encoding": "gzip",
+      "stored_sha256": "bb1d604945b6439217ba740cad67f77086574ed264083d2c548fa7408aab0f13",
+      "base_replay_source_sha256": "7d81bc9c59b6b0c5bac6876a0fef1e3921980b5e3574abbd5d17c67cfde7827f",
+      "head_replay_source_sha256": "7d81bc9c59b6b0c5bac6876a0fef1e3921980b5e3574abbd5d17c67cfde7827f",
+      "difference": {
+        "header_changed": false,
+        "rows_base": 2881,
+        "rows_head": 2881,
+        "first_differing_row": 2,
+        "columns_changed": 23,
+        "largest_abs_differences": {
+          "aux_13": 9.525957811629127e-05,
+          "east_m": 3.299154323599396e-05,
+          "down_m": 2.8074256761101424e-05,
+          "Fx_N": 1.0590485002515138e-05,
+          "u_mps": 8.814199897955177e-06
+        }
+      }
+    },
+    {
+      "tape": "docs\\research\\ai-companions\\AFC-02-R5\\source-requalification-2026-11-08\\tapes\\seed-20261020-crossing-right-player-exogenous.orfl.gz",
+      "orfl_sha256": "a027c0c3a467ae7e6d30bdde28be61a7002a42946f73c5c06693f26fc4a1c9e0",
+      "rows": 2881,
+      "base_csv_sha256": "5a585628da08dc3b73c003d9213d253dbd6fcc9178c2fb44b5b7f2ed2ff69f60",
+      "head_csv_sha256": "fa6a2b21b6846d6ca1cb14386da65c5896ffdbf96c2fbdc8468a22d79cb1959d",
+      "identical": false,
+      "tape_encoding": "gzip",
+      "stored_sha256": "e6c72f34b123fc5f346f670fef9011a26da1464ad7cc8f7182a62510f801bbdb",
+      "base_replay_source_sha256": "a027c0c3a467ae7e6d30bdde28be61a7002a42946f73c5c06693f26fc4a1c9e0",
+      "head_replay_source_sha256": "a027c0c3a467ae7e6d30bdde28be61a7002a42946f73c5c06693f26fc4a1c9e0",
+      "difference": {
+        "header_changed": false,
+        "rows_base": 2881,
+        "rows_head": 2881,
+        "first_differing_row": 2,
+        "columns_changed": 23,
+        "largest_abs_differences": {
+          "aux_13": 9.525957811629127e-05,
+          "east_m": 3.299154323599396e-05,
+          "down_m": 2.8074256761101424e-05,
+          "Fx_N": 1.0590485002515138e-05,
+          "u_mps": 8.814199897955177e-06
+        }
+      }
+    },
+    {
+      "tape": "docs\\research\\ai-companions\\AFC-02-R5\\source-requalification-2026-11-08\\tapes\\seed-20261021-crossing-left-ai.orfl.gz",
+      "orfl_sha256": "52a465b632989b3299b1c0ff3917d4f075b1d58632a7ab847d98b2e28cf072b6",
+      "rows": 2881,
+      "base_csv_sha256": "4f71ebf89b4a1f9a09be746d817b45e6776f95edf4aa7d2fae1b09950599fe78",
+      "head_csv_sha256": "7b692e2ad6196e4f72fed942160a6aa44edf7470fc9e56a4312f0b187dc440be",
+      "identical": false,
+      "tape_encoding": "gzip",
+      "stored_sha256": "daf871bc8e5c1c95ef651c5ba0f59e7bdd97c5cd4a418c9151a5d10b96675543",
+      "base_replay_source_sha256": "52a465b632989b3299b1c0ff3917d4f075b1d58632a7ab847d98b2e28cf072b6",
+      "head_replay_source_sha256": "52a465b632989b3299b1c0ff3917d4f075b1d58632a7ab847d98b2e28cf072b6",
+      "difference": {
+        "header_changed": false,
+        "rows_base": 2881,
+        "rows_head": 2881,
+        "first_differing_row": 2,
+        "columns_changed": 23,
+        "largest_abs_differences": {
+          "aux_13": 0.0004632189766873296,
+          "north_m": 0.00031629128193344513,
+          "down_m": 0.00023119532343685023,
+          "east_m": 0.00017609931975925974,
+          "Fz_N": 7.647591306536583e-05
+        }
+      }
+    },
+    {
+      "tape": "docs\\research\\ai-companions\\AFC-02-R5\\source-requalification-2026-11-08\\tapes\\seed-20261021-crossing-left-player-coupled.orfl.gz",
+      "orfl_sha256": "92417a4b513b66f657c57179a9ae4f38386ceadbc41b1f397f4158fb2eaf06bb",
+      "rows": 2881,
+      "base_csv_sha256": "0b869c51c3bd09ff9c62977ddd1faa2e73f06539a0cb028cf041b028dc9a2bf5",
+      "head_csv_sha256": "a67af6f453e2342223230e550f806834bf0cec1c1fe6226cb9994cebcd02b898",
+      "identical": false,
+      "tape_encoding": "gzip",
+      "stored_sha256": "5c731435844c63040183a636e740bbe110d4fbe24cd640ae78cbd3cb0f8abf9a",
+      "base_replay_source_sha256": "92417a4b513b66f657c57179a9ae4f38386ceadbc41b1f397f4158fb2eaf06bb",
+      "head_replay_source_sha256": "92417a4b513b66f657c57179a9ae4f38386ceadbc41b1f397f4158fb2eaf06bb",
+      "difference": {
+        "header_changed": false,
+        "rows_base": 2881,
+        "rows_head": 2881,
+        "first_differing_row": 2,
+        "columns_changed": 23,
+        "largest_abs_differences": {
+          "aux_13": 9.525957811717944e-05,
+          "north_m": 2.975642388491906e-05,
+          "down_m": 2.807425676820685e-05,
+          "east_m": 1.566265555652535e-05,
+          "Fx_N": 1.0590485001849004e-05
+        }
+      }
+    },
+    {
+      "tape": "docs\\research\\ai-companions\\AFC-02-R5\\source-requalification-2026-11-08\\tapes\\seed-20261021-crossing-left-player-exogenous.orfl.gz",
+      "orfl_sha256": "b501c204a4b0008697b92c996865d83984611e87e66849c84a8e38af82db6f11",
+      "rows": 2881,
+      "base_csv_sha256": "0b869c51c3bd09ff9c62977ddd1faa2e73f06539a0cb028cf041b028dc9a2bf5",
+      "head_csv_sha256": "a67af6f453e2342223230e550f806834bf0cec1c1fe6226cb9994cebcd02b898",
+      "identical": false,
+      "tape_encoding": "gzip",
+      "stored_sha256": "430fd976950df54b0addf10867a8ea39571300fefb3869af98ea92d8bdd92401",
+      "base_replay_source_sha256": "b501c204a4b0008697b92c996865d83984611e87e66849c84a8e38af82db6f11",
+      "head_replay_source_sha256": "b501c204a4b0008697b92c996865d83984611e87e66849c84a8e38af82db6f11",
+      "difference": {
+        "header_changed": false,
+        "rows_base": 2881,
+        "rows_head": 2881,
+        "first_differing_row": 2,
+        "columns_changed": 23,
+        "largest_abs_differences": {
+          "aux_13": 9.525957811717944e-05,
+          "north_m": 2.975642388491906e-05,
+          "down_m": 2.807425676820685e-05,
+          "east_m": 1.566265555652535e-05,
+          "Fx_N": 1.0590485001849004e-05
+        }
+      }
+    },
+    {
+      "tape": "docs\\research\\ai-companions\\AFC-02-R5\\source-requalification-2026-11-08\\tapes\\parallel-two-threats-ai.orfl.gz",
+      "orfl_sha256": "f5dc7a8722d55f10e11270b1751b0e88f46a6796a9e937c478a5319ffef534e0",
+      "rows": 2881,
+      "base_csv_sha256": "c79840ac1fa3cfb175686d296bd1cb6ee6527b73416b4a833c2389c0e65c4580",
+      "head_csv_sha256": "66a5ba07b2122d2b7097bc0ec150e02a81828d7e4814bcc907e9f093d9cf8152",
+      "identical": false,
+      "tape_encoding": "gzip",
+      "stored_sha256": "f487702aa244117f6552dcb3052ad55cada3f8b5197e379c85e82da51b9d789b",
+      "base_replay_source_sha256": "f5dc7a8722d55f10e11270b1751b0e88f46a6796a9e937c478a5319ffef534e0",
+      "head_replay_source_sha256": "f5dc7a8722d55f10e11270b1751b0e88f46a6796a9e937c478a5319ffef534e0",
+      "difference": {
+        "header_changed": false,
+        "rows_base": 2881,
+        "rows_head": 2881,
+        "first_differing_row": 2,
+        "columns_changed": 23,
+        "largest_abs_differences": {
+          "aux_13": 6.870089020605263e-05,
+          "north_m": 3.706327743202564e-05,
+          "east_m": 2.1502324415223484e-05,
+          "down_m": 2.1472144375422886e-05,
+          "Fz_N": 1.6851318989097308e-05
+        }
+      }
+    },
+    {
+      "tape": "docs\\research\\ai-companions\\AFC-02-R5\\source-requalification-2026-11-08\\tapes\\parallel-two-threats-peer.orfl.gz",
+      "orfl_sha256": "ee34da201dc920bcc260d9dbe7014c745484f1b7a64fcd27397f61c73b354d1b",
+      "rows": 2881,
+      "base_csv_sha256": "a6d6648f06a49a59d04bc21e3590572d47dacf579f23b7b8d50ad7978f10d3c0",
+      "head_csv_sha256": "a461938bf5e100b534a51462e1df79e166e337e9fdcf4578b877d1cb67cc9540",
+      "identical": false,
+      "tape_encoding": "gzip",
+      "stored_sha256": "09bc3b855fd5cbccd7635eb000dfe0c52edd9d4e661bccc36d1ae51ee17d1c18",
+      "base_replay_source_sha256": "ee34da201dc920bcc260d9dbe7014c745484f1b7a64fcd27397f61c73b354d1b",
+      "head_replay_source_sha256": "ee34da201dc920bcc260d9dbe7014c745484f1b7a64fcd27397f61c73b354d1b",
+      "difference": {
+        "header_changed": false,
+        "rows_base": 2881,
+        "rows_head": 2881,
+        "first_differing_row": 2,
+        "columns_changed": 23,
+        "largest_abs_differences": {
+          "aux_13": 9.525957811629127e-05,
+          "down_m": 2.8074256871235548e-05,
+          "east_m": 2.6962178480971488e-05,
+          "north_m": 2.0094889521260484e-05,
+          "Fx_N": 1.059048500162696e-05
+        }
+      }
+    },
+    {
+      "tape": "docs\\research\\ai-companions\\AFC-02-R5\\source-requalification-2026-11-08\\tapes\\parallel-two-threats-player.orfl.gz",
+      "orfl_sha256": "e77b7dfa4dec47c7613f8da6d0129b039c4f03803647b3dd1df6e0268fb68d5d",
+      "rows": 2881,
+      "base_csv_sha256": "b3f3cf4cfe546b52fff8e25aa5207e6fa266f60ff8e38f1007bb0e97fa7aee6e",
+      "head_csv_sha256": "ba5f5a2f24bae83d8da52f678b0dd2329404216221d792ade8db110df32d5ff7",
+      "identical": false,
+      "tape_encoding": "gzip",
+      "stored_sha256": "677e5e446f5087b954df0c95b2bd956d01c1031a6cb5ed2a12705cce37961189",
+      "base_replay_source_sha256": "e77b7dfa4dec47c7613f8da6d0129b039c4f03803647b3dd1df6e0268fb68d5d",
+      "head_replay_source_sha256": "e77b7dfa4dec47c7613f8da6d0129b039c4f03803647b3dd1df6e0268fb68d5d",
+      "difference": {
+        "header_changed": false,
+        "rows_base": 2881,
+        "rows_head": 2881,
+        "first_differing_row": 2,
+        "columns_changed": 23,
+        "largest_abs_differences": {
+          "aux_13": 9.525957811629127e-05,
+          "down_m": 2.8074256761101424e-05,
+          "east_m": 2.696217842412807e-05,
+          "north_m": 2.0094888611765782e-05,
+          "Fx_N": 1.059048500162696e-05
+        }
+      }
+    }
+  ],
+  "baseline": "solver",
+  "copy_mode": "copy",
+  "method": "Candidate replays of the retained tapes on two disposable copies differing only in the solver directories (accepted rev vs current tree); CSV bytes compared.",
+  "limits": "Parity on these tapes only; not exact replay, not a new qualification, not physical validation."
+}

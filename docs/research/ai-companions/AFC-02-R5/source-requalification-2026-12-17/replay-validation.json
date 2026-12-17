@@ -1,0 +1,104 @@
+{
+  "ok": true,
+  "replays": [
+    {
+      "tape": "parallel-two-threats-ai.orfl",
+      "ok": true,
+      "source_sha256": "e2f6ac8f7222af5b14c2ab3174ac403fb0eadc9e8802909b118606d9b14b2d62",
+      "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "parallel-two-threats-peer.orfl",
+      "ok": true,
+      "source_sha256": "407d365acd5a6bd44b10b587e08ec12ed272eedb8f1fc5924e8258904b225279",
+      "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "parallel-two-threats-player.orfl",
+      "ok": true,
+      "source_sha256": "84bb181d8796b5671f24aa2407d70be60506734de08824dda33b692b52081cb5",
+      "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261020-crossing-right-ai.orfl",
+      "ok": true,
+      "source_sha256": "d827c320dbf77bd977388df9586e32c28a1e56a84f7ad44ed185c9857b646631",
+      "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261020-crossing-right-player-coupled.orfl",
+      "ok": true,
+      "source_sha256": "a647c615085772f2169262b8c0a3e7ec7252371bf57cec323aba73fc8446a9b4",
+      "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261020-crossing-right-player-exogenous.orfl",
+      "ok": true,
+      "source_sha256": "345cf92ef2e3f9b96284ca7144fd7a3acefc98cd716a04552387889ef45aab2f",
+      "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261021-crossing-left-ai.orfl",
+      "ok": true,
+      "source_sha256": "ba235e7c1009b62c26565f3b687e5b704c5ed257a9a99e5e10d473310a928623",
+      "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261021-crossing-left-player-coupled.orfl",
+      "ok": true,
+      "source_sha256": "36dddc2a06694760ba5a21f49a68f4e7f0ebeeebe4323c3899cb912d32decb0c",
+      "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    {
+      "tape": "seed-20261021-crossing-left-player-exogenous.orfl",
+      "ok": true,
+      "source_sha256": "8ca47a22403ab73b62bf4117fe68eba8a125deae5fea6e86764e261f1a786fe0",
+      "solver_sha256": "c19373a6d8188263cad91f43bfcd2e8d93072390cbea28441c34ef27aa23e2a8",
+      "rows": 2881,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    }
+  ]
+}

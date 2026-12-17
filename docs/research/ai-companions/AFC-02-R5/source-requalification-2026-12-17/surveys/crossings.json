@@ -1,0 +1,396 @@
+{
+	"ai_planning_hz": 60,
+	"aircraft_id": "jensen-das-ugly-stik-60",
+	"artifacts": {
+		"first_recorded_scenario": "selected-crossings",
+		"recorded_logs": {
+			"seed-20261020-crossing-right": {
+				"ai": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261020-crossing-right-ai.orfl",
+					"rows_written": 2881,
+					"sha256": "d827c320dbf77bd977388df9586e32c28a1e56a84f7ad44ed185c9857b646631",
+					"stop_error": 0,
+					"verified": true
+				},
+				"player": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261020-crossing-right-player-coupled.orfl",
+					"rows_written": 2881,
+					"sha256": "a647c615085772f2169262b8c0a3e7ec7252371bf57cec323aba73fc8446a9b4",
+					"stop_error": 0,
+					"verified": true
+				}
+			},
+			"seed-20261020-crossing-right-exogenous": {
+				"player-exogenous": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261020-crossing-right-player-exogenous.orfl",
+					"rows_written": 2881,
+					"sha256": "345cf92ef2e3f9b96284ca7144fd7a3acefc98cd716a04552387889ef45aab2f",
+					"stop_error": 0,
+					"verified": true
+				}
+			},
+			"seed-20261021-crossing-left": {
+				"ai": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261021-crossing-left-ai.orfl",
+					"rows_written": 2881,
+					"sha256": "ba235e7c1009b62c26565f3b687e5b704c5ed257a9a99e5e10d473310a928623",
+					"stop_error": 0,
+					"verified": true
+				},
+				"player": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261021-crossing-left-player-coupled.orfl",
+					"rows_written": 2881,
+					"sha256": "36dddc2a06694760ba5a21f49a68f4e7f0ebeeebe4323c3899cb912d32decb0c",
+					"stop_error": 0,
+					"verified": true
+				}
+			},
+			"seed-20261021-crossing-left-exogenous": {
+				"player-exogenous": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261021-crossing-left-player-exogenous.orfl",
+					"rows_written": 2881,
+					"sha256": "8ca47a22403ab73b62bf4117fe68eba8a125deae5fea6e86764e261f1a786fe0",
+					"stop_error": 0,
+					"verified": true
+				}
+			}
+		},
+		"trajectory_csv": {
+			"bytes": 102492,
+			"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/trajectory.csv",
+			"sha256": "6c241abe630a2c92592fbac52266d526dc1f947a94d9f8f19dfe9197d4de6eae",
+			"write_error": "",
+			"write_verified": true
+		}
+	},
+	"cases": [
+		{
+			"ai_crash": {},
+			"ai_fault": "",
+			"ai_refusal": "",
+			"avoidance_samples": 720,
+			"case": "crossing-right",
+			"case_id": "seed-20261020-crossing-right",
+			"circuit_direction": "increasing",
+			"complete": true,
+			"exogenous_player": {
+				"case_id": "seed-20261020-crossing-right",
+				"complete": true,
+				"crash": {},
+				"failure_reason": "",
+				"fault": "",
+				"finite_metrics": true,
+				"flight_logs": {
+					"player-exogenous": {
+						"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261020-crossing-right-player-exogenous.orfl",
+						"rows_written": 2881,
+						"sha256": "345cf92ef2e3f9b96284ca7144fd7a3acefc98cd716a04552387889ef45aab2f",
+						"stop_error": 0,
+						"verified": true
+					}
+				},
+				"initial_spawn_matches_coupled_spec": true,
+				"min_agl_m": 34.9931362622095,
+				"peak_bank_deg": 0.00000000000367292314234934,
+				"player_initial_spawn_spec": {
+					"altitude_m": 35.0,
+					"east": -9.14649575368902,
+					"heading_rad": 1.15464021246239,
+					"north": 194.957523602079
+				},
+				"refusal": "",
+				"requested_ticks": 2880,
+				"role": "player-exogenous",
+				"state_command_sha256": "11f652c4f02c6d41a55a19276012fc7a087fdff03da82b561f10ed2a6c3e5165",
+				"ticks": 2880,
+				"valid_run": true
+			},
+			"expected_initial_target_height_m": 35.0,
+			"failure_reason": "",
+			"finite_metrics": true,
+			"first_avoidance_tick": 0,
+			"fixture_parameters": {},
+			"flight_logs": {
+				"ai": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261020-crossing-right-ai.orfl",
+					"rows_written": 2881,
+					"sha256": "d827c320dbf77bd977388df9586e32c28a1e56a84f7ad44ed185c9857b646631",
+					"stop_error": 0,
+					"verified": true
+				},
+				"player": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261020-crossing-right-player-coupled.orfl",
+					"rows_written": 2881,
+					"sha256": "a647c615085772f2169262b8c0a3e7ec7252371bf57cec323aba73fc8446a9b4",
+					"stop_error": 0,
+					"verified": true
+				}
+			},
+			"geometry_kind": "nominal_route_intercept",
+			"initial_commanded_target_height_m": 35.0021910623372,
+			"initial_target_height_error_m": 0.00219106233716104,
+			"initial_target_height_matches_nominal": false,
+			"intruder_heading_offset_rad": -1.5707963267949,
+			"intruder_heading_rad": 1.15464021246239,
+			"intruder_start_east_m": -9.14649575368902,
+			"intruder_start_north_m": 194.957523602079,
+			"min_agl_m_by_role": {
+				"ai": 34.9709071862828,
+				"player": 34.9931362622095
+			},
+			"min_center_separation_m": 60.3563096224075,
+			"min_separation_to_peer_m": null,
+			"min_separation_to_player_m": 60.3563096224075,
+			"nominal_intercept_east_m": 73.1719660295122,
+			"nominal_intercept_north_m": 231.339811183368,
+			"nominal_intercept_time_s": 6.0,
+			"peak_abs_axes": {
+				"pitch": 0.00193481074178503,
+				"roll": 0.15707963267949,
+				"throttle": 0.284642997359704,
+				"yaw": 0.0284153094660106
+			},
+			"peak_bank_deg_by_role": {
+				"ai": 5.31455283228515,
+				"player": 0.00000000000367292314234934
+			},
+			"peer_crash": {},
+			"peer_fault": "",
+			"peer_refusal": "",
+			"pilot_refusal": "",
+			"planner_samples": 720,
+			"player_crash": {},
+			"player_fault": "",
+			"player_initial_spawn_spec": {
+				"altitude_m": 35.0,
+				"east": -9.14649575368902,
+				"heading_rad": 1.15464021246239,
+				"north": 194.957523602079
+			},
+			"player_refusal": "",
+			"production_spawn_admission": false,
+			"requested_ticks": 2880,
+			"route_radius_m": 80.0,
+			"seed": 20261020,
+			"separation_gate_basis": "minimum actual AI-to-player center distance >= 30 m",
+			"separation_gate_passed": true,
+			"state_command_sha256": "8ef0f5ac301c2763c5b470f4c16a9ff02f6dedd827e3dcce96c835e7b7301b61",
+			"ticks": 2880,
+			"valid_run": true
+		},
+		{
+			"ai_crash": {},
+			"ai_fault": "",
+			"ai_refusal": "",
+			"avoidance_samples": 720,
+			"case": "crossing-left",
+			"case_id": "seed-20261021-crossing-left",
+			"circuit_direction": "decreasing",
+			"complete": true,
+			"exogenous_player": {
+				"case_id": "seed-20261021-crossing-left",
+				"complete": true,
+				"crash": {},
+				"failure_reason": "",
+				"fault": "",
+				"finite_metrics": true,
+				"flight_logs": {
+					"player-exogenous": {
+						"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261021-crossing-left-player-exogenous.orfl",
+						"rows_written": 2881,
+						"sha256": "8ca47a22403ab73b62bf4117fe68eba8a125deae5fea6e86764e261f1a786fe0",
+						"stop_error": 0,
+						"verified": true
+					}
+				},
+				"initial_spawn_matches_coupled_spec": true,
+				"min_agl_m": 34.9930624987192,
+				"peak_bank_deg": 0.0000000000036051570327119,
+				"player_initial_spawn_spec": {
+					"altitude_m": 35.0,
+					"east": 8.8909299003912,
+					"heading_rad": -1.09535978607469,
+					"north": 194.422733839252
+				},
+				"refusal": "",
+				"requested_ticks": 2880,
+				"role": "player-exogenous",
+				"state_command_sha256": "b7a41b4a9dd3c50b35eff6f78217359033e8d15aabb8d9659248011cd5207d0f",
+				"ticks": 2880,
+				"valid_run": true
+			},
+			"expected_initial_target_height_m": 35.0,
+			"failure_reason": "",
+			"finite_metrics": true,
+			"first_avoidance_tick": 0,
+			"fixture_parameters": {},
+			"flight_logs": {
+				"ai": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261021-crossing-left-ai.orfl",
+					"rows_written": 2881,
+					"sha256": "ba235e7c1009b62c26565f3b687e5b704c5ed257a9a99e5e10d473310a928623",
+					"stop_error": 0,
+					"verified": true
+				},
+				"player": {
+					"path": "D:\\OpenRC\\scratch\\afc-ci-20261217\\out\\crossings/seed-20261021-crossing-left-player-coupled.orfl",
+					"rows_written": 2881,
+					"sha256": "36dddc2a06694760ba5a21f49a68f4e7f0ebeeebe4323c3899cb912d32decb0c",
+					"stop_error": 0,
+					"verified": true
+				}
+			},
+			"geometry_kind": "nominal_route_intercept",
+			"initial_commanded_target_height_m": 35.0021910625166,
+			"initial_target_height_error_m": 0.00219106251655887,
+			"initial_target_height_matches_nominal": false,
+			"intruder_heading_offset_rad": 1.5707963267949,
+			"intruder_heading_rad": -1.09535978607469,
+			"intruder_start_east_m": 8.8909299003912,
+			"intruder_start_north_m": 194.422733839252,
+			"min_agl_m_by_role": {
+				"ai": 34.9516160873004,
+				"player": 34.9930624987192
+			},
+			"min_center_separation_m": 58.4663951572375,
+			"min_separation_to_peer_m": null,
+			"min_separation_to_player_m": 58.4663951572375,
+			"nominal_intercept_east_m": -71.1274392031297,
+			"nominal_intercept_north_m": 235.618129285985,
+			"nominal_intercept_time_s": 6.0,
+			"peak_abs_axes": {
+				"pitch": 0.00443895631109937,
+				"roll": 0.15707963267949,
+				"throttle": 0.285291737695437,
+				"yaw": 0.0227625134884594
+			},
+			"peak_bank_deg_by_role": {
+				"ai": 5.1201271073146,
+				"player": 0.0000000000036051570327119
+			},
+			"peer_crash": {},
+			"peer_fault": "",
+			"peer_refusal": "",
+			"pilot_refusal": "",
+			"planner_samples": 720,
+			"player_crash": {},
+			"player_fault": "",
+			"player_initial_spawn_spec": {
+				"altitude_m": 35.0,
+				"east": 8.8909299003912,
+				"heading_rad": -1.09535978607469,
+				"north": 194.422733839252
+			},
+			"player_refusal": "",
+			"production_spawn_admission": false,
+			"requested_ticks": 2880,
+			"route_radius_m": 80.0,
+			"seed": 20261021,
+			"separation_gate_basis": "minimum actual AI-to-player center distance >= 30 m",
+			"separation_gate_passed": true,
+			"state_command_sha256": "e03e5417f1433bf118794f0c42c3e7d10e18d3794ccf5b6bdba7288e54b96e1b",
+			"ticks": 2880,
+			"valid_run": true
+		}
+	],
+	"classification": "encounter_survey",
+	"collision_identity": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+	"deterministic_repeat": {
+		"case": "crossing-right",
+		"exact_state_command_match": true,
+		"first_sha256": "8ef0f5ac301c2763c5b470f4c16a9ff02f6dedd827e3dcce96c835e7b7301b61",
+		"repeat_complete": true,
+		"repeat_run": {
+			"ai_crash": {},
+			"ai_fault": "",
+			"ai_refusal": "",
+			"avoidance_samples": 720,
+			"case": "crossing-right",
+			"case_id": "seed-20261020-crossing-right",
+			"circuit_direction": "increasing",
+			"complete": true,
+			"expected_initial_target_height_m": 35.0,
+			"failure_reason": "",
+			"finite_metrics": true,
+			"first_avoidance_tick": 0,
+			"fixture_parameters": {},
+			"flight_logs": {},
+			"geometry_kind": "nominal_route_intercept",
+			"initial_commanded_target_height_m": 35.0021910623372,
+			"initial_target_height_error_m": 0.00219106233716104,
+			"initial_target_height_matches_nominal": false,
+			"intruder_heading_offset_rad": -1.5707963267949,
+			"intruder_heading_rad": 1.15464021246239,
+			"intruder_start_east_m": -9.14649575368902,
+			"intruder_start_north_m": 194.957523602079,
+			"min_agl_m_by_role": {
+				"ai": 34.9709071862828,
+				"player": 34.9931362622095
+			},
+			"min_center_separation_m": 60.3563096224075,
+			"min_separation_to_peer_m": null,
+			"min_separation_to_player_m": 60.3563096224075,
+			"nominal_intercept_east_m": 73.1719660295122,
+			"nominal_intercept_north_m": 231.339811183368,
+			"nominal_intercept_time_s": 6.0,
+			"peak_abs_axes": {
+				"pitch": 0.00193481074178503,
+				"roll": 0.15707963267949,
+				"throttle": 0.284642997359704,
+				"yaw": 0.0284153094660106
+			},
+			"peak_bank_deg_by_role": {
+				"ai": 5.31455283228515,
+				"player": 0.00000000000367292314234934
+			},
+			"peer_crash": {},
+			"peer_fault": "",
+			"peer_refusal": "",
+			"pilot_refusal": "",
+			"planner_samples": 720,
+			"player_crash": {},
+			"player_fault": "",
+			"player_initial_spawn_spec": {
+				"altitude_m": 35.0,
+				"east": -9.14649575368902,
+				"heading_rad": 1.15464021246239,
+				"north": 194.957523602079
+			},
+			"player_refusal": "",
+			"production_spawn_admission": false,
+			"requested_ticks": 2880,
+			"route_radius_m": 80.0,
+			"seed": 20261020,
+			"separation_gate_basis": "minimum actual AI-to-player center distance >= 30 m",
+			"separation_gate_passed": true,
+			"state_command_sha256": "8ef0f5ac301c2763c5b470f4c16a9ff02f6dedd827e3dcce96c835e7b7301b61",
+			"ticks": 2880,
+			"valid_run": true
+		},
+		"repeat_sha256": "8ef0f5ac301c2763c5b470f4c16a9ff02f6dedd827e3dcce96c835e7b7301b61"
+	},
+	"engine": "4.8-beta2 (official)",
+	"failed_validity_cases": [],
+	"field_id": "default",
+	"format": "openrc-companion-encounter-survey v1",
+	"geometry_note": "The six intruders are placed to meet the nominal circular route at 6 s from initial_pose and the field-derived circuit radius. Actual trimmed trajectories may miss that intercept.",
+	"lake_identity": "bcc3774dc2ef339bac49aaec42b6a47b6b6d1104470d9fff35db242f6ab61efa",
+	"physics_hz": 240,
+	"pilot_resource": "res://ai/companions/pilot.gd",
+	"pilot_source_sha256": "873b23caa426419231f19b929df29874572e82138c56b52c1899f8cb3b0882f1",
+	"probe_resource": "D:/OpenRC/scratch/afc-ci-20261217/repo/research/ai-companions/encounter_probe.gd",
+	"probe_source_sha256": "aa8d20961a473c38b079fc30b0f185f332b7a3fd3c1f66fef011a20941e4d24d",
+	"process_success": true,
+	"purpose": "Survey of actual fixed-step FlightSession encounters; not qualification or physical validation.",
+	"qualification_claimed": false,
+	"recording_mode": "crossings",
+	"requested_ticks": 2880,
+	"scope": "Two selected nominal crossing geometries with coupled and independent full-duration trim-neutral player sessions.",
+	"seconds": 12,
+	"separation_gate_basis": "minimum actual AI-to-player center distance >= 30 m; peer distances are reported separately",
+	"separation_gate_m": 30.0,
+	"separation_gate_passed_for_all_cases": true,
+	"title": "Companion Encounter Survey",
+	"valid_complete_runs": true,
+	"weather": "calm"
+}

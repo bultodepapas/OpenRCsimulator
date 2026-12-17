@@ -1,0 +1,126 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+ok   enabled companion preference fixture saves
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+physics backend: {"identity":{"backend":"gdscript_reference"},"reason":"native stage library not installed","requested":"native"}
+WARNING: Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _prepare_flight (res://main.gd:1395)
+       [1] _startup_stage (res://main.gd:675)
+       [2] _flight_loading_checkpoint (res://app_root.gd:2668)
+       [3] _flight_loading_draw (res://app_root.gd:2653)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+ok   Home flight receives the saved companion config before startup
+ok   all requested AI pilots are airborne (count 1)
+ok   rotorcraft direct route rejects an enabled companion group
+ok   rotorcraft direct route allows an explicitly disabled group
+ok   fixed-wing direct route keeps enabled companions available
+ok   non-companion direct arguments leave companions disabled
+ok   direct companion CLI validates --companions
+ok   direct companion CLI validates --companions=4
+ok   direct companion CLI validates --companions=-1
+ok   direct companion CLI validates --companions=1.5
+ok   direct companion CLI validates --companions-seed
+ok   direct companion CLI validates --companions-seed=-1
+ok   direct companion CLI validates --companions-seed=4294967296
+ok   Home companions default Off with count 1 and seed 1
+ok   Home companions are disabled outside Club Field
+ok   Home opens the companions dialog through the shell
+ok   Home Cancel preserves preferences and the live Home draft
+ok   Home Apply persists the checked count and seed
+ok   Home summary reflects the saved choice
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+physics backend: {"identity":{"backend":"gdscript_reference"},"reason":"native stage library not installed","requested":"native"}
+WARNING: Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _prepare_flight (res://main.gd:1395)
+       [1] _startup_stage (res://main.gd:675)
+       [2] _flight_loading_checkpoint (res://app_root.gd:2668)
+       [3] _flight_loading_draw (res://app_root.gd:2653)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+ok   Home flight receives the saved companion config before startup
+ok   all requested AI pilots are airborne (count 3)
+ok   Pause freezes simulation ticks and propeller angle
+ok   Pause dialog reports all three active pilots
+ok   Pause Cancel leaves the flight config and active group unchanged
+ok   Cancel preserves live companion presentation
+ok   presentation-only Apply does not mark a flight restart pending
+ok   admitted config retains launch-time presentation and requested config is current
+ok   status configuration snapshots do not alias Main or each other
+ok   presentation-only Apply displays no pending restart
+ok   seed-only Apply stages the same population without changing admission
+ok   seed-only pending restart is visible at the same count
+ok   Pause Apply stages two pilots for the next restart
+ok   sound and labels apply without replacing or advancing the paused flight
+ok   reopened dialog shows the live and next-restart populations
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+ok   Restart rebuilds the live group from the staged count
+ok   Disable stages zero without removing the admitted roster
+ok   disabled request is distinct from the live group
+ok   restoring the admitted flight settings clears pending status
+ok   Pause Save as default is the only Pause action that persists
+ok   Pause save failure rolls the staged flight config back
+ok   failed save retains its draft while status reflects the rolled-back config
+ok   failed save also restores live presentation
+ok   Pause save failure preserves the previous on-disk default
+ok   Cancel after a failed save leaves the flight config unchanged
+ok   Remove now appears for an active group
+ok   Remove now leaves no active AI pilots
+ok   Remove preserves the request and shows what will return after restart
+ok   Remove now does not rewrite the saved default
+ok   future preferences fixture writes
+ok   future schema stays protected
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+physics backend: {"identity":{"backend":"gdscript_reference"},"reason":"native stage library not installed","requested":"native"}
+WARNING: Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _prepare_flight (res://main.gd:1395)
+       [1] _ready (res://main.gd:649)
+       [2] start_flight (res://app_root.gd:2417)
+       [3] _ready (res://app_root.gd:493)
+       [4] _run (res://tests/zz_strict_companions_shell.gd:337)
+       [5] close_app (res://tests/ui_driver.gd:127)
+ok   direct CLI ignores saved Home companion settings
+ok   direct fixed-wing Pause keeps the flight settings entry
+ok   an Off launch still records admitted settings without a manager
+ok   presentation-only Apply preserves a direct Off/count-zero request
+ok   enabling after an Off launch is pending rather than admitted live
+ok   Off launch displays the staged first pilot
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+physics backend: {"identity":{"backend":"gdscript_reference"},"reason":"native stage library not installed","requested":"native"}
+WARNING: Native physics is not running (native stage library not installed); flights use the GDScript reference, about twice the physics CPU. Rebuild or reinstall the native kernel: research/native-kernel/README.md
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _prepare_flight (res://main.gd:1395)
+       [1] _ready (res://main.gd:649)
+       [2] start_flight (res://app_root.gd:2417)
+       [3] _ready (res://app_root.gd:493)
+       [4] _check_capture_shell (res://tests/zz_strict_companions_shell.gd:463)
+       [5] _run (res://tests/zz_strict_companions_shell.gd:381)
+       [6] close_app (res://tests/ui_driver.gd:127)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: D:/OpenRC/scratch/afc-ci-20261217/repo/tmp/afc-r11-status/shell-capture-30230321/player.orfl
+Flight log REC: D:/OpenRC/scratch/afc-ci-20261217/repo/tmp/afc-r11-status/shell-capture-30230321/companion-0.orfl
+Companion capture REC: D:/OpenRC/scratch/afc-ci-20261217/repo/tmp/afc-r11-status/shell-capture-30230321
+ok   synthetic electric demo cannot enable companions or fleet capture
+ok   synthetic electric demo retains explicit companion Off support
+ok   direct CLI starts a fleet capture before flight ticks
+ok   capture HUD distinguishes the fleet and leaves the separate player log idle
+Flight log saved: D:/OpenRC/scratch/afc-ci-20261217/repo/tmp/afc-r11-status/shell-capture-30230321/player.orfl (43 ticks)
+Flight log saved: D:/OpenRC/scratch/afc-ci-20261217/repo/tmp/afc-r11-status/shell-capture-30230321/companion-0.orfl (43 ticks)
+Companion capture closed: D:/OpenRC/scratch/afc-ci-20261217/repo/tmp/afc-r11-status/shell-capture-30230321 (complete=true, tick=43)
+ok   F10 closes all streams without starting a second player log
+ok   capture HUD confirms a saved cohort
+ok   F11 marks the player stream
+ok   F11 marks the companion-0 stream
+ok   F11 marks every stream at the same tick
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+ok   Restart rebuilds the companion without reusing its capture directory
+ok   capture directory is never saved in Home preferences
+Companions shell: 0 failed
