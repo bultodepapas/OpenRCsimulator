@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "fce22820663f9364f050f4468d65a60d5f132dbc7b79a4e42ee2342fecdae4ee",
+    "aircraft_costing_sha256": "a65e5d45053860802a23327044b5bbdefc5ebb24272b2ca3c7029826c4f64691",
     "aircraft_catalog_sha256": "bfa22cc68cd88d797eb3ab28b3fc1b99c3273af89f4f5dd5178ec391fc60e894",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -8229,7 +8229,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "guaro3d-twin-porter",
-      "source_sha256": "5af60648cef64aae6e9b6f259d1db12f00a09494e251dd1d2974b0f8b138c78b",
+      "source_sha256": "5d0cafd893ca5951ba11220c101a1401bd2d2d8ebefba2847c81cc2709cb55fa",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

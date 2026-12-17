@@ -52,7 +52,7 @@ Tier 0 applies to every airplane. Tier 1 applies when the equipment or flight re
 | 0, propeller | Normal force and P-factor | EXG, EXE, BG, P51, F4U, X99, TL, SEL | STK, SG; GTP |
 | 0, propeller | Wake on every surface that sits in it | EXG, EXE, BG, P51, F4U, TL, SEL (tail and fin) | STK, SG; GTP needs two discs. TL: wing wake and flaps open (FWU-42/43, AS-15) |
 | 0, propeller | RPM that responds to load, with spin reaction | All but STK | STK (by decision) |
-| 1, aerobatic | Split elevator camber | BG, EXG, F4U, TL, EXE, P51, AV | Every other conventional tail by scan |
+| 1, aerobatic | Split elevator camber | BG, EXG, F4U, TL, EXE, P51, AV, GTP | Every other conventional tail by scan |
 | 1, aerobatic | Tabulated polar, spanwise progression, separated force offset | EXG (all), BG (offset), AV (polar) | BG, EXE; flapped wings refused |
 | 1, hover | In-plane hub force; wake on the wing | BG | EXG, EXE refused |
 | 1, flaps | Flap law | P51, F4U, AV | TL, owned by AS-15 |
@@ -203,6 +203,7 @@ Proposed to their owners, not owned here:
 | FWU-34 | Electric Stik | [Record](../research/fixed-wing-unification/FWU-34-electric-stik.md). Normal force and P-factor with σ 0.0717 from APC's own 12x8E blade table (hub and section as the family), and the family's swirl-free tail wake, all from the one rule in `research/glow-engines/stik_witness.py`; the same prediction table as the glow Stik, takeoff roll −15 %, Dutch roll +16 %, spiral τ +32.6 s. The D10-R2 Dutch-roll ratio is 1.277 at B0 and 1.468 landed: the excess is the inventory's yaw inertia (0.277 against 0.466 kg·m²), not the wake (+14.9 % against +13.9 % on the basic Stik). Swirl 0.6 swings the rudder-free takeoff −24.5°. The crosswind runway start still refuses; `spatial-crosswind-v1` starts. The pack file moves with the aircraft file |
 | FWU-31, FWU-32, FWU-33, FWU-34 | Extra 300 EP | [Record](../research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md). Ground effect from its own image-lattice fit (bit-equal to the Big Gasser's: same planform, scale-free lattice); Normal rates 0.205/0.278/0.419 carrying the Extra 300S manual's low-rate response through its own oracle; split camber 0.5 from its own scan (reversal cells 15 → 1); McCormick normal force and P-factor with σ 0.0868 from APC's 9x6E blade table; tail wake with swirl 0.6. Both spins now recover (the left-spin simulation fault is gone) at α 71–77°; takeoff roll −13 %, rudder-free swing −11.8°. The pack file moves with the aircraft file |
 | FWU-31, FWU-33 (lineage) | Big Gasser | Same record. Regenerated from the landed EP: bytes unchanged. Its own fit, camber 0.5, rates and propeller replace every inherited leaf |
+| FWU-33 | Twin Porter | [Record](../research/fixed-wing-unification/FWU-33-twin-porter.md). Fraction 0.5 from this tail's own scan (+0.204 /rad; 0.4 is −0.065; the stabiliser taper assumed for `Clp` does not enter the scan): installed reversals 12 up and 12 down of 24 states → 0 and 0 (also on a 156-state grid). Attached flight, landing, roll and modes are unchanged at zero tolerance (12 of 17 card tests identical); spins still recover, flatter (turns in 6 s −35 %), max α 32° → 44°; a 1 s full-up pull moves only +0.3° |
 | FWU-31, FWU-32 | Twin Porter | Same record. Ground effect from its own high-wing, low-stabilizer fit (landing sink −29 %, touchdown pitch −0.8°); Normal rates 0.934/0.400/0.469 carrying the Turbo Lumber manual's low-rate response. NF, PF and the wake are waived until two discs exist. The pack file moves with the aircraft file |
 
 ## Per-aircraft route
@@ -219,7 +220,7 @@ Proposed to their owners, not owned here:
 | F4U | – | Body law FWU-41 (the body side force at the ARP overlaps the DATCOM yaw by 18 %); gull strip heights FWU-40; FWU-46 |
 | Jet | Done: FWU-30 with FWU-37; FWU-31; FWU-33 ([record](../research/fixed-wing-unification/FWU-33-p51-jet.md)). Next: a flapped stall sweep | FWU-41 body yaw; FWU-42 |
 | Turbo Lumber | Done 2026-12-17: FWU-30 with FWU-37; FWU-31; FWU-32; FWU-38 step 1; FWU-33 and FWU-34 ([record](../research/fixed-wing-unification/FWU-33-34-turbo-lumber.md)). Next: swirl 0.6 once its check is rebuilt | Wing wake and flaps inside it: FWU-42/43, AS-15 |
-| Twin Porter | Done 2026-12-17: FWU-38 step 1 and FWU-39 (stabiliser taper assumed); FWU-31 and FWU-32 ([record](../research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md)). Next: FWU-33 by its own scan | Two discs and two rotors: AS-16, GTP-10/11, FWU-43 |
+| Twin Porter | Done 2026-12-17: FWU-38 step 1 and FWU-39 (stabiliser taper assumed); FWU-31 and FWU-32 ([record](../research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md)); FWU-33 ([record](../research/fixed-wing-unification/FWU-33-twin-porter.md)). Next: propeller terms and wake once two discs exist | Two discs and two rotors: AS-16, GTP-10/11, FWU-43 |
 | MoonRunner | Pilot review of the spin, the flare and the roll rate; elevon roll power against the new damping; FWU-38 yaw damping | FWU-46 |
 
 ## Linked, not owned

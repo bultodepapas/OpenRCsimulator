@@ -2951,7 +2951,7 @@
       ],
       "notes": "Independent unpriced twin-electric inventory. Contact mappings are game inspection scopes, not confirmed damage. The centerline rotor is virtual and cannot identify either physical propeller.",
       "dossier": {
-        "expected_source_sha256": "5af60648cef64aae6e9b6f259d1db12f00a09494e251dd1d2974b0f8b138c78b",
+        "expected_source_sha256": "5d0cafd893ca5951ba11220c101a1401bd2d2d8ebefba2847c81cc2709cb55fa",
         "lines": [
           {
             "id": "item_fuselage_main",

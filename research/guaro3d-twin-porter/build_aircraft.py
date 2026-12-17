@@ -63,7 +63,9 @@ PROP_ROWS = [
     (.753659, -.004839, .010271),
 ]
 RECORD = "docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md"
-MECHANISMS = ("GE", "RT")  # FWU-31, FWU-32; a scratch driver may build a subset
+RECORD2 = "docs/research/fixed-wing-unification/FWU-33-twin-porter.md"
+MECHANISMS = ("GE", "RT", "CAM")  # FWU-31, FWU-32, FWU-33; a scratch driver may build a subset
+CAMBER_FRACTION = 0.5  # FWU-33, used when "CAM" is among the mechanisms (a scratch driver may pass another)
 GE_FIT = Path(__file__).with_name("vlm_ground_effect.json")
 # FWU-32: the Turbo Lumber Evolution's Normal rate (EFL105250B manual p.14 low/high throws, a high-wing electric utility
 # airplane of this class) as linear response about its CG, frozen from turbo_lumber_evolution.json sha256 06c47dce3d6e:
@@ -124,7 +126,7 @@ def belly_vertices():
     return [point(p[2],p[0],p[1]) for p in (min(rows,key=lambda p:p[1]) for rows in regions)]
 
 
-def build(mechanisms=MECHANISMS):
+def build(mechanisms=MECHANISMS, camber=CAMBER_FRACTION):
     # The donor supplies only generic conventions and the explicitly labelled
     # legacy inertia plausibility reference; all aircraft inputs below are new.
     d = json.loads(TEMPLATE.read_text(encoding="utf-8"))
@@ -265,6 +267,13 @@ def build(mechanisms=MECHANISMS):
     for key,val,unit in (("attached_limit",8.,"deg"),("tail_local_limit",12.,"deg"),("tail_stall_end",24.,"deg"),
                          ("tail_CD0",.012,"1"),("tail_k",.08,"1"),("tail_CD90",1.2,"1")):
         a["surfaces"][key] = q(val,unit,"borrowed","app/data/aircraft/gp_extra_300s_60.json generic local separated-flow setting; no Twin Porter measurement")
+    if "CAM" in mechanisms:
+        a["surfaces"]["horizontal"]["elevator_camber_fraction"] = q(camber, "1", "estimated", "FWU-33 (" + SCRIPT + "; " + RECORD2 +
+            "): the first tenth with positive small-signal elevator authority past the tail stall in the BG-05d isolated tail "
+            "normal-force scan of this tail (research/fixed-wing-unification/tail_camber_scan.gd, 22 deg: free slope 2.796/rad, "
+            "tau 0.565, limits 12/24 deg, CD90 1.2; -0.065/rad at 0.4, +0.204 at 0.5, +0.473 at 0.6), confirmed by the "
+            "installed pitch-moment reversal count for up and down elevator (24 states: 12 up and 12 down reversals at 0, none at 0.5; "
+            "0.4 leaves 4 and 8); no measured tail polar")
     # The rate-force build-up below uses CG-to-tail arms. Aero interprets all
     # stored moments about the aerodynamic reference point, then transfers
     # their complete wrench to the CG. Remove that force-rate transfer here
