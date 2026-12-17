@@ -30,8 +30,12 @@ WING = [
     part("servo", "wing_left", "controls", (-0.6, -0.2, 0.0), (0.04, 0.02, 0.035)),
     part("servo_screw", "wing_left", "controls", (-0.6, -0.209, 0.0), (0.003, 0.003, 0.012)),
     part("servo_cover", "wing_left", "controls", (-0.6, -0.2, 0.019), (0.02, 0.025, 0.002)),
-    part("loose_nut", "wing_left", "controls", (-0.3, -0.25, 0.0), (0.005, 0.005, 0.003)),
+    part("loose_nut", "wing_left", "controls", (-0.3, -0.45, 0.0), (0.005, 0.005, 0.003)),
     part("film", "wing_left", "covering", (-0.5, -0.15, 0.031), (0.92, 0.29, 0.002)),
+    part("gear_leg", "gear", "gear", (-0.3, -0.1, -0.06), (0.05, 0.05, 0.12)),  # a low wing's wing-mounted leg
+    part("wing_panel", "core", "structure", (-0.3, -0.1, 0.0), (0.4, 0.3, 0.003)),  # touches the leg
+    part("stab", "horizontal_tail", "structure", (-0.2, -1.0, 0.0), (0.4, 0.2, 0.01)),
+    part("elevator_hinge", "core", "controls", (-0.2, -1.1, 0.0), (0.02, 0.003, 0.02)),
 ]
 
 
@@ -45,6 +49,10 @@ class ExplodeRules(unittest.TestCase):
     def test_outboard_fuselage_part_joins_its_wing(self):
         self.assertEqual(self.result["le_strip"][0], "wing_left")
         self.assertEqual(self.result["tank"][0], "core")
+
+    def test_outboard_part_never_joins_the_gear(self):
+        self.assertEqual(self.result["wing_panel"][0], "wing_left")
+        self.assertEqual(self.result["elevator_hinge"][0], "horizontal_tail")
 
     def test_fuselage_opens_as_a_shell(self):
         self.assertLess(self.offset("side_left")[0], -0.2)

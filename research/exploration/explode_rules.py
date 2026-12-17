@@ -6,9 +6,10 @@ gives in Blender. Every offset is the part's full displacement at explode 1; the
 the first half of the slider and parts over the second (app/explore/explode_layout.gd).
 
 Rules, in order:
-1. Section repair: a fuselage-assembly part centred outside the fuselage (|x| > WING_OUT_M) joins the assembly of
-   the nearest part outside the fuselage assembly (the Low-tier section rule leaves the full-span leading-edge
-   strips, the wing servo pushrods and some elevator hinges in the fuselage).
+1. Section repair: a fuselage-assembly part centred outside the fuselage (|x| > WING_OUT_M) joins the nearest of
+   its side's wing, the tailplane or the fin (the Low-tier section rule leaves the high wing's full-span
+   leading-edge strips, wing servo pushrods and some elevator hinges in the fuselage, and most of the low wings'
+   wing structure).
 2. Assemblies move apart by SECTION_OFFSETS.
 3. Within an assembly: films lift off along their thinnest axis; control surfaces slide aft off their hinges;
    wing and tail structure fans out in height (spars, caps and sheeting apart from the ribs); the fuselage comes
@@ -77,13 +78,15 @@ def _gap(a, b):
 
 
 def section_of(part, parts):
-    """Rule 1: the part's assembly after the section repair: an outboard fuselage-assembly part joins the
-    assembly of the nearest part outside the fuselage assembly (its wing, or the tailplane for elevator hinges)."""
+    """Rule 1: the part's assembly after the section repair. An outboard fuselage-assembly part joins the nearest of
+    its own side's wing, the tailplane or the fin (elevator hinges go to the tailplane); never the gear, whose
+    wing-mounted legs on the low wings touch the wing panels."""
     if part["section"] != "core" or abs(part["centre"][0]) <= WING_OUT_M:
         return part["section"]
-    others = [q for q in parts if q["section"] not in ("core", "engine", "propeller")]
+    wing = "wing_right" if part["centre"][0] > 0 else "wing_left"
+    others = [q for q in parts if q["section"] in (wing, "horizontal_tail", "vertical_tail")]
     if not others:
-        return part["section"]
+        return wing
     nearest = min(others, key=lambda q: (_gap(part, q), sum((a - b) ** 2 for a, b in zip(part["centre"], q["centre"]))))
     return nearest["section"]
 
