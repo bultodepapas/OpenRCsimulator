@@ -157,7 +157,7 @@ OVERRIDES = {
     "techo translucido": "Translucent canopy",
     "deriva angular": "Fin",
     "timon direccion": "Rudder",
-    "ala fija": "Wing panel",
+    "ala fija": "Wing covering",  # Ala_fija_Der/Izq: the wing's covering film over the fixed (non-moving) panel
     "suelo estudio": "Studio floor",
     "piston pasador": "Piston pin", "piston segmento": "Piston ring", "piston clip": "Piston pin clip",
     "rodamiento trasero bolas": "Rear main ball bearing", "rodamiento delantero bolas": "Front main ball bearing",
@@ -362,8 +362,15 @@ def _english(tokens):
     return words
 
 
+UPPER_WING_PREFIX = "BIP · "  # the biplane's upper wing: a copy of the low wing under this prefix
+
+
 def label(name, side):
     """English label: hierarchical prefix, then the inverted noun phrase, then indices, then the measured side."""
+    if name.startswith(UPPER_WING_PREFIX):
+        base = label(name[len(UPPER_WING_PREFIX):], side)
+        match = re.search(r" \((left|right)\)$", base)
+        return (base[:match.start()] + ", upper wing" + match.group(0)) if match else base + ", upper wing"
     ruled = _source_rule(name)
     if ruled is not None:
         return ruled + (" (%s)" % side if side and has_side(name) else "")
@@ -441,6 +448,29 @@ def disambiguate(labels):
         else:
             out.append(text)
     return out
+
+
+def pack_labels(rows):
+    """Every airframe pack row's label from its source name, geometry side and flags, as the exporter writes it:
+    label(), " (added)" for generated parts, spar-web bays counted from the root on each side (the masters number
+    them from the tip on one side), then ordinals for equal labels. Rows need source_name, seat and optional added."""
+    for row in rows:
+        text = label(row["source_name"], side_of(row["seat"][0]))
+        if row.get("added"):
+            text = re.sub(r" \((left|right)\)$", r", \1", text) + " (added)"
+        row["label"] = text
+    webs = {}
+    for row in rows:
+        match = re.match(r"(BIP · )?Larguero([12])_alma_(Der|Izq)_", row["source_name"])
+        if match:
+            webs.setdefault(match.groups(), []).append(row)
+    for (upper, spar, _), group in webs.items():
+        for bay, row in enumerate(sorted(group, key=lambda r: abs(r["seat"][0])), start=1):
+            side = side_of(row["seat"][0])
+            row["label"] = ("%s spar web, bay %d" % ("Main" if spar == "1" else "Rear", bay) + (", upper wing" if upper else "")
+                            + (" (%s)" % side if side else ""))
+    for row, text in zip(rows, disambiguate([r["label"] for r in rows])):
+        row["label"] = text
 
 
 # Part metadata (material, process, standard) as the delivery records it, in English. Grades and standards stay.

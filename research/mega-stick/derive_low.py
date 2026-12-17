@@ -74,8 +74,10 @@ VARIANTS = {
                     upper_driver="BIP · MANDOS SUPERIORES · grados",
                     # The upper wing is a copy of the low wing and carries hardware that only the low wing uses:
                     # the fuselage receptor doublers float 70-120 mm above it, and the harness connectors face up
-                    # at its root, away from the cabane the leads run down.
-                    repairs=dict(drop=("BIP · Refuerzo_receptor_", "BIP · G168 · Útil oculto"),
+                    # at its root, away from the cabane the leads run down. MGS-17: its copy also left the author's
+                    # boolean cutters and drilling helpers ("Útil", "UTIL": 74 boxes and cylinders) visible.
+                    repairs=dict(drop=("BIP · Refuerzo_receptor_", "BIP · G168 · Útil oculto", "BIP · B171 · Útil",
+                                       "BIP · E172 · Útil", "BIP · Útil ", "BIP · UTIL "),
                                  to_underside=("BIP · E172 · ",),
                                  plane=("BIP · Ala_fija_Der", "BIP · Ala_fija_Izq"))),
 }
@@ -437,6 +439,11 @@ def drop_hidden_shells(obj):
 # elements about 10 mm and the wing-lead sleeves 11-18 mm from any surface. They are moved into contact.
 SNAP_INTERIOR = ("E10_Elemento_antena_01", "E10_Elemento_antena_02", "V51_Manga_Ala_Izq", "V51_Manga_Ala_Der",
                  "V51_Manga_Acelerador")
+# MGS-17: the low-wing masters raise the receiver battery, its platform, strap and socket 64 mm above the high wing's,
+# but leave the socket's pins and sleeves at the old height, inside the low wing's root rib
+# (research/exploration/assembly_audit.py). Each follows its socket's height; a no-op where they already agree.
+ALIGN_INTERIOR_HEIGHT = (("V50_Pines_PACK", "V50_Toma_PACK"), ("V50_Casquillos_PACK", "V50_Toma_PACK"))
+ALIGN_TOLERANCE_M = 0.002
 SNAP_REACH_M = 0.08
 SNAP_LEAVE_M = 0.0001  # stop 0.1 mm short of the surface
 
@@ -526,6 +533,18 @@ def apply_repairs(spec, interior=False):
             move = snap_into_contact(obj, shown)
             if move is not None and move.length > 0.0:
                 changed.append(("snapped %.1f mm" % (move.length * UNIT_M * 1000), obj.name))
+        for name, reference in ALIGN_INTERIOR_HEIGHT:
+            obj, ref = bpy.data.objects.get(name), bpy.data.objects.get(reference)
+            if obj is None or ref is None or not obj.visible_get():
+                continue
+
+            def mid_z(o):
+                zs = [(o.matrix_world @ Vector(c)).z for c in o.bound_box]
+                return (min(zs) + max(zs)) / 2
+            dz = mid_z(ref) - mid_z(obj)
+            if abs(dz) * UNIT_M > ALIGN_TOLERANCE_M:
+                obj.matrix_world = Matrix.Translation((0.0, 0.0, dz)) @ obj.matrix_world
+                changed.append(("raised %.1f mm to its socket" % (dz * UNIT_M * 1000), obj.name))
         bpy.context.view_layer.update()
     return changed
 

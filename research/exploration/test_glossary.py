@@ -13,6 +13,9 @@ CASES = [
     # noun phrases invert ("screw of the aileron horn"), indices and measured sides follow
     ("W08_Tornillo_cabeza_1_1_Aleron_Der", "left", "Aileron cap screw 1 (left)"),
     ("V266 · 123MFL | Cámara compacta conformada", "right", "Muffler chamber (right)"),
+    ("Ala_fija_Der", "left", "Wing covering (left)"),
+    ("BIP · Ala_fija_Izq", "right", "Wing covering, upper wing (right)"),
+    ("BIP · A09_Inserto_horn_Aleron_Der", "left", "Aileron horn insert, upper wing (left)"),
     ("V266 · 123MFR | Tubo de descarga hueco", "left", "Muffler outlet pipe (left)"),
     ("V266 · 123MFR | Collar de acceso 2", "left", "Muffler access collar 2 (left)"),
     ("V266 · 123MFL | Soldadura perimetral TIG", "right", "Muffler TIG seam (right)"),

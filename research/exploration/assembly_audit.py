@@ -143,8 +143,8 @@ def is_prop(o):  # the propeller and spinner turn with the prop shaft (derive_lo
     return "V59_EJE_HELICE" in D.ancestors(o)
 
 
-def is_main_wheel(o):
-    return any(n.startswith("G08_Eje_giro") for n in D.ancestors(o))
+def is_main_wheel(o):  # the strap gear's wheels, or the low wings' wing-mounted retract wheels
+    return any(n.startswith("G08_Eje_giro") for n in D.ancestors(o)) or o.name.startswith(D.R168_WHEEL)
 
 
 def is_tail_wheel(o):
