@@ -102,6 +102,11 @@ var _run_check: CheckButton
 var _section_check: CheckButton
 var _ghost: StandardMaterial3D
 var _view_checks: Dictionary = {} # property -> CheckButton
+var _hover_label: Label
+var _hover_point := Vector2.ZERO
+var _hover_pending := false
+var _hover_wait := 0.0
+var hovered := ""
 
 var _title: Label
 var _status: Label
@@ -132,6 +137,14 @@ func _init(pack_sources: Array = [], name_text := "", shared_theme: Theme = null
 	_screen.add_child(backdrop)
 	_build_view()
 	_build_panel()
+	_hover_label = Widgets.label("", "SecondaryLabel", false, false)
+	_hover_label.name = "HoverLabel"
+	_hover_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hover_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.6))
+	_hover_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
+	_hover_label.add_theme_constant_override("outline_size", 6)
+	_hover_label.visible = false
+	_screen.add_child(_hover_label)
 	_highlight = StandardMaterial3D.new()
 	_highlight.albedo_color = Color(1.0, 0.55, 0.1, 0.35)
 	_highlight.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -691,6 +704,9 @@ func _process(delta: float) -> void:
 	for _i in mini(due, TICK_HZ):
 		step()
 	_flush()
+	_hover_wait -= delta
+	if _hover_pending and _hover_wait <= 0.0:
+		_update_hover()
 	if _view.has_focus():
 		_orbit_keys(delta)
 
@@ -976,6 +992,9 @@ func _on_view_input(event: InputEvent) -> void:
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom(1.0 / 0.9)
 		_view.accept_event()
+	elif event is InputEventMouseMotion and _drag_button == MOUSE_BUTTON_NONE:
+		_hover_point = (event as InputEventMouseMotion).position
+		_hover_pending = true
 	elif event is InputEventMouseMotion and _drag_button != MOUSE_BUTTON_NONE:
 		var motion := event as InputEventMouseMotion
 		_drag_distance += motion.relative.length()
@@ -991,6 +1010,20 @@ func _on_view_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F:
 		frame_all()
 		_view.accept_event()
+
+
+## The part under the pointer, named beside it; picked at most ten times a second.
+func _update_hover() -> void:
+	_hover_pending = false
+	_hover_wait = 0.1
+	hovered = pick(_hover_point)
+	_hover_label.visible = not hovered.is_empty()
+	if hovered.is_empty():
+		_view.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		return
+	_hover_label.text = part_label(by_id[hovered])
+	_hover_label.position = _view.position + _hover_point + Vector2(18.0, 10.0)
+	_view.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 func _zoom(factor: float) -> void:
@@ -1020,37 +1053,53 @@ func _place_camera() -> void:
 	_camera.h_offset = covered * _distance * tan(deg_to_rad(_camera.fov * 0.5)) / maxf(_screen.size.y, 1.0)
 
 
-## The nearest visible part under a point of the view: each part's world box first, then its triangles.
-## See-through covering is skipped so a click reaches the structure behind it.
+## The nearest visible part under a point of the view. Part boxes hit by the ray are sorted by entry distance;
+## triangles are tested in that order and the search stops once the next box starts beyond the nearest hit.
+## See-through covering and ghosted parts are skipped so a click reaches what is behind them.
 func pick(screen_point: Vector2) -> String:
 	if _camera == null:
 		return ""
 	var point := screen_point / float(maxi(_view.stretch_shrink, 1))
 	var origin := _camera.project_ray_origin(point)
 	var normal := _camera.project_ray_normal(point)
-	var best := ""
-	var best_distance := INF
+	var candidates: Array = []
 	for id: String in parts:
-		if not (parts[id] as Node3D).visible:
+		if not (parts[id] as Node3D).visible and not (_section_nodes.has(id) and (_section_nodes[id] as Node3D).visible):
 			continue
 		if covering_mode == Covering.SEE_THROUGH and str(by_id[id].get("system", "")) == "covering":
 			continue
-		for mesh: MeshInstance3D in meshes.get(id, []):
+		if ghost and not selected.is_empty() and id != selected:
+			continue
+		var shown: Array = meshes.get(id, [])
+		if section and _section_nodes.has(id):
+			shown = _section_nodes[id].find_children("*", "MeshInstance3D", true, false)
+			if _section_nodes[id] is MeshInstance3D:
+				shown = [_section_nodes[id]]
+		for mesh: MeshInstance3D in shown:
 			if mesh.mesh == null:
 				continue
 			var box := mesh.global_transform * mesh.get_aabb()
-			var box_hit: Variant = box.intersects_ray(origin, normal)
-			if box_hit == null and not box.has_point(origin):
+			var entry: Variant = box.intersects_ray(origin, normal)
+			if entry == null and not box.has_point(origin):
 				continue
-			var inverse := mesh.global_transform.affine_inverse()
-			var local_origin := inverse * origin
-			var local_normal := (inverse.basis * normal).normalized()
-			var hit := _ray_mesh(mesh.mesh, local_origin, local_normal)
-			if hit < INF:
-				var distance := (mesh.global_transform * (local_origin + local_normal * hit)).distance_to(origin)
-				if distance < best_distance:
-					best_distance = distance
-					best = id
+			var distance := 0.0 if entry == null else origin.distance_to(entry)
+			candidates.append([distance, id, mesh])
+	candidates.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var best := ""
+	var best_distance := INF
+	for candidate: Array in candidates:
+		if candidate[0] > best_distance:
+			break
+		var mesh: MeshInstance3D = candidate[2]
+		var inverse := mesh.global_transform.affine_inverse()
+		var local_origin := inverse * origin
+		var local_normal := (inverse.basis * normal).normalized()
+		var hit := _ray_mesh(mesh.mesh, local_origin, local_normal)
+		if hit < INF:
+			var distance := (mesh.global_transform * (local_origin + local_normal * hit)).distance_to(origin)
+			if distance < best_distance:
+				best_distance = distance
+				best = candidate[1]
 	return best
 
 
