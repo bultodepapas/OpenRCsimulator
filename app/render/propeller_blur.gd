@@ -412,7 +412,9 @@ func _copy(node: MeshInstance3D, surface: int, arrays: Array, index: PackedInt32
 	var mesh := ArrayMesh.new()
 	var own: Array = arrays.duplicate()
 	own[Mesh.ARRAY_INDEX] = index
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, own)
+	# Custom channels (an imported mesh's third and later UV sets) need their source format, or the server expects
+	# packed bytes and refuses the surface. Meshes without custom channels pass zero, as before.
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, own, [], {}, _custom_format(node, surface))
 	mesh.surface_set_material(0, material)
 	var copy := MeshInstance3D.new()
 	copy.name = "%s_%s_%d" % [node.name, label, surface]
@@ -422,6 +424,19 @@ func _copy(node: MeshInstance3D, surface: int, arrays: Array, index: PackedInt32
 	copy.visible = false
 	add_child(copy)
 	return copy
+
+
+## The custom-channel format bits of a source surface; zero when it has none or cannot be read.
+static func _custom_format(node: MeshInstance3D, surface: int) -> int:
+	var source := node.mesh as ArrayMesh
+	if source == null or surface < 0 or surface >= source.get_surface_count():
+		return 0
+	var format := source.surface_get_format(surface)
+	var flags := 0
+	for channel in RenderingServer.ARRAY_CUSTOM_COUNT:
+		var shift: int = Mesh.ARRAY_FORMAT_CUSTOM_BASE + channel * Mesh.ARRAY_FORMAT_CUSTOM_BITS
+		flags |= format & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << shift)
+	return flags
 
 
 ## The blade's own material with alpha blending; a plain grey stand-in for
