@@ -40,7 +40,7 @@ MIN_SAMPLES = 2400
 MAX_JOBS = 4
 KEY_FIELDS = ("aircraft", "vehicle", "battery", "case", "weather", "soft_hull")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
-# The consumer independently pins the eight Club runway refusal observations.
+# The consumer independently pins the two Club runway refusal observations (P-51, soft hull on and off).
 # The V9 geometry and checkpoint evidence is in NK-3/fleet-collision-world-2026-12-12-hedge.
 RUNWAY_START_REASON = "reset failed: runway start: idle support pose unresolved: bounded line search found no feasible descent step"
 # Historical Avanti v4 observation before AV-17-R4; not accepted for current data.
@@ -52,43 +52,18 @@ AVANTI_RUNWAY_V4_HISTORICAL = {
                            False: "f3aa4fbbf22f522341b09c77534f206bfc46ee32e8d354ac34a0edafb83a7632"},
 }
 RUNWAY_START_CASES = {
-    "big-gasser-123": {
-        "weather": "crosswind", "batteries": {"ideal": {"default_battery": True,
-        "aircraft_sha256": "c06c300335e1c6482433cff225287347242aa70a34e9b87a250c604414574053",
-        "frame_sha256": "cad9af4d20dafd4a93edf538ce456980ad0d17c3fa1740fb97ee93cf48caa592",
-        "outcome_sha256": "b123d12215ec3cf4e3d0438a964c7861b8626f305a41225ec58459dc08f818e2",
-        "live_config_sha256": {True: "2cc9cded67f573e94c2b8e242092dfab4c6f7620e50b6abb57555b937ee08490",
-                               False: "b09bb831e852f697ac8ebbdf71b61ad235a7e35904fda57d7f515e756a1f15cf"},
-        "config_sha256": {True: "70d088893bdc5803e06a2b2b5dfa6cfd0c49f5d03b6ca50c69449da12fe0aa51",
-                          False: "f2325cec97fcc6c581c97f76a2829168213520726b19a78fc025f1c98b3695d9"}}}},
+    # Big Gasser and Turbo Lumber crosswind runway boundaries removed 2026-12-17: both backends now start (see fleet.gd).
     # Avanti crosswind runway boundary removed 2026-12-16: both backends now start (see fleet.gd).
     "p51d-mustang-120": {
         "weather": "crosswind", "batteries": {"ideal": {"default_battery": True,
-        "aircraft_sha256": "942866606b0965806bf8e7ccb04ab407ffa7f370df046363d65319651906044d",
-        "frame_sha256": "3d7192977ca11579fdf0ddfb1cf95fd4f55414f381356171f336638dd0d24196",
-        "outcome_sha256": "b25f2cfcca3e6feffe0c59aa3edebbf79d779baefdccfefac01cd11089645f49",
-        "live_config_sha256": {True: "a44d68a917f702f70f6e9bf7fe6380de78a447c8deb9aee8d21bf79761c2f05f",
-                               False: "55ab01f88ad96f43572ec7d4ec7dc5d25b53d076d246b2732f03f4c2fdc3f2b2"},
-        "config_sha256": {True: "0792fc028e98bb11e07471676e7dd1321ad05e98efda70fe92c70be97ab58ddc",
-                          False: "43079daab064c9beb6dd804d1082cbb6003ac7273808cb58aa0c80d156069fc5"}}}},
-    "turbo-lumber-evolution": {"weather": "crosswind", "batteries": {
-        "pack": {"default_battery": True,
-                 # FWU fleet renewal (2026-12-16): paired Linux beta2 observation, as fleet.gd (P-51 too).
-                 "aircraft_sha256": "6f93586ac3ef7ecd1664f183624eebe5a692c6997585e27541b54540191d99fb",
-                 "frame_sha256": "191b78a6b77edf1c7d71634ec3ff80312d2be8a87038b1077611684cd24420e5",
-                 "outcome_sha256": "f37f60d1574ab26b4a9ac70a00f45f0087df9e71dc63b1c85577f343b268a2b6",
-                 "live_config_sha256": {True: "b8d860177a0a5e8d75710ed48b115bf82ca93a7de68683f545e74776e731f343",
-                                        False: "10be3973a84a927321ec8b3fc4c7ad377629d75f7026ed681aa562e1389d1eab"},
-                 "config_sha256": {True: "6d66bf29e0c491ae8c1d730105aad24e0c7061d8583a17d075c4e5406466e65f",
-                                   False: "f9f98c5b286eea39153c43a6455c60053a4bbaf409574fbe4f08734920a06fe3"}},
-        "ideal": {"default_battery": False,
-                  "aircraft_sha256": "f60d13643bfce5f5e90568bcb49561e522cb88d8aa4d8b528458f2173fe6a39b",
-                  "frame_sha256": "cdf86b56ec2097a94bb5aca029dfd89fe9c89a3a48f5f334c599bf00ccaef884",
-                  "outcome_sha256": "8a2ddc28ebc6f4d9d25adb761fc9b3e3c1c3537378f2cc23e0348a5c42fc8eaa",
-                  "live_config_sha256": {True: "a9dd117229845ce00a1a455ed2bc129ced09967ab028095b27500f7c85ccc785",
-                                         False: "a40bf6dce9b315aedfc9e4dd2da46bd503f148781c9a6c03ff3b923c2699eb04"},
-                  "config_sha256": {True: "74c2f052a74a35e478e07f29e00a677ab45e422aaeaed2a2866aff562b287771",
-                                    False: "5b45b2a32d2779ea9b2444f48aadcca58761515bceedc2e0bbaf5248dca8a9eb"}}}},
+        # FWU fleet renewal (2026-12-17): paired Linux beta2 observation, as fleet.gd.
+        "aircraft_sha256": "2f6673d8968ab045f68b8d587d4368a7074450f4ec771d7bacaec485c1c35a17",
+        "frame_sha256": "f1d2292bc0dca21c449232758f9d1212848e584d261ce7e5839b259ba69f0703",
+        "outcome_sha256": "1044bc3a3648c20279abda9d7a90c60c303c6e2adb30b39c87d73de9757eaa0b",
+        "live_config_sha256": {True: "d190edddf31b66263d5c2ae57ef5b03ea02f17bb79286cf200b41d3b90487a30",
+                               False: "c8510c782f9ff2d899dbb3290ba7547bd28a579251ed3648ae18f91bbbc4b605"},
+        "config_sha256": {True: "ea9d80d021f6b31b8713f8c5d6dbb2bdc784a2f2b1d5ae199f619d3c9f34a602",
+                          False: "b309186e5df19434786a0f8d89ad65d00040003274aa193791117c1122284958"}}}},
 }
 TRIM_START_REASON = "reset failed: trim: reference-speed trim already requires more than the requested throttle"
 TRIM_START_CASES = {
@@ -103,17 +78,17 @@ TRIM_START_CASES = {
 }
 # Independent expectations for the observed source-domain boundaries. A report
 # cannot choose its own RK phase, rejection ordinal, or four-stroke feed factor.
-# FS64V hashes identify the real typed trial and context captured on 2026-10-29
+# FS64V hashes identify the real typed trial and context captured on 2026-12-17 (first 2026-10-29)
 # at tick 805 on both backends and hull settings for the stock ideal/gusty runway tape.
 RUNTIME_CASES = {
     "stik-glow-61fx-2t": {"tick": 873, "stage_fraction": 1.0, "rejected_stage_calls": 4},
-    "stik-glow-55ax-2t": {"tick": 801, "stage_fraction": 1.0, "rejected_stage_calls": 4},
+    "stik-glow-55ax-2t": {"tick": 802, "stage_fraction": 0.5, "rejected_stage_calls": 2},  # was 801/1.0/4 before 2026-12-17
     "stik-glow-fs64v-4t": {"tick": 805, "stage_fraction": 0.5, "rejected_stage_calls": 2, "feed_factor": 0.0,
-                            "aircraft_sha256": "47c0972622f328dbeb62c64fcde0f13057414c18a026cd9c1e74499096b885d8",
-                            "trial_sha256": "e064ab046fc2119231564b6b6c125fc256c752ebb2fb04d557d7ee7bef0e16c8",
-                            "context_sha256": "e7cc667d8cf303f497701c1079db0c5936303c31da51e236791b13f238cc61b6",
-                            "cause_bytes_hex": "00000000000000000000000000000000acf7f5a16f0d90bf442c89836c0a903f"
-                                               "fb702e7c620d903fd22f068cdc4b333f85580189a0cd453f"},
+                            "aircraft_sha256": "f9b42116527b8ff1648c2c2ee24811cbf942ba8968993678222fc6d7e8cc6bfe",
+                            "trial_sha256": "df26d99d193ee81fde25bce1e39522b37890c76f03808c7557029c0fe5c289f6",
+                            "context_sha256": "5dabac54a43066fa44421e69f2d3f009e67dc1d1a7eaeda487ce561621cb1b63",
+                            "cause_bytes_hex": "0000000000000000000000000000000030699bfa480d90bf442c89836c0a903f"
+                                               "067383ee3a0d903f8fd68326e39d343f85580189a0cd453f"},
 }
 RUNTIME_CODE = "glow_stopped_reverse_drive"
 RUNTIME_FAULT = "step rejected: RK joint stage evaluation is nonfinite or malformed"

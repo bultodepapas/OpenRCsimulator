@@ -6,27 +6,27 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const NativeStage := preload("res://sim/native_stage.gd")
 const WindConfig := preload("res://physics/wind_config.gd")
 
-# Captured typed values from the real FS64V rejecting midpoint (not decimal re-serialization).
+# Captured typed values from the real FS64V rejecting midpoint, paired 2026-12-17 (not decimal re-serialization).
 const FS64V_TRIAL_HEX := (
-	"1c00000003000000210000000d0000002dfb4a651b002e40b2f619ab5f7f47c08db512ad9628cebf8864e81a45a9773f67b2" +
-	"57cbd95429bf0beed592e43268bfbabc1d39449fe63f9be668d172d1893f4589738ed0e08ebf7d320ac0bb9fe63fd5ebd948" +
-	"fe2a49bf1fddef3e77e694bf780dfe96e6372ebf210000001600000000000000000000007e1e48838021c83f2e19da8cf81f" +
+	"1c00000003000000210000000d0000005c68a3711c002e40e97df6485f7f47c029dd68a69c28cebf962712bc0eba773ff3c6" +
+	"cae4228a2abf40edf91f333668bfea1374b5489fe63f61c5157dc0d3893f8d871b1221f58ebf3a99895db59fe63fd2015d8d" +
+	"da664abf0c79f8fdd8f594bf887e5e8644c12fbf210000001600000000000000000000007e1e48838021c83f87db018ef81f" +
 	"784000000000000000003a5cfdb1bb74983f0000000000000000000000000000000000000000000000000000000000000040" +
-	"000000000000000000000000000000000000000000000000666666666666f23f00000000000000000000000000000000d9f7" +
-	"0afdbfe1ecbf00000000000000000000000000000000000000000000f03fe75cab5af144463f4854f3cb2f714a3f19931f68" +
-	"57dd413f030001009999999999d90a40"
+	"000000000000000000000000000000000000000000000000666666666666f23f00000000000000000000000000000000a87e" +
+	"1f459be1ecbf00000000000000000000000000000000000000000000f03f290e3c5d8e3e463f35f869bf7f924a3fc6807758" +
+	"15e2413f030001009999999999d90a40"
 )
 const FS64V_CONTEXT_HEX := (
-	"1c00000008000000210000000e0000000000000000000000d4519a951d5d9b3fa57d00ed5b9db33f8bd52d7239ab983f56f0" +
-	"ec88cd5b2e40f81b7414d08e47c0000000000000f03f1248bdca7ba32d404a66cdb6cf8e47c0000000000000f03fc1ce2860" +
-	"a4ff2d40f6aa28e1d96147c0000000000000f03f9e9ad56763b0f5bf2100000004000000d4519a951d5d9b3fa57d00ed5b9d" +
-	"b33f8bd52d7239ab983f00000000000000002100000005000000f88f96d123639bbf341b2c457e1a83bf341b2c457e1a833f" +
-	"72130dac128785bf0000000000000000030001005555555555d50a4003000000000000000300000000000000010000000000" +
+	"1c00000008000000210000000e000000000000000000000039b86efd68629b3f01cf4ef3d3b7b43f6d90ea144399983f7fab" +
+	"c5f8cc5b2e401537b73ad08e47c0000000000000f03f7d5d253b7ba32d404dd969dccf8e47c0000000000000f03f00c38acf" +
+	"a3ff2d40ddedcf07da6147c0000000000000f03fe28e45ea8bb1f5bf210000000400000039b86efd68629b3f01cf4ef3d3b7" +
+	"b43f6d90ea144399983f0000000000000000210000000500000023f1c2738aed9cbf945d9585301e83bf945d9585301e833f" +
+	"95cb9ad7657785bf0000000000000000030001005555555555d50a4003000000000000000300000000000000010000000000" +
 	"00000100000000000000"
 )
 const FS64V_HISTORICAL_AIRCRAFT_SHA := "c42f72ac9f714e67801466fdd652f7bd214f59cc6577340ace348752f2f9a91a"
-const FS64V_AIRCRAFT_SHA := "47c0972622f328dbeb62c64fcde0f13057414c18a026cd9c1e74499096b885d8"
-const FS64V_CAUSE_BYTES_HEX := "210000000700000000000000000000000000000000000000acf7f5a16f0d90bf442c89836c0a903ffb702e7c620d903fd22f068cdc4b333f85580189a0cd453f"
+const FS64V_AIRCRAFT_SHA := "f9b42116527b8ff1648c2c2ee24811cbf942ba8968993678222fc6d7e8cc6bfe"
+const FS64V_CAUSE_BYTES_HEX := "21000000070000000000000000000000000000000000000030699bfa480d90bf442c89836c0a903f067383ee3a0d903f8fd68326e39d343f85580189a0cd453f"
 
 var _checks := 0
 var _failures := 0
@@ -591,7 +591,7 @@ func _initialize() -> void:
 	_check(runtime_rows.size() == 6, "only the six observed reverse-breakaway rows are declared")
 	for row: Dictionary in runtime_rows:
 		var expected_tick: int = 873 if row.aircraft == "stik-glow-61fx-2t" \
-			else 801 if row.aircraft == "stik-glow-55ax-2t" else 805
+			else 802 if row.aircraft == "stik-glow-55ax-2t" else 805
 		_check(Fleet._fleet_runtime_tick(row) == expected_tick,
 			"runtime-domain declaration has its exact accepted tick: %s/soft=%s" % [row.aircraft, row.soft_hull])
 	var runtime_row := {}
@@ -747,14 +747,14 @@ func _initialize() -> void:
 	var bounded_runway_refusals: Array[Dictionary] = []
 	var bounded_trim_refusals: Array[Dictionary] = []
 	for row: Dictionary in declared:
-		if row.get("expected") == "reference-refusal" and row.get("aircraft") in Fleet.STIK_RUNWAY_REFUSAL_AIRCRAFT:
+		if row.get("expected") == "reference-refusal" and Fleet._fleet_is_stik_runway_refusal(row):
 			stik_refusals.append(row)
 		elif row.get("expected") == "reference-refusal" and Fleet._fleet_is_runway_boundary(row):
 			bounded_runway_refusals.append(row)
 		elif row.get("expected") == "reference-refusal" and Fleet._fleet_is_trim_boundary(row):
 			bounded_trim_refusals.append(row)
-	_check(stik_refusals.size() == 16, "only the four proven Stik variants and crosswind runway combinations are marked")
-	_check(bounded_runway_refusals.size() == 8, "only eight observed crosswind runway rows are marked")
+	_check(stik_refusals.size() == 14, "only the observed Stik-family runway refusals are marked (crosswind 12, spatial crosswind 2)")
+	_check(bounded_runway_refusals.size() == 2, "only the two observed P-51 crosswind runway rows are marked")
 	_check(bounded_trim_refusals.is_empty(), "historic X8 trim refusals are not attributed to MoonRunner")
 	for soft: bool in [true, false]:
 		var old_trim := {aircraft = "skywalker-x8", vehicle = "fixed-wing", battery = "ideal",

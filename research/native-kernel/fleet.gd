@@ -19,9 +19,14 @@ const FlightPropulsion := preload("res://physics/propulsion.gd")
 const FlightCallbacks := preload("res://sim/aircraft_propulsion_runtime.gd")
 const HELICOPTER_TRIM_REFUSAL := "hover trim line search could not reduce the full-force residual"
 const STIK_RUNWAY_REFUSAL := "reset failed: runway start: idle support pose unresolved: bounded line search found no feasible descent step"
-const STIK_RUNWAY_REFUSAL_AIRCRAFT := ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t",
-	"stik-glow-55ax-2t", "stik-glow-fs64v-4t"]
-const STIK_RUNWAY_REFUSAL_WEATHER := ["crosswind", "spatial-crosswind-v1"]
+# Weather -> aircraft -> batteries, from paired Linux beta2 reference/native observations on the installed library
+# (FWU renewal 2026-12-17, after the runway capacity-cap retry; docs/research/fixed-wing-unification/
+# 2026-12-17-native-renewal.md). The glow Stiks and the electric Stik now start in spatial-crosswind-v1.
+const STIK_RUNWAY_REFUSAL_CASES := {
+	"crosswind": {"jensen-das-ugly-stik-60": ["ideal"], "stik-glow-61fx-2t": ["ideal"],
+		"stik-glow-55ax-2t": ["ideal"], "stik-glow-fs64v-4t": ["ideal"], "stik-electric-6s": ["pack", "ideal"]},
+	"spatial-crosswind-v1": {"jensen-das-ugly-stik-60": ["ideal"]},
+}
 # Actual paired reset observations on the named stock runway and trim setups.
 # These are pre-native refusals, not native-flight or physical-limit evidence.
 # Historical Avanti v4 observation before AV-17-R4; not accepted for current data.
@@ -34,59 +39,21 @@ const AVANTI_RUNWAY_V4_HISTORICAL := {
 }
 const RUNWAY_START_BOUNDARIES := {
 	# Paired beta2 reset observations. The retained pose and diagnostics depend on platform and trim.
-	"big-gasser-123": {
-		weather = "crosswind", batteries = {"ideal": {default_battery = true,
-		aircraft_sha256 = "c06c300335e1c6482433cff225287347242aa70a34e9b87a250c604414574053",
-		frame_sha256 = "cad9af4d20dafd4a93edf538ce456980ad0d17c3fa1740fb97ee93cf48caa592",
-		outcome_sha256 = "b123d12215ec3cf4e3d0438a964c7861b8626f305a41225ec58459dc08f818e2",
-		production = {frame_sha256 = "5c28745d952e12eafc72c1df18007690e5e34dbf458fbfbe56e0c7d97e1b1f25",
-			outcome_sha256 = "1c7cd002aca44842d33019892afee50ce6d2c2bc34e1228aff9d9e22b24b6c10",
-			live_config_sha256 = {"on": "08cd9a0e962330ce0e24e625ed985122af38f3bc61c87a9933e9bdb3f10b564a",
-				"off": "dc93c8f966d740c442ffb9e5c692b6b3a96f46fb306a0e307172e7cbd255d994"}},
-		macos_arm64 = {
-			reference = {frame_sha256 = "cad9af4d20dafd4a93edf538ce456980ad0d17c3fa1740fb97ee93cf48caa592",
-				outcome_sha256 = "19ff439bba6b046866a2ac9a75dea33769a86c7b6dd826239357d2840ea7c34d",
-				live_config_sha256 = {"on": "3e6a4b15788919de0e64e2b82c94fdc9e0dc0b8460adaf04cb25d765a184f46b",
-					"off": "90c03e1526161681bc9f601e1d5537026fd3011046301b7c6e4f1e029771675a"}},
-			production = {frame_sha256 = "c51c1b8cb177ba67145ae72e3fdf94660937e7e6cee292f7e293489de33c2241",
-				outcome_sha256 = "c58504682ee3e362141e08952cbaf8ce936125977dd06d76ff31b6cc2835f34e",
-				live_config_sha256 = {"on": "f066a62c4ab574392fd966e9acf75a44f63055593f777285668141d95cfdeab8",
-					"off": "0be2bcfdf06dd97c4ca5e53ee1755f4c82b2ddc95d6521d6cf30e313d6814e56"}}},
-		config_sha256 = {"on": "70d088893bdc5803e06a2b2b5dfa6cfd0c49f5d03b6ca50c69449da12fe0aa51",
-			"off": "f2325cec97fcc6c581c97f76a2829168213520726b19a78fc025f1c98b3695d9"}}}},
+	# The Big Gasser and Turbo Lumber crosswind runway boundaries were removed on 2026-12-17: after the capacity-cap
+	# retry both backends start (docs/research/fixed-wing-unification/2026-12-17-native-renewal.md).
 	# The Avanti crosswind runway boundary was removed on 2026-12-16: with the FWU body side-force terms both backends
 	# start (docs/research/fixed-wing-unification/2026-12-16-native-renewal.md).
 	"p51d-mustang-120": {
-		# FWU fleet renewal (2026-12-16): aircraft, frame, outcome and config from a paired Linux beta2 observation;
-		# earlier pins in docs/research/fixed-wing-unification/2026-12-16-native-renewal.md.
+		# FWU fleet renewals (2026-12-16, 2026-12-17): aircraft, frame, outcome and config from a paired Linux beta2
+		# observation; earlier pins in docs/research/fixed-wing-unification/2026-12-1{6,7}-native-renewal.md.
 		weather = "crosswind", batteries = {"ideal": {default_battery = true,
-		aircraft_sha256 = "942866606b0965806bf8e7ccb04ab407ffa7f370df046363d65319651906044d",
-		frame_sha256 = "3d7192977ca11579fdf0ddfb1cf95fd4f55414f381356171f336638dd0d24196",
-		outcome_sha256 = "b25f2cfcca3e6feffe0c59aa3edebbf79d779baefdccfefac01cd11089645f49",
+		aircraft_sha256 = "2f6673d8968ab045f68b8d587d4368a7074450f4ec771d7bacaec485c1c35a17",
+		frame_sha256 = "f1d2292bc0dca21c449232758f9d1212848e584d261ce7e5839b259ba69f0703",
+		outcome_sha256 = "1044bc3a3648c20279abda9d7a90c60c303c6e2adb30b39c87d73de9757eaa0b",
 		live_config_sha256 = {"on": "347cf6357b720055bd219e6bc9951bdfbde0d42957a4ded40dc1d21a62968f96",
 			"off": "64f069ef1e8308f1b51c10867f207d0adddaa3524dd82c375d80b617e30c6201"},
-		config_sha256 = {"on": "0792fc028e98bb11e07471676e7dd1321ad05e98efda70fe92c70be97ab58ddc",
-			"off": "43079daab064c9beb6dd804d1082cbb6003ac7273808cb58aa0c80d156069fc5"}}}},
-	"turbo-lumber-evolution": {weather = "crosswind", batteries = {
-		"pack": {default_battery = true,
-			# FWU-30/37 and the FWU fleet renewal (2026-12-16) renewed aircraft, frame, outcome and config from paired
-			# Linux beta2 reference/native observations. Earlier pins: docs/research/fixed-wing-unification/
-			# FWU-30-37-turbo-lumber.md and 2026-12-16-native-renewal.md.
-			aircraft_sha256 = "6f93586ac3ef7ecd1664f183624eebe5a692c6997585e27541b54540191d99fb",
-			frame_sha256 = "191b78a6b77edf1c7d71634ec3ff80312d2be8a87038b1077611684cd24420e5",
-			outcome_sha256 = "f37f60d1574ab26b4a9ac70a00f45f0087df9e71dc63b1c85577f343b268a2b6",
-			live_config_sha256 = {"on": "1238c4f8bcfaef12eabdc87953126ed563a7dfe891861f6153814239de5be52f",
-				"off": "28630dfcea8e6cffacb6ea2b5b651d7bbeafe7b65940b132b6738fe1069d04c0"},
-			config_sha256 = {"on": "6d66bf29e0c491ae8c1d730105aad24e0c7061d8583a17d075c4e5406466e65f",
-				"off": "f9f98c5b286eea39153c43a6455c60053a4bbaf409574fbe4f08734920a06fe3"}},
-		"ideal": {default_battery = false,
-			aircraft_sha256 = "f60d13643bfce5f5e90568bcb49561e522cb88d8aa4d8b528458f2173fe6a39b",
-			frame_sha256 = "cdf86b56ec2097a94bb5aca029dfd89fe9c89a3a48f5f334c599bf00ccaef884",
-			outcome_sha256 = "8a2ddc28ebc6f4d9d25adb761fc9b3e3c1c3537378f2cc23e0348a5c42fc8eaa",
-			live_config_sha256 = {"on": "f5976ab55c7b85a15b8a1c89100e64a4aae87de5ceb8f20adc15898175316f26",
-				"off": "75fb61e6e6d0429c5508d8cb369cf6162a333bf706172304c8a0dc9caf17304a"},
-			config_sha256 = {"on": "74c2f052a74a35e478e07f29e00a677ab45e422aaeaed2a2866aff562b287771",
-				"off": "5b45b2a32d2779ea9b2444f48aadcca58761515bceedc2e0bbaf5248dca8a9eb"}}}},
+		config_sha256 = {"on": "ea9d80d021f6b31b8713f8c5d6dbb2bdc784a2f2b1d5ae199f619d3c9f34a602",
+			"off": "b309186e5df19434786a0f8d89ad65d00040003274aa193791117c1122284958"}}}},
 }
 # Linux beta2 observations after the v3 aero and propeller coefficient identity
 # changes. Original live-config pins above remain the pre-change observations;
@@ -142,17 +109,11 @@ const RUNWAY_LIVE_CONFIG_V6 := {
 # Club pilot-bay placement changes the stock world and its checkpoint identity (live indices 7 and 2).
 # The eight reset proofs retain exact physical frames, outcomes and ownership. See NK-3/fleet-collision-world-2026-12-12-hedge.
 const RUNWAY_LIVE_CONFIG_V9 := {
-	"big-gasser-123": {"ideal": {"on": "2cc9cded67f573e94c2b8e242092dfab4c6f7620e50b6abb57555b937ee08490",
-			"off": "b09bb831e852f697ac8ebbdf71b61ad235a7e35904fda57d7f515e756a1f15cf"}},
+	# FWU fleet renewal (2026-12-17): same paired observation as the P-51 boundary above. Big Gasser and Turbo Lumber
+	# rows removed with their boundaries.
 	"p51d-mustang-120": {"ideal": {
-		"on": "a44d68a917f702f70f6e9bf7fe6380de78a447c8deb9aee8d21bf79761c2f05f",
-		"off": "55ab01f88ad96f43572ec7d4ec7dc5d25b53d076d246b2732f03f4c2fdc3f2b2"}},
-	"turbo-lumber-evolution": {
-		# FWU fleet renewal (2026-12-16): same paired observation as the boundary rows above (P-51 too).
-		"pack": {"on": "b8d860177a0a5e8d75710ed48b115bf82ca93a7de68683f545e74776e731f343",
-			"off": "10be3973a84a927321ec8b3fc4c7ad377629d75f7026ed681aa562e1389d1eab"},
-		"ideal": {"on": "a9dd117229845ce00a1a455ed2bc129ced09967ab028095b27500f7c85ccc785",
-			"off": "a40bf6dce9b315aedfc9e4dd2da46bd503f148781c9a6c03ff3b923c2699eb04"}},
+		"on": "d190edddf31b66263d5c2ae57ef5b03ea02f17bb79286cf200b41d3b90487a30",
+		"off": "c8510c782f9ff2d899dbb3290ba7547bd28a579251ed3648ae18f91bbbc4b605"}},
 }
 const TRIM_START_REFUSAL := "reset failed: trim: reference-speed trim already requires more than the requested throttle"
 const TRIM_START_BOUNDARIES := {
@@ -166,20 +127,22 @@ const TRIM_START_BOUNDARIES := {
 			"off": "b69b5948fbb8c78e32350796dd734b67cb6cdfe54af512b01790f2950a5bdcb5"}}}},
 }
 # These are source-observed boundaries, not evidence supplied by a report. The
-# four-stroke trial rejects at the RK midpoint; the two-strokes reject at the end.
-# The FS64V hashes are from both real backends on the 2026-10-29 stock ideal,
-# gusty runway tape at tick 805, with both hull settings and typed Variant bytes.
+# FS64V and (since the 2026-12-17 Stik data) the 55AX reject at the RK midpoint; the 61FX rejects at the end.
+# The FS64V hashes are from both real backends on the 2026-12-17 stock ideal,
+# gusty runway tape at tick 805 (first proof 2026-10-29), with both hull settings and typed Variant bytes.
+# The 55AX moved from tick 801 (end) to 802 (midpoint) on 2026-12-17; paired runs in
+# docs/research/fixed-wing-unification/2026-12-17-native-renewal.md.
 # A different aircraft, trial, or context needs a new proof, not this fixture.
 const GLOW_REVERSE_CASES := {
 	"stik-glow-61fx-2t": {tick = 873, stage_fraction = 1.0, rejected_stage_calls = 4},
-	"stik-glow-55ax-2t": {tick = 801, stage_fraction = 1.0, rejected_stage_calls = 4},
+	"stik-glow-55ax-2t": {tick = 802, stage_fraction = 0.5, rejected_stage_calls = 2},
 	"stik-glow-fs64v-4t": {tick = 805, stage_fraction = 0.5, rejected_stage_calls = 2, feed_factor = 0.0,
 		historical_aircraft_sha256 = "c42f72ac9f714e67801466fdd652f7bd214f59cc6577340ace348752f2f9a91a",
-		aircraft_sha256 = "47c0972622f328dbeb62c64fcde0f13057414c18a026cd9c1e74499096b885d8",
-		trial_sha256 = "e064ab046fc2119231564b6b6c125fc256c752ebb2fb04d557d7ee7bef0e16c8",
-		context_sha256 = "e7cc667d8cf303f497701c1079db0c5936303c31da51e236791b13f238cc61b6",
-		cause_bytes_hex = "00000000000000000000000000000000acf7f5a16f0d90bf442c89836c0a903f" \
-			+ "fb702e7c620d903fd22f068cdc4b333f85580189a0cd453f"},
+		aircraft_sha256 = "f9b42116527b8ff1648c2c2ee24811cbf942ba8968993678222fc6d7e8cc6bfe",
+		trial_sha256 = "df26d99d193ee81fde25bce1e39522b37890c76f03808c7557029c0fe5c289f6",
+		context_sha256 = "5dabac54a43066fa44421e69f2d3f009e67dc1d1a7eaeda487ce561621cb1b63",
+		cause_bytes_hex = "0000000000000000000000000000000030699bfa480d90bf442c89836c0a903f" \
+			+ "067383ee3a0d903f8fd68326e39d343f85580189a0cd453f"},
 }
 const GLOW_REVERSE_CODE := "glow_stopped_reverse_drive"
 const GLOW_REVERSE_FAULT := "step rejected: RK joint stage evaluation is nonfinite or malformed"
@@ -286,9 +249,8 @@ static func _fleet_declared_rows() -> Array[Dictionary]:
 							default_battery = battery == default_battery, weather = str(preset.id), soft_hull = soft}
 						if _fleet_moonrunner_unqualified(row):
 							row.expected = "unqualified"
-						elif (battery == "ideal" and start == "runway" and id in STIK_RUNWAY_REFUSAL_AIRCRAFT \
-								and str(preset.id) in STIK_RUNWAY_REFUSAL_WEATHER) \
-								or _fleet_is_runway_boundary(row) or _fleet_is_trim_boundary(row):
+						elif _fleet_is_stik_runway_refusal(row) or _fleet_is_runway_boundary(row) \
+								or _fleet_is_trim_boundary(row):
 							row.expected = "reference-refusal"
 						elif id in GLOW_REVERSE_CASES and battery == "ideal" and start == "runway" \
 								and str(preset.id) == "gusty":
@@ -887,10 +849,14 @@ static func _fleet_expected_refusal(row: Dictionary, built: Dictionary) -> bool:
 		return built.get("reason") == STIK_RUNWAY_REFUSAL
 	if _fleet_is_trim_boundary(row):
 		return built.get("reason") == TRIM_START_REFUSAL
-	return row.get("vehicle") == "fixed-wing" and row.get("aircraft") in STIK_RUNWAY_REFUSAL_AIRCRAFT \
-		and row.get("battery") == "ideal" and row.get("case") == "runway" \
-		and row.get("weather") in STIK_RUNWAY_REFUSAL_WEATHER and typeof(row.get("soft_hull")) == TYPE_BOOL \
-		and built.get("reason") == STIK_RUNWAY_REFUSAL
+	return _fleet_is_stik_runway_refusal(row) and built.get("reason") == STIK_RUNWAY_REFUSAL
+
+
+## The declared Stik-family runway refusals (STIK_RUNWAY_REFUSAL_CASES), both contact settings.
+static func _fleet_is_stik_runway_refusal(row: Dictionary) -> bool:
+	var batteries: Array = STIK_RUNWAY_REFUSAL_CASES.get(str(row.get("weather")), {}).get(str(row.get("aircraft")), [])
+	return row.get("vehicle") == "fixed-wing" and row.get("case") == "runway" \
+		and str(row.get("battery")) in batteries and typeof(row.get("soft_hull")) == TYPE_BOOL
 
 
 static func _fleet_expected_refusal_pair(row: Dictionary, reference: Dictionary, native: Dictionary,
