@@ -296,3 +296,21 @@ The Home scheduler and flight presentation changes required new AppRoot and Main
 ### December 16 Club admission
 
 The [R4-01 retest](../../../../external%20Audits/OPENRC-CONSOLIDATED-RETEST-2026-12-13.md) reproduced the Home launch refusal with one and three companions. Only AppRoot had drifted on this tree. After renewing its hash and the profile reference, both rosters flew through staged loading. Separate edits to AppRoot and Main still triggered refusal. The headless M1 circuit report matched the December 13 Mac report byte for byte. [Admission, restore, replay and circuit evidence](2026-12-16-club-admission.json)
+
+### 2026-12-17 explorer UI renewal
+
+Four commits after the December 16 renewal changed two pinned sources:
+
+- `app_root.gd` gained the Variants picker and the Explore This Model screen. Multirotor launches now carry the Home paint and finish their staged preparation, and stock paints follow `VehicleRoster.uses_stock_paints`.
+- `main.gd` reads the smoke request through `_profile_smoke_request()` and gives the stock Big Gasser a throttle-linked smoke pump.
+
+None of these paths launches or steers a fixed-wing companion. The other fourteen pins are unchanged.
+
+The renewal ran on the Windows workstation together with the [December 17 source requalification](../AFC-02-R5/source-requalification-2026-12-17/README.md), so both trees carry the requalified solver and aircraft identities. One tree kept the December 16 `app_root.gd` and `main.gd`; the other had the renewed sources and pins. Both gave the same results:
+
+- behavior manifest: 39 checks, 0 failed;
+- profiles: 95 checks, 0 failed;
+- strict Home launch and strict restore (36 checks), without the editor solver override: passed;
+- three-companion, 28,800-tick Club circuit: the reports match byte for byte (`a4245a27…`).
+
+Before renewal, both pins refused. After it, appending a comment to either file causes a refusal again. [Sources, checks and reports](2026-12-17-explorer-behavior-renewal.json)

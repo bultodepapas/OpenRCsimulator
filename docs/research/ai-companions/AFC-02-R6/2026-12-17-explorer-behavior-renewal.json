@@ -1,0 +1,169 @@
+{
+ "scope": "AFC-02-R6 behaviour renewal, Club field, Windows x86_64 (owner's RTX 3090 workstation), official Godot 4.8.beta2.official.cafc17a19 headless, Dummy audio, GDScript reference, clean checkout of 450b2a7059e8cc84c3f709ca0a9c636487c1306a.",
+ "previous_renewal": "623d2d9b6f27bec8b7fab1880711f74241508438",
+ "causes": {
+  "app_root.gd": [
+   "f0a8a1257 MGS-16 Variants picker and XPL-03 Explore This Model screen",
+   "dbe1f41d9 multirotor launch finishes its staged preparation",
+   "2c6912836 multirotor Home paint; stock paints by VehicleRoster.uses_stock_paints"
+  ],
+  "main.gd": [
+   "431dedf8d smoke status reads _profile_smoke_request(); the stock Big Gasser smoke pump follows the throttle"
+  ]
+ },
+ "review": "No change is on the fixed-wing companion launch, admission or flight path. The other fourteen behaviour pins are unchanged.",
+ "app_root_sha256": {
+  "before": "85d85c885226da68a27350c9a4cfbf3b0cf4f0575678f23b0e21722d9dd9fbdf",
+  "after": "f4bd2b546f52bd827a75e166d76d4a70053ac14aacbf6b70a5098b4ed2b9c0a9"
+ },
+ "main_sha256": {
+  "before": "71b542ddf55f60db936d39e5f30844e871c55c87a76c8883a62d4253bdc4fbc1",
+  "after": "f326add2fd238b7a03d094087c3ea41c65329bcfc0ca2cb2489c0085816c14e0"
+ },
+ "manifest_sha256": {
+  "before": "c7d784a857542587f5cd176fca6c3da06f66cfd651dcc9470cdb9670d1ee95dc",
+  "after": "d3ea764ce26f24be7dd2c238ace6f13f5ed59791e412e480d7f2dd4c0d669744"
+ },
+ "profile_sha256": {
+  "before_renewal": "2cbf992ba6d05508ffea0b692ffbaec0e25448671d608497a63b2be39de9c840",
+  "after": "e7deeacc65a7429b02125dad619343417b85984902f6b2c88e72fd13e09df9fe"
+ },
+ "solver_sha256": "e7f7efedb396f1ad14eb196b076716af12eb6f22e5123ac6f78f9f001e8849af",
+ "aircraft_data_sha256": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5",
+ "method": "Paired on one host and one checkout after the source requalification promoted the solver and aircraft identities. X: app_root.gd and main.gd from 623d2d9b6 with the previous manifest. Y: current sources with the renewed manifest and profile reference. Strict shell and restore are scratch copies of the suites without the editor solver override. The circuit is research/ai-companions/production_probe.gd with OPENRC_CLUB_PITS_SEED=1.",
+ "negative_controls": "On Y, a comment appended to each named source separately; test_companions_behavior_manifest.gd with OPENRC_BEHAVIOR_EXPECT_REFUSAL=1; each file restored before the next check.",
+ "checks": {
+  "baseline-manifest": {
+   "outcome": "refused",
+   "summary": "FAIL current source set matches the expected admission outcome [\"behavior source \\'res://app_root.gd\\': current source does not match the qualified manifest\", \"behavior source \\'res://main.gd\\': current source does not match the qualified manifest\"] | FAIL actual profile admission enforces the manifest [\"behavior source \\'res://app_root.gd\\': current source does not match the qualified manifest\", \"behavior source \\'res://main.gd\\': current source does not match the qualified manifest\"] | companion behavior manifest: 7 checks, 2 failed",
+   "engine_log_sha256": "754be6595df4bd3534f86eaf0b6f64cbeb8f8b521b0a3e992e932162ee7d347d"
+  },
+  "baseline-profile": {
+   "outcome": "refused",
+   "summary": "FAIL current Stik and Club profiles validate  [\"behavior source \\'res://app_root.gd\\': current source does not match the qualified manifest\", \"behavior source \\'res://main.gd\\': current source does not match the qualified manifest\"]",
+   "engine_log_sha256": "2ed66ce5c459a2dab622abb23133050d2b7bc2e89a28e44d0f32d6427a4cd5ce"
+  },
+  "X-manifest": {
+   "outcome": "passed",
+   "summary": "companion behavior manifest: 39 checks, 0 failed",
+   "engine_log_sha256": "454a8ca8c70b30a6b01eed3b75140866430f42c3cac545b893f8f0b8864f1e11"
+  },
+  "X-profiles": {
+   "outcome": "passed",
+   "summary": "AFC-02 companion profile validation: 95 checks, 0 failed",
+   "engine_log_sha256": "45dd7c9d8583aa6c05a46665a510c353d6e288dff60e78be384fcafd69a859ec"
+  },
+  "X-strict-shell": {
+   "outcome": "passed",
+   "summary": "Companions shell: 0 failed",
+   "engine_log_sha256": "01d95c44da5a0fe05bab0e9a582473495689982884acc0f7e9c45b197f88f7ed"
+  },
+  "X-strict-restore": {
+   "outcome": "passed",
+   "summary": "companion restore lifecycle: 36 checks, 0 failed",
+   "engine_log_sha256": "c7072edff1ab3b810ec2108f62746f29cdd4c8cad7122bfd80c8cc9e7f9ddcab"
+  },
+  "X-circuit": {
+   "outcome": "passed",
+   "summary": "COMPANION PRODUCTION CHECK COMPLETE",
+   "engine_log_sha256": "a60ef6b3f1fa0618ffde86a0bf12b3929ac60e5a76f6f1996d75bf4104090aab"
+  },
+  "Y-manifest": {
+   "outcome": "passed",
+   "summary": "companion behavior manifest: 39 checks, 0 failed",
+   "engine_log_sha256": "454a8ca8c70b30a6b01eed3b75140866430f42c3cac545b893f8f0b8864f1e11"
+  },
+  "Y-profiles": {
+   "outcome": "passed",
+   "summary": "AFC-02 companion profile validation: 95 checks, 0 failed",
+   "engine_log_sha256": "45dd7c9d8583aa6c05a46665a510c353d6e288dff60e78be384fcafd69a859ec"
+  },
+  "Y-strict-shell": {
+   "outcome": "passed",
+   "summary": "Companions shell: 0 failed",
+   "engine_log_sha256": "828dee607841edf507f6fa2a0d3b11871e3d20329cd265a4590aa2b4c32b7fc0"
+  },
+  "Y-strict-restore": {
+   "outcome": "passed",
+   "summary": "companion restore lifecycle: 36 checks, 0 failed",
+   "engine_log_sha256": "b06caa698ffd784a3b862f6bf96d477f5af3c53071f5255a546a30fdf842ae7b"
+  },
+  "Y-shell": {
+   "outcome": "passed",
+   "summary": "Companions shell: 0 failed",
+   "engine_log_sha256": "e089f69b6ff6b74bedb2325a3899462e4b2b98bf08571ce1a68375a8b5e7d952"
+  },
+  "Y-restore": {
+   "outcome": "passed",
+   "summary": "companion restore lifecycle: 36 checks, 0 failed",
+   "engine_log_sha256": "0ebb3ec9dbfabc94f7af8d58f46f35b0954dee62aab661b97c925b174213eec7"
+  },
+  "Y-draft_refresh": {
+   "outcome": "passed",
+   "summary": "companions draft refresh: 60 checks, 0 failed",
+   "engine_log_sha256": "c273753eb944ae14f94640985f232df039a2b73f229761cabf82cd71a1b6b867"
+  },
+  "Y-manager": {
+   "outcome": "passed",
+   "summary": "companions manager: 53 checks, 0 failed",
+   "engine_log_sha256": "3f86c01dcf4acf52826d326d48fd52237c91a44edc862d44a0a87b50cec20dc9"
+  },
+  "Y-airspace": {
+   "outcome": "passed",
+   "summary": "AFC-02 static airspace validation: 49 checks, 0 failed",
+   "engine_log_sha256": "b10211ad770ea1e572401e114e66589f14dc7c69291a792b333762817d7e5123"
+  },
+  "Y-presentation": {
+   "outcome": "passed",
+   "summary": "companion presentation: 19 checks, 0 failed",
+   "engine_log_sha256": "46a271283a4d485618ac00ed1b9f4a14f763c5fbce501041fae42fcf9d8e5e2a"
+  },
+  "Y-seeds_timing": {
+   "outcome": "passed",
+   "summary": "companions seeds and timing: 83 checks, 0 failed",
+   "engine_log_sha256": "a6cfba528b198bb609b9ecce723a0ebc0bfdd66014cd37dafe44b0f928400ef4"
+  },
+  "Y-session": {
+   "outcome": "passed",
+   "summary": "65 checks, 0 failed",
+   "engine_log_sha256": "8adf55296457c6e7c6d91ced1c984e8e3d4ccf9b2490b10ad7a18ce2991108be"
+  },
+  "Y-record": {
+   "outcome": "passed",
+   "summary": "companions record: 156 checks, 0 failed",
+   "engine_log_sha256": "aed14b1feadb89f1cf9037e9de4ed93abf84055eba02205be3b44bb4d152540d"
+  },
+  "Y-mutation-app_root.gd": {
+   "outcome": "passed",
+   "summary": "companion behavior manifest: 8 checks, 0 failed",
+   "engine_log_sha256": "22fa4f7c7dd9aba05886f9116a136faa9a73af7e0dd6a222afd6a066b4c5af10"
+  },
+  "Y-mutation-main.gd": {
+   "outcome": "passed",
+   "summary": "companion behavior manifest: 8 checks, 0 failed",
+   "engine_log_sha256": "22fa4f7c7dd9aba05886f9116a136faa9a73af7e0dd6a222afd6a066b4c5af10"
+  },
+  "Y-circuit": {
+   "outcome": "passed",
+   "summary": "COMPANION PRODUCTION CHECK COMPLETE",
+   "engine_log_sha256": "a60ef6b3f1fa0618ffde86a0bf12b3929ac60e5a76f6f1996d75bf4104090aab"
+  }
+ },
+ "production": {
+  "probe": "research/ai-companions/production_probe.gd",
+  "OPENRC_CLUB_PITS_SEED": "1",
+  "ticks": 28800,
+  "count": 3,
+  "weather": "calm",
+  "seed": 1,
+  "min_clearance_m": 34.5761184267104,
+  "collision_world_identity": "86e95459156c579021f2813c5e269fe8d4e751b6dec00111d713ff3ea1969323",
+  "report_sha256": {
+   "X": "a4245a27357d1885c3f1b32ac89e04201b1eaff48e2fb6e6fd40b2f37b1e8ff8",
+   "Y": "a4245a27357d1885c3f1b32ac89e04201b1eaff48e2fb6e6fd40b2f37b1e8ff8"
+  },
+  "matches": "X and Y byte for byte. Earlier M1 and Linux reports used the previous physics and are not byte references.",
+  "report": "../AFC-02-R5/source-requalification-2026-12-17/production-circuit.json"
+ },
+ "limits": "The circuit comparison covers reported outcomes and airspace. No fleet decision replay, native, rendered, package or physical flight qualification. The December 16 three-pilot restore/record scratch variants were not repeated."
+}
