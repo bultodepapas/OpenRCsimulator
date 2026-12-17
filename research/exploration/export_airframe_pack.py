@@ -34,7 +34,8 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mega-stick"))
 import derive_low as D  # noqa: E402
-from glossary import label  # noqa: E402
+from glossary import disambiguate, label, metadata, side_of  # noqa: E402
+import mechanisms  # noqa: E402
 
 GENERATOR = "research/exploration/export_airframe_pack.py"
 COVERING_RATIO = 0.04
@@ -128,6 +129,85 @@ def make_materials():
             material.surface_render_method = "BLENDED"
         made[cls] = material
     return made
+
+
+# The master's own rigs (XPL-06 / XPL-08), sampled: root properties drive the control surfaces, servo arms and
+# linkages; the embedded GP123 keeps its crank action and throttle control.
+AIRFRAME_MECHANISMS = (
+    dict(id="crank", label="Engine running", kind="cyclic", unit="deg", values=[5.0 * k for k in range(72)],
+         crank="GP123_Ciguenal", source="the embedded GP123's crank action and its drivers; the propeller turns with it"),
+    dict(id="throttle", label="Throttle", kind="range", unit="fraction", engine_prop="acelerador",
+         values=[k / 10 for k in range(11)], source="GP123_Control_Motor acelerador"),
+    dict(id="ailerons", label="Ailerons", kind="range", unit="deg", props={"aleron_der_grados": 1.0, "aleron_izq_grados": -1.0},
+         values=[-20.0 + 5.0 * k for k in range(9)], source="root aleron_der_grados and aleron_izq_grados, opposite senses"),
+    dict(id="elevator", label="Elevator", kind="range", unit="deg", props={"elevador_grados": 1.0},
+         values=[-20.0 + 5.0 * k for k in range(9)], source="root elevador_grados"),
+    dict(id="rudder", label="Rudder", kind="range", unit="deg", props={"timon_direccion_grados": 1.0},
+         values=[-20.0 + 5.0 * k for k in range(9)], source="root timon_direccion_grados; the tailwheel steers with it"),
+    dict(id="flaps", label="Flaps", kind="range", unit="deg", props={"flap_der_grados": 1.0, "flap_izq_grados": 1.0},
+         values=[5.0 * k for k in range(5)], source="root flap_der_grados and flap_izq_grados"),
+)
+GAME_TO_MODEL = Matrix(((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0)))
+
+
+def settle_scene(scene, holder, **values):
+    for key, value in values.items():
+        holder[key] = value
+    holder.update_tag()
+    scene.frame_set(scene.frame_current)
+    bpy.context.view_layer.update()
+
+
+def sample_mechanisms(scene, root, objects, centres):
+    """Every rig of the master as a pack mechanism (see research/exploration/mechanisms.py)."""
+    rest = {o.name: o.matrix_world.copy() for o in objects.values()}
+    rotation = GAME_TO_MODEL @ D.AXES
+
+    def to_model(v):
+        g = (D.AXES @ v) * D.UNIT_M
+        return [round(g.x, 6) + 0.0, round(g.z, 6) + 0.0, round(-g.y, 6) + 0.0]
+    control = bpy.data.objects.get("GP123_Control_Motor")
+    out = []
+    for spec in AIRFRAME_MECHANISMS:
+        if "crank" in spec:
+            crank = bpy.data.objects.get(spec["crank"])
+            if crank is None:
+                continue
+            action = crank.animation_data.action if crank.animation_data else None
+            if crank.animation_data:
+                crank.animation_data.action = None
+            start = crank.rotation_euler[1]
+
+            def apply(value, crank=crank, start=start):
+                crank.rotation_euler[1] = start + math.radians(value)
+                crank.update_tag()
+                settle_scene(scene, root)
+            parts, visibility = mechanisms.sample(objects, rest, spec["values"], apply, to_model, rotation, (), centres)
+            crank.rotation_euler[1] = start
+            if action is not None:
+                crank.animation_data.action = action
+        elif "engine_prop" in spec:
+            if control is None or spec["engine_prop"] not in control.keys():
+                continue
+            original = control[spec["engine_prop"]]
+
+            def apply(value, prop=spec["engine_prop"]):
+                settle_scene(scene, control, **{prop: value})
+            parts, visibility = mechanisms.sample(objects, rest, spec["values"], apply, to_model, rotation, (), centres)
+            settle_scene(scene, control, **{spec["engine_prop"]: original})
+        else:
+            original = {prop: root[prop] for prop in spec["props"]}
+
+            def apply(value, props=spec["props"]):
+                settle_scene(scene, root, **{prop: value * sign for prop, sign in props.items()})
+            parts, visibility = mechanisms.sample(objects, rest, spec["values"], apply, to_model, rotation, (), centres)
+            settle_scene(scene, root, **original)
+        if not parts:
+            continue
+        row = {k: v for k, v in spec.items() if k not in ("props", "engine_prop", "crank")}
+        row["parts"] = dict(sorted(parts.items()))
+        out.append(row)
+    return out
 
 
 def main():
@@ -258,7 +338,7 @@ def main():
         built.append((obj, node_id, section, system, centre, count))
     section_centre = {s: sum(v, Vector()) / len(v) for s, v in centres.items()}
     for obj, node_id, section, system, centre, count in built:
-        side = "left" if centre.x < -0.05 else ("right" if centre.x > 0.05 else "")
+        side = side_of(centre.x)
         if obj.name in engine_delta:
             offset = engine_delta[obj.name] + Vector(SECTION_OFFSETS[section])
         else:
@@ -272,14 +352,23 @@ def main():
         rows.append({
             "id": node_id, "node": node_id, "source_name": obj.name, "label": label(obj.name, side),
             "assembly": section, "system": system, "effect": False,
-            "material": obj.get("material") if isinstance(obj.get("material"), str) else None,
-            "process": obj.get("proceso") if isinstance(obj.get("proceso"), str) else None,
-            "standard": obj.get("norma") if isinstance(obj.get("norma"), str) else None,
+            "material": metadata(obj.get("material")) if isinstance(obj.get("material"), str) else None,
+            "process": metadata(obj.get("proceso")) if isinstance(obj.get("proceso"), str) else None,
+            "standard": metadata(obj.get("norma")) if isinstance(obj.get("norma"), str) else None,
             "mass": None if not isinstance(mass, (int, float)) else {
                 "value": round(float(mass), 3), "unit": "g", "kind": "as_modelled",
                 "source": "master part metadata; the author marks it inherited and unverified"},
             "seat": model(centre), "explode": model(offset), "triangles": count,
         })
+        source_text = {k: obj.get(key) for k, key in (("material", "material"), ("process", "proceso"), ("standard", "norma"))
+                       if isinstance(obj.get(key), str) and metadata(obj.get(key)) != obj.get(key)}
+        if source_text:
+            rows[-1]["source_text"] = source_text
+    for row, text in zip(rows, disambiguate([r["label"] for r in rows])):
+        row["label"] = text
+    game_to_master = to_game.inverted()
+    mechanism_rows = sample_mechanisms(scene, root, {node_id: obj for obj, node_id, *_ in built},
+                                       {node_id: game_to_master @ centre for _, node_id, _, _, centre, _ in built})
     for obj in list(scene.objects):
         if obj.name not in {o.name for o in export.objects}:
             bpy.data.objects.remove(obj, do_unlink=True)
@@ -300,7 +389,7 @@ def main():
         "source": {"file": spec["file"], "sha256": spec["sha256"], "blender": bpy.app.version_string},
         "asset": {"path": "res://assets/exploration/mega-stick/%s.glb" % pack_id, "root_node": pack_root.name},
         "units": "m", "axes": {"right": "+X", "up": "+Y", "forward": "-Z"},
-        "assemblies": order, "systems": systems,
+        "assemblies": order, "systems": systems, "mechanisms": mechanism_rows,
         "explode": {"vector": "GP123 parts: the master's despiece control measured; airframe: section offset plus radial spread",
                     "levels": {"assemblies": [0.0, 0.5], "parts": [0.5, 1.0]}},
         "triangles": triangles, "parts": rows,

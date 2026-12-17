@@ -104,6 +104,7 @@ func _check_explorer() -> void:
 	explorer.direction = 1
 	for i in 240:
 		explorer.step()
+	explorer._flush()
 	_check("one second of ticks disassembles a quarter", is_equal_approx(explorer.amount, 0.25), str(explorer.amount))
 	var first: String = explorer.pack.parts[0].id
 	var expected: Vector3 = Layout.positions(explorer.pack, explorer.amount)[first]
@@ -118,6 +119,7 @@ func _check_explorer() -> void:
 	explorer.select_part("")
 	_check("clearing the selection removes the highlight",
 		explorer.meshes["helice"].all(func(m: MeshInstance3D) -> bool: return m.material_overlay == null))
+	await _check_engine_operation(explorer)
 
 	# The whole airframe: systems, covering modes, cutaway, search, picking.
 	explorer.open_source(1)
@@ -170,6 +172,7 @@ func _check_explorer() -> void:
 			break
 	explorer.select_part(picked)
 	_check("a click on a blade picks the propeller", picked == "v59_helice_tripala_madera", picked)
+	await _check_airframe_operation(explorer)
 	var closed := [false]
 	explorer.close_requested.connect(func() -> void: closed[0] = true)
 	explorer.done_button.pressed.emit()
@@ -177,6 +180,87 @@ func _check_explorer() -> void:
 	explorer.queue_free()
 	await process_frame
 	_check("closing the explorer restores the 3D behind it", not root.get_viewport().disable_3d)
+
+
+## XPL-06/07: the engine file's rigs replayed: throttle and choke turn their shafts by the file's own angles,
+## the crank turns pistons and rods, the spark shows only near its measured crank angle, the section swaps meshes.
+func _check_engine_operation(explorer: CanvasLayer) -> void:
+	var pack: Dictionary = explorer.pack
+	var ids: Array = pack.mechanisms.map(func(m: Dictionary) -> String: return m.id)
+	_check("the engine pack carries its crank, throttle and choke rigs", ids == ["crank", "throttle", "choke"], str(ids))
+	var shaft: Node3D = explorer.parts["carburador_acelerador"]
+	var closed := shaft.global_transform.basis
+	explorer.set_mechanism("throttle", 1.0)
+	explorer._flush()
+	var opened := shaft.global_transform.basis
+	var turned := rad_to_deg((closed.inverse() * opened).get_rotation_quaternion().get_angle())
+	_check("full throttle turns the throttle shaft by the file's 82°", absf(turned - 82.0) < 0.5, str(turned))
+	explorer.set_mechanism("choke", 1.0)
+	explorer._flush()
+	var choke_turn := rad_to_deg((explorer._rest_basis["carburador_estrangulador"].inverse()
+		* explorer.parts["carburador_estrangulador"].global_transform.basis).get_rotation_quaternion().get_angle())
+	_check("a closed choke turns its shaft by the file's 85°", absf(choke_turn - 85.0) < 0.5, str(choke_turn))
+	var piston: Node3D = explorer.parts["piston_d"]
+	var rest := piston.global_position
+	var travel := 0.0
+	var sparks := 0
+	explorer.running = true
+	for i in 240: # one second at 60 rpm: one turn
+		explorer.step()
+		explorer._flush()
+		travel = maxf(travel, piston.global_position.distance_to(rest))
+		sparks += int(explorer.parts["chispa_d"].visible)
+	explorer.running = false
+	_check("one second at 60 rpm turns the crank once", is_equal_approx(fposmod(explorer.mechanism_values["crank"] + 0.5, 360.0), 0.5),
+		str(explorer.mechanism_values["crank"]))
+	_check("the piston strokes as the crank turns (stroke about 37 mm)", travel > 0.030 and travel < 0.045, str(travel))
+	_check("the spark shows briefly once per turn", sparks > 0 and sparks < 24, str(sparks))
+	explorer.section = true
+	explorer._apply()
+	var body: Node3D = explorer._section_nodes.get("carburador_cuerpo")
+	_check("the section view swaps in the cut carburettor body", body != null and body.visible
+		and not explorer.parts["carburador_cuerpo"].visible)
+	explorer.section = false
+	explorer.set_mechanism("throttle", 0.0)
+	explorer.set_mechanism("choke", 0.0)
+	explorer._apply()
+	_check("closing the section restores the whole body", explorer.parts["carburador_cuerpo"].visible and not body.visible)
+
+
+## XPL-08: the master's own control rigs: surfaces, servo arms, linkages and the tailwheel move together.
+func _check_airframe_operation(explorer: CanvasLayer) -> void:
+	var ids: Array = explorer.pack.mechanisms.map(func(m: Dictionary) -> String: return m.id)
+	_check("the airframe pack carries the engine, throttle and control rigs",
+		ids == ["crank", "throttle", "ailerons", "elevator", "rudder", "flaps"], str(ids))
+	var right: Node3D = explorer.parts["aleron_der"]
+	var left: Node3D = explorer.parts["aleron_izq"]
+	explorer.set_mechanism("ailerons", 20.0)
+	explorer._flush()
+	var right_turn: Quaternion = (explorer._rest_basis["aleron_der"].inverse() * right.global_transform.basis).get_rotation_quaternion()
+	var left_turn: Quaternion = (explorer._rest_basis["aleron_izq"].inverse() * left.global_transform.basis).get_rotation_quaternion()
+	_check("ailerons deflect about 20° in opposite senses", absf(rad_to_deg(right_turn.get_angle()) - 20.0) < 1.0
+		and absf(rad_to_deg(left_turn.get_angle()) - 20.0) < 1.0 and right_turn.get_axis().dot(left_turn.get_axis()) < -0.9,
+		"%s %s" % [right_turn, left_turn])
+	var moved_by_ailerons: Dictionary = explorer._mechanisms["ailerons"].parts
+	_check("the aileron servo arms move with the surfaces", moved_by_ailerons.keys().any(
+		func(id: String) -> bool: return id.contains("brazo") or id.contains("servo")), str(moved_by_ailerons.size()))
+	explorer.set_mechanism("ailerons", 0.0)
+	var wheel: Node3D = explorer.parts["rueda_cola"]
+	var wheel_rest := wheel.global_transform.basis
+	explorer.set_mechanism("rudder", 20.0)
+	explorer._flush()
+	_check("the tailwheel steers with the rudder", not wheel.global_transform.basis.is_equal_approx(wheel_rest))
+	explorer.set_mechanism("rudder", 0.0)
+	_check("the throttle moves its servo arm and pushrod", explorer._mechanisms["throttle"].parts.has("v29_servo_gas_brazo")
+		and explorer._mechanisms["throttle"].parts.keys().any(func(id: String) -> bool: return id.contains("varilla")))
+	var blade: Node3D = explorer.parts["v59_helice_tripala_madera"]
+	var blade_rest := blade.global_transform.basis
+	explorer.set_mechanism("crank", 90.0)
+	explorer._flush()
+	var spin := rad_to_deg((blade_rest.inverse() * blade.global_transform.basis).get_rotation_quaternion().get_angle())
+	_check("the propeller turns with the crank", absf(spin - 90.0) < 1.0, str(spin))
+	explorer.set_mechanism("crank", 0.0)
+	explorer._apply()
 
 
 func _loaded(explorer: CanvasLayer) -> void:

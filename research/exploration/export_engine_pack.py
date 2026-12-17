@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -23,7 +24,8 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from glossary import label  # noqa: E402
+from glossary import disambiguate, label, metadata, side_of  # noqa: E402
+import mechanisms  # noqa: E402
 
 GENERATOR = "research/exploration/export_engine_pack.py"
 SOURCE_SHA256 = "ce4519cc92c8f79ff50539502f5cee8d6db907728515a574a3bf2b3ccde3efb0"
@@ -58,6 +60,17 @@ ASSEMBLIES = (  # (name prefix or exact, assembly)
     ("Cilindro", "cylinders"), ("Junta_D", "cylinders"), ("Junta_I", "cylinders"), ("Tornillo_Cil", "cylinders"),
     ("Carter", "crankcase"), ("Junta_Carter", "crankcase"), ("Reten", "crankcase"), ("Tornillo_Carter", "crankcase"),
     ("Tornillo_Tapa", "crankcase"),
+)
+CRANK = "Ciguenal"
+TO_MODEL_ROTATION = Matrix(((-1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, 1.0, 0.0)))  # Blender world -> model axes
+# The file's own rigs, sampled (XPL-06 / XPL-07). Values are the Control_Motor property (crank: degrees).
+MECHANISMS = (
+    dict(id="crank", label="Engine running", kind="cyclic", unit="deg", values=[5.0 * k for k in range(72)],
+         source="the file's crank action and its connecting-rod, piston and spark drivers"),
+    dict(id="throttle", label="Throttle", kind="range", unit="fraction", prop="acelerador",
+         values=[k / 10 for k in range(11)], source="Control_Motor acelerador: throttle shaft 8 + 82 x opening degrees"),
+    dict(id="choke", label="Choke", kind="range", unit="fraction", prop="estrangulador",
+         values=[k / 5 for k in range(6)], source="Control_Motor estrangulador: choke shaft 90 - 85 x closing degrees"),
 )
 ASSEMBLY_ORDER = ("crankcase", "rotating", "cylinders", "intake", "carburettor", "ignition", "exhaust", "mount",
                   "propeller")
@@ -97,6 +110,85 @@ def scalar(obj, key):
     return value if isinstance(value, (int, float, str)) else None
 
 
+def to_model_vector(v):
+    return [round(-v.x, 6) + 0.0, round(v.z, 6) + 0.0, round(v.y, 6) + 0.0]
+
+
+def sample_mechanisms(control, objects, ids, rest, centres):
+    """The file's rigs as pack mechanisms: every moving part's measured motion per control value."""
+    watched = {ids[o.name]: o for o in objects}
+    effects = [ids[n] for n in EFFECT_PARTS if n in ids]
+    crank = bpy.data.objects[CRANK]
+    action = crank.animation_data.action if crank.animation_data else None
+    start = crank.rotation_euler[1]
+    out = []
+    for spec in MECHANISMS:
+        if spec["id"] == "crank":
+            if crank.animation_data:
+                crank.animation_data.action = None  # set the angle directly; the action would override it
+
+            def apply(value):
+                crank.rotation_euler[1] = start + math.radians(value)
+                crank.update_tag()
+                settle(control)
+        else:
+            def apply(value, prop=spec["prop"]):
+                settle(control, **{prop: value})
+        parts, visibility = mechanisms.sample(watched, rest, spec["values"], apply, to_model_vector,
+                                              TO_MODEL_ROTATION, effects, centres)
+        if spec["id"] == "crank":
+            crank.rotation_euler[1] = start
+            if action is not None:
+                crank.animation_data.action = action
+        else:
+            settle(control, **{spec["prop"]: 0.0})
+        row = {k: v for k, v in spec.items() if k != "prop"}
+        row["parts"] = dict(sorted(parts.items()))
+        if visibility:
+            row["visibility"] = dict(sorted(visibility.items()))
+        out.append(row)
+    settle(control)
+    return out
+
+
+def section_cut(control, parts, ids, rest, export, root, used, centres):
+    """Meshes the file cuts open with its corte control become hidden alternate nodes; parts it hides are marked."""
+    settle(control, corte=1)
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    out = {}
+    for obj in parts:
+        part_id = ids[obj.name]
+        if not obj.visible_get():
+            out[part_id] = {"hidden_in_section": True}
+            continue
+        if not any(m.name.startswith("Corte") and m.show_viewport for m in obj.modifiers):
+            continue
+        mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph), depsgraph=depsgraph)
+        mesh.transform(rest[obj.name])
+        mesh.calc_loop_triangles()
+        node_id = part_id + "__section"
+        used.add(node_id)
+        copy = bpy.data.objects.new(node_id, mesh)
+        export.objects.link(copy)
+        count = len(mesh.loop_triangles)
+        if count > DECIMATE_ABOVE:
+            modifier = copy.modifiers.new("decimate", "DECIMATE")
+            modifier.decimate_type = "COLLAPSE"
+            modifier.ratio = DECIMATE_RATIO
+            reduced = bpy.data.meshes.new_from_object(copy.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+            copy.modifiers.clear()
+            copy.data = reduced
+            reduced.calc_loop_triangles()
+            count = len(reduced.loop_triangles)
+        centre = centres[part_id]
+        copy.data.transform(Matrix.Translation(-centre))
+        copy.matrix_world = Matrix.Translation(centre)
+        copy.parent = root
+        out[part_id] = {"section_node": node_id, "section_triangles": count}
+    settle(control, corte=0)
+    return out
+
+
 def main():
     check = "--check" in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else False
     source = bpy.data.filepath
@@ -125,6 +217,7 @@ def main():
     export.objects.link(root)
     root.rotation_euler = (0.0, 0.0, 3.141592653589793)
     rows, used, triangles = [], set(), 0
+    ids, centres = {}, {}
     for obj in parts + effects:
         mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph), depsgraph=depsgraph)
         mesh.transform(rest[obj.name])  # world space at the assembled pose
@@ -134,6 +227,7 @@ def main():
         while node_id in used:
             node_id += "_x"
         used.add(node_id)
+        ids[obj.name] = node_id
         copy = bpy.data.objects.new(node_id, mesh)
         export.objects.link(copy)
         if count > DECIMATE_ABOVE:
@@ -153,12 +247,13 @@ def main():
         copy.matrix_world = Matrix.Translation(centre)
         copy.parent = root
         copy["openrc_part"] = node_id
+        centres[node_id] = centre.copy()
         triangles += count
         delta = moved[obj.name] - rest[obj.name].translation
         materials = [s.material.name for s in obj.material_slots if s.material]
         mass = scalar(obj, "masa_g")
         seat = to_model(centre)
-        side = "right" if seat[0] > 0.01 else ("left" if seat[0] < -0.01 else "")  # sides measured, not named
+        side = side_of(seat[0])  # sides measured, not named
         rows.append({
             "id": node_id,
             "node": node_id,
@@ -166,9 +261,9 @@ def main():
             "label": label(obj.name, side),
             "assembly": assembly(obj.name),
             "effect": obj.name in EFFECT_PARTS,
-            "material": scalar(obj, "material"),
-            "process": scalar(obj, "proceso"),
-            "standard": scalar(obj, "norma"),
+            "material": metadata(scalar(obj, "material")),
+            "process": metadata(scalar(obj, "proceso")),
+            "standard": metadata(scalar(obj, "norma")),
             "mass": None if mass is None else {"value": round(float(mass), 3), "unit": "g", "kind": "as_modelled",
                                                "source": "engine file part metadata; the author marks it inherited and unverified"},
             "seat": seat,
@@ -176,6 +271,16 @@ def main():
             "triangles": count,
             "surface_materials": materials,
         })
+        source_text = {k: v for k, v in (("material", scalar(obj, "material")), ("process", scalar(obj, "proceso")),
+                                         ("standard", scalar(obj, "norma"))) if isinstance(v, str) and metadata(v) != v}
+        if source_text:
+            rows[-1]["source_text"] = source_text
+    for row, text in zip(rows, disambiguate([r["label"] for r in rows])):
+        row["label"] = text
+    mechanism_rows = sample_mechanisms(control, parts + effects, ids, rest, centres)
+    section = section_cut(control, parts, ids, rest, export, root, used, centres)
+    for row in rows:
+        row.update(section.get(row["id"], {}))
     for obj in list(scene.objects):
         if obj.name not in {o.name for o in export.objects}:
             bpy.data.objects.remove(obj, do_unlink=True)
@@ -197,7 +302,10 @@ def main():
         "assemblies": [a for a in ASSEMBLY_ORDER if any(r["assembly"] == a for r in rows)],
         "explode": {"vector": "model-frame displacement at full explode, measured by driving the source's despiece control",
                     "levels": {"assemblies": [0.0, 0.5], "parts": [0.5, 1.0]}},
-        "triangles": triangles,
+        "triangles": triangles + sum(v.get("section_triangles", 0) for v in section.values()),
+        "mechanisms": mechanism_rows,
+        "section": {"label": "Section cut",
+                    "source": "the file's corte control: its cutting modifiers open the carburettor, cylinders and crankcase"},
         "parts": rows,
         "limits": [
             "Geometry is the owner's interpretive 1:1 model; dimensions are nominal.",

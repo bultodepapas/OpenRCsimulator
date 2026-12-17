@@ -92,22 +92,300 @@ GLOSSARY.update({
     "sensor": "sensor", "terminal": "terminal", "local": "local", "nylon": "nylon", "radio": "radio",
     "visual": "visual", "lite": "lite", "screw": "screw", "set": "set", "contra": "counter",
     "de": "", "del": "", "la": "", "con": "with", "en": "", "al": "", "sin": "without", "a": "", "no": "not",
-    "preciso": "precision", "sobre": "over", "wj71": "WJ71", "phillips": "Phillips", "avellanada": "countersunk",
+    "preciso": "precision", "sobre": "over", "fina": "thin", "wj71": "WJ71", "phillips": "Phillips", "avellanada": "countersunk",
     "at": "high-tension", "fuera": "outside", "in": "in", "out": "out", "d": "", "i": "",
+})
+GLOSSARY.update({
+    "aguja": "needle", "tamiz": "screen", "aro": "ring", "balancin": "rocker", "dosificacion": "metering",
+    "dosif": "metering", "resorte": "spring", "surtidor": "jet", "galeria": "gallery", "diafragma": "diaphragm",
+    "boton": "button", "adaptador": "adapter", "estampada": "stamped", "junta": "gasket", "tapon": "plug",
+    "sello": "seal", "jaula": "cage", "interior": "inner", "estriado": "spline", "exterior": "outer", "petalo": "petal",
+    "bulon": "gudgeon pin", "muneq": "crankpin", "alma": "web", "cuna": "mount cradle", "chispa": "spark",
 })
 SIDE_TOKENS = {"izq", "der", "babor", "estribor"}  # source sides are mirrored; sides come from geometry
 
 
-def label(name, side):
-    text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    words = []
-    for token in re.split(r"[^a-z0-9]+", text):
-        if not token or token in SIDE_TOKENS or re.fullmatch(r"v\d+|[a-z]?\d+[a-z]?|p\d+|m|f|h|e\d*", token):
+# Spanish part names come in two conventions: hierarchical ("GP123_Carburador_Acelerador": engine, carburettor,
+# throttle) and noun phrases ("Tornillo_horn_Aleron": screw of the aileron horn). A phrase starts at one of these
+# head nouns; English puts its modifiers first, in reverse order ("aileron horn screw"). Words before the head are
+# a hierarchical prefix and keep their order.
+HEADS = {
+    "tornillo", "tornillos", "tuerca", "arandela", "perno", "pasador", "bulon", "chaveta", "inserto", "contraplaca",
+    "placa", "pletina", "horquilla", "rotula", "varilla", "brazo", "horn", "soporte", "refuerzo", "apoyo", "tapa",
+    "tapon", "cable", "conector", "mazo", "latiguillo", "manguera", "tubo", "racor", "film", "costilla", "bloque",
+    "collarin", "collar", "casquillo", "casquillos", "prisionero", "rueda", "eje", "tren", "aguja", "resorte",
+    "resortes", "diafragma", "membrana", "palanca", "junta", "reten", "tamiz", "asiento", "fijacion", "boton",
+    "cuello", "cabeza", "limpiador", "anillo", "oreja", "orejeta", "ojo", "puente", "mejilla", "brida", "cana",
+    "vastago", "copa", "carenado", "abrazadera", "bandeja", "caja", "correa", "cincha", "hebilla", "interruptor",
+    "antena", "filtro", "cono", "helice", "neumatico", "rin", "llanta", "aro", "inserto", "camisa", "cuna",
+    "separador", "bancada", "liston", "listones", "cuaderna", "travesano", "marco", "guia", "tope", "alojamiento",
+    "cartela", "cartabon", "espiga", "taco", "pasacable", "grommet", "eyelet", "ojal", "manguito", "manga",
+    "punta", "surtidor", "galeria", "tabla", "calce", "zapata", "segmento", "piston", "biela", "rodamiento",
+    "terminal", "enchufe", "capuchon", "iman", "sensor", "modulo", "silenciador", "codo", "toma",
+    "hoja", "fondo", "pack", "tapeta", "clevis", "buje", "conjunto", "cubo", "nariz", "reductor", "estriado",
+    "alivio", "canto",
+}
+PREPOSITIONS = {"con": "with", "sin": "without", "contra": "against", "para": "for", "sobre": "over"}
+# Whole components named first in the engine file's hierarchical names ("Piston_D_Pasador": piston, pin).
+PARENTS = {"piston", "biela", "rodamiento", "bujia", "ciguenal", "valvula", "cilindro", "carter", "contrapeso",
+           "carburador", "gp123", "wj71", "encendido", "cable"}
+PHRASES = {("borde", "fuga"): "trailing edge", ("borde", "salida"): "trailing edge", ("borde", "ataque"): "leading edge",
+           ("timon", "direccion"): "rudder", ("valvula", "laminas"): "reed valve", ("cuello", "entrada"): "inlet neck",
+           ("canto", "salida"): "trailing edge", ("canto", "recorte"): "cut-out edge", ("no", "usado"): "unused",
+           ("servo", "gas"): "throttle servo"}
+NUMBER_WORDS = {"dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho"}
+FILLERS = {"de", "del", "la", "el", "en", "al", "a", "los", "las", "y"}
+# Names the rules cannot render well, by their normalized Spanish stem (codes, sides and indices removed).
+OVERRIDES = {
+    "carburador acelerador": "Carburettor throttle shaft and plate",
+    "carburador estrangulador": "Carburettor choke shaft and plate",
+    "carburador cuerpo": "Carburettor body",
+    "carburador agujas": "Carburettor mixture needles",
+    "carburador membrana": "Carburettor pump diaphragm",
+    "carburador membrana dosif": "Carburettor metering diaphragm",
+    "carburador tapa dosif": "Carburettor metering cover",
+    "carburador tapa": "Carburettor pump cover",
+    "carburador placa": "Carburettor gasket plate",
+    "carburador admision": "Carburettor intake adapter",
+    "carburador racor": "Carburettor fuel inlet fitting",
+    "carburador resortes": "Carburettor return springs",
+    "ciguenal": "Crankshaft",
+    "contraplaca seis ventanas": "Six-window spinner backplate",
+    "cono carbono": "Carbon spinner",
+    "helice tripala madera": "Three-blade wooden propeller",
+    "chispa": "Spark",
+    "techo translucido": "Translucent canopy",
+    "deriva angular": "Fin",
+    "timon direccion": "Rudder",
+    "ala fija": "Wing panel",
+    "suelo estudio": "Studio floor",
+    "piston pasador": "Piston pin", "piston segmento": "Piston ring", "piston clip": "Piston pin clip",
+    "rodamiento trasero bolas": "Rear main ball bearing", "rodamiento delantero bolas": "Front main ball bearing",
+    "rodamiento delantero interior": "Front main bearing inner race", "rodamiento trasero interior": "Rear main bearing inner race",
+    "bujia metal": "Spark plug shell", "bujia ceramica": "Spark plug insulator", "bujia hex": "Spark plug hex",
+    "bujia arandela": "Spark plug washer", "contrapeso w": "Tungsten counterweight insert",
+    "cable casquillo": "Sensor lead ferrule", "cable conector": "Sensor lead connector", "cable sensor": "Hall sensor lead",
+    "cable at": "High-tension lead", "ciguenal muneq": "Crankpin", "biela agujas": "Con-rod needle bearing",
+    "biela": "Con-rod", "valvula laminas base": "Reed valve block", "valvula laminas petalo": "Reed valve petal",
+    "valvula laminas tope": "Reed valve stop", "encendido modulo": "Ignition module (CDI)",
+    "capuchon bujia": "Spark plug cap", "buje arandela": "Hub washer", "junta": "Cylinder base gasket",
+    "rodamiento delantero exterior": "Front main bearing outer race", "rodamiento trasero exterior": "Rear main bearing outer race",
+    "rodamiento delantero jaula": "Front main bearing cage", "rodamiento trasero jaula": "Rear main bearing cage",
+    "rodamiento delantero sello": "Front main bearing seal", "rodamiento trasero sello": "Rear main bearing seal",
+    "wj71 palanca estampada con retorno": "WJ71 stamped throttle lever with return spring",
+    "wj71 placa 123cbp gp": "WJ71 GP 123CBP identification plate",
+    "wj71 fijacion independiente adaptador": "WJ71 adapter mounting screw",
+    "wj71 fijacion avellanada visible": "WJ71 countersunk mounting screw",
+    "wj71 fijacion central acelerador": "WJ71 throttle plate screw", "wj71 fijacion central estrangulador": "WJ71 choke plate screw",
+    "wj71 asiento tapa": "WJ71 pump cover screw seat", "wj71 asiento tapa dosif": "WJ71 metering cover screw seat",
+    "wj71 tornillo phillips tapa": "WJ71 pump cover Phillips screw",
+    "wj71 tornillo phillips tapa dosif": "WJ71 metering cover Phillips screw",
+    "wj71 tornillo reten eje": "WJ71 rocker shaft retaining screw", "wj71 eje balancin": "WJ71 metering rocker shaft",
+    "wj71 punta aguja": "WJ71 mixture needle tip", "wj71 inserto surtidor principal": "WJ71 main jet insert",
+    "wj71 arandela horquilla": "WJ71 throttle clevis washer", "piston clips": "Piston pin clips",
+    "tornillo bancada": "Mount tray screw", "tornillo carb": "Carburettor mounting screw",
+    "tornillo tapa": "Crankcase cover screw", "tornillo cil": "Cylinder screw",
+    "iman encendido": "Flywheel ignition magnet", "gp123 iman encendido": "Flywheel ignition magnet",
+}
+MODIFIER_ORDER_FIX = {("upper", "fixed"): ("fixed", "upper"), ("lower", "fixed"): ("fixed", "lower")}
+
+
+def _tokens(name):
+    text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    text = re.sub(r"\.\d+$", "", text)
+    out = []
+    for raw in re.split(r"[^A-Za-z0-9]+", text):
+        token = raw.lower()
+        if not token or token in SIDE_TOKENS or token in {"d", "i", "t"}:
             continue
-        stem = re.fullmatch(r"([a-z]{3,})(\d+)", token)
-        word = GLOSSARY.get(stem.group(1), stem.group(1)) + " " + stem.group(2) if stem else GLOSSARY.get(token, token)
+        if re.fullmatch(r"[A-HJ-SU-Z]", raw):
+            out.append("#" + raw)  # kept only if it ends the name (crankpin A, needle H); else a drawing code
+            continue
+        joined = re.fullmatch(r"([a-z]{3,})(\d+)", token)
+        if joined:  # "larguero2" -> spar 2
+            out += [joined.group(1), joined.group(2)]
+        elif re.fullmatch(r"\d{1,2}", token):
+            out.append(token)
+        elif out and re.fullmatch(r"[acls]\d{1,2}", token):
+            out.append("#" + raw.upper())  # a station or position index later in the name: A02, C02, L2
+        elif re.fullmatch(r"v\d+|[a-z]?\d+[a-z]?|p\d+|m|f|h|e\d*|r\d", token):
+            continue  # author's revision and drawing codes
+        else:
+            out.append(token)
+    return out
+
+
+def stem(name):
+    """The normalized Spanish name without codes, sides and indices (OVERRIDES keys)."""
+    return " ".join(t for t in _tokens(name) if not t.isdigit() and not t.startswith("#"))
+
+
+def has_side(name):
+    """True when the source name carries a side (Izq/Der, Babor/Estribor, _D/_I)."""
+    text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return any(t in SIDE_TOKENS or t in {"d", "i"} for t in re.split(r"[^a-z0-9]+", re.sub(r"\.\d+$", "", text)))
+
+
+def _english(tokens):
+    words = []
+    for token in tokens:
+        if token.startswith("="):
+            word = token[1:]
+        elif token.isdigit():
+            word = token
+        elif re.search(r"\d", token) or (len(token) <= 3 and token not in GLOSSARY and token not in {"eje", "aro", "rin"}):
+            word = token.upper()  # part and drawing codes: CA20, 123MFL, CDI, AFr
+        else:
+            word = GLOSSARY.get(token, token)
         if word and (not words or words[-1] != word):
             words.append(word)
-    caption = " ".join(words) or name
+    return words
+
+
+def label(name, side):
+    """English label: hierarchical prefix, then the inverted noun phrase, then indices, then the measured side."""
+    tokens = [t for t in _tokens(name) if t not in FILLERS]
+    alpha = [i for i, t in enumerate(tokens) if not t.isdigit()]
+    tokens = [t for i, t in enumerate(tokens)
+              if not t.startswith("#") or re.search(r"\d", t) or (alpha and i == alpha[-1])]
+    digits = [t for t in tokens if t.isdigit()]
+    letters = [t[1:] for t in tokens if t.startswith("#")]
+    words = [t for t in tokens if not t.isdigit() and not t.startswith("#")]
+    key = " ".join(words)
+    if key in OVERRIDES:
+        caption = OVERRIDES[key]
+    else:
+        merged, i = [], 0
+        while i < len(words):  # fixed multi-word terms become one already-English token
+            pair = tuple(words[i:i + 2])
+            if pair in PHRASES:
+                merged.append("=" + PHRASES[pair]); i += 2
+            else:
+                merged.append(words[i]); i += 1
+        words = merged
+        start = 0
+        while start < len(words) and words[start] in PARENTS:
+            start += 1
+        head = next((i for i, t in enumerate(words) if i >= start and t in HEADS), None)
+        if head is None:
+            english = _english(words)
+        else:
+            prefix, noun, modifiers = words[:head], words[head], words[head + 1:]
+            tail = []
+            cut = next((k for k, t in enumerate(modifiers) if t in PREPOSITIONS), None)
+            if cut is not None:  # "con labio" -> "with lip", kept after the noun
+                tail = [PREPOSITIONS[modifiers[cut]]] + _english(list(reversed(modifiers[cut + 1:])))
+                modifiers = modifiers[:cut]
+            groups, i = [], 0
+            while i < len(modifiers):  # keep "seis ventanas" (six windows) together
+                if modifiers[i] in NUMBER_WORDS and i + 1 < len(modifiers):
+                    groups.append(modifiers[i:i + 2]); i += 2
+                else:
+                    groups.append([modifiers[i]]); i += 1
+            ordered = [t for group in reversed(groups) for t in group]
+            english = _english(prefix) + _english(ordered) + _english([noun]) + tail
+            for pair, fixed in MODIFIER_ORDER_FIX.items():
+                for k in range(len(english) - 1):
+                    if tuple(english[k:k + 2]) == pair:
+                        english[k:k + 2] = list(fixed)
+        english = [w for w in english if w]
+        caption = " ".join(english) if english else name
+    if letters:
+        caption += " " + " ".join(letters)
+    if digits and digits[-1].lstrip("0"):
+        caption += " " + digits[-1].lstrip("0")
     caption = caption[0].upper() + caption[1:]
-    return caption + (" (%s)" % side if side else "")
+    return caption + (" (%s)" % side if side and has_side(name) else "")
+
+
+SIDE_THRESHOLD_M = 0.002  # a part this far off the centreline is on a side (used only if its name has a side)
+
+
+def side_of(x):
+    """'left', 'right' or '' from the part's model-frame x (+X is the pilot's right)."""
+    return "left" if x < -SIDE_THRESHOLD_M else ("right" if x > SIDE_THRESHOLD_M else "")
+
+
+def disambiguate(labels):
+    """Equal labels (identical source stems) get an ordinal in list order: "Former 1 · 2"."""
+    counts, seen, out = {}, {}, []
+    for text in labels:
+        counts[text] = counts.get(text, 0) + 1
+    for text in labels:
+        if counts[text] > 1:
+            seen[text] = seen.get(text, 0) + 1
+            out.append("%s · %d" % (text, seen[text]))
+        else:
+            out.append(text)
+    return out
+
+
+# Part metadata (material, process, standard) as the delivery records it, in English. Grades and standards stay.
+METADATA = {
+    "acero 8.8 zincado": "steel, property class 8.8, zinc plated",
+    "acero 200 HV zincado": "steel 200 HV, zinc plated",
+    "acero clase 8 zincado": "steel, property class 8, zinc plated",
+    "acero 10.9 zincado": "steel, property class 10.9, zinc plated",
+    "42CrMo4 templado y revenido": "42CrMo4, quenched and tempered",
+    "acero C15 niquelado": "C15 steel, nickel plated",
+    "16MnCr5 cementado y rectificado": "16MnCr5, case-hardened and ground",
+    "aleación pesada W-Ni-Fe (tipo Densimet 18)": "tungsten heavy alloy W-Ni-Fe (Densimet 18 type)",
+    "fibra celulosa-NBR 0.4 mm": "cellulose fibre-NBR, 0.4 mm",
+    "acero DC04": "DC04 steel", "acero DC04 cromado": "DC04 steel, chrome plated",
+    "NBR con armadura": "reinforced NBR", "cobre Cu-ETP recocido": "Cu-ETP copper, annealed",
+    "alúmina Al2O3 96 %": "alumina Al2O3 96 %", "acero inoxidable 1.4301": "stainless steel 1.4301",
+    "acero inoxidable 1.4310": "stainless steel 1.4310", "latón CuZn39Pb3": "brass CuZn39Pb3",
+    "latón CuZn39Pb3 niquelado": "brass CuZn39Pb3, nickel plated",
+    "EN AC-46000 (AlSi9Cu3(Fe), ADC12)": "EN AC-46000 die-cast aluminium (AlSi9Cu3(Fe), ADC12)",
+    "EN AC-46000 (ADC12)": "EN AC-46000 die-cast aluminium (ADC12)",
+    "EN AC-42100 (AlSi7Mg0.3, A356-T6)": "EN AC-42100 cast aluminium (AlSi7Mg0.3, A356-T6)",
+    "fibra aramida-NBR 0.4 mm": "aramid fibre-NBR, 0.4 mm", "fibra aramida-NBR 0.3 mm": "aramid fibre-NBR, 0.3 mm",
+    "grafito expandido con alma de acero 0.4 mm": "expanded graphite with steel core, 0.4 mm",
+    "AA 4032-T6 (Al-Si12 hipereutéctico)": "AA 4032-T6 (hypereutectic Al-Si12)",
+    "acero de muelles C75S": "C75S spring steel", "acero de muelles inox 1.4310": "stainless spring steel 1.4310",
+    "fundición gris aleada, flanco cromado": "alloyed grey cast iron, chrome-plated flank",
+    "PA66-GF30": "PA66-GF30 (glass-filled nylon)", "PA66-GF30 (aislante térmico)": "PA66-GF30 (thermal insulator)",
+    "epoxi-vidrio G10 0.35 mm": "G10 glass-epoxy, 0.35 mm", "AA 7075-T6": "AA 7075-T6 aluminium",
+    "AA 6061-T6": "AA 6061-T6 aluminium", "100Cr6 (AISI 52100)": "100Cr6 bearing steel (AISI 52100)",
+    "silicona con trenza de cobre": "silicone with copper braid", "NBR-tejido 0.4 mm": "fabric-reinforced NBR, 0.4 mm",
+    "NBR-tejido 0.3 mm": "fabric-reinforced NBR, 0.3 mm", "C45 estirado": "C45 steel, cold drawn",
+    "NdFeB N42 niquelado": "NdFeB N42 magnet, nickel plated", "FKM con armadura de acero": "FKM with steel insert",
+    "silicona con conductor de cobre de 7 mm": "silicone with 7 mm copper conductor",
+    "latón niquelado con supresor de 5 kΩ": "nickel-plated brass with 5 kΩ suppressor",
+    "contrachapado de abedul 6,35 mm (1/4\")": "birch plywood 6.35 mm (1/4 in)",
+    "contrachapado de abedul 3,2 mm (1/8\")": "birch plywood 3.2 mm (1/8 in)",
+    "caja de PA66 con electrónica encapsulada": "PA66 case with potted electronics", "haya laminada": "laminated beech",
+    "estampado en frío, rosca laminada": "cold headed, rolled thread", "troquelada": "stamped",
+    "rodamiento rígido de bolas": "deep-groove ball bearing", "mecanizado": "machined",
+    "torneado y laminado": "turned and rolled", "sinterizado, prensado en el contrapeso": "sintered, pressed into the counterweight",
+    "estampado en frío": "cold headed", "inyectado": "injection moulded",
+    "forjado; brazos con alojamientos H7 para muñequillas prensadas": "forged; webs with H7 bores for pressed crankpins",
+    "jaula de chapa estampada y remachada": "stamped and riveted sheet-metal cage", "obturación 2RS": "2RS sealed",
+    "torneado": "turned", "forjada, ojos rectificados, recubrimiento de cobre": "forged, ground eyes, copper coated",
+    "rodillos de agujas con jaula": "caged needle rollers", "arandela de estanqueidad": "sealing washer",
+    "sinterizada": "sintered", "estampado y remachado": "stamped and riveted",
+    "fundición a presión, caras de junta y alojamientos mecanizados": "die cast, gasket faces and bores machined",
+    "muñequilla prensada H7/s6": "crankpin pressed H7/s6",
+    "fundición en coquilla, camisa con Nikasil (Ni-SiC)": "permanent-mould cast, Nikasil (Ni-SiC) bore",
+    "forjado y mecanizado": "forged and machined", "tubo rectificado": "ground tube", "alambre conformado": "formed wire",
+    "pasador antigiro del segmento, prensado": "ring anti-rotation pin, pressed", "cortado": "cut",
+    "torneada, cara fresada a 2,24°": "turned, face milled at 2.24°",
+    "torneado CNC, caras de llave fresadas, pie a 2,24°, anodizado tipo II gris": "CNC turned, milled wrench flats, 2.24° foot, grey type II anodized",
+    "ISO 7380, rosca laminada": "ISO 7380, rolled thread", "mecanizado, anodizado azul": "machined, blue anodized",
+    "fundición a presión, venturi mecanizado": "die cast, machined venturi", "membrana de la bomba": "pump diaphragm",
+    "membrana de la cámara de dosificación": "metering chamber diaphragm", "estampado": "stamped",
+    "alambre enrollado": "wound wire", "DIN 6885 A": "DIN 6885 A", "sinterizado": "sintered", "retén de labio": "lip seal",
+    "mecanizado, anodizado negro": "machined, black anodized", "cable de alta tensión": "high-tension lead",
+    "capuchón apantallado": "shielded plug cap", "bote soldado, brida mecanizada": "welded can, machined flange",
+    "torneado, anodizado azul": "turned, blue anodized", "cortado (estructura del avión)": "cut (airframe structure)",
+    "módulo CDI": "CDI module", "hélice 26x10 mecanizada y barnizada": "26x10 propeller, machined and varnished",
+    "pegado con epoxi detrás del cortafuegos": "epoxy-bonded behind the firewall",
+    "ISO 8673 M10x1.25 - 8 (latón niquelado)": "ISO 8673 M10x1.25 - 8 (nickel-plated brass)",
+}
+
+
+def metadata(text):
+    """English rendering of a part's material, process or standard text; unknown text is returned unchanged."""
+    if not isinstance(text, str):
+        return text
+    return METADATA.get(text, text)

@@ -1,7 +1,9 @@
 ## XPL-03 / XPL-09: "Explore This Model", the in-app exploration screen (docs/plans/aircraft-exploration-mode.md).
 ## Shows one or more `openrc-exploration v1` packs (the whole airframe, the engine) in an isolated 3D world:
-## exploded view, part list and search, system filters, covering modes, cutaway, part cards and picking.
-## Explode play advances on an integer 240 Hz tick clock; no shader reads TIME. Nothing here touches simulation state.
+## exploded view, part list and search, system filters, covering modes, cutaway, part cards and picking, and the
+## source file's own mechanisms (XPL-06/07): the engine running, throttle and choke, measured motion replayed, plus
+## the file's section cut. Explode and mechanism play advance on an integer 240 Hz tick clock; transforms are
+## applied once per frame. No shader reads TIME. Nothing here touches simulation state.
 extends CanvasLayer
 
 const Screen = preload("res://ui/screen.gd")
@@ -31,6 +33,7 @@ const SYSTEM_COLORS := {
 	"propeller": Color(0.25, 0.25, 0.28), "gear": Color(0.95, 0.5, 0.2),
 }
 enum Covering { SOLID, SEE_THROUGH, HIDDEN }
+const RUN_RPM := [30.0, 60.0, 120.0, 300.0, 600.0] # crank speeds offered while running (shown slowed down)
 
 var sources: Array = [] # [{label, path}]
 var aircraft_name := ""
@@ -47,8 +50,13 @@ var covering_mode := Covering.SEE_THROUGH
 var cutaway := false
 var color_by_system := false
 var isolate := false
+var ghost := false # the other parts turn translucent around the selection
 var hidden_systems: Dictionary = {}
 var load_error := ""
+var section := false # the source file's section cut (alternate cut meshes)
+var running := false # the cyclic mechanism (the engine) turns
+var run_rpm := 60.0
+var mechanism_values: Dictionary = {} # mechanism id -> value (crank: degrees)
 
 var _screen: Control
 var _viewport: SubViewport
@@ -70,6 +78,22 @@ var _solid_covering: Dictionary = {} # Material -> opaque copy
 var _system_materials: Dictionary = {}
 var _highlight: StandardMaterial3D
 var _previous_3d_disabled := false
+var _layout: Dictionary = {} # part id -> Vector3, for the current explode amount
+var _layout_dirty := true
+var _view_dirty := true
+var _motion_dirty := true
+var _rest_basis: Dictionary = {} # part id -> global Basis at load
+var _section_nodes: Dictionary = {} # part id -> Node3D (cut mesh)
+var _moved_by: Dictionary = {} # part id -> Array of mechanism dictionaries that move it
+var _mechanisms: Dictionary = {} # mechanism id -> mechanism dictionary
+var _operation_box: VBoxContainer
+var _operation_label: Label
+var _readout: Label
+var _mechanism_sliders: Dictionary = {} # mechanism id -> HSlider
+var _run_check: CheckButton
+var _section_check: CheckButton
+var _ghost: StandardMaterial3D
+var _view_checks: Dictionary = {} # property -> CheckButton
 
 var _title: Label
 var _status: Label
@@ -107,6 +131,11 @@ func _init(pack_sources: Array = [], name_text := "", shared_theme: Theme = null
 	_highlight.emission = Color(1.0, 0.45, 0.05)
 	_highlight.emission_energy_multiplier = 0.6
 	_highlight.no_depth_test = true
+	_ghost = StandardMaterial3D.new()
+	_ghost.albedo_color = Color(0.7, 0.75, 0.82, 0.035)
+	_ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ghost.cull_mode = BaseMaterial3D.CULL_BACK
 
 
 func _ready() -> void:
@@ -219,7 +248,7 @@ func _build_panel() -> void:
 	_slider.value_changed.connect(func(value: float) -> void:
 		direction = 0
 		amount = value
-		_apply())
+		_layout_dirty = true)
 	body.add_child(_slider)
 	var play := HBoxContainer.new()
 	play.add_theme_constant_override("separation", 8)
@@ -230,6 +259,12 @@ func _build_panel() -> void:
 		var value: int = spec[1]
 		button.pressed.connect(func() -> void: direction = value)
 		play.add_child(button)
+
+	_operation_label = Widgets.label("Operation", "SectionLabel")
+	body.add_child(_operation_label)
+	_operation_box = VBoxContainer.new()
+	_operation_box.name = "Operation"
+	body.add_child(_operation_box)
 
 	body.add_child(Widgets.label("View", "SectionLabel"))
 	var covering_row := HBoxContainer.new()
@@ -245,19 +280,21 @@ func _build_panel() -> void:
 	_covering.select(Covering.SEE_THROUGH)
 	_covering.item_selected.connect(func(index: int) -> void:
 		covering_mode = _covering.get_item_id(index) as Covering
-		_apply())
+		_view_dirty = true)
 	covering_row.add_child(_covering)
 	Widgets.fit_option_popup(_covering)
 	for spec: Array in [["Cutaway: hide the left half", "Cutaway", "cutaway"],
-			["Colour by system", "ColorBySystem", "color_by_system"], ["Show only the selected assembly", "Isolate", "isolate"]]:
+			["Colour by system", "ColorBySystem", "color_by_system"], ["Show only the selected assembly", "Isolate", "isolate"],
+			["Ghost the other parts", "Ghost", "ghost"]]:
 		var check := CheckButton.new()
 		check.text = spec[0]
 		check.name = spec[1]
 		var property: String = spec[2]
 		check.toggled.connect(func(on: bool) -> void:
 			set(property, on)
-			_apply())
+			_view_dirty = true)
 		body.add_child(check)
+		_view_checks[property] = check
 
 	_systems_label = Widgets.label("Systems", "SectionLabel")
 	body.add_child(_systems_label)
@@ -360,6 +397,13 @@ func _clear_model() -> void:
 	_faces = {}
 	selected = ""
 	_pending_path = ""
+	_rest_basis = {}
+	_section_nodes = {}
+	_moved_by = {}
+	_mechanisms = {}
+	mechanism_values = {}
+	running = false
+	section = false
 
 
 func _finish_loading(scene: PackedScene) -> void:
@@ -383,10 +427,24 @@ func _finish_loading(scene: PackedScene) -> void:
 		for child in node.find_children("*", "MeshInstance3D", true, false):
 			list.append(child)
 		meshes[part.id] = list
+		_rest_basis[part.id] = node.global_transform.basis
+		if part.has("section_node"):
+			var cut := _model.find_child(str(part.section_node), true, false) as Node3D
+			if cut != null:
+				_section_nodes[part.id] = cut
+				cut.visible = false
+	for mechanism: Dictionary in pack.get("mechanisms", []):
+		_mechanisms[mechanism.id] = mechanism
+		mechanism_values[mechanism.id] = clampf(0.0, float(mechanism["values"][0]), float(mechanism["values"][-1]))
+		for id: String in mechanism.get("parts", {}).keys() + mechanism.get("visibility", {}).keys():
+			if not _moved_by.has(id):
+				_moved_by[id] = []
+			_moved_by[id].append(mechanism)
 	if missing > 0:
 		push_error("Exploration pack: %d part nodes missing in %s" % [missing, pack.asset.path])
 	_status.text = tr("%d parts · %s") % [parts.size(), str(pack.get("title", ""))]
 	_fill_systems()
+	_fill_operation()
 	_fill_tree()
 	_apply()
 	frame_all()
@@ -412,7 +470,7 @@ func _fill_systems() -> void:
 				hidden_systems.erase(system)
 			else:
 				hidden_systems[system] = true
-			_apply())
+			_view_dirty = true)
 		_systems_box.add_child(check)
 		_system_checks[system] = check
 
@@ -422,6 +480,124 @@ func _count_system(system: String) -> int:
 	for part: Dictionary in pack.parts:
 		count += int(part.get("system", "") == system)
 	return count
+
+
+## The source's mechanisms as controls: a cyclic one runs (with a speed), a range one is a slider.
+func _fill_operation() -> void:
+	for child in _operation_box.get_children():
+		child.queue_free()
+	_mechanism_sliders = {}
+	_run_check = null
+	_section_check = null
+	var list: Array = pack.get("mechanisms", [])
+	var has_section := not _section_nodes.is_empty()
+	_operation_label.visible = not list.is_empty() or has_section
+	_operation_box.visible = _operation_label.visible
+	for mechanism: Dictionary in list:
+		var id := str(mechanism.id)
+		if mechanism.kind == "cyclic":
+			var run := CheckButton.new()
+			run.name = "Run_" + id
+			run.text = tr(str(mechanism.label))
+			run.toggled.connect(func(on: bool) -> void:
+				running = on
+				_motion_dirty = true
+				_view_dirty = true)
+			_operation_box.add_child(run)
+			_run_check = run
+			var speed_row := HBoxContainer.new()
+			_operation_box.add_child(speed_row)
+			var speed_label := Widgets.label("", "")
+			speed_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			speed_row.add_child(speed_label)
+			var speed := OptionButton.new()
+			speed.name = "Speed_" + id
+			for rpm: float in RUN_RPM:
+				speed.add_item(tr("%d rpm") % int(rpm))
+			speed.select(RUN_RPM.find(run_rpm))
+			speed.item_selected.connect(func(index: int) -> void: run_rpm = RUN_RPM[index])
+			speed_label.text = tr("Speed (slowed down)")
+			speed_row.add_child(speed)
+			Widgets.fit_option_popup(speed)
+		else:
+			var row := HBoxContainer.new()
+			_operation_box.add_child(row)
+			var name_label := Widgets.label(tr(str(mechanism.label)), "")
+			name_label.custom_minimum_size.x = 150
+			row.add_child(name_label)
+			var slider := HSlider.new()
+			slider.name = "Mechanism_" + id
+			slider.min_value = float(mechanism["values"][0])
+			slider.max_value = float(mechanism["values"][-1])
+			slider.step = (slider.max_value - slider.min_value) / 200.0
+			slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			slider.accessibility_name = tr(str(mechanism.label))
+			slider.value_changed.connect(func(value: float) -> void: set_mechanism(id, value))
+			row.add_child(slider)
+			_mechanism_sliders[id] = slider
+	if has_section:
+		var cut := CheckButton.new()
+		cut.name = "SectionCut"
+		cut.text = tr(str(pack.get("section", {}).get("label", "Section cut")))
+		cut.tooltip_text = tr(str(pack.get("section", {}).get("source", "")))
+		cut.toggled.connect(func(on: bool) -> void:
+			section = on
+			_view_dirty = true
+			_motion_dirty = true)
+		_operation_box.add_child(cut)
+		_section_check = cut
+	_readout = Widgets.label("", "SecondaryLabel", true)
+	_readout.name = "OperationReadout"
+	_operation_box.add_child(_readout)
+
+
+## Sets a mechanism's control value (clamped to its sampled range; a cyclic one wraps at 360°).
+func set_mechanism(id: String, value: float) -> void:
+	var mechanism: Dictionary = _mechanisms.get(id, {})
+	if mechanism.is_empty():
+		return
+	if mechanism.kind == "cyclic":
+		value = fposmod(value, 360.0)
+	else:
+		value = clampf(value, float(mechanism["values"][0]), float(mechanism["values"][-1]))
+	mechanism_values[id] = value
+	_motion_dirty = true
+	var slider: HSlider = _mechanism_sliders.get(id)
+	if slider != null and is_instance_valid(slider) and not is_equal_approx(slider.value, value):
+		slider.set_value_no_signal(value)
+
+
+## A mechanism's sampled motion for one part at the current value: [delta: Vector3, rotation: Quaternion, shown].
+func motion(mechanism: Dictionary, id: String) -> Array:
+	var track: Array = mechanism.get("parts", {}).get(id, [])
+	var values: Array = mechanism["values"]
+	var value := float(mechanism_values.get(mechanism.id, values[0]))
+	var count := values.size()
+	var position := 0.0
+	if mechanism.kind == "cyclic":
+		var span := float(values[1]) - float(values[0])
+		position = fposmod(value - float(values[0]), span * count) / span
+	else:
+		position = float(count - 1)
+		for k in range(count - 1):
+			if value <= float(values[k + 1]):
+				position = k + clampf((value - float(values[k])) / maxf(float(values[k + 1]) - float(values[k]), 1e-9), 0.0, 1.0)
+				break
+	var low := int(floor(position)) % count
+	var high := (low + 1) % count if mechanism.kind == "cyclic" else mini(low + 1, count - 1)
+	var t: float = position - floor(position)
+	var shown := true
+	var visibility: Array = mechanism.get("visibility", {}).get(id, [])
+	if not visibility.is_empty():
+		shown = int(visibility[int(round(position)) % count]) == 1
+	if track.is_empty():
+		return [Vector3.ZERO, Quaternion.IDENTITY, shown]
+	var a: Array = track[low]
+	var b: Array = track[high]
+	var qa := Quaternion(a[3], a[4], a[5], a[6])
+	var qb := Quaternion(b[3], b[4], b[5], b[6])
+	return [Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), t), qa.slerp(qb, t), shown]
 
 
 func _fill_tree() -> void:
@@ -475,6 +651,7 @@ func _process(delta: float) -> void:
 	_seconds -= float(due) / TICK_HZ
 	for _i in mini(due, TICK_HZ):
 		step()
+	_flush()
 	if _view.has_focus():
 		_orbit_keys(delta)
 
@@ -482,35 +659,130 @@ func _process(delta: float) -> void:
 ## One 240 Hz tick of assembly or disassembly play.
 func step() -> void:
 	tick += 1
+	if running:
+		for id: String in _mechanisms:
+			if _mechanisms[id].kind == "cyclic":
+				set_mechanism(id, float(mechanism_values[id]) + 360.0 * run_rpm / 60.0 / TICK_HZ)
 	if direction == 0:
 		return
 	amount = clampf(amount + direction * PLAY_RATE / TICK_HZ, 0.0, 1.0)
 	if amount <= 0.0 or amount >= 1.0:
 		direction = 0
 	_slider.set_value_no_signal(amount)
-	_apply()
+	_layout_dirty = true
 
 
-## Places and shows every part for the current explode value and view options.
+## Applies what changed since the last frame, once.
+func _flush() -> void:
+	if parts.is_empty():
+		return
+	if _layout_dirty or _motion_dirty:
+		_apply_transforms(parts.keys() if _layout_dirty else _moved_by.keys())
+	if _view_dirty:
+		_apply_view()
+	_update_readout()
+
+
+## Places and shows every part for the current explode value, mechanisms and view options, now.
 func _apply() -> void:
 	if parts.is_empty():
 		return
-	var where := Layout.positions(pack, amount, offsets)
+	_layout_dirty = true
+	_apply_transforms(parts.keys())
+	_apply_view()
+
+
+## Explode layout plus each part's mechanism motion about its seat.
+func _apply_transforms(ids: Array) -> void:
+	if _layout_dirty:
+		_layout = Layout.positions(pack, amount, offsets)
+		_layout_dirty = false
+	_motion_dirty = false
+	var spark_changed := false
+	for id: String in ids:
+		var node: Node3D = parts.get(id)
+		if node == null:
+			continue
+		var position: Vector3 = _layout[id]
+		var basis: Basis = _rest_basis[id]
+		for mechanism: Dictionary in _moved_by.get(id, []):
+			var move := motion(mechanism, id)
+			position += move[0]
+			basis = Basis(move[1]) * basis
+		var transform := Transform3D(basis, position)
+		node.global_transform = transform
+		if _section_nodes.has(id):
+			(_section_nodes[id] as Node3D).global_transform = transform
+		if by_id[id].get("effect", false):
+			spark_changed = true
+	if spark_changed:
+		_view_dirty = true
+
+
+## Visibility and material overrides for the view options.
+func _apply_view() -> void:
+	_view_dirty = false
 	var focus := ""
 	if isolate and not selected.is_empty():
 		focus = str(by_id[selected].assembly)
 	for id: String in parts:
 		var node: Node3D = parts[id]
 		var part: Dictionary = by_id[id]
-		node.global_position = where[id]
 		var system := str(part.get("system", ""))
 		var seat: Array = part.seat
-		node.visible = not part.get("effect", false) and not hidden_systems.has(system) \
+		var shown: bool = not hidden_systems.has(system) \
 			and not (system == "covering" and covering_mode == Covering.HIDDEN) \
 			and not (cutaway and float(seat[0]) < -0.02) \
+			and not (section and part.get("hidden_in_section", false)) \
 			and (focus.is_empty() or part.assembly == focus)
+		if part.get("effect", false):
+			shown = shown and running and _effect_shown(id)
+		var cut: Node3D = _section_nodes.get(id)
+		node.visible = shown and not (section and cut != null)
+		if cut != null:
+			cut.visible = shown and section
+		var ghosted := ghost and not selected.is_empty() and id != selected
 		for mesh: MeshInstance3D in meshes.get(id, []):
-			mesh.material_override = _override_for(mesh, system)
+			mesh.material_override = _ghost if ghosted else _override_for(mesh, system)
+		if cut != null:
+			for mesh: MeshInstance3D in cut.find_children("*", "MeshInstance3D", true, false) + ([cut] if cut is MeshInstance3D else []):
+				mesh.material_override = _ghost if ghosted else null
+	# Controls follow state set from code (tests, the debug bridge) without re-emitting.
+	if _run_check != null and is_instance_valid(_run_check):
+		_run_check.set_pressed_no_signal(running)
+	if _section_check != null and is_instance_valid(_section_check):
+		_section_check.set_pressed_no_signal(section)
+	for property: String in _view_checks:
+		(_view_checks[property] as CheckButton).set_pressed_no_signal(bool(get(property)))
+	if _covering.selected != _covering.get_item_index(covering_mode):
+		_covering.select(_covering.get_item_index(covering_mode))
+
+
+func _effect_shown(id: String) -> bool:
+	for mechanism: Dictionary in _moved_by.get(id, []):
+		if not motion(mechanism, id)[2]:
+			return false
+	return not _moved_by.get(id, []).is_empty()
+
+
+func _update_readout() -> void:
+	if _readout == null or not is_instance_valid(_readout):
+		return
+	var lines := PackedStringArray()
+	for id: String in _mechanisms:
+		var mechanism: Dictionary = _mechanisms[id]
+		var value := float(mechanism_values[id])
+		if mechanism.kind == "cyclic":
+			var spark := false
+			for part_id: String in mechanism.get("visibility", {}):
+				spark = spark or motion(mechanism, part_id)[2]
+			lines.append(tr("Crank %d°") % int(value) + (" · " + tr("spark") if spark and running else ""))
+		elif mechanism.get("unit", "") == "deg":
+			lines.append("%s %+d°" % [tr(str(mechanism.label)), int(round(value))])
+		else:
+			lines.append("%s %d %%" % [tr(str(mechanism.label)), int(round(100.0 * (value - float(mechanism["values"][0]))
+				/ maxf(float(mechanism["values"][-1]) - float(mechanism["values"][0]), 1e-9)))])
+	_readout.text = " · ".join(lines)
 
 
 func _override_for(mesh: MeshInstance3D, system: String) -> Material:
@@ -545,7 +817,7 @@ func select_part(id: String, sync_list := true) -> void:
 	if selected.is_empty():
 		_card.text = "[i]%s[/i]\n[font_size=14][color=#9aa3ad]%s[/color][/font_size]" % [
 			tr("Select a part in the list or click it in the view."), " ".join(pack.get("limits", []))]
-		if isolate:
+		if isolate or ghost:
 			_apply()
 		return
 	for mesh: MeshInstance3D in meshes.get(selected, []):
@@ -554,19 +826,29 @@ func select_part(id: String, sync_list := true) -> void:
 	var mass: Variant = part.get("mass")
 	var mass_text := tr("not sourced") if mass == null else "%s %s (%s)" % [mass.value, mass.unit, str(mass.kind).replace("_", " ")]
 	var system := str(part.get("system", ""))
-	_card.text = "[b]%s[/b]\n%s: %s\n%s%s: %s\n%s: %s\n%s: %s\n%s: %s\n[color=#9aa3ad]%s: %s[/color]" % [
-		part_label(part), tr("Assembly"), tr(ASSEMBLY_NAMES.get(part.assembly, str(part.assembly).capitalize())),
-		"" if system.is_empty() else tr("System") + ": " + tr(SYSTEM_NAMES.get(system, system)) + "\n",
-		tr("Material"), _or_dash(part.get("material")), tr("Process"), _or_dash(part.get("process")),
-		tr("Standard"), _or_dash(part.get("standard")), tr("Mass"), mass_text,
-		tr("Source part"), str(part.source_name)]
+	var lines := PackedStringArray(["[b]%s[/b]" % part_label(part),
+		"%s: %s" % [tr("Assembly"), tr(ASSEMBLY_NAMES.get(part.assembly, str(part.assembly).capitalize()))]])
+	if not system.is_empty():
+		lines.append("%s: %s" % [tr("System"), tr(SYSTEM_NAMES.get(system, system))])
+	for field: Array in [["material", "Material"], ["process", "Process"], ["standard", "Standard"]]:
+		if part.get(field[0]) is String and not str(part.get(field[0])).is_empty():
+			lines.append("%s: %s" % [tr(field[1]), part.get(field[0])])
+	if mass != null:
+		lines.append("%s: %s" % [tr("Mass"), mass_text])
+	var movers := PackedStringArray()
+	for mechanism: Dictionary in _moved_by.get(selected, []):
+		movers.append(tr(str(mechanism.label)))
+	if not movers.is_empty():
+		lines.append("%s: %s" % [tr("Moves with"), ", ".join(movers)])
+	lines.append("[color=#9aa3ad]%s: %s[/color]" % [tr("Source part"), str(part.source_name)])
+	_card.text = "\n".join(lines)
 	if sync_list:
 		var item := _find_item(_tree.get_root(), selected)
 		if item != null:
 			item.get_parent().collapsed = false
 			item.select(0)
 			_tree.scroll_to_item(item)
-	if isolate:
+	if isolate or ghost:
 		_apply()
 
 

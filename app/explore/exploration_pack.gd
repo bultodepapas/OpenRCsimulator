@@ -77,7 +77,60 @@ static func validate(data: Variant) -> Dictionary:
 	for assembly in assemblies:
 		if not parts.any(func(p): return p is Dictionary and p.get("assembly") == assembly):
 			errors.append("assemblies: '%s' has no parts" % str(assembly))
+	var mechanisms: Variant = pack.get("mechanisms", [])
+	if not mechanisms is Array:
+		errors.append("mechanisms: must be an array")
+		mechanisms = []
+	for index in mechanisms.size():
+		_mechanism(errors, "mechanisms[%d]" % index, mechanisms[index], ids)
 	return _result(errors, pack if errors.is_empty() else {})
+
+
+## XPL-06/07: a sampled rig of the source file. Values ascend; every track has one [dx, dy, dz, qx, qy, qz, qw]
+## per value with a unit quaternion; visibility tracks hold one 0 or 1 per value. Cyclic values span one turn.
+static func _mechanism(errors: PackedStringArray, base: String, mechanism: Variant, ids: Dictionary) -> void:
+	if not mechanism is Dictionary:
+		errors.append(base + ": must be an object")
+		return
+	_identifier(errors, base + ".id", mechanism.get("id"))
+	if str(mechanism.get("label", "")).is_empty():
+		errors.append(base + ".label: required")
+	if not mechanism.get("kind") in ["cyclic", "range"]:
+		errors.append(base + ".kind: must be cyclic or range")
+	var values: Variant = mechanism.get("values")
+	if not values is Array or values.size() < 2 or not values.all(func(v): return _number(v)):
+		errors.append(base + ".values: needs at least two numbers")
+		return
+	for k in range(values.size() - 1):
+		if float(values[k + 1]) <= float(values[k]):
+			errors.append(base + ".values: must ascend")
+			return
+	var tracks: Variant = mechanism.get("parts", {})
+	if not tracks is Dictionary:
+		errors.append(base + ".parts: must be an object")
+		return
+	for id in tracks:
+		var track: Variant = tracks[id]
+		if not ids.has(id):
+			errors.append(base + ".parts." + str(id) + ": not a part")
+		elif not track is Array or track.size() != values.size():
+			errors.append(base + ".parts." + str(id) + ": needs one sample per value")
+		elif not track.all(_sample_ok):
+			errors.append(base + ".parts." + str(id) + ": samples are [dx, dy, dz, qx, qy, qz, qw] with a unit quaternion")
+	var visibility: Variant = mechanism.get("visibility", {})
+	if not visibility is Dictionary:
+		errors.append(base + ".visibility: must be an object")
+		return
+	for id in visibility:
+		var shown: Variant = visibility[id]
+		if not ids.has(id) or not shown is Array or shown.size() != values.size() or not shown.all(func(v): return _number(v) and (float(v) == 0.0 or float(v) == 1.0)):
+			errors.append(base + ".visibility." + str(id) + ": one 0 or 1 per value of a known part")
+
+
+static func _sample_ok(sample: Variant) -> bool:
+	if not sample is Array or sample.size() != 7 or not sample.all(func(v): return _number(v)):
+		return false
+	return absf(Vector4(sample[3], sample[4], sample[5], sample[6]).length() - 1.0) < 1e-3
 
 
 static func _identifier(errors: PackedStringArray, path: String, value: Variant) -> void:
