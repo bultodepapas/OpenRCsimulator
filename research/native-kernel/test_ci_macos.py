@@ -25,7 +25,10 @@ class MacCiTest(unittest.TestCase):
         builder = load("test_ci_macos_builder", "build_macos.py")
         commands = ci.oracle_commands(builder)
         self.assertEqual({row[0] for row in commands}, set(builder.verification_roster()))
-        self.assertEqual(len(commands), 18)  # 17 positive gates and the mutation control.
+        # One command per rostered gate (the positive gates, the base oracle and the mutation control), none repeated;
+        # the count follows the roster, so a gate added to it (electric_propeller_terms, FWU-20/21) needs no edit here.
+        self.assertEqual(len(commands), len(builder.verification_roster()))
+        self.assertEqual(len({row[0] for row in commands}), len(commands))
         by_key = {key: (script, options) for key, script, options in commands}
         self.assertEqual(by_key["base_oracle"], ("oracle.gd", ["--states", "12000", "--variant-states", "1500"]))
         self.assertEqual(by_key["negative_control"][0], "stage_oracle.gd")
