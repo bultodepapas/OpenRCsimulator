@@ -1,6 +1,10 @@
-"""MGS-16: Variants-picker thumbnails, one per Mega Stick airframe, rendered from its runtime GLB.
+"""MGS-16: Variants-picker thumbnails, one per Mega Stick airframe, rendered from a GLB named by its catalog ID.
 
-    blender -b --factory-startup -P research/mega-stick/render_thumbnails.py -- <out dir> <glb> [<glb> ...]
+    blender -b --factory-startup -P research/mega-stick/render_thumbnails.py -- \
+        app/assets/aircraft/mega-stick/thumbnails app/assets/exploration/mega-stick/<catalog id>.glb [...]
+
+The committed cards come from the exploration packs: full detail, the main gear as the flight model flies it, and none
+of the Low tier's baked-skin streaks (MGS-04). The covering reads as translucent film over the structure.
 
 Writes <out dir>/<glb stem>.png: 480 x 300, transparent background, Cycles on the CPU (no GPU needed), the same
 camera, light and framing rule for every airframe so the cards compare wing shape and placement. The view is from

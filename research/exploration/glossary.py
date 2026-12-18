@@ -192,6 +192,8 @@ OVERRIDES = {
     "ala fija": "Wing covering",
     "interplano montante perfilado doble fijacion": "Interplane strut, streamlined, two-point attachment",
     "cabana delantero pata cabana": "Cabane front leg",
+    "tubo pasante carbono mm": "Carbon through-tube, 1,018 mm",
+    "funda co axial": "Coaxial sleeve",
     "cabana trasero pata cabana": "Cabane rear leg",  # Ala_fija_Der/Izq: the wing's covering film over the fixed (non-moving) panel
     "suelo estudio": "Studio floor",
     "piston pasador": "Piston pin", "piston segmento": "Piston ring", "piston clip": "Piston pin clip",
