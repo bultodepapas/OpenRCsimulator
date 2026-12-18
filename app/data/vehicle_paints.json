@@ -2729,15 +2729,15 @@
 			"default_label": "Naranja Bisonte",
 			"base": {
 				"MT8_Paint_Orange": {
-					"roughness": 0.12,
-					"clearcoat": 1.0,
-					"clearcoat_roughness": 0.03
+					"roughness": 0.22,
+					"clearcoat": 0.72,
+					"clearcoat_roughness": 0.14
 				},
 				"MT8_Plastic_Orange": {
 					"roughness": 0.45
 				},
 				"MT8_Glass_Dark": {
-					"albedo": "#0a0d10",
+					"albedo": "#1a252e",
 					"roughness": 0.04,
 					"specular": 0.6
 				},
@@ -2750,7 +2750,7 @@
 					"roughness": 0.5
 				},
 				"MT8_Tire_Rubber": {
-					"albedo": "#1f1f21",
+					"albedo": "#29292b",
 					"roughness": 0.9,
 					"normal_texture": "res://assets/vehicle-paints/shared/rubber_normal.jpg",
 					"normal_scale": 0.8,
@@ -2774,7 +2774,8 @@
 				"MT8_Rim_Bronze": {
 					"roughness_texture": "res://assets/vehicle-paints/shared/brushed_metal_roughness.jpg",
 					"roughness": 0.58,
-					"triplanar_scale": 16.0
+					"triplanar_scale": 16.0,
+					"metallic": 0.55
 				},
 				"MT8_Motor_Red": {
 					"roughness_texture": "res://assets/vehicle-paints/shared/brushed_metal_roughness.jpg",
@@ -2782,7 +2783,8 @@
 					"triplanar_scale": 14.0
 				},
 				"MT8_Chrome": {
-					"roughness": 0.06
+					"roughness": 0.06,
+					"metallic": 0.7
 				}
 			},
 			"skins": [
@@ -2791,7 +2793,9 @@
 					"label": "Azul Glaciar",
 					"materials": {
 						"MT8_Paint_Orange": {
-							"albedo": "#1f6fd1"
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/mt8-bisonte/azul_glaciar.png",
+							"triplanar_scale": 1.5625
 						},
 						"MT8_Plastic_Orange": {
 							"albedo": "#16508f"
@@ -2808,6 +2812,9 @@
 						},
 						"MT8_Decal_White": {
 							"albedo": "#f7f9fb"
+						},
+						"MT8_Battery_Wrap": {
+							"albedo": "#113874"
 						}
 					},
 					"nodes": {
@@ -2828,9 +2835,11 @@
 					"label": "Verde Militar",
 					"materials": {
 						"MT8_Paint_Orange": {
-							"albedo": "#4d5a32",
 							"roughness": 0.55,
-							"clearcoat": 0.0
+							"clearcoat": 0.0,
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/mt8-bisonte/verde_militar.png",
+							"triplanar_scale": 1.5625
 						},
 						"MT8_Plastic_Orange": {
 							"albedo": "#3a4426"
@@ -2840,13 +2849,17 @@
 							"metallic": 0.8
 						},
 						"MT8_Rim_Bronze": {
-							"albedo": "#2a2b2c"
+							"albedo": "#656249",
+							"metallic": 0.29
 						},
 						"MT8_Spring_Yellow": {
 							"albedo": "#c8a24a"
 						},
 						"MT8_Decal_White": {
 							"albedo": "#d9cfb0"
+						},
+						"MT8_Battery_Wrap": {
+							"albedo": "#353b32"
 						}
 					},
 					"nodes": {
@@ -2867,7 +2880,9 @@
 					"label": "Amarillo Rayo",
 					"materials": {
 						"MT8_Paint_Orange": {
-							"albedo": "#ffc400"
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/mt8-bisonte/amarillo_rayo.png",
+							"triplanar_scale": 1.5625
 						},
 						"MT8_Plastic_Orange": {
 							"albedo": "#1b1b1d"
@@ -2877,13 +2892,14 @@
 							"metallic": 0.85
 						},
 						"MT8_Rim_Bronze": {
-							"albedo": "#141416"
+							"albedo": "#45464c",
+							"metallic": 0.38
 						},
 						"MT8_Spring_Yellow": {
 							"albedo": "#d81e2a"
 						},
-						"MT8_Decal_White": {
-							"albedo": "#141416"
+						"MT8_Battery_Wrap": {
+							"albedo": "#292932"
 						},
 						"MT8_Decal_Black": {
 							"albedo": "#141416"
@@ -2898,6 +2914,16 @@
 							"MT8_Alu_Raw": {
 								"albedo": "#ffc400",
 								"metallic": 0.95
+							}
+						},
+						"Body": {
+							"MT8_Decal_White": {
+								"albedo": "#141416"
+							}
+						},
+						"Bumper_*": {
+							"MT8_Decal_White": {
+								"albedo": "#ffc400"
 							}
 						}
 					}
@@ -2976,7 +3002,7 @@
 			"default_label": "Verde Locura",
 			"base": {
 				"Caucho_Llanta": {
-					"albedo": "#1f1f21",
+					"albedo": "#2a292a",
 					"roughness": 0.9,
 					"normal_texture": "res://assets/vehicle-paints/shared/rubber_normal.jpg",
 					"normal_scale": 0.8,
@@ -3029,6 +3055,11 @@
 					"roughness_texture": "res://assets/vehicle-paints/shared/brushed_metal_roughness.jpg",
 					"roughness": 0.64,
 					"triplanar_scale": 14.0
+				},
+				"Rin_Negro_Cromado": {
+					"albedo": "#565963",
+					"roughness": 0.31,
+					"metallic": 0.52
 				}
 			},
 			"skins": [
@@ -3046,6 +3077,27 @@
 						},
 						"Aluminio_Verde": {
 							"albedo": "#0b3a8a"
+						},
+						"Neon_Rosa": {
+							"albedo": "#2a8cff",
+							"emission": "#2a8cff"
+						},
+						"Banda_Parabrisas": {
+							"albedo_texture": "res://assets/vehicle-paints/monster-car-2/azul_electrico_banner.png"
+						},
+						"Aluminio_Amarillo": {
+							"albedo": "#438fca",
+							"metallic": 0.64
+						},
+						"Nylon_Amarillo": {
+							"albedo": "#354358",
+							"roughness": 0.56
+						},
+						"Resorte_Azul": {
+							"albedo": "#bcd9ec"
+						},
+						"Rin_Negro_Cromado": {
+							"albedo": "#a6b4c7"
 						}
 					}
 				},
@@ -3063,6 +3115,96 @@
 						},
 						"Aluminio_Verde": {
 							"albedo": "#8a2a06"
+						},
+						"Neon_Rosa": {
+							"albedo": "#ff6a10",
+							"emission": "#ff6a10"
+						},
+						"Banda_Parabrisas": {
+							"albedo_texture": "res://assets/vehicle-paints/monster-car-2/naranja_lava_banner.png"
+						},
+						"Aluminio_Amarillo": {
+							"albedo": "#df6527",
+							"metallic": 0.64
+						},
+						"Nylon_Amarillo": {
+							"albedo": "#53332c",
+							"roughness": 0.56
+						},
+						"Resorte_Azul": {
+							"albedo": "#ff7938"
+						},
+						"Rin_Negro_Cromado": {
+							"albedo": "#895b42"
+						}
+					}
+				},
+				{
+					"id": "field_service_27",
+					"label": "Field Service 27",
+					"materials": {
+						"Pintura_Livery": {
+							"albedo_texture": "res://assets/vehicle-paints/monster-car-2/field_service_27.jpg",
+							"metallic": 0.0,
+							"roughness": 0.78,
+							"clearcoat": 0.0,
+							"emission_texture": null,
+							"emission": "#000000"
+						},
+						"Banda_Parabrisas": {
+							"albedo_texture": null,
+							"albedo": "#282e25",
+							"roughness": 0.68
+						},
+						"Neon_Verde": {
+							"albedo": "#392e21",
+							"emission": "#512908"
+						},
+						"Neon_Rosa": {
+							"albedo": "#392e21",
+							"emission": "#512908"
+						},
+						"Neon_Azul": {
+							"albedo": "#948767",
+							"emission": "#e8d8ae"
+						},
+						"Aluminio_Verde": {
+							"albedo": "#525748"
+						},
+						"Aluminio_Rojo": {
+							"albedo": "#625e49"
+						},
+						"Aluminio_Amarillo": {
+							"albedo": "#928567"
+						},
+						"Nylon_Amarillo": {
+							"albedo": "#45473b",
+							"roughness": 0.61
+						},
+						"Resorte_Azul": {
+							"albedo": "#363933"
+						},
+						"Rin_Negro_Cromado": {
+							"albedo": "#79765a",
+							"roughness": 0.58,
+							"metallic": 0.24,
+							"clearcoat": 0.0
+						},
+						"Plastico_Cromado": {
+							"albedo": "#4c5143",
+							"roughness": 0.6,
+							"metallic": 0.13
+						},
+						"Caucho_Llanta": {
+							"albedo": "#33322d"
+						}
+					},
+					"nodes": {
+						"Amort_*_Resorte": {
+							"Resorte_Azul": {
+								"roughness": 0.52,
+								"clearcoat": 0.0
+							}
 						}
 					}
 				}

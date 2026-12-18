@@ -185,6 +185,23 @@ with --check) from assets already in this repository:
   distinguish the landing-gear hardware and the inside faces of the retract doors.
   Build or verify the colour and material maps with build_vehicle_paints.py
   --only elan_35.
+- mt8-bisonte/*.png are original OpenRC object-space graphics for the owner's
+  UV-less Bisonte body. The stripes and camouflage use a 640 mm repeat.
+  monster-car-2/*_banner.png retint the green trim of the owner's
+  monster_truck_nitro_1_banda_parabrisas.png, retaining the original lettering.
+  Rebuild with tools/skins/build_vehicle_paints.py --only mt8-bisonte or
+  --only _banner.png. Add --check to verify the following SHA-256 outputs.
+  a61a19dae1b3e8c0f324cb1b88a21e0ae1e6681272ea3466e949ee83efbd0ec6  amarillo_rayo.png
+  7b7908a2a52dbf508e77f133f43d1fb869fa667beb456f41da53652464d9394e  azul_glaciar.png
+  091308dd0863a5d58c4ea7a3dfb60bccb2d9dd360e31587519bfab4ccc7c90e0  verde_militar.png
+  6752dfe499e214c188ce03e33faf180176cf6b1784152d5c81e5b0f6d855fd11  azul_electrico_banner.png
+  3d274a0c572facba7cd3751991260ab9c6957b11a08e0d9a54a6716c54abd5d9  naranja_lava_banner.png
+- monster-car-2/field_service_27.jpg is original OpenRC artwork. The generator
+  tools/skins/build_monster_field.py projects procedural woodland camouflage,
+  hand-defined stencil glyphs and wear onto the owner-supplied Monster Car 2
+  GLB (see ../vehicles/monster-car-2/SOURCE.txt). No external decals or fonts.
+  Rebuild with the visual venv and pass --check for a byte comparison.
+  SHA-256 35da7871c349293e1aaf5206560ec55340764077942ee3324d3e0f39b3ae3843
 - monster-car-2/*_livery.jpg and *_emission.png: the green body colour of the
   owner-supplied Monster Car 2 livery and emission map, re-tinted.
 

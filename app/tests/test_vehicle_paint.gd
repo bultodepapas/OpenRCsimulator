@@ -1025,6 +1025,10 @@ func _check_cars() -> void:
 			check("MT8 %s body paint receives light without self emission" % skin.id,
 				shell.size() == 1 and shell[0].shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL
 				and not shell[0].emission_enabled and shell[0].roughness < 1.0)
+			if skin.id in ["azul_glaciar", "verde_militar", "amarillo_rayo"]:
+				check("MT8 %s artwork stays attached to the UV-less shell" % skin.id,
+					shell.size() == 1 and shell[0].albedo_texture != null
+					and shell[0].uv1_triplanar and not shell[0].uv1_world_triplanar)
 			built.root.free()
 	var green: Dictionary = MonsterCar2Model.build()
 	var blue_id := str(VehiclePaint.choices("monster-car-2")[1].id)
@@ -1038,6 +1042,15 @@ func _check_cars() -> void:
 		and livery[0].emission_texture.resource_path.contains("vehicle-paints"))
 	root.add_child(green.root) # the lights place their spots from global transforms
 	root.add_child(blue.root)
+	for skin: String in ["azul_electrico", "naranja_lava"]:
+		VehiclePaint.apply(green.root, "monster-car-2", skin)
+		var side := _node_material(green.root, "Neon_Lateral", "Neon_Rosa")
+		var end := _node_material(green.root, "Neon_Frente_Cola", "Neon_Verde")
+		var banner := _node_material(green.root, "Banda_Parabrisas", "Banda_Parabrisas")
+		check(skin + " matches the side tubes to the ends and replaces the green banner",
+			side != null and end != null and side.emission == end.emission and side.albedo_color == end.albedo_color
+			and banner != null and banner.albedo_texture.resource_path.contains(skin))
+	VehiclePaint.apply(green.root, "monster-car-2", "")
 	var lights_green := MonsterCar2Lights.new()
 	var lights_blue := MonsterCar2Lights.new()
 	check("both cars prepare their lights", lights_green.prepare(green) and lights_blue.prepare(blue))
@@ -1048,6 +1061,22 @@ func _check_cars() -> void:
 		and wash_blue.light_color.b > wash_blue.light_color.g)
 	green.root.free()
 	blue.root.free()
+	var field := MonsterCar2Model.build("field_service_27")
+	check("Monster Car 2 offers Field Service 27", field.ok and field.skin == "field_service_27")
+	if field.ok:
+		root.add_child(field.root)
+		var lights := MonsterCar2Lights.new()
+		check("Field Service 27 keeps the stock lamp rig", lights.prepare(field))
+		lights.observe({}, 1.0, true, true, true)
+		var paint := _node_material(field.root, "Carroceria_Casco", "Pintura_Livery")
+		var spring := _node_material(field.root, "Amort_Del_Izq_Resorte", "Resorte_Azul")
+		check("field springs override the gloss of the stock suspension",
+			spring != null and not spring.clearcoat_enabled and spring.roughness > 0.5)
+		check("camouflage stays matte and dark under the active accent circuit",
+			paint != null and paint.albedo_texture != null and not paint.clearcoat_enabled
+			and paint.metallic == 0.0 and paint.roughness > 0.6 and paint.emission_energy_multiplier > 0.0
+			and paint.emission == Color.BLACK and paint.emission_texture == null)
+		field.root.free()
 
 
 func _check_stik_gear() -> void:

@@ -361,6 +361,25 @@ def hsv_to_rgb(hue, sat, val):
     return out + (val - c)[..., None]
 
 
+def mt8_stripes(base, bands):
+    """The MT8 has no UVs. A 640 mm object-space repeat clears the entire shell.
+    Mirror about the centreline so both flanks keep the door number unobstructed."""
+    u = (np.minimum(np.arange(512), np.arange(511, -1, -1)) + 0.5) * (640 / 512)
+    row = np.tile(hex_rgb(base), (512, 1))
+    for start, end, color in bands:
+        row[(u >= start) & (u < end)] = hex_rgb(color)
+    return Image.fromarray(np.tile(np.rint(row * 255).astype(np.uint8), (16, 1, 1)))
+
+
+def mt8_olive():
+    """Tonal, tileable disruptive paint. The integer harmonics meet at the wrap."""
+    v, u = np.indices((512, 512)) * (2 * np.pi / 512)
+    edge = np.sin(3*u + 2*v + 0.9*np.sin(4*v)) + 0.7*np.cos(u - 4*v + np.sin(5*u))
+    edge += 0.22*np.sin(9*u + 7*v) + 0.09*np.cos(19*v - 11*u)
+    palette = np.array([hex_rgb(c) for c in ("323c2b", "4d5a32", "697046", "584f37")])
+    return Image.fromarray(np.rint(255 * palette[np.digitize(edge, [-0.97, 0.18, 1.0])]).astype(np.uint8))
+
+
 def build_monster(tint: dict, source: Path = MC_LIVERY) -> Image.Image:
     """Re-tint the green family of the livery (or of its emission map, which carries the glowing keylines)."""
     rgb = np.asarray(Image.open(source).convert("RGB"), dtype=np.float64) / 255.0
@@ -3467,7 +3486,14 @@ def outputs() -> dict:
     for skin, design in CANOPY_DESIGNS.items():
         files[f"hx-700/{skin}_canopy.png"] = lambda d=design: encode(build_canopy(d), ".png")
         files[f"hx-700/{skin}_boom.png"] = lambda s=skin: encode(build_boom(BOOM_PALETTES[s]), ".png")
+    files["mt8-bisonte/azul_glaciar.png"] = lambda: encode(mt8_stripes("1f6fd1", [
+        (88, 120, "102d58"), (92, 112, "ecfaff"), (124, 130, "67d9ff")]), ".png")
+    files["mt8-bisonte/amarillo_rayo.png"] = lambda: encode(mt8_stripes("ffc400", [
+        (67, 106, "1b1b20"), (110, 117, "be2424")]), ".png")
+    files["mt8-bisonte/verde_militar.png"] = lambda: encode(mt8_olive(), ".png")
+    banner = MC_LIVERY.with_name("monster_truck_nitro_1_banda_parabrisas.png")
     for skin, tint in MONSTER_TINTS.items():
+        files[f"monster-car-2/{skin}_banner.png"] = lambda t=tint: encode(build_monster(t, banner), ".png")
         files[f"monster-car-2/{skin}_livery.jpg"] = lambda t=tint: encode(build_monster(t), ".jpg")
         glow = dict(tint, value=1.0)  # the emission map is already at full value; only its hue moves
         files[f"monster-car-2/{skin}_emission.png"] = lambda g=glow: encode(build_monster(g, MC_EMISSION), ".png")
