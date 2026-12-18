@@ -3773,6 +3773,35 @@ func set_user_args(args: PackedStringArray) -> void:
 	user_args = args.duplicate()
 
 
+## Largest relative difference between two parsed doubles that still counts as the same value: 1e-15 is about four
+## units in the last place (one is 1.1e-16 to 2.2e-16 relative). Godot's JSON reader reads a 17-digit spelling of a
+## double up to two units away (measured: 0.020487 against 0.020486999999999998, 1.5 epsilon), and its writer emits
+## at most 17 decimals. Keys, structure, strings and integers stay exact (FWU-60 record).
+const CANDIDATE_FLOAT_ROUNDTRIP_REL := 1.0e-15
+
+
+static func _same_data_up_to_float_roundtrip(a: Variant, b: Variant) -> bool:
+	if typeof(a) != typeof(b):
+		return false
+	if a is Dictionary:
+		if a.size() != b.size():
+			return false
+		for key: Variant in a:
+			if not b.has(key) or not _same_data_up_to_float_roundtrip(a[key], b[key]):
+				return false
+		return true
+	if a is Array:
+		if a.size() != b.size():
+			return false
+		for i: int in a.size():
+			if not _same_data_up_to_float_roundtrip(a[i], b[i]):
+				return false
+		return true
+	if typeof(a) == TYPE_FLOAT:
+		return a == b or (is_finite(a) and is_finite(b) and absf(a - b) <= CANDIDATE_FLOAT_ROUNDTRIP_REL * maxf(absf(a), absf(b)))
+	return a == b
+
+
 func _validate_experimental_aircraft_data(path: Variant, selected_aircraft_id: String, scripted: bool, electric_demo: bool) -> Dictionary:
 	if typeof(path) != TYPE_STRING or str(path).is_empty():
 		return {ok = false, error = "--experimental-aircraft-data needs an absolute JSON file path"}
@@ -3800,7 +3829,7 @@ func _validate_experimental_aircraft_data(path: Variant, selected_aircraft_id: S
 	var catalog_reference: Dictionary = reference_parser.data.duplicate(true)
 	candidate_reference["aero"].erase("wing_polar")
 	catalog_reference["aero"].erase("wing_polar")
-	if candidate_reference != catalog_reference:
+	if not _same_data_up_to_float_roundtrip(candidate_reference, catalog_reference):
 		return {ok = false, error = "candidate may change only aero.wing_polar from catalog default data; reference geometry and other data must match"}
 	var digest := HashingContext.new()
 	digest.start(HashingContext.HASH_SHA256)

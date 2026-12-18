@@ -109,6 +109,27 @@ class PullupCandidateCli(unittest.TestCase):
                 path.write_bytes(content)
                 self.assert_refused_without_trace(name, ['--experimental-aircraft-data=' + str(path.resolve())])
 
+    def test_reference_comparison_is_numeric_not_textual(self):
+        # FWU-60: Godot's JSON reader and writer move a double by up to two units in the last place, so "only
+        # aero.wing_polar may change" compares numbers with a 1e-15 relative bound; anything larger, any key or
+        # string, and any structure still differ. The regenerated candidate itself is the positive control
+        # (test_candidate_trace_uses_exact_input_bytes): it differs from the catalog Stik by 1.5 epsilon at
+        # propulsion.propeller.normal_force.value[18][1].
+        candidate = json.loads(CANDIDATE.read_text())
+        changed_number = json.loads(json.dumps(candidate))
+        clp = changed_number['aero']['coefficients']['Clp']
+        clp['value'] = clp['value'] * (1.0 + 1e-9)
+        changed_string = json.loads(json.dumps(candidate))
+        changed_string['aero']['coefficients']['Clp']['unit'] = changed_string['aero']['coefficients']['Clp']['unit'] + ' '
+        extra_key = json.loads(json.dumps(candidate))
+        extra_key['aero']['coefficients']['Clp']['note'] = 'x'
+        for name, changed in (('number-1e-9', changed_number), ('string-leaf', changed_string), ('extra-key', extra_key)):
+            with self.subTest(case=name):
+                path = self.directory / ('numeric-' + name + '.json')
+                path.write_text(json.dumps(changed))
+                self.assert_refused_without_trace('numeric-' + name, ['--experimental-aircraft-data=' + str(path.resolve())],
+                                                  message='may change only aero.wing_polar')
+
 
 if __name__ == '__main__':
     unittest.main()
