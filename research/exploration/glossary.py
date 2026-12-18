@@ -258,6 +258,8 @@ SOURCE_RULES = (
     (r"Larguero([12])_alma_.*vano_(\d+)", lambda m: "%s web, bay %d" % (_SPAR[m[1]], int(m[2]))),
     (r"F05_Larguero_(superior|inferior)", lambda m: "Fuselage longeron, %s" % _FACE[m[1].lower()]),
     (r"Chapa_tubo_D_(Sup|Inf)", lambda m: "D-tube sheeting, %s" % _FACE[m[1].lower()]),  # airframe_additions.py
+    # The rear fuselage's half formers (two halves per station, aft of F05 formers 1 to 5).
+    (r"V32_M_Cuaderna_(2\.643|3\.659)_-?1$", lambda m: "Former %d" % {"2.643": 6, "3.659": 7}[m[1]]),
     (r"Diagonal_(Aleron|Flap|Elevador)_(Der|Izq)_(\d+)", lambda m: "%s truss diagonal %d" % (
         {"Aleron": "Aileron", "Flap": "Flap", "Elevador": "Elevator"}[m[1]], int(m[3]))),  # airframe_additions.py
     # The airframe's own GP123 mufflers (V266 "123MF" L/R; the side comes from geometry, the letter is the author's).
@@ -341,7 +343,7 @@ def stem(name):
 
 def has_side(name):
     """True when the source name carries a side (Izq/Der, Babor/Estribor, _D/_I)."""
-    if re.search(r"123MF[LR] \|", name):  # the GP123 mufflers: one per side
+    if re.search(r"123MF[LR] \|", name) or re.search(r"V32_M_Cuaderna_[\d.]+_-?1$", name):  # one per side
         return True
     text = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     return any(re.sub(r"\d+$", "", t) in SIDE_TOKENS or t in {"d", "i"}  # "der1": a side glued to an index
