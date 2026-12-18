@@ -23,12 +23,24 @@ The first CI run that got past the preflight (GitHub run 50169398390 on `2fa6a7f
 
 1. **AI companions pin (blocks the preflight again).** `310e3cf60` (FWU-22/23) changed `app/physics`; run 50183207546: "AFC-02 PROVEN REFUSAL jensen-das-ugly-stik-60.json solver.sha256, expected e7f7efed, actual a1856871". `test_companions_profiles` fails the same way (C). Barred paths: run `python3 tools/companions/rebind.py` if the tapes are byte identical (FWU-22/23 reports 0 differences), else the AFC-02 requalification.
 2. **Publication fixtures.** `test_shaft_publication` and `test_weather_publication` "source-bound fixture loads" (C): 8 of 19 pins in `publication_fixture_bridge.json` differ (both aircraft files, `aero`, `aircraft_data`, `propulsion`, `wheel_profiles`, `flight_session`). Needs the paired Linux and Windows rebind evidence (workflow input `publication_rebind`; `FWU-stik-family-promotion.md` item (e)). Not faked.
-3. **`test_pullup_cli`** (hidden in EX-14h's section, C). `--experimental-aircraft-data` refuses the regenerated candidates: three Stik values (`CYp`, `Cldr`, `wing_aileron_effectiveness`) differ in the last digit, because Godot's JSON round trip is not exact for the new full-precision derived values. Fix is in the candidate generators (barred) or the comparison; no loosening done.
+3. **`test_pullup_cli`:** repaired in `15be00164`, evidence in the section below.
 4. Skin kits, NITRO-02 and CR-29 sections (integration): other team, below.
-5. **Visual captures:** `ui:pause-en` timed out at 120 s (run 50173360214: load 30 s, first draw 84 s, frozen 116 s). Last known 76.65 s; on llvmpipe without native. Not attributed.
+5. **Visual captures:** `ui:pause-en` timed out at 120 s; analysis in the section below (not the loader; decision pending).
 6. **Extra data regeneration.** HEAD `derive_physics.py` lacks the open FWU-22/23 edit while the committed Extra data already has `hover_h_force`, so `check-sources.sh` fails at HEAD regardless of this work. When that generator is committed, run it once so the data and `derivation.md` pick up the refit (polar last digit, two RMS figures).
 7. When the regenerated Extra data is committed, `test_trace_metadata` (glow propwash of the Extra, now `wing-hover-and-tail-v1`) will fail too (C, seen on the working tree).
 8. `test_workshop_store` "historical wing snapshot" fails with the pre-campaign X99 bytes too (C): not the campaign; the pin looks line-ending dependent.
+
+## Candidate comparison (`15be00164`)
+
+The check in `app/main.gd` compared the parsed candidate and catalog Stik with `!=` after erasing `aero.wing_polar`. Under Godot's own parsing the only numeric leaf that differs, on all five candidates (524 numeric leaves each), is `propulsion.propeller.normal_force.value[18][1]`; no key, string, array length or type differs (C). Stored text `0.020487` (Stik) against `0.020486999999999998` (candidate): the same double in Python (`3f94fa8b4bf8fcd6`), but Godot's reader gives `...fcd6` for the first and `...fcd4` for the second, 1.525 epsilon (two units in the last place) apart. Godot's writer, given the correct double, emits that 17-digit text; reading it back moves it. Bound: a relative 1e-15, about four units in the last place (1.1e-16 to 2.2e-16 relative each), against 1.5 epsilon measured, and a 1e-9 change is rejected by the new control (with a string and an extra-key control).
+
+The three leaves I first reported (`CYp`, `Cldr`, `wing_aileron_effectiveness`) differ as TEXT (Python doubles `bf9922340772340f` and `...e`, `3f3d927fa4340762` and `...f8`, `3fcff627be09ff1a` and `...19`; `Cldr` by 1.3e-14, above the bound) but are identical after Godot parsing, which truncates at 17 decimals. The check never saw them. They show that the writer keeps at most 17 decimals, so a small value loses significant digits (`0.00045123687978342573` becomes `0.00045123687978342`). A leaf this small whose Godot-parsed values differ would exceed the bound and keep failing, as intended.
+
+Generators: `make_candidates.gd`, `make_analog.gd` and `make_v2.gd` parse the Stik with Godot and write `JSON.stringify(x, "  ", true, true)`, full precision already on, so default formatting is not the cause; the Godot reader and writer round trip is. Unchanged.
+
+## Pause capture (item 5; measured, nothing changed)
+
+Capture logs (L), last green run 49760133201 against run 50173360214: load 22.1 s to 30.4 s, first post-load draw 55.1 s to 83.8 s, frozen 83.7 s to 115.7 s (saved 88.7 s before; the timeout is 120 s). Other captures on the new run are 1.21 times slower (median of 38), so the runner accounts for about 1.2 of the 1.38. Loader (C, this VM, 15 catalog airplanes, `AircraftData.load_file`): 833 ms total, 55 ms each; with the FWU-38 step 2 solve removed, 390 ms and 26 ms: step 2 adds about 30 ms per load, so 8 s of extra load would need about 270 loads: not the cause. Tick cost (C, `Simulation.step`, GDScript reference, one second at 240 Hz): current Stik 377 to 399 ms, pre-campaign Stik data without step 2 217 to 246 ms, +60 %; the capture job has no native library. That, on a live-flight capture, is the likely remaining share. Candidate fixes for the coordinator: a longer bound for pause and hint, or the native library in that job.
 
 ## For the Mega Stick, explorer and vehicle teams (not touched)
 
