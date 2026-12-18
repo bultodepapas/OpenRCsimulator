@@ -164,8 +164,11 @@ func _initialize() -> void:
 		elif glow_profiled:
 			# EX-14c: a glow aircraft may declare the quasi-static tail slipstream (the Extra); it is then named, never transported.
 			var washed: bool = not session.aircraft.model.propulsion.get("slipstream", {}).is_empty()
+			# FWU-23: with wing stations (the Extra since 2026-12-17) the wake also blows the inboard wing.
+			var blown: bool = session.aircraft.model.propulsion.get("slipstream", {}).has("wing_stations")
 			_check("glow propwash is named exactly as declared " + entry.id,
-				meta.propwash_model == ("tail-slipstream-increment-v1" if washed else "none") and meta.continuous_layout.find("axial wash") < 0)
+				meta.propwash_model == ("wing-hover-and-tail-v1" if blown else "tail-slipstream-increment-v1" if washed else "none")
+				and meta.continuous_layout.find("axial wash") < 0)
 		else:
 			_check("Stik/Extra lag " + entry.id, meta.propulsion_model == "propeller-rpm-lag-v1")
 			# FWU-34 (2026-12-17): the prescribed Stik declares the quasi-static tail slipstream since its promotion.

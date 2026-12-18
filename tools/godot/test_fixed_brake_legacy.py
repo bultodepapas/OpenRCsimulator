@@ -388,8 +388,11 @@ class ReferenceIdentityOverlayTests(unittest.TestCase):
         self.fuel, self.avanti = b"fuel", b"avanti"
         self.data_overlay = {gate.EXTRA_PATH: b"current extra", gate.STIK_PATH: b"current stik",
                              gate.P51_PATH: b"current p51"}
-        self.contract = b"# pinned contract\n" + gate.CONTRACT_BEFORE + b"\n"
+        self.contract = (b"# pinned contract\n" + gate.CONTRACT_BEFORE + b"\n"
+                         + b"\n".join(before for before, _ in gate.CONTRACT_FWU22_23_EDITS) + b"\n")
         self.contract_patched = self.contract.replace(gate.CONTRACT_BEFORE, gate.CONTRACT_AFTER, 1)
+        for before, after in gate.CONTRACT_FWU22_23_EDITS:
+            self.contract_patched = self.contract_patched.replace(before, after, 1)
         files = {**self.originals, gate.CONTRACT_PATH: self.contract, "data/fuels/openrc-fuel-registry.json": self.fuel,
                  "data/aircraft/sebart_avanti_s_a200.json": self.avanti, "project.godot": b"project\n"}
         for path, contents in files.items():
@@ -526,7 +529,7 @@ class RealHistoricalReferenceTests(unittest.TestCase):
         gate.check_input_bytes(fuel, avanti, extra, stik)
 
     def test_pinned_historical_sources_derive_every_supported_overlay(self) -> None:
-        paths = set(gate.REFERENCE_LAW_DECLARATIONS) | set(gate.REFERENCE_IDENTITY_EDITS) | {gate.CONTRACT_PATH}
+        paths = set(gate.REFERENCE_LAW_DECLARATIONS) | set(gate.REFERENCE_IDENTITY_EDITS) | {gate.CONTRACT_PATH, gate.MODULES_PATH}
         sources = {}
         history = subprocess.run(["git", "-C", str(gate.ROOT), "cat-file", "-e", "fa9f387f6^{commit}"],
                                  capture_output=True, check=False)
@@ -558,6 +561,20 @@ class RealHistoricalReferenceTests(unittest.TestCase):
                              gate.REFERENCE_IDENTITY_HASHES[gate.AIRCRAFT_DATA_PATH][1])
             self.assertEqual(gate.sha(identity[gate.SESSION_PATH]), gate.SESSION_IDENTITY_OVERLAY)
             self.assertEqual(gate.sha(contract.replace(b"\r\n", b"\n")), gate.CONTRACT_OVERLAY_LF)
+            modules = gate.reference_modules_overlay(project)
+            self.assertEqual(gate.sha(modules.replace(b"\r\n", b"\n")), gate.MODULES_OVERLAY_LF)
+            # FWU-22/23: only the glow propeller fields and two conditional laws are registered; all else is unchanged.
+            old_registry = json.loads(sources[gate.MODULES_PATH])
+            new_registry = json.loads(modules)
+            self.assertEqual(new_registry["propulsion"]["glow_prop"]["sections"]["propeller"],
+                             [key for key in old_registry["propulsion"]["glow_prop"]["sections"]["propeller"]
+                              for key in ([key, "hover_h_force"] if key == "normal_force" else [key])])
+            added = [rule for rule in new_registry["conditional_laws"] if rule not in old_registry["conditional_laws"]]
+            self.assertEqual([rule["law"] for rule in added], ["propeller.hub_h_force.v1", "propeller.slipstream.hover_wing.v1"])
+            for key in ("propulsion", "conditional_laws"):
+                old_registry.pop(key)
+                new_registry.pop(key)
+            self.assertEqual(old_registry, new_registry)
 
     def test_p51_fwu_blocks_are_the_only_change_from_the_pinned_reference(self) -> None:
         p51 = (gate.ROOT / "app" / gate.P51_PATH).read_bytes()
@@ -636,27 +653,30 @@ class RealHistoricalReferenceTests(unittest.TestCase):
                                      capture_output=True, check=False)
         if history.returncode or old_decoder.returncode:
             self.skipTest("historical reference commit is not present in this checkout")
-        # The old owner can produce neither key the new declarations test, so they declare its own laws.
-        for key in (b"elevator_camber", b"hover_h_force"):
+        # The old owner can produce none of the keys the new declarations test, so they declare its own laws.
+        for key in (b"elevator_camber", b"hover_h_force", b"wing_stations"):
             self.assertNotIn(key, old_decoder.stdout)
-        # No gate aircraft authors the hub H-force. All four gate aircraft (the Stik since FWU-39/33 round 2) author the
-        # FWU-33 camber fraction, which the backported decoder admits, so both sides declare split camber for them.
+        # All four gate aircraft (the Stik since FWU-39/33 round 2) author the FWU-33 camber fraction; only the Extra
+        # authors the hub H-force and the wing stations (FWU-22/23). The backported decoders admit them, so both sides
+        # declare split camber, "hub-h-force-v1" and "wing-hover-and-tail-v1" where the laws coincide.
         for path in ("data/aircraft/sebart_avanti_s_a200.json", gate.EXTRA_PATH, gate.STIK_PATH, gate.P51_PATH):
             data = (gate.ROOT / "app" / path).read_bytes()
             self.assertEqual(data.count(b'"elevator_camber_fraction"'), 1, path)
-            self.assertNotIn(b'"hover_h_force"', data, path)
+            self.assertEqual(data.count(b'"hover_h_force"'), int(path == gate.EXTRA_PATH), path)
+            self.assertEqual(data.count(b'"wing_stations"'), int(path == gate.EXTRA_PATH), path)
         decoder = old_decoder.stdout.replace(b"\r\n", b"\n")
         for before, after in gate.REFERENCE_IDENTITY_EDITS[gate.AIRCRAFT_DATA_PATH]:
             decoder = gate.replace_once(decoder, before, after, "test")
         self.assertEqual(decoder.count(b"horizontal.elevator_camber_gain = "), 1)
-        self.assertNotIn(b"hover_h_force", decoder)
+        self.assertEqual(decoder.count(b"out.hover_h_force = "), 1)
+        self.assertEqual(decoder.count(b"out.wing_stations = "), 1)
         # The declarations land in the candidate's metadata order.
         patched = history.stdout.replace(b"\r\n", b"\n")
         for before, after in gate.REFERENCE_IDENTITY_EDITS[gate.SESSION_PATH]:
             patched = gate.replace_once(patched, before, after, "test")
         candidate = (gate.ROOT / "app" / gate.SESSION_PATH).read_bytes().replace(b"\r\n", b"\n")
         markers = (gate.TRACE_AERO_MODEL + gate.ELEVATOR_MODEL_DECLARATION, b"\t\twing_polar_model = ",
-                   gate.TRACE_PROPULSION_MODEL + gate.PROPELLER_H_FORCE_DECLARATION, b"\t\tpropwash_model = ")
+                   gate.TRACE_PROPULSION_MODEL + gate.PROPELLER_H_FORCE_DECLARATION, gate.PROPWASH_DECLARATION)
         for source in (patched, candidate):
             positions = [source.index(marker) for marker in markers]
             self.assertEqual(positions, sorted(positions))
@@ -731,6 +751,8 @@ class RealHistoricalReferenceTests(unittest.TestCase):
                 positions = [source.index(marker) for marker in markers]
                 self.assertEqual(positions, sorted(positions))
         removed = patched
+        for before, after in reversed(gate.FWU22_23_DECODER_EDITS):
+            removed = gate.replace_once(removed, after, before, "test")
         for before, after in reversed(gate.FWU38_STEP2_EDITS):
             removed = gate.replace_once(removed, after, before, "test")
         for block in (gate.EXTRA_DECODER, gate.CROSSFLOW_DECODER, gate.ELEVATOR_CAMBER_DECODER, gate.ELEVATOR_CAMBER_GAIN):
@@ -739,8 +761,10 @@ class RealHistoricalReferenceTests(unittest.TestCase):
         # Only the conventional-surfaces rule gains the two keys and the horizontal rule the camber fraction; the
         # tailless rule and every other rule are untouched.
         rules = {}
-        for name, data in (("old", old_contract.stdout), ("overlay", old_contract.stdout.replace(b"\r\n", b"\n")
-                                                         .replace(gate.CONTRACT_BEFORE, gate.CONTRACT_AFTER, 1))):
+        overlaid = old_contract.stdout.replace(b"\r\n", b"\n").replace(gate.CONTRACT_BEFORE, gate.CONTRACT_AFTER, 1)
+        for before, after in gate.CONTRACT_FWU22_23_EDITS:
+            overlaid = gate.replace_once(overlaid, before, after, "test")
+        for name, data in (("old", old_contract.stdout), ("overlay", overlaid)):
             rules[name] = json.loads(data)["object_rules"]
         surfaces = {name: [rule for rule in value if rule["path"] == "/aero/surfaces"] for name, value in rules.items()}
         self.assertEqual(surfaces["old"][0], surfaces["overlay"][0])
@@ -752,7 +776,17 @@ class RealHistoricalReferenceTests(unittest.TestCase):
         self.assertEqual(len(horizontal["old"]), 1)
         self.assertEqual(horizontal["overlay"][0]["allowed"], horizontal["old"][0]["allowed"] + ["elevator_camber_fraction"])
         self.assertEqual(horizontal["overlay"][0]["required"], horizontal["old"][0]["required"])
-        untouched = lambda value: [rule for rule in value if rule["path"] not in {"/aero/surfaces", "/aero/surfaces/horizontal"}]
+        # FWU-22/23: the glow propeller rule gains the hub H-force, the slipstream rule the wing stations.
+        glow = {name: [rule for rule in value if rule["path"] == "/propulsion/propeller"
+                       and rule.get("when", {}).get("equals") == "glow_prop"] for name, value in rules.items()}
+        old_allowed = glow["old"][0]["allowed"]
+        position = old_allowed.index("normal_force") + 1
+        self.assertEqual(glow["overlay"][0]["allowed"], old_allowed[:position] + ["hover_h_force"] + old_allowed[position:])
+        wake = {name: [rule for rule in value if rule["path"] == "/propulsion/propeller/slipstream"] for name, value in rules.items()}
+        self.assertEqual(wake["overlay"][0]["allowed"], wake["old"][0]["allowed"] + ["wing_stations"])
+        touched = {"/aero/surfaces", "/aero/surfaces/horizontal", "/propulsion/propeller/slipstream"}
+        untouched = lambda value: [rule for rule in value if rule["path"] not in touched
+                                   and not (rule["path"] == "/propulsion/propeller" and rule.get("when", {}).get("equals") == "glow_prop")]
         self.assertEqual(untouched(rules["old"]), untouched(rules["overlay"]))
 
 

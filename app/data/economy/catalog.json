@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "bb1a0120a1fe0743543653499ab011ef0549ce69d6b12c8f1b85afd6552b4ebb",
+    "aircraft_costing_sha256": "6c370fd51d54d64519e11300ac1814e2fe41e8ef29bf40464ec52fefb02b01c4",
     "aircraft_catalog_sha256": "bfa22cc68cd88d797eb3ab28b3fc1b99c3273af89f4f5dd5178ec391fc60e894",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -5949,7 +5949,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "gp-extra-300s-60",
-      "source_sha256": "0fd497505711474efdf5b900c2e23cdf5ea9fb938b731b593ae4e1e3df0a2b53",
+      "source_sha256": "5a80e98dfb3e79f8f1b397eacc37611ea9cb71269d278c4e1103ac0b33608d2c",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

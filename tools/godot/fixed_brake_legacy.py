@@ -36,13 +36,13 @@ AVANTI_PRIOR = "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9
 AVANTI_CURRENT = "46520f12c84f9a210c45d0fb3c7b039115381eb7be023d6aad1ddfb47052e829"
 EXTRA_PRIOR = "0485b9f5713d0f4c7608c027a1ab3dbe2b0d8999820ec0c8548aa452c2f3ecfc"
 EXTRA_FWU_PRIOR = "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
-EXTRA_CURRENT = "0fd497505711474efdf5b900c2e23cdf5ea9fb938b731b593ae4e1e3df0a2b53"
+EXTRA_CURRENT = "5a80e98dfb3e79f8f1b397eacc37611ea9cb71269d278c4e1103ac0b33608d2c"
 STIK_PRIOR = "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
 STIK_CURRENT = "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"
 P51_PRIOR = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
 P51_CURRENT = "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b"
 SESSION_OLD = "2bc02a0f52601a60193c4724c597f47d57b11f5fb0a7a851095fd08c5f29a864"
-SESSION_IDENTITY_OVERLAY = "76ad2006378d7796054a7b24e628ece954a09984ee3b2fc6f5532460a99896f0"
+SESSION_IDENTITY_OVERLAY = "7df381b5bd0e0515f22ec1a42b04e00f88e9568b7ad3c4c51017b4cbd18bbabf"
 TRACE_OLD = "1c529262fb33b7db3137f9cba064be0e32a6d9c7620ae224cc06500a5a05a62e"
 TRACE_LAW_OVERLAY = "7e912b8ccba5f5863194e5f2c63a2eb3be8f699860f97f625c32784a5b111da3"
 GLOW_FLIGHT_OLD_LF = "37b5e2d58ffb3615a8aabcaceb26db4408835135723200d07fb5f6b4dd8b60a0"
@@ -58,7 +58,22 @@ P51_PATH = "data/aircraft/p51d_mustang_120.json"
 AIRCRAFT_DATA_PATH = "physics/aircraft_data.gd"
 CONTRACT_PATH = "data/schema/aircraft-contract-v2.json"
 CONTRACT_OLD_LF = "e06159d51a54feea95c498ee81e05903d85246bb512e7dcc7af95f0d8079af34"
-CONTRACT_OVERLAY_LF = "95ed5cd9bba9fbc0cf1161ab48b6ff990eacbdec8d3d7e46f7b634d297a1dd94"
+CONTRACT_OVERLAY_LF = "8bc39e9820a7f4562636d035a4a3fc7e172f7d4143917f41528034f75670fc39"
+# FWU-22/23: the historical module registry (not a pinned source) rejects an unregistered hub H-force field; the
+# overlay registers it and the two conditional laws in the candidate's order. Registration only, no equation.
+MODULES_PATH = "data/schema/aircraft-modules-v1.json"
+MODULES_OLD_LF = "9d66d0fb0c69cea2db143bcbba9b3d3489b1a9cb89d95fad4c467584caafc840"
+MODULES_OVERLAY_LF = "cfb58a0661eff8673c905ee2c9c701f28da9b58863af308b59339f8e8db202d2"
+MODULES_FWU22_23_EDITS = (
+    (b'          "normal_force",\n          "pfactor_moment",\n',
+     b'          "normal_force",\n          "hover_h_force",\n          "pfactor_moment",\n'),
+    (b'    {\n      "family": "glow_prop",\n      "path": "propeller.pfactor_moment",\n',
+     b'    {\n      "family": "glow_prop",\n      "path": "propeller.hover_h_force",\n      "law": "propeller.hub_h_force.v1"\n    },\n'
+     b'    {\n      "family": "glow_prop",\n      "path": "propeller.pfactor_moment",\n'),
+    (b'      "path": "propeller.slipstream",\n      "law": "propeller.slipstream.v1"\n    }\n',
+     b'      "path": "propeller.slipstream",\n      "law": "propeller.slipstream.v1"\n    },\n'
+     b'    {\n      "family": "glow_prop",\n      "path": "propeller.slipstream.wing_stations",\n      "law": "propeller.slipstream.hover_wing.v1"\n    }\n'),
+)
 # AV-17-R4 changes only this quantity and its provenance (AVANTI_R4_PRIOR -> AVANTI_PRIOR). Both the full
 # bytes and the exact recovered previous bytes are checked before admission.
 AVANTI_CMQ_PRIOR = (
@@ -229,8 +244,180 @@ EXTRA_ADDITIONS = (
 # elevator_camber_fraction. Its FWU-25 crossflow point was qualified and not adopted (waits for FWU-41).
 # The FWU-38 step 1 landing (2026-12-17) adds the Clp and wing_aileron_effectiveness pairs: the kappa-Weissinger roll damping and the
 # aileron effectiveness re-derived through the antisymmetric strip map. Neither touches the symmetric launch the gate captures.
+# FWU-22/23 (2026-12-17): the wing stations at the end of the slipstream and the hub H-force after it; neither acts at
+# the symmetric 22 m/s launch the gate captures. The same regeneration takes the EX-14h polar refit (a2e4bffc2): last-digit
+# polar rows and two RMS figures in a source string (the next pair).
 # (current block, prior block) pairs, both checked; the prior then reduces to EXTRA_PRIOR by EXTRA_ADDITIONS.
 EXTRA_FWU_EDITS = (
+    ((
+        b'        ],\r\n'
+        b'        "wing_stations": {\r\n'
+        b'          "value": [\r\n'
+        b'            0.075819,\r\n'
+        b'            0.262,\r\n'
+        b'            0.8042,\r\n'
+        b'            0.288622\r\n'
+        b'          ],\r\n'
+        b'          "unit": "m",\r\n'
+        b'          "kind": "derived",\r\n'
+        b'          "source": "research/extra-300/ex05/derive_physics.py: FWU-23: BG-05c wing film from assets/aircraft/extra-300s-60/geometry.json (EX-01 metrology): fuselage side at the root quarter chord, aileron inner and outer ends, inboard hinge x aft of the root LE"\r\n'
+        b'        }\r\n'
+        b'      },\r\n'
+        b'      "hover_h_force": {\r\n'
+        b'        "value": 0.021,\r\n'
+        b'        "unit": "1",\r\n'
+        b'        "kind": "borrowed",\r\n'
+        b'        "source": "FWU-22: Gill and D\'Andrea 2019 table A5, APC Electric 12x6 k4 (P/D 0.5 as this APC 12x6 Sport); isolated propeller, no installed Extra measurement"\r\n'
+    ), (
+        b'        ]\r\n'
+    )),
+    ((
+        b'          0.5716679342925676,\r\n'
+        b'          0.030042,\r\n'
+        b'          1.0,\r\n'
+        b'          10.0,\r\n'
+        b'          0.7145849291926595,\r\n'
+        b'          0.030042,\r\n'
+        b'          1.0,\r\n'
+        b'          14.0,\r\n'
+        b'          0.9289604215427973,\r\n'
+        b'          0.070042,\r\n'
+        b'          0.85,\r\n'
+        b'          17.0,\r\n'
+        b'          0.9289604215427973,\r\n'
+        b'          0.11913290909090908,\r\n'
+        b'          0.3,\r\n'
+        b'          20.0,\r\n'
+        b'          0.8856089352041335,\r\n'
+        b'          0.16822381818181817,\r\n'
+        b'          0.0,\r\n'
+        b'          24.0,\r\n'
+        b'          0.7989059625268057,\r\n'
+        b'          0.23367836363636363,\r\n'
+        b'          0.0,\r\n'
+        b'          30.0,\r\n'
+        b'          0.7989059625268057,\r\n'
+        b'          0.34617912500000003,\r\n'
+        b'          0.0,\r\n'
+        b'          36.0,\r\n'
+        b'          0.7617475456650937,\r\n'
+        b'          0.46154367500000004,\r\n'
+        b'          0.0,\r\n'
+        b'          45.0,\r\n'
+        b'          0.7291119298934287,\r\n'
+        b'          0.6487898595031245,\r\n'
+        b'          0.0,\r\n'
+        b'          55.0,\r\n'
+        b'          0.644422801950557,\r\n'
+        b'          0.8551771235962038,\r\n'
+        b'          0.0,\r\n'
+        b'          65.0,\r\n'
+        b'          0.5051471660178659,\r\n'
+        b'          1.0352853025961954,\r\n'
+        b'          0.0,\r\n'
+        b'          77.0,\r\n'
+        b'          0.2796468266920135,\r\n'
+        b'          1.1857307167056574,\r\n'
+        b'          0.0,\r\n'
+        b'          90.0,\r\n'
+        b'          0.0,\r\n'
+        b'          1.239139,\r\n'
+        b'          0.0\r\n'
+        b'        ],\r\n'
+        b'        "unit": "deg, 1, 1, 1",\r\n'
+        b'        "kind": "estimated",\r\n'
+        b'        "source": "EX-14h, research/extra-300/ex14/fit_wing_polar.gd: the D8b-R2d post-stall v2 recipe (make_v2.gd) on this wing\'s calibrated attached line; post-peak knots [1.0, 0.86, 0.86, 0.82] of the strip peak at [18.0, 24.0, 30.0, 36.0] deg fitted with full spanwise progression to NASA FASER\'s measured whole-aircraft lift retention and stall-onset roll damping (Ultra Stick 120, Re ~3.6e5; Owens et al. AIAA 2006-3306 Fig. 2a, Hoe et al. AIAA 2012-4645 Fig. 14): RMS errors 0.059 retention, 0.240 Clp. Replaces the legacy blend\'s 14-18 deg roll instability (the violent stall wing drop; owners report a mild mushing stall). Analog RC airframe, not an Extra measurement; pre-peak knots and profile CD from the D8b-R2 fixture recipe, separated from 20 deg, Viterna beyond 36 deg"\r\n'
+        b'      },\r\n'
+        b'      "negative": {\r\n'
+        b'        "value": [\r\n'
+        b'          8.0,\r\n'
+        b'          0.5716680249081673,\r\n'
+        b'          0.030042,\r\n'
+        b'          1.0,\r\n'
+        b'          10.0,\r\n'
+        b'          0.7145850198082592,\r\n'
+        b'          0.030042,\r\n'
+        b'          1.0,\r\n'
+        b'          14.0,\r\n'
+        b'          0.928960512158397,\r\n'
+        b'          0.070042,\r\n'
+        b'          0.85,\r\n'
+        b'          25.0,\r\n'
+        b'          0.8360644609425574,\r\n'
+    ), (
+        b'          0.5716679342925678,\r\n'
+        b'          0.030042,\r\n'
+        b'          1.0,\r\n'
+        b'          10.0,\r\n'
+        b'          0.7145849291926596,\r\n'
+        b'          0.030042,\r\n'
+        b'          1.0,\r\n'
+        b'          14.0,\r\n'
+        b'          0.9289604215427976,\r\n'
+        b'          0.070042,\r\n'
+        b'          0.85,\r\n'
+        b'          17.0,\r\n'
+        b'          0.9289604215427976,\r\n'
+        b'          0.11913290909090908,\r\n'
+        b'          0.3,\r\n'
+        b'          20.0,\r\n'
+        b'          0.8856089352041338,\r\n'
+        b'          0.16822381818181817,\r\n'
+        b'          0.0,\r\n'
+        b'          24.0,\r\n'
+        b'          0.7989059625268059,\r\n'
+        b'          0.23367836363636363,\r\n'
+        b'          0.0,\r\n'
+        b'          30.0,\r\n'
+        b'          0.7989059625268059,\r\n'
+        b'          0.34617912500000003,\r\n'
+        b'          0.0,\r\n'
+        b'          36.0,\r\n'
+        b'          0.761747545665094,\r\n'
+        b'          0.46154367500000004,\r\n'
+        b'          0.0,\r\n'
+        b'          45.0,\r\n'
+        b'          0.7291119298934288,\r\n'
+        b'          0.6487898595031245,\r\n'
+        b'          0.0,\r\n'
+        b'          55.0,\r\n'
+        b'          0.6444228019505571,\r\n'
+        b'          0.8551771235962038,\r\n'
+        b'          0.0,\r\n'
+        b'          65.0,\r\n'
+        b'          0.5051471660178659,\r\n'
+        b'          1.0352853025961954,\r\n'
+        b'          0.0,\r\n'
+        b'          77.0,\r\n'
+        b'          0.2796468266920136,\r\n'
+        b'          1.1857307167056574,\r\n'
+        b'          0.0,\r\n'
+        b'          90.0,\r\n'
+        b'          0.0,\r\n'
+        b'          1.239139,\r\n'
+        b'          0.0\r\n'
+        b'        ],\r\n'
+        b'        "unit": "deg, 1, 1, 1",\r\n'
+        b'        "kind": "estimated",\r\n'
+        b'        "source": "EX-14h, research/extra-300/ex14/fit_wing_polar.gd: the D8b-R2d post-stall v2 recipe (make_v2.gd) on this wing\'s calibrated attached line; post-peak knots [1.0, 0.86, 0.86, 0.82] of the strip peak at [18.0, 24.0, 30.0, 36.0] deg fitted with full spanwise progression to NASA FASER\'s measured whole-aircraft lift retention and stall-onset roll damping (Ultra Stick 120, Re ~3.6e5; Owens et al. AIAA 2006-3306 Fig. 2a, Hoe et al. AIAA 2012-4645 Fig. 14): RMS errors 0.059 retention, 0.255 Clp. Replaces the legacy blend\'s 14-18 deg roll instability (the violent stall wing drop; owners report a mild mushing stall). Analog RC airframe, not an Extra measurement; pre-peak knots and profile CD from the D8b-R2 fixture recipe, separated from 20 deg, Viterna beyond 36 deg"\r\n'
+        b'      },\r\n'
+        b'      "negative": {\r\n'
+        b'        "value": [\r\n'
+        b'          8.0,\r\n'
+        b'          0.5716680249081675,\r\n'
+        b'          0.030042,\r\n'
+        b'          1.0,\r\n'
+        b'          10.0,\r\n'
+        b'          0.7145850198082593,\r\n'
+        b'          0.030042,\r\n'
+        b'          1.0,\r\n'
+        b'          14.0,\r\n'
+        b'          0.9289605121583973,\r\n'
+        b'          0.070042,\r\n'
+        b'          0.85,\r\n'
+        b'          25.0,\r\n'
+        b'          0.8360644609425576,\r\n'
+    )),
     ((
         b'        },\r\n'
         b'        "elevator_camber_fraction": {\r\n'
@@ -1315,19 +1502,70 @@ FWU38_STEP2_EDITS = (
         'static func _vortex_z(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:',
     )),
 )
+# FWU-22/23 (2026-12-17, docs/research/fixed-wing-unification/FWU-22-23-hover-admissions.md): the Extra authors the hub
+# H-force and the wing stations. The old owner decodes neither, so it would declare "none" and normalize a different
+# model. These are the candidate's exact decoder bytes, backported so the reference model carries the same keys, the
+# same derived stations and the same trace declarations. Neither law acts at the captured 22 m/s launch: the hub force
+# returns the table exactly when V^2 + 8U^2 >= (0.3 Omega R)^2, and the wing jet is zero above 1.5 w.
+NORMAL_FORCE_LINE = b'\t\tout.normal_force = _table(errors, "propulsion.propeller.normal_force", pr.get("normal_force"), 0.0, 1.0)\n'
+HOVER_DECODER = (
+    b'\t# FWU-22: any rotor with shaft dynamics (legacy shaft or glow installation; electric in _electric_propeller_terms).\n'
+    b'\t# The prescribed-RPM lag route has none and stays refused.\n'
+    b'\tif pr.has("hover_h_force"):\n'
+    b'\t\tif not (out.has("shaft") or e.has("glow_installation")) or not out.has("normal_force"):\n'
+    b'\t\t\terrors.append("propulsion.propeller.hover_h_force: requires shaft dynamics (engine.shaft or engine.glow_installation) and normal_force")\n'
+    b'\t\tout.hover_h_force = _q(errors, "propulsion.propeller.hover_h_force", pr.hover_h_force, "1", .001, .1)\n'
+)
+SIDEWASH_COMMENT = b"\t# P51-26 opt-in: piecewise swirl quadrature and Ribner's sidewash on the legacy pieces (1 = the published relation).\n"
+WING_DECODER = (b'\tif ss.has("wing_stations"):\n'
+                b'\t\tout.wing_stations = _dq(domain, errors, "propulsion.propeller.slipstream.wing_stations", ss.wing_stations, "m", 0.0, 2.0, 4)\n')
+PROPULSION_CALL = b'\tvar prop := _propulsion(errors, raw.get("propulsion"), domain)\n'
+WING_STATIONS_BLOCK = (
+    b"\t# Hover wing strips use the aircraft's trapezoid and measured control bounds.\n"
+    b'\t# Append the two derived chords once, outside the force evaluator.\n'
+    b'\t# FWU-23: any propeller tractor (glow, shaft or electric) and any thrust angles; the law turns the jet tube with\n'
+    b'\t# the shaft. A pusher hub (behind the reference point) has no wake over the wing.\n'
+    b'\tif errors.is_empty() and prop.get("slipstream", {}).has("wing_stations"):\n'
+    b'\t\tvar stations: PackedFloat64Array = prop.slipstream.wing_stations\n'
+    b'\t\tvar root: float = area/span if chords.is_empty() else float(chords[0])\n'
+    b'\t\tif tailless or raw.has("flaps") or surfaces.has("station_incidence") \\\n'
+    b'\t\t\t\tor not (prop.get("kind", "glow_prop") in ["glow_prop", "electric_prop"]) or not prop.slipstream.has("propeller_sidewash") \\\n'
+    b'\t\t\t\tor not prop.has("axis") or prop.slipstream.hub[0] >= arp[0] \\\n'
+    b'\t\t\t\tor stations[0] >= stations[1] or stations[1] >= stations[2] or stations[2] > span * .5 \\\n'
+    b'\t\t\t\tor stations[3] <= arp[0] or stations[3] > root:\n'
+    b'\t\t\terrors.append("slipstream.wing_stations: requires a propeller tractor hub ahead of the reference point, segmented wake, conventional untwisted unflapped wing and ordered stations")\n'
+    b'\t\telse:\n'
+    b'\t\t\tstations.append_array(chords if not chords.is_empty() else PackedFloat64Array([area/span, area/span]))\n'
+    b'\t\t\tprop.slipstream.wing_stations = stations\n'
+)
+FWU22_23_DECODER_EDITS = ((NORMAL_FORCE_LINE, NORMAL_FORCE_LINE + HOVER_DECODER), (SIDEWASH_COMMENT, SIDEWASH_COMMENT + WING_DECODER),
+                          (PROPULSION_CALL, PROPULSION_CALL + WING_STATIONS_BLOCK))
+PROPWASH_OLD = (b'\t\tpropwash_model = "tail-slipstream-axial-transport-v1" if WashTransport.enabled(prop) else (\n'
+                b'\t\t\t"none" if prop.get("slipstream", {}).is_empty() else "tail-slipstream-increment-v1"),\n')
+PROPWASH_DECLARATION = (b'\t\tpropwash_model = "tail-slipstream-axial-transport-v1" if WashTransport.enabled(prop) else (\n'
+                        b'\t\t\t"wing-hover-and-tail-v1" if prop.get("slipstream", {}).has("wing_stations") else\n'
+                        b'\t\t\t"none" if prop.get("slipstream", {}).is_empty() else "tail-slipstream-increment-v1"),\n')
+# The glow propeller rule admits the hub H-force and the slipstream rule the wing stations (candidate contract).
+CONTRACT_FWU22_23_EDITS = (
+    (b'        "normal_force",\n        "pfactor_moment",\n        "slipstream"\n      ]',
+     b'        "normal_force",\n        "hover_h_force",\n        "pfactor_moment",\n        "slipstream"\n      ]'),
+    (b'        "reverse_fade",\n        "propeller_sidewash"\n      ]',
+     b'        "reverse_fade",\n        "propeller_sidewash",\n        "wing_stations"\n      ]'),
+)
 # Each path takes exact-once (before, after) edits, applied in order.
 REFERENCE_IDENTITY_EDITS = {
     AERO_PATH: ((AERO_OLD, AERO_CURRENT),),
     PROPULSION_PATH: ((b'const CP_FLOOR := 0.0', b'const CP_FLOOR := 0.0\n' + COEFFICIENT_DECLARATION),),
     SESSION_PATH: ((SESSION_OLD_CONFIG, SESSION_CURRENT_CONFIG),
                    (TRACE_AERO_MODEL, TRACE_AERO_MODEL + ELEVATOR_MODEL_DECLARATION),
-                   (TRACE_PROPULSION_MODEL, TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION)),
+                   (TRACE_PROPULSION_MODEL, TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION),
+                   (PROPWASH_OLD, PROPWASH_DECLARATION)),
     AIRCRAFT_DATA_PATH: ((b'\t\t\tout.wing_cm_ac = float(cm_ac)\n' + BODY_DECODER_SPAN + DECODER_TAIL,
                           b'\t\t\tout.wing_cm_ac = float(cm_ac)\n' + EXTRA_DECODER + BODY_DECODER_SPAN
                           + CROSSFLOW_DECODER + DECODER_TAIL),
                          (ELEVATOR_TAU_LINE, ELEVATOR_TAU_LINE + ELEVATOR_CAMBER_GAIN),
                          (HORIZONTAL_RAW_LINE, HORIZONTAL_RAW_LINE + ELEVATOR_CAMBER_DECODER),
-                         *FWU38_STEP2_EDITS),
+                         *FWU38_STEP2_EDITS, *FWU22_23_DECODER_EDITS),
 }
 # LF-normalized hashes still bind every byte apart from checkout line endings.
 REFERENCE_IDENTITY_HASHES = {
@@ -1336,10 +1574,11 @@ REFERENCE_IDENTITY_HASHES = {
     PROPULSION_PATH: ("e515fb3eaa513cb2508cad7c9a8ed8cf164f9196c69ba11ec52795cb8cc9dcf8",
                       "fec3f41604cd5e012d6df12662efa5db05549fbd5f345ba8f7fcc55542b1992d"),
     SESSION_PATH: ("32b4ce2a20bee139d59260ef0f93da0904a9fc72e4537f018a9de8dad74d5654",
-                   "b59e6473dd07dda778fa8eb52cfdd22f3f2fa5229540200c1bd9cabb7bef5bda"),
+                   "73c55ded6132ae67b21463571830129972ab7219014102ba958944590dfff1ad"),
     AIRCRAFT_DATA_PATH: ("189e1178c1c939804528e1036e2f67299f5b8c51af3d35ee002f48f0e574fa2b",
-                         # Decoders and camber gain, then FWU38_STEP2_EDITS (was 09ff9adf… before FWU-38 step 2).
-                         "9a327ea0c48fbe329d13a35ae9d82220616dbbd70ad16bead184ae31372e552b"),
+                         # Decoders and camber gain, FWU38_STEP2_EDITS, then FWU22_23_DECODER_EDITS (was 09ff9adf… before
+                         # FWU-38 step 2, 9a327ea0… before FWU-22/23).
+                         "e1eb91c1d6f4ea7fa8c22d7c87b2b6313bbc81c3509a9d78c73abf4f70c5dd0c"),
 }
 CANDIDATE_IDENTITY_MARKERS = {
     AERO_PATH: (AERO_CURRENT,
@@ -1351,9 +1590,10 @@ CANDIDATE_IDENTITY_MARKERS = {
                    b'\t\t# Propeller Ct/Cp, engine power and optional crossflow tables share this continuation.\n'
                    b'\t\tparts.append(Propulsion.COEFFICIENT_LAW)\n\tif gear_is_retractable():',
                    TRACE_AERO_MODEL + ELEVATOR_MODEL_DECLARATION,
-                   TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION),
+                   TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION, PROPWASH_DECLARATION),
     AIRCRAFT_DATA_PATH: (EXTRA_DECODER, CROSSFLOW_DECODER, ELEVATOR_TAU_LINE + ELEVATOR_CAMBER_GAIN,
-                         HORIZONTAL_RAW_LINE + ELEVATOR_CAMBER_DECODER, *(after for _, after in FWU38_STEP2_EDITS)),
+                         HORIZONTAL_RAW_LINE + ELEVATOR_CAMBER_DECODER, *(after for _, after in FWU38_STEP2_EDITS),
+                         *(after for _, after in FWU22_23_DECODER_EDITS)),
     TRACE_PATH: (TRACE_HEADER_ENCODING[1],),
 }
 CARB_R3 = "16d8065ae5ce49d1d79d8d6f14ea3f7e613983587b5b00eeb0f357e536505505"
@@ -1527,8 +1767,23 @@ def reference_contract_overlay(project: Path) -> bytes:
     newline = b"\r\n" if b"\r\n" in original else b"\n"
     patched = replace_once(original, CONTRACT_BEFORE.replace(b"\n", newline),
                            CONTRACT_AFTER.replace(b"\n", newline), CONTRACT_PATH)
+    for before, after in CONTRACT_FWU22_23_EDITS:
+        patched = replace_once(patched, before.replace(b"\n", newline), after.replace(b"\n", newline), CONTRACT_PATH)
     require(sha(patched.replace(b"\r\n", b"\n")) == CONTRACT_OVERLAY_LF,
             "reference aircraft contract overlay differs")
+    return patched
+
+
+def reference_modules_overlay(project: Path) -> bytes:
+    """Register the hub H-force field and the two FWU-22/23 conditional laws without changing an equation."""
+    original = (project / MODULES_PATH).read_bytes()
+    lf = original.replace(b"\r\n", b"\n")
+    require(sha(lf) == MODULES_OLD_LF, "reference module registry input changed")
+    newline = b"\r\n" if b"\r\n" in original else b"\n"
+    patched = original
+    for before, after in MODULES_FWU22_23_EDITS:
+        patched = replace_once(patched, before.replace(b"\n", newline), after.replace(b"\n", newline), MODULES_PATH)
+    require(sha(patched.replace(b"\r\n", b"\n")) == MODULES_OVERLAY_LF, "reference module registry overlay differs")
     return patched
 
 
@@ -1764,9 +2019,10 @@ def run(repo: Path, project: Path, godot: Path, historical_godot: Path, out: Pat
     law_overlay = reference_law_overlay(ref / "app")
     identity_overlay = reference_identity_overlay(ref / "app")
     contract_overlay = reference_contract_overlay(ref / "app")
+    modules_overlay = reference_modules_overlay(ref / "app")
     data_overlay = {EXTRA_PATH: candidate_extra, STIK_PATH: candidate_stik, P51_PATH: candidate_p51}
     overlays = {**law_overlay, **identity_overlay, **data_overlay,
-                CONTRACT_PATH: contract_overlay,
+                CONTRACT_PATH: contract_overlay, MODULES_PATH: modules_overlay,
                 fuel_path.as_posix(): candidate_fuel, avanti_path.as_posix(): candidate_avanti}
     overlay_identities = {
         path: {"original_sha256": file_sha(ref / "app" / path), "patched_sha256": sha(patched)}
@@ -1775,6 +2031,7 @@ def run(repo: Path, project: Path, godot: Path, historical_godot: Path, out: Pat
     for path, patched in overlays.items():
         (ref / "app" / path).write_bytes(patched)
     check_reference_inputs(ref / "app", candidate_fuel, candidate_avanti, law_overlay, identity_overlay, data_overlay, contract_overlay)
+    require((ref / "app" / MODULES_PATH).read_bytes() == modules_overlay, "reference module registry overlay changed")
     (run_dir / "reference-overlays.json").write_text(json.dumps({
         "reference": overlay_identities,
         "scope": "pinned inputs, contract/decoder and identity declarations only; historical numerical equations retained",
@@ -1785,11 +2042,13 @@ def run(repo: Path, project: Path, godot: Path, historical_godot: Path, out: Pat
     matched = load_capture(matched_path, fixture, True, CURRENT_CAPTURE_ENGINE, TRACE_LAW_OVERLAY, SESSION_IDENTITY_OVERLAY)
     candidate = load_capture(candidate_path, fixture, False, CURRENT_CAPTURE_ENGINE)
     check_reference_inputs(ref / "app", candidate_fuel, candidate_avanti, law_overlay, identity_overlay, data_overlay, contract_overlay)
+    require((ref / "app" / MODULES_PATH).read_bytes() == modules_overlay, "reference module registry overlay changed")
     check_comparison(matched, candidate)
     checked(godot, project, out, "fixed-brake-input", ["--script", "res://tests/test_fixed_gear_brake_input.gd"],
             timeout=180, extra_env={**run_env, "OPENRC_FIXED_BRAKE_REFERENCE": str(matched_path)},
             required_text=("Fixed brake candidate:", "0 failed"))
     check_reference_inputs(ref / "app", candidate_fuel, candidate_avanti, law_overlay, identity_overlay, data_overlay, contract_overlay)
+    require((ref / "app" / MODULES_PATH).read_bytes() == modules_overlay, "reference module registry overlay changed")
     require(candidate_manifest(project) == candidate_sources, "candidate inputs changed during the comparison")
     require(check_engine(historical_godot, True) == historical_engine and check_engine(godot, False) == current_engine,
             "engine identity changed during the comparison")

@@ -134,7 +134,9 @@ func _hub_force_on_each_family() -> void:
 		var miss := M.norm(M.add(force, M.scale(cross, expected)))
 		_check("Gill slope " + path, miss <= 1e-8*expected*M.norm(cross), "%s against %s" % [force, M.scale(cross, -expected)])
 		_check("hub force dissipates: " + path, M.dot(force, lateral) < 0.0)
-		var stock: Dictionary = AD.validate_and_derive(_raw(path)).model
+		var bare := _raw(path)
+		bare.propulsion.propeller.erase("hover_h_force") # the Extra authors it since its FWU-22 adoption
+		var stock: Dictionary = AD.validate_and_derive(bare).model
 		var zero := M.v3(0.0, 0.0, 0.0)
 		var d := {aileron_left = 0.0, aileron_right = 0.0, elevator = 0.0, rudder = 0.0}
 		var state := RB.make_state(M.v3(0.0, 0.0, -50.0), M.v3(0.0, 0.5, 0.0), M.q_identity(), zero)

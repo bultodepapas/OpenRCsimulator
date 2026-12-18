@@ -98,6 +98,8 @@ func _stik_wake(model: Dictionary) -> Dictionary:
 ## the wing-span ratio about the hub (lengths × s, areas × s²).
 func _extra_wake(model: Dictionary, scale: float) -> Dictionary:
 	var donor: Dictionary = _raw(WAKE_DONOR).propulsion.propeller.slipstream.duplicate(true)
+	# The donor's FWU-23 wing stations are its own wing's (2026-12-17); the tail wake is moved here, the wing is not.
+	donor.erase("wing_stations")
 	var cg: PackedFloat64Array = model.cg_le
 	var offset: PackedFloat64Array = model.propulsion.offset
 	var hub := [cg[0] + offset[0], cg[1] + offset[1], cg[2] + offset[2]]

@@ -565,6 +565,20 @@ for k_j in range(22):
     nf_rows.append([round(J_, 2), round(max(cn, 0.0), 6)])
     pm_rows.append([round(J_, 2), round(max(cm, 0.0), 6)])
 note("propulsion", "C_N, C_M at J 0.3 and 0.5 (per rad)", [nf_rows[6][1], pm_rows[6][1], nf_rows[10][1], pm_rows[10][1]], "x rho n2 D4 and x rho n2 D5")
+# --- FWU-22/23: hover hub force and the propeller jet over the inboard wing (the Big Gasser's BG-03/BG-05c method,
+# this airplane's own propeller and geometry) ----------------------------------------------------------------------
+# Hub force near hover: Gill and D'Andrea (2019) table A5 fit K = 1/2 rho A (Omega R) k4. The Big Gasser took the row
+# nearest its pitch ratio; the APC 12x6 Sport has P/D 0.5, the pitch ratio and size of the APC Electric 12x6 row
+# (k4 0.021, docs/research/big-gasser/2026-12-16-hub-sources.md). A rigid uniform-inflow blade-element sum on the Glow
+# surrogate gives about a quarter of that (research/fixed-wing-unification/fwu22_23/hub_force_check.py).
+HOVER_K4 = note("propulsion", "hub H-force k4 (FWU-22)", 0.021, "Gill and D'Andrea 2019 table A5, APC Electric 12x6 (P/D 0.5 as the 12x6 Sport)")
+# Wing stations: exposed wing from the fuselage side at the root quarter chord, the aileron's inboard and outboard
+# ends, and the inboard hinge x aft of the root LE (where the jet's drift is located).
+z_root_qc = W["le_z_root"] + 0.25 * cr
+body_side = next(r0[1] + (r1[1] - r0[1]) * (z_root_qc - r0[0]) / (r1[0] - r0[0]) for r0, r1 in zip(st, st[1:]) if r0[0] <= z_root_qc <= r1[0])
+hinge_inner = le(W["le_z_root"] + le_slope * y1 + chord(y1) - ail_c)[0]
+wing_stations = note("slipstream", "wing stations: body side, aileron inner/outer, inboard hinge x (m, FWU-23)",
+                     [body_side, y1, y2, hinge_inner], "fuselage half width at the root quarter chord; aileron span; TE minus aileron chord at the inboard end")
 # Tail pieces: geometry only; the wake (momentum theory, swirl, sidewash) is computed by physics/slipstream.gd.
 fin_te_at = lambda y: T["rudder_te_low"][0] + (T["rudder_top_te_z"] - T["rudder_te_low"][0]) * (y - T["rudder_te_low"][1]) / (T["fin_top_y"] - T["rudder_te_low"][1])
 fin_root_y = fus_top(xv_ac)
@@ -806,6 +820,7 @@ p["propeller"]["thrust_line_offset"] = q(prop_hub_offset, "m", "derived",
 p["propeller"]["rotating_inertia"] = dict(p["propeller"]["rotating_inertia"], source=p["propeller"]["rotating_inertia"]["source"] + " (2-1/2 in spinner here, within the estimate)")
 p["propeller"]["normal_force"] = q(nf_rows, "1", "derived", D(f"EX-14c: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J), solidity {sigma:.4f}, section slope and cd0 of the Glow propeller surrogate ({INSTALLATION})"))
 p["propeller"]["pfactor_moment"] = q(pm_rows, "1", "derived", D("EX-14c: McCormick P-factor yawing moment per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D5; same Glow propeller surrogate"))
+p["propeller"]["hover_h_force"] = q(HOVER_K4, "1", "borrowed", "FWU-22: Gill and D'Andrea 2019 table A5, APC Electric 12x6 k4 (P/D 0.5 as this APC 12x6 Sport); isolated propeller, no installed Extra measurement")
 p["propeller"]["slipstream"] = {
     "hub": q(prop_hub_le, "m", "derived", D("EX-14c: propeller disc centre from the visual thrust frame (le frame), as thrust_line_offset")),
     "wash_factor": q([0.8, 1.8], "1", "borrowed", "velocity added at the tail per disc induced velocity w (Selig, AIAA 2010-7938, eqs. 17-19, m = V/(V + w)): 0.8 at m = 0 and 1.8 at m >= 0.75 (Fig. 5); the P-51's value. No Extra wake measurement"),
@@ -813,6 +828,7 @@ p["propeller"]["slipstream"] = {
     "vertical_drift": q(1 - deps, "1", "derived", D("1 - d(eps)/d(alpha): the wake drifts with the downwashed flow")),
     "propeller_sidewash": q(1.0, "1", "borrowed", "Ribner, NACA ARR L4I12a (1944) eq. 8: far-wake crossflow of a propeller at incidence, applied as published (1); also selects the piecewise swirl quadrature (P51-26). The Glow installation supports only this quasi-static wake (EX-14c)"),
     "pieces": [{k: (q(v, "m2" if k == "area" else ("1" if k == "span_dir" else "m"), "derived", D("EX-14c: tail piece from geometry.json")) if k != "surface" else v) for k, v in pc.items()} for pc in slip_pieces],
+    "wing_stations": q(wing_stations, "m", "derived", D("FWU-23: BG-05c wing film from " + GEO_SRC + ": fuselage side at the root quarter chord, aileron inner and outer ends, inboard hinge x aft of the root LE")),
 }
 
 # The loader's exact consistency rules (aircraft_data.gd _surfaces) must hold: recompute them from the rounded file.
@@ -874,7 +890,7 @@ Throws (manual p43 high rate): aileron {throws['aileron']:.1f}°, elevator {thro
 - CL-dependent cross terms (Clb wing part, Clr, Cnp, adverse yaw) are frozen at CL_ref = {CL_ref:.2f}.
 - EX-14j carries the existing wing-plus-low-wing-interference Clb estimate into the local law through `wing_body_cl_beta`; the oracle coefficients are preserved. This closes a model decomposition, not measured separated-flow or inverted roll behavior.
 - EX-14e: ground effect uses the shared M5-GE-1 law with constants fitted to an image-method VLM of this wing and tail (no fuselage, no rolled-up wake); not measured on a flare.
-- EX-14c: the quasi-static tail slipstream (momentum wake, Selig wash factor, swirl, Ribner sidewash), propeller normal force and P-factor follow the P-51 method on the Glow propeller surrogate. The fin is two pieces (above the fuselage top line, and the rudder behind the tail post down to its bottom edge); both use the vertical surface's per-area law, although the lower piece is all rudder. The wing in the wake, a transported (lagged) wake and the jet normal force are not modelled; no Extra wake measurement exists. Finite 61FX glow consumption uses the existing candidate profile (torque and combustion estimates remain unvalidated); no Extra-specific carburetor-feed calibration is available, so feed-pressure/starvation behavior is not represented. E5a spring, damping, tyre, steering and collapse values remain provisional. The file-backed GP-02 wheel profile supplies per-contact radii, inertias, spin relaxation and brake availability; the shared ground path applies wheel/terrain interaction and continuous rim-speed state. The breakaway factor 1.25 is the shared E3b1 engineering estimate midpoint transferred from Stik; Extra bearing/axle breakaway has not been measured. Extra has no caster or brakes, and no Extra takeoff/landing handling acceptance yet.
+- EX-14c: the quasi-static tail slipstream (momentum wake, Selig wash factor, swirl, Ribner sidewash), propeller normal force and P-factor follow the P-51 method on the Glow propeller surrogate. The fin is two pieces (above the fuselage top line, and the rudder behind the tail post down to its bottom edge); both use the vertical surface's per-area law, although the lower piece is all rudder. FWU-22/23: near hover the hub in-plane force (k4 of the nearest Gill and D'Andrea row) and the BG-05c jet over the inboard wing, turned with the 0.5° down / 2° right shaft, are applied; a transported (lagged) wake and the jet normal force are not modelled; no Extra wake or hub-force measurement exists. Finite 61FX glow consumption uses the existing candidate profile (torque and combustion estimates remain unvalidated); no Extra-specific carburetor-feed calibration is available, so feed-pressure/starvation behavior is not represented. E5a spring, damping, tyre, steering and collapse values remain provisional. The file-backed GP-02 wheel profile supplies per-contact radii, inertias, spin relaxation and brake availability; the shared ground path applies wheel/terrain interaction and continuous rim-speed state. The breakaway factor 1.25 is the shared E3b1 engineering estimate midpoint transferred from Stik; Extra bearing/axle breakaway has not been measured. Extra has no caster or brakes, and no Extra takeoff/landing handling acceptance yet.
 """
 
 if "--check" in sys.argv:

@@ -369,7 +369,7 @@
       ],
       "notes": "Own physical inventory coverage, with explicit null prices and five servo units. Full replacement total remains unknown. No baseline BOM inheritance.",
       "dossier": {
-        "expected_source_sha256": "0fd497505711474efdf5b900c2e23cdf5ea9fb938b731b593ae4e1e3df0a2b53",
+        "expected_source_sha256": "5a80e98dfb3e79f8f1b397eacc37611ea9cb71269d278c4e1103ac0b33608d2c",
         "lines": [
           {
             "id": "engine_main",

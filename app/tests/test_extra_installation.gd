@@ -126,6 +126,15 @@ func _installation(model: Dictionary) -> void:
 		var advance := maxf(along, 0.0) / (n * float(prop.diameter))
 		var cn := 0.0 if speed == 0.0 else -_table_at(prop.normal_force, advance) * 1.225 * n * n * pow(float(prop.diameter), 4) / speed
 		var cm := 0.0 if speed == 0.0 else -_table_at(prop.pfactor_moment, advance) * 1.225 * n * n * pow(float(prop.diameter), 5) / speed
+		if speed > 0.0 and prop.has("hover_h_force"):
+			# FWU-22: near hover the force per m/s is -1/2 rho A (Omega R) k4 (Gill and D'Andrea), returned smoothly to the
+			# table with t^2 (3 - 2t), t^2 = (V^2 + 8 U^2) / (0.3 Omega R)^2 (docs/research/big-gasser/2026-12-16-hub-sources.md).
+			var tip := PI * n * float(prop.diameter)
+			var t2 := (speed * speed + 8.0 * along * along) / pow(0.3 * tip, 2)
+			if t2 < 1.0:
+				var t := sqrt(t2)
+				var hover := -0.125 * 1.225 * PI * pow(float(prop.diameter), 2) * tip * float(prop.hover_h_force)
+				cn = hover + (cn - hover) * t * t * (3.0 - 2.0 * t)
 		var crossflow := [velocity[0] - axis[0] * along, velocity[1] - axis[1] * along, velocity[2] - axis[2] * along]
 		var force := [axis[0] * thrust + cn * crossflow[0], axis[1] * thrust + cn * crossflow[1], axis[2] * thrust + cn * crossflow[2]]
 		var expected := [force[0], force[1], force[2],
