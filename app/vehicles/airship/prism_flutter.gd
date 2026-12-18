@@ -12,8 +12,9 @@ func _init(model: Node3D) -> void:
 	_wings.shader = WINGS
 	_glow.shader = GLOW
 	_glow.render_priority = 2
-	var count := 44 if DETAIL.level() == "low" else 68
-	_batch(model, "Butterflies", _butterfly(), _wings, count)
+	var low := DETAIL.level() == "low"
+	var count := 44 if low else 68
+	_batch(model, "Butterflies", _butterfly(16 if low else 28), _wings, count)
 	_batch(model, "Aureoles", QuadMesh.new(), _glow, count)
 
 
@@ -41,7 +42,8 @@ func _batch(model: Node3D, label: String, mesh: Mesh, material: ShaderMaterial, 
 
 # An intermediate ring lets the tips flex independently of the wing roots.
 # UV encodes angle times radius so the vein pattern stays continuous.
-func _butterfly() -> ArrayMesh:
+# Both segment counts sample the narrow swallowtail at u = 0.25.
+func _butterfly(steps: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var base := 0
@@ -49,8 +51,8 @@ func _butterfly() -> ArrayMesh:
 		for lobe: int in 2:
 			st.set_uv(Vector2.ZERO)
 			st.add_vertex(Vector3.ZERO)
-			for j in 29:
-				var u := j/28.0
+			for j in steps + 1:
+				var u := float(j)/steps
 				var angle := lerpf(0.01,1.38,u) if lobe == 0 else lerpf(-1.32,0.01,u)
 				var span := 0.39 + (0.83 if lobe == 0 else 0.46)*pow(sin(PI*u),0.65)
 				span *= 1.0 - 0.043*cos(14.0*PI*u)
@@ -64,7 +66,7 @@ func _butterfly() -> ArrayMesh:
 					var inner := base + 2*j - 1
 					for index: int in [base,inner,inner+2, inner,inner+1,inner+2, inner+2,inner+1,inner+3]:
 						st.add_index(index)
-			base += 59
+			base += 1 + 2*(steps + 1)
 		# Tapered body and paired feelers.
 		st.set_uv(Vector2(-1,0))
 		for point: Vector2 in [Vector2(0,-0.58),Vector2(0.063,0.12),Vector2(0,0.44),

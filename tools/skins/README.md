@@ -206,6 +206,32 @@ so different render cadences can differ. The fill is visual and approximate.
 It adds no mass, forces or collisions. Run `test_airship_presentation.gd`
 for bank, acceleration, damping, pause, seek and driver comparisons.
 
+### RC blimp — Critical Mass (BL-09)
+
+Use `--skin=critical_mass --views=left,front34` for the fluorescent tank.
+In flight, accelerate and cut power to see the slower lengthwise surge
+and rebound. Lateral acceleration excites a faster mode. Pitch changes
+carry some coolant with the wall. The [tank adapter](../../app/vehicles/airship/liquid_tank.gd)
+passes one surface frame, current and fill height to the glass and the
+free surface. The moving gauge samples their shared wave function.
+Only the displayed fluid moves. Its damping and wall coupling are visual
+estimates and have no effect on airship handling.
+
+If the envelope or fill changes, recompute `COOLANT_LEVELS` from the
+[squared-radius profile](../../app/assets/vehicle-paints/rc-blimp-5m/pond_surface.gdshader).
+Interpolate squared radii at 4096 slice midpoints along the 5 m hull.
+For a unit surface normal with axial component `n`, the filled part of
+the circle at station `z` lies below `(height - n*z)/sqrt(1 - n*n)`.
+At vertical orientations use full or empty slices. Sum circular segment
+areas and solve for the height by bisection at each `n = -1 + i/32`
+for `i = 0…64`. Match the volume at `n = 0`, height 0.145 m. This
+correction covers the mean plane. Small ripples can change the apparent
+volume slightly.
+
+Rebuild the fin and gondola maps with
+[build_airship_critical_mass.py](build_airship_critical_mass.py) in the
+visual venv. Use `--check` to verify the generated files.
+
 ### Extra 300 EP: Radiolink T16D
 
 "Signal Sweep": every surface shares one graphic logic. On the fuselage a bold red

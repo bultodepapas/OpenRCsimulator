@@ -1,6 +1,6 @@
 ---
 name: openrc-skins
-description: Author or verify stock OpenRC paints, liveries, decals and material finishes. Player .orskin files use a separate pipeline.
+description: Author, optimize or verify stock OpenRC paints, animated skins, liveries, decals and material finishes. Player .orskin files use a separate pipeline.
 ---
 
 # Vehicle skins in OpenRC
@@ -155,6 +155,32 @@ and order transparent layers explicitly. Check the simulated surface and
 floating prop against the same height field during bank and acceleration.
 Review the reverse side and underside for sorting errors. A posed studio
 capture cannot establish that accepted flight ticks drive the prop.
+
+## Optimize animated skins
+
+- Count triangles per indexed triangle surface as index count divided by three,
+  multiplied by the visible instance count. Include separate halo and blur
+  batches. A single draw can still run an expensive vertex shader thousands
+  of times. Check transparent overdraw separately.
+- In [Prism Flutter](../../../app/vehicles/airship/prism_flutter.gd), Low reduces
+  both swarm size and wing segments. Keep the flex ring and sample the tail
+  peak at `u = 0.25` when changing the fan. In [Glasswater Garden](../../../app/vehicles/airship/glasswater_garden.gd),
+  simplify small petals and spots first. Preserve glossy contours and the
+  contact between the tongue and fly. Recompute hidden parts from the current
+  phase on reappearance so a seek can jump straight to the catch.
+- Compute shader derivatives before branching on pixel position. Include the
+  outline, glow and widest antialiasing fringe in any bounds. Skip fine work
+  once its fade reaches zero. Compare distant and grazing views for clipping.
+- Share immutable meshes of matching dimensions. Keep shaft opacity and
+  articulation caches per instance. Skip unchanged writes, accounting for
+  Workshop replacing a material at the same tick. For [liquid skins](../../../tools/skins/README.md#rc-blimp--critical-mass-bl-09),
+  check that settling motion continues after the controls return to neutral.
+
+Compare matched [airship previews](../../../tools/skins/airship_paint_preview.gd)
+with the same renderer, size, view, pose and `--paint-tick` on Low and High.
+Run [presentation checks](../../../app/tests/test_airship_presentation.gd)
+at both levels and verify a live skin swap with advancing ticks. Report
+geometry savings separately from frame times measured on target hardware.
 
 ## Shared-host verification
 

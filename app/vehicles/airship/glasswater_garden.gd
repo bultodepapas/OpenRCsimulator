@@ -1,12 +1,6 @@
-## A render-only diorama. The hull and the water mesh share an orthonormal
-## pond frame, with XZ tangent to the free surface and Y against gravity.
-extends RefCounted
+## A floating lotus and pond life inside the airship.
+extends "res://vehicles/airship/liquid_tank.gd"
 
-const WATER := preload("res://assets/vehicle-paints/rc-blimp-5m/pond_surface.gdshader")
-const DETAIL := preload("res://render/scene_detail.gd")
-var velocity := Vector3.ZERO
-var _root: Node3D
-var _surface: ShaderMaterial
 var _pad := Node3D.new()
 var _eyes := Node3D.new()
 var _throat := Node3D.new()
@@ -18,29 +12,14 @@ var _fans: Array[MeshInstance3D] = []
 var _wings: Array[MeshInstance3D] = []
 var _skin := StandardMaterial3D.new()
 var _sphere: Array
+var _small: Array
 var _builder := SurfaceTool.new()
 var _offset := 0
-var _last_tick := -1
-var _previous := Vector3.ZERO
-var _tilt := Vector3.ZERO
-var _rate := Vector3.ZERO
 
 
 func _init(model: Node3D) -> void:
-	_root = model.get_parent()
+	super(model)
 	var fine := DETAIL.level() != "low"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(1.06, 5.16)
-	plane.subdivide_width = 12 if fine else 6
-	plane.subdivide_depth = 96 if fine else 48
-	_surface = ShaderMaterial.new()
-	_surface.shader = WATER
-	_surface.render_priority = 3
-	_surface.set_shader_parameter("fine_detail", fine)
-	plane.material = _surface
-	var water := _mesh(model, plane, "Water")
-	# Rotation happens in the vertex shader, including steep banks.
-	water.custom_aabb = AABB(Vector3(-0.55,-0.55,-2.58), Vector3(1.1,1.1,5.16))
 	model.add_child(_pad)
 	_pad.name = "Lotus"
 	_skin.vertex_color_use_as_albedo = true
@@ -50,39 +29,39 @@ func _init(model: Node3D) -> void:
 	_skin.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	_skin.emission = Color.WHITE
 	_skin.emission_energy_multiplier = 0.25
-	var sphere := SphereMesh.new()
-	sphere.radius = 1.0
-	sphere.height = 2.0
-	sphere.radial_segments = 16 if fine else 10
-	sphere.rings = 9 if fine else 6
-	_sphere = sphere.get_mesh_arrays()
+	_sphere = _unit_sphere(16 if fine else 10, 9 if fine else 6)
+	_small = _unit_sphere(10 if fine else 8, 5 if fine else 3)
 	_builder.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_build_leaf()
 	_build_frog()
 	_build_life(model)
 	_sphere.clear()
+	_small.clear()
 	_builder = null
 
 
-func _mesh(parent: Node3D, mesh: Mesh, title: String) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.name = title
-	node.mesh = mesh
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(node)
-	return node
+static func _unit_sphere(segments: int, rings: int) -> Array:
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	sphere.radial_segments = segments
+	sphere.rings = rings
+	return sphere.get_mesh_arrays()
 
 
 # Batch coloured ellipsoids into one indexed mesh per independently moving part.
 func _part(center: Vector3, radii: Vector3, color: Color, rotation := Basis.IDENTITY) -> void:
 	var base := _offset
-	var vertices: PackedVector3Array = _sphere[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = _sphere[Mesh.ARRAY_NORMAL]
+	# Keep the silhouette and glossy eyes smooth. Use fewer rings for
+	# petals, toes, catchlights and the thin raised veins on the pad.
+	var sphere := _small if radii[radii.max_axis_index()] < 0.065 or radii.y < 0.004 else _sphere
+	var vertices: PackedVector3Array = sphere[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = sphere[Mesh.ARRAY_NORMAL]
 	for i in vertices.size():
 		_builder.set_color(color)
 		_builder.set_normal((rotation * (normals[i] / radii)).normalized())
 		_builder.add_vertex(center + rotation * (vertices[i] * radii))
-	for i: int in _sphere[Mesh.ARRAY_INDEX]:
+	for i: int in sphere[Mesh.ARRAY_INDEX]:
 		_builder.add_index(base + i)
 	_offset += vertices.size()
 
@@ -160,12 +139,7 @@ func _build_frog() -> void:
 	_part(Vector3.ZERO,Vector3(0.097,0.082,0.068),Color("fff291"))
 	_finish(_throat,"Throat")
 	# More segments on the glossy eye contours than on the small toe pads.
-	var sphere := SphereMesh.new()
-	sphere.radius = 1.0
-	sphere.height = 2.0
-	sphere.radial_segments = 24 if DETAIL.level() != "low" else 16
-	sphere.rings = 13
-	_sphere = sphere.get_mesh_arrays()
+	_sphere = _unit_sphere(24 if DETAIL.level() != "low" else 16, 13)
 	_pad.add_child(_eyes)
 	_eyes.position = Vector3(0,0.288,-0.13)
 	for s in [-1.0,1.0]:
@@ -181,37 +155,6 @@ func _build_frog() -> void:
 	_part(Vector3(0,0,-0.127),Vector3(0.012,0.012,0.138),Color("ff346a"))
 	_part(Vector3(0,0,-0.263),Vector3(0.02,0.016,0.019),Color("ff6590"))
 	_finish(_tongue,"Tongue")
-
-
-func _fallback(tick: int) -> Vector3:
-	var steps := tick - _last_tick
-	if steps == 0:
-		return _tilt
-	if _last_tick < 0 or steps < 0 or steps > 60:
-		_rate = Vector3.ZERO
-		_tilt = Vector3.ZERO
-	else:
-		var drive := (velocity - _previous) * (240.0 / (9.81 * steps))
-		drive.y = 0
-		drive = drive.limit_length(0.24)
-		for i in steps:
-			_rate += ((drive - _tilt)*36.0 - _rate*4.8)/240.0
-			_tilt += _rate/240.0
-	_previous = velocity
-	_last_tick = tick
-	return _tilt
-
-
-func update(glass: ShaderMaterial, tick: int, driver: RefCounted) -> void:
-	var tilt: Vector3 = driver.slosh(velocity, tick) if driver != null and driver.has_method("slosh") else _fallback(tick)
-	var up := _root.basis.inverse() * (Vector3.UP + tilt).normalized()
-	var across := up.cross(Vector3.BACK)
-	if across.length_squared() < 0.0001:
-		across = Vector3.RIGHT
-	across = across.normalized()
-	var frame := Basis(across, up, across.cross(up))
-	glass.set_shader_parameter("pond_basis",frame)
-	_pose(glass.get_shader_parameter("motion"),frame)
 
 
 func _build_life(model: Node3D) -> void:
@@ -242,8 +185,7 @@ func _float_at(x: float, z: float, yaw: float, phase: float, frame: Basis) -> Tr
 
 
 func _pose(m: Vector4, frame: Basis) -> void:
-	_surface.set_shader_parameter("pond_basis", frame)
-	_surface.set_shader_parameter("motion", m)
+	super(m, frame)
 	var phase := TAU * m.w
 	var pitch := absf(frame.z.y)
 	var span := 1.0 / (1.0 + 3.5 * pitch)
@@ -269,21 +211,28 @@ func _pose(m: Vector4, frame: Basis) -> void:
 
 func _hunt(phase: float, t: float) -> void:
 	# Both endpoints are in leaf space. The insect rides the tip back to the mouth.
+	var reach := smoothstep(0.423,0.486,t) * (1.0-smoothstep(0.505,0.576,t))
+	var fade := 1.0 - smoothstep(0.532,0.566,t) + smoothstep(0.73,0.82,t)
+	_tongue.visible = reach > 0.01
+	_fly.visible = fade > 0.01
+	if not _tongue.visible and not _fly.visible:
+		return
 	var target := Vector3(0.355 - 0.048*cos(phase*3.0) + 0.043*cos(phase), 0.275 + 0.037*sin(phase*5.0),
 		-0.284 + 0.029*sin(phase*4.0))
-	var reach := smoothstep(0.423,0.486,t) * (1.0-smoothstep(0.505,0.576,t))
 	var delta := target - _tongue.position
-	_tongue.visible = reach > 0.01
-	_tongue.basis = Basis.looking_at(delta, Vector3.UP)
-	_tongue.scale.z = maxf(0.01, reach * delta.length() / 0.263)
-	_fly.position = target if t < 0.5 else _tongue.position + delta*reach
+	if _tongue.visible:
+		_tongue.basis = Basis.looking_at(delta, Vector3.UP)
+		_tongue.scale.z = maxf(0.01, reach * delta.length() / 0.263)
+	if not _fly.visible:
+		return
+	var pos := target
 	if t > 0.65:
-		_fly.position = target + Vector3(0.12,0.024,0.03) * (1.0-smoothstep(0.70,0.97,t))
-	var fade := 1.0 - smoothstep(0.532,0.566,t) + smoothstep(0.73,0.82,t)
-	_fly.visible = fade > 0.01
-	_fly.scale = Vector3.ONE * maxf(0.01, fade)
-	_fly.position.y += 0.033 * reach
-	_fly.rotation.y = 2.7 + 0.45*sin(phase*3.0)
+		pos += Vector3(0.12,0.024,0.03) * (1.0-smoothstep(0.70,0.97,t))
+	elif t >= 0.5:
+		pos = _tongue.position + delta*reach
+	pos.y += 0.033 * reach
+	var yaw := 2.7 + 0.45*sin(phase*3.0)
+	_fly.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * fade), pos)
 	var flap := 0.64 + 0.58*sin(phase*42.0)
 	_wings[0].rotation.z = flap
 	_wings[1].rotation.z = PI - flap

@@ -47,7 +47,7 @@ void fragment() {
 	float bead = length(vec2(1.25 * pearl, d));
 	float flare = line(bead, 0.038, aa) + 0.5 * line(bead - 0.06, 0.004, aa);
 	ink += gold * (flare + 0.23 * line(d, 0.003, aa));
-	if (fine_detail) {
+	if (fine_detail && aa < 0.021) {
 		float thread = abs(fract(33.0 * band + 2.0 * crest) - 0.5);
 		float fade = 1.0 - smoothstep(0.005, 0.021, aa);
 		ink += silk * line(thread, 0.034, aa * 33.0) * glow * fade * 0.55;

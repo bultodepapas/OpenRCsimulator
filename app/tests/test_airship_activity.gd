@@ -103,7 +103,7 @@ func _run() -> void:
 	selector.item_selected.emit(2)
 	check(activity.skin_id == "cromo-carbono-azul" and app.preferences.airship_skin == activity.skin_id
 		and paused_tick == activity.session.sim.tick, "changing paint in Pause updates the saved selection at the same tick")
-	for paint: String in ["open_horizon", "lucid_leviathan", "tidal_bloom", "lotus_leap", "prism_flutter", "glasswater_garden"]:
+	for paint: String in ["open_horizon", "lucid_leviathan", "tidal_bloom", "lotus_leap", "prism_flutter", "critical_mass", "glasswater_garden"]:
 		var paint_index: int = Catalog.SKIN_IDS.find(paint)
 		selector.select(paint_index)
 		selector.item_selected.emit(paint_index)

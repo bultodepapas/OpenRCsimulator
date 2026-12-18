@@ -8,6 +8,7 @@ extends RefCounted
 const Projected := preload("res://render/projected_shadow.gd")
 const Frames := preload("res://render/frames.gd")
 const Catalog := preload("res://vehicles/airship/airship_catalog.gd")
+const LiquidTank := preload("res://vehicles/airship/liquid_tank.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const PRESENTATION_PATH := "res://vehicles/airship/airship_presentation.gd"
 const CUSTOMIZATION_PATH := "res://render/aircraft_customization.gd"
@@ -31,6 +32,9 @@ var customization: Dictionary = {}
 var _bindings := {}
 var _phase := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var _discs: Array[MeshInstance3D] = []
+var _blur_alpha := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+var _blur_gain := 1.0
+var _liquid: LiquidTank
 var _world: Script
 var _lights: Script
 var _light_state: RefCounted
@@ -76,13 +80,17 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 		var painted := VehiclePaint.apply(model, Catalog.STOCK_ID, str(chosen.paint))
 		if not painted.ok or str(painted.skin) != str(chosen.paint) or int(painted.materials) == 0:
 			return _refuse_build("Blimp stock paint is unavailable: " + str(chosen.paint))
+	_liquid = null
 	paint_motion = null
 	if chosen.has("motion_ticks"):
 		var prop: RefCounted
 		if chosen.get("aquarium", false):
 			prop = preload("res://vehicles/airship/glasswater_garden.gd").new(model)
+		elif chosen.get("reactor", false):
+			prop = LiquidTank.new(model, true)
 		elif chosen.get("butterflies", false):
 			prop = preload("res://vehicles/airship/prism_flutter.gd").new(model)
+		_liquid = prop as LiquidTank
 		paint_motion = preload("res://render/paint_motion.gd").bind(model, int(chosen.motion_ticks), prop)
 		if paint_motion == null:
 			return _refuse_build("Missing animated paint surface")
@@ -99,12 +107,21 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 		var axis := Vector3(axis_raw[0], axis_raw[1], axis_raw[2])
 		if absf(axis.length() - 1.0) > 1e-3:
 			return _refuse_build("Blimp binding axis is not a unit vector: " + key)
-		_bindings[key] = {node = node, rest = node.transform, axis = axis.normalized(), sign = float(binding.get("sign", 1.0))}
+		_bindings[key] = {node = node, rest = node.transform, axis = axis.normalized(), angle = 0.0, sign = float(binding.get("sign", 1.0))}
+	var reactor: bool = chosen.get("reactor", false)
+	_blur_gain = 2.45 if reactor else 1.0
+	# Port, starboard and axial rotors share one radius. The mesh is
+	# immutable, but each shaft still needs an independent alpha.
+	var meshes := {}
+	var segments := 24 if reactor and not VehiclePaint.detail_enabled() else 32
 	for key: String in ROTOR_KEYS:
 		# Blimp blades stay visible at speed. Track the entire shaft under
 		# its vector hinge, including when the blur is also visible.
 		_bindings[key].node.set_meta(Projected.ARTICULATED_META, true)
-		_discs.append(_make_disc(_bindings[key], presentation.get("disc_radius", {}).get(key, 0.09)))
+		var radius: float = presentation.get("disc_radius", {}).get(key, 0.09)
+		if not meshes.has(radius):
+			meshes[radius] = _reactor_blur(radius, segments) if reactor else _plain_blur(radius)
+		_discs.append(_make_disc(_bindings[key], meshes[radius], reactor))
 	active_skin = skin_id
 	return true
 
@@ -118,17 +135,48 @@ func _refuse_build(reason: String) -> bool:
 	return false
 
 
-## A faint translucent disc appears only at speed; at rest the real blades are visible.
-func _make_disc(binding: Dictionary, radius: float) -> MeshInstance3D:
-	var disc := MeshInstance3D.new()
+## The polished blades sweep a green inlay at 43 mm and a luminous tip.
+## Bake both into the existing speed-controlled blur in one surface.
+static func _reactor_blur(radius: float, segments: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := [0.0, 0.038, 0.043, 0.048, radius - 0.009, radius - 0.003, radius]
+	var haze := Color(0.42,0.56,0.49,0.27)
+	var colours := [haze, haze, Color(0.32,1,0.02), haze, haze, Color(0.68,1,0.03), Color(0.68,1,0.03,0)]
+	for ring in rings.size():
+		st.set_color(colours[ring])
+		for i in segments:
+			var angle := TAU*i/segments
+			st.add_vertex(Vector3(cos(angle),0,sin(angle))*rings[ring])
+			if ring > 0:
+				var a := ring*segments + i
+				var b := ring*segments + (i+1)%segments
+				st.add_index(a)
+				st.add_index(b)
+				st.add_index(a-segments)
+				if ring > 1:
+					st.add_index(b)
+					st.add_index(b-segments)
+					st.add_index(a-segments)
+	return st.commit()
+
+
+static func _plain_blur(radius: float) -> CylinderMesh:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = 0.002
 	mesh.radial_segments = 32
+	return mesh
+
+
+## A faint translucent disc appears only at speed; at rest the real blades are visible.
+func _make_disc(binding: Dictionary, mesh: Mesh, reactor: bool) -> MeshInstance3D:
+	var disc := MeshInstance3D.new()
 	disc.visible = false
 	disc.mesh = mesh
 	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = reactor
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = Color(0.85, 0.87, 0.9, 0.0)
@@ -152,8 +200,8 @@ func pose(body: PackedFloat64Array, continuous: PackedFloat64Array, frame_dt: fl
 	if root == null:
 		return
 	root.transform = Transform3D(Frames.quat_to_render(body.slice(6, 10)), Frames.ned_to_render([body[0], body[1], body[2]]))
-	if paint_motion != null and paint_motion.interior != null and "velocity" in paint_motion.interior:
-		paint_motion.interior.velocity = root.basis * Frames.ned_to_render([body[3], body[4], body[5]])
+	if _liquid != null:
+		_liquid.velocity = root.basis * Frames.ned_to_render([body[3], body[4], body[5]])
 	for i in 3:
 		_turn(VECTOR_KEYS[i], continuous[4 + i])
 		_turn(FIN_KEYS[i], continuous[7 + i])
@@ -161,11 +209,12 @@ func pose(body: PackedFloat64Array, continuous: PackedFloat64Array, frame_dt: fl
 		var n := continuous[i]
 		_phase[i] = fposmod(_phase[i] + TAU * FULL_SPEED_REV_S * n * frame_dt, TAU)
 		_turn(ROTOR_KEYS[i], _phase[i])
-		var disc := _discs[i]
 		var alpha := clampf((absf(n) - 0.25) * 0.35, 0.0, 0.22)
-		if alpha > 0.0 or disc.visible:
+		if alpha != _blur_alpha[i]:
+			_blur_alpha[i] = alpha
+			var disc := _discs[i]
 			var material := disc.material_override as StandardMaterial3D
-			material.albedo_color.a = alpha
+			material.albedo_color.a = alpha * _blur_gain
 			disc.visible = alpha > 0.0
 	if not defer_lights or not _light_configured:
 		_follow_lights()
@@ -173,6 +222,9 @@ func pose(body: PackedFloat64Array, continuous: PackedFloat64Array, frame_dt: fl
 
 func _turn(key: String, angle: float) -> void:
 	var binding: Dictionary = _bindings[key]
+	if binding.angle == angle:
+		return
+	binding.angle = angle
 	var node: Node3D = binding.node
 	var rest: Transform3D = binding.rest
 	node.transform = Transform3D(rest.basis * Basis(binding.axis, angle * float(binding.sign)), rest.origin)

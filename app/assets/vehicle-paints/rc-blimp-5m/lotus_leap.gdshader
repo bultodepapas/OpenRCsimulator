@@ -120,8 +120,11 @@ void fragment() {
 		flower(c, vec2(bank.x + 0.47, p.y + 0.149 + bob), aa);
 	}
 	vec2 pad = p - vec2(0.0, bob - 0.274);
-	outlined(c, PINE, oval(pad, vec2(0.54, 0.078)), aa);
-	layer(c, vec3(0.23, 0.81, 0.095), oval(pad - vec2(0.0, 0.018), vec2(0.52, 0.055)), aa);
+	// Include the outline and the widest antialiasing fringe of both ellipses.
+	if (abs(pad.x) < 0.92 && abs(pad.y) < 0.14) {
+		outlined(c, PINE, oval(pad, vec2(0.54, 0.078)), aa);
+		layer(c, vec3(0.23, 0.81, 0.095), oval(pad - vec2(0.0, 0.018), vec2(0.52, 0.055)), aa);
+	}
 
 	// Track, strike, gulp, then hop. The firefly reappears from the reeds.
 	float strike = smoothstep(0.427, 0.49, t) * (1.0 - smoothstep(0.505, 0.568, t));
@@ -139,7 +142,7 @@ void fragment() {
 		pose.x *= 1.0 - 0.065 * crouch;
 		frog(c, pose, bug - (p - body), blink, breath + gulp, strike, aa);
 	}
-	if (strike > 0.001) {
+	if (strike > 0.001 && p.x > -0.10 && p.x < bug.x + 0.10) {
 		vec2 tip = mix(mouth, bug, strike);
 		float tongue = min(stroke(p, mouth, tip) - 0.018, length(p - tip) - 0.042);
 		outlined(c, PINK, tongue, aa);
@@ -147,7 +150,7 @@ void fragment() {
 	}
 	float visible = 1.0 - smoothstep(0.485, 0.506, t) + smoothstep(0.71, 0.81, t);
 	vec2 fly = p - bug;
-	if (abs(fly.x) < 0.32) {
+	if (visible > 0.0 && abs(fly.x) < 0.32 && abs(fly.y) < 0.32) {
 		vec3 insect = c + vec3(1.0, 0.6, 0.018) * max(0.0, 1.0 - length(fly) * 3.5) * 0.53;
 		vec2 wing = vec2(abs(fly.x) - 0.043, fly.y - 0.037 - 0.017 * sin(24.0 * TAU * t));
 		layer(insect, vec3(0.55, 1.0, 1.0), oval(wing, vec2(0.035, 0.018)), aa);

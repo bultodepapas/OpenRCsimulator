@@ -1244,6 +1244,175 @@
 							}
 						}
 					}
+				},
+				{
+					"id": "critical_mass",
+					"label": "Critical Mass",
+					"materials": {
+						"historico_historico_v1_tela_solidaria_babor_estabilizador": {
+							"albedo": "#ffffff",
+							"emission": "#000000",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_fin_port.png",
+							"roughness": 0.39,
+							"metallic": 0.54,
+							"clearcoat": 0.85,
+							"emission_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_fin_port.png"
+						},
+						"historico_historico_v1_tela_solidaria_babor_timon_movil": {
+							"albedo": "#ffffff",
+							"emission": "#000000",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_rudder_port.png",
+							"roughness": 0.28,
+							"metallic": 0.14,
+							"clearcoat": 0.5,
+							"emission_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_rudder_port.png"
+						},
+						"historico_historico_v1_tela_solidaria_dorsal_estabilizador": {
+							"albedo": "#ffffff",
+							"emission": "#000000",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_fin_dorsal.png",
+							"roughness": 0.39,
+							"metallic": 0.54,
+							"clearcoat": 0.85,
+							"emission_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_fin_dorsal.png"
+						},
+						"historico_historico_v1_tela_solidaria_dorsal_timon_movil": {
+							"albedo": "#ffffff",
+							"emission": "#000000",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_rudder_dorsal.png",
+							"roughness": 0.28,
+							"metallic": 0.14,
+							"clearcoat": 0.5,
+							"emission_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_rudder_dorsal.png"
+						},
+						"historico_historico_v1_tela_solidaria_estribor_estabilizador": {
+							"albedo": "#ffffff",
+							"emission": "#000000",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_fin_starboard.png",
+							"roughness": 0.39,
+							"metallic": 0.54,
+							"clearcoat": 0.85,
+							"emission_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_fin_starboard.png"
+						},
+						"historico_historico_v1_tela_solidaria_estribor_timon_movil": {
+							"albedo": "#ffffff",
+							"emission": "#000000",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_rudder_starboard.png",
+							"roughness": 0.28,
+							"metallic": 0.14,
+							"clearcoat": 0.5,
+							"emission_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_rudder_starboard.png"
+						},
+						"historico_historico_v1_envolvente_de_algodon_aluminizado": {
+							"spatial_shader": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass.tres",
+							"render_priority": 5
+						},
+						"historico_historico_v1_gondola_marfil_y_gris": {
+							"albedo": "#ffffff",
+							"emission": "#000000",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_gondola.png",
+							"roughness": 0.26,
+							"metallic": 0.13,
+							"clearcoat": 0.8,
+							"emission_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_gondola.png"
+						},
+						"historico_historico_v1_puerta_solidaria_marfil_y_gris": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_door.png",
+							"roughness": 0.29,
+							"metallic": 0.18,
+							"clearcoat": 0.53,
+							"emission": "#000000",
+							"emission_texture": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_door.png"
+						},
+						"historico_historico_v1_esmalte_marfil_calido": {
+							"albedo": "#435953",
+							"albedo_texture": null,
+							"roughness": 0.25,
+							"metallic": 0.75,
+							"clearcoat": 0.32,
+							"emission": "#101e15"
+						},
+						"historico_historico_v1_marcas_de_pala_rojo_oscuro": {
+							"albedo": "#d5ff3a",
+							"albedo_texture": null,
+							"roughness": 0.34,
+							"metallic": 0.0,
+							"clearcoat": 0.0,
+							"emission": "#aaff1b"
+						},
+						"historico_historico_v1_aluminio_satinado_envejecido": {
+							"albedo": "#9daea4",
+							"albedo_texture": null,
+							"roughness": 0.26,
+							"metallic": 0.82,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_acero_pulido_funcional": {
+							"albedo": "#baffec",
+							"albedo_texture": null,
+							"roughness": 0.16,
+							"metallic": 0.48,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_grafito_y_juntas": {
+							"albedo": "#182533",
+							"albedo_texture": null,
+							"roughness": 0.52,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_costura_heredada_plata_tenue": {
+							"albedo": "#ffd44e",
+							"albedo_texture": null,
+							"roughness": 0.39,
+							"metallic": 0.28,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_revestimiento_interior_lino_crema": {
+							"albedo": "#512979",
+							"albedo_texture": null,
+							"roughness": 0.77,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_caucho_negro_mate": {
+							"albedo": "#112932",
+							"albedo_texture": null,
+							"roughness": 0.82,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"historico_cristal_azul_ahumado": {
+							"albedo": "#b4ff3799",
+							"emission": "#5ea600",
+							"albedo_texture": null,
+							"roughness": 0.09,
+							"metallic": 0.1,
+							"clearcoat": 0.7
+						}
+					},
+					"nodes": {
+						"rotor_*_mesh": {
+							"historico_historico_v1_aluminio_satinado_envejecido": {
+								"spatial_shader": "res://assets/vehicle-paints/rc-blimp-5m/critical_mass_blades.gdshader"
+							},
+							"historico_historico_v1_esmalte_marfil_calido": {
+								"albedo": "#ffad04",
+								"albedo_texture": null,
+								"roughness": 0.26,
+								"metallic": 0.53,
+								"clearcoat": 0.0,
+								"emission": "#994408"
+							},
+							"historico_historico_v1_acero_pulido_funcional": {
+								"albedo": "#96ff22",
+								"emission": "#64c514",
+								"roughness": 0.17,
+								"metallic": 0.63
+							}
+						}
+					}
 				}
 			]
 		},

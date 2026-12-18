@@ -1,6 +1,7 @@
-// Render-only GDExtension. Sample absolute ticks so a replay seek needs no history.
+// Render-only GDExtension. Paint samples absolute ticks. Liquid resets on seeks.
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/godot.hpp>
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -18,9 +19,11 @@ class OpenRCPaintMotion : public RefCounted {
 	// Render-space, bounded slosh. Never write to the simulation.
 	Vector3 previous_velocity, tilt, rate;
 	int64_t water_tick = -1;
+	double previous_pitch = 0.0;
 
 protected:
 	static void _bind_methods() {
+		ClassDB::bind_method(D_METHOD("coolant", "velocity", "axis", "tick"), &OpenRCPaintMotion::coolant);
 		ClassDB::bind_method(D_METHOD("slosh", "velocity", "tick"), &OpenRCPaintMotion::slosh);
 		ClassDB::bind_method(D_METHOD("seek", "material", "tick", "period"), &OpenRCPaintMotion::seek);
 	}
@@ -45,6 +48,37 @@ public:
 		previous_velocity = velocity;
 		water_tick = tick;
 		return tilt;
+	}
+
+	// Critical Mass: horizontal surface slopes and their rates in world XZ.
+	// The long surge and short transverse mode have different restoring forces.
+	// The values approximate g*k*tanh(k*depth) for this hull, with visual damping.
+	Vector4 coolant(Vector3 velocity, Vector3 axis, int64_t tick) {
+		const int64_t steps = tick - water_tick;
+		if (steps == 0) return Vector4(tilt.x, tilt.z, rate.x, rate.z);
+		if (water_tick < 0 || steps < 0 || steps > 60) {
+			tilt = rate = Vector3();
+		} else {
+			Vector3 a = (velocity - previous_velocity) * (240.0 / steps);
+			const double gravity = std::clamp(9.81 + a.y, 3.0, 18.0);
+			a.y = 0;
+			const Vector3 drive = (a / gravity).limit_length(0.36);
+			const Vector3 longitudinal(axis.x, 0, axis.z);
+			// A pitching wall carries some liquid with it. Fade the long mode
+			// as the shaft approaches vertical, without a singular projection.
+			const Vector3 carry = longitudinal * (0.32 * (axis.y - previous_pitch) / steps);
+			for (int64_t i = 0; i < steps; ++i) {
+				const Vector3 error = drive - tilt;
+				const Vector3 correction = rate * 2.6 - error * 31.0;
+				rate += (error * 34.0 - rate * 4.0 +
+						longitudinal * longitudinal.dot(correction)) / 240.0;
+				tilt = (tilt + rate / 240.0 - carry).limit_length(0.48);
+			}
+		}
+		previous_velocity = velocity;
+		previous_pitch = axis.y;
+		water_tick = tick;
+		return Vector4(tilt.x, tilt.z, rate.x, rate.z);
 	}
 
 	// Unit rotor for ribbon displacement, counter-current and a travelling crest.

@@ -39,6 +39,7 @@ func _run() -> void:
 	_test_stock_covering()
 	_test_builds_and_paint()
 	_test_pond()
+	_test_coolant()
 	_test_expected_presentation()
 	_test_activity_views_and_skin()
 	_test_rotors()
@@ -131,6 +132,16 @@ func _test_rotors() -> void:
 			var pivot: Node3D = visual._bindings[key].node
 			tracked = tracked and shadow._parts.any(func(part: Dictionary) -> bool: return part.node == pivot)
 		_check(skin + " tracks all four shafts", tracked)
+		var discs: Array = visual._discs
+		_check(skin + " shares blur geometry only between matching radii",
+			discs[0].mesh == discs[1].mesh and discs[0].mesh == discs[2].mesh
+			and discs[0].mesh != discs[3].mesh)
+		controls[0] = 0.9
+		visual.pose(body, controls, 0.0)
+		_check(skin + " keeps blur opacity independent per shaft",
+			discs[0].material_override.albedo_color.a > 0 and discs[1].material_override.albedo_color.a == 0)
+		controls[0] = 0.0
+		visual.pose(body, controls, 0.0)
 		for speed: float in [0.125, -0.125, 0.25, 0.251, -0.25, -0.251, 0.0]:
 			for i in 4:
 				controls[i] = speed
@@ -362,6 +373,29 @@ func _test_builds_and_paint() -> void:
 			_check("%s restores untinted paint" % skin, restored.ok and silk.get_shader_parameter("tint") == Color.WHITE)
 			_check("a paused tick only writes once", motion.seek(360) and not motion.seek(360))
 			var quarter: Vector4 = silk.get_shader_parameter("motion")
+			if skin == "critical_mass":
+				var visual: RefCounted = blimp.get_meta("airship_visual")
+				var hardware_ok := true
+				for key: String in visual.ROTOR_KEYS:
+					var rotor := visual._bindings[key].node.get_node(key + "_mesh") as MeshInstance3D
+					hardware_ok = hardware_ok and rotor.get_active_material(0) is ShaderMaterial
+				for disc: MeshInstance3D in visual._discs:
+					hardware_ok = hardware_ok and disc.mesh is ArrayMesh and disc.material_override.vertex_color_use_as_albedo
+				_check("Critical Mass uses illuminated blades and shaft blur on all four rotors", hardware_ok)
+				for surface in [2,4,5,11,16]:
+					var panel := envelope_mesh.get_active_material(surface) as StandardMaterial3D
+					_check("reactor panel %d keeps its luminous inlay" % surface, panel.albedo_texture != null
+						and panel.emission_enabled and panel.emission_texture == panel.albedo_texture)
+				var coolant: ShaderMaterial = motion.interior._surface
+				_check("reactor surface stays behind the tank wall and uses the same clock",
+					coolant.render_priority < silk.render_priority and coolant.get_shader_parameter("reactor")
+					and silk.get_shader_parameter("reactor") and coolant.get_shader_parameter("motion") == quarter)
+				blimp.rotation.z = 0.32
+				motion.seek(361)
+				var level: Basis = coolant.get_shader_parameter("pond_basis")
+				_check("coolant stays level during a bank", level == silk.get_shader_parameter("pond_basis")
+					and (blimp.basis * level.y).is_equal_approx(Vector3.UP))
+				blimp.rotation.z = 0.0
 			if skin == "prism_flutter":
 				var fins_lit := true
 				for surface in [2,4,5]:
@@ -370,6 +404,10 @@ func _test_builds_and_paint() -> void:
 				_check("Prism Flutter restores all three luminous fins after Workshop paint", fins_lit)
 				var swarm := blimp.get_node("Model/Butterflies") as MultiMeshInstance3D
 				var glow := blimp.get_node("Model/Aureoles") as MultiMeshInstance3D
+				var wing_indices: int = swarm.multimesh.mesh.surface_get_array_index_len(0)
+				var wing_budget := 9000 if SceneDetail.level() == "low" else 24000
+				_check("instanced wings fit the scene detail triangle budget",
+					wing_indices > 0 and wing_indices * swarm.multimesh.instance_count <= 3 * wing_budget)
 				_check("butterflies and halos share the flight phase and population",
 					swarm.multimesh.instance_count >= 44 and swarm.multimesh.instance_count == glow.multimesh.instance_count
 					and swarm.material_override.get_shader_parameter("motion") == quarter
@@ -407,6 +445,66 @@ func _test_builds_and_paint() -> void:
 	_check("custom paint kits are refused", AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "custom:abc").is_empty())
 
 
+func _test_coolant() -> void:
+	var built := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "critical_mass")
+	if built.is_empty():
+		_check("reactor builds", false)
+		return
+	var model: Node3D = built.root
+	var visual: RefCounted = model.get_meta("airship_visual")
+	var motion: RefCounted = visual.paint_motion
+	var tank: RefCounted = motion.interior
+	var glass := model.get_node("Model/airship/airship_mesh").get_active_material(9) as ShaderMaterial
+	# Independent circular-segment integration at +/- 0.3 axial slope and rest.
+	_check("asymmetric hull holds its fill during pitch",
+		absf(tank._coolant_level(-0.3) - 0.33907) < 0.0006
+		and absf(tank._coolant_level(0.3) - 0.16782) < 0.0006
+		and is_equal_approx(tank._coolant_level(0.0), 0.145))
+	if motion._native != null:
+		_check("native coolant response is installed", motion._native.has_method("coolant"))
+		tank._coolant_fallback(Vector3.BACK, 0)
+	var parity := true
+	var rebound := false
+	var frame: Basis
+	for step in range(1, 361):
+		# Equal accelerations for half a second, then coast.
+		tank.velocity = Vector3(1,0,-1) * minf(step/20.0,1.0)
+		var tick := step*6
+		motion.seek(tick)
+		frame = glass.get_shader_parameter("pond_basis")
+		var flow: Vector3 = glass.get_shader_parameter("coolant_flow")
+		var rate := frame * Vector3(flow.x,0,flow.y)
+		parity = parity and flow == tank._surface.get_shader_parameter("coolant_flow")
+		if motion._native != null:
+			var expected: Vector4 = tank._coolant_fallback(Vector3.BACK,tick)
+			var up := Vector3(expected.x,1,expected.y).normalized()
+			var projected := Vector3(expected.z,0,expected.w).slide(up)
+			parity = parity and up.distance_to(frame.y) < 0.00001 and projected.distance_to(rate) < 0.00001
+		if step == 10:
+			_check("transverse wave responds faster than longitudinal surge", frame.y.x > -2.0*frame.y.z and frame.y.z < 0)
+			_check("pausing freezes the current", not motion.seek(tick) and flow == glass.get_shader_parameter("coolant_flow"))
+		if step > 20 and frame.y.z > 0.01:
+			rebound = true
+	_check("surface and wall follow the portable coolant response", parity)
+	_check("surge rebounds and settles while coasting", rebound and frame.y.distance_to(Vector3.UP) < 0.001)
+	# A replacement at the same tick must override the steady-state cache.
+	var replacement := glass.duplicate() as ShaderMaterial
+	replacement.set_shader_parameter("coolant_flow", Vector3.ZERO)
+	replacement.set_shader_parameter("pond_basis", Basis(Vector3.RIGHT,0.5))
+	tank.update(replacement, 2160, motion._native)
+	_check("paused glass replacement receives the current level and frame",
+		replacement.get_shader_parameter("coolant_flow") == tank._surface.get_shader_parameter("coolant_flow")
+		and replacement.get_shader_parameter("pond_basis") == frame)
+	model.rotation.x = 0.24
+	motion.seek(2166)
+	frame = glass.get_shader_parameter("pond_basis")
+	_check("pitching briefly carries the coolant with the wall", absf((model.basis*frame.y).z) > 0.01)
+	motion.seek(12)
+	frame = glass.get_shader_parameter("pond_basis")
+	_check("seeking clears liquid momentum", (model.basis*frame.y).is_equal_approx(Vector3.UP))
+	model.free()
+
+
 func _test_pond() -> void:
 	var built := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "glasswater_garden")
 	if built.is_empty():
@@ -418,6 +516,12 @@ func _test_pond() -> void:
 	var pond: RefCounted = motion.interior
 	var mesh := model.get_node("Model/airship/airship_mesh") as MeshInstance3D
 	var glass := mesh.get_active_material(9) as ShaderMaterial
+	var indices := 0
+	for part: MeshInstance3D in pond._pad.find_children("*", "MeshInstance3D", true, false):
+		if part.name in ["Leaf", "Frog", "Throat", "Eyes", "Tongue"]:
+			indices += part.mesh.surface_get_array_index_len(0)
+	var budget := 10000 if SceneDetail.level() == "low" else 20000
+	_check("frog and lotus fit the scene detail triangle budget", indices > 0 and indices <= 3 * budget)
 	_check("glass and water draw separately behind solid fins", glass.render_priority > pond._surface.render_priority
 		and mesh.get_active_material(2) is StandardMaterial3D)
 	model.rotation = Vector3(0.21, -0.14, 0.38)

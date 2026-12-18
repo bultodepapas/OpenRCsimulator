@@ -44,6 +44,20 @@ Stock vehicle paint textures
   and wing meshes from tools/skins/build_pond_life.py. No external assets.
   SHA-256 78f5cf44520c71fff690c8b339062b440a73669fcae335808c31df4ccb5ec885
 
+- rc-blimp-5m/critical_mass.* uses original procedural bubbles, hazard
+  markings and fluorescent coolant. Shares the pond wave and surface shaders
+  with Glasswater Garden. Original radial blade finish in critical_mass_blades.gdshader.
+  tools/skins/build_airship_critical_mass.py projects the illuminated panel
+  artwork onto the supplied Histórico mesh. No external artwork. PNG SHA-256:
+  3ab543be831fe93c4adadc4be4237e04b1d2ec69d6190f96c938c3abde343a20 critical_mass_gondola.png
+  e55823bd67327a3a8712d6e253e20d0713a58430387882ef8dc6a8d133ba3c51 critical_mass_door.png
+  f39a7b424cf0b5a182a5f9899642dceefdb10ca9912eb1c4304956270f37d97a critical_mass_fin_port.png
+  5d737dd9c1f25bb52ef88fb5a717152ef035ee8c0ff927b8a2fb5911845a49b5 critical_mass_fin_dorsal.png
+  87be9bd9fbfe6eff7ec6642c6f871e095ca0693c80214539c63f1215ff72fc0e critical_mass_fin_starboard.png
+  98e78ecf8228e074a285b5b3b99f4cf2bcd619c80c9110550fd4bcae338c1026 critical_mass_rudder_port.png
+  d9216ccd0cd15a2180074697f01dcb53fee177e5c9cc56bcb325e16d6e88e6b8 critical_mass_rudder_dorsal.png
+  98e78ecf8228e074a285b5b3b99f4cf2bcd619c80c9110550fd4bcae338c1026 critical_mass_rudder_starboard.png
+
 - rc-blimp-5m/prism_flutter.* and flutter* are original procedural glass,
   butterfly wing markings and light halos. The paired instanced meshes use
   the stock paint clock and geometry from vehicles/airship/prism_flutter.gd.
