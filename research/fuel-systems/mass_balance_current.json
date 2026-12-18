@@ -245,6 +245,86 @@
   {
    "balance_fuel_state": "as_inventory",
    "catalog_ids": [
+    "big-gasser-123"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.160517,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_liquid_fuel",
+   "file": "big_gasser_123.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "gasoline",
+     "id": "fuel_flight",
+     "mass_kg": 0.6730682926829268,
+     "position_m": [
+      0.178,
+      0.0,
+      -0.04
+     ],
+     "size_m": [
+      0.15,
+      0.08,
+      0.075
+     ]
+    }
+   ],
+   "id": "big-gasser-123",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.490348,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.160517,
+    0.0,
+    -0.041331
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.160517,
+      0.0,
+      -0.041331
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 12.973068
+    },
+    "empty": {
+     "cg_m": [
+      0.15956,
+      0.0,
+      -0.041404
+     ],
+     "cg_shift_from_declared_mm": -0.957,
+     "mass_kg": 12.3
+    },
+    "full": {
+     "cg_m": [
+      0.160517,
+      0.0,
+      -0.041331
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 12.973068
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
     "extra-300-electric"
    ],
    "cg_range_check": {
@@ -582,6 +662,486 @@
      "cg_shift_from_declared_mm": -10.368,
      "mass_kg": 3.028623,
      "static_margin_pct_mac": 11.012
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "mega-stick"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.10529,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_liquid_fuel",
+   "file": "mega_stick.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "gasoline",
+     "id": "fuel_flight",
+     "mass_kg": 0.56089,
+     "position_m": [
+      -0.045,
+      0.0,
+      0.012
+     ],
+     "size_m": [
+      0.171,
+      0.064,
+      0.07
+     ]
+    }
+   ],
+   "id": "mega-stick",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.426214,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.10529,
+    0.0,
+    0.005265
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.10529,
+      0.0,
+      0.005265
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 9.24599
+    },
+    "empty": {
+     "cg_m": [
+      0.114995,
+      0.0,
+      0.00483
+     ],
+     "cg_shift_from_declared_mm": 9.706,
+     "mass_kg": 8.6851
+    },
+    "full": {
+     "cg_m": [
+      0.10529,
+      0.0,
+      0.005265
+     ],
+     "cg_shift_from_declared_mm": -0.0,
+     "mass_kg": 9.24599
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "mega-stick-aft-sweep"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.170257,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_liquid_fuel",
+   "file": "mega_stick_aft_sweep.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "gasoline",
+     "id": "fuel_flight",
+     "mass_kg": 0.56089,
+     "position_m": [
+      -0.045,
+      0.0,
+      0.012
+     ],
+     "size_m": [
+      0.171,
+      0.064,
+      0.07
+     ]
+    }
+   ],
+   "id": "mega-stick-aft-sweep",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.42623,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.170257,
+    0.0,
+    -0.014794
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.170257,
+      0.0,
+      -0.014794
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 9.96339
+    },
+    "empty": {
+     "cg_m": [
+      0.183098,
+      0.0,
+      -0.016392
+     ],
+     "cg_shift_from_declared_mm": 12.841,
+     "mass_kg": 9.4025
+    },
+    "full": {
+     "cg_m": [
+      0.170257,
+      0.0,
+      -0.014794
+     ],
+     "cg_shift_from_declared_mm": -0.0,
+     "mass_kg": 9.96339
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "mega-stick-biplane"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.052323,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_liquid_fuel",
+   "file": "mega_stick_biplane.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "gasoline",
+     "id": "fuel_flight",
+     "mass_kg": 0.56089,
+     "position_m": [
+      -0.045,
+      0.0,
+      0.012
+     ],
+     "size_m": [
+      0.171,
+      0.064,
+      0.07
+     ]
+    }
+   ],
+   "id": "mega-stick-biplane",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.735148,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.052323,
+    0.0,
+    0.035961
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.052323,
+      0.0,
+      0.035961
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 10.71279
+    },
+    "empty": {
+     "cg_m": [
+      0.0577,
+      0.0,
+      0.037284
+     ],
+     "cg_shift_from_declared_mm": 5.377,
+     "mass_kg": 10.1519
+    },
+    "full": {
+     "cg_m": [
+      0.052323,
+      0.0,
+      0.035961
+     ],
+     "cg_shift_from_declared_mm": -0.0,
+     "mass_kg": 10.71279
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "mega-stick-forward-sweep"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.062769,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_liquid_fuel",
+   "file": "mega_stick_forward_sweep.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "gasoline",
+     "id": "fuel_flight",
+     "mass_kg": 0.56089,
+     "position_m": [
+      -0.045,
+      0.0,
+      0.012
+     ],
+     "size_m": [
+      0.171,
+      0.064,
+      0.07
+     ]
+    }
+   ],
+   "id": "mega-stick-forward-sweep",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.426203,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.062769,
+    0.0,
+    -0.020701
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.062769,
+      0.0,
+      -0.020701
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 9.15789
+    },
+    "empty": {
+     "cg_m": [
+      0.0698,
+      0.0,
+      -0.022835
+     ],
+     "cg_shift_from_declared_mm": 7.031,
+     "mass_kg": 8.597
+    },
+    "full": {
+     "cg_m": [
+      0.062769,
+      0.0,
+      -0.020701
+     ],
+     "cg_shift_from_declared_mm": -0.0,
+     "mass_kg": 9.15789
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "mega-stick-glider"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.10598,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_liquid_fuel",
+   "file": "mega_stick_glider.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "gasoline",
+     "id": "fuel_flight",
+     "mass_kg": 0.56089,
+     "position_m": [
+      -0.045,
+      0.0,
+      0.012
+     ],
+     "size_m": [
+      0.171,
+      0.064,
+      0.07
+     ]
+    }
+   ],
+   "id": "mega-stick-glider",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.426203,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.10598,
+    0.0,
+    0.009534
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.10598,
+      0.0,
+      0.009534
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 9.94929
+    },
+    "empty": {
+     "cg_m": [
+      0.114999,
+      0.0,
+      0.009387
+     ],
+     "cg_shift_from_declared_mm": 9.02,
+     "mass_kg": 9.3884
+    },
+    "full": {
+     "cg_m": [
+      0.10598,
+      0.0,
+      0.009534
+     ],
+     "cg_shift_from_declared_mm": -0.0,
+     "mass_kg": 9.94929
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "mega-stick-low-wing"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.105519,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_liquid_fuel",
+   "file": "mega_stick_low_wing.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "gasoline",
+     "id": "fuel_flight",
+     "mass_kg": 0.56089,
+     "position_m": [
+      -0.045,
+      0.0,
+      0.012
+     ],
+     "size_m": [
+      0.171,
+      0.064,
+      0.07
+     ]
+    }
+   ],
+   "id": "mega-stick-low-wing",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.42623,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.105519,
+    0.0,
+    -0.01814
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.105519,
+      0.0,
+      -0.01814
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 9.46789
+    },
+    "empty": {
+     "cg_m": [
+      0.114998,
+      0.0,
+      -0.020038
+     ],
+     "cg_shift_from_declared_mm": 9.478,
+     "mass_kg": 8.907
+    },
+    "full": {
+     "cg_m": [
+      0.105519,
+      0.0,
+      -0.01814
+     ],
+     "cg_shift_from_declared_mm": -0.0,
+     "mass_kg": 9.46789
     }
    },
    "variant_kind": "catalog"
@@ -1661,11 +2221,18 @@
  ],
  "coverage": {
   "catalog_aircraft_ids": [
+   "big-gasser-123",
    "extra-300-electric",
    "f4u-corsair-250",
    "gp-extra-300s-60",
    "guaro3d-twin-porter",
    "jensen-das-ugly-stik-60",
+   "mega-stick",
+   "mega-stick-aft-sweep",
+   "mega-stick-biplane",
+   "mega-stick-forward-sweep",
+   "mega-stick-glider",
+   "mega-stick-low-wing",
    "moonrunner-x99",
    "p51d-mustang-120",
    "sebart-avanti-s-a200-p100rx",
@@ -1681,11 +2248,18 @@
    "battery/moonrunner_x99_6s_pack.json",
    "battery/stik_electric_6s_pack.json",
    "battery/turbo_lumber_evolution_4s_pack.json",
+   "big_gasser_123.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
    "gp_extra_300s_60.json",
    "guaro3d_twin_porter.json",
    "jensen_ugly_stik_60.json",
+   "mega_stick.json",
+   "mega_stick_aft_sweep.json",
+   "mega_stick_biplane.json",
+   "mega_stick_forward_sweep.json",
+   "mega_stick_glider.json",
+   "mega_stick_low_wing.json",
    "moonrunner_x99.json",
    "p51d_mustang_120.json",
    "sebart_avanti_s_a200.json",
@@ -1701,11 +2275,18 @@
    "battery/moonrunner_x99_6s_pack.json",
    "battery/stik_electric_6s_pack.json",
    "battery/turbo_lumber_evolution_4s_pack.json",
+   "big_gasser_123.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
    "gp_extra_300s_60.json",
    "guaro3d_twin_porter.json",
    "jensen_ugly_stik_60.json",
+   "mega_stick.json",
+   "mega_stick_aft_sweep.json",
+   "mega_stick_biplane.json",
+   "mega_stick_forward_sweep.json",
+   "mega_stick_glider.json",
+   "mega_stick_low_wing.json",
    "moonrunner_x99.json",
    "p51d_mustang_120.json",
    "sebart_avanti_s_a200.json",
@@ -1723,11 +2304,18 @@
    "battery/moonrunner_x99_6s_pack.json",
    "battery/stik_electric_6s_pack.json",
    "battery/turbo_lumber_evolution_4s_pack.json",
+   "big_gasser_123.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
    "gp_extra_300s_60.json",
    "guaro3d_twin_porter.json",
    "jensen_ugly_stik_60.json",
+   "mega_stick.json",
+   "mega_stick_aft_sweep.json",
+   "mega_stick_biplane.json",
+   "mega_stick_forward_sweep.json",
+   "mega_stick_glider.json",
+   "mega_stick_low_wing.json",
    "moonrunner_x99.json",
    "p51d_mustang_120.json",
    "sebart_avanti_s_a200.json",
