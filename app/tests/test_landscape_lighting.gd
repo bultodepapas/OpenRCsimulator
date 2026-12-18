@@ -173,6 +173,17 @@ func _run() -> void:
 	_check("daylight hides the pilot-station lamp light", pilot_lamp != null and pilot_lamp.light_energy == 0.0 and not pilot_lamp.visible)
 	var flood_sprite := field_lights.get_node("flood_west_lamp") as MeshInstance3D
 	var flood_material := flood_sprite.mesh.surface_get_material(0) as ShaderMaterial
+	for id: String in ["flood_west", "flood_inner_west", "flood_inner_east", "flood_east"]:
+		var beam := field_lights.get_node(id) as SpotLight3D
+		var face := field_lights.get_node(id + "_lamp") as MeshInstance3D
+		var lens := helper.get_node(id + "_housing/LampHead/SeparateLens") as MeshInstance3D
+		var bounds := lens.get_aabb()
+		var front := (lens.get_parent().get_parent() as Node3D).transform * Vector3(0, 0, bounds.position.z)
+		var forward := -beam.basis.z
+		var size: Vector2 = (face.get_active_material(0) as ShaderMaterial).get_shader_parameter("face_size")
+		_check(id + " optical surface fits and follows its actual diffuser",
+			face.basis.is_equal_approx(beam.basis) and (face.position - front).dot(forward) > 0.0
+			and face.position.distance_to(front) < 0.001 and size.x > 0.32 and size.y > 0.23)
 	_check("day marker sprites are dimmed without hiding fixture geometry", is_zero_approx(float(flood_material.get_shader_parameter("radiance"))))
 	var sky_shader := day_env.sky.sky_material as ShaderMaterial
 	sky_shader.set_shader_parameter("sun_disc", 0.0)
@@ -298,7 +309,7 @@ func _run() -> void:
 	var spots_capped := true
 	var runway_spots_visible := true
 	for spot: SpotLight3D in existing_spots:
-		var cap := AirfieldLighting.RUNWAY_SPOT_DISPLAY_CAP if spot.name.begins_with("flood_") else 0.6
+		var cap := _expected_spot_cap(spot)
 		var expected_cap_energy := minf(original_spot_energies[existing_spots.find(spot)], cap / 10000.0)
 		spots_capped = spots_capped and spot.light_energy > 0.0 and absf(spot.light_energy - expected_cap_energy) < 1e-8
 		if spot.name.begins_with("flood_"):
@@ -311,7 +322,7 @@ func _run() -> void:
 	var spot_factor := float(helper.get_meta("night_factor"))
 	for i in existing_spots.size():
 		var spot: SpotLight3D = existing_spots[i]
-		var cap := AirfieldLighting.RUNWAY_SPOT_DISPLAY_CAP if spot.name.begins_with("flood_") else 0.6
+		var cap := _expected_spot_cap(spot)
 		var expected := minf(original_spot_energies[i], cap / 10000.0) * spot_factor
 		spot_transition = spot_transition and absf(spot.light_energy - expected) < 1e-8
 	_check("existing spot energy fades continuously under high exposure", spot_transition)
@@ -332,7 +343,7 @@ func _run() -> void:
 	var sdr_spots_bounded := true
 	for i in existing_spots.size():
 		var spot: SpotLight3D = existing_spots[i]
-		var cap := AirfieldLighting.RUNWAY_SPOT_DISPLAY_CAP if spot.name.begins_with("flood_") else 0.6
+		var cap := _expected_spot_cap(spot)
 		var expected := minf(original_spot_energies[i] * 1000.0, cap / 0.6)
 		sdr_spots_bounded = sdr_spots_bounded and absf(spot.light_energy - expected) < 5e-6
 	_check("SDR gain cannot exceed the runway and auxiliary output caps", sdr_spots_bounded)
@@ -356,6 +367,8 @@ func _run() -> void:
 	var club_color: Color = (existing_spots[0] as SpotLight3D).light_color
 	_check("airfield profile accepted", helper.set_profile("airfield"))
 	_check("airfield uses a visibly cooler flood tint", not (existing_spots[0] as SpotLight3D).light_color.is_equal_approx(club_color))
+	_check("optical face follows the selected flood temperature",
+		flood_material.get_shader_parameter("light_color") == FieldLights.kelvin_color(5000.0))
 	_check("airfield restores every spot", existing_spots.all(func(s: SpotLight3D) -> bool: return s.light_energy > 0.0))
 	_check("unknown profile rejected", not helper.set_profile("invalid"))
 	_check("all downloaded head instances exist", helper.find_children("*_housing", "Node3D", false, false).size() == 5)
@@ -620,3 +633,10 @@ func _marker_samples(view: SubViewport, camera: Camera3D, cards: Array[MeshInsta
 				delta += Vector3(c.r, c.g, c.b)
 		result.append(delta / 81.0)
 	return result
+
+
+## The four heads share 1600 display units in proportion to their 6000/2000 cd ratings.
+func _expected_spot_cap(spot: SpotLight3D) -> float:
+	if spot.name == "windsock_flood":
+		return 0.6
+	return 200.0 if spot.name.begins_with("flood_inner_") else 600.0

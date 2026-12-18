@@ -13,6 +13,7 @@
 ## native code would add no value here (ray-traced realism plan, design decision 9).
 extends Node3D
 
+const Airfield := preload("res://render/landscape_upgrade/airfield_lighting.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
@@ -94,7 +95,6 @@ static func install(parent: Node, lights_data: Dictionary = {}) -> Node3D:
 
 
 func build(lights: Dictionary, airfield: Node) -> bool:
-	_airfield = airfield
 	_conversion = maxf(float(lights.get("conversion", 100000.0)), 1.0)
 	var edge_rows: Array = []
 	var threshold_rows: Array = []
@@ -113,6 +113,7 @@ func build(lights: Dictionary, airfield: Node) -> bool:
 				float(fx.get("intensity", 5.0)), str(fx.role))
 	if stake_lights.is_empty():
 		return false
+	_bind_airfield(airfield)
 	_build_reil(edge_rows, threshold_rows)
 	for installation: Dictionary in lights.get("installations", []):
 		if str(installation.get("type", "")) == "mast":
@@ -120,6 +121,19 @@ func build(lights: Dictionary, airfield: Node) -> bool:
 				float(installation.get("height", 0.0)) + BEACON_ABOVE_MAST_M))
 			break
 	return true
+
+
+func _bind_airfield(helper: Node) -> void:
+	_airfield = helper
+	if helper is Airfield:
+		helper.edge_color_changed.connect(_set_edge_color)
+		_set_edge_color(helper.edge_color())
+
+
+func _set_edge_color(color: Color) -> void:
+	for lamp in stake_lights:
+		if lamp is OmniLight3D:
+			lamp.light_color = color
 
 
 func _stake(at: Vector3, color: Color, intensity_cd: float, role: String) -> void:
@@ -265,7 +279,7 @@ static func beacon_lobe(beam_azimuth: float, view_azimuth: float) -> float:
 func present(camera: Camera3D, clock_s: float) -> void:
 	if not is_instance_valid(_airfield) and get_parent() != null:
 		# Night options rebuild the club lighting: follow the new helper and hand it the stake pools again.
-		_airfield = get_parent().get_node_or_null("AirfieldLighting")
+		_bind_airfield(get_parent().get_node_or_null("AirfieldLighting"))
 		active = false
 	var factor := float(_airfield.get_meta("night_factor", 0.0)) if is_instance_valid(_airfield) else 0.0
 	var on := factor > 0.0 and is_finite(clock_s)
@@ -273,10 +287,13 @@ func present(camera: Camera3D, clock_s: float) -> void:
 		active = on
 		if is_instance_valid(_airfield) and _airfield.has_method("set_real_stake_lamps"):
 			_airfield.set_real_stake_lamps(on)
-	var cap := LIGHT_DISPLAY_CAP / maxf(Exposure.last, 1e-6)
+	var exposure := maxf(Exposure.last, 1e-6)
+	var cap := LIGHT_DISPLAY_CAP / exposure
+	var edge_cap := Airfield.EDGE_SPILL_DISPLAY_CAP / exposure
 	for i in stake_lights.size():
 		stake_lights[i].visible = on
-		stake_lights[i].light_energy = minf(_stake_energy[i], cap) * factor if on else 0.0
+		var limit := edge_cap if stake_lights[i] is OmniLight3D else cap
+		stake_lights[i].light_energy = minf(_stake_energy[i], limit) * factor if on else 0.0
 	var reduced := LightingPolicy.reduced_flashes
 	var reil := reil_pulse(clock_s) if on and not reduced else 0.0
 	for light in reil_lights:

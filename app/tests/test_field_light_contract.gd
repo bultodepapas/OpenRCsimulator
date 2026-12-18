@@ -78,7 +78,7 @@ func _initialize() -> void:
 	_check("each mast head has a distinct reachable position", position_set.size() == 4)
 	var west := node.get_node("flood_west") as SpotLight3D
 	_check("v2 radial law uses inverse square and smooth cone law", is_equal_approx(west.spot_attenuation, 2.0)
-		and is_equal_approx(west.spot_angle_attenuation, 1.0))
+		and is_equal_approx(west.spot_angle_attenuation, 0.55))
 	_check("radial window and angular boundary follow pinned GLES3", FieldLights.radial_transport(75.0, 75.0, 2.0) == 0.0
 		and FieldLights.angular_transport(cos(deg_to_rad(13.0)), 13.0, 1.0) == 0.0)
 
@@ -93,7 +93,10 @@ func _initialize() -> void:
 	var p50 := samples[int(samples.size() / 2)] if not samples.is_empty() else 0.0
 	var p95 := samples[int(float(samples.size() - 1) * 0.95)] if not samples.is_empty() else 0.0
 	_check("all 1 m runway surface samples receive light", samples.size() == 1313)
-	_check("runway intensity distribution is measured", p05 > 0.0 and p50 > p05 and p95 > p50,
+	# Every seam and corner should receive useful light, even when most of the strip looks even.
+	_check("darkest runway sample retains at least one fifth of the median", samples.size() == 1313
+		and samples[0] >= 0.2 * p50 and p50 > 0.0)
+	_check("runway p95/p05 stays below seven", p05 > 0.0 and p50 > p05 and p95 > p50 and p95 < 7.0 * p05,
 		"p05 %.8f p50 %.8f p95 %.8f p95/p05 %.2f" % [p05, p50, p95, p95 / maxf(p05, 1e-20)])
 	print("night runway scene irradiance: p05=%.8f p50=%.8f p95=%.8f p95/p05=%.2f; nonzero=%d/1313" %
 		[p05, p50, p95, p95 / maxf(p05, 1e-20), samples.size()])

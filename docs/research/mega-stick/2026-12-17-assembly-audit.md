@@ -57,7 +57,35 @@ About 100 Cycles renders on the Windows workstation ([visual_audit.py](../../../
 
 Left as the designer's choices: the crystal-clear red film, square tips, the oval fuel window, the 11 mm wing-mount plate, the dense-rib wing in place of the plan's geodetic bracing, the decals, loose plug leads.
 
-**Owner questions** (design, not defects): the biplane's sculpted single interplane posts (a real biplane uses strut pairs with flying wires); the glider keeps the standard tail and spars on a 3.07 m wing (about a third less tail volume, higher root bending).
+**Former owner questions, answered 18 December 2026** (design, not defects):
+
+- **Biplane struts.** The question was whether a single sculpted interplane post per side is enough, when a full-size biplane uses strut pairs with flying wires.
+  - Each interplane part is a streamlined I-strut bolted to both wings at two points, front and rear, so it ties both spars.
+  - The cabane has front and rear legs per side and an aluminium diagonal.
+  - Sport RC biplanes commonly fly I- or N-struts without load-carrying wires, and each Mega Stick wing is a complete cantilever wing in its own right. Kept as designed.
+  - Repair: the English labels of the cabane, strut and fittings, which were half Spanish and wrongly marked "upper wing", now come from the glossary (`BETWEEN_WINGS`, 2026-12-18 vocabulary).
+- **Glider spars.** The glider is not on standard spars.
+  - Its V272 revision adds a carbon through-tube: 30.9 mm outside diameter, 1.65 mm wall, 1,018 mm long, at 130 mm chord between the main and rear spars, in 33.2 mm coaxial sleeves.
+  - It also adds segmented spar webs on the extension.
+  - Estimate: elliptic loading; spruce caps 11.4 × 3.2 mm at 35 MPa; carbon at 600 MPa; sheeting and skin ignored.
+
+    | Section | Carries |
+    | --- | --- |
+    | Carbon tube, at the glider's root (31.8 N·m per g) | About 20 g |
+    | Glider spars at the tube's end (12.1 N·m per g) | 6.9 g |
+    | High wing's spars alone, at its root | 4.2 g |
+
+    The glider wing is therefore at least as strong as the high wing's. The flight model has no structural-failure law, so this affects only realism and the explorer.
+- **Glider tail.** This is the real compromise: the stock tail on a 3.07 m, 1.31 m² wing.
+
+  | Tail volume | Glider | High wing | Usual range |
+  | --- | --- | --- | --- |
+  | Horizontal | 0.28 | 0.42 | 0.35–0.5 |
+  | Vertical | 0.015 | 0.034 | 0.02–0.04 |
+
+  - The flight model uses the real areas and arms. The glider stays statically stable: static margin about 14 % (Cmα −0.71, CLα 5.19 at the 20 m/s trim), and Cnβ positive but about half the high wing's.
+  - It flies with weaker yaw tracking and more adverse yaw (Cnp −0.059, the measured exception in the [variant record](2026-12-18-variants.md)), as an under-tailed long-wing conversion does. Kept as designed.
+  - A builder after crisper tracking would enlarge the fin about 1.6× (vertical tail volume 0.025).
 
 ## Propeller clearance
 

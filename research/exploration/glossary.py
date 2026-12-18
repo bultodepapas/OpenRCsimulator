@@ -101,6 +101,33 @@ GLOSSARY.update({
     "boton": "button", "adaptador": "adapter", "estampada": "stamped", "junta": "gasket", "tapon": "plug",
     "sello": "seal", "jaula": "cage", "interior": "inner", "estriado": "spline", "exterior": "outer", "petalo": "petal",
     "bulon": "gudgeon pin", "muneq": "crankpin", "alma": "web", "cuna": "mount cradle", "chispa": "spark",
+    # Airframe and retract vocabulary the six masters use (MGS-16 label audit, 2026-12-18).
+    "contacto": "contact", "registro": "access hatch", "pivote": "pivot", "abedul": "birch", "cabana": "cabane",
+    "anular": "ring", "pegada": "glued", "pegado": "glued", "cautivo": "captive", "cautiva": "captive",
+    "mensula": "bracket", "viga": "beam", "embebida": "embedded", "embebido": "embedded", "carro": "carriage",
+    "encolado": "glue", "encolada": "glued", "haya": "beech", "extraible": "removable", "portante": "load-bearing",
+    "taladrada": "drilled", "taladrado": "drilled", "bastidor": "frame", "adhesiva": "adhesive", "adhesivo": "adhesive",
+    "externo": "outer", "externa": "outer", "nervio": "stiffener", "actuador": "actuator", "segmentada": "segmented",
+    "camisa": "sleeve", "husillo": "spindle", "fresado": "milled", "fresada": "milled", "cana": "leg",
+    "dobladillo": "hem", "escalonado": "stepped", "escalonada": "stepped", "pata": "leg", "enrasada": "flush",
+    "enrasado": "flush", "servicio": "service", "llave": "key", "vuelta": "loop", "munon": "stub axle",
+    "mecanizada": "machined", "mecanizado": "machined", "autoblocante": "self-locking", "ojales": "eyelets",
+    "amortiguador": "damper", "extremo": "end", "talon": "heel", "ventral": "belly", "alar": "wing",
+    "mortaja": "mortise", "remate": "trim", "solidaria": "integral", "solidario": "integral", "modulo": "module",
+    "auxiliar": "auxiliary", "funda": "sleeve", "refrentado": "facing", "anadida": "added", "anadido": "added",
+    "opcional": "optional", "freno": "brake", "tacon": "heel", "rosca": "thread", "helicoidal": "helical",
+    "precarga": "preload", "rodillo": "roller", "excentrico": "eccentric", "hueca": "hollow", "hueco": "hollow",
+    "electrico": "electric", "portatuerca": "nut-holder", "cielo": "roof", "pozo": "well", "porta": "holder",
+    "copa": "cup", "limpiador": "wiper", "neumatico": "tyre", "rin": "rim", "separacion": "spacer",
+    "satinado": "satin", "basculante": "tilting", "boca": "socket", "cerrojo": "latch", "reaccion": "reaction",
+    "repartidor": "spreader", "entero": "one-piece", "ranurada": "slotted", "pulido": "polished", "disco": "disc",
+    "larguerillo": "stringer", "previo": "forward", "paso": "passage", "elevado": "raised", "repisa": "ledge",
+    "desgaste": "wear", "doblador": "doubler", "recto": "straight", "piloto": "lamp", "balso": "balsa",
+    "largueros": "spars", "macho": "plug", "interfaz": "interface", "programa": "program", "estado": "status",
+    "redondo": "round", "relevado": "raised", "costado": "side", "doble": "double", "interplano": "interplane",
+    "montante": "strut", "perfilado": "streamlined", "pano": "panel", "cuatro": "four", "canales": "channels",
+    "perfil": "airfoil", "ajustada": "fitted", "rapido": "quick", "cuerpo": "body", "pelicula": "film",
+    "pestana": "tab", "agarre": "grip", "vano": "bay", "prensaestopa": "gland", "base": "base",
 })
 SIDE_TOKENS = {"izq", "der", "babor", "estribor"}  # source sides are mirrored; sides come from geometry
 
@@ -124,8 +151,13 @@ HEADS = {
     "terminal", "enchufe", "capuchon", "iman", "sensor", "modulo", "silenciador", "codo", "toma",
     "hoja", "fondo", "pack", "tapeta", "clevis", "buje", "conjunto", "cubo", "nariz", "reductor", "estriado",
     "alivio", "canto", "pad",
+    "contacto", "registro", "mensula", "viga", "cuerpo", "pelicula", "pestana", "nervio", "prensaestopa",
+    "dobladillo", "vuelta", "talon", "mortaja", "funda", "tacon", "rosca", "rodillo", "cerrojo", "repartidor",
+    "larguerillo", "paso", "repisa", "doblador", "piloto", "cielo", "boca", "separacion", "base", "llave",
+    "diagonal",
 }
-PREPOSITIONS = {"con": "with", "sin": "without", "contra": "against", "para": "for", "sobre": "over"}
+PREPOSITIONS = {"con": "with", "sin": "without", "contra": "against", "para": "for", "sobre": "over",
+                "entre": "between", "hacia": "toward"}
 # Whole components named first in the engine file's hierarchical names ("Piston_D_Pasador": piston, pin).
 PARENTS = {"piston", "biela", "rodamiento", "bujia", "ciguenal", "valvula", "cilindro", "carter", "contrapeso",
            "carburador", "gp123", "wj71", "encendido", "cable"}
@@ -157,7 +189,10 @@ OVERRIDES = {
     "techo translucido": "Translucent canopy",
     "deriva angular": "Fin",
     "timon direccion": "Rudder",
-    "ala fija": "Wing covering",  # Ala_fija_Der/Izq: the wing's covering film over the fixed (non-moving) panel
+    "ala fija": "Wing covering",
+    "interplano montante perfilado doble fijacion": "Interplane strut, streamlined, two-point attachment",
+    "cabana delantero pata cabana": "Cabane front leg",
+    "cabana trasero pata cabana": "Cabane rear leg",  # Ala_fija_Der/Izq: the wing's covering film over the fixed (non-moving) panel
     "suelo estudio": "Studio floor",
     "piston pasador": "Piston pin", "piston segmento": "Piston ring", "piston clip": "Piston pin clip",
     "rodamiento trasero bolas": "Rear main ball bearing", "rodamiento delantero bolas": "Front main ball bearing",
@@ -367,12 +402,15 @@ def _english(tokens):
 
 
 UPPER_WING_PREFIX = "BIP · "  # the biplane's upper wing: a copy of the low wing under this prefix
+BETWEEN_WINGS = ("Cabaña", "Interplano", "Externo")  # BIP-prefixed parts that carry the upper wing
 
 
 def label(name, side):
     """English label: hierarchical prefix, then the inverted noun phrase, then indices, then the measured side."""
     if name.startswith(UPPER_WING_PREFIX):
         base = label(name[len(UPPER_WING_PREFIX):], side)
+        if name[len(UPPER_WING_PREFIX):].startswith(BETWEEN_WINGS):
+            return base  # cabane and interplane struts join the wings; they are not upper-wing parts
         match = re.search(r" \((left|right)\)$", base)
         return (base[:match.start()] + ", upper wing" + match.group(0)) if match else base + ", upper wing"
     ruled = _source_rule(name)

@@ -1,6 +1,7 @@
 ## DR-29/30: parked preview parity and independently driven rotor observers.
 extends SceneTree
 
+const ViewportColor := preload("res://render/viewport_color.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Visual = preload("res://vehicles/multirotor/multirotor_visual.gd")
@@ -54,7 +55,9 @@ func _run() -> void:
 	if not prepared.ok:
 		quit(1)
 		return
-	await _check_diode_banks(prepared.prepared)
+	_check_diode_banks(prepared.prepared)
+	if DisplayServer.get_name() != "headless":
+		await _check_diode_pixels(prepared.prepared)
 	for path: String in [Visual.MODEL_PATH, "res://assets/multirotors/missing-preview.glb"]:
 		await compare(prepared.prepared, path)
 	await compare(prepared.prepared, Visual.MODEL_PATH, "apex_solar")
@@ -204,8 +207,64 @@ func _check_diode_banks(data: Dictionary) -> void:
 	Exposure.set_value(1000.0)
 	flight.update_lights()
 	check("night adaptation limits emission and spill without extinguishing the lenses",
-		flight._indicators.all(func(bank) -> bool: return bank._material.emission_enabled
-			and bank._material.emission_energy_multiplier < 0.04 and bank._lights[0].light_energy < 0.000001))
+		flight._indicators.all(func(bank) -> bool:
+			return (bank._material.emission_enabled and bank._material.emission_energy_multiplier < 0.04
+				and bank._lights.size() == 2 and bank._lights[0].light_energy < 0.000001)))
 	ScenePolicy.level = level
 	Exposure.set_value(eye)
 	flight.root.free()
+
+
+## Isolate the actual stock emitters behind their cover from sky reflections and nearby spill.
+func _check_diode_pixels(data: Dictionary) -> void:
+	var level := ScenePolicy.level
+	var eye := Exposure.last
+	ScenePolicy.level = 1
+	var flight := Visual.new()
+	check("rendered quad builds", flight.build(data, Visual.MODEL_PATH, false))
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1920, 1080)
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	ViewportColor.configure(viewport)
+	root.add_child(viewport)
+	viewport.add_child(flight.root)
+	var camera := Camera3D.new()
+	camera.near = 0.005
+	camera.fov = 60.0
+	camera.environment = Environment.new()
+	camera.environment.background_mode = Environment.BG_COLOR
+	camera.environment.background_color = Color.BLACK
+	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	camera.environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	viewport.add_child(camera)
+	var center := flight.model.global_position
+	for exposure: float in [1.0, 1000.0]:
+		Exposure.set_value(exposure)
+		camera.environment.tonemap_exposure = exposure
+		flight.update_lights()
+		for front: bool in [true, false]:
+			var axis := Vector3.FORWARD if front else Vector3.BACK
+			# One real die in each bank. The rear bank center is a gap between two dies.
+			var die := Vector3(0.01456, 0.00757, -0.04869) if front else Vector3(0.00203, 0.00455, 0.04925)
+			for distance: float in [0.16, 5.0]:
+				camera.look_at_from_position(center + axis * distance, center, Vector3.UP)
+				await process_frame
+				await RenderingServer.frame_post_draw
+				var frame := viewport.get_texture().get_image()
+				for sign_x: float in [-1.0, 1.0]:
+					var pixel := Vector2i(camera.unproject_position(center + die * Vector3(sign_x, 1, 1)))
+					var patch := frame.get_region(Rect2i(pixel - Vector2i(2, 2), Vector2i(5, 5)))
+					patch = ViewportColor.display_image(patch, viewport.use_hdr_2d)
+					var sum := Vector3.ZERO
+					for y in 5:
+						for x in 5:
+							var color := patch.get_pixel(x, y)
+							sum += Vector3(color.r, color.g, color.b)
+					var contrast := minf(sum.y, sum.z) - sum.x if front else sum.x - sum.z
+					check("%s bank %d retains hue at %s m and exposure %s (%s)" % [
+						"teal" if front else "amber", int(sign_x), distance, exposure, sum], contrast > 0.12)
+				await process_frame
+	viewport.free()
+	ScenePolicy.level = level
+	Exposure.set_value(eye)

@@ -4,6 +4,7 @@
 extends SceneTree
 
 const RunwayLamps := preload("res://render/landscape_upgrade/runway_lamps.gd")
+const Exposure := preload("res://render/world/exposure.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const AirfieldLighting := preload("res://render/landscape_upgrade/airfield_lighting.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
@@ -101,6 +102,19 @@ func _test() -> void:
 	_check(RunwayLamps.beacon_lobe(0.0, deg_to_rad(30.0)) < 0.01, "lens dark 30 deg off the beam")
 	_check(is_equal_approx(RunwayLamps.beacon_lobe(0.1, TAU - 0.1), RunwayLamps.beacon_lobe(0.2, 0.0)), "lobe wraps")
 
+	var club_color: Color = lamps.stake_lights[0].light_color
+	airfield.set_profile("airfield")
+	var cool_edges := 0
+	for lamp: Light3D in lamps.stake_lights:
+		if lamp is OmniLight3D and lamp.light_color == airfield.edge_color() and lamp.light_color != club_color:
+			cool_edges += 1
+		if lamp is SpotLight3D:
+			_check(lamp.light_color in [RunwayLamps.THRESHOLD_RED, RunwayLamps.THRESHOLD_GREEN],
+				"edge profile preserves threshold colours")
+	_check(cool_edges == warm, "all live edge lamps follow the airfield profile")
+	airfield.set_profile("club")
+	_check(lamps.stake_lights[0].light_color == club_color, "club restores the warm edge spill")
+
 	# Day: everything off and the painted pools keep their own switch.
 	var camera := Camera3D.new()
 	world.add_child(camera)
@@ -121,6 +135,12 @@ func _test() -> void:
 	_check(_visible(lamps.beacon_spots) == 2, "beacon beams on")
 	lamps.present(camera, 0.6)
 	_check(_visible(lamps.reil_lights) == 0 and _visible(lamps.stake_lights) == lamps.stake_lights.size(), "REIL dark between flashes, stakes steady")
+	var original_exposure := Exposure.last
+	Exposure.set_value(10000.0)
+	lamps.present(camera, 0.6)
+	_check(is_equal_approx(lamps.stake_lights[0].light_energy * Exposure.last, AirfieldLighting.EDGE_SPILL_DISPLAY_CAP),
+		"high night exposure caps edge spill independently of the flashers")
+	Exposure.set_value(original_exposure)
 	# Put the eye where the white beam points at t = 0 (heading 0: along -Z), level with the lens.
 	camera.global_position = lamps.beacon_at + Vector3(0.0, 0.0, -200.0)
 	lamps.present(camera, 0.0)

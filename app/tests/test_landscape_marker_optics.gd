@@ -89,8 +89,8 @@ func _initialize() -> void:
 	var shader_code := edge_material.shader.code
 	_check("edge optics keep the existing 50 mm lens with restrained screen-size estimates",
 		is_equal_approx(float(edge_material.get_shader_parameter("size_m")), 0.05)
-		and is_equal_approx(float(edge_material.get_shader_parameter("core_min_px")), 2.5)
-		and is_equal_approx(float(edge_material.get_shader_parameter("halo_min_px")), 6.5)
+		and is_equal_approx(float(edge_material.get_shader_parameter("core_min_px")), 3.8)
+		and is_equal_approx(float(edge_material.get_shader_parameter("halo_min_px")), 12.0)
 		and float(edge_material.get_shader_parameter("display_cap")) <= 1.0
 		and is_equal_approx(float(edge_material.get_shader_parameter("readability_gain_floor")), 0.0025)
 		and is_equal_approx(float(edge_material.get_shader_parameter("distance_fade_start_m")), 300.0)
@@ -104,7 +104,7 @@ func _initialize() -> void:
 	var fade_position := shader_code.find("* distance_fade;")
 	_check("night cap tracks dusk and range fade is applied after the cap",
 		shader_code.contains("display_cap * night_factor / max(world_exposure, 0.001)")
-		and shader_code.contains("varying float distance_fade;")
+		and shader_code.contains("lamp_color = encode_for_engine(tint * emission)")
 		and shader_code.contains("distance_fade = 1.0 - smoothstep(distance_fade_start_m, distance_fade_end_m, distance_to_camera);")
 		and cap_position >= 0 and fade_position > cap_position)
 	var night_display_at_300 := _marker_display_value(100.0, 1.0, 1.0, 10.0, 1.0, 1.0)
@@ -118,10 +118,10 @@ func _initialize() -> void:
 		bool(threshold_material.get_shader_parameter("threshold_mode"))
 		and shader_code.contains("INV_VIEW_MATRIX * vec4(center, 1.0)")
 		and shader_code.contains("CAMERA_POSITION_WORLD.x"))
-	_check("optical quads remain depth-tested and move slightly ahead of the physical lens",
+	_check("optical quads follow the sightline past the socket and stay depth-tested",
 		shader_code.contains("depth_draw_never") and not shader_code.contains("depth_test_disabled")
-		and float(edge_material.get_shader_parameter("camera_offset_m")) >= 0.07
-		and float(edge_material.get_shader_parameter("camera_offset_m")) <= 0.08)
+		and shader_code.contains("max(size_m * 0.52, SOCKET_CLEARANCE_M)") and shader_code.contains("1.0 - front / view_depth"))
+	_check("threshold faces dim at the side divider", shader_code.contains("smoothstep(0.0, 0.12, abs(outward_view))"))
 
 	# Evaluate the shader's east-axis direction rule against the committed point data at both ends, near and far.
 	# `marker_east` is world X because the field's NED-to-render map puts east on X.
@@ -133,6 +133,41 @@ func _initialize() -> void:
 		field_lights.free()
 		quit(1)
 		return
+	var club_color := FieldLights.kelvin_color(edge_fixture.color_temperature)
+	var spill := helper.get_node("RunwayEdgeGroundSpill") as MultiMeshInstance3D
+	var pool_material := spill.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	_check("club lens and turf share the field's edge temperature",
+		edge_material.get_shader_parameter("edge_color") == club_color
+		and pool_material.get_shader_parameter("tint") == club_color)
+	helper.set_profile("airfield")
+	_check("airfield keeps its cooler edge and matching scatter",
+		edge_material.get_shader_parameter("edge_color") != club_color
+		and edge_material.get_shader_parameter("edge_color") == pool_material.get_shader_parameter("tint"))
+	helper.set_profile("club")
+	_check("returning to club restores the fixture colour", edge_material.get_shader_parameter("edge_color") == club_color)
+	var hardware := helper.get_node("RunwayFixtureHardware") as MeshInstance3D
+	var arrays := hardware.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var inverted := 0
+	for i in range(0, vertices.size(), 3):
+		var front := (vertices[i + 2] - vertices[i]).cross(vertices[i + 1] - vertices[i])
+		if front.dot(normals[i] + normals[i + 1] + normals[i + 2]) <= 0.0:
+			inverted += 1
+	_check("fixture fronts agree with their shading normals", inverted == 0, str(inverted))
+	for fixture: Dictionary in [edge_fixture, threshold_fixture]:
+		var point: Array = fixture.points.front()
+		var centre := FieldLights._render(point[0], point[1], fixture.height)
+		var radius := float(fixture.size) * 0.5
+		var equator := false
+		var crown := false
+		for vertex in vertices:
+			var delta := vertex - centre
+			if delta.length() > radius + 0.0001:
+				continue
+			equator = equator or (absf(delta.y) < 0.0001 and delta.length() > radius * 0.99)
+			crown = crown or delta.y > radius * 0.95
+		_check("%s glass surrounds the optical centre at the authored radius" % fixture.id, equator and crown)
 	var expected_edge_points := [[8.6, -50.0], [8.6, -30.0], [8.6, -10.0], [8.6, 10.0], [8.6, 30.0], [8.6, 50.0],
 		[21.4, -50.0], [21.4, -30.0], [21.4, -10.0], [21.4, 10.0], [21.4, 30.0], [21.4, 50.0]]
 	var threshold_points: Array = threshold_fixture.points

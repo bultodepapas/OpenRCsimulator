@@ -301,6 +301,69 @@ def add_triangle_stock(scene, root):
     return made
 
 
+def install_gear(visible, spec):
+    """MGS-D3 / MGS-16: the main gear as the flight model flies it (research/mega-stick/derive_low.py
+    modify_installation): legs GEAR_RAISE_M longer below their mount and, on the raked R168 variants, sheared so the
+    axle moves gear_rake_m forward; the main wheels move rigidly with the axle. Tail-wheel parts are left alone.
+    Runs after the R168 forward move. Returns (raise_m, rake_m)."""
+    raise_m = spec.get("gear_raise_m", D.GEAR_RAISE_M)
+    rake_m = spec.get("gear_rake_m", 0.0)
+    drop, rake = raise_m / D.UNIT_M, -rake_m / D.UNIT_M  # model units; master +X is aft
+
+    def side_of(obj):
+        return "right" if (obj.matrix_world @ Vector((0.0, 0.0, 0.0))).y > 0 else "left"
+
+    def bounds(objs):
+        pts = [obj.matrix_world @ Vector(c) for obj in objs for c in obj.bound_box]
+        return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
+
+    wheels, gear = [], []
+    for obj in visible:
+        low, high = bounds([obj])
+        group = D.classify(obj, (low + high) / 2)
+        if group in ("wheel_left", "wheel_right"):
+            wheels.append(obj)
+        elif group == "gear":
+            gear.append(obj)
+    if not wheels:
+        return 0.0, 0.0
+    wheel_low, wheel_high = bounds(wheels)
+    axle_z = (wheel_low.z + wheel_high.z) / 2
+    main_x = (wheel_low.x + wheel_high.x) / 2
+    if spec.get("gear") == "r168":
+        mount_z = bounds([o for o in gear if o.name.startswith(D.R168_LEG)])[1].z
+    else:
+        mount_z = bounds([o for o in gear if o.name.startswith("V45_M_Fleje")])[1].z
+    span = mount_z - axle_z
+    scale = (span + drop) / span
+    for obj in gear:
+        if obj.type != "MESH":
+            continue
+        if obj.data.users > 1:
+            obj.data = obj.data.copy()
+        to_world, to_local = obj.matrix_world.copy(), obj.matrix_world.inverted()
+        mesh = obj.data
+        co = np.empty(len(mesh.vertices) * 3)
+        mesh.vertices.foreach_get("co", co)
+        world = np.array([to_world @ Vector(v) for v in co.reshape(-1, 3)])
+        sel = (world[:, 2] < mount_z) & (np.abs(world[:, 0] - main_x) < 0.6)
+        if not sel.any():
+            continue
+        world[sel, 2] = mount_z - (mount_z - world[sel, 2]) * scale
+        if rake:
+            depth = np.minimum((mount_z - world[sel, 2]) / (span + drop), 1.0)
+            world[sel, 0] += rake * depth
+        local = np.array([to_local @ Vector(v) for v in world])
+        mesh.vertices.foreach_set("co", local.ravel())
+        mesh.update()
+    names = set(o.name for o in wheels)
+    for obj in wheels:
+        if obj.parent is None or obj.parent.name not in names:
+            obj.matrix_world = Matrix.Translation((rake, 0.0, -drop)) @ obj.matrix_world
+    bpy.context.view_layer.update()
+    return raise_m, rake_m
+
+
 def main():
     variant = arg("--variant", "high_wing")
     out = arg("--out")
@@ -348,6 +411,7 @@ def main():
                 obj.matrix_world = Matrix.Translation((shift, 0.0, 0.0)) @ obj.matrix_world
         bpy.context.view_layer.update()
         gear_moved_m = -shift * D.UNIT_M
+    gear_raise_m, gear_rake_m = install_gear(visible, spec)
 
     def model(v):  # Blender game frame (x right, y nose, z up) -> glTF/Godot (x, z, -y)
         return [round(v.x, 6) + 0.0, round(v.z, 6) + 0.0, round(-v.y, 6) + 0.0]
@@ -540,7 +604,10 @@ def main():
             "Parts are welded and decimated to a %d-triangle budget for interactive use; covering film keeps %d %% of its triangles." % (TRIANGLE_BUDGET, round(COVERING_RATIO * 100)),
             "Labels are English glossary renderings of the source names; sides come from geometry.",
         ] + ([f"The wing-mounted main legs stand {gear_moved_m * 1000:.0f} mm further forward than drawn, as in the "
-              "flight model (drawn behind the CG); they are not lengthened here."] if gear_moved_m else []) + (
+              "flight model (drawn behind the CG)."] if gear_moved_m else []) + (
+            [f"Main gear as flown (MGS-D3): legs {gear_raise_m * 1000:.0f} mm longer than drawn"
+             + (f", raked {gear_rake_m * 1000:.0f} mm forward at the axle" if gear_rake_m else "")
+             + "; the propeller is drawn at 23 in, the flight model flies the 26 in."] if gear_raise_m else []) + (
             [f"Design repairs: {len(repairs)} parts dropped, turned to the underside or moved into contact "
              "(research/mega-stick/derive_low.py apply_repairs)."] if repairs else []) + (
             [f"Parts marked (added) are generated where the master has none ({len(added)}: firewall triangle stock, "

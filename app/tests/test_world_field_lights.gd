@@ -104,10 +104,10 @@ func _initialize() -> void:
 		lights.get_node_or_null("field_mast_pole") != null and lights.get_node_or_null("flood_west_pole") == null
 		and lights.get_node_or_null("windsock_mount_pole") != null)
 	var west: SpotLight3D = lights.get_node("flood_west")
-	_check("flood energy = 4,000 cd / 1e5 lux", is_equal_approx(west.light_energy, 0.04), str(west.light_energy))
+	_check("outer flood energy = 6,000 cd / 1e5 lux", is_equal_approx(west.light_energy, 0.06), str(west.light_energy))
 	_check("radial decay follows inverse-square exponent", is_equal_approx(west.spot_attenuation, 2.0)
-		and is_equal_approx(west.spot_angle_attenuation, 1.0))
-	var aim := (Frames.ned_to_render([9.0, -38.0, 0.0]) - west.position).normalized()
+		and is_equal_approx(west.spot_angle_attenuation, 0.55))
+	var aim := (Frames.ned_to_render([11.0, -33.0, 0.0]) - west.position).normalized()
 	_check("flood aimed at its target", (-west.transform.basis.z).normalized().distance_to(aim) < 1e-4, str(-west.transform.basis.z))
 	var horizon_safe := true
 	for fixture: Dictionary in loaded.lights.fixtures:

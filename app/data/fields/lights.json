@@ -134,10 +134,10 @@
       "installation_id": "field_mast",
       "role": "runway_flood",
       "north": {
-        "value": -8,
+        "value": -7.65,
         "unit": "m",
         "kind": "estimated",
-        "source": "Shared field mast site."
+        "source": "Mount the heads 35 cm forward of the mast so the crossarm clears the downward beams."
       },
       "east": {
         "value": -0.9,
@@ -152,16 +152,16 @@
         "source": "Head mounted near the 12 m mast top."
       },
       "aim_north": {
-        "value": 9,
+        "value": 11,
         "unit": "m",
         "kind": "estimated",
-        "source": "Near runway edge target keeps the horizon-safe cone wide enough for full-strip coverage."
+        "source": "Cross-aimed for overlap on the far edge of the 100 m by 12 m runway."
       },
       "aim_east": {
-        "value": -38,
+        "value": -33,
         "unit": "m",
         "kind": "estimated",
-        "source": "Four overlapping runway sectors; this head target east position."
+        "source": "Overlap the adjacent sector while keeping the upper ray below the horizon."
       },
       "aim_height": {
         "value": 0,
@@ -170,28 +170,28 @@
         "source": "Runway surface target."
       },
       "intensity": {
-        "value": 4000,
+        "value": 6000,
         "unit": "cd",
         "kind": "estimated",
-        "source": "Lower end of the plan's initial 4000-8000 cd sweep (the upper end washed the whole field, owner review 2026-12-13); art estimate, not calibrated luminaire data."
+        "source": "Narrow outer optics carry three times the peak intensity of the broad inner pair to compensate for throw and incidence."
       },
       "beam_half_angle": {
-        "value": 14.0,
+        "value": 15.4,
         "unit": "deg",
         "kind": "estimated",
-        "source": "Two degrees below the head-to-target depression for a horizon-safe beam."
+        "source": "Retain at least two degrees of cutoff below the horizon at the installed tilt."
       },
       "range": {
-        "value": 75,
+        "value": 105,
         "unit": "m",
         "kind": "estimated",
-        "source": "Outer runway sector range estimate."
+        "source": "Keep the smooth radial cutoff beyond the runway corners."
       },
       "color_temperature": {
-        "value": 3500,
+        "value": 3650,
         "unit": "K",
         "kind": "estimated",
-        "source": "Warm-neutral LED flood estimate (3500 K; 4000 K read too white, owner review 2026-12-13)."
+        "source": "Warm-neutral LED estimate between the original 3500 K and the overly white 4000 K trial."
       },
       "distance_attenuation": {
         "value": 2,
@@ -200,10 +200,10 @@
         "source": "Matches pinned GLES3 inverse-square distance exponent; see radial_transport."
       },
       "angular_attenuation": {
-        "value": 1,
+        "value": 0.55,
         "unit": "ratio",
-        "kind": "derived",
-        "source": "Matches pinned GLES3 default smooth cone exponent."
+        "kind": "estimated",
+        "source": "Broad central response with a smooth roll-off to the sector edge in the GLES3 cone model."
       }
     },
     {
@@ -212,10 +212,10 @@
       "installation_id": "field_mast",
       "role": "runway_flood",
       "north": {
-        "value": -8,
+        "value": -7.65,
         "unit": "m",
         "kind": "estimated",
-        "source": "Shared field mast site."
+        "source": "Mount the heads 35 cm forward of the mast so the crossarm clears the downward beams."
       },
       "east": {
         "value": -0.3,
@@ -233,13 +233,13 @@
         "value": 9,
         "unit": "m",
         "kind": "estimated",
-        "source": "Near runway edge target keeps the horizon-safe cone wide enough for full-strip coverage."
+        "source": "Cross-aimed for overlap on the far edge of the 100 m by 12 m runway."
       },
       "aim_east": {
-        "value": -10,
+        "value": -9.5,
         "unit": "m",
         "kind": "estimated",
-        "source": "Four overlapping runway sectors; this head target east position."
+        "source": "Overlap the adjacent sector while keeping the upper ray below the horizon."
       },
       "aim_height": {
         "value": 0,
@@ -248,28 +248,28 @@
         "source": "Runway surface target."
       },
       "intensity": {
-        "value": 4000,
+        "value": 2000,
         "unit": "cd",
         "kind": "estimated",
-        "source": "Lower end of the plan's initial 4000-8000 cd sweep (the upper end washed the whole field, owner review 2026-12-13); art estimate, not calibrated luminaire data."
+        "source": "Narrow outer optics carry three times the peak intensity of the broad inner pair to compensate for throw and incidence."
       },
       "beam_half_angle": {
-        "value": 28.9,
+        "value": 29.4,
         "unit": "deg",
         "kind": "estimated",
-        "source": "Two degrees below the head-to-target depression for a horizon-safe beam."
+        "source": "Retain at least two degrees of cutoff below the horizon at the installed tilt."
       },
       "range": {
-        "value": 60,
+        "value": 75,
         "unit": "m",
         "kind": "estimated",
-        "source": "Inner runway sector range estimate."
+        "source": "Keep the smooth radial cutoff beyond the runway corners."
       },
       "color_temperature": {
-        "value": 3500,
+        "value": 3650,
         "unit": "K",
         "kind": "estimated",
-        "source": "Warm-neutral LED flood estimate (3500 K; 4000 K read too white, owner review 2026-12-13)."
+        "source": "Warm-neutral LED estimate between the original 3500 K and the overly white 4000 K trial."
       },
       "distance_attenuation": {
         "value": 2,
@@ -278,10 +278,10 @@
         "source": "Matches pinned GLES3 inverse-square distance exponent."
       },
       "angular_attenuation": {
-        "value": 1,
+        "value": 0.72,
         "unit": "ratio",
-        "kind": "derived",
-        "source": "Matches pinned GLES3 default smooth cone exponent."
+        "kind": "estimated",
+        "source": "Broad central response with a smooth roll-off to the sector edge in the GLES3 cone model."
       }
     },
     {
@@ -290,10 +290,10 @@
       "installation_id": "field_mast",
       "role": "runway_flood",
       "north": {
-        "value": -8,
+        "value": -7.65,
         "unit": "m",
         "kind": "estimated",
-        "source": "Shared field mast site."
+        "source": "Mount the heads 35 cm forward of the mast so the crossarm clears the downward beams."
       },
       "east": {
         "value": 0.3,
@@ -311,13 +311,13 @@
         "value": 9,
         "unit": "m",
         "kind": "estimated",
-        "source": "Near runway edge target keeps the horizon-safe cone wide enough for full-strip coverage."
+        "source": "Cross-aimed for overlap on the far edge of the 100 m by 12 m runway."
       },
       "aim_east": {
-        "value": 10,
+        "value": 9.5,
         "unit": "m",
         "kind": "estimated",
-        "source": "Four overlapping runway sectors; this head target east position."
+        "source": "Overlap the adjacent sector while keeping the upper ray below the horizon."
       },
       "aim_height": {
         "value": 0,
@@ -326,28 +326,28 @@
         "source": "Runway surface target."
       },
       "intensity": {
-        "value": 4000,
+        "value": 2000,
         "unit": "cd",
         "kind": "estimated",
-        "source": "Lower end of the plan's initial 4000-8000 cd sweep (the upper end washed the whole field, owner review 2026-12-13); art estimate, not calibrated luminaire data."
+        "source": "Narrow outer optics carry three times the peak intensity of the broad inner pair to compensate for throw and incidence."
       },
       "beam_half_angle": {
-        "value": 28.9,
+        "value": 29.4,
         "unit": "deg",
         "kind": "estimated",
-        "source": "Two degrees below the head-to-target depression for a horizon-safe beam."
+        "source": "Retain at least two degrees of cutoff below the horizon at the installed tilt."
       },
       "range": {
-        "value": 60,
+        "value": 75,
         "unit": "m",
         "kind": "estimated",
-        "source": "Inner runway sector range estimate."
+        "source": "Keep the smooth radial cutoff beyond the runway corners."
       },
       "color_temperature": {
-        "value": 3500,
+        "value": 3650,
         "unit": "K",
         "kind": "estimated",
-        "source": "Warm-neutral LED flood estimate (3500 K; 4000 K read too white, owner review 2026-12-13)."
+        "source": "Warm-neutral LED estimate between the original 3500 K and the overly white 4000 K trial."
       },
       "distance_attenuation": {
         "value": 2,
@@ -356,10 +356,10 @@
         "source": "Matches pinned GLES3 inverse-square distance exponent."
       },
       "angular_attenuation": {
-        "value": 1,
+        "value": 0.72,
         "unit": "ratio",
-        "kind": "derived",
-        "source": "Matches pinned GLES3 default smooth cone exponent."
+        "kind": "estimated",
+        "source": "Broad central response with a smooth roll-off to the sector edge in the GLES3 cone model."
       }
     },
     {
@@ -368,10 +368,10 @@
       "installation_id": "field_mast",
       "role": "runway_flood",
       "north": {
-        "value": -8,
+        "value": -7.65,
         "unit": "m",
         "kind": "estimated",
-        "source": "Shared field mast site."
+        "source": "Mount the heads 35 cm forward of the mast so the crossarm clears the downward beams."
       },
       "east": {
         "value": 0.9,
@@ -386,16 +386,16 @@
         "source": "Head mounted near the 12 m mast top."
       },
       "aim_north": {
-        "value": 9,
+        "value": 11,
         "unit": "m",
         "kind": "estimated",
-        "source": "Near runway edge target keeps the horizon-safe cone wide enough for full-strip coverage."
+        "source": "Cross-aimed for overlap on the far edge of the 100 m by 12 m runway."
       },
       "aim_east": {
-        "value": 38,
+        "value": 33,
         "unit": "m",
         "kind": "estimated",
-        "source": "Four overlapping runway sectors; this head target east position."
+        "source": "Overlap the adjacent sector while keeping the upper ray below the horizon."
       },
       "aim_height": {
         "value": 0,
@@ -404,28 +404,28 @@
         "source": "Runway surface target."
       },
       "intensity": {
-        "value": 4000,
+        "value": 6000,
         "unit": "cd",
         "kind": "estimated",
-        "source": "Lower end of the plan's initial 4000-8000 cd sweep (the upper end washed the whole field, owner review 2026-12-13); art estimate, not calibrated luminaire data."
+        "source": "Narrow outer optics carry three times the peak intensity of the broad inner pair to compensate for throw and incidence."
       },
       "beam_half_angle": {
-        "value": 14.0,
+        "value": 15.4,
         "unit": "deg",
         "kind": "estimated",
-        "source": "Two degrees below the head-to-target depression for a horizon-safe beam."
+        "source": "Retain at least two degrees of cutoff below the horizon at the installed tilt."
       },
       "range": {
-        "value": 75,
+        "value": 105,
         "unit": "m",
         "kind": "estimated",
-        "source": "Outer runway sector range estimate."
+        "source": "Keep the smooth radial cutoff beyond the runway corners."
       },
       "color_temperature": {
-        "value": 3500,
+        "value": 3650,
         "unit": "K",
         "kind": "estimated",
-        "source": "Warm-neutral LED flood estimate (3500 K; 4000 K read too white, owner review 2026-12-13)."
+        "source": "Warm-neutral LED estimate between the original 3500 K and the overly white 4000 K trial."
       },
       "distance_attenuation": {
         "value": 2,
@@ -434,10 +434,10 @@
         "source": "Matches pinned GLES3 inverse-square distance exponent."
       },
       "angular_attenuation": {
-        "value": 1,
+        "value": 0.55,
         "unit": "ratio",
-        "kind": "derived",
-        "source": "Matches pinned GLES3 default smooth cone exponent."
+        "kind": "estimated",
+        "source": "Broad central response with a smooth roll-off to the sector edge in the GLES3 cone model."
       }
     },
     {

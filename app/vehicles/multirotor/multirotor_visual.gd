@@ -103,7 +103,9 @@ func _bind_electronics(body: MeshInstance3D, powered: bool) -> void:
 		if original != null and original.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 			var glass := original.duplicate() as BaseMaterial3D
 			glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-			glass.albedo_color.a = 0.24
+			# A closed cover should tint the emitters once, even on the two-sided stock material.
+			glass.cull_mode = BaseMaterial3D.CULL_BACK
+			glass.albedo_color.a = 0.18
 			glass.roughness = 0.14
 			body.set_surface_override_material(surface, glass)
 		if powered:

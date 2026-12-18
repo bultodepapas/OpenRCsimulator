@@ -4,6 +4,8 @@ extends Node3D
 ## LU-03: scene-local fixture hardware and club windows. Existing FieldLights owns every runway/windsock
 ## SpotLight3D; this node adds mesh detail, two veranda Omnis, the dusk driver, and two batched runway marker optics.
 
+signal edge_color_changed(color: Color)
+
 const Frames := preload("res://render/frames.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const Exposure := preload("res://render/world/exposure.gd")
@@ -21,7 +23,7 @@ const RUNWAY_GROUND_SPILL_SHADER: Shader = preload("res://render/landscape_upgra
 
 const LIGHTS_ON_ELEVATION_DEG := 3.0
 const FULL_NIGHT_ELEVATION_DEG := -4.0
-## Per runway flood, scene-linear after current view exposure; art-directed, not a lux claim. At night exposure this cap,
+## Mean per runway flood, scene-linear after current view exposure; art-directed, not a lux claim. At night exposure this cap,
 ## not the floods' candela, sets how bright the floodlit field reads: 800 washed the whole field (owner review
 ## 2026-12-13), 400 keeps a lit runway with the field around it falling off.
 const RUNWAY_SPOT_DISPLAY_CAP := 400.0
@@ -47,10 +49,10 @@ const SPILL_PORCH_DEPTH_M := 2.4 # starts at the wall
 const SPILL_SCONCE_SIZE_M := 1.6
 const SPILL_OUTSIDE_WIDTH_SCALE := 1.6 # ground pool width = window width * scale
 const SPILL_OUTSIDE_DEPTH_M := 2.0 # centred 1.0 m beyond the slab edge
+const EDGE_SPILL_DISPLAY_CAP := 0.06
 const RUNWAY_MARKER_DISPLAY_CAP := 1.0 # bounded screen contribution after exposure; art-directed, not a photometric claim.
-const RUNWAY_MARKER_CORE_MIN_PX := 2.5 # practical optical core estimate, measured in the active viewport.
-const RUNWAY_MARKER_HALO_MIN_PX := 6.5 # subdued glow diameter estimate; no bloom/post-process dependency.
-const RUNWAY_MARKER_CAMERA_OFFSET_M := 0.075 # offsets the optical face by approximately the existing lens radius.
+const RUNWAY_MARKER_CORE_MIN_PX := 3.8 # practical optical core estimate, measured in the active viewport.
+const RUNWAY_MARKER_HALO_MIN_PX := 12.0 # subdued glow diameter estimate; no bloom/post-process dependency.
 const RUNWAY_MARKER_READABILITY_GAIN_FLOOR := 0.0025 # art-directed floor for a 50 mm light source at the far field.
 const RUNWAY_MARKER_FADE_START_M := 300.0 # estimated useful field distance; no photometric claim.
 const RUNWAY_MARKER_FADE_END_M := 600.0 # fade the readability aid outside the field.
@@ -94,6 +96,7 @@ var _pilot_lamp: OmniLight3D
 var _window_materials: Array[ShaderMaterial] = []
 var _ground_spill_material: ShaderMaterial
 var _ground_spill_node: MultiMeshInstance3D
+var _club_edge_color := Color.WHITE
 var _marker_centres := PackedVector3Array()
 var _marker_edge_indices := PackedInt32Array() # -1 for a bidirectional threshold marker
 var _marker_energies := PackedFloat32Array()
@@ -398,7 +401,7 @@ func set_real_stake_lamps(active: bool) -> void:
 func _apply_marker(index: int, fade: float) -> void:
 	var energy := 0.0
 	if index >= 0:
-		energy = minf(_marker_energies[index] * _sdr_local_gain, 0.06 / maxf(_last_exposure, 0.001)) * _last_night_factor * fade
+		energy = minf(_marker_energies[index] * _sdr_local_gain, EDGE_SPILL_DISPLAY_CAP / maxf(_last_exposure, 0.001)) * _last_night_factor * fade
 	var admitted := index >= 0 and (not manages_direct_lights or _grants.has(_marker_id(index)))
 	var changed := index != _selected_marker or admitted != _marker_has_direct
 	_marker_has_direct = admitted
@@ -423,7 +426,7 @@ func _apply_marker(index: int, fade: float) -> void:
 			if changed:
 				ScenePolicy.bind_fixture(_marker_edge, "marker/%d/edge" % index)
 			_marker_edge.position = _marker_centres[index]
-			_marker_edge.light_color = Color("#fff5e6") if _profile == "airfield" else Color("#f4eee2")
+			_marker_edge.light_color = edge_color()
 			_marker_edge.light_energy = energy
 	var threshold := admitted and not edge
 	if threshold and _marker_inward == null:
@@ -530,11 +533,18 @@ func apply_lighting(snapshot: Dictionary) -> void:
 			node.visible = factor > 0.0
 
 
+func edge_color() -> Color:
+	return Color("#fff5e6") if _profile == "airfield" else _club_edge_color
+
+
 ## FW-71: profile changes only presentation; fixtures and physical proxies stay installed.
 func set_profile(profile: String) -> bool:
 	if not profile in ["club", "airfield", "off"]:
 		return false
+	var previous_color := edge_color()
 	_profile = profile
+	if previous_color != edge_color():
+		edge_color_changed.emit(edge_color())
 	_marker_energy = -1.0
 	set_meta("field_lighting", profile)
 	for binding: Dictionary in _spot_bindings:
@@ -542,12 +552,14 @@ func set_profile(profile: String) -> bool:
 		if is_instance_valid(spot):
 			spot.light_color = FieldLights.kelvin_color(5000.0) if profile == "airfield" else binding.color
 	for binding: Dictionary in _sprite_bindings:
-		if not str(binding.marker_row).is_empty():
+		if not binding.head.is_empty():
+			binding.material.set_shader_parameter("light_color", FieldLights.kelvin_color(5000.0) if profile == "airfield" else binding.head.color)
+		elif not str(binding.marker_row).is_empty():
 			var material: ShaderMaterial = binding.material
-			material.set_shader_parameter("edge_color", Color("#fff5e6") if profile == "airfield" else Color("#f4eee2"))
-			material.set_shader_parameter("halo_min_px", 5.5 if profile == "airfield" else RUNWAY_MARKER_HALO_MIN_PX)
+			material.set_shader_parameter("edge_color", edge_color())
+			material.set_shader_parameter("halo_min_px", 10.0 if profile == "airfield" else RUNWAY_MARKER_HALO_MIN_PX)
 	if is_instance_valid(_ground_spill_material):
-		_ground_spill_material.set_shader_parameter("tint", Color("#fff5e6") if profile == "airfield" else Color("#f4eee2"))
+		_ground_spill_material.set_shader_parameter("tint", edge_color())
 	_last_night_factor = -1.0
 	_last_exposure = -1.0
 	apply_lighting(_last_snapshot)
@@ -644,6 +656,7 @@ func _bind_field_lights(field_lights_node: Node3D) -> void:
 					material = material.duplicate() as ShaderMaterial
 					material.shader = LAMP_SHADER
 					material.set_shader_parameter("source_direction", _head_directions[str(candidate.name)].forward)
+					material.set_shader_parameter("face_size", _head_directions[str(candidate.name)].face)
 					material.set_shader_parameter("size_m", 0.26)
 					mesh.surface_set_material(surface, material)
 				var marker_row := _runway_marker_row(candidate.name)
@@ -655,7 +668,18 @@ func _bind_field_lights(field_lights_node: Node3D) -> void:
 				_sprite_bindings.append({"material": material,
 					"radiance": float(material.get_meta("lu03_base_radiance")),
 					"display_cap": maxf(float(material.get_shader_parameter("display_cap")), 0.0),
-					"marker_row": marker_row})
+					"marker_row": marker_row, "head": _head_directions.get(str(candidate.name), {})})
+	# Share the exposure limit proportionally. Equal caps erase the throw compensation at night.
+	var runway_energy := 0.0
+	var runway_count := 0
+	for binding: Dictionary in _spot_bindings:
+		if binding.node.get_meta("role", "") == "runway_flood":
+			runway_energy += float(binding.energy)
+			runway_count += 1
+	if runway_energy > 0.0:
+		for binding: Dictionary in _spot_bindings:
+			if binding.node.get_meta("role", "") == "runway_flood":
+				binding.display_cap = RUNWAY_SPOT_DISPLAY_CAP * runway_count * float(binding.energy) / runway_energy
 	_last_night_factor = -1.0
 	_last_exposure = -1.0
 	set_meta("bound_sprite_materials", _sprite_bindings.size())
@@ -674,12 +698,10 @@ static func _runway_marker_material(source: ShaderMaterial, row_name: String) ->
 	if material.shader != RUNWAY_MARKER_SHADER:
 		material = source.duplicate() as ShaderMaterial
 		material.shader = RUNWAY_MARKER_SHADER
-		material.set_shader_parameter("edge_color", Color("#f4eee2"))
 		material.set_shader_parameter("threshold_green", Color("#22e66d"))
 		material.set_shader_parameter("threshold_red", Color("#ff453c"))
 		material.set_shader_parameter("core_min_px", RUNWAY_MARKER_CORE_MIN_PX)
 		material.set_shader_parameter("halo_min_px", RUNWAY_MARKER_HALO_MIN_PX)
-		material.set_shader_parameter("camera_offset_m", RUNWAY_MARKER_CAMERA_OFFSET_M)
 		material.set_shader_parameter("readability_gain_floor", RUNWAY_MARKER_READABILITY_GAIN_FLOOR)
 		material.set_shader_parameter("distance_fade_start_m", RUNWAY_MARKER_FADE_START_M)
 		material.set_shader_parameter("distance_fade_end_m", RUNWAY_MARKER_FADE_END_M)
@@ -705,8 +727,16 @@ func _build_fixture_hardware(lights: Dictionary) -> void:
 	# The existing shaft supports the downloaded, independently aimed heads on one narrow crossarm.
 	for installation: Dictionary in lights.get("installations", []):
 		if str(installation.get("type", "")) == "mast":
-			var mount := _render(float(installation.north), float(installation.east), float(installation.height) - 0.38)
+			var mount := _render(float(installation.north), float(installation.east), float(installation.height) - 0.12)
 			_add_box(surface, Transform3D(Basis.IDENTITY, mount), Vector3(2.3, 0.10, 0.12), METAL_DARK)
+			# Short outriggers support the forward-set heads from above, clear of the lenses.
+			for fixture: Dictionary in fixtures:
+				if fixture.get("installation_id") != installation.id or fixture.get("role") != "runway_flood":
+					continue
+				var pivot := _render(fixture.north, fixture.east, fixture.height)
+				var offset := pivot.z - mount.z
+				var bracket := Vector3(pivot.x, mount.y, mount.z + offset * 0.5)
+				_add_box(surface, Transform3D(Basis.IDENTITY, bracket), Vector3(0.045, 0.045, absf(offset) + 0.045), METAL_DARK)
 	var floods := 0
 	var posts := 0
 	for fx: Variant in fixtures:
@@ -787,10 +817,20 @@ func _add_imported_flood(fx: Dictionary) -> bool:
 	var basis := Basis.looking_at(forward, Vector3.UP if absf(forward.y) < 0.99 else Vector3.FORWARD)
 	var head := scene.instantiate() as Node3D
 	head.name = str(fx.id) + "_housing"
-	var head_scale := HEAD_SCALE if str(fx.get("role", "")) == "runway_flood" else 1.0
+	var runway := str(fx.get("role", "")) == "runway_flood"
+	var head_scale := HEAD_SCALE if runway else 1.0
 	head.transform = Transform3D(basis.scaled(Vector3.ONE * head_scale), pos)
 	add_child(head)
-	_head_directions[str(fx.id) + "_lamp"] = {forward = forward, position = pos + forward * (0.0401 * head_scale)}
+	# Seat the luminous surface just outside the imported diffuser, aligned to its local -Z.
+	var lens := head.get_node_or_null("LampHead/SeparateLens") as MeshInstance3D
+	var face := Vector2.ZERO
+	var depth := 0.0401
+	if runway and lens != null:
+		var bounds := lens.get_aabb()
+		face = Vector2(bounds.size.x, bounds.size.y) * head_scale
+		depth = -bounds.position.z + 0.0002
+	_head_directions[str(fx.id) + "_lamp"] = {forward = forward, position = pos + forward * (depth * head_scale),
+		face = face, color = FieldLights.kelvin_color(fx.color_temperature)}
 	for child: Node in head.find_children("*", "GeometryInstance3D", true, false):
 		(child as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return true
@@ -831,10 +871,9 @@ func _add_marker_row(surface: SurfaceTool, fx: Dictionary, conversion: float) ->
 	var cap_bottom := maxf(height - cap_height, 0.04)
 	var shaft_height := maxf(cap_bottom - 0.045, 0.02)
 	var lamp := Color(str(fx.get("color", "#e9d5a8"))) if fx.has("color") else FieldLights.kelvin_color(float(fx.get("color_temperature", 3000.0)))
-	# Threshold face color is supplied per view by the batched optics shader (green outward, red inward).
-	# Keep its small physical lens neutral so a fixed green cap does not contradict the directional cue.
-	var lens := Color("#5f5b52") if str(fx.get("id", "")) == RUNWAY_THRESHOLD_ROW else \
-		Color(lerpf(0.27, lamp.r, 0.52), lerpf(0.28, lamp.g, 0.52), lerpf(0.27, lamp.b, 0.52))
+	if fx.id == RUNWAY_EDGE_ROW:
+		_club_edge_color = lamp
+	var lens := Color(lerpf(0.27, lamp.r, 0.52), lerpf(0.28, lamp.g, 0.52), lerpf(0.27, lamp.b, 0.52))
 	for i in points.size():
 		var point: Variant = points[i]
 		if not (point is Array) or (point as Array).size() < 2:
@@ -844,10 +883,29 @@ func _add_marker_row(surface: SurfaceTool, fx: Dictionary, conversion: float) ->
 			_marker_centres.append(p + Vector3.UP * height)
 			_marker_edge_indices.append(i if fx.id == RUNWAY_EDGE_ROW else -1)
 			_marker_energies.append(float(fx.intensity) / conversion)
+			_add_runway_stake(surface, p, height, float(fx.size) * 0.5)
+			continue
 		_add_frustum(surface, Transform3D(Basis.IDENTITY, p), 0.055, 0.047, 0.045, METAL_DARK, 8)
 		_add_frustum(surface, Transform3D(Basis.IDENTITY, p + Vector3(0.0, 0.045, 0.0)), 0.026, 0.019, shaft_height, STAKE_BODY, 8)
 		_add_frustum(surface, Transform3D(Basis.IDENTITY, p + Vector3(0.0, cap_bottom, 0.0)), 0.043, 0.039, cap_height, lens, 8)
 	return points.size()
+
+
+## The unpowered opal dome shares the sprite's optical centre and radius. Keep the
+## stepped socket below the glass so the approach and departure faces stay clear.
+static func _add_runway_stake(surface: SurfaceTool, ground: Vector3, height: float, radius: float) -> void:
+	var base := Transform3D(Basis.IDENTITY, ground)
+	var socket := height - 0.72 * radius
+	_add_frustum(surface, base, 0.055, 0.049, 0.014, METAL_DARK, 12, false)
+	_add_frustum(surface, base.translated(Vector3.UP * 0.014), 0.038, 0.021, 0.018, STAKE_BODY, 12, false)
+	_add_frustum(surface, base.translated(Vector3.UP * 0.032), 0.018, 0.015, socket - 0.049, Color("#d59532"), 10, false, false)
+	_add_frustum(surface, base.translated(Vector3.UP * (socket - 0.017)), 0.022, 0.032, 0.012, STAKE_BODY, 16, true, false)
+	_add_frustum(surface, base.translated(Vector3.UP * (socket - 0.005)), 0.032, 0.033, 0.005, METAL_DARK, 16, false)
+	var centre := base.translated(Vector3.UP * height)
+	var glass := Color("#727978")
+	_add_frustum(surface, base.translated(Vector3.UP * socket), radius * 0.70, radius, height - socket, glass, 16, false, false)
+	_add_frustum(surface, centre, radius, radius * 0.76, radius * 0.64, glass, 16, false, false)
+	_add_frustum(surface, centre.translated(Vector3.UP * radius * 0.64), radius * 0.76, radius * 0.28, radius * 0.32, glass, 16, false)
 
 
 func _build_clubhouse(scenery: Dictionary) -> void:
@@ -1135,24 +1193,32 @@ static func _add_box(surface: SurfaceTool, xf: Transform3D, size: Vector3, color
 
 
 static func _add_frustum(surface: SurfaceTool, xf: Transform3D, bottom_radius: float, top_radius: float,
-		height: float, color: Color, segments: int) -> void:
+		height: float, color: Color, segments: int, bottom_cap := true, top_cap := true) -> void:
 	if height <= 0.0:
 		return
+	# Clockwise fronts in Godot. A reversed face flips its normal on double-sided
+	# hardware and lets a lamp inside the diffuser light its own outer shell.
+	var slope := (bottom_radius - top_radius) / height
 	var top_center := xf * Vector3(0.0, height, 0.0)
-	var bottom_center := xf.origin
+	var radial := Vector3.RIGHT
+	var bottom := xf * (radial * bottom_radius)
+	var top := xf * (radial * top_radius + Vector3.UP * height)
+	var normal := xf.basis * (radial + Vector3.UP * slope)
 	for i in segments:
-		var a0 := TAU * float(i) / float(segments)
-		var a1 := TAU * float(i + 1) / float(segments)
-		var rb0 := Vector3(cos(a0) * bottom_radius, 0.0, sin(a0) * bottom_radius)
-		var rb1 := Vector3(cos(a1) * bottom_radius, 0.0, sin(a1) * bottom_radius)
-		var rt0 := Vector3(cos(a0) * top_radius, height, sin(a0) * top_radius)
-		var rt1 := Vector3(cos(a1) * top_radius, height, sin(a1) * top_radius)
-		var n0 := (xf.basis * Vector3(cos(a0), 0.0, sin(a0))).normalized()
-		var n1 := (xf.basis * Vector3(cos(a1), 0.0, sin(a1))).normalized()
-		_add_triangle(surface, xf * rb0, xf * rt0, xf * rt1, color, n0, n0, n1)
-		_add_triangle(surface, xf * rb0, xf * rt1, xf * rb1, color, n0, n1, n1)
-		_add_triangle(surface, top_center, xf * rt1, xf * rt0, color, Vector3.UP)
-		_add_triangle(surface, bottom_center, xf * rb0, xf * rb1, color, Vector3.DOWN)
+		var angle := TAU * float(i + 1) / float(segments)
+		radial = Vector3(cos(angle), 0.0, sin(angle))
+		var next_bottom := xf * (radial * bottom_radius)
+		var next_top := xf * (radial * top_radius + Vector3.UP * height)
+		var next_normal := xf.basis * (radial + Vector3.UP * slope)
+		_add_triangle(surface, bottom, next_top, top, color, normal, next_normal, normal)
+		_add_triangle(surface, bottom, next_bottom, next_top, color, normal, next_normal, next_normal)
+		if top_cap:
+			_add_triangle(surface, top_center, top, next_top, color, xf.basis.y)
+		if bottom_cap:
+			_add_triangle(surface, xf.origin, next_bottom, bottom, color, -xf.basis.y)
+		bottom = next_bottom
+		top = next_top
+		normal = next_normal
 
 
 static func _add_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color,
