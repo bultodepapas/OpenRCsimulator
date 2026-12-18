@@ -168,6 +168,9 @@ def main():
     keep = set(shown)
     for o in scene.objects:
         if o.type in ("MESH", "CURVE", "SURFACE", "META", "FONT", "VOLUME", "GPENCIL") and o not in keep:
+            if o.animation_data is not None:  # a render-visibility driver would show a part the repairs dropped
+                for curve in [c for c in o.animation_data.drivers if c.data_path == "hide_render"]:
+                    o.animation_data.drivers.remove(curve)
             o.hide_render = True
     # Pure film objects (every slot film, or the wing covering by name) hide in bare views; others swap their film.
     covering = [o for o in shown if re.search(r"(^|· )Ala_fija_(Der|Izq)$", o.name) or (o.material_slots and all(

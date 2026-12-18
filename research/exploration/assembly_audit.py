@@ -1,7 +1,7 @@
 """MGS-17: mechanical and assembly audit of a Mega Stick master (runs inside Blender, on a host that can hold it).
 
     blender -b --factory-startup --disable-autoexec <master>.blend \\
-        --python research/exploration/assembly_audit.py -- --variant <key> --out <dir> [--repaired] [--additions]
+        --python research/exploration/assembly_audit.py -- --variant <key> --out <dir> [--repaired] [--additions] [--frame N]
 
 Complements design_audit.py (parts that touch nothing). With the master's own rigs, this reports:
 
@@ -179,6 +179,9 @@ def main():
     root.matrix_world = Matrix.Identity(4)
     bpy.context.view_layer.update()
     scene = bpy.data.scenes["Scene"]
+    if arg("--frame"):  # e.g. the retracts' stowed pose (frame 100 in the delivery's retract masters)
+        scene.frame_set(int(arg("--frame")))
+        bpy.context.view_layer.update()
     repairs = D.apply_repairs(spec, interior=True) if arg("--repaired") else []
     if arg("--additions"):  # the exploration pack's generated parts (D-tube sheeting, control-surface trusses)
         import airframe_additions
