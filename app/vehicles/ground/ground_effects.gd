@@ -1,6 +1,7 @@
 ## Render-only effects for the bundled MT8. Physics values are read-only inputs.
 extends Node3D
 
+const Lamps := preload("res://vehicles/ground/ground_lamps.gd")
 const SceneLights := preload("res://render/lighting/scene_light_policy.gd")
 const CORNERS := ["FL", "FR", "RL", "RR"]
 const SMOKE_TEXTURE: Texture2D = preload("res://assets/crash/smoke.png")
@@ -170,7 +171,7 @@ func update_render(
 	_paused = paused
 	if _grime_active:
 		_sync_grime_frame()
-	_update_lights(telemetry, last_controls, night_weight)
+	_update_lights(last_controls, night_weight)
 	if paused:
 		for emitter in _emitters:
 			emitter.emitting = false
@@ -297,12 +298,7 @@ func reset() -> void:
 	_paused = false
 	for emitter in _emitters:
 		emitter.speed_scale = 1.0
-	_brake_lights = false
-	_reverse_lights = false
-	if _nitro_lights != null:
-		_update_lights({}, {}, _night_weight)
-	else:
-		_apply_tail_light_state()
+	_update_lights({}, _night_weight)
 
 
 ## Clean only render-side grime, wet sheen and particle buffers.
@@ -492,7 +488,7 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 			_nitro_lights = null
 			return false
 		_headlight_lights = _nitro_lights.headlights
-		_update_lights({}, {}, _night_weight)
+		_update_lights({}, _night_weight)
 		return true
 	var bounds := _body_bounds_in_vehicle_space()
 	var half_width := clampf(bounds.size.x * 0.34, 0.075, 0.15)
@@ -507,6 +503,9 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 	# The immutable MT8 GLB has two white headlamps and one shared amber roof/rear marker material.
 	var authored_head := _bind_lens_surface("MT8_Light_White")
 	_amber_marker = _bind_lens_surface("MT8_Light_Amber")
+	if _amber_marker != null:
+		_amber_marker.albedo_color = _amber_marker.albedo_color.darkened(0.7)
+		_amber_marker.emission = Color(1.0, 0.49, 0.065)
 	if authored_head != null:
 		_headlight_materials.append(authored_head)
 		_headlight_lens_colors.append(authored_head.albedo_color)
@@ -525,17 +524,9 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 			_headlight_materials.append(head_material)
 			_headlight_lens_colors.append(head_color)
 			_add_lens(sphere, head_material, head_position, Vector3(0.88, 0.7, 0.55), "HeadlightLens")
-		var spot := SpotLight3D.new()
-		spot.name = "HeadlightBeam"
-		spot.position = head_position + Vector3(0.0, 0.0, -0.012)
-		spot.light_color = authored_head.emission if authored_head != null else head_color
-		spot.light_energy = 0.18
-		spot.spot_range = 8.0
-		spot.spot_angle = 22.0
-		spot.rotation.x = deg_to_rad(-6.0)
-		spot.shadow_enabled = false
-		_lamp_mount.add_child(spot)
-		_headlight_lights.append(spot)
+		var tint := authored_head.emission if authored_head != null else head_color
+		var label := "HeadlightBeamLeft" if side < 0 else "HeadlightBeamRight"
+		_headlight_lights.append(Lamps.low_beam(_lamp_mount, label, head_position + Vector3.FORWARD * 0.012, tint, 8.0))
 		var tail_position := Vector3(side * half_width * 0.83, body_y, rear_z)
 		# Rear-facing shell triangles at y=150 mm intersect z=282.3 mm. Seat the inserts
 		# into that panel, clear of the separate amber markers immediately below.
@@ -543,10 +534,11 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 			tail_position = _lamp_mount.to_local(_body_mesh.to_global(Vector3(side * 0.120, 0.150, 0.284)))
 		var tail_color := Color(1.0, 0.025, 0.012)
 		var tail_material := _make_lens_material(tail_color, 0.18)
+		tail_material.emission = tail_color.darkened(0.25)
 		_tail_materials.append(tail_material)
 		_tail_lens_colors.append(tail_color)
 		_add_lens(sphere, tail_material, tail_position, Vector3(0.78, 0.65, 0.55), "TailLightLens")
-		var reverse_color := Color(0.78, 0.83, 0.93)
+		var reverse_color := Color(0.91, 0.94, 1.0)
 		var reverse_material := _make_lens_material(reverse_color, 0.0)
 		_reverse_materials.append(reverse_material)
 		_reverse_lens_colors.append(reverse_color)
@@ -554,7 +546,7 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 		_add_lens(sphere, reverse_material, reverse_position, Vector3(0.48, 0.38, 0.28), "ReverseLightLens")
 		_brake_beams.append(_rear_spot("BrakeSpill", tail_position, tail_color, 0.8))
 		_reverse_beams.append(_rear_spot("ReverseSpill", reverse_position, reverse_color, 1.4))
-	_update_lights({}, {}, _night_weight)
+	_update_lights({}, _night_weight)
 	return true
 
 
@@ -572,23 +564,9 @@ func _bind_lens_surface(label: String) -> StandardMaterial3D:
 
 
 func _rear_spot(label: String, aperture: Vector3, color: Color, range_m: float) -> SpotLight3D:
-	var light := SpotLight3D.new()
-	light.name = label
-	light.position = aperture + Vector3.BACK * 0.007
-	light.basis = Basis.looking_at(Vector3(0, -0.32, 1).normalized(), Vector3.UP)
-	light.light_color = color
-	light.light_energy = 0.0
-	light.visible = false
-	light.spot_angle = 55.0
-	light.spot_range = range_m
-	light.distance_fade_enabled = true
-	light.distance_fade_begin = 8.0
-	light.distance_fade_length = 4.0
-	light.light_bake_mode = Light3D.BAKE_DISABLED
-	light.light_indirect_energy = 0.0
-	light.light_volumetric_fog_energy = 0.0
-	_lamp_mount.add_child(light)
-	return light
+	var side := "Left" if aperture.x < 0 else "Right"
+	return Lamps.spot(_lamp_mount, label + side, aperture + Vector3.BACK * 0.007,
+		Vector3(0, -0.32, 1), color, range_m, 55.0, 8.0, 4.0)
 
 
 func _body_bounds_in_vehicle_space() -> AABB:
@@ -660,7 +638,13 @@ func _make_lens_material(color: Color, initial_energy: float) -> StandardMateria
 	return material
 
 
-func _update_lights(telemetry: Dictionary, controls: Dictionary, night_weight: float) -> void:
+## Apply garage switches immediately, including while the simulation is paused.
+func refresh_lights(controls: Dictionary) -> void:
+	if _prepared:
+		_update_lights(controls, _night_weight)
+
+
+func _update_lights(controls: Dictionary, night_weight: float) -> void:
 	var night := clampf(night_weight, 0.0, 1.0) if is_finite(night_weight) else 0.0
 	_night_weight = night
 	if _nitro_lights != null:
@@ -669,41 +653,37 @@ func _update_lights(telemetry: Dictionary, controls: Dictionary, night_weight: f
 		_brake_lights = _nitro_lights._last_brake
 		_reverse_lights = false
 		return
-	var brake_value: Variant = controls.get("brake", 0.0)
-	var braking := _finite_number(brake_value) and float(brake_value) >= 0.08
+	var braking := Lamps.braking(controls)
 	var reversing: bool = controls.get("reverse", false) == true
-	if _mt8_applied and _scene_light_revision == SceneLights.revision and _last_heads == headlights_enabled and _brake_lights == braking and _reverse_lights == reversing:
-		return
+	var heads_changed := not _mt8_applied or _last_heads != headlights_enabled
+	var policy_changed := _scene_light_revision != SceneLights.revision
+	if heads_changed:
+		_last_headlight_energy = 2.4 if headlights_enabled else 0.0
+		if _amber_marker != null:
+			_amber_marker.emission_energy_multiplier = 1.15 if headlights_enabled else 0.0
+		for light in _headlight_lights:
+			Lamps.power(light, _last_headlight_energy)
+		for i in _headlight_materials.size():
+			_headlight_materials[i].emission_energy_multiplier = 1.9 if headlights_enabled else 0.0
+			_headlight_materials[i].albedo_color = _headlight_lens_colors[i] if headlights_enabled else _headlight_lens_colors[i] * 0.12
+	if heads_changed or policy_changed or _brake_lights != braking:
+		var energy := 0.30 if braking else 0.035 if headlights_enabled else 0.0
+		if not SceneLights.admits_detail(2): energy = 0.0
+		for i in _tail_materials.size():
+			Lamps.power(_brake_beams[i], energy)
+			_tail_materials[i].emission_energy_multiplier = 2.1 if braking else 0.24 if headlights_enabled else 0.0
+			_tail_materials[i].albedo_color = _tail_lens_colors[i] if braking else _tail_lens_colors[i] * 0.14
+	if not _mt8_applied or policy_changed or _reverse_lights != reversing:
+		var energy := 0.35 if reversing and SceneLights.admits_detail(2) else 0.0
+		for i in _reverse_materials.size():
+			Lamps.power(_reverse_beams[i], energy)
+			_reverse_materials[i].emission_energy_multiplier = 1.25 if reversing else 0.0
+			_reverse_materials[i].albedo_color = _reverse_lens_colors[i] if reversing else _reverse_lens_colors[i] * 0.10
 	_scene_light_revision = SceneLights.revision
 	_mt8_applied = true
 	_last_heads = headlights_enabled
 	_brake_lights = braking
 	_reverse_lights = reversing
-	_last_headlight_energy = 2.4 if headlights_enabled else 0.0
-	if _amber_marker != null:
-		_amber_marker.emission_energy_multiplier = 2.0 if headlights_enabled else 0.0
-	for i in _headlight_lights.size():
-		_headlight_lights[i].visible = headlights_enabled
-		_headlight_lights[i].light_energy = _last_headlight_energy
-	for i in _headlight_materials.size():
-		_headlight_materials[i].emission_energy_multiplier = 1.9 if headlights_enabled else 0.0
-		_headlight_materials[i].albedo_color = _headlight_lens_colors[i] if headlights_enabled else _headlight_lens_colors[i] * 0.12
-	_apply_tail_light_state()
-
-
-func _apply_tail_light_state() -> void:
-	for i in _tail_materials.size():
-		var brake_energy := 0.30 if _brake_lights else 0.035 if headlights_enabled else 0.0
-		if not SceneLights.admits_detail(2): brake_energy = 0.0
-		_brake_beams[i].light_energy = brake_energy
-		_brake_beams[i].visible = brake_energy > 0.0
-		_tail_materials[i].emission_energy_multiplier = 2.1 if _brake_lights else 0.24 if headlights_enabled else 0.0
-		_tail_materials[i].albedo_color = _tail_lens_colors[i] if _brake_lights else _tail_lens_colors[i] * 0.14
-	for i in _reverse_materials.size():
-		_reverse_beams[i].light_energy = 0.35 if _reverse_lights and SceneLights.admits_detail(2) else 0.0
-		_reverse_beams[i].visible = _reverse_beams[i].light_energy > 0.0
-		_reverse_materials[i].emission_energy_multiplier = 1.25 if _reverse_lights else 0.0
-		_reverse_materials[i].albedo_color = _reverse_lens_colors[i] if _reverse_lights else _reverse_lens_colors[i] * 0.10
 
 
 func _clear_dust_levels() -> void:

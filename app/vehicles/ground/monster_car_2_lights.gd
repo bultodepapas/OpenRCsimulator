@@ -2,6 +2,7 @@
 ## No simulation state, geometry or shared material is modified.
 extends Node3D
 
+const Lamps := preload("res://vehicles/ground/ground_lamps.gd")
 const SceneLights := preload("res://render/lighting/scene_light_policy.gd")
 const GROUPS := {
 	"head": ["Faros"],
@@ -11,7 +12,8 @@ const GROUPS := {
 	"neon": ["Neon_Lateral", "Neon_Frente_Cola", "Aleron_Gurney"],
 	"accent": ["Carroceria_Casco", "Carroceria_Cabina", "Capo_Bulto", "Aleron_Aletas"],
 }
-const WHITE := Color(0.82, 0.91, 1.0)
+const WHITE := Color(0.94, 0.965, 1.0)
+const AUX_WHITE := Color(0.82, 0.91, 1.0)
 const RED := Color(1.0, 0.012, 0.018)
 const NEON := Color(0.12, 1.0, 0.028)
 const LIGHT_BUDGET := 5
@@ -83,10 +85,17 @@ func prepare(visual: Dictionary) -> bool:
 					var material := source.duplicate() as StandardMaterial3D
 					material.emission_enabled = true
 					material.emission_energy_multiplier = 0.0
-					material.emission = RED if group == "tail" else neon_color if group == "neon" else WHITE
-					# Retain the author's blue daytime signature and warm fog lenses.
-					if group in ["running", "accent"] or mesh_name == "Antiniebla_Lente":
-						material.emission = source.emission if source.emission_enabled else source.albedo_color
+					# Lens pigment stays visible with power off. Never darken the shell artwork.
+					if group != "accent":
+						material.albedo_color = source.albedo_color.darkened(0.76)
+					match group:
+						"head": material.emission = WHITE
+						"tail": material.emission = RED.darkened(0.35)
+						"neon": material.emission = neon_color
+						"auxiliary":
+							material.emission = Color(1.0, 0.50, 0.09) if mesh_name == "Antiniebla_Lente" else AUX_WHITE
+						_:
+							material.emission = source.emission if source.emission_enabled else source.albedo_color
 					copies[key] = material
 					materials.append(material)
 					_material_count += 1
@@ -95,46 +104,27 @@ func prepare(visual: Dictionary) -> bool:
 		_group_energy[group] = 0.0
 	for i in 2:
 		var position: Vector3 = anchors[i] + Vector3(0, 0, -0.008)
-		headlights.append(_spot("HeadLowBeam" + str(i), position, Vector3(0, -0.105, -1), WHITE, 7.0, 30.0, 18.0, 8.0))
+		headlights.append(Lamps.low_beam(self, "HeadLowBeam" + str(i), position, WHITE, 7.0))
 	# Flattened GLB pivots are at the origin; anchors come from the vertex bounds.
 	var roof := _center_in_vehicle(meshes.LED_Techo, vehicle)
-	_auxiliary = _spot("AuxiliaryRoofBeam", roof + Vector3(0, 0, -0.012),
-		Vector3(0, -0.08, -1), WHITE, 11.0, 24.0, 22.0, 10.0)
+	_auxiliary = Lamps.spot(self, "AuxiliaryRoofBeam", roof + Vector3(0, 0, -0.012),
+		Vector3(0, -0.065, -1), AUX_WHITE, 11.0, 16.0, 22.0, 10.0)
+	_auxiliary.spot_attenuation = 0.88
 	var neon_center := _center_in_vehicle(meshes.Neon_Lateral, vehicle)
-	_underglow = _spot("NeonGroundWash", neon_center + Vector3(0, -0.008, 0),
+	_underglow = Lamps.spot(self, "NeonGroundWash", neon_center + Vector3(0, -0.008, 0),
 		Vector3.DOWN, neon_color, 0.8, 78.0, 6.0, 4.0)
-	var rear := _center_in_vehicle(meshes.Calaveras, vehicle)
-	_stop_spill = _spot("StopGroundWash", rear + Vector3(0, -0.01, 0.012),
+	# Calaveras also includes the cab stop strip. Centre the single spill on
+	# the 39.5 mm tail clusters, just clear of the bumper 21 mm behind them.
+	var stops: MeshInstance3D = meshes.Calaveras
+	var bounds := vehicle.global_transform.affine_inverse() * stops.global_transform * stops.get_aabb()
+	var rear := Vector3(bounds.get_center().x, bounds.position.y + 0.01975, bounds.end.z + 0.024)
+	_stop_spill = Lamps.spot(self, "StopGroundWash", rear,
 		Vector3(0, -0.65, 1), RED, 0.9, 65.0, 8.0, 4.0)
+	_lights.assign(headlights)
+	_lights.append_array([_auxiliary, _underglow, _stop_spill])
 	_prepared = true
 	observe({}, 0.0, true, false, true)
 	return true
-
-
-func _spot(label: String, position_value: Vector3, direction: Vector3, color_value: Color,
-		range_m: float, angle: float, fade_begin: float, fade_length: float) -> SpotLight3D:
-	var light := SpotLight3D.new()
-	light.name = label
-	light.position = position_value
-	light.basis = Basis.looking_at(direction.normalized(), Vector3.FORWARD if direction == Vector3.DOWN else Vector3.UP)
-	light.light_color = color_value
-	light.light_energy = 0.0
-	light.visible = false
-	light.light_specular = 0.35
-	light.light_indirect_energy = 0.0
-	light.light_volumetric_fog_energy = 0.0
-	light.light_bake_mode = Light3D.BAKE_DISABLED
-	light.spot_range = range_m
-	light.spot_angle = angle
-	light.spot_attenuation = 1.15
-	light.spot_angle_attenuation = 1.6
-	light.shadow_enabled = false
-	light.distance_fade_enabled = true
-	light.distance_fade_begin = fade_begin
-	light.distance_fade_length = fade_length
-	add_child(light)
-	_lights.append(light)
-	return light
 
 
 ## Telemetry/input observer only. Brake lights work independently of the light switch.
@@ -142,8 +132,7 @@ func _spot(label: String, position_value: Vector3, direction: Vector3, color_val
 func observe(controls: Dictionary, night_weight: float, heads: bool, auxiliary: bool, neon: bool) -> void:
 	if not _prepared: return
 	var night := clampf(night_weight, 0.0, 1.0) if is_finite(night_weight) else 0.0
-	var brake_value: Variant = controls.get("brake", 0.0)
-	var brake: bool = typeof(brake_value) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(brake_value)) and float(brake_value) >= 0.08
+	var brake := Lamps.braking(controls)
 	var shown := _body.is_visible_in_tree()
 	_last_night = night
 	if _scene_light_revision == SceneLights.revision and heads == _last_heads and auxiliary == _last_aux \
@@ -157,15 +146,15 @@ func observe(controls: Dictionary, night_weight: float, heads: bool, auxiliary: 
 	_last_visible = shown
 	_update_count += 1
 	_set_group("head", 4.0 if heads else 0.0)
-	_set_group("running", 1.8 if heads else 0.0)
-	_set_group("auxiliary", 5.0 if auxiliary else 0.0)
+	_set_group("running", 1.15 if heads else 0.0)
+	_set_group("auxiliary", 3.2 if auxiliary else 0.0)
 	_set_group("tail", 3.5 if brake else 0.6 if heads else 0.0)
 	_set_group("neon", 2.4 if neon else 0.0)
 	_set_group("accent", 0.35 if neon else 0.0)
-	for light in headlights: _set_light(light, 2.1 if heads and shown else 0.0)
-	_set_light(_auxiliary, 3.2 if auxiliary and shown and SceneLights.admits_detail(2) else 0.0)
-	_set_light(_underglow, 0.65 if neon and shown and SceneLights.admits_detail(4) else 0.0)
-	_set_light(_stop_spill, (0.65 if brake else 0.07 if heads else 0.0) if shown and SceneLights.admits_detail(2) else 0.0)
+	for light in headlights: Lamps.power(light, 2.1 if heads and shown else 0.0)
+	Lamps.power(_auxiliary, 3.2 if auxiliary and shown and SceneLights.admits_detail(2) else 0.0)
+	Lamps.power(_underglow, 0.65 if neon and shown and SceneLights.admits_detail(4) else 0.0)
+	Lamps.power(_stop_spill, (0.65 if brake else 0.07 if heads else 0.0) if shown and SceneLights.admits_detail(2) else 0.0)
 
 
 func _set_group(group: String, energy: float) -> void:
@@ -174,12 +163,6 @@ func _set_group(group: String, energy: float) -> void:
 	for material: StandardMaterial3D in _groups[group]:
 		material.emission_energy_multiplier = energy
 		_material_writes += 1
-
-
-func _set_light(light: SpotLight3D, energy: float) -> void:
-	if light.light_energy != energy: light.light_energy = energy
-	var enabled := energy > 0.0
-	if light.visible != enabled: light.visible = enabled
 
 
 func diagnostic_snapshot() -> Dictionary:

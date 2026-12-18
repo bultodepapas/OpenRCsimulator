@@ -113,6 +113,19 @@ func _run() -> void:
 	check(_role_points(spots_a, "neon", Vector3.DOWN), "neon spot points down")
 	check(_role_points(spots_a, "stop", Vector3.BACK, 0.7), "stop spot points rearward with downward spill")
 
+	var bumper: MeshInstance3D = visual_a._mesh_nodes.Defensa_Trasera
+	var bumper_bounds: AABB = visual_a.root.global_transform.affine_inverse() * bumper.global_transform * bumper.get_aabb()
+	var stop := nitro_lights_a._stop_spill.position
+	check(stop.z > bumper_bounds.end.z and stop.z < bumper_bounds.end.z + 0.01
+		and stop.y > 0.115 and stop.y < 0.155, "stop spill clears the bumper at the rear clusters, away from the cab strip")
+	for beam in nitro_lights_a.headlights:
+		var forward := -beam.basis.z
+		check(beam.position.x * forward.x > 0.0 and forward.y < 0.0
+			and forward.y < -nitro_lights_a._auxiliary.basis.z.y
+			and beam.spot_angle > nitro_lights_a._auxiliary.spot_angle
+			and beam.spot_range < nitro_lights_a._auxiliary.spot_range,
+			"each dipped beam lights its shoulder while the narrower roof beam reaches farther")
+
 	# The component must clone only its per-vehicle emissive material state. It may
 	# use material overlays or surface overrides, but the GLB mesh and source slots
 	# remain immutable and each vehicle receives separate runtime materials.
@@ -134,6 +147,9 @@ func _run() -> void:
 
 	# Switched fixtures retain electrical output as the world exposure changes.
 	nitro_lights_a.observe({}, 1.0, false, false, false)
+	var reflector := (mesh_a.Faros as MeshInstance3D).get_active_material(0) as StandardMaterial3D
+	check(reflector.albedo_color.get_luminance() < 0.3 and reflector.emission_energy_multiplier == 0.0,
+		"an unpowered headlamp reads as a dark reflector")
 	var head_material_off := _group_emission_level("head", mesh_a, source_a)
 	nitro_lights_a.observe({}, 0.0, true, false, false)
 	var head_day := _role_energy(spots_a, "head")
@@ -477,6 +493,12 @@ func _activity_ui_test() -> void:
 		and english.dashboard.auxiliary_button.text == "Auxiliary lights on · K"
 		and english.dashboard.neon_button.text == "Neon off · N",
 		"auxiliary and neon actions route through English dashboard toggles")
+	var rig := english._effects._nitro_lights as Lights
+	check(rig._auxiliary.visible and not rig._underglow.visible, "garage switches apply before the next render update")
+	english.handle_action("body")
+	check(rig.diagnostic_snapshot().active_lights == 0, "removing the body cuts all beams immediately")
+	english.handle_action("body")
+	check(rig._auxiliary.visible and not rig._underglow.visible, "refitting restores the selected switches")
 	english.queue_free()
 	await process_frame
 
@@ -522,6 +544,9 @@ func _activity_ui_test() -> void:
 	bisonte.handle_action("neon")
 	check(bisonte._effects.auxiliary_enabled == aux_before and bisonte._effects.neon_enabled == neon_before,
 		"Nitro-only light action routes leave Bisonte settings untouched")
+	bisonte.handle_action("lights")
+	check(not bisonte._effects._headlight_lights[0].visible and bisonte._effects._amber_marker.emission_energy_multiplier == 0.0,
+		"MT8 switch powers down both the beam and the roof markers immediately")
 	bisonte.queue_free()
 	await process_frame
 	TranslationServer.set_locale(previous_locale)

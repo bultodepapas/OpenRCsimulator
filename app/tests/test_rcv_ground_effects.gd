@@ -83,6 +83,10 @@ func _run() -> void:
 		check(wheel.material_overlay == null, "clean tire skips the transparent pass")
 	for light: SpotLight3D in effects._headlight_lights:
 		check(not light.shadow_enabled, "headlight shadows stay disabled")
+		var direction := -light.basis.z
+		check(light.position.x * direction.x > 0.0 and direction.y < 0.0 and direction.z < -0.9
+			and light.distance_fade_enabled and light.light_bake_mode == Light3D.BAKE_DISABLED,
+			"MT8 low beams illuminate their own shoulders with finite fade and no baking")
 	var road := Callable(self, "_sample_road")
 	var telemetry := _telemetry(PackedByteArray([1, 1, 1, 1]), PackedFloat64Array([0.6, 0.6, 0.6, 0.6]), 6.0)
 	effects.update_render(1.0, telemetry, {"brake": 0.0, "reverse": false}, road, false, 0.0)

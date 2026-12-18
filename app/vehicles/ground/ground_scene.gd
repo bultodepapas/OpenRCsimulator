@@ -1185,20 +1185,20 @@ func handle_action(action: String) -> void:
 			var shown: bool = not visual.nodes.Body.visible
 			for body_node: Node3D in visual.get("body_nodes", [visual.nodes.Body]):
 				body_node.visible = shown
+			if _effects != null: _effects.refresh_lights(_last_controls)
 		"contacts":
 			_show_diagnostics = not _show_diagnostics
 			_contact_debug.visible = _show_diagnostics
 		"sound":
 			enable_audio = not enable_audio
 			if enable_audio and _car_audio() == null: _build_audio()
-		"lights":
-			if _effects != null:
-				_effects.headlights_enabled = not _effects.headlights_enabled
-				dashboard.update_lights(_effects.headlights_enabled, _effects.auxiliary_enabled, _effects.neon_enabled)
-		"aux_lights", "neon":
-			if _effects != null and _vehicle_entry.get("nitro", false):
-				if action == "aux_lights": _effects.auxiliary_enabled = not _effects.auxiliary_enabled
-				else: _effects.neon_enabled = not _effects.neon_enabled
+		"lights", "aux_lights", "neon":
+			if _effects != null and (action == "lights" or _vehicle_entry.get("nitro", false)):
+				match action:
+					"lights": _effects.headlights_enabled = not _effects.headlights_enabled
+					"aux_lights": _effects.auxiliary_enabled = not _effects.auxiliary_enabled
+					"neon": _effects.neon_enabled = not _effects.neon_enabled
+				_effects.refresh_lights(_last_controls)
 				dashboard.update_lights(_effects.headlights_enabled, _effects.auxiliary_enabled, _effects.neon_enabled)
 		"record":
 			if session.recording:
