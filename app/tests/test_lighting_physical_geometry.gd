@@ -52,8 +52,15 @@ func _test_removable_packages() -> void:
 		var tape := kit.get_node_or_null("PassiveHardware/strip_left") as MeshInstance3D
 		_check("OFF retains passive hardware and hides powered optics", passive.is_visible_in_tree()
 			and tape != null and tape.is_visible_in_tree() and not lamp.is_visible_in_tree())
-		wing.rotation.z = 0.35
+		wing.rotation.y = 0.35
 		Lights.update_dynamic(kit, plane, 1.0)
+		var lens := kit.get_node("landing_lamp") as MeshInstance3D
+		var beam := kit.get_node("landing_light") as SpotLight3D
+		var cone: Vector4 = (lens.get_active_material(0) as ShaderMaterial).get_shader_parameter("landing_cone")
+		var axis := (lens.global_basis * Vector3(cone.x, cone.y, cone.z)).normalized()
+		_check("fitted lens follows the moving beam and retains its half-angle",
+			axis.is_equal_approx(-beam.global_basis.z.normalized()) and absf(axis.x) > 0.3
+			and is_equal_approx(cone.w, cos(deg_to_rad(beam.spot_angle))))
 		_check("unpowered package follows the moving host and names its wreck part", passive.transform.is_equal_approx(lamp.transform)
 			and passive.get_meta("crash_follow", NodePath()) == plane.get_path_to(wing))
 		Lights.set_mode(kit, "all")
@@ -68,7 +75,7 @@ func _test_removable_packages() -> void:
 	_check("repeated removal and installation are idempotent", none == Lights.attach(plane, {}, "none")
 		and Lights.attach(plane, {}, "fitted") == Lights.attach(plane, {}, "fitted"))
 	Lights.attach(plane, {}, "none")
-	wing.rotation.z = 0.0
+	wing.rotation.y = 0.0
 	plane.set_meta("lighting_layout", {"version": 1, "strips": [], "anchors": [
 		{"id": "nav_left", "node_path": ".", "position_m": [-0.46, 0.015, -0.11], "gear_gated": false}]})
 	var corrected := Lights.attach(plane, {}, "fitted")

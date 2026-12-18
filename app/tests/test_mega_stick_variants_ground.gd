@@ -1,12 +1,13 @@
 # MGS-16: every Mega Stick airframe (the high wing and its five shape variants) on the default runway, calm air,
-# reference backend. The variants' tail wheels carry 7–11 % of the weight against the high wing's 16 %, so check the
-# two ground cases a light tail changes:
+# reference backend. The R168 variants' main legs are raked forward for these two cases (research/mega-stick/
+# derive_low.py, the wheel-to-CG angle):
 # - takeoff roll: full throttle, light back pressure (elevator +0.25), the rudder holding the runway heading (k = 4 per
 #   radian), as a pilot flies a tail-dragger off; it lifts off within 12 s without a ground loop (heading within 10°),
 #   prop strike or crash;
-# - nose-over: roll to 12 m/s, chop the throttle and hold neutral elevator: 4 s of roll-out without a prop strike or
-#   crash. Full down elevator, the worst stick a pilot can give, noses the high wing over too; it is reported, not
-#   gated, so a variant that differs from the high wing shows up in the log.
+# - nose-over: roll to 12 m/s (the biplane to 7 m/s: it leaves the ground at about 11 m/s in the three-point attitude
+#   while the engine winds down), chop the throttle and hold neutral elevator: the roll-out ends without a prop strike,
+#   ground loop or crash. Full down elevator, the worst stick a pilot can give, noses the high wing over too; it is
+#   reported, not gated, so a variant that differs from the high wing shows up in the log.
 # Software checks of the model's behaviour only; no physical ground test stands behind them.
 # Run: godot --headless --path . --script res://tests/test_mega_stick_variants_ground.gd
 extends SceneTree
@@ -22,6 +23,7 @@ const IDS := ["mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "
 	"mega-stick-glider", "mega-stick-biplane"]
 const HEADING_GAIN := 4.0 # rudder per radian of heading error
 const TAKEOFF_ELEVATOR := 0.25
+const CHOP_SPEED := {"mega-stick-biplane": 7.0} # m/s; 12 m/s otherwise
 const HZ := 240
 
 var _checks := 0
@@ -126,20 +128,21 @@ func _nose_over(id: String, elevator: float) -> void:
 	var rolled := false
 	for tick in 12 * HZ:
 		clean = _step(session, 1.0, 0.0, heading)
-		if not clean or _speed(session) >= 12.0:
+		if not clean or _speed(session) >= float(CHOP_SPEED.get(id, 12.0)):
 			rolled = _grounded(session)
 			break
 	var min_pitch := INF
 	var max_pitch := -INF
 	if clean and rolled:
-		for tick in 4 * HZ:
+		for tick in 10 * HZ:
 			clean = _step(session, 0.0, elevator, heading)
-			if not clean:
+			if not clean or _speed(session) < 1.0:
 				break
 			var pitch: float = _euler(session)[1]
 			min_pitch = minf(min_pitch, pitch)
 			max_pitch = maxf(max_pitch, pitch)
-	var label := "%s throttle chop at 12 m/s, elevator %+.0f: no prop strike or crash in 4 s of roll-out" % [id, elevator]
+	var label := "%s throttle chop at %.0f m/s, elevator %+.0f: the roll-out ends without a prop strike or crash" % [id,
+		float(CHOP_SPEED.get(id, 12.0)), elevator]
 	var detail := "pitch %.1f° to %.1f°, %s" % [rad_to_deg(min_pitch), rad_to_deg(max_pitch),
 		str(session.prop_strike.get("why", "") if not session.prop_strike.is_empty() else session.crash.get("why", ""))]
 	if elevator == 0.0:

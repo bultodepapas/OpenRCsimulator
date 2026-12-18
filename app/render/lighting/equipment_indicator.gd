@@ -6,12 +6,16 @@ const Policy := preload("res://render/lighting/lighting_policy.gd")
 var _material: BaseMaterial3D
 var _nominal := 0.0
 var _lights: Array[Light3D] = []
-var _last_gain := -1.0
+var _last_emission := -1.0
+var _banks: Array[Transform3D] = []
+var _host: MeshInstance3D
+var _compatibility := false
 var _last_energy := -1.0
 
 
-## The quad's two banks per face are separated across local X. Use a vertex on each bank nearest its centre.
-func bind(host: MeshInstance3D, material_name: String, normal: Vector3, split_banks: bool, install_spill := true) -> bool:
+## The quad's two banks per face are separated across local X. Its cover lies beyond the dies.
+func bind(host: MeshInstance3D, material_name: String, normal: Vector3, split_banks: bool, install_spill := true,
+		cover_depth := 0.0) -> bool:
 	if host == null or host.mesh == null:
 		return false
 	for index in host.mesh.get_surface_count():
@@ -26,58 +30,95 @@ func bind(host: MeshInstance3D, material_name: String, normal: Vector3, split_ba
 		var vertices: PackedVector3Array = host.mesh.surface_get_arrays(index)[Mesh.ARRAY_VERTEX]
 		if vertices.is_empty():
 			return false
-		var banks: Array[PackedVector3Array] = [PackedVector3Array()]
-		if split_banks:
-			banks.append(PackedVector3Array())
-		for v: Vector3 in vertices:
-			banks[1 if split_banks and v.x > 0.0 else 0].append(v)
-		for bank: PackedVector3Array in banks:
-			if bank.is_empty():
-				continue
+		_host = host
+		if normal == Vector3.ZERO:
+			# A single diffuser follows the case vertex nearest the centre of its surface.
 			var center := Vector3.ZERO
-			for point: Vector3 in bank:
-				center += point
-			center /= bank.size()
-			var contact := bank[0]
-			for point: Vector3 in bank:
-				if center.distance_squared_to(point) < center.distance_squared_to(contact):
-					contact = point
-			var light: Light3D
-			if normal == Vector3.ZERO:
-				var diffuser := OmniLight3D.new()
-				diffuser.omni_range = 0.09
-				light = diffuser
-			else:
-				var diode := SpotLight3D.new()
-				diode.spot_range = 0.16
-				diode.spot_angle = 68.0
-				diode.basis = Basis.looking_at(normal)
-				light = diode
-			light.name = material_name + "_spill"
-			light.position = contact + normal * 0.0005
-			light.light_color = source.emission
-			light.distance_fade_enabled = true
-			light.distance_fade_begin = 3.0
-			light.distance_fade_length = 3.0
-			host.add_child(light, true)
-			_lights.append(light)
-		return true
+			for vertex: Vector3 in vertices:
+				center += vertex
+			center /= vertices.size()
+			var contact := vertices[0]
+			for vertex: Vector3 in vertices:
+				if center.distance_squared_to(vertex) < center.distance_squared_to(contact):
+					contact = vertex
+			var diffuser := OmniLight3D.new()
+			diffuser.omni_range = 0.09
+			diffuser.position = contact
+			_install(diffuser)
+			return true
+		_compatibility = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+		for side in (2 if split_banks else 1):
+			var bounds := AABB()
+			var found := false
+			for point: Vector3 in vertices:
+				if split_banks and (point.x > 0.0) != (side == 1):
+					continue
+				bounds = bounds.expand(point) if found else AABB(point, Vector3.ZERO)
+				found = true
+			if found:
+				var contact := bounds.get_center()
+				contact += normal * (maxf(cover_depth - contact.dot(normal), 0.0) + 0.0005)
+				_banks.append(Transform3D(Basis.looking_at(normal), contact))
+		return not _banks.is_empty()
 	return false
 
 
-func set_power(gain: float, exposure: float) -> void:
+func _install(light: Light3D) -> void:
+	light.visible = false
+	light.name = _material.resource_name + "_spill"
+	light.light_color = _material.emission
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 3.0
+	light.distance_fade_length = 3.0
+	_host.add_child(light, true)
+	_lights.append(light)
+
+
+static func spill_allowed() -> bool:
+	return Policy.quality != "low" if ScenePolicy.level == 0 else (
+		ScenePolicy.admits_detail(4) and ScenePolicy.aircraft_spill_limit(Policy.quality) > 0)
+
+
+func set_power(gain: float, exposure: float, allowed := spill_allowed()) -> void:
 	if _material == null:
 		return
-	if gain != _last_gain:
-		_material.emission_enabled = gain > 0.0
-		_material.emission_energy_multiplier = gain * _nominal
-		_last_gain = gain
-	var allowed := Policy.quality != "low" if ScenePolicy.level == 0 else (
-		ScenePolicy.admits_detail(4) and ScenePolicy.aircraft_spill_limit(Policy.quality) > 0)
-	var energy := gain * minf(0.012, 0.015 / maxf(exposure, 0.001)) if allowed else 0.0
+	var eye := maxf(exposure, 0.001)
+	var emission := gain * _nominal
+	if not _banks.is_empty():
+		# Compatibility applies material emission gain before its sRGB conversion.
+		var cap := minf(0.7, 0.45 / eye)
+		emission = gain * minf(_nominal, sqrt(cap) if _compatibility else cap)
+	if emission != _last_emission:
+		if _material.emission_enabled != (emission > 0.0):
+			_material.emission_enabled = emission > 0.0
+		_material.emission_energy_multiplier = emission
+		_last_emission = emission
+	if _host == null:
+		return
+	# Estimated 0.8 cd per quad bank in the world's sun-relative units. Bound nearby reflections at night.
+	var spill := minf(0.000008, 0.0006 / eye) if not _banks.is_empty() else minf(0.012, 0.015 / eye)
+	var energy := gain * spill if allowed else 0.0
 	if energy == _last_energy:
 		return
-	_last_energy = energy
+	if energy > 0.0 and _lights.is_empty():
+		for bank: Transform3D in _banks:
+			var diode := SpotLight3D.new()
+			diode.spot_range = 0.12
+			diode.spot_attenuation = 2.0
+			diode.spot_angle = 68.0
+			diode.transform = bank
+			_install(diode)
 	for light: Light3D in _lights:
 		light.light_energy = energy
-		light.visible = energy > 0.0
+		if (_last_energy > 0.0) != (energy > 0.0):
+			light.visible = energy > 0.0
+	_last_energy = energy
+
+
+## Each directional bank contributes one instance, independent of local-light quality.
+func append_glows(batch: MultiMesh) -> void:
+	for bank: Transform3D in _banks:
+		var index := batch.visible_instance_count
+		batch.set_instance_transform(index, bank)
+		batch.set_instance_custom_data(index, _material.emission.srgb_to_linear())
+		batch.visible_instance_count += 1

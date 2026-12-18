@@ -3,7 +3,7 @@ extends RefCounted
 
 const DATA := {
 	"schema": "openrc-mega-stick-geometry v1",
-	"revision": "low-v1-567264af7b5b",
+	"revision": "low-v1-4316131ca8ad",
 	"catalog_id": "mega-stick-forward-sweep",
 	"source_alias": "mega_stick_forward_sweep",
 	"status": "Experimental Low tier derived from the owner's Ultra Stick 5° forward-swept low-wing master",
@@ -12,9 +12,9 @@ const DATA := {
 		"master_sha256": "06ffea2dedbb2460f9df3fcb2b73ba8277f70a8fc63043d19ea13f1b85729732",
 		"deriver": "research/mega-stick/derive_low.py",
 		"glb": "app/assets/aircraft/mega-stick/mega-stick-forward-sweep.glb",
-		"glb_sha256": "567264af7b5ba05ac763d84e2d3c02d7d8ccd249cb103c5c50bff5a5602cbaab",
+		"glb_sha256": "4316131ca8ad0867180d48815033c121c8a688b555ecb95cf20d55fbca6f8356",
 		"report": "assets/aircraft/mega-stick/variants/mega-stick-forward-sweep/derive-low-report.json",
-		"report_sha256": "ddffb54280f9ddf0b356fe8fbc6dda31e60debc89c7a317998c307b3270f4f77"
+		"report_sha256": "e5aae238c0be52314e7241692de392f4e6e55b6d5d070a8ee652fa5a8d36fa1c"
 	},
 	"units": "m",
 	"axes": {
@@ -275,7 +275,7 @@ const DATA := {
 			"rest_translation": [
 				-0.270683974028,
 				-0.273864001036,
-				0.039191350341
+				-0.067808657885
 			],
 			"rest_basis": {
 				"x": [
@@ -301,7 +301,7 @@ const DATA := {
 			"rest_translation": [
 				0.270683974028,
 				-0.273864001036,
-				0.039191350341
+				-0.067808657885
 			],
 			"rest_basis": {
 				"x": [
@@ -491,7 +491,7 @@ const DATA := {
 			"min": [
 				-0.31106,
 				-0.280773,
-				-0.050373
+				-0.081691
 			],
 			"max": [
 				0.31106,
@@ -599,24 +599,24 @@ const DATA := {
 			"min": [
 				-0.280366,
 				-0.301747,
-				0.01137
+				-0.09563
 			],
 			"max": [
 				-0.260998,
 				-0.245976,
-				0.067159
+				-0.039841
 			]
 		},
 		"mesh_wheel_right": {
 			"min": [
 				0.260982,
 				-0.301636,
-				0.011289
+				-0.095711
 			],
 			"max": [
 				0.280382,
 				-0.245995,
-				0.067074
+				-0.039926
 			]
 		}
 	},
@@ -644,7 +644,8 @@ const DATA := {
 		"Low tier only: voxel-remeshed airframe skin with baked colour, decimated mechanisms; no interior.",
 		"Source parts named Izq/Babor sit on the pilot's right; sides here follow geometry.",
 		"Control ranges convert manual throws with measured chords; no clearance sweep yet.",
-		"MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched 70 mm in the derived mesh.",
-		"MGS-16: the wing-mounted main legs moved 86 mm forward so the wheels stand ahead of the CG (drawn behind it)."
+		"MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched 100 mm in the derived mesh.",
+		"MGS-16: the wing-mounted main legs moved 86 mm forward so the wheels stand ahead of the CG (drawn behind it).",
+		"MGS-16: the legs raked 107 mm forward at the axle, wheels ahead of the CG (MGS-16 nose-over and ground-loop sweep)."
 	]
 }

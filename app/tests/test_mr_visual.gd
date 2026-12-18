@@ -1,6 +1,7 @@
 ## DR-29/30: parked preview parity and independently driven rotor observers.
 extends SceneTree
 
+const Exposure := preload("res://render/world/exposure.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Visual = preload("res://vehicles/multirotor/multirotor_visual.gd")
 const Data = preload("res://physics/multirotor_data.gd")
@@ -53,6 +54,7 @@ func _run() -> void:
 	if not prepared.ok:
 		quit(1)
 		return
+	await _check_diode_banks(prepared.prepared)
 	for path: String in [Visual.MODEL_PATH, "res://assets/multirotors/missing-preview.glb"]:
 		await compare(prepared.prepared, path)
 	await compare(prepared.prepared, Visual.MODEL_PATH, "apex_solar")
@@ -71,6 +73,7 @@ func compare(data: Dictionary, path: String, skin := "") -> void:
 	root.add_child(flight.root)
 	await process_frame
 	if flight.complete_rotors:
+		check("only powered flights batch four diode glows", parked._glows == null and flight._glows.multimesh.visible_instance_count == 4)
 		check("two front and two rear diode banks project from the flown ION enclosure",
 			flight._indicators.size() == 2 and flight._indicators.all(func(indicator) -> bool:
 				return indicator._lights.size() == 2 and indicator._lights.all(func(light: Light3D) -> bool:
@@ -86,18 +89,18 @@ func compare(data: Dictionary, path: String, skin := "") -> void:
 	if flight.complete_rotors:
 		var saved_level := ScenePolicy.level
 		ScenePolicy.level = 1
-		flight.pose(body, stopped, 0.0)
+		flight.update_lights()
 		check("Essential preserves powered diode lenses without local lights on a held pose",
 			flight._indicators.all(func(indicator) -> bool:
 				return indicator._material.emission_enabled and indicator._lights.all(func(light: Light3D) -> bool:
 					return not light.visible and light.light_energy == 0.0)))
 		ScenePolicy.level = 4
-		flight.pose(body, stopped, 0.0)
+		flight.update_lights()
 		check("Decorative restores the four powered diode spills on the same pose",
 			flight._indicators.all(func(indicator) -> bool: return indicator._lights.all(func(light: Light3D) -> bool:
 				return light.is_visible_in_tree() and light.light_energy > 0.0)))
 		ScenePolicy.level = saved_level
-		flight.pose(body, stopped, 0.0)
+		flight.update_lights()
 	if skin == "apex_solar":
 		for blade: MeshInstance3D in parked.root.find_children("ION_R5_blades_*", "MeshInstance3D", true, false):
 			var front := Blur.relative(parked.root, blade).origin.z < 0.0
@@ -170,3 +173,39 @@ func compare(data: Dictionary, path: String, skin := "") -> void:
 	flight.root.free()
 	check("retiring flight preserves the parked model", before == visible_geometry(parked.root))
 	parked.root.free()
+
+
+func _check_diode_banks(data: Dictionary) -> void:
+	var level := ScenePolicy.level
+	var eye := Exposure.last
+	ScenePolicy.level = 1
+	Exposure.set_value(1.0)
+	var flight := Visual.new()
+	check("Essential quad builds", flight.build(data, Visual.MODEL_PATH, false))
+	root.add_child(flight.root)
+	check("Essential skips creating spill nodes", flight.root.find_children("*", "Light3D", true, false).is_empty())
+	ScenePolicy.level = 4
+	flight.update_lights()
+	for indicator in flight._indicators:
+		var front: bool = indicator._material.resource_name == "ION_LED_19"
+		var spots: Array = indicator._lights
+		check("enabling detail on a held quad creates both spots", spots.size() == 2)
+		if spots.size() != 2:
+			continue
+		# Measured bounds on the shipped ION R5, in metres.
+		var seat := Vector3(0.01456, 0.00757, -0.05039) if front else Vector3(0.00406, 0.00455, 0.05095)
+		for side in 2:
+			var spot := spots[side] as SpotLight3D
+			var position := Vector3(-seat.x if side == 0 else seat.x, seat.y, seat.z)
+			check("bank is centered outside the correct acrylic face", spot.position.distance_to(position) < 0.00005
+				and (-spot.basis.z).is_equal_approx(Vector3.FORWARD if front else Vector3.BACK))
+			check("diodes use a small local pool without shadows", spot.light_energy > 0.0 and spot.light_energy < 0.00001
+				and spot.spot_range < 0.15 and not spot.shadow_enabled)
+	Exposure.set_value(1000.0)
+	flight.update_lights()
+	check("night adaptation limits emission and spill without extinguishing the lenses",
+		flight._indicators.all(func(bank) -> bool: return bank._material.emission_enabled
+			and bank._material.emission_energy_multiplier < 0.04 and bank._lights[0].light_energy < 0.000001))
+	ScenePolicy.level = level
+	Exposure.set_value(eye)
+	flight.root.free()

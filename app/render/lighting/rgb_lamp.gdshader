@@ -24,6 +24,8 @@ uniform float ribbon_max_width_m = 0.35;
 
 varying float billboard_gain;
 varying float physical_lens;
+uniform vec4 landing_cone = vec4(0.0); // local beam axis and cosine of half-angle
+varying float lens_gain;
 
 vec3 to_linear_srgb(vec3 c) {
 	vec3 low = c / 12.92;
@@ -34,6 +36,13 @@ vec3 to_linear_srgb(vec3 c) {
 void vertex() {
 	physical_lens = vfx_mode < 0.5 ? UV2.x : 0.0;
 	vec3 centre = (MODELVIEW_MATRIX * vec4(0.0, vfx_mode < 0.5 ? size_m * 0.55 * UV2.y : 0.0, 0.0, 1.0)).xyz;
+	lens_gain = 1.0;
+	if (landing_cone.w > 0.0) {
+		// Soft spill from the lens outside the bright forward cone, no glare through the housing.
+		vec3 eye = PROJECTION_MATRIX[3][3] == 0.0 ? normalize(-MODELVIEW_MATRIX[3].xyz) : vec3(0.0, 0.0, 1.0);
+		float facing = max(dot(normalize(mat3(MODELVIEW_MATRIX) * landing_cone.xyz), eye), 0.0);
+		lens_gain = mix(0.18 * facing, 1.0, smoothstep(landing_cone.w, 1.0, facing));
+	}
 	float gain = 1.0;
 	if (vfx_mode < 0.5) {
 		float depth_scale = PROJECTION_MATRIX[3][3] == 0.0 ? max(-centre.z, 0.001) : 1.0;
@@ -102,6 +111,6 @@ void fragment() {
 			shape = 0.4 + 0.6 * sqrt(max(dot(normalize(NORMAL), normalize(VIEW)), 0.0));
 		}
 		ALBEDO = encode_for_engine(light_color * min(max(radiance * billboard_gain, 0.0), cap) * max(effect_gain, 0.0) * shape);
-		ALPHA = physical_lens > 0.5 ? 1.0 : exp(-4.0 * dot(p, p));
+		ALPHA = lens_gain * (physical_lens > 0.5 ? 1.0 : exp(-4.0 * dot(p, p)));
 	}
 }

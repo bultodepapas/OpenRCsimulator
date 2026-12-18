@@ -1262,6 +1262,7 @@ func _process(delta: float) -> void:
 		_lens.advance(delta, float(session.sim.time()), session.paused)
 	if _environment != null:
 		World.update(_environment, 37.0 + float(session.sim.time()), Vector3.ZERO, visual.root.position, camera)
+	visual.update_lights()
 	var flight_s := float(_armed_ticks) * DT
 	var raw: Variant = _last_input.get("raw", {})
 	var arm_requested := bool((raw as Dictionary).get("arm", false)) if typeof(raw) == TYPE_DICTIONARY else false

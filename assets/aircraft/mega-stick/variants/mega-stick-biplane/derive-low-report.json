@@ -41,9 +41,9 @@
   "wheel_left": 1500,
   "wheel_right": 1500,
   "wing_left": 14379,
-  "wing_right": 14770
+  "wing_right": 14810
  },
- "triangles_total": 97756,
+ "triangles_total": 97796,
  "materials": [
   "MS_skin",
   "MS_black",
@@ -123,14 +123,15 @@
  "propeller_diameter_m": 0.6604,
  "gear_raise_m": 0.1,
  "gear_shift_forward_m": 0.10032201483249661,
+ "gear_rake_forward_m": 0.11200000000000002,
  "gear": "r168",
- "installation": "MGS-D3 2026-12-17: GP123 with a 26x12 three-blade propeller, main gear raised 100 mm",
+ "installation": "MGS-D3 2026-12-17: GP123 with a 26x12 three-blade propeller, main gear raised 100 mm, legs raked 112 mm forward",
  "wheel_radius_m": {
   "wheel_left": 0.027809998035430907,
   "wheel_right": 0.027809998035430907,
   "tailwheel": 0.023690000587508538
  },
- "glb_sha256": "29826ddf54b1f5711cc24c9d7148d5b9cee0a6b0c161424b87f8d8ee76d03b88",
+ "glb_sha256": "46d176408bbce3b3690ee4316fe20ffab56f5633b6dd9adbf8459e066099b648",
  "export_map": [
   {
    "source": "A09_Contraplaca_Aleron_Der",
@@ -9529,7 +9530,7 @@
   {
    "source": "Estabilizador_Izq",
    "group": "horizontal_tail",
-   "hits": 47040,
+   "hits": 47035,
    "source_triangles": 35865,
    "low": true
   },
@@ -18797,7 +18798,7 @@
   {
    "source": "V32_M_Estabilizador_nucleo_central",
    "group": "horizontal_tail",
-   "hits": 6,
+   "hits": 11,
    "source_triangles": 484,
    "low": false
   },

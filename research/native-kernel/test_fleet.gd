@@ -753,8 +753,8 @@ func _initialize() -> void:
 			bounded_runway_refusals.append(row)
 		elif row.get("expected") == "reference-refusal" and Fleet._fleet_is_trim_boundary(row):
 			bounded_trim_refusals.append(row)
-	_check(stik_refusals.size() == 14, "only the observed Stik-family runway refusals are marked (crosswind 12, spatial crosswind 2)")
-	_check(bounded_runway_refusals.size() == 2, "only the two observed P-51 crosswind runway rows are marked")
+	_check(stik_refusals.size() == 4, "only the observed Stik-family runway refusals are marked (Mega Stick forward sweep: turbulent 2, cool-dense 2)")
+	_check(bounded_runway_refusals.is_empty(), "no runway start is a bounded refusal since the friction-sharing fallback")
 	_check(bounded_trim_refusals.is_empty(), "historic X8 trim refusals are not attributed to MoonRunner")
 	for soft: bool in [true, false]:
 		var old_trim := {aircraft = "skywalker-x8", vehicle = "fixed-wing", battery = "ideal",

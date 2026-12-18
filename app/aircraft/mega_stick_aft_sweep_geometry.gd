@@ -644,7 +644,7 @@ const DATA := {
 		"Low tier only: voxel-remeshed airframe skin with baked colour, decimated mechanisms; no interior.",
 		"Source parts named Izq/Babor sit on the pilot's right; sides here follow geometry.",
 		"Control ranges convert manual throws with measured chords; no clearance sweep yet.",
-		"MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched 70 mm in the derived mesh.",
+		"MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched 100 mm in the derived mesh.",
 		"MGS-16: the wing-mounted main legs moved 128 mm forward so the wheels stand ahead of the CG (drawn behind it)."
 	]
 }

@@ -51,19 +51,22 @@ AVANTI_RUNWAY_V4_HISTORICAL = {
     "live_config_sha256": {True: "9b6bf87499957e5b3cab7b5f43ef04c660b324341c91ee3a15108a4234e61b03",
                            False: "f3aa4fbbf22f522341b09c77534f206bfc46ee32e8d354ac34a0edafb83a7632"},
 }
+# The last P-51 crosswind observation (FWU renewal 2, 2026-12-17), retired on 2026-12-18 when both backends start
+# after the friction-sharing fallback. Not accepted for current data; the tests use it as the bounded-refusal fixture.
+P51_RUNWAY_CROSSWIND_HISTORICAL = {
+    "weather": "crosswind", "batteries": {"ideal": {"default_battery": True,
+    # FWU fleet renewals (2026-12-17, twice): paired Linux beta2 observation, as fleet.gd.
+    "aircraft_sha256": "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b",
+    "frame_sha256": "f1d2292bc0dca21c449232758f9d1212848e584d261ce7e5839b259ba69f0703",
+    "outcome_sha256": "aedaaa8bc4d2d80f37c92367fcdd1ffee393a714621d7e82178ad209973cc0b3",
+    "live_config_sha256": {True: "25505b6e26dc7670d5eecf97d890e1a3cd12684a6461a814446740f551a9408e",
+                           False: "532ddf6616b02dfeb7266289b622cd22811e91cc5e6ed40ea8718e6528849531"},
+    "config_sha256": {True: "8158f077994c09119ffa331617103d70bc7cb51b4900bd2f004996be3ac9bad1",
+                      False: "a2754b6f062d3e781dead6d79d832974367447f44f05444c0ccbb49eeea2f763"}}}}
 RUNWAY_START_CASES = {
+    # P-51 crosswind boundary removed 2026-12-18 (MGS-16 renewal; see fleet.gd): both backends now start.
     # Big Gasser and Turbo Lumber crosswind runway boundaries removed 2026-12-17: both backends now start (see fleet.gd).
     # Avanti crosswind runway boundary removed 2026-12-16: both backends now start (see fleet.gd).
-    "p51d-mustang-120": {
-        "weather": "crosswind", "batteries": {"ideal": {"default_battery": True,
-        # FWU fleet renewals (2026-12-17, twice): paired Linux beta2 observation, as fleet.gd.
-        "aircraft_sha256": "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b",
-        "frame_sha256": "f1d2292bc0dca21c449232758f9d1212848e584d261ce7e5839b259ba69f0703",
-        "outcome_sha256": "aedaaa8bc4d2d80f37c92367fcdd1ffee393a714621d7e82178ad209973cc0b3",
-        "live_config_sha256": {True: "25505b6e26dc7670d5eecf97d890e1a3cd12684a6461a814446740f551a9408e",
-                               False: "532ddf6616b02dfeb7266289b622cd22811e91cc5e6ed40ea8718e6528849531"},
-        "config_sha256": {True: "8158f077994c09119ffa331617103d70bc7cb51b4900bd2f004996be3ac9bad1",
-                          False: "a2754b6f062d3e781dead6d79d832974367447f44f05444c0ccbb49eeea2f763"}}}},
 }
 TRIM_START_REASON = "reset failed: trim: reference-speed trim already requires more than the requested throttle"
 TRIM_START_CASES = {

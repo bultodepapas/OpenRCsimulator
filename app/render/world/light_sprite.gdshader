@@ -28,10 +28,19 @@ uniform float display_cap = 1.5;
 
 varying float gain;
 varying float physical_lens;
+uniform vec4 landing_cone = vec4(0.0); // local beam axis and cosine of half-angle
+varying float lens_gain;
 
 void vertex() {
 	physical_lens = UV2.x;
 	vec3 center = (MODELVIEW_MATRIX * vec4(0.0, size_m * 0.55 * UV2.y, 0.0, 1.0)).xyz;
+	lens_gain = 1.0;
+	if (landing_cone.w > 0.0) {
+		// Soft spill from the lens outside the bright forward cone, no glare through the housing.
+		vec3 eye = PROJECTION_MATRIX[3][3] == 0.0 ? normalize(-MODELVIEW_MATRIX[3].xyz) : vec3(0.0, 0.0, 1.0);
+		float facing = max(dot(normalize(mat3(MODELVIEW_MATRIX) * landing_cone.xyz), eye), 0.0);
+		lens_gain = mix(0.18 * facing, 1.0, smoothstep(landing_cone.w, 1.0, facing));
+	}
 	float depth_scale = PROJECTION_MATRIX[3][3] == 0.0 ? max(-center.z, 0.001) : 1.0;
 	float metres_per_pixel = 2.0 * depth_scale / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
 	// Project the scaled lens footprint onto both view axes, retaining generic sprite sizing.
@@ -70,5 +79,5 @@ void fragment() {
 	}
 	float cap = physical_lens > 0.5 ? min(display_cap, 0.9) : display_cap;
 	ALBEDO = encode_for_engine(light_color * min(radiance * gain, cap / world_exposure) * shape);
-	ALPHA = physical_lens > 0.5 ? 1.0 : exp(-4.0 * dot(p, p));
+	ALPHA = lens_gain * (physical_lens > 0.5 ? 1.0 : exp(-4.0 * dot(p, p)));
 }

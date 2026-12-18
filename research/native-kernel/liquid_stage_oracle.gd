@@ -6,6 +6,7 @@ extends "stage_oracle.gd"
 const LiquidAdapter := preload("res://sim/native/liquid_stage_adapter.gd")
 const LiquidWeather := preload("res://physics/wind_config.gd")
 const LiquidTurbine := preload("res://physics/turbine.gd")
+const Fleet := preload("fleet.gd")
 
 const AIRCRAFT_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"]
 # MGS: the Mega Stick family's airframe and wheel files.
@@ -104,7 +105,10 @@ func _liquid_compare(name: String, reference: Dictionary, native: Dictionary, in
 
 func _check_case(id: String, scenario: Dictionary) -> void:
 	var label := "%s/%s" % [id, str(scenario.id)]
-	var session := _build_session(id, "runway", false, scenario.config)
+	# A declared runway refusal (fleet.gd STIK_RUNWAY_REFUSAL_CASES: the Mega Stick forward sweep in turbulent air) has
+	# no parked pose; its stage is sampled from the airborne start instead.
+	var runway_refused: bool = id in Fleet.STIK_RUNWAY_REFUSAL_CASES.get(str(scenario.id), {})
+	var session := _build_session(id, "airborne" if runway_refused else "runway", false, scenario.config)
 	if session == null: return
 	var config: Dictionary = LiquidAdapter.config_for(session)
 	var prepared: Dictionary = _native.prepare_stage(config) if not config.is_empty() else {ok = false, error = "missing provider or liquid source snapshot"}

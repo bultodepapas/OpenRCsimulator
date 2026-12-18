@@ -1,6 +1,6 @@
 {
   "schema": "openrc-mega-stick-geometry v1",
-  "revision": "low-v1-29826ddf54b1",
+  "revision": "low-v1-46d176408bbc",
   "catalog_id": "mega-stick-biplane",
   "source_alias": "mega_stick_biplane",
   "status": "Experimental Low tier derived from the owner's Ultra Stick biplane master",
@@ -9,9 +9,9 @@
     "master_sha256": "e439469796a3d24a2ccb605072d90083b6b38d2eff688ff0adb416364b9b82e6",
     "deriver": "research/mega-stick/derive_low.py",
     "glb": "app/assets/aircraft/mega-stick/mega-stick-biplane.glb",
-    "glb_sha256": "29826ddf54b1f5711cc24c9d7148d5b9cee0a6b0c161424b87f8d8ee76d03b88",
+    "glb_sha256": "46d176408bbce3b3690ee4316fe20ffab56f5633b6dd9adbf8459e066099b648",
     "report": "assets/aircraft/mega-stick/variants/mega-stick-biplane/derive-low-report.json",
-    "report_sha256": "f0fb04db8dd96fe47fe0b97e22aa4dfa503105867aa2adcf44559ab8ff540a1f"
+    "report_sha256": "5dd3ee105dbf26fd9b1781efb176b120e539c6a053bd6d628fb5900af0c7ad11"
   },
   "units": "m",
   "axes": {
@@ -408,7 +408,7 @@
       "rest_translation": [
         -0.270683974028,
         -0.273864001036,
-        0.038109973073
+        -0.073890000582
       ],
       "rest_basis": {
         "x": [
@@ -434,7 +434,7 @@
       "rest_translation": [
         0.270683974028,
         -0.273864001036,
-        0.038109973073
+        -0.073890000582
       ],
       "rest_basis": {
         "x": [
@@ -672,7 +672,7 @@
       "min": [
         -0.31106,
         -0.280788,
-        -0.06317
+        -0.085993
       ],
       "max": [
         0.31106,
@@ -724,7 +724,7 @@
       ],
       "max": [
         1.02901,
-        0.443234,
+        0.443272,
         0.408404
       ]
     },
@@ -780,24 +780,24 @@
       "min": [
         -0.280388,
         -0.30174,
-        0.010234
+        -0.101766
       ],
       "max": [
         -0.260999,
         -0.245976,
-        0.06589
+        -0.04611
       ]
     },
     "mesh_wheel_right": {
       "min": [
         0.261001,
         -0.301721,
-        0.010219
+        -0.101781
       ],
       "max": [
         0.280386,
         -0.246031,
-        0.065988
+        -0.046012
       ]
     }
   },
@@ -823,13 +823,14 @@
     "wheel_left": 1500,
     "wheel_right": 1500,
     "wing_left": 14379,
-    "wing_right": 14770
+    "wing_right": 14810
   },
   "limits": [
     "Low tier only: voxel-remeshed airframe skin with baked colour, decimated mechanisms; no interior.",
     "Source parts named Izq/Babor sit on the pilot's right; sides here follow geometry.",
     "Control ranges convert manual throws with measured chords; no clearance sweep yet.",
-    "MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched 70 mm in the derived mesh.",
-    "MGS-16: the wing-mounted main legs moved 100 mm forward so the wheels stand ahead of the CG (drawn behind it)."
+    "MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched 100 mm in the derived mesh.",
+    "MGS-16: the wing-mounted main legs moved 100 mm forward so the wheels stand ahead of the CG (drawn behind it).",
+    "MGS-16: the legs raked 112 mm forward at the axle, wheels ahead of the CG (MGS-16 nose-over and ground-loop sweep)."
   ]
 }

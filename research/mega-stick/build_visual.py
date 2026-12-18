@@ -239,8 +239,8 @@ def build(family: str, variant: str, title: str):
             "in the derived mesh.",
         ] + ([f"MGS-16: the wing-mounted main legs moved {report['gear_shift_forward_m'] * 1000:.0f} mm forward so the "
               "wheels stand ahead of the CG (drawn behind it)."] if report.get("gear_shift_forward_m") else [])
-          + ([f"MGS-16: the legs raked {report['gear_rake_forward_m'] * 1000:.0f} mm forward at the axle, wheels 16° ahead "
-              "of the CG in the level attitude."] if report.get("gear_rake_forward_m") else []),
+          + ([f"MGS-16: the legs raked {report['gear_rake_forward_m'] * 1000:.0f} mm forward at the axle, wheels ahead "
+              "of the CG (MGS-16 nose-over and ground-loop sweep)."] if report.get("gear_rake_forward_m") else []),
     }
     if report.get("gear_shift_forward_m"):
         data["dimensions"]["gear_shift_forward_m"] = round(report["gear_shift_forward_m"], 5)

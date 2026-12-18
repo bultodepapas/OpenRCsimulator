@@ -3,7 +3,7 @@
   "calibrations": {
     "68a9a01bbfee97e0480c49dd6f34d51ef6b8660f947dab639b776410862354d9": {
       "field": "airfield-field.json",
-      "preview_only_aircraft": ["p51d-mustang-120", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-biplane"],
+      "preview_only_aircraft": ["p51d-mustang-120", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep"],
       "yaw_deg": 0,
       "surface": "paved",
       "faces": [
@@ -17,7 +17,7 @@
     },
     "0d5b5aeec2f8421a092d4059062a82f0392390fccbd789b6990c2a13c36c5a5a": {
       "field": "carrier-field.json",
-      "preview_only_aircraft": ["p51d-mustang-120", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-biplane"],
+      "preview_only_aircraft": ["p51d-mustang-120", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep"],
       "yaw_deg": -90,
       "surface": "paved",
       "faces": [
@@ -31,6 +31,7 @@
     },
     "66dd992d87eac991161ee92abc8bc93a7494df5720bd5f2b9258a26e2ab27767": {
       "field": "fronas-field.json",
+      "preview_only_aircraft": ["mega-stick-forward-sweep"],
       "yaw_deg": -90,
       "surface": "turf",
       "faces": [

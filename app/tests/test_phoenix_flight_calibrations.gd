@@ -67,9 +67,11 @@ func _check_fleet(id: String, profile: Dictionary, field: Dictionary, surface_pa
 		var label := "%s on %s" % [entry.id, profile.field]
 		var blocked := not Library.runway_blocker(calibration, entry.id).is_empty()
 		# MGS-05: the Mega Stick's 26x12 three-blade out-pulls the paved strips' rolling hold at idle, like the Mustang.
-		# MGS-16: the variants on longer retract legs refuse there too; the glider's start on the paved strips qualifies.
-		var restricted: bool = entry.id in ["p51d-mustang-120", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep",
-			"mega-stick-aft-sweep", "mega-stick-biplane"] and profile.field in ["airfield-field.json", "carrier-field.json"]
+		# MGS-16: the low wing and forward sweep too; the forward sweep, the lightest Mega Stick, also on the Fronas turf,
+		# where the friction-sharing fallback needs 0.89 of its wheels' hold against the 0.9 margin.
+		var restricted: bool = (entry.id in ["p51d-mustang-120", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep"]
+			and profile.field in ["airfield-field.json", "carrier-field.json"]) \
+			or (entry.id == "mega-stick-forward-sweep" and profile.field == "fronas-field.json")
 		_check(blocked == restricted, label + " has the qualified launch policy")
 		_check(flight.set_field(field, surface_path), label + " installs contacts")
 		flight.start_choice = FlightSession.START_RUNWAY

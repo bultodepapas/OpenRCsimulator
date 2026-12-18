@@ -234,6 +234,10 @@ def fixtures():
                       "heli": report("heli", [flight(b)], 1, 0)}, guard
 
 
+# The retired P-51 crosswind boundary keeps the bounded runway-refusal machinery exercised while no current row uses it.
+P51_FIXTURE = {"p51d-mustang-120": campaign.P51_RUNWAY_CROSSWIND_HISTORICAL}
+
+
 def runway_start_fixture(aircraft="p51d-mustang-120", soft_hull=True, battery="ideal", trim=False):
     """Small typed-byte stand-ins; actual source hashes are exercised by the Godot test."""
     cases = campaign.TRIM_START_CASES if trim else campaign.RUNWAY_START_CASES
@@ -606,6 +610,7 @@ class FleetCampaignTests(unittest.TestCase):
         self.assertEqual(totals["physical_terminal"], 1)
         self.assertEqual(totals["flight_passed"], 0)
 
+    @mock.patch.dict(campaign.RUNWAY_START_CASES, P51_FIXTURE)
     def test_observed_startup_proofs_count_only_as_refusals(self):
         for aircraft, trim in (("p51d-mustang-120", False), ("skywalker-x8", True)):
             with self.subTest(aircraft=aircraft):
@@ -616,6 +621,7 @@ class FleetCampaignTests(unittest.TestCase):
                     self.assertEqual(campaign.validate_reports(manifest, reports, guard, 2, 3),
                                      {"declared": 1, "flight_passed": 0, "reference_refused": 1, "runtime_refused": 0, "physical_terminal": 0})
 
+    @mock.patch.dict(campaign.RUNWAY_START_CASES, P51_FIXTURE)
     def test_runway_start_refusals_are_bounded_and_not_flights(self):
         for aircraft in campaign.RUNWAY_START_CASES:
             for battery in campaign.RUNWAY_START_CASES[aircraft]["batteries"]:
@@ -627,6 +633,10 @@ class FleetCampaignTests(unittest.TestCase):
                             self.assertFalse(row["reference"]["complete"])
                             self.assertFalse(row["native"]["complete"])
                             self.assertFalse(row["fingerprint_equal"])
+
+    def test_no_current_runway_boundary(self):
+        # MGS-16 renewal (2026-12-18): after the friction-sharing fallback no runway start is a bounded refusal.
+        self.assertEqual(campaign.RUNWAY_START_CASES, {})
 
     def test_runway_live_pins_match_the_godot_producer(self):
         source = (HERE / "fleet.gd").read_text(encoding="utf-8")
@@ -662,6 +672,7 @@ class FleetCampaignTests(unittest.TestCase):
                 with self.assertRaises(campaign.CampaignError):
                     campaign.validate_refusal(altered, expected)
 
+    @mock.patch.dict(campaign.RUNWAY_START_CASES, P51_FIXTURE)
     def test_manifest_accepts_only_the_observed_start_rows(self):
         for cases, trim in ((campaign.RUNWAY_START_CASES, False), (campaign.TRIM_START_CASES, True)):
             for aircraft, spec in cases.items():
@@ -679,6 +690,7 @@ class FleetCampaignTests(unittest.TestCase):
                                 with self.assertRaises(campaign.CampaignError):
                                     campaign.manifest_index(altered)
 
+    @mock.patch.dict(campaign.RUNWAY_START_CASES, P51_FIXTURE)
     def test_matching_rehashed_forged_payloads_still_fail_the_pinned_observation(self):
         for field in ("frame", "config", "outcome", "live_config"):
             with self.subTest(field=field):
@@ -695,6 +707,7 @@ class FleetCampaignTests(unittest.TestCase):
                     with self.assertRaises(campaign.CampaignError):
                         campaign.validate_refusal(row, expected)
 
+    @mock.patch.dict(campaign.RUNWAY_START_CASES, P51_FIXTURE)
     def test_each_startup_live_identity_is_required_and_pinned(self):
         for backend in ("reference", "native"):
             for defect in ("missing_before", "missing_bytes", "missing_digest", "before_mismatch",
@@ -721,6 +734,7 @@ class FleetCampaignTests(unittest.TestCase):
                         with self.assertRaises(campaign.CampaignError):
                             campaign.validate_refusal(row, expected)
 
+    @mock.patch.dict(campaign.RUNWAY_START_CASES, P51_FIXTURE)
     def test_runway_start_rejects_owner_outcome_and_typed_identity_mutations(self):
         mutations = [
             lambda r: r.pop("startup_proof"),
@@ -759,6 +773,7 @@ class FleetCampaignTests(unittest.TestCase):
                     with self.assertRaises(campaign.CampaignError):
                         campaign.validate_refusal(row, expected)
 
+    @mock.patch.dict(campaign.RUNWAY_START_CASES, P51_FIXTURE)
     def test_runway_start_rejects_other_rows_even_with_the_same_reason(self):
         for field, value in (("aircraft", "f4u-corsair-250"), ("weather", "spatial-crosswind-v1"),
                              ("battery", "pack"), ("case", "trim"), ("soft_hull", None)):

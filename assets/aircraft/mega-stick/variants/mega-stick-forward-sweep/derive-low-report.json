@@ -95,14 +95,15 @@
  "propeller_diameter_m": 0.6604,
  "gear_raise_m": 0.1,
  "gear_shift_forward_m": 0.08633330675363539,
+ "gear_rake_forward_m": 0.107,
  "gear": "r168",
- "installation": "MGS-D3 2026-12-17: GP123 with a 26x12 three-blade propeller, main gear raised 100 mm",
+ "installation": "MGS-D3 2026-12-17: GP123 with a 26x12 three-blade propeller, main gear raised 100 mm, legs raked 107 mm forward",
  "wheel_radius_m": {
   "wheel_left": 0.02788557869195938,
   "wheel_right": 0.02788557869195938,
   "tailwheel": 0.023690000587508538
  },
- "glb_sha256": "567264af7b5ba05ac763d84e2d3c02d7d8ccd249cb103c5c50bff5a5602cbaab",
+ "glb_sha256": "4316131ca8ad0867180d48815033c121c8a688b555ecb95cf20d55fbca6f8356",
  "export_map": [
   {
    "source": "A09_Contraplaca_Aleron_Der",

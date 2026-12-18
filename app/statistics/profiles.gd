@@ -42,9 +42,9 @@ const _PROFILES := {
 		"main_ids": ["contact_main_left", "contact_main_right"],
 		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
 		"points": {
-			"contact_main_left": [0.06737974973878386, -0.270683974028, 0.3253083338347068],
-			"contact_main_right": [0.06737974973878386, 0.270683974028, 0.3253083338347068],
-			"contact_tail": [-1.076950319684216, 0.0, 0.11242032369470682],
+			"contact_main_left": [0.13140929663216794, -0.270683974028, 0.32555753857360703],
+			"contact_main_right": [0.13140929663216794, 0.270683974028, 0.32555753857360703],
+			"contact_tail": [-1.076920768379832, 0.0, 0.112669528433607],
 		},
 	},
 	"mega-stick-forward-sweep": {
@@ -52,9 +52,9 @@ const _PROFILES := {
 		"main_ids": ["contact_main_left", "contact_main_right"],
 		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
 		"points": {
-			"contact_main_left": [0.023537166292108343, -0.270683974028, 0.3226489725904956],
-			"contact_main_right": [0.023537166292108343, 0.270683974028, 0.3226489725904956],
-			"contact_tail": [-1.1241780595238915, 0.0, 0.10968096245049554],
+			"contact_main_left": [0.13057749018833442, -0.270683974028, 0.32307693238557883],
+			"contact_main_right": [0.13057749018833442, 0.270683974028, 0.32307693238557883],
+			"contact_tail": [-1.1241377438536655, 0.0, 0.1101089222455788],
 		},
 	},
 	"mega-stick-aft-sweep": {
@@ -82,9 +82,9 @@ const _PROFILES := {
 		"main_ids": ["contact_main_left", "contact_main_right"],
 		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
 		"points": {
-			"contact_main_left": [0.014183032688970143, -0.270683974028, 0.4416533732033303],
-			"contact_main_right": [0.014183032688970143, 0.270683974028, 0.4416533732033303],
-			"contact_tail": [-1.1301470367340298, 0.0, 0.2287653630633303],
+			"contact_main_left": [0.12621273155636206, -0.270683974028, 0.44140259427512685],
+			"contact_main_right": [0.12621273155636206, 0.270683974028, 0.44140259427512685],
+			"contact_tail": [-1.1301173115216379, 0.0, 0.22851458413512687],
 		},
 	},
 	# Estimated Extra 300 EP installation: support roles and datum-relative points

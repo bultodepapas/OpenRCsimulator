@@ -37,7 +37,9 @@ var error := ""
 var model_path := ""
 var complete_rotors := false
 var _indicators: Array[Indicator] = []
-var _electronics_powered := true
+var _glows: MultiMeshInstance3D
+var _last_exposure := -1.0
+var _last_spill := false
 ## Onboard lens in FRD, metres from CG. Visual mount only: never changes session data/replay identity.
 var fpv_mount_frd := PackedFloat64Array()
 ## Per rotor: {spin (+1 counter-clockwise from above), pivot (propeller node, local +Z = spin axis), base (Basis),
@@ -62,17 +64,12 @@ func build(data: Dictionary, frame_model: String = MODEL_PATH, with_rotor_blur :
 		fixture = true
 		model = _build_fixture(prepared_rotors, data.get("camera", {}))
 	root.add_child(model)
-	_electronics_powered = electronics_powered
 	if complete_rotors:
 		# Bind while all four blades still belong to the frame, before lights and blur take their copies.
 		if not skin.is_empty():
 			VehiclePaint.apply(model, Catalog.ID, skin)
 		var body := model.find_child("ION_R5_body", true, false) as MeshInstance3D
-		for id: String in ["ION_LED_19", "ION_LED_23"]:
-			var indicator := Indicator.new()
-			if indicator.bind(body, id, Vector3.FORWARD if id == "ION_LED_19" else Vector3.BACK, true, electronics_powered):
-				indicator.set_power(1.0 if _electronics_powered else 0.0, Exposure.last)
-				_indicators.append(indicator)
+		_bind_electronics(body, electronics_powered)
 	fpv_mount_frd = (data.camera.mount_frd as PackedFloat64Array).duplicate()
 	if complete_rotors:
 		var mount := model.find_child("camera_mount", true, false) as Node3D
@@ -92,6 +89,69 @@ func build(data: Dictionary, frame_model: String = MODEL_PATH, with_rotor_blur :
 		for rotor: Dictionary in rotors:
 			rotor.blur = PropellerBlur.attach({propeller = rotor.pivot, root = null, has_propeller = true}, null, root)
 	return true
+
+
+## ION_LED_20 is a single acrylic cover over both ends. The imported material is opaque.
+## Preserve custom glazing and use the actual outer faces for both pairs of lights.
+func _bind_electronics(body: MeshInstance3D, powered: bool) -> void:
+	var cover := AABB()
+	for surface in body.mesh.get_surface_count():
+		var source := body.mesh.surface_get_material(surface)
+		if source == null or source.resource_name != "ION_LED_20":
+			continue
+		var original := body.get_active_material(surface) as BaseMaterial3D
+		if original != null and original.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+			var glass := original.duplicate() as BaseMaterial3D
+			glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			glass.albedo_color.a = 0.24
+			glass.roughness = 0.14
+			body.set_surface_override_material(surface, glass)
+		if powered:
+			for point: Vector3 in body.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				cover = cover.expand(point)
+		break
+	for id: String in ["ION_LED_19", "ION_LED_23"]:
+		var indicator := Indicator.new()
+		var front := id == "ION_LED_19"
+		var axis := Vector3.FORWARD if front else Vector3.BACK
+		if indicator.bind(body, id, axis, true, powered, -cover.position.z if front else cover.end.z):
+			indicator.set_power(1.0 if powered else 0.0, Exposure.last)
+			_indicators.append(indicator)
+	if not powered or _indicators.is_empty():
+		return
+	Exposure.register()
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://vehicles/multirotor/diode_glow.gdshader")
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.004, 0.004)
+	quad.material = glow
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = quad
+	batch.instance_count = 4
+	batch.visible_instance_count = 0
+	for indicator: Indicator in _indicators:
+		indicator.append_glows(batch)
+	_glows = MultiMeshInstance3D.new()
+	_glows.name = "DiodeGlows"
+	_glows.multimesh = batch
+	_glows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glows.extra_cull_margin = 0.1
+	body.add_child(_glows)
+
+
+## Refresh after world exposure has settled, including on held frames.
+func update_lights() -> void:
+	if _glows == null:
+		return
+	var allowed := Indicator.spill_allowed()
+	if _last_exposure == Exposure.last and _last_spill == allowed:
+		return
+	_last_exposure = Exposure.last
+	_last_spill = allowed
+	for indicator: Indicator in _indicators:
+		indicator.set_power(1.0, Exposure.last, allowed)
 
 
 ## The imported frame placed so the centroid of its propeller_N empties sits MOTOR_HEIGHT_M below the centroid of
@@ -294,9 +354,6 @@ func prepare_rotor_draw(preparing: bool) -> void:
 func pose(body: PackedFloat64Array, rotor_speed: PackedFloat64Array, frame_dt: float) -> void:
 	if root == null:
 		return
-	if _electronics_powered:
-		for indicator: Indicator in _indicators:
-			indicator.set_power(1.0, Exposure.last)
 	root.transform = Transform3D(Frames.quat_to_render(body.slice(6, 10)), Frames.ned_to_render([body[0], body[1], body[2]]))
 	for i in rotors.size():
 		var rotor: Dictionary = rotors[i]

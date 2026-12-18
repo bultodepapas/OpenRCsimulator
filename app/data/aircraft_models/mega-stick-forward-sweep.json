@@ -27,10 +27,10 @@
     "script": "res://aircraft/mega_stick_forward_sweep_geometry.gd",
     "source": {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-forward-sweep/geometry.json",
-      "sha256": "757b4c9edd368c0debd9564779c4843aae5029d7a7e834e6f407f57488cc83de",
+      "sha256": "040c47758d7d3a4ac0b9f4a20592c380f51c0570ca2e4713ba83cb0c8b708a5d",
       "hash_mode": "lf_text"
     },
-    "revision": "low-v1-567264af7b5b",
+    "revision": "low-v1-4316131ca8ad",
     "datum_source": {
       "model_z_le": {
         "value": 0
@@ -43,9 +43,9 @@
   "asset": {
     "kind": "imported_glb",
     "identity": "mega_stick_forward_sweep",
-    "revision": "low-v1-567264af7b5b",
+    "revision": "low-v1-4316131ca8ad",
     "path": "res://assets/aircraft/mega-stick/mega-stick-forward-sweep.glb",
-    "sha256": "567264af7b5ba05ac763d84e2d3c02d7d8ccd249cb103c5c50bff5a5602cbaab"
+    "sha256": "4316131ca8ad0867180d48815033c121c8a688b555ecb95cf20d55fbca6f8356"
   },
   "bindings": {
     "controls": {
@@ -140,7 +140,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-forward-sweep/geometry.json",
-      "sha256": "757b4c9edd368c0debd9564779c4843aae5029d7a7e834e6f407f57488cc83de",
+      "sha256": "040c47758d7d3a4ac0b9f4a20592c380f51c0570ca2e4713ba83cb0c8b708a5d",
       "hash_mode": "lf_text",
       "role": "geometry"
     }
@@ -160,7 +160,7 @@
     },
     {
       "path": "res://aircraft/mega_stick_forward_sweep_geometry.gd",
-      "sha256": "841bdafbbaca554ff5b4632ae2e76adf7bdeaaa439e1390ef0ebe4744913f88d",
+      "sha256": "1ed4a736f4eea40fb2025331670e10f6bf5ee372cb454989f117cfda0a142a7e",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },
@@ -178,7 +178,7 @@
     },
     {
       "path": "res://assets/aircraft/mega-stick/mega-stick-forward-sweep.glb",
-      "sha256": "567264af7b5ba05ac763d84e2d3c02d7d8ccd249cb103c5c50bff5a5602cbaab",
+      "sha256": "4316131ca8ad0867180d48815033c121c8a688b555ecb95cf20d55fbca6f8356",
       "hash_mode": "raw",
       "role": "imported_asset"
     },

@@ -58,9 +58,9 @@
   "balance": {
     "plan_cg": {
       "value": [
-        0.05229300576197014,
+        0.052322730974362054,
         0.0,
-        0.09795538558933031
+        0.09770460666112687
       ],
       "unit": "m",
       "kind": "derived",
@@ -278,7 +278,7 @@
         "value": [
           0.175,
           -0.4519223300970874,
-          0.158053503799
+          0.158072503799
         ],
         "unit": "m",
         "kind": "estimated",
@@ -308,7 +308,7 @@
         "value": [
           0.175,
           0.4519223300970874,
-          0.158053503799
+          0.158072503799
         ],
         "unit": "m",
         "kind": "estimated",
@@ -338,7 +338,7 @@
         "value": [
           0.0603,
           -0.45,
-          0.5679535037989999
+          0.5679725037989999
         ],
         "unit": "m",
         "kind": "estimated",
@@ -368,7 +368,7 @@
         "value": [
           0.0603,
           0.45,
-          0.5679535037989999
+          0.5679725037989999
         ],
         "unit": "m",
         "kind": "estimated",
@@ -398,7 +398,7 @@
         "value": [
           0.11765,
           0.0,
-          0.363003503799
+          0.363022503799
         ],
         "unit": "m",
         "kind": "estimated",
@@ -516,7 +516,7 @@
       },
       "position": {
         "value": [
-          0.038109973073,
+          -0.073890000582,
           0.0,
           -0.223697987614
         ],
@@ -779,7 +779,7 @@
       "id": "tail_ballast",
       "name": "Tail ballast",
       "mass": {
-        "value": 0.4062,
+        "value": 0.4635,
         "unit": "kg",
         "kind": "derived",
         "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, solves the empty-tank balance point to the HAN2365 Ultra Stick 30cc ARF manual (docs/research/mega-stick/2026-12-17-evidence.md) 115 mm behind the leading edge (owner decision MGS-D3 (2026-12-17)), moved -57 mm with the wing's aerodynamic centre (MGS-16 variant estimate (research/mega-stick/build_aircraft.py))"
@@ -887,62 +887,62 @@
       [
         0.09610629921259842,
         -0.9613675590551182,
-        0.18015980301159842
+        0.18017880301159842
       ],
       [
         0.09610629921259842,
         0.9613675590551182,
-        0.18015980301159842
+        0.18017880301159842
       ],
       [
         0.0,
         -0.9490144881889764,
-        0.2069235825391575
+        0.20694258253915748
       ],
       [
         0.0,
         0.9490144881889764,
-        0.2069235825391575
+        0.20694258253915748
       ],
       [
         0.17207217847769027,
         -0.9739921259842519,
-        0.23760730957327822
+        0.2376263095732782
       ],
       [
         0.17207217847769027,
         0.9739921259842519,
-        0.23760730957327822
+        0.2376263095732782
       ],
       [
         0.0355498687664042,
         -0.9484714960629921,
-        0.23179497361527296
+        0.23181397361527295
       ],
       [
         0.0355498687664042,
         0.9484714960629921,
-        0.23179497361527296
+        0.23181397361527295
       ],
       [
         0.36482545931758525,
         -1.023540157480315,
-        0.20949182400897376
+        0.20951082400897375
       ],
       [
         0.36482545931758525,
         1.023540157480315,
-        0.20949182400897376
+        0.20951082400897375
       ],
       [
         0.41200000000000003,
         -1.0331782677165353,
-        0.21111387125306824
+        0.21113287125306823
       ],
       [
         0.41200000000000003,
         1.0331782677165353,
-        0.21111387125306824
+        0.21113287125306823
       ],
       [
         1.2734422572178479,
@@ -1032,62 +1032,62 @@
       [
         -0.01859370078740158,
         -0.9613675590551182,
-        0.5900598030115984
+        0.5900788030115984
       ],
       [
         -0.01859370078740158,
         0.9613675590551182,
-        0.5900598030115984
+        0.5900788030115984
       ],
       [
         -0.1147,
         -0.9490144881889764,
-        0.6168235825391575
+        0.6168425825391575
       ],
       [
         -0.1147,
         0.9490144881889764,
-        0.6168235825391575
+        0.6168425825391575
       ],
       [
         0.05737217847769027,
         -0.9739921259842519,
-        0.6475073095732782
+        0.6475263095732782
       ],
       [
         0.05737217847769027,
         0.9739921259842519,
-        0.6475073095732782
+        0.6475263095732782
       ],
       [
         -0.0791501312335958,
         -0.9484714960629921,
-        0.641694973615273
+        0.6417139736152729
       ],
       [
         -0.0791501312335958,
         0.9484714960629921,
-        0.641694973615273
+        0.6417139736152729
       ],
       [
         0.25012545931758523,
         -1.023540157480315,
-        0.6193918240089737
+        0.6194108240089737
       ],
       [
         0.25012545931758523,
         1.023540157480315,
-        0.6193918240089737
+        0.6194108240089737
       ],
       [
         0.2973,
         -1.0331782677165353,
-        0.6210138712530682
+        0.6210328712530682
       ],
       [
         0.2973,
         1.0331782677165353,
-        0.6210138712530682
+        0.6210328712530682
       ]
     ],
     "unit": "m",
@@ -1322,7 +1322,7 @@
         "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), biplane equivalent monoplane: G/b 0.198 (410 mm gap), sigma 0.487 (Prandtl, Induced drag of multiplanes, NACA TN 182 (1924), eq. (5) and Table I), reference span 2.3989 m on both wings' area; Stik CLa scaled; aspect ratio 3.26 against the high wing's 4.83; kappa-Weissinger lattice ratio (research/aero/roll_damping.py, kappa 0.9); open: stagger and decalage (zero-lift angle, lift split between the wings) and the ground-effect fit are not modelled; two-surface treatment is FWU-40"
       },
       "CLq": {
-        "value": 0.8083526340355304,
+        "value": 0.8083255826730354,
         "unit": "1/rad",
         "kind": "derived",
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
@@ -1382,13 +1382,13 @@
         "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), body term plus this airframe's fin term (loader consistency law); Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family"
       },
       "CYp": {
-        "value": -0.0007375072591580122,
+        "value": -0.0007573385653744461,
         "unit": "1/rad",
         "kind": "derived",
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
       },
       "CYr": {
-        "value": 0.07263573098451577,
+        "value": 0.07263338034926298,
         "unit": "1/rad",
         "kind": "derived",
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
@@ -1412,10 +1412,10 @@
         "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), biplane equivalent monoplane: G/b 0.198 (410 mm gap), sigma 0.487 (Prandtl, Induced drag of multiplanes, NACA TN 182 (1924), eq. (5) and Table I), reference span 2.3989 m on both wings' area; Stik Clp scaled; aspect ratio 3.26 against the high wing's 4.83; kappa-Weissinger lattice ratio (research/aero/roll_damping.py, kappa 0.9)"
       },
       "Clr": {
-        "value": 0.058775127395772675,
+        "value": 0.05910030599719752,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2418 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured"
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2431 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured"
       },
       "Clda_right": {
         "value": -0.07037,
@@ -1442,19 +1442,19 @@
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale; Stik Cm0 shifted by the measured local-versus-oracle static step at the 20 m/s trim (app/tests/test_regime_consistency.gd)"
       },
       "Cma": {
-        "value": -0.29432,
+        "value": -0.29431,
         "unit": "1/rad",
         "kind": "derived",
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale; MGS-16 variant estimate (research/mega-stick/build_aircraft.py), tail volume 0.294 of the high wing's"
       },
       "Cmq": {
-        "value": -0.9674560325033325,
+        "value": -0.9674236567767853,
         "unit": "1/rad",
         "kind": "derived",
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference; CG damping transferred to ARP by research/aero/rate_moments.py"
       },
       "Cmde": {
-        "value": -0.24928,
+        "value": -0.24927,
         "unit": "1/rad",
         "kind": "derived",
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale; MGS-16 variant estimate (research/mega-stick/build_aircraft.py), tail volume 0.294 of the high wing's"
@@ -1472,25 +1472,25 @@
         "source": "MGS-16 variant estimate (research/mega-stick/build_aircraft.py), body term plus this airframe's fin term (loader consistency law); Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family"
       },
       "Cnp": {
-        "value": -0.029950176251460302,
+        "value": -0.03010521431725882,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2418 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured"
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2431 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured"
       },
       "Cnr": {
-        "value": -0.03970790442074825,
+        "value": -0.03970701259270789,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2418 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured"
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.2431 at 20 m/s and fin, about the CG, transferred to the ARP (MGS-16 variant estimate (research/mega-stick/build_aircraft.py)); derived, not measured"
       },
       "Cnda_right": {
-        "value": 0.005971026750246168,
+        "value": 0.006003136004047645,
         "unit": "1/rad",
         "kind": "derived",
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
       },
       "Cnda_left": {
-        "value": -0.005971026750246168,
+        "value": -0.006003136004047645,
         "unit": "1/rad",
         "kind": "derived",
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference"
@@ -2025,9 +2025,9 @@
       },
       "thrust_line_offset": {
         "value": [
-          -0.5669121177769701,
+          -0.566941842989362,
           0.0,
-          -0.09795538558933031
+          -0.09770460666112687
         ],
         "unit": "m",
         "kind": "derived",
@@ -2415,7 +2415,7 @@
         "name": "main_left",
         "position": {
           "value": [
-            0.038109973073,
+            -0.073890000582,
             -0.270683974028,
             -0.343697987614
           ],
@@ -2424,13 +2424,13 @@
           "source": "MGS-16: measured on the runtime model (assets/aircraft/mega-stick/variants/mega-stick-biplane/geometry.json), tire bottom"
         },
         "stiffness": {
-          "value": 36534.86146256721,
+          "value": 33766.310316695985,
           "unit": "N/m",
           "kind": "estimated",
           "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, fleet frequency rule with static load split"
         },
         "damping": {
-          "value": 216.13797009293032,
+          "value": 208.34530707388566,
           "unit": "N·s/m",
           "kind": "estimated",
           "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 0.3 damping ratio, mass/3 per support"
@@ -2453,7 +2453,7 @@
         "name": "main_right",
         "position": {
           "value": [
-            0.038109973073,
+            -0.073890000582,
             0.270683974028,
             -0.343697987614
           ],
@@ -2462,13 +2462,13 @@
           "source": "MGS-16: measured on the runtime model (assets/aircraft/mega-stick/variants/mega-stick-biplane/geometry.json), tire bottom"
         },
         "stiffness": {
-          "value": 36534.86146256721,
+          "value": 33766.310316695985,
           "unit": "N/m",
           "kind": "estimated",
           "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, fleet frequency rule with static load split"
         },
         "damping": {
-          "value": 216.13797009293032,
+          "value": 208.34530707388566,
           "unit": "N·s/m",
           "kind": "estimated",
           "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 0.3 damping ratio, mass/3 per support"
@@ -2500,13 +2500,13 @@
           "source": "MGS-16: measured on the runtime model (assets/aircraft/mega-stick/variants/mega-stick-biplane/geometry.json), tire bottom"
         },
         "stiffness": {
-          "value": 6473.08370526556,
+          "value": 12437.928205007996,
           "unit": "N/m",
           "kind": "estimated",
           "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, fleet frequency rule with static load split"
         },
         "damping": {
-          "value": 90.97727981685546,
+          "value": 126.44915795464718,
           "unit": "N·s/m",
           "kind": "estimated",
           "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, 0.3 damping ratio, mass/3 per support"

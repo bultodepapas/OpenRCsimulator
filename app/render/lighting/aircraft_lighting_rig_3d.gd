@@ -162,7 +162,6 @@ func set_mode(mode: String, gain := 1.0) -> void:
 	if is_instance_valid(kit):
 		AircraftLights.set_mode(kit, _mode)
 	_apply_emission_mode()
-	_reapply_profile_visibility()
 	var supported_groups := _supported_light_groups()
 	var previous_frame_writes := _last_frame_writes
 	_last_frame_writes = 0
@@ -170,27 +169,22 @@ func set_mode(mode: String, gain := 1.0) -> void:
 		var node: Node3D = binding.get("node") if is_instance_valid(binding.get("node")) else null
 		if not is_instance_valid(node):
 			continue
-		var group := str(binding.get("group", "orientation"))
-		var group_on := group in supported_groups and (_mode == "all" or (_mode == "nav" and group in ["navigation", "strobe"]))
-		var gate_open := bool(node.get_meta("gate_open", true))
-		var show_binding := bool(binding.get("original_visible", true)) and bool(binding.get("enabled", true)) and gate_open and group_on
-		node.visible = show_binding
-		if str(binding.get("kind", "")) == "spot":
-			var light := node as Light3D
-			if is_instance_valid(light):
-				var light_zone: Dictionary = binding.get("zone", {})
-				if not light_zone.is_empty():
-					light.light_color = LightingPolicy.sample(light_zone.get("pattern", {}), 0.0, 0.5, _profile.get("sequence", []), str(binding.get("zone_id", "")))
-				light.light_energy = float(binding.get("base_energy", 0.0)) * _zone_gain(str(binding.get("zone_id", ""))) if show_binding else 0.0
+		_apply_binding_visibility(binding, node, supported_groups)
+		if binding.kind == "spot":
+			_update_spot(binding, node as Light3D, maxf(_last_seconds, 0.0), _last_telemetry)
 			continue
 		var material: ShaderMaterial = binding.get("material")
 		if not is_instance_valid(material):
 			continue
-		if str(binding.get("kind", "")) == "strip":
-			_set_param(material, binding, "effect_gain", _zone_gain(str(binding.get("zone_id", ""))), MAX_MODE_PARAMETER_WRITES)
-		else:
+		if bool(binding.get("stale", false)) and binding.mode_shows:
+			continue # Reconcile all uniforms together below.
+		if binding.kind == "steady":
 			_set_param(material, binding, "radiance", float(binding.get("base_radiance", 1.0)), MAX_MODE_PARAMETER_WRITES)
-			_set_param(material, binding, "effect_gain", _zone_gain(str(binding.get("zone_id", ""))), MAX_MODE_PARAMETER_WRITES)
+		var scale := _zone_gain(binding.zone_id)
+		if node.visible and _last_seconds >= 0.0:
+			var reaction := LightingPolicy.reaction(binding.zone.get("reactive", {}), _last_telemetry)
+			scale *= float(reaction.get("multiplier", 1.0))
+		_set_param(material, binding, "effect_gain", scale, MAX_MODE_PARAMETER_WRITES)
 	# Optimization review row 6: a lamp this mode reveals may have skipped frames while hidden. Bring its clock,
 	# pattern, exposure and reaction to the last advanced frame before it can be drawn.
 	# A reveal is one frame of lamp updates, so it has the frame budget and its own counter. A lamp that cannot be
@@ -223,7 +217,7 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 		return
 	if _disabled or not is_finite(presentation_seconds):
 		return
-	_reapply_profile_visibility()
+	var supported_groups := _supported_light_groups()
 	var seconds := maxf(0.0, presentation_seconds)
 	if _last_seconds >= 0.0 and seconds < _last_seconds:
 		reset()
@@ -234,20 +228,9 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 		var bound_node: Node3D = binding.get("node") if is_instance_valid(binding.get("node")) else null
 		if not is_instance_valid(bound_node):
 			continue
-		if str(binding.get("kind", "")) == "spot":
-			var light := bound_node as Light3D
-			if not is_instance_valid(light):
-				continue
-			var spot_zone: Dictionary = binding.get("zone", {})
-			if not spot_zone.is_empty():
-				light.light_color = LightingPolicy.sample(spot_zone.get("pattern", {}), seconds, 0.5, _profile.get("sequence", []), str(binding.get("zone_id", "")))
-			var spot_reaction := LightingPolicy.reaction(spot_zone.get("reactive", {}), telemetry)
-			var spot_group := str(binding.get("group", ""))
-			var spot_show := bool(binding.get("enabled", false)) and spot_group in _supported_light_groups() \
-				and (_mode == "all" or (_mode == "nav" and spot_group in ["navigation", "strobe"])) \
-				and bool(light.get_meta("gate_open", true)) and bool(binding.get("original_visible", true))
-			light.visible = spot_show
-			light.light_energy = float(binding.get("base_energy", 0.0)) * _zone_gain(str(binding.get("zone_id", ""))) * float(spot_reaction.get("multiplier", 1.0)) if spot_show else 0.0
+		_apply_binding_visibility(binding, bound_node, supported_groups)
+		if binding.kind == "spot":
+			_update_spot(binding, bound_node as Light3D, seconds, telemetry)
 			continue
 		if not is_instance_valid(binding.get("material")):
 			continue
@@ -331,6 +314,7 @@ func _advance_skins(seconds: float, telemetry: Dictionary) -> void:
 
 func reset() -> void:
 	_last_seconds = -1.0
+	_last_telemetry = {}
 	_last_frame_writes = 0
 	_last_mode_writes = 0
 	_last_reveal_writes = 0
@@ -678,6 +662,8 @@ func _apply_profile_materials() -> void:
 		lamp.set_shader_parameter("radiance", _number_or(_shader_value(source, "radiance", 2.5), 2.5, 0.0, 100.0))
 		lamp.set_shader_parameter("effect_gain", _zone_gain(zone_id))
 		lamp.set_shader_parameter("size_m", _number_or(_shader_value(source, "size_m", 0.025), 0.025, 0.001, 1.0))
+		if zone_id == "landing_lamp" and source.shader == AircraftLights.SPRITE_SHADER:
+			lamp.set_shader_parameter("landing_cone", _shader_value(source, "landing_cone", Vector4.ZERO))
 		if source.shader == AircraftLights.SPRITE_SHADER and _profile.has("installation"):
 			lamp.set_shader_parameter("halo_reference_m", _shader_value(source, "halo_reference_m", 0.0))
 		lamp.set_shader_parameter("min_px", _number_or(_shader_value(source, "min_px", 4.0), 4.0, 0.0, 32.0))
@@ -788,7 +774,7 @@ func _apply_emission_mode() -> void:
 		return
 	var applied_gain := 0.0 if _mode == "off" else _profile_brightness * _gain
 	AircraftLights.set_emission_mode(_emission_bindings, _mode, applied_gain)
-	_apply_profile_emission(0.0, {})
+	_apply_profile_emission(maxf(_last_seconds, 0.0), _last_telemetry)
 
 
 func _apply_profile_emission(seconds: float, telemetry: Dictionary) -> void:
@@ -869,23 +855,34 @@ func _supported_light_groups() -> Array:
 	return AircraftLights.GROUPS
 
 
-func _reapply_profile_visibility() -> void:
-	var supported := _supported_light_groups()
-	for binding: Dictionary in _materials:
-		var node: Node3D = binding.get("node") if is_instance_valid(binding.get("node")) else null
-		if not is_instance_valid(node):
-			continue
-		var group := str(binding.get("group", "orientation"))
-		var group_on := group in supported and (_mode == "all" or (_mode == "nav" and group in ["navigation", "strobe"]))
-		# Optimization review row 6: whether this rig's mode shows the binding. Only the rig changes it (the kit's
-		# mode is this rig's mode); zone, authored and gear-gate visibility can change elsewhere.
-		binding["mode_shows"] = group_on
-		node.visible = bool(binding.get("original_visible", true)) and bool(binding.get("enabled", true)) \
-			and bool(node.get_meta("gate_open", true)) and group_on
-		if str(binding.get("kind", "")) == "spot":
-			var light := node as Light3D
-			if is_instance_valid(light):
-				light.light_energy = float(binding.get("base_energy", 0.0)) * _zone_gain(str(binding.get("zone_id", ""))) if node.visible else 0.0
+func _apply_binding_visibility(binding: Dictionary, node: Node3D, supported: Array) -> void:
+	var group := str(binding.get("group", "orientation"))
+	var group_on := group in supported and (_mode == "all" or (_mode == "nav" and group in ["navigation", "strobe"]))
+	# Only mode-hidden lamps can skip clock updates. Gear gates can reopen outside the rig.
+	binding["mode_shows"] = group_on
+	var show_node := group_on and bool(binding.get("original_visible", true)) and bool(binding.get("enabled", true)) \
+		and bool(node.get_meta("gate_open", true))
+	if node.visible != show_node:
+		node.visible = show_node
+
+
+## Use the same presentation sample on a mode change as on a normal frame.
+func _update_spot(binding: Dictionary, light: Light3D, seconds: float, telemetry: Dictionary) -> void:
+	if not light.visible:
+		if light.light_energy != 0.0:
+			light.light_energy = 0.0
+		return
+	var zone: Dictionary = binding.zone
+	var pattern: Dictionary = zone.get("pattern", {})
+	if not pattern.is_empty():
+		var color := LightingPolicy.sample(pattern, seconds, 0.5, _profile.get("sequence", []), binding.zone_id)
+		if light.light_color != color:
+			light.light_color = color
+	var reaction := LightingPolicy.reaction(zone.get("reactive", {}), telemetry)
+	var energy := float(binding.base_energy) * _zone_gain(binding.zone_id) * float(reaction.get("multiplier", 1.0))
+	# Light3D stores single precision. Compare relatively even for very dim lamps.
+	if absf(light.light_energy - energy) > energy * 1e-7:
+		light.light_energy = energy
 
 
 func _profile_node_author_visible(node: Node3D, group: String) -> bool:

@@ -146,9 +146,12 @@ func _verify_mode_dispatch(flight: TestFlight) -> void:
 	for i in 5:
 		flight._process(0.01)
 	_check("flight frame loop skips an unchanged mode", rig.mode_calls == before)
-	# Explicit rig calls remain forced reconciliation operations.
+	# Force a known last sample after the flight loop supplied its own telemetry.
+	rig.advance(0.5, telemetry)
+	rig.set_mode("all", 0.25)
+	_check("explicit gain scales the current imported lens reaction", is_equal_approx(material.emission_energy_multiplier, 1.0))
 	rig.set_mode("all", 1.0)
-	_check("direct set_mode retains synchronous reconciliation", is_equal_approx(material.emission_energy_multiplier, 2.0))
+	_check("direct set_mode restores the current reaction synchronously", is_equal_approx(material.emission_energy_multiplier, energized))
 	rig.advance(0.5, telemetry)
 
 	before = rig.mode_calls

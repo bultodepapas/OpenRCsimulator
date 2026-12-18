@@ -1285,7 +1285,7 @@ static func attach(root: Node3D, prepared_layout: Dictionary = {}, installation 
 			continue
 		var group := "navigation" if label.begins_with("nav_") else "strobe" if label.begins_with("strobe_") else "landing" if label.begins_with("landing_") else "orientation"
 		bindings[group].append(child)
-	_share_landing_energy(bindings.landing)
+	_configure_landing_pairs(bindings.landing)
 	if installation == "fitted":
 		_split_passive_hardware(kit, bindings, root.get_meta("light_groups", GROUPS))
 	bind_groups(kit, bindings, root.get_meta("light_groups", GROUPS))
@@ -1315,7 +1315,7 @@ static func _attach_factory_lights(root: Node3D, kit: Node3D) -> Node3D:
 			var beam := _landing_beam(id.replace("landing", "landing_light"), anchor.position)
 			kit.add_child(_anchored(beam, anchors, id))
 			groups[group].append(beam)
-	_share_landing_energy(groups.landing)
+	_configure_landing_pairs(groups.landing)
 	if kit.get_child_count() > 0:
 		_mark_hosts(root, kit)
 	root.add_child(kit)
@@ -1339,10 +1339,16 @@ static func _landing_beam(label: String, aperture: Vector3) -> SpotLight3D:
 
 
 ## Split the rated output once, after unsupported seats and disabled anchors have been excluded.
-static func _share_landing_energy(group: Array) -> void:
+static func _configure_landing_pairs(group: Array) -> void:
 	var beams := group.filter(func(node: Node3D) -> bool: return node is SpotLight3D)
 	for beam: SpotLight3D in beams:
 		beam.light_energy = LANDING_ENERGY / beams.size()
+		# Keep the halo aligned with the seated beam even when its host moves with the gear.
+		var label := str(beam.name).replace("landing_light", "landing_lamp")
+		var lamp := beam.get_parent().get_node(NodePath(label)) as MeshInstance3D
+		var material := lamp.get_active_material(0) as ShaderMaterial
+		var axis := (lamp.basis.inverse() * -beam.basis.z).normalized()
+		material.set_shader_parameter("landing_cone", Vector4(axis.x, axis.y, axis.z, cos(deg_to_rad(beam.spot_angle))))
 
 
 static func _factory_basis(id: String, anchor: Dictionary) -> Basis:

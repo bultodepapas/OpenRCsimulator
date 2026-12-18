@@ -7,6 +7,8 @@ const Exposure := preload("res://render/world/exposure.gd")
 const Clock := preload("res://render/shader_clock.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const ViewportColor := preload("res://render/viewport_color.gd")
+const Rig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
+const Profile := preload("res://render/lighting/lighting_profile.gd")
 const RGB_LAMP := preload("res://render/lighting/rgb_lamp.gdshader")
 const SIZE := Vector2i(1920, 1080)
 const BULB_SIZE_M := 0.03
@@ -101,10 +103,48 @@ func _run() -> void:
 		_check("write lit bulb capture", on.save_png(_capture_directory.path_join("physical-bulbs-on.png")) == OK)
 		_check("write emission-off bulb capture", off.save_png(_capture_directory.path_join("physical-bulbs-off.png")) == OK)
 		_write_metrics(metrics)
+	await _check_landing_glare()
 	_viewport.free()
 	await process_frame
 	print("Physical bulb native pixels: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+## An isolated factory aperture keeps airframe occlusion out of the angular response.
+func _check_landing_glare() -> void:
+	var aircraft := Node3D.new()
+	aircraft.position = Vector3.UP
+	aircraft.set_meta("light_anchors", {"landing": {"position": Vector3.ZERO, "normal": Vector3.DOWN}})
+	_viewport.add_child(aircraft)
+	var kit := Lights.attach(aircraft, {}, "none")
+	var rig := Rig.new()
+	aircraft.add_child(rig)
+	for variant in ["stock", "rgb"]:
+		if variant == "rgb":
+			var profile := Profile.defaults()
+			profile.version = 2
+			profile["installation"] = "none"
+			_check("factory RGB fixture configures", rig.configure(aircraft, profile).ok)
+			rig.set_mode("all")
+			rig.advance(CLOCK_SECONDS, {"exposure": EXPOSURE})
+			kit = rig.get_kit()
+			var lamp := kit.get_node("landing_lamp") as MeshInstance3D
+			_check("RGB fixture uses the configured shader", (lamp.get_active_material(0) as ShaderMaterial).shader == RGB_LAMP)
+		var beam := kit.get_node("landing_light") as SpotLight3D
+		var center := beam.global_position
+		var axis := -beam.global_basis.z
+		for projection in [Camera3D.PROJECTION_ORTHOGONAL, Camera3D.PROJECTION_PERSPECTIVE]:
+			_camera.projection = projection
+			var levels := []
+			for angle in [0.0, 45.0, 90.0, 180.0]:
+				var direction := axis.rotated(beam.global_basis.y, deg_to_rad(angle))
+				_camera.look_at_from_position(center + direction * 0.15, center, beam.global_basis.y)
+				var frame := await _frame()
+				levels.append(_patch(frame, center).length())
+			_check("%s landing glare falls off to the side and rear (projection %d)" % [variant, projection],
+				levels[0] > 0.1 and levels[1] > 0.01 and levels[1] < levels[0] * 0.5
+				and levels[2] < 0.005 and levels[3] < 0.005, str(levels))
+	aircraft.free()
 
 
 ## Matched orthographic close-ups of an unmodified catalog wingtip. Aperture,

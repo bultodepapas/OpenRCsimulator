@@ -19,13 +19,14 @@ const FlightPropulsion := preload("res://physics/propulsion.gd")
 const FlightCallbacks := preload("res://sim/aircraft_propulsion_runtime.gd")
 const HELICOPTER_TRIM_REFUSAL := "hover trim line search could not reduce the full-force residual"
 const STIK_RUNWAY_REFUSAL := "reset failed: runway start: idle support pose unresolved: bounded line search found no feasible descent step"
-# Weather -> aircraft -> batteries, from paired Linux beta2 reference/native observations on the installed library
-# (FWU renewal 2026-12-17, after the runway capacity-cap retry; docs/research/fixed-wing-unification/
-# 2026-12-17-native-renewal.md). The glow Stiks and the electric Stik now start in spatial-crosswind-v1.
+# Weather -> aircraft -> batteries, from paired Linux beta2 reference/native observations on the installed library.
+# MGS-16 renewal (2026-12-18, after the runway friction-sharing fallback 24d3eb632; docs/research/mega-stick/
+# 2026-12-18-variants.md): every Stik-family crosswind and spatial-crosswind row now starts on both backends. The
+# Mega Stick forward sweep, the lightest of its family, refuses in the two densest-air presets: its 26x12's idle
+# pull exceeds 0.9 of what its wheels hold.
 const STIK_RUNWAY_REFUSAL_CASES := {
-	"crosswind": {"jensen-das-ugly-stik-60": ["ideal"], "stik-glow-61fx-2t": ["ideal"],
-		"stik-glow-55ax-2t": ["ideal"], "stik-glow-fs64v-4t": ["ideal"], "stik-electric-6s": ["pack", "ideal"]},
-	"spatial-crosswind-v1": {"jensen-das-ugly-stik-60": ["ideal"]},
+	"turbulent": {"mega-stick-forward-sweep": ["ideal"]},
+	"cool-dense": {"mega-stick-forward-sweep": ["ideal"]},
 }
 # Actual paired reset observations on the named stock runway and trim setups.
 # These are pre-native refusals, not native-flight or physical-limit evidence.
@@ -43,17 +44,9 @@ const RUNWAY_START_BOUNDARIES := {
 	# retry both backends start (docs/research/fixed-wing-unification/2026-12-17-native-renewal.md).
 	# The Avanti crosswind runway boundary was removed on 2026-12-16: with the FWU body side-force terms both backends
 	# start (docs/research/fixed-wing-unification/2026-12-16-native-renewal.md).
-	"p51d-mustang-120": {
-		# FWU fleet renewals (2026-12-16, 2026-12-17 twice): aircraft, frame, outcome and config from a paired Linux beta2
-		# observation; earlier pins in docs/research/fixed-wing-unification/2026-12-1{6,7}-native-renewal*.md.
-		weather = "crosswind", batteries = {"ideal": {default_battery = true,
-		aircraft_sha256 = "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b",
-		frame_sha256 = "f1d2292bc0dca21c449232758f9d1212848e584d261ce7e5839b259ba69f0703",
-		outcome_sha256 = "aedaaa8bc4d2d80f37c92367fcdd1ffee393a714621d7e82178ad209973cc0b3",
-		live_config_sha256 = {"on": "347cf6357b720055bd219e6bc9951bdfbde0d42957a4ded40dc1d21a62968f96",
-			"off": "64f069ef1e8308f1b51c10867f207d0adddaa3524dd82c375d80b617e30c6201"},
-		config_sha256 = {"on": "8158f077994c09119ffa331617103d70bc7cb51b4900bd2f004996be3ac9bad1",
-			"off": "a2754b6f062d3e781dead6d79d832974367447f44f05444c0ccbb49eeea2f763"}}}},
+	# The P-51 crosswind runway boundary was removed on 2026-12-18: after the friction-sharing fallback (24d3eb632) both
+	# backends start (MGS-16 renewal). Its last pins: aircraft d82294697c76, frame f1d2292bc0dc, outcome aedaaa8bc4d2,
+	# config 8158f077994c/a2754b6f062d, V9 live config 25505b6e26dc/532ddf6616b0.
 }
 # Linux beta2 observations after the v3 aero and propeller coefficient identity
 # changes. Original live-config pins above remain the pre-change observations;
@@ -109,11 +102,7 @@ const RUNWAY_LIVE_CONFIG_V6 := {
 # Club pilot-bay placement changes the stock world and its checkpoint identity (live indices 7 and 2).
 # The eight reset proofs retain exact physical frames, outcomes and ownership. See NK-3/fleet-collision-world-2026-12-12-hedge.
 const RUNWAY_LIVE_CONFIG_V9 := {
-	# FWU fleet renewal 2 (2026-12-17): same paired observation as the P-51 boundary above. Big Gasser and Turbo
-	# Lumber rows were removed with their boundaries.
-	"p51d-mustang-120": {"ideal": {
-		"on": "25505b6e26dc7670d5eecf97d890e1a3cd12684a6461a814446740f551a9408e",
-		"off": "532ddf6616b02dfeb7266289b622cd22811e91cc5e6ed40ea8718e6528849531"}},
+	# Empty since the P-51 boundary's removal (2026-12-18); Big Gasser and Turbo Lumber rows went with theirs.
 }
 const TRIM_START_REFUSAL := "reset failed: trim: reference-speed trim already requires more than the requested throttle"
 const TRIM_START_BOUNDARIES := {

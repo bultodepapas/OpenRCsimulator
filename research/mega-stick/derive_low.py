@@ -48,9 +48,12 @@ WING_OBJECTS = ("Ala_fija_Der", "Ala_fija_Izq")
 # MGS-17: with the wing-mounted retracts the 26 in disc still reaches 17 mm below the main wheels with the datum level
 # (tail up on the takeoff roll) at 70 mm; 100 mm leaves about 13 mm (docs/research/mega-stick/2026-12-17-assembly-audit.md).
 R168_GEAR_RAISE_M = 0.100
-# MGS-16: forward rake of the R168 legs at the axle (shear below the leg mount) so the main wheels stand 16° ahead of
-# the full-tank CG in the level attitude, Raymer's lower bound for a tail-dragger (16–25°). Measured on the derived
-# data at zero rake: low wing 11.7°, 5° forward sweep 4.3°, biplane 1.8° (the 7.5° aft sweep has 22.5°, no rake).
+# MGS-16: forward rake of the R168 legs at the axle (shear below the leg mount), setting the angle from the main-wheel
+# contact to the full-tank CG in the level attitude (Raymer's tail-dragger range 16–25°). Without rake: low wing 11.7°,
+# 5° forward sweep 4.3°, biplane 1.8°; the 7.5° aft sweep has 22.1° and the high wing 23.2°. Chosen from a sweep of
+# the contacts in the physics data (test_mega_stick_variants_ground.gd procedure): the low wing and forward sweep at 22°
+# (at 16–18° the 26 in disc touches after a throttle cut at 12 m/s with neutral elevator); the biplane at 16° (from 18°
+# it ground-loops in the roll-out after a cut at 7 m/s, below its 11 m/s three-point lift-off).
 VARIANTS = {
     "high_wing": dict(sha256=MASTER_SHA256, file="Ultra_Stick_Lite_V249_Ala_Alta.blend",
                       catalog_id="mega-stick", pack_id="mega-stick", title="Mega Stick · high wing",
@@ -58,12 +61,12 @@ VARIANTS = {
     "low_wing": dict(sha256="0320ae1b821a780433df88b6aa9e5c5522a94c43c4f107b825137955cfb9d56a",
                      file="Ultra_Stick_Lite_V249_Ala_Baja_Recta.blend", catalog_id="mega-stick-low-wing",
                      pack_id="mega-stick-low-wing", title="Mega Stick · low wing", wing_objects=WING_OBJECTS,
-                     wing_rule="band", gear="r168", gear_raise_m=R168_GEAR_RAISE_M, gear_rake_m=0.026),
+                     wing_rule="band", gear="r168", gear_raise_m=R168_GEAR_RAISE_M, gear_rake_m=0.064),
     "forward_sweep": dict(sha256="06ffea2dedbb2460f9df3fcb2b73ba8277f70a8fc63043d19ea13f1b85729732",
                           file="Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend",
                           catalog_id="mega-stick-forward-sweep", pack_id="mega-stick-forward-sweep",
                           title="Mega Stick · 5° forward sweep", wing_objects=WING_OBJECTS, wing_rule="band",
-                          gear="r168", gear_raise_m=R168_GEAR_RAISE_M, gear_rake_m=0.070),
+                          gear="r168", gear_raise_m=R168_GEAR_RAISE_M, gear_rake_m=0.107),
     "aft_sweep": dict(sha256="95ec0d93689d4681fef55ec52f8263a7bdd529d247f677dd780d7fb62d7a9a58",
                       file="Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend",
                       catalog_id="mega-stick-aft-sweep", pack_id="mega-stick-aft-sweep",

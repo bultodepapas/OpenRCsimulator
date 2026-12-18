@@ -72,7 +72,7 @@ func _make(stage: Node3D, script: Script = Rig, rich := false, disabled_zone := 
 		zone["pattern"] = chase.duplicate(true)
 		if rich:
 			zone["reactive"] = {"source": "throttle", "gain": 0.5}
-			if zone_index % 2 == 0: # alternate zones follow the sequence cues; the others keep the chase
+			if zone_index % 2 == 0 or zone.id == "landing_lamp": # alternate zones follow the sequence cues; the others keep the chase
 				zone["pattern"] = sequence.duplicate(true)
 				zone_ids.append(str(zone.get("id", "")))
 		zone_index += 1
@@ -210,30 +210,34 @@ func _test_incomplete_reveal_stays_hidden(stage: Node3D) -> void:
 		and is_equal_approx(float((target.material as ShaderMaterial).get_shader_parameter(&"local_clock")), last))
 
 
-## With reactions and sequence cues, set_mode writes an unscaled mode gain to lamps that stay shown (unchanged from
-## before row 6), so only the lamps it reveals are compared with a rig that never hid them.
 func _test_reactive_sequence_reveal(stage: Node3D, hidden_mode: String) -> void:
 	var revealed := _make(stage, Rig, true)
 	var reference := _make(stage, Rig, true)
 	revealed.set_mode(hidden_mode)
 	reference.set_mode("all")
-	_advance(revealed, 9.0, 90, 3.0)
-	_advance(reference, 9.0, 90, 3.0)
-	var was_hidden: Array = []
-	for binding: Dictionary in _material_bindings(revealed):
-		was_hidden.append(not (binding.node as Node3D).visible)
+	_advance(revealed, 9.25, 90, 3.0)
+	_advance(reference, 9.25, 90, 3.0)
+	for id in ["landing_light", "landing_light_right"]:
+		var beam := revealed.kit.get_node(id) as SpotLight3D
+		_check("%s is dark in %s" % [id, hidden_mode], not beam.visible and beam.light_energy == 0.0)
 	revealed.set_mode("all")
-	var left := _state(revealed)
-	var right := _state(reference)
-	var mismatched: Array = []
-	var compared := 0
-	for index in left.size():
-		if was_hidden[index]:
-			compared += 1
-			if left[index] != right[index]:
-				mismatched.append(left[index][0])
-	_check("reactive, sequenced lamps revealed from %s match a rig that never hid them" % hidden_mode,
-		compared > 0 and mismatched.is_empty(), "compared=%d mismatched=%s" % [compared, str(mismatched)])
+	for id in ["landing_light", "landing_light_right"]:
+		var beam := revealed.kit.get_node(id) as SpotLight3D
+		var expected := reference.kit.get_node(id) as SpotLight3D
+		_check("%s resumes the live cue and throttle immediately from %s" % [id, hidden_mode],
+			beam.visible and beam.light_color == expected.light_color and beam.light_energy == expected.light_energy)
+	_check("reactive lamps and strips match uninterrupted playback after %s" % hidden_mode,
+		_state(revealed) == _state(reference))
+	revealed.set_mode("all", 0.5)
+	for suffix in ["", "_right"]:
+		var beam := revealed.kit.get_node("landing_light" + suffix) as SpotLight3D
+		var lens := revealed.kit.get_node("landing_lamp" + suffix) as MeshInstance3D
+		var material := lens.get_active_material(0) as ShaderMaterial
+		var expected := reference.kit.get_node("landing_light" + suffix) as SpotLight3D
+		_check("changing ALL gain scales the live lens and beam together " + suffix,
+			beam.light_color == material.get_shader_parameter("light_color")
+			and is_equal_approx(beam.light_energy, expected.light_energy * 0.5)
+			and is_equal_approx(beam.light_energy, AircraftLights.LANDING_ENERGY * 0.5 * float(material.get_shader_parameter("effect_gain"))))
 
 
 func _test_zone_disabled_lamp_keeps_updating(stage: Node3D) -> void:
