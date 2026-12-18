@@ -126,7 +126,8 @@ func _test_installation(label: String, aircraft_path: String) -> void:
 		str(aircraft_load.get("errors", [])))
 	var no_angle_raw: Dictionary = raw.duplicate(true)
 	no_angle_raw.propulsion.propeller.erase("thrust_angles")
-	var shaft_modules: Array = ["normal_force", "pfactor_moment", "slipstream"].filter(func(m: String) -> bool: return no_angle_raw.propulsion.propeller.has(m))
+	# FWU-22: the hub force needs the normal force and the thrust angles too.
+	var shaft_modules: Array = ["normal_force", "pfactor_moment", "slipstream", "hover_h_force"].filter(func(m: String) -> bool: return no_angle_raw.propulsion.propeller.has(m))
 	if not shaft_modules.is_empty():
 		_check(label + " refuses its EX-14c propeller modules without explicit thrust angles",
 			not AircraftData.validate_and_derive(no_angle_raw.duplicate(true)).get("ok", false))
