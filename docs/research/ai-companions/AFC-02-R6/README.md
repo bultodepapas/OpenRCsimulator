@@ -314,3 +314,16 @@ The renewal ran on the Windows workstation together with the [December 17 source
 - three-companion, 28,800-tick Club circuit: the reports match byte for byte (`a4245a27…`).
 
 Before renewal, both pins refused. After it, appending a comment to either file causes a refusal again. [Sources, checks and reports](2026-12-17-explorer-behavior-renewal.json)
+
+### 2026-12-18 candidate comparison renewal
+
+Commit `15be00164` changed `main.gd` only: the `--experimental-aircraft-data` check now compares a candidate's reference data as numbers within a relative 1e-15 (`_same_data_up_to_float_roundtrip`). That command-line path does not admit or steer companions. The other fifteen pins are unchanged.
+
+It ran on the Windows workstation at `213bcce55`, after the [solver re-bind](../AFC-02/rebinds/2026-12-17-e7f7efed-to-6dd4cf98.json). With the `main.gd` of `2fa6a7ff7` and with the current file, results were the same:
+
+- behavior manifest: 39 checks, 0 failed;
+- profiles: 95 checks, 0 failed;
+- strict Home launch and strict restore (36 checks), without the editor solver override: passed;
+- three-companion, 28,800-tick Club circuit: the reports match byte for byte (`a4245a27…`, the same report as on December 17).
+
+Before renewal, the pin refused. After it, appending a comment to `main.gd` or `app_root.gd` causes a refusal again. [Sources, checks and reports](2026-12-18-candidate-compare-behavior-renewal.json)

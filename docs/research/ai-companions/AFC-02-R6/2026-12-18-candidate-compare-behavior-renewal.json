@@ -1,0 +1,242 @@
+{
+ "scope": "AFC-02-R6 behaviour renewal, Club field, Windows x86_64 (owner's RTX 3090 workstation), official Godot 4.8.beta2.official.cafc17a19 headless, Dummy audio, GDScript reference, clean checkout of 213bcce5546e (current origin/main) after the solver re-bind to 6dd4cf98.",
+ "previous_renewal": "2fa6a7ff7b6e6dee9751c69c3b3b4b2345f01bad",
+ "causes": {
+  "main.gd": [
+   "15be00164 FWU-60: --experimental-aircraft-data compares the candidate's reference data as numbers within a relative 1e-15 (_same_data_up_to_float_roundtrip)"
+  ]
+ },
+ "review": "The command-line candidate check does not admit or steer companions. The other fifteen behaviour pins are unchanged.",
+ "main_sha256": {
+  "before": "f326add2fd238b7a03d094087c3ea41c65329bcfc0ca2cb2489c0085816c14e0",
+  "after": "8ac726c2bf9bbec893a349e496da14f39e68437404f94d6f83b6c4cdb645d76b"
+ },
+ "manifest_sha256": {
+  "before": "d3ea764ce26f24be7dd2c238ace6f13f5ed59791e412e480d7f2dd4c0d669744",
+  "after": "b03a7e960102bfb4fab28f992b1562fc3095259137f535baf2f657db9bde1541"
+ },
+ "profile_sha256": {
+  "before_renewal": "c908254374c848f7effdbb053ada9a08661d35f197ce12cba05269ee6bdc4ec7",
+  "after": "b48d29a4c0ebf7c853ca6ab5efe38bf2f682ff1217db3efa5580d5760a56bbef"
+ },
+ "solver_sha256": "6dd4cf98 (see the December 18 re-bind receipt)",
+ "method": "Paired on one host and checkout with the re-bound solver pin. X: main.gd from 2fa6a7ff7 with the previous manifest. Y: current main.gd with the renewed manifest and profile reference. Strict shell and restore are scratch copies of the suites without the editor solver override. The circuit is research/ai-companions/production_probe.gd with OPENRC_CLUB_PITS_SEED=1.",
+ "negative_controls": "On Y, a comment appended to app_root.gd and to main.gd separately; test_companions_behavior_manifest.gd with OPENRC_BEHAVIOR_EXPECT_REFUSAL=1; each file restored before the next check.",
+ "checks": {
+  "baseline-manifest": {
+   "outcome": "refused",
+   "summary": "FAIL current source set matches the expected admission outcome [\"behavior source \\'res://main.gd\\': current source does not match the qualified manifest\"] | FAIL actual profile admission enforces the manifest [\"behavior source \\'res://main.gd\\': current source does not match the qualified manifest\"] | companion behavior manifest: 7 checks, 2 failed",
+   "engine_log_sha256": "94f0a168eac8a0495ec0bd83caea05f0d2f9de2b5bf579a7b10b8251df6cc143"
+  },
+  "baseline-profile": {
+   "outcome": "refused",
+   "summary": "FAIL current Stik and Club profiles validate  [\"behavior source \\'res://main.gd\\': current source does not match the qualified manifest\"]",
+   "engine_log_sha256": "bad6537caeea038ef1ea874c0ecb0e156bc6374f94424dea1e862f78b2b3d9b7"
+  },
+  "X-manifest": {
+   "outcome": "passed",
+   "summary": "companion behavior manifest: 39 checks, 0 failed",
+   "engine_log_sha256": "454a8ca8c70b30a6b01eed3b75140866430f42c3cac545b893f8f0b8864f1e11"
+  },
+  "X-profiles": {
+   "outcome": "passed",
+   "summary": "AFC-02 companion profile validation: 95 checks, 0 failed",
+   "engine_log_sha256": "45dd7c9d8583aa6c05a46665a510c353d6e288dff60e78be384fcafd69a859ec"
+  },
+  "X-strict-shell": {
+   "outcome": "passed",
+   "summary": "Companions shell: 0 failed",
+   "engine_log_sha256": "14a8fe1301b5bf95a40f857b10a8287af0aca5f0c03f3f6c98d995c314c4eca5"
+  },
+  "X-strict-restore": {
+   "outcome": "passed",
+   "summary": "companion restore lifecycle: 36 checks, 0 failed",
+   "engine_log_sha256": "615eda8cce13baaafeb3ad74c1a8323f167420cb26849dbb5f4a19b6d2bad4c4"
+  },
+  "X-circuit": {
+   "outcome": "passed",
+   "summary": "COMPANION PRODUCTION CHECK COMPLETE",
+   "engine_log_sha256": "a60ef6b3f1fa0618ffde86a0bf12b3929ac60e5a76f6f1996d75bf4104090aab"
+  },
+  "Y-behavior-manifest": {
+   "outcome": "passed",
+   "summary": "companion behavior manifest: 39 checks, 0 failed",
+   "engine_log_sha256": "454a8ca8c70b30a6b01eed3b75140866430f42c3cac545b893f8f0b8864f1e11"
+  },
+  "Y-profiles": {
+   "outcome": "passed",
+   "summary": "AFC-02 companion profile validation: 95 checks, 0 failed",
+   "engine_log_sha256": "45dd7c9d8583aa6c05a46665a510c353d6e288dff60e78be384fcafd69a859ec"
+  },
+  "Y-airspace": {
+   "outcome": "passed",
+   "summary": "AFC-02 static airspace validation: 49 checks, 0 failed",
+   "engine_log_sha256": "b10211ad770ea1e572401e114e66589f14dc7c69291a792b333762817d7e5123"
+  },
+  "Y-behavior_manifest": {
+   "outcome": "passed",
+   "summary": "companion behavior manifest: 39 checks, 0 failed",
+   "engine_log_sha256": "454a8ca8c70b30a6b01eed3b75140866430f42c3cac545b893f8f0b8864f1e11"
+  },
+  "Y-clearance": {
+   "outcome": "passed",
+   "summary": "companion clearance: 20 checks, 0 failed",
+   "engine_log_sha256": "4b3560b3d9d72f98b98c729d49451bfcf63b674d241121d593791b68f0f4cbfd"
+  },
+  "Y-config": {
+   "outcome": "passed",
+   "summary": "companion config: 47 checks, 0 failed",
+   "engine_log_sha256": "4c7b8d0127d7e48ab9d4ab03e652d20ea7e492f0b16e0694600ee0a44c17ef6d"
+  },
+  "Y-dialog": {
+   "outcome": "passed",
+   "summary": "",
+   "engine_log_sha256": "65ea33e918c74c59472a0284669ca0129d54cc61fb223d1d20966597fd34b923"
+  },
+  "Y-draft_refresh": {
+   "outcome": "passed",
+   "summary": "companions draft refresh: 60 checks, 0 failed",
+   "engine_log_sha256": "f6621bed04de6541d1c4a136a4997f7cd3474c0d6ff5136383969081f5fc19d2"
+  },
+  "Y-encounters": {
+   "outcome": "passed",
+   "summary": "companion encounters: 191 checks, 0 failed",
+   "engine_log_sha256": "bc7ba6897cf47d0ff58d704203be412bf3f1d585e3603d5e2a4d554e4470a4b5"
+  },
+  "Y-external_rejection": {
+   "outcome": "passed",
+   "summary": "companion external rejection: 63 checks, 0 failed",
+   "engine_log_sha256": "e4badae3d7237bef884e899618d7d1094c450688687195660125372f7a55cdde"
+  },
+  "Y-layout": {
+   "outcome": "passed",
+   "summary": "companion layout: 276 checks, 0 failed",
+   "engine_log_sha256": "d1c958fd88fcd50032c2f7f219446685273d80e650584c42f51cca2e806f818a"
+  },
+  "Y-lifecycle": {
+   "outcome": "passed",
+   "summary": "companions lifecycle: 653 checks, 0 failed; 50 headless cycles, 10 visual/audio cycles",
+   "engine_log_sha256": "51946ff4727cdca636ab32e32de4c1547ebfb726ca44acbb0b857c235ef58795"
+  },
+  "Y-manager": {
+   "outcome": "passed",
+   "summary": "companions manager: 53 checks, 0 failed",
+   "engine_log_sha256": "3f86c01dcf4acf52826d326d48fd52237c91a44edc862d44a0a87b50cec20dc9"
+  },
+  "Y-observation": {
+   "outcome": "passed",
+   "summary": "AFC COMPANION OBSERVATION CHECKS 21 FAILED 0 | AFC COMPANION OBSERVATION TEST COMPLETE",
+   "engine_log_sha256": "f88f9c11f67c8c4062f70cc77f4ec58eda7e11bef8d9664f37097dd8e90db4af"
+  },
+  "Y-pilot": {
+   "outcome": "passed",
+   "summary": "companion pilot: 24 checks, 0 failed",
+   "engine_log_sha256": "d09bf3f09e66236f3a7934e562c38854d5ca6f860aeb0124a70e83466ccdbe77"
+  },
+  "Y-prediction": {
+   "outcome": "passed",
+   "summary": "companion prediction: 350 checks, 0 failed",
+   "engine_log_sha256": "10f0e5488c8632fa6b1a2e1d223d32ed6f2ae377b9338388239d6b2f9eed8182"
+  },
+  "Y-presentation": {
+   "outcome": "passed",
+   "summary": "companion presentation: 19 checks, 0 failed",
+   "engine_log_sha256": "46a271283a4d485618ac00ed1b9f4a14f763c5fbce501041fae42fcf9d8e5e2a"
+  },
+  "Y-record": {
+   "outcome": "passed",
+   "summary": "companions record: 156 checks, 0 failed",
+   "engine_log_sha256": "f8114aa140231c72436980e2bbe6136963da600c8060fab9cda8da30d02dd85a"
+  },
+  "Y-render_interpolation": {
+   "outcome": "passed",
+   "summary": "companion render interpolation: 24 checks, 0 failed",
+   "engine_log_sha256": "438b09aac4c36eae4f6a5fd291c1685ddaf475f06fb853aae1e5d5d81836b557"
+  },
+  "Y-restore": {
+   "outcome": "passed",
+   "summary": "companion restore lifecycle: 36 checks, 0 failed",
+   "engine_log_sha256": "4709bb134ece71f9fc48de5f3997b9f4d2f9c5fdab99ea0b6a0754c4aa6682da"
+  },
+  "Y-seeds_timing": {
+   "outcome": "passed",
+   "summary": "companions seeds and timing: 83 checks, 0 failed",
+   "engine_log_sha256": "5a071348e483fed689c9c87869e4ab0ef1761ff797391fff3e2eab88a07a99db"
+  },
+  "Y-session": {
+   "outcome": "passed",
+   "summary": "65 checks, 0 failed",
+   "engine_log_sha256": "8adf55296457c6e7c6d91ced1c984e8e3d4ccf9b2490b10ad7a18ce2991108be"
+  },
+  "Y-session_failures": {
+   "outcome": "passed",
+   "summary": "companion session failures: 24 checks, 0 failed",
+   "engine_log_sha256": "3c1d47871c13de0a44d3081021fd6769a74c5c38a0954c42a0187e4582abb7b2"
+  },
+  "Y-shell": {
+   "outcome": "passed",
+   "summary": "Companions shell: 0 failed",
+   "engine_log_sha256": "6488d2a08d396422bb8cce6eaadf95c4f2c3b7d4ee92b158f93a0012f26cdbee"
+  },
+  "Y-terrain_traffic": {
+   "outcome": "passed",
+   "summary": "companion terrain traffic: 60 checks, 0 failed",
+   "engine_log_sha256": "c74ee7865467c81d61c817992f398eeac9384d9f7fb893b013c473de86640ec7"
+  },
+  "Y-traffic_index": {
+   "outcome": "passed",
+   "summary": "traffic index: 102 checks, 0 failed; exact conflicts=1088 candidates=18228",
+   "engine_log_sha256": "266b40b675a15785c33372ee3507e0d486d33abf84921ca8250a120edadb8f2b"
+  },
+  "Y-traffic_lifecycle": {
+   "outcome": "passed",
+   "summary": "companion traffic lifecycle: 40 checks, 0 failed",
+   "engine_log_sha256": "bbacbcfff79be249fdb545cae6df4c60d2bcfe3b19ed9538dfb3f5436fe38972"
+  },
+  "Y-trajectory": {
+   "outcome": "passed",
+   "summary": "static trajectory: 40 checks, 0 failed",
+   "engine_log_sha256": "b936cb7b9495a7718539a7be261d774b6d83c79e7cdf2def148c3daa90897d32"
+  },
+  "Y-strict-shell": {
+   "outcome": "passed",
+   "summary": "Companions shell: 0 failed",
+   "engine_log_sha256": "fe830d564b7b20a676216a4db2482de7f086985ba4cf727d026209bcfa35da0d"
+  },
+  "Y-strict-restore": {
+   "outcome": "passed",
+   "summary": "companion restore lifecycle: 36 checks, 0 failed",
+   "engine_log_sha256": "fd2f1dc580fc76d2bcf777331a3630e34c7c19cdfd66b9b21178dfae00f44929"
+  },
+  "Y-mutation-app_root.gd": {
+   "outcome": "passed",
+   "summary": "companion behavior manifest: 8 checks, 0 failed",
+   "engine_log_sha256": "22fa4f7c7dd9aba05886f9116a136faa9a73af7e0dd6a222afd6a066b4c5af10"
+  },
+  "Y-mutation-main.gd": {
+   "outcome": "passed",
+   "summary": "companion behavior manifest: 8 checks, 0 failed",
+   "engine_log_sha256": "22fa4f7c7dd9aba05886f9116a136faa9a73af7e0dd6a222afd6a066b4c5af10"
+  },
+  "Y-circuit": {
+   "outcome": "passed",
+   "summary": "COMPANION PRODUCTION CHECK COMPLETE",
+   "engine_log_sha256": "a60ef6b3f1fa0618ffde86a0bf12b3929ac60e5a76f6f1996d75bf4104090aab"
+  }
+ },
+ "production": {
+  "probe": "research/ai-companions/production_probe.gd",
+  "OPENRC_CLUB_PITS_SEED": "1",
+  "ticks": 28800,
+  "count": 3,
+  "weather": "calm",
+  "seed": 1,
+  "min_clearance_m": 34.5761184267104,
+  "report_sha256": {
+   "X": "a4245a27357d1885c3f1b32ac89e04201b1eaff48e2fb6e6fd40b2f37b1e8ff8",
+   "Y": "a4245a27357d1885c3f1b32ac89e04201b1eaff48e2fb6e6fd40b2f37b1e8ff8"
+  },
+  "matches": "X and Y byte for byte, and the December 17 renewal's report (same SHA-256)."
+ },
+ "limits": "The circuit comparison covers reported outcomes and airspace. No fleet decision replay, native, rendered, package or physical flight qualification."
+}
