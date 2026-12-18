@@ -191,8 +191,8 @@ with --check) from assets already in this repository:
   monster_truck_nitro_1_banda_parabrisas.png, retaining the original lettering.
   Rebuild with tools/skins/build_vehicle_paints.py --only mt8-bisonte or
   --only _banner.png. Add --check to verify the following SHA-256 outputs.
-  a61a19dae1b3e8c0f324cb1b88a21e0ae1e6681272ea3466e949ee83efbd0ec6  amarillo_rayo.png
-  7b7908a2a52dbf508e77f133f43d1fb869fa667beb456f41da53652464d9394e  azul_glaciar.png
+  bda68d5337cecfe546c199ef09c890ca8e44d5a05f908bc42c33265c3ac188d4  amarillo_rayo.png
+  9cbf1eaf65e7687a08e420da41e069dc393db400112bf51f9f54425d79ebe76b  azul_glaciar.png
   091308dd0863a5d58c4ea7a3dfb60bccb2d9dd360e31587519bfab4ccc7c90e0  verde_militar.png
   6752dfe499e214c188ce03e33faf180176cf6b1784152d5c81e5b0f6d855fd11  azul_electrico_banner.png
   3d274a0c572facba7cd3751991260ab9c6957b11a08e0d9a54a6716c54abd5d9  naranja_lava_banner.png
@@ -202,8 +202,14 @@ with --check) from assets already in this repository:
   GLB (see ../vehicles/monster-car-2/SOURCE.txt). No external decals or fonts.
   Rebuild with the visual venv and pass --check for a byte comparison.
   SHA-256 35da7871c349293e1aaf5206560ec55340764077942ee3324d3e0f39b3ae3843
-- monster-car-2/*_livery.jpg and *_emission.png: the green body colour of the
-  owner-supplied Monster Car 2 livery and emission map, re-tinted.
+- monster-car-2/*_livery.jpg and *_emission.png: owner-supplied Monster Car 2
+  colour, metallic-roughness and emission maps. Recolour the body, matte
+  camouflage and luminous keylines with tools/skins/build_vehicle_paints.py
+  --only monster-car-2. Add --check to verify these SHA-256 outputs.
+  5ed880d42793f62c89ac3b0c533e9669e02e09e3e7bcae2f9b6f0a2a133f67d3  azul_electrico_emission.png
+  16226448d3c62aad3471a8cadc492f6f95f66ae12f3892310477b56c9254e0b9  azul_electrico_livery.jpg
+  4a54c19c52557ea7fa22e0837c8f5fcb9c7dd1d42f54eb187cfba6131f73ec36  naranja_lava_emission.png
+  739a618cb894661d429662b5be786b85e52bc9b93ba8160e62113f55632cb797  naranja_lava_livery.jpg
 
 shared/ holds CC0 material maps from ambientCG (twill carbon, brushed metal,
 rubber); provenance in shared/LICENSES.txt. The generator does not write them.

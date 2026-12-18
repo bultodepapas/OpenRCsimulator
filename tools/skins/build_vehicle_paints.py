@@ -300,12 +300,13 @@ BOOM_PALETTES = {
     "negro_lima": {"base": "#15171b", "stripe": "#9ee21b", "letters": "#15171b", "keyline": "#f4f6f8"},
 }
 
-# Monster Car 2: the green body colour is re-tinted; flames, camouflage and sponsor art keep their colours.
+# Monster Car 2: coordinate the shell, lower panels and neon around the original flame artwork.
 MONSTER_TINTS = {
-    "azul_electrico": {"hue": 214.0, "saturation": 1.05, "value": 1.08},
-    "naranja_lava": {"hue": 24.0, "saturation": 1.0, "value": 1.5},
+    "azul_electrico": {"hue": 214.0, "saturation": 1.05, "value": 1.08, "trim": "65efff", "sill": "435e85"},
+    "naranja_lava": {"hue": 24.0, "saturation": 1.0, "value": 1.5, "trim": "ffb32e", "sill": "654040"},
 }
 MC_EMISSION = APP / "assets/vehicles/monster-car-2/monster_truck_nitro_1_carroceria_emision.png"
+MC_MR = MC_LIVERY.with_name("monster_truck_nitro_1_carroceria_mr.png")
 
 
 def build_canopy(design) -> Image.Image:
@@ -361,14 +362,27 @@ def hsv_to_rgb(hue, sat, val):
     return out + (val - c)[..., None]
 
 
-def mt8_stripes(base, bands):
-    """The MT8 has no UVs. A 640 mm object-space repeat clears the entire shell.
-    Mirror about the centreline so both flanks keep the door number unobstructed."""
-    u = (np.minimum(np.arange(512), np.arange(511, -1, -1)) + 0.5) * (640 / 512)
-    row = np.tile(hex_rgb(base), (512, 1))
-    for start, end, color in bands:
-        row[(u >= start) & (u < end)] = hex_rgb(color)
-    return Image.fromarray(np.tile(np.rint(row * 255).astype(np.uint8), (16, 1, 1)))
+def mt8_stripes(lightning: bool):
+    """Fold the 640 mm triplanar repeat around the shell centreline.
+    On the doors v is height, on the deck it is distance from the cab.
+    Leave the first 50 mm clear for the separate number meshes.
+    """
+    axis = (np.minimum(np.arange(512), np.arange(511, -1, -1)) + 0.5) * (640 / 512)
+    u, v = np.meshgrid(axis, axis)
+    if lightning:
+        # A stepped bolt on the shoulders with a red trailing edge.
+        edge = np.interp(v, [0, 68, 128, 132, 202, 280], [61, 61, 98, 68, 112, 72])
+        base = "ffbf00"
+        bands = [(0, "201e27"), (29, "ffbf00"), (34, "d02721"), (44, "ffbf00")]
+    else:
+        # Ice-white sweep, cyan pinline and deep blue outer fenders.
+        edge = np.interp(v, [0, 65, 164, 275], [56, 56, 107, 76])
+        base = "124db6"
+        bands = [(0, "102451"), (5, "effaff"), (23, "102451"), (29, "52e3ff"), (36, "102c63")]
+    colour = np.full((*u.shape, 3), hex_rgb(base))
+    for offset, ink in bands:
+        colour[u >= edge + offset] = hex_rgb(ink)
+    return Image.fromarray(np.rint(colour * 255).astype(np.uint8))
 
 
 def mt8_olive():
@@ -381,16 +395,41 @@ def mt8_olive():
 
 
 def build_monster(tint: dict, source: Path = MC_LIVERY) -> Image.Image:
-    """Re-tint the green family of the livery (or of its emission map, which carries the glowing keylines)."""
-    rgb = np.asarray(Image.open(source).convert("RGB"), dtype=np.float64) / 255.0
+    """Work in strips to bound memory for the 4K shell and its matching glow."""
+    image = Image.open(source).convert("RGB")
+    glow = Image.open(MC_EMISSION) if source == MC_LIVERY else None
+    roughness = Image.open(MC_MR).getchannel("G") if glow else None
+    for y in range(0, image.height, 128):
+        box = (0, y, image.width, min(y + 128, image.height))
+        rgb = np.asarray(image.crop(box), dtype=np.float64) / 255.0
+        out = _monster_tint(rgb, tint)
+        if glow:
+            # The original matte lower panels share roughness 0.6. Preserve
+            # the pixel pattern and the sponsor decals printed over it.
+            matte = np.asarray(roughness.crop(box)) == 153
+            out[matte] = rgb[matte].mean(axis=-1, keepdims=True) * hex_rgb(tint["sill"])
+        if source in (MC_LIVERY, MC_EMISSION):
+            # Only the emissive pink keylines, leaving candy flames intact.
+            emission = np.asarray(glow.crop(box)) / 255.0 if glow else rgb
+            pink = emission[..., 0] > emission[..., 1]
+            coverage = emission[..., 0][pink, None]
+            trim = hex_rgb(tint["trim"])
+            if glow:
+                out[pink] += coverage * (trim - hex_rgb("ff24a8"))
+            else:
+                out[pink] = coverage * trim
+        image.paste(Image.fromarray(np.clip(out * 255.0 + 0.5, 0, 255).astype(np.uint8)), box)
+    return image
+
+
+def _monster_tint(rgb, tint):
     hue, sat, val = rgb_to_hsv(rgb)
     # Green body family (body gradient, neon keylines, "08" numerals); soft edges keep anti-aliasing.
     in_hue = smoothstep(70.0, 95.0, hue) * (1.0 - smoothstep(165.0, 185.0, hue))
     mask = in_hue * smoothstep(0.25, 0.40, sat)
     shifted = hsv_to_rgb(np.full_like(hue, tint["hue"]) + (hue - 140.0) * 0.5,
                          np.clip(sat * tint["saturation"], 0.0, 1.0), np.clip(val * tint["value"], 0.0, 1.0))
-    out = mix(rgb, shifted, mask)
-    return Image.fromarray(np.clip(out * 255.0 + 0.5, 0, 255).astype(np.uint8), "RGB")
+    return mix(rgb, shifted, mask)
 
 
 def encode(image: Image.Image, suffix: str) -> bytes:
@@ -3486,10 +3525,8 @@ def outputs() -> dict:
     for skin, design in CANOPY_DESIGNS.items():
         files[f"hx-700/{skin}_canopy.png"] = lambda d=design: encode(build_canopy(d), ".png")
         files[f"hx-700/{skin}_boom.png"] = lambda s=skin: encode(build_boom(BOOM_PALETTES[s]), ".png")
-    files["mt8-bisonte/azul_glaciar.png"] = lambda: encode(mt8_stripes("1f6fd1", [
-        (88, 120, "102d58"), (92, 112, "ecfaff"), (124, 130, "67d9ff")]), ".png")
-    files["mt8-bisonte/amarillo_rayo.png"] = lambda: encode(mt8_stripes("ffc400", [
-        (67, 106, "1b1b20"), (110, 117, "be2424")]), ".png")
+    files["mt8-bisonte/azul_glaciar.png"] = lambda: encode(mt8_stripes(lightning=False), ".png")
+    files["mt8-bisonte/amarillo_rayo.png"] = lambda: encode(mt8_stripes(lightning=True), ".png")
     files["mt8-bisonte/verde_militar.png"] = lambda: encode(mt8_olive(), ".png")
     banner = MC_LIVERY.with_name("monster_truck_nitro_1_banda_parabrisas.png")
     for skin, tint in MONSTER_TINTS.items():
