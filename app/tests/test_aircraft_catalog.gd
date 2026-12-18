@@ -17,9 +17,8 @@ const StikGeometry := preload("res://aircraft/ugly_stik_geometry.gd")
 const PropellerBlur := preload("res://render/propeller_blur.gd")
 
 # MGS-16 biplane: reference.b is Prandtl's equivalent-monoplane span of the two 2.06 m wings (research/mega-stick/
-# build_aircraft.py), not the drawn span; the cabane-mounted upper wing lifts the CG between the wings (0.14 m).
+# build_aircraft.py), not the drawn span.
 const DRAWN_SPAN := {"mega-stick-biplane": 2.06}
-const CG_HEIGHT := {"mega-stick-biplane": 0.2}
 
 var _failures := 0
 var _count := 0
@@ -159,7 +158,7 @@ func _initialize() -> void:
 		var datum := AirplaneBuilder.datum(id)
 		var cg := Frames.cg_in_model_frame(model.cg_le, datum.x, datum.y)
 		var root_chord: float = model.reference.chords[0] if not model.reference.chords.is_empty() else model.reference.c
-		_check("%s: CG lands on the root chord in the visual model" % id, absf(cg.x) < 1e-6 and cg.z > datum.x and cg.z < datum.x + root_chord and absf(cg.y) < CG_HEIGHT.get(id, 0.1),
+		_check("%s: CG lands on the root chord in the visual model" % id, absf(cg.x) < 1e-6 and cg.z > datum.x and cg.z < datum.x + root_chord and absf(cg.y) < 0.1,
 			"model point %s, LE z %.4f, chord %.4f" % [cg, datum.x, root_chord])
 		airplane.root.free()
 

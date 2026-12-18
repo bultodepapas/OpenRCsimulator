@@ -27,10 +27,10 @@
     "script": "res://aircraft/mega_stick_biplane_geometry.gd",
     "source": {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-biplane/geometry.json",
-      "sha256": "60fc6b2e3cff3ab1a1687c27ad527b297a65314f1ceea6fb286d4f36601db517",
+      "sha256": "bd42d7dba08c9e4bda54b885deb099b00949a4638b8b8a113473bc5d008e467f",
       "hash_mode": "lf_text"
     },
-    "revision": "low-v1-46d176408bbc",
+    "revision": "low-v1-e4fdb5f394a6",
     "datum_source": {
       "model_z_le": {
         "value": 0
@@ -43,9 +43,9 @@
   "asset": {
     "kind": "imported_glb",
     "identity": "mega_stick_biplane",
-    "revision": "low-v1-46d176408bbc",
+    "revision": "low-v1-e4fdb5f394a6",
     "path": "res://assets/aircraft/mega-stick/mega-stick-biplane.glb",
-    "sha256": "46d176408bbce3b3690ee4316fe20ffab56f5633b6dd9adbf8459e066099b648"
+    "sha256": "e4fdb5f394a6ddf0156685aa600361fe95cfd707c58555182230cd317795b66b"
   },
   "bindings": {
     "controls": {
@@ -164,7 +164,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-biplane/geometry.json",
-      "sha256": "60fc6b2e3cff3ab1a1687c27ad527b297a65314f1ceea6fb286d4f36601db517",
+      "sha256": "bd42d7dba08c9e4bda54b885deb099b00949a4638b8b8a113473bc5d008e467f",
       "hash_mode": "lf_text",
       "role": "geometry"
     }
@@ -184,7 +184,7 @@
     },
     {
       "path": "res://aircraft/mega_stick_biplane_geometry.gd",
-      "sha256": "18dc874dd24429fba3f962d7c0bf5c0f44e42737b99b1b52a85f414f400ec410",
+      "sha256": "c0906c71fa4669225d1ede2027e4a0d761e27ce0da4fa9e5633dd21f06a860dc",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },
@@ -202,7 +202,7 @@
     },
     {
       "path": "res://assets/aircraft/mega-stick/mega-stick-biplane.glb",
-      "sha256": "46d176408bbce3b3690ee4316fe20ffab56f5633b6dd9adbf8459e066099b648",
+      "sha256": "e4fdb5f394a6ddf0156685aa600361fe95cfd707c58555182230cd317795b66b",
       "hash_mode": "raw",
       "role": "imported_asset"
     },

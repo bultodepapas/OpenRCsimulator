@@ -2421,7 +2421,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "mega-stick-biplane",
-      "model_manifest_sha256": "1d55a19b352ec18dd4ea49c59c9c136c0797a44b5115e892b7ea08fb14fee783",
+      "model_manifest_sha256": "d73dacbe133c7b399a00ecd9f85a464dfadae6c89b1d791d159dbdc61c29df88",
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [],
@@ -2545,7 +2545,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "a738807d5db26567258fcbcba266c3210caefb973e18d4a74e47c80813a033e8"
+      "slots_sha256": "7eb9af11d8ea756b7c9d9a8458810c66c1c94398472becfd949dd3fd98632211"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

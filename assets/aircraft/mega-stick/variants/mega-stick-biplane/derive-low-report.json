@@ -24,7 +24,7 @@
   "aileron_right": 1200,
   "aileron_upper_left": 1200,
   "aileron_upper_right": 1200,
-  "core": 13988,
+  "core": 13998,
   "elevator": 2000,
   "engine": 19999,
   "flap_left": 1200,
@@ -40,10 +40,11 @@
   "vertical_tail": 2000,
   "wheel_left": 1500,
   "wheel_right": 1500,
-  "wing_left": 14379,
-  "wing_right": 14810
+  "wing_left": 7431,
+  "wing_right": 10560,
+  "wing_upper": 13120
  },
- "triangles_total": 97796,
+ "triangles_total": 99728,
  "materials": [
   "MS_skin",
   "MS_black",
@@ -131,7 +132,7 @@
   "wheel_right": 0.027809998035430907,
   "tailwheel": 0.023690000587508538
  },
- "glb_sha256": "46d176408bbce3b3690ee4316fe20ffab56f5633b6dd9adbf8459e066099b648",
+ "glb_sha256": "e4fdb5f394a6ddf0156685aa600361fe95cfd707c58555182230cd317795b66b",
  "export_map": [
   {
    "source": "A09_Contraplaca_Aleron_Der",
@@ -1325,21 +1326,21 @@
   },
   {
    "source": "BIP · Ala_centro_borde_salida",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 7394,
    "source_triangles": 2377,
    "low": true
   },
   {
    "source": "BIP · Ala_fija_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 199989,
    "source_triangles": 241182,
    "low": true
   },
   {
    "source": "BIP · Ala_fija_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 199673,
    "source_triangles": 239975,
    "low": true
@@ -1360,693 +1361,693 @@
   },
   {
    "source": "BIP · Apoyo_borde_salida_fijo_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 26,
    "source_triangles": 508,
    "low": true
   },
   {
    "source": "BIP · Apoyo_borde_salida_fijo_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 25,
    "source_triangles": 508,
    "low": true
   },
   {
    "source": "BIP · B171 · Allen de bancada Delantero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1052,
    "low": false
   },
   {
    "source": "BIP · B171 · Allen de bancada Delantero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1052,
    "low": false
   },
   {
    "source": "BIP · B171 · Allen de bancada Delantero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1052,
    "low": false
   },
   {
    "source": "BIP · B171 · Allen de bancada Delantero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1052,
    "low": false
   },
   {
    "source": "BIP · B171 · Allen de bancada Trasero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1052,
    "low": false
   },
   {
    "source": "BIP · B171 · Allen de bancada Trasero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1052,
    "low": false
   },
   {
    "source": "BIP · B171 · Allen de bancada Trasero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1052,
    "low": false
   },
   {
    "source": "BIP · B171 · Allen de bancada Trasero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1052,
    "low": false
   },
   {
    "source": "BIP · B171 · Arandela Delantero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Arandela Delantero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Arandela Delantero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Arandela Delantero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Arandela Trasero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Arandela Trasero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Arandela Trasero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Arandela Trasero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Brida de servicio fija · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · B171 · Brida de servicio fija · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · B171 · Cabeza de reparto Delantero · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 68,
    "low": false
   },
   {
    "source": "BIP · B171 · Cabeza de reparto Delantero · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 68,
    "low": false
   },
   {
    "source": "BIP · B171 · Cabeza de reparto Trasero · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 68,
    "low": false
   },
   {
    "source": "BIP · B171 · Cabeza de reparto Trasero · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 68,
    "low": false
   },
   {
    "source": "BIP · B171 · Cartela de alma 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · B171 · Cartela de alma 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · B171 · Cartela de alma 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · B171 · Cartela de alma 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · B171 · Chapa de reparto inferior Delantero · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · B171 · Chapa de reparto inferior Delantero · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · B171 · Chapa de reparto inferior Trasero · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · B171 · Chapa de reparto inferior Trasero · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · B171 · Chapa de reparto superior Delantero · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · B171 · Chapa de reparto superior Delantero · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · B171 · Chapa de reparto superior Trasero · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · B171 · Chapa de reparto superior Trasero · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · B171 · Conector hembra fijo · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · B171 · Conector hembra fijo · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · B171 · Contacto fijo 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 60,
    "low": false
   },
   {
    "source": "BIP · B171 · Contacto fijo 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 60,
    "low": false
   },
   {
    "source": "BIP · B171 · Contacto fijo 3 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 60,
    "low": false
   },
   {
    "source": "BIP · B171 · Contacto fijo 3 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 60,
    "low": false
   },
   {
    "source": "BIP · B171 · Dobladillo de contrachapado C04 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · B171 · Dobladillo de contrachapado C04 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · B171 · Dobladillo de contrachapado C05 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · B171 · Dobladillo de contrachapado C05 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · B171 · Enchufe extraíble · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 12,
    "low": false
   },
   {
    "source": "BIP · B171 · Enchufe extraíble · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 12,
    "low": false
   },
   {
    "source": "BIP · B171 · Inserto cautivo Delantero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Inserto cautivo Delantero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Inserto cautivo Delantero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Inserto cautivo Delantero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Inserto cautivo Trasero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Inserto cautivo Trasero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Inserto cautivo Trasero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Inserto cautivo Trasero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Llave del enchufe · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 16,
    "low": false
   },
   {
    "source": "BIP · B171 · Llave del enchufe · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 16,
    "low": false
   },
   {
    "source": "BIP · B171 · Mejilla embebida Delantero A · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 28,
    "low": false
   },
   {
    "source": "BIP · B171 · Mejilla embebida Delantero A · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 28,
    "low": false
   },
   {
    "source": "BIP · B171 · Mejilla embebida Delantero B · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 28,
    "low": false
   },
   {
    "source": "BIP · B171 · Mejilla embebida Delantero B · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 28,
    "low": false
   },
   {
    "source": "BIP · B171 · Mejilla embebida Trasero A · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 28,
    "low": false
   },
   {
    "source": "BIP · B171 · Mejilla embebida Trasero A · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 28,
    "low": false
   },
   {
    "source": "BIP · B171 · Mejilla embebida Trasero B · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 28,
    "low": false
   },
   {
    "source": "BIP · B171 · Mejilla embebida Trasero B · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 28,
    "low": false
   },
   {
    "source": "BIP · B171 · Nervio de agarre · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · B171 · Nervio de agarre · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · B171 · Pasamuros cuello · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pasamuros cuello · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pasamuros labio inferior · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pasamuros labio inferior · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pasamuros labio superior · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pasamuros labio superior · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pestaña cautiva Delantero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pestaña cautiva Delantero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pestaña cautiva Delantero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pestaña cautiva Delantero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pestaña cautiva Trasero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pestaña cautiva Trasero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pestaña cautiva Trasero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Pestaña cautiva Trasero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Prensaestopa del actuador · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Prensaestopa del actuador · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 320,
    "low": false
   },
   {
    "source": "BIP · B171 · Soporte fijo del conector · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 12,
    "low": false
   },
   {
    "source": "BIP · B171 · Soporte fijo del conector · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 12,
    "low": false
   },
   {
    "source": "BIP · B171 · Taco escalonado Delantero · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1070,
    "low": false
   },
   {
    "source": "BIP · B171 · Taco escalonado Delantero · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1070,
    "low": false
   },
   {
    "source": "BIP · B171 · Taco escalonado Trasero · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1070,
    "low": false
   },
   {
    "source": "BIP · B171 · Taco escalonado Trasero · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1068,
    "low": false
   },
   {
    "source": "BIP · B171 · Vástago continuo Delantero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · B171 · Vástago continuo Delantero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · B171 · Vástago continuo Delantero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · B171 · Vástago continuo Delantero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · B171 · Vástago continuo Trasero 1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · B171 · Vástago continuo Trasero 1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · B171 · Vástago continuo Trasero 2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · B171 · Vástago continuo Trasero 2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · Bloque_bisagra_Aleron_Der_1_fijo",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2060,7 +2061,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Aleron_Der_2_fijo",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2074,7 +2075,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Aleron_Der_3_fijo",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2088,7 +2089,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Aleron_Der_4_fijo",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2102,7 +2103,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Aleron_Izq_1_fijo",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2116,7 +2117,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Aleron_Izq_2_fijo",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2130,7 +2131,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Aleron_Izq_3_fijo",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2144,7 +2145,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Aleron_Izq_4_fijo",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2158,7 +2159,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Flap_Der_1_fijo",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2172,7 +2173,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Flap_Der_2_fijo",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2186,7 +2187,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Flap_Der_3_fijo",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2200,7 +2201,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Flap_Izq_1_fijo",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2214,7 +2215,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Flap_Izq_2_fijo",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2228,7 +2229,7 @@
   },
   {
    "source": "BIP · Bloque_bisagra_Flap_Izq_3_fijo",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -2242,672 +2243,672 @@
   },
   {
    "source": "BIP · Brazo_servo_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 46,
    "source_triangles": 2500,
    "low": true
   },
   {
    "source": "BIP · Brazo_servo_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 43,
    "source_triangles": 2500,
    "low": true
   },
   {
    "source": "BIP · Brazo_servo_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 36,
    "source_triangles": 2500,
    "low": true
   },
   {
    "source": "BIP · Brazo_servo_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 42,
    "source_triangles": 2500,
    "low": true
   },
   {
    "source": "BIP · CA20_Hoja_Aleron_Der_1",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Aleron_Der_2",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Aleron_Der_3",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Aleron_Der_4",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Aleron_Izq_1",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Aleron_Izq_2",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Aleron_Izq_3",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Aleron_Izq_4",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Flap_Der_1",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Flap_Der_2",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Flap_Der_3",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Flap_Izq_1",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Flap_Izq_2",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · CA20_Hoja_Flap_Izq_3",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 876,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero superior · tornillo 1",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 7,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero superior · tornillo 2",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 9,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero superior · zapata ajustada al perfil",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 211,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Cabaña Der delantero · arandela externa 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 12,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero · arandela externa 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 9,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero · cabeza Allen exterior 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 14,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero · cabeza Allen exterior 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 14,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero · contraplaca de abedul",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 644,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero · pata cabaña",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 2817,
    "source_triangles": 256,
    "low": true
   },
   {
    "source": "BIP · Cabaña Der delantero · perno superior",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 49,
    "source_triangles": 380,
    "low": true
   },
   {
    "source": "BIP · Cabaña Der delantero · placa de costado",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 345,
    "source_triangles": 518,
    "low": true
   },
   {
    "source": "BIP · Cabaña Der delantero · placa interior superior",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero · tuerca interior 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero · tuerca interior 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero · vástago pasante 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der delantero · vástago pasante 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero superior · tornillo 1",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero superior · tornillo 2",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero superior · zapata ajustada al perfil",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 155,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Cabaña Der trasero · arandela externa 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 6,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero · arandela externa 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero · cabeza Allen exterior 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 8,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero · cabeza Allen exterior 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 15,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero · contraplaca de abedul",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 644,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero · pata cabaña",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 3297,
    "source_triangles": 256,
    "low": true
   },
   {
    "source": "BIP · Cabaña Der trasero · perno superior",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 32,
    "source_triangles": 444,
    "low": true
   },
   {
    "source": "BIP · Cabaña Der trasero · placa de costado",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 274,
    "source_triangles": 518,
    "low": true
   },
   {
    "source": "BIP · Cabaña Der trasero · placa interior superior",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero · tuerca interior 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero · tuerca interior 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero · vástago pasante 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der trasero · vástago pasante 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der · cabeza diagonal 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 17,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der · cabeza diagonal 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 16,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der · diagonal de aluminio",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 2032,
    "source_triangles": 316,
    "low": true
   },
   {
    "source": "BIP · Cabaña Der · pasador diagonal 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 7,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der · pasador diagonal 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 6,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der · tuerca diagonal 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Der · tuerca diagonal 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero superior · tornillo 1",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero superior · tornillo 2",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero superior · zapata ajustada al perfil",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 219,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Cabaña Izq delantero · arandela externa 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 8,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero · arandela externa 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 9,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero · cabeza Allen exterior 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 14,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero · cabeza Allen exterior 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 16,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero · contraplaca de abedul",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 644,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero · pata cabaña",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 2911,
    "source_triangles": 256,
    "low": true
   },
   {
    "source": "BIP · Cabaña Izq delantero · perno superior",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 60,
    "source_triangles": 380,
    "low": true
   },
   {
    "source": "BIP · Cabaña Izq delantero · placa de costado",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 320,
    "source_triangles": 516,
    "low": true
   },
   {
    "source": "BIP · Cabaña Izq delantero · placa interior superior",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero · tuerca interior 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero · tuerca interior 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero · vástago pasante 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq delantero · vástago pasante 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero superior · tornillo 1",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 6,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero superior · tornillo 2",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero superior · zapata ajustada al perfil",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 153,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Cabaña Izq trasero · arandela externa 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 6,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero · arandela externa 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 11,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero · cabeza Allen exterior 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 7,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero · cabeza Allen exterior 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 11,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero · contraplaca de abedul",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 644,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero · pata cabaña",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 3339,
    "source_triangles": 256,
    "low": true
   },
   {
    "source": "BIP · Cabaña Izq trasero · perno superior",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 38,
    "source_triangles": 444,
    "low": true
   },
   {
    "source": "BIP · Cabaña Izq trasero · placa de costado",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 291,
    "source_triangles": 518,
    "low": true
   },
   {
    "source": "BIP · Cabaña Izq trasero · placa interior superior",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero · tuerca interior 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero · tuerca interior 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero · vástago pasante 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq trasero · vástago pasante 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq · cabeza diagonal 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 13,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq · cabeza diagonal 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 18,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq · diagonal de aluminio",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 2016,
    "source_triangles": 316,
    "low": true
   },
   {
    "source": "BIP · Cabaña Izq · pasador diagonal 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 10,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq · pasador diagonal 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 252,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq · tuerca diagonal 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 9,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · Cabaña Izq · tuerca diagonal 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 284,
    "low": false
@@ -2970,231 +2971,231 @@
   },
   {
    "source": "BIP · Clip del mazo Der 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 30,
    "source_triangles": 640,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Der 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 23,
    "source_triangles": 640,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Der 3",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 26,
    "source_triangles": 640,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Der · oreja 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 35,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Der · oreja 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 33,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Der · oreja 3",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 27,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Izq 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 30,
    "source_triangles": 640,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Izq 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 26,
    "source_triangles": 640,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Izq 3",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 23,
    "source_triangles": 640,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Izq · oreja 1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 35,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Izq · oreja 2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 38,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Clip del mazo Izq · oreja 3",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 27,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Conector auxiliar al lado del receptor · interfaz · carcasa fija",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector auxiliar al lado del receptor · interfaz · macho desmontable",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector auxiliar al lado del receptor · interfaz · seguro de conector",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Aleron_Der · carcasa fija",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Aleron_Der · macho desmontable",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Aleron_Der · seguro de conector",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Aleron_Izq · carcasa fija",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Aleron_Izq · macho desmontable",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Aleron_Izq · seguro de conector",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Flap_Der · carcasa fija",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Flap_Der · macho desmontable",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Flap_Der · seguro de conector",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Flap_Izq · carcasa fija",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Flap_Izq · macho desmontable",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector módulo Flap_Izq · seguro de conector",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Conector rápido superior Der · carcasa fija",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 45,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Conector rápido superior Der · macho desmontable",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 41,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Conector rápido superior Der · seguro de conector",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 21,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Conector rápido superior Izq · carcasa fija",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 43,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Conector rápido superior Izq · macho desmontable",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 40,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Conector rápido superior Izq · seguro de conector",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 27,
    "source_triangles": 188,
    "low": true
@@ -3411,532 +3412,532 @@
   },
   {
    "source": "BIP · Costilla_fija_Der_01",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 51,
    "source_triangles": 1272,
    "low": true
   },
   {
    "source": "BIP · Costilla_fija_Der_02",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 1268,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_03",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1232,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_04",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 1232,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_05",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_06",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_07",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_08",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_09",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_10",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_11",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Der_12",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_01",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 44,
    "source_triangles": 1272,
    "low": true
   },
   {
    "source": "BIP · Costilla_fija_Izq_02",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 1268,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_03",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 1232,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_04",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 1232,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_05",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_06",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_07",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_08",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_09",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_10",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_11",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · Costilla_fija_Izq_12",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 996,
    "low": false
   },
   {
    "source": "BIP · E10_Pasacable_servo_C01",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 764,
    "low": false
   },
   {
    "source": "BIP · E10_Pasacable_servo_C02",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 764,
    "low": false
   },
   {
    "source": "BIP · E10_Pasacable_servo_C03",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 764,
    "low": false
   },
   {
    "source": "BIP · E10_Pasacable_servo_C04",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 764,
    "low": false
   },
   {
    "source": "BIP · E172 · Conector salida ala Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · E172 · Conector salida ala Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · E172 · Contacto en Raíz ala Babor",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 160,
    "low": false
   },
   {
    "source": "BIP · E172 · Contacto en Raíz ala Babor.001",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 160,
    "low": false
   },
   {
    "source": "BIP · E172 · Contacto en Raíz ala Estribor",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 160,
    "low": false
   },
   {
    "source": "BIP · E172 · Contacto en Raíz ala Estribor.001",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 160,
    "low": false
   },
   {
    "source": "BIP · E172 · Contacto salida ala Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 76,
    "low": false
   },
   {
    "source": "BIP · E172 · Contacto salida ala Babor.001",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 76,
    "low": false
   },
   {
    "source": "BIP · E172 · Contacto salida ala Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 76,
    "low": false
   },
   {
    "source": "BIP · E172 · Contacto salida ala Estribor.001",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 76,
    "low": false
   },
   {
    "source": "BIP · E172 · Raíz ala Babor",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 20,
    "source_triangles": 892,
    "low": true
   },
   {
    "source": "BIP · E172 · Raíz ala Estribor",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 19,
    "source_triangles": 892,
    "low": false
   },
   {
    "source": "BIP · Eje_servo_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 2108,
    "low": false
   },
   {
    "source": "BIP · Eje_servo_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 2108,
    "low": false
   },
   {
    "source": "BIP · Eje_servo_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 2108,
    "low": false
   },
   {
    "source": "BIP · Eje_servo_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 2108,
    "low": false
   },
   {
    "source": "BIP · Externo Der delantero inferior · tornillo 1",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Der delantero inferior · tornillo 2",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Der delantero inferior · zapata ajustada al perfil",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 244,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Externo Der delantero superior · tornillo 1",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Externo Der delantero superior · tornillo 2",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Externo Der delantero superior · zapata ajustada al perfil",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 291,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Externo Der delantero · placa interior inferior",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Externo Der delantero · placa interior superior",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Externo Der trasero inferior · tornillo 1",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Der trasero inferior · tornillo 2",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Der trasero inferior · zapata ajustada al perfil",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 273,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Externo Der trasero superior · tornillo 1",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Der trasero superior · tornillo 2",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Der trasero superior · zapata ajustada al perfil",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 223,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Externo Der trasero · placa interior inferior",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Externo Der trasero · placa interior superior",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Externo Izq delantero inferior · tornillo 1",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Izq delantero inferior · tornillo 2",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Izq delantero inferior · zapata ajustada al perfil",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 227,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Externo Izq delantero superior · tornillo 1",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Externo Izq delantero superior · tornillo 2",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 316,
    "low": false
   },
   {
    "source": "BIP · Externo Izq delantero superior · zapata ajustada al perfil",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 288,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Externo Izq delantero · placa interior inferior",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Externo Izq delantero · placa interior superior",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Externo Izq trasero inferior · tornillo 1",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Izq trasero inferior · tornillo 2",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Izq trasero inferior · zapata ajustada al perfil",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 291,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Externo Izq trasero superior · tornillo 1",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Izq trasero superior · tornillo 2",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 380,
    "low": false
   },
   {
    "source": "BIP · Externo Izq trasero superior · zapata ajustada al perfil",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 218,
    "source_triangles": 188,
    "low": true
   },
   {
    "source": "BIP · Externo Izq trasero · placa interior inferior",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Externo Izq trasero · placa interior superior",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
@@ -3985,476 +3986,476 @@
   },
   {
    "source": "BIP · Horquilla_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 24,
    "source_triangles": 2920,
    "low": true
   },
   {
    "source": "BIP · Horquilla_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 29,
    "source_triangles": 2920,
    "low": true
   },
   {
    "source": "BIP · Horquilla_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 20,
    "source_triangles": 2920,
    "low": true
   },
   {
    "source": "BIP · Horquilla_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 18,
    "source_triangles": 2920,
    "low": false
   },
   {
    "source": "BIP · Interplano Der · montante perfilado de doble fijación",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 16755,
    "source_triangles": 1020,
    "low": true
   },
   {
    "source": "BIP · Interplano Izq · montante perfilado de doble fijación",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 16658,
    "source_triangles": 1020,
    "low": true
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_01",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_02",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_03",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_04",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_05",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_06",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_07",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_08",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_09",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_10",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_11",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_12",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Der_V06_vano_13",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_00",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_01",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_02",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_03",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_04",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_05",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_06",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_07",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_08",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_09",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_10",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_11",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_alma_Izq_V06_vano_12",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero1_cabeza_inferior_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · Larguero1_cabeza_inferior_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · Larguero1_cabeza_superior_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · Larguero1_cabeza_superior_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_01",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_02",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_03",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_04",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_05",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_06",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_07",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_08",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_09",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_10",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 10,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_11",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_12",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 25,
    "source_triangles": 20,
    "low": true
   },
   {
    "source": "BIP · Larguero2_alma_Der_V06_vano_13",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_00",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_01",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 28,
    "source_triangles": 20,
    "low": true
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_02",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_03",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_04",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_05",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_06",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_07",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_08",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_09",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_10",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_11",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_alma_Izq_V06_vano_12",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 20,
    "low": false
   },
   {
    "source": "BIP · Larguero2_cabeza_inferior_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 6,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · Larguero2_cabeza_inferior_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · Larguero2_cabeza_superior_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · Larguero2_cabeza_superior_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 36,
    "low": false
   },
   {
    "source": "BIP · Liston_borde_ataque_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 3882,
    "low": false
   },
   {
    "source": "BIP · Liston_borde_ataque_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 3882,
    "low": false
@@ -4517,28 +4518,28 @@
   },
   {
    "source": "BIP · Módulo auxiliar de ala superior · cuatro canales",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Módulo auxiliar · base desmontable en bandeja",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 188,
    "low": false
   },
   {
    "source": "BIP · Módulo auxiliar · tornillo de bancada",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 444,
    "low": false
   },
   {
    "source": "BIP · Módulo auxiliar · tornillo de bancada.001",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 444,
    "low": false
@@ -4629,154 +4630,154 @@
   },
   {
    "source": "BIP · P23_Tapeta_BA_Frente_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1948,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_BA_Frente_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1944,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_BA_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 10204,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_BA_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 10276,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_BA_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 7492,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_BA_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 7920,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_BS_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1556,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_BS_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1576,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_BS_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1644,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_BS_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1724,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_L1I_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 948,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_L1I_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 968,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_L1S_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 960,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_L1S_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 992,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_L2I_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 928,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_L2I_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 928,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_L2S_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 976,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_L2S_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 988,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_R12_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 2672,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_R12_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 2732,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_R12_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 2656,
    "low": false
   },
   {
    "source": "BIP · P23_Tapeta_R12_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 2720,
    "low": false
@@ -4979,308 +4980,308 @@
   },
   {
    "source": "BIP · P24_Apoyo_C01_Inf_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C01_Inf_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C01_Sup_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 24,
    "source_triangles": 820,
    "low": true
   },
   {
    "source": "BIP · P24_Apoyo_C01_Sup_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 29,
    "source_triangles": 820,
    "low": true
   },
   {
    "source": "BIP · P24_Apoyo_C02_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C02_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C02_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C02_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C03_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C03_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C03_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C03_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C04_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C04_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C04_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C04_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C05_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C05_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C05_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C05_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C06_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C06_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C06_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C06_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C07_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C07_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C07_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C07_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C08_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C08_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C08_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C08_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C09_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C09_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C09_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C09_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C10_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C10_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C10_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C10_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C11_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C11_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C11_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_C11_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 820,
    "low": false
@@ -5567,56 +5568,56 @@
   },
   {
    "source": "BIP · P24_Apoyo_L1_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_L1_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_L1_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_L1_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_L2_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_L2_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_L2_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · P24_Apoyo_L2_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
@@ -5679,140 +5680,140 @@
   },
   {
    "source": "BIP · P26_Cartela_Central_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_Central_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_Central_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_Central_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_L1_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_L1_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_L1_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_L1_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_L2_Inf_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_L2_Inf_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_L2_Sup_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Cartela_L2_Sup_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 824,
    "low": false
   },
   {
    "source": "BIP · P26_Costilla_terminal_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1574,
    "low": false
   },
   {
    "source": "BIP · P26_Costilla_terminal_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1574,
    "low": false
   },
   {
    "source": "BIP · P26_Film_inferior_fijo_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 14569,
    "source_triangles": 204160,
    "low": true
   },
   {
    "source": "BIP · P26_Film_inferior_fijo_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 14527,
    "source_triangles": 204232,
    "low": true
   },
   {
    "source": "BIP · P26_Film_superior_fijo_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 17632,
    "source_triangles": 222504,
    "low": true
   },
   {
    "source": "BIP · P26_Film_superior_fijo_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 17654,
    "source_triangles": 222354,
    "low": true
   },
   {
    "source": "BIP · P26_Tabla_punta_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 41292,
    "low": false
   },
   {
    "source": "BIP · P26_Tabla_punta_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 41292,
    "low": false
@@ -5847,2107 +5848,2107 @@
   },
   {
    "source": "BIP · Pasamuros del paño Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 18,
    "source_triangles": 640,
    "low": false
   },
   {
    "source": "BIP · Pasamuros del paño Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 22,
    "source_triangles": 640,
    "low": true
   },
   {
    "source": "BIP · Pasamuros inferior de ala Der Aleron",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 15,
    "source_triangles": 640,
    "low": false
   },
   {
    "source": "BIP · Pasamuros inferior de ala Der Flap",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 20,
    "source_triangles": 640,
    "low": true
   },
   {
    "source": "BIP · Pasamuros inferior de ala Izq Aleron",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 15,
    "source_triangles": 640,
    "low": false
   },
   {
    "source": "BIP · Pasamuros inferior de ala Izq Flap",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 18,
    "source_triangles": 640,
    "low": false
   },
   {
    "source": "BIP · Placa_fijacion_ala_central",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 123,
    "source_triangles": 10894,
    "low": true
   },
   {
    "source": "BIP · Reten_horquilla_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 7,
    "source_triangles": 1024,
    "low": false
   },
   {
    "source": "BIP · Reten_horquilla_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 7,
    "source_triangles": 1024,
    "low": false
   },
   {
    "source": "BIP · Reten_horquilla_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 8,
    "source_triangles": 1024,
    "low": false
   },
   {
    "source": "BIP · Reten_horquilla_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 8,
    "source_triangles": 1024,
    "low": false
   },
   {
    "source": "BIP · V11_Anclaje_espiga_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · V11_Anclaje_espiga_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 284,
    "low": false
   },
   {
    "source": "BIP · V11_Casquillo_compresion_ala_1",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 117,
    "source_triangles": 1536,
    "low": true
   },
   {
    "source": "BIP · V11_Casquillo_compresion_ala_2",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 109,
    "source_triangles": 1536,
    "low": true
   },
   {
    "source": "BIP · V11_Espiga_delantera_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 51,
    "source_triangles": 476,
    "low": true
   },
   {
    "source": "BIP · V11_Espiga_delantera_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 48,
    "source_triangles": 476,
    "low": true
   },
   {
    "source": "BIP · V178 · Asiento anular C01.1 · Babor",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C01.1 · Estribor",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C01.2 · Babor",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C01.2 · Estribor",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C02.1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C02.1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C02.2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C02.2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C03.1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C03.1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C03.2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C03.2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C04.1 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C04.1 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C04.2 · Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Asiento anular C04.2 · Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 768,
    "low": false
   },
   {
    "source": "BIP · V178 · Funda Babor",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1536,
    "low": false
   },
   {
    "source": "BIP · V178 · Funda Estribor",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1536,
    "low": false
   },
   {
    "source": "BIP · V178 · Tubo pasante hueco de unión",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1536,
    "low": false
   },
   {
    "source": "BIP · V183 · Puente de abedul delantero · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 340,
    "low": false
   },
   {
    "source": "BIP · V183 · Puente de abedul delantero · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 340,
    "low": false
   },
   {
    "source": "BIP · V183 · Puente de abedul delantero · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 340,
    "low": false
   },
   {
    "source": "BIP · V183 · Puente de abedul delantero · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 340,
    "low": false
   },
   {
    "source": "BIP · V183 · Puente de abedul trasero · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 358,
    "low": false
   },
   {
    "source": "BIP · V183 · Puente de abedul trasero · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 358,
    "low": false
   },
   {
    "source": "BIP · V183 · Puente de abedul trasero · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 8,
    "source_triangles": 358,
    "low": false
   },
   {
    "source": "BIP · V183 · Puente de abedul trasero · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 358,
    "low": false
   },
   {
    "source": "BIP · V183 · Tapa enrasada · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 598,
    "source_triangles": 1880,
    "low": true
   },
   {
    "source": "BIP · V183 · Tapa enrasada · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 588,
    "source_triangles": 1880,
    "low": true
   },
   {
    "source": "BIP · V183 · Tapa enrasada · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 452,
    "source_triangles": 1920,
    "low": true
   },
   {
    "source": "BIP · V183 · Tapa enrasada · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 420,
    "source_triangles": 1920,
    "low": true
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 1 · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 1 · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 1 · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 1 · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 2 · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 2 · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 5,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 2 · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 2 · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 3 · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 3 · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 3 · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 3 · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 4 · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 4 · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 3,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 4 · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V183 · Tornillo Allen registro 4 · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 500,
    "low": false
   },
   {
    "source": "BIP · V184 · Ménsula de haya delantera · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 676,
    "low": false
   },
   {
    "source": "BIP · V184 · Ménsula de haya delantera · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 676,
    "low": false
   },
   {
    "source": "BIP · V184 · Ménsula de haya delantera · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 674,
    "low": false
   },
   {
    "source": "BIP · V184 · Ménsula de haya delantera · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 676,
    "low": false
   },
   {
    "source": "BIP · V184 · Ménsula de haya trasera · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 676,
    "low": false
   },
   {
    "source": "BIP · V184 · Ménsula de haya trasera · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 676,
    "low": false
   },
   {
    "source": "BIP · V184 · Ménsula de haya trasera · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 674,
    "low": false
   },
   {
    "source": "BIP · V184 · Ménsula de haya trasera · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 676,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada delantera 1 · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 216,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada delantera 1 · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 216,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada delantera 1 · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada delantera 1 · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada delantera 2 · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada delantera 2 · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada delantera 2 · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada delantera 2 · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada trasera 1 · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 220,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada trasera 1 · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 220,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada trasera 1 · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada trasera 1 · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada trasera 2 · Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada trasera 2 · Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada trasera 2 · Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V184 · Zapata pegada trasera 2 · Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 52,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Der_tapa_JR",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 53,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Der_tapa_PROPO",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 150,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Der_tapa_escalonada",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 582,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Der_tornillo_tapa_00",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Der_tornillo_tapa_01",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Der_tornillo_tapa_10",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Der_tornillo_tapa_11",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Izq_tapa_JR",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 53,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Izq_tapa_PROPO",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 150,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Izq_tapa_escalonada",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 6,
    "source_triangles": 580,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Izq_tornillo_tapa_00",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Izq_tornillo_tapa_01",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Izq_tornillo_tapa_10",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Aleron_Izq_tornillo_tapa_11",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Der_tapa_JR",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 53,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Der_tapa_PROPO",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 150,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Der_tapa_escalonada",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 19,
    "source_triangles": 582,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Der_tornillo_tapa_00",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Der_tornillo_tapa_01",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Der_tornillo_tapa_10",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Der_tornillo_tapa_11",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Izq_tapa_JR",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 53,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Izq_tapa_PROPO",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 150,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Izq_tapa_escalonada",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 17,
    "source_triangles": 580,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Izq_tornillo_tapa_00",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Izq_tornillo_tapa_01",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Izq_tornillo_tapa_10",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V30_Flap_Izq_tornillo_tapa_11",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1532,
    "low": false
   },
   {
    "source": "BIP · V33_F_Film_placa_fijacion",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 1048,
    "source_triangles": 1638,
    "low": true
   },
   {
    "source": "BIP · V33_M_Alma_soporte_placa_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 101,
    "source_triangles": 180,
    "low": true
   },
   {
    "source": "BIP · V33_M_Alma_soporte_placa_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 102,
    "source_triangles": 180,
    "low": true
   },
   {
    "source": "BIP · V33_M_Costilla_cara_encolada_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 2,
    "source_triangles": 794,
    "low": false
   },
   {
    "source": "BIP · V33_M_Costilla_cara_encolada_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 4,
    "source_triangles": 794,
    "low": false
   },
   {
    "source": "BIP · V33_M_Guia_inferior_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · V33_M_Guia_inferior_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · V33_M_Guia_superior_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · V33_M_Guia_superior_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · V33_M_Mejilla_posterior_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 76,
    "low": false
   },
   {
    "source": "BIP · V33_M_Mejilla_posterior_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 76,
    "low": false
   },
   {
    "source": "BIP · V33_M_Pletina_union_Lite",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 164,
    "low": false
   },
   {
    "source": "BIP · V33_M_Refuerzo_salida_circular_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 40,
    "source_triangles": 16652,
    "low": true
   },
   {
    "source": "BIP · V33_M_Refuerzo_salida_circular_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 45,
    "source_triangles": 16652,
    "low": true
   },
   {
    "source": "BIP · V33_M_Tablero_reparto_placa_encolada",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 1269,
    "source_triangles": 636,
    "low": true
   },
   {
    "source": "BIP · V33_M_Tope_alojamiento_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 84,
    "low": false
   },
   {
    "source": "BIP · V33_M_Tope_alojamiento_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 84,
    "low": false
   },
   {
    "source": "BIP · V44_Aleron_Der_laser_modelo",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 374,
    "low": false
   },
   {
    "source": "BIP · V44_Aleron_Der_laser_serie",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 359,
    "low": false
   },
   {
    "source": "BIP · V44_Aleron_Izq_laser_modelo",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 374,
    "low": false
   },
   {
    "source": "BIP · V44_Aleron_Izq_laser_serie",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 359,
    "low": false
   },
   {
    "source": "BIP · V44_Flap_Der_laser_modelo",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 374,
    "low": false
   },
   {
    "source": "BIP · V44_Flap_Der_laser_serie",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 359,
    "low": false
   },
   {
    "source": "BIP · V44_Flap_Izq_laser_modelo",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 374,
    "low": false
   },
   {
    "source": "BIP · V44_Flap_Izq_laser_serie",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 359,
    "low": false
   },
   {
    "source": "BIP · V48_H_Pasador_horquilla_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1020,
    "low": false
   },
   {
    "source": "BIP · V48_H_Pasador_horquilla_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1020,
    "low": false
   },
   {
    "source": "BIP · V48_H_Pasador_horquilla_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1020,
    "low": false
   },
   {
    "source": "BIP · V48_H_Pasador_horquilla_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1020,
    "low": false
   },
   {
    "source": "BIP · V48_H_Seguro_codo_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 20,
    "source_triangles": 604,
    "low": true
   },
   {
    "source": "BIP · V48_H_Seguro_codo_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 16,
    "source_triangles": 604,
    "low": false
   },
   {
    "source": "BIP · V48_H_Seguro_codo_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 21,
    "source_triangles": 604,
    "low": true
   },
   {
    "source": "BIP · V48_H_Seguro_codo_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 16,
    "source_triangles": 604,
    "low": false
   },
   {
    "source": "BIP · V53_EP_Capa_pletina_cajera",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 336,
    "low": false
   },
   {
    "source": "BIP · V53_EP_Fondo_alojamiento_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · V53_EP_Fondo_alojamiento_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 44,
    "low": false
   },
   {
    "source": "BIP · V53_EP_Junta_raiz_ala",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 636,
    "low": false
   },
   {
    "source": "BIP · V53_F_Canto_posterior_conservado_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 26,
    "source_triangles": 46,
    "low": true
   },
   {
    "source": "BIP · V53_F_Canto_posterior_conservado_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 27,
    "source_triangles": 46,
    "low": true
   },
   {
    "source": "BIP · V53_F_Canto_salida_servo_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 1120,
    "low": false
   },
   {
    "source": "BIP · V53_F_Canto_salida_servo_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1120,
    "low": false
   },
   {
    "source": "BIP · V53_M_Cabeza_balsa_apoyo_raiz",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 572,
    "low": false
   },
   {
    "source": "BIP · V53_M_Puente_balsa_fuga_centro",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 74,
    "source_triangles": 316,
    "low": true
   },
   {
    "source": "BIP · V54_EP_Lecho_espiga_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 2108,
    "low": false
   },
   {
    "source": "BIP · V54_EP_Lecho_espiga_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 2108,
    "low": false
   },
   {
    "source": "BIP · V54_EP_Lecho_placa_sobre_balsa",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 6472,
    "low": false
   },
   {
    "source": "BIP · V54_F_Canto_recorte_espiga_Der",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1216,
    "low": false
   },
   {
    "source": "BIP · V54_F_Canto_recorte_espiga_Izq",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 1248,
    "low": false
   },
   {
    "source": "BIP · V97_M_Puente_balsa_fuga_lamina_intrados",
-   "group": "core",
+   "group": "wing_upper",
    "hits": 95,
    "source_triangles": 316,
    "low": true
   },
   {
    "source": "BIP · Varilla_rigida_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 60,
    "source_triangles": 15068,
    "low": true
   },
   {
    "source": "BIP · Varilla_rigida_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 61,
    "source_triangles": 15068,
    "low": true
   },
   {
    "source": "BIP · Varilla_rigida_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 60,
    "source_triangles": 15068,
    "low": true
   },
   {
    "source": "BIP · Varilla_rigida_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 42,
    "source_triangles": 15068,
    "low": true
   },
   {
    "source": "BIP · W08_Brida_eyelet_1_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_1_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_1_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_1_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_1_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_1_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_1_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_1_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_2_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_2_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_2_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_2_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_2_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_2_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_2_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Brida_eyelet_2_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Caja_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 412,
    "low": false
   },
   {
    "source": "BIP · W08_Caja_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 412,
    "low": false
   },
   {
    "source": "BIP · W08_Caja_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 412,
    "low": false
   },
   {
    "source": "BIP · W08_Caja_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 412,
    "low": false
   },
   {
    "source": "BIP · W08_Cojinete_salida_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 896,
    "low": false
   },
   {
    "source": "BIP · W08_Cojinete_salida_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 896,
    "low": false
   },
   {
    "source": "BIP · W08_Cojinete_salida_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 896,
    "low": false
   },
   {
    "source": "BIP · W08_Cojinete_salida_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 896,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_1_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_1_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_1_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_1_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_1_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_1_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_1_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_1_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_2_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_2_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_2_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_2_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_2_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_2_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_2_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Eyelet_2_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_1_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_1_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_1_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_1_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_1_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_1_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_1_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_1_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_2_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_2_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_2_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_2_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_2_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_2_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_2_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_cuello_2_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_1_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_1_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_1_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_1_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_1_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_1_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_1_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_1_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_2_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_2_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_2_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_2_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_2_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_2_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_2_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_exterior_2_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_1_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_1_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_1_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_1_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_1_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_1_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_1_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_1_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_2_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_2_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_2_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_2_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_2_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_2_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_2_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Grommet_interior_2_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 384,
    "low": false
   },
   {
    "source": "BIP · W08_Orejeta_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 292,
    "low": false
   },
   {
    "source": "BIP · W08_Orejeta_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 292,
    "low": false
   },
   {
    "source": "BIP · W08_Orejeta_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 292,
    "low": false
   },
   {
    "source": "BIP · W08_Orejeta_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 292,
    "low": false
   },
   {
    "source": "BIP · W08_Orejeta_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 300,
    "low": false
   },
   {
    "source": "BIP · W08_Orejeta_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 300,
    "low": false
   },
   {
    "source": "BIP · W08_Orejeta_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 300,
    "low": false
   },
   {
    "source": "BIP · W08_Orejeta_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 300,
    "low": false
   },
   {
    "source": "BIP · W08_Tapa_caja_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 1,
    "source_triangles": 860,
    "low": false
   },
   {
    "source": "BIP · W08_Tapa_caja_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 860,
    "low": false
   },
   {
    "source": "BIP · W08_Tapa_caja_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 860,
    "low": false
   },
   {
    "source": "BIP · W08_Tapa_caja_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 860,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_1_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_1_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_1_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_1_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_1_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_1_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_1_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_1_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_2_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_2_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_2_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_2_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_2_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_2_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_2_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_cabeza_2_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 956,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_1_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_1_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_1_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_1_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_1_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_1_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_1_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_1_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_2_1_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_2_1_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_2_1_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_2_1_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_2_2_Aleron_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_2_2_Aleron_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_2_2_Flap_Der",
-   "group": "wing_left",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false
   },
   {
    "source": "BIP · W08_Tornillo_vastago_2_2_Flap_Izq",
-   "group": "wing_right",
+   "group": "wing_upper",
    "hits": 0,
    "source_triangles": 156,
    "low": false

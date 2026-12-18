@@ -36,7 +36,7 @@ const NOSES := {
 		station = Vector3(0.000000, 0.042024, -0.645500)},
 	"mega-stick-glider": {sha = "cb871945e4efcfddad3f0c36a4490a2ce95480bf8057ea72b51c680a1ba6697a",
 		station = Vector3(0.000000, -0.074160, -0.616660)},
-	"mega-stick-biplane": {sha = "1d55a19b352ec18dd4ea49c59c9c136c0797a44b5115e892b7ea08fb14fee783",
+	"mega-stick-biplane": {sha = "d73dacbe133c7b399a00ecd9f85a464dfadae6c89b1d791d159dbdc61c29df88",
 		station = Vector3(0.000000, 0.042024, -0.645500)},
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
 	"gp-extra-300s-60": {sha = "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",

@@ -52,8 +52,10 @@ R168_GEAR_RAISE_M = 0.100
 # contact to the full-tank CG in the level attitude (Raymer's tail-dragger range 16–25°). Without rake: low wing 11.7°,
 # 5° forward sweep 4.3°, biplane 1.8°; the 7.5° aft sweep has 22.1° and the high wing 23.2°. Chosen from a sweep of
 # the contacts in the physics data (test_mega_stick_variants_ground.gd procedure): the low wing and forward sweep at 22°
-# (at 16–18° the 26 in disc touches after a throttle cut at 12 m/s with neutral elevator); the biplane at 16° (from 18°
-# it ground-loops in the roll-out after a cut at 7 m/s, below its 11 m/s three-point lift-off).
+# (at 16–18° the 26 in disc touches after a throttle cut at 12 m/s with neutral elevator); the biplane's 112 mm was
+# chosen at 16° while its data placed the CG 62 mm too high (the lower wing's height was then measured on a mesh that
+# held both wings). With the upper wing in its own group the CG height is right and the wheels stand 18.4° ahead; its
+# roll-out after a cut at 7 m/s (below its 11 m/s three-point lift-off) passes without a ground loop.
 VARIANTS = {
     "high_wing": dict(sha256=MASTER_SHA256, file="Ultra_Stick_Lite_V249_Ala_Alta.blend",
                       catalog_id="mega-stick", pack_id="mega-stick", title="Mega Stick · high wing",

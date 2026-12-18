@@ -78,13 +78,13 @@ const _PROFILES := {
 		},
 	},
 	"mega-stick-biplane": {
-		"span_m": 2.3989,
+		"span_m": 2.3987,
 		"main_ids": ["contact_main_left", "contact_main_right"],
 		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
 		"points": {
-			"contact_main_left": [0.12621273155636206, -0.270683974028, 0.44140259427512685],
-			"contact_main_right": [0.12621273155636206, 0.270683974028, 0.44140259427512685],
-			"contact_tail": [-1.1301173115216379, 0.0, 0.22851458413512687],
+			"contact_main_left": [0.12621273155636206, -0.270683974028, 0.37965857457531016],
+			"contact_main_right": [0.12621273155636206, 0.270683974028, 0.37965857457531016],
+			"contact_tail": [-1.1301173115216379, 0.0, 0.16677056443531013],
 		},
 	},
 	# Estimated Extra 300 EP installation: support roles and datum-relative points

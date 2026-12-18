@@ -1,6 +1,6 @@
 {
   "schema": "openrc-mega-stick-geometry v1",
-  "revision": "low-v1-46d176408bbc",
+  "revision": "low-v1-e4fdb5f394a6",
   "catalog_id": "mega-stick-biplane",
   "source_alias": "mega_stick_biplane",
   "status": "Experimental Low tier derived from the owner's Ultra Stick biplane master",
@@ -9,9 +9,9 @@
     "master_sha256": "e439469796a3d24a2ccb605072d90083b6b38d2eff688ff0adb416364b9b82e6",
     "deriver": "research/mega-stick/derive_low.py",
     "glb": "app/assets/aircraft/mega-stick/mega-stick-biplane.glb",
-    "glb_sha256": "46d176408bbce3b3690ee4316fe20ffab56f5633b6dd9adbf8459e066099b648",
+    "glb_sha256": "e4fdb5f394a6ddf0156685aa600361fe95cfd707c58555182230cd317795b66b",
     "report": "assets/aircraft/mega-stick/variants/mega-stick-biplane/derive-low-report.json",
-    "report_sha256": "5dd3ee105dbf26fd9b1781efb176b120e539c6a053bd6d628fb5900af0c7ad11"
+    "report_sha256": "a2c053479e1640643ad4e588584050f4ed961a8e5f6a41517033a580c022b535"
   },
   "units": "m",
   "axes": {
@@ -29,7 +29,7 @@
     "contract_frame": "[x_aft, y_right, z_up] = [z_model, x_model, y_model - (0.042023986578)]; structural z = 0 is thrust height"
   },
   "dimensions": {
-    "span_m": 2.059,
+    "span_m": 2.05879,
     "unit_scale_m": 0.206,
     "ground_attitude_deg": 6.173499,
     "gear_shift_forward_m": 0.10032
@@ -646,13 +646,13 @@
     },
     "mesh_core": {
       "min": [
-        -0.587369,
-        -0.042194,
-        -0.410243
+        -0.156561,
+        -0.042402,
+        -0.410084
       ],
       "max": [
-        0.587496,
-        0.443111,
+        0.15656,
+        0.116856,
         1.143373
       ]
     },
@@ -708,11 +708,11 @@
       "min": [
         -1.029985,
         -0.042431,
-        -0.114458
+        -1.5e-05
       ],
       "max": [
         2e-06,
-        0.44305,
+        0.033226,
         0.408972
       ]
     },
@@ -720,12 +720,24 @@
       "min": [
         -0.0,
         -0.042571,
-        -0.11446
+        -2e-06
       ],
       "max": [
-        1.02901,
-        0.443272,
-        0.408404
+        1.028808,
+        0.033248,
+        0.408414
+      ]
+    },
+    "mesh_wing_upper": {
+      "min": [
+        -1.028029,
+        0.053888,
+        -0.120944
+      ],
+      "max": [
+        1.030081,
+        0.443139,
+        0.350361
       ]
     },
     "mesh_rudder": {
@@ -806,7 +818,7 @@
     "aileron_right": 1200,
     "aileron_upper_left": 1200,
     "aileron_upper_right": 1200,
-    "core": 13988,
+    "core": 13998,
     "elevator": 2000,
     "engine": 19999,
     "flap_left": 1200,
@@ -822,8 +834,9 @@
     "vertical_tail": 2000,
     "wheel_left": 1500,
     "wheel_right": 1500,
-    "wing_left": 14379,
-    "wing_right": 14810
+    "wing_left": 7431,
+    "wing_right": 10560,
+    "wing_upper": 13120
   },
   "limits": [
     "Low tier only: voxel-remeshed airframe skin with baked colour, decimated mechanisms; no interior.",
