@@ -706,6 +706,14 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary, 
 		mz_sum += result[5]
 	if not include_body:
 		return PackedFloat64Array([fx_sum, fy_sum, fz_sum, mx_sum, my_sum, mz_sum])
+	return _body_loads(air, env, ref, surfaces, cg, rho, v0, v1, v2, ax, az, fx_sum, fy_sum, fz_sum, mx_sum, my_sum, mz_sum)
+
+
+## FWU-41a: the fuselage and wing-body terms of the local law, added to the strip and tail sums in their established
+## order (CG velocity, ARP arms). The native kernel mirrors it as nk_aero.hpp body_loads.
+static func _body_loads(air: Dictionary, env: Dictionary, ref: Dictionary, surfaces: Dictionary, cg: PackedFloat64Array,
+		rho: float, v0: float, v1: float, v2: float, ax: float, az: float, fx_sum: float, fy_sum: float, fz_sum: float,
+		mx_sum: float, my_sum: float, mz_sum: float) -> PackedFloat64Array:
 	# P51-25 (optional): the fuselage's destabilizing yaw as a Munk-type pure couple ½ρ·S·b·Cnβ_B·u·v (body-axis air
 	# velocity). Linear in β at small angles, where the oracle's Cnb carries the same term; zero at zero flow and broadside.
 	# Calibrated on attached crossflow at small β, it fades out over the aircraft's declared linear-sideslip range

@@ -772,6 +772,40 @@ inline std::array<R, 3> section_coefficients(R alpha, R base, const AeroModel &m
 	return {cl, cd, weight};
 }
 
+// FWU-41a: aero.gd _body_loads. The fuselage and wing-body terms of the local law, added to the strip and tail sums
+// in their established order (CG velocity, ARP arms).
+inline Loads body_loads(const Air &air, const AeroModel &m, R rho, R v0, R v1, R v2, R ax, R az, R fx_sum, R fy_sum,
+		R fz_sum, R mx_sum, R my_sum, R mz_sum) {
+	const R body_cn = m.body_cn_beta;
+	if (body_cn != 0.0) {
+		mz_sum += 0.5 * rho * m.S * m.b * body_cn * v0 * v1 * (1.0 - sideslip_weight(air.beta, m));
+	}
+	const R wing_body_cl = m.wing_body_cl_beta;
+	if (wing_body_cl != 0.0) {
+		mx_sum += 0.5 * rho * m.S * m.b * wing_body_cl * v0 * v1 * (1.0 - sideslip_weight(air.beta, m));
+	}
+	const R body_cy = m.body_cy_beta;
+	const R body_cda = m.body_crossflow_area;
+	if (body_cy != 0.0 || body_cda != 0.0) {
+		if (m.has_body_crossflow_position) {
+			// FWU-25: aero.gd's split, same operation order: the attached slope at the ARP, the crossflow at its point.
+			const R cx = -(m.body_crossflow_position[0] - m.cg[0]) + 0.0;
+			const R cz = -(m.body_crossflow_position[2] - m.cg[2]) + 0.0;
+			const R fy_attached = 0.5 * rho * (m.S * body_cy * maxf(v0, 0.0) * v1);
+			const R fy_crossflow = 0.5 * rho * (-body_cda * sqrt_(v1 * v1 + v2 * v2) * v1);
+			fy_sum += fy_attached + fy_crossflow;
+			mx_sum += -az * fy_attached + -cz * fy_crossflow;
+			mz_sum += ax * fy_attached + cx * fy_crossflow;
+		} else {
+			const R fy_body = 0.5 * rho * (m.S * body_cy * maxf(v0, 0.0) * v1 - body_cda * sqrt_(v1 * v1 + v2 * v2) * v1);
+			fy_sum += fy_body;
+			mx_sum += -az * fy_body;
+			mz_sum += ax * fy_body;
+		}
+	}
+	return {fx_sum, fy_sum, fz_sum, mx_sum, my_sum, mz_sum};
+}
+
 // aero.gd _local_loads (no diagnostics). Optional spatial deltas exclude omega x r.
 inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const AeroModel &m, R rho,
 		R downwash_cl, const std::vector<R> &ge, const R *station_delta = nullptr, bool include_body = true) {
@@ -978,34 +1012,7 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
 	if (!include_body) {
 		return {fx_sum, fy_sum, fz_sum, mx_sum, my_sum, mz_sum};
 	}
-	const R body_cn = m.body_cn_beta;
-	if (body_cn != 0.0) {
-		mz_sum += 0.5 * rho * m.S * m.b * body_cn * v0 * v1 * (1.0 - sideslip_weight(air.beta, m));
-	}
-	const R wing_body_cl = m.wing_body_cl_beta;
-	if (wing_body_cl != 0.0) {
-		mx_sum += 0.5 * rho * m.S * m.b * wing_body_cl * v0 * v1 * (1.0 - sideslip_weight(air.beta, m));
-	}
-	const R body_cy = m.body_cy_beta;
-	const R body_cda = m.body_crossflow_area;
-	if (body_cy != 0.0 || body_cda != 0.0) {
-		if (m.has_body_crossflow_position) {
-			// FWU-25: aero.gd's split, same operation order: the attached slope at the ARP, the crossflow at its point.
-			const R cx = -(m.body_crossflow_position[0] - m.cg[0]) + 0.0;
-			const R cz = -(m.body_crossflow_position[2] - m.cg[2]) + 0.0;
-			const R fy_attached = 0.5 * rho * (m.S * body_cy * maxf(v0, 0.0) * v1);
-			const R fy_crossflow = 0.5 * rho * (-body_cda * sqrt_(v1 * v1 + v2 * v2) * v1);
-			fy_sum += fy_attached + fy_crossflow;
-			mx_sum += -az * fy_attached + -cz * fy_crossflow;
-			mz_sum += ax * fy_attached + cx * fy_crossflow;
-		} else {
-			const R fy_body = 0.5 * rho * (m.S * body_cy * maxf(v0, 0.0) * v1 - body_cda * sqrt_(v1 * v1 + v2 * v2) * v1);
-			fy_sum += fy_body;
-			mx_sum += -az * fy_body;
-			mz_sum += ax * fy_body;
-		}
-	}
-	return {fx_sum, fy_sum, fz_sum, mx_sum, my_sum, mz_sum};
+	return body_loads(air, m, rho, v0, v1, v2, ax, az, fx_sum, fy_sum, fz_sum, mx_sum, my_sum, mz_sum);
 }
 
 // aero.gd loads for a supported envelope model. NK-13: `ge` is the caller's storage for the ground-effect factors;
