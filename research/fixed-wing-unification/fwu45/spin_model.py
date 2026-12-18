@@ -11,7 +11,12 @@ Candidate terms (FWU-45), each off by default:
   wake_q   wing wake dynamic-pressure deficit on the tail pieces (Silverstein-Katzoff TR 648 form, cd -> section CD)
   shield   horizontal-tail wake on the fin pieces (same law, source = stabiliser)
   body41   FWU-41 body law instead of today's body keys
+  shadow   alternative to shield: the TP-1009 (fig. 18) stabiliser wake band, flow angle at the stabiliser +-15 deg,
+           drawn from the stabiliser leading edge (upper line) and trailing edge (lower line); dead air inside, cos^2
+           edges 5 deg wide, gated by the stabiliser's geometric stall (tail limits); fin sampled over its chord (pieces' roots read as quarter-chord points, E)
   gyro     propeller angular momentum h = I_p·omega_idle along +x
+  rotpitch sensitivity probe, not a law: the FASER rotary-balance pitch increment dCm = -k(alpha)·(Omega b/2V)^2,
+           k = 0.45, 0.28, 1.0, 1.0 at alpha 15, 25, 34, 50 deg (Owens/Denham 2016 fig. 25, read from the figure)
 Frames: LE frame [x_aft, y_right, z_up]; body FRD about the CG. Steady spin = rotation about the velocity vector
 (zero helix), so omega = Omega·v_hat; residual = aero moment − omega × (I·omega) (− omega × h with gyro).
 """
@@ -35,6 +40,10 @@ def val(q):
 def station_ys(span, cr, ct, n=N_SIDE):
     h = span / 2.0
     slope = (ct - cr) / h
+    if abs(slope) < 1e-12:  # rectangular: equal strips
+        c = [(k + 0.5) / n * h for k in range(n)]
+        ys = [-v for v in reversed(c)] + c
+        return ys, [cr] * len(ys)
     area = lambda y: cr * y + slope * y * y / 2.0
     mom = lambda y: cr * y * y / 2.0 + slope * y ** 3 / 3.0
     total = area(h)
@@ -228,6 +237,40 @@ def fin_points(ap, n=6):
     return pts
 
 
+def shadow_fraction(ap, flow_tail, n_span=6, n_chord=4, edge=math.radians(5.0)):
+    """Area-weighted fraction of the fin inside the stabiliser wake band (TP-1009 fig. 18 geometry)."""
+    hp = [p for p in ap.pieces if p.get('surface') == 'horizontal']
+    vp = [p for p in ap.pieces if p.get('surface') == 'vertical']
+    if not hp or not vp:
+        return 0.0
+    c_h = hp[0]['chords'][0]
+    x_h, z_h = hp[0]['root'][0], hp[0]['root'][2]
+    le, te = x_h - 0.25 * c_h, x_h + 0.75 * c_h
+    # flow angle at the stabiliser, measured up-aft from the body x axis in the x-z plane (air moves aft and up)
+    a_t = math.atan2(flow_tail[2], flow_tail[0])
+    tot = sh = 0.0
+    for p in vp:
+        root, sd, span, ch = p['root'], p['span_dir'], p['span'], p['chords']
+        for k in range(n_span):
+            t = (k + 0.5) / n_span
+            c = ch[0] + t * (ch[1] - ch[0])
+            z = root[2] + sd[2] * span * t - z_h
+            for j in range(n_chord):
+                x = root[0] - 0.25 * c + c * (j + 0.5) / n_chord
+                wgt = c * span / n_span / n_chord
+                tot += wgt
+                if z <= 0.0:  # below the stabiliser: shielded only for flow from above (not modelled here)
+                    continue
+                up = math.atan2(z, x - le) if x > le else math.pi / 2   # angle of the point seen from the LE
+                lo = math.atan2(z, x - te) if x > te else math.pi / 2   # seen from the TE
+                inside_upper = smooth(((a_t + math.radians(15)) - up) / edge + 0.5)
+                inside_lower = smooth((lo - (a_t - math.radians(15))) / edge + 0.5)
+                sh += wgt * inside_upper * inside_lower
+    # dead air only behind a separated stabiliser: gate on its geometric flow angle over the tail stall range
+    gate = smooth((abs(a_t) - ap.tl_limit) / (ap.tl_end - ap.tl_limit))
+    return gate * sh / tot if tot else 0.0
+
+
 def loads(ap, alpha, beta, omega_hat, de, dr, opts=(), V=15.0, rpm=2800.0, w_body=None):
     """Body-axis [Fx,Fy,Fz,L,M,N] about the CG (N, N·m) at airspeed V, rotation about the velocity vector."""
     vh = (math.cos(alpha) * math.cos(beta), math.sin(beta), math.sin(alpha) * math.cos(beta))
@@ -299,6 +342,8 @@ def loads(ap, alpha, beta, omega_hat, de, dr, opts=(), V=15.0, rpm=2800.0, w_bod
                 d = 1.0 - (1.0 - d) * (1.0 - wake_deficit(stab_src, fh, hc, cdh, p, ap.cg, 0.0))
             loss += wt * d
         qv = 1.0 - loss / wsum
+    if 'shadow' in opts:
+        qv *= 1.0 - shadow_fraction(ap, fh)
     tv = surface(ff, rv, fv['area'], clv, cdv, True, qv)
     for j in range(6):
         tot[j] += th[j] + tv[j]
@@ -311,6 +356,11 @@ def loads(ap, alpha, beta, omega_hat, de, dr, opts=(), V=15.0, rpm=2800.0, w_bod
         bl = fleet.old_law(ap.ac, v, w)
     for j in range(6):
         tot[j] += bl[j]
+    if 'rotpitch' in opts:
+        ad = math.degrees(abs(alpha))
+        kk = 0.45 if ad <= 15 else (0.45 + (ad - 15) / 10 * (0.28 - 0.45) if ad <= 25 else
+                                    (0.28 + (ad - 25) / 9 * 0.72 if ad <= 34 else 1.0))
+        tot[4] += -kk * omega_hat ** 2 * 0.5 * RHO * V * V * ap.S * ap.c
     extra = dict(qh=qh, qv=qv, tail_alpha=math.degrees(eff), fin_beta=math.degrees(effv), Om=Om, w=w)
     return tot, extra
 
