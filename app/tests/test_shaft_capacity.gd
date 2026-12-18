@@ -5,7 +5,11 @@ const NewElectric := preload("res://physics/aircraft_ground_electric.gd")
 const NewStep := preload("res://physics/aircraft_ground_step.gd")
 const NewCapacity := preload("res://physics/contact_capacity.gd")
 const LEGACY_ORACLE := "res://tests/fixtures/ground_contact_shaft_legacy.bin"
-const LEGACY_ORACLE_SHA256 := "bbb1d11179dfc89ba23285f1d9c9f5f46fe6f9652ce31990f4ea0f2f7f10ac6d"
+# Re-recorded 2026-12-17 (FWU-60, docs/research/fixed-wing-unification/FWU-60-ci-repair.md): the eight complete evaluations
+# (old bbb1d111...) moved with the loader's FWU-38 step 2 alone (the antisymmetric induced map, as FWU-red-tests Case 1):
+# with step 2 undone in a scratch copy the old bytes are reproduced and this test passes 141/0. The two frozen legacy
+# steps did not move and are kept byte for byte.
+const LEGACY_ORACLE_SHA256 := "30ffe9d7937ab71a2935b535f362f7467a34522cd87cd4a9c54f674b73fe3828"
 var shaft_context: Dictionary
 var saved_results: Array = []
 
