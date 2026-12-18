@@ -74,7 +74,8 @@ func finish_recording() -> String:
 	return ""
 
 
-# Re-evaluate the wash-off Stik at this accepted endpoint. The reported k1 loads belong to the previous tick.
+# Re-evaluate the Stik at this accepted endpoint. The reported k1 loads belong to the previous tick. FWU-34: the Stik has the
+# propeller wake, so the transported wash values enter exactly as in FlightSession._wheel_evaluate.
 func endpoint_loads(session: Node) -> Dictionary:
 	var s: PackedFloat64Array = session.sim.state
 	var a: PackedFloat64Array = session.sim.aux
@@ -84,12 +85,15 @@ func endpoint_loads(session: Node) -> Dictionary:
 	var lag: int = session.downwash_index()
 	var parts := Dynamics._components_from_air(s, session.aircraft.model, session._deflections(a),
 		a[Session.AUX_RPM], session.air_density(s), air, a[lag] if lag >= 0 else NAN,
-		PackedFloat64Array(), session._ground_up(s))
+		values.slice(0, session._rotor_index()), session._ground_up(s))
 	var ground: Dictionary = session._ground_evaluation(s, a, values)
 	var total: Dictionary = session._wheel_evaluate(s, values, t)
 	var contact: PackedFloat64Array = ground.loads
 	contact.resize(6) # The stage uses an empty wrench when no contact is active.
-	return {aero = Array(parts.aero_loads), propulsion = Array(parts.propulsion_loads),
+	# The slipstream's tail loads are the third term of the component sum (Dynamics._components_from_air).
+	var wash := []
+	for i in 6: wash.append(parts.loads[i] - parts.aero_loads[i] - parts.propulsion_loads[i])
+	return {aero = Array(parts.aero_loads), propulsion = Array(parts.propulsion_loads), wash = wash,
 		ground = Array(contact), total = Array(total.loads)}
 
 
