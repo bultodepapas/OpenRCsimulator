@@ -29,6 +29,19 @@ const FD_MAX_SHRINKS := 5
 const PIVOT_RELATIVE_FLOOR := 1e-12
 const MAX_HORIZONTAL_START_SHIFT := 0.010
 const MAX_HEADING_START_SHIFT := 0.0017453292519943296 # 0.1 degree
+## Friction-sharing fallback (_sharing_fallback): a start it admits keeps every stuck contact's spring force at or below
+## (1 − SHARING_MARGIN) of that contact's static capacity (fore-aft hold and friction circle) at the solved pose.
+const SHARING_MARGIN := 0.1
+## Sharing passes: each shares at the current pose's normal loads and re-solves from there (_sharing_fallback).
+const SHARING_PASSES := 5
+## Exponents of the smoothed min-max sharing (_minmax_sharing); 2 is its closed-form start.
+const SHARING_EXPONENTS := [4, 8, 16, 32, 64, 128]
+const SHARING_NEWTON_STEPS := 60
+## Weight of the quadratic tie-break in the smoothed min-max (_minmax_sharing), relative to the binding term.
+const SHARING_TIE_BREAK := 1.0e-3
+## The sharing's choice stage admits fractions up to (1 + SHARING_SLACK) × the min-max value (_minmax_sharing).
+const SHARING_SLACK := 0.01
+const SHARING_BARRIER_STEPS := [1.0e-1, 1.0e-2, 1.0e-3, 1.0e-4, 1.0e-5, 1.0e-6, 1.0e-7, 1.0e-8]
 ## E3b2 default line-up: the CG this far inside the runway's end (m, estimated: a few metres, so the tail is on it).
 const LINEUP := 3.0
 
@@ -171,7 +184,10 @@ static func solve(model: Dictionary, surfaces: PackedFloat64Array, north: float,
 		var local_rotation := _rotation_increment(PackedFloat64Array([x[3], x[4], x[5]]))
 		var q := M.q_normalized(M.q_mul(rest_q, local_rotation))
 		return _state_with_quaternion(north + x[0], east + x[1], rest.x[0] + x[2], q)
-	var idle_residual: Callable = func(x: PackedFloat64Array) -> PackedFloat64Array:
+	# The idle anchors: the engine-off contact points, unless the friction-sharing fallback re-seats them.
+	var idle_anchors: Array = [anchors]
+	# Idle accelerations at x with the given anchors, or (loads_only) the body loads [F, M] about the body origin.
+	var idle_query: Callable = func(x: PackedFloat64Array, anchor_set: PackedFloat64Array, loads_only: bool) -> PackedFloat64Array:
 		var state: PackedFloat64Array = idle_state_at.call(x)
 		var local_environment := _environment_density(environment_at_state, state, rho, environment_stats)
 		if not local_environment.ok:
@@ -185,8 +201,13 @@ static func solve(model: Dictionary, surfaces: PackedFloat64Array, north: float,
 				candidate_air_error[0] = str(air_sample.error)
 				return PackedFloat64Array([NAN, NAN, NAN, NAN, NAN, NAN])
 			candidate_air = air_sample.air
+		if loads_only:
+			return _body_loads(state, model, gear, surfaces, d, steer, rpm,
+				float(local_environment.rho_kgm3), anchor_set, true, wind_ned, enhanced, candidate_air)
 		return _accelerations(state, model, inv, gear, surfaces, d, steer, rpm,
-			float(local_environment.rho_kgm3), g, anchors, true, wind_ned, enhanced, candidate_air)
+			float(local_environment.rho_kgm3), g, anchor_set, true, wind_ned, enhanced, candidate_air)
+	var idle_residual: Callable = func(x: PackedFloat64Array) -> PackedFloat64Array:
+		return idle_query.call(x, idle_anchors[0], false)
 	# The placement caps; only the capacity retry (_capacity_retry) raises them, after this solve refuses.
 	var caps := {"horizontal": MAX_HORIZONTAL_START_SHIFT, "heading": MAX_HEADING_START_SHIFT}
 	var idle_feasible: Callable = func(x: PackedFloat64Array) -> Dictionary:
@@ -202,7 +223,7 @@ static func solve(model: Dictionary, surfaces: PackedFloat64Array, north: float,
 			return {ok = false, signature = "", contacts = [], reason = "heading placement limit exceeded"}
 		if rotation_shift >= PI:
 			return {ok = false, signature = "", contacts = [], reason = "local rotation left the principal rotation chart"}
-		var support: Dictionary = _contact_feasibility(state, gear, surfaces, anchors, true, steer, enhanced)
+		var support: Dictionary = _contact_feasibility(state, gear, surfaces, idle_anchors[0], true, steer, enhanced)
 		support["pose_delta"] = PackedFloat64Array([x[0], x[1], x[2], heading_shift])
 		return support
 	var idle := _bounded_scaled_newton(idle_residual, PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
@@ -213,6 +234,19 @@ static func solve(model: Dictionary, surfaces: PackedFloat64Array, north: float,
 		idle = _capacity_retry(idle, rest_state, gear, surfaces, anchors, steer, enhanced, caps, idle_residual, idle_feasible,
 			PackedFloat64Array([length_scale, length_scale, length_scale, 1.0, 1.0, 1.0]),
 			PackedFloat64Array([g, g, g, g / length_scale, g / length_scale, g / length_scale]), budget, diagnostics)
+	if not idle.ok and environment_error[0] == "" and candidate_air_error[0] == "":
+		var shared := _sharing_fallback(idle_query, idle_residual, idle_feasible, idle_state_at, idle_anchors, caps, gear,
+			surfaces, steer, enhanced, length_scale,
+			PackedFloat64Array([length_scale, length_scale, length_scale, 1.0, 1.0, 1.0]),
+			PackedFloat64Array([g, g, g, g / length_scale, g / length_scale, g / length_scale]), budget, diagnostics)
+		if shared.ok:
+			idle = shared.idle
+			anchors = idle_anchors[0]
+		else:
+			# A refused fallback leaves the first refusal and its message exactly as they were.
+			idle_anchors[0] = anchors
+			environment_error[0] = ""
+			candidate_air_error[0] = ""
 	diagnostics.stage2 = idle.diagnostics
 	diagnostics.total_residual_evaluations = int(budget.evaluations)
 	diagnostics.feasibility_checks = int(budget.feasibility_checks)
@@ -310,6 +344,519 @@ static func _capacity_bounds(state: PackedFloat64Array, gear: Dictionary, surfac
 		var r: PackedFloat64Array = gear.contacts[i].position
 		position_bound = minf(position_bound, flex[i] + heading_bound * sqrt(r[0] * r[0] + r[1] * r[1]))
 	return {ok = true, heading_rad = heading_bound, position_m = position_bound, flex_m = flex}
+
+
+## FWU runway idle stage, friction-sharing fallback. Runs only after the idle solve and the capacity retry have both
+## refused. Static friction at the start is the stuck anchors' springs, and with the anchors pinned at their engine-off
+## points the springs' stiffness alone shares a load between the wheels, so one wheel can reach its hold while others
+## have spare. (The session would let that wheel slip and re-latch: Ground.anchor_step.) Instead, at the current pose,
+## choose the tangential contact forces that balance the planar load (horizontal force and yaw moment) with the least
+## use of the contacts' capacity (_share_friction), seat each anchor at contact + F/k so that its spring carries that
+## force (_seat_anchors), and re-run the idle solve from there with the original caps, then with the capacity caps as
+## _capacity_retry derives them. Each pass shares at the current pose's normal loads and attitude, at the requested
+## placement; a pass whose solve stops continues from its last iterate, and a converged pass is confirmed by one more
+## pass from its solved attitude (so the sharing uses the solved normal loads and the offset stays near zero). Admitted
+## only with a converged solve whose every contact's spring is at or below (1 − SHARING_MARGIN) of its capacity; the
+## confirmation is preferred, else the last such pass. Otherwise the original anchors are restored and the first
+## refusal stands.
+static func _sharing_fallback(query: Callable, residual: Callable, feasible: Callable, state_at: Callable,
+		idle_anchors: Array, caps: Dictionary, gear: Dictionary, surfaces: PackedFloat64Array, steer: float,
+		enhanced: bool, length_scale: float, variable_scales: PackedFloat64Array, residual_scales: PackedFloat64Array,
+		budget: Dictionary, diagnostics: Dictionary) -> Dictionary:
+	var original: PackedFloat64Array = idle_anchors[0]
+	var record := {"accepted": false, "margin": SHARING_MARGIN, "passes": [], "reason": "", "binds": ""}
+	diagnostics["friction_sharing_fallback"] = record
+	if not (length_scale > 0.1):
+		# Below the 0.1 m length floor the solver's scales are not the model's own. The one such model (the 10 % Workshop
+		# Stik) creeps in the session from any start, this fallback's included, so the fallback does not admit it.
+		record.reason = "gear below the 0.1 m length floor"
+		return {ok = false}
+	var free := PackedFloat64Array()
+	free.resize(original.size())
+	var x := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	var admissible: Dictionary = {} # the last converged pass within the margin: {idle, anchors, record fields}
+	var confirming := false
+	var pinned_loads: PackedFloat64Array = query.call(x, free, true)
+	if _finite_size(pinned_loads, 6):
+		record["pinned_sharing"] = _pinned_sharing(state_at.call(x), pinned_loads, gear, surfaces, original, steer, enhanced)
+	for pass_index in SHARING_PASSES:
+		# Re-seating the anchors replaces any horizontal lean: share at the requested placement, keeping attitude and height.
+		x[0] = 0.0
+		x[1] = 0.0
+		var state: PackedFloat64Array = state_at.call(x)
+		# Free anchors: zero tangential contact force at rest, so these are the loads the friction must balance.
+		var loads: PackedFloat64Array = query.call(x, free, true)
+		if not _finite_size(loads, 6):
+			record.reason = "planar load is not finite"
+			break
+		var sharing := _share_friction(state, loads, gear, surfaces, idle_anchors[0], steer, enhanced, length_scale)
+		var pass_record := {"pose_delta": x.duplicate(), "sharing": sharing}
+		record.passes.append(pass_record)
+		if not sharing.ok:
+			record.reason = str(sharing.reason)
+			break
+		record.largest_fraction = float(sharing.largest_fraction)
+		record.binds = str(sharing.binds)
+		if float(sharing.largest_fraction) > 1.0:
+			record.reason = "friction needed exceeds capacity"
+			break
+		idle_anchors[0] = _seat_anchors(state, gear, steer, surfaces, sharing.forces, original)
+		caps.horizontal = MAX_HORIZONTAL_START_SHIFT
+		caps.heading = MAX_HEADING_START_SHIFT
+		var attempt := _bounded_scaled_newton(residual, x, variable_scales, residual_scales, feasible, budget,
+			"idle_sharing")
+		pass_record["solve_reason"] = str(attempt.reason)
+		pass_record["iterations"] = int(attempt.iterations)
+		if not attempt.ok and str(attempt.reason) != "residual evaluation budget exhausted":
+			var bounds := _capacity_bounds(state, gear, surfaces, idle_anchors[0], steer, enhanced)
+			if bounds.get("ok", false):
+				caps.horizontal = maxf(MAX_HORIZONTAL_START_SHIFT, float(bounds.position_m))
+				caps.heading = maxf(MAX_HEADING_START_SHIFT, float(bounds.heading_rad))
+				var wider := _bounded_scaled_newton(residual, x, variable_scales, residual_scales, feasible, budget,
+					"idle_sharing_capacity")
+				pass_record["capacity_solve_reason"] = str(wider.reason)
+				pass_record["capacity_iterations"] = int(wider.iterations)
+				if wider.ok or float(wider.scaled_residual) < float(attempt.scaled_residual):
+					attempt = wider
+		pass_record["horizontal_cap_m"] = float(caps.horizontal)
+		pass_record["heading_cap_rad"] = float(caps.heading)
+		pass_record["final_scaled_residual"] = attempt.diagnostics.get("final_scaled_residual", PackedFloat64Array())
+		if str(attempt.reason) == "residual evaluation budget exhausted":
+			record.reason = "idle re-solve refused: " + str(attempt.reason)
+			break
+		x = attempt.x
+		if not attempt.ok:
+			record.reason = "idle re-solve refused: " + str(attempt.reason)
+			confirming = false
+			continue
+		# Converged: admission at the solved pose, from the springs' actual requests.
+		var support: Dictionary = _contact_feasibility(state_at.call(x), gear, surfaces, idle_anchors[0], true, steer, enhanced)
+		var contacts: Array = support.get("contacts", [])
+		var largest := 0.0
+		var summary: Array = []
+		for contact: Dictionary in contacts:
+			var long_n := float(contact.longitudinal_anchor_request_n)
+			var side_n := float(contact.lateral_anchor_request_n)
+			var hold := float(contact.longitudinal_hold_limit_n)
+			var circle := float(contact.lateral_friction_limit_n)
+			var hold_fraction := absf(long_n) / hold if hold > 0.0 else INF
+			var circle_fraction := sqrt(long_n * long_n + side_n * side_n) / circle if circle > 0.0 else INF
+			largest = maxf(largest, maxf(hold_fraction, circle_fraction))
+			summary.append({"name": str(contact.name), "longitudinal_n": long_n, "lateral_n": side_n,
+				"normal_load_n": float(contact.normal_load_n), "hold_fraction": hold_fraction,
+				"friction_circle_fraction": circle_fraction})
+		record["contacts"] = summary
+		record.largest_fraction = largest
+		var binding := PackedStringArray()
+		for entry: Dictionary in summary:
+			var fraction := maxf(float(entry.hold_fraction), float(entry.friction_circle_fraction))
+			if fraction >= 0.999 * largest:
+				binding.append("%s %s %.3f" % [entry.name, "fore-aft hold" if float(entry.hold_fraction)
+					>= float(entry.friction_circle_fraction) else "friction circle", fraction])
+		record.binds = ", ".join(binding)
+		if support.get("ok", false) and contacts.size() == gear.contacts.size() and largest <= 1.0 - SHARING_MARGIN:
+			admissible = {"idle": attempt, "anchors": idle_anchors[0], "contacts": summary, "largest_fraction": largest,
+				"binds": record.binds, "passes_used": pass_index + 1}
+			if confirming:
+				break
+			record.reason = "re-sharing at the solved pose"
+		else:
+			record.reason = "friction needed exceeds capacity less the margin"
+		confirming = true
+	if not admissible.is_empty():
+		idle_anchors[0] = admissible.anchors
+		record["contacts"] = admissible.contacts
+		record.largest_fraction = admissible.largest_fraction
+		record.binds = admissible.binds
+		record["passes_used"] = admissible.passes_used
+		record.reason = ""
+		record.accepted = true
+		return {ok = true, idle = admissible.idle}
+	idle_anchors[0] = original
+	return {ok = false}
+
+
+## The sharing the pinned anchors themselves impose: a rigid planar motion (d, θ) of the body from the anchors at `state`
+## stretches contact i by u_i = d + θ ẑ × r_i, its spring pulls −k_i·u_i, and (d, θ) balances the planar load.
+## Returns each contact's capacity fraction under that sharing.
+static func _pinned_sharing(state: PackedFloat64Array, loads: PackedFloat64Array, gear: Dictionary,
+		surfaces: PackedFloat64Array, anchors: PackedFloat64Array, steer: float, enhanced: bool) -> Dictionary:
+	var n: int = gear.contacts.size()
+	var support: Dictionary = _contact_feasibility(state, gear, surfaces, anchors, false, steer, enhanced)
+	var contacts: Array = support.get("contacts", [])
+	if contacts.size() != n:
+		return {ok = false, reason = "contact state is invalid"}
+	var q := PackedFloat64Array([state[RB.ATT], state[RB.ATT + 1], state[RB.ATT + 2], state[RB.ATT + 3]])
+	var force := M.q_rotate(q, M.v3(loads[0], loads[1], loads[2]))
+	var moment := M.q_rotate(q, M.v3(loads[3], loads[4], loads[5]))
+	var sk := 0.0
+	var skn := 0.0
+	var ske := 0.0
+	var skr := 0.0
+	var arms: Array = []
+	for i in n:
+		var frame: Dictionary = GroundWheels.frame(state, gear.contacts[i], steer, surfaces)
+		var k := float(gear.contacts[i].anchor_stiffness)
+		var rn: float = float(frame.position[0]) - state[RB.POS]
+		var re: float = float(frame.position[1]) - state[RB.POS + 1]
+		arms.append([rn, re, frame.heading, frame.side, k])
+		sk += k
+		skn += k * rn
+		ske += k * re
+		skr += k * (rn * rn + re * re)
+	# Unknowns (d_n, d_e, θ): Σ F_n = −Fx_ext, Σ F_e = −Fy_ext, Σ (r × F)_down = −M_down_ext, F_i = −k_i·u_i.
+	var matrix := PackedFloat64Array([-sk, 0.0, ske, 0.0, -sk, -skn, ske, -skn, -skr])
+	var solved := _linear_solve(matrix, PackedFloat64Array([-force[0], -force[1], -moment[2]]), 3)
+	if solved.size() != 3:
+		return {ok = false, reason = "singular pinned sharing"}
+	var largest := 0.0
+	var fractions := PackedFloat64Array()
+	for i in n:
+		var arm: Array = arms[i]
+		var k: float = arm[4]
+		var fn: float = -k * (solved[0] - solved[2] * float(arm[1]))
+		var fe: float = -k * (solved[1] + solved[2] * float(arm[0]))
+		var heading: PackedFloat64Array = arm[2]
+		var side: PackedFloat64Array = arm[3]
+		var along := fn * heading[0] + fe * heading[1]
+		var across := fn * side[0] + fe * side[1]
+		var hold := float(contacts[i].longitudinal_hold_limit_n)
+		var circle := float(contacts[i].lateral_friction_limit_n)
+		fractions.append(_capacity_fraction(along, across, hold, circle) if hold > 0.0 and circle > 0.0 else INF)
+		largest = maxf(largest, fractions[i])
+	return {ok = true, fractions = fractions, largest_fraction = largest}
+
+
+## The planar sharing at `state`: tangential contact forces (fore-aft along each wheel's heading, side across it) whose
+## horizontal resultant and yaw moment about the body origin cancel those of `loads` (every load but the contacts'
+## tangential ones), chosen by _minmax_sharing inside each contact's fore-aft hold and friction circle.
+static func _share_friction(state: PackedFloat64Array, loads: PackedFloat64Array, gear: Dictionary,
+		surfaces: PackedFloat64Array, anchors: PackedFloat64Array, steer: float, enhanced: bool,
+		length_scale: float) -> Dictionary:
+	var n: int = gear.contacts.size()
+	var support: Dictionary = _contact_feasibility(state, gear, surfaces, anchors, false, steer, enhanced)
+	var contacts: Array = support.get("contacts", [])
+	if contacts.size() != n:
+		return {ok = false, reason = "contact state is invalid"}
+	var q := PackedFloat64Array([state[RB.ATT], state[RB.ATT + 1], state[RB.ATT + 2], state[RB.ATT + 3]])
+	var force := M.q_rotate(q, M.v3(loads[0], loads[1], loads[2]))
+	var moment := M.q_rotate(q, M.v3(loads[3], loads[4], loads[5]))
+	# Rows: north force, east force, yaw moment about the body origin / length_scale (world down axis), all in N.
+	var matrix := PackedFloat64Array()
+	matrix.resize(3 * 2 * n)
+	var hold := PackedFloat64Array()
+	var circle := PackedFloat64Array()
+	var names: Array = []
+	for i in n:
+		var contact: Dictionary = contacts[i]
+		names.append(str(contact.name))
+		if not contact.loaded or not contact.heading_valid or not contact.anchor_stuck:
+			return {ok = false, reason = "contact %s is not a loaded stuck support" % contact.name}
+		hold.append(float(contact.longitudinal_hold_limit_n))
+		circle.append(float(contact.lateral_friction_limit_n))
+		if not (hold[i] > 0.0) or not (circle[i] > 0.0) or not is_finite(hold[i]) or not is_finite(circle[i]):
+			return {ok = false, reason = "contact %s has no static friction capacity" % contact.name}
+		var frame: Dictionary = GroundWheels.frame(state, gear.contacts[i], steer, surfaces)
+		var arm_n: float = float(frame.position[0]) - state[RB.POS]
+		var arm_e: float = float(frame.position[1]) - state[RB.POS + 1]
+		var axes := [frame.heading, frame.side]
+		for j in 2:
+			var axis: PackedFloat64Array = axes[j]
+			var column := 2 * i + j
+			matrix[column] = axis[0]
+			matrix[2 * n + column] = axis[1]
+			matrix[4 * n + column] = (arm_n * axis[1] - arm_e * axis[0]) / length_scale
+	var rhs := PackedFloat64Array([-force[0], -force[1], -moment[2] / length_scale])
+	var shared := _minmax_sharing(matrix, rhs, hold, circle)
+	if not shared.ok:
+		return {ok = false, reason = str(shared.reason), demand_n = rhs}
+	var forces: PackedFloat64Array = shared.forces
+	var fractions := PackedFloat64Array()
+	var largest := 0.0
+	var binds := PackedStringArray()
+	for i in n:
+		fractions.append(_capacity_fraction(forces[2 * i], forces[2 * i + 1], hold[i], circle[i]))
+		largest = maxf(largest, fractions[i])
+	for i in n:
+		if fractions[i] >= 0.999 * largest and largest > 0.0:
+			var on_hold := absf(forces[2 * i]) / hold[i] >= sqrt(forces[2 * i] ** 2 + forces[2 * i + 1] ** 2) / circle[i]
+			binds.append("%s %s %.3f" % [names[i], "fore-aft hold" if on_hold else "friction circle", fractions[i]])
+	return {ok = true, forces = forces, fractions = fractions, largest_fraction = largest, binds = ", ".join(binds),
+		names = names, demand_n = rhs, matrix = matrix, hold_n = hold, friction_n = circle,
+		length_scale_m = length_scale, minmax_fraction = shared.minmax_fraction}
+
+
+## A contact's capacity fraction: the larger of |F_long| / hold and |F| / μN.
+static func _capacity_fraction(long_n: float, side_n: float, hold: float, circle: float) -> float:
+	return maxf(absf(long_n) / hold, sqrt(long_n * long_n + side_n * side_n) / circle)
+
+
+## The sharing, in two stages. Unknowns F = [a_0, b_0, a_1, b_1, …] (fore-aft and side force per contact) subject to
+## A·F = c (3 rows, rank 3 required); contact i's capacity fraction is φ_i = max(|a_i|/H_i, |F_i|/R_i), H the fore-aft
+## hold and R the friction-circle radius.
+## 1. Value: t_p = max φ at the minimiser of f_p(F) = Σ_i (a_i/H_i)^p + (|F_i|/R_i)^p (+ a 1e-3 quadratic tie-break),
+##    from p = 2 (closed form) through each p in SHARING_EXPONENTS. At p = 128, t_p is within (2n)^(1/128) of the exact
+##    min-max (1.4 % for three contacts, 1.6 % for four).
+## 2. Choice: among all F with every φ_i ≤ τ = (1 + SHARING_SLACK)·t_p, the one with the least Σ_i (a_i/H_i)² + (|F_i|/R_i)²,
+##    by a log-barrier with a fixed μ sequence. That sum is strictly convex and the set convex and nonempty, so the
+##    choice is unique and independent of contact order; spare capacity is not spent on balancing pairs of forces
+##    that buy the largest fraction nothing.
+## Both stages: fixed-count Newton in an orthonormal null space of A, Armijo backtracking; float64 only.
+static func _minmax_sharing(a: PackedFloat64Array, c: PackedFloat64Array, hold: PackedFloat64Array,
+		circle: PackedFloat64Array) -> Dictionary:
+	var n := hold.size()
+	var m := 2 * n
+	if n < 2 or a.size() != 3 * m or c.size() != 3 or not _finite_size(a, 3 * m) or not _finite_size(c, 3):
+		return {ok = false, reason = "malformed planar sharing problem"}
+	# p = 2: F = W⁻¹Aᵀ(AW⁻¹Aᵀ)⁻¹c with W = diag(1/H² + 1/R², 1/R²).
+	var weight_inverse := PackedFloat64Array()
+	for i in n:
+		weight_inverse.append(1.0 / (1.0 / (hold[i] * hold[i]) + 1.0 / (circle[i] * circle[i])))
+		weight_inverse.append(circle[i] * circle[i])
+	var lam := _weighted_normal_solve(a, c, weight_inverse, m)
+	if lam.is_empty():
+		return {ok = false, reason = "the contacts cannot balance a planar load (rank-deficient sharing)"}
+	var forces := PackedFloat64Array()
+	forces.resize(m)
+	for k in m:
+		forces[k] = weight_inverse[k] * (a[k] * lam[0] + a[m + k] * lam[1] + a[2 * m + k] * lam[2])
+	# Orthonormal null-space basis of A: project the unit vectors in order, modified Gram–Schmidt, keep m − 3.
+	var ones := PackedFloat64Array()
+	ones.resize(m)
+	ones.fill(1.0)
+	var basis: Array[PackedFloat64Array] = []
+	for j in m:
+		if basis.size() == m - 3:
+			break
+		var e := PackedFloat64Array()
+		e.resize(m)
+		e[j] = 1.0
+		var projection := _weighted_normal_solve(a, PackedFloat64Array([a[j], a[m + j], a[2 * m + j]]), ones, m)
+		for k in m:
+			e[k] -= a[k] * projection[0] + a[m + k] * projection[1] + a[2 * m + k] * projection[2]
+		for b: PackedFloat64Array in basis:
+			var dot := _dot(e, b)
+			for k in m:
+				e[k] -= dot * b[k]
+		var length := sqrt(_dot(e, e))
+		if length > 1.0e-6:
+			for k in m:
+				e[k] /= length
+			basis.append(e)
+	if basis.size() != m - 3:
+		return {ok = false, reason = "the contacts cannot balance a planar load (rank-deficient sharing)"}
+	var top := _largest_fraction(forces, hold, circle)
+	if not (top > 0.0) or not is_finite(top):
+		return {ok = true, forces = forces, minmax_fraction = 0.0} # no planar load: zero forces
+	for stage in SHARING_EXPONENTS:
+		# Homogeneous problem: solve with the largest fraction scaled to 1, then scale back.
+		top = _largest_fraction(forces, hold, circle)
+		for k in m:
+			forces[k] /= top
+		forces = _null_space_newton(forces, basis, hold, circle, float(stage), 0.0, 0.0)
+		for k in m:
+			forces[k] *= top
+	var minmax := _largest_fraction(forces, hold, circle)
+	var tau := 1.0 + SHARING_SLACK
+	for k in m:
+		forces[k] /= minmax
+	for mu in SHARING_BARRIER_STEPS:
+		forces = _null_space_newton(forces, basis, hold, circle, 0.0, float(mu), tau)
+	for k in m:
+		forces[k] *= minmax
+	if not _finite_size(forces, m):
+		return {ok = false, reason = "planar sharing is not finite"}
+	return {ok = true, forces = forces, minmax_fraction = minmax}
+
+
+static func _largest_fraction(forces: PackedFloat64Array, hold: PackedFloat64Array, circle: PackedFloat64Array) -> float:
+	var top := 0.0
+	for i in hold.size():
+		top = maxf(top, _capacity_fraction(forces[2 * i], forces[2 * i + 1], hold[i], circle[i]))
+	return top
+
+
+## Fixed-count damped Newton on F = F₀ + Z·y (Z = basis): f_p when p > 0, else the barrier objective (μ, τ).
+static func _null_space_newton(start: PackedFloat64Array, basis: Array[PackedFloat64Array], hold: PackedFloat64Array,
+		circle: PackedFloat64Array, p: float, mu: float, tau: float) -> PackedFloat64Array:
+	var forces := start.duplicate()
+	var n := hold.size()
+	var m := 2 * n
+	var d := basis.size()
+	for step in SHARING_NEWTON_STEPS:
+		var model := _sharing_terms(forces, hold, circle, p, true) if p > 0.0 \
+			else _barrier_terms(forces, hold, circle, mu, tau, true)
+		if not model.feasible:
+			break
+		var gradient := PackedFloat64Array()
+		gradient.resize(d)
+		var hessian := PackedFloat64Array()
+		hessian.resize(d * d)
+		var model_gradient: PackedFloat64Array = model.gradient
+		var blocks: PackedFloat64Array = model.hessian
+		for r in d:
+			for k in m:
+				gradient[r] += basis[r][k] * model_gradient[k]
+		var diagonal_max := 0.0
+		for r in d:
+			for s in range(r, d):
+				var sum := 0.0
+				for i in n:
+					var ka := 2 * i
+					var kb := 2 * i + 1
+					sum += basis[r][ka] * (blocks[3 * i] * basis[s][ka] + blocks[3 * i + 1] * basis[s][kb]) \
+						+ basis[r][kb] * (blocks[3 * i + 1] * basis[s][ka] + blocks[3 * i + 2] * basis[s][kb])
+				hessian[r * d + s] = sum
+				hessian[s * d + r] = sum
+			diagonal_max = maxf(diagonal_max, hessian[r * d + r])
+		for r in d:
+			hessian[r * d + r] += 1.0e-12 * maxf(1.0, diagonal_max)
+		var negative := PackedFloat64Array()
+		for r in d:
+			negative.append(-gradient[r])
+		var dy := _linear_solve(hessian, negative, d)
+		if dy.is_empty():
+			break
+		var decrement := 0.0
+		for r in d:
+			decrement -= gradient[r] * dy[r]
+		if not (decrement > 1.0e-15 * maxf(1.0, absf(float(model.value)))):
+			break
+		var direction := PackedFloat64Array()
+		direction.resize(m)
+		for r in d:
+			for k in m:
+				direction[k] += basis[r][k] * dy[r]
+		var t := 1.0
+		var accepted := false
+		for halving in 40:
+			var trial := PackedFloat64Array()
+			trial.resize(m)
+			for k in m:
+				trial[k] = forces[k] + t * direction[k]
+			var tried := _sharing_terms(trial, hold, circle, p, false) if p > 0.0 \
+				else _barrier_terms(trial, hold, circle, mu, tau, false)
+			if tried.feasible and float(tried.value) <= float(model.value) - 1.0e-4 * t * decrement:
+				forces = trial
+				accepted = true
+				break
+			t *= 0.5
+		if not accepted:
+			break
+	return forces
+
+
+## Σ_i (a_i/H_i)² + (|F_i|/R_i)² − μ·Σ_i [ln(τ² − (a_i/H_i)²) + ln(τ² − (|F_i|/R_i)²)], gradient, 2×2 Hessian blocks.
+static func _barrier_terms(forces: PackedFloat64Array, hold: PackedFloat64Array, circle: PackedFloat64Array,
+		mu: float, tau: float, derivatives: bool) -> Dictionary:
+	var n := hold.size()
+	var value := 0.0
+	var gradient := PackedFloat64Array()
+	var hessian := PackedFloat64Array()
+	if derivatives:
+		gradient.resize(2 * n)
+		hessian.resize(3 * n)
+	for i in n:
+		var along := forces[2 * i]
+		var across := forces[2 * i + 1]
+		var h2 := hold[i] * hold[i]
+		var r2 := circle[i] * circle[i]
+		var u2 := along * along / h2
+		var q := (along * along + across * across) / r2
+		var slack_hold := tau * tau - u2
+		var slack_circle := tau * tau - q
+		if not (slack_hold > 0.0) or not (slack_circle > 0.0):
+			return {value = INF, gradient = gradient, hessian = hessian, feasible = false}
+		value += u2 + q - mu * (log(slack_hold) + log(slack_circle))
+		if derivatives:
+			var ga := 2.0 * along / h2 # ∂u²/∂a
+			var qa := 2.0 * along / r2 # ∂q/∂a
+			var qb := 2.0 * across / r2
+			gradient[2 * i] = ga + qa + mu * (ga / slack_hold + qa / slack_circle)
+			gradient[2 * i + 1] = qb + mu * qb / slack_circle
+			hessian[3 * i] = 2.0 / h2 + 2.0 / r2 + mu * (2.0 / h2 / slack_hold + ga * ga / (slack_hold * slack_hold)
+				+ 2.0 / r2 / slack_circle + qa * qa / (slack_circle * slack_circle))
+			hessian[3 * i + 1] = mu * qa * qb / (slack_circle * slack_circle)
+			hessian[3 * i + 2] = 2.0 / r2 + mu * (2.0 / r2 / slack_circle + qb * qb / (slack_circle * slack_circle))
+	return {value = value, gradient = gradient, hessian = hessian, feasible = true}
+
+
+## f_p, its gradient and its 2×2 Hessian blocks [aa, ab, bb] per contact (see _minmax_sharing).
+static func _sharing_terms(forces: PackedFloat64Array, hold: PackedFloat64Array, circle: PackedFloat64Array, p: float,
+		derivatives: bool) -> Dictionary:
+	var n := hold.size()
+	var value := 0.0
+	var gradient := PackedFloat64Array()
+	var hessian := PackedFloat64Array()
+	if derivatives:
+		gradient.resize(2 * n)
+		hessian.resize(3 * n)
+	for i in n:
+		var along := forces[2 * i]
+		var across := forces[2 * i + 1]
+		var u := along / hold[i]
+		var r2 := circle[i] * circle[i]
+		var q := (along * along + across * across) / r2
+		value += pow(u, p) + pow(q, 0.5 * p) + SHARING_TIE_BREAK * (u * u + q)
+		if derivatives:
+			var q1 := pow(q, 0.5 * p - 1.0)
+			var q2 := pow(q, 0.5 * p - 2.0) if q > 0.0 or p == 4.0 else 0.0
+			gradient[2 * i] = p * pow(u, p - 1.0) / hold[i] + p * q1 * along / r2 \
+				+ 2.0 * SHARING_TIE_BREAK * (u / hold[i] + along / r2)
+			gradient[2 * i + 1] = p * q1 * across / r2 + 2.0 * SHARING_TIE_BREAK * across / r2
+			hessian[3 * i] = p * (p - 1.0) * pow(u, p - 2.0) / (hold[i] * hold[i]) + p * q1 / r2 \
+				+ p * (p - 2.0) * q2 * along * along / (r2 * r2) \
+				+ 2.0 * SHARING_TIE_BREAK * (1.0 / (hold[i] * hold[i]) + 1.0 / r2)
+			hessian[3 * i + 1] = p * (p - 2.0) * q2 * along * across / (r2 * r2)
+			hessian[3 * i + 2] = p * q1 / r2 + p * (p - 2.0) * q2 * across * across / (r2 * r2) \
+				+ 2.0 * SHARING_TIE_BREAK / r2
+	return {value = value, gradient = gradient, hessian = hessian, feasible = is_finite(value)}
+
+
+## λ = (A·diag(w)·Aᵀ)⁻¹·rhs for the 3-row A (row-major, m columns); empty when singular (relative pivot floor).
+static func _weighted_normal_solve(a: PackedFloat64Array, rhs: PackedFloat64Array, w: PackedFloat64Array,
+		m: int) -> PackedFloat64Array:
+	var gram := PackedFloat64Array()
+	gram.resize(9)
+	for r in 3:
+		for s in 3:
+			var sum := 0.0
+			for k in m:
+				sum += a[r * m + k] * w[k] * a[s * m + k]
+			gram[r * 3 + s] = sum
+	var solved: Dictionary = _bounded_linear_solve(gram, rhs, 3)
+	var step: PackedFloat64Array = solved.get("step", PackedFloat64Array())
+	if step.size() != 3:
+		return PackedFloat64Array()
+	return PackedFloat64Array([-step[0], -step[1], -step[2]])
+
+
+static func _dot(a: PackedFloat64Array, b: PackedFloat64Array) -> float:
+	var sum := 0.0
+	for i in a.size():
+		sum += a[i] * b[i]
+	return sum
+
+
+## Anchors seated so that each stuck spring carries its shared force at `state`: −k·((p − anchor)·heading) = F_long and
+## −k·((p − anchor)·side) = F_side, with p − anchor horizontal (the anchor block stores north and east only).
+static func _seat_anchors(state: PackedFloat64Array, gear: Dictionary, steer: float, surfaces: PackedFloat64Array,
+		forces: PackedFloat64Array, base: PackedFloat64Array) -> PackedFloat64Array:
+	var out := base.duplicate()
+	for i in gear.contacts.size():
+		var frame: Dictionary = GroundWheels.frame(state, gear.contacts[i], steer, surfaces)
+		var k := float(gear.contacts[i].anchor_stiffness)
+		var heading: PackedFloat64Array = frame.heading
+		var side: PackedFloat64Array = frame.side
+		var determinant := heading[0] * side[1] - heading[1] * side[0]
+		var along := -forces[2 * i] / k
+		var across := -forces[2 * i + 1] / k
+		var dn := (along * side[1] - heading[1] * across) / determinant
+		var de := (heading[0] * across - side[0] * along) / determinant
+		out[i * Ground.ANCHOR_STRIDE] = float(frame.position[0]) - dn
+		out[i * Ground.ANCHOR_STRIDE + 1] = float(frame.position[1]) - de
+		out[i * Ground.ANCHOR_STRIDE + 2] = 1.0
+	return out
 
 
 ## Sample density at the candidate state. An absent callback preserves the legacy scalar-density behavior.
@@ -430,6 +977,24 @@ static func _accelerations(s: PackedFloat64Array, model: Dictionary, inv: Packed
 		anchors: PackedFloat64Array, engine: bool,
 		wind_ned: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0]), enhanced := false,
 		candidate_air: Dictionary = {}) -> PackedFloat64Array:
+	var loads := _body_loads(s, model, gear, surfaces, d, steer, rpm, rho, anchors, engine, wind_ned, enhanced, candidate_air)
+	var derivative := RB.derivative(s, model.mass_kg, model.inertia, inv, M.v3(loads[0], loads[1], loads[2]),
+		M.v3(loads[3], loads[4], loads[5]), g, Dynamics.rotor_momentum(model, rpm) if engine else PackedFloat64Array())
+	if model.has("trim_mass_properties"):
+		var properties: Dictionary = model.trim_mass_properties
+		var force: PackedFloat64Array = loads.slice(0, 3)
+		var moment: PackedFloat64Array = M.sub(loads.slice(3, 6), M.cross(properties.cg_body_m, force))
+		derivative = FixedDatum.derivative(s, properties, force, moment, g,
+			Dynamics.rotor_momentum(model, rpm) if engine else PackedFloat64Array())
+	return PackedFloat64Array([derivative[RB.VEL], derivative[RB.VEL + 1], derivative[RB.VEL + 2],
+		derivative[RB.RATE], derivative[RB.RATE + 1], derivative[RB.RATE + 2]])
+
+
+## Body loads [Fx, Fy, Fz, Mx, My, Mz] (N, N·m about the body origin; gravity excluded) from aero, propulsion (when
+## running) and the gear with the given anchors, at state s (zero velocity and rates).
+static func _body_loads(s: PackedFloat64Array, model: Dictionary, gear: Dictionary, surfaces: PackedFloat64Array,
+		d: Dictionary, steer: float, rpm: float, rho: float, anchors: PackedFloat64Array, engine: bool,
+		wind_ned: PackedFloat64Array, enhanced: bool, candidate_air: Dictionary) -> PackedFloat64Array:
 	var loads := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	if engine or wind_ned[0] != 0.0 or wind_ned[1] != 0.0 or wind_ned[2] != 0.0 or not candidate_air.is_empty():
 		# M5-GE-1: on the runway the session evaluates aero with the terrain height under the CG; the static solve must
@@ -455,16 +1020,7 @@ static func _accelerations(s: PackedFloat64Array, model: Dictionary, inv: Packed
 	var ground := Ground.loads(s, gear, steer, surfaces, anchors, wheels)
 	for i in ground.size():
 		loads[i] += ground[i]
-	var derivative := RB.derivative(s, model.mass_kg, model.inertia, inv, M.v3(loads[0], loads[1], loads[2]),
-		M.v3(loads[3], loads[4], loads[5]), g, Dynamics.rotor_momentum(model, rpm) if engine else PackedFloat64Array())
-	if model.has("trim_mass_properties"):
-		var properties: Dictionary = model.trim_mass_properties
-		var force: PackedFloat64Array = loads.slice(0, 3)
-		var moment: PackedFloat64Array = M.sub(loads.slice(3, 6), M.cross(properties.cg_body_m, force))
-		derivative = FixedDatum.derivative(s, properties, force, moment, g,
-			Dynamics.rotor_momentum(model, rpm) if engine else PackedFloat64Array())
-	return PackedFloat64Array([derivative[RB.VEL], derivative[RB.VEL + 1], derivative[RB.VEL + 2],
-		derivative[RB.RATE], derivative[RB.RATE + 1], derivative[RB.RATE + 2]])
+	return loads
 
 
 ## Pose [north, east, down, roll, pitch, yaw] → state at rest.

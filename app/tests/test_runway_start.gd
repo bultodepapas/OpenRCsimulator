@@ -97,6 +97,7 @@ func _initialize() -> void:
 	_check("west-bound runway start solves", session.reset_on_runway(west.north, west.east, west.heading))
 	_refusals(field)
 	_capacity_retry(field)
+	_friction_sharing(field)
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -186,8 +187,12 @@ func _capacity_retry(field: Dictionary) -> void:
 	_check("1.5× Workshop Stik starts through the capacity retry, offset beyond 10 mm but inside the derived cap",
 		scaled.get("available", false) and retry.get("accepted", false) and offset > 0.010
 		and offset <= float(retry.get("horizontal_cap_m", 0.0)) + 1e-9
-		and absf(shift[3]) <= float(retry.get("heading_cap_rad", 0.0)) + 1e-9,
+		and absf(shift[3]) <= float(retry.get("heading_cap_rad", 0.0)) + 1e-9
+		and not diagnostics.has("friction_sharing_fallback"),
 		"offset %.3f mm, cap %.3f mm" % [offset * 1000.0, float(retry.get("horizontal_cap_m", NAN)) * 1000.0])
+	# FWU 2026-12-18: the Stik's crosswind start was refused on a main wheel's fore-aft hold with the springs sharing the
+	# load by stiffness (1.62 of that wheel's capacity); a sharing inside every limit exists (0.74, exact min-max 0.743),
+	# so the friction-sharing fallback now starts it (docs/research/fixed-wing-unification/FWU-runway-idle-stage.md).
 	var spot := GroundStart.threshold(field)
 	var windy := FlightSession.new()
 	windy.setup()
@@ -197,13 +202,108 @@ func _capacity_retry(field: Dictionary) -> void:
 	windy.reset()
 	windy.input_enabled = false
 	windy.set_field(field)
-	var refused: bool = not windy.reset_on_runway(spot.north, spot.east, spot.heading)
-	var refusal: Dictionary = windy.runway_start_outcome.get("diagnostics", {}).get("capacity_fallback", {})
-	_check("Stik crosswind start stays refused: a main wheel's fore-aft hold binds even with the capacity caps",
-		refused and not refusal.is_empty() and not refusal.get("accepted", true)
-		and windy.start_error.ends_with("idle support pose unresolved: bounded line search found no feasible descent step"),
-		str(windy.start_error))
+	var started: bool = windy.reset_on_runway(spot.north, spot.east, spot.heading)
+	var windy_diagnostics: Dictionary = windy.runway_start_outcome.get("diagnostics", {})
+	_check("Stik crosswind start: the idle solve and the capacity retry refuse, the friction-sharing fallback starts it",
+		started and not windy_diagnostics.get("capacity_fallback", {}).get("accepted", true)
+		and windy_diagnostics.get("friction_sharing_fallback", {}).get("accepted", false), str(windy.start_error))
+	if started:
+		_shared_start_holds("Stik crosswind", windy, windy_diagnostics)
 	windy.queue_free()
+
+
+## FWU runway idle stage, friction-sharing fallback. A synthetic light-tail Mega Stick (the stock data with both main
+## contacts 100 mm aft: engine-off tail load 9 % of weight) saturates its tail wheel's fore-aft hold at idle while the
+## mains have spare (requests −0.79 / 0.79 N at the tail, −3.9 / 5.3 and −4.0 / 5.1 N at the mains). The idle solve and
+## the capacity retry refuse; the fallback shares the friction, re-seats the anchors and starts it. With a quarter of the
+## rolling resistance the holds total less than the idle thrust needs, and the start still refuses with its message.
+func _friction_sharing(field: Dictionary) -> void:
+	var spot := GroundStart.threshold(field)
+	var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/aircraft/mega_stick.json"))
+	for contact: Dictionary in source.landing_gear.contacts:
+		if str(contact.name).begins_with("main"):
+			contact.position.value[0] = float(contact.position.value[0]) + 0.100
+	var light := _fixture_session(source, "user://test_runway_light_tail.json", field)
+	var started: bool = light.reset_on_runway(spot.north, spot.east, spot.heading)
+	var diagnostics: Dictionary = light.runway_start_outcome.get("diagnostics", {})
+	var rest: PackedFloat64Array = light.runway_start_outcome.get("rest_state", PackedFloat64Array())
+	var gear: Dictionary = light.aircraft.model.landing_gear
+	var tail_share := NAN
+	if rest.size() == 13:
+		var compression := Ground.compressions(rest, gear, light.ground_surfaces)
+		tail_share = float(gear.contacts[2].stiffness) * compression[2] / (float(light.aircraft.model.mass_kg) * light.sim.gravity)
+	_check("light-tail fixture: engine-off tail load 7–10 % of weight", tail_share >= 0.07 and tail_share <= 0.10,
+		"%.2f %%" % (tail_share * 100.0))
+	_check("light-tail fixture: the idle solve and the capacity retry refuse, the friction-sharing fallback starts it",
+		started and not diagnostics.get("capacity_fallback", {}).get("accepted", true)
+		and diagnostics.get("friction_sharing_fallback", {}).get("accepted", false), str(light.start_error))
+	if started:
+		_shared_start_holds("light-tail fixture", light, diagnostics)
+	light.queue_free()
+	# The same fixture with a quarter of the rolling resistance: every hold together is below the idle pull.
+	source.landing_gear.rolling_resistance.value = float(source.landing_gear.rolling_resistance.value) * 0.25
+	var weak := _fixture_session(source, "user://test_runway_light_tail_weak.json", field)
+	var refused: bool = not weak.reset_on_runway(spot.north, spot.east, spot.heading)
+	var sharing: Dictionary = weak.runway_start_outcome.get("diagnostics", {}).get("friction_sharing_fallback", {})
+	_check("holds below the idle pull: still refused with the unchanged message; the fallback reports what binds",
+		refused and weak.start_error.ends_with("idle support pose unresolved: bounded line search found no feasible descent step")
+		and not sharing.get("accepted", true) and str(sharing.get("reason", "")) == "friction needed exceeds capacity"
+		and float(sharing.get("largest_fraction", 0.0)) > 1.0 and not str(sharing.get("binds", "")).is_empty(),
+		"%s; %s at %s" % [weak.start_error, sharing.get("binds", ""), sharing.get("largest_fraction", "")])
+	weak.queue_free()
+	for path in ["user://test_runway_light_tail.json", "user://test_runway_light_tail_weak.json"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _fixture_session(source: Dictionary, path: String, field: Dictionary) -> Node:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(source))
+	file.close()
+	var session := FlightSession.new()
+	session.setup(path)
+	root.add_child(session)
+	session.input_enabled = false
+	session.set_field(field)
+	return session
+
+
+## A start the fallback admitted: the anchors moved instead of the airplane (offset < 1 mm), every stuck spring is at or
+## below (1 − margin) of its capacity in the session's own state, and 10 s at idle move nothing and change no anchor.
+func _shared_start_holds(label: String, session: Node, diagnostics: Dictionary) -> void:
+	var gear: Dictionary = session.aircraft.model.landing_gear
+	var n: int = gear.contacts.size()
+	var anchors: PackedFloat64Array = session.sim.aux.slice(FlightSession.AUX_ANCHORS, FlightSession.AUX_ANCHORS + 3 * n)
+	var support: Dictionary = GroundStart._contact_feasibility(session.sim.state, gear, session.ground_surfaces, anchors, true,
+		session.sim.aux[3], session.wheel_count() > 0)
+	var largest := 0.0
+	for c: Dictionary in support.get("contacts", []):
+		var along := float(c.longitudinal_anchor_request_n)
+		var across := float(c.lateral_anchor_request_n)
+		largest = maxf(largest, maxf(absf(along) / float(c.longitudinal_hold_limit_n),
+			sqrt(along * along + across * across) / float(c.lateral_friction_limit_n)))
+	_check(label + ": every stuck spring at or below %.0f %% of its capacity in the session's state" % (100.0 * (1.0 - GroundStart.SHARING_MARGIN)),
+		support.get("ok", false) and largest <= 1.0 - GroundStart.SHARING_MARGIN, "%.4f" % largest)
+	var shift: PackedFloat64Array = diagnostics.get("achieved_minus_requested", PackedFloat64Array())
+	_check(label + ": anchors re-seated instead of moving the airplane (offset < 1 mm, heading < 0.05°)", shift.size() == 4
+		and sqrt(shift[0] * shift[0] + shift[1] * shift[1]) < 0.001 and absf(shift[3]) < deg_to_rad(0.05), str(shift))
+	var start: PackedFloat64Array = session.sim.state.duplicate()
+	var worst_v := 0.0
+	var worst_w := 0.0
+	var changed := 0
+	for i in roundi(10.0 / session.sim.dt()):
+		session.sim.step()
+		var s: PackedFloat64Array = session.sim.state
+		worst_v = maxf(worst_v, sqrt(s[RB.VEL] ** 2 + s[RB.VEL + 1] ** 2 + s[RB.VEL + 2] ** 2))
+		worst_w = maxf(worst_w, sqrt(s[RB.RATE] ** 2 + s[RB.RATE + 1] ** 2 + s[RB.RATE + 2] ** 2))
+		if session.sim.aux.slice(FlightSession.AUX_ANCHORS, FlightSession.AUX_ANCHORS + 3 * n) != anchors:
+			changed += 1
+	var s10: PackedFloat64Array = session.sim.state
+	var moved := sqrt((s10[RB.POS] - start[RB.POS]) ** 2 + (s10[RB.POS + 1] - start[RB.POS + 1]) ** 2)
+	_check(label + ": 10 s at idle, |v| and |ω| < 1e-6, moved < 1e-7 m, attitude within 1e-4°, no anchor change",
+		worst_v < 1e-6 and worst_w < 1e-6 and moved < 1e-7 and _angle(s10, start) < deg_to_rad(1e-4) and changed == 0
+		and session.sim.fault_reason.is_empty(),
+		"v %s, ω %s, %s m, %s°, %d anchor changes" % [String.num_scientific(worst_v), String.num_scientific(worst_w),
+			String.num_scientific(moved), String.num_scientific(rad_to_deg(_angle(s10, start))), changed])
 
 
 func _refusals(field: Dictionary) -> void:

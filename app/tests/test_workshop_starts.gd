@@ -47,9 +47,10 @@ func _initialize() -> void:
 				expected = false
 			elif choice == "runway" and str(variant.id) == STIK_ID:
 				var scale_value: float = float(variant.recipe.get("scale", 1.0))
-				# FWU runway idle stage: 1.5–5× start through the capacity retry and stay parked 10 s. The 10–35 %
-				# Stiks are refused: the 10 % start the old caps admitted (before the tail wake) crept 72 mm in 10 s.
-				expected = scale_value >= 0.5
+				# FWU runway idle stage: 1.5–5× start through the capacity retry and stay parked 10 s. The 35 % Stik
+				# starts through the friction-sharing fallback (2026-12-18) and stays parked. The 10 % Stik is refused:
+				# it creeps in the session from any start (72 mm in 10 s with the old caps, 51 mm with a shared start).
+				expected = scale_value >= 0.35
 			var result: Dictionary = Qualification.qualify(frozen, field, weather, choice)
 			var label: String = "%s %s %s" % [variant.id, variant.recipe, choice]
 			_check(label + " is assessed", result.get("ok", false), str(result.get("reason", "")))
@@ -97,10 +98,15 @@ func _test_runway_support(label: String, diagnostics: Dictionary) -> void:
 			and float(contact.get("compression_m", INF)) <= float(contact.get("max_compression_m", -1.0))
 			and float(contact.get("normal_load_n", 0.0)) > 0.0)
 	var shift: PackedFloat64Array = runway.get("achieved_minus_requested", PackedFloat64Array())
-	# The authored caps (10 mm, 0.1°), or the loosen-only capacity caps when the solver's retry admitted the start.
+	# The authored caps (10 mm, 0.1°), or the loosen-only capacity caps when the solver's retry or the friction-sharing
+	# fallback's last pass admitted the start with them.
 	var retry: Dictionary = runway.get("capacity_fallback", {})
 	var horizontal_cap: float = float(retry.horizontal_cap_m) if retry.get("accepted", false) else 0.010
 	var heading_cap: float = float(retry.heading_cap_rad) if retry.get("accepted", false) else 0.0017453292519943296
+	var sharing: Dictionary = runway.get("friction_sharing_fallback", {})
+	if sharing.get("accepted", false) and not sharing.get("passes", []).is_empty():
+		horizontal_cap = float(sharing.passes[-1].get("horizontal_cap_m", horizontal_cap))
+		heading_cap = float(sharing.passes[-1].get("heading_cap_rad", heading_cap))
 	_check(label + " remains inside its placement bounds", shift.size() == 4 and horizontal_cap >= 0.010
 		and heading_cap >= 0.0017453292519943296
 		and sqrt(shift[0] * shift[0] + shift[1] * shift[1]) <= horizontal_cap + 1.0e-9

@@ -912,9 +912,12 @@ Execution status: GP-08a, GP-09a, GP-10a/b and GP-14a in the opening ledger are 
 
 **Diagnosed and partly fixed (2026-12-17):** the idle stage does include static friction, as the stuck anchors' springs. Two things refuse it.
 - The 0.1° and 10 mm caps bound the springs' numerical flex. Fixed: after a refusal the stage retries once with caps raised to the pose change the springs allow inside their own friction capacity. Starts that succeeded before keep identical bytes, and 12 more start and stay parked.
-- With elastic-only anchors, a main wheel's fore-aft request reaches its free-rolling hold (about 1 N) before equilibrium. The session's contact law would slip and re-latch that wheel. Open: this still refuses the Stik family in `crosswind`.
+- With elastic-only anchors, a main wheel's fore-aft request reaches its free-rolling hold (about 1 N) before equilibrium. The session's contact law would slip and re-latch that wheel.
+  - Fixed 2026-12-18 by a friction-sharing fallback, which runs only after both refusals. It chooses the tangential forces that use the least of the contacts' capacity, seats each anchor at contact + F/k, re-solves, and admits only at or below 90 % of every capacity.
+  - Results: starts that succeeded before are unchanged. 24 more starts are admitted, and each holds 10 s with no anchor change: the Stik family in `crosswind`, the Stik in `spatial-crosswind-v1` and at 2 m/s, P-51 `crosswind`, and light-tail tail-draggers.
+  - Still refused: a sharing over the margin, an infeasible one (holds below the idle pull), and gear below the solver's 0.1 m length floor.
 
-Numbers, the bound and the friction-sharing design: [idle-stage record](../research/fixed-wing-unification/FWU-runway-idle-stage.md).
+Numbers, the bound, the sharing problem, the feasibility table and the remaining design: [idle-stage record](../research/fixed-wing-unification/FWU-runway-idle-stage.md).
 
 ### 12.3 P1 — realistic support and flight transitions
 
