@@ -472,7 +472,9 @@ func _point_air(state: PackedFloat64Array, datum_air: PackedFloat64Array, arm: P
 func _legacy_point_air(state: PackedFloat64Array, datum_air: PackedFloat64Array, prop: Dictionary) -> PackedFloat64Array:
 	if Turbine.is_turbine(prop):
 		return Turbine.local_intake_velocity(datum_air, state.slice(RB.RATE, RB.RATE + 3), prop)
-	if Propulsion.is_glow(prop) or Propulsion.is_electric(prop):
+	# FWU-22/23: a propeller with a hover hub force takes the hub velocity too (Propulsion.stage_air_velocity), also on a
+	# source that is neither glow nor electric (the Big Gasser gasoline engine).
+	if Propulsion.is_glow(prop) or Propulsion.is_electric(prop) or prop.has("hover_h_force"):
 		return Propulsion.hub_air_velocity(state, datum_air, prop.offset)
 	return datum_air.duplicate()
 
