@@ -24,6 +24,8 @@ func run_flight(rate: int, mode: String, lagged: bool) -> PackedFloat64Array:
 			raw.capabilities.energy = "prescribed_fuel"
 		if not lagged:
 			raw.aero.surfaces.horizontal.erase("downwash_gradient")
+			# FWU-33: the split elevator camber fraction needs the gradient-derived free-tail law too.
+			raw.aero.surfaces.horizontal.erase("elevator_camber_fraction")
 			# The optional ground-effect closure requires the gradient-derived free-tail law.
 			# Remove both only from this in-memory integrator fixture; production lag/ground effect stay enabled.
 			raw.aero.erase("ground_effect")
