@@ -1,0 +1,647 @@
+{
+  "schema": "openrc-mega-stick-geometry v1",
+  "revision": "low-v1-c40ee1553195",
+  "catalog_id": "mega-stick-aft-sweep",
+  "source_alias": "mega_stick_aft_sweep",
+  "status": "Experimental Low tier derived from the owner's Ultra Stick 7.5° aft-swept low-wing master",
+  "generator": "research/mega-stick/build_visual.py",
+  "inputs": {
+    "master_sha256": "95ec0d93689d4681fef55ec52f8263a7bdd529d247f677dd780d7fb62d7a9a58",
+    "deriver": "research/mega-stick/derive_low.py",
+    "glb": "app/assets/aircraft/mega-stick/mega-stick-aft-sweep.glb",
+    "glb_sha256": "c40ee1553195a94e052324dadd049edc2bb540b40f5211fe648838501899bb7a",
+    "report": "assets/aircraft/mega-stick/variants/mega-stick-aft-sweep/derive-low-report.json",
+    "report_sha256": "970127a9c470340be7d5a39d154a3e2685fbb81f277ba64932ec35014d2be077"
+  },
+  "units": "m",
+  "axes": {
+    "nose": "-Z",
+    "right": "+X",
+    "up": "+Y"
+  },
+  "datum": {
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "definition": "wing-root leading edge on the centreline, at the leading-edge height",
+    "contract_frame": "[x_aft, y_right, z_up] = [z_model, x_model, y_model - (0.042023986578)]; structural z = 0 is thrust height"
+  },
+  "dimensions": {
+    "span_m": 2.05811,
+    "unit_scale_m": 0.206,
+    "ground_attitude_deg": 6.173499,
+    "gear_shift_forward_m": 0.12809
+  },
+  "articulations": {
+    "aileron_left_hinge": {
+      "node": "aileron_left_hinge",
+      "parent": "MegaStick",
+      "rest_translation": [
+        -0.707753539085,
+        0.0,
+        0.309000015259
+      ],
+      "rest_basis": {
+        "x": [
+          -1.0,
+          4.3711e-08,
+          4.3711e-08
+        ],
+        "y": [
+          -4.3711e-08,
+          0.0,
+          -1.0
+        ],
+        "z": [
+          -4.3711e-08,
+          -1.0,
+          0.0
+        ]
+      },
+      "range_deg": [
+        -15.1,
+        18.8
+      ],
+      "app_sign": 1,
+      "positive": "trailing edge up",
+      "chord_m": 0.211,
+      "range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+    },
+    "aileron_right_hinge": {
+      "node": "aileron_right_hinge",
+      "parent": "MegaStick",
+      "rest_translation": [
+        0.713435471058,
+        0.0,
+        0.309000015259
+      ],
+      "rest_basis": {
+        "x": [
+          -1.0,
+          4.3711e-08,
+          4.3711e-08
+        ],
+        "y": [
+          -4.3711e-08,
+          0.0,
+          -1.0
+        ],
+        "z": [
+          -4.3711e-08,
+          -1.0,
+          0.0
+        ]
+      },
+      "range_deg": [
+        -15.1,
+        18.8
+      ],
+      "app_sign": 1,
+      "positive": "trailing edge up",
+      "chord_m": 0.21105,
+      "range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+    },
+    "elevator_hinge": {
+      "node": "elevator_hinge",
+      "parent": "MegaStick",
+      "rest_translation": [
+        -0.00833259616,
+        0.047174006701,
+        1.062960028648
+      ],
+      "rest_basis": {
+        "x": [
+          -1.0,
+          4.3711e-08,
+          4.3711e-08
+        ],
+        "y": [
+          -4.3711e-08,
+          0.0,
+          -1.0
+        ],
+        "z": [
+          -4.3711e-08,
+          -1.0,
+          0.0
+        ]
+      },
+      "range_deg": [
+        -42.2,
+        42.2
+      ],
+      "app_sign": 1,
+      "positive": "trailing edge up",
+      "chord_m": 0.08188,
+      "range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+    },
+    "rudder_hinge": {
+      "node": "rudder_hinge",
+      "parent": "MegaStick",
+      "rest_translation": [
+        0.0,
+        0.1764434129,
+        1.111545920372
+      ],
+      "rest_basis": {
+        "x": [
+          -4.21053e-07,
+          0.996061706878,
+          -0.088662709698
+        ],
+        "y": [
+          -1.0,
+          -4.21053e-07,
+          1.8703e-08
+        ],
+        "z": [
+          -1.8703e-08,
+          0.088662709698,
+          0.996061706878
+        ]
+      },
+      "range_deg": [
+        -31.3,
+        31.3
+      ],
+      "app_sign": 1,
+      "positive": "trailing edge right",
+      "chord_m": 0.13467,
+      "range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+    },
+    "flap_left_hinge": {
+      "node": "flap_left_hinge",
+      "parent": "MegaStick",
+      "rest_translation": [
+        -0.281002759933,
+        0.0,
+        0.309000015259
+      ],
+      "rest_basis": {
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "range_deg": [
+        0.0,
+        20.5
+      ],
+      "app_sign": 1,
+      "positive": "trailing edge down",
+      "chord_m": 0.15695,
+      "range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+    },
+    "flap_right_hinge": {
+      "node": "flap_right_hinge",
+      "parent": "MegaStick",
+      "rest_translation": [
+        0.28296521306,
+        0.0,
+        0.309000015259
+      ],
+      "rest_basis": {
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "z": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "range_deg": [
+        0.0,
+        20.5
+      ],
+      "app_sign": 1,
+      "positive": "trailing edge down",
+      "chord_m": 0.15709,
+      "range_source": "HAN2365 manual p.27 high-rate throw at the trailing edge, converted with the chord measured from the runtime mesh"
+    },
+    "propeller_spin": {
+      "node": "propeller_spin",
+      "parent": "thrust_frame",
+      "rest_translation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rest_basis": {
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "positive": "CCW viewed from the nose; +X of thrust_frame"
+    },
+    "wheel_left_axle": {
+      "node": "wheel_left_axle",
+      "parent": "MegaStick",
+      "rest_translation": [
+        -0.270683974028,
+        -0.273864001036,
+        0.036482766271
+      ],
+      "rest_basis": {
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "wheel_right_axle": {
+      "node": "wheel_right_axle",
+      "parent": "MegaStick",
+      "rest_translation": [
+        0.270683974028,
+        -0.273864001036,
+        0.036482766271
+      ],
+      "rest_basis": {
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "tailwheel_axle": {
+      "node": "tailwheel_axle",
+      "parent": "MegaStick",
+      "rest_translation": [
+        -0.000411782705,
+        -0.065095990896,
+        1.182440042496
+      ],
+      "rest_basis": {
+        "x": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "y": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "z": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "thrust": {
+    "node": "thrust_frame",
+    "parent": "MegaStick",
+    "rest_translation": [
+      0.0,
+      0.042023986578,
+      -0.514619112015
+    ],
+    "rest_basis": {
+      "x": [
+        -1.19209e-07,
+        0.0,
+        -1.0
+      ],
+      "y": [
+        1.0,
+        -1.19209e-07,
+        -1.19209e-07
+      ],
+      "z": [
+        -1.19209e-07,
+        -1.0,
+        0.0
+      ]
+    },
+    "spin_node": "propeller_spin",
+    "propeller_diameter": {
+      "value": 0.6604,
+      "unit": "m",
+      "kind": "manual",
+      "source": "26x12 three-blade (GP123 manual p.5), owner decision MGS-D3; drawn blade scaled about the hub"
+    }
+  },
+  "landmarks": {
+    "nose_spinner_tip": {
+      "model_m": [
+        0.0,
+        0.042023986578,
+        -0.6455
+      ],
+      "source": "foremost spinner point on the hub axis; the spinner turns about that axis"
+    }
+  },
+  "wheels": {
+    "tailwheel": {
+      "radius_m": 0.02369
+    },
+    "wheel_left": {
+      "radius_m": 0.02801
+    },
+    "wheel_right": {
+      "radius_m": 0.02801
+    }
+  },
+  "mesh_bounds": {
+    "mesh_aileron_left": {
+      "min": [
+        -0.925552,
+        -0.042119,
+        0.367894
+      ],
+      "max": [
+        -0.510985,
+        0.016926,
+        0.520001
+      ]
+    },
+    "mesh_aileron_right": {
+      "min": [
+        0.511104,
+        -0.042128,
+        0.368049
+      ],
+      "max": [
+        0.925602,
+        0.01691,
+        0.520049
+      ]
+    },
+    "mesh_elevator": {
+      "min": [
+        -0.353696,
+        0.039792,
+        1.063492
+      ],
+      "max": [
+        0.353716,
+        0.087998,
+        1.144837
+      ]
+    },
+    "mesh_flap_left": {
+      "min": [
+        -0.509909,
+        -0.042013,
+        0.311072
+      ],
+      "max": [
+        -0.07925,
+        0.017032,
+        0.465946
+      ]
+    },
+    "mesh_flap_right": {
+      "min": [
+        0.079296,
+        -0.041986,
+        0.310918
+      ],
+      "max": [
+        0.509924,
+        0.016949,
+        0.466087
+      ]
+    },
+    "mesh_core": {
+      "min": [
+        -0.15656,
+        -0.042402,
+        -0.410084
+      ],
+      "max": [
+        0.15656,
+        0.116928,
+        1.143373
+      ]
+    },
+    "mesh_engine": {
+      "min": [
+        -0.157074,
+        -0.078442,
+        -0.537791
+      ],
+      "max": [
+        0.157036,
+        0.131774,
+        -0.343147
+      ]
+    },
+    "mesh_gear": {
+      "min": [
+        -0.31106,
+        -0.280773,
+        -0.083129
+      ],
+      "max": [
+        0.31106,
+        0.015605,
+        0.052055
+      ]
+    },
+    "mesh_horizontal_tail": {
+      "min": [
+        -0.345463,
+        0.04072,
+        0.872449
+      ],
+      "max": [
+        0.343727,
+        0.053596,
+        1.063211
+      ]
+    },
+    "mesh_vertical_tail": {
+      "min": [
+        -0.005993,
+        0.062223,
+        0.882664
+      ],
+      "max": [
+        0.005996,
+        0.307441,
+        1.120867
+      ]
+    },
+    "mesh_wing_left": {
+      "min": [
+        -1.029591,
+        -0.042458,
+        -0.004758
+      ],
+      "max": [
+        0.0,
+        0.033273,
+        0.532526
+      ]
+    },
+    "mesh_wing_right": {
+      "min": [
+        -0.0,
+        -0.042441,
+        2e-06
+      ],
+      "max": [
+        1.028523,
+        0.033157,
+        0.532566
+      ]
+    },
+    "mesh_rudder": {
+      "min": [
+        -0.005463,
+        0.043882,
+        1.101074
+      ],
+      "max": [
+        0.027686,
+        0.305405,
+        1.235272
+      ]
+    },
+    "mesh_tailwheel": {
+      "min": [
+        -0.012707,
+        -0.088722,
+        1.120704
+      ],
+      "max": [
+        0.011712,
+        0.066129,
+        1.206171
+      ]
+    },
+    "mesh_propeller": {
+      "min": [
+        -0.226828,
+        -0.273973,
+        -0.539735
+      ],
+      "max": [
+        0.321946,
+        0.28504,
+        -0.453253
+      ]
+    },
+    "mesh_spinner": {
+      "min": [
+        -0.052606,
+        -0.010515,
+        -0.6455
+      ],
+      "max": [
+        0.052452,
+        0.09425,
+        -0.494871
+      ]
+    },
+    "mesh_wheel_left": {
+      "min": [
+        -0.280386,
+        -0.301714,
+        0.008461
+      ],
+      "max": [
+        -0.261002,
+        -0.246005,
+        0.06452
+      ]
+    },
+    "mesh_wheel_right": {
+      "min": [
+        0.260982,
+        -0.301728,
+        0.008385
+      ],
+      "max": [
+        0.280366,
+        -0.246097,
+        0.064571
+      ]
+    }
+  },
+  "triangles": {
+    "aileron_left": 1200,
+    "aileron_right": 1200,
+    "core": 13996,
+    "elevator": 2000,
+    "engine": 19999,
+    "flap_left": 1200,
+    "flap_right": 1200,
+    "gear": 2999,
+    "horizontal_tail": 7805,
+    "propeller": 2500,
+    "rudder": 2417,
+    "spinner": 1500,
+    "tailwheel": 800,
+    "vertical_tail": 2000,
+    "wheel_left": 1500,
+    "wheel_right": 1500,
+    "wing_left": 12275,
+    "wing_right": 11832
+  },
+  "limits": [
+    "Low tier only: voxel-remeshed airframe skin with baked colour, decimated mechanisms; no interior.",
+    "Source parts named Izq/Babor sit on the pilot's right; sides here follow geometry.",
+    "Control ranges convert manual throws with measured chords; no clearance sweep yet.",
+    "MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched 70 mm in the derived mesh.",
+    "MGS-16: the wing-mounted main legs moved 128 mm forward so the wheels stand ahead of the CG (drawn behind it)."
+  ]
+}

@@ -15,6 +15,11 @@ const EXPECTED_AIRCRAFT_BLADE_COUNTS := {
 	"extra-300-electric": 2,
 	"big-gasser-123": 2,
 	"mega-stick": 3, # MGS-D3: 26x12 three-blade
+	"mega-stick-low-wing": 3, # MGS-16 variants keep the installation
+	"mega-stick-forward-sweep": 3,
+	"mega-stick-aft-sweep": 3,
+	"mega-stick-glider": 3,
+	"mega-stick-biplane": 3,
 	"guaro3d-twin-porter": 3,
 	"gp-extra-300s-60": 2,
 	"p51d-mustang-120": 4,

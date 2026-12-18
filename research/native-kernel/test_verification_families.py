@@ -180,8 +180,9 @@ def make_source(family):
     comparisons(data, (family + "_mass_validity",), len(ids) * 1000)
     comparisons(data, (family + "_mass_values",), len(ids) * 900)
     if family == "liquid":
-        comparisons(data, ("liquid_gas_laws", "liquid_gas_coupling_validity"), 3000)
-        comparisons(data, ("liquid_gas_coupling_values", "liquid_gas_body_derivative"), 2700)
+        gas = len([name for name in ids if not name.startswith("sebart-")])
+        comparisons(data, ("liquid_gas_laws", "liquid_gas_coupling_validity"), gas * 1000)
+        comparisons(data, ("liquid_gas_coupling_values", "liquid_gas_body_derivative"), gas * 900)
         comparisons(data, ("liquid_turbine_validity",), 1000)
         comparisons(data, ("liquid_turbine_values",), 900)
     else:
@@ -246,14 +247,14 @@ def make_other(key):
     coverage = data["coverage"]
     if key == "propeller":
         ids = builder.ELECTRIC_IDS | (builder.LIQUID_IDS - {"sebart-avanti-s-a200-p100rx"}) | {
-            "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter", "mega-stick"}  # flyable since MGS (1ad7c3089)
+            "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"}
         coverage.update({"propeller_" + name: {"states": 1000} for name in ids})
         comparisons(data, ("propeller_velocity", "propeller_thrust_torque", "propeller_loads", "propeller_rotor",
                            "propeller_normal", "propeller_pfactor", "propeller_flow_validity"), len(ids) * 1000)
     elif key == "wake":
         names = {"f4u-corsair-250", "p51d-mustang-120", "big-gasser-123", "gp-extra-300s-60", "manufactured_legacy",
                  "manufactured_smooth", "manufactured_smooth_swirl", "manufactured_transport",
-                 "extra-300s-wing-tilted", "big-gasser-right-thrust", "extra-ep-wing-tilted"}
+                 "extra-300s-wing-tilted", "big-gasser-right-thrust", "extra-ep-wing-tilted"} | builder.MEGA_STICK_IDS
         coverage.update({"wake_" + name: dict(states=1000, held_wake=1, hub_delta=1, nonzero_load=1,
             reverse_flow=1, stopped=1, transport=1, wing_increment=1) for name in names})
         coverage["wake_wing_refusals"] = {"hub_behind_reference_point": 1, "no_segmented_sidewash": 1}
@@ -280,11 +281,12 @@ def make_other(key):
         data["format"] = "openrc-nk3-gear-hull-oracle v1"
         data["gear_cases"] = [dict(name=name, states=1000, loaded_down=1, unlocked=1, contacts=1, air_free=1,
                                    spatial_invalid=1, spatial_nonzero=1, path_points=1) for name in builder.RETRACTABLE_IDS]
+        hulls = builder.LIQUID_IDS | {"stik-glow-61fx-2t", "gp-extra-300s-60"}
         data["live_hull_cases"] = [dict(name=name, states_per_terrain=1000, valid_mass_samples=1, bank_loaded=1,
-            flat_loaded=1, lake_loaded=1, unloaded=1) for name in builder.LIQUID_IDS | {"stik-glow-61fx-2t", "gp-extra-300s-60"}]
+            flat_loaded=1, lake_loaded=1, unloaded=1) for name in hulls]
         comparisons(data, ("gear_pose", "gear_drag", "gear_advance", "gear_wheel_derivative", "gear_wheel_loads"), 3000)
         comparisons(data, ("gear_actuator_edges", "gear_invalid_pose", "gear_invalid_drag", "gear_invalid_advance"), 1)
-        comparisons(data, ("live_hull_status", "live_hull_loads"), 6000)
+        comparisons(data, ("live_hull_status", "live_hull_loads"), len(hulls) * 1000)
     return finish(data)
 
 

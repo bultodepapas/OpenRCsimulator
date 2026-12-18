@@ -82,7 +82,7 @@
   ],
   "presentation": {
     "visual_family": "mega-stick",
-    "model_manifest_sha256": "54b05c307bffe0c2dae36fa242145335b1464491c8f36bd0fd193b972e08da7e",
+    "model_manifest_sha256": "54fd71dbd92498f2fafbc7061e3fc596937f9760f3b22ba4bbda4431e85778ee",
     "scale_root": "airplane"
   }
 }

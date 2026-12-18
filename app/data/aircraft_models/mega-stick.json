@@ -20,7 +20,7 @@
   "root_node": "airplane",
   "source_registry": {
     "path": "assets/aircraft/mega-stick/model-bindings.json",
-    "sha256": "4922b4c0742d7b0097facfa6df5d3ad8deb10d55525f4f79f5fcd9a987fbf251",
+    "sha256": "2f41a770ed1bd7a0c5c5f680063271ab278216bf59d47c657e82a7b80adb6b09",
     "hash_mode": "lf_text"
   },
   "geometry": {

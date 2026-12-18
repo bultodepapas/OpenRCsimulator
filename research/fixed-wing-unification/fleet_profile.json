@@ -237,6 +237,101 @@
    ],
    "waivers": {}
   },
+  "mega_stick_aft_sweep": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CAM",
+    "DW",
+    "FC",
+    "GE",
+    "NF",
+    "PF",
+    "RT",
+    "SH",
+    "SS",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "mega_stick_biplane": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CAM",
+    "DW",
+    "FC",
+    "GE",
+    "NF",
+    "PF",
+    "RT",
+    "SH",
+    "SS",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "mega_stick_forward_sweep": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CAM",
+    "DW",
+    "FC",
+    "GE",
+    "NF",
+    "PF",
+    "RT",
+    "SH",
+    "SS",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "mega_stick_glider": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CAM",
+    "DW",
+    "FC",
+    "GE",
+    "NF",
+    "PF",
+    "RT",
+    "SH",
+    "SS",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "mega_stick_low_wing": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CAM",
+    "DW",
+    "FC",
+    "GE",
+    "NF",
+    "PF",
+    "RT",
+    "SH",
+    "SS",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
   "moonrunner_x99": {
    "present": [
     "BCY",

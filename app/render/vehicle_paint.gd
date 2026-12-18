@@ -85,21 +85,23 @@ static func resource_paths(vehicle_id: String, skin_id: String) -> PackedStringA
 	if skin.has("covering"):
 		paths[str(skin.covering)] = true
 	var level := SceneDetail.level()
+	var fields := PackedStringArray(["emission_texture", "metallic_texture"])
+	if level != "low":
+		fields.append_array(["normal_texture", "roughness_texture"])
+	var high := level in ["high", "extreme"]
 	for group: Dictionary in _stock_groups(family, skin):
 		for binding: Dictionary in group.values():
 			if binding.has("spatial_shader"):
 				paths[str(binding.spatial_shader)] = true
 				continue
-			var fields := PackedStringArray(["emission_texture", "metallic_texture"])
-			if level != "low":
-				fields.append_array(["normal_texture", "roughness_texture"])
-			if level in ["high", "extreme"] and binding.get("high_albedo_texture") is String:
-				fields.append("high_albedo_texture")
-			else:
-				fields.append("albedo_texture")
 			for field in fields:
 				if binding.get(field) is String:
 					paths[binding[field]] = true
+			var albedo: Variant = binding.get("high_albedo_texture") if high else null
+			if not albedo is String:
+				albedo = binding.get("albedo_texture")
+			if albedo is String:
+				paths[albedo] = true
 	return PackedStringArray(paths.keys())
 
 
@@ -221,6 +223,9 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 	var node_lod_bias: Dictionary = skin.get("node_lod_bias", {})
 	var copies := {}
 	var textures := {}
+	var level := SceneDetail.level()
+	var detail := level != "low"
+	var matched: Array[Dictionary] = []
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.has_meta(ORIGIN_MESH_META):
@@ -232,8 +237,8 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 		if parked:
 			var part := str(mesh_node.name)
 			if node_lod_bias.has(part) or mesh_node.has_meta(ORIGINAL_LOD_BIAS):
-				var detail: Vector2 = mesh_node.get_meta(AircraftDetail.ORIGINAL, Vector2(mesh_node.lod_bias, 0.0))
-				var base := float(mesh_node.get_meta(ORIGINAL_LOD_BIAS, detail.x))
+				var original_detail: Vector2 = mesh_node.get_meta(AircraftDetail.ORIGINAL, Vector2(mesh_node.lod_bias, 0.0))
+				var base := float(mesh_node.get_meta(ORIGINAL_LOD_BIAS, original_detail.x))
 				plan.biases.append({node = mesh_node, original = base, restore = not node_lod_bias.has(part),
 					bias = maxf(base, float(node_lod_bias.get(part, base)))})
 		elif node_lod_bias.has(str(mesh_node.name)):
@@ -245,6 +250,12 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 			mesh_node.remove_meta(ORIGINAL_LOD_BIAS)
 		if mesh_node.mesh == null or mesh_node.material_override != null:
 			continue
+		# Match globs once per mesh, preserving layer order and wildcard precedence.
+		matched.clear()
+		for nodes: Dictionary in node_layers:
+			for pattern: String in nodes:
+				if mesh_node.name.match(pattern):
+					matched.append(nodes[pattern])
 		for surface in mesh_node.mesh.get_surface_count():
 			var active := mesh_node.get_active_material(surface)
 			if parked and active != null and active.has_meta(ORIGIN_META) and not _is_own_copy(active):
@@ -274,12 +285,9 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 			if source == null:
 				continue
 			var binding: Dictionary = bindings.get(source.resource_name, {})
-			for nodes: Dictionary in node_layers:
-				for pattern: String in nodes:
-					if mesh_node.name.match(pattern):
-						var by_node: Dictionary = nodes[pattern]
-						binding = _merged(binding, by_node.get("*", {}))
-						binding = _merged(binding, by_node.get(source.resource_name, {}))
+			for by_node: Dictionary in matched:
+				binding = _merged(binding, by_node.get("*", {}))
+				binding = _merged(binding, by_node.get(source.resource_name, {}))
 			# Night lighting owns its lens copies, including future emission transitions.
 			if parked and light_groups.has(source.resource_name) and (not binding.is_empty() or _is_own_copy(active)):
 				return {ok = false}
@@ -298,12 +306,14 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 				key += ":%d" % mesh_node.get_instance_id()
 			if not copies.has(key):
 				if binding.has("spatial_shader"):
-					copies[key] = _paint_spatial(source, binding, mesh_node, root as Node3D)
+					copies[key] = _paint_spatial(source, binding, mesh_node, root as Node3D, detail)
+				elif binding.has("door_interior"):
+					copies[key] = _paint_door(source, binding, detail)
 				else:
-					copies[key] = _paint_door(source, binding) if binding.has("door_interior") else _paint(source, binding, textures)
+					copies[key] = _paint(source, binding, textures, level)
 			if binding.get("vertex_paint", "") == "twin_porter_prop" and mesh_node.mesh is ArrayMesh:
 				var original_mesh := mesh_node.mesh
-				mesh_node.mesh = TwinPorterPropPaint.paint(original_mesh, mesh_node, root as Node3D, detail_enabled())
+				mesh_node.mesh = TwinPorterPropPaint.paint(original_mesh, mesh_node, root as Node3D, detail)
 				mesh_node.set_meta(ORIGIN_MESH_META, original_mesh)
 			if parked:
 				if Projected.material_casts(active) != Projected.material_casts(copies[key]): return {ok = false}
@@ -357,7 +367,7 @@ static func _is_own_copy(material: Material) -> bool:
 
 
 ## Shared or absent UVs on the Avanti's retract doors require a mesh-local finish on each face.
-static func _paint_door(source: StandardMaterial3D, binding: Dictionary) -> ShaderMaterial:
+static func _paint_door(source: StandardMaterial3D, binding: Dictionary, detail: bool) -> ShaderMaterial:
 	var inside: Dictionary = binding.door_interior
 	var axis: Array = inside.axis
 	var bounds: Array = inside.bounds
@@ -374,7 +384,7 @@ static func _paint_door(source: StandardMaterial3D, binding: Dictionary) -> Shad
 	painted.set_shader_parameter("exterior_metallic", float(binding.metallic))
 	painted.set_shader_parameter("exterior_clearcoat", float(binding.clearcoat))
 	painted.set_shader_parameter("exterior_clearcoat_roughness", float(binding.clearcoat_roughness))
-	painted.set_shader_parameter("brushed", detail_enabled())
+	painted.set_shader_parameter("brushed", detail)
 	return painted
 
 
@@ -415,12 +425,12 @@ static func _display_engine(root: Node3D, path: String) -> bool:
 ## A stock scheme may draw broad, model-aligned paint where the source UVs repeat and overlap.
 ## The rest transform is captured once; deflected control surfaces keep their artwork attached.
 ## `spatial_shader` names a Shader, or a ShaderMaterial template that also carries decal textures and colours.
-static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh_node: MeshInstance3D, root_node: Node3D) -> ShaderMaterial:
+static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh_node: MeshInstance3D, root_node: Node3D, detail: bool) -> ShaderMaterial:
 	var template := load(str(binding.spatial_shader))
 	var painted: ShaderMaterial
 	if template is ShaderMaterial:
 		painted = (template as ShaderMaterial).duplicate() as ShaderMaterial
-		if not detail_enabled() and painted.has_meta("low_shader"):
+		if not detail and painted.has_meta("low_shader"):
 			painted.shader = painted.get_meta("low_shader") as Shader
 	else:
 		painted = ShaderMaterial.new()
@@ -437,11 +447,11 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 	painted.set_shader_parameter("part", int(binding.get("shader_part", 0)))
 	if binding.has("render_priority"):
 		painted.render_priority = int(binding.render_priority)
-	painted.set_shader_parameter("fine_detail", detail_enabled())
+	painted.set_shader_parameter("fine_detail", detail)
 	return painted
 
 
-static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Dictionary) -> StandardMaterial3D:
+static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Dictionary, level: String) -> StandardMaterial3D:
 	var painted := source.duplicate() as StandardMaterial3D
 	painted.set_meta(ORIGIN_META, source)
 	painted.set_meta(COPY_META, painted.get_instance_id())
@@ -461,7 +471,7 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 	if binding.has("albedo_texture"):
 		var albedo_texture: Texture2D
 		# A stock skin can reserve the largest colour atlas for High and Extreme.
-		if binding.has("high_albedo_texture") and SceneDetail.level() in ["high", "extreme"]:
+		if binding.has("high_albedo_texture") and level in ["high", "extreme"]:
 			albedo_texture = _texture(str(binding.high_albedo_texture), textures)
 		if albedo_texture == null and binding.albedo_texture != null:
 			albedo_texture = _texture(str(binding.albedo_texture), textures)
@@ -474,7 +484,7 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 		var emission_texture := _texture(str(binding.emission_texture), textures)
 		if emission_texture != null:
 			painted.emission_texture = emission_texture
-	var detail := detail_enabled()
+	var detail := level != "low"
 	# At Low scene detail a binding whose only projected maps are detail maps keeps its plain UV mapping.
 	if float(binding.get("triplanar_scale", 0.0)) > 0.0 and (detail or (binding.has("albedo_texture") and painted.albedo_texture != null)):
 		# Object-space triplanar: the paint follows the vehicle, independent of the exported UVs.

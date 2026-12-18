@@ -150,6 +150,775 @@
         ],
         "material_grow": []
       }
+    },
+    {
+      "family_id": "mega-stick-low-wing",
+      "builder": {
+        "script": "res://aircraft/imported_model.gd",
+        "adapter": "imported_glb"
+      },
+      "geometry": {
+        "script": "res://aircraft/mega_stick_low_wing_geometry.gd",
+        "source": "assets/aircraft/mega-stick/variants/mega-stick-low-wing/geometry.json",
+        "revision_path": "revision",
+        "identity_path": "catalog_id",
+        "datum": {
+          "model_z_le": {
+            "value": 0
+          },
+          "model_y_thrust": {
+            "value": 0.042023986578
+          }
+        }
+      },
+      "asset": {
+        "kind": "imported_glb",
+        "path": "res://assets/aircraft/mega-stick/mega-stick-low-wing.glb",
+        "identity_path": "source_alias"
+      },
+      "bindings": {
+        "controls": {
+          "aileron_left": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_left",
+                "node": "aileron_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_left_hinge"
+              }
+            ]
+          },
+          "aileron_right": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_right",
+                "node": "aileron_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_right_hinge"
+              }
+            ]
+          },
+          "elevator": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "elevator",
+                "node": "elevator_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.elevator_hinge"
+              }
+            ]
+          },
+          "rudder": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "rudder",
+                "node": "rudder_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.rudder_hinge"
+              }
+            ]
+          },
+          "flap_left": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_left",
+                "node": "flap_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_left_hinge"
+              }
+            ]
+          },
+          "flap_right": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_right",
+                "node": "flap_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_right_hinge"
+              }
+            ]
+          }
+        },
+        "rotor": {
+          "present": true,
+          "node": "propeller",
+          "spin_node": "propeller_spin",
+          "diameter": {
+            "path": "thrust.propeller_diameter.value"
+          },
+          "source": "geometry_articulation",
+          "geometry_ref": "articulations.propeller_spin"
+        },
+        "gear": {
+          "keys": {
+            "left": "left",
+            "right": "right",
+            "tail": "tail"
+          }
+        },
+        "crash": {
+          "provider": "gltf_extras",
+          "metadata_script": "",
+          "asset_node": ""
+        }
+      },
+      "authoring_sources": [],
+      "construction": {
+        "version": 1,
+        "hinge_axis": "+X",
+        "rotor": {
+          "frame_node": "thrust_frame",
+          "geometry_ref": "thrust",
+          "axis": "+X"
+        },
+        "gear": [
+          {
+            "role": "left",
+            "node": "wheel_left_axle",
+            "wrapper": "gear_left_wheel",
+            "geometry_ref": "articulations.wheel_left_axle"
+          },
+          {
+            "role": "right",
+            "node": "wheel_right_axle",
+            "wrapper": "gear_right_wheel",
+            "geometry_ref": "articulations.wheel_right_axle"
+          },
+          {
+            "role": "tail",
+            "node": "tailwheel_axle",
+            "wrapper": "gear_tail_wheel",
+            "geometry_ref": "articulations.tailwheel_axle"
+          }
+        ],
+        "material_grow": []
+      }
+    },
+    {
+      "family_id": "mega-stick-forward-sweep",
+      "builder": {
+        "script": "res://aircraft/imported_model.gd",
+        "adapter": "imported_glb"
+      },
+      "geometry": {
+        "script": "res://aircraft/mega_stick_forward_sweep_geometry.gd",
+        "source": "assets/aircraft/mega-stick/variants/mega-stick-forward-sweep/geometry.json",
+        "revision_path": "revision",
+        "identity_path": "catalog_id",
+        "datum": {
+          "model_z_le": {
+            "value": 0
+          },
+          "model_y_thrust": {
+            "value": 0.042023986578
+          }
+        }
+      },
+      "asset": {
+        "kind": "imported_glb",
+        "path": "res://assets/aircraft/mega-stick/mega-stick-forward-sweep.glb",
+        "identity_path": "source_alias"
+      },
+      "bindings": {
+        "controls": {
+          "aileron_left": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_left",
+                "node": "aileron_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_left_hinge"
+              }
+            ]
+          },
+          "aileron_right": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_right",
+                "node": "aileron_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_right_hinge"
+              }
+            ]
+          },
+          "elevator": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "elevator",
+                "node": "elevator_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.elevator_hinge"
+              }
+            ]
+          },
+          "rudder": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "rudder",
+                "node": "rudder_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.rudder_hinge"
+              }
+            ]
+          },
+          "flap_left": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_left",
+                "node": "flap_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_left_hinge"
+              }
+            ]
+          },
+          "flap_right": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_right",
+                "node": "flap_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_right_hinge"
+              }
+            ]
+          }
+        },
+        "rotor": {
+          "present": true,
+          "node": "propeller",
+          "spin_node": "propeller_spin",
+          "diameter": {
+            "path": "thrust.propeller_diameter.value"
+          },
+          "source": "geometry_articulation",
+          "geometry_ref": "articulations.propeller_spin"
+        },
+        "gear": {
+          "keys": {
+            "left": "left",
+            "right": "right",
+            "tail": "tail"
+          }
+        },
+        "crash": {
+          "provider": "gltf_extras",
+          "metadata_script": "",
+          "asset_node": ""
+        }
+      },
+      "authoring_sources": [],
+      "construction": {
+        "version": 1,
+        "hinge_axis": "+X",
+        "rotor": {
+          "frame_node": "thrust_frame",
+          "geometry_ref": "thrust",
+          "axis": "+X"
+        },
+        "gear": [
+          {
+            "role": "left",
+            "node": "wheel_left_axle",
+            "wrapper": "gear_left_wheel",
+            "geometry_ref": "articulations.wheel_left_axle"
+          },
+          {
+            "role": "right",
+            "node": "wheel_right_axle",
+            "wrapper": "gear_right_wheel",
+            "geometry_ref": "articulations.wheel_right_axle"
+          },
+          {
+            "role": "tail",
+            "node": "tailwheel_axle",
+            "wrapper": "gear_tail_wheel",
+            "geometry_ref": "articulations.tailwheel_axle"
+          }
+        ],
+        "material_grow": []
+      }
+    },
+    {
+      "family_id": "mega-stick-aft-sweep",
+      "builder": {
+        "script": "res://aircraft/imported_model.gd",
+        "adapter": "imported_glb"
+      },
+      "geometry": {
+        "script": "res://aircraft/mega_stick_aft_sweep_geometry.gd",
+        "source": "assets/aircraft/mega-stick/variants/mega-stick-aft-sweep/geometry.json",
+        "revision_path": "revision",
+        "identity_path": "catalog_id",
+        "datum": {
+          "model_z_le": {
+            "value": 0
+          },
+          "model_y_thrust": {
+            "value": 0.042023986578
+          }
+        }
+      },
+      "asset": {
+        "kind": "imported_glb",
+        "path": "res://assets/aircraft/mega-stick/mega-stick-aft-sweep.glb",
+        "identity_path": "source_alias"
+      },
+      "bindings": {
+        "controls": {
+          "aileron_left": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_left",
+                "node": "aileron_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_left_hinge"
+              }
+            ]
+          },
+          "aileron_right": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_right",
+                "node": "aileron_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_right_hinge"
+              }
+            ]
+          },
+          "elevator": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "elevator",
+                "node": "elevator_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.elevator_hinge"
+              }
+            ]
+          },
+          "rudder": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "rudder",
+                "node": "rudder_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.rudder_hinge"
+              }
+            ]
+          },
+          "flap_left": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_left",
+                "node": "flap_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_left_hinge"
+              }
+            ]
+          },
+          "flap_right": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_right",
+                "node": "flap_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_right_hinge"
+              }
+            ]
+          }
+        },
+        "rotor": {
+          "present": true,
+          "node": "propeller",
+          "spin_node": "propeller_spin",
+          "diameter": {
+            "path": "thrust.propeller_diameter.value"
+          },
+          "source": "geometry_articulation",
+          "geometry_ref": "articulations.propeller_spin"
+        },
+        "gear": {
+          "keys": {
+            "left": "left",
+            "right": "right",
+            "tail": "tail"
+          }
+        },
+        "crash": {
+          "provider": "gltf_extras",
+          "metadata_script": "",
+          "asset_node": ""
+        }
+      },
+      "authoring_sources": [],
+      "construction": {
+        "version": 1,
+        "hinge_axis": "+X",
+        "rotor": {
+          "frame_node": "thrust_frame",
+          "geometry_ref": "thrust",
+          "axis": "+X"
+        },
+        "gear": [
+          {
+            "role": "left",
+            "node": "wheel_left_axle",
+            "wrapper": "gear_left_wheel",
+            "geometry_ref": "articulations.wheel_left_axle"
+          },
+          {
+            "role": "right",
+            "node": "wheel_right_axle",
+            "wrapper": "gear_right_wheel",
+            "geometry_ref": "articulations.wheel_right_axle"
+          },
+          {
+            "role": "tail",
+            "node": "tailwheel_axle",
+            "wrapper": "gear_tail_wheel",
+            "geometry_ref": "articulations.tailwheel_axle"
+          }
+        ],
+        "material_grow": []
+      }
+    },
+    {
+      "family_id": "mega-stick-glider",
+      "builder": {
+        "script": "res://aircraft/imported_model.gd",
+        "adapter": "imported_glb"
+      },
+      "geometry": {
+        "script": "res://aircraft/mega_stick_glider_geometry.gd",
+        "source": "assets/aircraft/mega-stick/variants/mega-stick-glider/geometry.json",
+        "revision_path": "revision",
+        "identity_path": "catalog_id",
+        "datum": {
+          "model_z_le": {
+            "value": 0
+          },
+          "model_y_thrust": {
+            "value": -0.074160009623
+          }
+        }
+      },
+      "asset": {
+        "kind": "imported_glb",
+        "path": "res://assets/aircraft/mega-stick/mega-stick-glider.glb",
+        "identity_path": "source_alias"
+      },
+      "bindings": {
+        "controls": {
+          "aileron_left": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_left",
+                "node": "aileron_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_left_hinge"
+              }
+            ]
+          },
+          "aileron_right": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_right",
+                "node": "aileron_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_right_hinge"
+              }
+            ]
+          },
+          "elevator": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "elevator",
+                "node": "elevator_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.elevator_hinge"
+              }
+            ]
+          },
+          "rudder": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "rudder",
+                "node": "rudder_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.rudder_hinge"
+              }
+            ]
+          },
+          "flap_left": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_left",
+                "node": "flap_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_left_hinge"
+              }
+            ]
+          },
+          "flap_right": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_right",
+                "node": "flap_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_right_hinge"
+              }
+            ]
+          }
+        },
+        "rotor": {
+          "present": true,
+          "node": "propeller",
+          "spin_node": "propeller_spin",
+          "diameter": {
+            "path": "thrust.propeller_diameter.value"
+          },
+          "source": "geometry_articulation",
+          "geometry_ref": "articulations.propeller_spin"
+        },
+        "gear": {
+          "keys": {
+            "left": "left",
+            "right": "right",
+            "tail": "tail"
+          }
+        },
+        "crash": {
+          "provider": "gltf_extras",
+          "metadata_script": "",
+          "asset_node": ""
+        }
+      },
+      "authoring_sources": [],
+      "construction": {
+        "version": 1,
+        "hinge_axis": "+X",
+        "rotor": {
+          "frame_node": "thrust_frame",
+          "geometry_ref": "thrust",
+          "axis": "+X"
+        },
+        "gear": [
+          {
+            "role": "left",
+            "node": "wheel_left_axle",
+            "wrapper": "gear_left_wheel",
+            "geometry_ref": "articulations.wheel_left_axle"
+          },
+          {
+            "role": "right",
+            "node": "wheel_right_axle",
+            "wrapper": "gear_right_wheel",
+            "geometry_ref": "articulations.wheel_right_axle"
+          },
+          {
+            "role": "tail",
+            "node": "tailwheel_axle",
+            "wrapper": "gear_tail_wheel",
+            "geometry_ref": "articulations.tailwheel_axle"
+          }
+        ],
+        "material_grow": []
+      }
+    },
+    {
+      "family_id": "mega-stick-biplane",
+      "builder": {
+        "script": "res://aircraft/imported_model.gd",
+        "adapter": "imported_glb"
+      },
+      "geometry": {
+        "script": "res://aircraft/mega_stick_biplane_geometry.gd",
+        "source": "assets/aircraft/mega-stick/variants/mega-stick-biplane/geometry.json",
+        "revision_path": "revision",
+        "identity_path": "catalog_id",
+        "datum": {
+          "model_z_le": {
+            "value": 0
+          },
+          "model_y_thrust": {
+            "value": 0.042023986578
+          }
+        }
+      },
+      "asset": {
+        "kind": "imported_glb",
+        "path": "res://assets/aircraft/mega-stick/mega-stick-biplane.glb",
+        "identity_path": "source_alias"
+      },
+      "bindings": {
+        "controls": {
+          "aileron_left": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_left",
+                "node": "aileron_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_left_hinge"
+              },
+              {
+                "key": "aileron_upper_left",
+                "node": "aileron_upper_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_upper_left_hinge"
+              }
+            ]
+          },
+          "aileron_right": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_right",
+                "node": "aileron_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_right_hinge"
+              },
+              {
+                "key": "aileron_upper_right",
+                "node": "aileron_upper_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_upper_right_hinge"
+              }
+            ]
+          },
+          "elevator": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "elevator",
+                "node": "elevator_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.elevator_hinge"
+              }
+            ]
+          },
+          "rudder": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "rudder",
+                "node": "rudder_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.rudder_hinge"
+              }
+            ]
+          },
+          "flap_left": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_left",
+                "node": "flap_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_left_hinge"
+              },
+              {
+                "key": "flap_upper_left",
+                "node": "flap_upper_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_upper_left_hinge"
+              }
+            ]
+          },
+          "flap_right": {
+            "visual_only": true,
+            "hinges": [
+              {
+                "key": "flap_right",
+                "node": "flap_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_right_hinge"
+              },
+              {
+                "key": "flap_upper_right",
+                "node": "flap_upper_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_upper_right_hinge"
+              }
+            ]
+          }
+        },
+        "rotor": {
+          "present": true,
+          "node": "propeller",
+          "spin_node": "propeller_spin",
+          "diameter": {
+            "path": "thrust.propeller_diameter.value"
+          },
+          "source": "geometry_articulation",
+          "geometry_ref": "articulations.propeller_spin"
+        },
+        "gear": {
+          "keys": {
+            "left": "left",
+            "right": "right",
+            "tail": "tail"
+          }
+        },
+        "crash": {
+          "provider": "gltf_extras",
+          "metadata_script": "",
+          "asset_node": ""
+        }
+      },
+      "authoring_sources": [],
+      "construction": {
+        "version": 1,
+        "hinge_axis": "+X",
+        "rotor": {
+          "frame_node": "thrust_frame",
+          "geometry_ref": "thrust",
+          "axis": "+X"
+        },
+        "gear": [
+          {
+            "role": "left",
+            "node": "wheel_left_axle",
+            "wrapper": "gear_left_wheel",
+            "geometry_ref": "articulations.wheel_left_axle"
+          },
+          {
+            "role": "right",
+            "node": "wheel_right_axle",
+            "wrapper": "gear_right_wheel",
+            "geometry_ref": "articulations.wheel_right_axle"
+          },
+          {
+            "role": "tail",
+            "node": "tailwheel_axle",
+            "wrapper": "gear_tail_wheel",
+            "geometry_ref": "articulations.tailwheel_axle"
+          }
+        ],
+        "material_grow": []
+      }
     }
   ]
 }

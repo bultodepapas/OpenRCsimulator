@@ -48,6 +48,9 @@ WING_OBJECTS = ("Ala_fija_Der", "Ala_fija_Izq")
 # MGS-17: with the wing-mounted retracts the 26 in disc still reaches 17 mm below the main wheels with the datum level
 # (tail up on the takeoff roll) at 70 mm; 100 mm leaves about 13 mm (docs/research/mega-stick/2026-12-17-assembly-audit.md).
 R168_GEAR_RAISE_M = 0.100
+# MGS-16: forward rake of the R168 legs at the axle (shear below the leg mount) so the main wheels stand 16° ahead of
+# the full-tank CG in the level attitude, Raymer's lower bound for a tail-dragger (16–25°). Measured on the derived
+# data at zero rake: low wing 11.7°, 5° forward sweep 4.3°, biplane 1.8° (the 7.5° aft sweep has 22.5°, no rake).
 VARIANTS = {
     "high_wing": dict(sha256=MASTER_SHA256, file="Ultra_Stick_Lite_V249_Ala_Alta.blend",
                       catalog_id="mega-stick", pack_id="mega-stick", title="Mega Stick · high wing",
@@ -55,12 +58,12 @@ VARIANTS = {
     "low_wing": dict(sha256="0320ae1b821a780433df88b6aa9e5c5522a94c43c4f107b825137955cfb9d56a",
                      file="Ultra_Stick_Lite_V249_Ala_Baja_Recta.blend", catalog_id="mega-stick-low-wing",
                      pack_id="mega-stick-low-wing", title="Mega Stick · low wing", wing_objects=WING_OBJECTS,
-                     wing_rule="band", gear="r168", gear_raise_m=R168_GEAR_RAISE_M),
+                     wing_rule="band", gear="r168", gear_raise_m=R168_GEAR_RAISE_M, gear_rake_m=0.026),
     "forward_sweep": dict(sha256="06ffea2dedbb2460f9df3fcb2b73ba8277f70a8fc63043d19ea13f1b85729732",
                           file="Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Adelante_5.blend",
                           catalog_id="mega-stick-forward-sweep", pack_id="mega-stick-forward-sweep",
                           title="Mega Stick · 5° forward sweep", wing_objects=WING_OBJECTS, wing_rule="band",
-                          gear="r168", gear_raise_m=R168_GEAR_RAISE_M),
+                          gear="r168", gear_raise_m=R168_GEAR_RAISE_M, gear_rake_m=0.070),
     "aft_sweep": dict(sha256="95ec0d93689d4681fef55ec52f8263a7bdd529d247f677dd780d7fb62d7a9a58",
                       file="Ultra_Stick_Lite_V249_Ala_Baja_Flecha_Atras_7_5.blend",
                       catalog_id="mega-stick-aft-sweep", pack_id="mega-stick-aft-sweep",
@@ -73,7 +76,7 @@ VARIANTS = {
     "biplane": dict(sha256="e439469796a3d24a2ccb605072d90083b6b38d2eff688ff0adb416364b9b82e6",
                     file="Ultra_Stick_V283_Biplano.blend", catalog_id="mega-stick-biplane",
                     pack_id="mega-stick-biplane", title="Mega Stick · biplane", wing_objects=WING_OBJECTS,
-                    wing_rule="band", upper_prefix="BIP · ", gear="r168", gear_raise_m=R168_GEAR_RAISE_M, wing_target=11000,
+                    wing_rule="band", upper_prefix="BIP · ", gear="r168", gear_raise_m=R168_GEAR_RAISE_M, gear_rake_m=0.112, wing_target=11000,
                     upper_driver="BIP · MANDOS SUPERIORES · grados",
                     # The upper wing is a copy of the low wing and carries hardware that only the low wing uses:
                     # the fuselage receptor doublers float 70-120 mm above it, and the harness connectors face up
@@ -251,7 +254,7 @@ def modify_installation(group, obj, hub, axis, drawn_diameter_m, mount_z, wheels
         co = np.array(hub) + (co - np.array(hub)) * factor
     elif group in ("wheel_left", "wheel_right"):
         co[:, 2] -= GEAR_RAISE_M / UNIT_M
-        co[:, 0] += GEAR_SHIFT_X
+        co[:, 0] += GEAR_SHIFT_X + GEAR_RAKE_X
     elif group == "gear":
         # Stretch everything below the strap mount (strap legs, axles, nuts) linearly so the axle
         # ends GEAR_RAISE_M lower; parts at or above the mount stay where they are.
@@ -259,9 +262,13 @@ def modify_installation(group, obj, hub, axis, drawn_diameter_m, mount_z, wheels
         span = mount_z - axle_z
         scale = (span + GEAR_RAISE_M / UNIT_M) / span
         below = co[:, 2] < mount_z
-        main = np.abs(co[:, 0] - (wheels["wheel_left"][0].x - GEAR_SHIFT_X)) < 0.6  # leave tail-wheel parts alone
+        main = np.abs(co[:, 0] - (wheels["wheel_left"][0].x - GEAR_SHIFT_X - GEAR_RAKE_X)) < 0.6  # not the tail wheel
         sel = below & main
         co[sel, 2] = mount_z - (mount_z - co[sel, 2]) * scale
+        if GEAR_RAKE_X:
+            # Rake the legs: shear below the mount, zero at the mount and the full rake at the axle and below it.
+            depth = np.minimum((mount_z - co[sel, 2]) / (mount_z - (axle_z - GEAR_RAISE_M / UNIT_M)), 1.0)
+            co[sel, 0] += GEAR_RAKE_X * depth
         co[main, 0] += GEAR_SHIFT_X
     else:
         return
@@ -730,8 +737,9 @@ def main():
                 or (names and o.name in names)]
         low, high, _ = bounds(objs)
         wheels[key] = (Vector((low + high) / 2), float(max(high[0] - low[0], high[2] - low[2]) / 2))
-    global GEAR_SHIFT_X, GEAR_RAISE_M
+    global GEAR_SHIFT_X, GEAR_RAISE_M, GEAR_RAKE_X
     GEAR_RAISE_M = spec.get("gear_raise_m", GEAR_RAISE_M)
+    GEAR_RAKE_X = -spec.get("gear_rake_m", 0.0) / UNIT_M
     if spec.get("gear") == "r168":
         # The drawn legs put the wheels about 60 mm behind the CG: the taildragger would nose over at rest.
         # Move both legs forward to stand just behind the wing-root leading edge (an installation change).
@@ -750,7 +758,7 @@ def main():
     drop = GEAR_RAISE_M / UNIT_M
     for key in ("wheel_left", "wheel_right"):
         centre, radius = wheels[key]
-        wheels[key] = (centre + Vector((GEAR_SHIFT_X, 0.0, -drop)), radius)
+        wheels[key] = (centre + Vector((GEAR_SHIFT_X + GEAR_RAKE_X, 0.0, -drop)), radius)
     log("measured pivots, thrust, wheels")
 
     # Build the Low-tier meshes.
@@ -1027,9 +1035,11 @@ def main():
         "propeller_diameter_m": PROPELLER_DIAMETER_M,
         "gear_raise_m": GEAR_RAISE_M,
         "gear_shift_forward_m": -GEAR_SHIFT_X * UNIT_M,
+        "gear_rake_forward_m": -GEAR_RAKE_X * UNIT_M,
         "gear": spec.get("gear", "strap"),
         "installation": "MGS-D3 2026-12-17: GP123 with a 26x12 three-blade propeller, main gear raised %.0f mm"
-                        % (GEAR_RAISE_M * 1000),
+                        % (GEAR_RAISE_M * 1000) + (", legs raked %.0f mm forward" % (-GEAR_RAKE_X * UNIT_M * 1000)
+                                                   if GEAR_RAKE_X else ""),
         "wheel_radius_m": {k: r * UNIT_M for k, (_, r) in wheels.items()},
         "glb_sha256": file_sha256(glb),
         "export_map": export_map,
@@ -1044,6 +1054,7 @@ PIVOT_GROUPS = {}
 WING_BANDS = None  # set per variant in main(); None keeps the high-wing rule
 UPPER_PREFIX = ""  # the biplane's upper-wing name prefix
 GEAR_SHIFT_X = 0.0  # model units the main gear moves forward (the low wings' R168 legs)
+GEAR_RAKE_X = 0.0  # model units the raked R168 legs move the axle (negative = forward)
 T0 = time.time()
 if __name__ == "__main__":
     main()

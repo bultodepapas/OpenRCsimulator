@@ -15,6 +15,11 @@ const PROFILE_FILES := {
 	"big-gasser-123": "res://data/ground/big_gasser_123/wheel_profiles.json",
 	"guaro3d-twin-porter": "res://data/ground/guaro3d_twin_porter/wheel_profiles.json",
 	"mega-stick": "res://data/ground/mega_stick/wheel_profiles.json",
+	"mega-stick-low-wing": "res://data/ground/mega_stick_low_wing/wheel_profiles.json",
+	"mega-stick-forward-sweep": "res://data/ground/mega_stick_forward_sweep/wheel_profiles.json",
+	"mega-stick-aft-sweep": "res://data/ground/mega_stick_aft_sweep/wheel_profiles.json",
+	"mega-stick-glider": "res://data/ground/mega_stick_glider/wheel_profiles.json",
+	"mega-stick-biplane": "res://data/ground/mega_stick_biplane/wheel_profiles.json",
 }
 const KINDS := ["manual", "measured", "borrowed", "estimated", "derived"]
 const QUANTITIES := {

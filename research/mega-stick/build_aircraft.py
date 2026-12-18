@@ -49,6 +49,7 @@ AERO = "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics 
 D3 = "owner decision MGS-D3 (2026-12-17)"
 SPAN = 2.06  # reference span (the biplane's is Prandtl's equivalent-monoplane span)
 SPAN_GEO = 2.06  # measured wing span
+HIGH_SPAN = 2.06  # the high wing's measured span: the shared fuselage's scale against the Stik donor
 BIPLANE_SIGMA = None
 AREA = 0.878
 TARGET_CG_X = 0.115
@@ -60,8 +61,8 @@ SHAFT = "BG-03 GP123-class brake curve reused (research/big-gasser/build_aircraf
 
 
 # Measured 2026-12-17 per airframe (test_regime_consistency static Cm step at the 20 m/s trim); see aerodynamics().
-CM0_REGIME_STEP = {"mega-stick": 0.0127, "mega-stick-low-wing": 0.0125, "mega-stick-forward-sweep": 0.0123,
-                   "mega-stick-aft-sweep": 0.0162, "mega-stick-glider": 0.0194, "mega-stick-biplane": 0.0258}
+CM0_REGIME_STEP = {"mega-stick": 0.0127, "mega-stick-low-wing": 0.014, "mega-stick-forward-sweep": 0.0123,
+                   "mega-stick-aft-sweep": 0.0162, "mega-stick-glider": 0.0193, "mega-stick-biplane": 0.0258}
 HIGH_GEOMETRY = ROOT / "assets/aircraft/mega-stick/geometry.json"
 VARIANT = "MGS-16 variant estimate (research/mega-stick/build_aircraft.py)"
 # Catalog ID: settings. The high wing keeps its original paths and values.
@@ -256,7 +257,8 @@ def scale_point(p, factor):
 def aerodynamics(donor, m, mass, cg):
     ref = json.loads(json.dumps(donor["reference"]))
     aero = json.loads(json.dumps(donor["aero"]))
-    similar = SPAN_GEO / donor["reference"]["wing_span"]["value"]
+    # The fuselage is the high wing's on every airframe: body terms scale with the high wing's span, not the variant's.
+    similar = HIGH_SPAN / donor["reference"]["wing_span"]["value"]
     chord = AREA / SPAN
     if ID == "mega-stick":
         ref["wing_area"] = q(AREA, "m2", "manual", MANUAL + " p.2, 1360 sq in")
@@ -596,7 +598,8 @@ def ground(m, mass, cg):
 
 
 def crash_hull(donor, m):
-    similar = SPAN_GEO / donor["reference"]["wing_span"]["value"]
+    # Fuselage and tail probes at the high wing's similarity; the wing probes are then moved to this airframe's wing.
+    similar = HIGH_SPAN / donor["reference"]["wing_span"]["value"]
     probes = [scale_point(p, similar) for p in donor["crash_hull"]["value"]]
     ids = list(donor["crash_hull_ids"])
     components = list(donor["crash_hull_components"])

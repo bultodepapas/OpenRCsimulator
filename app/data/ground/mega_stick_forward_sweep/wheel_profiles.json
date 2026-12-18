@@ -1,0 +1,92 @@
+{
+  "format": "openrc-wheel-profiles v1",
+  "description": "Mega Stick wheels",
+  "profiles": {
+    "mega-stick-forward-sweep": {
+      "description": "Mega Stick estimated wheel inertia and friction",
+      "contacts": {
+        "main_left": {
+          "wheel_radius": {
+            "value": 0.02789,
+            "unit": "m",
+            "kind": "derived",
+            "source": "MGS-16: measured on the runtime model (assets/aircraft/mega-stick/variants/mega-stick-forward-sweep/geometry.json)"
+          },
+          "wheel_inertia": {
+            "value": 2.3335563000000003e-05,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, disk, main 60 g or tail 20 g"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 shared tire relaxation"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+          },
+          "brake_availability": "unspecified"
+        },
+        "main_right": {
+          "wheel_radius": {
+            "value": 0.02789,
+            "unit": "m",
+            "kind": "derived",
+            "source": "MGS-16: measured on the runtime model (assets/aircraft/mega-stick/variants/mega-stick-forward-sweep/geometry.json)"
+          },
+          "wheel_inertia": {
+            "value": 2.3335563000000003e-05,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, disk, main 60 g or tail 20 g"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 shared tire relaxation"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+          },
+          "brake_availability": "unspecified"
+        },
+        "tail": {
+          "wheel_radius": {
+            "value": 0.02369,
+            "unit": "m",
+            "kind": "derived",
+            "source": "MGS-16: measured on the runtime model (assets/aircraft/mega-stick/variants/mega-stick-forward-sweep/geometry.json)"
+          },
+          "wheel_inertia": {
+            "value": 5.612160999999999e-06,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate, disk, main 60 g or tail 20 g"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 shared tire relaxation"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate"
+          },
+          "brake_availability": "unspecified"
+        }
+      }
+    }
+  }
+}

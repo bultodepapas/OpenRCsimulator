@@ -362,12 +362,98 @@ def hsv_to_rgb(hue, sat, val):
     return out + (val - c)[..., None]
 
 
-def mt8_stripes(lightning: bool):
+MT8_REPEAT_MM = 640
+
+
+def _folded_axis(size: int, repeat_mm: float) -> np.ndarray:
+    """Distance from each texel centre to the nearest object-space wrap."""
+    centres = (np.arange(size) + 0.5) * (repeat_mm / size)
+    return np.minimum(centres, repeat_mm - centres)
+
+
+def truck_rubber(normal: bool) -> Image.Image:
+    """One mirrored mould for both axle orientations. Radius 74 in atlas mm
+    lands on the MT8's 74 mm sidewall and the Monster's 69 mm sidewall.
+    Keep the tread projection dark by concentrating ink on the diagonals.
+    """
+    axis = _folded_axis(512, 220)
+    x, y = np.meshgrid(axis, axis)
+    r = np.hypot(x, y)
+    arc = np.abs(np.arctan2(y, x) - np.pi / 4) * 74
+    band = smoothstep(4.3, 3.6, np.abs(r - 74))
+    # Crossed mould mark, paired speed bars and radial grip ribs.
+    cross = smoothstep(1.8, 1.2, np.abs(arc - np.abs(r - 74) * 1.35))
+    bar = arc - np.abs(r - 74) * 0.45
+    bars = np.maximum(smoothstep(1.8, 1.1, np.abs(bar - 9)), smoothstep(1.3, 0.7, np.abs(bar - 14)))
+    ink = band * np.maximum(cross, bars)
+    ribs = band * smoothstep(18, 21, arc) * smoothstep(0.1, 0.9, np.cos(arc * 2.2))
+    rings = smoothstep(0.95, 0.35, np.abs(np.abs(r - 74) - 5.2))
+    grain = np.random.default_rng(83).uniform(-1, 1, r.shape)
+    if normal:
+        relief = 0.52 * ink + 0.30 * ribs + 0.38 * rings + 0.11 * grain
+        dy, dx = np.gradient(relief, 220 / 512)
+        n = np.stack((-dx, dy, np.ones_like(dx)), axis=-1)
+        rgb = 0.5 + 0.5 * n / np.linalg.norm(n, axis=-1, keepdims=True)
+        return Image.fromarray(np.rint(rgb * 255).astype(np.uint8))
+    tone = 44 + 5 * grain + 12 * ribs + 17 * rings + 91 * ink
+    return Image.fromarray(np.rint(tone).astype(np.uint8)).convert("RGB")
+
+
+def truck_windows() -> Image.Image:
+    """Printed smoke tint, top sun strip and rubber borders. Fold for either projection sign."""
+    height = (_folded_axis(512, 1.0) - 0.32) / 0.08
+    border = smoothstep(0.03, 0.07, np.minimum(height, 1 - height))
+    tint = mix(hex_rgb("233542"), hex_rgb("526b7a"), smoothstep(0.05, 0.83, height))
+    tint = mix(tint, hex_rgb("192a37"), smoothstep(0.78, 0.81, height))
+    rgb = mix(hex_rgb("11141a"), tint, border)
+    return Image.fromarray(np.rint(np.repeat(rgb[:, None, :], 16, axis=1) * 255).astype(np.uint8))
+
+
+def truck_rim() -> Image.Image:
+    """Concentric machined lips and recessed channels. Multiply the skin's anodised colour."""
+    axis = _folded_axis(256, 144)
+    r = np.hypot(axis[:, None], axis[None, :])
+    tone = np.interp(r, [0, 13, 14, 17, 18, 21, 22, 48, 51, 53, 55, 57, 61, 63, 65, 66],
+                    [225, 248, 130, 125, 245, 236, 178, 211, 145, 98, 108, 240, 226, 115, 254, 247])
+    return Image.fromarray(np.rint(tone).astype(np.uint8)).convert("RGB")
+
+
+def mt8_trim() -> Image.Image:
+    """640 mm repeat for the black mouldings and separate number-board strips."""
+    # Supersample one quadrant, then mirror the filtered pixels for both flanks.
+    axis = _folded_axis(1024, MT8_REPEAT_MM)[:512]
+    x, y = np.meshgrid(axis, axis)
+    rgb = np.full((*x.shape, 3), 30, dtype=np.uint8)
+    # The grille, ram intake and door strips are on separate height bands.
+    for centre, half_w, half_h in [(100, 110, 18), (172, 39, 5)]:
+        dy = y - centre
+        inset = np.minimum(half_w - x, half_h - np.abs(dy))
+        if centre == 100:
+            # The side projection shares this zone with the wheel arch at x >= y - 3 mm.
+            inset = np.minimum(inset, y - 10 - x)
+        rgb[inset > 0] = (83, 89, 94)
+        rgb[inset > 1.5] = (16, 19, 21)
+        rib = (dy + 2.7) % 5.5
+        rgb[(inset > 2.5) & ((rib < 1.6) | (x % 25 < 1.2))] = (54, 61, 67)
+        rgb[(inset > 2.5) & (rib < 0.7)] = (104, 113, 118)
+    badge = np.maximum(x * 0.5 + np.abs(y - 100), x * 0.64)
+    rgb[badge < 12] = (189, 194, 199)
+    rgb[badge < 10] = (30, 33, 38)
+    rgb[(x < 11) & (np.abs(y - 99 - 0.48 * x) < 2)] = (225, 66, 33)
+    board = (x < 65) & (np.abs(y - 144) < 4)
+    rgb[board & (x > 43) & ((x // 4 + y // 4) % 2 == 0)] = (226, 229, 222)
+    rgb[board & (x < 38) & (np.abs(y - 144) < 1)] = (138, 145, 148)
+    quadrant = np.asarray(Image.fromarray(rgb).resize((256, 256), Image.Resampling.LANCZOS))
+    half = np.concatenate((quadrant, quadrant[:, ::-1]), axis=1)
+    return Image.fromarray(np.concatenate((half, half[::-1]), axis=0))
+
+
+def mt8_stripes(lightning: bool) -> Image.Image:
     """Fold the 640 mm triplanar repeat around the shell centreline.
     On the doors v is height, on the deck it is distance from the cab.
     Leave the first 50 mm clear for the separate number meshes.
     """
-    axis = (np.minimum(np.arange(512), np.arange(511, -1, -1)) + 0.5) * (640 / 512)
+    axis = _folded_axis(512, MT8_REPEAT_MM)
     u, v = np.meshgrid(axis, axis)
     if lightning:
         # A stepped bolt on the shoulders with a red trailing edge.
@@ -3525,6 +3611,11 @@ def outputs() -> dict:
     for skin, design in CANOPY_DESIGNS.items():
         files[f"hx-700/{skin}_canopy.png"] = lambda d=design: encode(build_canopy(d), ".png")
         files[f"hx-700/{skin}_boom.png"] = lambda s=skin: encode(build_boom(BOOM_PALETTES[s]), ".png")
+    files["rc-trucks/smoke.png"] = lambda: encode(truck_windows(), ".png")
+    files["rc-trucks/rim.png"] = lambda: encode(truck_rim(), ".png")
+    files["rc-trucks/mt8_trim.png"] = lambda: encode(mt8_trim(), ".png")
+    files["rc-trucks/sidewall.png"] = lambda: encode(truck_rubber(False), ".png")
+    files["rc-trucks/sidewall_normal.png"] = lambda: encode(truck_rubber(True), ".png")
     files["mt8-bisonte/azul_glaciar.png"] = lambda: encode(mt8_stripes(lightning=False), ".png")
     files["mt8-bisonte/amarillo_rayo.png"] = lambda: encode(mt8_stripes(lightning=True), ".png")
     files["mt8-bisonte/verde_militar.png"] = lambda: encode(mt8_olive(), ".png")

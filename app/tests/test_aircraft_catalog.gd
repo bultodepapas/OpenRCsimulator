@@ -16,6 +16,11 @@ const ExtraGeometry := preload("res://aircraft/extra_300s_geometry.gd")
 const StikGeometry := preload("res://aircraft/ugly_stik_geometry.gd")
 const PropellerBlur := preload("res://render/propeller_blur.gd")
 
+# MGS-16 biplane: reference.b is Prandtl's equivalent-monoplane span of the two 2.06 m wings (research/mega-stick/
+# build_aircraft.py), not the drawn span; the cabane-mounted upper wing lifts the CG between the wings (0.14 m).
+const DRAWN_SPAN := {"mega-stick-biplane": 2.06}
+const CG_HEIGHT := {"mega-stick-biplane": 0.2}
+
 var _failures := 0
 var _count := 0
 
@@ -36,12 +41,12 @@ func _press_key(flight: Node, physical_keycode: int) -> void:
 
 func _initialize() -> void:
 	_check("default is the Ugly Stik and it is in the catalog", Catalog.DEFAULT_ID == AirplaneBuilder.STIK_ID and Catalog.has(Catalog.DEFAULT_ID))
-	_check("sixteen catalog entries, unique IDs", Catalog.ids().size() == 16 and Array(Catalog.ids()).all(func(i): return Catalog.ids().count(i) == 1), str(Catalog.ids()))
-	_check("fifteen airplane configurations are available to airplane solvers", Catalog.airplane_flyable_ids().size() == 15 and Catalog.airplane_flyable_ids().has(AirplaneBuilder.TIMBER_ID)
+	_check("twenty-one catalog entries, unique IDs", Catalog.ids().size() == 21 and Array(Catalog.ids()).all(func(i): return Catalog.ids().count(i) == 1), str(Catalog.ids()))
+	_check("twenty airplane configurations are available to airplane solvers", Catalog.airplane_flyable_ids().size() == 20 and Catalog.airplane_flyable_ids().has(AirplaneBuilder.TIMBER_ID)
 		and Catalog.airplane_flyable_ids().has(AirplaneBuilder.X8_ID))
 	var expected_airplane_families := PackedStringArray([
-		AirplaneBuilder.STIK_ID, "stik-electric-6s", AirplaneBuilder.EXTRA_ID, "extra-300-electric", "big-gasser-123", "mega-stick", "guaro3d-twin-porter", AirplaneBuilder.P51_ID, AirplaneBuilder.CORSAIR_ID,
-		AirplaneBuilder.AVANTI_ID, AirplaneBuilder.TIMBER_ID, AirplaneBuilder.X8_ID,
+		AirplaneBuilder.STIK_ID, "stik-electric-6s", AirplaneBuilder.EXTRA_ID, "extra-300-electric", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane",
+		"guaro3d-twin-porter", AirplaneBuilder.P51_ID, AirplaneBuilder.CORSAIR_ID, AirplaneBuilder.AVANTI_ID, AirplaneBuilder.TIMBER_ID, AirplaneBuilder.X8_ID,
 	])
 	var airplane_families := Catalog.airplane_visual_families()
 	var all_airplane_families_registered := true
@@ -54,7 +59,7 @@ func _initialize() -> void:
 		and not airplane_families.has("hx-700")
 		and all_airplane_families_registered,
 		str(airplane_families))
-	_check("sixteen simulated entries include the experimental helicopter", Catalog.flyable_ids().size() == 16 and Catalog.flyable_ids().has("xcell-60-research")
+	_check("twenty-one simulated entries include the experimental helicopter", Catalog.flyable_ids().size() == 21 and Catalog.flyable_ids().has("xcell-60-research")
 		and Catalog.flyable_entries().all(func(e): return e.data != "" and e.status != Catalog.PREVIEW), str(Catalog.flyable_ids()))
 	_check("Extra's finite glow store is exposed to fill selection", Catalog.has_finite_fuel(AirplaneBuilder.EXTRA_ID))
 	var wing_entry: Dictionary = Catalog.entry("moonrunner-x99")
@@ -78,7 +83,14 @@ func _initialize() -> void:
 	_check("unknown ID: no entry, cannot fly", Catalog.entry("nope").is_empty() and not Catalog.can_fly("nope"))
 	_check("step wraps both ways", Catalog.step(Catalog.ids()[-1], 1) == Catalog.ids()[0] and Catalog.step(Catalog.ids()[0], -1) == Catalog.ids()[-1])
 	_check("the airplane render adapter retains its old IDs and adds electric",
-		[AirplaneBuilder.STIK_ID, AirplaneBuilder.STIK_GLOW_61FX_ID, AirplaneBuilder.STIK_GLOW_55AX_ID, AirplaneBuilder.STIK_GLOW_FS64V_ID, "stik-electric-6s", AirplaneBuilder.EXTRA_ID, "extra-300-electric", "big-gasser-123", "mega-stick", "guaro3d-twin-porter", AirplaneBuilder.P51_ID, AirplaneBuilder.CORSAIR_ID, AirplaneBuilder.AVANTI_ID, AirplaneBuilder.TIMBER_ID, AirplaneBuilder.X8_ID] == Array(Catalog.airplane_flyable_ids()))
+		[AirplaneBuilder.STIK_ID, AirplaneBuilder.STIK_GLOW_61FX_ID, AirplaneBuilder.STIK_GLOW_55AX_ID, AirplaneBuilder.STIK_GLOW_FS64V_ID, "stik-electric-6s", AirplaneBuilder.EXTRA_ID, "extra-300-electric", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane", "guaro3d-twin-porter", AirplaneBuilder.P51_ID, AirplaneBuilder.CORSAIR_ID, AirplaneBuilder.AVANTI_ID, AirplaneBuilder.TIMBER_ID, AirplaneBuilder.X8_ID] == Array(Catalog.airplane_flyable_ids()))
+	# MGS-16: the Mega Stick shape variants are experimental entries reached through the base's Variants button.
+	var variants_ok := true
+	for variant_id in ["mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"]:
+		var variant: Dictionary = Catalog.entry(variant_id)
+		variants_ok = variants_ok and variant.get("variant_of", "") == "mega-stick" and variant.status == Catalog.EXPERIMENTAL \
+			and str(variant.get("variant_label", "")) != "" and variant.get("visual_family", "") == variant_id
+	_check("Mega Stick variants name their base, label and own visual family", variants_ok)
 
 	for id in Catalog.ids():
 		var e := Catalog.entry(id)
@@ -139,14 +151,15 @@ func _initialize() -> void:
 			_check("%s: glow propeller uses the physical shaft spin sign" % id,
 				float(airplane.get("propeller_spin_sign", 1.0)) == -1.0)
 			base_plane.root.free()
-		_check("%s: span of the built model matches the data within 1 %%" % id, absf(extent.x - model.reference.b) / model.reference.b < 0.01,
-			"model %.4f m, data %.4f m" % [extent.x, model.reference.b])
+		var drawn_span: float = DRAWN_SPAN.get(id, model.reference.b)
+		_check("%s: span of the built model matches the data within 1 %%" % id, absf(extent.x - drawn_span) / drawn_span < 0.01,
+			"model %.4f m, data %.4f m, drawn %.4f m" % [extent.x, model.reference.b, drawn_span])
 		# The simulated CG, placed in the model through the datum, lies on the symmetry plane, between the wing's
 		# leading and trailing edges at the root, and within the fuselage's height.
 		var datum := AirplaneBuilder.datum(id)
 		var cg := Frames.cg_in_model_frame(model.cg_le, datum.x, datum.y)
 		var root_chord: float = model.reference.chords[0] if not model.reference.chords.is_empty() else model.reference.c
-		_check("%s: CG lands on the root chord in the visual model" % id, absf(cg.x) < 1e-6 and cg.z > datum.x and cg.z < datum.x + root_chord and absf(cg.y) < 0.1,
+		_check("%s: CG lands on the root chord in the visual model" % id, absf(cg.x) < 1e-6 and cg.z > datum.x and cg.z < datum.x + root_chord and absf(cg.y) < CG_HEIGHT.get(id, 0.1),
 			"model point %s, LE z %.4f, chord %.4f" % [cg, datum.x, root_chord])
 		airplane.root.free()
 

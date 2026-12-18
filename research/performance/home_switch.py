@@ -47,6 +47,9 @@ def catalog(app=APP):
     for row in entries("app_state/aircraft_catalog.gd", "ENTRIES"):
         if re.search(r"^\s*player_selectable\s*=\s*false,", row, re.MULTILINE):
             continue
+        # MGS-16: shape variants sit behind their base's Variants button, not on the home carousel.
+        if re.search(r'^\s*variant_of = "[\w-]+",', row, re.MULTILINE):
+            continue
         vehicle = extract(row, r'^\s*id = "([\w-]+)",')
         family = extract(row, r'^\s*visual_family = "([\w-]+)",')
         liveries = []

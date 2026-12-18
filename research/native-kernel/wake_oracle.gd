@@ -9,6 +9,8 @@ const WashTransport := preload("res://physics/wash_transport.gd")
 const LegacyFixture := preload("res://tests/test_slipstream_downwash.gd")
 const SmoothFixture := preload("res://tests/test_wash_profile.gd")
 const TransportFixture := preload("res://tests/test_wash_transport.gd")
+# MGS: the Mega Stick family's airframe and wheel files.
+const MEGA_STICK_SOURCES := ["res://data/aircraft/mega_stick.json", "res://data/ground/mega_stick/wheel_profiles.json", "res://data/aircraft/mega_stick_low_wing.json", "res://data/ground/mega_stick_low_wing/wheel_profiles.json", "res://data/aircraft/mega_stick_forward_sweep.json", "res://data/ground/mega_stick_forward_sweep/wheel_profiles.json", "res://data/aircraft/mega_stick_aft_sweep.json", "res://data/ground/mega_stick_aft_sweep/wheel_profiles.json", "res://data/aircraft/mega_stick_glider.json", "res://data/ground/mega_stick_glider/wheel_profiles.json", "res://data/aircraft/mega_stick_biplane.json", "res://data/ground/mega_stick_biplane/wheel_profiles.json"]
 
 
 func _source_hashes() -> Dictionary:
@@ -16,7 +18,7 @@ func _source_hashes() -> Dictionary:
 	for path: String in ["res://physics/slipstream.gd", "res://physics/swirl_loads.gd",
 			"res://physics/wash_transport.gd", "res://tests/test_slipstream_downwash.gd",
 			"res://tests/test_wash_profile.gd", "res://tests/test_wash_transport.gd",
-			"res://tests/fixtures/stik_wash_profile.json"]:
+			"res://tests/fixtures/stik_wash_profile.json"] + MEGA_STICK_SOURCES:
 		out[path] = FileAccess.get_sha256(path)
 	return out
 
@@ -30,7 +32,7 @@ func _checks() -> void:
 		_failures.append("wake states must be positive")
 		return
 	var cases: Array[Dictionary] = []
-	for id: String in ["gp-extra-300s-60", "p51d-mustang-120", "f4u-corsair-250", "big-gasser-123"]:
+	for id: String in ["gp-extra-300s-60", "p51d-mustang-120", "f4u-corsair-250", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"]:
 		var loaded: Dictionary = AircraftData.load_file(Catalog.data_for(id))
 		if not loaded.ok or not loaded.model.propulsion.has("slipstream"):
 			_failures.append("catalog wake data failed: " + id)

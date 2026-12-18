@@ -21,6 +21,12 @@ PROFILES = ROOT / "research/crash-economics/cost-profiles.json"
 # Every Mega Stick configuration shares one inventory layout (research/mega-stick/build_aircraft.py).
 CONFIGURATIONS = {
     "mega-stick": ROOT / "app/data/aircraft/mega_stick.json",
+    # MGS-16 shape variants: the same inventory layout and installation.
+    "mega-stick-low-wing": ROOT / "app/data/aircraft/mega_stick_low_wing.json",
+    "mega-stick-forward-sweep": ROOT / "app/data/aircraft/mega_stick_forward_sweep.json",
+    "mega-stick-aft-sweep": ROOT / "app/data/aircraft/mega_stick_aft_sweep.json",
+    "mega-stick-glider": ROOT / "app/data/aircraft/mega_stick_glider.json",
+    "mega-stick-biplane": ROOT / "app/data/aircraft/mega_stick_biplane.json",
 }
 # USD-cent game allowances: invented, not prices or claims about equipment.
 ALLOWANCES = {
@@ -31,14 +37,24 @@ ALLOWANCES = {
     "rudder_servo": 6500, "throttle_servo": 5000, "radio": 20000, "ignition_pack": 5000,
     "fuel_tank": 4000, "tail_ballast": 1000, "fuel_flight": 800,
 }
-PARENTS = {key: key for key in ALLOWANCES}
+# The biplane adds its upper wing panels and the cabane that carries them.
+BIPLANE_ALLOWANCES = {"upper_wing_left": 36000, "upper_wing_right": 36000, "cabane": 5000}
+PARENTS = {key: key for key in ALLOWANCES | BIPLANE_ALLOWANCES}
 PARENTS.update({"propeller_blade": "propeller", "spinner": "propeller"})
 WING = {"left": ["wing_left"], "right": ["wing_right"]}
+UPPER_WING = {"left": ["upper_wing_left"], "right": ["upper_wing_right"]}
+
+
+def allowances(aircraft_id: str) -> dict:
+    """Economic groups of one airframe: the shared set, plus the upper wing for the biplane."""
+    return ALLOWANCES | BIPLANE_ALLOWANCES if aircraft_id == "mega-stick-biplane" else dict(ALLOWANCES)
 
 
 def scope(probe: str) -> list[str]:
     """Inspection scope for a contact ID: what a hit there obliges someone to look at."""
     for side in ("left", "right"):
+        if probe.startswith("probe_upper_wing_" + side):
+            return UPPER_WING[side] + ["cabane"] if probe.endswith(("_le", "_top_front")) else UPPER_WING[side]
         if probe.startswith("probe_wing_" + side):
             return WING[side] + ["fuselage"] if probe.endswith(("_le", "_top_front")) else WING[side]
         if probe == "probe_stabilizer_%s_tip" % side:
@@ -82,9 +98,10 @@ def reviewed_source(aircraft_id: str, path: Path) -> tuple[dict, bytes, list[str
     if source.get("id") != aircraft_id or source.get("format") != "openrc-aircraft v2":
         raise ValueError(aircraft_id + ": unexpected physical source identity")
     names = {row["id"] for row in source["inventory"]}
-    if names != set(PARENTS.values()):
+    expected = {PARENTS[key] for key in allowances(aircraft_id)}
+    if names != expected:
         raise ValueError(aircraft_id + ": inventory groups changed; review the economic groups "
-                         + str(sorted(names ^ set(PARENTS.values()))))
+                         + str(sorted(names ^ expected)))
     contacts = list(source["crash_hull_ids"]) + [row["id"] for row in source["landing_gear"]["contacts"]]
     contacts.append("propeller/" + source["propulsion"]["id"])
     if len(contacts) != len(set(contacts)):
@@ -117,31 +134,32 @@ def costing_entry(aircraft_id: str, source: dict, raw: bytes, contacts: list[str
     }
 
 
-def response(channel: str, components: list[str]) -> dict:
+def response(channel: str, components: list[str], table: dict) -> dict:
     gear = channel == "compression_ratio"
     return {"kind": "channel_bands", "channel": channel, "clear_below": 0.8 if gear else 0.003,
             "replace_at": 1.0 if gear else 0.025, "terminal_replace": True, "middle_action": "repair",
-            "service_minor_by_component": {item: min(700 if gear else 1200, max(100, ALLOWANCES[item] // 3))
+            "service_minor_by_component": {item: min(700 if gear else 1200, max(100, table[item] // 3))
                                            for item in components}}
 
 
-def profile(raw: bytes, contacts: list[str]) -> dict:
+def profile(aircraft_id: str, raw: bytes, contacts: list[str]) -> dict:
+    table = allowances(aircraft_id)
     components = [{"id": ident, "quantity": 1, "unit_minor": amount, "low_unit_minor": amount,
                    "high_unit_minor": amount, "physical_inventory_ids": [PARENTS[ident]], "price_basis": "estimated",
                    "offer_id": None,
                    "notes": "Authored game allowance, 2026-12-17, for " + ident +
                    "; no matched offer, installation fit or real replacement price is established."}
-                  for ident, amount in ALLOWANCES.items()]
+                  for ident, amount in table.items()]
     zones = []
     for probe in contacts:
         ids = scope(probe)
         kind = "propeller" if probe.startswith("propeller/") else ("gear" if probe.startswith("contact_") else "hull")
         channel = "compression_ratio" if kind == "gear" else "depth_m"
-        zones.append({"source": kind, "probe_id": probe, "component_ids": ids, "response": response(channel, ids),
-                      "component_responses": {item: response(channel, [item]) for item in ids} if len(ids) > 1 else {}})
+        zones.append({"source": kind, "probe_id": probe, "component_ids": ids, "response": response(channel, ids, table),
+                      "component_responses": {item: response(channel, [item], table) for item in ids} if len(ids) > 1 else {}})
     followups = [{"component_id": ident, "kind": "powered_envelope_bands", "clear_speed_mps": 12.0, "clear_rpm": 6000.0,
                   "replace_speed_mps": 45.0, "replace_rpm": 10000.0, "middle_action": "repair",
-                  "service_minor": min(1200, ALLOWANCES[ident] // 3)} for ident in INSPECTIONS]
+                  "service_minor": min(1200, table[ident] // 3)} for ident in INSPECTIONS]
     return {
         "components": components, "zones": zones, "propeller_component_id": "propeller_blade",
         "propeller_inspection_ids": INSPECTIONS,
@@ -154,8 +172,9 @@ def profile(raw: bytes, contacts: list[str]) -> dict:
         "source_hashes": [sha(raw)], "construction_class": "wood",
         "propeller_followups": followups, "packages": [],
         "labor_policy": {"format": "openrc-game-labor-policy v1", "currency": "USD", "paid_rate_minor_per_hour": 4500,
-                         "minutes_by_component": {ident: 20 if ident in ("wing_left", "wing_right", "fuselage") else 10
-                                                  for ident in ALLOWANCES},
+                         "minutes_by_component": {ident: 20 if ident in ("wing_left", "wing_right", "upper_wing_left",
+                                                                    "upper_wing_right", "fuselage") else 10
+                                                  for ident in table},
                          "shared_setup_minutes": 5, "basis": "authored_game_policy",
                          "evidence": "Authored game scenario, 2026-12-17: $45/hour, ten or twenty minutes per affected group and one shared five-minute setup; not a repair quote or measured duration."},
     }
@@ -170,7 +189,7 @@ def main() -> None:
     stale = []
     for aircraft_id, path in CONFIGURATIONS.items():
         source, raw, contacts = reviewed_source(aircraft_id, path)
-        candidate, game = costing_entry(aircraft_id, source, raw, contacts), profile(raw, contacts)
+        candidate, game = costing_entry(aircraft_id, source, raw, contacts), profile(aircraft_id, raw, contacts)
         matches = [i for i, row in enumerate(costing["fleet"]) if row["aircraft_id"] == aircraft_id]
         if len(matches) > 1:
             raise ValueError("duplicate costing entries for " + aircraft_id)

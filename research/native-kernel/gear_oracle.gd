@@ -9,7 +9,9 @@ const GlowFlight := preload("res://physics/glow/flight.gd")
 
 const RETRACTABLE_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx"]
 const LIVE_HULL_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "big-gasser-123",
-	"stik-glow-61fx-2t", "gp-extra-300s-60"]
+	"stik-glow-61fx-2t", "gp-extra-300s-60", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"]
+# MGS: the Mega Stick family's airframe and wheel files.
+const MEGA_STICK_SOURCES := ["res://data/aircraft/mega_stick.json", "res://data/ground/mega_stick/wheel_profiles.json", "res://data/aircraft/mega_stick_low_wing.json", "res://data/ground/mega_stick_low_wing/wheel_profiles.json", "res://data/aircraft/mega_stick_forward_sweep.json", "res://data/ground/mega_stick_forward_sweep/wheel_profiles.json", "res://data/aircraft/mega_stick_aft_sweep.json", "res://data/ground/mega_stick_aft_sweep/wheel_profiles.json", "res://data/aircraft/mega_stick_glider.json", "res://data/ground/mega_stick_glider/wheel_profiles.json", "res://data/aircraft/mega_stick_biplane.json", "res://data/ground/mega_stick_biplane/wheel_profiles.json"]
 
 
 func _source_hashes() -> Dictionary:
@@ -21,7 +23,7 @@ func _source_hashes() -> Dictionary:
 			"res://data/aircraft/big_gasser_123.json", "res://data/ground/big_gasser_123/wheel_profiles.json",
 			"res://data/aircraft/p51d_mustang_120.json", "res://data/aircraft/f4u_corsair_250.json",
 			"res://data/aircraft/sebart_avanti_s_a200.json", "res://data/aircraft/stik_glow_61fx_2t.json",
-			"res://data/aircraft/gp_extra_300s_60.json", "res://data/fuels/openrc-fuel-registry.json"]:
+			"res://data/aircraft/gp_extra_300s_60.json", "res://data/fuels/openrc-fuel-registry.json"] + MEGA_STICK_SOURCES:
 		out[path] = FileAccess.get_sha256(path)
 	return out
 

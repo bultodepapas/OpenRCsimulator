@@ -25,8 +25,19 @@ const NOSES := {
 	"big-gasser-123": {sha = "4abf75a995daffb0c9dc4ef4a13d0d8ebf7e5a344a30fb72a7d95bd31e3ce02f",
 		station = Vector3(0.0003830773, 0.0895671508, -0.4530747968)},
 	# MGS-14: foremost spinner point on the hub axis of the Mega Stick Low-tier visual (geometry.json).
-	"mega-stick": {sha = "705a877be06f6049ca59e6623236a9e1bafb02592be13913c6a4929bd25c7920",
+	"mega-stick": {sha = "54fd71dbd92498f2fafbc7061e3fc596937f9760f3b22ba4bbda4431e85778ee",
 		station = Vector3(0.0, -0.074160, -0.616660)},
+	# MGS-16: the variants share the fuselage and engine; each nose comes from its own geometry.json landmark.
+	"mega-stick-low-wing": {sha = "2489380b7ad5cd34101cf32e9a63144a577d6f868394177fea47e471fbaa6d8f",
+		station = Vector3(0.000000, 0.042024, -0.645500)},
+	"mega-stick-forward-sweep": {sha = "dee2de230a0115610f2beeca10eca29f589478682cb1e826995b5f9315eb216e",
+		station = Vector3(0.000000, 0.042024, -0.641034)},
+	"mega-stick-aft-sweep": {sha = "4fce18449535c24b039fc912d9e0d5806dce18cf178574684a736d97eda6a090",
+		station = Vector3(0.000000, 0.042024, -0.645500)},
+	"mega-stick-glider": {sha = "cb871945e4efcfddad3f0c36a4490a2ce95480bf8057ea72b51c680a1ba6697a",
+		station = Vector3(0.000000, -0.074160, -0.616660)},
+	"mega-stick-biplane": {sha = "522b256ab8ba74f5141c743384612e6ce743e9bfdee6fd3ac5d1789240943c10",
+		station = Vector3(0.000000, 0.042024, -0.645500)},
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
 	"gp-extra-300s-60": {sha = "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",
 		station = Vector3(0.002548, -0.000637, -0.443653)},

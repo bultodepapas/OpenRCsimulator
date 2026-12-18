@@ -12,7 +12,8 @@ const DT := 1.0 / 240.0
 const REVIEWED_WHEEL_IDS := ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t",
 	"stik-glow-55ax-2t", "stik-glow-fs64v-4t", "gp-extra-300s-60",
 	"p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx",
-	"turbo-lumber-evolution", "extra-300-electric", "big-gasser-123", "mega-stick"]
+	"turbo-lumber-evolution", "extra-300-electric", "big-gasser-123", "mega-stick",
+	"mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"]
 ## Physical wheel metadata does not itself review the statistics landing-support profile.
 const UNREVIEWED_WHEEL_IDS := ["stik-electric-6s", "guaro3d-twin-porter"]
 ## Developer-only electric Stik routes (main.gd --electric-demo) also carry reviewed wheel metadata.

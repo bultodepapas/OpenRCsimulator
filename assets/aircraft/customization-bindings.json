@@ -1907,6 +1907,61 @@
       }
     },
     {
+      "visual_family": "mega-stick-low-wing",
+      "paint_slots": [],
+      "marking_slots": [],
+      "smoke_slots": [],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
+    },
+    {
+      "visual_family": "mega-stick-forward-sweep",
+      "paint_slots": [],
+      "marking_slots": [],
+      "smoke_slots": [],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
+    },
+    {
+      "visual_family": "mega-stick-aft-sweep",
+      "paint_slots": [],
+      "marking_slots": [],
+      "smoke_slots": [],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
+    },
+    {
+      "visual_family": "mega-stick-glider",
+      "paint_slots": [],
+      "marking_slots": [],
+      "smoke_slots": [],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
+    },
+    {
+      "visual_family": "mega-stick-biplane",
+      "paint_slots": [],
+      "marking_slots": [],
+      "smoke_slots": [],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
+    },
+    {
       "visual_family": "guaro3d-twin-porter",
       "paint_slots": [
         {

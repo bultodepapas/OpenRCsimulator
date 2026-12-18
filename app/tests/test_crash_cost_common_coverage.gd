@@ -13,6 +13,10 @@ const ReportArchive = preload("res://economy/report_archive.gd")
 # every unobserved physical hazard has been assessed.
 const STIK = {"wing": ["airframe_wing"], "body": ["airframe_fuselage"], "tail": ["airframe_tail"],
 	"gear": ["gear_main", "gear_nose"], "propulsion": ["engine_and_muffler", "engine_mount", "propeller"]}
+const MEGA = {"wing": ["wing_left", "wing_right"], "body": ["fuselage"],
+	"tail": ["horizontal_tail", "vertical_tail"], "gear": ["main_gear", "tailwheel"],
+	"propulsion": ["engine", "mount", "propeller_blade", "spinner"], "electrical": ["ignition", "ignition_pack", "radio"],
+	"controls": ["tail_servo_left", "tail_servo_right", "rudder_servo", "throttle_servo"]}
 const ESSENTIAL = {
 	"jensen-das-ugly-stik-60": STIK,
 	"stik-glow-61fx-2t": STIK,
@@ -29,8 +33,13 @@ const ESSENTIAL = {
 		"propulsion": ["engine", "propeller_blade", "spinner"],
 		"electrical": ["ignition", "pack_left", "pack_right", "radio"],
 		"controls": ["aileron_inner_left", "aileron_inner_right", "aileron_outer_left", "aileron_outer_right", "elevator_left", "elevator_right", "rudder", "throttle"]},
-	"mega-stick": {"wing": ["wing_left", "wing_right"], "body": ["fuselage"],
-		"tail": ["horizontal_tail", "vertical_tail"], "gear": ["main_gear", "tailwheel"],
+	"mega-stick": MEGA,
+	"mega-stick-low-wing": MEGA,
+	"mega-stick-forward-sweep": MEGA,
+	"mega-stick-aft-sweep": MEGA,
+	"mega-stick-glider": MEGA,
+	"mega-stick-biplane": {"wing": ["wing_left", "wing_right", "upper_wing_left", "upper_wing_right", "cabane"],
+		"body": ["fuselage"], "tail": ["horizontal_tail", "vertical_tail"], "gear": ["main_gear", "tailwheel"],
 		"propulsion": ["engine", "mount", "propeller_blade", "spinner"], "electrical": ["ignition", "ignition_pack", "radio"],
 		"controls": ["tail_servo_left", "tail_servo_right", "rudder_servo", "throttle_servo"]},
 	"guaro3d-twin-porter": {"wing": ["item_wing_main"], "body": ["item_fuselage_main"],
@@ -69,7 +78,7 @@ func _initialize() -> void:
 	route_ids.sort()
 	var expected_ids := ESSENTIAL.keys()
 	expected_ids.sort()
-	check("all fifteen fixed-wing routes are independently listed", route_ids == expected_ids)
+	check("all twenty fixed-wing routes are independently listed", route_ids == expected_ids)
 	for id: String in route_ids:
 		var loaded: Dictionary = Catalog.load_for(id)
 		var physical: Dictionary = Aircraft.load_file(Routes.entry(id).data)

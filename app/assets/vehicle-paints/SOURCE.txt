@@ -185,6 +185,17 @@ with --check) from assets already in this repository:
   distinguish the landing-gear hardware and the inside faces of the retract doors.
   Build or verify the colour and material maps with build_vehicle_paints.py
   --only elan_35.
+- rc-trucks/*.png are original OpenRC graphics for the owner's MT8 and
+  Monster Car 2. The object-space maps simulate moulded tyre ribs, sidewall
+  ink, machined rims and printed smoke tint. MT8 trim also includes the grille,
+  intake and race strips. No external artwork. Rebuild with the visual venv
+  and tools/skins/build_vehicle_paints.py --only rc-trucks. Add --check to
+  verify these SHA-256 outputs.
+  c8400178301fa476700ff8072b440ed858f06d8adb47d0b38bbf9d663b128a93  mt8_trim.png
+  0c80ab2d33a5504bebd19b1607fe7397edcaf7a7f6be999504b5c12c2dc82dca  rim.png
+  80528838af6a52283424c226a18a1f1afa66cf30e62a68aac7bc36bc8ef7372f  sidewall.png
+  e6faa0ecc22f3fa3fe4904a7973c0ffbbdb3c335b92e0ab4dedbbc172d329da1  sidewall_normal.png
+  f625f3e9ed75e96f5aa230ac00c248dbe55ca48ea781a205b7a3b2ddab56911a  smoke.png
 - mt8-bisonte/*.png are original OpenRC object-space graphics for the owner's
   UV-less Bisonte body. The stripes and camouflage use a 640 mm repeat.
   monster-car-2/*_banner.png retint the green trim of the owner's

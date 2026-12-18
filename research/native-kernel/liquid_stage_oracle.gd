@@ -7,7 +7,9 @@ const LiquidAdapter := preload("res://sim/native/liquid_stage_adapter.gd")
 const LiquidWeather := preload("res://physics/wind_config.gd")
 const LiquidTurbine := preload("res://physics/turbine.gd")
 
-const AIRCRAFT_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "big-gasser-123"]
+const AIRCRAFT_IDS := ["p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"]
+# MGS: the Mega Stick family's airframe and wheel files.
+const MEGA_STICK_SOURCES := ["res://data/aircraft/mega_stick.json", "res://data/ground/mega_stick/wheel_profiles.json", "res://data/aircraft/mega_stick_low_wing.json", "res://data/ground/mega_stick_low_wing/wheel_profiles.json", "res://data/aircraft/mega_stick_forward_sweep.json", "res://data/ground/mega_stick_forward_sweep/wheel_profiles.json", "res://data/aircraft/mega_stick_aft_sweep.json", "res://data/ground/mega_stick_aft_sweep/wheel_profiles.json", "res://data/aircraft/mega_stick_glider.json", "res://data/ground/mega_stick_glider/wheel_profiles.json", "res://data/aircraft/mega_stick_biplane.json", "res://data/ground/mega_stick_biplane/wheel_profiles.json"]
 
 
 func _extra_option_names() -> PackedStringArray:
@@ -24,7 +26,7 @@ func _source_hashes() -> Dictionary:
 			"res://data/fields/default.json", "res://data/fields/lake.json", "res://data/fuels/openrc-fuel-registry.json",
 			"res://app_state/aircraft_catalog.gd", "res://data/aircraft/p51d_mustang_120.json",
 			"res://data/aircraft/big_gasser_123.json", "res://data/ground/big_gasser_123/wheel_profiles.json",
-			"res://data/aircraft/f4u_corsair_250.json", "res://data/aircraft/sebart_avanti_s_a200.json"]:
+			"res://data/aircraft/f4u_corsair_250.json", "res://data/aircraft/sebart_avanti_s_a200.json"] + MEGA_STICK_SOURCES:
 		out[path] = FileAccess.get_sha256(path)
 	return out
 

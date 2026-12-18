@@ -4,8 +4,8 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "29d0f675e79d471f9eb444cb8279a2db10fea259ee18afd177ce17988dc72675",
-    "aircraft_catalog_sha256": "bfa22cc68cd88d797eb3ab28b3fc1b99c3273af89f4f5dd5178ec391fc60e894",
+    "aircraft_costing_sha256": "458b5e8cfff1aa13a4d0cf9d875fd0b44d4202b1e37923123cae58404c4a2466",
+    "aircraft_catalog_sha256": "fecc680f142a57968ac8c175d316daddef2764487ee7c75f1c29a0f94bf176a1",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
   },
@@ -8210,6 +8210,3368 @@
           "probe_stabilizer_right_tip",
           "probe_tail_end",
           "probe_tail_skid",
+          "probe_wing_left_le",
+          "probe_wing_left_outer",
+          "probe_wing_left_te",
+          "probe_wing_left_tip",
+          "probe_wing_left_top",
+          "probe_wing_left_top_front",
+          "probe_wing_right_le",
+          "probe_wing_right_outer",
+          "probe_wing_right_te",
+          "probe_wing_right_tip",
+          "probe_wing_right_top",
+          "probe_wing_right_top_front",
+          "propeller/propulsion_main"
+        ]
+      }
+    },
+    {
+      "format": "openrc-aircraft-economics v1",
+      "aircraft_id": "mega-stick-low-wing",
+      "source_sha256": "38494237a6a2eca65414f6ed57d7628a86bb3108a36038c4a1b62e1515e0fb37",
+      "currency": "USD",
+      "price_date": "2026-10-25",
+      "valuation_kind": "independent_partial_inventory_costing",
+      "components": [
+        {
+          "id": "engine",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "engine"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 V2 123 cc opposed twin. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 ignition. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "mount",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "mount"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Standoffs and mount. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "propeller",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 26x12 three-blade and spinner. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuselage",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuselage"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fuselage structure, hatch and tank tray. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "horizontal_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "horizontal_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Stabilizer and elevator. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "vertical_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "vertical_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fin and rudder. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "main_gear",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "main_gear"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Wing-mounted trailing-link legs and wheels, 70 mm longer, moved forward. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tailwheel",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tailwheel"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tailwheel assembly. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "rudder_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "rudder_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Rudder servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "throttle_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "throttle_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Throttle servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "radio",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "radio"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Receiver, 2S LiFe pack, switch and wiring. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition_pack",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition_pack"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Ignition battery and switch. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_tank",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_tank"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tank 0.75 l, plumbing and straps. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_ballast",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_ballast"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tail ballast. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_flight",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_flight"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 40:1 premix, full. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "final_assembly_and_commissioning",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced assembly and commissioning labor; not onboard salvage."
+        }
+      ],
+      "exclusions": [],
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced.",
+        "The estimated GP123 conversion, ballast and fit require physical verification.",
+        "No replacement price for economic component: engine.",
+        "No replacement price for economic component: ignition.",
+        "No replacement price for economic component: muffler_left.",
+        "No replacement price for economic component: muffler_right.",
+        "No replacement price for economic component: mount.",
+        "No replacement price for economic component: propeller.",
+        "No replacement price for economic component: wing_left.",
+        "No replacement price for economic component: wing_right.",
+        "No replacement price for economic component: fuselage.",
+        "No replacement price for economic component: horizontal_tail.",
+        "No replacement price for economic component: vertical_tail.",
+        "No replacement price for economic component: main_gear.",
+        "No replacement price for economic component: tailwheel.",
+        "No replacement price for economic component: tail_servo_left.",
+        "No replacement price for economic component: tail_servo_right.",
+        "No replacement price for economic component: rudder_servo.",
+        "No replacement price for economic component: throttle_servo.",
+        "No replacement price for economic component: radio.",
+        "No replacement price for economic component: ignition_pack.",
+        "No replacement price for economic component: fuel_tank.",
+        "No replacement price for economic component: tail_ballast.",
+        "No replacement price for economic component: fuel_flight.",
+        "No replacement price for economic component: final_assembly_and_commissioning."
+      ],
+      "complete": false,
+      "contact_components": {
+        "probe_wing_left_tip": [
+          "wing_left"
+        ],
+        "probe_wing_right_tip": [
+          "wing_right"
+        ],
+        "probe_wing_left_le": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_le": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_top": [
+          "wing_left"
+        ],
+        "probe_wing_right_top": [
+          "wing_right"
+        ],
+        "probe_wing_left_top_front": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_top_front": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_outer": [
+          "wing_left"
+        ],
+        "probe_wing_right_outer": [
+          "wing_right"
+        ],
+        "probe_wing_left_te": [
+          "wing_left"
+        ],
+        "probe_wing_right_te": [
+          "wing_right"
+        ],
+        "probe_stabilizer_left_tip": [
+          "horizontal_tail",
+          "tail_servo_left"
+        ],
+        "probe_stabilizer_right_tip": [
+          "horizontal_tail",
+          "tail_servo_right"
+        ],
+        "probe_fin_top": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_top_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_tail_end": [
+          "fuselage",
+          "vertical_tail",
+          "tail_ballast"
+        ],
+        "probe_tail_skid": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "probe_nose_bottom_left": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_nose_bottom_right": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_engine_head": [
+          "engine",
+          "ignition",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_engine_top": [
+          "engine",
+          "ignition"
+        ],
+        "probe_engine_front_top": [
+          "engine",
+          "propeller"
+        ],
+        "probe_engine_front_bottom": [
+          "engine",
+          "mount",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_spinner_tip": [
+          "propeller",
+          "engine",
+          "mount",
+          "fuselage"
+        ],
+        "probe_propeller_left": [
+          "propeller"
+        ],
+        "probe_propeller_right": [
+          "propeller"
+        ],
+        "probe_propeller_bottom": [
+          "propeller"
+        ],
+        "contact_main_left": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_main_right": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_tail": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "propeller/propulsion_main": [
+          "propeller"
+        ]
+      },
+      "propeller_component_id": "",
+      "propeller_inspection_ids": [
+        "engine",
+        "propeller",
+        "mount",
+        "fuselage"
+      ],
+      "physical_signature": {
+        "inventory": {
+          "engine": {
+            "name": "GP123 V2 123 cc opposed twin",
+            "mass": 2.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition": {
+            "name": "GP123 ignition",
+            "mass": 0.202,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_left": {
+            "name": "left GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_right": {
+            "name": "right GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "mount": {
+            "name": "Standoffs and mount",
+            "mass": 0.2,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "propeller": {
+            "name": "26x12 three-blade and spinner",
+            "mass": 0.43,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_left": {
+            "name": "left wing half with aileron, flap, joiner and servos",
+            "mass": 0.7632,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_right": {
+            "name": "right wing half with aileron, flap, joiner and servos",
+            "mass": 0.7632,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuselage": {
+            "name": "Fuselage structure, hatch and tank tray",
+            "mass": 1.25,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "horizontal_tail": {
+            "name": "Stabilizer and elevator",
+            "mass": 0.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "vertical_tail": {
+            "name": "Fin and rudder",
+            "mass": 0.13,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "main_gear": {
+            "name": "Wing-mounted trailing-link legs and wheels, 70 mm longer, moved forward",
+            "mass": 0.56,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tailwheel": {
+            "name": "Tailwheel assembly",
+            "mass": 0.06,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_left": {
+            "name": "left elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_right": {
+            "name": "right elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "rudder_servo": {
+            "name": "Rudder servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "throttle_servo": {
+            "name": "Throttle servo",
+            "mass": 0.045,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "radio": {
+            "name": "Receiver, 2S LiFe pack, switch and wiring",
+            "mass": 0.23,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition_pack": {
+            "name": "Ignition battery and switch",
+            "mass": 0.11,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_tank": {
+            "name": "Tank 0.75 l, plumbing and straps",
+            "mass": 0.12,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_ballast": {
+            "name": "Tail ballast",
+            "mass": 0.8841,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_flight": {
+            "name": "40:1 premix, full",
+            "mass": 0.56089,
+            "mass_unit": "kg",
+            "energy_source": "gasoline"
+          }
+        },
+        "propulsion": {
+          "id": "propulsion_main",
+          "kind": "glow_prop",
+          "propeller": true
+        },
+        "contacts": [
+          "contact_main_left",
+          "contact_main_right",
+          "contact_tail",
+          "probe_engine_front_bottom",
+          "probe_engine_front_top",
+          "probe_engine_head",
+          "probe_engine_top",
+          "probe_fin_top",
+          "probe_nose_bottom_left",
+          "probe_nose_bottom_right",
+          "probe_propeller_bottom",
+          "probe_propeller_left",
+          "probe_propeller_right",
+          "probe_rudder_te",
+          "probe_rudder_top_te",
+          "probe_spinner_tip",
+          "probe_stabilizer_left_tip",
+          "probe_stabilizer_right_tip",
+          "probe_tail_end",
+          "probe_tail_skid",
+          "probe_wing_left_le",
+          "probe_wing_left_outer",
+          "probe_wing_left_te",
+          "probe_wing_left_tip",
+          "probe_wing_left_top",
+          "probe_wing_left_top_front",
+          "probe_wing_right_le",
+          "probe_wing_right_outer",
+          "probe_wing_right_te",
+          "probe_wing_right_tip",
+          "probe_wing_right_top",
+          "probe_wing_right_top_front",
+          "propeller/propulsion_main"
+        ]
+      }
+    },
+    {
+      "format": "openrc-aircraft-economics v1",
+      "aircraft_id": "mega-stick-forward-sweep",
+      "source_sha256": "5651d60d588ae54d6da2b12192fd06526d3e408ee4d415176ba365c971482587",
+      "currency": "USD",
+      "price_date": "2026-10-25",
+      "valuation_kind": "independent_partial_inventory_costing",
+      "components": [
+        {
+          "id": "engine",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "engine"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 V2 123 cc opposed twin. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 ignition. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "mount",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "mount"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Standoffs and mount. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "propeller",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 26x12 three-blade and spinner. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuselage",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuselage"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fuselage structure, hatch and tank tray. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "horizontal_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "horizontal_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Stabilizer and elevator. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "vertical_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "vertical_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fin and rudder. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "main_gear",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "main_gear"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Wing-mounted trailing-link legs and wheels, 70 mm longer, moved forward. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tailwheel",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tailwheel"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tailwheel assembly. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "rudder_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "rudder_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Rudder servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "throttle_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "throttle_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Throttle servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "radio",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "radio"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Receiver, 2S LiFe pack, switch and wiring. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition_pack",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition_pack"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Ignition battery and switch. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_tank",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_tank"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tank 0.75 l, plumbing and straps. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_ballast",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_ballast"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tail ballast. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_flight",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_flight"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 40:1 premix, full. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "final_assembly_and_commissioning",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced assembly and commissioning labor; not onboard salvage."
+        }
+      ],
+      "exclusions": [],
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced.",
+        "The estimated GP123 conversion, ballast and fit require physical verification.",
+        "No replacement price for economic component: engine.",
+        "No replacement price for economic component: ignition.",
+        "No replacement price for economic component: muffler_left.",
+        "No replacement price for economic component: muffler_right.",
+        "No replacement price for economic component: mount.",
+        "No replacement price for economic component: propeller.",
+        "No replacement price for economic component: wing_left.",
+        "No replacement price for economic component: wing_right.",
+        "No replacement price for economic component: fuselage.",
+        "No replacement price for economic component: horizontal_tail.",
+        "No replacement price for economic component: vertical_tail.",
+        "No replacement price for economic component: main_gear.",
+        "No replacement price for economic component: tailwheel.",
+        "No replacement price for economic component: tail_servo_left.",
+        "No replacement price for economic component: tail_servo_right.",
+        "No replacement price for economic component: rudder_servo.",
+        "No replacement price for economic component: throttle_servo.",
+        "No replacement price for economic component: radio.",
+        "No replacement price for economic component: ignition_pack.",
+        "No replacement price for economic component: fuel_tank.",
+        "No replacement price for economic component: tail_ballast.",
+        "No replacement price for economic component: fuel_flight.",
+        "No replacement price for economic component: final_assembly_and_commissioning."
+      ],
+      "complete": false,
+      "contact_components": {
+        "probe_wing_left_tip": [
+          "wing_left"
+        ],
+        "probe_wing_right_tip": [
+          "wing_right"
+        ],
+        "probe_wing_left_le": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_le": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_top": [
+          "wing_left"
+        ],
+        "probe_wing_right_top": [
+          "wing_right"
+        ],
+        "probe_wing_left_top_front": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_top_front": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_outer": [
+          "wing_left"
+        ],
+        "probe_wing_right_outer": [
+          "wing_right"
+        ],
+        "probe_wing_left_te": [
+          "wing_left"
+        ],
+        "probe_wing_right_te": [
+          "wing_right"
+        ],
+        "probe_stabilizer_left_tip": [
+          "horizontal_tail",
+          "tail_servo_left"
+        ],
+        "probe_stabilizer_right_tip": [
+          "horizontal_tail",
+          "tail_servo_right"
+        ],
+        "probe_fin_top": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_top_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_tail_end": [
+          "fuselage",
+          "vertical_tail",
+          "tail_ballast"
+        ],
+        "probe_tail_skid": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "probe_nose_bottom_left": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_nose_bottom_right": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_engine_head": [
+          "engine",
+          "ignition",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_engine_top": [
+          "engine",
+          "ignition"
+        ],
+        "probe_engine_front_top": [
+          "engine",
+          "propeller"
+        ],
+        "probe_engine_front_bottom": [
+          "engine",
+          "mount",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_spinner_tip": [
+          "propeller",
+          "engine",
+          "mount",
+          "fuselage"
+        ],
+        "probe_propeller_left": [
+          "propeller"
+        ],
+        "probe_propeller_right": [
+          "propeller"
+        ],
+        "probe_propeller_bottom": [
+          "propeller"
+        ],
+        "contact_main_left": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_main_right": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_tail": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "propeller/propulsion_main": [
+          "propeller"
+        ]
+      },
+      "propeller_component_id": "",
+      "propeller_inspection_ids": [
+        "engine",
+        "propeller",
+        "mount",
+        "fuselage"
+      ],
+      "physical_signature": {
+        "inventory": {
+          "engine": {
+            "name": "GP123 V2 123 cc opposed twin",
+            "mass": 2.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition": {
+            "name": "GP123 ignition",
+            "mass": 0.202,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_left": {
+            "name": "left GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_right": {
+            "name": "right GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "mount": {
+            "name": "Standoffs and mount",
+            "mass": 0.2,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "propeller": {
+            "name": "26x12 three-blade and spinner",
+            "mass": 0.43,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_left": {
+            "name": "left wing half with aileron, flap, joiner and servos",
+            "mass": 0.7631,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_right": {
+            "name": "right wing half with aileron, flap, joiner and servos",
+            "mass": 0.7631,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuselage": {
+            "name": "Fuselage structure, hatch and tank tray",
+            "mass": 1.25,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "horizontal_tail": {
+            "name": "Stabilizer and elevator",
+            "mass": 0.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "vertical_tail": {
+            "name": "Fin and rudder",
+            "mass": 0.13,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "main_gear": {
+            "name": "Wing-mounted trailing-link legs and wheels, 70 mm longer, moved forward",
+            "mass": 0.56,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tailwheel": {
+            "name": "Tailwheel assembly",
+            "mass": 0.06,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_left": {
+            "name": "left elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_right": {
+            "name": "right elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "rudder_servo": {
+            "name": "Rudder servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "throttle_servo": {
+            "name": "Throttle servo",
+            "mass": 0.045,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "radio": {
+            "name": "Receiver, 2S LiFe pack, switch and wiring",
+            "mass": 0.23,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition_pack": {
+            "name": "Ignition battery and switch",
+            "mass": 0.11,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_tank": {
+            "name": "Tank 0.75 l, plumbing and straps",
+            "mass": 0.12,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_ballast": {
+            "name": "Tail ballast",
+            "mass": 0.5537,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_flight": {
+            "name": "40:1 premix, full",
+            "mass": 0.56089,
+            "mass_unit": "kg",
+            "energy_source": "gasoline"
+          }
+        },
+        "propulsion": {
+          "id": "propulsion_main",
+          "kind": "glow_prop",
+          "propeller": true
+        },
+        "contacts": [
+          "contact_main_left",
+          "contact_main_right",
+          "contact_tail",
+          "probe_engine_front_bottom",
+          "probe_engine_front_top",
+          "probe_engine_head",
+          "probe_engine_top",
+          "probe_fin_top",
+          "probe_nose_bottom_left",
+          "probe_nose_bottom_right",
+          "probe_propeller_bottom",
+          "probe_propeller_left",
+          "probe_propeller_right",
+          "probe_rudder_te",
+          "probe_rudder_top_te",
+          "probe_spinner_tip",
+          "probe_stabilizer_left_tip",
+          "probe_stabilizer_right_tip",
+          "probe_tail_end",
+          "probe_tail_skid",
+          "probe_wing_left_le",
+          "probe_wing_left_outer",
+          "probe_wing_left_te",
+          "probe_wing_left_tip",
+          "probe_wing_left_top",
+          "probe_wing_left_top_front",
+          "probe_wing_right_le",
+          "probe_wing_right_outer",
+          "probe_wing_right_te",
+          "probe_wing_right_tip",
+          "probe_wing_right_top",
+          "probe_wing_right_top_front",
+          "propeller/propulsion_main"
+        ]
+      }
+    },
+    {
+      "format": "openrc-aircraft-economics v1",
+      "aircraft_id": "mega-stick-aft-sweep",
+      "source_sha256": "e7def3e470b89767d8536ebd04a9405b4dea8d02834ab667b38ac1a5a05f776b",
+      "currency": "USD",
+      "price_date": "2026-10-25",
+      "valuation_kind": "independent_partial_inventory_costing",
+      "components": [
+        {
+          "id": "engine",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "engine"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 V2 123 cc opposed twin. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 ignition. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "mount",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "mount"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Standoffs and mount. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "propeller",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 26x12 three-blade and spinner. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuselage",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuselage"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fuselage structure, hatch and tank tray. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "horizontal_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "horizontal_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Stabilizer and elevator. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "vertical_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "vertical_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fin and rudder. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "main_gear",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "main_gear"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Wing-mounted trailing-link legs and wheels, 70 mm longer, moved forward. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tailwheel",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tailwheel"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tailwheel assembly. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "rudder_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "rudder_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Rudder servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "throttle_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "throttle_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Throttle servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "radio",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "radio"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Receiver, 2S LiFe pack, switch and wiring. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition_pack",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition_pack"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Ignition battery and switch. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_tank",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_tank"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tank 0.75 l, plumbing and straps. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_ballast",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_ballast"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tail ballast. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_flight",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_flight"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 40:1 premix, full. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "final_assembly_and_commissioning",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced assembly and commissioning labor; not onboard salvage."
+        }
+      ],
+      "exclusions": [],
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced.",
+        "The estimated GP123 conversion, ballast and fit require physical verification.",
+        "No replacement price for economic component: engine.",
+        "No replacement price for economic component: ignition.",
+        "No replacement price for economic component: muffler_left.",
+        "No replacement price for economic component: muffler_right.",
+        "No replacement price for economic component: mount.",
+        "No replacement price for economic component: propeller.",
+        "No replacement price for economic component: wing_left.",
+        "No replacement price for economic component: wing_right.",
+        "No replacement price for economic component: fuselage.",
+        "No replacement price for economic component: horizontal_tail.",
+        "No replacement price for economic component: vertical_tail.",
+        "No replacement price for economic component: main_gear.",
+        "No replacement price for economic component: tailwheel.",
+        "No replacement price for economic component: tail_servo_left.",
+        "No replacement price for economic component: tail_servo_right.",
+        "No replacement price for economic component: rudder_servo.",
+        "No replacement price for economic component: throttle_servo.",
+        "No replacement price for economic component: radio.",
+        "No replacement price for economic component: ignition_pack.",
+        "No replacement price for economic component: fuel_tank.",
+        "No replacement price for economic component: tail_ballast.",
+        "No replacement price for economic component: fuel_flight.",
+        "No replacement price for economic component: final_assembly_and_commissioning."
+      ],
+      "complete": false,
+      "contact_components": {
+        "probe_wing_left_tip": [
+          "wing_left"
+        ],
+        "probe_wing_right_tip": [
+          "wing_right"
+        ],
+        "probe_wing_left_le": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_le": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_top": [
+          "wing_left"
+        ],
+        "probe_wing_right_top": [
+          "wing_right"
+        ],
+        "probe_wing_left_top_front": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_top_front": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_outer": [
+          "wing_left"
+        ],
+        "probe_wing_right_outer": [
+          "wing_right"
+        ],
+        "probe_wing_left_te": [
+          "wing_left"
+        ],
+        "probe_wing_right_te": [
+          "wing_right"
+        ],
+        "probe_stabilizer_left_tip": [
+          "horizontal_tail",
+          "tail_servo_left"
+        ],
+        "probe_stabilizer_right_tip": [
+          "horizontal_tail",
+          "tail_servo_right"
+        ],
+        "probe_fin_top": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_top_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_tail_end": [
+          "fuselage",
+          "vertical_tail",
+          "tail_ballast"
+        ],
+        "probe_tail_skid": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "probe_nose_bottom_left": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_nose_bottom_right": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_engine_head": [
+          "engine",
+          "ignition",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_engine_top": [
+          "engine",
+          "ignition"
+        ],
+        "probe_engine_front_top": [
+          "engine",
+          "propeller"
+        ],
+        "probe_engine_front_bottom": [
+          "engine",
+          "mount",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_spinner_tip": [
+          "propeller",
+          "engine",
+          "mount",
+          "fuselage"
+        ],
+        "probe_propeller_left": [
+          "propeller"
+        ],
+        "probe_propeller_right": [
+          "propeller"
+        ],
+        "probe_propeller_bottom": [
+          "propeller"
+        ],
+        "contact_main_left": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_main_right": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_tail": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "propeller/propulsion_main": [
+          "propeller"
+        ]
+      },
+      "propeller_component_id": "",
+      "propeller_inspection_ids": [
+        "engine",
+        "propeller",
+        "mount",
+        "fuselage"
+      ],
+      "physical_signature": {
+        "inventory": {
+          "engine": {
+            "name": "GP123 V2 123 cc opposed twin",
+            "mass": 2.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition": {
+            "name": "GP123 ignition",
+            "mass": 0.202,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_left": {
+            "name": "left GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_right": {
+            "name": "right GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "mount": {
+            "name": "Standoffs and mount",
+            "mass": 0.2,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "propeller": {
+            "name": "26x12 three-blade and spinner",
+            "mass": 0.43,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_left": {
+            "name": "left wing half with aileron, flap, joiner and servos",
+            "mass": 0.7629,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_right": {
+            "name": "right wing half with aileron, flap, joiner and servos",
+            "mass": 0.7629,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuselage": {
+            "name": "Fuselage structure, hatch and tank tray",
+            "mass": 1.25,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "horizontal_tail": {
+            "name": "Stabilizer and elevator",
+            "mass": 0.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "vertical_tail": {
+            "name": "Fin and rudder",
+            "mass": 0.13,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "main_gear": {
+            "name": "Wing-mounted trailing-link legs and wheels, 70 mm longer, moved forward",
+            "mass": 0.56,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tailwheel": {
+            "name": "Tailwheel assembly",
+            "mass": 0.06,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_left": {
+            "name": "left elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_right": {
+            "name": "right elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "rudder_servo": {
+            "name": "Rudder servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "throttle_servo": {
+            "name": "Throttle servo",
+            "mass": 0.045,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "radio": {
+            "name": "Receiver, 2S LiFe pack, switch and wiring",
+            "mass": 0.23,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition_pack": {
+            "name": "Ignition battery and switch",
+            "mass": 0.11,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_tank": {
+            "name": "Tank 0.75 l, plumbing and straps",
+            "mass": 0.12,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_ballast": {
+            "name": "Tail ballast",
+            "mass": 1.4147,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_flight": {
+            "name": "40:1 premix, full",
+            "mass": 0.56089,
+            "mass_unit": "kg",
+            "energy_source": "gasoline"
+          }
+        },
+        "propulsion": {
+          "id": "propulsion_main",
+          "kind": "glow_prop",
+          "propeller": true
+        },
+        "contacts": [
+          "contact_main_left",
+          "contact_main_right",
+          "contact_tail",
+          "probe_engine_front_bottom",
+          "probe_engine_front_top",
+          "probe_engine_head",
+          "probe_engine_top",
+          "probe_fin_top",
+          "probe_nose_bottom_left",
+          "probe_nose_bottom_right",
+          "probe_propeller_bottom",
+          "probe_propeller_left",
+          "probe_propeller_right",
+          "probe_rudder_te",
+          "probe_rudder_top_te",
+          "probe_spinner_tip",
+          "probe_stabilizer_left_tip",
+          "probe_stabilizer_right_tip",
+          "probe_tail_end",
+          "probe_tail_skid",
+          "probe_wing_left_le",
+          "probe_wing_left_outer",
+          "probe_wing_left_te",
+          "probe_wing_left_tip",
+          "probe_wing_left_top",
+          "probe_wing_left_top_front",
+          "probe_wing_right_le",
+          "probe_wing_right_outer",
+          "probe_wing_right_te",
+          "probe_wing_right_tip",
+          "probe_wing_right_top",
+          "probe_wing_right_top_front",
+          "propeller/propulsion_main"
+        ]
+      }
+    },
+    {
+      "format": "openrc-aircraft-economics v1",
+      "aircraft_id": "mega-stick-glider",
+      "source_sha256": "8dc4a5b335bcde549a635d8793727380d8fef9faab287066bce0b62e1a05cba1",
+      "currency": "USD",
+      "price_date": "2026-10-25",
+      "valuation_kind": "independent_partial_inventory_costing",
+      "components": [
+        {
+          "id": "engine",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "engine"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 V2 123 cc opposed twin. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 ignition. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "mount",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "mount"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Standoffs and mount. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "propeller",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 26x12 three-blade and spinner. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuselage",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuselage"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fuselage structure, hatch and tank tray. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "horizontal_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "horizontal_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Stabilizer and elevator. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "vertical_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "vertical_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fin and rudder. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "main_gear",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "main_gear"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Main gear strap and wheels, 70 mm longer. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tailwheel",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tailwheel"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tailwheel assembly. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "rudder_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "rudder_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Rudder servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "throttle_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "throttle_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Throttle servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "radio",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "radio"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Receiver, 2S LiFe pack, switch and wiring. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition_pack",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition_pack"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Ignition battery and switch. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_tank",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_tank"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tank 0.75 l, plumbing and straps. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_ballast",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_ballast"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tail ballast. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_flight",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_flight"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 40:1 premix, full. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "final_assembly_and_commissioning",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced assembly and commissioning labor; not onboard salvage."
+        }
+      ],
+      "exclusions": [],
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced.",
+        "The estimated GP123 conversion, ballast and fit require physical verification.",
+        "No replacement price for economic component: engine.",
+        "No replacement price for economic component: ignition.",
+        "No replacement price for economic component: muffler_left.",
+        "No replacement price for economic component: muffler_right.",
+        "No replacement price for economic component: mount.",
+        "No replacement price for economic component: propeller.",
+        "No replacement price for economic component: wing_left.",
+        "No replacement price for economic component: wing_right.",
+        "No replacement price for economic component: fuselage.",
+        "No replacement price for economic component: horizontal_tail.",
+        "No replacement price for economic component: vertical_tail.",
+        "No replacement price for economic component: main_gear.",
+        "No replacement price for economic component: tailwheel.",
+        "No replacement price for economic component: tail_servo_left.",
+        "No replacement price for economic component: tail_servo_right.",
+        "No replacement price for economic component: rudder_servo.",
+        "No replacement price for economic component: throttle_servo.",
+        "No replacement price for economic component: radio.",
+        "No replacement price for economic component: ignition_pack.",
+        "No replacement price for economic component: fuel_tank.",
+        "No replacement price for economic component: tail_ballast.",
+        "No replacement price for economic component: fuel_flight.",
+        "No replacement price for economic component: final_assembly_and_commissioning."
+      ],
+      "complete": false,
+      "contact_components": {
+        "probe_wing_left_tip": [
+          "wing_left"
+        ],
+        "probe_wing_right_tip": [
+          "wing_right"
+        ],
+        "probe_wing_left_le": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_le": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_top": [
+          "wing_left"
+        ],
+        "probe_wing_right_top": [
+          "wing_right"
+        ],
+        "probe_wing_left_top_front": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_top_front": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_outer": [
+          "wing_left"
+        ],
+        "probe_wing_right_outer": [
+          "wing_right"
+        ],
+        "probe_wing_left_te": [
+          "wing_left"
+        ],
+        "probe_wing_right_te": [
+          "wing_right"
+        ],
+        "probe_stabilizer_left_tip": [
+          "horizontal_tail",
+          "tail_servo_left"
+        ],
+        "probe_stabilizer_right_tip": [
+          "horizontal_tail",
+          "tail_servo_right"
+        ],
+        "probe_fin_top": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_top_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_tail_end": [
+          "fuselage",
+          "vertical_tail",
+          "tail_ballast"
+        ],
+        "probe_tail_skid": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "probe_nose_bottom_left": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_nose_bottom_right": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_engine_head": [
+          "engine",
+          "ignition",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_engine_top": [
+          "engine",
+          "ignition"
+        ],
+        "probe_engine_front_top": [
+          "engine",
+          "propeller"
+        ],
+        "probe_engine_front_bottom": [
+          "engine",
+          "mount",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_spinner_tip": [
+          "propeller",
+          "engine",
+          "mount",
+          "fuselage"
+        ],
+        "probe_propeller_left": [
+          "propeller"
+        ],
+        "probe_propeller_right": [
+          "propeller"
+        ],
+        "probe_propeller_bottom": [
+          "propeller"
+        ],
+        "contact_main_left": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_main_right": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_tail": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "propeller/propulsion_main": [
+          "propeller"
+        ]
+      },
+      "propeller_component_id": "",
+      "propeller_inspection_ids": [
+        "engine",
+        "propeller",
+        "mount",
+        "fuselage"
+      ],
+      "physical_signature": {
+        "inventory": {
+          "engine": {
+            "name": "GP123 V2 123 cc opposed twin",
+            "mass": 2.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition": {
+            "name": "GP123 ignition",
+            "mass": 0.202,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_left": {
+            "name": "left GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_right": {
+            "name": "right GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "mount": {
+            "name": "Standoffs and mount",
+            "mass": 0.2,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "propeller": {
+            "name": "26x12 three-blade and spinner",
+            "mass": 0.43,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_left": {
+            "name": "left wing half with aileron, flap, joiner and servos",
+            "mass": 1.1326,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_right": {
+            "name": "right wing half with aileron, flap, joiner and servos",
+            "mass": 1.1326,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuselage": {
+            "name": "Fuselage structure, hatch and tank tray",
+            "mass": 1.25,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "horizontal_tail": {
+            "name": "Stabilizer and elevator",
+            "mass": 0.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "vertical_tail": {
+            "name": "Fin and rudder",
+            "mass": 0.13,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "main_gear": {
+            "name": "Main gear strap and wheels, 70 mm longer",
+            "mass": 0.46,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tailwheel": {
+            "name": "Tailwheel assembly",
+            "mass": 0.06,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_left": {
+            "name": "left elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_right": {
+            "name": "right elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "rudder_servo": {
+            "name": "Rudder servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "throttle_servo": {
+            "name": "Throttle servo",
+            "mass": 0.045,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "radio": {
+            "name": "Receiver, 2S LiFe pack, switch and wiring",
+            "mass": 0.23,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition_pack": {
+            "name": "Ignition battery and switch",
+            "mass": 0.11,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_tank": {
+            "name": "Tank 0.75 l, plumbing and straps",
+            "mass": 0.12,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_ballast": {
+            "name": "Tail ballast",
+            "mass": 0.7612,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_flight": {
+            "name": "40:1 premix, full",
+            "mass": 0.56089,
+            "mass_unit": "kg",
+            "energy_source": "gasoline"
+          }
+        },
+        "propulsion": {
+          "id": "propulsion_main",
+          "kind": "glow_prop",
+          "propeller": true
+        },
+        "contacts": [
+          "contact_main_left",
+          "contact_main_right",
+          "contact_tail",
+          "probe_engine_front_bottom",
+          "probe_engine_front_top",
+          "probe_engine_head",
+          "probe_engine_top",
+          "probe_fin_top",
+          "probe_nose_bottom_left",
+          "probe_nose_bottom_right",
+          "probe_propeller_bottom",
+          "probe_propeller_left",
+          "probe_propeller_right",
+          "probe_rudder_te",
+          "probe_rudder_top_te",
+          "probe_spinner_tip",
+          "probe_stabilizer_left_tip",
+          "probe_stabilizer_right_tip",
+          "probe_tail_end",
+          "probe_tail_skid",
+          "probe_wing_left_le",
+          "probe_wing_left_outer",
+          "probe_wing_left_te",
+          "probe_wing_left_tip",
+          "probe_wing_left_top",
+          "probe_wing_left_top_front",
+          "probe_wing_right_le",
+          "probe_wing_right_outer",
+          "probe_wing_right_te",
+          "probe_wing_right_tip",
+          "probe_wing_right_top",
+          "probe_wing_right_top_front",
+          "propeller/propulsion_main"
+        ]
+      }
+    },
+    {
+      "format": "openrc-aircraft-economics v1",
+      "aircraft_id": "mega-stick-biplane",
+      "source_sha256": "eb23cee44a6629a951c1f373cca3e868c93843f1fab4f43f1191f1223f1c2c08",
+      "currency": "USD",
+      "price_date": "2026-10-25",
+      "valuation_kind": "independent_partial_inventory_costing",
+      "components": [
+        {
+          "id": "engine",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "engine"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 V2 123 cc opposed twin. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: GP123 ignition. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "muffler_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "muffler_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right GP123 muffler. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "mount",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "mount"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Standoffs and mount. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "propeller",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "propeller"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 26x12 three-blade and spinner. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right wing half with aileron, flap, joiner and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "upper_wing_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "upper_wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left upper wing half with aileron, flap and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "upper_wing_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "upper_wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right upper wing half with aileron, flap and servos. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "cabane",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "cabane"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Cabane and interplane struts. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuselage",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuselage"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fuselage structure, hatch and tank tray. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "horizontal_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "horizontal_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Stabilizer and elevator. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "vertical_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "vertical_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Fin and rudder. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "main_gear",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "main_gear"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Wing-mounted trailing-link legs and wheels, 70 mm longer, moved forward. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tailwheel",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tailwheel"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tailwheel assembly. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: left elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_servo_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_servo_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: right elevator servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "rudder_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "rudder_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Rudder servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "throttle_servo",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "throttle_servo"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Throttle servo. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "radio",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "radio"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Receiver, 2S LiFe pack, switch and wiring. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "ignition_pack",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ignition_pack"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Ignition battery and switch. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_tank",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_tank"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tank 0.75 l, plumbing and straps. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "tail_ballast",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "tail_ballast"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: Tail ballast. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "fuel_flight",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_flight"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced installed group: 40:1 premix, full. No matched current replacement offer is asserted."
+        },
+        {
+          "id": "final_assembly_and_commissioning",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced assembly and commissioning labor; not onboard salvage."
+        }
+      ],
+      "exclusions": [],
+      "missing": [
+        "No matched replacement offers or complete assembly cost have been reviewed; every component remains unpriced.",
+        "The estimated GP123 conversion, ballast and fit require physical verification.",
+        "No replacement price for economic component: engine.",
+        "No replacement price for economic component: ignition.",
+        "No replacement price for economic component: muffler_left.",
+        "No replacement price for economic component: muffler_right.",
+        "No replacement price for economic component: mount.",
+        "No replacement price for economic component: propeller.",
+        "No replacement price for economic component: wing_left.",
+        "No replacement price for economic component: wing_right.",
+        "No replacement price for economic component: upper_wing_left.",
+        "No replacement price for economic component: upper_wing_right.",
+        "No replacement price for economic component: cabane.",
+        "No replacement price for economic component: fuselage.",
+        "No replacement price for economic component: horizontal_tail.",
+        "No replacement price for economic component: vertical_tail.",
+        "No replacement price for economic component: main_gear.",
+        "No replacement price for economic component: tailwheel.",
+        "No replacement price for economic component: tail_servo_left.",
+        "No replacement price for economic component: tail_servo_right.",
+        "No replacement price for economic component: rudder_servo.",
+        "No replacement price for economic component: throttle_servo.",
+        "No replacement price for economic component: radio.",
+        "No replacement price for economic component: ignition_pack.",
+        "No replacement price for economic component: fuel_tank.",
+        "No replacement price for economic component: tail_ballast.",
+        "No replacement price for economic component: fuel_flight.",
+        "No replacement price for economic component: final_assembly_and_commissioning."
+      ],
+      "complete": false,
+      "contact_components": {
+        "probe_wing_left_tip": [
+          "wing_left"
+        ],
+        "probe_wing_right_tip": [
+          "wing_right"
+        ],
+        "probe_wing_left_le": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_le": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_top": [
+          "wing_left"
+        ],
+        "probe_wing_right_top": [
+          "wing_right"
+        ],
+        "probe_wing_left_top_front": [
+          "wing_left",
+          "fuselage"
+        ],
+        "probe_wing_right_top_front": [
+          "wing_right",
+          "fuselage"
+        ],
+        "probe_wing_left_outer": [
+          "wing_left"
+        ],
+        "probe_wing_right_outer": [
+          "wing_right"
+        ],
+        "probe_wing_left_te": [
+          "wing_left"
+        ],
+        "probe_wing_right_te": [
+          "wing_right"
+        ],
+        "probe_stabilizer_left_tip": [
+          "horizontal_tail",
+          "tail_servo_left"
+        ],
+        "probe_stabilizer_right_tip": [
+          "horizontal_tail",
+          "tail_servo_right"
+        ],
+        "probe_fin_top": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_top_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_rudder_te": [
+          "vertical_tail",
+          "rudder_servo"
+        ],
+        "probe_tail_end": [
+          "fuselage",
+          "vertical_tail",
+          "tail_ballast"
+        ],
+        "probe_tail_skid": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "probe_nose_bottom_left": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_nose_bottom_right": [
+          "mount",
+          "engine",
+          "fuselage"
+        ],
+        "probe_engine_head": [
+          "engine",
+          "ignition",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_engine_top": [
+          "engine",
+          "ignition"
+        ],
+        "probe_engine_front_top": [
+          "engine",
+          "propeller"
+        ],
+        "probe_engine_front_bottom": [
+          "engine",
+          "mount",
+          "muffler_left",
+          "muffler_right"
+        ],
+        "probe_spinner_tip": [
+          "propeller",
+          "engine",
+          "mount",
+          "fuselage"
+        ],
+        "probe_propeller_left": [
+          "propeller"
+        ],
+        "probe_propeller_right": [
+          "propeller"
+        ],
+        "probe_propeller_bottom": [
+          "propeller"
+        ],
+        "probe_upper_wing_left_tip": [
+          "upper_wing_left"
+        ],
+        "probe_upper_wing_right_tip": [
+          "upper_wing_right"
+        ],
+        "probe_upper_wing_left_le": [
+          "upper_wing_left",
+          "cabane"
+        ],
+        "probe_upper_wing_right_le": [
+          "upper_wing_right",
+          "cabane"
+        ],
+        "probe_upper_wing_left_top": [
+          "upper_wing_left"
+        ],
+        "probe_upper_wing_right_top": [
+          "upper_wing_right"
+        ],
+        "probe_upper_wing_left_top_front": [
+          "upper_wing_left",
+          "cabane"
+        ],
+        "probe_upper_wing_right_top_front": [
+          "upper_wing_right",
+          "cabane"
+        ],
+        "probe_upper_wing_left_outer": [
+          "upper_wing_left"
+        ],
+        "probe_upper_wing_right_outer": [
+          "upper_wing_right"
+        ],
+        "probe_upper_wing_left_te": [
+          "upper_wing_left"
+        ],
+        "probe_upper_wing_right_te": [
+          "upper_wing_right"
+        ],
+        "contact_main_left": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_main_right": [
+          "main_gear",
+          "fuselage"
+        ],
+        "contact_tail": [
+          "tailwheel",
+          "fuselage"
+        ],
+        "propeller/propulsion_main": [
+          "propeller"
+        ]
+      },
+      "propeller_component_id": "",
+      "propeller_inspection_ids": [
+        "engine",
+        "propeller",
+        "mount",
+        "fuselage"
+      ],
+      "physical_signature": {
+        "inventory": {
+          "engine": {
+            "name": "GP123 V2 123 cc opposed twin",
+            "mass": 2.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition": {
+            "name": "GP123 ignition",
+            "mass": 0.202,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_left": {
+            "name": "left GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "muffler_right": {
+            "name": "right GP123 muffler",
+            "mass": 0.165,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "mount": {
+            "name": "Standoffs and mount",
+            "mass": 0.2,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "propeller": {
+            "name": "26x12 three-blade and spinner",
+            "mass": 0.43,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_left": {
+            "name": "left wing half with aileron, flap, joiner and servos",
+            "mass": 0.7632,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_right": {
+            "name": "right wing half with aileron, flap, joiner and servos",
+            "mass": 0.7632,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "upper_wing_left": {
+            "name": "left upper wing half with aileron, flap and servos",
+            "mass": 0.76,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "upper_wing_right": {
+            "name": "right upper wing half with aileron, flap and servos",
+            "mass": 0.76,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "cabane": {
+            "name": "Cabane and interplane struts",
+            "mass": 0.18,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuselage": {
+            "name": "Fuselage structure, hatch and tank tray",
+            "mass": 1.25,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "horizontal_tail": {
+            "name": "Stabilizer and elevator",
+            "mass": 0.3,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "vertical_tail": {
+            "name": "Fin and rudder",
+            "mass": 0.13,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "main_gear": {
+            "name": "Wing-mounted trailing-link legs and wheels, 70 mm longer, moved forward",
+            "mass": 0.56,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tailwheel": {
+            "name": "Tailwheel assembly",
+            "mass": 0.06,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_left": {
+            "name": "left elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_servo_right": {
+            "name": "right elevator servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "rudder_servo": {
+            "name": "Rudder servo",
+            "mass": 0.065,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "throttle_servo": {
+            "name": "Throttle servo",
+            "mass": 0.045,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "radio": {
+            "name": "Receiver, 2S LiFe pack, switch and wiring",
+            "mass": 0.23,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ignition_pack": {
+            "name": "Ignition battery and switch",
+            "mass": 0.11,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_tank": {
+            "name": "Tank 0.75 l, plumbing and straps",
+            "mass": 0.12,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "tail_ballast": {
+            "name": "Tail ballast",
+            "mass": 0.4062,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_flight": {
+            "name": "40:1 premix, full",
+            "mass": 0.56089,
+            "mass_unit": "kg",
+            "energy_source": "gasoline"
+          }
+        },
+        "propulsion": {
+          "id": "propulsion_main",
+          "kind": "glow_prop",
+          "propeller": true
+        },
+        "contacts": [
+          "contact_main_left",
+          "contact_main_right",
+          "contact_tail",
+          "probe_engine_front_bottom",
+          "probe_engine_front_top",
+          "probe_engine_head",
+          "probe_engine_top",
+          "probe_fin_top",
+          "probe_nose_bottom_left",
+          "probe_nose_bottom_right",
+          "probe_propeller_bottom",
+          "probe_propeller_left",
+          "probe_propeller_right",
+          "probe_rudder_te",
+          "probe_rudder_top_te",
+          "probe_spinner_tip",
+          "probe_stabilizer_left_tip",
+          "probe_stabilizer_right_tip",
+          "probe_tail_end",
+          "probe_tail_skid",
+          "probe_upper_wing_left_le",
+          "probe_upper_wing_left_outer",
+          "probe_upper_wing_left_te",
+          "probe_upper_wing_left_tip",
+          "probe_upper_wing_left_top",
+          "probe_upper_wing_left_top_front",
+          "probe_upper_wing_right_le",
+          "probe_upper_wing_right_outer",
+          "probe_upper_wing_right_te",
+          "probe_upper_wing_right_tip",
+          "probe_upper_wing_right_top",
+          "probe_upper_wing_right_top_front",
           "probe_wing_left_le",
           "probe_wing_left_outer",
           "probe_wing_left_te",

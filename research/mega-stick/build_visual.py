@@ -235,9 +235,12 @@ def build(family: str, variant: str, title: str):
             "Low tier only: voxel-remeshed airframe skin with baked colour, decimated mechanisms; no interior.",
             "Source parts named Izq/Babor sit on the pilot's right; sides here follow geometry.",
             "Control ranges convert manual throws with measured chords; no clearance sweep yet.",
-            "MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched 70 mm in the derived mesh.",
+            f"MGS-D3: drawn 23 in propeller scaled to 26 in and main gear stretched {report.get('gear_raise_m', 0.07) * 1000:.0f} mm "
+            "in the derived mesh.",
         ] + ([f"MGS-16: the wing-mounted main legs moved {report['gear_shift_forward_m'] * 1000:.0f} mm forward so the "
-              "wheels stand ahead of the CG (drawn behind it)."] if report.get("gear_shift_forward_m") else []),
+              "wheels stand ahead of the CG (drawn behind it)."] if report.get("gear_shift_forward_m") else [])
+          + ([f"MGS-16: the legs raked {report['gear_rake_forward_m'] * 1000:.0f} mm forward at the axle, wheels 16° ahead "
+              "of the CG in the level attitude."] if report.get("gear_rake_forward_m") else []),
     }
     if report.get("gear_shift_forward_m"):
         data["dimensions"]["gear_shift_forward_m"] = round(report["gear_shift_forward_m"], 5)

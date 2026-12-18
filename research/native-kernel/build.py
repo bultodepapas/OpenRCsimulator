@@ -116,6 +116,12 @@ REFERENCE_SOURCES = [
     "app/data/fields/default.json", "app/data/fields/lake.json", "app/data/ground/wheel_profiles.json",
     "app/data/ground/extra_300_electric/wheel_profiles.json",
     "app/data/ground/big_gasser_123/wheel_profiles.json",
+    "app/data/ground/mega_stick/wheel_profiles.json",
+    "app/data/ground/mega_stick_low_wing/wheel_profiles.json",
+    "app/data/ground/mega_stick_forward_sweep/wheel_profiles.json",
+    "app/data/ground/mega_stick_aft_sweep/wheel_profiles.json",
+    "app/data/ground/mega_stick_glider/wheel_profiles.json",
+    "app/data/ground/mega_stick_biplane/wheel_profiles.json",
     "app/data/ground/guaro3d_twin_porter/wheel_profiles.json",
     "app/data/fuels/openrc-fuel-registry.json",
     "app/data/aircraft/f4u_corsair_250.json", "app/data/aircraft/gp_extra_300s_60.json",
@@ -124,6 +130,7 @@ REFERENCE_SOURCES = [
     "app/data/aircraft/stik_glow_55ax_2t.json", "app/data/aircraft/stik_glow_61fx_2t.json",
     "app/data/aircraft/stik_glow_fs64v_4t.json", "app/data/aircraft/turbo_lumber_evolution.json",
     "app/data/aircraft/stik_electric_6s.json", "app/data/aircraft/big_gasser_123.json",
+    "app/data/aircraft/mega_stick.json", "app/data/aircraft/mega_stick_low_wing.json", "app/data/aircraft/mega_stick_forward_sweep.json", "app/data/aircraft/mega_stick_aft_sweep.json", "app/data/aircraft/mega_stick_glider.json", "app/data/aircraft/mega_stick_biplane.json",
     "app/data/aircraft/extra_300_electric.json", "app/data/aircraft/battery/extra_300_electric_pack.json",
     "app/data/aircraft/guaro3d_twin_porter.json", "app/data/aircraft/battery/guaro3d_twin_porter_pack.json",
     "app/data/aircraft/xcell_60_research.json",
@@ -242,7 +249,10 @@ FAMILY_WEATHER = {"calm", "gusty", "turbulent", "hot-high", "standard-column", "
                   "spatial-thermal-soaring-v2"}
 ELECTRIC_IDS = {"turbo-lumber-evolution", "moonrunner-x99", "extra-300-electric"}
 RETRACTABLE_IDS = {"p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx"}
-LIQUID_IDS = RETRACTABLE_IDS | {"big-gasser-123"}
+# MGS: the Mega Stick and its MGS-16 shape variants share the Big Gasser's GP123-class gas installation.
+MEGA_STICK_IDS = {"mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep",
+                  "mega-stick-glider", "mega-stick-biplane"}
+LIQUID_IDS = RETRACTABLE_IDS | {"big-gasser-123"} | MEGA_STICK_IDS
 GLOW_IDS = {"stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t", "gp-extra-300s-60"}
 PRESCRIBED_MODES = {"shaft-split", "shaft-coupled", "shaft-split-transport", "shaft-coupled-transport",
                     "turbine-sampled", "turbine-continuous"}
@@ -896,9 +906,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
         coverage = data["coverage"]
         if key == "propeller":
             ids = ELECTRIC_IDS | (LIQUID_IDS - {"sebart-avanti-s-a200-p100rx"}) | {
-                "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter",
-                # Mega Stick: sampled through the flyable catalog since MGS (1ad7c3089); its REFERENCE_SOURCES pin and fleet rows belong to the Mega Stick track
-                "mega-stick"}
+                "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"}  # Mega Stick family: in LIQUID_IDS
             _require(set(coverage) == {"propeller_" + name for name in ids}, "incomplete propeller catalog")
             accepted = sum(row["states"] for row in coverage.values())
             _require(all(_positive(row["states"], MIN_COMPONENT_STATES) for row in coverage.values()),
@@ -936,7 +944,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
             ids = LIQUID_IDS if key == "liquid" else GLOW_IDS
             rows = _named(data[key + "_cases"], ids)
             kinds = {"liquid": {"p51d-mustang-120": "gas", "f4u-corsair-250": "gas", "big-gasser-123": "gas",
-                                  "sebart-avanti-s-a200-p100rx": "turbine"},
+                                  "sebart-avanti-s-a200-p100rx": "turbine"} | {name: "gas" for name in MEGA_STICK_IDS},
                      "glow": {name: "glow_4t" if name == "stik-glow-fs64v-4t" else "glow_2t" for name in GLOW_IDS}}[key]
             for name, row in rows.items():
                 _require(_positive(row["states"], MIN_COMPONENT_STATES) and row["family"] == kinds[name]
@@ -995,7 +1003,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
             # FWU-23 specimens: the wing increment with a tilted shaft on glow, gas-shaft and electric tractors.
             wing = {"extra-300s-wing-tilted", "big-gasser-right-thrust", "extra-ep-wing-tilted"}
             names = {"f4u-corsair-250", "p51d-mustang-120", "big-gasser-123", "gp-extra-300s-60", "manufactured_legacy",
-                     "manufactured_smooth", "manufactured_smooth_swirl", "manufactured_transport"} | wing
+                     "manufactured_smooth", "manufactured_smooth_swirl", "manufactured_transport"} | wing | MEGA_STICK_IDS
             _require(set(coverage) == {"wake_" + name for name in names} | {"wake_wing_refusals"}, "incomplete wake models")
             _require(all(_positive(coverage["wake_" + name].get("wing_increment")) for name in wing | {"big-gasser-123"})
                      and set(coverage["wake_wing_refusals"]) == {"hub_behind_reference_point", "no_segmented_sidewash"}

@@ -73,7 +73,7 @@ func _initialize() -> void:
 		var tail_model := "none" if not session.aircraft.model.surfaces.has("horizontal") else (
 			"split-camber-v1" if entry.id in ["big-gasser-123", "extra-300-electric", "f4u-corsair-250", "gp-extra-300s-60", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution",
 				"guaro3d-twin-porter", "jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t", "stik-electric-6s",
-				"mega-stick"] else "effective-angle-v1")
+				"mega-stick"] or entry.id.begins_with("mega-stick-") else "effective-angle-v1")
 		_check("%s elevator law" % entry.id, meta.elevator_model == tail_model)
 		_check("active aircraft " + entry.id, meta.aircraft.begins_with(entry.id))
 		# The catalog can add installations or profiled wheels independently of the test.
@@ -133,7 +133,7 @@ func _initialize() -> void:
 		_check("auxiliary layout", JSON.parse_string(meta.aux_layout) == Trace.COLUMNS.slice(30))
 		_check("initial auxiliary snapshot", _aux_matches(meta.recording_start_aux, session.sim.aux.slice(0, Session.AUX_LAYOUT.size())))
 		_check("powered start", meta.recording_start_engine_running == "true")
-		if entry.id in ["p51d-mustang-120", "f4u-corsair-250", "big-gasser-123", "mega-stick"]:
+		if entry.id in ["p51d-mustang-120", "f4u-corsair-250", "big-gasser-123", "mega-stick"] or entry.id.begins_with("mega-stick-"):
 			# These gasoline installations share the coupled shaft law and the tail slipstream.
 			_check("%s records the configured coupled shaft law" % entry.id,
 				meta.propulsion_model == "propeller-shaft-coupled-rk4-v1" and meta.shaft_integrator == "coupled-rk4")

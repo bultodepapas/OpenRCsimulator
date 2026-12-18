@@ -35,6 +35,58 @@ const _PROFILES := {
 			"contact_tail": [-1.1059904813766346, 0.0, 0.1360744953893341],
 		},
 	},
+	# MGS-16: the Mega Stick variants (retract variants on 100 mm longer legs); points from each file's full-tank
+	# CG and generated contacts, as for the Mega Stick. Not a physical landing test.
+	"mega-stick-low-wing": {
+		"span_m": 2.0686,
+		"main_ids": ["contact_main_left", "contact_main_right"],
+		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
+		"points": {
+			"contact_main_left": [0.06737974973878386, -0.270683974028, 0.3253083338347068],
+			"contact_main_right": [0.06737974973878386, 0.270683974028, 0.3253083338347068],
+			"contact_tail": [-1.076950319684216, 0.0, 0.11242032369470682],
+		},
+	},
+	"mega-stick-forward-sweep": {
+		"span_m": 2.0685,
+		"main_ids": ["contact_main_left", "contact_main_right"],
+		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
+		"points": {
+			"contact_main_left": [0.023537166292108343, -0.270683974028, 0.3226489725904956],
+			"contact_main_right": [0.023537166292108343, 0.270683974028, 0.3226489725904956],
+			"contact_tail": [-1.1241780595238915, 0.0, 0.10968096245049554],
+		},
+	},
+	"mega-stick-aft-sweep": {
+		"span_m": 2.0679,
+		"main_ids": ["contact_main_left", "contact_main_right"],
+		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
+		"points": {
+			"contact_main_left": [0.13377401627827157, -0.270683974028, 0.3291040546988651],
+			"contact_main_right": [0.13377401627827157, 0.270683974028, 0.3291040546988651],
+			"contact_tail": [-1.0121832599467284, 0.0, 0.11601604455886512],
+		},
+	},
+	"mega-stick-glider": {
+		"span_m": 3.0699,
+		"main_ids": ["contact_main_left", "contact_main_right"],
+		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
+		"points": {
+			"contact_main_left": [0.14717955359636414, -0.234839990735, 0.3456158826735317],
+			"contact_main_right": [0.14717955359636414, 0.234839990735, 0.3456158826735317],
+			"contact_tail": [-1.1053005658706359, 0.0, 0.14034440569953166],
+		},
+	},
+	"mega-stick-biplane": {
+		"span_m": 2.3989,
+		"main_ids": ["contact_main_left", "contact_main_right"],
+		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
+		"points": {
+			"contact_main_left": [0.014183032688970143, -0.270683974028, 0.4416533732033303],
+			"contact_main_right": [0.014183032688970143, 0.270683974028, 0.4416533732033303],
+			"contact_tail": [-1.1301470367340298, 0.0, 0.2287653630633303],
+		},
+	},
 	# Estimated Extra 300 EP installation: support roles and datum-relative points
 	# reviewed against its authored main and tail contacts, not a landing test.
 	"extra-300-electric": {
