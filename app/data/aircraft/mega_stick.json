@@ -1232,16 +1232,16 @@
         "source": "Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family"
       },
       "Clp": {
-        "value": -0.4496,
+        "value": -0.44508313438841857,
         "unit": "1/rad",
         "kind": "borrowed",
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
       },
       "Clr": {
-        "value": 0.1086,
+        "value": 0.10803880080182539,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        "kind": "derived",
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.4215 at 20 m/s and fin, about the CG, transferred to the ARP (research/mega-stick/build_aircraft.py, MGS-06 estimate); derived, not measured"
       },
       "Clda_right": {
         "value": -0.0823,
@@ -1298,16 +1298,16 @@
         "source": "Ultra Stick 25e flight-identified total (Dorobantu 2013 eq. 3.26, docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md); same design family"
       },
       "Cnp": {
-        "value": 0.118,
-        "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
-      },
-      "Cnr": {
-        "value": -0.1008027166975369,
+        "value": -0.04461322696220566,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale, wet CG and 20 m/s reference; CG damping transferred to ARP by research/aero/rate_moments.py"
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.4215 at 20 m/s and fin, about the CG, transferred to the ARP (research/mega-stick/build_aircraft.py, MGS-06 estimate); derived, not measured"
+      },
+      "Cnr": {
+        "value": -0.0829527166975369,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "FWU-39 fleet rule (research/glow-engines/stik_witness.py fleet_rule) on this airframe's CL_ref 0.4215 at 20 m/s and fin, about the CG, transferred to the ARP (research/mega-stick/build_aircraft.py, MGS-06 estimate); derived, not measured"
       },
       "Cnda_right": {
         "value": 0.01040721638979645,
@@ -1364,10 +1364,10 @@
         "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
       },
       "wing_aileron_effectiveness": {
-        "value": 0.24969956187487058,
+        "value": 0.253485,
         "unit": "1",
-        "kind": "borrowed",
-        "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        "kind": "derived",
+        "source": "research/mega-stick/build_aircraft.py, MGS-06 estimate; six-strip induced-map calibration (research/aero/aileron_effectiveness.py, FWU-38 step 2 antisymmetric map) to this airframe's Clda"
       },
       "attached_limit": {
         "value": 8.0,
@@ -1442,6 +1442,12 @@
         },
         "downwash_gradient": {
           "value": 0.457,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"
+        },
+        "elevator_camber_fraction": {
+          "value": 0.5,
           "unit": "1",
           "kind": "borrowed",
           "source": "MGS-06: Ugly Stik family (stik_glow_61fx_2t) dimensionless aerodynamics at geometric similarity, unvalidated at this scale"

@@ -76,7 +76,7 @@ const EXCEPTIONS := {
 	"stik-glow-55ax-2t": { Cnp = 0.175, Clr = 0.065 },
 	"stik-glow-fs64v-4t": { Cnp = 0.173, Clr = 0.068 },
 	"stik-electric-6s": { Cnp = 0.205 },
-	"mega-stick": { Cnp = 0.215 },
+	"mega-stick": { Cnp = 0.027 }, # MGS-17: oracle by the FWU-39 fleet rule −0.0445, local −0.0683 (1.53x adverse yaw)
 	"gp-extra-300s-60": { CLq = 2.79 },
 	"guaro3d-twin-porter": { Cnp = 0.065, CLq = 1.72 },
 	"p51d-mustang-120": { CLq = 3.45 },

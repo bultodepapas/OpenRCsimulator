@@ -350,9 +350,10 @@ def aerodynamics(donor, m, mass, cg):
     # The borrowed Stik Cm0 leaves the global-derivative law 0.0128 nose-down of the local strip law on this geometry
     # (test_regime_consistency at the 20 m/s trim: local +0.0059, oracle -0.0069). Cm0 belongs to the global law, so
     # it takes that measured step and the regime switch carries no trim jump; the derivatives already agree.
-    if ID != "mega-stick" and planform_terms(coeff):
-        aileron_gain(coeff, surfaces)
+    if ID != "mega-stick":
+        planform_terms(coeff)
         tail_volume_terms(coeff, h, cg, chord)
+    aileron_gain(coeff, surfaces)  # every airframe: the Stik's gain belongs to the Stik's wing (test_aileron_regimes)
     cm0 = coeff["Cm0"]["value"] + CM0_REGIME_STEP.get(ID, 0.0)
     coeff["Cm0"] = q(round(cm0, 5), "1", "derived", AERO + "; Stik Cm0 shifted by the measured local-versus-oracle static "
                      "step at the 20 m/s trim (app/tests/test_regime_consistency.gd)")
@@ -438,6 +439,8 @@ def aileron_gain(coeff, surfaces):
     surfaces["wing_aileron_effectiveness"] = q(round(tau, 6), "1", "derived", VARIANT + "; six-strip induced-map "
                                                "calibration (research/aero/aileron_effectiveness.py, FWU-38 step 2 "
                                                "antisymmetric map) to this airframe's Clda")
+    if ID == "mega-stick":
+        surfaces["wing_aileron_effectiveness"]["source"] = surfaces["wing_aileron_effectiveness"]["source"].replace(VARIANT, EST)
 
 
 def dihedral_change(cl):

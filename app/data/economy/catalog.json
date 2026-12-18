@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "6c370fd51d54d64519e11300ac1814e2fe41e8ef29bf40464ec52fefb02b01c4",
+    "aircraft_costing_sha256": "29d0f675e79d471f9eb444cb8279a2db10fea259ee18afd177ce17988dc72675",
     "aircraft_catalog_sha256": "bfa22cc68cd88d797eb3ab28b3fc1b99c3273af89f4f5dd5178ec391fc60e894",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -7579,7 +7579,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "mega-stick",
-      "source_sha256": "1477524b8dd264fbce27f7ce73d81dc241e5bd2daccd993439ccc12b98452bb8",
+      "source_sha256": "7d0c27d7ae56d1402acb4c2f1eb287629811042f4ae5192cebb66c8a8cad416c",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",
