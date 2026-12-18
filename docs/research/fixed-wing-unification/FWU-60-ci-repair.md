@@ -42,6 +42,10 @@ Generators: `make_candidates.gd`, `make_analog.gd` and `make_v2.gd` parse the St
 
 Capture logs (L), last green run 49760133201 against run 50173360214: load 22.1 s to 30.4 s, first post-load draw 55.1 s to 83.8 s, frozen 83.7 s to 115.7 s (saved 88.7 s before; the timeout is 120 s). Other captures on the new run are 1.21 times slower (median of 38), so the runner accounts for about 1.2 of the 1.38. Loader (C, this VM, 15 catalog airplanes, `AircraftData.load_file`): 833 ms total, 55 ms each; with the FWU-38 step 2 solve removed, 390 ms and 26 ms: step 2 adds about 30 ms per load, so 8 s of extra load would need about 270 loads: not the cause. Tick cost (C, `Simulation.step`, GDScript reference, one second at 240 Hz): current Stik 377 to 399 ms, pre-campaign Stik data without step 2 217 to 246 ms, +60 %; the capture job has no native library. That, on a live-flight capture, is the likely remaining share. Candidate fixes for the coordinator: a longer bound for pause and hint, or the native library in that job.
 
+## Extra data (item 4, pending)
+
+Waited 30 minutes (00:56 to 01:26): the hover engineer's "FWU-22/23 Extra 300S" commit has not landed. On their uncommitted working tree (C): `bash tools/ci/check-sources.sh` exits 0 (the Extra data and `derivation.md` match the generator with the refit), and `test_trace_metadata` is already adapted by them (`wing-hover-and-tail-v1` when the Extra has `wing_stations`). Not run on committed bytes; re-run both after that commit.
+
 ## For the Mega Stick, explorer and vehicle teams (not touched)
 
 `test_aircraft_liveries` "vehicles without skins hide the Flight action" (units 0); `test_aileron_regimes` mega-stick roll control (units 5); `test_engine_sound` blade-count list (units 6; `8e9ecedf5` may fix it); `test_rcv_activity` (units 7, `dbe1f41d9`); `test_cost_profiles.py` 14 != 15 (CR-29); skin kits missing `big-gasser-123`, `mega-stick`; NITRO-02 drift "big_gasser_123.json: added", "mega_stick.json: added".
