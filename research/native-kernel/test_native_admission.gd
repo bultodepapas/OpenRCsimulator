@@ -60,6 +60,9 @@ func _legacy_raw(count: int, bounds := "donor") -> Dictionary:
 	wake.wash_factor.value = [0.0, 0.0]
 	wake.swirl_factor.value = 0.0
 	wake.erase("propeller_sidewash")
+	# FWU-22/23: the donor Extra now carries the blown wing. `wing_stations` requires `propeller_sidewash`; this is the
+	# legacy-pieces fixture (no hover wing), so both keys leave together.
+	wake.erase("wing_stations")
 	wake.pieces = []
 	for _i in count: wake.pieces.append(piece.duplicate(true))
 	raw.propulsion.propeller.thrust_angles = prop.thrust_angles.duplicate(true)
