@@ -1,7 +1,7 @@
 """MGS-17: mechanical and assembly audit of a Mega Stick master (runs inside Blender, on a host that can hold it).
 
     blender -b --factory-startup --disable-autoexec <master>.blend \\
-        --python research/exploration/assembly_audit.py -- --variant <key> --out <dir> [--repaired]
+        --python research/exploration/assembly_audit.py -- --variant <key> --out <dir> [--repaired] [--additions]
 
 Complements design_audit.py (parts that touch nothing). With the master's own rigs, this reports:
 
@@ -180,6 +180,13 @@ def main():
     bpy.context.view_layer.update()
     scene = bpy.data.scenes["Scene"]
     repairs = D.apply_repairs(spec, interior=True) if arg("--repaired") else []
+    if arg("--additions"):  # the exploration pack's generated parts (D-tube sheeting, control-surface trusses)
+        import airframe_additions
+        for step in (lambda: airframe_additions.d_tube(scene, root, D.UNIT_M), lambda: airframe_additions.control_trusses(D.UNIT_M)):
+            try:
+                print("AUDIT additions", step()[1])
+            except Exception as error:
+                print("AUDIT additions failed:", error)
     unit = D.UNIT_M
     parts = sorted((o for o in scene.objects if o.type == "MESH" and o.visible_get() and D.ROOT_NAME in D.ancestors(o)),
                    key=lambda o: o.name)

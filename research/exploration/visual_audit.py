@@ -1,7 +1,7 @@
 """MGS-17: visual audit renders of a Mega Stick master (runs inside Blender on the GPU host).
 
     blender -b --factory-startup --disable-autoexec <master>.blend \\
-        --python research/exploration/visual_audit.py -- --variant <key> --out <dir> [--repaired] [--samples N]
+        --python research/exploration/visual_audit.py -- --variant <key> --out <dir> [--repaired] [--additions] [--samples N]
 
 Renders close-ups of the areas a builder inspects: the engine installation from ahead and below, the tank and
 radio bays with the covering and hatch hidden, the wing root, the aileron and flap linkages from below, the tail
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import sys
 
 import bpy
@@ -28,8 +29,8 @@ WIDTH, HEIGHT = 1280, 800
 # name, anchors (source-name prefixes or substrings), direction from the target (root frame: +X aft, +Y pilot's
 # left, +Z up), hide the covering, hide these name substrings, margin
 SHOTS = (
-    ("aircraft_front", ("AVION_ULTRA_STICK",), (-1.0, -0.8, 0.55), False, (), 1.05),
-    ("aircraft_rear", ("AVION_ULTRA_STICK",), (1.0, 0.7, 0.6), False, (), 1.05),
+    ("aircraft_front", ("",), (-1.0, -0.8, 0.55), False, (), 1.05),
+    ("aircraft_rear", ("",), (1.0, 0.7, 0.6), False, (), 1.05),
     ("engine_front", ("GP123_", "Mamparo_frontal"), (-1.0, -0.6, 0.35), False, (), 1.15),
     ("engine_below", ("GP123_", "Mamparo_frontal"), (-0.6, -0.5, -0.8), False, (), 1.15),
     ("exhaust", ("GP123_Junta_Escape", "V266", "GP123_Tornillo_Escape"), (-0.7, -0.7, -0.45), False, (), 1.6),
@@ -43,7 +44,37 @@ SHOTS = (
     ("tail_linkages", ("Horn_elevador", "Horn_Timon", "Estabilizador", "Deriva"), (1.0, -0.8, 0.5), False, (), 1.2),
     ("tail_wheel", ("Alambre_rueda_cola", "Rueda_cola"), (0.4, -1.0, 0.2), False, (), 2.5),
     ("main_gear", ("V45_M_Fleje", "Rueda_principal"), (-1.0, -0.4, -0.15), False, (), 1.25),
+    # Orbit of the whole aircraft, covered and bare (MGS-17 visual pass).
+    ("o_front", ("",), (-1.0, 0.0, 0.12), False, (), 1.02),
+    ("o_rear", ("",), (1.0, 0.0, 0.12), False, (), 1.02),
+    ("o_left", ("",), (0.0, -1.0, 0.08), False, (), 1.02),
+    ("o_right", ("",), (0.0, 1.0, 0.08), False, (), 1.02),
+    ("o_top", ("",), (0.01, 0.0, 1.0), False, (), 1.02),
+    ("o_bottom", ("",), (0.01, 0.0, -1.0), False, (), 1.02),
+    ("o_front_quarter", ("",), (-1.0, -1.0, 0.5), False, (), 1.02),
+    ("o_rear_quarter", ("",), (1.0, 1.0, 0.5), False, (), 1.02),
+    ("b_top", ("",), (0.01, 0.0, 1.0), True, (), 1.02),
+    ("b_bottom", ("",), (0.01, 0.0, -1.0), True, (), 1.02),
+    ("b_left", ("",), (0.0, -1.0, 0.08), True, (), 1.02),
+    ("b_front_quarter", ("",), (-1.0, -1.0, 0.6), True, (), 1.02),
+    ("fuse_bare", ("Mamparo_frontal", "Horn_Timon"), (-0.4, -1.0, 0.6), True, ("Costilla_", "Ala_", "Larguero",
+     "P24_", "P23_", "P25_", "Liston_", "Chapa_tubo"), 1.1),
+    ("wing_tip", ("Costilla_fija_Der_12", "Costilla_fija_Der_11"), (-0.5, -0.6, 0.8), True, (), 2.6),
+    ("aileron_hinges", ("Bloque_bisagra_Aleron_Der",), (0.8, -0.4, 0.6), True, (), 1.3),
+    ("aileron_truss", ("Costilla_Aleron_Der", "Liston_frontal_Aleron_Der"), (0.35, -0.15, 1.0), True, (), 1.1),
+    ("flap_truss", ("Costilla_Flap_Der", "Liston_frontal_Flap_Der"), (0.35, -0.15, 1.0), True, (), 1.1),
+    ("elevator_truss", ("V201_Elevador_Der", "V32_Madera_Elevador_Der"), (0.35, -0.15, 1.0), True, (), 1.1),
+    ("servo_hatch_below", ("V30_Aleron_Der",), (0.05, 0.0, -1.0), False, (), 1.8),
+    ("canopy_hatch", ("V32_F_Techo_translucido", "Tapa_delantera"), (-0.6, -0.7, 0.6), False, (), 1.3),
+    ("stab_joint", ("Estabilizador", "Deriva"), (0.8, -0.9, 0.6), True, (), 1.15),
+    ("biplane_cabane", ("BIP · Cabaña",), (-0.8, -1.0, 0.3), False, (), 1.3),
+    ("biplane_interplane", ("BIP · Interplano",), (-0.5, -1.0, 0.2), False, (), 1.5),
+    ("retracts", ("R168 · ",), (-0.8, -1.0, -0.2), False, (), 1.2),
     # ("*",): only the anchor parts render (internal assemblies the structure would hide).
+    ("firewall_mount_iso", ("Mamparo_frontal", "V12_", "GP123_Brida_Montaje"), (-0.3, -0.9, 0.4), False, ("*",), 1.2),
+    ("fuel_iso", ("V29_",), (0.3, -0.8, 0.6), False, ("*",), 1.15),
+    ("radio_iso", ("E10_", "V50_", "V51_", "F05_Bandeja", "V08_"), (0.2, -0.8, 0.9), False, ("*",), 1.1),
+    ("retracts_iso", ("R168 · ",), (-0.6, -1.0, 0.3), False, ("*",), 1.15),
     ("upper_module", ("BIP · Módulo auxiliar", "BIP · Conector módulo"), (0.5, -0.6, 0.8), False, ("*",), 1.3),
     ("upper_module_below", ("BIP · Módulo auxiliar", "BIP · Conector módulo"), (0.3, -0.5, -0.9), False, ("*",), 1.3),
 )
@@ -115,23 +146,47 @@ def main():
     bpy.context.view_layer.update()
     if arg("--repaired"):
         D.apply_repairs(spec, interior=True)
+    if arg("--additions"):  # the exploration pack's generated parts (D-tube sheeting, control-surface trusses)
+        import airframe_additions
+        scene_ = bpy.data.scenes["Scene"]
+        for step in (lambda: airframe_additions.d_tube(scene_, root, D.UNIT_M), lambda: airframe_additions.control_trusses(D.UNIT_M)):
+            try:
+                print("VISUAL_AUDIT additions", step()[1])
+            except Exception as error:
+                print("VISUAL_AUDIT additions failed:", error)
     scene = bpy.data.scenes["Scene"]
     camera = setup(scene, samples)
+    # Bare views: film becomes fully transparent, so closed control-surface skins and filmed faces reveal the structure.
+    bare_wood = bpy.data.materials.new("audit_no_film")
+    bare_wood.use_nodes = True
+    nodes, links = bare_wood.node_tree.nodes, bare_wood.node_tree.links
+    nodes.clear()
+    output = nodes.new("ShaderNodeOutputMaterial")
+    links.new(nodes.new("ShaderNodeBsdfTransparent").outputs[0], output.inputs[0])
     shown = [o for o in scene.objects if o.type == "MESH" and o.visible_get() and D.ROOT_NAME in D.ancestors(o)]
     # Only the aircraft renders: the scene's floor, stands and helpers would block the low views.
     keep = set(shown)
     for o in scene.objects:
         if o.type in ("MESH", "CURVE", "SURFACE", "META", "FONT", "VOLUME", "GPENCIL") and o not in keep:
             o.hide_render = True
-    covering = [o for o in shown if D.is_covering(o)]
+    # Pure film objects (every slot film, or the wing covering by name) hide in bare views; others swap their film.
+    covering = [o for o in shown if re.search(r"(^|· )Ala_fija_(Der|Izq)$", o.name) or (o.material_slots and all(
+        D.is_covering_material(slot.material) for slot in o.material_slots))]
     only = arg("--shots")
     for name, anchors, direction, bare, hide, margin in SHOTS:
         if only and name not in only.split(","):
             continue
-        box = anchors_box(shown, anchors) if anchors != ("AVION_ULTRA_STICK",) else anchors_box(shown, ("",))
+        box = anchors_box(shown, anchors if anchors != ("AVION_ULTRA_STICK",) else ("",))
         if box is None:
             print("VISUAL_AUDIT skipped", name)
             continue
+        swapped = []
+        if bare:  # film is also a material on structural parts (plywood sides) and closed surface skins
+            for o in shown:
+                for slot in o.material_slots:
+                    if D.is_covering_material(slot.material):
+                        swapped.append((slot, slot.material))
+                        slot.material = bare_wood
         if hide == ("*",):
             chosen = set(anchor_parts(shown, anchors))
             hidden = [o for o in shown if o not in chosen]
@@ -142,7 +197,7 @@ def main():
         lo, hi = box
         centre = (lo + hi) / 2
         view = Vector(direction).normalized()
-        camera.rotation_euler = (-view).to_track_quat("-Z", "Z").to_euler()
+        camera.rotation_euler = (-view).to_track_quat("-Z", "Y").to_euler()
         # Fit the box's corners as the camera sees them (perspective): distance from each corner's offset.
         basis = camera.rotation_euler.to_matrix()
         right, up = basis @ Vector((1, 0, 0)), basis @ Vector((0, 1, 0))
@@ -163,6 +218,8 @@ def main():
         print("VISUAL_AUDIT", name, scene.render.filepath)
         for o in hidden:
             o.hide_render = False
+        for slot, material in swapped:
+            slot.material = material
     print("VISUAL_AUDIT_DONE", variant)
 
 

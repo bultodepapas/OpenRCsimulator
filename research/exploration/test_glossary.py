@@ -14,6 +14,8 @@ CASES = [
     ("W08_Tornillo_cabeza_1_1_Aleron_Der", "left", "Aileron cap screw 1 (left)"),
     ("V266 · 123MFL | Cámara compacta conformada", "right", "Muffler chamber (right)"),
     ("Ala_fija_Der", "left", "Wing covering (left)"),
+    ("Diagonal_Aleron_Der_03", "left", "Aileron truss diagonal 3 (left)"),
+    ("BIP · Diagonal_Flap_Izq_02", "right", "Flap truss diagonal 2, upper wing (right)"),
     ("BIP · Ala_fija_Izq", "right", "Wing covering, upper wing (right)"),
     ("BIP · A09_Inserto_horn_Aleron_Der", "left", "Aileron horn insert, upper wing (left)"),
     ("V266 · 123MFR | Tubo de descarga hueco", "left", "Muffler outlet pipe (left)"),

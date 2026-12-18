@@ -258,6 +258,8 @@ SOURCE_RULES = (
     (r"Larguero([12])_alma_.*vano_(\d+)", lambda m: "%s web, bay %d" % (_SPAR[m[1]], int(m[2]))),
     (r"F05_Larguero_(superior|inferior)", lambda m: "Fuselage longeron, %s" % _FACE[m[1].lower()]),
     (r"Chapa_tubo_D_(Sup|Inf)", lambda m: "D-tube sheeting, %s" % _FACE[m[1].lower()]),  # airframe_additions.py
+    (r"Diagonal_(Aleron|Flap|Elevador)_(Der|Izq)_(\d+)", lambda m: "%s truss diagonal %d" % (
+        {"Aleron": "Aileron", "Flap": "Flap", "Elevador": "Elevator"}[m[1]], int(m[3]))),  # airframe_additions.py
     # The airframe's own GP123 mufflers (V266 "123MF" L/R; the side comes from geometry, the letter is the author's).
     (r"V266 · 123MF[LR] \| (Brida de montaje|Collar de acceso \d|Cuello de entrada|Cámara compacta conformada|"
      r"Soldadura perimetral TIG|Tubo de descarga hueco)", lambda m: "Muffler " + _MUFFLER_PART(m[1])),

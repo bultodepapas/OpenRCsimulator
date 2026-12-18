@@ -285,3 +285,125 @@ def d_tube(scene, root, unit_m, balsa_prefix="V56 | Lite · Balsa"):
                     notes.append("%s: %d film vertices laid on the sheet" % (obj.name, moved))
     bpy.context.view_layer.update()
     return log, notes
+
+
+# MGS-17: the RHB plan and the kit photos brace every built-up control surface with a Warren truss of diagonals
+# (ailerons, flaps, elevator halves); the masters draw them as ladders of ribs only. The rudder is near-solid wood
+# (front and tapered trailing pieces leave an 11 mm gap) and stays as drawn. One diagonal per bay,
+# alternating, from the front strip at one rib to the trailing strip at the next; its ends lie on the rib faces,
+# its depth follows the surface's taper (front strip to trailing strip), flush with the ribs under the caps.
+CONTROL_PREFIXES = ("CTRL_Aleron_", "CTRL_Flap_", "CTRL_Elevador", "CTRL_Timon_direccion")
+TRUSS_WIDTH_M = 0.0032  # 1/8 in balsa
+TRUSS_MIN_BAY_M = 0.025  # the ailerons' 19 mm tip bay stays open
+TRUSS_MERGE_M = 0.006  # cap strips stacked on a rib count as that rib
+SURFACE_NAMES = {"CTRL_Aleron_": "Aleron", "CTRL_Flap_": "Flap", "CTRL_Elevador": "Elevador",
+                 "CTRL_Timon_direccion": "Timon"}
+
+
+def _box(obj):
+    points = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    return (Vector([min(p[i] for p in points) for i in range(3)]), Vector([max(p[i] for p in points) for i in range(3)]))
+
+
+def _truss_bay(name, a, b, front_x, back_x, span, thick, depth, width, material, parent):
+    """One diagonal as a parallelogram prism: ends on the rib planes at span coordinates a and b."""
+    run = back_x - front_x
+    across = b - a
+    length = (run * run + across * across) ** 0.5
+    delta = width * length / abs(across)  # chordwise run of an end so the member is `width` wide
+    corners = [(front_x, a), (front_x + delta, a), (back_x, b), (back_x - delta, b)]
+    verts = []
+    for sign in (-1.0, 1.0):
+        for x, s in corners:
+            mid, half = depth(x)
+            v = [0.0, 0.0, 0.0]
+            v[0], v[span], v[thick] = x, s, mid + sign * half
+            verts.append(v)
+    faces = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.validate()
+    mesh.update()
+    if material is not None:
+        mesh.materials.append(material)
+    obj = bpy.data.objects.new(name, mesh)
+    for collection in parent.users_collection:
+        collection.objects.link(obj)
+    world = obj.matrix_world.copy()
+    obj.parent = parent
+    obj.matrix_world = world
+    return obj
+
+
+def control_trusses(unit_m):
+    """Add the truss diagonals to every built-up control surface. Returns (log, notes)."""
+    log, notes = [], []
+    controls = [o for o in bpy.data.objects if o.type == "EMPTY"
+                and re.sub(r"^BIP · ", "", o.name).startswith(CONTROL_PREFIXES)]
+    for control in controls:
+        base = re.sub(r"^BIP · ", "", control.name)
+        prefix = "BIP · " if control.name.startswith("BIP · ") else ""
+        surface = next(SURFACE_NAMES[p] for p in CONTROL_PREFIXES if base.startswith(p))
+        members = [o for o in control.children_recursive if o.type == "MESH" and o.visible_get()
+                   and not re.search(r"rueda|alambre", o.name, re.IGNORECASE)]  # the rudder carries the tail wheel
+        if not members:
+            continue
+        lo = Vector([min(_box(o)[0][i] for o in members) for i in range(3)])
+        hi = Vector([max(_box(o)[1][i] for o in members) for i in range(3)])
+        span = 1 if (hi.y - lo.y) >= (hi.z - lo.z) else 2
+        thick = 2 if span == 1 else 1
+        # The elevator's control drives both halves: one truss per side of the centre line.
+        halves = [members] if span == 2 or base != "CTRL_Elevador" else [
+            [o for o in members if (_box(o)[0].y + _box(o)[1].y) < 0], [o for o in members if (_box(o)[0].y + _box(o)[1].y) > 0]]
+        for half in halves:
+            if not half:
+                continue
+            boxes = {o: _box(o) for o in half}
+            s_lo = min(b[0][span] for b in boxes.values())
+            s_hi = max(b[1][span] for b in boxes.values())
+            c_lo = min(b[0].x for b in boxes.values())
+            c_hi = max(b[1].x for b in boxes.values())
+            chord, length = c_hi - c_lo, s_hi - s_lo
+            strips = [o for o, (l, h) in boxes.items() if h[span] - l[span] > 0.7 * length and h.x - l.x < 0.25 * chord]
+            # Ribs and cross-members, and the wider root and tip blocks (up to 45 mm), run along the chord.
+            ribs = [o for o, (l, h) in boxes.items() if h.x - l.x > 0.5 * chord and h[span] - l[span] < 0.045 / unit_m]
+            if len(strips) < 2 or len(ribs) < 2:
+                notes.append("truss %s: no strips or ribs found" % control.name)
+                continue
+            front = min(strips, key=lambda o: (boxes[o][0].x + boxes[o][1].x))
+            back = max(strips, key=lambda o: (boxes[o][0].x + boxes[o][1].x))
+            front_x, back_x = boxes[front][1].x, boxes[back][0].x
+            if (back_x - front_x) < 0.35 * chord:  # a near-solid surface (the rudder): no open bays to brace
+                notes.append("truss %s: solid surface, %.0f mm open chord" % (control.name, (back_x - front_x) * unit_m * 1000))
+                continue
+            (fl, fh), (bl, bh) = boxes[front], boxes[back]
+
+            def depth(x, fl=fl, fh=fh, bl=bl, bh=bh, front_x=front_x, back_x=back_x):
+                t = (x - front_x) / (back_x - front_x)
+                low = fl[thick] + (bl[thick] - fl[thick]) * t
+                high = fh[thick] + (bh[thick] - fh[thick]) * t
+                return (low + high) / 2, (high - low) / 2
+            stations = []  # rib faces along the span: [(low face, high face)], stacked caps merged
+            for o in sorted(ribs, key=lambda o: boxes[o][0][span]):
+                l, h = boxes[o][0][span], boxes[o][1][span]
+                if stations and l - stations[-1][1] < TRUSS_MERGE_M / unit_m:
+                    stations[-1] = (min(stations[-1][0], l), max(stations[-1][1], h))
+                else:
+                    stations.append((l, h))
+            material = ribs[0].material_slots[0].material if ribs[0].material_slots else None
+            side = "Der" if "_Der" in base else ("Izq" if "_Izq" in base else ("Der" if half is halves[0] and len(halves) > 1 else "Izq" if len(halves) > 1 else ""))
+            count = 0
+            for k in range(len(stations) - 1):
+                a, b = stations[k][1], stations[k + 1][0]
+                if (b - a) * unit_m < TRUSS_MIN_BAY_M:
+                    continue
+                count += 1
+                if count % 2 == 0:
+                    a, b = b, a
+                name = "%sDiagonal_%s%s_%02d" % (prefix, surface, "_" + side if side else "", count)
+                obj = _truss_bay(name, a, b, front_x, back_x, span, thick, depth, TRUSS_WIDTH_M / unit_m, material,
+                                 ribs[0].parent)
+                log.append(("added", obj.name))
+            notes.append("truss %s%s: %d diagonals" % (control.name, (" " + side) if len(halves) > 1 else "", count))
+    bpy.context.view_layer.update()
+    return log, notes
