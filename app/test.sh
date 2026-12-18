@@ -539,7 +539,8 @@ for t in "${unit_tests[@]}"; do
   # Seven catalog aircraft rebuild and crash twice: measured 82.90 s in PT1-rc9.
   if [ "$(basename "$t")" = "test_crash_integration.gd" ]; then test_timeout=180; fi
   # Wreck lifecycle checks include timed scene updates: measured 65.46 s in PT1-rc9.
-  if [ "$(basename "$t")" = "test_crash_wreck.gd" ]; then test_timeout=180; fi
+  # MGS-16 added five Mega Stick airframes (21 catalog entries): 196 s on the shared VM under four fleet shards.
+  if [ "$(basename "$t")" = "test_crash_wreck.gd" ]; then test_timeout=360; fi
   # Multiple complete scenery/aircraft rebuilds; not a physics-tick performance gate.
   case "$(basename "$t")" in
     test_longitudinal_wind_landing.gd) test_timeout=360 ;; # Three matched command tapes and three same-surface rollouts at 240 Hz.
@@ -557,6 +558,7 @@ for t in "${unit_tests[@]}"; do
     test_mr_activity.gd|test_mr_sample_rate.gd|test_mr_flight_log.gd) test_timeout=180 ;; # DR-17/21/36a: activity journey, 240/960/1920 Hz closed loops, record and replay; measured 25 s / 28 s / 16 s on the Windows dev PC.
     test_pilot_trim.gd) test_timeout=300 ;; # Fleet controls plus frozen/live inventory comparisons; measured 117 s natively.
     test_fpv_airplane_routes.gd) test_timeout=180 ;; # CAM-FPV-02b: 12 complete flight scenes took 54 s on the shared Linux runner.
+    test_mega_stick_variants_ground.gd) test_timeout=300 ;; # MGS-16: six airframes, a takeoff roll and a roll-out each at 240 Hz; 202 s on the shared VM under four fleet shards.
     test_accident_integration.gd) test_timeout=180 ;; # Multiple complete aircraft/effects rebuilds; native 77-check gate, WSL mounted source exceeds 60 s.
     test_damage_flight_events.gd) test_timeout=120 ;; # Measured 63.8 s on the shared Windows host; retain every assertion.
     test_scenery_trace.gd) test_timeout=180 ;; # Six full child launches: 68.9 s on Windows and exceeded 60 s on hosted Linux; assertions remain unchanged.

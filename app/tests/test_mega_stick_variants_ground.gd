@@ -6,8 +6,8 @@
 #   prop strike or crash;
 # - nose-over: roll to 12 m/s (the biplane to 7 m/s: it leaves the ground at about 11 m/s in the three-point attitude
 #   while the engine winds down), chop the throttle and hold neutral elevator: the roll-out ends without a prop strike,
-#   ground loop or crash. Full down elevator, the worst stick a pilot can give, noses the high wing over too; it is
-#   reported, not gated, so a variant that differs from the high wing shows up in the log.
+#   ground loop or crash. (Full down elevator, the worst stick a pilot can give, noses every airframe over, the high
+#   wing included; that comparison is recorded in docs/research/mega-stick/2026-12-18-variants.md, not gated here.)
 # Software checks of the model's behaviour only; no physical ground test stands behind them.
 # Run: godot --headless --path . --script res://tests/test_mega_stick_variants_ground.gd
 extends SceneTree
@@ -42,8 +42,7 @@ func _initialize() -> void:
 	_field = Field.load_from().field
 	for id: String in IDS:
 		_takeoff(id)
-		for elevator: float in [0.0, -1.0]:
-			_nose_over(id, elevator)
+		_nose_over(id, 0.0)
 	print("Mega Stick variants ground: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
 

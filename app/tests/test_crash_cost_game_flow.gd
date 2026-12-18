@@ -100,7 +100,7 @@ func _initialize() -> void:
 				for follow: Dictionary in loaded.damage_profile.propeller_followups:
 					followed = followed and medium._assessment.components.get(follow.component_id, {}).get("disposition") == follow.middle_action
 				check(id + " grouped medium prop strike keeps its follow-up scope", followed)
-	check("all fixed-wing routes enumerated", count == 14)
+	check("all fixed-wing routes enumerated", count == 20)
 	print("game flow: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 

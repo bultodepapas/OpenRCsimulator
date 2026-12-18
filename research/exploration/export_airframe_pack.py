@@ -26,6 +26,7 @@ import os
 import re
 import sys
 import unicodedata
+from pathlib import Path
 
 import bmesh
 import bpy
@@ -38,6 +39,7 @@ import derive_low as D  # noqa: E402
 import explode_rules as R  # noqa: E402
 import linkage_followers  # noqa: E402
 import airframe_additions  # noqa: E402  (D-tube sheeting the masters leave out)
+import glb_strides  # noqa: E402  (byteStride on vertex buffers: Godot warns three times per mesh without it)
 from glossary import AIRFRAME_FUEL_PATH, NOTES_SOURCE, SYSTEM_NOTES, flows, label, metadata, pack_labels, side_of  # noqa: E402
 import mechanisms  # noqa: E402
 
@@ -320,7 +322,7 @@ def install_gear(visible, spec):
     wheels, gear = [], []
     for obj in visible:
         low, high = bounds([obj])
-        group = D.classify(obj, (low + high) / 2)
+        group = D.classify(obj, (low + high) / 2, upper_group=False)
         if group in ("wheel_left", "wheel_right"):
             wheels.append(obj)
         elif group == "gear":
@@ -436,7 +438,7 @@ def main():
         if not mask.any():
             continue
         centre_root = Vector(verts[np.unique(tris[mask])].mean(0))
-        group = D.classify(obj, centre_root)
+        group = D.classify(obj, centre_root, upper_group=False)
         section = SECTION_OF_GROUP.get(group, group)
         if section not in SECTION_OFFSETS:
             section = "core"
@@ -582,6 +584,7 @@ def main():
                               export_yup=True, export_apply=False, export_animations=False, export_cameras=False,
                               export_lights=False, export_texcoords=False, export_normals=True,
                               use_active_scene=True)
+    glb_strides.rewrite(Path(glb), check=False)
     order = [s for s in ("core", "wing_left", "wing_right", "horizontal_tail", "vertical_tail", "gear", "engine", "propeller")
              if any(r["assembly"] == s for r in rows)]
     systems = [s for s in ("structure", "covering", "controls", "radio", "fuel", "engine", "propeller", "gear")

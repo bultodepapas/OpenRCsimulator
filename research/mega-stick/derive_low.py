@@ -79,7 +79,7 @@ VARIANTS = {
     "biplane": dict(sha256="e439469796a3d24a2ccb605072d90083b6b38d2eff688ff0adb416364b9b82e6",
                     file="Ultra_Stick_V283_Biplano.blend", catalog_id="mega-stick-biplane",
                     pack_id="mega-stick-biplane", title="Mega Stick · biplane", wing_objects=WING_OBJECTS,
-                    wing_rule="band", upper_prefix="BIP · ", gear="r168", gear_raise_m=R168_GEAR_RAISE_M, gear_rake_m=0.112, wing_target=11000,
+                    wing_rule="band", upper_prefix="BIP · ", gear="r168", gear_raise_m=R168_GEAR_RAISE_M, gear_rake_m=0.112, wing_target=6000,
                     upper_driver="BIP · MANDOS SUPERIORES · grados",
                     # The upper wing is a copy of the low wing and carries hardware that only the low wing uses:
                     # the fuselage receptor doublers float 70-120 mm above it, and the harness connectors face up
@@ -115,18 +115,22 @@ TARGETS = {  # triangles after decimation
     "engine": 20000, "propeller": 2500, "spinner": 1500, "wheel_left": 1500, "wheel_right": 1500,
     "tailwheel": 800, "gear": 3000,
     "aileron_upper_left": 1200, "aileron_upper_right": 1200, "flap_upper_left": 1200, "flap_upper_right": 1200,
+    "wing_upper": 10000,
 }
 SKIN_GROUPS = ("core", "wing_left", "wing_right", "horizontal_tail", "vertical_tail", "aileron_left",
                "aileron_right", "flap_left", "flap_right", "elevator", "rudder",
-               "aileron_upper_left", "aileron_upper_right", "flap_upper_left", "flap_upper_right")
+               "aileron_upper_left", "aileron_upper_right", "flap_upper_left", "flap_upper_right", "wing_upper")
 SECTIONS = {
     "core": "core", "wing_left": "wing_left", "wing_right": "wing_right", "horizontal_tail": "horizontal_tail",
     "vertical_tail": "vertical_tail", "aileron_left": "wing_left", "aileron_right": "wing_right",
     "flap_left": "wing_left", "flap_right": "wing_right", "elevator": "horizontal_tail", "rudder": "vertical_tail",
     "engine": "engine", "propeller": "propeller", "spinner": "propeller", "wheel_left": "gear", "wheel_right": "gear",
     "tailwheel": "gear", "gear": "gear",
-    "aileron_upper_left": "wing_left", "aileron_upper_right": "wing_right",
-    "flap_upper_left": "wing_left", "flap_upper_right": "wing_right",
+    # MGS-16: the biplane's upper wing, its cabane and interplane struts break away as one piece ("wing_center"): a
+    # crash box spanning both wings of one side would be mostly air (test_crash_wreck: it pushed the core underground).
+    "wing_upper": "wing_center",
+    "aileron_upper_left": "wing_center", "aileron_upper_right": "wing_center",
+    "flap_upper_left": "wing_center", "flap_upper_right": "wing_center",
 }
 # Control pivots, the root property that drives each one, and the app's positive sense.
 CONTROLS = {
@@ -279,7 +283,9 @@ def modify_installation(group, obj, hub, axis, drawn_diameter_m, mount_z, wheels
     mesh.update()
 
 
-def classify(obj, centre):
+def classify(obj, centre, upper_group=True):
+    """Low-tier group of a master part. upper_group=False keeps the biplane's upper-wing parts in the side wing
+    or core by geometry, as the exploration packs file them (research/exploration/export_airframe_pack.py)."""
     name = obj.name
     chain = ancestors(obj)
     side = "right" if centre.y > 0 else "left"  # +Y is the pilot's right
@@ -293,6 +299,8 @@ def classify(obj, centre):
         return "aileron_upper_" + side
     if UPPER_PREFIX and (UPPER_PREFIX + "CTRL_Flap_Der" in chain or UPPER_PREFIX + "CTRL_Flap_Izq" in chain):
         return "flap_upper_" + side
+    if upper_group and UPPER_PREFIX and name.startswith(UPPER_PREFIX):  # upper wing, cabane, interplane struts
+        return "wing_upper"
     if "CTRL_Aleron_Der" in chain or "CTRL_Aleron_Izq" in chain:
         return "aileron_" + side
     if "CTRL_Flap_Der" in chain or "CTRL_Flap_Izq" in chain:

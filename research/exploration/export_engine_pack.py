@@ -19,6 +19,7 @@ import os
 import re
 import sys
 import unicodedata
+from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
@@ -315,6 +316,9 @@ def main():
     bpy.ops.export_scene.gltf(filepath=out_glb, export_format="GLB", use_selection=False, export_extras=True,
                               export_yup=True, export_apply=False, export_animations=False, export_cameras=False,
                               export_lights=False, export_texcoords=True, export_normals=True)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import glb_strides  # byteStride on vertex buffers: Godot warns three times per mesh without it
+    glb_strides.rewrite(Path(out_glb), check=False)
     pack = {
         "format": "openrc-exploration v1",
         "id": "gp123-wj71",
