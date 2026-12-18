@@ -11,6 +11,10 @@ const Severity = preload("res://render/crash/severity.gd")
 const Wreck = preload("res://render/crash/wreck.gd")
 
 const DATA_DIR := "res://data/aircraft/"
+## MGS-16 biplane: reference.b is Prandtl's equivalent-monoplane span (2.40 m), not the drawn 2.06 m, and its upper
+## wing stands above the fin, so its wing-named points are left out of the fin-top comparison.
+const DRAWN_SPAN := {"mega_stick_biplane": 2.06}
+const BIPLANES := ["mega_stick_biplane"]
 const DATA_ONLY_AIRPLANE_CONFIGS := [
 	{"file": "stik_glow_55ax_2t_apc_13x6.json", "id": "stik-glow-55ax-2t"},
 	{"file": "stik_glow_fs64v_4t_apc_13x6.json", "id": "stik-glow-fs64v-4t"},
@@ -136,7 +140,7 @@ func _fleet_labels(path: String, expected_id: String) -> void:
 	_check("%s names every hull point" % id, names.size() == hull.size() / 3 and names.size() >= 4)
 	if names.size() != hull.size() / 3:
 		return
-	var span := float(model.reference.b)
+	var span := float(DRAWN_SPAN.get(id, model.reference.b))
 	var tailless: bool = model.get("capabilities", {}).get("airframe_layout", "") == "tailless"
 	var pusher: bool = model.get("capabilities", {}).get("propulsion_layout", "") == "single_pusher"
 	var sides_ok := true
@@ -170,7 +174,7 @@ func _fleet_labels(path: String, expected_id: String) -> void:
 			fore_aft_ok = false
 		if name == "fin_top":
 			fin_z = minf(fin_z, z)
-		else:
+		elif not (id in BIPLANES and name.contains("wing")):
 			other_z = minf(other_z, z)
 		# Body z points down: a canopy sits above the CG, a belly below it.
 		if name == "canopy" and z >= 0.0 or name == "belly" and z <= 0.0:
