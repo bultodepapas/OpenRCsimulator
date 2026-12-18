@@ -145,6 +145,10 @@ def build_cases():
     for data in fleet.values():
         data.get('aero', {}).get('surfaces', {}).pop('body_crossflow_position', None)
         data.get('aero', {}).get('surfaces', {}).get('horizontal', {}).pop('elevator_camber_fraction', None)
+        # FWU-22/23: the hover hub force is v2-only too ('hover_h_force requires openrc-aircraft v2'); the Extra 300S
+        # carries it with its blown wing (213bcce55), so the v1 view omits both.
+        data.get('propulsion', {}).get('propeller', {}).pop('hover_h_force', None)
+        data.get('propulsion', {}).get('propeller', {}).get('slipstream', {}).pop('wing_stations', None)
     # Existing E0b3b geometry, with the same uncalibrated test settings as
     # test_wash_profile.gd. Exercise the opt-in branch without enabling flight data.
     smooth = deepcopy(fleet['jensen_ugly_stik_60'])
