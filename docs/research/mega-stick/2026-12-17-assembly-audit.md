@@ -39,6 +39,26 @@ Date: 2026-12-17. Step: MGS-17. Scope: the six delivered airframe masters, with 
 
 Checked and left as designed: control-surface films modelled as closed skins around their ribs; fuel inside the tank and lines; contacts, pins and screws seated in their housings; the low wings' retract spindles inside their actuators. No crank-sweep collision in any master. An earlier reading of the parts list suggested the airframe's GP123 had no mufflers; the exhaust close-up shows its own compact mufflers, so nothing was transplanted from the engine file.
 
+## Visual pass with three reviewers
+
+About 100 Cycles renders on the Windows workstation ([visual_audit.py](../../../research/exploration/visual_audit.py): eight covered and four bare orbit views of each version, close-ups of every assembly, isolated internal views; bare views turn the film transparent) were reviewed from three perspectives (structure and woodwork, mechanics and systems, visual consistency across versions) against the plan drawings, the plan package's build photos and the original manual. Every finding was checked against the renders and the part geometry before acting.
+
+| Finding | Verdict |
+| --- | --- |
+| Ailerons, flaps and elevator halves are ladders of ribs; the plan and the wing photo brace them with a Warren truss of diagonals | **Repaired**: [airframe_additions.py](../../../research/exploration/airframe_additions.py) `control_trusses` adds one 1/8 in diagonal per bay, flush with the ribs, following the taper, moving with the surface (28 on the high wing). The rudder is near-solid wood and stays as drawn. |
+| The rear half formers were labelled "Former 1 · 2" to "· 5" | **Repaired**: "Former 6" and "Former 7", left and right. |
+| Servo arms collinear with their pushrods (toggle) | Rejected: the arms hang from a spanwise output shaft, at 90° to the chordwise rod (part boxes). |
+| No tail-wheel bracket | Rejected: the wire pivots in a nylon bushing at the tail post. |
+| No stabiliser saddle | Rejected: "Stabilizer lower seat". |
+| No D-tube on the outer panels | Rejected: the renders show the master; the sheeting is added at export. |
+| Forward-sweep inner panel a wedge | Rejected: every rib keeps its 287 mm chord and the leading edge moves 73 mm forward over the half-span (4.7°); the wedge is where the red film ends. |
+| Retract wheels may not fit the wing | Rejected: audited stowed (frame 100), no new contact. |
+| Eight rings above the biplane's upper wing | A render-tool artefact: the copied receiver doublers the repairs drop keep a render-visibility driver; the exports never contain them. The tool now clears those drivers. |
+
+Left as the designer's choices: the crystal-clear red film, square tips, the oval fuel window, the 11 mm wing-mount plate, the dense-rib wing in place of the plan's geodetic bracing, the decals, loose plug leads.
+
+**Owner questions** (design, not defects): the biplane's sculpted single interplane posts (a real biplane uses strut pairs with flying wires); the glider keeps the standard tail and spars on a 3.07 m wing (about a third less tail volume, higher root bending).
+
 ## Propeller clearance
 
 Propeller tips against the ground line, drawn 590 mm propeller and drawn gear:
@@ -46,9 +66,9 @@ Propeller tips against the ground line, drawn 590 mm propeller and drawn gear:
 | Master | Three-point | Datum level (tail up on the takeoff roll) | With MGS-D3 (+70 mm gear, 26 in propeller, about −35 mm radius) |
 | --- | ---: | ---: | ---: |
 | High wing, glider (strap gear) | +39 mm | −16 mm | about +18 mm |
-| Low wing (wing-mounted retracts) | +40 mm | −39 mm | about −4 mm: still a strike |
+| Low wing, both sweeps, biplane (wing-mounted retracts) | +40 mm | −39 mm | about −4 mm: still a strike |
 
-The flying Low tier carries MGS-D3; the explorer shows the drawn geometry. **The low-wing variants need longer retract legs (or a smaller propeller) before they fly**: this is an input to their MGS-16 data, not a change to the high wing. Whether the flight model's contact set includes the propeller arc is checked with the next `mega_stick.json` regeneration.
+The flying Low tier carries MGS-D3; the explorer shows the drawn geometry. **The retract variants (low wing, sweeps, biplane) need longer retract legs (or a smaller propeller) before they fly**: this is an input to their MGS-16 data, not a change to the high wing. Whether the flight model's contact set includes the propeller arc is checked with the next `mega_stick.json` regeneration.
 
 ## Open
 
