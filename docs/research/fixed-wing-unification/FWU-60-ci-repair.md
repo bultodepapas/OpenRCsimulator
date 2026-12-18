@@ -1,6 +1,6 @@
 # FWU-60: CI repair after the fixed-wing campaign (2026-12-17/18)
 
-The first CI run that got past the preflight (GitHub run 50169398390 on `2fa6a7ff7`) showed what had piled up unseen. Working truth: that run's logs (units fail-fast at one failure, so later tests were hidden; integration shard 0 runs on), run 50173360214 on `d8b7159ee` (same units failures, Linux kernel green) and a local sweep of the roster entries the shards never reached (about 130 of 1027, chosen by aircraft, pins and campaign files, one Godot at a time). No run was complete when this was written; logs were read per job. Labels: **C** computed here, **L** read from a CI log.
+The first CI run that got past the preflight (GitHub run 50169398390 on `2fa6a7ff7`) showed what had piled up unseen. Working truth: that run's logs (units fail-fast at one failure, so later tests were hidden; integration shard 0 runs on), run 50173360214 on `d8b7159ee` (same units failures, Linux kernel green) and a local sweep of the roster entries the shards never reached (about 130 of 1027, chosen by aircraft, pins and campaign files, one Godot at a time). Run 50173360214 completed; the rest were still running when this was written, and read per job. Labels: **C** computed here, **L** read from a CI log.
 
 ## Repaired (commit, job, cause, evidence)
 
@@ -15,7 +15,7 @@ The first CI run that got past the preflight (GitHub run 50169398390 on `2fa6a7f
 | `3f51c3861` | integration C7-R1 trace metadata (L) | Stik and Lumber now report `tail-slipstream-increment-v1` and the normal force. 3 subtests OK (C). |
 | `6233344d5` | integration D8b-R2 stale candidates (L) | Pre-campaign Stik plus step 2 undone verifies both committed candidates; regenerated, `--check` verified. Still experimental, none selected. |
 | `a2e4bffc2` | integration EX-14h stale polar fit (L) | Knots unchanged; last-digit polar rows and diagnostic scores moved (RMS Clp 0.255 to 0.240). The Extra data embeds them: see open item 6. |
-| `cebbed9b6`, `dc58d8671` | hidden units: `test_shaft_refinement` (4 failed), `test_glow_installation` (1) (C) | A gradient-free P-51 fixture needs `elevator_camber_fraction` erased too (FWU-33); the omitted-angles Extra specimen needs `hover_h_force` erased (FWU-22). 3/0 and 370/0. |
+| `cebbed9b6`, `dc58d8671` | hidden units: `test_shaft_refinement` (4 failed), `test_glow_installation` (1) (C) | A gradient-free P-51 fixture needs `elevator_camber_fraction` erased too (FWU-33); the omitted-angles Extra specimen needs `hover_h_force` erased (FWU-22; seen on the Extra data being regenerated, not yet committed). 3/0 and 370/0. |
 | `63a109e5d` | hidden units: `test_shaft_capacity` 16 of 141 (C) | Step 2 alone: undone in scratch the frozen bytes return, 141/0. Eight frozen evaluations re-frozen (pin `30ffe9d7`); the two legacy steps are unchanged. |
 | `f7a892120` | preflight: tracked UID sidecar missing for `test_hover_admission.gd` (L, run 50183207546) | Created with the pinned editor; any non-empty tracked sidecar passes. This stopped every other job of that run. |
 
@@ -27,7 +27,8 @@ The first CI run that got past the preflight (GitHub run 50169398390 on `2fa6a7f
 4. Skin kits, NITRO-02 and CR-29 sections (integration): other team, below.
 5. **Visual captures:** `ui:pause-en` timed out at 120 s (run 50173360214: load 30 s, first draw 84 s, frozen 116 s). Last known 76.65 s; on llvmpipe without native. Not attributed.
 6. **Extra data regeneration.** HEAD `derive_physics.py` lacks the open FWU-22/23 edit while the committed Extra data already has `hover_h_force`, so `check-sources.sh` fails at HEAD regardless of this work. When that generator is committed, run it once so the data and `derivation.md` pick up the refit (polar last digit, two RMS figures).
-7. `test_workshop_store` "historical wing snapshot" fails with the pre-campaign X99 bytes too (C): not the campaign; the pin looks line-ending dependent.
+7. When the regenerated Extra data is committed, `test_trace_metadata` (glow propwash of the Extra, now `wing-hover-and-tail-v1`) will fail too (C, seen on the working tree).
+8. `test_workshop_store` "historical wing snapshot" fails with the pre-campaign X99 bytes too (C): not the campaign; the pin looks line-ending dependent.
 
 ## For the Mega Stick, explorer and vehicle teams (not touched)
 
@@ -35,4 +36,8 @@ The first CI run that got past the preflight (GitHub run 50169398390 on `2fa6a7f
 
 ## CI after the pushes
 
-Filled in from the runs that complete; the queue held ten runs when this was written.
+Kernel gates (L): **Linux** 19 positive gates identical plus the mutant control failing as designed (run 50173360214; the same on 50177756789, 50178053142, 50178569070, 50179203071). **Windows** the same (19 identical, control fails). **macOS** first gates ever run: run 50178053142 and 50179203071 both green, 18 positive gates identical (base oracle 657,080 compared, 0 failures) plus the control, domain guard 307 checks; "Mac native CI correctness and source default-route gates passed".
+
+Run 50179203071 (`2acf7419e`: roster, shaft data, landing; later fixes not in it): preflight, three kernel jobs, native builds and checks, website, three.js green; **units 1 and 2 green** (169 scripts each); units 0, 5, 6, 7 red on the other teams' tests above; units 3 and 4 red on the two pins fixed afterwards; integration and captures still running. Run 50173360214 (`d8b7159ee`): integration red on six sections, three repaired here; the offline tool regressions and the NK-3 trajectory and fleet policies pass there. Runs from `310e3cf60` on stop at the preflight (UID sidecar, fixed in `f7a892120`; then the companions pin, item 1), so nothing after it has run on main. Last push `48cf25704`: queued, no verdict.
+
+**Red and whose:** the companions pin (AI companions owner, `310e3cf60`); publication fixtures and the candidate CLI (item 2, 3: campaign, needs a decision or paired evidence); the other teams' list above; `ui:pause-en` timing.
