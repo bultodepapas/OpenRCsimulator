@@ -1,38 +1,20 @@
-## Optional visual campfire for the field. The scaled downloaded log base stays in the world when the
-## flame option is off; only its atlas sprites, embers and bounded local light are toggled.
+## The permanent log pit stays in the field. One optional batch draws flames and sparks.
 extends Node3D
 
+const ShaderClock := preload("res://render/shader_clock.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const BASE_SCENE: PackedScene = preload("res://assets/landscape/night-lighting/campfire-pit.glb")
-const FLAME_ATLAS: Texture2D = preload("res://assets/landscape/night-lighting/flames-8x10.png")
+const FUEL_SHADER: Shader = preload("res://render/world/campfire_fuel.gdshader")
 const FLAME_SHADER: Shader = preload("res://render/world/campfire_flame.gdshader")
 
 const VISUAL_SCALE := 3.6
-const ATLAS_COLUMNS := 8
-const FRAME_COUNT := 40
-const FRAME_WIDTH := 81
-const FRAME_HEIGHT := 123
-const FRAME_PADDING := 32
-const CELL_WIDTH := 145
-const CELL_HEIGHT := 187
 const FLAME_SPRITE_COUNT := 5
 const EMBER_COUNT := 8
 const PARTICLE_COUNT := FLAME_SPRITE_COUNT + EMBER_COUNT
-const FLAME_PIXEL_SIZE := 0.0013
-const FLAME_LIFETIME_BASE_S := 0.82
-const FLAME_LIFETIME_STEP_S := 0.075
-const EMBER_PERIOD_S := 2.65
-const EMBER_LIFETIME_BASE_S := 0.68
-const EMBER_LIFETIME_STEP_S := 0.11
-const FLAME_BASE_GAIN := 0.85
-const FLAME_DISPLAY_CAP := 1.1
-const EMBER_BASE_GAIN := 0.24
-const EMBER_DISPLAY_CAP := 0.40
 const OMNI_BASE_ENERGY := 0.75
 const OMNI_DISPLAY_CAP := 0.35
 const OMNI_RANGE_M := 4.2
-## FW-94: the light sits at flame mid-height (flame sprites 0.58-0.62 m, logs top out near 0.34 m), so logs and stones are
-## lit from above. The 0.09 m lift over the old 0.53 m keeps the 4.2 m range sufficient.
+## Centre of the luminous column above the 0.39 m log pile.
 const OMNI_BASE_POSITION := Vector3(0.0, 0.62, 0.0)
 const OMNI_WOBBLE_M := 0.02 # per axis; at most 3.5 cm in total.
 const FLICKER_AMPLITUDE := 0.15 # relative energy swing; occasional dips add up to FLICKER_DIP_DEPTH below.
@@ -45,16 +27,16 @@ const LIGHTS_ON_ELEVATION_DEG := 3.0
 const FULL_NIGHT_ELEVATION_DEG := -4.0
 
 var _scaled_visuals: Node3D
-var _flame_group: Node3D
-var _ember_instance: MultiMeshInstance3D
-var _ember_material: StandardMaterial3D
+var _particles: MultiMeshInstance3D
+var _material: ShaderMaterial
+var _fuel: Array[MeshInstance3D] = []
+var _original_materials: Array[Material] = []
+var _fuel_materials: Array[ShaderMaterial] = []
 var _firelight: OmniLight3D
-var _flames: Array[Sprite3D] = []
-var _flame_materials: Array[ShaderMaterial] = []
-var _flame_origins: Array[Vector3] = []
 var _environment: Environment
 var _enabled := false
 var _local_gain := 1.0
+var _heat := 1.0
 var _clock_s := 0.0
 var _wind := Vector3.ZERO
 ## Scene-owned effect nodes are written through configure(), set_enabled() and update_visual().
@@ -68,8 +50,7 @@ var _presented_gain := 0.0
 var _lighting_revision := -1
 
 
-## Creates the persistent log base and effect nodes once. The effects remain deterministic because all animation
-## is derived from the supplied visual simulation clock; this helper does not run its own process callback.
+## Defer loading the atlas and allocating the GPU batch until first ignition.
 static func build() -> Node3D:
 	var script: GDScript = load("res://render/world/campfire.gd")
 	var campfire: Node3D = script.new()
@@ -94,62 +75,44 @@ func _build_nodes() -> void:
 	else:
 		base.name = "CampfireBase"
 		_scaled_visuals.add_child(base)
-	_flame_group = Node3D.new()
-	_flame_group.name = "FlameSprites"
-	_scaled_visuals.add_child(_flame_group)
-	_build_flame_sprites()
-	_build_embers()
 	_build_light()
 	set_enabled(false)
-	update_visual(0.0, Vector3.ZERO)
 
 
-func _build_flame_sprites() -> void:
-	for index in FLAME_SPRITE_COUNT:
-		var sprite := Sprite3D.new()
-		sprite.name = "Flame%02d" % index
-		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sprite.shaded = false
-		sprite.pixel_size = FLAME_PIXEL_SIZE
-		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sprite.texture = FLAME_ATLAS
-		sprite.region_enabled = true
-		sprite.region_rect = _flame_rect(0)
-		var flame_material := ShaderMaterial.new()
-		flame_material.shader = FLAME_SHADER
-		flame_material.set_shader_parameter("flame_atlas", FLAME_ATLAS)
-		sprite.material_override = flame_material
-		_flame_materials.append(flame_material)
-		_flame_group.add_child(sprite)
-		_flames.append(sprite)
-		var angle := TAU * float(index) / float(FLAME_SPRITE_COUNT)
-		var radius := 0.028 + 0.018 * float(index % 3) / 2.0
-		_flame_origins.append(Vector3(cos(angle) * radius, 0.16 + 0.010 * float(index % 4), sin(angle) * radius))
-
-
-func _build_embers() -> void:
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.006
-	mesh.height = 0.012
-	mesh.radial_segments = 6
-	mesh.rings = 3
-	_ember_material = StandardMaterial3D.new()
-	_ember_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ember_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ember_material.vertex_color_use_as_albedo = true
-	_ember_material.albedo_color = Color(EMBER_BASE_GAIN, EMBER_BASE_GAIN, EMBER_BASE_GAIN, 1.0)
-	# Embers use bounded unshaded albedo rather than emission, which can bypass the display cap.
-	mesh.material = _ember_material
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = mesh
-	multimesh.instance_count = EMBER_COUNT
-	_ember_instance = MultiMeshInstance3D.new()
-	_ember_instance.name = "Embers"
-	_ember_instance.multimesh = multimesh
-	_ember_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_scaled_visuals.add_child(_ember_instance)
+func _build_particles() -> void:
+	ShaderClock.register()
+	for mesh: MeshInstance3D in _scaled_visuals.find_children("*", "MeshInstance3D", true, false):
+		var fuel := ShaderMaterial.new()
+		fuel.shader = FUEL_SHADER
+		fuel.set_shader_parameter("visual_scale", VISUAL_SCALE)
+		fuel.set_shader_parameter("wood", mesh.name == &"wood")
+		_fuel.append(mesh)
+		_original_materials.append(mesh.material_override)
+		_fuel_materials.append(fuel)
+	_material = ShaderMaterial.new()
+	_material.shader = FLAME_SHADER
+	_material.set_shader_parameter("flame_atlas", load("res://assets/landscape/night-lighting/flames-8x10.png"))
+	_material.set_shader_parameter("flame_count", FLAME_SPRITE_COUNT)
+	var quad := QuadMesh.new()
+	quad.material = _material
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = quad
+	batch.instance_count = PARTICLE_COUNT
+	for i in PARTICLE_COUNT:
+		var root := Vector3.ZERO
+		if i < FLAME_SPRITE_COUNT:
+			var angle := TAU * float(i) / FLAME_SPRITE_COUNT
+			var radius := 0.0 if i == 0 else 0.145
+			root = Vector3(cos(angle) * radius, 0.24, sin(angle) * radius)
+		batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, root))
+	# Include shader displacement at full wind, including the last visible spark.
+	batch.custom_aabb = AABB(Vector3(-1.4, 0.0, -1.4), Vector3(2.8, 1.8, 2.8))
+	_particles = MultiMeshInstance3D.new()
+	_particles.name = "FlamesAndSparks"
+	_particles.multimesh = batch
+	_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_particles)
 
 
 func _build_light() -> void:
@@ -168,56 +131,55 @@ func configure(enabled: bool, environment: Environment, local_gain: float) -> vo
 	_environment = environment
 	_local_gain = clampf(local_gain, 0.0, 1000.0)
 	set_enabled(enabled)
-	_update_exposure_materials()
-	_update_light()
 
 
-## Idempotent; enabling/disabling never creates or removes scene nodes.
 func set_enabled(enabled: bool) -> void:
-	_visual_cache_valid = false
-	var was_enabled := _enabled
 	_enabled = enabled
-	if enabled and not was_enabled:
-		# Catch up before showing the effects, including a paused exposure change.
-		_update_exposure_materials()
-		_update_flames()
-		_update_embers()
-	if _flame_group != null:
-		_flame_group.visible = _enabled
-	if _ember_instance != null:
-		_ember_instance.visible = _enabled
-	if _firelight != null:
-		_firelight.visible = _enabled
-		_firelight.light_energy = 0.0 if not _enabled else _firelight.light_energy
-		_update_light()
+	_visual_cache_valid = false
+	if enabled and _particles == null:
+		_build_particles()
+	if _particles != null:
+		_particles.visible = enabled
+		for i in _fuel.size():
+			_fuel[i].material_override = _fuel_materials[i] if enabled else _original_materials[i]
+	if enabled:
+		update_visual(_clock_s, _wind)
+	else:
+		_firelight.visible = false
+		_firelight.light_energy = 0.0
 
 
-## Advances sprites analytically from simulation time. `wind` is a read-only visual lean input in render-space
-## metres per second; it affects presentation only and adds no force to the flight model. It is the instantaneous
-## wind sample; no wind history is stored for checkpoints. Smoke is omitted because this asset set's low-resolution
-## sheet has not passed side-view quality review.
+## World.update supplies the same clock to ShaderClock and this light. Particle
+## motion is evaluated in the vertex shader even when the light budget is zero.
 func update_visual(clock_s: float, wind: Vector3 = Vector3.ZERO) -> void:
 	if not is_finite(clock_s):
 		return
 	_clock_s = clock_s
-	_wind = wind if _vector_is_finite(wind) else Vector3.ZERO
+	_wind = wind
 	if not _enabled:
 		return
+	var horizontal := Vector3(wind.x, 0.0, wind.z).limit_length(14.0) if wind.is_finite() else Vector3.ZERO
 	var exposure := _current_exposure()
 	var dusk := _dusk_factor()
-	var motion_changed := not _visual_cache_valid or _clock_s != _presented_clock or _wind != _presented_wind
+	var wind_changed := not _visual_cache_valid or horizontal != _presented_wind
 	var exposure_changed := not _visual_cache_valid or exposure != _presented_exposure
-	var light_changed := not _visual_cache_valid or _clock_s != _presented_clock or exposure_changed \
-		or dusk != _presented_dusk or _local_gain != _presented_gain or _lighting_revision != ScenePolicy.revision
+	var clock_changed := not _visual_cache_valid or _clock_s != _presented_clock
+	if wind_changed:
+		_material.set_shader_parameter("wind_mps", horizontal)
 	if exposure_changed:
-		_update_exposure_materials()
-	if motion_changed:
-		_update_flames()
-		_update_embers()
-	if light_changed:
-		_update_light()
+		_material.set_shader_parameter("exposure_value", exposure)
+		for fuel in _fuel_materials:
+			fuel.set_shader_parameter("exposure_value", exposure)
+	if clock_changed:
+		_heat = flicker_factor(_clock_s)
+		_material.set_shader_parameter("heat", _heat)
+		for fuel in _fuel_materials:
+			fuel.set_shader_parameter("heat", _heat)
+	if clock_changed or wind_changed or exposure_changed or dusk != _presented_dusk \
+			or _local_gain != _presented_gain or _lighting_revision != ScenePolicy.revision:
+		_update_light(exposure, dusk, horizontal)
 	_presented_clock = _clock_s
-	_presented_wind = _wind
+	_presented_wind = horizontal
 	_presented_exposure = exposure
 	_presented_dusk = dusk
 	_presented_gain = _local_gain
@@ -228,82 +190,13 @@ func particle_count() -> int:
 	return PARTICLE_COUNT
 
 
-func _update_flames() -> void:
-	var horizontal_wind := Vector3(_wind.x, 0.0, _wind.z)
-	var speed := horizontal_wind.length()
-	var lean := Vector3.ZERO
-	if speed > 1e-9:
-		lean = horizontal_wind / speed * minf(speed * 0.0025, 0.035)
-	for index in _flames.size():
-		var lifetime := FLAME_LIFETIME_BASE_S + float(index % 5) * FLAME_LIFETIME_STEP_S
-		var phase := float(index) * 0.137
-		var age := fposmod(_clock_s + phase, lifetime)
-		var frame := clampi(floori(age / lifetime * FRAME_COUNT), 0, FRAME_COUNT - 1)
-		var variant := (index % 2) * FRAME_COUNT
-		var sprite := _flames[index]
-		if is_instance_valid(sprite):
-			sprite.region_rect = _flame_rect(variant + frame)
-			var flicker := 0.5 + 0.5 * sin(_clock_s * 5.7 + float(index) * 1.91)
-			sprite.modulate = Color(1.0, 0.84 + 0.12 * flicker, 0.67 + 0.18 * flicker, 0.79 + 0.12 * flicker)
-			var origin := _flame_origins[index]
-			var height_fraction := clampf((origin.y - 0.16) / 0.09, 0.0, 1.0)
-			var drift := sin(_clock_s * 3.1 + float(index) * 1.37) * 0.003
-			sprite.position = origin + lean * height_fraction + Vector3(drift, 0.0, -drift * 0.35)
-
-
-func _flame_rect(frame_index: int) -> Rect2:
-	var col := frame_index % ATLAS_COLUMNS
-	var row := frame_index / ATLAS_COLUMNS
-	return Rect2(
-		col * CELL_WIDTH + FRAME_PADDING,
-		row * CELL_HEIGHT + FRAME_PADDING,
-		FRAME_WIDTH,
-		FRAME_HEIGHT
-	)
-
-
-func _update_exposure_materials() -> void:
-	var exposure := _current_exposure()
-	for material in _flame_materials:
-		material.set_shader_parameter("exposure_value", exposure)
-		material.set_shader_parameter("base_gain", FLAME_BASE_GAIN)
-		material.set_shader_parameter("display_cap", FLAME_DISPLAY_CAP)
-	if _ember_material != null:
-		var ember_gain := minf(EMBER_BASE_GAIN, EMBER_DISPLAY_CAP / exposure)
-		_ember_material.albedo_color = Color(ember_gain, ember_gain, ember_gain, 1.0)
-
-
-func _update_embers() -> void:
-	if _ember_instance == null or _ember_instance.multimesh == null:
-		return
-	var multimesh := _ember_instance.multimesh
-	var horizontal_wind := Vector3(_wind.x, 0.0, _wind.z)
-	var speed := horizontal_wind.length()
-	var wind_direction := horizontal_wind / speed if speed > 1e-9 else Vector3.ZERO
-	for index in EMBER_COUNT:
-		var lifetime := EMBER_LIFETIME_BASE_S + float(index % 3) * EMBER_LIFETIME_STEP_S
-		var age := fposmod(_clock_s + float(index) * 0.61, EMBER_PERIOD_S)
-		var active := age < lifetime
-		if active:
-			var progress := age / lifetime
-			var angle := TAU * float(index) / float(EMBER_COUNT) + age * 2.4
-			var radius := 0.012 + progress * 0.025
-			var wind_offset := wind_direction * minf(speed * 0.0017, 0.025) * progress
-			var position := Vector3(cos(angle) * radius, 0.16 + 0.12 * progress, sin(angle) * radius) + wind_offset
-			var radius_scale := 0.66 + 0.34 * sin(progress * PI)
-			multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius_scale), position))
-			multimesh.set_instance_color(index, Color(1.0, 0.62 + 0.2 * (1.0 - progress), 0.31, 1.0 - progress * 0.65))
-		else:
-			multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
-			multimesh.set_instance_color(index, Color.TRANSPARENT)
-
-
 func refresh_scene_lights() -> void:
 	if _enabled:
-		_update_light()
+		_lighting_revision = -1
+		update_visual(_clock_s, _wind)
 
 
-func _update_light() -> void:
+func _update_light(exposure: float, dusk: float, horizontal: Vector3) -> void:
 	if _firelight == null:
 		return
 	_lighting_revision = ScenePolicy.revision
@@ -311,13 +204,11 @@ func _update_light() -> void:
 	if not _firelight.visible:
 		_firelight.light_energy = 0.0
 		return
-	var exposure := _current_exposure()
 	var cap_energy := OMNI_DISPLAY_CAP / exposure
-	var flicker := flicker_factor(_clock_s)
-	var light_energy := minf(OMNI_BASE_ENERGY * _local_gain, cap_energy) * _dusk_factor() * flicker
+	var light_energy := minf(OMNI_BASE_ENERGY * _local_gain, cap_energy / FLICKER_MAX) * dusk * _heat
 	_firelight.light_energy = minf(light_energy, cap_energy)
-	_firelight.light_color = OMNI_COLOR_DIM.lerp(OMNI_COLOR_BRIGHT, clampf((flicker - FLICKER_MIN) / (FLICKER_MAX - FLICKER_MIN), 0.0, 1.0))
-	_firelight.position = OMNI_BASE_POSITION + Vector3(
+	_firelight.light_color = OMNI_COLOR_DIM.lerp(OMNI_COLOR_BRIGHT, clampf((_heat - FLICKER_MIN) / (FLICKER_MAX - FLICKER_MIN), 0.0, 1.0))
+	_firelight.position = OMNI_BASE_POSITION + horizontal * 0.012 + Vector3(
 		_flicker_noise(_clock_s, 11.0), 0.6 * _flicker_noise(_clock_s, 12.0), _flicker_noise(_clock_s, 13.0)) * OMNI_WOBBLE_M
 
 
@@ -353,7 +244,3 @@ func _dusk_factor() -> float:
 	var transition := clampf((LIGHTS_ON_ELEVATION_DEG - elevation_deg) /
 		(LIGHTS_ON_ELEVATION_DEG - FULL_NIGHT_ELEVATION_DEG), 0.0, 1.0)
 	return transition * transition * (3.0 - 2.0 * transition)
-
-
-func _vector_is_finite(value: Vector3) -> bool:
-	return is_finite(value.x) and is_finite(value.y) and is_finite(value.z)

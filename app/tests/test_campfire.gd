@@ -1,43 +1,17 @@
-## FW-67: downloaded campfire base stays present while clock-driven effects toggle without growing the scene.
+## FW-67: the permanent log pit retains one reusable GPU batch after first ignition.
 extends SceneTree
 
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Campfire := preload("res://render/world/campfire.gd")
+const WorldClock := preload("res://render/shader_clock.gd")
 
 
-## Count the groups that submit visual changes; repeated identical paused frames must not call them.
 class CountingCampfire extends Campfire:
-	var effect_updates: Array[int] = [0, 0, 0, 0]
+	var updates := 0
 
-	func _update_exposure_materials() -> void:
-		effect_updates[0] += 1
-		super._update_exposure_materials()
-
-	func _update_flames() -> void:
-		effect_updates[1] += 1
-		super._update_flames()
-
-	func _update_embers() -> void:
-		effect_updates[2] += 1
-		super._update_embers()
-
-	func _update_light() -> void:
-		effect_updates[3] += 1
-		super._update_light()
-
-## Independent reference for the original enabled-frame behavior.
-class UncachedCampfire extends CountingCampfire:
-	func update_visual(clock_s: float, wind: Vector3 = Vector3.ZERO) -> void:
-		if not is_finite(clock_s):
-			return
-		_clock_s = clock_s
-		_wind = wind if _vector_is_finite(wind) else Vector3.ZERO
-		if not _enabled:
-			return
-		_update_exposure_materials()
-		_update_flames()
-		_update_embers()
-		_update_light()
+	func _update_light(exposure: float, dusk: float, horizontal: Vector3) -> void:
+		updates += 1
+		super._update_light(exposure, dusk, horizontal)
 
 
 var _checks := 0
@@ -51,107 +25,89 @@ func _check(label: String, ok: bool, detail := "") -> void:
 		printerr("FAIL %s %s" % [label, detail])
 
 
-## Read the rendered state through the effect nodes to compare hidden updates and resumed presentation.
-func _effect_snapshot(flames: Node3D, embers: MultiMeshInstance3D) -> Array:
-	var state: Array = []
-	for child: Node in flames.get_children():
-		var sprite := child as Sprite3D
-		state.append([sprite.region_rect, sprite.transform, sprite.modulate])
-	for index in embers.multimesh.instance_count:
-		state.append([embers.multimesh.get_instance_transform(index), embers.multimesh.get_instance_color(index)])
+func _snapshot(fire: CountingCampfire) -> Array:
+	var light := fire._firelight
+	var state := [light.position, light.light_color, light.light_energy, light.visible,
+		fire._particles.visible, fire._material.get_shader_parameter("wind_mps")]
+	for material: ShaderMaterial in [fire._material] + fire._fuel_materials:
+		state.append(material.get_shader_parameter("exposure_value"))
+		state.append(material.get_shader_parameter("heat"))
 	return state
-
-
-## Capture every value written by the fire, including materials and its light.
-func _full_fire_snapshot(fire: Node3D) -> Array:
-	var flames := fire.get_node("ScaledVisuals/FlameSprites") as Node3D
-	var embers := fire.get_node("ScaledVisuals/Embers") as MultiMeshInstance3D
-	var light := fire.get_node("WarmFireLight") as OmniLight3D
-	var state := _effect_snapshot(flames, embers)
-	for child: Node in flames.get_children():
-		var material := (child as Sprite3D).material_override as ShaderMaterial
-		state.append([material.get_shader_parameter("exposure_value"), material.get_shader_parameter("base_gain"),
-			material.get_shader_parameter("display_cap")])
-	var ember_material := embers.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
-	state.append([flames.visible, embers.visible, ember_material.albedo_color, light.visible, light.light_energy])
-	return state
-
-
-func _fire_case(counted: CountingCampfire, reference: UncachedCampfire, clock_s: float, wind: Vector3,
-		expected_updates: Array[int], label: String) -> void:
-	var before := counted.effect_updates.duplicate()
-	counted.update_visual(clock_s, wind)
-	reference.update_visual(clock_s, wind)
-	var actual_updates: Array[int] = []
-	for index in 4:
-		actual_updates.append(counted.effect_updates[index] - before[index])
-	_check(label + " updates only dependent groups", actual_updates == expected_updates, str(actual_updates))
-	_check(label + " matches original visual and light state", _full_fire_snapshot(counted) == _full_fire_snapshot(reference))
 
 
 func _test_enabled_frame_cache() -> void:
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader = load("res://render/sky.gdshader")
-	sky_material.set_shader_parameter("disc_dir", Vector3(0.0, -1.0, 0.0))
-	var sky := Sky.new()
-	sky.sky_material = sky_material
+	sky_material.set_shader_parameter("disc_dir", Vector3.DOWN)
 	var env := Environment.new()
-	env.sky = sky
+	env.sky = Sky.new()
+	# Let Compatibility finish the sky textures before replacing or freeing the sky.
+	env.sky.sky_material = sky_material
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
 	env.tonemap_exposure = 0.5
-	var counted := CountingCampfire.new()
-	var reference := UncachedCampfire.new()
-	for fire: CountingCampfire in [counted, reference]:
-		fire._build_nodes()
-		fire.configure(true, env, 0.2)
-	var wind := Vector3(2.0, 3.0, 4.0)
-	_fire_case(counted, reference, 12.375, wind, [1, 1, 1, 1], "first enabled frame")
-	var before := counted.effect_updates.duplicate()
+	var fire := CountingCampfire.new()
+	fire._build_nodes()
+	fire.configure(true, env, 0.2)
+	var wind := Vector3(2, 3, 4)
+	fire.update_visual(12.375, wind)
+	var before := fire.updates
+	var original := _snapshot(fire)
 	for frame in 16:
-		counted.update_visual(12.375, wind)
-		reference.update_visual(12.375, wind)
-	_check("identical enabled frames submit no effect updates", counted.effect_updates == before, str(counted.effect_updates))
-	_check("identical enabled frames match the original outputs", _full_fire_snapshot(counted) == _full_fire_snapshot(reference))
-	_fire_case(counted, reference, 12.5, wind, [0, 1, 1, 1], "clock change")
-	for axis: int in 3:
-		wind[axis] += 1.0
-		_fire_case(counted, reference, 12.5, wind, [0, 1, 1, 0], "wind component %d" % axis)
+		fire.update_visual(12.375, wind)
+	_check("paused frames leave effects and light untouched", before == fire.updates and original == _snapshot(fire))
+	fire.update_visual(NAN, Vector3.ZERO)
+	_check("invalid clock leaves the last presentation intact", original == _snapshot(fire))
+	fire.update_visual(13.25, wind)
+	_check("clock advances heat and light together", fire.updates == before + 1 and original != _snapshot(fire)
+		and is_equal_approx(fire._material.get_shader_parameter("heat"), Campfire.flicker_factor(13.25)))
+	fire.update_visual(12.375, wind)
+	_check("rewinding restores heat, light and wind", original == _snapshot(fire))
+	fire.update_visual(12.375, Vector3(2, 8, 4))
+	_check("vertical wind has no horizontal effect", original == _snapshot(fire))
+	fire.update_visual(12.375, Vector3(100, 0, 0))
+	_check("gusts stay inside the batch bounds", fire._material.get_shader_parameter("wind_mps") == Vector3.RIGHT * 14
+		and fire._firelight.position.x > 0.14)
+	fire.update_visual(12.375, Vector3(INF, 0, 0))
+	_check("nonfinite wind is calm", fire._material.get_shader_parameter("wind_mps") == Vector3.ZERO)
 	env.tonemap_exposure = 2.5
-	_fire_case(counted, reference, 12.5, wind, [1, 0, 0, 1], "mutable exposure change")
-	sky_material.set_shader_parameter("disc_dir", Vector3(0.0, 0.0, 1.0))
-	_fire_case(counted, reference, 12.5, wind, [0, 0, 0, 1], "mutable sky-light change")
-	var fallback_shader := Shader.new()
-	fallback_shader.code = "shader_type sky; uniform vec3 sun_dir; void sky() { COLOR = vec3(0.0); }"
-	var fallback_material := ShaderMaterial.new()
-	fallback_material.shader = fallback_shader
-	fallback_material.set_shader_parameter("sun_dir", Vector3(0.0, -1.0, 0.0))
-	sky.sky_material = fallback_material
-	_fire_case(counted, reference, 12.5, wind, [0, 0, 0, 1], "mutable fallback sun change")
-	counted._local_gain = 0.4
-	reference._local_gain = 0.4
-	_fire_case(counted, reference, 12.5, wind, [0, 0, 0, 1], "local gain change")
-	_fire_case(counted, reference, 12.5, Vector3(NAN, 0.0, 0.0), [0, 1, 1, 0], "invalid wind sanitization")
-	_fire_case(counted, reference, 12.5, Vector3(INF, 0.0, 0.0), [0, 0, 0, 0], "same sanitized wind")
-	for fire: CountingCampfire in [counted, reference]:
-		fire.set_enabled(false)
-		fire.update_visual(19.0, Vector3(-3.0, 0.0, 1.0))
-	env.tonemap_exposure = 0.9
-	for fire: CountingCampfire in [counted, reference]: fire.set_enabled(true)
-	_check("re-enable immediately matches original clock, wind, exposure, and light",
-		_full_fire_snapshot(counted) == _full_fire_snapshot(reference))
-	_fire_case(counted, reference, 19.0, Vector3(-3.0, 0.0, 1.0), [1, 1, 1, 1], "first frame after enabling")
-	var replacement := Environment.new()
-	replacement.tonemap_exposure = 1.3
-	for fire: CountingCampfire in [counted, reference]: fire.configure(true, replacement, 0.1)
-	_check("reconfigure immediately matches the original output", _full_fire_snapshot(counted) == _full_fire_snapshot(reference))
-	_fire_case(counted, reference, 19.0, Vector3(-3.0, 0.0, 1.0), [1, 1, 1, 1], "first frame after reconfigure")
-	# Explicit public reassertion invalidates the cache even if outside code changed owned nodes.
-	for fire: CountingCampfire in [counted, reference]:
-		fire._flames[0].position = Vector3(99.0, 99.0, 99.0)
-		fire._flame_materials[0].set_shader_parameter("base_gain", 0.01)
-		fire.set_enabled(true)
-	_fire_case(counted, reference, 19.0, Vector3(-3.0, 0.0, 1.0), [1, 1, 1, 1], "enabled reassertion after external edits")
-	counted.free()
+	fire.update_visual(12.375)
+	_check("paused exposure reaches all materials", fire._material.get_shader_parameter("exposure_value") == 2.5
+		and fire._fuel_materials.all(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter("exposure_value") == 2.5))
+	var night := fire._firelight.light_energy
+	sky_material.set_shader_parameter("disc_dir", Vector3.RIGHT)
+	fire.update_visual(12.375)
+	_check("paused dusk dims the spill", fire._firelight.light_energy > 0 and fire._firelight.light_energy < night)
+	var fallback := Shader.new()
+	fallback.code = "shader_type sky; uniform vec3 sun_dir; void sky() { COLOR = vec3(0.0); }"
+	sky_material = ShaderMaterial.new()
+	sky_material.shader = fallback
+	env.sky.sky_material = sky_material
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+	sky_material.set_shader_parameter("sun_dir", Vector3.DOWN)
+	fire.update_visual(12.375)
+	_check("fallback sky restores night energy", fire._firelight.light_energy == night)
+	fire.configure(true, env, 0.01)
+	_check("new local gain takes effect immediately", fire._firelight.light_energy < night)
+	fire.set_enabled(false)
+	var hidden := _snapshot(fire)
+	before = fire.updates
+	env.tonemap_exposure = 1.3
+	for frame in 16:
+		fire.update_visual(4.0 + frame, wind)
+	_check("disabled animation submits no updates", before == fire.updates and hidden == _snapshot(fire))
+	fire.set_enabled(true)
+	var reference := CountingCampfire.new()
+	reference._build_nodes()
+	reference.configure(true, env, 0.01)
+	reference.update_visual(19.0, wind)
+	_check("resume catches up to a fresh presentation while paused", _snapshot(fire) == _snapshot(reference))
+	fire._material.set_shader_parameter("heat", 0.0)
+	fire.set_enabled(true)
+	_check("reassertion repairs material overrides", _snapshot(fire) == _snapshot(reference))
 	reference.free()
+	fire.free()
 
 
 ## FW-94: deterministic irregular flicker (energy, colour, position) from the presentation clock only.
@@ -236,96 +192,110 @@ func _run() -> void:
 		return
 	var base := fire.get_node_or_null("ScaledVisuals/CampfireBase")
 	var scaled := fire.get_node_or_null("ScaledVisuals") as Node3D
-	var flames := fire.get_node_or_null("ScaledVisuals/FlameSprites") as Node3D
-	var embers := fire.get_node_or_null("ScaledVisuals/Embers") as MultiMeshInstance3D
 	var light := fire.get_node_or_null("WarmFireLight") as OmniLight3D
-	_check("selected Kenney log base exists", base != null)
-	_check("visual scale makes the base about one metre across", scaled != null and absf(scaled.scale.x - 3.6) < 0.001)
-	_check("flame sprite group starts hidden", flames != null and not flames.visible)
-	_check("exactly eight embers are batched", embers != null and embers.multimesh.instance_count == 8)
-	_check("one warm Omni has no shadow", light != null and not light.shadow_enabled and light.omni_range <= 4.2)
-	_check("bounded particle count", fire.particle_count() == 13 and fire.particle_count() <= 96)
-	var child_count := fire.get_child_count()
-	fire.configure(false, null, 1000.0)
-	fire.set_enabled(false)
-	_check("base remains visible when disabled", base != null and (base as Node3D).visible)
-	_check("off hides effects and light", flames != null and not flames.visible and light != null and not light.visible)
-	_check("repeated toggle adds no nodes", fire.get_child_count() == child_count)
-	var environment := Environment.new()
-	environment.tonemap_exposure = 0.5
-	fire.configure(true, environment, 1000.0)
-	fire.update_visual(12.375, Vector3(8.0, 0.0, -4.0))
-	_check("enabled shows fire and light", flames != null and flames.visible and light != null and light.visible and light.light_energy > 0.0)
+	_check("permanent one-metre pit", base != null and is_equal_approx(scaled.scale.x, 3.6))
+	_check("no batch allocated before ignition", fire.get_node_or_null("FlamesAndSparks") == null)
+	_check("one warm shadowless source", light != null and not light.shadow_enabled and is_equal_approx(light.omni_range, 4.2))
+	var env := Environment.new()
+	env.tonemap_exposure = 0.5
+	fire.configure(true, env, 1000.0)
+	fire.update_visual(12.375, Vector3(8, 0, -4))
+	var batch := fire.get_node("FlamesAndSparks") as MultiMeshInstance3D
+	var mesh := batch.multimesh
+	var mat := mesh.mesh.surface_get_material(0) as ShaderMaterial
+	_check("one quad batch holds five flames and eight sparks", mesh.mesh is QuadMesh and mesh.instance_count == 13
+		and fire.particle_count() == 13 and mat.get_shader_parameter("flame_count") == 5)
+	_check("atlas and world clock are bound", mat.get_shader_parameter("flame_atlas") == load("res://assets/landscape/night-lighting/flames-8x10.png")
+		and mat.shader.code.contains("global uniform float sim_clock"))
+	_check("particle bounds cover lifted sparks", mesh.custom_aabb.has_point(Vector3(1.23, 1.46, 0))
+		and batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_check("logs and stones use distinct fuel surfaces", fire._fuel_materials.size() == 2
+		and fire._fuel_materials[0].get_shader_parameter("wood") != fire._fuel_materials[1].get_shader_parameter("wood"))
 	var saved_level := ScenePolicy.level
 	ScenePolicy.level = 1
 	ScenePolicy.revision += 1
 	fire.refresh_scene_lights()
-	_check("Essential preserves enabled flame optics while retiring the native source", flames.visible and not light.visible and light.light_energy == 0.0)
+	_check("Essential keeps the flames without the light", batch.visible and not light.visible and light.light_energy == 0.0)
 	ScenePolicy.level = 5
 	ScenePolicy.revision += 1
 	fire.refresh_scene_lights()
-	_check("Maximum immediately restores warm spill at the held clock", light.visible and light.light_energy > 0.0)
+	_check("Maximum restores capped spill", light.visible and light.light_energy > 0.0 and light.light_energy * env.tonemap_exposure <= 0.350001)
 	ScenePolicy.level = saved_level
 	ScenePolicy.revision += 1
-	_check("display contribution remains capped", light != null and light.light_energy * environment.tonemap_exposure <= 0.350001)
-	_check("light range stays bounded and shadowless", light != null and absf(light.omni_range - 4.2) < 0.001 and not light.shadow_enabled)
-	var first_sprite := flames.get_child(0) as Sprite3D if flames != null and flames.get_child_count() > 0 else null
-	var first_material := first_sprite.material_override as ShaderMaterial if first_sprite != null else null
-	var first_transform := first_sprite.transform if first_sprite != null else Transform3D.IDENTITY
-	var first_region: Rect2 = first_sprite.region_rect if first_sprite != null else Rect2()
-	_check("flames use the bounded exposure shader", first_material != null and first_material.shader != null and is_equal_approx(float(first_material.get_shader_parameter("exposure_value")), 0.5))
-	_check("flames use one raw atlas with a Sprite3D source region", first_sprite != null and first_sprite.texture == load("res://assets/landscape/night-lighting/flames-8x10.png") and first_sprite.region_enabled)
-	var ember_material := embers.multimesh.mesh.surface_get_material(0) as StandardMaterial3D if embers != null and embers.multimesh != null else null
-	_check("embers avoid unbounded emission", ember_material != null and not ember_material.emission_enabled)
-	environment.tonemap_exposure = 2.5
-	fire.configure(true, environment, 1000.0)
-	fire.update_visual(12.375, Vector3(8.0, 0.0, -4.0))
-	_check("flame shader tracks bright exposure", first_material != null and is_equal_approx(float(first_material.get_shader_parameter("exposure_value")), 2.5))
-	_check("exposure does not extinguish ember alpha", ember_material != null and is_equal_approx(ember_material.albedo_color.a, 1.0))
-	_check("ember albedo stays under its display cap", ember_material != null and ember_material.albedo_color.r * environment.tonemap_exposure <= 0.400001)
-	_check("firelight stays capped after flicker", light != null and light.light_energy * environment.tonemap_exposure <= 0.350001)
-	environment.tonemap_exposure = 0.5
-	fire.configure(true, environment, 1000.0)
-	fire.update_visual(12.375, Vector3(8.0, 0.0, -4.0))
-	fire.update_visual(13.25, Vector3(8.0, 0.0, -4.0))
-	var later_region := first_sprite.region_rect if first_sprite != null else Rect2()
-	_check("flame atlas region follows explicit clock", first_region != later_region)
-	fire.update_visual(12.375, Vector3(8.0, 0.0, -4.0))
-	_check("same clock and wind reproduce sprite state", first_sprite != null and first_sprite.region_rect == first_region and first_sprite.transform == first_transform)
-	var saved_children := fire.get_child_count()
+	var child_count := fire.get_child_count()
 	fire.set_enabled(false)
-	var hidden_state := _effect_snapshot(flames, embers)
-	var hidden_exposure: Variant = first_material.get_shader_parameter("exposure_value")
-	var resumed_wind := Vector3(-4.0, 0.0, 7.0)
-	environment.tonemap_exposure = 1.5
-	fire.update_visual(13.25, resumed_wind)
-	_check("disabled effects do not rewrite hidden visual state", _effect_snapshot(flames, embers) == hidden_state)
-	_check("disabled effects do not rewrite their exposure", first_material.get_shader_parameter("exposure_value") == hidden_exposure)
-	environment.tonemap_exposure = 2.5 # The clock is paused; no new visual update follows before enabling.
+	_check("cold logs retain their original materials", scaled.visible and not batch.visible and not light.visible
+		and fire._fuel.all(func(m: MeshInstance3D) -> bool: return m.material_override == null))
 	fire.set_enabled(true)
-	var reference: Node3D = Campfire.build()
-	reference.configure(true, environment, 1000.0)
-	reference.update_visual(13.25, resumed_wind)
-	var reference_flames := reference.get_node("ScaledVisuals/FlameSprites") as Node3D
-	var reference_embers := reference.get_node("ScaledVisuals/Embers") as MultiMeshInstance3D
-	var reference_light := reference.get_node("WarmFireLight") as OmniLight3D
-	_check("enabling immediately presents the latest clock and wind", _effect_snapshot(flames, embers) == _effect_snapshot(reference_flames, reference_embers))
-	_check("enabling immediately applies current exposure and light", is_equal_approx(float(first_material.get_shader_parameter("exposure_value")), 2.5) and is_equal_approx(light.light_energy, reference_light.light_energy))
-	reference.free()
-	var counted := CountingCampfire.new()
-	counted._build_nodes()
-	counted.configure(false, environment, 1000.0)
-	var before_disabled_frames: Array = counted.effect_updates.duplicate()
-	for frame in 16:
-		var clock := 25.0 if frame < 8 else 25.0 + float(frame - 7) * 0.125
-		var wind := Vector3.ZERO if frame < 8 else Vector3(float(frame), 0.0, -float(frame))
-		counted.update_visual(clock, wind)
-	_check("disabled frames skip visual and light updates", counted.effect_updates == before_disabled_frames)
-	counted.free()
-	_check("on/off transition reuses nodes", fire.get_child_count() == saved_children)
+	_check("repeat ignition reuses nodes and batch", fire.get_child_count() == child_count and batch.multimesh == mesh)
 	_check("helper has no autonomous process", not fire.is_processing())
 	fire.free()
-	_test_enabled_frame_cache()
+	await _test_enabled_frame_cache()
 	_test_flicker()
+	if DisplayServer.get_name() != "headless":
+		await _test_rendered_motion()
+		await process_frame
 	print("FW-67 campfire: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+## The particle clock is consumed on the GPU. Check pixels with no floor or
+## moving light to isolate the optical batch from environment adaptation.
+func _sample(view: SubViewport, fire: Node3D, clock: float, wind: Vector3) -> Image:
+	WorldClock.update(clock, wind)
+	fire.update_visual(clock, wind)
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	return view.get_texture().get_image()
+
+
+func _flame_centroid(frame: Image) -> float:
+	var moment := 0.0
+	var weight := 0.0
+	# Exclude the logs and isolated high sparks.
+	for y in range(55, 145):
+		for x in range(0, frame.get_width(), 2):
+			var value := frame.get_pixel(x, y).r
+			weight += value
+			moment += value * x
+	return moment / maxf(weight, 0.001)
+
+
+func _test_rendered_motion() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(320, 240)
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
+	var camera := Camera3D.new()
+	view.add_child(camera)
+	camera.position = Vector3(0, 0.72, 2)
+	camera.fov = 40.0
+	camera.current = true
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	camera.environment = env
+	var fire := Campfire.build()
+	view.add_child(fire)
+	fire.configure(true, env, 0.0)
+	await process_frame
+	var wind := Vector3.RIGHT * 8.0
+	var first := await _sample(view, fire, 3.125, wind)
+	var held := await _sample(view, fire, 3.125, wind)
+	# Hold the light and material parameters fixed to test GPU motion independently.
+	WorldClock.update(3.375, wind)
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	var later := view.get_texture().get_image()
+	var rewind := await _sample(view, fire, 3.125, wind)
+	var opposite := await _sample(view, fire, 3.125, -wind)
+	_check("pause and rewind reproduce the flame pixels", first.get_data() == held.get_data() and first.get_data() == rewind.get_data())
+	_check("advancing the world clock animates the fire", later.get_data() != first.get_data())
+	var shift := _flame_centroid(first) - _flame_centroid(opposite)
+	_check("upper flames lean downwind", shift > 16.0, str(shift))
+	fire.set_enabled(false)
+	var cold := await _sample(view, fire, 3.125, wind)
+	_check("no fire pixels above the cold logs", _flame_centroid(cold) == 0.0)
+	await process_frame
+	view.free()
