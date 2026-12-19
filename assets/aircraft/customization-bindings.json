@@ -1926,6 +1926,16 @@
         "version": 1,
         "anchors": [
           {
+            "id": "landing",
+            "node_path": ".",
+            "position_m": [
+              -0.2726,
+              -0.0123,
+              0.1359
+            ],
+            "gear_gated": false
+          },
+          {
             "id": "nav_left",
             "node_path": ".",
             "position_m": [
@@ -1942,16 +1952,6 @@
               -0.927033,
               -0.007033,
               0.315367
-            ],
-            "gear_gated": false
-          },
-          {
-            "id": "landing",
-            "node_path": ".",
-            "position_m": [
-              -0.2726,
-              -0.0123,
-              0.1359
             ],
             "gear_gated": false
           }
