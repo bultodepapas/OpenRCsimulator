@@ -567,3 +567,15 @@ On disposable copies, the inventory check detected a comment in `aero.gd`
 and a version change to 0.6.11. As in v0.6.9, current-law provenance remained
 valid for both edits. Both tools rejected altered CLq provenance. Restoration
 reproduced the report byte for byte.
+
+### 2026-12-19 release v0.6.11
+
+All 157 entries matched the [v0.6.10 report](2026-12-19-release-v0610/candidate-report.json)
+before renewal. Only the project and generator hashes differ in the
+[new report](2026-12-19-release-v0611/candidate-report.json). All numerical
+and provenance fields matched. Both pins now use
+`b2f5a205f33667a85fb23bc8a6d51ca4903c83ce8e446daa1569ff4a87584e70`.
+The Linux beta2 generator and updater passed. The inventory detected a
+physics comment and a version change to 0.6.12 on disposable copies.
+Current-law checks accepted both edits and refused stale CLq provenance.
+Restoration reproduced the new report exactly.
