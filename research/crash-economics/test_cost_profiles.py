@@ -26,7 +26,7 @@ class CostProfileTests(unittest.TestCase):
     def test_generated_and_registered_modes(self):
         document = build_profiles.build()
         self.assertEqual(build_profiles.render(document), (build_profiles.ROOT / build_profiles.OUTPUT).read_bytes())
-        self.assertEqual(15, len(document["aircraft"]))  # 14 + mega-stick (MGS-14)
+        self.assertEqual(20, len(document["aircraft"]))  # 14 + six Mega Stick configurations
         for aircraft_id in ("extra-300-electric", "stik-electric-6s", "turbo-lumber-evolution", "moonrunner-x99"):
             self.assertEqual(2, len(document["aircraft"][aircraft_id]["source_hashes"]))
 

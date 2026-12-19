@@ -297,7 +297,8 @@ func _jump_controls(_tick: int) -> Dictionary:
 			break
 	if not takeoff_recorded:
 		var state: PackedFloat64Array = activity.session.state_snapshot()
-		controls.throttle = clampf((JUMP_APPROACH_SPEED_MPS - absf(state[VehicleDynamics.VEL])) * 0.8, 0.0, 1.0)
+		# Keep full throttle until within 0.5 m/s of the target on the ramp.
+		controls.throttle = clampf((JUMP_APPROACH_SPEED_MPS - absf(state[VehicleDynamics.VEL])) / 0.5, 0.0, 1.0)
 	return controls
 
 
