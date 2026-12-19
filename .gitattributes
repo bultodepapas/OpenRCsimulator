@@ -299,6 +299,7 @@
 # Historical Workshop fixtures assert exact bytes, independent of core.autocrlf.
 /app/tests/fixtures/moonrunner-overlay-pre-electric-descriptor.json text eol=lf
 /app/tests/fixtures/moonrunner-overlay-pre-electric-customization.json text eol=lf
+/app/tests/fixtures/skywalker_x8.json text eol=crlf
 # The electric installation dossier records this exact source identity.
 /research/propulsion/stik-6s/installation.json text eol=lf
 # Retained numeric flight-card evidence binds its exact captured bytes.

@@ -300,9 +300,8 @@ func _deny_publication() -> bool:
 
 
 func _test_wing_snapshot_identity() -> void:
-	# The historical pinned snapshot differs from current data only by its old ID.
-	var current := FileAccess.get_file_as_string("res://data/aircraft/moonrunner_x99.json")
-	var bytes := current.replace('"id": "moonrunner-x99"', '"id": "skywalker-x8"').to_utf8_buffer()
+	# Exact CRLF base from e1e9bcf6c, before the rename and subsequent aerodynamic changes.
+	var bytes := FileAccess.get_file_as_bytes("res://tests/fixtures/skywalker_x8.json")
 	var historical_hash := "9aa8e517d49779314ef48940a7695296d8018c6e474748616e43dfa5e41ab830"
 	_check("historical wing snapshot retains its original hash", _sha256(bytes) == historical_hash)
 	var saved: Dictionary = Store.save_variant("Wing snapshot", "skywalker-x8", bytes, _recipe(), "", _root)
