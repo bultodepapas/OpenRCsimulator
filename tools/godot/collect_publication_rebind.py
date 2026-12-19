@@ -18,9 +18,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = "71fc8c8168ab300c339672968cec25ffa26a9b53"
-PRIOR_FIXTURE_SHA256 = "6331ce45c0357419c021af1b958abf3a8e93aeaeecc97b41633d75429b6cf1f3"
-PIN_FILE = ROOT / "app/tests/fixtures/publication_fixture_bridge.json"
+BASELINE = "afa56b5315e0afe55396eb517e70bbd7f26a396c"
+PRIOR_FIXTURE_SHA256 = "9d0482d9f24f41c74d7abea451ca2fa07b34712257f0263909688b941fbcaa9d"
+PIN_FILE = ROOT / "app/tests/fixtures/publication_fwu.json"
 PRIOR_RECEIPT = ROOT / "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-11.json"
 CAPTURE_SCRIPTS = {"shaft": "audit_fixture_shaft_capture.gd", "weather": "audit_fixture_weather_capture.gd"}
 EXCLUDE_DIRS = {".godot", ".tools", "__pycache__"}

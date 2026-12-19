@@ -17,12 +17,51 @@ ROOT = HERE.parents[1]
 
 class CanonicalBaselineTests(unittest.TestCase):
     def test_packer_anchors_to_the_last_qualified_fixture(self):
-        receipt = json.loads((ROOT / 'docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-12-13-round2.json').read_text())
+        receipt = json.loads((ROOT / 'docs/research/release-readiness/PT1-CI-00/publication-fwu-2026-12-19.json').read_text())
         self.assertEqual(pack.SOURCE_REBIND_BASE, receipt['candidate_commit'])
         self.assertEqual(pack.SOURCE_REBIND_PRIOR, receipt['candidate_fixture_sha256'])
-        raw = (ROOT / 'app/tests/fixtures/publication_fixture_bridge.json').read_bytes().replace(b'\r\n', b'\n')
+        raw = (ROOT / 'app/tests/fixtures/publication_fwu.json').read_bytes().replace(b'\r\n', b'\n')
         self.assertEqual(pack.digest(raw), pack.SOURCE_REBIND_PRIOR)
         self.assertEqual(json.loads(raw)['candidate_commit'], pack.SOURCE_REBIND_BASE)
+
+
+class FwuQualificationTests(unittest.TestCase):
+    def test_frozen_pair_and_corruption_controls(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            diff = root / 'linux-shaft-diff.json'
+            frames = [b'new state'] * 25
+            events = [b'event'] * 25
+            old = {'current_configuration': 'a' * 64, 'events_sha256': pack.digest(b''.join(events))}
+            prior = {'families': {'shaft': {'Linux': {'split': old}}}}
+            item = {'frames': [frame.hex() for frame in frames], 'events': [event.hex() for event in events],
+                    'sha256': pack.digest(b''.join(frames)), 'configuration': '01'}
+            capture = {'format': 'ci-audit-shaft-capture-v1', 'os': 'Linux', 'engine': {'hash': pack.ENGINE2},
+                       'cases': {'split': item}}
+            raw = json.dumps(capture).encode()
+            comparison = {'left_sha256': pack.V4_EVIDENCE['linux', 'shaft'][1], 'right_sha256': pack.digest(raw),
+                          'differences': [{'path': ['split', 0, 'configuration'], 'left_type': 'String',
+                                           'right_type': 'String', 'left_text': 'a' * 64, 'right_text': 'b' * 64}]}
+            diff.write_bytes(json.dumps(comparison).encode())
+
+            def qualify(data):
+                hashes = (pack.digest(data), pack.digest(diff.read_bytes()))
+                with patch.dict(pack.FWU_EVIDENCE, {('linux', 'shaft'): hashes}):
+                    return pack.fwu_cases(root, 'Linux', 'shaft', data, prior)
+
+            self.assertEqual(qualify(raw)['split']['frames_gzip_base64'], pack.pack(frames))
+            for field in ('events', 'frames'):
+                changed = copy.deepcopy(capture)
+                changed['cases']['split'][field][0] = '00'
+                with self.assertRaisesRegex(ValueError, 'comparison inputs'):
+                    qualify(json.dumps(changed).encode())
+            old['events_sha256'] = '0' * 64
+            with self.assertRaisesRegex(ValueError, 'typed frames or events'):
+                qualify(raw)
+            comparison['left_sha256'] = '0' * 64
+            diff.write_bytes(json.dumps(comparison).encode())
+            with self.assertRaisesRegex(ValueError, 'comparison inputs'):
+                qualify(raw)
 
 
 class PublicationSourceRebindTests(unittest.TestCase):
@@ -34,7 +73,7 @@ class PublicationSourceRebindTests(unittest.TestCase):
         self.directory = Path(self.temp.name)
         self.base = 'a' * 40
         self.candidate = 'b' * 40
-        self.original = json.loads((ROOT / 'app/tests/fixtures/publication_fixture_bridge.json').read_text())
+        self.original = json.loads((ROOT / 'app/tests/fixtures/publication_fwu.json').read_text())
         self.prior = copy.deepcopy(self.original)
         self.prior['candidate_commit'] = self.base
         self.prior['families'] = {'shaft': {}, 'weather': {}}
@@ -148,7 +187,8 @@ class PublicationSourceRebindTests(unittest.TestCase):
                 return ('attributes-' + commit).encode()
             return (ROOT / path).read_bytes().replace(b'\r\n', b'\n')
         with patch.object(pack, 'SOURCE_REBIND_PRIOR', self.prior_sha), patch.object(pack, 'SOURCE_REBIND_BASE', self.base), \
-             patch.object(pack, 'V4_EVIDENCE', self.expected), patch.object(pack, 'source_rebind_git_bytes', side_effect=source), \
+             patch.object(pack, 'FWU_EVIDENCE', {k: v[1:] for k, v in self.expected.items()}), \
+             patch.object(pack, 'source_rebind_git_bytes', side_effect=source), \
              patch.object(pack, 'source_rebind_tree', side_effect=tree), \
              patch.object(pack, 'source_rebind_git_normalized', side_effect=normalized):
             pack.rebind_source(self.directory, self.fixture, self.out, self.receipt, self.candidate)
@@ -183,8 +223,8 @@ class PublicationSourceRebindTests(unittest.TestCase):
         self.run_rebind()
         actual = json.loads(self.out.read_text())
         self.assertEqual(actual['families'], self.prior['families'])
-        self.assertEqual(actual['reference_commit'], self.prior['reference_commit'])
-        self.assertEqual(actual['requalification'], self.prior['requalification'])
+        self.assertEqual(actual['prior_fixture_sha256'], self.prior['prior_fixture_sha256'])
+        self.assertEqual(actual['current_engine'], self.prior['current_engine'])
         self.assertEqual(actual['candidate_commit'], self.candidate)
         self.assertEqual(actual['source_pins'][pack.SOURCE_REBIND_SESSION]['sha256'],
                          self.pins['candidate'][pack.SOURCE_REBIND_SESSION])

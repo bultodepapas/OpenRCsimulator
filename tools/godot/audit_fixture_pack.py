@@ -57,8 +57,10 @@ V4_PAIRS_SHA256 = '097a50dd2111e6ce24fc7f171fa01b59c0b84c87e6126399c08c273a304c2
 
 # The next rebind preserves the complete current pack. It admits only a changed
 # pinned source after both retained platform captures reproduce exactly.
-SOURCE_REBIND_PRIOR = '6331ce45c0357419c021af1b958abf3a8e93aeaeecc97b41633d75429b6cf1f3'
-SOURCE_REBIND_BASE = '71fc8c8168ab300c339672968cec25ffa26a9b53'
+HISTORICAL_PRIOR = '6331ce45c0357419c021af1b958abf3a8e93aeaeecc97b41633d75429b6cf1f3'
+HISTORICAL_BASE = '71fc8c8168ab300c339672968cec25ffa26a9b53'
+SOURCE_REBIND_BASE = 'afa56b5315e0afe55396eb517e70bbd7f26a396c'
+SOURCE_REBIND_PRIOR = '9d0482d9f24f41c74d7abea451ca2fa07b34712257f0263909688b941fbcaa9d'
 SOURCE_REBIND_SESSION = 'sim/flight_session.gd'
 SOURCE_REBIND_ENGINES = {
     'Windows': '1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b',
@@ -243,23 +245,74 @@ def source_rebind_report(raw, log, platform, family, run):
     return identity
 
 
-def rebind_source(capture_dir, prior_fixture, output, receipt_path, candidate):
-    """Preserve all typed frames while binding reviewed changes to any pinned sources.
+# FWU-60 changes the typed aircraft model and integrated states. These
+# capture and typed comparison hashes identify the reviewed transition.
+FWU_COMMIT = 'afa56b5315e0afe55396eb517e70bbd7f26a396c'
+FWU_EVIDENCE = {
+    ('windows', 'shaft'): (
+        '420110b3dfcf10373d97dfc8b480bd932a7984d03c9f5c2f4889e4cec4fc2d28',
+        '3d828f5215e0bf6420b3ffb2e148193c1185cf0906a223573dab0dd3ea203252'),
+    ('windows', 'weather'): (
+        '6b6d5a6823fe4ea68d023aac86a980532c42269c1339ce85dab353440d84b4fc',
+        '15f3425e47f91f62a53f6658a414d5309df3e8bc650760f748ab57df1bd19f09'),
+    ('linux', 'shaft'): (
+        '58f1cf852b65ed7ea38287cf5d22336ca8e9bb5fd8a0091f0ce6d2ec19b14a14',
+        'c53aa60f4002804a1780376af8e421187acd331b9e620220e1d06eb1375a63fb'),
+    ('linux', 'weather'): (
+        'afa9968768fca24bc21dedfd0e1411b40971c6b7055188659c947a784c29c0fb',
+        '43a9f53ac30a5f690f1a387b6bb5b4993dd839511f0ceaab8d65b275b0e94cea'),
+}
 
-    Every baseline and candidate capture on both hosts must still reproduce the retained typed evidence byte for
-    byte, so the changed set only widens which committed sources the fixture binds (as the 2026-11-11 renewal
-    did for three pins); overlays follow their pins."""
+
+def fwu_cases(directory, platform, family, raw, prior):
+    expected, comparison = FWU_EVIDENCE[platform.lower(), family]
+    diff = (directory / f'{platform.lower()}-{family}-diff.json').read_bytes()
+    if digest(raw) != expected or digest(diff) != comparison:
+        raise ValueError('unreviewed FWU capture or comparison')
+    changes = json.loads(diff)
+    if (changes.get('left_sha256') != V4_EVIDENCE[platform.lower(), family][1]
+            or changes.get('right_sha256') != expected):
+        raise ValueError('FWU comparison inputs differ')
+    current = {}
+    cases = prior['families'][family][platform]
+    captured = json.loads(raw)['cases']
+    if set(captured) != set(cases):
+        raise ValueError('FWU case roster differs')
+    for name, item in captured.items():
+        old = cases[name]
+        before, after = values(changes, name, 'configuration')
+        if before != old['current_configuration'] or not _rebind_hex(after):
+            raise ValueError('FWU checkpoint configuration differs')
+        current[name] = {'current_configuration': after, 'current_sha256': item['sha256'],
+                         'frames_gzip_base64': pack(frames(item)), 'events_sha256': old['events_sha256']}
+    # Preserve the prior case roster and event digest even for new states.
+    source_rebind_capture(raw, expected, platform, family, {'families': {family: {platform: current}}})
+    return current
+
+
+def rebind_source(capture_dir, prior_fixture, output, receipt_path, candidate):
+    """The source-only route still requires byte-identical historical captures."""
+    _qualify(capture_dir, prior_fixture, output, receipt_path, candidate, fwu=False)
+
+
+def _qualify(capture_dir, prior_fixture, output, receipt_path, candidate, *, fwu):
+    if fwu and candidate != FWU_COMMIT:
+        raise ValueError('FWU qualification requires the reviewed commit')
+    baseline = HISTORICAL_BASE if fwu else SOURCE_REBIND_BASE
+    prior_sha = HISTORICAL_PRIOR if fwu else SOURCE_REBIND_PRIOR
+    expected_format = 'openrc-publication-bridge-v1' if fwu else 'openrc-publication-fwu-v1'
+    families = {'shaft': {}, 'weather': {}}
     repo = Path(__file__).resolve().parents[2]
-    if not _rebind_hex(candidate, 40) or candidate == SOURCE_REBIND_BASE:
+    if not _rebind_hex(candidate, 40) or candidate == baseline:
         raise ValueError('candidate must identify a distinct committed source')
     raw = prior_fixture.read_bytes().replace(b'\r\n', b'\n')
-    if digest(raw) != SOURCE_REBIND_PRIOR:
+    if digest(raw) != prior_sha:
         raise ValueError('prior fixture identity differs')
     prior = json.loads(raw)
     pins = prior.get('source_pins')
     overlays = prior.get('candidate_overlays')
-    if (prior.get('format') != 'openrc-publication-bridge-v1' or prior.get('current_engine') != ENGINE2
-            or prior.get('candidate_commit') != SOURCE_REBIND_BASE or not isinstance(pins, dict) or len(pins) != 19
+    if (prior.get('format') != expected_format or prior.get('current_engine') != ENGINE2
+            or prior.get('candidate_commit') != baseline or not isinstance(pins, dict) or len(pins) != 19
             or not _rebind_hex(pins.get(SOURCE_REBIND_SESSION, {}).get('sha256'))
             or not isinstance(overlays, dict) or SOURCE_REBIND_SESSION not in overlays
             or any(not isinstance(pins.get(path), dict) or pins[path].get('sha256') != value
@@ -269,7 +322,7 @@ def rebind_source(capture_dir, prior_fixture, output, receipt_path, candidate):
     for path, pin in pins.items():
         if not isinstance(path, str) or not isinstance(pin, dict) or set(pin) != {'mode', 'sha256'} or not _rebind_hex(pin['sha256']):
             raise ValueError('invalid source pin')
-        old = source_rebind_git_bytes(repo, SOURCE_REBIND_BASE, path, pin['mode'])
+        old = source_rebind_git_bytes(repo, baseline, path, pin['mode'])
         new = source_rebind_git_bytes(repo, candidate, path, pin['mode'])
         current = (repo / 'app' / path).read_bytes()
         if pin['mode'] == 'script-lf':
@@ -282,11 +335,11 @@ def rebind_source(capture_dir, prior_fixture, output, receipt_path, candidate):
     if not changed:
         raise ValueError('no pinned source changed')
     attributes = {role: digest(source_rebind_git_normalized(repo, commit, '.gitattributes')) for role, commit in
-                  (('baseline', SOURCE_REBIND_BASE), ('candidate', candidate))}
+                  (('baseline', baseline), ('candidate', candidate))}
     script_sha = {}
     for family in ('shaft', 'weather'):
         path = f'tools/godot/audit_fixture_{family}_capture.gd'
-        old, new = (source_rebind_git_normalized(repo, commit, path) for commit in (SOURCE_REBIND_BASE, candidate))
+        old, new = (source_rebind_git_normalized(repo, commit, path) for commit in (baseline, candidate))
         if old != new or (repo / path).read_bytes().replace(b'\r\n', b'\n') != new:
             raise ValueError('capture script changed: ' + path)
         script_sha[family] = digest(new)
@@ -297,7 +350,7 @@ def rebind_source(capture_dir, prior_fixture, output, receipt_path, candidate):
     runner_sha = digest(runner)
     observations, manifests, capture_ids = {}, {}, set()
     trees = {role: source_rebind_tree(repo, commit) for role, commit in
-             (('baseline', SOURCE_REBIND_BASE), ('candidate', candidate))}
+             (('baseline', baseline), ('candidate', candidate))}
     for platform in ('Windows', 'Linux'):
         directory = capture_dir / platform.lower()
         manifest_bytes = (directory / 'manifest.json').read_bytes()
@@ -317,7 +370,7 @@ def rebind_source(capture_dir, prior_fixture, output, receipt_path, candidate):
                 raise ValueError(platform + ': malformed run')
             before, after = run.get('before'), run.get('after')
             expected_pins = old_pins if role == 'baseline' else new_pins
-            expected_commit = SOURCE_REBIND_BASE if role == 'baseline' else candidate
+            expected_commit = baseline if role == 'baseline' else candidate
             composition = {'kind': 'baseline-commit-v1' if role == 'baseline' else 'candidate-commit-v1',
                            'base_commit': expected_commit, 'overlay_commit': None,
                            'overlay_paths': [], 'overlay_tree_ids': {}}
@@ -352,8 +405,12 @@ def rebind_source(capture_dir, prior_fixture, output, receipt_path, candidate):
             if any(run.get(key + '_sha256') != digest(data) for key, data in
                    (('capture', capture), ('report', report), ('log', log))):
                 raise ValueError(platform + ' ' + name + ': retained artifact identity differs')
-            expected_hash = V4_EVIDENCE[(platform.lower(), family)][1]
-            source_rebind_capture(capture, expected_hash, platform, family, prior)
+            if fwu and role == 'candidate':
+                families[family][platform] = fwu_cases(capture_dir, platform, family, capture, prior)
+            else:
+                key = (platform.lower(), family)
+                expected_hash = V4_EVIDENCE[key][1] if fwu else FWU_EVIDENCE[key][0]
+                source_rebind_capture(capture, expected_hash, platform, family, prior)
             capture_id = source_rebind_report(report, log, platform, family, run)
             if capture_id in capture_ids:
                 raise ValueError('checked capture identity was reused')
@@ -373,15 +430,24 @@ def rebind_source(capture_dir, prior_fixture, output, receipt_path, candidate):
         updated['source_pins'][path]['sha256'] = new_pins[path]
         if path in updated['candidate_overlays']:
             updated['candidate_overlays'][path] = new_pins[path]
+    if fwu:
+        updated = {'format': 'openrc-publication-fwu-v1', 'prior_fixture_sha256': prior_sha,
+                   'candidate_commit': candidate, 'current_engine': ENGINE2, 'families': families,
+                   'source_pins': updated['source_pins'], 'candidate_overlays': updated['candidate_overlays']}
     data = (json.dumps(updated, sort_keys=True, separators=(',', ':')) + '\n').encode('utf-8')
-    result = {'format': 'openrc-publication-source-requalification-v1', 'baseline_commit': SOURCE_REBIND_BASE,
-              'candidate_commit': candidate, 'prior_fixture_sha256': SOURCE_REBIND_PRIOR,
+    result = {'format': 'openrc-publication-source-requalification-v1', 'baseline_commit': baseline,
+              'candidate_commit': candidate, 'prior_fixture_sha256': prior_sha,
               'candidate_fixture_sha256': digest(data), 'source_pin_changes': {path:
                   {'before': old_pins[path], 'after': new_pins[path]} for path in changed},
               'capture_manifests_sha256': manifests, 'captures': observations,
-              'preserved': ['families', 'reference_commit', 'requalification'],
+              'preserved': ['families', 'prior_fixture_sha256'],
               'scope': 'Collector-verified complete historical app baseline and committed candidate; '
                        '25 typed endpoints and event frames per case, not physical or general equivalence.'}
+    if fwu:
+        result['format'] = 'openrc-publication-fwu-qualification-v1'
+        result['preserved'] = ['historical fixture', 'case roster', 'event frames']
+        result['typed_comparisons'] = {f'{os}-{family}': hashes[1]
+                                       for (os, family), hashes in FWU_EVIDENCE.items()}
     if (output.resolve() == receipt_path.resolve() or output.exists() or receipt_path.exists()
             or not output.parent.is_dir() or not receipt_path.parent.is_dir()
             or output.resolve().is_relative_to((repo / 'app').resolve())
@@ -505,11 +571,18 @@ def main():
     parser.add_argument('--capture-dir', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--qualify-fwu-from', type=Path, help='qualify the reviewed FWU-60 transition')
     modes.add_argument('--requalify-v4-from', type=Path, help='preserve this verified prior fixture and admit the reviewed v4 identity')
     modes.add_argument('--rebind-source-from', type=Path, help='preserve the prior fixture after exact cross-platform source requalification')
     parser.add_argument('--rebind-candidate', help='full candidate commit SHA for the source rebind')
     parser.add_argument('--rebind-receipt', type=Path, help='fresh receipt path for the source rebind')
     args = parser.parse_args()
+    if args.qualify_fwu_from is not None:
+        if args.rebind_candidate or args.rebind_receipt is None:
+            parser.error('--qualify-fwu-from requires --rebind-receipt and uses a fixed commit')
+        _qualify(args.capture_dir.resolve(), args.qualify_fwu_from.resolve(), args.output,
+                 args.rebind_receipt, FWU_COMMIT, fwu=True)
+        return
     if args.rebind_source_from is not None:
         if not args.rebind_candidate or args.rebind_receipt is None:
             parser.error('--rebind-source-from requires --rebind-candidate and --rebind-receipt')

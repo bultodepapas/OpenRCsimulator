@@ -1,0 +1,215 @@
+{
+  "baseline_commit": "71fc8c8168ab300c339672968cec25ffa26a9b53",
+  "candidate_commit": "afa56b5315e0afe55396eb517e70bbd7f26a396c",
+  "candidate_fixture_sha256": "9d0482d9f24f41c74d7abea451ca2fa07b34712257f0263909688b941fbcaa9d",
+  "capture_manifests_sha256": {
+    "linux": "f14ffe591202de4db8b6daf932cc15d33e4842fee90d5153500451748a44b2e7",
+    "windows": "749c11e3ad36bad0ba20ab716b45b72c6f93f4a32470cbfa79effa5bebfc9b1c"
+  },
+  "captures": {
+    "linux-baseline-shaft": {
+      "capture": "linux/baseline-shaft.json",
+      "capture_id": "40a51103-6339-454f-93e2-eb802806b3c1",
+      "capture_sha256": "8fd77590d5ac162777f305530cfe0390fd51187c515f26304bdd0c28f7943456",
+      "checked_report_sha256": "4525146126713714687e8a6200efe896838509adb902f5dd8a910e9d11638d8a",
+      "composition": {
+        "base_commit": "71fc8c8168ab300c339672968cec25ffa26a9b53",
+        "kind": "baseline-commit-v1",
+        "overlay_commit": null,
+        "overlay_paths": [],
+        "overlay_tree_ids": {}
+      },
+      "engine_executable_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "engine_log_sha256": "b2118a6cfdf8583e0ce538e235539e05549b209493d80c1743133e2cf24f4bf8",
+      "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "log": "linux/baseline-shaft-checked/baseline-shaft-1p9wodxz/engine.log",
+      "project_path": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/publication-rebind/linux/baseline/app",
+      "report": "linux/baseline-shaft-checked/baseline-shaft-1p9wodxz/report.json",
+      "source_inventory_sha256": "8221d98caca42252135a0e03df1432009af45f7d59e8410e8af491df06527018"
+    },
+    "linux-baseline-weather": {
+      "capture": "linux/baseline-weather.json",
+      "capture_id": "8e0e90bf-02df-4f7e-a3ce-04c83f4b53dd",
+      "capture_sha256": "bdf1ca4517ab62bbedef15f9c577d7ee33e6550244ea92718199f8532c9a28ac",
+      "checked_report_sha256": "520d5890e2c3d64df8f05e5c18150256a0f53be9aa5ec02f7182ab3d31d2899c",
+      "composition": {
+        "base_commit": "71fc8c8168ab300c339672968cec25ffa26a9b53",
+        "kind": "baseline-commit-v1",
+        "overlay_commit": null,
+        "overlay_paths": [],
+        "overlay_tree_ids": {}
+      },
+      "engine_executable_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "engine_log_sha256": "6d0280fda6a025878faaf2bc0f499555ddd2982cb346cb528fc911f3ecc6d09a",
+      "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "log": "linux/baseline-weather-checked/baseline-weather-dj7lz_jw/engine.log",
+      "project_path": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/publication-rebind/linux/baseline/app",
+      "report": "linux/baseline-weather-checked/baseline-weather-dj7lz_jw/report.json",
+      "source_inventory_sha256": "8221d98caca42252135a0e03df1432009af45f7d59e8410e8af491df06527018"
+    },
+    "linux-candidate-shaft": {
+      "capture": "linux/candidate-shaft.json",
+      "capture_id": "b3b156f9-806d-42cf-8727-897c30c49263",
+      "capture_sha256": "58f1cf852b65ed7ea38287cf5d22336ca8e9bb5fd8a0091f0ce6d2ec19b14a14",
+      "checked_report_sha256": "a90fd05cf7f04a992c6ad5244cd9741694738f8b726da3097c5fa2c677c3020a",
+      "composition": {
+        "base_commit": "afa56b5315e0afe55396eb517e70bbd7f26a396c",
+        "kind": "candidate-commit-v1",
+        "overlay_commit": null,
+        "overlay_paths": [],
+        "overlay_tree_ids": {}
+      },
+      "engine_executable_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "engine_log_sha256": "b2118a6cfdf8583e0ce538e235539e05549b209493d80c1743133e2cf24f4bf8",
+      "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "log": "linux/candidate-shaft-checked/candidate-shaft-d_esj8l4/engine.log",
+      "project_path": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/publication-rebind/linux/candidate/app",
+      "report": "linux/candidate-shaft-checked/candidate-shaft-d_esj8l4/report.json",
+      "source_inventory_sha256": "864a025cc3669da27035f0071cb32dcbae3bbf57ca4bd1de2c624e0ecd353a82"
+    },
+    "linux-candidate-weather": {
+      "capture": "linux/candidate-weather.json",
+      "capture_id": "8c6c9af1-b2eb-44bd-a3d0-0fa763e7174d",
+      "capture_sha256": "afa9968768fca24bc21dedfd0e1411b40971c6b7055188659c947a784c29c0fb",
+      "checked_report_sha256": "772d06ea7d91664c717983b056f61175e554e975610dbd7bd441354b23668453",
+      "composition": {
+        "base_commit": "afa56b5315e0afe55396eb517e70bbd7f26a396c",
+        "kind": "candidate-commit-v1",
+        "overlay_commit": null,
+        "overlay_paths": [],
+        "overlay_tree_ids": {}
+      },
+      "engine_executable_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "engine_log_sha256": "6d0280fda6a025878faaf2bc0f499555ddd2982cb346cb528fc911f3ecc6d09a",
+      "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+      "log": "linux/candidate-weather-checked/candidate-weather-ew7e2g6s/engine.log",
+      "project_path": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/publication-rebind/linux/candidate/app",
+      "report": "linux/candidate-weather-checked/candidate-weather-ew7e2g6s/report.json",
+      "source_inventory_sha256": "864a025cc3669da27035f0071cb32dcbae3bbf57ca4bd1de2c624e0ecd353a82"
+    },
+    "windows-baseline-shaft": {
+      "capture": "windows/baseline-shaft.json",
+      "capture_id": "59207ef0-2db5-46d4-907b-539c7a1be3a7",
+      "capture_sha256": "b0b7a8c1962d42b763ece51e7fddcba7a3a06a6c9af941480e0d920930ab4440",
+      "checked_report_sha256": "686bafd1d54ae61babc7cc3d9c42ecdd6e4029827d1339c92085e1eefa67fb15",
+      "composition": {
+        "base_commit": "71fc8c8168ab300c339672968cec25ffa26a9b53",
+        "kind": "baseline-commit-v1",
+        "overlay_commit": null,
+        "overlay_paths": [],
+        "overlay_tree_ids": {}
+      },
+      "engine_executable_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+      "engine_log_sha256": "938bb4668e2fa83282f217612a9462ce1558781ffa11de0b7ab09b9906e10e88",
+      "engine_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+      "log": "windows/baseline-shaft-checked/baseline-shaft-vq0mlqou/engine.log",
+      "project_path": "D:\\a\\OpenRCsimulator\\OpenRCsimulator\\tmp\\publication-rebind\\windows\\baseline\\app",
+      "report": "windows/baseline-shaft-checked/baseline-shaft-vq0mlqou/report.json",
+      "source_inventory_sha256": "8221d98caca42252135a0e03df1432009af45f7d59e8410e8af491df06527018"
+    },
+    "windows-baseline-weather": {
+      "capture": "windows/baseline-weather.json",
+      "capture_id": "5d5c9339-d374-49c3-9576-3ebfc3ccce04",
+      "capture_sha256": "486dde6965fe8f8284dd502d3cde5ca4fe70e90590053cc9102e48b1a3d5bd18",
+      "checked_report_sha256": "79afff602ae47b44d4ac746753f08d8cdbe114b67eededa5a69481225b8d7b4f",
+      "composition": {
+        "base_commit": "71fc8c8168ab300c339672968cec25ffa26a9b53",
+        "kind": "baseline-commit-v1",
+        "overlay_commit": null,
+        "overlay_paths": [],
+        "overlay_tree_ids": {}
+      },
+      "engine_executable_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+      "engine_log_sha256": "61fa42b3851b4d9828e43882faa452ac3ac2e4e9e4cbb9e55af7c3adbf5c1e98",
+      "engine_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+      "log": "windows/baseline-weather-checked/baseline-weather-n3clmy4t/engine.log",
+      "project_path": "D:\\a\\OpenRCsimulator\\OpenRCsimulator\\tmp\\publication-rebind\\windows\\baseline\\app",
+      "report": "windows/baseline-weather-checked/baseline-weather-n3clmy4t/report.json",
+      "source_inventory_sha256": "8221d98caca42252135a0e03df1432009af45f7d59e8410e8af491df06527018"
+    },
+    "windows-candidate-shaft": {
+      "capture": "windows/candidate-shaft.json",
+      "capture_id": "ec92f01b-a015-4f1e-bfc3-292e3edcfd71",
+      "capture_sha256": "420110b3dfcf10373d97dfc8b480bd932a7984d03c9f5c2f4889e4cec4fc2d28",
+      "checked_report_sha256": "777afa4995e2643308fd3abbc611532e4d11b89398d3c5417f6aea9c337fa7f9",
+      "composition": {
+        "base_commit": "afa56b5315e0afe55396eb517e70bbd7f26a396c",
+        "kind": "candidate-commit-v1",
+        "overlay_commit": null,
+        "overlay_paths": [],
+        "overlay_tree_ids": {}
+      },
+      "engine_executable_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+      "engine_log_sha256": "938bb4668e2fa83282f217612a9462ce1558781ffa11de0b7ab09b9906e10e88",
+      "engine_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+      "log": "windows/candidate-shaft-checked/candidate-shaft-p9wtg39g/engine.log",
+      "project_path": "D:\\a\\OpenRCsimulator\\OpenRCsimulator\\tmp\\publication-rebind\\windows\\candidate\\app",
+      "report": "windows/candidate-shaft-checked/candidate-shaft-p9wtg39g/report.json",
+      "source_inventory_sha256": "864a025cc3669da27035f0071cb32dcbae3bbf57ca4bd1de2c624e0ecd353a82"
+    },
+    "windows-candidate-weather": {
+      "capture": "windows/candidate-weather.json",
+      "capture_id": "99aa6624-109d-4a9b-a755-b57d3e6dc0f9",
+      "capture_sha256": "6b6d5a6823fe4ea68d023aac86a980532c42269c1339ce85dab353440d84b4fc",
+      "checked_report_sha256": "7ecb23d3c099759292cb4766c2aa49bb8b096fc7008757f62e78dd6a0cdc65d6",
+      "composition": {
+        "base_commit": "afa56b5315e0afe55396eb517e70bbd7f26a396c",
+        "kind": "candidate-commit-v1",
+        "overlay_commit": null,
+        "overlay_paths": [],
+        "overlay_tree_ids": {}
+      },
+      "engine_executable_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+      "engine_log_sha256": "61fa42b3851b4d9828e43882faa452ac3ac2e4e9e4cbb9e55af7c3adbf5c1e98",
+      "engine_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+      "log": "windows/candidate-weather-checked/candidate-weather-w83vsnbi/engine.log",
+      "project_path": "D:\\a\\OpenRCsimulator\\OpenRCsimulator\\tmp\\publication-rebind\\windows\\candidate\\app",
+      "report": "windows/candidate-weather-checked/candidate-weather-w83vsnbi/report.json",
+      "source_inventory_sha256": "864a025cc3669da27035f0071cb32dcbae3bbf57ca4bd1de2c624e0ecd353a82"
+    }
+  },
+  "format": "openrc-publication-fwu-qualification-v1",
+  "preserved": [
+    "historical fixture",
+    "case roster",
+    "event frames"
+  ],
+  "prior_fixture_sha256": "6331ce45c0357419c021af1b958abf3a8e93aeaeecc97b41633d75429b6cf1f3",
+  "scope": "Collector-verified complete historical app baseline and committed candidate; 25 typed endpoints and event frames per case, not physical or general equivalence.",
+  "source_pin_changes": {
+    "data/aircraft/jensen_ugly_stik_60.json": {
+      "after": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5",
+      "before": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
+    },
+    "data/aircraft/p51d_mustang_120.json": {
+      "after": "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b",
+      "before": "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
+    },
+    "physics/aero.gd": {
+      "after": "4f5dc2c95b7e17269a14734af7d85f7c9203db6b652deb4b27f6082c734a09b6",
+      "before": "c0141d609c9e12866dba457c04a412a5609c0ca637222d2057e71771b522ebb8"
+    },
+    "physics/aircraft_data.gd": {
+      "after": "a828220c54b5e79b7454542d8de318195597e8343b179a057ca4b01a3d067fd5",
+      "before": "40ac986ed4acf3fba84373a61a030dad299a6c1e89783fe42f9689756dd9580c"
+    },
+    "physics/propulsion.gd": {
+      "after": "a2ccdb18f78611db93082bdeea08985961ded76f99d728c6e43c6afa1027893e",
+      "before": "e85734749f6f1fae5ad61858a267d4393b9b21bd2f0c85afd0dc19946f816f6f"
+    },
+    "physics/wheel_profiles.gd": {
+      "after": "50f54f290f18e01f7409fb3913dcc0726930ec99d83f8252d68cbd0d231960f7",
+      "before": "47f785d9365aa0d888cbc45396f9afbc200725937c0857442df427d666463300"
+    },
+    "sim/flight_session.gd": {
+      "after": "d1f17ad0f7f90bf5a87ab39c34562555c8d0c7cb2cb5465999d93f3f80bfd34a",
+      "before": "609292340637150da3c538519041e8d0c0c42de41e08b53451eec41d7e508c11"
+    }
+  },
+  "typed_comparisons": {
+    "linux-shaft": "c53aa60f4002804a1780376af8e421187acd331b9e620220e1d06eb1375a63fb",
+    "linux-weather": "43a9f53ac30a5f690f1a387b6bb5b4993dd839511f0ceaab8d65b275b0e94cea",
+    "windows-shaft": "3d828f5215e0bf6420b3ffb2e148193c1185cf0906a223573dab0dd3ea203252",
+    "windows-weather": "15f3425e47f91f62a53f6658a414d5309df3e8bc650760f748ab57df1bd19f09"
+  }
+}

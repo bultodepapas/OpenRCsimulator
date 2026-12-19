@@ -60,8 +60,10 @@ func _initialize() -> void:
 		printerr("FAIL comparison output must be a fresh path")
 		quit(1)
 		return
-	var left: Variant = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("OPENRC_AUDIT_LEFT")))
-	var right: Variant = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("OPENRC_AUDIT_RIGHT")))
+	var left_text := FileAccess.get_file_as_string(OS.get_environment("OPENRC_AUDIT_LEFT"))
+	var left: Variant = JSON.parse_string(left_text)
+	var right_text := FileAccess.get_file_as_string(OS.get_environment("OPENRC_AUDIT_RIGHT"))
+	var right: Variant = JSON.parse_string(right_text)
 	if not left is Dictionary or not right is Dictionary or left.get("format") != right.get("format") \
 			or left.get("engine") != right.get("engine") or left.get("os") != right.get("os") \
 			or not left.get("cases") is Dictionary or not right.get("cases") is Dictionary \
@@ -84,8 +86,12 @@ func _initialize() -> void:
 		printerr("FAIL comparison output unavailable")
 		quit(1)
 		return
-	file.store_string(JSON.stringify({format = "ci-audit-typed-diff-v1", engine = left.engine,
-		os = left.os, cases = left.cases.keys(), differences = differences}))
+	var report := {format = "ci-audit-typed-diff-v1", engine = left.engine,
+		os = left.os, cases = left.cases.keys(), differences = differences}
+	if "--bind-inputs" in OS.get_cmdline_user_args():
+		report.left_sha256 = left_text.sha256_text()
+		report.right_sha256 = right_text.sha256_text()
+	file.store_string(JSON.stringify(report))
 	file.close()
 	print("CI_AUDIT_TYPED_DIFF cases=%d endpoints=%d differences=%d" % [left.cases.size(), left.cases.size() * 25, differences.size()])
 	quit(0)
