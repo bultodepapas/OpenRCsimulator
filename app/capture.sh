@@ -207,13 +207,13 @@ for lang in en es; do
   for screen in home pause help hint; do
     out="$CAPTURES/ui-$screen-$lang.png"
     # Flight-backed Pause/Hint captures rebuild the Club field under llvmpipe.
-    # The old 60 s bound expired on CI; a Linux/Xvfb pause run took 76.65 s.
+    # The hosted pause capture exceeded 120 s after the flight model updates.
     ui_timeout=60
     ui_clock=()
     if [[ "$screen" == pause || "$screen" == hint ]]; then
       # One second of live flight must cover the same ticks on fast and slow hosts.
       ui_clock=(--fixed-fps 20)
-      ui_timeout=120
+      ui_timeout=240
     fi
     ui_timeout=$((ui_timeout + EXTRA_TIMEOUT))
     timed "ui:$screen-$lang" "$VPY" "$HERE/tests/capture_runner.py" --out "$out" --kind ui --scene "$screen" --timeout "$ui_timeout" -- \
