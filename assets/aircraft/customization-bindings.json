@@ -1902,7 +1902,18 @@
       "smoke_slots": [],
       "lighting_layout": {
         "version": 1,
-        "anchors": [],
+        "anchors": [
+          {
+            "id": "nav_left",
+            "node_path": ".",
+            "position_m": [
+              -0.927,
+              -0.005067,
+              0.3239
+            ],
+            "gear_gated": false
+          }
+        ],
         "strips": []
       }
     },
@@ -1913,7 +1924,38 @@
       "smoke_slots": [],
       "lighting_layout": {
         "version": 1,
-        "anchors": [],
+        "anchors": [
+          {
+            "id": "nav_left",
+            "node_path": ".",
+            "position_m": [
+              -0.927,
+              0.004167,
+              0.3343
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "strobe_left",
+            "node_path": ".",
+            "position_m": [
+              -0.927033,
+              -0.007033,
+              0.315367
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "landing",
+            "node_path": ".",
+            "position_m": [
+              -0.2726,
+              -0.0123,
+              0.1359
+            ],
+            "gear_gated": false
+          }
+        ],
         "strips": []
       }
     },
@@ -1924,7 +1966,18 @@
       "smoke_slots": [],
       "lighting_layout": {
         "version": 1,
-        "anchors": [],
+        "anchors": [
+          {
+            "id": "strobe_left",
+            "node_path": ".",
+            "position_m": [
+              -0.927,
+              -0.008867,
+              0.261333
+            ],
+            "gear_gated": false
+          }
+        ],
         "strips": []
       }
     },
@@ -1935,7 +1988,28 @@
       "smoke_slots": [],
       "lighting_layout": {
         "version": 1,
-        "anchors": [],
+        "anchors": [
+          {
+            "id": "strobe_left",
+            "node_path": ".",
+            "position_m": [
+              -0.928567,
+              -0.0006,
+              0.484167
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "strobe_right",
+            "node_path": ".",
+            "position_m": [
+              0.928,
+              -0.002533,
+              0.4626
+            ],
+            "gear_gated": false
+          }
+        ],
         "strips": []
       }
     },
@@ -1946,7 +2020,28 @@
       "smoke_slots": [],
       "lighting_layout": {
         "version": 1,
-        "anchors": [],
+        "anchors": [
+          {
+            "id": "nav_left",
+            "node_path": ".",
+            "position_m": [
+              -1.504167,
+              -0.0012,
+              0.353567
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "nav_right",
+            "node_path": ".",
+            "position_m": [
+              1.487667,
+              0.000733,
+              0.376633
+            ],
+            "gear_gated": false
+          }
+        ],
         "strips": []
       }
     },
@@ -1957,7 +2052,48 @@
       "smoke_slots": [],
       "lighting_layout": {
         "version": 1,
-        "anchors": [],
+        "anchors": [
+          {
+            "id": "nav_left",
+            "node_path": ".",
+            "position_m": [
+              -0.927,
+              -0.0083,
+              0.330333
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "nav_right",
+            "node_path": ".",
+            "position_m": [
+              0.927167,
+              0.0025,
+              0.3671
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "strobe_left",
+            "node_path": ".",
+            "position_m": [
+              -0.926967,
+              0.403433,
+              0.1995
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "strobe_right",
+            "node_path": ".",
+            "position_m": [
+              0.927,
+              0.399,
+              0.197833
+            ],
+            "gear_gated": false
+          }
+        ],
         "strips": []
       }
     },

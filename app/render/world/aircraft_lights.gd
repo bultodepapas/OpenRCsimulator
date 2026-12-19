@@ -173,6 +173,14 @@ static func _layout_path(value: Variant) -> bool:
 	return pattern.search(value) != null
 
 
+# Relative volume accepts millimetre-scale meshes while rejecting
+# collapsed axes and near-parallel columns before affine inversion.
+static func _invertible_mount(basis: Basis) -> bool:
+	var longest := maxf(basis.x.length(), maxf(basis.y.length(), basis.z.length()))
+	var determinant := absf(basis.determinant())
+	return is_finite(determinant) and determinant > 0.000001 * longest * longest * longest
+
+
 ## Resolve per instance, after cached geometry fitting, so paths and moving poses are never cached across roots.
 static func resolve_authored_layout(root: Node3D) -> Dictionary:
 	var result := {"anchors": {}, "strips": {}, "warnings": PackedStringArray()}
@@ -196,7 +204,7 @@ static func resolve_authored_layout(root: Node3D) -> Dictionary:
 				result.warnings.append("%s host is missing; keeping automatic fitting" % row.id)
 				continue
 			var transform := _root_local(host, root)
-			if not transform.is_finite() or not is_finite(transform.basis.determinant()) or absf(transform.basis.determinant()) < 0.000001:
+			if not transform.is_finite() or not _invertible_mount(transform.basis):
 				result.warnings.append("%s host transform is invalid; keeping automatic fitting" % row.id)
 				continue
 			if group == "anchors":
@@ -1604,7 +1612,7 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit
 		if mi.mesh == null or not is_mount_surface(mi, root):
 			continue
 		var transform := _root_local(mi, root)
-		if not transform.is_finite() or absf(transform.basis.determinant()) < 0.000001:
+		if not transform.is_finite() or not _invertible_mount(transform.basis):
 			continue
 		hosts.append({node = mi, transform = transform, inverse = transform.affine_inverse(), box = transform * mi.get_aabb()})
 	for child in kit.get_children():
@@ -1802,7 +1810,7 @@ static func _mark_hosts(root: Node3D, kit: Node3D, strip_hosts: Dictionary = {})
 			var host := root.get_node_or_null(item.get_meta("follow")) as Node3D
 			if host != null:
 				var transform := _root_local(host, root)
-				if transform.is_finite() and absf(transform.basis.determinant()) >= 0.000001:
+				if transform.is_finite() and _invertible_mount(transform.basis):
 					item.set_meta("follow_transform_offset", transform.affine_inverse() * (item as Node3D).transform)
 					item.set_meta("follow_transform", true)
 		if item.has_meta("follow"):

@@ -33,6 +33,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check("uniform millimetre mounts remain usable", Lights._invertible_mount(Basis.from_scale(Vector3.ONE * 0.001)))
+	_check("collapsed mounts are rejected", not Lights._invertible_mount(Basis.from_scale(Vector3(1e-8, 1, 1))))
+	_check("nearly parallel mount axes are rejected",
+		not Lights._invertible_mount(Basis(Vector3.RIGHT, Vector3(1, 1e-8, 0), Vector3.BACK)))
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--capture-physical-led-fleet="):
 			_capture_requested = true
@@ -335,7 +339,7 @@ func _follows_host(model: Node3D, kit: Node3D, node: Node3D) -> bool:
 		return false
 	var original := host.transform
 	var host_before := Lights._root_local(host, model)
-	if not host_before.is_finite() or absf(host_before.basis.determinant()) < 0.000001:
+	if not host_before.is_finite() or not Lights._invertible_mount(host_before.basis):
 		return false
 	var relative := host_before.affine_inverse() * node.transform
 	var previous_global := node.global_transform

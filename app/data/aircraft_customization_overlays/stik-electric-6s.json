@@ -446,7 +446,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "28ca185a32a4f2ae1ea3aea9a5e42b1287f2cf6057245bee266aa6fdc718008d"
+          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -469,7 +469,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "41cb85c4b079f2b8dcc4f44bb485ec94256797441f112d7d41e8cbb1b910a593"
+      "slots_sha256": "21de2a976372893a5b594c178c5e4533cecb2966bcaf498e2d5eadd5793637bc"
     }
   ]
 }
