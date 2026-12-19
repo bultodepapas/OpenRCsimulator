@@ -18,6 +18,7 @@ var hold_inputs := PackedFloat64Array()
 var log_path: String
 var logger: RefCounted
 var fixed_final := false
+var approach_power_reduction := 0.12
 var result := {initial = {}, hold_end = {}, hold_ticks = 0, hold_inputs_constant = true,
 	flown = [], touchdown = {}, backend = {}, trim_beta_rad = 0.0, trim_inputs = [],
 	trim_rpm = 0.0, flare_tick = -1, roll_limit_ticks = 0, yaw_limit_ticks = 0}
@@ -124,7 +125,7 @@ func steer(pilot: RefCounted, s: PackedFloat64Array, clearance: float, wind: Pac
 	if pilot.phase != "rollout":
 		command.yaw = clampf(5.0 * (air.beta - trim_beta) + 0.5 * heading_error - 0.2 * s[12], -1.0, 1.0)
 	if pilot.phase == "approach":
-		command.throttle = clampf(pilot.base_throttle + 0.08 * (Pilot.APPROACH_SPEED - air.V) - 0.12, 0.0, 1.0)
+		command.throttle = clampf(pilot.base_throttle + 0.08 * (Pilot.APPROACH_SPEED - air.V) - approach_power_reduction, 0.0, 1.0)
 	return command
 
 

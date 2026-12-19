@@ -93,3 +93,40 @@ Run used: **50211206333** on `df05371c0`, the first to pass the preflight with b
 Run 50217013971 (`e861fd372`, includes `b7f3fe9ad`): **Linux** 19 positive gates identical, control fails (140,729 compared, 120,544 identical), admission 191/0; **Windows** 19 identical, control fails (120,543); **macOS** 18 identical, control fails (120,539). Units 2, 5, 6 green; 0, 1, 3, 4, 7 red on the lists above.
 
 Run 50231753543 (`2a1fc3386`, all repairs above), read at 06:18 UTC, 40 minutes after the push; the shared runners queued it for 20 of them. Green: preflight, fixtures, website, three.js, native builds and production checks (Windows, Linux), **NK-4 Windows** (19 identical, control 120,543 of 140,729), **NK-3 Linux** (19 identical, control 120,544 of 140,729, admission 191/0). Red: units 0 (`test_aircraft_liveries`), 1 (`test_workshop_experiments`, Mega Stick), 4 (`test_crash_cost_game_flow`), 7 (`test_skin_fleet`), all on the other teams' list; captures (`ui-pause-en` timed out at 120 s, item 5 above). **New, flaky:** units 5 `test_spatial_weather_session` timed out at its 60 s bound (exit 124); the same test took 59 s on run 50217013971, so the bound is marginal on a loaded runner, not a physics change. Still running: units 2, 3, 6, integration 0, NK-3 macOS (18 gates identical on the two runs that completed).
+
+## Controlled Stik approaches and shadow contacts, 2026-12-19
+
+On `afa56b531`, the native Linux run reproduced the reference uniform-wind
+margin failures. The limiting edge was the far end. The CG stopped at +49.775
+and −49.723 m, lateral displacement stayed under 1.77 m and the wheels held
+for over six seconds. The original pilot still runs out of runway on this
+model. No wheel, physics, player control or acceptance threshold changed.
+
+The test pilot now subtracts 0.14 from the approach power demand on this
+card. Other callers retain 0.12. The 120-tick hold, trim, field, approach
+position, winds, flare and idle rollout are unchanged. These are two
+closed-loop pilot comparisons on the same binary, not identical command
+tapes after the hold. At 240 Hz on Linux x86-64, native kernel
+`6f694a8ee1a35e0dd64f78d763d7e4e648c9ec01d3eaa53c861763d64a5b39c9`
+reported the following minimum wheel clearances in metres.
+
+| Wind | Direction | 0.12 | 0.14 |
+| --- | --- | ---: | ---: |
+| Uniform | East | −0.013 | 2.128 |
+| Uniform | West | 0.043 | 2.232 |
+| Spatial | East | 3.083 | 2.405 |
+| Spatial | West | 3.747 | 2.452 |
+
+The spatial approach now touches closer to the entry threshold. All four
+controlled landings retain over 2 m of margin. The separate fixed-command
+impact cases remain unchanged. The native card passed 12,740 checks including
+report output. This is test-pilot evidence only.
+
+The independent ONE-4d producer installs the conventional tail's ground-effect
+downwash flag explicitly, as the native decoder does. For the seven
+`native/tests/shadows/breakup.py` command sequences, Linux GCC builds of
+v0.6.8 and the repaired producer reproduced their own histories by exact
+replay. All state, incident and command rows and view output agreed across
+builds after excluding the executable identity. The five crossing cases
+passed in both ordinary and articulated modes. This preserves the historical
+shadow installation and leaves its current-aircraft requalification open.

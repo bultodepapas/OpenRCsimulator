@@ -108,6 +108,7 @@ struct Installation {
 		}
 		initial.previous = initial.body;
 		a.has_strip_alpha_zero = a.ground_effect = true;
+		a.ge_downwash = true; // Conventional horizontal tail on this installation.
 		a.horizontal.present = a.horizontal.free = a.vertical.present = true;
 		gear.empty = false;
 		stage.dt = 1.0 / 240.0;

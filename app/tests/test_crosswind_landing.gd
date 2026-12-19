@@ -12,6 +12,8 @@ const Pilot = preload("res://sim/landing_maneuver.gd")
 const SPEED := 12.0
 const HEIGHT := 6.0
 const MILD := 1.5
+# Leave room for the Stik to coast to rest after the powered approach.
+const APPROACH_POWER_REDUCTION := 0.14
 const DURATION := 46.0
 var failures := 0
 var checks := 0
@@ -41,6 +43,7 @@ func flight(field: Dictionary, condition: String, eastbound: bool, backend: Stri
 	session.setup()
 	root.add_child(session)
 	var card := Card.new(eastbound, recording)
+	card.approach_power_reduction = APPROACH_POWER_REDUCTION
 	card.fixed_final = fixed
 	var duration := Card.HOLD_SECONDS if calm else DURATION
 	if fixed:
@@ -144,13 +147,14 @@ func check_tire(label: String, tire: Dictionary) -> void:
 func check_pilot() -> void:
 	var s := RB.make_state(M.v3(0, 0, -6), M.v3(11, 0, 0), M.q_from_euler(PI / 2, 0, 0), M.v3(0, 0, 0))
 	var card := Card.new(true)
+	card.approach_power_reduction = APPROACH_POWER_REDUCTION
 	var pilot := Pilot.new(0, true, 0.55, 0.0)
 	for scale: float in [0.0, 1.0]:
 		var command := card.steer(pilot, s, 5.0, M.v3(-0.5 * scale, 2.0 * scale, 0.0))
 		var forward := 11.0 - 2.0 * scale
 		var side := -0.5 * scale
 		var yaw := 5.0 * atan2(side, forward) + 0.5 * asin(side / SPEED)
-		var throttle := 0.55 - 0.12 + 0.08 * (SPEED - sqrt(forward * forward + side * side))
+		var throttle := 0.55 - 0.14 + 0.08 * (SPEED - sqrt(forward * forward + side * side))
 		check("same ground velocity responds to air-relative speed and sideslip",
 			absf(command.throttle - throttle) < 1e-10 and absf(command.yaw - yaw) < 1e-10)
 
