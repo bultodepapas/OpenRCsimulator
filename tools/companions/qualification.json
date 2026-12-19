@@ -8,8 +8,8 @@
     "app/failures"
   ],
   "accepted": {
-    "solver_sha256": "9cf835f666f4b5c603d4719aaacb858e66c3d5a8aded640339a5f228286b095f",
-    "rev": "bf36fde8ebe9676cdc6818659fe9757e1d4f6aed"
+    "solver_sha256": "eed04c7a1072a5f06c7fa6c068b7b0898ec787b62a74c1570037991765d7a379",
+    "rev": "b9ea49038dfd36acb74c66baaad35f79b9f80f24"
   },
   "tapes": [
     "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-17/tapes/seed-20261020-crossing-right-ai.orfl.gz",

@@ -4,6 +4,8 @@ Use the [player and developer guide](../../AI-FLIGHT-COMPANIONS.md) for controls
 
 ## Source admission
 
+On December 19 the H6 math3d routing in `ground_start.gd` (`f72337310`) changed the solver identity again. The [re-bind](AFC-02/rebinds/2026-12-19-9cf835f6-to-eed04c7a.json) found all nine tapes byte-identical, and the profile now pins `eed04c7a…`.
+
 Later on December 18 the runway friction-sharing fallback in `ground_start.gd` (`24d3eb632`) changed the solver identity again. The [re-bind](AFC-02/rebinds/2026-12-18-6dd4cf98-to-4eb1b85a.json) found all nine tapes byte-identical, and the profile now pins `4eb1b85a…`.
 
 The Mega Stick variants' five wheel-profile rows in `wheel_profiles.gd` (`bf36fde8e`) changed it once more. The [re-bind](AFC-02/rebinds/2026-12-18-4eb1b85a-to-9cf835f6.json) found all nine tapes byte-identical, and the profile now pins `9cf835f6…`.
