@@ -767,7 +767,7 @@ static func _barrier_terms(forces: PackedFloat64Array, hold: PackedFloat64Array,
 		var slack_circle := tau * tau - q
 		if not (slack_hold > 0.0) or not (slack_circle > 0.0):
 			return {value = INF, gradient = gradient, hessian = hessian, feasible = false}
-		value += u2 + q - mu * (log(slack_hold) + log(slack_circle))
+		value += u2 + q - mu * (M.log_(slack_hold) + M.log_(slack_circle))
 		if derivatives:
 			var ga := 2.0 * along / h2 # ∂u²/∂a
 			var qa := 2.0 * along / r2 # ∂q/∂a
@@ -797,14 +797,14 @@ static func _sharing_terms(forces: PackedFloat64Array, hold: PackedFloat64Array,
 		var u := along / hold[i]
 		var r2 := circle[i] * circle[i]
 		var q := (along * along + across * across) / r2
-		value += pow(u, p) + pow(q, 0.5 * p) + SHARING_TIE_BREAK * (u * u + q)
+		value += M.pow_(u, p) + M.pow_(q, 0.5 * p) + SHARING_TIE_BREAK * (u * u + q)
 		if derivatives:
-			var q1 := pow(q, 0.5 * p - 1.0)
-			var q2 := pow(q, 0.5 * p - 2.0) if q > 0.0 or p == 4.0 else 0.0
-			gradient[2 * i] = p * pow(u, p - 1.0) / hold[i] + p * q1 * along / r2 \
+			var q1 := M.pow_(q, 0.5 * p - 1.0)
+			var q2 := M.pow_(q, 0.5 * p - 2.0) if q > 0.0 or p == 4.0 else 0.0
+			gradient[2 * i] = p * M.pow_(u, p - 1.0) / hold[i] + p * q1 * along / r2 \
 				+ 2.0 * SHARING_TIE_BREAK * (u / hold[i] + along / r2)
 			gradient[2 * i + 1] = p * q1 * across / r2 + 2.0 * SHARING_TIE_BREAK * across / r2
-			hessian[3 * i] = p * (p - 1.0) * pow(u, p - 2.0) / (hold[i] * hold[i]) + p * q1 / r2 \
+			hessian[3 * i] = p * (p - 1.0) * M.pow_(u, p - 2.0) / (hold[i] * hold[i]) + p * q1 / r2 \
 				+ p * (p - 2.0) * q2 * along * along / (r2 * r2) \
 				+ 2.0 * SHARING_TIE_BREAK * (1.0 / (hold[i] * hold[i]) + 1.0 / r2)
 			hessian[3 * i + 1] = p * (p - 2.0) * q2 * along * across / (r2 * r2)
