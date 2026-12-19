@@ -122,6 +122,72 @@
       "paints": [
         {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["openrc-paint-white", "openrc-paint-red", "openrc-paint-black"], "base_colors": {"openrc-paint-white": [1, 1, 1, 1], "openrc-paint-red": [1, 1, 1, 1], "openrc-paint-black": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
       ]
+    },
+    "big-gasser-123": {
+      "display_name": "Big Gasser 123",
+      "stock_sha256": "aedd5d3439a26d8c9e3209d1e1062a41d99c3a72d1ec9f92fa49866eed115947",
+      "source_path": "res://assets/aircraft/big-gasser-123/big-gasser-123.glb",
+      "kit": "res://assets/skin-kit/big-gasser-123.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["Film_Fuselaje"], "base_colors": {"Film_Fuselaje": [1, 1, 1, 1]}, "width": 128, "height": 128},
+        {"image": "Paint-02.png", "uv": "UV-02.png", "materials": ["Film_Ala"], "base_colors": {"Film_Ala": [1, 1, 1, 1]}, "width": 128, "height": 128},
+        {"image": "Paint-03.png", "uv": "UV-03.png", "materials": ["Film_Estabilizador"], "base_colors": {"Film_Estabilizador": [1, 1, 1, 1]}, "width": 128, "height": 128},
+        {"image": "Paint-04.png", "uv": "UV-04.png", "materials": ["Film_Deriva_Timon"], "base_colors": {"Film_Deriva_Timon": [1, 1, 1, 1]}, "width": 128, "height": 128}
+      ]
+    },
+    "mega-stick": {
+      "display_name": "Mega Stick",
+      "stock_sha256": "6f2f1234d456365a66f3eea0b9c4657b22a005aeef9319e8999da0307fca1cf5",
+      "source_path": "res://assets/aircraft/mega-stick/mega-stick.glb",
+      "kit": "res://assets/skin-kit/mega-stick.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["MS_skin"], "base_colors": {"MS_skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
+      ]
+    },
+    "mega-stick-low-wing": {
+      "display_name": "Mega Stick · low wing",
+      "stock_sha256": "509fdeeb4825826906b6ab10e2e6d74fb97dde3e02c9fa7214bed06783d9f5ca",
+      "source_path": "res://assets/aircraft/mega-stick/mega-stick-low-wing.glb",
+      "kit": "res://assets/skin-kit/mega-stick-low-wing.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["MS_skin"], "base_colors": {"MS_skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
+      ]
+    },
+    "mega-stick-forward-sweep": {
+      "display_name": "Mega Stick · 5° forward sweep",
+      "stock_sha256": "4316131ca8ad0867180d48815033c121c8a688b555ecb95cf20d55fbca6f8356",
+      "source_path": "res://assets/aircraft/mega-stick/mega-stick-forward-sweep.glb",
+      "kit": "res://assets/skin-kit/mega-stick-forward-sweep.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["MS_skin"], "base_colors": {"MS_skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
+      ]
+    },
+    "mega-stick-aft-sweep": {
+      "display_name": "Mega Stick · 7.5° aft sweep",
+      "stock_sha256": "c40ee1553195a94e052324dadd049edc2bb540b40f5211fe648838501899bb7a",
+      "source_path": "res://assets/aircraft/mega-stick/mega-stick-aft-sweep.glb",
+      "kit": "res://assets/skin-kit/mega-stick-aft-sweep.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["MS_skin"], "base_colors": {"MS_skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
+      ]
+    },
+    "mega-stick-glider": {
+      "display_name": "Mega Stick · extended wing",
+      "stock_sha256": "45559cf8d33d54835ce0fd58fb05b3770adeda88b60081f276bb0a6283ecc7ed",
+      "source_path": "res://assets/aircraft/mega-stick/mega-stick-glider.glb",
+      "kit": "res://assets/skin-kit/mega-stick-glider.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["MS_skin"], "base_colors": {"MS_skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
+      ]
+    },
+    "mega-stick-biplane": {
+      "display_name": "Mega Stick · biplane",
+      "stock_sha256": "e4fdb5f394a6ddf0156685aa600361fe95cfd707c58555182230cd317795b66b",
+      "source_path": "res://assets/aircraft/mega-stick/mega-stick-biplane.glb",
+      "kit": "res://assets/skin-kit/mega-stick-biplane.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["MS_skin"], "base_colors": {"MS_skin": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
+      ]
     }
   }
 }

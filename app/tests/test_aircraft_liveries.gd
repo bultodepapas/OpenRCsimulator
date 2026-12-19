@@ -339,7 +339,9 @@ func _test_paint_layout() -> void:
 					home._livery_row.visible)
 				home.set_activity("openrc-fpv5-x1")
 				home._select_page(0)
-				_check("vehicles without skins hide the Flight action: " + label, not button.is_visible_in_tree())
+				_check("FPV5 offers its stock paints in Flight: " + label,
+					button.is_visible_in_tree() and button.text.contains(tr("Change skin"))
+					and home._livery_choices.size() > 1)
 				home.queue_free()
 				await process_frame
 	root.size = original_size

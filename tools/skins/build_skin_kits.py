@@ -293,6 +293,39 @@ def clear_file_browser_paths(workspaces):
                         space.params.filename = ""
 
 
+def bake_film_mapping(material, image_node):
+    """Match the Big Gasser's stock UV scale and offset in the Blender starter.
+
+    Godot keeps the material transform when replacing the albedo texture. The
+    exporter and UV guide need those same sampling coordinates in the mesh.
+    """
+    mapping = image_node.inputs["Vector"].links[0].from_node
+    if (mapping.type != "MAPPING" or mapping.vector_type != "POINT" or
+            any(mapping.inputs["Rotation"].default_value)):
+        raise ValueError(f"Unsupported film mapping for {material.name}")
+    offset = mapping.inputs["Location"].default_value
+    scale = mapping.inputs["Scale"].default_value
+    for mesh in bpy.data.meshes:
+        if material.name not in mesh.materials:
+            continue
+        uv = mesh.uv_layers.active.data
+        for face in mesh.polygons:
+            if mesh.materials[face.material_index] == material:
+                for index in face.loop_indices:
+                    u, v = uv[index].uv
+                    uv[index].uv = (u * scale.x + offset.x, v * scale.y + offset.y)
+    for node in material.node_tree.nodes:
+        if node.type == "TEX_IMAGE" and node.inputs["Vector"].is_linked:
+            link = node.inputs["Vector"].links[0]
+            other = link.from_node
+            if (other.type != "MAPPING" or other.vector_type != "POINT" or
+                    any(other.inputs["Rotation"].default_value) or
+                    other.inputs["Location"].default_value != offset or
+                    other.inputs["Scale"].default_value != scale):
+                raise ValueError(f"Inconsistent film mapping for {material.name}")
+            material.node_tree.links.remove(link)
+
+
 def build(family, model, output=None, source_override=None):
     if not family or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in family):
         raise ValueError("Unsafe aircraft family identity")
@@ -351,6 +384,8 @@ def build(family, model, output=None, source_override=None):
             node = color.links[0].from_node if color.is_linked else None
             if not node or node.type != "TEX_IMAGE" or not node.image:
                 raise ValueError(f"{family}: {mat.name} has no original paint image")
+            if family == "big-gasser-123":
+                bake_film_mapping(mat, node)
             nodes.append(node)
             extensions[mat.name] = node.extension
             colors[mat.name] = group["base_colors"][mat.name]
