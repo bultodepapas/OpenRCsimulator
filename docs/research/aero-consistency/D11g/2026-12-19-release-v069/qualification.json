@@ -1,0 +1,284 @@
+{
+  "format": "openrc-d11g-release-qualification-v1",
+  "date_utc": "2026-12-19",
+  "baseline": {
+    "revision": "6aa87fffb7a0d511f53115b5805c7de1c557e4d7",
+    "retained_report": "../2026-12-17-stik-round2/candidate-report.json",
+    "retained_report_sha256": "0a1ed77cf8b558df6163bfc047508530e7048f0504a16701599c388880b3e649",
+    "identity_note": "A fresh pinned Linux derivation on a sparse reconstruction of 6aa87fffb reproduced the retained round-2 report byte for byte, including all 157 solver source entries, normalized aircraft input, trim, derivatives, sensitivity rows and provenance. The retained report omits data_check because it was generated without --check."
+  },
+  "candidate": {
+    "revision": "5da90825aa562e531e02d1950cd6f35a4ce4e7d1",
+    "overlay": "Main candidate with config/version 0.6.9 (b9ea49038) and both renewed D11g solver inventory pins; no aircraft edit. The later solver edits on main after 6aa87fffb are already committed in 5da90825a.",
+    "guarded_inventory_count": 156,
+    "report_source_count_including_generator": 157,
+    "changed_from_baseline_before_guard_renewal": [
+      "app/project.godot: config/version 0.6.6 to 0.6.9",
+      "app/physics/aircraft_contract.gd",
+      "app/physics/aircraft_data.gd",
+      "app/physics/ground_start.gd",
+      "app/physics/slipstream.gd",
+      "app/physics/wheel_profiles.gd"
+    ],
+    "changed_from_baseline_after_guard_renewal_including_generator": [
+      "app/project.godot: config/version 0.6.6 to 0.6.9",
+      "app/physics/aircraft_contract.gd",
+      "app/physics/aircraft_data.gd",
+      "app/physics/ground_start.gd",
+      "app/physics/slipstream.gd",
+      "app/physics/wheel_profiles.gd",
+      "research/aero/d11g/derive_rate_derivatives.gd: QUALIFIED_SOLVER_SHA256 guard pin only"
+    ],
+    "old_solver_sha256": "8106c3f80dc7d9aa7161cc76528d57c788feecc9550ccafbd0ab8d81caf94426",
+    "new_solver_sha256": "62fef79316ccd0d4f2904d2c5db1114c56845c9b23eb454cd84c7b02cbfa4724",
+    "project_sha256": "95ead0e542e47be465467cd5169bad00cd60c1e46a6a8775d3e8b95341dbfb99",
+    "aircraft_checkout_sha256": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5",
+    "generator_sha256": "1cb11b0792a4e9cc901c3514f10ff850077929fd9e85c9caeb2f4e2feb5c3c2e",
+    "updater_sha256": "fcf853f5d50022f514dac27a26f7cb029e6113503c52c729b7add51735cc3b52"
+  },
+  "execution": {
+    "host": "Linux x86_64, vscode-megatron, kernel 6.8.0-155-generic",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "checked_runner_sha256": "98f6783bd53b5f0f067c2bbb30b3c8ac3e251cc029dd43b9243c45bbe9ff5f58",
+    "isolation": "Disposable sparse projects reconstructed from the baseline Git archive and the candidate working tree. Sequential checked imports and derivations used isolated XDG profiles and imported-resource caches. Actual physics, sim, data, i18n, fonts, render and D11g files were included; the unexecuted startup scene and four editor plugins were minimal placeholders.",
+    "generator_reproducer": "python3 tools/godot/run_checked.py --timeout 120 -- \"$(app/get-godot.sh)\" --headless --path \"$PROJECT/app\" --audio-driver Dummy --script \"$PROJECT/research/aero/d11g/derive_rate_derivatives.gd\" -- --json --check --report-file \"$REPORT\"",
+    "updater_reproducer": "python3 \"$PROJECT/research/aero/d11g/apply_rate_derivatives.py\" --report \"$REPORT\" --check",
+    "control_recipe": "On the disposable candidate copy, mutate config/version 0.6.9 to 0.7.0 and re-run both checks with a fresh report; restore it. Append a comment to disposable app/physics/math3d.gd and repeat; restore it. Mutate one stored CLq source leaf in disposable app/data/aircraft/jensen_ugly_stik_60.json and re-run both checks; restore it. Repeat both checks on the restored files. Never mutate the working tree for controls."
+  },
+  "comparison": {
+    "baseline_matches_retained_report_byte_for_byte": true,
+    "all_157_baseline_source_entries_match_retained_report": true,
+    "baseline_to_unrenewed_inventory_diff": [
+      "app/project.godot: config/version 0.6.6 to 0.6.9",
+      "app/physics/aircraft_contract.gd",
+      "app/physics/aircraft_data.gd",
+      "app/physics/ground_start.gd",
+      "app/physics/slipstream.gd",
+      "app/physics/wheel_profiles.gd"
+    ],
+    "baseline_to_renewed_inventory_diff": [
+      "app/project.godot: config/version 0.6.6 to 0.6.9",
+      "app/physics/aircraft_contract.gd",
+      "app/physics/aircraft_data.gd",
+      "app/physics/ground_start.gd",
+      "app/physics/slipstream.gd",
+      "app/physics/wheel_profiles.gd",
+      "research/aero/d11g/derive_rate_derivatives.gd: QUALIFIED_SOLVER_SHA256 guard pin only"
+    ],
+    "unrenewed_and_renewed_match_baseline_in": [
+      "aircraft id and normalized aircraft input",
+      "law and engine hash",
+      "trim condition",
+      "unrounded about-CG derivatives",
+      "unrounded about-ARP derivatives",
+      "four-significant-digit values",
+      "four sensitivity rows",
+      "generated provenance"
+    ],
+    "aircraft_bytes_unchanged": true,
+    "restored_report_matches_renewed_byte_for_byte": true,
+    "current_law_provenance_note": "FWU-39/33 switched the Stik to v4 current-law provenance, so the generator and updater accept the stored values and source text directly without consulting the solver inventory pin. Both current-law checks therefore passed before and after pin renewal and also pass disposable version (0.6.9 -> 0.7.0) and physics-comment mutations; source_guards.py observes the inventory drift. A mutated stored CLq provenance leaf was refused by both guards. The renewal updates both QUALIFIED_SOLVER_SHA256 pins and the retained report so source_guards matches the current inventory; historical v3 admission inputs remain unchanged and unused by the current aircraft.",
+    "working_tree_inputs": "Both renewed scripts, project settings, and the candidate report match the checked candidate; the updater passed against the restored report and the release-worktree aircraft; source_guards --enforce reports 0 mismatches."
+  },
+  "checks": {
+    "baseline-import": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 7.353329,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "e629b3caac58a298158e5af3360aafd7cd24fb9ad67b0f1c9d8328be9f4dadcb"
+    },
+    "baseline-reproduction": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 2.175352,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "baseline-check": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 2.235056,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "candidate-import": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 7.390821,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "e629b3caac58a298158e5af3360aafd7cd24fb9ad67b0f1c9d8328be9f4dadcb"
+    },
+    "candidate-unrenewed": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 2.154196,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "candidate-renewed": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 2.236643,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "negative-version": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 2.235827,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "negative-source-comment": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 2.235196,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "negative-stale-provenance": {
+      "ok": false,
+      "complete": true,
+      "reason": "process_exit",
+      "process_exit": 1,
+      "elapsed_seconds": 2.054136,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    },
+    "candidate-restored": {
+      "ok": true,
+      "complete": true,
+      "reason": "passed",
+      "process_exit": 0,
+      "elapsed_seconds": 2.133298,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+    }
+  },
+  "updater_exit_codes": {
+    "baseline": 0,
+    "candidate-unrenewed": 0,
+    "candidate-renewed": 0,
+    "negative-version": 0,
+    "negative-source-comment": 0,
+    "negative-stale-provenance": 1,
+    "candidate-restored": 0,
+    "working-tree-restored-report": 0
+  },
+  "reports": {
+    "baseline": {
+      "sha256": "0a1ed77cf8b558df6163bfc047508530e7048f0504a16701599c388880b3e649",
+      "data_check": null,
+      "retained_path": "../2026-12-17-stik-round2/candidate-report.json"
+    },
+    "baseline-check": {
+      "sha256": "e27dadcec0ea09699e472b8ba2b5155f1bc21a49dfca10444126811b7871234b",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [],
+        "passed": true
+      }
+    },
+    "candidate-unrenewed": {
+      "sha256": "be60e28a9f9a372935cf681c8597e8c919c45fdb5d754631cd6a5c17312bf2c7",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [],
+        "passed": true
+      },
+      "retained_path": "candidate-unrenewed.json"
+    },
+    "candidate-renewed": {
+      "sha256": "732e818f7fd54ae5c6dc04e12484224198beb88b478a4c2349ffd5522c79143a",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [],
+        "passed": true
+      },
+      "retained_path": "candidate-report.json"
+    },
+    "negative-version": {
+      "sha256": "23b6389030c307296709bfeb7a634ba3832f2a025f2a425d1bbf648b620217aa",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [],
+        "passed": true
+      }
+    },
+    "negative-source-comment": {
+      "sha256": "abb5e93abb965cfeac3326d6be084b8cdbb6a8c8bad00e58a4cc2b2632fc3c2c",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [],
+        "passed": true
+      }
+    },
+    "negative-stale-provenance": {
+      "sha256": "c10169807f9bff9b316a00f5dd625dfce5d48ece35b234291a4ed8d7ba98605f",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [
+          "aero.coefficients.CLq.source does not match current or qualified historical provenance"
+        ],
+        "passed": false
+      }
+    },
+    "candidate-restored": {
+      "sha256": "732e818f7fd54ae5c6dc04e12484224198beb88b478a4c2349ffd5522c79143a",
+      "data_check": {
+        "historical_provenance": false,
+        "issues": [],
+        "passed": true
+      }
+    }
+  },
+  "limits": "Sampled model consistency on Linux only. This is not physical validation, cross-platform qualification, or a package/release gate. Current-law provenance no longer refuses inventory-only version or comment mutations; those are observed by source_guards.py, while stored-value/provenance mismatches remain refused."
+}

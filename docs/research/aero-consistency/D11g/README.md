@@ -525,3 +525,32 @@ This establishes sampled Linux model consistency, not physical or package valida
 ### 2026-12-17 Stik round 2 write (FWU-39/33)
 
 The fleet rule's `CYr` (0.150 → 0.2466) moves the ARP transfer of `Cnr`, and the promotion's trim had already crossed `CLq`'s rounding boundary. On the rule-written aircraft (pinned Linux Godot 4.8-beta2), the generator gave ARP Cmq −8.08188, CLq 2.35802, Cnr −0.13757 (about the CG −0.13352); `apply_rate_derivatives.py --write` stored −8.082, **2.358**, **−0.1376** with the v4 source strings ([report](2026-12-17-stik-round2/candidate-report.json)). Both guards now pass on current-law provenance, so the historical admission and its `QUALIFIED_*` pins are no longer used by the Stik; they were not renewed (that needs the reconstruction above). [Landing record](../../fixed-wing-unification/FWU-stik-round2-landing.md).
+
+### 2026-12-19 release v0.6.9
+
+The retained [Stik round 2 report](2026-12-17-stik-round2/candidate-report.json)
+matched all 157 solver source entries at `6aa87fffb7a0d511f53115b5805c7de1c557e4d7`,
+and a fresh pinned Linux derivation reproduced it byte for byte. On the current
+main candidate (`5da90825a`, version `0.6.9`), six solver input entries differ
+from that baseline: `app/physics/aircraft_contract.gd`, `aircraft_data.gd`,
+`ground_start.gd`, `slipstream.gd`, `wheel_profiles.gd` and `app/project.godot`
+(version `0.6.6` to `0.6.9`). Normalized aircraft input, law and engine hash, trim
+condition, unrounded about-CG and about-ARP derivatives, rounded values, four
+sensitivity rows and generated provenance matched the baseline exactly. The
+renewed 156-entry aggregate is
+`62fef79316ccd0d4f2904d2c5db1114c56845c9b23eb454cd84c7b02cbfa4724`.
+
+Both renewed guards and the updater passed on current-law provenance. Since
+FWU-39/33 the Stik uses v4 current-law provenance, so the generator and updater
+no longer consult the inventory pin for admission: disposable version
+(`0.6.9` → `0.7.0`) and physics-comment mutations still passed both guards and
+are observed instead by `source_guards.py`, while a mutated stored `CLq`
+provenance leaf was refused by both. Restoring the inputs reproduced the renewed
+report byte for byte; aircraft bytes and stored historical admission inputs are
+unchanged and the current aircraft does not use them. The
+[qualification receipt](2026-12-19-release-v069/qualification.json) records the
+comparison, reports, commands and checked-run identities, alongside the
+[candidate report](2026-12-19-release-v069/candidate-report.json) and
+[unrenewed report](2026-12-19-release-v069/candidate-unrenewed.json). This
+establishes sampled Linux model consistency only, not physical validation or
+package qualification.
