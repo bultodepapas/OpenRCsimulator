@@ -476,6 +476,13 @@ PACKAGES=("openrc-simulator-$VERSION-linux-x86_64.zip"
           "openrc-simulator-$VERSION-macos-universal.zip")
 for package in "${PACKAGES[@]}"; do
   [ -s "$DIST/$package" ] || { echo "missing package: $package" >&2; exit 1; }
+  if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
+    bytes=$(stat -c %s "$DIST/$package")
+    if (( bytes >= 2147483648 )); then
+      echo "$package is $bytes bytes. GitHub release assets must be smaller than 2 GiB." >&2
+      exit 1
+    fi
+  fi
 done
 echo "== final archive ABI inventory and release manifest"
 python3 "$ROOT/tools/release/elf_audit.py" "$DIST/${PACKAGES[0]}" --output "$DIST/linux-abi.json"
