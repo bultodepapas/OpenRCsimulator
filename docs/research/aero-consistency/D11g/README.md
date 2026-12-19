@@ -554,3 +554,16 @@ comparison, reports, commands and checked-run identities, alongside the
 [unrenewed report](2026-12-19-release-v069/candidate-unrenewed.json). This
 establishes sampled Linux model consistency only, not physical validation or
 package qualification.
+
+### 2026-12-19 release v0.6.10
+
+The [v0.6.9 report](2026-12-19-release-v069/candidate-report.json) matched
+all 157 source entries before the version change. The [new Linux report](2026-12-19-release-v0610/candidate-report.json)
+differs only in the project version file and the generator pin. The 156-input
+aggregate is `59f5cd3f373bf15fd055667e098ef04fa1eb9ee9e57e6a947099caabc56620e0`.
+Trim, CG and ARP derivatives, sensitivity, rounded values, aircraft input and
+provenance match exactly. Both renewed guards passed on Godot 4.8 beta2.
+On disposable copies, the inventory check detected a comment in `aero.gd`
+and a version change to 0.6.11. As in v0.6.9, current-law provenance remained
+valid for both edits. Both tools rejected altered CLq provenance. Restoration
+reproduced the report byte for byte.
