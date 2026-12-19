@@ -9,9 +9,12 @@ uniform float heat = 1.0;
 uniform float exposure_value = 1.0;
 uniform float visual_scale = 3.6;
 varying vec3 local_m;
+varying float facing_fire;
 
 void vertex() {
 	local_m = VERTEX * visual_scale;
+	// Bounced light reaches inward slopes and stone tops most strongly.
+	facing_fire = max(dot(NORMAL, normalize(vec3(0.0, 0.44, 0.0) - local_m)), 0.0);
 }
 
 float hash(vec2 p) {
@@ -45,10 +48,11 @@ void fragment() {
 		float cracks = mix(0.14, 1.0 - smoothstep(0.012, 0.055, abs(ash - 0.48)), detail);
 		float hot = charred * (0.085 + cracks * 0.54 + 0.23 * fine) * heat;
 		albedo = mix(vec3(0.32,0.135,0.056), vec3(0.068,0.05,0.04), charred) * (0.45 + ash);
-		glow = vec3(0.86,0.076,0.006) * hot + vec3(0.016,0.004,0.001);
+		glow = vec3(0.86,0.076,0.006) * hot + vec3(0.042, 0.008, 0.001) * (0.22 + facing_fire) * heat;
 	} else {
 		albedo = vec3(0.30,0.28,0.26) * (0.46 + ash);
-		glow = vec3(0.036,0.011,0.003) * (0.28 + local_m.y + 1.0 - smoothstep(0.15,0.52,r)) * ash * heat;
+		float bounce = 0.17 + 0.48 * local_m.y + 1.45 * facing_fire;
+		glow = vec3(0.105, 0.032, 0.006) * bounce * (0.32 + ash) * heat;
 	}
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	albedo = pow(albedo, vec3(2.2));

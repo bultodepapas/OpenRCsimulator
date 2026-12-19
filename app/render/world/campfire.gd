@@ -4,6 +4,7 @@ extends Node3D
 const ShaderClock := preload("res://render/shader_clock.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const BASE_SCENE: PackedScene = preload("res://assets/landscape/night-lighting/campfire-pit.glb")
+const SPILL_SHADER: Shader = preload("res://render/world/campfire_spill.gdshader")
 const FUEL_SHADER: Shader = preload("res://render/world/campfire_fuel.gdshader")
 const FLAME_SHADER: Shader = preload("res://render/world/campfire_flame.gdshader")
 
@@ -32,6 +33,8 @@ var _material: ShaderMaterial
 var _fuel: Array[MeshInstance3D] = []
 var _original_materials: Array[Material] = []
 var _fuel_materials: Array[ShaderMaterial] = []
+var _spill: MeshInstance3D
+var _spill_material: ShaderMaterial
 var _firelight: OmniLight3D
 var _environment: Environment
 var _enabled := false
@@ -126,7 +129,24 @@ func _build_light() -> void:
 	add_child(_firelight)
 
 
-## The base asset is always visible. `enabled` controls only flames, embers and the warm OmniLight3D.
+## The default installation sits on level turf. Keep the patch just above it,
+## below the logs, with enough margin for the wind-displaced source.
+func _build_spill() -> void:
+	_spill_material = ShaderMaterial.new()
+	_spill_material.shader = SPILL_SHADER
+	_spill_material.set_shader_parameter("turf", load("res://assets/landscape/rc-ground/grass-albedo.jpg"))
+	var patch := PlaneMesh.new()
+	patch.size = Vector2(6.4, 6.4)
+	patch.material = _spill_material
+	_spill = MeshInstance3D.new()
+	_spill.name = "FirelightOnTurf"
+	_spill.mesh = patch
+	_spill.position.y = 0.004
+	_spill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_spill)
+
+
+## The base stays visible when the fire and both spill paths are off.
 func configure(enabled: bool, environment: Environment, local_gain: float) -> void:
 	_environment = environment
 	_local_gain = clampf(local_gain, 0.0, 1000.0)
@@ -145,6 +165,8 @@ func set_enabled(enabled: bool) -> void:
 	if enabled:
 		update_visual(_clock_s, _wind)
 	else:
+		if _spill != null:
+			_spill.visible = false
 		_firelight.visible = false
 		_firelight.light_energy = 0.0
 
@@ -200,16 +222,29 @@ func _update_light(exposure: float, dusk: float, horizontal: Vector3) -> void:
 	if _firelight == null:
 		return
 	_lighting_revision = ScenePolicy.revision
-	_firelight.visible = _enabled and (ScenePolicy.level == 0 or ScenePolicy.level >= 4)
-	if not _firelight.visible:
-		_firelight.light_energy = 0.0
-		return
+	var direct := ScenePolicy.level == 0 or ScenePolicy.level >= 4
 	var cap_energy := OMNI_DISPLAY_CAP / exposure
-	var light_energy := minf(OMNI_BASE_ENERGY * _local_gain, cap_energy / FLICKER_MAX) * dusk * _heat
-	_firelight.light_energy = minf(light_energy, cap_energy)
-	_firelight.light_color = OMNI_COLOR_DIM.lerp(OMNI_COLOR_BRIGHT, clampf((_heat - FLICKER_MIN) / (FLICKER_MAX - FLICKER_MIN), 0.0, 1.0))
-	_firelight.position = OMNI_BASE_POSITION + horizontal * 0.012 + Vector3(
+	var energy := minf(OMNI_BASE_ENERGY * _local_gain, cap_energy / FLICKER_MAX) * dusk * _heat
+	var active := energy > 0.0
+	_firelight.visible = direct and active
+	_firelight.light_energy = energy if direct else 0.0
+	if not direct and active and _spill == null:
+		_build_spill()
+	if _spill != null:
+		_spill.visible = not direct and active
+	if not active:
+		return
+	var warmth := clampf((_heat - FLICKER_MIN) / (FLICKER_MAX - FLICKER_MIN), 0.0, 1.0)
+	var color := OMNI_COLOR_DIM.lerp(OMNI_COLOR_BRIGHT, warmth)
+	var source := OMNI_BASE_POSITION + horizontal * 0.012 + Vector3(
 		_flicker_noise(_clock_s, 11.0), 0.6 * _flicker_noise(_clock_s, 12.0), _flicker_noise(_clock_s, 13.0)) * OMNI_WOBBLE_M
+	if direct:
+		_firelight.light_color = color
+		_firelight.position = source
+	else:
+		var linear := color.srgb_to_linear()
+		_spill_material.set_shader_parameter("energy_rgb", Vector3(linear.r, linear.g, linear.b) * energy)
+		_spill_material.set_shader_parameter("light_position", source)
 
 
 ## Irregular but deterministic energy factor from the presentation clock alone: incommensurate sines plus rare deep dips.

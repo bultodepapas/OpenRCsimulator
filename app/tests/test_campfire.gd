@@ -212,14 +212,37 @@ func _run() -> void:
 	_check("logs and stones use distinct fuel surfaces", fire._fuel_materials.size() == 2
 		and fire._fuel_materials[0].get_shader_parameter("wood") != fire._fuel_materials[1].get_shader_parameter("wood"))
 	var saved_level := ScenePolicy.level
-	ScenePolicy.level = 1
-	ScenePolicy.revision += 1
-	fire.refresh_scene_lights()
-	_check("Essential keeps the flames without the light", batch.visible and not light.visible and light.light_energy == 0.0)
+	_check("native light needs no turf patch", not fire.has_node("FirelightOnTurf"))
+	var source := light.position
+	var energy := light.light_energy
+	for level in [1, 2, 3]:
+		ScenePolicy.level = level
+		ScenePolicy.revision += 1
+		fire.refresh_scene_lights()
+		_check("level %d keeps the flames without a native light" % level,
+			batch.visible and not light.visible and light.light_energy == 0.0)
+	var patch := fire.get_node("FirelightOnTurf") as MeshInstance3D
+	var spill := patch.mesh.surface_get_material(0) as ShaderMaterial
+	var rgb: Vector3 = spill.get_shader_parameter("energy_rgb")
+	_check("turf follows the same warm source without a shadow pass", patch.visible
+		and patch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and spill.get_shader_parameter("light_position") == source
+		and is_equal_approx(rgb.x, energy) and rgb.x > rgb.y and rgb.y > rgb.z)
+	fire.update_visual(12.375, Vector3.LEFT * 8)
+	var displaced: Vector3 = spill.get_shader_parameter("light_position")
+	_check("the turf light moves downwind", displaced.x < source.x - 0.15)
+	env.tonemap_exposure = 6600.0
+	fire.update_visual(12.375, Vector3.LEFT * 8)
+	rgb = spill.get_shader_parameter("energy_rgb")
+	_check("fallback respects the night exposure cap", rgb.x > 0.0 and rgb.x * env.tonemap_exposure <= Campfire.OMNI_DISPLAY_CAP)
+	fire.set_enabled(false)
+	_check("extinguishing hides both sources", not patch.visible and not light.visible)
+	fire.set_enabled(true)
+	_check("reigniting reuses the patch", patch.visible and fire.get_node("FirelightOnTurf") == patch)
 	ScenePolicy.level = 5
 	ScenePolicy.revision += 1
 	fire.refresh_scene_lights()
-	_check("Maximum restores capped spill", light.visible and light.light_energy > 0.0 and light.light_energy * env.tonemap_exposure <= 0.350001)
+	_check("Maximum retires the patch and restores capped spill", not patch.visible and light.visible and light.light_energy > 0.0 and light.light_energy * env.tonemap_exposure <= 0.350001)
 	ScenePolicy.level = saved_level
 	ScenePolicy.revision += 1
 	var child_count := fire.get_child_count()
@@ -297,5 +320,24 @@ func _test_rendered_motion() -> void:
 	fire.set_enabled(false)
 	var cold := await _sample(view, fire, 3.125, wind)
 	_check("no fire pixels above the cold logs", _flame_centroid(cold) == 0.0)
+	# The isolated stage has no floor. Only the fallback can colour this strip
+	# below and beside the logs. Check it disappears on a quality change.
+	var level := ScenePolicy.level
+	ScenePolicy.level = 1
+	ScenePolicy.revision += 1
+	fire.configure(true, env, 1.0)
+	var basic := await _sample(view, fire, 3.125, wind)
+	ScenePolicy.level = 5
+	ScenePolicy.revision += 1
+	var full := await _sample(view, fire, 3.125, wind)
+	var warm := 0
+	for x in range(235, 290):
+		var lit := basic.get_pixel(x, 210)
+		var unlit := full.get_pixel(x, 210)
+		if lit.r > unlit.r + 0.01 and lit.r > lit.b:
+			warm += 1
+	_check("only the fallback paints the ground beside the logs", warm > 20, str(warm))
+	ScenePolicy.level = level
+	ScenePolicy.revision += 1
 	await process_frame
 	view.free()
