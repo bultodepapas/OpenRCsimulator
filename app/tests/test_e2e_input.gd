@@ -150,7 +150,8 @@ func _run() -> void:
 	var throttle_before: float = _main.session.sim.inputs[3]
 	var rpm_before: float = _main.session.sim.aux[0]
 	_key(KEY_S, true)
-	await create_timer(2.0).timeout
+	# Allow the trimmed aircraft to slow down and enter its descent.
+	await create_timer(3.0).timeout
 	_key(KEY_S, false)
 	var a2 := _alt()
 	var throttle_after: float = _main.session.sim.inputs[3]

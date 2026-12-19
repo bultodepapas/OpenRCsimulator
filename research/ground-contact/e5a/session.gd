@@ -2,6 +2,8 @@
 # Stationary trials use the supported runway equilibrium; rolling trials retain test-only starts.
 extends SceneTree
 
+const GroundStart := preload("res://physics/ground_start.gd")
+const Propulsion := preload("res://physics/propulsion.gd")
 const Flight: Script = preload("res://sim/flight_session.gd")
 const Ground: Script = preload("res://physics/ground_contact.gd")
 const RB: Script = preload("res://physics/rigid_body.gd")
@@ -60,17 +62,31 @@ func trial(hz: int, initial_speed: float, yaw: float, powered: bool, pulse: bool
 	flight.commands = {roll = 0.0, pitch = 0.0, yaw = 0.0,
 		throttle = ROLLING_HOLD_THROTTLE if throttle_hold else 0.0}
 	if initial_speed == 0.0:
-		# Extra now has stiction: retain the product's solved support pose and loaded anchors,
-		# rather than attaching initially unloaded airborne-reset anchors to an approximate pose.
+		# Set up the normal runway session, including the finite glow fuel and wheel layout.
 		var parked: Dictionary = flight.try_runway_start(15.0, -30.0, PI / 2.0)
 		if not parked.ok:
 			flight.free()
 			return {ok = false, message = str(parked.message)}
-		state = flight.sim.state.duplicate()
 	flight.engine_running = powered
 	flight.sim.inputs = flight._inputs()
 	var aux: PackedFloat64Array = flight.sim.aux.duplicate()
 	aux[0] = float(flight.aircraft.model.propulsion.idle_rpm) if powered else 0.0
+	if initial_speed == 0.0:
+		# Glow runway starts park with the engine stopped. These two trials start at
+		# running idle, so solve the support pose and stiction anchors at that same RPM.
+		var rho: float = flight._weather.air_density(0.0)
+		aux[0] = Propulsion.steady_rpm(0.0, 0.0, flight.aircraft.model.propulsion, rho, flight._weather.engine_charge_ratio(0.0))
+		if not is_finite(aux[0]):
+			flight.free()
+			return {ok = false, message = "Extra has no steady idle operating point"}
+		var solved := GroundStart.solve(flight._trim_model(flight.aircraft.model), flight.ground_surfaces, 15.0, -30.0, PI / 2.0,
+			flight._deflections(aux), 0.0, aux[0], rho, flight.sim.gravity, flight._initial_wind(), flight.wheel_count() > 0)
+		if not solved.ok:
+			flight.free()
+			return {ok = false, message = str(solved.message)}
+		state = solved.state
+		for i in solved.anchors.size():
+			aux[Flight.AUX_ANCHORS + i] = solved.anchors[i]
 	for i in range(1, 4):
 		aux[i] = 0.0
 	if flight.downwash_index() >= 0:
