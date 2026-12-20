@@ -1,6 +1,6 @@
 # Fixed-wing fleet ledger (FWU-00/02)
 
-`fleet_ledger.py` reads every `openrc-aircraft v2` airplane file under `app/data/aircraft` and reports which optional physics keys each carries. Presence of a key is not proof of a consumer. Plan: [fixed-wing physics unification](../../docs/plans/fixed-wing-physics-unification.md); audit: [fleet audit](../../docs/research/fixed-wing-unification/2026-12-16-fleet-audit.md).
+[`fleet_ledger.py`](fleet_ledger.py) compares top-level `openrc-aircraft v2` airplane files in [app/data/aircraft](../../app/data/aircraft/) with the [committed profile](fleet_profile.json). The scan includes non-catalog variants and synthetic fixtures. It skips subdirectories, including [battery packs](../../app/data/aircraft/battery/). It records key presence only. See the [FWU baseline](../../docs/plans/fixed-wing-physics-unification.md#the-baseline) for applicability and the [original audit](../../docs/research/fixed-wing-unification/2026-12-16-fleet-audit.md) for historical inputs.
 
 ```sh
 python3 research/fixed-wing-unification/fleet_ledger.py                      # Markdown tables (--json OUT also)
@@ -8,7 +8,7 @@ python3 research/fixed-wing-unification/fleet_ledger.py --check [--report-only]
 python3 research/fixed-wing-unification/fleet_ledger.py --write-profile research/fixed-wing-unification/fleet_profile.json
 ```
 
-`--check` exits 1 on a new or removed aircraft file, a changed key set, or an applicable tier-0 mechanism that is absent without a waiver (2 on unreadable data). `--report-only` prints the same findings and exits 0.
+`--check` exits 1 for roster or key changes, unknown or missing mechanism codes, stale waivers and absent tier-0 keys without a valid entry. A `gap` with a reason is valid and appears in the summary, so check that count even when the command exits 0. With `--report-only`, findings still print and the exit status is 0. Unreadable data or profiles return 2 in either mode.
 
 | `fleet_profile.json` field | Meaning |
 | --- | --- |

@@ -447,7 +447,7 @@ The [technical reference](../WIND-ATMOSPHERE-REFERENCE.md) owns implemented envi
 
 ### Cross-aircraft
 
-[Fixed-wing fleet physics audit, 2026-12-16](fixed-wing-unification/2026-12-16-fleet-audit.md) compares which shared laws each airplane file enables, the loader rules that refuse a combination, first-principles fleet numbers and per-aircraft gaps (FWU-00). No test or flight was run for it.
+The [16 December fixed-wing audit](fixed-wing-unification/2026-12-16-fleet-audit.md) records the original mechanism matrix, loader exclusions and fleet estimates (FWU-00). FWU-03 added [lateral comparisons](fixed-wing-unification/2026-12-16-fleet-audit.md#measured-lateral-consistency) and a [rate-derivative study](fixed-wing-unification/FWU-03-rate-derivatives.md). Follow the [unification plan](../plans/fixed-wing-physics-unification.md#per-aircraft-route) for later evidence by aircraft and the [native checks](../plans/fixed-wing-physics-unification.md#phase-g--native-first) for platform coverage.
 
 [Aircraft reference index](aircraft-reference-index.md) maps the owner-supplied local references by aircraft identity; the source files themselves are local only. [RC-class aerodynamic data sources](flight-dynamics/rc-aero-data-sources.md) registers flight-identified and wind-tunnel data of other RC airframes (Ultra Stick 25e/120 incl. NASA FASER, ShowTime 50, scale Cessna) with URLs and hashes.
 
