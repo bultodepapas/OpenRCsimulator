@@ -132,6 +132,7 @@ hash can be stale even when the calculated values or geometry are unchanged.
 
 | Changed input | Consumer and procedure |
 | --- | --- |
+| Aircraft GLB or `.import` settings | Check the owning aircraft generator and livery sources, then [follow the model hashes](#aircraft-model-hashes). A geometry check alone misses changed import settings. |
 | Project version | [D11g renewal](../../docs/research/aero-consistency/D11g/README.md#r02-provenance-qualification-for-v4). Compare the complete baseline/candidate inventory and numerical/provenance fields before updating both guards. Keep aircraft bytes and goldens unchanged for metadata-only renewal; exercise separate source/version negative controls. |
 | Companion solver or guarded behavior source | [Companion renewal](../companions/README.md). Solver rebind and behavior/profile renewal are distinct; UI/orchestration sources can be guarded too. Reuse production evidence only after checking its actual unchanged inputs. |
 | Supplemental aircraft notices or the project's Twin Porter provenance notice | [Notice-only skin-kit refresh](../skins/README.md#generate), `build_guide.py --refresh-notices --output-dir <fresh-external-scratch>`. Review every other member's bytes and attributes, retain original third-party licences, then run `test_skin_kits.py`. A notice change does not require rebuilding Blender models. |
@@ -150,6 +151,59 @@ Match the **generator environment** in `.github/workflows/ci.yml` first, includi
 can differ from the visual-authoring environment. A missing local Python module
 is a setup failure, not evidence that the selected source failed. Reuse a valid
 sweep for unchanged inputs; the exact-tag required CI remains separate.
+
+### Aircraft model hashes
+
+Run these checks in dependency order from the repository root. For a stale
+output, inspect the cause, run its generator without `--check` and check again
+before proceeding. Review the diff for unexpected changes to other families.
+
+```sh
+python3 research/aircraft-standardization/build_models.py --check
+python3 research/aircraft-editor/build_descriptors.py --check
+python3 research/aircraft-standardization/build_customization.py --check
+```
+
+Search for the old manifest digest in runtime code and tests. For example, with
+`BASE` set to the commit before the import change, use Bash on Linux or WSL.
+
+```sh
+model=app/data/aircraft_models/f4u-corsair-250.json
+set -o pipefail
+old=$(git show "${BASE:?set BASE}:$model" | sha256sum | cut -d' ' -f1) &&
+  git grep -n -F "$old" -- app
+```
+
+For each match, establish what the pin qualifies before changing it. For the
+Corsair, compare transforms, surface arrays and LODs on the pinned engine.
+Exercise `test_aircraft_shadow_proxy.gd` and `test_fpv_stock_mounts.gd` with
+the new import through the [checked runner](../../docs/tools/shared.md#one-godot-script).
+Keep frozen production and research records bound to their original sources.
+Repeat the generated checks if a consumer changes another tracked input.
+
+### Package size and storage
+
+When content grows, estimate the margin for **each** platform from the last
+published release. This read-only query also gives the previous download size.
+
+```sh
+gh release view --repo bultodepapas/OpenRCsimulator --json tagName,assets \
+  --jq '.tagName, (.assets[] | select(.name | endswith(".zip")) | [.name, .size, (2147483648 - .size)] | @tsv), ([(.assets[].size)] | add)'
+```
+
+The ZIP columns give the filename, bytes and distance to
+[GitHub's exclusive 2 GiB limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas).
+The last line totals all release assets. Compare compressed changes in imported
+resources, including repeated liveries. Raw source size and the combined CI
+artifact size can both mislead. If growth threatens the smallest margin, use
+available candidate ZIP sizes or measure a representative isolated import
+before tagging. Only the final ZIPs establish fit. [Tagged exports](../../app/export.sh)
+reject files at or above the limit before publication.
+
+For a failed upload, check for a matching draft or published release and inspect
+the producing attempt's package sizes before retrying. Preserve signed bundles
+and manifest identities. For download verification, sum the actual six asset
+sizes and choose scratch space with room for the files and verification work.
 
 ### Stage durations
 

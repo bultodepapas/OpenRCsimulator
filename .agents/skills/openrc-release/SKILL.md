@@ -1,6 +1,6 @@
 ---
 name: openrc-release
-description: Prepare, resume, monitor or publish an OpenRC release and verify downloads and website delivery.
+description: Prepare, resume, monitor or publish an OpenRC release. Check package size and generated files, diagnose failed tag runs, and verify downloads and website delivery.
 ---
 
 # Release OpenRC Simulator
@@ -35,7 +35,8 @@ these additional branches when triggered:
 | --- | --- |
 | Numeric version | D11g [qualification contract](../../../docs/research/aero-consistency/D11g/README.md#r02-provenance-qualification-for-v4): compare the complete qualified inventory and numerical/provenance fields, renew both guards, exercise positive and disposable source/version negative controls. Reuse a qualified baseline only after a complete unchanged-input comparison. |
 | Physics/sim/failures, or guarded companion behavior sources | [Companion tools](../../../tools/companions/README.md): solver rebind or behavior/profile renewal as applicable. Preserve matching-backend replay and goldens. |
-| Notices or other source-bound generated files | [Generated consumers](../../../tools/release/README.md#check-generated-consumers): use owning generators and the CI phase's pinned dependencies. |
+| Assets, import settings, notices or generated files | [Generated consumers](../../../tools/release/README.md#check-generated-consumers). Follow changed hashes through downstream manifests and runtime checks, even when geometry is identical. |
+| Added or repackaged content | [Package size and storage](../../../tools/release/README.md#package-size-and-storage). Compare each target with its published baseline before spending a tag on a full run. |
 | Local export/native artifact | Native/package procedures linked by the release sequence. |
 | Release automation itself | [Automation research](../../../docs/research/release-readiness/PT1-CI-00/release-automation-research-2026-11-14.md), relevant question only. Ordinary releases need not load it. |
 
@@ -43,8 +44,12 @@ Write truthful English notes. Complete focused checks and affected consumers,
 then the required full CI/native/export gates on the stable candidate. A local
 quick pass or older/main run cannot qualify the tag. Use a clean isolated
 checkout for preflight when unrelated working-tree edits must be preserved.
-Review the staged paths, commit, create the annotated tag and push commit/tag
-atomically. Resolve its **tag-push** run by exact commit and tag once.
+Review the staged paths, commit and create the annotated tag. A local
+[push preflight](../../../tools/ci/release_preflight.py) can catch version,
+notes and UID problems before pushing. Use the peeled commit for `--sha` and
+the annotated tag object for a simulated push event's `after` field.
+Push commit and tag atomically.
+Resolve its **tag-push** run by exact commit and tag once.
 
 ## Let the script wait
 
@@ -75,7 +80,11 @@ While CI runs, work independently of the frozen release. If a separate question 
 
 ## Recover from an actionable failure
 
-Inspect the named failed step once, retain the log and classify its root cause.
+Retain each failed step's log. Group failures by their first concrete diagnostic
+across jobs. Check for an earlier import or contract error before interpreting
+a script timeout as a slow runner. While other jobs finish, reproduce the cause
+and exercise the repair. Check remaining failures before
+freezing a replacement.
 Deterministic source, configuration or publication failures need a reviewed
 repair and a new candidate identity. Evidenced transient infrastructure failures
 can use a bounded retry with unchanged inputs, even when an aggregate gate fails
@@ -84,7 +93,9 @@ wait for terminal status; a rejected submission is not a started retry.
 The watcher never reruns/cancels jobs, moves tags, publishes or weakens gates.
 A monitor exit, API outage or timeout does not establish that CI ended. Confirm
 observer termination before replacing it; a new attempt needs a fresh observer
-status path. Informational failures remain visible without becoming invented gates.
+status path. Keep the previous attempt's evidence and record which attempt
+produced the packages. Informational failures remain visible without becoming
+invented gates.
 
 ## Finish the requested delivery
 
