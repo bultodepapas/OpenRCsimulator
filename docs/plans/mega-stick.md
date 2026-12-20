@@ -1,24 +1,18 @@
 # Mega Stick · Experimental ultra-detailed aircraft
 
-**OpenRC Simulator · MGS-00…16 · 17 December 2026 · Status: in progress (experimental, in the player catalog)**
+**MGS-00…17 · Experimental · 20 December 2026**
 
-Fly **Mega Stick**, built from the owner's ultra-detailed Ultra Stick delivery, as an experimental aircraft, with its wood structure, servos, linkages, radio, fuel system and GP123 engine visible and working. Keep as much of the delivered detail as real hardware allows, scale it down cleanly for weaker machines and leave flight physics identical at every graphics setting.
+In Home, select **Mega Stick** → **Variants** to choose a wing, then **Change skin** to choose one of eight stock finishes. All six variants share the [stock covering and finish list](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure). Each has its own flight data and [custom paint kit](../../app/assets/skin-kit/). Custom skins still use the original UV shell and can show gaps or streaks.
 
-**Name.** The owner named the aircraft **Mega Stick** on 17 December 2026; the catalog ID is `mega-stick` ([MGS-D1](#owner-decisions)). "Ultra Stick" remains only the name of the source delivery. Each later variant is its own ID with a suffix, for example `mega-stick-low-wing`.
+**Verified.** The [in-game checks](../research/mega-stick/2026-12-20-covering.md) cover all 48 stock combinations, detail switching and biplane shadows. The [initial flight cards](../research/mega-stick/2026-12-17-low-tier.md) and [variant record](../research/mega-stick/2026-12-18-variants.md) cover the estimates, native registration, fixed gear, runway restrictions and aerodynamic exceptions.
 
-**Progress (17 December 2026).** MGS-00 and MGS-01 are done. The Low tier (MGS-02/03), model manifest and flight data (MGS-06) exist and fly on the GDScript reference backend: the standard card's trim, stall, top speed, roll and pull tests are valid, and with a catalog entry applied the render contract and a headless God Test pass succeed. Catalog exposure with its fleet registrations (MGS-05/14), native registration and the skin streak defect (MGS-04) are next. [Results and limits](../research/mega-stick/2026-12-17-low-tier.md).
-
-**Progress (17 December 2026, later).** The Mega Stick is in the player catalog as Experimental, after the Big Gasser. Registered: economy route ([build_costing_entry.py](../../research/mega-stick/build_costing_entry.py), unpriced with game allowances), Workshop descriptor, parked club shells, statistics profile, FPV nose mount, telemetry contract, God Test scenario `mega-stick-pass` and the fleet lists in the tests. Data fixes found by the catalog suites: Cm0 now matches the strip law at the 20 m/s trim (regime switch without a trim step); the carburettor idle stop is 1250 rpm because at 1500 rpm the 26×12 three-blade out-pulls the wheels' rolling hold and no parked runway pose exists. Airfield and Aircraft Carrier X98 stay preview-only for it, as for the Mustang: no idle hold is possible on their asphalt. Open: a player paint kit (`test_skin_fleet` reports no kit, as for the Big Gasser), native registration, MGS-04.
-
-**Progress (18 December 2026, MGS-16).** The five shape variants are Experimental catalog entries reached through the high wing's **Variants** button (`variant_of`), each with its own ID (`mega-stick-low-wing`, `-forward-sweep`, `-aft-sweep`, `-glider`, `-biplane`), Low tier, data, wheel profile, exploration pack and the high wing's fleet registrations. Approximations, as the variant table above warns: the high wing's estimate changed only where geometry changes it ([build_aircraft.py](../../research/mega-stick/build_aircraft.py): κ-Weissinger planform terms, the biplane as Prandtl's equivalent monoplane, tail-volume and rate cross terms). The low wing, both sweeps and the biplane keep fixed gear (`fixed_taildragger`) on 100 mm longer legs, so the 26 in disc clears the ground in the level attitude; retract simulation stays open. Their drawn R168 legs put the main wheels almost under the CG (1.8–11.7° from the contact to the CG in the level attitude, against Raymer's 16–25°): the taildragger nosed over and struck the propeller after a throttle cut. The legs are now raked forward at the axle ([derive_low.py](../../research/mega-stick/derive_low.py)): low wing and forward sweep to 22° (64 and 107 mm), biplane to 18.4° (112 mm, with its corrected CG height); the aft sweep keeps 22°. Native rosters (liquid, liquid stage, live hull, wake, propeller, reference sources) now include the whole family. Found and fixed on the way: the body crossflow terms and the contact hull were scaled with each variant's span instead of the shared fuselage's, which put the glider's stabilizer probe under the runway at rest. Measured exceptions: Cnp on four variants (the high wing's 1.5–1.65× adverse yaw) and CYβ on the glider and biplane (13–14 % low, the missing −CD·β wing drag). Taildragger ground checks per airframe: [test_mega_stick_variants_ground.gd](../../app/tests/test_mega_stick_variants_ground.gd). [Record](../research/mega-stick/2026-12-18-variants.md).
-
-**Progress (20 December 2026, MGS-04/08/16).** All six variants have [three stock finishes and batched structure](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure). The display rig corrects the swept controls. Custom kits retain the original UV shell. Detailed internals, hardware qualification, swept flight throws and owner review remain open.
+**Open.** Validate swept control throws separately from the corrected visual hinges. Finish the linkage and fuel displays, compare the finishes with the masters, review rights and obtain owner and pilot acceptance. Measure tier costs on target hardware before setting budgets.
 
 [Model review and measurements](../research/mega-stick/2026-12-17-delivery.md) · [Exploration mode plan](aircraft-exploration-mode.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Blender delivery contract](../BLENDER-AIRCRAFT-DELIVERY.md) · [Model packages](../aircraft/model-packages.md) · [Fixed-wing physics baseline](fixed-wing-physics-unification.md) · [Roadmap](../../ROADMAP.md) · [Track owners](../TRACKS.md)
 
 ## Pilot outcome
 
-On a capable machine the pilot sees through the clear covering to ribs and spars. On a low pass the aileron servo arm, pushrod and horn move with the stick. The throttle servo pulls the carburettor lever. Fuel sits level in the tank in a climb and runs to the back of it. The engine sounds and pulls like the gasoline twin on the nose. On a weak machine the same aircraft flies the same way with an opaque finish and a simpler interior.
+Balanced and Full show ribs and spars through translucent film. Low uses opaque film. The target is to show the control and throttle linkages and fuel level on capable machines while keeping flight physics identical across tiers.
 
 The aircraft is **experimental**: a first physics estimate, not flight-validated. The Ugly Stick stays the reference flight.
 
@@ -46,13 +40,13 @@ Earlier integrations set the route and the lessons:
 
 ## Scope
 
-**In scope for the first aircraft:** one variant, flyable through the normal Home route on the native backend, three detail tiers, working control linkages, throttle linkage, wheel spin, visible fuel level, one default finish, gasoline sound, experimental catalog entry.
-
-**Staged after it:** the other variants, flaps, retracts, more finishes, crash reveal of the wood structure, parked-club copy.
+The high wing (`mega-stick`) is the reference installation for this family. The [aircraft generator](../../research/mega-stick/build_aircraft.py) matches Cm0 to the strip law at 20 m/s and sets idle to 1,250 rpm so parked wheels can hold the 26×12 propeller. See the [ground checks](../../app/tests/test_mega_stick_variants_ground.gd) for variant coverage.
 
 **Not in this plan:** the exploration mode (its [own plan](aircraft-exploration-mode.md) shares the source pipeline), new aerodynamic laws beyond what a variant strictly needs, and any change to the delivered Blender files.
 
 ### Variant order
+
+The table records the original development sequence and target capabilities. All six current models use fixed taildragger gear. The biplane uses an equivalent monoplane estimate.
 
 | Order | Variant | Contract fit | New work |
 | --- | --- | --- | --- |
@@ -66,6 +60,8 @@ Earlier integrations set the route and the lessons:
 Each variant is its own catalog ID with its own physics file, geometry, hinge bindings and wheel profile. A shape change is a configuration, not a skin ([delivery contract](../BLENDER-AIRCRAFT-DELIVERY.md#6-skins-one-airframe-reproducible-appearance-variants)). Shared fuselage, tail and engine sub-assets across variants are new: the manifest has no shared sub-asset today. Until that exists each variant exports whole GLBs, and package size is tracked per variant ([MGS-14](#delivery-sequence)).
 
 ## Architecture
+
+Target pipeline. The [current generators](../../research/mega-stick/README.md) build stock film and timber as mesh libraries over each variant’s GLB.
 
 ```text
 Owner delivery (immutable, outside Git)
@@ -109,7 +105,7 @@ Work on evaluated meshes. Apply every modifier, then check materials on the resu
 
 **Materials.** About 300 visible procedural materials become a small set: wood atlas, hardware and metals, plastics and rubber, covering (per finish), clear film, engine metals, propeller and spinner. Target at most 24 materials on the top tier and 12 on the lowest. Bake to base colour, normal, and packed occlusion-roughness-metallic. Repack the irregular images into power-of-two atlases, VRAM-compressed with mipmaps, 2048 px maximum unless a close view proves a need.
 
-**Transparency.** The clear covering over dense structure is the signature look and the main rendering risk. Use one film mesh per section. Lowest tier: opaque finish. Middle tier: dithered film. Top tier: blended film with a depth pre-pass. Verify sorting against sky, ground and the aircraft's own interior, with backface culling on.
+**Transparency.** Low uses opaque film. Balanced and Full use alpha blending for translucent finishes. Check sorting against sky, ground and internal structure. Compare dithering and a depth pre-pass only if measurements justify a change.
 
 ### Detail tiers
 
@@ -194,7 +190,7 @@ The data loads only if valid. It runs on the qualified native backend with the G
 | MGS-16 | The other five variants: low wing, 5° forward sweep, 7.5° aft sweep, extended wing, biplane, behind the Variants button | Per-variant repeat of MGS-01 to MGS-15 where affected |
 | MGS-17 | Assembly, mechanism and visual audit of every master against the manual, the plan and photos; repairs through the derivation generators | [Audit record](../research/mega-stick/2026-12-17-assembly-audit.md); no buried part, broken linkage or crank collision left unexplained |
 
-**First useful build:** MGS-00 to MGS-06 with the Low tier: the aircraft flies privately. **Feature complete for one variant:** through MGS-15.
+Experimental catalog availability precedes full qualification through MGS-15.
 
 MGS-03 to MGS-05 can proceed while MGS-06 research runs. MGS-07 and MGS-09 own the two components shared with the exploration plan. If the exploration slice is scheduled first, do these two steps early under their MGS IDs; they depend only on the Stik and a bound tank, not on this aircraft flying.
 
@@ -238,7 +234,7 @@ Realistic expectation before measurement, to be confirmed or corrected in MGS-13
 | Memory during authoring (7.4 GB for one evaluated pass) | Run heavy steps on a larger host; process per section |
 | Engine and propeller mismatch produces an implausible aircraft | MGS-D3 before any physics data |
 | Estimated mass and balance on a model without them | Inventory with sources, plausibility block, experimental status and note |
-| Transparency cost and sorting | Three film treatments by tier; measured before acceptance |
+| Transparency cost and sorting | Check opaque and blended film at each tier before acceptance |
 | Package growth: tiers × variants × finishes | Shared interior add-on GLBs per section; size report per variant; limit finishes per variant |
 | Third-party marks | Rights review; neutral default finish and generic labels until cleared |
 | Disk on the development VM (7 GB free after the download) | Scratch on the larger hosts; delete working copies after each step |
@@ -251,6 +247,6 @@ Realistic expectation before measurement, to be confirmed or corrected in MGS-13
 | MGS-D2 | First variant | Any of the six | 01 High wing: fits the contract without new capabilities |
 | MGS-D3 | Installation the physics models | **Decided by the owner, 17 December 2026** | **GP123 with a 26×12 three-blade propeller**, main gear raised 70 mm for ground clearance, tail ballast for balance. The drawn propeller is scaled about its hub in the derived mesh; the GP123 curve reuses the Big Gasser's estimated installation. The catalog note states the estimate |
 | MGS-D4 | Hardware target for the first release | High and mid-range only; or all three tiers | Build Low first because it is the quickest path to flight, then decide exposure per tier from MGS-13 |
-| MGS-D5 | Finishes and marks | Which of the 59 finishes to port; whether brand names stay | A neutral clear-film default plus owner-original finishes; hold finishes with third-party marks for a rights review |
+| MGS-D5 | Finishes and marks | Which of the 59 finishes to port; whether brand names stay | Keep Ruby Film as the default. Review third-party marks before adding further designs. |
 | MGS-D6 | Where the master lives | Drive only; a release asset; external storage with hashes | Hashes and recipe in the repository, files outside Git |
 | MGS-D7 | Variant ambition | Stop at conventional variants; or fund sweep and biplane capabilities | Conventional variants first; treat sweep and biplane as separate physics work with their own gates |

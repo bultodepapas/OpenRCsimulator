@@ -21,7 +21,7 @@ This index covers the task specifications and supporting design notes under `doc
 | --- | --- |
 | Aircraft data and Workshop builds | [Aircraft standardization and bindings](aircraft-standardization.md) · [Workshop editing and trial flights](aircraft-editor.md) |
 | Big Gasser | [Experimental 104-inch Extra 300 with GP123-class power, controls and flight tests](big-gasser.md) |
-| Mega Stick (proposed) | [Experimental ultra-detailed aircraft: reduction tiers, working linkages, fuel level and variants](mega-stick.md) · [Anatomy: exploded view, assembly film and system labs](aircraft-exploration-mode.md) |
+| Mega Stick (experimental) | [Experimental ultra-detailed aircraft: reduction tiers, working linkages, fuel level and variants](mega-stick.md) · [Anatomy: exploded view, assembly film and system labs](aircraft-exploration-mode.md) |
 | Guaro3d Twin Porter | [Experimental RC integration and credits](guaro3d-twin-porter.md) · [Flight-realism research and ranked GTP-08…14 plan](guaro3d-twin-porter-flight-realism.md) |
 | Source-model import | [Creator and ClearView](aircraft-creator.md) · [Phoenix aircraft and format-specific contracts](phoenix-aircraft-import.md) · [Quality across import formats](imported-aircraft-quality.md) |
 | Proposed Flight Simulator import | [Conversion architecture and work packages](flight-simulator-aircraft-import.md) · [Player wizard and editing](flight-simulator-import-wizard.md) · [Qualification milestones, budgets and contingencies](flight-simulator-import-milestones.md) |
