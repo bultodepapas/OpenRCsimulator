@@ -44,7 +44,7 @@ const NOSES := {
 	"p51d-mustang-120": {sha = "6665f7160b277923d48c16ae345ae269fd5a5b9ad9f8c4a68a034cce367fce83",
 		station = Vector3(0.0, -0.005188, -0.668521)},
 	# Corsair shaft centre at the foremost propeller_rotor vertex station of its stock GLBs.
-	"f4u-corsair-250": {sha = "37456deee3c57870fed47ea623701e35aebc4ee0f38ac6fe6cc03519429c3fa0",
+	"f4u-corsair-250": {sha = "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab",
 		station = Vector3(0.0, 0.0, -0.587133)},
 	# Measured structural probe_nose_tip and nose_spinner_tip, respectively.
 	"sebart-avanti-s-a200-p100rx": {sha = "b2196e4dfe6b5f7077e3ee5bdab6a435331cb68ea11f78cb69f46263bb10a82c",

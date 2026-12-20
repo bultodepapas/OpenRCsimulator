@@ -601,3 +601,14 @@ On Linux beta2 the generator and updater passed. The inventory detected
 a physics comment and a version change to 0.6.14 on disposable copies.
 Both current-law checks accepted those edits and rejected stale CLq
 provenance. Restoration reproduced the report exactly.
+
+### 2026-12-20 release v0.6.14
+
+All 157 entries matched the [preceding report](2026-12-19-release-v0613/candidate-report.json)
+before renewal. Only the project and generator hashes changed in the
+[new report](2026-12-20-release-v0614/candidate-report.json). The aggregate is
+`a95b43b22e1d2dac2ddc3fcc9447c9012ed47cf6ef2e3de7850663304b0f9b19`.
+Linux beta2 generator and updater checks passed. On disposable copies,
+the inventory detected a physics comment and a version change to 0.6.15.
+Both current-law checks accepted those edits and rejected stale CLq
+provenance. Restoration reproduced the report exactly.

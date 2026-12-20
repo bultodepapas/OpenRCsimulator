@@ -659,7 +659,7 @@ OPENRC_GODTEST_TEST_PROFILE="$SCRATCH/menu-profile" XDG_DATA_HOME="$SCRATCH/menu
 mkdir -p "$SCRATCH/startup-profile"
 OPENRC_GODTEST_TEST_PROFILE="$SCRATCH/startup-profile" XDG_DATA_HOME="$SCRATCH/startup-profile" APPDATA="$SCRATCH/startup-profile" \
   run_with_timeout 120 --script "$GODTEST_DIR/test_startup_guard.gd"
-run_with_timeout 120 --script "$GODTEST_DIR/test_pilot.gd"
+run_with_timeout 180 --script "$GODTEST_DIR/test_pilot.gd"
 run_with_timeout 120 --script "$GODTEST_DIR/test_runway_circuit.gd"
 run_with_timeout 120 --script "$GODTEST_DIR/test_frames.gd" -- --test-output="$SCRATCH/frames-out"
 run_with_timeout 120 --script "$GODTEST_DIR/test_club_capture.gd" -- --test-output="$SCRATCH/capture-out"

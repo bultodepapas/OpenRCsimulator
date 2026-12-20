@@ -393,7 +393,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "f4u-corsair-250",
-      "model_manifest_sha256": "37456deee3c57870fed47ea623701e35aebc4ee0f38ac6fe6cc03519429c3fa0",
+      "model_manifest_sha256": "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab",
       "paint_slots": [
         {
           "id": "body",
@@ -835,7 +835,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "2ea996a376a860100f994aa0efbc1e68c864653faf537eeb9654db9b9e784d81"
+      "slots_sha256": "35fc5847cb78e215289356aa0cc3c69d13344b09fd5514147107fdbe0eec6432"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
