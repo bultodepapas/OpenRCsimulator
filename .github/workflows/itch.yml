@@ -1,0 +1,86 @@
+name: itch.io publish
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      hidden:
+        type: boolean
+        required: true
+    secrets:
+      BUTLER_API_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub release tag (vX.Y.Z)
+        type: string
+        required: true
+      hidden:
+        description: Use separate hidden test channels
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch-publish-${{ inputs.hidden }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'bultodepapas/OpenRCsimulator'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TAG: ${{ inputs.tag }}
+      HIDDEN: ${{ inputs.hidden }}
+    steps:
+      - name: Verify published desktop archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release view "$TAG" --json isDraft,isPrerelease | jq -e '(.isDraft or .isPrerelease) | not'
+          gh release download "$TAG" -p SHA256SUMS -p "openrc-simulator-$TAG-*.zip"
+          for platform in windows-x86_64 linux-x86_64 macos-universal; do
+            file="openrc-simulator-$TAG-$platform.zip"
+            awk -v file="$file" '$2 == file {print $1 "  " file}' SHA256SUMS | sha256sum --strict -c -
+          done
+          if [[ "$HIDDEN" == false ]]; then
+            [[ "$(gh release view --json tagName --jq .tagName)" == "$TAG" ]] || {
+              echo "::error::Only the latest release can update public channels"
+              exit 1
+            }
+          fi
+      - name: Install verified butler
+        run: |
+          curl -fsSL --retry 3 https://broth.itch.zone/butler/linux-amd64/15.32.0/archive/default -o butler.zip
+          echo '2335971394ef6596f95ded0833e85ee28755e13761716ef4c91d6b11f69162f5  butler.zip' | sha256sum -c -
+          unzip -q butler.zip -d bin
+          chmod +x bin/butler
+      - name: Upload to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          set -euo pipefail
+          : "${BUTLER_API_KEY:?Missing BUTLER_API_KEY secret}"
+          project=bultodepapas/openrc-simulator
+          push_build() {
+            local channel="$2"
+            local flags=()
+            if [[ "$HIDDEN" == true ]]; then
+              channel="$channel-test"
+              flags+=(--hidden)
+            fi
+            bin/butler push "openrc-simulator-$TAG-$1.zip" "$project:$channel" --userversion "$TAG" "${flags[@]}"
+          }
+          push_build windows-x86_64 windows-64
+          push_build linux-x86_64 linux-64
+          push_build macos-universal osx-universal
+          bin/butler status "$project"

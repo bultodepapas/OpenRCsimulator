@@ -390,6 +390,21 @@ Report the actual state: prepared, tag pushed, CI passed, published, downloaded
 and verified, website updated. Keep automated software/integrity proof separate
 from native-device, GPU, pilot and physical qualification.
 
+### itch.io delivery
+
+After GitHub publication, CI calls [itch.io publish](../../.github/workflows/itch.yml)
+with the repository secret `BUTLER_API_KEY`. It checks all three ZIPs against
+`SHA256SUMS` and sends the latest stable release to
+`bultodepapas/openrc-simulator` on `windows-64`, `linux-64` and `osx-universal`.
+Check each build in the itch.io dashboard after processing. A failure can leave
+some channels updated. Retry the same release from Actions → itch.io publish
+on main with `hidden` unchecked. GitHub publication remains intact.
+
+For a rehearsal, leave `hidden` checked. This uses separate `-test` channels.
+Butler applies `--hidden` only when creating a channel. Keep those channels
+hidden in the dashboard. Rotate the key in itch.io settings and replace the
+Actions secret and any local `.env` copy together.
+
 ## Mac disk image candidate
 
 Select `macos_dmg` on a manual CI run to include the Mac ZIP smoke and build a test image. The hosted job keeps `macos-dmg-candidate-<run>-<attempt>` for three days. The image, its own `SHA256SUMS` and `installers.json` stay outside the six release files. Never publish this artifact as a qualified build.

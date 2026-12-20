@@ -1628,3 +1628,12 @@ jobs:
             --notes "docs/releases/$GITHUB_REF_NAME.md" \
             --expected-tag-object "$TAG_OBJECT" --expected-commit "$GITHUB_SHA" --expected-tag "$GITHUB_REF_NAME" \
             --expected-run-id "$GITHUB_RUN_ID" --expected-repository "$GITHUB_REPOSITORY"
+
+  itch:
+    needs: release
+    uses: ./.github/workflows/itch.yml
+    with:
+      tag: ${{ github.ref_name }}
+      hidden: false
+    secrets:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
