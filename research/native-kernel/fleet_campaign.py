@@ -69,8 +69,61 @@ RUNWAY_START_CASES = {
     # Avanti crosswind runway boundary removed 2026-12-16: both backends now start (see fleet.gd).
 }
 TRIM_START_REASON = "reset failed: trim: reference-speed trim already requires more than the requested throttle"
+# FWU-01: independently verify the actual refusal for each installation.
 TRIM_START_CASES = {
-    "skywalker-x8": {"weather": "hot-high", "batteries": {"ideal": {"default_battery": False,
+    "moonrunner-x99": {
+        "weather": "hot-high", "reason": TRIM_START_REASON,
+        "batteries": {
+            "ideal": {
+                "default_battery": False,
+                "aircraft_sha256": "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854",
+                "frame_sha256": "81a1a8e050c9a4a67045b322f49ae002a5bc7b0676e070a84aef49daff2f57f0",
+                "outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
+                "live_config_sha256": {
+                    True: "9ff4d5385d70d1a61f52aec4f69d5abfd91f86a734e539cf27fcdee6eb8e7a0f",
+                    False: "a1bd8e5df3263ae037c6e2d4a46245bd91562b0a62973636374dda2c98fac722",
+                },
+                "config_sha256": {
+                    True: "fe0d0351c5e1bdfe4944b56f8bc85ec0c62bc660fc9a46d7b6f870bd2a31ec4b",
+                    False: "218019a4f1e005da5295bb7d7a90151aabb65f6e3e0c39226c1dda7c4964e6af",
+                },
+            },
+        },
+    },
+    "guaro3d-twin-porter": {
+        "weather": "hot-high", "reason": "reset failed: trim: level trim exceeds the attached-flow angle limit at 13.00 m/s",
+        "batteries": {
+            "ideal": {
+                "default_battery": False,
+                "aircraft_sha256": "5d0cafd893ca5951ba11220c101a1401bd2d2d8ebefba2847c81cc2709cb55fa",
+                "frame_sha256": "bf4a34f9fe7c675192853448e2bcdc1e1581a0723b2b3b4e16c286b1b77ad617",
+                "outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
+                "live_config_sha256": {
+                    True: "deb2a7f18b16afc3a453ca3d9a51ae34c9d72c2a5eed9d82c3484e2ffd897556",
+                    False: "9aaea91fe7fe9c7ac05a36b7a12183bfad4ed104a5c1efc978e791eaf393b176",
+                },
+                "config_sha256": {
+                    True: "fbc05444fafe46000f23ac5b7089930ee6ad2efa9eb5091063b7ddb97b4e8d1d",
+                    False: "9a121e292a0331b6e57cb371d640e1c33be5a46b14da9ea169e1665213836631",
+                },
+            },
+            "pack": {
+                "default_battery": True,
+                "aircraft_sha256": "acf819f39f793d457a2fa8308c655fc5cc5f9cbeb75b965e4efeb85b18d468fd",
+                "frame_sha256": "12815ba869bde4bcbd5945206f509645d8544f57544bb92e42c5df4f49c02c95",
+                "outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
+                "live_config_sha256": {
+                    True: "2861bde64ec6e0888f213ef00c4bfd2c355317218be6e97839e5a7c4022f6600",
+                    False: "21fd09d2d249056cb8c53f865d3e11375f007ebdf7208534cacdb36bd066bf1e",
+                },
+                "config_sha256": {
+                    True: "18bc9b9122916df5e86c4e0decd7f64c52bf625c257bf40034895d7d6163f1e8",
+                    False: "be6976e33e4e5589a8bf67679a77c9653d91828f682ac09185f2633e4c53de21",
+                },
+            },
+        },
+    },
+    "skywalker-x8": {"weather": "hot-high", "reason": TRIM_START_REASON, "batteries": {"ideal": {"default_battery": False,
         "aircraft_sha256": "9aa8e517d49779314ef48940a7695296d8018c6e474748616e43dfa5e41ab830",
         "frame_sha256": "399481be84b4a9bafea653c486b13ab2437073dbb75248fa5f49d8623ed99d01",
         "outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
@@ -126,6 +179,89 @@ TERMINAL_CONFIGS = {
     False: {"physical_configuration": "bfd3a1ad0ab3bbe40fbe89cedf826e610158b3e0d87b157f5a3ec92befabf18e",
             "reference_live_configuration": "9acfe61176ca2bd2fb80fb941a564ad69a2c03150494e333e561d299c89690fa",
             "native_live_configuration": "04e7db73eac1164432118795ccd6cc75c7eaaade443a33f76c682317f68d61aa"},
+}
+
+# Linux beta2 paired observations on the current stock aircraft. The original
+# X8 proof above remains tied to its own aircraft, world and library.
+MOONRUNNER_NATIVE_IDENTITY = {
+    "abi_version": 2,
+    "backend": "native",
+    "backend_version": "openrc-native-kernel-stage-v2",
+    "binary_sha256": "6f694a8ee1a35e0dd64f78d763d7e4e648c9ec01d3eaa53c861763d64a5b39c9",
+    "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+    "source_sha256": "f3e6256ebf8cd0dd8fde3a69d7177f1097d373699e44fbd50fcde826a8204e6a",
+}
+TERMINAL_CASES = {
+    "skywalker-x8": {"pack": {
+        "default_battery": True, "tick": TERMINAL_TICK,
+        "aircraft_sha256": TERMINAL_AIRCRAFT, "world": TERMINAL_WORLD,
+        "native": TERMINAL_NATIVE_IDENTITY,
+        "prefix": TERMINAL_PREFIX, "view_prefix": TERMINAL_VIEW_PREFIX,
+        "identities": TERMINAL_IDENTITIES, "configs": TERMINAL_CONFIGS,
+        "view_json": TERMINAL_VIEW_JSON,
+    }},
+    "moonrunner-x99": {
+        "pack": {
+            "default_battery": True, "tick": 1582,
+            "view_json": "27637cfef293f3dd22ccaa5072efefd0369cb9aaf43853bf9541ea4a0ed646f7",
+            "native": MOONRUNNER_NATIVE_IDENTITY,
+            "world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+            "aircraft_sha256": "ee71a47d82dce6897c7d94d9129a7996d9b3c2c65d9d0ab7f88d44e2933ea7bf",
+            "prefix": "57394c34e632ccf31429ceea99c3f6ac918f79c1a163d3c0776a493c2a9e50d6",
+            "view_prefix": "b8c929d4813527e23e45043a3f3592e03868efa33b9b3446f962273585ee0398",
+            "identities": {
+                "initial_frame": "430e3ac1b4861dadcff09c87c410a8945eed0ca2d6dd3b82f9c9c6d82964845d",
+                "preceding_frame": "327cf0b63a165ba734f4748e4df92bf42461e493d1f55c190c97e974f9496b59",
+                "terminal_frame": "8b50aad7eb852d10aaa3da44df9b37d6c51a5047308f66ae0b698295dc03f7eb",
+                "terminal_view": "4932a9e7d462711283efed74bd0d27185b4b1057d3f8ed5e50abe90b7a470243",
+                "impact": "c5bb0bbbe0d64f961e7951b04a89ec9bbd50e01e555dd124792c9a70f8fa4f9a",
+                "contact_state": "74c6fb747e4bc2db9e85f47389366ca3997bf646e9a25a459087d1b9b6ad8495",
+                "contact_event": "70e6690a0c6bf0a30f003aee485d00f33f25c93585631f90e3e9b7dbb73d50d2",
+            },
+            "configs": {
+                True: {
+                    "physical_configuration": "16bb5f73db64140463a981131d886fa42e7c0da74c7d193f36d0bc7d1e43712b",
+                    "reference_live_configuration": "2bc2cfecc51c0935ef0a9c11ffea5313e2fb1b54b7ca682b8b0c4f6f050e5171",
+                    "native_live_configuration": "878a4882ab9fa50babdc2d4b4bf5adc50f1eb0bc6a84176a951681de34a958aa",
+                },
+                False: {
+                    "physical_configuration": "780948f44401cef34367ad1fd087b6ee5cfabab2e985310ec51878f817aeeeb3",
+                    "reference_live_configuration": "b102c0de403230c8523fc9ce66d3612b821ee055447f10cb432212af99e30bc0",
+                    "native_live_configuration": "7e7b6456826776513d62cea6324c57fe0ea82422eb4dfec74ffa6b8df541a140",
+                },
+            },
+        },
+        "ideal": {
+            "default_battery": False, "tick": 2015,
+            "view_json": "4282e5b062a812497a70732d0beaa444ef6c279d83675ad25b659fa2b864018c",
+            "native": MOONRUNNER_NATIVE_IDENTITY,
+            "world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+            "aircraft_sha256": "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854",
+            "prefix": "9c5ecf0de2b2b09419d36416e0b75350a3901c3b6c912f6025fea39491232bcd",
+            "view_prefix": "dc425d271f8f69078042ad5869089e275a4c1c6f964cff839f7cc1c55f2cd674",
+            "identities": {
+                "initial_frame": "7c937b15d4e6ba8908cea788b53aa08beed43a2c5fd6460bebad57f3918fa8d5",
+                "preceding_frame": "f0003bc4475cff4bae2c2cf43688134816ea94d104ae54d2e3f37c829c35d2f3",
+                "terminal_frame": "70d1faf67ab1efe393e3864c82a8ca389f8b9cfb2727e0f4da165b81b08bb320",
+                "terminal_view": "4d89f0cc84d8ee1b2241c3ca2b0d8718dc0ad121f095a85ed8fb187fe52cddea",
+                "impact": "9d4f57a50e9f1072950f30295d1220d631f5f5922ccf89360c22b09d0d368acd",
+                "contact_state": "b325493588fd1fc55f7edd6c8823dd01c91b6b914dd7792faaf0bda9d8c42d95",
+                "contact_event": "da3f4daa8234467c788fb28b89dc9e64003944507d1620b090715a36ab4fde3e",
+            },
+            "configs": {
+                True: {
+                    "physical_configuration": "a6e06c3860cac2d3de5cc2e2408e76ed6d239d7ea6e021af98f3ba2f45b6db4e",
+                    "reference_live_configuration": "e1781c055db6a5411d92564dd10c04df036656c54e4ca4888d3576b9becd263c",
+                    "native_live_configuration": "87330e9e7daa12a417bceaeebb5e615f6fb43f65c421ebcc8834882e7b4f5bc1",
+                },
+                False: {
+                    "physical_configuration": "26816c90e96ac7eba548472bb94d9020695ef63cca3b2ecf7bb80449396e016c",
+                    "reference_live_configuration": "7bd243a12751d95b08793713c08bb276030170aa08fd24b450618e64dae9c2b3",
+                    "native_live_configuration": "77bb731e551e6b0e36298fb936d015fb7a5cf4acdc0f7dea9db79f2caa43a688",
+                },
+            },
+        },
+    },
 }
 
 
@@ -328,7 +464,7 @@ func _initialize() -> void:
             elif row.vehicle == "rotorcraft" and row.case == "ground":
                 reason = "reset failed: Ground trainer control reference refused: " + script.HELICOPTER_TRIM_REFUSAL
             elif script._fleet_is_trim_boundary(row):
-                reason = script.TRIM_START_REFUSAL
+                reason = script.TRIM_START_BOUNDARIES[row.aircraft].reason
             elif row.vehicle == "fixed-wing":
                 reason = script.STIK_RUNWAY_REFUSAL
             if reason.is_empty() or not script._fleet_expected_refusal(row,
@@ -416,41 +552,43 @@ def row_key(row: dict[str, Any]) -> tuple[Any, ...]:
     return tuple(row[key] for key in KEY_FIELDS)
 
 
+def start_spec(row: dict[str, Any]) -> dict[str, Any]:
+    if row.get("vehicle") != "fixed-wing":
+        return {}
+    cases = {"runway": RUNWAY_START_CASES, "airborne_half_power": TRIM_START_CASES}.get(row.get("case"), {})
+    group = cases.get(row.get("aircraft"))
+    if not group or row.get("weather") != group["weather"]:
+        return {}
+    return group["batteries"].get(row.get("battery"), {})
+
+
+def observed_start_boundary(row: dict[str, Any]) -> bool:
+    spec = start_spec(row)
+    return bool(spec and type(row.get("soft_hull")) is bool and row.get("default_battery") is spec["default_battery"])
+
+
 def runway_start_boundary(row: dict[str, Any]) -> bool:
-    return observed_start_boundary(row, RUNWAY_START_CASES, "runway")
+    return row.get("case") == "runway" and observed_start_boundary(row)
 
 
 def trim_start_boundary(row: dict[str, Any]) -> bool:
-    return observed_start_boundary(row, TRIM_START_CASES, "airborne_half_power")
+    return row.get("case") == "airborne_half_power" and observed_start_boundary(row)
 
 
+# Recognize historical open Mac reports without promoting Linux-only observations.
 MOONRUNNER_UNQUALIFIED_REASON = "MoonRunner requalification required: historical X8 evidence is not applicable"
 
 
-def moonrunner_unqualified(row: dict[str, Any]) -> bool:
-    if row.get("aircraft") != "moonrunner-x99" or row.get("vehicle") != "fixed-wing":
-        return False
-    return ((row.get("battery") == "ideal" and row.get("case") == "airborne_half_power"
-             and row.get("weather") == "hot-high")
-            or (row.get("battery") == "pack" and row.get("case") == "hand_launch"
-                and row.get("weather") == "spatial-crosswind-v1"))
+def terminal_spec(row: dict[str, Any]) -> dict[str, Any]:
+    if (row.get("vehicle") != "fixed-wing" or row.get("case") != "hand_launch"
+            or row.get("weather") != "spatial-crosswind-v1" or type(row.get("soft_hull")) is not bool):
+        return {}
+    return TERMINAL_CASES.get(row.get("aircraft"), {}).get(row.get("battery"), {})
 
 
 def physical_terminal_boundary(row: dict[str, Any]) -> bool:
-    return (row.get("aircraft") == "skywalker-x8" and row.get("vehicle") == "fixed-wing"
-            and row.get("battery") == "pack" and row.get("case") == "hand_launch"
-            and row.get("weather") == "spatial-crosswind-v1"
-            and type(row.get("default_battery")) is bool and row["default_battery"] is True
-            and type(row.get("soft_hull")) is bool)
-
-
-def observed_start_boundary(row: dict[str, Any], cases: dict[str, Any], start: str) -> bool:
-    spec = cases.get(row.get("aircraft"))
-    battery = spec["batteries"].get(row.get("battery")) if spec else None
-    return bool(battery and row.get("vehicle") == "fixed-wing" and row.get("case") == start
-                and row.get("weather") == spec["weather"] and type(row.get("soft_hull")) is bool
-                and type(row.get("default_battery")) is bool
-                and row["default_battery"] is battery["default_battery"])
+    spec = terminal_spec(row)
+    return bool(spec and row.get("default_battery") is spec["default_battery"])
 
 
 def manifest_index(manifest: dict[str, Any]) -> tuple[dict[tuple[Any, ...], dict[str, Any]], list[str]]:
@@ -466,15 +604,16 @@ def manifest_index(manifest: dict[str, Any]) -> tuple[dict[tuple[Any, ...], dict
         key = row_key(row)
         require(key not in index, "duplicate manifest row")
         # Classify independently of supplied expectation, report, or horizon.
-        require(not moonrunner_unqualified(row) and row.get("expected") != "unqualified",
-                MOONRUNNER_UNQUALIFIED_REASON)
         expected = row.get("expected", "flight")
         require(expected in ("flight", "reference-refusal", "runtime-domain-refusal", "physical-terminal"),
                 "invalid manifest expectation")
-        if runway_start_boundary(row) or trim_start_boundary(row):
-            require(expected == "reference-refusal", "observed bounded start row has the wrong expectation")
-        if physical_terminal_boundary(row):
-            require(expected == "physical-terminal", "observed physical-terminal row has the wrong expectation")
+        if start_spec(row):
+            require(expected == "reference-refusal" and observed_start_boundary(row),
+                    "observed bounded start row has the wrong expectation or battery")
+        terminal = terminal_spec(row)
+        if terminal:
+            require(expected == "physical-terminal" and physical_terminal_boundary(row),
+                    "observed physical-terminal row has the wrong expectation or battery")
         if expected == "reference-refusal":
             require(isinstance(row.get("expected_refusal_reason"), str) and bool(row["expected_refusal_reason"]),
                     "expected refusal has no exact reason")
@@ -482,7 +621,8 @@ def manifest_index(manifest: dict[str, Any]) -> tuple[dict[tuple[Any, ...], dict
                 require(runway_start_boundary(row) and row["expected_refusal_reason"] == RUNWAY_START_REASON,
                         "invalid bounded runway-start declaration")
             if row["aircraft"] in TRIM_START_CASES:
-                require(trim_start_boundary(row) and row["expected_refusal_reason"] == TRIM_START_REASON,
+                require(trim_start_boundary(row)
+                        and row["expected_refusal_reason"] == TRIM_START_CASES[row["aircraft"]]["reason"],
                         "invalid bounded trim-start declaration")
         elif expected == "runtime-domain-refusal":
             require(row["vehicle"] == "fixed-wing" and row["aircraft"] in RUNTIME_CASES
@@ -491,8 +631,8 @@ def manifest_index(manifest: dict[str, Any]) -> tuple[dict[tuple[Any, ...], dict
                     and row["expected_runtime_tick"] == RUNTIME_CASES[row["aircraft"]]["tick"]
                     and "expected_refusal_reason" not in row, "invalid bounded runtime-domain declaration")
         elif expected == "physical-terminal":
-            require(physical_terminal_boundary(row) and type(row.get("expected_terminal_tick")) is int
-                    and row["expected_terminal_tick"] == TERMINAL_TICK
+            require(terminal and type(row.get("expected_terminal_tick")) is int
+                    and row["expected_terminal_tick"] == terminal["tick"]
                     and "expected_refusal_reason" not in row and "expected_runtime_tick" not in row,
                     "invalid observed physical-terminal declaration")
         else:
@@ -535,12 +675,12 @@ def macos_manifest_index(manifest: dict[str, Any]) -> tuple[dict[tuple[Any, ...]
 
 def macos_pending_reason(row: dict[str, Any]) -> str:
     """No Linux-pinned observation or previously unqualified row establishes a Mac boundary."""
-    if moonrunner_unqualified(row) or row.get("expected") == "unqualified":
+    if row.get("expected") == "unqualified":
         return MOONRUNNER_UNQUALIFIED_REASON
     runtime = (row.get("aircraft") in RUNTIME_CASES and row.get("vehicle") == "fixed-wing"
                and row.get("battery") == "ideal" and row.get("case") == "runway" and row.get("weather") == "gusty")
-    if (row.get("expected", "flight") != "flight" or runway_start_boundary(row) or trim_start_boundary(row)
-            or physical_terminal_boundary(row) or runtime):
+    if (row.get("expected", "flight") != "flight" or start_spec(row)
+            or terminal_spec(row) or runtime):
         return "host-specific boundary requires separate Mac qualification"
     return ""
 
@@ -621,7 +761,7 @@ def validate_refusal(row: dict[str, Any], expected: dict[str, Any]) -> None:
         require(isinstance(run, dict) and run.get("complete") is False and run.get("requested") == requested
                 and run.get("phase") == "reset" and run.get("error") == expected["expected_refusal_reason"],
                 f"{requested} did not produce the exact expected reset refusal")
-    if runway_start_boundary(expected) or trim_start_boundary(expected):
+    if start_spec(expected):
         validate_observed_start_proof(row, expected)
     else:
         require("startup_proof" not in row, "runway-start proof attached to an undeclared row")
@@ -629,11 +769,11 @@ def validate_refusal(row: dict[str, Any], expected: dict[str, Any]) -> None:
 
 def validate_observed_start_proof(row: dict[str, Any], expected: dict[str, Any]) -> None:
     runway = runway_start_boundary(expected)
-    require((runway or trim_start_boundary(expected)) and row_key(row) == row_key(expected)
-            and expected.get("expected_refusal_reason") == (RUNWAY_START_REASON if runway else TRIM_START_REASON),
+    require(observed_start_boundary(expected) and observed_start_boundary(row) and row_key(row) == row_key(expected),
             "start proof is outside its observed row")
-    cases = RUNWAY_START_CASES if runway else TRIM_START_CASES
-    spec = cases[expected["aircraft"]]["batteries"][expected["battery"]]
+    reason = RUNWAY_START_REASON if runway else TRIM_START_CASES[expected["aircraft"]]["reason"]
+    require(expected.get("expected_refusal_reason") == reason, "start proof has the wrong refusal reason")
+    spec = start_spec(expected)
     proofs = row.get("startup_proof")
     require(isinstance(proofs, dict) and set(proofs) == {"reference", "native"}, "missing paired startup proof")
     for name, requested in (("reference", "gdscript_reference"), ("native", "native")):
@@ -835,12 +975,14 @@ def validate_runtime_refusal(row: dict[str, Any], expected: dict[str, Any], guar
 
 def validate_physical_terminal(row: dict[str, Any], expected: dict[str, Any], guard: dict[str, Any],
                                warmup: int, samples: int) -> None:
+    spec = terminal_spec(expected)
+    tick = spec.get("tick")
     require(physical_terminal_boundary(expected) and physical_terminal_boundary(row)
-            and row_key(row) == row_key(expected) and expected.get("expected_terminal_tick") == TERMINAL_TICK
+            and row_key(row) == row_key(expected) and expected.get("expected_terminal_tick") == tick
             and type(expected.get("expected_terminal_tick")) is int
-            and type(row.get("expected_terminal_tick")) is int and row["expected_terminal_tick"] == TERMINAL_TICK
+            and type(row.get("expected_terminal_tick")) is int and row["expected_terminal_tick"] == tick
             and expected.get("expected") == "physical-terminal" and row.get("expected") == "physical-terminal"
-            and warmup + samples >= TERMINAL_TICK
+            and warmup + samples >= tick
             and row.get("status") == "physical-terminal" and row.get("reason") == TERMINAL_CODE
             and row.get("fingerprint_equal") is False, "unexpected physical-terminal row or horizon")
     for name, requested in (("reference", "gdscript_reference"), ("native", "native")):
@@ -850,24 +992,24 @@ def validate_physical_terminal(row: dict[str, Any], expected: dict[str, Any], gu
     proof = row.get("physical_terminal")
     require(isinstance(proof, dict) and proof.get("code") == TERMINAL_CODE,
             "missing physical-terminal proof")
-    for name, value in (("accepted_ticks", TERMINAL_TICK), ("requested_ticks", warmup + samples),
-                        ("warmup_completed", min(warmup, TERMINAL_TICK)),
-                        ("samples_completed", max(0, TERMINAL_TICK - warmup)),
-                        ("prefix_boundaries", TERMINAL_TICK + 1), ("terminal_tick", TERMINAL_TICK),
-                        ("stopped_attempts", 2), ("reference_input_reads", TERMINAL_TICK),
-                        ("native_input_reads", TERMINAL_TICK), ("native_context_calls", TERMINAL_TICK),
-                        ("native_stage_calls", 4 * TERMINAL_TICK)):
+    for name, value in (("accepted_ticks", tick), ("requested_ticks", warmup + samples),
+                        ("warmup_completed", min(warmup, tick)),
+                        ("samples_completed", max(0, tick - warmup)),
+                        ("prefix_boundaries", tick + 1), ("terminal_tick", tick),
+                        ("stopped_attempts", 2), ("reference_input_reads", tick),
+                        ("native_input_reads", tick), ("native_context_calls", tick),
+                        ("native_stage_calls", 4 * tick)):
         require(type(proof.get(name)) is int and proof[name] == value, f"physical-terminal {name} differs")
     for name in ("prefix_equal_every_tick", "view_equal_every_tick", "native_owner_every_tick",
                  "reference_owner_every_tick", "model_contract_retained", "native_covered_every_tick",
                  "physical_configuration_retained", "live_configuration_retained", "no_holds",
                  "one_input_each_every_tick", "terminal_accepted", "previous_state_retained", "stopped_unchanged"):
         require(proof.get(name) is True, f"physical-terminal {name} missing")
-    require(proof.get("aircraft_sha256") == TERMINAL_AIRCRAFT and proof.get("world_identity") == TERMINAL_WORLD
-            and proof.get("reference_prefix_sha256") == proof.get("native_prefix_sha256") == TERMINAL_PREFIX
+    require(proof.get("aircraft_sha256") == spec["aircraft_sha256"] and proof.get("world_identity") == spec["world"]
+            and proof.get("reference_prefix_sha256") == proof.get("native_prefix_sha256") == spec["prefix"]
             and proof.get("reference_view_prefix_sha256") == proof.get("native_view_prefix_sha256")
-            == TERMINAL_VIEW_PREFIX, "physical-terminal aircraft, world or prefix differs")
-    identities = {**TERMINAL_IDENTITIES, **TERMINAL_CONFIGS[expected["soft_hull"]]}
+            == spec["view_prefix"], "physical-terminal aircraft, world or prefix differs")
+    identities = {**spec["identities"], **spec["configs"][expected["soft_hull"]]}
     for name, expected_hash in identities.items():
         raw = proof.get(name + "_bytes_hex")
         require(isinstance(raw, str) and bool(raw) and len(raw) % 2 == 0
@@ -880,7 +1022,7 @@ def validate_physical_terminal(row: dict[str, Any], expected: dict[str, Any], gu
             "physical-terminal changed after a stopped advance")
     reference_identity, native_identity = proof.get("reference_identity"), proof.get("native_identity")
     require(reference_identity == {"backend": "gdscript_reference"}
-            and isinstance(native_identity, dict) and native_identity == TERMINAL_NATIVE_IDENTITY
+            and isinstance(native_identity, dict) and native_identity == spec["native"]
             and type(native_identity.get("abi_version")) is int and native_identity["abi_version"] == 2
             and native_identity.get("binary_sha256") == guard["binary_sha256"]
             and native_identity.get("source_sha256") == guard["receipt"].get("source_sha256")
@@ -893,7 +1035,7 @@ def validate_physical_terminal(row: dict[str, Any], expected: dict[str, Any], gu
                              allow_nan=False).encode("utf-8")
     except (TypeError, ValueError) as error:
         raise CampaignError("physical-terminal view is malformed") from error
-    require(hashlib.sha256(encoded).hexdigest() == TERMINAL_VIEW_JSON,
+    require(hashlib.sha256(encoded).hexdigest() == spec["view_json"],
             "physical-terminal JSON metadata differs from the observed event")
 
 

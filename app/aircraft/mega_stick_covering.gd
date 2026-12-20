@@ -124,10 +124,37 @@ static func _layer(carrier: MeshInstance3D, name: String, mesh: Mesh, material: 
 	return layer
 
 
+## Validate all carriers before adding the first layer. A rejected repaint
+## must leave the previous finish, frame and trim settings intact.
+static func ensure_frame(root: Node3D, level: String, paint: String) -> bool:
+	if not _show_frame(level, paint) or root.has_meta("frame_library"): return true
+	var film: MeshLibrary = root.get_meta("film_library")
+	var frame := _library(root.get_meta("covering_family"), "frame")
+	if frame == null or frame.get_item_list().size() != film.get_item_list().size(): return false
+	var carriers := {}
+	for i in frame.get_item_list():
+		var group := frame.get_item_name(i)
+		var carrier := root.find_child("film_" + group, true, false) as MeshInstance3D
+		var mesh := frame.get_item_mesh(i)
+		if carrier == null or mesh == null or mesh.get_surface_count() == 0: return false
+		carriers[i] = carrier
+	var wood := StandardMaterial3D.new()
+	wood.resource_name = "MS_frame"
+	wood.albedo_color = Color("bd925c")
+	wood.roughness = 0.79
+	for i in carriers:
+		var layer := _layer(carriers[i], "frame_" + frame.get_item_name(i), frame.get_item_mesh(i), wood)
+		layer.set_meta("airframe_scuff_skip", true)
+	root.set_meta("frame_library", frame)
+	return true
+
+
 ## Called on paint and live settings changes only. Keep already-bound nodes
 ## stable for the flight's shadow and wreck references. Low starts without wood.
 static func set_detail(root: Node3D, level: String, install_paint := false) -> bool:
-	var clear := _show_frame(level, root.get_meta("vehicle_paint", ""))
+	var paint := str(root.get_meta("vehicle_paint", ""))
+	if not ensure_frame(root, level, paint): return false
+	var clear := _show_frame(level, paint)
 	# Only a repaint may change the trim override. Aircraft detail can still
 	# switch carriers on the installed paint while a flight is running.
 	if install_paint:
@@ -135,20 +162,6 @@ static func set_detail(root: Node3D, level: String, install_paint := false) -> b
 	var trim := bool(root.get_meta(&"film_trim_override", clear))
 	var film: MeshLibrary = root.get_meta("film_library")
 	var identity := str(film.get_meta("geometry_sha256"))
-	if clear and not root.has_meta("frame_library"):
-		var frame := _library(root.get_meta("covering_family"), "frame")
-		if frame == null or frame.get_item_list().size() != film.get_item_list().size(): return false
-		var wood := StandardMaterial3D.new()
-		wood.resource_name = "MS_frame"
-		wood.albedo_color = Color("bd925c")
-		wood.roughness = 0.79
-		for i in frame.get_item_list():
-			var group := frame.get_item_name(i)
-			var carrier := root.find_child("film_" + group, true, false) as MeshInstance3D
-			if carrier == null: return false
-			var layer := _layer(carrier, "frame_" + group, frame.get_item_mesh(i), wood)
-			layer.set_meta("airframe_scuff_skip", true)
-		root.set_meta("frame_library", frame)
 	if clear:
 		identity += str(root.get_meta("frame_library").get_meta("geometry_sha256"))
 	var digest := identity.sha256_text()

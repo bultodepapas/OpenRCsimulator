@@ -15347,3 +15347,21 @@ msgstr "Выбрана облегчённая графика с динамиче
 
 msgid "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
 msgstr "Экспериментально. Низкое качество повышает скорость. Среднее добавляет тени других самолётов, высокое и ультра — травы вблизи. Выберите «Солнце» для самозатенения самолёта."
+
+msgid "Field & weather"
+msgstr "Площадка и погода"
+
+msgid "Time of day & sky"
+msgstr "Время суток и небо"
+
+msgid "End flight and choose time on Home"
+msgstr "Завершить полёт и выбрать время в главном меню"
+
+msgid "Apply updates this flight and saves your choices for future flights."
+msgstr "Кнопка «Применить» обновляет этот полёт и сохраняет настройки для следующих полётов."
+
+msgid "Apply updates only this flight and its restarts."
+msgstr "Кнопка «Применить» меняет настройки только для этого полёта и его перезапусков."
+
+msgid "Time of day is set at launch."
+msgstr "Время суток задаётся при запуске полёта."

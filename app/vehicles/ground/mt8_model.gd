@@ -33,6 +33,9 @@ static func build(skin := "") -> Dictionary:
 	rig.set("root_path", rig.get_path_to(nodes.MT8_Root))
 	nodes.Collision.visible = false
 	var paint: Dictionary = VehiclePaint.apply(rig, "mt8-bisonte", skin)
+	if not paint.ok:
+		rig.free()
+		return {"ok": false, "error": paint.error}
 	return {"ok": true, "error": "", "root": rig, "nodes": nodes, "travel_outside_art": false,
 		"skin": str(paint.get("skin", ""))}
 

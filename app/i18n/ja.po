@@ -14597,3 +14597,21 @@ msgstr "動的解像度を使う軽量なグラフィック設定を選択しま
 
 msgid "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
 msgstr "実験機能。低は速度を優先し、中では僚機、高とウルトラでは近くの草にも影を付けます。「太陽」を選ぶと自機にも影が落ちます。"
+
+msgid "Field & weather"
+msgstr "飛行場と天候"
+
+msgid "Time of day & sky"
+msgstr "時刻と空"
+
+msgid "End flight and choose time on Home"
+msgstr "飛行を終了してホームで時刻を選択"
+
+msgid "Apply updates this flight and saves your choices for future flights."
+msgstr "「適用」で現在の飛行を更新し、次回以降の飛行にも設定を保存します。"
+
+msgid "Apply updates only this flight and its restarts."
+msgstr "「適用」は今回の飛行とその再スタートにのみ反映されます。"
+
+msgid "Time of day is set at launch."
+msgstr "時刻は飛行開始時に設定されます。"

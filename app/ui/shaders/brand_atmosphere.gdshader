@@ -20,9 +20,11 @@ void fragment() {
 	color += vec3(0.005, 0.062, 0.095) * exp(-length(p * vec2(1.25, 2.8)) * 3.1) * arrival;
 	color += vec3(0.0, 0.035, 0.043) * exp(-length((p - vec2(0.35, 0.05)) * vec2(2.5, 5.0)) * 2.0) * arrival;
 	// One blue ignition breath as the contours become solid; never a full-screen flash.
-	float ignition = exp(-pow((clock - 2.35) * 1.5, 2.0));
+	float flash = (clock - 2.35) * 1.5;
+	float ignition = exp(-flash * flash);
 	color += vec3(0.005, 0.10, 0.16) * exp(-length(p * vec2(1.0, 3.8)) * 2.3) * ignition;
-	float beam = exp(-pow((p.x + p.y * 0.65 - (clock - 2.4) * 0.55) * 8.0, 2.0));
+	float distance_to_beam = (p.x + p.y * 0.65 - (clock - 2.4) * 0.55) * 8.0;
+	float beam = exp(-distance_to_beam * distance_to_beam);
 	color += vec3(0.0, 0.038, 0.065) * beam * exp(-abs(p.y) * 5.0) * ignition;
 	float horizon = p.y - 0.19;
 	float spread = exp(-abs(p.x) * 3.0);
@@ -45,7 +47,7 @@ void fragment() {
 		for (int layer = 0; layer < 2; layer++) {
 			float depth = 1.0 + float(layer);
 			vec2 field = p * vec2(13.0, 8.0) * depth
-				+ vec2(sin(clock * 0.07 + depth) * 0.5, -clock * 0.045 * (3.0 - depth));
+				+ vec2(sin(clock * 0.14 + depth) * 0.5, -clock * 0.105 * (3.0 - depth));
 			vec2 home = floor(field);
 			float pick = hash(home + depth * 13.0);
 			vec2 offset = fract(field) - (vec2(hash(home + 3.1), hash(home + 5.7)) * 0.7 + 0.15);

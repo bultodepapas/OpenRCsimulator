@@ -82,7 +82,11 @@ static func build(stock_paint := "") -> Dictionary:
 	tail_mount.set_meta("runtime_radius_ratio", 1.0)
 
 	# Install the selected finish once, before the rotor blur reads its blade materials.
-	VehiclePaint.apply(root, "hx-700", stock_paint)
+	var paint := VehiclePaint.apply(root, "hx-700", stock_paint)
+	if not paint.ok:
+		root.free()
+		push_warning(paint.error)
+		return {}
 	var skids := _skid_contacts_cg()
 	return {
 		"root": root,

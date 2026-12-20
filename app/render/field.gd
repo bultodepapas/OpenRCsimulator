@@ -97,6 +97,9 @@ class _BuildContext:
 	var skyline_nodes: Array[MeshInstance3D] = []
 	var skyline_transforms: Array[Transform3D] = []
 	var home_view := false
+	var reads: Scenery.HomeReads
+	var meadow: RunwayMeadow.LayoutJob
+	var meadow_masks: Array[Dictionary] = []
 	var skyline_collected := false
 	var skyline_index := 0
 
@@ -144,6 +147,8 @@ static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_gra
 	context.use_stock_ground = use_stock_ground
 	context.standalone_ambience = standalone_ambience
 	context.home_view = home_view
+	if home_view and checkpoint.is_valid() and OS.get_processor_count() > 1 and field.get("id") == "default":
+		context.reads = Scenery.HomeReads.new()
 	while context.phase != _BuildPhase.DONE:
 		var selection_started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -153,6 +158,8 @@ static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_gra
 		if checkpoint.is_valid():
 			var keep_going: Variant = await checkpoint.call(stage)
 			if not (keep_going is bool and keep_going):
+				if context.reads != null: await context.reads.cancel()
+				if context.meadow != null: await RunwayMeadow.finish_layout(context.meadow, true)
 				if context.scenery_build != null:
 					Scenery.cancel_build(context.scenery_build)
 					context.scenery_build = null
@@ -161,10 +168,61 @@ static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_gra
 				partial.free()
 				return null
 		var work_started_usec: int = Time.get_ticks_usec()
+		if (context.reads != null and _waiting_for_inputs(context)) \
+				or (context.phase == _BuildPhase.NEAR_GRASS and context.meadow != null and context.meadow.pending()):
+			context.work_usec += selection_usec + Time.get_ticks_usec() - work_started_usec
+			await Engine.get_main_loop().process_frame
+			continue # Recheck cancellation before admitting more work.
+		if context.meadow != null and context.phase == _BuildPhase.NEAR_GRASS:
+			await RunwayMeadow.finish_layout(context.meadow)
 		_advance_build(context)
 		context.work_usec += selection_usec + Time.get_ticks_usec() - work_started_usec
 	context.result.set_meta("field_build_ms", float(context.work_usec) / 1000.0)
 	return context.result
+
+
+## Offer only resources the selected field uses. Each phase releases its temporary
+## references once the ordinary synchronous builders own the inputs.
+static func _waiting_for_inputs(context: _BuildContext) -> bool:
+	var reads := context.reads
+	match context.phase:
+		_BuildPhase.GROUND_SETUP:
+			if not context.camera_local_trees and not context.field.objects.is_empty():
+				_init_trees(context)
+				if context.tree_half_angle > 0.0:
+					var species := {}
+					for object_data: Dictionary in context.field.objects:
+						for point: Array in object_data.positions:
+							var id := Treeline.detail_asset(point[0], point[1], context.front_azimuth, context.tree_half_angle)
+							if not id.is_empty(): species[id] = true
+					for id: String in species: reads.plant(id)
+		_BuildPhase.TREES:
+			if context.object_index == 0:
+				if reads.poll(): return true
+				for cue: Dictionary in context.flight_cues:
+					if cue.type == "flightline_barrier":
+						for id: String in FlightlineBarrier.Planting.ASSETS: reads.plant(id)
+		_BuildPhase.FLIGHT_CUES:
+			if context.cue_index == 0 and reads.poll(): return true
+		_BuildPhase.SCENERY_RESOLVE:
+			context.reads = Scenery.HomeReads.new()
+			return false
+		_BuildPhase.SCENERY_ATTACH:
+			var job := context.scenery_build
+			if job != null:
+				reads.collect(job)
+				var busy := reads.poll()
+				if job.phase == Scenery._SceneryPhase.BOTANICALS:
+					context.reads = null
+				return busy and (job.phase == Scenery._SceneryPhase.VEGETATION or reads.waiting_for_fleet(job))
+	reads.poll()
+	return false
+
+
+static func _init_trees(context: _BuildContext) -> void:
+	context.front_azimuth = Treeline.front_azimuth_deg(context.field)
+	context.tree_half_angle = FieldDetailPreferences.tree_half_angle(float(SceneDetail.profile().field_tree_half_angle_deg))
+	context.trees_initialized = true
 
 
 ## Resolves transitions that have no work so the callback labels the next chunk before it starts.
@@ -245,9 +303,7 @@ static func _advance_build(context: _BuildContext) -> void:
 			_build_ground_surface(context, surface)
 		_BuildPhase.TREES:
 			if not context.trees_initialized:
-				context.front_azimuth = Treeline.front_azimuth_deg(context.field)
-				context.tree_half_angle = FieldDetailPreferences.tree_half_angle(float(SceneDetail.profile().field_tree_half_angle_deg))
-				context.trees_initialized = true
+				_init_trees(context)
 			if context.object_index < context.field.objects.size():
 				var object_data: Dictionary = context.field.objects[context.object_index]
 				context.object_index += 1
@@ -317,11 +373,26 @@ static func _advance_build(context: _BuildContext) -> void:
 				if context.scenery_build == null:
 					context.phase = _BuildPhase.LAKE_ATTACH
 					return
+				if context.reads != null and context.use_stock_ground and context.rc_track.is_empty() \
+						and context.scenery_options.get("runway_meadow", true):
+					context.meadow_masks = ImportedNearGrass.exclusions_for(context.scenery_build.scenery, context.lake)
+					context.meadow_masks.append_array(context.extra_grass_exclusions)
+					context.meadow_masks.append_array(context.field_light_exclusions)
+					# _attach_companion_stations adds these same validated bays to the
+					# field later. Include their footprints in the detached job now.
+					var meadow_field := context.field.duplicate()
+					if context.player_station != null:
+						meadow_field.flight_cues = context.flight_cues.duplicate()
+						meadow_field.flight_cues.append_array(context.scenery_build.scenery.get("pilot_stations", []))
+					context.meadow = RunwayMeadow.prepare_layout(meadow_field,
+						str(context.scenery_options.quality), context.meadow_masks)
 				if Time.get_ticks_usec() - started >= SCENERY_BUILD_BUDGET_USEC:
 					return
 			var stage: String = Scenery.next_build_stage(context.scenery_build)
 			while not Scenery.build_finished(context.scenery_build):
 				Scenery.advance_build(context.scenery_build)
+				if context.reads != null and context.reads.waiting_for_fleet(context.scenery_build):
+					break
 				if Time.get_ticks_usec() - started >= SCENERY_BUILD_BUDGET_USEC \
 						or Scenery.next_build_stage(context.scenery_build) != stage:
 					break
@@ -373,10 +444,11 @@ static func _advance_build(context: _BuildContext) -> void:
 		_BuildPhase.NEAR_GRASS:
 			var near_grass: Node3D
 			if context.scenery_node != null and context.field.id == "default":
-				var masks := ImportedNearGrass.exclusions_for(
-					context.scenery_node.get_meta("source_definition", {}), context.lake)
-				masks.append_array(context.extra_grass_exclusions)
-				masks.append_array(context.field_light_exclusions)
+				var masks := context.meadow_masks
+				if context.meadow == null:
+					masks = ImportedNearGrass.exclusions_for(context.scenery_node.get_meta("source_definition", {}), context.lake)
+					masks.append_array(context.extra_grass_exclusions)
+					masks.append_array(context.field_light_exclusions)
 				near_grass = ImportedNearGrass.build(context.field,
 					str(context.scenery_options.quality), masks)
 				# L11a-R3: optional graphics setting (Settings > Graphics > Runway meadow).

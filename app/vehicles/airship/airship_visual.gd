@@ -80,7 +80,7 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 	if chosen.has("paint"):
 		var painted := VehiclePaint.apply(model, Catalog.STOCK_ID, str(chosen.paint))
 		if not painted.ok or str(painted.skin) != str(chosen.paint) or int(painted.materials) == 0:
-			return _refuse_build("Blimp stock paint is unavailable: " + str(chosen.paint))
+			return _refuse_build("Blimp stock paint is unavailable: " + str(painted.get("error", chosen.paint)))
 		fine = painted.quality != "low"
 	_liquid = null
 	paint_motion = null

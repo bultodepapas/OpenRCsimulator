@@ -189,6 +189,9 @@ static func build(skin := "") -> Dictionary:
 	var cg_source := _source_cg_offsets()
 	# Paint before the lights, damage and grime layers copy the body materials.
 	var paint: Dictionary = VehiclePaint.apply(root, "monster-car-2", skin)
+	if not paint.ok:
+		root.free()
+		return {"ok": false, "error": paint.error}
 	var visual := {
 		"ok": true,
 		"skin": str(paint.get("skin", "")),

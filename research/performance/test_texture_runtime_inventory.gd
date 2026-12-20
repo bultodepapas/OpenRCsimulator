@@ -6,6 +6,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if "--metadata-only" in OS.get_cmdline_user_args():
+		_stock_fixture()
+		return
 	if DisplayServer.get_name() == "headless":
 		push_error("Run the texture fixture with a native renderer")
 		quit(2)
@@ -73,4 +76,70 @@ func _run() -> void:
 		quit(1)
 		return
 	print("TEXTURE_RUNTIME_TEST_OK shared resources, MultiMesh, overlay, next pass, shader default, mip bytes, determinism, read-only")
+	quit(0)
+
+
+func _stock_fixture() -> void:
+	var collector: RefCounted = load(get_script().resource_path.get_base_dir().path_join("texture_runtime_inventory.gd")).new()
+	var failures: Array[String] = []
+	if not collector.stock_selection("missing", null, "high").is_empty() \
+			or not collector.stock_selection("mt8-bisonte", "not_a_skin", "low").is_empty() \
+			or not collector.stock_selection("mt8-bisonte", null, "extreme").is_empty():
+		failures.append("Unknown stock inputs must fail without a factory fallback")
+	if collector.stock_selection("rc-blimp-5m", null, "scene").get("skin") != "tiburon-blanco" \
+			or collector.stock_selection("mega-stick-biplane", null, "low").get("skin") != "":
+		failures.append("Named default or variant factory choice missing")
+	var selection: Dictionary = collector.stock_selection("mt8-bisonte", "azul_glaciar", "low")
+	var quality: Script = load("res://render/skin_quality.gd")
+	var previous: String = quality.mode
+	var selected: Dictionary = collector.stock_case(selection, true) if not selection.is_empty() else {}
+	if quality.mode != previous or selected.get("skin_quality") != "low":
+		failures.append("Stock build did not isolate its requested tier")
+	var inventory: Dictionary = selected.get("inventory", {})
+	var active := {}
+	for surface: Dictionary in inventory.get("active_surfaces", []):
+		active[surface.material_id] = true
+	var bound := false
+	for texture: Dictionary in inventory.get("textures", []):
+		if texture.path.ends_with("/mt8-bisonte/azul_glaciar.png"):
+			for material: Dictionary in inventory.materials:
+				if active.has(material.id) and material.id + ":albedo_texture" in texture.consumers:
+					bound = texture.width == 512 and texture.height == 512 and texture.image_status == "metadata_only" \
+						and not texture.has("cpu_image_bytes")
+	if not bound:
+		failures.append("Active MT8 paint did not link to its 512px color map")
+	# Distinguish active overrides from retained mesh and overlay materials.
+	var scene := Node3D.new()
+	var mesh := QuadMesh.new()
+	mesh.material = StandardMaterial3D.new()
+	var paint := StandardMaterial3D.new()
+	paint.resource_name = "FixturePaint"
+	var first := MeshInstance3D.new()
+	first.mesh = mesh
+	first.set_surface_override_material(0, paint)
+	first.material_overlay = mesh.material
+	scene.add_child(first)
+	var second := MultiMeshInstance3D.new()
+	second.multimesh = MultiMesh.new()
+	second.multimesh.mesh = mesh
+	second.material_override = paint
+	scene.add_child(second)
+	var result: Dictionary = collector.scan(scene, true, true)
+	var painted := ""
+	for material: Dictionary in result.materials:
+		if material.name == "FixturePaint":
+			painted = material.id
+	if painted.is_empty() or result.active_surfaces.size() != 2 or result.active_surfaces[0].material_id != painted \
+			or result.active_surfaces[1].material_id != painted or result.materials.size() != 2:
+		failures.append("Mesh and MultiMesh overrides must win over source and overlay")
+	if JSON.stringify(result) != JSON.stringify(collector.scan(scene, true, true)):
+		failures.append("Repeated stock scan changed output")
+	if collector.scan(scene).has("active_surfaces"):
+		failures.append("Default inventory gained stock-only fields")
+	scene.free()
+	if not failures.is_empty():
+		push_error("; ".join(failures))
+		quit(1)
+		return
+	print("TEXTURE_STOCK_TEST_OK provider defaults, tier, active surfaces, map dimensions, determinism")
 	quit(0)

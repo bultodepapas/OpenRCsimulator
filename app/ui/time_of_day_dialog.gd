@@ -21,6 +21,8 @@ const APPLY_ERROR: String = "Could not apply lighting. The flight remains paused
 var controls: VBoxContainer
 var title_label: Label
 var description_label: Label
+var home_time_button: Button
+var _remember_selection := false
 var dialog_panel: PanelContainer
 var cancel_button: Button
 var apply_button: Button
@@ -38,10 +40,12 @@ var sky_controls: VBoxContainer
 var visual_tabs: TabBar
 
 
-func _init(initial_config: Variant = null, initial_night_options: Variant = null, field_world_only: bool = false, initial_sky: Variant = null) -> void:
+func _init(initial_config: Variant = null, initial_night_options: Variant = null, field_world_only: bool = false,
+		initial_sky: Variant = null, remember_selection := false) -> void:
 	name = "TimeOfDayDialog"
 	layer = LAYER
 	night_only = field_world_only
+	_remember_selection = remember_selection
 	var initial: Variant = initial_config if initial_config != null else TimeOfDay.defaults()
 
 	var screen := Screen.mount(self, "Modal")
@@ -61,10 +65,7 @@ func _init(initial_config: Variant = null, initial_night_options: Variant = null
 
 	title_label = _label("Time of day", "TitleLabel")
 	panel_column.add_child(title_label)
-	description_label = _label(
-		"Choose the lighting for this flight. Apply updates the paused flight and its future restarts.",
-		"SecondaryLabel", true
-	)
+	description_label = _label("", "SecondaryLabel", true)
 	if initial_sky != null:
 		visual_tabs = TabBar.new()
 		visual_tabs.name = "VisualConditionsTabs"
@@ -86,6 +87,10 @@ func _init(initial_config: Variant = null, initial_night_options: Variant = null
 	body_stack.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	body_scroll.add_child(body_stack)
 	body_stack.add_child(description_label)
+	home_time_button = Widgets.button("End flight and choose time on Home", "", "ChooseTimeOnHome")
+	home_time_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	home_time_button.hide()
+	body_stack.add_child(home_time_button)
 	controls = TimeOfDayControls.new(initial, initial_night_options, _session_moon_config()) as VBoxContainer
 	if night_only:
 		controls.call("set_time_editing_visible", false)
@@ -109,7 +114,6 @@ func _init(initial_config: Variant = null, initial_night_options: Variant = null
 		visual_tabs.tab_changed.connect(func(index: int) -> void:
 			controls.visible = index == 0
 			sky_controls.visible = index == 1
-			description_label.visible = index == 0 # UI-40q: the sky page has its own sentence
 			_schedule_panel_size_sync()
 			body_scroll.scroll_vertical = 0
 			_set_focus_order())
@@ -137,6 +141,7 @@ func _init(initial_config: Variant = null, initial_night_options: Variant = null
 
 
 func _ready() -> void:
+	_set_focus_order()
 	get_viewport().size_changed.connect(_schedule_panel_size_sync)
 	dialog_panel.minimum_size_changed.connect(_schedule_panel_size_sync)
 	_sync_panel_size()
@@ -154,11 +159,12 @@ func _update_texts() -> void:
 		return
 	title_label.text = tr("Field lighting") if night_only else tr("Time of day")
 	if sky_controls != null:
-		title_label.text = tr("Time & sky")
-		visual_tabs.set_tab_title(0, tr("Time of day"))
+		title_label.text = tr("Time of day & sky")
+		visual_tabs.set_tab_title(0, tr("Field lighting") if night_only else tr("Time of day"))
 		visual_tabs.set_tab_title(1, tr("Sky & clouds"))
-	description_label.text = tr("Choose the field lights and campfire for this paused flight. These visual options do not change flight behavior.") \
-		if night_only else tr("Choose the lighting for this flight. Apply updates the paused flight and its future restarts.")
+	var scope := tr("Apply updates this flight and saves your choices for future flights.") if _remember_selection \
+		else tr("Apply updates only this flight and its restarts.")
+	description_label.text = tr("Time of day is set at launch.") + " " + scope if night_only else scope
 	cancel_button.text = tr("Cancel")
 	apply_button.text = tr("Apply")
 
@@ -245,6 +251,8 @@ func _set_focus_order() -> void:
 	_focus_order.clear()
 	if visual_tabs != null:
 		_focus_order.append(visual_tabs)
+	if home_time_button.visible:
+		_focus_order.append(home_time_button)
 	var time_controls: Array[Control] = sky_controls.call("focus_controls") if sky_controls != null and sky_controls.visible else controls.call("focus_controls")
 	for control: Control in time_controls:
 		_focus_order.append(control)

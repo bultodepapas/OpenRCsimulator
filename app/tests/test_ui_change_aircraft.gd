@@ -46,13 +46,14 @@ func _run(staged: bool) -> void:
 	_check("Pause names the aircraft and the field", pause != null and pause.identity_label.visible
 		and pause.identity_label.text.contains(tr(Catalog.entry(Catalog.DEFAULT_ID).name))
 		and pause.identity_label.text.contains("Club field"), pause.identity_label.text if pause != null else "no Pause")
-	_check("Change aircraft is an always-visible This-flight action", pause != null and pause.change_aircraft_button.visible
-		and pause.change_aircraft_button.get_parent() == pause.essentials_container
+	_check("Change aircraft is clearly grouped with the actions ending the flight", pause != null and pause.change_aircraft_button.visible
+		and pause.change_aircraft_button.get_parent() == pause.exit_options_container
+		and pause.find_child("EndFlightHeading", true, false).is_visible_in_tree()
 		and pause.change_aircraft_button.is_visible_in_tree())
 
 	app.flight_loading_enabled = staged
 	# Three activations from Pause: Change aircraft, the next catalog entry, Fly.
-	for i in 12: # Restart, then the This-flight rows down to Change aircraft
+	for i in 12: # walk the default menu without opening any disclosure
 		if ui.focus_name() == "ChangeAircraft":
 			break
 		await ui.tap(KEY_DOWN)

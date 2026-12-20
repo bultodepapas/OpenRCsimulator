@@ -979,12 +979,12 @@ and can extract embedded images. Record both identities, as in the
 [VQ-02a evidence](../../docs/research/visual-quality-implementation/VQ-02a/README.md).
 
 ```powershell
-& .tools/Godot_v4.7.2-stable_win64_console.exe --path <snapshot-app> --audio-driver Dummy --script C:/DEVELOPMENT/OpenRCsimulator/research/performance/texture_runtime_probe.gd -- --output=C:/path/to/new-inventory.json --source-commit=<40-character-commit>
+& .tools/Godot_v4.7.2-stable_win64_console.exe --path <snapshot-app> --audio-driver Dummy --script C:/DEVELOPMENT/OpenRCsimulator/research/performance/texture_runtime_probe.gd -- --output=F:/path/to/new-inventory.json --source-commit=<40-character-commit>
 & .tools/Godot_v4.7.2-stable_win64_console.exe --path <snapshot-app> --audio-driver Dummy --script C:/DEVELOPMENT/OpenRCsimulator/research/performance/test_texture_runtime_inventory.gd
 python -m unittest research.performance.test_texture_inventory -v
 ```
 
-The probe builds the default fixed-day world and the catalog's fixed-wing visual
+By default the probe builds the fixed-day world and the catalog's fixed-wing visual
 families off-tree. It starts no flight or node processing. It follows assigned stored
 resources, mesh surface materials, MultiMesh resources, overrides, overlays, next
 passes and scalar shader sampler defaults. Resource IDs are case-local; consumer
@@ -1004,9 +1004,35 @@ label, not a verified checkout identity; retain separate archive/import hashes.
 
 The fixture checks shared identity, MultiMesh and material overrides, shader defaults,
 mip byte counts, repeated-scan equality and unchanged assignments. Both probes refuse
-existing output files; the runtime probe rejects headless rendering. Capture stdout
+existing output files. Image readback requires a native renderer. Capture stdout
 **and stderr through process exit**: the current world probe reports two GL texture
 teardown warnings even though it writes a repeatable inventory and exits zero.
+
+#### One stock appearance (VQ-02-SK0)
+
+Append `--vehicle=mt8-bisonte --skin=azul_glaciar --tier=low` to the probe's
+user arguments for a single off-tree Home model. Use the selectable vehicle or
+variant ID and the [Home build ID](../../app/app_state/home_paints.gd). Omit
+`--skin` for the first stock choice, including the blimp's named default.
+Unknown vehicles, skins and tiers fail. The tier accepts `low`, `medium`,
+`high` or `scene` (default). Player archives and history are excluded.
+
+This produces a schema 2 report in place of the default schema 1 world survey.
+`build_options` records the request, Scene detail and Aircraft detail.
+`cases[0].skin_quality` records the resolved tier. Join each
+`inventory.active_surfaces[].material_id` to `inventory.materials[].id` to
+identify the base material after surface and instance overrides. A null ID
+means no material was assigned. For example, a texture whose `consumers` lists
+`r12:albedo_texture` supplies the color map of material `r12`. Hidden meshes,
+overlays and next passes remain in the wider resource inventory. The survey
+precedes Home positioning and lighting and does not determine visibility.
+
+For a smaller headless check, add `--metadata-only` with `--vehicle`. This
+skips image readback and shader sampler reflection. Texture dimensions come
+from assigned resources. Run the [checked runner](../../docs/tools/shared.md#one-godot-script)
+with `--headless --path app --audio-driver Dummy --script "$PWD/research/performance/test_texture_runtime_inventory.gd" -- --metadata-only`
+and require `TEXTURE_STOCK_TEST_OK`. The fixture checks variant and activity
+defaults, an MT8 paint, override precedence and repeated scans.
 
 ### Moving visibility reference (VQ-01d / CAM-22)
 

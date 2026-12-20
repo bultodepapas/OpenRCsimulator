@@ -147,15 +147,9 @@ func _home_and_flight() -> void:
 		app.flight.night_options == {"field_lighting": "airfield", "campfire": true, "field_activation": "auto"})
 	app.open_pause()
 	await ui.settle()
-	_check("field-world flights expose a Sky and lighting action", app.pause_menu.time_of_day_button.text == "Time & sky")
-	# UI-40a: Sky and lighting leads this flight's session tools, folded under More options below 1000 px.
-	for step in 12:
-		if ui.focus_name() in ["TimeOfDay", "MoreOptions"]:
-			break
-		await ui.tap(KEY_DOWN)
-	if ui.focus_name() == "MoreOptions":
-		await ui.tap(KEY_ENTER)
-		await ui.tap(KEY_DOWN)
+	_check("field-world flights expose a Sky and lighting action", app.pause_menu.time_of_day_button.text == "Time of day & sky")
+	await ui.tap(KEY_DOWN)
+	await ui.tap(KEY_DOWN)
 	_check("Sky and lighting is reachable from the pause menu", ui.focus_name() == "TimeOfDay", ui.focus_name())
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
@@ -168,6 +162,8 @@ func _home_and_flight() -> void:
 	_check("Field lighting opens compact profile and activation selectors without numeric time controls",
 		field_dialog.night_only and field_picker.is_visible_in_tree() and activation_picker.is_visible_in_tree()
 		and campfire_picker.is_visible_in_tree()
+		and field_dialog.visual_tabs.get_tab_title(0) == "Field lighting"
+		and field_dialog.home_time_button.is_visible_in_tree()
 		and not numeric_time.is_visible_in_tree()
 		and ui.focus_name() == "FieldLighting")
 	var paused_state: PackedFloat64Array = app.flight.session.sim.state.duplicate()
@@ -185,6 +181,15 @@ func _home_and_flight() -> void:
 	_check("field-lighting Apply leaves the paused simulation untouched",
 		app.flight.session.sim.paused and app.flight.session.sim.tick == paused_tick
 		and app.flight.session.sim.state == paused_state)
+	await ui.tap(KEY_ENTER)
+	await ui.settle()
+	await ui.tap(KEY_UP)
+	_check("field clock offers an explicit departure before changing time", ui.focus_name() == "ChooseTimeOnHome"
+		and app.flight.session.sim.paused, ui.focus_name())
+	await ui.tap(KEY_ENTER)
+	await ui.settle()
+	_check("leaving lands on Home time with the old preset intact", app.flight == null and app.home != null
+		and app.home.time_button.has_focus() and app.home.time_of_day == "sunset", ui.focus_name())
 	await ui.close_app(app)
 	for _frame in 10:
 		await process_frame

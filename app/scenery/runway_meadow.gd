@@ -110,6 +110,53 @@ static func clear_layout_cache() -> void:
 	_layout_cache.clear()
 
 
+## Only plain, detached placement data goes to the worker. The main thread
+## still owns the cache, every Mesh and every node. Hits need no job.
+class LayoutJob:
+	var task := -1
+	var key: PackedByteArray
+	var result := {}
+
+	func pending() -> bool:
+		return task >= 0 and not WorkerThreadPool.is_task_completed(task)
+
+	func join() -> void:
+		if task >= 0:
+			WorkerThreadPool.wait_for_task_completion(task)
+			task = -1
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			join() # Last resort if the owning coroutine itself goes away.
+
+
+static func _compute_job(result: Dictionary, field: Dictionary, quality: String, exclusions: Array, triangles: Dictionary) -> void:
+	result.columns = _pack(_compute_layout(field, quality, exclusions, triangles))
+
+
+static func finish_layout(job: LayoutJob, cancel := false) -> void:
+	if job.task < 0: return
+	while job.pending():
+		await Engine.get_main_loop().process_frame
+	job.join()
+	if not cancel and job.result.has("columns"):
+		_remember(job.key, job.result.columns)
+
+
+static func prepare_layout(field: Dictionary, quality: String, exclusions: Array) -> LayoutJob:
+	var job := LayoutJob.new()
+	job.key = var_to_bytes([field, quality, exclusions])
+	for entry in _layout_cache:
+		if entry.key == job.key:
+			return job
+	var triangles := {}
+	for id: String in HEIGHT_RANGES:
+		triangles[id] = int(PlantLibrary.get_asset(id).get("source_triangles", 0))
+	job.task = WorkerThreadPool.add_task(_compute_job.bind(job.result, field.duplicate(true), quality, exclusions.duplicate(true), triangles),
+		false, "Home meadow layout")
+	return job
+
+
 ## {columns, reused}: a retained layout when the inputs match byte for byte, otherwise a fresh one.
 static func _cached_columns(field: Dictionary, quality: String, exclusions: Array) -> Dictionary:
 	var key := var_to_bytes([field, quality, exclusions])
@@ -121,12 +168,16 @@ static func _cached_columns(field: Dictionary, quality: String, exclusions: Arra
 				_layout_cache.push_front(entry)
 			return {columns = entry.columns, reused = true}
 	var columns := _pack(_compute_layout(field, quality, exclusions))
+	_remember(key, columns)
+	return {columns = columns, reused = false}
+
+
+static func _remember(key: PackedByteArray, columns: Dictionary) -> void:
 	# An empty result is either trivial or a reported budget error; neither is retained.
 	if not (columns.asset_index as PackedInt32Array).is_empty():
 		_layout_cache.push_front({key = key, columns = columns})
 		if _layout_cache.size() > LAYOUT_CACHE_SIZE:
 			_layout_cache.resize(LAYOUT_CACHE_SIZE)
-	return {columns = columns, reused = false}
 
 
 ## Compact columns: about 0.3 MB for the high layout instead of 4.6 MB of dictionaries.
@@ -191,7 +242,7 @@ static func _unpack(columns: Dictionary) -> Array[Dictionary]:
 	return result
 
 
-static func _compute_layout(field: Dictionary, quality: String, exclusions: Array) -> Array[Dictionary]:
+static func _compute_layout(field: Dictionary, quality: String, exclusions: Array, triangle_counts := {}) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var area := _area(field)
 	if area.is_empty():
@@ -203,17 +254,17 @@ static func _compute_layout(field: Dictionary, quality: String, exclusions: Arra
 	_scatter(candidates, field, area, exclusions, grid, keep_root)
 	var surface_rects := _surface_rects(field)
 	var triangles := 0
-	# A33: get_asset deep-copies the whole catalog entry; a handful of species repeat over thousands
-	# of plants. Positive counts are cached for this call only; misses keep asking the library.
-	var triangle_counts := {}
+	# Only the synchronous path consults the catalog. Workers have a private snapshot.
+	var use_catalog := triangle_counts.is_empty()
 	for plant: Dictionary in candidates:
 		var asset_id := str(plant.asset_id)
 		var source_triangles := int(triangle_counts.get(asset_id, 0))
-		if source_triangles <= 0:
+		if use_catalog and source_triangles <= 0:
 			source_triangles = int(PlantLibrary.get_asset(asset_id).get("source_triangles", 0))
-			if source_triangles <= 0:
-				continue
-			triangle_counts[asset_id] = source_triangles
+			if source_triangles > 0:
+				triangle_counts[asset_id] = source_triangles
+		if source_triangles <= 0:
+			continue
 		if triangles + source_triangles > MAX_SOURCE_TRIANGLES:
 			push_error("Runway meadow exceeds its %d source-triangle budget" % MAX_SOURCE_TRIANGLES)
 			return []

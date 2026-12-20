@@ -907,7 +907,10 @@ func _tick_startup_preview() -> void:
 		if ResourceLoader.load_threaded_get_status(_startup_selected_resource) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return
 		_startup_selected_resource = ""
-	_preview_stream.tick(_home_preview_resources, "startup", _startup_targets, Time.get_ticks_msec(), 0)
+	# The normal startup never waits for predictions. Use spare time for one
+	# more scene under the broker's stricter idle budget, leaving its maps for Home.
+	_preview_stream.tick(_home_preview_resources, "startup", _startup_targets, Time.get_ticks_msec(), 0,
+		not home_wait_for_predictions)
 
 
 func _can_warm_startup() -> bool:
@@ -1144,6 +1147,12 @@ func _build_home_staged(progress: Callable, before_install: Callable, first_home
 		# Present the stage before the indivisible aircraft build.
 		outcome = await _home_build_checkpoint("Preparing aircraft", true)
 		built = outcome is bool and outcome
+	if built and is_inside_tree():
+		scene.finish_construction()
+		if first_home:
+			# Present the curtain between assembly and the first 3D pipeline uploads.
+			outcome = await _home_build_checkpoint("Preparing aircraft", true)
+			built = outcome is bool and outcome
 	if not built or not is_inside_tree():
 		if home_scene == scene:
 			home_scene = null
@@ -1171,7 +1180,6 @@ func _build_home_staged(progress: Callable, before_install: Callable, first_home
 	# local reference covers construction without using a broker slot.
 	if not portable_path.is_empty() and model is PackedScene and is_instance_valid(_home_preview_resources):
 		_home_preview_resources.retain_loaded(model_path, model) # the same bounded broker as preview loads
-	scene.finish_construction()
 	add_child(scene)
 	# The 3D view's first draw (shader and texture preparation) gets its own frame, before the menu.
 	await _flight_loading_draw()
@@ -4594,7 +4602,6 @@ func open_pause() -> void:
 	pause_menu.set_companion_config(_flight_companion_config())
 	pause_menu.time_of_day_requested.connect(open_time_of_day)
 	pause_menu.time_of_day_button.visible = not helicopter_route
-	pause_menu.time_of_day_button.text = tr("Time & sky") # UI-40q (UI-40 CO-1): the Conditions tabs' words
 	pause_menu.overlays_requested.connect(open_overlays)
 	pause_menu.radio_appearance_requested.connect(func(from: Control) -> void: open_overlays(from, true))
 	pause_menu.active_alerts_requested.connect(open_active_alerts)
@@ -4619,7 +4626,7 @@ func open_pause() -> void:
 		var free_flight: Button = pause_menu._button("Free flight", "QuietButton", "FreeFlight")
 		pause_menu.essentials_container.add_child(free_flight)
 		free_flight.pressed.connect(func() -> void:
-			_begin_exit_request("end_flight", [_flight_recorder(flight)], _commit_end_flight.bind(false, true)))
+			_begin_exit_request("end_flight", [_flight_recorder(flight)], _commit_end_flight.bind(FlightDestination.FREE_FLIGHT)))
 	screens.push("pause", pause_menu)
 	# UI-31 (UI-30 PS-4): Pause owns the frozen flight; a flight-side tool cannot keep a hold under it.
 	if flight.has_method("cancel_smoke_assignment"):
@@ -5390,12 +5397,23 @@ func open_time_of_day(from: Control = null) -> void:
 		flight.get("night_options"),
 		bool(flight.get("_field_world_lighting")),
 		flight.sky_config,
+		has_home and flight.remember_lighting_selection,
 	)
+	if time_of_day_dialog.night_only and has_home and _workshop_screens.is_empty():
+		time_of_day_dialog.home_time_button.visible = true
+		time_of_day_dialog.home_time_button.pressed.connect(_choose_time_on_home)
 	if has_home and flight.remember_lighting_selection:
 		time_of_day_dialog.sky_controls.show_startup_choice(preferences.random_sky_on_start)
 	time_of_day_dialog.applied.connect(_on_time_of_day_applied)
 	time_of_day_dialog.cancelled.connect(close_time_of_day)
 	screens.push("time_of_day", time_of_day_dialog, from)
+
+
+## Field-world clocks are launch choices. Keep the draft and both holds until departure commits.
+func _choose_time_on_home() -> void:
+	if not screens.is_top("time_of_day") or flight == null or not has_home or not _workshop_screens.is_empty():
+		return
+	_begin_exit_request("end_flight", [_flight_recorder(flight)], _commit_end_flight.bind(FlightDestination.TIME_OF_DAY))
 
 
 ## The flight owner validates and commits its visual snapshot/timeline atomically. Failures leave the draft open.
@@ -6055,7 +6073,7 @@ func _commit_restart_flight() -> void:
 func change_aircraft() -> void:
 	if flight == null or not has_home or not _workshop_screens.is_empty() or not screens.is_top("pause"):
 		return
-	_begin_exit_request("end_flight", [_flight_recorder(flight)], _commit_end_flight.bind(true))
+	_begin_exit_request("end_flight", [_flight_recorder(flight)], _commit_end_flight.bind(FlightDestination.HANGAR))
 
 
 func _flight_field_name(scene: Node) -> String:
@@ -6092,9 +6110,12 @@ func end_flight() -> void:
 	_begin_exit_request("end_flight", [_flight_recorder(flight)], Callable(self, "_commit_end_flight"))
 
 
-func _commit_end_flight(open_catalog := false, free_flight := false) -> void:
+enum FlightDestination { HOME, HANGAR, FREE_FLIGHT, TIME_OF_DAY }
+
+
+func _commit_end_flight(destination := FlightDestination.HOME) -> void:
 	_menu_feedback(&"exit")
-	var flown_id := str(flight.aircraft_id) if open_catalog else ""
+	var flown_id := str(flight.aircraft_id)
 	var last_failure_status: Dictionary = {}
 	var session: Node = flight.get("session")
 	if session != null and session.has_method("failure_status"):
@@ -6112,12 +6133,16 @@ func _commit_end_flight(open_catalog := false, free_flight := false) -> void:
 	_flight_companions_available = false
 	_complete_exit_request()
 	_return_home(func() -> void:
-		if home != null and not last_failure_status.is_empty():
+		if home == null:
+			return
+		if not last_failure_status.is_empty():
 			home.set_failure_debrief(last_failure_status)
-		if open_catalog and home != null:
+		if destination == FlightDestination.HANGAR:
 			home.open_aircraft_catalog.call_deferred(flown_id)
-		elif free_flight and home != null:
-			home._on_fly.call_deferred())
+		elif destination == FlightDestination.FREE_FLIGHT:
+			home._on_fly.call_deferred()
+		elif destination == FlightDestination.TIME_OF_DAY:
+			home.focus_time_of_day.call_deferred())
 
 
 func quit_app() -> void:

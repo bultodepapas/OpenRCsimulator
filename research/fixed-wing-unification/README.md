@@ -19,6 +19,20 @@ python3 research/fixed-wing-unification/fleet_ledger.py --write-profile research
 
 A data change updates the profile in the same commit: run `--write-profile`, which refreshes `present`, keeps existing waivers and drops those for mechanisms now present. Then review any new `gap` and replace its reason with the real one. Tests: `python3 -m unittest research/fixed-wing-unification/test_fleet_ledger.py`.
 
+## Native recording and exact replay (FWU-01)
+
+With a [verified native installation](../native-kernel/README.md#normal-flight-backend-selection), run the checked script on the pinned engine. Supply a new output directory.
+
+```sh
+python3 tools/godot/run_checked.py --timeout 360 --require-text 'FWU-01 native exact replay 25/25' -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/fixed-wing-unification/native_replay.gd" -- "$PWD/tmp/fwu01-native"
+```
+
+[`native_replay.gd`](native_replay.gd) uses the [fleet harness](../native-kernel/fleet.gd) for every catalog airplane and battery mode. It records ticks 0–240 in calm air from the reference-speed trim start with soft hull off. Each accepted tick requires native evaluation. The [log reader](../../app/tools/flight_log_cli.gd) replays the entire tape on a fresh session. A fallback, changed solver, prefix or divergence fails the run.
+
+Keep the `.orfl` recordings and JSON reports together outside Git. The CSV files are disposable. Check the expected count when the roster changes. See the [dated scope and inputs](../../docs/research/fixed-wing-unification/FWU-01-native-baseline.md).
+
 ## Tail camber scan (FWU-33)
 
 `tail_camber_scan.gd` runs the Big Gasser record's isolated tail normal-force scan on one airplane's own free tail and prints, for each camber fraction 0…1, the least small-signal elevator authority past the tail stall and the peak normal-force gain at a given deflection. The rule is the first tenth with positive authority. It reproduces the Gasser table with `res://data/aircraft/big_gasser_123.json 30`.

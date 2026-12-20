@@ -60,15 +60,11 @@ func _interactive_pause_edit() -> void:
 	var initial_commands: Dictionary = session.commands.duplicate(true)
 	var initial_tick: int = session.sim.tick
 	_check("pause menu offers a Sky and lighting action", app.pause_menu.time_of_day_button.name == "TimeOfDay"
-		and app.pause_menu.time_of_day_button.text == "Time & sky")
+		and app.pause_menu.time_of_day_button.text == "Time of day & sky"
+		and app.pause_menu.time_of_day_button.is_visible_in_tree())
 	await ui.tap(KEY_DOWN)
 	_check("Down reaches Restart", ui.focus_name() == "Restart", ui.focus_name())
-	app.pause_menu.set_more_options_open(true) # UI-40a: a short window folds Sky and lighting under More options
-	await ui.settle()
-	for step: int in 12:
-		await ui.tap(KEY_DOWN)
-		if ui.focus_name() == "TimeOfDay":
-			break
+	await ui.tap(KEY_DOWN)
 	_check("keyboard reaches Sky and lighting", ui.focus_name() == "TimeOfDay", ui.focus_name())
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
@@ -76,6 +72,8 @@ func _interactive_pause_edit() -> void:
 		and app.pause_menu != null and session.sim.paused and ui.focus_name() == "LightingMode", ui.focus_name())
 
 	var dialog: CanvasLayer = app.time_of_day_dialog
+	_check("interactive clock describes saved choices and stays in flight",
+		dialog.description_label.text.contains("future flights") and not dialog.home_time_button.visible)
 	var controls: VBoxContainer = dialog.get("controls") as VBoxContainer
 	var field_picker: OptionButton = controls.find_child("FieldLighting", true, false) as OptionButton
 	var activation_picker: OptionButton = controls.find_child("FieldActivation", true, false) as OptionButton

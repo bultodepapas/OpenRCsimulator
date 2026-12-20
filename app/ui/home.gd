@@ -239,6 +239,10 @@ var _launch_notices: VBoxContainer
 var _scroll_focus_mode: Control.FocusMode
 var _last_gui_focus: Control
 var _notice_scroll_from_action := false
+var _field_card: PanelContainer
+var _field_rows: VBoxContainer
+var _field_heading: Label
+var _change_aircraft: Button
 var _conditions_row: GridContainer
 var _nav_buttons: Array[Button] = []
 var _catalog_buttons: Array[Button] = []
@@ -468,6 +472,13 @@ func _init() -> void:
 	aircraft_preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	aircraft_preview_label.visible = false
 	flight_card_lines.add_child(aircraft_preview_label)
+	_change_aircraft = _button("Change aircraft", "HomeChoice")
+	_change_aircraft.name = "ChangeAircraft"
+	_change_aircraft.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_change_aircraft.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_change_aircraft.pressed.connect(open_aircraft_catalog)
+	Widgets.mark_row(_change_aircraft, "open")
+	flight_card_lines.add_child(_change_aircraft)
 	start_button = _button("", "HomeChoice")
 	start_button.name = "StartChoice"
 	Widgets.mark_row(start_button, "cycle")
@@ -478,6 +489,19 @@ func _init() -> void:
 	start_button.pressed.connect(_cycle_start_choice)
 	flight_card_lines.add_child(start_button)
 
+	_field_card = PanelContainer.new()
+	_field_card.name = "FieldSetup"
+	_field_card.theme_type_variation = "Card"
+	_field_card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_field_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(_field_card)
+	_field_rows = VBoxContainer.new()
+	_field_rows.name = "FieldRows"
+	_field_rows.add_theme_constant_override("separation", 4)
+	_field_card.add_child(_field_rows)
+	_field_heading = _label("Field & weather", "SectionLabel")
+	_field_heading.uppercase = true
+	_field_rows.add_child(_field_heading)
 	_conditions_row = GridContainer.new()
 	_conditions_row.name = "FlightConditions"
 	_conditions_row.columns = 1
@@ -494,7 +518,7 @@ func _init() -> void:
 	landscape_button.pressed.connect(func() -> void:
 		var ids: Array[String] = Landscapes.ids()
 		landscape_requested.emit(ids[(ids.find(landscape_id) + 1) % ids.size()]))
-	flight_page.add_child(landscape_button)
+	_field_rows.add_child(landscape_button)
 	_landscape_import_button = _button("Import scenery", "HomeChoice")
 	_landscape_import_button.name = "ImportScenery"
 	_landscape_import_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -503,7 +527,7 @@ func _init() -> void:
 	Widgets.mark_row(_landscape_import_button, "open")
 	_landscape_import_button.pressed.connect(_open_landscape_import)
 	set_landscape(landscape_id)
-	flight_page.add_child(_conditions_row)
+	_field_rows.add_child(_conditions_row)
 	# UI-40q: the common wind presets in one press, like the landscape and the time; Conditions keeps the fine-tune.
 	wind_button = _button("", "HomeChoice")
 	wind_button.name = "WindPreset"
@@ -661,7 +685,7 @@ func _init() -> void:
 	_left_layout.add_child(_livery_row)
 	_left_layout.move_child(_livery_row, _scroll.get_index())
 	_livery_row.visible = false
-	livery_button = _button("", "CompactPrimaryButton")
+	livery_button = _button("", "")
 	livery_button.name = "LiveryChoice"
 	Widgets.mark_row(livery_button, "open")
 	livery_button.custom_minimum_size.y = 40
@@ -1319,11 +1343,7 @@ func _ready() -> void:
 		var nav_button := _nav_buttons[index]
 		nav_button.focus_neighbor_top = nav_button.get_path_to(_nav_buttons[maxi(index - 1, 0)])
 		nav_button.focus_neighbor_bottom = nav_button.get_path_to(_nav_buttons[mini(index + 1, _nav_buttons.size() - 1)])
-	for header_button in [language_button, settings_button]:
-		header_button.focus_neighbor_bottom = header_button.get_path_to(_page_buttons[0])
 	start_button.focus_neighbor_bottom = start_button.get_path_to(fly_button)
-	start_button.focus_neighbor_right = start_button.get_path_to(landscape_button)
-	landscape_button.focus_neighbor_left = landscape_button.get_path_to(start_button)
 	landscape_button.focus_neighbor_bottom = landscape_button.get_path_to(wind_button)
 	wind_button.focus_neighbor_top = wind_button.get_path_to(landscape_button)
 	# Practice can scroll at compact heights. Keep its controls in visual order
@@ -1370,7 +1390,11 @@ func showcase_area() -> Rect2:
 		occupied = maxf(occupied, _catalog_detail.get_rect().end.x)
 	var left := maxf((occupied + 20.0) / maxf(size.x, 1.0), 0.36)
 	var top := clampf((_header_actions.get_rect().end.y + 20.0) / maxf(size.y, 1.0), 0.15, 0.4)
-	return Rect2(left, top, 0.95 - left, 0.85 - top)
+	var right := 0.95
+	if _field_card.visible:
+		left = (occupied + 20.0) / maxf(size.x, 1.0)
+		right = (_field_card.position.x - 20.0) / maxf(size.x, 1.0)
+	return Rect2(left, top, right - left, 0.85 - top)
 
 
 func showcase_can_travel() -> bool:
@@ -1619,6 +1643,7 @@ func _apply_responsive_layout() -> void:
 	_left_layout.offset_bottom = -24.0
 	_navigation.columns = 2 if compact else 1
 	_conditions_row.columns = 1 if large_text else 2 if compact else 1
+	_place_field_setup(viewport_size, inset + span, compact, large_text)
 	_pages[0].add_theme_constant_override("separation", 2 if compact_action_density else 6)
 	# The selected Practice navigation and action labels already identify this page.
 	# Reserve the limited height for the full statistics and setting summaries.
@@ -1653,6 +1678,7 @@ func _apply_responsive_layout() -> void:
 			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_set_responsive_font(aircraft_name_label, 20 if compact else 28)
+	_set_responsive_font(_change_aircraft, 20 if compact else UiTheme.SIZE.button)
 	_set_responsive_font(start_button, 20 if compact else UiTheme.SIZE.button)
 	_set_responsive_font(landscape_button, 20 if compact else UiTheme.SIZE.button)
 	_set_responsive_font(_landscape_import_button, 16 if compact else 20)
@@ -1674,6 +1700,49 @@ func _apply_responsive_layout() -> void:
 		_left_layout.queue_sort()
 		_scroll.queue_sort()
 	_place_update_notice()
+
+
+## Keep one set of selectors, including their current values, focus and signal connections.
+## A short or enlarged layout uses the scrolling Flight page. Release notices own the same corner.
+func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, large_text: bool) -> void:
+	var split := viewport_size.x >= 1200 and viewport_size.y >= 720 and not large_text \
+		and (update_notice == null or not update_notice.visible)
+	var focused := get_viewport().gui_get_focus_owner()
+	var parent: Control = _field_card if split else _pages[0]
+	if _field_rows.get_parent() != parent:
+		var restore := focused != null and _field_rows.is_ancestor_of(focused)
+		_field_rows.reparent(parent, false)
+		if not split:
+			parent.move_child(_field_rows, 2) # after the aircraft heading and card
+		if restore:
+			focused.grab_focus()
+			_ensure_scrolled_focus.call_deferred()
+	_field_card.visible = split and _pages[0].visible
+	_field_heading.visible = split
+	_field_card.offset_right = -margin
+	_field_card.offset_left = -margin - (340.0 if compact else 404.0)
+	_field_card.offset_top = _left_layout.offset_top
+	_field_card.offset_bottom = _field_card.offset_top
+	_change_aircraft.text = "Change aircraft" if activity_id.is_empty() else "Hangar"
+	_change_aircraft.visible = split
+	if focused == _change_aircraft and not split:
+		next_button.grab_focus()
+	var entry := start_button if not start_button.disabled else next_button
+	start_button.focus_neighbor_right = start_button.get_path_to(landscape_button)
+	_change_aircraft.focus_neighbor_right = _change_aircraft.get_path_to(landscape_button)
+	landscape_button.focus_neighbor_left = landscape_button.get_path_to(entry)
+	for header_button: Button in [language_button, settings_button]:
+		header_button.focus_neighbor_bottom = header_button.get_path_to(landscape_button if _field_card.visible else _page_buttons[0])
+	for row: Button in [wind_button, time_button, weather_button, _landscape_import_button]:
+		var left_column := not compact or row == wind_button or row == weather_button
+		row.focus_neighbor_left = row.get_path_to(entry) if split and left_column else NodePath()
+
+
+## Called after a guarded flight departure, once the new Home owns focus.
+func focus_time_of_day() -> void:
+	if is_inside_tree() and _active and time_button.is_visible_in_tree():
+		time_button.grab_focus()
+		_ensure_scrolled_focus.call_deferred()
 
 
 func _place_update_notice() -> void:
@@ -2776,7 +2845,7 @@ func _update_weather_text() -> void:
 		parts.append(tr("Reference: %.1f m/s FROM %03.0f° at %.0f m AGL") % [
 			float(profile.reference_speed_mps), float(profile.reference_from_deg), float(profile.reference_height_agl_m),
 		])
-	weather_button.text = "%s\n%s" % [tr("Conditions"), weather_brief]
+	weather_button.text = tr("Conditions") if weather_brief == tr("Calm") else "%s\n%s" % [tr("Conditions"), weather_brief]
 	var time_brief := tr("Evening") if time_of_day == "evening" else tr(Conditions.HOME_LABELS[time_of_day])
 	if compact and time_of_day == "winter_noon": time_brief = tr("Winter noon")
 	if compact and time_of_day == "night": time_brief = tr("Full moon")
@@ -2958,7 +3027,7 @@ static func _button(text: String, variation: String) -> Button:
 
 ## A paint-row action styled like the paint button: two lines, full row width.
 func _row_action(node_name: String) -> Button:
-	var button := _button("", "CompactPrimaryButton")
+	var button := _button("", "")
 	button.name = node_name
 	Widgets.mark_row(button, "open")
 	button.custom_minimum_size.y = 40

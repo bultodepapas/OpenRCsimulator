@@ -269,6 +269,37 @@ and "R" still bent, and staying at 16 would need a wordmark of about 0.155 m.
 Finish, Low detail and player skins are otherwise unchanged. Logo provenance and
 permission: [sources/radiolink-extra-300-ep](sources/radiolink-extra-300-ep/README.md).
 
+#### Extra 300 EP trials (VQ-02-SK3a)
+
+Run each [trial](../../docs/plans/vehicle-skin-quality.md#one-skin-with-separate-texture-files)
+separately with the pinned visual Python. Set `SCRATCH` to an external scratch
+directory. Each output directory must be new. Trial mode rejects `--only` and
+`--check`. The stock generator and its byte check keep their original commands.
+
+```sh
+python tools/skins/build_extra300ep_radiolink.py --trial fin --trial-dir "${SCRATCH:?}/extra-fin"
+python tools/skins/build_extra300ep_radiolink.py --trial satin --trial-dir "${SCRATCH:?}/extra-satin"
+python -m unittest discover -s tools/skins -p test_extra300ep_trials.py
+```
+
+- **Fin** redraws the T16D glyphs at twice the source resolution and bakes
+  `radiolink_fin_albedo_high.png` at 4096×2048 from the original geometry and
+  curves. Only High uses it. Check both sides against the stock 2048×1024 map.
+- **Satin** bakes the fuselage's red wedge into a 1024×512 grayscale
+  `radiolink_fuselage_roughness.png`. High and Medium multiply samples by 0.36.
+  Byte 85 retains the GLB's 0.12 gloss, and 255 gives the wedge 0.36 roughness.
+  Low multiplies the full mask's normalized mean, including padding, by 0.36.
+
+Each run writes one PNG, a complete candidate `vehicle_paints.json` and a
+`trial.json` receipt with dimensions and SHA-256 hashes. In a separate disposable
+project copy per trial, verify the four stock PNG hashes against `stock_sha256`.
+Place the new PNG in `app/assets/vehicle-paints/extra-300-electric/` and the
+candidate registry in `app/data/`. Import with mipmaps and verify the actual
+bindings at all three tiers. Compare the fin with the stock import settings
+and the finish against a lossless mask under moving light. Review matched Home
+and flight views at 1080p before considering either asset for release. The small
+unit tests use synthetic UV islands and cannot establish a visible improvement.
+
 ### P-51D: Radiolink Red Arc
 
 The procedural P-51D has no UVs: its stock finish (`app/aircraft/p51d_finish.gd`)

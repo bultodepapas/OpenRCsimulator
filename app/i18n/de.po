@@ -15491,3 +15491,21 @@ msgstr "Wir haben reduzierte Grafik mit dynamischer Auflösung gewählt. Das FPS
 
 msgid "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
 msgstr "Experimentell. Niedrig bevorzugt Leistung. Mittel ergänzt Begleitflugzeuge, Hoch und Ultra auch Gras in der Nähe. Für Eigenverschattung Sonne wählen."
+
+msgid "Field & weather"
+msgstr "Gelände & Wetter"
+
+msgid "Time of day & sky"
+msgstr "Tageszeit & Himmel"
+
+msgid "End flight and choose time on Home"
+msgstr "Flug beenden und Uhrzeit im Hauptmenü wählen"
+
+msgid "Apply updates this flight and saves your choices for future flights."
+msgstr "Übernehmen aktualisiert diesen Flug und speichert die Auswahl für zukünftige Flüge."
+
+msgid "Apply updates only this flight and its restarts."
+msgstr "Übernehmen gilt nur für diesen Flug und seine Neustarts."
+
+msgid "Time of day is set at launch."
+msgstr "Die Tageszeit wird beim Start festgelegt."

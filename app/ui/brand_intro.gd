@@ -14,10 +14,12 @@ signal skip_requested
 
 var elapsed := 0.0
 var playing := true
+var _last_frame_usec := 0
 var text_scale := 1.0:
 	set(value):
 		text_scale = value
 		_layout_footer()
+		queue_redraw()
 var status_text := "Loading…":
 	set(value):
 		status_text = value
@@ -33,11 +35,15 @@ var progress := 0.0:
 ## The current construction stage (an English source phrase, translated when drawn).
 var detail_text := "":
 	set(value):
+		if detail_text == value:
+			return
 		detail_text = value
 		queue_redraw()
 ## UI-28-R5b: the current sub-stage, drawn smaller and dimmer under the stable stage line.
 var subdetail_text := "":
 	set(value):
+		if subdetail_text == value:
+			return
 		subdetail_text = value
 		queue_redraw()
 var status_label: Label
@@ -93,15 +99,23 @@ func _focus_initial() -> void:
 
 
 func _process(delta: float) -> void:
+	var revealing := playing and elapsed < DURATION
 	if playing:
-		elapsed += minf(delta, 0.1) # Preserve the reveal after a slow first shader frame.
+		var now := Time.get_ticks_usec()
+		# Keep the reveal in sync with the flyby. After it, engine delta can
+		# be clamped during uploads. Resume the live shader at wall time.
+		if revealing or _last_frame_usec == 0:
+			elapsed += minf(delta, 0.1)
+		else:
+			elapsed += (now - _last_frame_usec) * 0.000001
+		_last_frame_usec = now
 		if _flyby != null:
 			# The mixer keeps running through a slow draw. Catch up on the next visible frame.
 			var cue_time := _flyby.get_playback_position() if _flyby.playing else _flyby.stream.get_length()
 			elapsed = maxf(elapsed, cue_time)
 			if modulate.a < 1.0:
 				_flyby.volume_linear = _flyby_gain * modulate.a
-	_refresh()
+	_refresh(revealing)
 
 
 ## Deterministic presentation seam for the existing debug bridge and visual review.
@@ -156,23 +170,26 @@ func stop_flyby() -> WeakRef:
 	return _flyby_playback
 
 
-func _refresh() -> void:
+func _refresh(redraw := true) -> void:
 	if _mark == null:
 		return
 	_atmosphere.set_shader_parameter("clock", elapsed)
-	_atmosphere.set_shader_parameter("viewport_size", size)
 	_ink.set_shader_parameter("clock", elapsed)
-	# Live-only decoration stays out of seek() stills, reduced motion and the trailer end card.
-	_atmosphere.set_shader_parameter("live", 1.0 if playing else 0.0)
 	_ink.set_shader_parameter("idle_clock", elapsed - DURATION if playing and elapsed > DURATION else -1.0)
 	if is_instance_valid(progress_bar):
-		progress_bar.reduced_motion = not playing
+		if progress_bar.reduced_motion == playing:
+			progress_bar.reduced_motion = not playing
 		progress_bar.modulate = Color(1.0, 1.0, 1.0, self_modulate.a * _loading_opacity())
 	# The trailer hides this control's caption/footer with self_modulate while retaining the logo.
 	if _footer != null and _footer.modulate != self_modulate:
 		_footer.modulate = self_modulate
-	_mark.queue_redraw()
-	queue_redraw()
+	# Canvas retains the settled vector commands and caption. Only the
+	# shader clocks and the small loading bar need to move between stages.
+	if redraw:
+		_atmosphere.set_shader_parameter("viewport_size", size)
+		_atmosphere.set_shader_parameter("live", 1.0 if playing else 0.0)
+		_mark.queue_redraw()
+		queue_redraw()
 
 
 func _loading_opacity() -> float:
@@ -235,6 +252,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
 		_update_status()
 		_update_skip_text()
+		queue_redraw()
 
 
 func _layout_footer() -> void:

@@ -14546,3 +14546,21 @@ msgstr "已选择启用动态分辨率的轻量画质设置。可在“设置 > 
 
 msgid "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
 msgstr "实验功能。低画质优先考虑性能，中画质加入僚机阴影，高和超高画质还会加入附近草丛的阴影。选择“太阳”可让飞机在自身表面投下阴影。"
+
+msgid "Field & weather"
+msgstr "场地与天气"
+
+msgid "Time of day & sky"
+msgstr "时刻与天空"
+
+msgid "End flight and choose time on Home"
+msgstr "结束飞行并在主页选择时间"
+
+msgid "Apply updates this flight and saves your choices for future flights."
+msgstr "点击“应用”将更新本次飞行，并为以后的飞行保存设置。"
+
+msgid "Apply updates only this flight and its restarts."
+msgstr "点击“应用”只会更新本次飞行及其重新开始后的设置。"
+
+msgid "Time of day is set at launch."
+msgstr "时间在开始飞行时设定。"

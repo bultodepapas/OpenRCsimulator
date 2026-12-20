@@ -27,36 +27,67 @@ SPEC.loader.exec_module(campaign)
 
 
 class MoonRunnerQualificationTests(unittest.TestCase):
-    def test_pending_rows_fail_manifest_and_aggregate_for_every_claim(self):
-        for battery, start, weather, default in (
-                ("ideal", "airborne_half_power", "hot-high", False),
-                ("pack", "hand_launch", "spatial-crosswind-v1", True)):
+    def test_current_rows_require_their_own_boundary_even_before_impact(self):
+        for battery, tick in (("pack", 1582), ("ideal", 2015)):
             for soft in (True, False):
-                for expected in (None, "unqualified", "flight", "reference-refusal", "physical-terminal"):
-                    with self.subTest(start=start, soft=soft, expected=expected):
-                        row = {"aircraft": "moonrunner-x99", "vehicle": "fixed-wing", "battery": battery,
-                               "case": start, "weather": weather, "default_battery": default, "soft_hull": soft}
-                        if expected is not None:
-                            row["expected"] = expected
-                        manifest = {"format": "openrc-nk3-fleet-manifest v1",
-                                    "aircraft": ["moonrunner-x99"], "rows": [row]}
-                        with self.assertRaisesRegex(campaign.CampaignError, "MoonRunner requalification required"):
-                            campaign.manifest_index(manifest)
-                        for warmup, samples in ((1, 1), (600, 2400)):
-                            with self.assertRaisesRegex(campaign.CampaignError, "MoonRunner requalification required"):
-                                campaign.validate_reports(manifest, {}, {}, warmup, samples)
+                row = {"aircraft": "moonrunner-x99", "vehicle": "fixed-wing", "battery": battery,
+                       "case": "hand_launch", "weather": "spatial-crosswind-v1", "default_battery": battery == "pack",
+                       "soft_hull": soft, "expected": "physical-terminal", "expected_terminal_tick": tick}
+                manifest = {"format": "openrc-nk3-fleet-manifest v1", "aircraft": ["moonrunner-x99"], "rows": [row]}
+                campaign.manifest_index(manifest)
+                self.assertTrue(campaign.macos_pending_reason(row))
+                for change in ({"expected": "unqualified"}, {"expected": "reference-refusal"},
+                               {"expected_terminal_tick": 1640}, {"expected_terminal_tick": float(tick)},
+                               {"expected_terminal_tick": 2015 if battery == "pack" else 1582},
+                               {"default_battery": battery != "pack"}, {"case": "trim"}, {"weather": "calm"}):
+                    with self.subTest(battery=battery, soft=soft, change=change), self.assertRaises(campaign.CampaignError):
+                        campaign.manifest_index(dict(manifest, rows=[dict(row, **change)]))
+                for expected in (None, "flight"):
+                    changed = {k: v for k, v in row.items() if not k.startswith("expected")}
+                    if expected:
+                        changed["expected"] = expected
+                    with self.assertRaisesRegex(campaign.CampaignError, "observed physical-terminal"):
+                        campaign.validate_reports(dict(manifest, rows=[changed]), {}, {}, 1, 1)
 
-    def test_adjacent_rows_and_historical_identity_are_not_pending(self):
-        row = {"aircraft": "moonrunner-x99", "vehicle": "fixed-wing", "battery": "pack",
-               "case": "hand_launch", "weather": "spatial-crosswind-v1", "default_battery": True,
-               "soft_hull": True}
-        for field, value in (("aircraft", "skywalker-x8"), ("vehicle", "rotorcraft"),
-                             ("battery", "ideal"), ("case", "trim"), ("weather", "calm")):
-            with self.subTest(field=field):
-                changed = dict(row, **{field: value})
-                self.assertFalse(campaign.moonrunner_unqualified(changed))
-        self.assertFalse(campaign.physical_terminal_boundary(row))
-        self.assertTrue(campaign.physical_terminal_boundary(dict(row, aircraft="skywalker-x8")))
+    def test_historical_terminal_proof_cannot_qualify_either_battery(self):
+        for battery, tick in (("pack", 1582), ("ideal", 2015)):
+            _, reports, guard, _, _ = terminal_fixture()
+            result = reports["skywalker-x8"]["fleet"][0]
+            result.update(aircraft="moonrunner-x99", battery=battery, expected_terminal_tick=tick,
+                          default_battery=battery == "pack")
+            proof = result["physical_terminal"]
+            proof.update(accepted_ticks=tick, samples_completed=tick - 600, prefix_boundaries=tick + 1,
+                         terminal_tick=tick, reference_input_reads=tick, native_input_reads=tick,
+                         native_context_calls=tick, native_stage_calls=tick * 4)
+            with self.assertRaisesRegex(campaign.CampaignError, "aircraft, world or prefix"):
+                campaign.validate_physical_terminal(result, result, guard, 600, 2400)
+
+    def test_trim_failure_cannot_cross_installations(self):
+        for aircraft, battery in (("moonrunner-x99", "ideal"), ("guaro3d-twin-porter", "ideal"),
+                                  ("guaro3d-twin-porter", "pack")):
+            for soft in (True, False):
+                expected, row, spec = runway_start_fixture(aircraft, soft, battery, trim=True)
+                manifest, reports, guard = startup_campaign_fixture(expected, row)
+                with self.subTest(aircraft=aircraft, battery=battery, soft=soft), \
+                        mock.patch.dict(campaign.TRIM_START_CASES, {aircraft: spec}):
+                    totals = campaign.validate_reports(manifest, reports, guard, 2, 3)
+                    self.assertEqual((totals["reference_refused"], totals["flight_passed"]), (1, 0))
+                    self.assertTrue(campaign.macos_pending_reason(expected))
+                    spoofed = dict(expected, default_battery=not expected["default_battery"], expected="flight")
+                    spoofed.pop("expected_refusal_reason")
+                    with self.assertRaisesRegex(campaign.CampaignError, "bounded start"):
+                        campaign.manifest_index(dict(manifest, rows=[spoofed]))
+                    self.assertTrue(campaign.macos_pending_reason(spoofed))
+                    other = "guaro3d-twin-porter" if aircraft == "moonrunner-x99" else "moonrunner-x99"
+                    wrong = campaign.TRIM_START_CASES[other]["reason"]
+                    self.assertNotEqual(wrong, expected["expected_refusal_reason"])
+                    with self.assertRaisesRegex(campaign.CampaignError, "bounded trim-start"):
+                        campaign.manifest_index(dict(manifest, rows=[dict(expected, expected_refusal_reason=wrong)]))
+                    for proof in row["startup_proof"].values():
+                        proof["aircraft_sha256"] = campaign.TRIM_START_CASES["skywalker-x8"]["batteries"]["ideal"]["aircraft_sha256"]
+                    with self.assertRaises(campaign.CampaignError):
+                        campaign.validate_refusal(row, expected)
+
 
 # Real FS64V midpoint encoded Variants (paired capture 2026-12-17, renewal 2); bytes avoid lossy decimal materialization.
 FS64V_TRIAL_HEX = (
@@ -250,7 +281,7 @@ def runway_start_fixture(aircraft="p51d-mustang-120", soft_hull=True, battery="i
             battery_spec[field + "_sha256"][soft_hull] = hashlib.sha256(payload).hexdigest()
         else:
             battery_spec[field + "_sha256"] = hashlib.sha256(payload).hexdigest()
-    reason = campaign.TRIM_START_REASON if trim else campaign.RUNWAY_START_REASON
+    reason = spec["reason"] if trim else campaign.RUNWAY_START_REASON
     expected = {"aircraft": aircraft, "vehicle": "fixed-wing", "battery": battery,
                 "case": "airborne_half_power" if trim else "runway",
                 "weather": spec["weather"], "soft_hull": soft_hull, "default_battery": battery_spec["default_battery"],
@@ -481,7 +512,7 @@ class FleetCampaignTests(unittest.TestCase):
             # This is the exact old diagnostic projection, not a tolerance case.
             self.assertEqual(hashlib.sha256(json_bytes(proof["terminal_view"])).hexdigest(),
                              "7b8e59666676db2baeb0e0b873fe14751e90c891305d9eff0365d790c330426d")
-            with self.subTest(soft=soft), mock.patch.object(campaign, "TERMINAL_IDENTITIES", identities), \
+            with self.subTest(soft=soft), mock.patch.dict(campaign.TERMINAL_IDENTITIES, identities), \
                     mock.patch.dict(campaign.TERMINAL_CONFIGS, {soft: configs}), \
                     self.assertRaisesRegex(campaign.CampaignError, "JSON metadata differs"):
                 campaign.validate_reports(manifest, reports, guard, 600, 2400)
@@ -505,7 +536,7 @@ class FleetCampaignTests(unittest.TestCase):
                     proof["stopped_view_bytes_hex"] = forged.hex()
                 reason = "terminal_view differs" if mutate_typed else "JSON metadata differs"
                 with self.subTest(soft=soft, mutate_typed=mutate_typed), \
-                        mock.patch.object(campaign, "TERMINAL_IDENTITIES", identities), \
+                        mock.patch.dict(campaign.TERMINAL_IDENTITIES, identities), \
                         mock.patch.dict(campaign.TERMINAL_CONFIGS, {soft: configs}), \
                         self.assertRaisesRegex(campaign.CampaignError, reason):
                     campaign.validate_reports(manifest, reports, guard, 600, 2400)
@@ -513,7 +544,7 @@ class FleetCampaignTests(unittest.TestCase):
     def test_observed_physical_terminal_is_counted_separately(self):
         for soft in (True, False):
             manifest, reports, guard, identities, configs = terminal_fixture(soft)
-            with self.subTest(soft=soft), mock.patch.object(campaign, "TERMINAL_IDENTITIES", identities), \
+            with self.subTest(soft=soft), mock.patch.dict(campaign.TERMINAL_IDENTITIES, identities), \
                     mock.patch.dict(campaign.TERMINAL_CONFIGS, {soft: configs}):
                 self.assertEqual(campaign.validate_reports(manifest, reports, guard, 600, 2400),
                                  {"declared": 1, "flight_passed": 0, "reference_refused": 0,
@@ -573,7 +604,7 @@ class FleetCampaignTests(unittest.TestCase):
             with self.subTest(mutation=index):
                 manifest, reports, guard, identities, configs = terminal_fixture()
                 mutate(reports["skywalker-x8"]["fleet"][0])
-                with mock.patch.object(campaign, "TERMINAL_IDENTITIES", identities), \
+                with mock.patch.dict(campaign.TERMINAL_IDENTITIES, identities), \
                         mock.patch.dict(campaign.TERMINAL_CONFIGS, {True: configs}), \
                         self.assertRaises(campaign.CampaignError):
                     campaign.validate_reports(manifest, reports, guard, 600, 2400)
@@ -604,7 +635,7 @@ class FleetCampaignTests(unittest.TestCase):
         report["checked_run"]["command"][-1] = "--samples=1040"
         report["fleet_scope"]["samples_requested"] = 1040
         report["fleet"][0]["physical_terminal"]["requested_ticks"] = 1640
-        with mock.patch.object(campaign, "TERMINAL_IDENTITIES", identities), \
+        with mock.patch.dict(campaign.TERMINAL_IDENTITIES, identities), \
                 mock.patch.dict(campaign.TERMINAL_CONFIGS, {True: configs}):
             totals = campaign.validate_reports(manifest, reports, guard, 600, 1040)
         self.assertEqual(totals["physical_terminal"], 1)

@@ -52,11 +52,50 @@ func _run() -> void:
 		for frame in range(6): await process_frame
 		_check("%s runway choice is restored" % lang, home.start_choice == "runway")
 		_check_layout(home, lang + " airplane runway")
+	await _check_field_setup(home, driver)
 	home.free()
 	await _check_return_hangar(script)
 	TranslationServer.set_locale(locale)
 	print("Home launch layout: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _check_field_setup(home: Control, driver: RefCounted) -> void:
+	var card: Control = home.get_node("FieldSetup")
+	var rail: Control = home.get_node("HomeRail")
+	for size in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		root.size = size
+		UiScale.apply(root)
+		for lang in ["en", "es", "de", "fr", "it", "ru", "pt_BR", "zh_Hans", "ja"]:
+			TranslationServer.set_locale(lang)
+			for frame in 6: await process_frame
+			var area: Rect2 = home.showcase_area()
+			var bounds := card.get_global_rect()
+			_check("%s %s field setup leaves the aircraft clear" % [size, lang],
+				card.is_visible_in_tree() and home.get_global_rect().encloses(bounds)
+				and not bounds.intersects(home.get_node("HeaderActions").get_global_rect())
+				and area.has_area() and area.position.x * size.x >= rail.get_global_rect().end.x
+				and area.end.x * size.x <= bounds.position.x)
+			_check("%s %s shows time and aircraft actions without scrolling" % [size, lang],
+				bounds.encloses(home.time_button.get_global_rect())
+				and home._scroll.get_global_rect().encloses(home._change_aircraft.get_global_rect()))
+		home.start_button.grab_focus()
+		await driver.tap(KEY_RIGHT)
+		_check("Right from Start reaches the field", home.landscape_button.has_focus())
+		await driver.tap(KEY_LEFT)
+		_check("Left from the field returns to Start", home.start_button.has_focus())
+		home._change_aircraft.grab_focus()
+		await driver.tap(KEY_ENTER)
+		_check("Change aircraft opens Hangar and hides field setup", home.is_hangar_shown() and not card.visible)
+		home._select_page(0)
+		home.time_button.grab_focus()
+		root.size = Vector2i(1024, 768)
+		UiScale.apply(root)
+		for frame in 6: await process_frame
+		_check("resizing into the rail preserves time focus", home.time_button.has_focus()
+			and rail.is_ancestor_of(home.time_button) and not card.visible)
+	TranslationServer.set_locale("en")
+
 
 ## A staged return from Pause opens the Hangar on the same frame that Home enters the tree.
 func _check_return_hangar(script: Script) -> void:

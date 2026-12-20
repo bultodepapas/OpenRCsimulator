@@ -36,9 +36,10 @@ static func apply(root: Node3D, skin: String, covering_path: String, detail: boo
 		return {ok = false, skin = "", materials = 0, error = "Lumber covering requires a 3D model"}
 	var preset: ShaderMaterial
 	if not skin.is_empty():
-		preset = load(covering_path) as ShaderMaterial
-		if preset == null:
-			return {ok = false, skin = "", materials = 0, error = "missing Lumber covering material"}
+		if ResourceLoader.exists(covering_path):
+			preset = load(covering_path) as ShaderMaterial
+		if preset == null or preset.shader == null:
+			return {ok = false, skin = skin, materials = 0, error = "Missing Lumber covering " + covering_path}
 	elif str(root.get_meta("vehicle_paint", "")).is_empty():
 		return {ok = true, skin = "", materials = 0}
 	var prop_wood: Texture2D

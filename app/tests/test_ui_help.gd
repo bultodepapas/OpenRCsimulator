@@ -342,8 +342,10 @@ func _run() -> void:
 	# Allow half a second from this checkpoint, independent of renderer/test load.
 	hint.duration_s = float(hint.get("_flown")) + 0.5
 	await create_timer(1.0).timeout
-	_check("paused time does not use the hint up", hint.visible)
+	_check("paused flight hides its tutorial without consuming it", not hint.visible and not app.preferences.first_flight_hint_seen)
 	app.continue_flight()
+	await ui.settle()
+	_check("Resume restores the remaining tutorial", hint.visible)
 	await create_timer(0.8).timeout
 	_check("after 0.5 s flown it goes and is remembered", not hint.visible and app.preferences.first_flight_hint_seen)
 	_check("the flag is not written during the flight", not Preferences.load_from(_prefs).first_flight_hint_seen)

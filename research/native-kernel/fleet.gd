@@ -105,8 +105,62 @@ const RUNWAY_LIVE_CONFIG_V9 := {
 	# Empty since the P-51 boundary's removal (2026-12-18); Big Gasser and Turbo Lumber rows went with theirs.
 }
 const TRIM_START_REFUSAL := "reset failed: trim: reference-speed trim already requires more than the requested throttle"
+# FWU-01: Linux beta2 paired reset observations. The Twin Porter reaches the
+# attached-angle limit before the throttle comparison. Retain the X8 separately.
 const TRIM_START_BOUNDARIES := {
-	"skywalker-x8": {weather = "hot-high", batteries = {"ideal": {default_battery = false,
+	"moonrunner-x99": {
+		"weather": "hot-high", "reason": TRIM_START_REFUSAL,
+		"batteries": {
+			"ideal": {
+				"default_battery": false,
+				"aircraft_sha256": "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854",
+				"frame_sha256": "81a1a8e050c9a4a67045b322f49ae002a5bc7b0676e070a84aef49daff2f57f0",
+				"outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
+				"live_config_sha256": {
+					"on": "9ff4d5385d70d1a61f52aec4f69d5abfd91f86a734e539cf27fcdee6eb8e7a0f",
+					"off": "a1bd8e5df3263ae037c6e2d4a46245bd91562b0a62973636374dda2c98fac722",
+				},
+				"config_sha256": {
+					"on": "fe0d0351c5e1bdfe4944b56f8bc85ec0c62bc660fc9a46d7b6f870bd2a31ec4b",
+					"off": "218019a4f1e005da5295bb7d7a90151aabb65f6e3e0c39226c1dda7c4964e6af",
+				},
+			},
+		},
+	},
+	"guaro3d-twin-porter": {
+		"weather": "hot-high", "reason": "reset failed: trim: level trim exceeds the attached-flow angle limit at 13.00 m/s",
+		"batteries": {
+			"ideal": {
+				"default_battery": false,
+				"aircraft_sha256": "5d0cafd893ca5951ba11220c101a1401bd2d2d8ebefba2847c81cc2709cb55fa",
+				"frame_sha256": "bf4a34f9fe7c675192853448e2bcdc1e1581a0723b2b3b4e16c286b1b77ad617",
+				"outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
+				"live_config_sha256": {
+					"on": "deb2a7f18b16afc3a453ca3d9a51ae34c9d72c2a5eed9d82c3484e2ffd897556",
+					"off": "9aaea91fe7fe9c7ac05a36b7a12183bfad4ed104a5c1efc978e791eaf393b176",
+				},
+				"config_sha256": {
+					"on": "fbc05444fafe46000f23ac5b7089930ee6ad2efa9eb5091063b7ddb97b4e8d1d",
+					"off": "9a121e292a0331b6e57cb371d640e1c33be5a46b14da9ea169e1665213836631",
+				},
+			},
+			"pack": {
+				"default_battery": true,
+				"aircraft_sha256": "acf819f39f793d457a2fa8308c655fc5cc5f9cbeb75b965e4efeb85b18d468fd",
+				"frame_sha256": "12815ba869bde4bcbd5945206f509645d8544f57544bb92e42c5df4f49c02c95",
+				"outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
+				"live_config_sha256": {
+					"on": "2861bde64ec6e0888f213ef00c4bfd2c355317218be6e97839e5a7c4022f6600",
+					"off": "21fd09d2d249056cb8c53f865d3e11375f007ebdf7208534cacdb36bd066bf1e",
+				},
+				"config_sha256": {
+					"on": "18bc9b9122916df5e86c4e0decd7f64c52bf625c257bf40034895d7d6163f1e8",
+					"off": "be6976e33e4e5589a8bf67679a77c9653d91828f682ac09185f2633e4c53de21",
+				},
+			},
+		},
+	},
+	"skywalker-x8": {weather = "hot-high", reason = TRIM_START_REFUSAL, batteries = {"ideal": {default_battery = false,
 		aircraft_sha256 = "9aa8e517d49779314ef48940a7695296d8018c6e474748616e43dfa5e41ab830",
 		frame_sha256 = "399481be84b4a9bafea653c486b13ab2437073dbb75248fa5f49d8623ed99d01",
 		outcome_sha256 = "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
@@ -137,11 +191,10 @@ const GLOW_REVERSE_CODE := "glow_stopped_reverse_drive"
 const GLOW_REVERSE_FAULT := "step rejected: RK joint stage evaluation is nonfinite or malformed"
 const GLOW_FEED_ENDPOINT_ERROR := "Glow feed factor endpoint evaluation failed"
 const HELICOPTER_REPLAY_TICKS := 8
-const MOONRUNNER_UNQUALIFIED_REASON := "MoonRunner requalification required: historical X8 evidence is not applicable"
 # Source-observed collision on the stock X8 pack hand-launch tape.  This is a
 # committed physical terminal, never a healthy flight or a rejected RK step.
 const X8_TERMINAL_TICK := 1640
-const X8_TERMINAL_CODE := "scenery_terminal_impact"
+const TERMINAL_CODE := "scenery_terminal_impact"
 const X8_TERMINAL_AIRCRAFT := "7e3bfa65db9c259133345469c8d4846c1716421b4e8d8b30ad66860549f74b82"
 const X8_TERMINAL_WORLD := "ba184dbc8864dae651ca914ae14b0b1fd36f65d1cf5c52f80a08d0c188c84a6d"
 const X8_TERMINAL_NATIVE_IDENTITY := {backend = "native", abi_version = 2,
@@ -168,7 +221,91 @@ const X8_TERMINAL_CONFIGS := {
 		reference = "9acfe61176ca2bd2fb80fb941a564ad69a2c03150494e333e561d299c89690fa",
 		native = "04e7db73eac1164432118795ccd6cc75c7eaaade443a33f76c682317f68d61aa"},
 }
-const X8_TERMINAL_SNAPSHOT_FIELDS := ["trigger", "tick", "point_index", "component_name", "body_point",
+# FWU-01: the two MoonRunner batteries hit different trees on the same
+# spatial hand-launch tape. Hull selection changes the configuration bytes.
+const MOONRUNNER_NATIVE_IDENTITY := {
+	"abi_version": 2,
+	"backend": "native",
+	"backend_version": "openrc-native-kernel-stage-v2",
+	"binary_sha256": "6f694a8ee1a35e0dd64f78d763d7e4e648c9ec01d3eaa53c861763d64a5b39c9",
+	"lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+	"source_sha256": "f3e6256ebf8cd0dd8fde3a69d7177f1097d373699e44fbd50fcde826a8204e6a",
+}
+const TERMINAL_CASES := {
+	"skywalker-x8": {"pack": {
+		"default_battery": true, "tick": X8_TERMINAL_TICK,
+		"aircraft_sha256": X8_TERMINAL_AIRCRAFT, "world": X8_TERMINAL_WORLD,
+		"native": X8_TERMINAL_NATIVE_IDENTITY,
+		"prefix": X8_TERMINAL_PREFIX, "view_prefix": X8_TERMINAL_VIEW_PREFIX,
+		"identities": X8_TERMINAL_IDENTITIES, "configs": X8_TERMINAL_CONFIGS,
+		"obstacle": "tree:shade-tree:shade-trees:06:crown", "point_index": 3, "probe": "probe_nose_left_low",
+	}},
+	"moonrunner-x99": {
+		"pack": {
+			"default_battery": true, "tick": 1582,
+			"obstacle": "tree:shade-tree:shade-trees:06:crown",
+			"point_index": 11, "probe": "probe_wing_right_root_le",
+			"native": MOONRUNNER_NATIVE_IDENTITY,
+			"world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+			"aircraft_sha256": "ee71a47d82dce6897c7d94d9129a7996d9b3c2c65d9d0ab7f88d44e2933ea7bf",
+			"prefix": "57394c34e632ccf31429ceea99c3f6ac918f79c1a163d3c0776a493c2a9e50d6",
+			"view_prefix": "b8c929d4813527e23e45043a3f3592e03868efa33b9b3446f962273585ee0398",
+			"identities": {
+				"initial_frame": "430e3ac1b4861dadcff09c87c410a8945eed0ca2d6dd3b82f9c9c6d82964845d",
+				"preceding_frame": "327cf0b63a165ba734f4748e4df92bf42461e493d1f55c190c97e974f9496b59",
+				"terminal_frame": "8b50aad7eb852d10aaa3da44df9b37d6c51a5047308f66ae0b698295dc03f7eb",
+				"terminal_view": "4932a9e7d462711283efed74bd0d27185b4b1057d3f8ed5e50abe90b7a470243",
+				"impact": "c5bb0bbbe0d64f961e7951b04a89ec9bbd50e01e555dd124792c9a70f8fa4f9a",
+				"contact_state": "74c6fb747e4bc2db9e85f47389366ca3997bf646e9a25a459087d1b9b6ad8495",
+				"contact_event": "70e6690a0c6bf0a30f003aee485d00f33f25c93585631f90e3e9b7dbb73d50d2",
+			},
+			"configs": {
+				"on": {
+					"physical": "16bb5f73db64140463a981131d886fa42e7c0da74c7d193f36d0bc7d1e43712b",
+					"reference": "2bc2cfecc51c0935ef0a9c11ffea5313e2fb1b54b7ca682b8b0c4f6f050e5171",
+					"native": "878a4882ab9fa50babdc2d4b4bf5adc50f1eb0bc6a84176a951681de34a958aa",
+				},
+				"off": {
+					"physical": "780948f44401cef34367ad1fd087b6ee5cfabab2e985310ec51878f817aeeeb3",
+					"reference": "b102c0de403230c8523fc9ce66d3612b821ee055447f10cb432212af99e30bc0",
+					"native": "7e7b6456826776513d62cea6324c57fe0ea82422eb4dfec74ffa6b8df541a140",
+				},
+			},
+		},
+		"ideal": {
+			"default_battery": false, "tick": 2015,
+			"obstacle": "tree:shade-tree:shade-trees:08:crown",
+			"point_index": 20, "probe": "probe_wing_left_tip_le",
+			"native": MOONRUNNER_NATIVE_IDENTITY,
+			"world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+			"aircraft_sha256": "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854",
+			"prefix": "9c5ecf0de2b2b09419d36416e0b75350a3901c3b6c912f6025fea39491232bcd",
+			"view_prefix": "dc425d271f8f69078042ad5869089e275a4c1c6f964cff839f7cc1c55f2cd674",
+			"identities": {
+				"initial_frame": "7c937b15d4e6ba8908cea788b53aa08beed43a2c5fd6460bebad57f3918fa8d5",
+				"preceding_frame": "f0003bc4475cff4bae2c2cf43688134816ea94d104ae54d2e3f37c829c35d2f3",
+				"terminal_frame": "70d1faf67ab1efe393e3864c82a8ca389f8b9cfb2727e0f4da165b81b08bb320",
+				"terminal_view": "4d89f0cc84d8ee1b2241c3ca2b0d8718dc0ad121f095a85ed8fb187fe52cddea",
+				"impact": "9d4f57a50e9f1072950f30295d1220d631f5f5922ccf89360c22b09d0d368acd",
+				"contact_state": "b325493588fd1fc55f7edd6c8823dd01c91b6b914dd7792faaf0bda9d8c42d95",
+				"contact_event": "da3f4daa8234467c788fb28b89dc9e64003944507d1620b090715a36ab4fde3e",
+			},
+			"configs": {
+				"on": {
+					"physical": "a6e06c3860cac2d3de5cc2e2408e76ed6d239d7ea6e021af98f3ba2f45b6db4e",
+					"reference": "e1781c055db6a5411d92564dd10c04df036656c54e4ca4888d3576b9becd263c",
+					"native": "87330e9e7daa12a417bceaeebb5e615f6fb43f65c421ebcc8834882e7b4f5bc1",
+				},
+				"off": {
+					"physical": "26816c90e96ac7eba548472bb94d9020695ef63cca3b2ecf7bb80449396e016c",
+					"reference": "7bd243a12751d95b08793713c08bb276030170aa08fd24b450618e64dae9c2b3",
+					"native": "77bb731e551e6b0e36298fb936d015fb7a5cf4acdc0f7dea9db79f2caa43a688",
+				},
+			},
+		},
+	},
+}
+const TERMINAL_SNAPSHOT_FIELDS := ["trigger", "tick", "point_index", "component_name", "body_point",
 	"has_kinematics", "point_ned", "velocity_ned", "normal_ned", "speed_mps", "down_speed_mps",
 	"has_compression", "compression_m", "travel_limit_m", "soft_rule", "obstacle_id", "damage_id",
 	"damage_profile", "obstacle_kind", "obstacle_part", "response_class", "response_status", "restitution",
@@ -236,18 +373,16 @@ static func _fleet_declared_rows() -> Array[Dictionary]:
 					for soft: bool in [true, false]:
 						var row := {aircraft = id, vehicle = "fixed-wing", case = start, battery = battery,
 							default_battery = battery == default_battery, weather = str(preset.id), soft_hull = soft}
-						if _fleet_moonrunner_unqualified(row):
-							row.expected = "unqualified"
-						elif _fleet_is_stik_runway_refusal(row) or _fleet_is_runway_boundary(row) \
-								or _fleet_is_trim_boundary(row):
+						var terminal := _fleet_terminal_spec(row)
+						if _fleet_is_stik_runway_refusal(row) or not _fleet_start_spec(row).is_empty():
 							row.expected = "reference-refusal"
 						elif id in GLOW_REVERSE_CASES and battery == "ideal" and start == "runway" \
 								and str(preset.id) == "gusty":
 							row.expected = "runtime-domain-refusal"
 							row.expected_runtime_tick = GLOW_REVERSE_CASES[id].tick
-						elif _fleet_is_x8_terminal(row):
+						elif not terminal.is_empty():
 							row.expected = "physical-terminal"
-							row.expected_terminal_tick = X8_TERMINAL_TICK
+							row.expected_terminal_tick = terminal.tick
 						rows.append(row)
 	return rows
 
@@ -798,28 +933,33 @@ func _fleet_execute(row: Dictionary, requested: String, warmup: int, samples: in
 	return result
 
 
-static func _fleet_is_runway_boundary(row: Dictionary) -> bool:
-	var id: Variant = row.get("aircraft")
-	if not RUNWAY_START_BOUNDARIES.has(id) or row.get("vehicle") != "fixed-wing" \
-			or row.get("case") != "runway" or row.get("weather") != RUNWAY_START_BOUNDARIES[id].weather \
-			or typeof(row.get("soft_hull")) != TYPE_BOOL or typeof(row.get("default_battery")) != TYPE_BOOL:
-		return false
-	var batteries: Dictionary = RUNWAY_START_BOUNDARIES[id].batteries
-	return batteries.has(row.get("battery")) and row.default_battery == batteries[row.battery].default_battery
-
-
-static func _fleet_is_trim_boundary(row: Dictionary) -> bool:
-	var id: Variant = row.get("aircraft")
-	if not TRIM_START_BOUNDARIES.has(id) or row.get("vehicle") != "fixed-wing" \
-			or row.get("case") != "airborne_half_power" or row.get("weather") != TRIM_START_BOUNDARIES[id].weather \
-			or typeof(row.get("soft_hull")) != TYPE_BOOL or typeof(row.get("default_battery")) != TYPE_BOOL:
-		return false
-	var batteries: Dictionary = TRIM_START_BOUNDARIES[id].batteries
-	return batteries.has(row.get("battery")) and row.default_battery == batteries[row.battery].default_battery
+# Resolve the observed row independently of its claimed default and expectation.
+static func _fleet_start_spec(row: Dictionary) -> Dictionary:
+	if row.get("vehicle") != "fixed-wing":
+		return {}
+	var cases: Dictionary
+	match row.get("case"):
+		"runway": cases = RUNWAY_START_BOUNDARIES
+		"airborne_half_power": cases = TRIM_START_BOUNDARIES
+		_: return {}
+	var group: Dictionary = cases.get(row.get("aircraft"), {})
+	if group.is_empty() or row.get("weather") != group.weather:
+		return {}
+	return group.batteries.get(row.get("battery"), {})
 
 
 static func _fleet_is_observed_start(row: Dictionary) -> bool:
-	return _fleet_is_runway_boundary(row) or _fleet_is_trim_boundary(row)
+	var spec := _fleet_start_spec(row)
+	return not spec.is_empty() and typeof(row.get("soft_hull")) == TYPE_BOOL \
+		and is_same(row.get("default_battery"), spec.default_battery)
+
+
+static func _fleet_is_runway_boundary(row: Dictionary) -> bool:
+	return row.get("case") == "runway" and _fleet_is_observed_start(row)
+
+
+static func _fleet_is_trim_boundary(row: Dictionary) -> bool:
+	return row.get("case") == "airborne_half_power" and _fleet_is_observed_start(row)
 
 
 static func _fleet_expected_refusal(row: Dictionary, built: Dictionary) -> bool:
@@ -837,7 +977,7 @@ static func _fleet_expected_refusal(row: Dictionary, built: Dictionary) -> bool:
 	if _fleet_is_runway_boundary(row):
 		return built.get("reason") == STIK_RUNWAY_REFUSAL
 	if _fleet_is_trim_boundary(row):
-		return built.get("reason") == TRIM_START_REFUSAL
+		return built.get("reason") == TRIM_START_BOUNDARIES[row.aircraft].reason
 	return _fleet_is_stik_runway_refusal(row) and built.get("reason") == STIK_RUNWAY_REFUSAL
 
 
@@ -865,14 +1005,19 @@ static func _fleet_expected_refusal_pair(row: Dictionary, reference: Dictionary,
 	return true
 
 
+static func _fleet_linux_observations_apply() -> bool:
+	return OS.get_name() == "Linux" and Engine.get_architecture_name() == "x86_64"
+
+
 static func _fleet_start_proof_valid(row: Dictionary, proof: Variant, requested: String,
 		trim_profile: String = "reference") -> bool:
 	if not _fleet_is_observed_start(row) or not proof is Dictionary \
 			or requested not in [NativeStage.BACKEND_REFERENCE, NativeStage.BACKEND_NATIVE]:
 		return false
 	var runway := _fleet_is_runway_boundary(row)
-	var group: Dictionary = RUNWAY_START_BOUNDARIES[row.aircraft] if runway else TRIM_START_BOUNDARIES[row.aircraft]
-	var spec: Dictionary = group.batteries[row.battery]
+	var spec := _fleet_start_spec(row)
+	if not runway and not _fleet_linux_observations_apply():
+		return false
 	var backend_reason := "" if requested == NativeStage.BACKEND_REFERENCE else "pending configuration requires reset"
 	var expected_status := {requested = requested, identity = NativeStage.reference_identity(), reason = backend_reason}
 	for key: String in ["before_helper_absent", "after_helper_absent", "model_retained", "callbacks_retained",
@@ -1375,27 +1520,21 @@ func _fleet_runtime_case(row: Dictionary, warmup: int, samples: int) -> void:
 		% [row.aircraft, row.battery, row.case, row.weather, row.soft_hull, result.status, result.reason])
 
 
-static func _fleet_moonrunner_unqualified(row: Dictionary) -> bool:
-	if row.get("aircraft") != "moonrunner-x99" or row.get("vehicle") != "fixed-wing":
-		return false
-	return (row.get("battery") == "ideal" and row.get("case") == "airborne_half_power" \
-			and row.get("weather") == "hot-high") \
-		or (row.get("battery") == "pack" and row.get("case") == "hand_launch" \
-			and row.get("weather") == "spatial-crosswind-v1")
-
-
-static func _fleet_is_x8_terminal(row: Dictionary) -> bool:
-	return row.get("aircraft") == "skywalker-x8" and row.get("vehicle") == "fixed-wing" \
-		and row.get("battery") == "pack" and row.get("case") == "hand_launch" \
-		and row.get("weather") == "spatial-crosswind-v1" \
-		and typeof(row.get("default_battery")) == TYPE_BOOL and row.default_battery \
-		and typeof(row.get("soft_hull")) == TYPE_BOOL
+static func _fleet_terminal_spec(row: Dictionary) -> Dictionary:
+	if row.get("vehicle") != "fixed-wing" or row.get("case") != "hand_launch" \
+			or row.get("weather") != "spatial-crosswind-v1":
+		return {}
+	var batteries: Dictionary = TERMINAL_CASES.get(row.get("aircraft"), {})
+	return batteries.get(row.get("battery"), {})
 
 
 static func _fleet_terminal_tick(row: Dictionary) -> int:
-	return X8_TERMINAL_TICK if _fleet_is_x8_terminal(row) and row.get("expected") == "physical-terminal" \
-		and typeof(row.get("expected_terminal_tick")) == TYPE_INT \
-		and row.expected_terminal_tick == X8_TERMINAL_TICK else -1
+	var spec := _fleet_terminal_spec(row)
+	if spec.is_empty() or typeof(row.get("soft_hull")) != TYPE_BOOL \
+			or not is_same(row.get("default_battery"), spec.default_battery) \
+			or row.get("expected") != "physical-terminal" or not is_same(row.get("expected_terminal_tick"), spec.tick):
+		return -1
+	return spec.tick
 
 
 static func _fleet_terminal_snapshot(value: Variant) -> Dictionary:
@@ -1403,7 +1542,7 @@ static func _fleet_terminal_snapshot(value: Variant) -> Dictionary:
 	var result := {}
 	for property: Dictionary in value.get_property_list():
 		var name := str(property.name)
-		if name in X8_TERMINAL_SNAPSHOT_FIELDS: result[name] = value.get(property.name)
+		if name in TERMINAL_SNAPSHOT_FIELDS: result[name] = value.get(property.name)
 	return result
 
 
@@ -1464,10 +1603,10 @@ static func _fleet_terminal_live_parts_match(reference: PackedByteArray, native:
 	return true
 
 
-static func _fleet_terminal_view_ok(view: Dictionary) -> bool:
+static func _fleet_terminal_view_ok(view: Dictionary, spec: Dictionary) -> bool:
 	var crash: Variant = view.get("crash")
 	var contacts: Variant = view.get("contacts")
-	if typeof(view.get("tick")) != TYPE_INT or view.tick != X8_TERMINAL_TICK \
+	if typeof(view.get("tick")) != TYPE_INT or view.tick != spec.tick \
 			or view.get("paused") != true or view.get("fault") != "" \
 			or not crash is Dictionary or not contacts is Dictionary \
 			or not view.get("raw") is Dictionary or not view.get("commands") is Dictionary \
@@ -1478,15 +1617,15 @@ static func _fleet_terminal_view_ok(view: Dictionary) -> bool:
 		return false
 	var impact: Dictionary = crash.impact
 	var event: Dictionary = contacts.events[0]
-	return impact.get("trigger") == "scenery" and impact.get("tick") == X8_TERMINAL_TICK \
-		and impact.get("obstacle_id") == "tree:shade-tree:shade-trees:06:crown" \
+	return impact.get("trigger") == "scenery" and impact.get("tick") == spec.tick \
+		and impact.get("obstacle_id") == spec.obstacle \
 		and impact.get("obstacle_kind") == "tree_foliage" and impact.get("obstacle_part") == "crown" \
-		and impact.get("point_index") == 3 and impact.get("response_status") == "terminal" \
+		and impact.get("point_index") == spec.point_index and impact.get("response_status") == "terminal" \
 		and impact.get("terminal") == true and typeof(impact.get("normal_speed_mps")) == TYPE_FLOAT \
 		and is_finite(impact.normal_speed_mps) and impact.normal_speed_mps >= 22.0 \
 		and var_to_bytes(impact) == var_to_bytes(view.get("last_scenery")) \
-		and event.get("contact_id") == impact.obstacle_id and event.get("tick") == X8_TERMINAL_TICK \
-		and event.get("point_index") == 3 and event.get("probe_id") == "probe_nose_left_low" \
+		and event.get("contact_id") == impact.obstacle_id and event.get("tick") == spec.tick \
+		and event.get("point_index") == spec.point_index and event.get("probe_id") == spec.probe \
 		and event.get("source") == "scenery" and event.get("event_type") == "impact" \
 		and event.get("lifecycle") == "new" and event.get("response") == "terminal" \
 		and event.get("response_status") == "terminal" \
@@ -1496,6 +1635,8 @@ static func _fleet_terminal_view_ok(view: Dictionary) -> bool:
 ## Pinned source observations ensure matching, rehashed forged bytes cannot be
 ## admitted as the observed physical event or configuration.
 static func _fleet_terminal_proof_error(row: Dictionary, proof: Dictionary, warmup: int, samples: int) -> String:
+	if not _fleet_linux_observations_apply():
+		return "physical-terminal observation requires Linux x86_64"
 	var tick := _fleet_terminal_tick(row)
 	if tick < 0 or warmup <= 0 or samples <= 0 or warmup + samples < tick:
 		return "undeclared physical-terminal row or horizon"
@@ -1511,15 +1652,16 @@ static func _fleet_terminal_proof_error(row: Dictionary, proof: Dictionary, warm
 			["native_context_calls", tick], ["native_stage_calls", 4 * tick]]:
 		if typeof(proof.get(item[0])) != TYPE_INT or proof[item[0]] != item[1]:
 			return "physical-terminal count differs: " + str(item[0])
-	if proof.get("code") != X8_TERMINAL_CODE or proof.get("aircraft_sha256") != X8_TERMINAL_AIRCRAFT \
-			or proof.get("world_identity") != X8_TERMINAL_WORLD \
-			or proof.get("reference_prefix_sha256") != X8_TERMINAL_PREFIX \
-			or proof.get("native_prefix_sha256") != X8_TERMINAL_PREFIX \
-			or proof.get("reference_view_prefix_sha256") != X8_TERMINAL_VIEW_PREFIX \
-			or proof.get("native_view_prefix_sha256") != X8_TERMINAL_VIEW_PREFIX:
+	var spec := _fleet_terminal_spec(row)
+	if proof.get("code") != TERMINAL_CODE or proof.get("aircraft_sha256") != spec.aircraft_sha256 \
+			or proof.get("world_identity") != spec.world \
+			or proof.get("reference_prefix_sha256") != spec.prefix \
+			or proof.get("native_prefix_sha256") != spec.prefix \
+			or proof.get("reference_view_prefix_sha256") != spec.view_prefix \
+			or proof.get("native_view_prefix_sha256") != spec.view_prefix:
 		return "physical-terminal identity or prefix differs"
-	var config: Dictionary = X8_TERMINAL_CONFIGS["on" if row.soft_hull else "off"]
-	var identities: Dictionary = X8_TERMINAL_IDENTITIES.duplicate()
+	var config: Dictionary = spec.configs["on" if row.soft_hull else "off"]
+	var identities: Dictionary = spec.identities.duplicate()
 	identities.physical_configuration = config.physical
 	identities.reference_live_configuration = config.reference
 	identities.native_live_configuration = config.native
@@ -1536,9 +1678,10 @@ static func _fleet_terminal_proof_error(row: Dictionary, proof: Dictionary, warm
 	var ref_identity: Variant = proof.get("reference_identity")
 	var native_identity: Variant = proof.get("native_identity")
 	if not ref_identity is Dictionary or ref_identity != {backend = NativeStage.BACKEND_REFERENCE} \
-			or not native_identity is Dictionary or native_identity != X8_TERMINAL_NATIVE_IDENTITY:
+			or not native_identity is Dictionary or typeof(native_identity.get("abi_version")) != TYPE_INT \
+			or native_identity != spec.native:
 		return "physical-terminal backend identity differs"
-	if not proof.get("terminal_view") is Dictionary or not _fleet_terminal_view_ok(proof.terminal_view) \
+	if not proof.get("terminal_view") is Dictionary or not _fleet_terminal_view_ok(proof.terminal_view, spec) \
 			or var_to_bytes(proof.terminal_view).hex_encode() != proof.terminal_view_bytes_hex:
 		return "physical-terminal event or committed state differs"
 	return ""
@@ -1630,9 +1773,10 @@ func _fleet_terminal_run(reference: Node, native_session: Node, row: Dictionary,
 		previous_retained = reference.sim.previous == rstate and native_session.sim.previous == nstate
 		prior = stats
 		rd.update(rframe); nd.update(nframe); rv.update(var_to_bytes(rview)); nv.update(var_to_bytes(nview))
+	var spec := _fleet_terminal_spec(row)
 	if not previous_retained or not reference.holds.is_empty() or not native_session.holds.is_empty() \
 			or _fleet_live_configuration(reference) != rlive or _fleet_live_configuration(native_session) != nlive \
-			or not _fleet_terminal_view_ok(rview) or not _fleet_terminal_view_ok(nview):
+			or not _fleet_terminal_view_ok(rview, spec) or not _fleet_terminal_view_ok(nview, spec):
 		return {error = "physical-terminal committed collision was not observed"}
 	var terminal_frame := rframe
 	var terminal_view := var_to_bytes(rview)
@@ -1656,7 +1800,7 @@ func _fleet_terminal_run(reference: Node, native_session: Node, row: Dictionary,
 		terminal_view = terminal_view, impact = var_to_bytes(rview.crash.impact),
 		contact_state = var_to_bytes(rview.contacts), contact_event = var_to_bytes(rview.contacts.events[0]),
 		physical_configuration = physical, reference_live_configuration = rlive, native_live_configuration = nlive}
-	var proof := {code = X8_TERMINAL_CODE, aircraft_sha256 = str(reference.aircraft.get("input_identity", {}).get("sha256", "")),
+	var proof := {code = TERMINAL_CODE, aircraft_sha256 = str(reference.aircraft.get("input_identity", {}).get("sha256", "")),
 		world_identity = str(reference.collision_world().get("identity", "")),
 		accepted_ticks = tick, requested_ticks = warmup + samples, warmup_completed = mini(warmup, tick),
 		samples_completed = maxi(0, tick - warmup), prefix_boundaries = tick + 1, terminal_tick = tick,
@@ -1689,7 +1833,7 @@ func _fleet_terminal_case(row: Dictionary, warmup: int, samples: int) -> void:
 	var error: String = str(outcome.get("error", "physical-terminal proof missing"))
 	var result: Dictionary = row.duplicate(true)
 	result.status = "physical-terminal" if error.is_empty() else "fail"
-	result.reason = X8_TERMINAL_CODE if error.is_empty() else error
+	result.reason = TERMINAL_CODE if error.is_empty() else error
 	result.reference = {complete = false, requested = NativeStage.BACKEND_REFERENCE}
 	result.native = {complete = false, requested = NativeStage.BACKEND_NATIVE}
 	result.fingerprint_equal = false
@@ -1702,17 +1846,22 @@ func _fleet_terminal_case(row: Dictionary, warmup: int, samples: int) -> void:
 
 
 func _fleet_case(row: Dictionary, warmup: int, samples: int) -> void:
-	# Do not transfer the old X8 observation to the canonical aircraft, even if a
-	# caller changes the row expectation or requests a shorter horizon.
-	if _fleet_moonrunner_unqualified(row) or row.get("expected") == "unqualified":
+	# Classify from the installation before applying the requested horizon.
+	# A missing declaration cannot turn an observed boundary into a flight.
+	var terminal_tick := _fleet_terminal_tick(row)
+	var expectation: Variant = row.get("expected", "flight")
+	var invalid_start: bool = not _fleet_start_spec(row).is_empty() \
+		and (expectation != "reference-refusal" or not _fleet_is_observed_start(row))
+	if expectation == "unqualified" or invalid_start \
+			or (terminal_tick < 0 and (expectation == "physical-terminal" or not _fleet_terminal_spec(row).is_empty())):
 		var result: Dictionary = row.duplicate(true)
 		result.status = "fail"
-		result.reason = MOONRUNNER_UNQUALIFIED_REASON
+		result.reason = "fleet row lacks a matching boundary declaration"
 		result.fingerprint_equal = false
 		_report.fleet.append(result)
-		_failures.append(MOONRUNNER_UNQUALIFIED_REASON)
+		_failures.append(result.reason)
 		return
-	if row.get("expected") == "physical-terminal" and warmup + samples >= _fleet_terminal_tick(row):
+	if terminal_tick >= 0 and warmup + samples >= terminal_tick:
 		_fleet_terminal_case(row, warmup, samples)
 		return
 	if row.get("expected") == "runtime-domain-refusal" and warmup + samples > _fleet_runtime_tick(row):

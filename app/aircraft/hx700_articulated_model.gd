@@ -142,7 +142,10 @@ static func _load_preview_with_asset_bytes(profile_path: String, raw_asset_path:
 	preview_root.name = "hx700_mechanical_preview"
 	preview_root.add_child(instance)
 	# Render-only: restore the carbon fibre the Blender export left as an unbaked procedural (white).
-	VehiclePaint.apply(preview_root, "hx-700")
+	var paint := VehiclePaint.apply(preview_root, "hx-700")
+	if not paint.ok:
+		preview_root.free()
+		return {"ok": false, "errors": [paint.error], "root": null, "bindings": {}}
 	result.root = preview_root
 	return result
 

@@ -4,8 +4,7 @@
 # behind it; Esc goes back to the flight and R runs the menu's own Restart. Texts are English source strings
 # (res://i18n/*.po).
 #
-# UI-40a (docs/research/menu-investigations/UI-40): every action is visible at once, in sections that say what they
-# affect (this flight, the next flight, the application), with the exits last and the flight's numbers at the top.
+# Keep the flight, recovery, clock and exits visible. Fold extra tools before shrinking the primary actions.
 extends CanvasLayer
 
 const Screen := preload("res://ui/screen.gd")
@@ -37,11 +36,11 @@ signal settings_requested(from: Control)
 signal quit_requested
 
 const LAYER := 10 # above the flight's HUD/panel CanvasLayers
-const WIDTH := 432 # UI-40a: every action is visible; a little more width keeps the status lines short
+const WIDTH := 432
 const LARGE_TEXT_SCALE := 1.5
 const MAX_TEXT_SCALE := 2.0
 const MAX_RAIL_VIEWPORT_RATIO := 0.45
-## UI-40a: below this logical height the less frequent rows fold under More options (1080p shows everything).
+## Below this logical height the extra session controls join the next-flight tools under More options.
 const SHORT_HEIGHT := 1000.0
 const GAMEPAD_ATTENTION_DELAY := 1.0 # seconds a connected pad may stay unready before Pause offers its settings
 
@@ -64,11 +63,11 @@ var controls_button: Button
 ## UI-31 (UI-30 PS-2): the same destination, shown at the top only while the controller needs attention.
 var controller_recovery_button: Button
 var quit_button: Button
-## UI-40a: Radio & controls and Change aircraft, always shown.
+## Always available when supported, even with More options closed.
 var essentials_container: VBoxContainer
-## UI-40a: the rest of "This flight" (sky, overlays, alerts); folded under More options on short windows.
+## Radio appearance, rates, overlays and alerts fold on short windows.
 var session_options_container: VBoxContainer
-## UI-40a: shown only on short windows; opens the folded rows in place.
+## Expands in place. Esc closes this disclosure before resuming.
 var more_button: Button
 var _more_chevron: Control
 var _more_open := false
@@ -79,7 +78,7 @@ var flight_heading: Label
 ## UI-40a: Settings · Help, then Workshop · Statistics, side by side to keep Pause within one screen.
 var app_row: HBoxContainer
 var tools_row: HBoxContainer
-## UI-40a: Return to Home and Quit, always shown last.
+## Actions that end the flight stay outside the disclosure.
 var exit_options_container: VBoxContainer
 var status_label: Label
 ## UI-34a: which aircraft and field this pause belongs to.
@@ -104,6 +103,7 @@ var _failure_summary_disclosed := false
 var _controller_status_elapsed := 0.0
 var _controller_attention_elapsed := 0.0
 var _overlays: WeakRef
+var _column: VBoxContainer
 var _panel: PanelContainer
 var _sidebar_fade: TextureRect
 var _identity_base := ""
@@ -149,6 +149,7 @@ func _init(can_end := true, trial_mode := false) -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_child(scroll)
 	var column := VBoxContainer.new()
+	_column = column
 	column.add_theme_constant_override("separation", 6)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -164,12 +165,14 @@ func _init(can_end := true, trial_mode := false) -> void:
 	column.add_child(identity_label)
 	snapshot_label = _wrapped_label()
 	snapshot_label.name = "FlightSnapshot"
+	snapshot_label.theme_type_variation = "SectionLabel"
 	snapshot_label.visible = false
 	column.add_child(snapshot_label)
 	# UI-40a: the evaluator line stays available (DT-MAC-04n-R1) but sits under the exits, so it never pushes the
 	# recovery actions down; it is created here and moved to the end of the column below.
 	physics_label = _wrapped_label()
 	physics_label.name = "PhysicsBackend"
+	physics_label.theme_type_variation = "SectionLabel"
 	physics_label.visible = false
 	status_label = _wrapped_label()
 	column.add_child(status_label)
@@ -178,6 +181,7 @@ func _init(can_end := true, trial_mode := false) -> void:
 	column.add_child(controller_value_label)
 	failure_config_label = _wrapped_label()
 	failure_config_label.name = "FailureConfig"
+	failure_config_label.theme_type_variation = "SectionLabel"
 	failure_config_label.visible = false
 	column.add_child(failure_config_label)
 	failure_summary_label = _wrapped_label()
@@ -210,29 +214,18 @@ func _init(can_end := true, trial_mode := false) -> void:
 	if trial_mode:
 		column.add_child(end_button) # a trial's way back is its main destination, right under Restart
 
-	# UI-40a: this flight — what changes now, then the way to another aircraft (which ends the flight).
 	flight_heading = _section_heading("THIS FLIGHT", "ThisFlightHeading")
 	column.add_child(flight_heading)
-	# Always shown: the input (the most used setup in an RC sim) and the way to another aircraft.
 	essentials_container = _section("FlightEssentials", column)
+	time_of_day_button = _button("Time of day & sky", "QuietButton", "TimeOfDay")
+	time_of_day_button.pressed.connect(func() -> void: time_of_day_requested.emit(time_of_day_button))
+	Widgets.mark_row(time_of_day_button, "open")
+	essentials_container.add_child(time_of_day_button)
 	controls_button = _button("Radio & controls", "QuietButton", "ControllerSettings")
 	controls_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # built with tr() and the device name
 	controls_button.pressed.connect(func() -> void: controls_requested.emit(controls_button))
 	Widgets.mark_row(controls_button, "open")
 	essentials_container.add_child(controls_button)
-	radio_appearance_button = _button("Radio appearance", "QuietButton", "RadioAppearance")
-	radio_appearance_button.visible = false
-	radio_appearance_button.pressed.connect(func() -> void: radio_appearance_requested.emit(radio_appearance_button))
-	Widgets.mark_row(radio_appearance_button, "open")
-	essentials_container.add_child(radio_appearance_button)
-	change_aircraft_button = _button("Change aircraft", "QuietButton", "ChangeAircraft")
-	change_aircraft_button.visible = false # the shell offers it where Home is the return destination
-	change_aircraft_button.tooltip_text = "Ends this flight and opens the aircraft catalog."
-	change_aircraft_button.pressed.connect(func() -> void: change_aircraft_requested.emit())
-	Widgets.mark_row(change_aircraft_button, "open")
-	essentials_container.add_child(change_aircraft_button)
-	# Short windows (below SHORT_HEIGHT logical px) fold the less frequent rows under one "More options" row, so
-	# Pause never scrolls at default text; 1080p and above show everything.
 	more_button = _button("More options", "QuietButton", "MoreOptions")
 	more_button.toggle_mode = true
 	more_button.visible = false
@@ -246,8 +239,12 @@ func _init(can_end := true, trial_mode := false) -> void:
 	_more_chevron.offset_top = -9.0
 	_more_chevron.offset_bottom = 9.0
 	more_button.add_child(_more_chevron)
-	column.add_child(more_button)
 	session_options_container = _section("SessionOptionsGroup", column)
+	radio_appearance_button = _button("Radio appearance", "QuietButton", "RadioAppearance")
+	radio_appearance_button.visible = false
+	radio_appearance_button.pressed.connect(func() -> void: radio_appearance_requested.emit(radio_appearance_button))
+	Widgets.mark_row(radio_appearance_button, "open")
+	session_options_container.add_child(radio_appearance_button)
 	rates_picker = OptionButton.new()
 	rates_picker.name = "Rates"
 	rates_picker.visible = false
@@ -259,10 +256,6 @@ func _init(can_end := true, trial_mode := false) -> void:
 	rates_picker.item_selected.connect(_on_rates_selected)
 	Widgets.fit_option_popup(rates_picker)
 	session_options_container.add_child(rates_picker)
-	time_of_day_button = _button("Time of day", "QuietButton", "TimeOfDay")
-	time_of_day_button.pressed.connect(func() -> void: time_of_day_requested.emit(time_of_day_button))
-	Widgets.mark_row(time_of_day_button, "open")
-	session_options_container.add_child(time_of_day_button)
 	overlays_button = _button("Flight overlays", "QuietButton", "Overlays") # HUD-06; hidden when the flight has none
 	overlays_button.pressed.connect(func() -> void: overlays_requested.emit(overlays_button))
 	overlays_button.visible = false
@@ -274,6 +267,7 @@ func _init(can_end := true, trial_mode := false) -> void:
 	Widgets.mark_row(active_alerts_button, "open")
 	session_options_container.add_child(active_alerts_button)
 
+	column.add_child(more_button)
 	# UI-40a: what applies to the next flight or restart; the rows name their scope ("· next flight"), so this group
 	# has no heading of its own and keeps Pause within one screen.
 	next_flight_container = _section("NextFlightGroup", column)
@@ -313,8 +307,18 @@ func _init(can_end := true, trial_mode := false) -> void:
 	var separator := HSeparator.new()
 	separator.name = "ExitSeparator"
 	column.add_child(separator)
-	# Stacked, so Down always reaches Return to Home before Quit from either column above.
+	# Changing aircraft also tears down the flight. Make that clear without a mouse hover.
+	var exit_heading := _section_heading("End flight", "EndFlightHeading")
+	exit_heading.uppercase = true
+	exit_heading.visible = can_end and not trial_mode
+	column.add_child(exit_heading)
 	exit_options_container = _section("ExitOptionsGroup", column)
+	change_aircraft_button = _button("Change aircraft", "QuietButton", "ChangeAircraft")
+	change_aircraft_button.visible = false # the shell offers it where Home is the return destination
+	change_aircraft_button.tooltip_text = "Ends this flight and opens the aircraft catalog."
+	change_aircraft_button.pressed.connect(func() -> void: change_aircraft_requested.emit())
+	Widgets.mark_row(change_aircraft_button, "open")
+	exit_options_container.add_child(change_aircraft_button)
 	if not trial_mode:
 		exit_options_container.add_child(end_button)
 	quit_button = _button("Quit to desktop", "QuietButton", "Quit")
@@ -449,7 +453,7 @@ func refresh() -> void:
 	_sync_sections()
 	failure_config_label.text = failure_config_text(_failure_config)
 	# UI-33 (UI-30 PS-5): next-flight failures are shown only where this pause can change them.
-	failure_config_label.visible = failure_config_label.text != "" and failure_settings_button.visible
+	failure_config_label.visible = int(_failure_config.get("probability_percent", 0)) > 0 and failure_settings_button.visible
 	failure_summary_label.text = active_failure_text(_session, _failure_notifications_enabled and _failure_summary_disclosed)
 	failure_summary_label.visible = failure_summary_label.text != ""
 
@@ -545,7 +549,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_back_requested() -> void:
-	if _short_layout and _more_open:
+	if _more_open and more_button.visible:
 		set_more_options_open(false)
 		more_button.grab_focus()
 		return
@@ -816,15 +820,16 @@ func _sync_sections() -> void:
 	if session_options_container == null:
 		return
 	var expanded := not _short_layout or _more_open
-	var foldable := _has_visible_child(session_options_container) or _has_visible_child(next_flight_container) \
+	var foldable := (_short_layout and _has_visible_child(session_options_container)) or _has_visible_child(next_flight_container) \
 		or _has_visible_child(tools_row)
 	essentials_container.visible = _has_visible_child(essentials_container)
 	flight_heading.visible = not _short_layout and (essentials_container.visible
 		or _has_visible_child(session_options_container))
-	more_button.visible = _short_layout and foldable
+	more_button.visible = foldable
+	continue_button.get_node("KeyHint").visible = not (foldable and _more_open)
 	session_options_container.visible = expanded and _has_visible_child(session_options_container)
-	next_flight_container.visible = expanded and _has_visible_child(next_flight_container)
-	tools_row.visible = expanded and _has_visible_child(tools_row)
+	next_flight_container.visible = _more_open and _has_visible_child(next_flight_container)
+	tools_row.visible = _more_open and _has_visible_child(tools_row)
 	app_row.visible = _has_visible_child(app_row)
 	var viewport := get_viewport()
 	if viewport != null and _menu_active():
@@ -833,7 +838,7 @@ func _sync_sections() -> void:
 			(more_button if more_button.visible else continue_button).grab_focus()
 
 
-## Opens or closes the rows folded under More options (short windows only; tall windows always show them).
+## Opens or closes the rows folded under More options.
 func set_more_options_open(open: bool) -> void:
 	_more_open = open
 	if more_button != null:
@@ -855,9 +860,11 @@ func _update_height_mode() -> void:
 	if short == _short_layout:
 		return
 	_short_layout = short
-	if not short:
-		_more_open = false
-	set_more_options_open(_more_open)
+	_panel.theme_type_variation = "HomeSidebar" if short else "Sidebar"
+	_column.add_theme_constant_override("separation", 3 if short else 6)
+	# Keep the disclosure immediately before what it reveals, in both reading and Tab order.
+	_column.move_child(more_button, session_options_container.get_index())
+	_sync_sections()
 
 
 static func _has_visible_child(container: Node) -> bool:

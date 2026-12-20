@@ -24,6 +24,7 @@ const ORIGIN_META := "vehicle_paint_origin"
 const COPY_META := "vehicle_paint_copy"
 const ORIGINAL_LOD_BIAS := &"vehicle_paint_original_lod_bias"
 const ORIGIN_MESH_META := &"vehicle_paint_origin_mesh"
+const MAP_FIELDS := ["emission_texture", "metallic_texture", "normal_texture", "roughness_texture", "albedo_texture"]
 
 static var _data: Dictionary = {}
 
@@ -101,7 +102,7 @@ static func _resource_paths(vehicle_id: String, skin_id: String, level: String) 
 				paths[str(raw.spatial_shader)] = true
 				continue
 			var binding := _tier_binding(raw, level)
-			for field: String in ["emission_texture", "metallic_texture", "normal_texture", "roughness_texture", "albedo_texture"]:
+			for field: String in MAP_FIELDS:
 				if binding.get(field) is String:
 					paths[binding[field]] = true
 	return PackedStringArray(paths.keys())
@@ -159,8 +160,11 @@ static func _bindings(family: String, skin: Dictionary, layers: Array) -> Dictio
 ## Returns {ok, skin, materials, quality}. Animated interiors use the same tier as their skin.
 static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array = []) -> Dictionary:
 	var level := SkinQuality.level()
-	var result := _apply(root, vehicle_id, skin_id, layers, {}, level)
+	var result := _apply(root, vehicle_id, skin_id, layers, false, level)
 	result.quality = level
+	if not result.ok:
+		result.error = "%s/%s [%s] %s" % [vehicle_id, skin_id if not skin_id.is_empty() else "factory",
+			level, result.get("error", "invalid binding")]
 	return result
 
 
@@ -188,24 +192,50 @@ static func can_repaint(root: Node3D, vehicle_id: String, paint: String) -> bool
 static func repaint_parked(root: Node3D, family: String, paint: String) -> bool:
 	if not can_repaint(root, family, paint):
 		return false
-	var plan := {surfaces = [], biases = []}
-	if not _apply(root, family, paint, [], plan, SkinQuality.level()).ok:
-		return false
-	for change: Dictionary in plan.biases:
+	return _apply(root, family, paint, [], true, SkinQuality.level()).ok
+
+
+## An unused tint can belong to an optional fitting. A named artwork target
+## must be present even on Low, where a replacement map may be omitted.
+static func _artwork_targets(materials: Dictionary) -> Dictionary:
+	var targets := {}
+	for name: String in materials:
+		var binding: Dictionary = materials[name]
+		if binding.has("spatial_shader") or binding.has("high_albedo_texture"):
+			targets[name] = true
+		for field: String in MAP_FIELDS:
+			if binding.get(field) is String:
+				targets[name] = true
+				break
+	return targets
+
+
+## Surface replacements and LOD changes publish together after validation.
+static func _commit(surfaces: Array, biases: Array, meshes: Dictionary, parked: bool) -> void:
+	for node: MeshInstance3D in meshes:
+		var mesh: Mesh = meshes[node]
+		if node.has_meta(ORIGIN_MESH_META) and mesh == node.get_meta(ORIGIN_MESH_META):
+			node.remove_meta(ORIGIN_MESH_META)
+		elif not node.has_meta(ORIGIN_MESH_META):
+			node.set_meta(ORIGIN_MESH_META, node.mesh)
+		node.mesh = mesh
+	for change: Dictionary in biases:
 		var node: MeshInstance3D = change.node
 		if change.restore:
 			node.remove_meta(ORIGINAL_LOD_BIAS)
 		else:
 			node.set_meta(ORIGINAL_LOD_BIAS, change.original)
-		AircraftDetail.set_paint_bias(node, change.bias)
-	for change: Dictionary in plan.surfaces:
+		# Home already applied the aircraft profile. Fresh builders apply it
+		# after painting, so keep their authored bias in the original units.
+		if parked:
+			AircraftDetail.set_paint_bias(node, change.bias)
+		else:
+			node.lod_bias = change.bias
+	for change: Dictionary in surfaces:
 		change.node.set_surface_override_material(change.slot, change.material)
-	root.set_meta("vehicle_paint", paint)
-	return true
 
 
-static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Array, plan: Dictionary, level: String) -> Dictionary:
-	var parked := not plan.is_empty()
+static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Array, parked: bool, level: String) -> Dictionary:
 	var family := family_for(vehicle_id)
 	if root == null or family.is_empty():
 		return {ok = false, skin = "", materials = 0, error = "no stock paint for " + vehicle_id}
@@ -213,9 +243,21 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 	var skin := _skin(vehicle_id, resolved)
 	if family == TimberPaint.FAMILY:
 		return TimberPaint.apply(root as Node3D, resolved, str(skin.get("covering", "")), level != "low")
-	if not parked and family == "big-gasser-123":
-		if not _display_engine(root as Node3D, str(skin.get("display_engine", ""))):
-			return {ok = false, skin = resolved, materials = 0, error = "Missing display engine"}
+	if family != "big-gasser-123" or parked:
+		return _apply_stock(root, family, resolved, skin, layers, parked, level)
+	# The GP123 is itself a paint target. Roll back a new insert on failure
+	# and retain the previous one until its replacement finish is valid.
+	var had_engine := root.has_node("DiamondGP123")
+	var engine := str(skin.get("display_engine", ""))
+	if not engine.is_empty() and not _display_engine(root as Node3D, engine):
+		return {ok = false, skin = resolved, materials = 0, error = "Missing display engine"}
+	var result := _apply_stock(root, family, resolved, skin, layers, parked, level)
+	if (result.ok and engine.is_empty()) or (not result.ok and not had_engine):
+		_display_engine(root as Node3D, "")
+	return result
+
+
+static func _apply_stock(root: Node, family: String, resolved: String, skin: Dictionary, layers: Array, parked: bool, level: String) -> Dictionary:
 	var recipe := _bindings(family, skin, layers)
 	var bindings: Dictionary = recipe.materials
 	var node_layers: Array = recipe.nodes
@@ -226,44 +268,56 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 		stock_covering = ExtraFinish.material(ExtraFinish.WING).shader if family == "gp-extra-300s-60" \
 				else P51Finish.material(P51Finish.WING, P51Geometry.DATA).shader
 		if skin.has("covering"):
-			covering = load(str(skin.covering)) as ShaderMaterial
+			if ResourceLoader.exists(skin.covering):
+				covering = load(str(skin.covering)) as ShaderMaterial
+			if covering == null or covering.shader == null:
+				return {ok = false, skin = resolved, materials = 0, error = "Missing covering " + str(skin.covering)}
 	var light_groups: Dictionary = root.get_meta("light_material_groups", AircraftLights.MATERIAL_GROUPS) if parked else {}
 	var node_lod_bias: Dictionary = skin.get("node_lod_bias", {})
 	var copies := {}
 	var textures := {}
+	var templates := {}
+	var missing := _artwork_targets(skin.get("materials", {}))
+	var missing_nodes := {}
+	for nodes: Dictionary in node_layers:
+		for pattern: String in nodes:
+			var targets := _artwork_targets(nodes[pattern])
+			if targets.is_empty(): continue
+			if not missing_nodes.has(pattern): missing_nodes[pattern] = {}
+			missing_nodes[pattern].merge(targets)
+	var needs_covering := covering != null
+	var fallbacks := {}
+	var surfaces: Array[Dictionary] = []
+	var biases: Array[Dictionary] = []
+	var meshes := {}
 	# Only Aircraft detail selects Mega Stick's opaque versus transparent carrier.
 	var detail := AircraftDetail.level() != "low" if family == "mega-stick" else level != "low"
 	var matched: Array[Dictionary] = []
+	var matched_targets: Array[Dictionary] = []
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.has_meta(ORIGIN_MESH_META):
 			if parked: return {ok = false}
-			mesh_node.mesh = mesh_node.get_meta(ORIGIN_MESH_META) as Mesh
-			mesh_node.remove_meta(ORIGIN_MESH_META)
+			meshes[mesh_node] = mesh_node.get_meta(ORIGIN_MESH_META)
 		# LOD simplification can distort narrow UV stripes. Restore the instance's
 		# original bias when its next paint no longer needs the extra mesh detail.
-		if parked:
-			var part := str(mesh_node.name)
-			if node_lod_bias.has(part) or mesh_node.has_meta(ORIGINAL_LOD_BIAS):
-				var original_detail: Vector2 = mesh_node.get_meta(AircraftDetail.ORIGINAL, Vector2(mesh_node.lod_bias, 0.0))
-				var base := float(mesh_node.get_meta(ORIGINAL_LOD_BIAS, original_detail.x))
-				plan.biases.append({node = mesh_node, original = base, restore = not node_lod_bias.has(part),
-					bias = maxf(base, float(node_lod_bias.get(part, base)))})
-		elif node_lod_bias.has(str(mesh_node.name)):
-			if not mesh_node.has_meta(ORIGINAL_LOD_BIAS):
-				mesh_node.set_meta(ORIGINAL_LOD_BIAS, mesh_node.lod_bias)
-			mesh_node.lod_bias = maxf(float(mesh_node.get_meta(ORIGINAL_LOD_BIAS)), float(node_lod_bias[str(mesh_node.name)]))
-		elif mesh_node.has_meta(ORIGINAL_LOD_BIAS):
-			mesh_node.lod_bias = float(mesh_node.get_meta(ORIGINAL_LOD_BIAS))
-			mesh_node.remove_meta(ORIGINAL_LOD_BIAS)
+		var part := str(mesh_node.name)
+		if node_lod_bias.has(part) or mesh_node.has_meta(ORIGINAL_LOD_BIAS):
+			var original_detail: Vector2 = mesh_node.get_meta(AircraftDetail.ORIGINAL, Vector2(mesh_node.lod_bias, 0.0))
+			var base := float(mesh_node.get_meta(ORIGINAL_LOD_BIAS, original_detail.x if parked else mesh_node.lod_bias))
+			biases.append({node = mesh_node, original = base, restore = not node_lod_bias.has(part),
+				bias = maxf(base, float(node_lod_bias.get(part, base)))})
 		if mesh_node.mesh == null or mesh_node.material_override != null:
 			continue
 		# Match globs once per mesh, preserving layer order and wildcard precedence.
 		matched.clear()
+		matched_targets.clear()
 		for nodes: Dictionary in node_layers:
 			for pattern: String in nodes:
 				if mesh_node.name.match(pattern):
 					matched.append(nodes[pattern])
+					if missing_nodes.has(pattern):
+						matched_targets.append(missing_nodes[pattern])
 		for surface in mesh_node.mesh.get_surface_count():
 			var active := mesh_node.get_active_material(surface)
 			if parked and active != null and active.has_meta(ORIGIN_META) and not _is_own_copy(active):
@@ -273,6 +327,7 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 				if original != null and original.shader == stock_covering:
 					if parked: return {ok = false}
 					if covering != null:
+						needs_covering = false
 						var id := original.get_instance_id()
 						if not copies.has(id):
 							var clone := covering.duplicate() as ShaderMaterial
@@ -280,9 +335,9 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 							clone.set_meta(ORIGIN_META, original)
 							clone.set_meta(COPY_META, clone.get_instance_id())
 							copies[id] = clone
-						mesh_node.set_surface_override_material(surface, copies[id])
+						surfaces.append({node = mesh_node, slot = surface, material = copies[id]})
 					elif _is_own_copy(active):
-						mesh_node.set_surface_override_material(surface, null)
+						surfaces.append({node = mesh_node, slot = surface, material = null})
 				continue
 			var liner := active as ShaderMaterial
 			var owned_shader := liner != null and _is_own_copy(liner)
@@ -301,43 +356,63 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 				return {ok = false}
 			if binding.is_empty():
 				if _is_own_copy(active):
-					if parked:
-						if Projected.material_casts(active) != Projected.material_casts(source): return {ok = false}
-						var restore: Material = null if mesh_node.mesh.surface_get_material(surface) == source else source
-						plan.surfaces.append({node = mesh_node, slot = surface, material = restore})
-					else:
-						mesh_node.set_surface_override_material(surface, null)
+					if parked and Projected.material_casts(active) != Projected.material_casts(source): return {ok = false}
+					var restore: Material = null if mesh_node.mesh.surface_get_material(surface) == source else source
+					surfaces.append({node = mesh_node, slot = surface, material = restore})
 				continue
+			missing.erase(source.resource_name)
+			for targets in matched_targets:
+				targets.erase(source.resource_name)
+				targets.erase("*")
 			var key := "%d:%d" % [source.get_instance_id(), hash(binding)]
 			# Scene-space paint needs the mesh's rest transform, including its hinge parent.
 			if binding.has("spatial_shader"):
 				key += ":%d" % mesh_node.get_instance_id()
 			if not copies.has(key):
 				if binding.has("spatial_shader"):
-					copies[key] = _paint_spatial(source, binding, mesh_node, root as Node3D, detail)
+					var path := str(binding.spatial_shader)
+					if not templates.has(path):
+						templates[path] = load(path) if ResourceLoader.exists(path) else null
+					var template: Resource = templates[path]
+					if not (template is Shader or (template is ShaderMaterial and template.shader != null)):
+						return {ok = false, skin = resolved, materials = 0, error = "Missing shader for %s: %s" % [source.resource_name, path]}
+					copies[key] = _paint_spatial(source, binding, mesh_node, root as Node3D, detail, template)
 				elif binding.has("door_interior"):
 					copies[key] = _paint_door(source, binding, detail)
 				else:
-					copies[key] = _paint(source, _tier_binding(binding, level), textures)
+					var selected := _tier_binding(binding, level, textures)
+					if selected.has("fallback_from"):
+						fallbacks[selected.fallback_from] = selected.albedo_texture
+					copies[key] = _paint(source, selected, textures)
 			if binding.get("vertex_paint", "") == "twin_porter_prop" and mesh_node.mesh is ArrayMesh:
-				var original_mesh := mesh_node.mesh
-				mesh_node.mesh = TwinPorterPropPaint.paint(original_mesh, mesh_node, root as Node3D, detail)
-				mesh_node.set_meta(ORIGIN_MESH_META, original_mesh)
-			if parked:
-				if Projected.material_casts(active) != Projected.material_casts(copies[key]): return {ok = false}
-				plan.surfaces.append({node = mesh_node, slot = surface, material = copies[key]})
-			else:
-				mesh_node.set_surface_override_material(surface, copies[key])
-	if parked:
-		for texture: Variant in textures.values():
-			if texture == null: return {ok = false}
-	elif root is Node3D:
+				var original_mesh := mesh_node.get_meta(ORIGIN_MESH_META, mesh_node.mesh) as ArrayMesh
+				meshes[mesh_node] = TwinPorterPropPaint.paint(original_mesh, mesh_node, root as Node3D, detail)
+			if parked and Projected.material_casts(active) != Projected.material_casts(copies[key]): return {ok = false}
+			surfaces.append({node = mesh_node, slot = surface, material = copies[key]})
+	if needs_covering:
+		return {ok = false, skin = resolved, materials = 0, error = "Missing covering target " + str(skin.covering)}
+	for pattern: String in missing_nodes:
+		for name: String in missing_nodes[pattern]:
+			missing[pattern + "/" + name] = true
+	if not missing.is_empty():
+		return {ok = false, skin = resolved, materials = 0, error = "Missing paint targets: " + ", ".join(missing.keys())}
+	if not resolved.is_empty() and copies.is_empty():
+		return {ok = false, skin = resolved, materials = 0, error = "No matching paint surfaces"}
+	for path: String in textures:
+		if textures[path] == null:
+			return {ok = false, skin = resolved, materials = 0, error = "Missing texture " + path}
+	if family == "mega-stick" and root.has_meta("film_library") and not parked:
+		if not MegaStickCovering.ensure_frame(root, AircraftDetail.level(), resolved):
+			return {ok = false, skin = resolved, materials = 0, error = "Invalid Mega Stick frame"}
+	_commit(surfaces, biases, meshes, parked)
+	if root is Node3D:
 		(root as Node3D).set_meta("vehicle_paint", resolved)
+		root.set_meta("vehicle_paint_fallbacks", null if fallbacks.is_empty() else fallbacks)
+		if parked: return {ok = true}
 		(root as Node3D).set_meta("vehicle_paint_layers", layers.duplicate())
 		if family == "mega-stick" and root.has_meta("film_library"):
-			if not MegaStickCovering.set_detail(root, AircraftDetail.level(), true):
-				return {ok = false, skin = resolved, materials = 0, error = "Invalid Mega Stick frame"}
-	return {ok = true, skin = resolved, materials = copies.size()}
+			MegaStickCovering.set_detail(root, AircraftDetail.level(), true)
+	return {ok = true, skin = resolved, materials = copies.size(), fallbacks = fallbacks}
 
 
 ## A covering takes the part and airframe numbers from the stock finish it replaces. The Extra's stock shader also
@@ -436,8 +511,7 @@ static func _display_engine(root: Node3D, path: String) -> bool:
 ## A stock scheme may draw broad, model-aligned paint where the source UVs repeat and overlap.
 ## The rest transform is captured once; deflected control surfaces keep their artwork attached.
 ## `spatial_shader` names a Shader, or a ShaderMaterial template that also carries decal textures and colours.
-static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh_node: MeshInstance3D, root_node: Node3D, detail: bool) -> ShaderMaterial:
-	var template := load(str(binding.spatial_shader))
+static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh_node: MeshInstance3D, root_node: Node3D, detail: bool, template: Resource) -> ShaderMaterial:
 	var painted: ShaderMaterial
 	if template is ShaderMaterial:
 		painted = (template as ShaderMaterial).duplicate() as ShaderMaterial
@@ -467,18 +541,28 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 
 ## One map decision for dependency prediction and final binding. Never modify
 ## the shared registry. In Low an explicit null normal clears source relief.
-static func _tier_binding(source: Dictionary, level: String) -> Dictionary:
+static func _tier_binding(source: Dictionary, level: String, textures: Variant = null) -> Dictionary:
 	if level == "high" and source.get("high_albedo_texture") is String:
 		var high := source.duplicate()
-		high.fallback_albedo_texture = source.get("albedo_texture")
-		high.albedo_texture = source.high_albedo_texture
+		var path: String = source.high_albedo_texture
+		# Prediction must stay free of loads. At build time a resource that
+		# exists can still fail to decode. Cache only successful optional maps.
+		var available := ResourceLoader.exists(path, "Texture2D")
+		if available and textures != null and not textures.has(path):
+			var atlas := load(path) as Texture2D
+			available = atlas != null
+			if available: textures[path] = atlas
+		if source.get("albedo_texture") is String and not available:
+			high.fallback_from = source.high_albedo_texture
+		else:
+			high.albedo_texture = source.high_albedo_texture
 		return high
 	if level != "low" or not (source.has("normal_texture") or source.has("roughness_texture") or source.has("triplanar_scale")):
 		return source
 	var low := source.duplicate()
 	if source.has("normal_texture"):
 		low.normal_texture = null
-	if source.has("roughness_texture"):
+	if source.get("roughness_texture") is String:
 		# Godot multiplies the scalar by the texture. Preserve its mean sheen.
 		low.roughness = float(source.get("roughness", 1.0)) * float(_detail_means().get(str(source.roughness_texture), 1.0))
 		low.erase("roughness_texture")
@@ -508,8 +592,6 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 		var albedo_texture: Texture2D
 		if binding.albedo_texture != null:
 			albedo_texture = _texture(str(binding.albedo_texture), textures)
-		if albedo_texture == null and binding.get("fallback_albedo_texture") is String:
-			albedo_texture = _texture(str(binding.fallback_albedo_texture), textures)
 		if albedo_texture != null or binding.albedo_texture == null:
 			painted.albedo_texture = albedo_texture
 	if binding.has("emission_texture") and binding.emission_texture == null:
@@ -529,7 +611,9 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 	if binding.has("metallic"):
 		painted.metallic = float(binding.metallic)
 		painted.metallic_texture = null
-	if binding.has("metallic_texture"):
+	if binding.has("metallic_texture") and binding.metallic_texture == null:
+		painted.metallic_texture = null
+	elif binding.has("metallic_texture"):
 		# Metal/paint boundaries are part of the finish, so retain this mask at Low.
 		var metallic_texture := _texture(str(binding.metallic_texture), textures)
 		if metallic_texture != null:
@@ -555,7 +639,9 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 			painted.normal_enabled = true
 			painted.normal_texture = normal_texture
 			painted.normal_scale = float(binding.get("normal_scale", 1.0))
-	if binding.has("roughness_texture"):
+	if binding.has("roughness_texture") and binding.roughness_texture == null:
+		painted.roughness_texture = null
+	elif binding.has("roughness_texture"):
 		var roughness_texture := _texture(str(binding.roughness_texture), textures)
 		if roughness_texture != null:
 			painted.roughness_texture = roughness_texture
@@ -578,7 +664,7 @@ static func detail_enabled() -> bool:
 
 static func _texture(path: String, cache: Dictionary) -> Texture2D:
 	if not cache.has(path):
-		cache[path] = load(path) as Texture2D
+		cache[path] = load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
 	return cache[path]
 
 

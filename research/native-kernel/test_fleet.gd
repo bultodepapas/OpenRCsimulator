@@ -432,32 +432,40 @@ func _initialize() -> void:
 			"body callback %s fails qualification" % failure)
 	var declared := Fleet._fleet_declared_rows()
 	var terminal_rows: Array[Dictionary] = []
-	var unqualified_rows: Array[Dictionary] = []
 	for candidate: Dictionary in declared:
 		if candidate.get("expected") == "physical-terminal": terminal_rows.append(candidate)
-		if candidate.get("expected") == "unqualified": unqualified_rows.append(candidate)
-	_check(terminal_rows.is_empty(), "historical X8 terminals are not attributed to the canonical catalog")
-	_check(unqualified_rows.size() == 4, "four canonical MoonRunner rows require fresh evidence")
-	for start: String in ["airborne_half_power", "hand_launch"]:
+	_check(terminal_rows.size() == 4, "both MoonRunner launches with both contact settings are declared")
+	for battery: String in ["pack", "ideal"]:
+		var tick := 1582 if battery == "pack" else 2015
 		for soft: bool in [true, false]:
 			var matching := 0
-			for row: Dictionary in unqualified_rows:
-				if row.case == start and row.soft_hull == soft and Fleet._fleet_moonrunner_unqualified(row):
-					matching += 1
-			_check(matching == 1, "one pending MoonRunner row for %s/soft=%s" % [start, soft])
-	for row: Dictionary in unqualified_rows:
-		for expectation: String in ["unqualified", "flight", "physical-terminal", "reference-refusal"]:
-			for horizon: Array in [[1, 1], [600, 2400]]:
-				var spoofed := row.duplicate(true)
-				spoofed.expected = expectation
-				var pending_route := TerminalRouteFleet.new()
-				pending_route._report = {fleet = [], components = {}}
-				pending_route._fleet_case(spoofed, horizon[0], horizon[1])
-				_check(pending_route.normal_calls == 0 and pending_route.terminal_calls == 0 \
-					and pending_route._report.fleet.back().status == "fail" \
-					and pending_route._report.fleet.back().reason == Fleet.MOONRUNNER_UNQUALIFIED_REASON \
-					and not pending_route._failures.is_empty(), "pending MoonRunner cannot qualify")
-				pending_route.free()
+			for row: Dictionary in terminal_rows:
+				if row.battery != battery or row.soft_hull != soft: continue
+				matching += 1
+				_check(row.aircraft == "moonrunner-x99" and Fleet._fleet_terminal_tick(row) == tick \
+					and Fleet._fleet_terminal_spec(row).aircraft_sha256 == FileAccess.get_sha256(Catalog.data_for(row.aircraft, battery)),
+					"MoonRunner launch pins bind the battery's data file and accepted tick")
+				var launch_route := TerminalRouteFleet.new()
+				launch_route._report = {fleet = [], components = {}}
+				for change: Array in [["expected", "flight"], ["expected", "reference-refusal"],
+						["expected_terminal_tick", 1640], ["expected_terminal_tick", float(tick)],
+						["default_battery", not row.default_battery]]:
+					var spoofed := row.duplicate(true)
+					spoofed[change[0]] = change[1]
+					launch_route._fleet_case(spoofed, 1, 1)
+					_check(launch_route.normal_calls == 0 and launch_route.terminal_calls == 0 \
+						and launch_route._report.fleet.back().status == "fail", "refuse a relabelled launch even on a short run")
+				var bad_hull := row.duplicate(true)
+				bad_hull.merge({soft_hull = 1, expected = "flight"}, true)
+				launch_route._fleet_case(bad_hull, 1, 1)
+				_check(launch_route.normal_calls == 0 and launch_route._report.fleet.back().status == "fail",
+					"an invalid hull flag cannot turn a declared impact into a flight")
+				launch_route._fleet_case(row, 600, tick - 601)
+				_check(launch_route.normal_calls == 1 and launch_route.terminal_calls == 0, "last healthy launch tick requires a flight")
+				launch_route._fleet_case(row, 600, tick - 600)
+				_check(launch_route.normal_calls == 1 and launch_route.terminal_calls == 1, "impact tick requires a terminal proof")
+				launch_route.free()
+			_check(matching == 1, "one launch for %s/soft=%s" % [battery, soft])
 	# Exercise historical policy without resolving its legacy ID through the current catalog.
 	var historical_terminal_rows: Array[Dictionary] = []
 	for soft: bool in [true, false]:
@@ -755,18 +763,36 @@ func _initialize() -> void:
 			bounded_trim_refusals.append(row)
 	_check(stik_refusals.size() == 4, "only the observed Stik-family runway refusals are marked (Mega Stick forward sweep: turbulent 2, cool-dense 2)")
 	_check(bounded_runway_refusals.is_empty(), "no runway start is a bounded refusal since the friction-sharing fallback")
-	_check(bounded_trim_refusals.is_empty(), "historic X8 trim refusals are not attributed to MoonRunner")
+	_check(bounded_trim_refusals.size() == 6, "MoonRunner ideal and both Porter supply modes refuse hot-high half power")
+	for row: Dictionary in bounded_trim_refusals:
+		_check(row.aircraft == "guaro3d-twin-porter" or (row.aircraft == "moonrunner-x99" and row.battery == "ideal"),
+			"no other battery or aircraft inherits a trim refusal")
+		var other_reason: String = Fleet.TRIM_START_REFUSAL if row.aircraft == "guaro3d-twin-porter" \
+			else Fleet.TRIM_START_BOUNDARIES["guaro3d-twin-porter"].reason
+		_check(not Fleet._fleet_expected_refusal(row, {ok = false, phase = "reset", reason = other_reason}),
+			"the other installation's trim failure cannot qualify")
+		var trim_route := TerminalRouteFleet.new()
+		trim_route._report = {fleet = [], components = {}}
+		for claimed_default: bool in [row.default_battery, not row.default_battery]:
+			var spoofed := row.duplicate(true)
+			spoofed.expected = "flight"
+			spoofed.default_battery = claimed_default
+			trim_route._fleet_case(spoofed, 1, 1)
+			_check(trim_route.normal_calls == 0 and trim_route._report.fleet.back().status == "fail",
+				"changing the claimed default cannot turn a trim refusal into a flight")
+		trim_route.free()
 	for soft: bool in [true, false]:
 		var old_trim := {aircraft = "skywalker-x8", vehicle = "fixed-wing", battery = "ideal",
 			case = "airborne_half_power", weather = "hot-high", default_battery = false, soft_hull = soft}
 		_check(Fleet._fleet_is_trim_boundary(old_trim), "historic trim predicate retains its original identity")
-		old_trim.aircraft = "moonrunner-x99"
-		_check(not Fleet._fleet_is_trim_boundary(old_trim), "historic trim proof does not match MoonRunner")
+		_check(Fleet.TRIM_START_BOUNDARIES["skywalker-x8"].batteries.ideal.aircraft_sha256 \
+			!= Fleet.TRIM_START_BOUNDARIES["moonrunner-x99"].batteries.ideal.aircraft_sha256,
+			"historic trim proof does not match MoonRunner")
 	for row: Dictionary in declared:
 		if row.get("aircraft") in Fleet.RUNWAY_START_BOUNDARIES and row.get("expected") == "reference-refusal":
 			_check(Fleet._fleet_is_runway_boundary(row), "other weather, battery or start is not classified")
 		if row.get("aircraft") in Fleet.TRIM_START_BOUNDARIES and row.get("expected") == "reference-refusal":
-			_check(Fleet._fleet_is_trim_boundary(row), "other X8 weather, battery or start is not classified")
+			_check(Fleet._fleet_is_trim_boundary(row), "other weather, battery or start is not classified")
 	var stik_failure := {ok = false, phase = "reset", reason = Fleet.STIK_RUNWAY_REFUSAL}
 	for row: Dictionary in stik_refusals:
 		_check(Fleet._fleet_expected_refusal_pair(row, stik_failure, stik_failure),
@@ -820,7 +846,12 @@ func _initialize() -> void:
 		_check(Fleet._fleet_expected_refusal(row, built), "actual Stik reference reset refuses: %s/%s/soft=%s %s" \
 			% [row.aircraft, row.weather, row.soft_hull, built.get("reason", "started")])
 		if built.get("ok", false): built.session.free()
-	for row: Dictionary in bounded_runway_refusals + bounded_trim_refusals:
+	var observed_starts: Array[Dictionary] = bounded_runway_refusals.duplicate()
+	if Fleet._fleet_linux_observations_apply():
+		observed_starts.append_array(bounded_trim_refusals)
+	else:
+		print("NK3 fleet policy: exact trim observations require Linux x86_64")
+	for row: Dictionary in observed_starts:
 		var observed: Dictionary = fleet._build_fleet_session(row, NativeStage.BACKEND_REFERENCE)
 		_check(Fleet._fleet_expected_refusal(row, observed) \
 			and Fleet._fleet_start_proof_valid(row, observed.get("startup_proof"), NativeStage.BACKEND_REFERENCE),
@@ -891,7 +922,7 @@ func _initialize() -> void:
 				"actual paired reset refusal is recorded without a flight pass: %s/%s/%s/soft=%s" \
 				% [row.aircraft, row.case, row.weather, row.soft_hull])
 		_check(fleet._failures.is_empty(), "actual paired reset refusals leave no policy errors")
-		for row: Dictionary in bounded_runway_refusals + bounded_trim_refusals:
+		for row: Dictionary in observed_starts:
 			fleet._fleet_case(row, 2, 3)
 			var result: Dictionary = fleet._report.fleet.back()
 			_check(result.status == "reference-refused" and not result.fingerprint_equal \
@@ -912,7 +943,7 @@ func _initialize() -> void:
 				var short_run: Dictionary = fleet._report.fleet.back()
 				_check(short_run.status == "pass" and short_run.reference.complete and short_run.native.complete \
 					and short_run.native.native_covered_every_tick,
-					"shorter X8 horizon remains a healthy native/reference flight: soft=%s" % row.soft_hull)
+					"shorter MoonRunner horizon remains a healthy native/reference flight: soft=%s" % row.soft_hull)
 			fleet._report = {fleet = [], components = {}}
 			fleet._failures = PackedStringArray()
 			var actual_terminals := 0
@@ -926,12 +957,12 @@ func _initialize() -> void:
 				_check(accepted, "actual paired accepted collision is separate from flights: soft=%s" % row.soft_hull)
 				if not accepted: continue
 				actual_terminals += 1
-				for change: Array in [["terminal_tick", 1639], ["terminal_accepted", false],
+				for change: Array in [["terminal_tick", 1640], ["terminal_accepted", false],
 						["previous_state_retained", false], ["stopped_unchanged", false],
 						["native_covered_every_tick", false], ["native_owner_every_tick", false],
 						["model_contract_retained", false], ["physical_configuration_retained", false],
-						["live_configuration_retained", false], ["no_holds", false], ["native_context_calls", 1639],
-						["native_stage_calls", 6559], ["reference_prefix_sha256", "0".repeat(64)]]:
+						["live_configuration_retained", false], ["no_holds", false], ["native_context_calls", row.expected_terminal_tick - 1],
+						["native_stage_calls", row.expected_terminal_tick * 4 - 1], ["reference_prefix_sha256", "0".repeat(64)]]:
 					var altered: Dictionary = proof.duplicate(true)
 					altered[change[0]] = change[1]
 					_check(not Fleet._fleet_terminal_proof_error(row, altered, 600, 2400).is_empty(),
@@ -964,8 +995,8 @@ func _initialize() -> void:
 					forged_owner.native_identity[change[0]] = change[1]
 					_check(not Fleet._fleet_terminal_proof_error(row, forged_owner, 600, 2400).is_empty(),
 						"physical-terminal proof rejects changed native " + str(change[0]))
-			_check(actual_terminals == 2 and fleet._failures.is_empty(), "both physical-terminal pairs are proven")
-			if actual_terminals == 2 and fleet._failures.is_empty() and _failures == 0:
+			_check(actual_terminals == 4 and fleet._failures.is_empty(), "all four physical-terminal pairs are proven")
+			if actual_terminals == 4 and fleet._failures.is_empty() and _failures == 0:
 				print("NK3_PHYSICAL_TERMINAL_NATIVE verdict=pass")
 	if OS.get_cmdline_user_args().has("--require-runtime-domain"):
 		var can_probe := native_available and ClassDB.class_has_method("OpenRCNativeKernel", "set_stage_rejection_diagnostics") \

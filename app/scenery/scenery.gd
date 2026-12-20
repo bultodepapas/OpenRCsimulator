@@ -372,6 +372,93 @@ class _SceneryBuild:
 			root.free()
 
 
+## Staged Home only. Keep the selected pit meshes and the actual queued outfits
+## and plants alive until their synchronous builders take ownership. Reads are
+## bounded and use Godot's resource cache. All scene mutation stays on the main thread.
+class HomeReads:
+	var _paths: Array[String] = []
+	var _active: Array[String] = []
+	var _held: Array[Resource] = []
+	var _seen := {}
+	var _slots := clampi(OS.get_processor_count() - 2, 1, 2)
+	var _fleet := false
+	var _fleet_paths := {}
+	var _population := 0
+	var _vegetation := 0
+
+	func _offer(path: String) -> void:
+		if path.is_empty() or _seen.has(path):
+			return
+		_seen[path] = true
+		if not ResourceLoader.has_cached(path) and ResourceLoader.exists(path):
+			_paths.append(path)
+
+	func plant(id: String) -> void:
+		if ImportedVegetation._parts_cache.has(id):
+			return
+		var asset := ImportedVegetation.get_asset(id)
+		_offer(str(asset.get("mesh", asset.get("scene", ""))))
+
+	func collect(job: _SceneryBuild) -> void:
+		if job.phase != _SceneryPhase.GROUPS and job.phase != _SceneryPhase.FLEET:
+			return
+		if not _fleet:
+			_fleet = true
+			for group: Dictionary in job.scenery.groups:
+				if group.type != "fleet": continue
+				for item: Dictionary in group.placements:
+					var config := str(item.get("configuration", "assembled"))
+					var path := ClubPits.Models.mesh_path(item.aircraft, config, job.pit_detail, item.get("paint", "")) \
+						if job.stock_pit_visuals else ParkedAircraft.mesh_path(item.aircraft, config)
+					_fleet_paths[path] = true
+					_offer(path)
+		if _vegetation != job.vegetation_batches.size():
+			_vegetation = job.vegetation_batches.size()
+			for id: String in job.vegetation_batches:
+				plant(id)
+		if _population != job.population_batches.size():
+			_population = job.population_batches.size()
+			for key: String in job.population_batches:
+				var asset := key.get_slice("@", 0)
+				if asset != Population.VARIANT_COUNTS and not Population._cache.has(asset):
+					_offer(Population.asset_path(asset))
+
+	func waiting_for_fleet(job: _SceneryBuild) -> bool:
+		if job.phase != _SceneryPhase.GROUPS or job.scenery.groups[job.group_index].type != "fleet":
+			return false
+		for path in _active:
+			if _fleet_paths.has(path): return true
+		return not _paths.is_empty() and _fleet_paths.has(_paths.front())
+
+	func poll() -> bool:
+		for index in range(_active.size() - 1, -1, -1):
+			var path := _active[index]
+			var status := ResourceLoader.load_threaded_get_status(path)
+			if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				continue
+			_active.remove_at(index)
+			if status in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_FAILED]:
+				var resource := ResourceLoader.load_threaded_get(path)
+				if resource != null:
+					_held.append(resource)
+		while not _paths.is_empty() and _active.size() < _slots:
+			var path: String = _paths.pop_front()
+			if not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_request(path) == OK:
+				_active.append(path)
+		return not _active.is_empty()
+
+	func cancel() -> void:
+		_paths.clear()
+		while poll():
+			await Engine.get_main_loop().process_frame
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			# Normal cancellation drains across frames. Only owner teardown can get here with work.
+			for path in _active:
+				ResourceLoader.load_threaded_get(path)
+
+
 static func begin_build(field: Dictionary, scenery: Dictionary, opts: Dictionary,
 		lighting: Dictionary = {}, lake: Dictionary = {}) -> _SceneryBuild:
 	return _SceneryBuild.new(field, scenery, opts, lighting, lake)

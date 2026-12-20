@@ -945,31 +945,28 @@ and validates the exact union of row keys. All shards must share the same engine
 source and harness identities. Flight rows require every requested tick, matching fingerprints and native call
 coverage. Explicitly known startup refusals require the same reset failure from both backends. Six stopped-glow
 runway/gusty tapes have a separately checked runtime-domain refusal: the 61FX stops after 873 accepted ticks,
-the 55AX after 801, and the FS64V after 805, with each contact option. The two-strokes reject the endpoint
-trial; the four-stroke rejects the midpoint. Their next RK trial would require reverse rotation beyond
+the 55AX after 801, and the FS64V after 805, with each contact option. The 61FX and FS64V reject a
+midpoint trial and the 55AX rejects the endpoint. Their next RK trial would require reverse rotation beyond
 the installation's static hold domain. These outcomes require exact accepted-prefix, rejected-trial and rollback
 agreement, actual native ownership and counters, and finite branch evidence from C++ and the reference.
 Each model has a fixed trial phase and rejecting-call ordinal. The four-stroke also pins its captured aircraft,
 trial, context and seven cause values using the original float64 bytes.
 Neither startup nor runtime refusals count as completed flights. Unknown faults still fail the campaign.
-The observed startup policy also distinguishes bounded runway-support nonconvergence from the X8's
-half-power trim-throttle refusal. Its named aircraft/battery/start/weather/contact combinations require paired
-reset observations, pinned typed setup/outcome/frame bytes and retained reference ownership. These starts
-provide no native-flight coverage and do not establish physical impossibility. A new refusal needs its own
-diagnosis and reviewed evidence; matching error text alone does not admit another combination.
-Historical X8 pack/hand-launch/spatial-crosswind evidence records a physical terminal at tick 1,640, with
-matched typed states, configuration and contact evidence, native coverage, and unchanged stopped attempts.
-Those pins bind the original X8 input and native binary `d023a875…`; they do not qualify the canonical
-MoonRunner X99. The historical declaration counts and observations remain in the
-[NK-3 evidence record](../../docs/research/native-kernel/NK-3/README.md).
+The [FWU-01 Linux observations](../../docs/research/fixed-wing-unification/FWU-01-native-baseline.md)
+distinguish two hot-high half-power trim failures. MoonRunner with ideal supply needs more throttle
+at the reference speed. The Twin Porter with either supply exceeds the attached-flow angle limit.
+Both contact settings require paired resets, exact input, setup, outcome and frame bytes, and retained
+reference ownership. A new refusal needs its own diagnosis and evidence. Matching error text alone
+cannot qualify it.
 
-Four canonical MoonRunner rows are unqualified: ideal battery with half-power airborne start in hot-high,
-and default pack with hand launch in spatial-crosswind-v1, each with soft-hull contacts on and off. A full
-campaign rejects these rows until new paired evidence is reviewed; a scoped run that excludes them can
-still run but cannot qualify the full fleet. The library-free and `--require-runtime-domain` CI checks verify
-policy and the named runtime-domain proofs, not MoonRunner or full-fleet qualification. The optional
-`--require-physical-terminal` check remains unsatisfied for the current catalog until a current terminal
-is separately observed and qualified. Unknown faults and incomplete runs still fail.
+On the spatial-crosswind-v1 hand-launch tape MoonRunner hits a tree at tick 1,582 with the pack
+and a different tree at tick 2,015 with ideal supply. Shorter runs must complete as flights. At or
+beyond impact, `--require-physical-terminal` exercises the four native/reference pairs, including
+state and contact history, actual native calls through impact and two unchanged stopped attempts.
+These results count separately from completed flights. The check requires the observed Linux binary.
+The [historical X8](../../docs/research/native-kernel/NK-3/README.md) impact at tick 1,640 remains
+bound to the old aircraft and binary. Other hosts need their own observations.
+
 A scoped report alone does not qualify the whole fleet. `--reuse-report AIRCRAFT=REPORT` accepts
 only a complete, matching full-aircraft report, including one still being produced. Concurrent runs establish
 software equivalence, not timing or physical validation.

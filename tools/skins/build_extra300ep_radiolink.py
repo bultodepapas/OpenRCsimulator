@@ -18,11 +18,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import json
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageStat
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_vehicle_paints import _node_matrix, read_glb  # noqa: E402  (glTF parsing only)
@@ -35,6 +36,7 @@ LOGO = SOURCES / "radiolink_logo.webp"
 DARK_LOGO = SOURCES / "radiolink-logo600.jpg"  # white wordmark and red arc on black
 FONT = APP / "assets/fonts/NotoSansCJKjp-Regular.otf"
 OUT = APP / "assets/vehicle-paints/extra-300-electric"
+REGISTRY = APP / "data/vehicle_paints.json"
 PINNED = {
     GLB: "037fb66280142a9b8effe70ba99b28d58f8c50393a27deb632c3a5592021baa0",
     LOGO: "b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d",
@@ -48,6 +50,13 @@ ATLASES = {
     "stab": ("Film_Estabilizador", (2048, 2048)),
     "fin": ("Film_Deriva_Timon", (2048, 1024)),
 }
+# VQ-02-SK3a: each trial changes exactly one map, outside the checkout.
+TRIALS = {
+    "fin": ("fin", (4096, 2048), "radiolink_fin_albedo_high.png"),
+    "satin": ("fuselage", (1024, 512), "radiolink_fuselage_roughness.png"),
+}
+SATIN = 0.36
+GLOSS_SAMPLE = 0.12 / SATIN  # Film_Fuselaje's GLB roughness, encoded as 85/255
 
 
 def hex_rgb(value: str) -> np.ndarray:
@@ -129,16 +138,20 @@ def stamp_keyed(colour, art, u, v):
     return colour
 
 
-def lettering(text: str, colour: np.ndarray, outline: np.ndarray) -> np.ndarray:
+def lettering(text: str, colour: np.ndarray, outline: np.ndarray, scale: int = 1) -> np.ndarray:
     """Premultiplied RGBA lettering with a thin outline, cropped to its ink, from the bundled OFL Noto font."""
     font = ImageFont.truetype(str(FONT), 200)
     probe = ImageDraw.Draw(Image.new("L", (8, 8)))
     left, top, right, bottom = probe.textbbox((0, 0), text, font=font, stroke_width=17)
-    size = (right - left + 8, bottom - top + 8)
+    # Keep the original aspect and scene-space placement, even when the font hinting changes.
+    size = ((right - left + 8) * scale, (bottom - top + 8) * scale)
+    if scale != 1:
+        font = font.font_variant(size=200 * scale)
     masks = []
     for stroke in (17, 7):
         mask = Image.new("L", size)
-        ImageDraw.Draw(mask).text((4 - left, 4 - top), text, fill=255, font=font, stroke_width=stroke, stroke_fill=255)
+        ImageDraw.Draw(mask).text(((4 - left) * scale, (4 - top) * scale), text, fill=255, font=font,
+                                  stroke_width=stroke * scale, stroke_fill=255)
         masks.append(np.asarray(mask, dtype=np.float64)[..., None] / 255.0)
     rim, ink = masks
     rgb = outline * (rim - ink) + colour * ink
@@ -246,6 +259,14 @@ def fuselage(p, logo):
     charcoal = np.maximum(belly, step(y - upper - SEPARATOR))
     colour = mix(colour, WHITE, charcoal * (1 - step(z + 0.0582)))
     return side_decal(colour, p, logo, *FLANK_LOGO)
+
+
+def fuselage_roughness(p):
+    """Satin only on the red sweep. Share the colour artwork's curves and antialiased edges."""
+    _, y, z = p.T
+    lower, upper = stripe(y, z)
+    wedge = step(y - lower) * (1.0 - step(y - upper))
+    return (GLOSS_SAMPLE + (1.0 - GLOSS_SAMPLE) * wedge)[:, None]
 
 
 def tip_cap(span, z, tip_x, bulge):
@@ -356,18 +377,20 @@ def triangles(material: str):
     return np.concatenate(pos), np.concatenate(nrm), np.concatenate(uv), np.concatenate(part)
 
 
-def rasterize(material: str, size):
-    """Per texel: interpolated scene position and normal, the owning part and the covered mask. UVs wrap like
+def rasterize(data, size, first_row, rows):
+    """Per texel: interpolated scene position, the owning part and the covered mask. UVs wrap like
     the sampler. Where faces share texels, the one that faces its atlas axis best (largest |normal| along the
     dominant axis of its part) owns them, so hidden edge faces cannot overwrite visible skin."""
     width, height = size
-    pos, nrm, uv, part = triangles(material)
+    pos, nrm, uv, part = data
     px = uv * np.array([width, height])
     px -= np.floor(uv.mean(axis=1, keepdims=True)) * np.array([width, height])
     lo = np.floor(px.min(axis=1)).astype(np.int64)
     hi = np.ceil(px.max(axis=1)).astype(np.int64)
     extent = hi - lo + 1
     usable = (extent[:, 0] <= width) & (extent[:, 1] <= height)
+    # Both the triangle box and the requested strip can cross the UV seam.
+    usable &= ((lo[:, 1] - first_row) % height < rows) | ((first_row - lo[:, 1]) % height < extent[:, 1])
     face = nrm.mean(axis=1)
     importance = np.abs(face).max(axis=1)
     hits_index, hits_texel, hits_weight = [], [], []
@@ -375,12 +398,16 @@ def rasterize(material: str, size):
     for key in sorted({tuple(b) for b in buckets[usable]}):
         members = np.flatnonzero(usable & (buckets[:, 0] == key[0]) & (buckets[:, 1] == key[1]))
         bw, bh = 2 ** key[0], 2 ** key[1]
-        chunk = max(1, (1 << 21) // (bw * bh))
-        gx, gy = np.meshgrid(np.arange(bw) + 0.5, np.arange(bh) + 0.5)
+        chunk = max(1, (1 << 18) // (bw * min(bh, rows)))
+        gx = np.arange(bw)[None, :] + 0.5
+        gy = np.arange(min(bh, rows))[:, None] + 0.5
         for start in range(0, len(members), chunk):
             t = members[start:start + chunk]
             xs = lo[t, 0, None, None] + gx[None]
             ys = lo[t, 1, None, None] + gy[None]
+            if bh > rows:
+                ys = first_row + gy[None]
+                ys = lo[t, 1, None, None] + (ys - lo[t, 1, None, None]) % height
             (ax, ay), (bx, by), (cx, cy) = (px[t, k].T[..., None, None] for k in range(3))
             det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
             det = np.where(np.abs(det) < 1e-14, np.nan, det)
@@ -389,15 +416,18 @@ def rasterize(material: str, size):
             w2 = 1.0 - w0 - w1
             inside = (w0 >= -1e-4) & (w1 >= -1e-4) & (w2 >= -1e-4) & (xs < hi[t, 0, None, None] + 1) \
                 & (ys < hi[t, 1, None, None] + 1)
-            k, r, c = np.nonzero(inside)
-            texel = (np.floor(ys[k, r, c]).astype(np.int64) % height) * width + np.floor(xs[k, r, c]).astype(np.int64) % width
+            local_y = (np.floor(ys).astype(np.int64) - first_row) % height
+            k, r, c = np.nonzero(inside & (local_y < rows))
+            texel = local_y[k, r, 0] * width + (lo[t[k], 0] + c) % width
             hits_index.append(t[k])
             hits_texel.append(texel)
             hits_weight.append(np.stack([w0[k, r, c], w1[k, r, c], w2[k, r, c]], axis=1))
+    if not hits_index:
+        return np.zeros((rows, width, 3)), np.full((rows, width), -1), np.zeros((rows, width), bool)
     index = np.concatenate(hits_index)
     texel = np.concatenate(hits_texel)
     weight = np.concatenate(hits_weight)
-    best = np.full(width * height, -1.0)
+    best = np.full(width * rows, -1.0)
     np.maximum.at(best, texel, importance[index])
     keep = importance[index] >= best[texel]
     index, texel, weight = index[keep], texel[keep], weight[keep]
@@ -405,16 +435,12 @@ def rasterize(material: str, size):
     _, last = np.unique(texel[::-1], return_index=True)
     chosen = len(texel) - 1 - last
     index, texel, weight = index[chosen], texel[chosen], weight[chosen]
-    position = np.zeros((width * height, 3))
-    normal = np.zeros((width * height, 3))
-    owner = np.full(width * height, -1, dtype=np.int64)
+    position = np.zeros((width * rows, 3))
+    owner = np.full(width * rows, -1, dtype=np.int64)
     position[texel] = np.einsum("nk,nkc->nc", weight, pos[index])
-    n = np.einsum("nk,nkc->nc", weight, nrm[index])
-    normal[texel] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     owner[texel] = part[index]
     covered = owner >= 0
-    return (position.reshape(height, width, 3), normal.reshape(height, width, 3),
-            owner.reshape(height, width), covered.reshape(height, width))
+    return position.reshape(rows, width, 3), owner.reshape(rows, width), covered.reshape(rows, width)
 
 
 def gradients(position, owner, covered, limit=0.002):
@@ -447,25 +473,44 @@ def dilate(image: np.ndarray, covered: np.ndarray, passes: int) -> np.ndarray:
     return image
 
 
-def bake(atlas: str, logo: np.ndarray, dark_logo: np.ndarray, label: np.ndarray) -> Image.Image:
-    material, size = ATLASES[atlas]
+def bake(atlas: str, logo: np.ndarray | None = None, dark_logo: np.ndarray | None = None,
+         label: np.ndarray | None = None, *, size=None, satin=False, strip_rows=96) -> Image.Image:
+    material, stock_size = ATLASES[atlas]
+    size = size or stock_size
     width, height = size
-    position, _normal, owner, covered = rasterize(material, size)
+    data = triangles(material)
+    result = Image.new("L" if satin else "RGB", size)
+    # Twelve bleed passes plus one gradient neighbour on each side make
+    # cropped strips identical to the full bake, including across the seam.
+    pad = 13 if height > strip_rows + 26 else 0
+    for y in range(0, height, strip_rows if pad else height):
+        count = min(strip_rows, height - y) if pad else height
+        band = _bake_strip(data, size, y - pad, count + 2 * pad, atlas, logo, dark_logo, label, satin)
+        result.paste(band.crop((0, pad, width, pad + count)), (0, y))
+    return result
+
+
+def _bake_strip(data, size, first_row, height, atlas, logo, dark_logo, label, satin):
+    width, full_height = size
+    position, owner, covered = rasterize(data, size, first_row, height)
     dx, dy = gradients(position, owner, covered)
-    rows = np.arange(height)[:, None].repeat(width, 1)
+    rows = ((np.arange(height) + first_row) % full_height)[:, None].repeat(width, 1)
     cols = np.arange(width)[None, :].repeat(height, 0)
-    colour = np.zeros((height, width, 3))
+    channels = 1 if satin else 3
+    colour = np.zeros((height, width, channels))
     for start in range(0, height, 256):
         block = slice(start, start + 256)
         hit = covered[block]
         p, gx, gy = position[block][hit], dx[block][hit], dy[block][hit]
         # The wing and stabiliser atlases keep the upper faces in their top half; the fin keeps +X on the right.
-        upper = rows[block][hit] < height // 2
+        upper = rows[block][hit] < full_height // 2
         plus_x = cols[block][hit] >= width // 2
-        total = np.zeros((len(p), 3))
+        total = np.zeros((len(p), channels))
         for ox, oy in ((-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25)):
             sample = p + gx * ox + gy * oy
-            if atlas == "fuselage":
+            if satin:
+                total += fuselage_roughness(sample)
+            elif atlas == "fuselage":
                 total += fuselage(sample, logo)
             elif atlas == "wing":
                 total += wing(sample, upper, logo, dark_logo)
@@ -475,7 +520,9 @@ def bake(atlas: str, logo: np.ndarray, dark_logo: np.ndarray, label: np.ndarray)
                 total += fin(sample, plus_x, label)
         colour[block][hit] = total / 4.0
     colour = dilate(colour, covered, 12)
-    colour[~covered & (colour.sum(axis=2) == 0)] = WHITE
+    colour[~covered & (colour.sum(axis=2) == 0)] = GLOSS_SAMPLE if satin else WHITE
+    if satin:
+        colour = colour[..., 0]
     return Image.fromarray(np.clip(colour * 255.0 + 0.5, 0, 255).astype(np.uint8))
 
 
@@ -485,14 +532,60 @@ def encode(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def main() -> int:
+def write_trial(trial: str, output: Path) -> None:
+    """Prepare one disposable project's texture and complete VehiclePaint registry in fresh scratch."""
+    if output.is_symlink() or output.resolve().is_relative_to(ROOT):
+        raise ValueError("Trials require a new directory outside the checkout")
+    output = output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    atlas, size, filename = TRIALS[trial]
+    registry = json.loads(REGISTRY.read_bytes())
+    family = registry["vehicles"]["extra-300-electric"]
+    skin, = (item for item in family["skins"] if item["id"] == "radiolink")
+    binding = skin["materials"][ATLASES[atlas][0]]
+    resource = "res://" + (OUT / filename).relative_to(APP).as_posix()
+    if trial == "fin":
+        image = bake(atlas, label=lettering("T16D", RED, WHITE, scale=2), size=size)
+        binding["high_albedo_texture"] = resource
+    else:
+        image = bake(atlas, size=size, satin=True)
+        binding.update(roughness_texture=resource, roughness=SATIN)
+        # Low multiplies the normalized mean of all quantized texels, including padding, by roughness.
+        registry["detail_map_means"][resource] = ImageStat.Stat(image).mean[0] / 255.0
+    data = encode(image)
+    candidate = (json.dumps(registry, ensure_ascii=False, indent="\t") + "\n").encode()
+    receipt = {
+        "trial": trial, "filename": filename, "width": image.width, "height": image.height,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "registry_sha256": hashlib.sha256(candidate).hexdigest(),
+        "stock_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                         for path in (OUT / f"radiolink_{name}.png" for name in ATLASES)},
+    }
+    (output / filename).write_bytes(data)
+    (output / REGISTRY.name).write_bytes(candidate)
+    (output / "trial.json").write_bytes((json.dumps(receipt, indent=2) + "\n").encode())
+    print(f"{output / filename}: trial ({len(data)} bytes)")
+
+
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="verify the committed textures byte for byte")
     parser.add_argument("--only", choices=sorted(ATLASES), action="append", help="limit to these atlases")
-    args = parser.parse_args()
+    parser.add_argument("--trial", choices=sorted(TRIALS), help="generate one experimental binding in scratch")
+    parser.add_argument("--trial-dir", type=Path, help="new external directory for this trial")
+    args = parser.parse_args(argv)
+    if args.trial or args.trial_dir:
+        if not args.trial or not args.trial_dir or args.only or args.check:
+            parser.error("Use --trial and --trial-dir together, without --only or --check")
     for path, expected in PINNED.items():
         if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             raise SystemExit(f"Unexpected source bytes: {path.relative_to(ROOT)}")
+    if args.trial:
+        try:
+            write_trial(args.trial, args.trial_dir)
+        except (FileExistsError, ValueError) as error:
+            parser.error(str(error))
+        return 0
     logo = load_logo()
     dark_logo = load_dark_logo()
     label = lettering("T16D", RED, WHITE)

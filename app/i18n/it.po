@@ -15373,3 +15373,21 @@ msgstr "Abbiamo scelto una grafica leggera con risoluzione dinamica. Puoi cambia
 
 msgid "Experimental. Low favors speed. Medium adds companions. High and Ultra add nearby grass. Select Sun for aircraft self-shadowing."
 msgstr "Sperimentale. Bassa privilegia le prestazioni. Media aggiunge gli aerei compagni. Alta e Ultra includono anche l’erba vicina. Scegli Sole per le ombre sul velivolo stesso."
+
+msgid "Field & weather"
+msgstr "Campo e meteo"
+
+msgid "Time of day & sky"
+msgstr "Ora e cielo"
+
+msgid "End flight and choose time on Home"
+msgstr "Termina il volo e scegli l’ora nella schermata iniziale"
+
+msgid "Apply updates this flight and saves your choices for future flights."
+msgstr "Applica aggiorna questo volo e salva le scelte per i voli futuri."
+
+msgid "Apply updates only this flight and its restarts."
+msgstr "Applica modifica solo questo volo e i suoi riavvii."
+
+msgid "Time of day is set at launch."
+msgstr "L’ora viene impostata all’avvio del volo."

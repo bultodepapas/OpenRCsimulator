@@ -220,11 +220,16 @@ func _run() -> void:
 	_check("Pause shows Resume with Esc and Restart with R", app.pause_menu.continue_button.find_child("KeyHint", false, false) != null
 		and app.pause_menu.restart_button.find_child("KeyHint", false, false) != null)
 
-	# UI-40a: every action is visible in sections; a short window folds the less frequent rows under More options.
-	_check("a short window offers More options and keeps the essentials and exits visible",
-		app.pause_menu.is_short_layout() == (root.get_visible_rect().size.y < 1000.0)
-		and app.pause_menu.more_button.visible == app.pause_menu.is_short_layout()
-		and app.pause_menu.controls_button.is_visible_in_tree() and app.pause_menu.end_button.is_visible_in_tree())
+	var menu: CanvasLayer = app.pause_menu
+	var scroll: ScrollContainer = menu.find_child("PauseScroll", true, false)
+	_check("Pause offers More options and keeps the essentials and exits visible",
+		menu.is_short_layout() == (root.get_visible_rect().size.y < 1000.0)
+		and menu.more_button.visible and not menu.next_flight_container.visible)
+	for action: Button in [menu.continue_button, menu.time_of_day_button, menu.controls_button,
+			menu.change_aircraft_button, menu.end_button, menu.quit_button]:
+		_check("%s fits on the first screen of Pause" % action.name,
+			action.is_visible_in_tree() and scroll.get_global_rect().encloses(action.get_global_rect()),
+			str([scroll.get_global_rect(), action.get_global_rect()]))
 	app.pause_menu.set_more_options_open(true)
 	await ui.settle()
 	_check("This flight, the application row and the exits are all visible",
@@ -233,10 +238,11 @@ func _run() -> void:
 		and app.pause_menu.quit_button.is_visible_in_tree())
 	_check("the exits come last, after the application row", app.pause_menu.exit_options_container.get_index()
 		> app.pause_menu.tools_row.get_index())
-	if app.pause_menu.is_short_layout():
-		await ui.tap(KEY_ESCAPE)
-		_check("Back first folds More options on a short window", app.pause_menu != null
-			and not app.pause_menu.session_options_container.visible and session.sim.paused)
+	_check("expanded options do not advertise Esc to resume", not menu.continue_button.get_node("KeyHint").visible)
+	await ui.tap(KEY_ESCAPE)
+	_check("Back folds More options before resuming", app.pause_menu != null and menu.more_button.has_focus()
+		and menu.continue_button.get_node("KeyHint").visible and not menu.next_flight_container.visible
+		and menu.session_options_container.visible == (not menu.is_short_layout()) and session.sim.paused)
 	var held_linkage_report: Dictionary = main._airplane.controls.errors
 	await ui.tap(KEY_ESCAPE)
 	_check("Esc: back to the flight", app.pause_menu == null and session.holds.is_empty() and not session.sim.paused)

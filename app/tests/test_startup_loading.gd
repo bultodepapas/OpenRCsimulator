@@ -8,6 +8,7 @@ const LoadingBar := preload("res://ui/loading_bar.gd")
 const Intro := preload("res://ui/brand_intro.gd")
 const Startup := preload("res://ui/startup.gd")
 const FlightLoading := preload("res://ui/flight_loading.gd")
+const Meadow := preload("res://scenery/runway_meadow.gd")
 const HomeScene := preload("res://ui/home_scene.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
 const RendererGuard := preload("res://app_state/renderer_guard.gd")
@@ -86,6 +87,15 @@ func _intro_checks() -> void:
 	await _frames(5)
 	check("settle() resolves the lockup and keeps the clock running", settled >= Intro.DURATION
 		and intro.playing and intro.elapsed > settled and float(intro._ink.get_shader_parameter("idle_clock")) >= 0.0)
+	var draws := [0]
+	intro._mark.draw.connect(func() -> void: draws[0] += 1)
+	var before_gap: float = intro.elapsed
+	intro._last_frame_usec -= 300000
+	intro._process(0.016)
+	check("settled atmosphere catches up after a blocked frame", intro.elapsed >= before_gap + 0.299
+		and is_equal_approx(float(intro._atmosphere.get_shader_parameter("clock")), intro.elapsed))
+	await _frames(3)
+	check("settled vector geometry stays cached while the atmosphere moves", draws[0] == 0 and intro.elapsed > before_gap)
 	intro.progress = 0.5
 	intro.progress = 0.2
 	check("intro progress is monotonic and reaches its bar", is_equal_approx(intro.progress, 0.5)
@@ -104,6 +114,8 @@ func _intro_checks() -> void:
 	check("seek() keeps the still review frame without live decoration", not intro.playing
 		and intro._atmosphere.get_shader_parameter("live") == 0.0
 		and float(intro._ink.get_shader_parameter("idle_clock")) < 0.0 and intro.progress_bar.reduced_motion)
+	await _frames(3)
+	check("seek freezes the atmosphere even after a clock gap", intro.elapsed == Intro.DURATION)
 	intro.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
 	intro.seek(2.0)
 	check("the trailer's self_modulate hides the bar with the caption", intro.progress_bar.modulate.a == 0.0)
@@ -216,7 +228,15 @@ func _staged_home_checks() -> void:
 	var record := func(stage: String) -> bool:
 		stages.append(stage)
 		return true
+	Meadow.clear_layout_cache()
 	var built: bool = await staged.build_world_staged(record)
+	var meadow := staged.get_node_or_null("Field/RunwayMeadow")
+	if meadow != null and OS.get_processor_count() > 1:
+		check("the worker accounts for companion stations before grass placement", meadow.get_meta("layout_reused", false))
+		var serial := sync.get_node("Field/RunwayMeadow")
+		check("the staged meadow matches the original plant and triangle counts",
+			meadow.get_meta("plants") == serial.get_meta("plants")
+			and meadow.get_meta("source_triangles") == serial.get_meta("source_triangles"))
 	staged.finish_construction()
 	check("the staged world completes and the aircraft and camera follow", built and staged.camera != null
 		and not staged.airplane.is_empty() and staged.get_node_or_null("Field") != null)
@@ -255,8 +275,11 @@ func _staged_home_checks() -> void:
 		stepped.free()
 	var cancelled: Node3D = HomeScene.new(HomeScene.AirplaneBuilder.STIK_ID, HomeScene.FieldLoader.DEFAULT_PATH, {}, {}, {},
 		HomeScene.Landscapes.DEFAULT_ID, "", true)
+	var scenery_steps := [0]
 	var stop := func(stage: String) -> bool:
-		return stage != "Building landscape"
+		if stage == "Building field scenery":
+			scenery_steps[0] += 1
+		return scenery_steps[0] < 3 and stage != "Building field lake"
 	var completed: bool = await cancelled.build_world_staged(stop)
 	cancelled.finish_construction()
 	check("a cancelled staged build reports failure and never builds the aircraft", not completed and cancelled.camera == null

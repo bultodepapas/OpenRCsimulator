@@ -10,7 +10,7 @@ const AccidentReport := preload("res://ui/accident_report.gd")
 ## Emitted once, when the hint goes away (time flown or a click): the caller remembers it as seen.
 signal done
 
-const LAYER := 5 # above the flight's HUD, below the pause menu (which dims it)
+const LAYER := 5 # above the flight's HUD, hidden while paused
 
 ## Seconds of unpaused flight it stays.
 var duration_s := 10.0
@@ -111,9 +111,10 @@ func _process(_delta: float) -> void:
 	if _finished:
 		return
 	var controller: bool = _session.radio.connected
-	visible = not bool(_session.get("_controller_lost")) and (not controller if input_kind == "keyboard" else controller and not _session.sim.paused)
+	visible = not _session.sim.paused and not bool(_session.get("_controller_lost")) \
+		and (not controller if input_kind == "keyboard" else controller)
 	var now := float(_session.sim.time())
-	var exposed: bool = visible and _card.is_visible_in_tree() and not _session.sim.paused
+	var exposed: bool = visible and _card.is_visible_in_tree()
 	if exposed and _exposed_last_frame:
 		_flown += maxf(0.0, now - _last_sim_time)
 	_last_sim_time = now
