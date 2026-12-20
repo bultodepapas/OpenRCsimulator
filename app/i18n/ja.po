@@ -14615,3 +14615,6 @@ msgstr "「適用」は今回の飛行とその再スタートにのみ反映さ
 
 msgid "Time of day is set at launch."
 msgstr "時刻は飛行開始時に設定されます。"
+
+msgid "End this flight and discard unapplied lighting and sky changes?"
+msgstr "飛行を終了し、未適用の照明と空の変更を破棄しますか？"

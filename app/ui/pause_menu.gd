@@ -210,7 +210,7 @@ func _init(can_end := true, trial_mode := false) -> void:
 	column.add_child(restart_button)
 	end_button = _button("Return to Workshop" if trial_mode else "Return to Home", "QuietButton", "End")
 	end_button.pressed.connect(func() -> void: end_requested.emit())
-	end_button.visible = can_end
+	end_button.visible = can_end or trial_mode # A retained Workshop also exists on a direct launch.
 	if trial_mode:
 		column.add_child(end_button) # a trial's way back is its main destination, right under Restart
 

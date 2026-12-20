@@ -15,6 +15,17 @@ var _failures := 0
 var ui: RefCounted
 
 
+class IncompleteLog extends RefCounted:
+	var recording := false
+	var created_file := true
+	var note := ""
+	var failure := "Test write failure"
+	var path := "user://test_incomplete.orfl"
+
+	func stop(_reason: String) -> Error:
+		return ERR_CANT_CREATE
+
+
 func _check(label: String, ok: bool, detail := "") -> void:
 	if ok:
 		print("ok   ", label)
@@ -186,10 +197,54 @@ func _home_and_flight() -> void:
 	await ui.tap(KEY_UP)
 	_check("field clock offers an explicit departure before changing time", ui.focus_name() == "ChooseTimeOnHome"
 		and app.flight.session.sim.paused, ui.focus_name())
+	var reopened: CanvasLayer = app.time_of_day_dialog
+	var random_sky: BaseButton = reopened.sky_controls.random_on_start
+	var original := random_sky.button_pressed
+	random_sky.button_pressed = not original
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
-	_check("leaving lands on Home time with the old preset intact", app.flight == null and app.home != null
-		and app.home.time_button.has_focus() and app.home.time_of_day == "sunset", ui.focus_name())
+	var confirm := reopened.get_node_or_null("DiscardLighting") as ConfirmationDialog
+	_check("an edit on the other tab offers Keep editing first", confirm != null and confirm.visible
+		and confirm.get_cancel_button().has_focus() and app.flight.session.sim.paused)
+	if confirm != null:
+		confirm.hide()
+		confirm.canceled.emit()
+		await ui.settle()
+		_check("Keep editing restores the same button and draft", reopened.home_time_button.has_focus()
+			and random_sky.button_pressed != original and app.flight.session.sim.paused)
+		var log_file: RefCounted = app.flight.flight_log
+		app.flight.flight_log = IncompleteLog.new()
+		await ui.tap(KEY_ENTER)
+		await ui.settle()
+		confirm = reopened.get_node("DiscardLighting")
+		confirm.confirmed.emit()
+		await ui.settle()
+		var recovery: ConfirmationDialog = app._incomplete_log_dialog
+		_check("an incomplete log still protects the flight after discard", is_instance_valid(recovery)
+			and recovery.visible and app.flight.session.sim.paused)
+		if is_instance_valid(recovery):
+			recovery.confirmed.emit() # Stay
+			await ui.settle()
+			_check("Stay returns to the unchanged draft", app.time_of_day_dialog == reopened
+				and random_sky.button_pressed != original and app.flight.session.sim.paused)
+		app.flight.flight_log = log_file
+	random_sky.button_pressed = original
+	root.size = Vector2i(1280, 720)
+	var presentation: Dictionary = app.display_preferences.config.duplicate(true)
+	presentation.ui_scale = 2.0
+	app._apply_presentation(presentation)
+	app.flight_loading_enabled = true
+	await ui.settle()
+	reopened.home_time_button.grab_focus()
+	await ui.tap(KEY_ENTER)
+	var ready: bool = await ui.wait_until(func() -> bool:
+		return app.home != null and not app.home_build_pending)
+	for frame in 6: await process_frame
+	_check("staged Home reveals the focused time and keeps the old preset at 200% text", ready
+		and app.flight == null and app.home.time_button.has_focus() and app.home.time_of_day == "sunset"
+		and app.home._scroll.get_global_rect().encloses(app.home.time_button.get_global_rect()),
+		str([ui.focus_name(), app.home.time_of_day, app.home._scroll.get_global_rect(),
+			app.home.time_button.get_global_rect(), app.home._scroll.scroll_vertical]) if ready else "Home did not finish")
 	await ui.close_app(app)
 	for _frame in 10:
 		await process_frame

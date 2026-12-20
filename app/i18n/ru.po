@@ -15365,3 +15365,6 @@ msgstr "Кнопка «Применить» меняет настройки то
 
 msgid "Time of day is set at launch."
 msgstr "Время суток задаётся при запуске полёта."
+
+msgid "End this flight and discard unapplied lighting and sky changes?"
+msgstr "Завершить полёт и отменить неприменённые изменения освещения и неба?"

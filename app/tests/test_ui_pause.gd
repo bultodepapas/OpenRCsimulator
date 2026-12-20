@@ -159,6 +159,8 @@ func _run() -> void:
 	app.preferences_path = PREFS
 	root.add_child(app)
 	await ui.settle()
+	root.size = Vector2i(1920, 1080)
+	await ui.settle()
 	await ui.tap(KEY_ENTER) # Fly
 	await _wait(0.4)
 	var main: Node = app.flight
@@ -225,11 +227,14 @@ func _run() -> void:
 	_check("Pause offers More options and keeps the essentials and exits visible",
 		menu.is_short_layout() == (root.get_visible_rect().size.y < 1000.0)
 		and menu.more_button.visible and not menu.next_flight_container.visible)
-	for action: Button in [menu.continue_button, menu.time_of_day_button, menu.controls_button,
-			menu.change_aircraft_button, menu.end_button, menu.quit_button]:
-		_check("%s fits on the first screen of Pause" % action.name,
-			action.is_visible_in_tree() and scroll.get_global_rect().encloses(action.get_global_rect()),
-			str([scroll.get_global_rect(), action.get_global_rect()]))
+	for size in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		root.size = size
+		await ui.settle()
+		for action: Button in [menu.continue_button, menu.time_of_day_button, menu.controls_button,
+				menu.change_aircraft_button, menu.end_button, menu.quit_button]:
+			_check("%s fits on the first screen of Pause at %s" % [action.name, size],
+				action.is_visible_in_tree() and scroll.get_global_rect().encloses(action.get_global_rect()),
+				str([scroll.get_global_rect(), action.get_global_rect()]))
 	app.pause_menu.set_more_options_open(true)
 	await ui.settle()
 	_check("This flight, the application row and the exits are all visible",

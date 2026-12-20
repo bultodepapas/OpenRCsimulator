@@ -15391,3 +15391,6 @@ msgstr "Applica modifica solo questo volo e i suoi riavvii."
 
 msgid "Time of day is set at launch."
 msgstr "L’ora viene impostata all’avvio del volo."
+
+msgid "End this flight and discard unapplied lighting and sky changes?"
+msgstr "Terminare il volo e scartare le modifiche non applicate a illuminazione e cielo?"

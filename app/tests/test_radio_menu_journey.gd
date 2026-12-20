@@ -84,6 +84,15 @@ func _run() -> void:
 	await prime()
 	check("real Window ingress arms semantic menu input", app._radio_menu_input.ready_for_commands())
 	check("ordinary root is not reported as a popup", app._radio_menu_popup() == null)
+	app.home.fly_button.grab_focus()
+	await move(1, 1.0) # Up to Start, then Change aircraft
+	await move(1, 1.0)
+	check("radio pitch reaches Change aircraft", ui.focus_name() == "ChangeAircraft")
+	await click()
+	check("radio Accept opens Hangar", app.home.is_hangar_shown())
+	await click(11)
+	check("radio Back returns to Fly without launching", app.home._pages[0].visible
+		and app.home.fly_button.has_focus() and app.flight == null)
 	app.home.help_button.grab_focus()
 	await click()
 	check("radio Accept opens Home Help", app.screens.is_top("help"))

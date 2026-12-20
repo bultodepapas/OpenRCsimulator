@@ -15509,3 +15509,6 @@ msgstr "Übernehmen gilt nur für diesen Flug und seine Neustarts."
 
 msgid "Time of day is set at launch."
 msgstr "Die Tageszeit wird beim Start festgelegt."
+
+msgid "End this flight and discard unapplied lighting and sky changes?"
+msgstr "Diesen Flug beenden und nicht übernommene Änderungen an Beleuchtung und Himmel verwerfen?"

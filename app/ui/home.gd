@@ -286,6 +286,7 @@ var _detail_technical_label: Label
 
 func _init() -> void:
 	focus_fallback = _focus_launch_action
+	close_requested.connect(_on_back_requested)
 	name = "Home"
 	kind = Kind.SIDEBAR
 	theme = UiTheme.build() # keep this theme local to Home and its CanvasLayers
@@ -1322,6 +1323,23 @@ func _toggle_flight_details() -> void:
 	_update_details_disclosure()
 
 
+## Home stays on the stack. Back moves toward the launch action without activating it.
+func _on_back_requested() -> void:
+	if not _active or _fly_sent:
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if hangar_search != null and focused == hangar_search and hangar_search.is_editing():
+		hangar_search.unedit()
+	elif not _pages[0].visible:
+		_select_page(0)
+		_focus_launch_action()
+	elif focused != null and _field_rows.is_ancestor_of(focused):
+		_focus_launch_action()
+	elif _flight_details.visible:
+		_toggle_flight_details()
+		_details_button.grab_focus()
+
+
 func _update_details_disclosure() -> void:
 	_details_button.text = tr("Hide flight details") if _flight_details.visible else tr("More flight details")
 	_details_chevron.direction = "down" if _flight_details.visible else "right"
@@ -1709,6 +1727,7 @@ func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, la
 		and (update_notice == null or not update_notice.visible)
 	var focused := get_viewport().gui_get_focus_owner()
 	var parent: Control = _field_card if split else _pages[0]
+	_field_card.visible = split and _pages[0].visible
 	if _field_rows.get_parent() != parent:
 		var restore := focused != null and _field_rows.is_ancestor_of(focused)
 		_field_rows.reparent(parent, false)
@@ -1717,7 +1736,6 @@ func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, la
 		if restore:
 			focused.grab_focus()
 			_ensure_scrolled_focus.call_deferred()
-	_field_card.visible = split and _pages[0].visible
 	_field_heading.visible = split
 	_field_card.offset_right = -margin
 	_field_card.offset_left = -margin - (340.0 if compact else 404.0)
@@ -1966,7 +1984,10 @@ func _process(_delta: float) -> void:
 	_settle_frames -= 1
 	if _settle_frames > 0:
 		return
-	_scroll.scroll_vertical = 0
+	if time_button.has_focus(): # A flight departure can target the clock before layout settles.
+		_ensure_scrolled_focus.call_deferred()
+	else:
+		_scroll.scroll_vertical = 0
 	_scroll.follow_focus = true
 	set_process(false)
 

@@ -3,6 +3,7 @@ extends SceneTree
 
 const UiDriver := preload("res://tests/ui_driver.gd")
 const UiScale := preload("res://ui/ui_scale.gd")
+const UiTheme := preload("res://ui/ui_theme.gd")
 var _checks := 0
 var _failures := 0
 
@@ -14,7 +15,7 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--home="): script = load(arg.trim_prefix("--home="))
 	var locale := TranslationServer.get_locale()
-	preload("res://ui/ui_theme.gd").compact_layout = true
+	UiTheme.compact_layout = true
 	var home: Control = script.new()
 	root.size = Vector2i(1280, 720)
 	home.set_aircraft("xcell-60-research")
@@ -55,6 +56,7 @@ func _run() -> void:
 	await _check_field_setup(home, driver)
 	home.free()
 	await _check_return_hangar(script)
+	await _check_clock_focus(script)
 	TranslationServer.set_locale(locale)
 	print("Home launch layout: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
@@ -84,16 +86,46 @@ func _check_field_setup(home: Control, driver: RefCounted) -> void:
 		_check("Right from Start reaches the field", home.landscape_button.has_focus())
 		await driver.tap(KEY_LEFT)
 		_check("Left from the field returns to Start", home.start_button.has_focus())
-		home._change_aircraft.grab_focus()
+		await driver.tap(KEY_UP)
+		_check("Up from Start reaches Change aircraft", home._change_aircraft.has_focus())
 		await driver.tap(KEY_ENTER)
 		_check("Change aircraft opens Hangar and hides field setup", home.is_hangar_shown() and not card.visible)
-		home._select_page(0)
+		home.hangar_search.grab_focus()
+		home.hangar_search.edit()
+		await driver.tap(KEY_ESCAPE)
+		_check("first Esc ends a Hangar search edit", home.is_hangar_shown() and not home.hangar_search.is_editing())
+		await driver.tap(KEY_ESCAPE)
+		_check("Back from Hangar restores Flight and focuses Fly", card.visible and home.fly_button.has_focus())
+		home._select_page(2)
+		home.statistics_button.grab_focus()
+		await driver.tap(KEY_ESCAPE)
+		_check("Back from Practice restores Flight", card.visible and home.fly_button.has_focus())
+		home._details_button.grab_focus()
+		await driver.tap(KEY_ENTER)
+		await driver.tap(KEY_ESCAPE)
+		_check("Back from flight details closes the section and restores focus",
+			not home._flight_details.visible and home._details_button.has_focus())
 		home.time_button.grab_focus()
 		root.size = Vector2i(1024, 768)
 		UiScale.apply(root)
 		for frame in 6: await process_frame
 		_check("resizing into the rail preserves time focus", home.time_button.has_focus()
 			and rail.is_ancestor_of(home.time_button) and not card.visible)
+		root.size = size
+		UiScale.apply(root)
+		for frame in 6: await process_frame
+		_check("restoring the field card preserves time focus", home.time_button.has_focus()
+			and card.is_ancestor_of(home.time_button) and card.visible)
+		home.show_update({"version": "1.0", "tag": "v1.0"})
+		for frame in 6: await process_frame
+		_check("a release notice moves the focused field selector into the rail", not card.visible
+			and home.time_button.has_focus() and rail.is_ancestor_of(home.time_button))
+		home.hide_update()
+		for frame in 6: await process_frame
+		_check("dismissing the notice restores field layout and focus", card.visible
+			and home.time_button.has_focus() and card.is_ancestor_of(home.time_button))
+		await driver.tap(KEY_ESCAPE)
+		_check("Back from the clock focuses Fly without launching", home.fly_button.has_focus() and not home._fly_sent)
 	TranslationServer.set_locale("en")
 
 
@@ -117,6 +149,21 @@ func _check_return_hangar(script: Script) -> void:
 		_check("%s Hangar shows multiple complete vehicle rows" % pixels,
 			home._hangar_scroll.size.y >= 2.0 * home._catalog_buttons[0].size.y)
 	home.free()
+
+func _check_clock_focus(script: Script) -> void:
+	root.size = Vector2i(1280, 720)
+	UiScale.apply(root)
+	UiTheme.text_scale = 2.0
+	var home: Control = script.new()
+	home.theme = UiTheme.build()
+	root.add_child(home)
+	home.focus_time_of_day.call_deferred()
+	for frame in 8: await process_frame
+	_check("the focused clock stays in view after 200% layout settles", home.time_button.has_focus()
+		and home._scroll.get_global_rect().encloses(home.time_button.get_global_rect()))
+	home.free()
+	UiTheme.text_scale = 1.0
+
 
 func _check_layout(home: Control, label: String) -> void:
 	var sidebar: Control = home.get_node("HomeRail")

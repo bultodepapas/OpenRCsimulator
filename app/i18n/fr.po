@@ -15536,3 +15536,6 @@ msgstr "Appliquer affecte uniquement ce vol et ses redémarrages."
 
 msgid "Time of day is set at launch."
 msgstr "L’heure est définie au départ du vol."
+
+msgid "End this flight and discard unapplied lighting and sky changes?"
+msgstr "Terminer ce vol et abandonner les modifications de l’éclairage et du ciel non appliquées ?"

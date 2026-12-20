@@ -5401,7 +5401,7 @@ func open_time_of_day(from: Control = null) -> void:
 	)
 	if time_of_day_dialog.night_only and has_home and _workshop_screens.is_empty():
 		time_of_day_dialog.home_time_button.visible = true
-		time_of_day_dialog.home_time_button.pressed.connect(_choose_time_on_home)
+		time_of_day_dialog.home_time_requested.connect(_choose_time_on_home)
 	if has_home and flight.remember_lighting_selection:
 		time_of_day_dialog.sky_controls.show_startup_choice(preferences.random_sky_on_start)
 	time_of_day_dialog.applied.connect(_on_time_of_day_applied)

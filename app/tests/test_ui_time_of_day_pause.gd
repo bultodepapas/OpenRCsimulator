@@ -100,7 +100,7 @@ func _interactive_pause_edit() -> void:
 	await _assert_modal_bounds(dialog, "es", Vector2i(800, 600))
 	await _assert_modal_bounds(dialog, "en", Vector2i(1280, 720))
 	await _assert_modal_bounds(dialog, "es", Vector2i(1280, 720))
-	_check("Spanish modal title and actions are translated", (dialog.get("title_label") as Label).text == "Hora y cielo"
+	_check("Spanish modal title and actions are translated", (dialog.get("title_label") as Label).text == "Hora del día y cielo"
 		and apply_button.text == "Aplicar" and (dialog.get("cancel_button") as Button).text == "Cancelar")
 	TranslationServer.set_locale("en")
 	root.size = Vector2i(800, 600)
@@ -259,6 +259,8 @@ func _direct_route_never_touches_preferences() -> void:
 	var dialog: CanvasLayer = app.time_of_day_dialog
 	var controls: VBoxContainer = dialog.get("controls") as VBoxContainer
 	var noon: Dictionary = _select_preset(controls, 3)
+	_check("direct launch describes a session edit and offers no Home departure",
+		dialog.description_label.text.contains("only this flight") and not dialog.home_time_button.visible)
 	controls.moon_picker.select(2)
 	var apply_button: Button = dialog.get("apply_button") as Button
 	apply_button.grab_focus()

@@ -23,6 +23,7 @@ func _initialize() -> void:
 	ui = UiDriver.new(self)
 	for staged: bool in [false, true]:
 		await _run(staged)
+	await _direct_trial_return()
 	print("UI change aircraft: %d failed" % _failures)
 	quit(1 if _failures else 0)
 
@@ -52,7 +53,7 @@ func _run(staged: bool) -> void:
 		and pause.change_aircraft_button.is_visible_in_tree())
 
 	app.flight_loading_enabled = staged
-	# Three activations from Pause: Change aircraft, the next catalog entry, Fly.
+	# Select an aircraft, then use Back to focus Fly with that selection.
 	for i in 12: # walk the default menu without opening any disclosure
 		if ui.focus_name() == "ChangeAircraft":
 			break
@@ -80,7 +81,9 @@ func _run(staged: bool) -> void:
 	var next_id: String = app.home._catalog_ids[current + 1]
 	_check("Enter selects the next aircraft without launching", app.home.aircraft_id == next_id and app.flight == null)
 	app.flight_loading_enabled = false
-	app.home.fly_button.grab_focus()
+	await ui.tap(KEY_ESCAPE)
+	_check("Back from the catalog keeps the chosen aircraft ready to fly", app.home._pages[0].visible
+		and app.home.fly_button.has_focus() and app.home.aircraft_id == next_id and app.flight == null)
 	await ui.tap(KEY_ENTER)
 	await create_timer(0.3).timeout
 	_check("Fly starts the newly selected aircraft", app.flight != null and str(app.flight.get("aircraft_id")) == next_id)
@@ -97,6 +100,37 @@ func _run(staged: bool) -> void:
 	app.open_pause()
 	await ui.settle()
 	_check("trial Pause offers Return to Workshop, not Change aircraft", app.pause_menu != null
+		and app.pause_menu.end_button.is_visible_in_tree()
 		and not app.pause_menu.change_aircraft_button.visible
 		and app.pause_menu.identity_label.text.begins_with(tr("Workshop trial")), app.pause_menu.identity_label.text if app.pause_menu != null else "")
+	await ui.close_app(app)
+
+
+func _direct_trial_return() -> void:
+	var app: Node = load("res://app_root.tscn").instantiate()
+	app.user_args = PackedStringArray(["--quick-flight"])
+	app.preferences_path = PREFS
+	root.add_child(app)
+	await ui.settle()
+	app.open_pause()
+	await ui.settle()
+	var original: Node = app.flight
+	_check("a direct flight has no Home destinations", not app.pause_menu.end_button.visible
+		and not app.pause_menu.change_aircraft_button.visible)
+	app.pause_menu.set_more_options_open(true)
+	app.pause_menu.workshop_button.grab_focus()
+	await ui.tap(KEY_ENTER)
+	await ui.settle()
+	var editor: Node = app.screens.top()
+	var source: PackedByteArray = FileAccess.get_file_as_bytes(Catalog.entry(Catalog.DEFAULT_ID).data)
+	app._start_workshop_trial({base_id = Catalog.DEFAULT_ID, base_bytes = source, recipe = {scale = 1.0}})
+	await ui.settle()
+	app.open_pause()
+	await ui.settle()
+	_check("a direct launch can leave its trial", app.pause_menu.end_button.is_visible_in_tree()
+		and not app.pause_menu.change_aircraft_button.visible and await ui.down_to("End"))
+	await ui.tap(KEY_ENTER)
+	await ui.settle()
+	_check("returning restores the editor over the original paused flight", app.screens.is_top("workshop")
+		and app.screens.top() == editor and app.flight == original and original.session.sim.paused)
 	await ui.close_app(app)

@@ -15403,3 +15403,6 @@ msgstr "Aplicar altera apenas este voo e suas reinicializações."
 
 msgid "Time of day is set at launch."
 msgstr "O horário é definido ao iniciar o voo."
+
+msgid "End this flight and discard unapplied lighting and sky changes?"
+msgstr "Encerrar este voo e descartar as alterações de iluminação e céu ainda não aplicadas?"

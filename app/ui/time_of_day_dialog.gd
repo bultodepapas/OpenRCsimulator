@@ -12,6 +12,7 @@ const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 
 signal applied(config: Dictionary)
 signal cancelled
+signal home_time_requested
 
 const LAYER: int = 12
 const PANEL_VIEWPORT_GUTTER: float = 16.0
@@ -22,6 +23,7 @@ var controls: VBoxContainer
 var title_label: Label
 var description_label: Label
 var home_time_button: Button
+var _initial_choices: Array
 var _remember_selection := false
 var dialog_panel: PanelContainer
 var cancel_button: Button
@@ -89,6 +91,7 @@ func _init(initial_config: Variant = null, initial_night_options: Variant = null
 	body_stack.add_child(description_label)
 	home_time_button = Widgets.button("End flight and choose time on Home", "", "ChooseTimeOnHome")
 	home_time_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	home_time_button.pressed.connect(_request_home_time)
 	home_time_button.hide()
 	body_stack.add_child(home_time_button)
 	controls = TimeOfDayControls.new(initial, initial_night_options, _session_moon_config()) as VBoxContainer
@@ -141,6 +144,8 @@ func _init(initial_config: Variant = null, initial_night_options: Variant = null
 
 
 func _ready() -> void:
+	if home_time_button.visible:
+		_initial_choices = _field_choices()
 	_set_focus_order()
 	get_viewport().size_changed.connect(_schedule_panel_size_sync)
 	dialog_panel.minimum_size_changed.connect(_schedule_panel_size_sync)
@@ -268,6 +273,38 @@ func _set_focus_order() -> void:
 		current.focus_neighbor_top = current.get_path_to(previous)
 	cancel_button.focus_neighbor_right = cancel_button.get_path_to(apply_button)
 	apply_button.focus_neighbor_left = apply_button.get_path_to(cancel_button)
+
+
+## A field-world flight can only change its clock by leaving. Include the inactive tab
+## and the startup checkbox so returning to Home never silently drops an edit.
+func _field_choices() -> Array:
+	return [controls.read_night_options(), controls.read_moon_config(),
+		sky_controls.read_draft(), sky_controls.random_on_start.button_pressed].duplicate(true)
+
+
+func _request_home_time() -> void:
+	if _field_choices() == _initial_choices:
+		home_time_requested.emit()
+		return
+	var confirm := ConfirmationDialog.new()
+	confirm.name = "DiscardLighting"
+	confirm.title = tr("End flight")
+	confirm.dialog_text = tr("End this flight and discard unapplied lighting and sky changes?")
+	confirm.dialog_autowrap = true
+	confirm.ok_button_text = tr("End flight")
+	confirm.cancel_button_text = tr("Keep editing")
+	confirm.exclusive = true
+	# Release the exclusive window before the exit guard can ask about an unsaved trace.
+	confirm.confirmed.connect(func() -> void:
+		confirm.hide()
+		get_tree().process_frame.connect(home_time_requested.emit, CONNECT_ONE_SHOT))
+	confirm.canceled.connect(home_time_button.grab_focus, CONNECT_DEFERRED)
+	confirm.visibility_changed.connect(func() -> void:
+		if not confirm.visible:
+			confirm.queue_free())
+	add_child(confirm)
+	confirm.popup_centered_clamped(Vector2i(560, 230), 0.9)
+	confirm.get_cancel_button().grab_focus.call_deferred()
 
 
 func _on_apply() -> void:

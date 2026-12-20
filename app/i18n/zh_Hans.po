@@ -14564,3 +14564,6 @@ msgstr "点击“应用”只会更新本次飞行及其重新开始后的设置
 
 msgid "Time of day is set at launch."
 msgstr "时间在开始飞行时设定。"
+
+msgid "End this flight and discard unapplied lighting and sky changes?"
+msgstr "结束本次飞行并放弃尚未应用的灯光和天空更改？"
