@@ -8,17 +8,17 @@ Fly radio-controlled airplanes, race FPV drones and drive monster trucks. Free f
 
 ## Download and fly
 
-**v0.6.14 · Early alpha · About 2.1 GB per platform.** Extract the whole ZIP, keep the files together and launch the simulator. You don’t need to install Godot.
+**v0.6.15 · Early alpha · About 2.1 GB per platform.** Extract the whole ZIP, keep the files together and launch the simulator. You don’t need to install Godot.
 
 | Platform | Download and launch |
 | --- | --- |
-| **Windows · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Open `OpenRC Simulator.exe`. |
-| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
-| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
+| **Windows · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.6.15&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Open `OpenRC Simulator.exe`. |
+| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.6.15&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
+| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.6.15&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
 
-[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.6.14) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
+[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.6.15) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
 
-**New in v0.6.14.** Fly the Big Gasser 123 or try six Mega Stick variants, from a high wing to a biplane. Updated propeller airflow and elevator response can change how familiar aircraft handle.
+**New in v0.6.15.** The Mac download page now shows a three-step Finder guide. Copy the entire folder to record and replay flights.
 
 Flight models are experimental. [Tell us how your aircraft handles](#help-shape-the-flight-model) if you fly RC in real life.
 
@@ -27,9 +27,9 @@ Flight models are experimental. [Tell us how your aircraft handles](#help-shape-
 
 Archives are unsigned. The macOS app is ad-hoc signed and has not been notarized. See the first-launch guide for platform permissions.
 
-[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.14/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.14/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.14/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.6.14/docs/releases/v0.6.14.md)
+[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.15/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.15/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.15/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.6.15/docs/releases/v0.6.15.md)
 
-If you use v4.0.2, download v0.6.14 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
+If you use v4.0.2, download v0.6.15 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
 
 </details>
 
@@ -51,7 +51,7 @@ If you use v4.0.2, download v0.6.14 manually. The in-app update notice follows s
 | **Gamepad** | Mapped pads have a Mode 2 starting layout. Check the displayed bindings and remap buttons as needed. |
 | **Keyboard** | **← / →** roll, **↓ / ↑** pitch, **A / D** steer the rudder and **W / S** adjust throttle. Press **↓** to pull back. |
 
-[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.6.14/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
+[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.6.15/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
 
 ![The on-screen stick display, keyboard guide and wind indicator at Club field in low evening light](docs/media/v0614-controls.png)
 
@@ -143,7 +143,7 @@ At **Club field**, geared airplanes offer runway or airborne starts. At **Green 
 
 ## FPV racing and RC blimp
 
-In v0.6.14, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then choose **Fly**. Both are experimental.
+In v0.6.15, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then choose **Fly**. Both are experimental.
 
 | ION R5 · FPV racing quad | 5 m RC blimp · Tiburón Blanco |
 | --- | --- |
@@ -165,7 +165,7 @@ In v0.6.14, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then 
 | **Hear and see the aircraft** | Positional engine/propeller sounds, field ambience, aircraft lights and supported exhaust/show-smoke effects. |
 | **Choose the graphics** | Automatic graphics recommends settings and shows how much confidence to place in the estimate. Standard and High/Forward+ modes are available. Developers can also build a separate [Windows NVIDIA edition](tools/graphics/native/README.md) with DLSS, DLAA and Reflex. |
 
-The current interface offers **English, Español, 简体中文, Português (Brasil), Deutsch, Français, Italiano, Русский and 日本語**. The v0.6.14 download includes all nine.
+The current interface offers **English, Español, 简体中文, Português (Brasil), Deutsch, Français, Italiano, Русский and 日本語**. The v0.6.15 download includes all nine.
 
 ### Make a model your own
 
