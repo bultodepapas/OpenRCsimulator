@@ -23,6 +23,12 @@ func _initialize() -> void:
 	_check("missing a required texture format keeps the portable scene", not Native.matches(receipt, missing))
 	var source := Original.path_for("f4u-corsair-250", "three_tone")
 	_check("original GLB path remains available", source.ends_with(".glb"))
+	_check("startup keeps the selected Corsair livery", Original.startup_path_for("f4u-corsair-250", source) == Native.preferred(source))
+	var engine := preload("res://aircraft/ugly_stik_equipment.gd").ENGINE_SCENE_PATH
+	_check("the procedural Stik warms its engine only on startup", ResourceLoader.exists(engine)
+		and Original.startup_path_for(Airplane.STIK_ID, "") == engine
+		and Original.path_for(Airplane.STIK_ID).is_empty() and Original.home_path_for(Airplane.STIK_ID).is_empty())
+	_check("other procedural airframes skip engine loading", Original.startup_path_for("gp-extra-300s-60", "").is_empty())
 	if not FileAccess.file_exists(Native.INDEX):
 		_check("an ordinary export or checkout needs no native data", Native.preferred(source) == source)
 	if "--require-native" in OS.get_cmdline_user_args():

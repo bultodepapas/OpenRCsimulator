@@ -26,6 +26,13 @@ func _run() -> void:
 	_check("the source checkout has a derivation identity", not GeometryCache.identity().is_empty())
 	# Home construction stores its own first model. Start every case from an empty profile.
 	_check("Home construction queues its first model", GeometryCache.pending() == 1)
+	_check("first Home writes the parked preview", GeometryCache.flush_one())
+	GeometryCache.clear()
+	var id := "jensen-das-ugly-stik-60"
+	var built: Dictionary = home._build_model(id, "")
+	var reused: Dictionary = home._parked_inputs(id, built, "", home._shares_meshes(built))
+	_check("a later interactive visit can use the first Home record", reused.get("descriptor_route") == "profile")
+	built.root.free()
 	_remove_directory()
 	GeometryCache.clear()
 	for case: Array in CASES:

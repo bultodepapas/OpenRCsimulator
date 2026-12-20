@@ -1113,7 +1113,8 @@ func _build_home_staged(progress: Callable, before_install: Callable, first_home
 		_finish_home_build()
 		return
 	var portable_path := HomePreviewResources.path_for(setup.vehicle, livery)
-	var model_path := HomePreviewResources.NativeTextureScene.preferred(portable_path)
+	var model_path := HomePreviewResources.startup_path_for(setup.vehicle, portable_path) if first_home \
+		else HomePreviewResources.NativeTextureScene.preferred(portable_path)
 	var model_requested := not model_path.is_empty() \
 		and ResourceLoader.load_threaded_request(model_path, "PackedScene", false) == OK
 	if first_home:
@@ -1132,7 +1133,7 @@ func _build_home_staged(progress: Callable, before_install: Callable, first_home
 		_startup_selected_resource = ""
 		model = ResourceLoader.load_threaded_get(model_path)
 		_home_build_yield_usec = Time.get_ticks_usec()
-	if model_path != portable_path and not model is PackedScene:
+	if not portable_path.is_empty() and model_path != portable_path and not model is PackedScene:
 		HomePreviewResources.NativeTextureScene.discard(portable_path)
 	if built:
 		# Present the stage before the indivisible aircraft build.
@@ -1161,7 +1162,9 @@ func _build_home_staged(progress: Callable, before_install: Callable, first_home
 		_start_update_check()
 		_finish_home_build()
 		return
-	if model is PackedScene and is_instance_valid(_home_preview_resources):
+	# The Stik engine is a build dependency, never a selectable model. The
+	# local reference covers construction without using a broker slot.
+	if not portable_path.is_empty() and model is PackedScene and is_instance_valid(_home_preview_resources):
 		_home_preview_resources.retain_loaded(model_path, model) # the same bounded broker as preview loads
 	scene.finish_construction()
 	add_child(scene)

@@ -448,9 +448,11 @@ func show_aircraft(id: String, livery := "") -> bool:
 		_presentation = _preview_geometry[key].presentation
 		_place_parked(id, built, _presentation)
 	else:
-		var source := _parked_inputs(id, built, livery)
+		# Use the same collector and disk cache key on first Home and later visits.
+		var share := _shares_meshes(built)
+		var source := _parked_inputs(id, built, livery, share)
 		_presentation = _parked_pose(id, built, source)
-		_preview_geometry[key] = _parked_geometry(built, _presentation, source)
+		_preview_geometry[key] = _parked_geometry(built, _presentation, source, share)
 		BuildCosts.record(id, livery, Time.get_ticks_usec() - started)
 	if is_inside_tree():
 		_seat_preview()

@@ -83,3 +83,29 @@ Home retained 14 models on mixed and 17 on roster. The policy estimates 96 MiB s
 For a separate [variant diagnostic](variants.jsonl), set `app.window_focus_probe = func() -> bool: return true` after instantiation in the external probe and add `--switch-dwell-ms=400`. Nine offers completed and all 12 selections drew correctly. This tests the focused path under simulated window focus. The checked runner also passed a separate integration run on `fc003e290` with the unmodified probe. All 34 mixed inputs, 12 shape selections with 400 ms dwell and six Mega Stick paint changes matched. Start on factory paint. Select `azure_circuit`, then `solar_racer`, then factory. Repeat that sequence once. The mixed second lap retained all 17 selections.
 
 The compositor and shader diagnostics above still apply. No independent pixel inspection, native flight or exported build was exercised.
+
+## First Home
+
+UI-39-S13 compared `b4d6ade2f` with a change to three runtime files. Run `sha256sum app/app_root.gd app/ui/{home_preview_resources,home_scene}.gd | sha256sum` on the candidate to obtain `c324ba4e5241da1f77de9bc23a5814b7d80eaa4d0fe687ba3eb0c61208e53def`.
+
+The procedural Ugly Stik uses the selected scene's loading slot for its engine while Home builds the field. One reference covers the attachment and assembly loads. It takes no slot in the preview cache. On a geometry miss, the first aircraft now uses the same [shadow collector](../../../../app/ui/home_preview_geometry.gd) as interactive selections. Static interior meshes can reuse imported buffers when their transformed boxes fit within measured bounds. Custom builds and `OPENRC_HOME_MERGED_SHADOW=1` retain full collection.
+
+Use the [switch command](../../../../research/performance/README.md#home-vehicle-and-paint-switching) without a probe patch, with the same Uranio display, staged flags and fresh data profiles as [repeat visits](#repeat-visits). Use the first three lines of [mixed](mixed.jsonl) for `short`. For `extra`, set up `extra-300-electric` and select the `big-gasser-123` row. For `corsair`, set up `f4u-corsair-250` and select paint `three_tone`. Start each on stock.
+
+[Process timings](startup.csv) cover adding AppRoot through the first uncovered draw on the club field. They exclude engine startup and the intro. Each warm series alternated baseline and candidate twice after priming the NVIDIA cache, with one extra early Stik baseline. The table reports medians in seconds. Memory columns in the CSV sample Godot counters at the setup draw and exclude intervening peaks.
+
+| Starting aircraft | Baseline | Candidate | Reduction |
+| --- | ---: | ---: | ---: |
+| Ugly Stik | 6.385 | 5.829 | 8.7% |
+| Extra 300 Electric | 6.570 | 6.034 | 8.2% |
+| F4U Corsair | 6.019 | 5.908 | 1.8% |
+
+These small samples describe the combined change on this host. They do not isolate the contributions of the loader and collector. The virtual window had no focus and the probe recorded no speculative offers. No flight, export or physical presentation was measured.
+
+Warm Stik setup used about 21 MiB more sampled video memory than the median control. The Extra and Corsair used about 99 and 38 MiB less sampled static memory respectively. The counters include the rest of the scene.
+
+For separate warm captures, set `OPENRC_CLUB_PITS_SEED=ui39-first` and add `--switch-capture`. Compare the two setup PNGs (`000` and `000-settled`) with each baseline for Stik and Extra. Round the projected model rectangle outwards and include another 100 pixels below it. All four pairs had identical RGB values within that area. Full frames differed by up to seven channel levels out of 255. Capture runs are excluded from timings.
+
+For the empty-cache Stik comparison, use the same seed, omit capture and point `XDG_CACHE_HOME` to a different newly created empty directory for every run. Each finished with 45 MiB of cache data. The filesystem cache was uncontrolled. In baseline/candidate then candidate/baseline order, Home was 94 and 69 ms slower with the change. The medians were 24.882 and 24.964 s. There is no demonstrated improvement with an empty driver cache.
+
+All 26 changes across the 17 timed runs drew the selected model or paint. Model identity, bounds and projector presence matched the controls, and shutdown drained preparation and released audio. In separate headless checks, build costs and shadow ownership passed their assertions but intermittently reported two leaked objects at exit. Verbose runs identified an MP3 stream and playback in candidate build costs and baseline shadow ownership. No timed run reported this warning.

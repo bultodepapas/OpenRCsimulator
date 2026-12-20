@@ -69,6 +69,14 @@ static func home_path_for(id: String, paint := "", common_only := false) -> Stri
 	return NativeTextureScene.preferred(path_for(id, paint, common_only))
 
 
+## The procedural Stik has no airframe scene, but its builder loads the same
+## engine for the attachment points and the assembly. Keep it alive across both.
+static func startup_path_for(id: String, source: String) -> String:
+	if source.is_empty() and Catalog.visual_family(id) == Catalog.DEFAULT_ID:
+		return preload("res://aircraft/ugly_stik_equipment.gd").ENGINE_SCENE_PATH
+	return NativeTextureScene.preferred(source)
+
+
 ## Predict only immutable stock inputs. An unknown paint may use a GLB only when
 ## every appearance shares that asset. No custom inventory or selection history is read.
 func warm_vehicle(id: String, paint: String, completed: Callable, paint_known := true, idle := false, part: StringName = &"all") -> bool:
