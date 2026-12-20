@@ -1,68 +1,47 @@
-<a id="development-support"></a>
-
-<p align="center">
-  <a href="https://openai.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="site/assets/brands/openai/OAI_OpenAI_Wordmark_White.svg">
-      <img src="site/assets/brands/openai/OAI_OpenAI_Wordmark_Black.svg" alt="OpenAI" width="220">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <strong>Thank you, OpenAI, for supporting open source.</strong><br>
-  OpenAI provides a <strong>ChatGPT Pro subscription</strong> to support the maintainer's open-source projects, including OpenRC Simulator.<br>
-  This in-kind support helps us build, experiment and share with the RC community.<br>
-  <strong>AI development contributor: <a href="https://openai.com/codex/">Codex by OpenAI</a>.</strong>
-</p>
-
----
-
-<p align="center">
-  <a href="https://bultodepapas.github.io/OpenRCsimulator/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=hero">
-    <img src="site/assets/branding/openrc-banner.svg" alt="OpenRC Simulator — BETA" width="960">
-  </a>
-</p>
-
 # OpenRC Simulator
 
-**An open-source flying field for RC pilots.** Hand-launch a MoonRunner X99, take a Corsair down the runway, race the ION R5 through FPV gates or bring a five-metre RC blimp in to land. Fly with a USB transmitter, gamepad or keyboard.
+Fly radio-controlled airplanes, race FPV drones and drive monster trucks. Free for Windows, Linux and macOS, with [open-source code](#license). Play with a USB transmitter, gamepad or keyboard.
 
-**[Download and fly](#download-and-fly)** · **[Aircraft](#aircraft)** · **[FPV racing and RC blimp](#fpv-racing-and-rc-blimp)** · **[Player guide](docs/FIRST-LAUNCH.md)** · **[Project website](https://bultodepapas.github.io/OpenRCsimulator/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=website)** · **[Roadmap and donations](#roadmap-and-donations)** · **[Supporters](#sponsors-and-supporters)** · **[For developers](#develop-and-contribute)**
+**[Download and fly](#download-and-fly)** · [First flight](#your-first-flight) · [Aircraft](#aircraft) · [FPV racing and RC blimp](#fpv-racing-and-rc-blimp) · [Player guide](docs/FIRST-LAUNCH.md) · [Website](https://bultodepapas.github.io/OpenRCsimulator/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=hero)
 
-<p align="center">
-  <a href="https://www.paypal.com/paypalme/bultodepapas">
-    <img src="https://img.shields.io/badge/Donate%20via-PayPal-0070BA?logo=paypal&amp;logoColor=white&amp;style=for-the-badge" alt="Donate via PayPal">
-  </a>
-</p>
-
-![Home screen with MoonRunner X99 at Club field](docs/media/ui-home-moonrunner-x99.png)
-
-*Home with MoonRunner X99, captured in a development build at 1920×1080. [Capture details](docs/media/README.md#readme-gallery).*
-
-> The v0.6.14 download is an early alpha. The flight models still need independent measurements and feedback from RC pilots.
+[![A red and white Ugly Stick ready for takeoff on the grass runway at Club field](docs/media/v0614-runway.png)](#download-and-fly)
 
 ## Download and fly
 
-**[Latest published release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest).** The versioned download links below are for **v0.6.14**. Download your ZIP, extract it and launch. You do **not** need to install Godot or compile anything.
+**v0.6.14 · Early alpha · About 2.1 GB per platform.** Extract the whole ZIP, keep the files together and launch the simulator. You don’t need to install Godot.
 
 | Platform | Download and launch |
 | --- | --- |
-| **Windows · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download)<br>Open `OpenRC Simulator.exe`. |
-| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download)<br>Run `openrc-simulator.x86_64`. |
-| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download)<br>Open `OpenRC Simulator.app`. |
+| **Windows · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Open `OpenRC Simulator.exe`. |
+| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
+| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · Open `OpenRC Simulator.app`. |
 
-[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.14/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.14/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.14/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.6.14/docs/releases/v0.6.14.md). Archives are unsigned; the macOS app is ad-hoc signed, not notarized. The launch instructions cover platform permissions. If a download does not start, use the [direct release assets](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.6.14).
+[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.6.14) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
 
 **New in v0.6.14.** Fly the Big Gasser 123 or try six Mega Stick variants, from a high wing to a biplane. Updated propeller airflow and elevator response can change how familiar aircraft handle.
 
+Flight models are experimental. [Tell us how your aircraft handles](#help-shape-the-flight-model) if you fly RC in real life.
+
+<details>
+<summary>Checksums, platform permissions and updating from v4.0.2</summary>
+
+Archives are unsigned. The macOS app is ad-hoc signed and has not been notarized. See the first-launch guide for platform permissions.
+
+[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.14/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.14/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.14/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.6.14/docs/releases/v0.6.14.md)
+
 If you use v4.0.2, download v0.6.14 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
 
-**For your first flight**
+</details>
 
-1. Select **Ugly Stick** and **Club field**.
-2. Choose **Start: in the air**, **Calm** and **Day** for an uncomplicated start, or **Start: runway** to explore takeoffs and landings.
-3. Check your controls, then press **Fly**. **Esc** pauses, **R** restarts and **C / Shift+C** changes the view.
+## Your first flight
+
+1. On **Home**, select **Ugly Stick** and **Club field**. Choose **Start: in the air**, **Calm** and **Day**.
+2. Check your controls, press **Fly**, then press **2** for the chase camera. Try a gentle turn and level the wings again.
+3. Press **1** to fly from the ground pilot’s view. Use **C** and **Shift+C** to cycle cameras, **Esc** to pause and **R** to restart.
+
+| Pick your plane on Home | Follow it in chase view |
+| --- | --- |
+| ![Home with the Ugly Stick selected, calm daytime conditions and an airborne start](docs/media/v0614-home.png) | ![Chase camera behind the Ugly Stick climbing away from Club field](docs/media/v0614-chase.png) |
 
 ### Bring your transmitter
 
@@ -70,11 +49,28 @@ If you use v4.0.2, download v0.6.14 manually. The in-app update notice follows s
 | --- | --- |
 | **USB RC transmitter** | Connect in USB joystick mode with RF modules off. Select the radio profile and calibrate using the guide for your build. After saving calibration, move throttle away from low and back to low to arm. Transmitter rates and curves remain yours. |
 | **Gamepad** | Mapped pads have a Mode 2 starting layout. Check the displayed bindings and remap buttons as needed. |
-| **Keyboard** | Arrow keys: pitch/roll; **A / D**: rudder; **W / S**: throttle. **Down** pulls back on the elevator. |
+| **Keyboard** | **← / →** roll, **↓ / ↑** pitch, **A / D** steer the rudder and **W / S** adjust throttle. Press **↓** to pull back. |
 
 [Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.6.14/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
 
-**The hangar and features below describe current source.** The published ZIP can differ from current source. Use the release notes for what your download includes.
+![The on-screen stick display, keyboard guide and wind indicator at Club field in low evening light](docs/media/v0614-controls.png)
+
+*Watch the stick display at the bottom right to see your inputs. The wind indicator is at the top right.* [Screenshot details](docs/media/README.md#readme-gallery)
+
+## What to try next
+
+| If you like… | Try this |
+| --- | --- |
+| Touch-and-goes | Choose **Club field** and **Start: runway**. Fly a circuit and line up with the grass strip again. |
+| Aerobatics | Try the **Big Gasser 123**. Press **2** twice for a chase camera that banks with the airplane. |
+| Warbirds | Stop the **F4U Corsair** on the ground and press **O** to fold or spread its wings. Spread and lock them before takeoff. |
+| Racing against the clock | Pick the [ION R5](#fpv-racing-and-rc-blimp) and try a three-lap run through the gates. |
+| Building and painting | [Open the Workshop](#make-a-model-your-own) to change the look and setup of your aircraft. |
+| Driving | [Take a monster truck](#other-experimental-activities) around the driving course. |
+
+[Roadmap and donations](#roadmap-and-donations) · [Supporters](#sponsors-and-supporters) · [For developers](#develop-and-contribute)
+
+The gallery below follows current development. Check the [release notes](https://github.com/bultodepapas/OpenRCsimulator/releases/latest) for your download.
 
 ## Aircraft
 
@@ -243,9 +239,31 @@ We also want to bring OpenRC Simulator to **Steam**. Steam could make updates an
 
 The first donation goal is Steam's [**US$100 app submission fee**](https://partner.steamgames.com/doc/gettingstarted/appfee). If donations exceed that goal, the remaining funds will pay for AI model tokens to help develop and improve the simulator. **[Donate via PayPal](https://www.paypal.com/paypalme/bultodepapas).** Every contribution helps; thank you for supporting the project.
 
+<p align="center">
+  <a href="https://www.paypal.com/paypalme/bultodepapas">
+    <img src="https://img.shields.io/badge/Donate%20via-PayPal-0070BA?logo=paypal&amp;logoColor=white&amp;style=for-the-badge" alt="Donate via PayPal">
+  </a>
+</p>
+
 ## Sponsors and supporters
 
-[OpenAI's development support](#development-support) helps sustain this work. The acknowledgments below describe each manufacturer's or community partner's contribution.
+<a id="development-support"></a>
+
+<p align="center">
+  <a href="https://openai.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="site/assets/brands/openai/OAI_OpenAI_Wordmark_White.svg">
+      <img src="site/assets/brands/openai/OAI_OpenAI_Wordmark_Black.svg" alt="OpenAI" width="220">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <strong>Thank you, OpenAI, for supporting open source.</strong><br>
+  OpenAI provides a <strong>ChatGPT Pro subscription</strong> to support the maintainer's open-source projects, including OpenRC Simulator.<br>
+  This in-kind support helps us build, experiment and share with the RC community.<br>
+  <strong>AI development contributor: <a href="https://openai.com/codex/">Codex by OpenAI</a>.</strong>
+</p>
 
 ### Partners
 

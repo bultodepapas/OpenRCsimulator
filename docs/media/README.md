@@ -2,7 +2,18 @@
 
 ## README gallery
 
-The [root README](../../README.md) uses **16 images captured on 2026-10-28 and 2026-10-29 (local time) at 1920×1080**: ten model views and six application screenshots. All use native Windows Godot 4.8-beta1, Compatibility/OpenGL and an NVIDIA GeForce RTX 3090. The application's 3D render scale was 1.0. The images are unedited PNGs, copied directly from the capture output.
+The [root README](../../README.md) opens with four unedited 1280×720 PNGs from the [v0.6.14 visual capture run](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/50562848350) at `c69691162`. The screenshots come from the tagged source running in CI. The runway and chase views show the same scripted Ugly Stick takeoff at 0 and 10 seconds in Godot 4.8 beta2 with llvmpipe. Home and Controls are separate interface captures. The originals in `captures-app` matched their scenario and UI SHA-256 records.
+
+| View | Source frame | SHA-256 prefix |
+| --- | --- | --- |
+| [Runway](v0614-runway.png) | `closeup/t000.0.png` | `d98d3ed79d87ce5a` |
+| [Home](v0614-home.png) | `ui-home-en.png` | `0236be1d90f5b7d1` |
+| [Chase](v0614-chase.png) | `chase/t010.0.png` | `49a72a9f50da035d` |
+| [Controls](v0614-controls.png) | `ui-hint-en.png` | `d95c7ab5ec241aa5` |
+
+### Earlier captures
+
+The original gallery contains **16 images captured on 2026-10-28 and 2026-10-29 (local time) at 1920×1080**: ten model views and six application screenshots. All use native Windows Godot 4.8-beta1, Compatibility/OpenGL and an NVIDIA GeForce RTX 3090. The application's 3D render scale was 1.0. The images are unedited PNGs, copied directly from the capture output.
 
 [readme-captures.json](readme-captures.json) records image hashes, model identities, capture-tool hashes and the studio source state. [readme-gameplay.json](readme-gameplay.json) records application capture times and camera settings; per-image session details override the original session details when present. The receipts identify development captures from separate sessions, not a pristine release build. They do not establish physics accuracy or hardware-performance qualification.
 
