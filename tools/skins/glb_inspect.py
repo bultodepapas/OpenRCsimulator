@@ -49,7 +49,12 @@ def main() -> int:
     wanted = [args.material] if args.material else names
     print("== primitives (scene space: node transforms applied)")
     by_material = defaultdict(list)
-    for name, pos, nrm, uv, tris in paints.scene_primitives(args.glb, wanted):
+
+    def report_skip(node, name, reason):
+        if name is not None or not args.material:
+            print(f"  ! {node} [{name or 'unassigned'}]: {reason}, excluded from UV bake")
+
+    for name, pos, nrm, uv, tris in paints.scene_primitives(args.glb, wanted, on_skip=report_skip):
         by_material[name].append((pos, uv))
         lo, hi = uv.min(0), uv.max(0)
         wrap = " WRAPS (UV outside 0..1)" if (lo < -0.001).any() or (hi > 1.001).any() else ""

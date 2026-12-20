@@ -333,6 +333,8 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 ### Visual quality and landscape
 
+[AAA vehicle finishes and visibility, 20 December 2026](vehicle-skin-rendering-2026-12-20.md) connects production techniques and reference code to skin UV measurements, normal filtering and shadow collection.
+
 [Flight pacing implementation, 16 December 2026](visual-quality-implementation/VQ-07/flight-pacing-implementation-2026-12-16.md) compares staged preparation and daylight lighting changes on the UHD 630, including the cost of returning to full resolution.
 
 [Dynamic resolution and long frames in flight, 16 December 2026](visual-quality-implementation/VQ-07/flight-frame-pacing-2026-12-16.md) compares fixed and adaptive UHD 630 flights, first and repeated launches, scene shader cache activity, delayed transition stalls and controller blind spots.

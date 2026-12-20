@@ -5415,6 +5415,74 @@
 							}
 						}
 					}
+				},
+				{
+					"id": "ruby_crystal",
+					"label": "Stik Rubí Cristalino",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
+							"shader_part": 45
+						}
+					},
+					"nodes": {
+						"mesh_spinner": {
+							"MS_metal": {
+								"albedo": "#e4e9ef",
+								"metallic": 0.65,
+								"roughness": 0.19
+							}
+						}
+					}
+				},
+				{
+					"id": "ruby_chrome",
+					"label": "Stik Rubí y Cromo",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
+							"shader_part": 44
+						}
+					},
+					"nodes": {
+						"mesh_spinner": {
+							"MS_metal": {
+								"albedo": "#e4e9ef",
+								"metallic": 0.65,
+								"roughness": 0.19
+							}
+						}
+					}
+				},
+				{
+					"id": "classic_red",
+					"label": "Rojo clásico",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
+							"shader_part": 6
+						}
+					}
+				},
+				{
+					"id": "clear_film",
+					"label": "Transparente",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
+							"shader_part": 3
+						}
+					}
+				},
+				{
+					"id": "prisma",
+					"label": "Prisma",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
+							"shader_part": 2
+						}
+					}
 				}
 			]
 		}

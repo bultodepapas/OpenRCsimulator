@@ -348,9 +348,22 @@ Helper tools (Python from `.tools/visual-venv`, Godot windowed for renders):
 ```sh
 python tools/skins/glb_inspect.py <model.glb> [--material <name>]   # materials, nodes, bounds, UV traps
 python tools/skins/paint_audit.py <model.glb> <mat>[,<mat>] <W>x<H>  # texel density, stretch, conflicts
+python tools/skins/normal_mip_audit.py <normal.png> [more-maps...]  # RGB normal variation at 2, 4 and 8 texels
+python tools/skins/test_paint_audit.py
 <godot> --path app --audio-driver Dummy --windowed --resolution 320x200 \
   --script ../tools/skins/paint_preview.gd -- --vehicle=<id> --skin=<id> --out=<abs dir> [--views=...] [--zoom=1]
 ```
+
+Inspect unassigned and UV-less primitives before choosing a part atlas.
+The shared stock reader expects indexed triangles with float positions, normals
+and UVs. Each requested material needs some usable UV area. The audit measures
+the ratio between the strongest and weakest sampling directions. Use its
+weak-direction letter estimate as a starting point and inspect the intended
+island. The 512² grid compares triangle centres and can miss overlaps.
+
+For RGB tangent normals with dimensions divisible by eight, compare the
+length loss of block averages before renormalization. Higher loss identifies
+maps worth a moving-light review. See the [method and stock comparisons](../../docs/research/vehicle-skin-rendering-2026-12-20.md).
 
 `paint_preview.gd` builds the vehicle through the game's builders (aircraft ids,
 `xcell-60-research` for the HX-700, or an RC car id). It saves 1600×1000 studio

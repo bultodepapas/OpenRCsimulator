@@ -83,7 +83,12 @@ static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Ca
 	var faces: Array[PackedVector3Array] = []
 	for entry: Dictionary in entries:
 		var instance := entry.instance as MeshInstance3D
-		faces.append(casting_faces(instance) if aircraft else instance.mesh.get_faces())
+		# Admission already proved that the only surface casts. Mixed meshes
+		# still need the ordered per-surface filter below.
+		if aircraft and instance.mesh.get_surface_count() > 1:
+			faces.append(casting_faces(instance))
+		else:
+			faces.append(instance.mesh.get_faces())
 	return assemble(model, entries, faces, min_height, caster_lookup, keep_vertices)
 
 
@@ -170,10 +175,27 @@ static func surface_face_vertices(mesh: Mesh, surface: int) -> int:
 	return (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 
 
+## Projected skins clone materials for different rest transforms but share
+## shader code. Only reuse the shader decision during one synchronous walk.
+static func _has_caster(instance: MeshInstance3D, shader_casts: Dictionary) -> bool:
+	for surface in instance.mesh.get_surface_count():
+		var material := instance.get_active_material(surface)
+		if material is ShaderMaterial and material.shader != null:
+			var shader: Shader = material.shader
+			if not shader_casts.has(shader):
+				shader_casts[shader] = material_casts(material)
+			if shader_casts[shader]:
+				return true
+		elif material_casts(material):
+			return true
+	return false
+
+
 ## Visible, non-propeller meshes with their transforms. With `articulate`, `part` is the deepest moving ancestor
 ## (or the mesh itself) and `to_part` the mesh's transform in that node's frame.
 static func mesh_entries(model: Node3D, articulate: bool = true) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
+	var shader_casts := {}
 	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
 	if model is MeshInstance3D:
 		meshes.push_front(model)
@@ -185,36 +207,26 @@ static func mesh_entries(model: Node3D, articulate: bool = true) -> Array[Dictio
 		# lenses, blur discs) is not part of its shadow. Field scenery keeps its own caster policy.
 		if articulate and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			continue
-		if articulate:
-			var any_casts := false
-			for surface in mi.mesh.get_surface_count():
-				if surface_casts(mi, surface):
-					any_casts = true
-					break
-			if not any_casts:
-				continue
 		var transform := Transform3D.IDENTITY
 		var to_part := Transform3D.IDENTITY
 		var part: Node3D = null
 		var node: Node = mi
 		var include := true
-		var in_rotor := false
 		# A blade's own visibility belongs to the blur and is read live per frame; it may be blurred at bind time.
 		var blade := articulate and bool(mi.get_meta(ARTICULATED_META, false)) and bool(mi.get_meta(ROTOR_META, false))
 		while node != model and node != null:
 			if node is Node3D:
-				include = include and (node.visible or (blade and node == mi)) \
-					and not bool(node.get_meta(EXCLUDED_META, false))
-				in_rotor = in_rotor or node.name == &"propeller" or bool(node.get_meta(ROTOR_META, false))
+				# Reject the branch before reading surface overrides or parsing shaders.
+				if (not node.visible and not (blade and node == mi)) or bool(node.get_meta(EXCLUDED_META, false)) \
+						or (not blade and (node.name == &"propeller" or bool(node.get_meta(ROTOR_META, false)))):
+					include = false
+					break
 				if articulate and part == null and articulated(node as Node3D):
 					part = node as Node3D
 					to_part = transform
 				transform = node.transform * transform
 			node = node.get_parent()
-		# A rotor blade enters only as its own articulated part (tag_rotor), never into the static mesh.
-		if in_rotor and not (blade and part == mi):
-			include = false
-		if include:
+		if include and (not articulate or _has_caster(mi, shader_casts)):
 			entries.append({instance = mi, to_model = transform, part = part, to_part = to_part})
 	return entries
 

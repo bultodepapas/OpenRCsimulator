@@ -131,7 +131,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	airplane.aircraft_id = id
 	airplane.visual_family = family
 	if Catalog.variant_base(id) == "mega-stick":
-		if not MegaStickCovering.bind(airplane, family, custom_livery, AircraftDetail.level()):
+		if not MegaStickCovering.bind(airplane, family, custom_livery):
 			airplane.root.free()
 			push_error("Mega Stick covering does not match the imported rig of " + family)
 			return {}

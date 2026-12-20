@@ -5,4 +5,5 @@
 
 [resource]
 shader = ExtResource("1")
+metadata/full_shader = ExtResource("1")
 metadata/low_shader = ExtResource("2")

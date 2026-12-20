@@ -177,6 +177,12 @@ func _test_rotor_blades_and_native_casting() -> void:
 	_check("SA-19/SA-05: the blade enters only as its own live part; spinner and non-casting cone stay out",
 		shape.get("triangles", 0) == 2 and parts.size() == 1 and model.get_node(parts[0].path) == blade,
 		"triangles=%s parts=%d" % [shape.get("triangles", -1), parts.size()])
+	propeller.visible = false
+	_check("the blur exception never overrides a hidden rotor ancestor", Projected.collect(model).triangles == 1)
+	propeller.visible = true
+	blade.set_meta(Projected.EXCLUDED_META, true)
+	_check("explicit exclusion wins even for a blurred blade", Projected.collect(model).triangles == 1)
+	blade.remove_meta(Projected.EXCLUDED_META)
 	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_check("SA-05: a shadows-only mesh casts", Projected.collect(model).get("triangles", 0) == 3)
 	model.free()
@@ -243,6 +249,25 @@ func _test_surface_casting_semantics() -> void:
 	instance.set_surface_override_material(0, blend)
 	_check("SA-05: a fully blended mesh is not an aircraft caster", Projected.mesh_entries(model).is_empty()
 		and not Projected.mesh_entries(model, false).is_empty())
+	model.free()
+
+
+func _test_shared_paint_shader() -> void:
+	var model := Node3D.new()
+	var shader := Shader.new()
+	shader.code = "shader_type spatial; void fragment() { ALPHA = 0.5; }"
+	var paint := ShaderMaterial.new()
+	paint.shader = shader
+	var points := PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
+	var wing := _new_mesh(model, "Wing", points)
+	var tail := _new_mesh(model, "Tail", points)
+	wing.material_override = paint
+	tail.material_override = paint.duplicate() as ShaderMaterial
+	_check("two translucent instances of a shared shader cast nothing", Projected.collect(model).is_empty())
+	shader.code = "shader_type spatial; void fragment() { ALBEDO = vec3(0.4); }"
+	_check("the next collection sees edits to the same shader", Projected.collect(model).get("triangles", 0) == 2)
+	tail.visible = false
+	_check("visibility stays per instance even with shared paint", Projected.collect(model).get("triangles", 0) == 1)
 	model.free()
 
 
@@ -586,6 +611,7 @@ func _run() -> void:
 	_test_collection_excludes_hidden_and_propeller()
 	_test_rotor_blades_and_native_casting()
 	_test_surface_casting_semantics()
+	_test_shared_paint_shader()
 	_test_conservative_framing()
 	_test_framing_reuse_inputs()
 	_test_error_bounded_reuse()

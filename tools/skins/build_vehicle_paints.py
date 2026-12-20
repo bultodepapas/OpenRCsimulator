@@ -562,10 +562,10 @@ def _node_matrix(node: dict) -> np.ndarray:
     return t @ r @ s
 
 
-def scene_primitives(path: Path, materials, *, mesh_nodes=()):
-    """Yield (material, scene positions, scene normals, uv, triangles) with every node transform applied."""
+def scene_primitives(path: Path, materials, *, mesh_nodes=(), on_skip=None):
+    """Collect mapped surfaces in scene space. Audits can also report unpaintable primitives."""
     doc, accessor = read_glb(path)
-    names = [m["name"] for m in doc["materials"]]
+    names = [m["name"] for m in doc.get("materials", [])]
     wanted = set(materials)
     found = []
 
@@ -573,12 +573,26 @@ def scene_primitives(path: Path, materials, *, mesh_nodes=()):
         node = doc["nodes"][index]
         world = parent @ _node_matrix(node)
         if "mesh" in node and (not mesh_nodes or node.get("name") in mesh_nodes):
-            normal_matrix = np.linalg.inv(world[:3, :3]).T
+            normal_matrix = None
             for prim in doc["meshes"][node["mesh"]]["primitives"]:
-                name = names[prim["material"]]
-                attrs = prim["attributes"]
-                if name not in wanted or "TEXCOORD_0" not in attrs:  # untextured parts cannot carry a bake
+                if "material" not in prim:
+                    if on_skip is not None:
+                        on_skip(node.get("name", index), None, "no assigned material")
                     continue
+                name = names[prim["material"]]
+                if name not in wanted:
+                    continue
+                attrs = prim["attributes"]
+                if "TEXCOORD_0" not in attrs:
+                    if on_skip is not None:
+                        on_skip(node.get("name", index), name, "no TEXCOORD_0")
+                    continue
+                if (prim.get("mode", 4) != 4 or "indices" not in prim or "NORMAL" not in attrs
+                        or any(doc["accessors"][attrs[key]]["componentType"] != 5126
+                               for key in ("POSITION", "NORMAL", "TEXCOORD_0"))):
+                    raise ValueError(f"{name}: stock paint requires indexed triangles with float positions, normals and UVs")
+                if normal_matrix is None:
+                    normal_matrix = np.linalg.inv(world[:3, :3]).T
                 pos = accessor(attrs["POSITION"]).astype(np.float64)
                 nrm = accessor(attrs["NORMAL"]).astype(np.float64)
                 pos = pos @ world[:3, :3].T + world[:3, 3]

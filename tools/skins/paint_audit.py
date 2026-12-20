@@ -4,8 +4,7 @@
     ... app/assets/aircraft/avanti-s-a200/avanti_s.glb paint_wing 2048x2048
 
 Texel density (px/mm) says how small lettering and decals can be: aim for letters >= 20 px tall.
-Conflicts count texels shared by surface points that disagree (upper vs lower face, or very different
-positions): designs that depend on that signal will show artefacts there.
+Conflict estimates bin triangle centres on a fixed grid. They flag possible overlaps for review.
 """
 from __future__ import annotations
 
@@ -19,13 +18,47 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_vehicle_paints as paints  # noqa: E402
 
 
+def triangle_metrics(p, t):
+    """World area (mm²), equivalent px/mm and worst directional stretch for non-tiny faces."""
+    a, b = ((p[:, i] - p[:, 0]) * 1000 for i in (1, 2))
+    twice_area = np.linalg.norm(np.cross(a, b), axis=1)
+    keep = twice_area > 2e-3
+    area = twice_area[keep]
+    a, b = a[keep], b[keep]
+    u, v = (t[keep, i] - t[keep, 0] for i in (1, 2))
+    det = np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) / area
+
+    # Express the Jacobian in an orthonormal frame along a and perpendicular
+    # to it in the triangle plane. Equal edge lengths alone can hide shear.
+    length = np.linalg.norm(a, axis=1)
+    dx = u / length[:, None]
+    dy = (v * length[:, None] - dx * np.sum(a * b, axis=1)[:, None]) / area[:, None]
+    # For a 2x2 matrix the longest scale is half the sum of these two norms.
+    # The product of both scales is |det|. Collapsed UVs have infinite stretch.
+    major = 0.5 * (np.hypot(dx[:, 0] + dy[:, 1], dx[:, 1] - dy[:, 0])
+                   + np.hypot(dx[:, 0] - dy[:, 1], dx[:, 1] + dy[:, 0]))
+    stretch = np.divide(major**2, det, out=np.full_like(det, np.inf), where=det > 0)
+    return 0.5 * area, np.sqrt(det), stretch
+
+
+def weighted_percentile(values, areas, q):
+    order = np.argsort(values)
+    cumulative = np.cumsum(areas[order])
+    return values[order[np.searchsorted(cumulative, np.asarray(q) * cumulative[-1])]]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("glb", type=Path)
     parser.add_argument("materials")
     parser.add_argument("size", help="atlas size, e.g. 2048x2048 (the size you will bake, not the stock image)")
     args = parser.parse_args()
-    width, height = (int(v) for v in args.size.lower().split("x"))
+    try:
+        width, height = (int(v) for v in args.size.lower().split("x"))
+    except ValueError:
+        parser.error("expected WIDTHxHEIGHT")
+    if min(width, height) <= 0:
+        parser.error("atlas dimensions must be positive")
     materials = tuple(args.materials.split(","))
     density, area, stretch = [], [], []
     grid = (512, 512)
@@ -33,20 +66,22 @@ def main() -> int:
     up_sum = np.zeros(grid)
     z_min = np.full(grid, np.inf)
     z_max = np.full(grid, -np.inf)
-    for _name, pos, nrm, uv, tris in paints.scene_primitives(args.glb, materials):
+    mapped = set()
+
+    def report_skip(node, name, reason):
+        print(f"  ! {node} [{name or 'unassigned'}]: {reason}, excluded from UV audit", file=sys.stderr)
+
+    for name, pos, nrm, uv, tris in paints.scene_primitives(args.glb, materials, on_skip=report_skip):
         p = pos[tris]
         t = uv[tris] * np.array([width, height])
-        world = 0.5 * np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) * 1e6
-        e1, e2 = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]
-        tex = 0.5 * np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0])
-        ok = world > 1e-3
-        density.append(np.sqrt(tex[ok] / world[ok]))
-        area.append(world[ok])
-        w1 = np.linalg.norm(p[:, 1] - p[:, 0], axis=1)[ok] * 1000
-        w2 = np.linalg.norm(p[:, 2] - p[:, 0], axis=1)[ok] * 1000
-        r1 = np.linalg.norm(e1, axis=1)[ok] / np.maximum(w1, 1e-6)
-        r2 = np.linalg.norm(e2, axis=1)[ok] / np.maximum(w2, 1e-6)
-        stretch.append(np.maximum(r1, r2) / np.maximum(np.minimum(r1, r2), 1e-6))
+        world, scale, ratio = triangle_metrics(p, t)
+        if not world.size:
+            continue
+        if np.any(scale > 0):
+            mapped.add(name)
+        area.append(world)
+        density.append(scale)
+        stretch.append(ratio)
         centre = uv[tris].mean(1)
         u = ((centre[:, 0] % 1.0) * grid[1]).astype(int) % grid[1]
         v = ((centre[:, 1] % 1.0) * grid[0]).astype(int) % grid[0]
@@ -55,22 +90,25 @@ def main() -> int:
         np.add.at(up_sum, (v, u), up)
         np.minimum.at(z_min, (v, u), p.mean(1)[:, 2])
         np.maximum.at(z_max, (v, u), p.mean(1)[:, 2])
+    missing = set(materials) - mapped
+    if missing:
+        parser.error("no measurable UV triangles for " + ", ".join(sorted(missing)))
     d = np.concatenate(density)
     a = np.concatenate(area)
     s = np.concatenate(stretch)
-    order = np.argsort(d)
-    cum = np.cumsum(a[order]) / a.sum()
-    pct = lambda q: d[order][min(np.searchsorted(cum, q), len(order) - 1)]  # noqa: E731
+    p10, p50, p90 = weighted_percentile(d, a, [0.1, 0.5, 0.9])
+    minor_p10 = weighted_percentile(d / np.sqrt(s), a, 0.1)
     covered = count > 0
     mixed_faces = covered & (up_sum > 0) & (up_sum < count)
     far_apart = covered & (z_max - z_min > 0.05)
     print(f"{','.join(materials)} at {width}x{height}: surface {a.sum() / 1e6:.3f} m2")
-    print(f"  texel density px/mm (area-weighted) p10 {pct(0.1):.2f} p50 {pct(0.5):.2f} p90 {pct(0.9):.2f}"
+    print(f"  texel density px/mm (area-weighted) p10 {p10:.2f} p50 {p50:.2f} p90 {p90:.2f}"
           f" | area under 0.5 px/mm {a[d < 0.5].sum() / a.sum() * 100:.1f}%")
-    print(f"  stretch > 3:1 on {a[s > 3].sum() / a.sum() * 100:.1f}% of the area")
-    print(f"  texels shared by up- and down-facing faces {mixed_faces.sum() / covered.sum() * 100:.1f}%,"
+    print(f"  directional stretch > 3:1 on {a[s > 3].sum() / a.sum() * 100:.1f}% of the area")
+    print(f"  occupied 512x512 bins shared by up- and down-facing centres {mixed_faces.sum() / covered.sum() * 100:.1f}%,"
           f" by points > 5 cm apart along z {far_apart.sum() / covered.sum() * 100:.1f}%")
-    print(f"  smallest legible letter height at p10 density: {20 / max(pct(0.1), 1e-6):.0f} mm")
+    height_hint = f"{np.ceil(20 / minor_p10):.0f} mm" if minor_p10 > 0 else "unavailable (collapsed UVs)"
+    print(f"  20 px letter height at weakest-direction p10 ({minor_p10:.2f} px/mm): {height_hint}")
     return 0
 
 

@@ -85,7 +85,7 @@ static func resource_paths(vehicle_id: String, skin_id: String) -> PackedStringA
 	var skin := _skin(vehicle_id, skin_id)
 	var paths := {}
 	if family == "mega-stick":
-		for path in MegaStickCovering.resources(vehicle_id, AircraftDetail.level()):
+		for path in MegaStickCovering.resources(vehicle_id, AircraftDetail.level(), skin_id):
 			paths[path] = true
 	if skin.has("display_engine"):
 		paths[str(skin.display_engine)] = true
@@ -167,7 +167,9 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 
 ## Only replace stock materials owned by this module. The ordinary builder
 ## still owns mesh replacements, rest-space shaders and specialized finishes.
-static func can_repaint(root: Node3D, family: String, paint: String) -> bool:
+static func can_repaint(root: Node3D, vehicle_id: String, paint: String) -> bool:
+	# A visual variant can share its paint registry with another airframe.
+	var family := family_for(vehicle_id)
 	if family.is_empty() or family == TimberPaint.FAMILY or not root.has_meta("vehicle_paint"):
 		return false
 	if not (root.get_meta("vehicle_paint_layers", []) as Array).is_empty():
@@ -333,6 +335,9 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 	elif root is Node3D:
 		(root as Node3D).set_meta("vehicle_paint", resolved)
 		(root as Node3D).set_meta("vehicle_paint_layers", layers.duplicate())
+		if family == "mega-stick" and root.has_meta("film_library"):
+			if not MegaStickCovering.set_detail(root, AircraftDetail.level()):
+				return {ok = false, skin = resolved, materials = 0, error = "Invalid Mega Stick frame"}
 	return {ok = true, skin = resolved, materials = copies.size()}
 
 
@@ -453,6 +458,8 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 	rest_to_model.origin -= Vector3(root_node.get_meta("paint_origin_m", Vector3.ZERO))
 	painted.set_shader_parameter("paint_to_model", rest_to_model)
 	painted.set_shader_parameter("part", int(binding.get("shader_part", 0)))
+	if painted.has_meta("mega_stick_cut"):
+		MegaStickCovering.configure_cut(painted, root_node.get_meta("covering_family"), mesh_node.name)
 	if binding.has("render_priority"):
 		painted.render_priority = int(binding.render_priority)
 	painted.set_shader_parameter("fine_detail", detail)

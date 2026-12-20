@@ -4,12 +4,15 @@ extends RefCounted
 
 const DIR := "res://assets/aircraft/mega-stick/"
 const GROUP := &"mega_stick_covering"
-const CIRCUIT := "res://assets/vehicle-paints/mega-stick/circuit.tres"
 
 
-static func resources(family: String, level: String) -> PackedStringArray:
+static func _show_frame(level: String, paint: String) -> bool:
+	return level != "low" and paint != "classic_red"
+
+
+static func resources(family: String, level: String, paint: String) -> PackedStringArray:
 	var paths := PackedStringArray([DIR + family + "-film.res"])
-	if level != "low": paths.append(DIR + family + "-frame.res")
+	if _show_frame(level, paint): paths.append(DIR + family + "-frame.res")
 	return paths
 
 
@@ -21,7 +24,7 @@ static func _library(family: String, kind: String) -> MeshLibrary:
 	return library
 
 
-static func bind(airplane: Dictionary, family: String, custom: bool, level: String) -> bool:
+static func bind(airplane: Dictionary, family: String, custom: bool) -> bool:
 	var root: Node3D = airplane.root
 	var library := _library(family, "film")
 	if library == null: return false
@@ -60,14 +63,53 @@ static func bind(airplane: Dictionary, family: String, custom: bool, level: Stri
 		var carrier := carriers.get(group) as MeshInstance3D
 		if carrier == null: return false
 		var layer := _layer(carrier, "film_" + group, library.get_item_mesh(i), film)
+		if group == "wing_upper":
+			if layer.mesh.get_surface_count() != 2: return false
+			var struts := StandardMaterial3D.new()
+			struts.resource_name = "MS_struts"
+			struts.albedo_color = Color("3c3937")
+			struts.roughness = 0.42
+			struts.cull_mode = BaseMaterial3D.CULL_DISABLED
+			layer.set_surface_override_material(1, struts)
 		carrier.visible = custom
 		layer.visible = not custom
 		(carrier if not custom else layer).set_meta("airframe_scuff_skip", true)
 	root.set_meta("stock_film", film)
 	root.set_meta("film_library", library)
 	root.set_meta("covering_family", family)
+	root.add_user_signal("covering_changed")
 	root.add_to_group(GROUP)
-	return set_detail(root, level)
+	# Paint application resolves the finish before deciding whether to load wood.
+	return true
+
+
+## The source selector cuts fabric in Blender root coordinates. Keep the
+## whole wing, including its controls, on one ruler in the neutral pose.
+static func configure_cut(mat: ShaderMaterial, family: String, layer: String) -> void:
+	# Rojo clásico is opaque even with the timber installed.
+	if mat.get_shader_parameter("part") == 6:
+		mat.set_meta("full_shader", mat.get_meta("low_shader"))
+		mat.shader = mat.get_meta("low_shader")
+	var group := layer.trim_prefix("film_")
+	var datum := -1.31
+	var slope := 0.0
+	match family:
+		"mega-stick", "mega-stick-glider": datum = -1.45
+		"mega-stick-forward-sweep":
+			datum = -1.331682
+			slope = tan(deg_to_rad(-5.0))
+		"mega-stick-aft-sweep": slope = tan(deg_to_rad(7.5))
+	var zone := 0
+	match group:
+		"core": zone = 0
+		"horizontal_tail", "elevator": zone = 2
+		"vertical_tail", "rudder": zone = 3
+		_:
+			zone = 1
+			datum = -1.45
+			if "_upper" in group: datum += 0.1147 / 0.206
+	var span_scale := 1.53 / 1.03 if family == "mega-stick-glider" and zone == 1 else 1.0
+	mat.set_shader_parameter("cut", Vector4(zone, datum, slope, span_scale))
 
 
 static func _layer(carrier: MeshInstance3D, name: String, mesh: Mesh, material: Material) -> MeshInstance3D:
@@ -81,10 +123,10 @@ static func _layer(carrier: MeshInstance3D, name: String, mesh: Mesh, material: 
 	return layer
 
 
-## Called at bind and on live settings changes only. Keep already-bound nodes
+## Called on paint and live settings changes only. Keep already-bound nodes
 ## stable for the flight's shadow and wreck references. Low starts without wood.
 static func set_detail(root: Node3D, level: String) -> bool:
-	var clear := level != "low"
+	var clear := _show_frame(level, root.get_meta("vehicle_paint", ""))
 	var film: MeshLibrary = root.get_meta("film_library")
 	var identity := str(film.get_meta("geometry_sha256"))
 	if clear and not root.has_meta("frame_library"):
@@ -103,7 +145,9 @@ static func set_detail(root: Node3D, level: String) -> bool:
 		root.set_meta("frame_library", frame)
 	if clear:
 		identity += str(root.get_meta("frame_library").get_meta("geometry_sha256"))
-	root.set_meta("covering_sha256", identity.sha256_text())
+	var digest := identity.sha256_text()
+	var changed: bool = root.get_meta("covering_sha256", digest) != digest
+	root.set_meta("covering_sha256", digest)
 	for layer: MeshInstance3D in root.find_children("frame_*", "MeshInstance3D", true, false):
 		layer.visible = clear
 		layer.visibility_range_end = 18.0 if level == "balanced" else 0.0
@@ -111,15 +155,17 @@ static func set_detail(root: Node3D, level: String) -> bool:
 	# patterned finish is active. Keep that per-model source in the same tier.
 	var stock: StandardMaterial3D = root.get_meta("stock_film")
 	_stock_detail(stock, clear)
-	var template: ShaderMaterial
 	for layer: MeshInstance3D in root.find_children("film_*", "MeshInstance3D", true, false):
 		var mat := layer.get_active_material(0)
 		if mat is StandardMaterial3D and mat != stock:
 			_stock_detail(mat, clear)
-		elif mat is ShaderMaterial:
-			if template == null: template = load(CIRCUIT) as ShaderMaterial
-			mat.shader = template.shader if clear else template.get_meta("low_shader")
+		elif mat is ShaderMaterial and mat.has_meta("full_shader"):
+			mat.shader = mat.get_meta("full_shader" if clear else "low_shader")
 			mat.set_shader_parameter("fine_detail", clear)
+	if changed:
+		# A parked preview may be on the shelf without a live shadow owner.
+		root.set_meta("covering_shadow_dirty", true)
+		root.emit_signal("covering_changed")
 	return true
 
 

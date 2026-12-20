@@ -8,8 +8,10 @@ const Imported := preload("res://aircraft/imported_model.gd")
 const Detail := preload("res://render/aircraft_detail.gd")
 const Paint := preload("res://render/vehicle_paint.gd")
 const Shadow := preload("res://render/projected_shadow.gd")
+const HomeScene := preload("res://ui/home_scene.gd")
 const Costs := preload("res://ui/home_preview_costs.gd")
 const Wreck := preload("res://render/crash/wreck.gd")
+const ORIGINALS := {"prisma": 2, "clear_film": 3, "classic_red": 6, "ruby_chrome": 44, "ruby_crystal": 45}
 var checks := 0
 var failures := 0
 
@@ -30,12 +32,29 @@ func _run() -> void:
 	_expect(variants.size() == 6, "six airframes")
 	for id: String in variants:
 		_variant(id)
+	_parked_shadow()
 	print("Mega Stick covering: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 
 
+func _parked_shadow() -> void:
+	var id := "mega-stick-biplane"
+	var scene := HomeScene.new(id)
+	root.add_child(scene)
+	_expect(scene.show_aircraft(id, "clear_film"), "parked transparent biplane")
+	var low: Dictionary = scene._preview_geometry[scene._shown_key].shape
+	for level in ["full", "balanced", "low"]:
+		Detail.apply(self, {aircraft_detail = level})
+		var shape: Dictionary = scene._preview_geometry[scene._shown_key].shape
+		var cue: Dictionary = scene._shadow.get_meta("projected_shadow_geometry")
+		var count: int = cue.get("pending_triangles", cue.triangles)
+		_expect(count == shape.triangles and (count == low.triangles) == (level == "low"),
+			"parked silhouette tracks the active covering on " + level)
+	scene.free()
+
+
 func _variant(id: String) -> void:
-	_expect(Builder.stock_livery_choices(id).size() == 3 and Builder.resolve_livery(id, "azure_circuit") == "azure_circuit"
+	_expect(Builder.stock_livery_choices(id).size() == 3 + ORIGINALS.size() and Builder.resolve_livery(id, "azure_circuit") == "azure_circuit"
 		and Builder.resolve_livery(id, "solar_racer") == "solar_racer", id + " stock picker")
 	Detail.apply(self, {aircraft_detail = "low"})
 	var model := Builder.build(id, NAN, {}, "azure_circuit")
@@ -45,6 +64,11 @@ func _variant(id: String) -> void:
 	root.add_child(plane)
 	var wing := plane.find_child("film_wing_left", true, false) as MeshInstance3D
 	var atlas := plane.find_child("mesh_wing_left", true, false) as MeshInstance3D
+	# Home passes the visual variant ID when deciding whether a parked model
+	# can change paint in place. Rest-space shaders require a fresh build.
+	_expect(not Paint.can_repaint(plane, id, ""), id + " switch from shader to Ruby")
+	_expect(not Paint.repaint_parked(plane, id, "solar_racer")
+		and plane.get_meta("vehicle_paint") == "azure_circuit", id + " keep current preview until rebuild")
 	_expect(wing.visible and not atlas.visible and not plane.has_meta("frame_library")
 		and Shadow.surface_casts(wing, 0), id + " low uses only opaque film")
 	_expect(Paint.resource_paths(id, "azure_circuit").size() == 2, id + " low preloads no wood")
@@ -67,10 +91,12 @@ func _variant(id: String) -> void:
 	_expect(frame.visibility_range_end == 0.0, id + " full retains detail")
 	var ruby := Builder.build(id)
 	var second := ruby.root.find_child("film_wing_left", true, false) as MeshInstance3D
+	_expect(not Paint.can_repaint(ruby.root, id, "azure_circuit"), id + " switch from Ruby to shader")
 	_expect(second.mesh == wing.mesh and second.get_active_material(0) is StandardMaterial3D
 		and not Shadow.surface_casts(second, 0), id + " immutable geometry, independent paint")
 	_expect(Paint.apply(plane, id, "solar_racer").ok and wing.get_active_material(0).get_shader_parameter("part") == 1
 		and not Shadow.surface_casts(wing, 0), id + " solar")
+	_original_paints(plane, wing, id)
 	_expect(Paint.apply(plane, id).ok and wing.get_active_material(0) is StandardMaterial3D
 		and wing.get_active_material(0) != second.get_active_material(0)
 		and not Shadow.surface_casts(wing, 0), id + " factory restore after detail change")
@@ -86,10 +112,58 @@ func _variant(id: String) -> void:
 	plane.free()
 
 
+func _original_paints(plane: Node3D, wing: MeshInstance3D, id: String) -> void:
+	var template := load("res://assets/vehicle-paints/mega-stick/original.tres") as ShaderMaterial
+	var aileron := plane.find_child("film_aileron_left", true, false) as MeshInstance3D
+	var rudder := plane.find_child("film_rudder", true, false) as MeshInstance3D
+	var frame := plane.find_child("frame_wing_left", true, false) as MeshInstance3D
+	var solid := Builder.build(id, NAN, {}, "classic_red")
+	_expect(not solid.root.has_meta("frame_library") and Paint.resource_paths(id, "classic_red").size() == 2,
+		id + " opaque finish skips timber even on Full")
+	_expect(Paint.apply(solid.root, id, "clear_film").ok and solid.root.has_meta("frame_library"),
+		id + " repaint loads timber on demand")
+	solid.root.free()
+	for skin: String in ORIGINALS:
+		var label := id + " " + skin
+		_expect(Builder.resolve_livery(id, skin) == skin and Paint.apply(plane, id, skin).ok, label)
+		_expect(frame.visible == (skin != "classic_red"), label + " repaint updates timber visibility")
+		var film := wing.get_active_material(0) as ShaderMaterial
+		var cut: Vector4 = film.get_shader_parameter("cut")
+		_expect(cut.x == 1 and cut == aileron.get_active_material(0).get_shader_parameter("cut")
+			and rudder.get_active_material(0).get_shader_parameter("cut").x == 3, label + " shared wing coordinates")
+		_expect((cut.w > 1.0) == (id == "mega-stick-glider") and signf(cut.z) == float(
+			{"mega-stick-forward-sweep": -1, "mega-stick-aft-sweep": 1}.get(id, 0)), label + " span and sweep")
+		if id == "mega-stick-biplane":
+			var upper := plane.find_child("film_wing_upper", true, false) as MeshInstance3D
+			var upper_cut: Vector4 = upper.get_active_material(0).get_shader_parameter("cut")
+			_expect(absf((upper_cut.y - cut.y) * 0.206 - 0.1147) < 0.0001, label + " stagger")
+			_expect(upper.mesh.get_surface_count() == 2 and upper.get_active_material(1).resource_name == "MS_struts"
+				and Shadow.surface_casts(upper, 1) and not Shadow.casting_faces(upper).is_empty(),
+				label + " solid upper wing supports cast a shadow")
+		Detail.apply(self, {aircraft_detail = "low"})
+		_expect(film.shader == template.get_meta("low_shader") and Shadow.surface_casts(wing, 0), label + " opaque Low")
+		Detail.apply(self, {aircraft_detail = "full"})
+		var opaque := skin == "classic_red"
+		_expect(film.shader == (template.get_meta("low_shader") if opaque else template.shader)
+			and Shadow.surface_casts(wing, 0) == opaque and film.get_shader_parameter("cut") == cut
+			and film.get_shader_parameter("part") == ORIGINALS[skin], label + " restore finish")
+
+
 func _geometry(model: Dictionary, id: String) -> void:
 	var angle := float({"mega-stick-forward-sweep": -5.0, "mega-stick-aft-sweep": 7.5}.get(id, 0.0))
 	var slope := tan(deg_to_rad(angle))
 	var plane: Node3D = model.root
+	var core := plane.find_child("film_core", true, false) as MeshInstance3D
+	var high := id in ["mega-stick", "mega-stick-glider"]
+	if high:
+		# Just aft of the high wing, the keel reaches 143 mm below the datum.
+		_expect(_hits(core.mesh, Vector3(0, -0.143, 0.43), Vector3.DOWN), id + " film encloses keel")
+	var aft := Vector3(0, -0.064 if high else 0.052, 1.08)
+	_expect(_hits(core.mesh, aft, Vector3.BACK), id + " film closes tail post")
+	for z: float in [0.48, 0.57, 0.72, 0.85, 0.96]:
+		var center := Vector3(0, -0.070 if high else 0.046, z)
+		for direction: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.DOWN]:
+			_expect(_hits(core.mesh, center, direction), "%s fuselage at %.2f toward %s" % [id, z, direction])
 	var tail := plane.find_child("film_horizontal_tail", true, false) as MeshInstance3D
 	for side: String in ["left", "right"]:
 		var direction := -1.0 if side == "left" else 1.0
@@ -127,8 +201,12 @@ func _geometry(model: Dictionary, id: String) -> void:
 
 
 func _covered(mesh: Mesh, x: float, z: float) -> bool:
+	return _hits(mesh, Vector3(x, 1, z), Vector3.DOWN)
+
+
+func _hits(mesh: Mesh, origin: Vector3, direction: Vector3) -> bool:
 	var faces := mesh.get_faces()
 	for i in range(0, faces.size(), 3):
-		if Geometry3D.ray_intersects_triangle(Vector3(x, 1, z), Vector3.DOWN, faces[i], faces[i+1], faces[i+2]) != null:
+		if Geometry3D.ray_intersects_triangle(origin, direction, faces[i], faces[i+1], faces[i+2]) != null:
 			return true
 	return false

@@ -456,12 +456,31 @@ func show_aircraft(id: String, livery := "") -> bool:
 		BuildCosts.record(id, livery, Time.get_ticks_usec() - started)
 	if is_inside_tree():
 		_seat_preview()
-	Shadow.bind_model(_shadow, airplane.root, _preview_geometry[key].shape)
+	if airplane.root.has_signal("covering_changed"):
+		var refresh := _refresh_covering_shadow.bind(airplane.root)
+		if not airplane.root.is_connected("covering_changed", refresh):
+			airplane.root.connect("covering_changed", refresh)
+	_bind_preview_shadow()
 	if not retained:
 		if rotorcraft:
 			HeliNightLights.attach(airplane)
 	_refresh_shown_presentation()
 	return true
+
+
+func _refresh_covering_shadow(model: Node3D) -> void:
+	if airplane.get("root") == model and _preview_geometry.has(_shown_key):
+		_bind_preview_shadow()
+		_refresh_shown_presentation()
+
+
+func _bind_preview_shadow() -> void:
+	var model: Node3D = airplane.root
+	var geometry: Dictionary = _preview_geometry[_shown_key]
+	if model.has_meta("covering_shadow_dirty"):
+		geometry.shape = PreviewGeometry.parked_shadow(model) if _shares_meshes(airplane) else ProjectedShadow.collect(model)
+		model.remove_meta("covering_shadow_dirty")
+	Shadow.bind_model(_shadow, model, geometry.shape)
 
 
 ## Least recently shown first, down to the device limit, or to the base limit under memory pressure.

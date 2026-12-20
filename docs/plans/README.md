@@ -40,6 +40,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Work on | Open the relevant plan |
 | --- | --- |
 | Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Simulator shadows](shadows.md) · [Standalone C++ shadows](native-shadows/README.md) · [Work packages and exits](native-shadows/work-packages.md) |
+| Vehicle skins and liveries | [Quality tiers and rollout](vehicle-skin-quality.md) · [Multi-file skins and part finishes](vehicle-skin-quality.md#one-skin-with-separate-texture-files) · [Sunlight, reflections and tinted glass](vehicle-skin-quality.md#sunlight-reflections-and-transparency) |
 | Ray tracing | [Execution order and acceptance per task](ray-tracing-execution.md#start-here) · [VQ-RT engine modes, admission and qualification](optional-ray-tracing.md) · [VQ-RTL lighting, reflections and performance](ray-traced-realism.md) |
 | Resolution and reconstruction | [Dynamic resolution](dynamic-resolution.md) · [AMD FSR](amd-fsr-completion.md) · [Apple MetalFX](apple-metalfx.md) |
 | Club flight line and pit shelters | [Waiting airplane, helicopter bench, transport trolley and graphics options](parked-club-aircraft.md) |

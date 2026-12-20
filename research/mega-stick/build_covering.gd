@@ -30,10 +30,12 @@ func _build(family: String) -> bool:
 			for id: String in mechanism.parts:
 				moving[id] = str(mechanism.id).trim_suffix("s")
 	var skins := {}
+	var struts := SurfaceTool.new()
 	var frames := {}
 	var pivots := {}
 	var angle := float({"mega-stick-forward-sweep": -5.0, "mega-stick-aft-sweep": 7.5}.get(family, 0.0))
 	_panels(skins, nodes, tan(deg_to_rad(angle)), pivots)
+	_aft_fuselage(skins, nodes.v32_f_flanco_babor_asiento.position)
 	for part: Dictionary in pack.parts:
 		var name := str(part.id)
 		var brace := name.begins_with("bip_cabana_") or name.begins_with("bip_interplano_")
@@ -47,14 +49,64 @@ func _build(family: String) -> bool:
 			if not sheet and not brace and mat not in TIMBER:
 				continue
 			var bare := name.trim_prefix("bip_")
+			if sheet and group == "core" and _aft_sheet(name):
+				continue
 			if sheet and (bare.begins_with("ala_fija_") or bare.begins_with("p26_film_") or bare.begins_with("estabilizador_")):
 				continue
-			var batches := skins if sheet or brace else frames
+			if brace:
+				struts.append_from(node.mesh, slot, node.transform)
+				continue
+			var batches := skins if sheet else frames
 			if not batches.has(group):
 				batches[group] = SurfaceTool.new()
 			(batches[group] as SurfaceTool).append_from(node.mesh, slot, node.transform)
 	source.free()
-	return _save(family, "film", skins, pivots) and _save(family, "frame", frames)
+	return _save(family, "film", skins, pivots, struts) and _save(family, "frame", frames)
+
+
+func _aft_sheet(id: String) -> bool:
+	return id.begins_with("v32_f_flanco_") or id in ["v32_f_techo_translucido", "v32_f_fondo_anterior"] \
+		or id.begins_with("v258_film_retorno_") or id.begins_with("v237_film_inferior_") \
+		or id.begins_with("v243_film_de_retorno_") or id.begins_with("v211_film_de_canto_") \
+		or id.begins_with("v224_film_superior_asiento_")
+
+
+## Decimation leaves holes in both flanks and reduces the belly to one triangle.
+## The six packs share a tapered box behind the wing. Locate the deck break
+## from the tail seat, which moves with the wing installation and sweep.
+func _aft_fuselage(skins: Dictionary, seat: Vector3) -> void:
+	var deck := Vector3(0, seat.y + 0.0616, seat.z - 0.5738)
+	# The seat lies below the wing datum on the high and extended wings.
+	var low_wing := seat.y > 0.0
+	# Distance aft, half beam and belly depth in metres, measured over the
+	# timber and edge returns. Leave clearance for the low wing's trailing edge.
+	var stations := [
+		Vector3(0, 0.0708, 0.124 if low_wing else 0.147),
+		Vector3(0.033, 0.0685, 0.124 if low_wing else 0.144),
+		Vector3(0.055, 0.0668, 0.1395 if low_wing else 0.142),
+		Vector3(0.421, 0.039, 0.105),
+		Vector3(0.489, 0.035, 0.099),
+		Vector3(0.675, 0.0267, 0.082),
+		Vector3(0.735, 0.0132, 0.0765),
+	]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in stations.size():
+		var s: Vector3 = stations[i]
+		var top := 0.0008 - 0.073 * s.x
+		for corner: Vector2 in [Vector2(-s.y, top), Vector2(s.y, top), Vector2(s.y, -s.z), Vector2(-s.y, -s.z)]:
+			st.add_vertex(deck + Vector3(corner.x, corner.y, s.x))
+		if i == 0: continue
+		for j in 4:
+			var a := (i - 1) * 4 + j
+			var b := (i - 1) * 4 + (j + 1) % 4
+			for index: int in [a, b, a+4, b, b+4, a+4]: st.add_index(index)
+	# The front joins the existing fuselage. Close only the tail post.
+	var post := (stations.size() - 1) * 4
+	for index: int in [0, 1, 2, 0, 2, 3]: st.add_index(post + index)
+	st.generate_normals()
+	skins.core = SurfaceTool.new()
+	(skins.core as SurfaceTool).append_from(st.commit(), 0, Transform3D.IDENTITY)
 
 
 ## The decimated broad panels sometimes lose half a face or fold across a bay.
@@ -140,7 +192,7 @@ func _group(part: Dictionary, moving: Dictionary) -> String:
 	return "wing_upper" if upper else str(part.assembly)
 
 
-func _save(family: String, kind: String, batches: Dictionary, pivots: Dictionary = {}) -> bool:
+func _save(family: String, kind: String, batches: Dictionary, pivots: Dictionary = {}, struts: SurfaceTool = null) -> bool:
 	var path := DIR + family + "-" + kind + ".res"
 	var library := MeshLibrary.new()
 	var triangles := 0
@@ -157,18 +209,27 @@ func _save(family: String, kind: String, batches: Dictionary, pivots: Dictionary
 	for group: String in batches:
 		var st: SurfaceTool = batches[group]
 		var mesh := st.commit()
-		var arrays := mesh.surface_get_arrays(0)
-		digest.update(var_to_bytes([group, arrays]))
-		triangles += (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		# Keep the braces on the same crash section, with an opaque surface
+		# so the native and projected shadows both retain them under clear film.
+		if group == "wing_upper" and struts != null:
+			struts.commit(mesh)
+			if mesh.get_surface_count() != 2: return false
 		if check:
 			if existing == null or existing.get_item_name(id) != group \
-					or existing.get_item_mesh(id).surface_get_arrays(0) != arrays:
+					or existing.get_item_mesh(id).get_surface_count() != mesh.get_surface_count():
 				printerr("Stale ", path, " ", group)
 				return false
 		else:
 			library.create_item(id)
 			library.set_item_name(id, group)
 			library.set_item_mesh(id, mesh)
+		for surface in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(surface)
+			digest.update(var_to_bytes([group, arrays]))
+			triangles += (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			if check and existing.get_item_mesh(id).surface_get_arrays(surface) != arrays:
+				printerr("Stale ", path, " ", group, " surface ", surface)
+				return false
 		id += 1
 	print(family, " ", kind, ": ", id, " batches, ", triangles, " triangles")
 	var identity := digest.finish().hex_encode()

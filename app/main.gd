@@ -3929,6 +3929,8 @@ func _build_world() -> bool:
 	_extent = Shadow.model_extent(_airplane.root) * float(workshop_trial.get("scale", 1.0))
 	_sync_shadow_preference() # Staged construction can yield while settings change.
 	_shadow = Shadow.create(self, _shadow_mode, true)
+	if _airplane.root.has_signal("covering_changed"):
+		_airplane.root.connect("covering_changed", _bind_aircraft_shadow)
 	if landscape_id == "club_field" and _field_node != null and _field_node.has_meta("shadow_field_policy"):
 		_field_node.get_meta("shadow_field_policy").bind_club_aircraft(_shadow)
 	# Bind the aircraft silhouette before fitting luminous geometry.
