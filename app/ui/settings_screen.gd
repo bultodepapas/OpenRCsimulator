@@ -1509,7 +1509,7 @@ func _automatic_graphics_text() -> String:
 	var report := AutoGraphicsReport.runtime(false)
 	var summary := AutoGraphicsReport.player_summary(report)
 	var preference := str(_draft.scene_detail)
-	var scene_level := str(SceneDetail.automatic().level) if preference == SceneDetail.AUTO else SceneDetail.level(preference)
+	var scene_level := SceneDetail.level(preference, false)
 	var workload := AutoCalibration.current_workload(null, scene_level)
 	var estimate: String = {"measured": "measured on this GPU model", "benchmarks": "from benchmark data",
 		"extrapolated": "extrapolated from a measured GPU"}.get(str(summary.estimate), "GPU not in the table")

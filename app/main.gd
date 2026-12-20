@@ -93,6 +93,7 @@ const FieldError = preload("res://ui/field_error.gd")
 const Hud := preload("res://render/hud.gd")
 const FrameSamples := preload("res://render/frame_samples.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const ViewportColor := preload("res://render/viewport_color.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const Air := preload("res://physics/air_data.gd")
@@ -3887,6 +3888,7 @@ func _shadow_proxy_context() -> Dictionary:
 func _build_world() -> bool:
 	if not await _startup_stage("Preparing aircraft"):
 		return false
+	SkinQuality.record_installation(self)
 	if _creator_trial():
 		# AC-11: data-only runtime visual from the admitted source owned by the frozen trial.
 		var creator: Dictionary = workshop_trial.get("creator", {})

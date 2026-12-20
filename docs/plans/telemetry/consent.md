@@ -4,7 +4,7 @@ This guide covers the launch choice, Settings controls, notice text and consent 
 
 ## Product decision
 
-An eligible launch asks for permission unless a decline was saved. Enable applies to this process. Returning to Home in the same launch does not prompt again. Either choice keeps the simulator fully usable. Only **Enable telemetry and continue** or turning on **Share technical telemetry** in Settings grants consent. Before admission there are no telemetry-specific probes, observations, queued bytes, DNS lookups or requests.
+An eligible launch asks once per notice. A decline silences future notices too. Enable applies to this process. On later launches, use Settings → Interface to share again. Either choice keeps the simulator fully usable. Only **Enable telemetry and continue** or turning on **Share technical telemetry** in Settings grants consent. Before admission there are no telemetry-specific probes, observations, queued bytes, DNS lookups or requests.
 
 The choice appears over Home after the intro fades and held skip inputs are released. Both buttons arm after 600 ms with nothing pressed. Initial focus is on the text. Enter there leaves the choice unanswered. Escape or the selected controller’s Back declines. Quitting the application without answering grants nothing and can leave the choice unset. [Startup handoff](../../../app/ui/startup.gd) · [AppRoot](../../../app/app_root.gd)
 
@@ -42,22 +42,23 @@ Only English and Spanish have reviewed notices. Seven translated languages (`de`
 
 **See exactly what we send** shows unexpired sealed batches byte for byte, then numbered unsealed events with a placeholder batch ID. Windows and activity slices appear when they close. Error counters enter at sealing, one bounded event per category that fits. The preview is empty before admission and refreshes on send, discard or expiry. Off clears pending data. A separate clear-pending action and sanitized copy/export remain deferred. [Client preview](../../../app/telemetry/telemetry_service.gd)
 
-The current client persists either `disabled` or `ask` in `user://telemetry_consent.cfg`, without a restorable backup. An explicit Enable grants collection in memory and saves `ask` so the next launch requests permission. A saved decline keeps later launches silent. A historical `enabled` file also requires fresh consent. If revocation fails to remove or replace the file, the process immediately drops its observations, and the surviving file cannot authorize another launch of this client. Earlier shipped binaries retain their original behavior. Settings shows the save error. [Consent store](../../../app/telemetry/telemetry_consent_store.gd) · [Service and restart checks](../../../app/tests/test_telemetry_service.gd)
+The client saves `disabled` after a decline or `seen` after Enable in `user://telemetry_consent.cfg`, without a restorable backup. It treats older `ask` and `enabled` values as `seen`. If revocation fails to remove or replace the file, the process immediately drops its observations, and the surviving file cannot authorize another launch of this client. Earlier shipped binaries retain their original behavior. Settings shows the save error. [Consent store](../../../app/telemetry/telemetry_consent_store.gd) · [Service and restart checks](../../../app/tests/test_telemetry_service.gd)
 
-The participation rule changed relative to earlier packages. People who skip the prompt on a later launch may have contributed on a prior one. Record the exact build when comparing consenting observations across releases.
+The participation rule changed relative to earlier packages. Returning players must opt in through Settings to contribute again. Record the exact build when comparing consenting observations across releases.
 
 > Could not save the telemetry choice (error %d). It applies to this session; check it again after restarting.
 
 ## State machine (as implemented)
 
-Policy checks the release and route, process suspension, language and current choice. Loading preferences at launch can acknowledge a saved decline. Only a deliberate action in this launch grants collection. Unknown facts fail closed. The [build and launch rules](architecture.md#implemented-modules) specify eligible clean, tagged Home exports, allowed launcher/renderer arguments, technical exclusions and the debug-only loopback qualification route.
+Policy checks the release and route, process suspension, language and current choice. Only a deliberate action in this launch grants collection. Unknown facts fail closed. The [build and launch rules](architecture.md#implemented-modules) specify eligible clean, tagged Home exports, allowed launcher/renderer arguments, technical exclusions and the debug-only loopback qualification route.
 
 | Condition or action | Effective state and result |
 | --- | --- |
 | Ineligible build or route, including local force-off | `unavailable`. No telemetry service, consent-file read, probe or request. |
 | An unexpired active request returns 401, 403 or 410 | `off / suspended`. Purge pending data. Keep the saved choice. Enable is refused until restart. |
 | Unreviewed language | `off / locale`. Purge pending data and retain the choice. Returning to a reviewed language resumes a current grant with a fresh session. |
-| Missing choice, saved `ask`, or historical grant | `ask`. Purge if active. Ask once over ready Home. A changed notice requires fresh consent. |
+| Missing choice or changed notice after Enable | `ask`. Ask once over ready Home. |
+| Previously enabled for the same notice | `off / seen`. No automatic prompt. |
 | Unreadable, foreign or newer consent file | `off / unreadable`. No automatic prompt. Enable in Settings can replace the file. |
 | Explicit Enable or re-enable in the current process | `on`. Start a fresh generation and memory-only session. Collect only new observations. |
 | Decline or switch off | `off / declined`. Advance the generation, silently cancel the request, purge queued bytes, windows, activity and session code, clear coalesced event counters, then save. Late callbacks cannot restore data. A saved decline survives notice updates without another prompt. |

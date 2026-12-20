@@ -11,6 +11,7 @@ extends RefCounted
 const GpuCapability := preload("res://render/gpu_capability.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const AutoCalibration := preload("res://render/auto_calibration.gd")
+const SceneDetail := preload("res://render/scene_detail.gd")
 const OVERRIDE_PATH := "user://renderer.cfg"
 const MODES: Array[String] = ["auto", "standard", "high"]
 const DEFAULT_MODE := "auto"
@@ -167,7 +168,7 @@ static func facts(guard_state: Dictionary = {}, build: String = "") -> Dictionar
 		guard_failed_build = str((failed as Dictionary).get("build", "")) if failed is Dictionary else "",
 		# Audit 2026-11-19 F05: only a measurement of a comparable output size can veto High here.
 		calibration_reject_high = AutoCalibration.rejects_high(RenderingServer.get_video_adapter_name(),
-			_screen_pixels()),
+			_screen_pixels(), SceneDetail.workload_level()),
 	}
 
 

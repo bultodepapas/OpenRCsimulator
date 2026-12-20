@@ -523,6 +523,7 @@ func _ready() -> void:
 	DisplayPreferences.first_run_applies = fresh_install
 	display_preferences = DisplayPreferences.new(display_path)
 	SkinQuality.mode = str(display_preferences.config.get("skin_quality", SkinQuality.FOLLOW))
+	SceneDetail.set_preference(str(display_preferences.config.scene_detail))
 	AutoGraphicsPolicy.startup_output_pixels = 0
 	if DisplayServer.get_name() != "headless":
 		AutoGraphicsPolicy.startup_output_pixels = AutoGraphicsPolicy.output_pixels(
@@ -808,7 +809,7 @@ func _focused_variant_target(cursor: Dictionary, current: String, focused: Strin
 	if not cursor.is_empty() or focused.is_empty() or focused == current or not Catalog.variants(current).has(focused):
 		return {}
 	cursor.visited = true
-	var choices := AirplaneBuilder.stock_livery_choices(focused)
+	var choices := HomePaints.choices_for(focused, true)
 	var paint: Variant = _home_paints.peek_stock(focused, choices, preferences.paint_favorites.get(focused),
 		CustomSkin.may_have_installed(focused), _home_paints.lookahead_rng())
 	if paint != null and home_scene.preview_cached(focused, str(paint)):
@@ -834,7 +835,7 @@ func _next_gallery_target(cursor: Dictionary, vehicle: String, index: int) -> Di
 	while cursor.offset < choices.size():
 		var card := (index + int(cursor.offset)) % choices.size()
 		cursor.offset += 1
-		var paint := str(choices[card].id) if card != 0 or VehicleRoster.is_activity(vehicle) else ""
+		var paint := HomePaints.build_id(choices, card, VehicleRoster.is_activity(vehicle))
 		if paint != home.livery_id and not CustomSkin.is_custom_id(paint) and not home_scene.preview_cached(vehicle, paint):
 			cursor.cards += 1
 			cursor.vehicle_turn = cursor.cards >= HomePreviewStream.NEAR_TARGETS
@@ -857,7 +858,7 @@ func _next_roster_target(cursor: Dictionary, current: String, direction: int, fo
 		if vehicle == current:
 			continue
 		var activity := VehicleRoster.is_activity(vehicle)
-		var choices: Array = VehicleRoster.skin_choices(vehicle) if activity else AirplaneBuilder.stock_livery_choices(vehicle)
+		var choices := HomePaints.choices_for(vehicle, true)
 		var paint: Variant = _home_paints.peek_stock(vehicle, choices, preferences.paint_favorites.get(vehicle), not activity and CustomSkin.may_have_installed(vehicle), cursor.rng)
 		# Unknown paint permits common inputs now. The optional final pass
 		# can still visit the stock catalog without predicting a selection.
@@ -882,7 +883,7 @@ func _next_roster_target(cursor: Dictionary, current: String, direction: int, fo
 		cursor.current_done = true
 		if not gallery:
 			var activity := VehicleRoster.is_activity(current)
-			var choices: Array = VehicleRoster.skin_choices(current) if activity else AirplaneBuilder.stock_livery_choices(current)
+			var choices := HomePaints.choices_for(current, true)
 			HomePreviewStream.queue_variants(cursor.variants, current, home.livery_id, choices, activity, true)
 	return HomePreviewStream.next_variant(cursor.variants)
 
@@ -1789,7 +1790,7 @@ func _home_paint_for(vehicle: String, choices: Variant = null) -> String:
 	if _home_paints == null:
 		return ""
 	if choices == null:
-		choices = VehicleRoster.skin_choices(vehicle) if VehicleRoster.is_activity(vehicle) else AirplaneBuilder.livery_choices(vehicle)
+		choices = HomePaints.choices_for(vehicle)
 	return _home_paints.choose(vehicle, choices, preferences.paint_favorites.get(vehicle))
 
 
@@ -2636,7 +2637,7 @@ func _landing_result_ready(result: Dictionary, owner: Node) -> void:
 ## Scene detail or the graphics mode (render/auto_calibration.gd). Production profile and rendered sessions only.
 func _attach_graphics_calibration() -> void:
 	if not has_home or flight == null or flight.session == null or preferences_path != Preferences.DEFAULT_PATH \
-			or display_preferences == null:
+			or display_preferences == null or not SkinQuality.matches_installation(flight):
 		return
 	var method := RenderingServer.get_current_rendering_method()
 	# Same gate as frame diagnostics: no viewport GPU timings headless or on macOS Compatibility.
@@ -2646,7 +2647,7 @@ func _attach_graphics_calibration() -> void:
 	var automatic_scene := str(display_preferences.config.get("scene_detail", SceneDetail.AUTO)) == SceneDetail.AUTO
 	var automatic_high := str(RendererPreference.load_state().mode) == "auto" and HighGraphics.active()
 	var pixels := get_window().size.x * get_window().size.y
-	var automatic_level := str(SceneDetail.automatic().level) if automatic_scene else ""
+	var automatic_level := SceneDetail.workload_level() if automatic_scene else ""
 	var installed_level := SceneDetail.level()
 	var workload := AutoCalibration.current_workload(get_viewport(), automatic_level if automatic_scene else installed_level)
 	if not (automatic_scene or automatic_high) or not AutoCalibration.needed(adapter, method, pixels, automatic_level, workload):
@@ -2655,7 +2656,7 @@ func _attach_graphics_calibration() -> void:
 	_flight_graphics_calibration = calibration
 	calibration.finished.connect(func(result: Dictionary) -> void:
 		SceneDetail.calibration = AutoCalibration.load_result(adapter, method)
-		SkinQuality.apply(get_tree())
+		_refresh_skin_quality()
 		print("Graphics calibration: ", JSON.stringify(result)))
 	flight.add_child(calibration) # freed with the flight; an interrupted flight measures again next time
 
@@ -3156,8 +3157,15 @@ func _apply_calibration_reset(config: Dictionary) -> void:
 	_refresh_scene_detail_dependents()
 
 
+func _refresh_skin_quality() -> void:
+	if SkinQuality.apply(get_tree()):
+		# The shelf and speculative loader can outlive the last Home.
+		_preview_stream.stop(_home_preview_resources, true)
+		HomeScene.discard_parked_preview()
+
+
 func _refresh_scene_detail_dependents(lens_changed: bool = false) -> void:
-	SkinQuality.apply(get_tree())
+	_refresh_skin_quality()
 	var lens_tier: String = str(LensSettings.resolve({}, true).quality)
 	lens_changed = lens_changed or (not _lens_tier_applied.is_empty() and lens_tier != _lens_tier_applied)
 	_lens_tier_applied = lens_tier
@@ -3205,6 +3213,9 @@ func _on_ui_window_resized() -> void:
 
 func _realign_open_popups() -> void:
 	_popup_realign_pending = false
+	# A resize can invalidate Automatic's measured tier during a pending build.
+	if is_inside_tree() and SkinQuality.mode == SkinQuality.FOLLOW:
+		_refresh_skin_quality()
 	UiScale.realign_popups(self)
 
 

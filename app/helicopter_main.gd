@@ -5,6 +5,7 @@ const Session = preload("res://sim/helicopter_flight_session.gd")
 const NativeFallback = preload("res://app_state/native_fallback.gd")
 const Catalog = preload("res://app_state/aircraft_catalog.gd")
 const AirplaneBuilder = preload("res://render/airplane.gd")
+const SkinQuality = preload("res://render/skin_quality.gd")
 const Builder = preload("res://aircraft/hx700_model.gd")
 const RotorVisual = preload("res://render/rotor/heli_rotor_visual.gd")
 const NightLights = preload("res://render/rotor/heli_night_lights.gd")
@@ -170,6 +171,7 @@ func _prepare_flight() -> void:
  if not creator_visual.is_empty() and (aircraft_id!=HeliDonor.DONOR_ID or not HeliDonor.is_helicopter(creator_visual.get("source"))):
   _refuse(HeliDonor.UNAVAILABLE); return
  if creator_visual.is_empty():
+  SkinQuality.record_installation(self)
   _airplane=AirplaneBuilder.build(aircraft_id,NAN,{},livery)
   if _airplane.is_empty(): _refuse("HX-700 visual import failed"); return
   add_child(_airplane.root)

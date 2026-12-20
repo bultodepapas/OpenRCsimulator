@@ -2,6 +2,8 @@
 ## A changed intent invalidates even inline callbacks.
 extends RefCounted
 
+const HomePaints := preload("res://app_state/home_paints.gd")
+
 const DWELL_MSEC := 120
 const NEAR_TARGETS := 2
 const IDLE_MSEC := 400
@@ -132,7 +134,7 @@ static func next_variant(queue: Array) -> Dictionary:
 		while entry.index < entry.stock.size():
 			var card: int = entry.index
 			entry.index += 1
-			var paint := str(entry.stock[card].id) if card != 0 or entry.activity else ""
+			var paint := HomePaints.build_id(entry.stock, card, entry.activity)
 			if paint == entry.selected:
 				continue
 			if entry.index < entry.stock.size():

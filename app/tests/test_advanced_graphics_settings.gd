@@ -5,6 +5,7 @@ extends SceneTree
 const UiDriver := preload("res://tests/ui_driver.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const FieldDetail := preload("res://render/field_detail_preferences.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const RendererGuard := preload("res://app_state/renderer_guard.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const NvidiaReflex := preload("res://render/nvidia_reflex.gd")
@@ -47,6 +48,7 @@ func _run() -> void:
 	var initial_size := root.size
 	var initial_position := root.position
 	await _test_auto_preview_resize(app, settings, initial_size)
+	await _test_skin_preview(app, settings)
 	settings._resolution_picker.select(1)
 	settings._resolution_picker.item_selected.emit(1)
 	await ui.settle()
@@ -509,6 +511,29 @@ func _close_confirmed_shell(app: Node) -> bool:
 	_check("no pending renderer guard before closing shell", confirmed)
 	await ui.close_app(app)
 	return confirmed
+
+
+func _test_skin_preview(app: Node, settings: CanvasLayer) -> void:
+	var scene: Node = app.home_scene
+	var selected: String = scene.requested_aircraft
+	var paint: String = scene.requested_livery
+	var original: Node3D = scene.airplane.root
+	var picker: OptionButton = settings._skin_quality_picker
+	var tier := "high" if SkinQuality.level() == "low" else "low"
+	var index := DisplayPreferences.SKIN_QUALITIES.find(tier)
+	picker.select(index)
+	picker.item_selected.emit(index)
+	var settled: bool = await ui.wait_until(func() -> bool: return not scene.preview_pending)
+	_check("a skin draft updates the live Home model without a save or a display trial",
+		settled and scene.preview_state() == "ready" and scene.airplane.root != original
+		and scene._shown_quality == tier + "/" + tier and scene.requested_aircraft == selected
+		and scene.requested_livery == paint and app.display_preferences.config.skin_quality == SkinQuality.FOLLOW
+		and settings._trial_deadline_msec == 0)
+	settings._revert()
+	settled = await ui.wait_until(func() -> bool: return not scene.preview_pending)
+	_check("Revert rebuilds the same paint at the saved tier", settled and scene.preview_state() == "ready"
+		and SkinQuality.mode == SkinQuality.FOLLOW and scene._shown_quality == SkinQuality.signature()
+		and scene.requested_aircraft == selected and scene.requested_livery == paint)
 
 
 func _test_auto_preview_resize(app: Node, settings: CanvasLayer, initial_size: Vector2i) -> void:

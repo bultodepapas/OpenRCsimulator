@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Roster := preload("res://app_state/vehicle_roster.gd")
+const AirplaneBuilder := preload("res://render/airplane.gd")
 
 var _current := {}
 var _rng := RandomNumberGenerator.new()
@@ -13,6 +14,27 @@ func _init(preferences_path: String, writable: bool) -> void:
 		_history_prefix = preferences_path + ".last-paint-"
 
 
+## Keep provider order, labels and thumbnails. Speculation never reads player archives.
+static func choices_for(vehicle: String, stock_only := false) -> Array:
+	if Roster.is_activity(vehicle):
+		return Roster.skin_choices(vehicle)
+	return AirplaneBuilder.stock_livery_choices(vehicle) if stock_only else AirplaneBuilder.livery_choices(vehicle)
+
+
+## Aircraft build the first manifest livery as the default asset. Activities
+## retain the provider's ID, including the blimp's named default.
+static func build_id(choices: Array, card: int, activity: bool) -> String:
+	return "" if card == 0 and not activity else str(choices[card].id)
+
+
+static func build_ids(vehicle: String, choices: Array) -> PackedStringArray:
+	var ids := PackedStringArray()
+	var activity := Roster.is_activity(vehicle)
+	for card in choices.size():
+		ids.append(build_id(choices, card, activity))
+	return ids
+
+
 func choose(vehicle: String, choices: Array, favorite: Variant) -> String:
 	return _resolve(vehicle, choices, favorite, _rng, true)
 
@@ -20,12 +42,7 @@ func choose(vehicle: String, choices: Array, favorite: Variant) -> String:
 func _resolve(vehicle: String, choices: Array, favorite: Variant, rng: RandomNumberGenerator, commit: bool) -> String:
 	if choices.is_empty():
 		return ""
-	var ids := PackedStringArray()
-	for choice: Dictionary in choices:
-		ids.append(choice.id)
-	# The aircraft builder represents the first manifest livery as the default asset.
-	if not Roster.is_activity(vehicle):
-		ids[0] = ""
+	var ids := build_ids(vehicle, choices)
 	if _current.has(vehicle) and ids.has(_current[vehicle]):
 		return _current[vehicle]
 	if favorite is String and ids.has(favorite):
@@ -56,11 +73,7 @@ func lookahead_rng() -> RandomNumberGenerator:
 ## Read-only prediction over stock inventory. An empty string is a real factory
 ## paint. Null means the first foreground choice can still depend on history or RNG.
 func peek_stock(vehicle: String, choices: Array, favorite: Variant, may_have_installed_skins: bool, preview_rng: RandomNumberGenerator = null) -> Variant:
-	var ids := PackedStringArray()
-	for option: Dictionary in choices:
-		ids.append(str(option.id))
-	if not ids.is_empty() and not Roster.is_activity(vehicle):
-		ids[0] = ""
+	var ids := build_ids(vehicle, choices)
 	var remembered: Variant = _current.get(vehicle)
 	if remembered != null:
 		return remembered if ids.has(remembered) else null

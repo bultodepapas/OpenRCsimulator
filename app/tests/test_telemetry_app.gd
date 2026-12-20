@@ -143,7 +143,7 @@ func _settings_switch_and_language() -> void:
 		and app._telemetry_graphics_values.is_empty() and app._telemetry_graphics_revision == 0)
 	toggle.button_pressed = true
 	await ui.settle()
-	_check("switching on enables and saves", app.telemetry.state == "on" and Store.load_choice(CONSENT).choice == "ask")
+	_check("switching on enables and saves", app.telemetry.state == "on" and Store.load_choice(CONSENT).choice == "seen")
 	_check("admission reads the effective preview before it is saved",
 		app._telemetry_context().graphics_profile == "custom" and app.display_preferences.config.msaa_3d == saved_msaa)
 	settings._revert()
@@ -189,7 +189,7 @@ func _enable_button_and_send() -> void:
 	screen.enable_button.grab_focus()
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
-	_check("Enable grants and closes the notice", app.telemetry.state == "on" and Store.load_choice(CONSENT).choice == "ask"
+	_check("Enable grants and closes the notice", app.telemetry.state == "on" and Store.load_choice(CONSENT).choice == "seen"
 		and app.screens.is_top("home"))
 	_check("Home states it", app.home.note_label.text == "Telemetry is on · Settings → Interface", app.home.note_label.text)
 	# Sealing and sending emit state_changed about once a minute; another Home notice must survive them.
@@ -374,7 +374,7 @@ func _failed_revoke_restart() -> void:
 	Store.save_choice("enabled", Contract.NOTICE_VERSION, CONSENT)
 	var app := _new_app(true)
 	root.add_child(app)
-	await ui.wait_until(func() -> bool: return app.screens.is_top("telemetry_consent"), 5000)
+	await ui.settle()
 	app.telemetry.persist_choice = func(_choice: String, _notice: String, _path: String) -> Error:
 		return ERR_FILE_NO_PERMISSION
 	app.set_telemetry_choice(true)
@@ -388,8 +388,8 @@ func _failed_revoke_restart() -> void:
 	var again := _new_app(true)
 	root.add_child(again)
 	await ui.settle()
-	var prompted: bool = await ui.wait_until(func() -> bool: return again.screens.is_top("telemetry_consent"), 5000)
-	_check("the old file requires an explicit choice on relaunch", again.telemetry.state == "ask" and prompted,
+	var prompted: bool = again.screens.is_top("telemetry_consent")
+	_check("the old file leaves telemetry off without prompting", again.telemetry.state == "off" and not prompted,
 		"state=%s prompted=%s" % [again.telemetry.state, prompted])
 	var future := Time.get_ticks_usec() + 125_000_000
 	again.telemetry.clock_usec = func() -> int: return future

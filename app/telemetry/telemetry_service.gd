@@ -106,7 +106,7 @@ func _ready() -> void:
 func refresh() -> void:
 	var saved := ConsentStore.load_choice(consent_path) if Contract.is_true(release.get("ok")) and interactive else \
 		{"choice": "unset", "notice": ""}
-	choice = "unset" if saved.choice in ["enabled", "ask"] else str(saved.choice)
+	choice = "seen" if saved.choice in ["enabled", "ask"] else str(saved.choice)
 	choice_notice = str(saved.notice)
 	_apply()
 
@@ -132,7 +132,7 @@ func enable() -> Error:
 	var decision := Policy.evaluate(_facts_with("enabled", str(release.notice)))
 	if decision.state != Policy.ON:
 		return ERR_UNAVAILABLE
-	save_error = persist_choice.call("ask", str(release.notice), consent_path)
+	save_error = persist_choice.call("seen", str(release.notice), consent_path)
 	choice = "enabled"
 	choice_notice = str(release.notice)
 	_apply()

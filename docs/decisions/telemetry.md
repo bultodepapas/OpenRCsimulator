@@ -7,6 +7,8 @@ Scope: consequential choices and trade-offs for product telemetry boundaries. [D
 **TELEM-00/01, 2026-11-18; proposed implementation, offline contracts only.**
 Use a small Godot adapter around existing measurements, with affirmative first-run enablement, a persistent off choice and transparent startup/settings status. A recommended enabled choice is not permission to send before acceptance. Keep product telemetry separate from local flight history, raw developer traces and the independent update checker.
 
+**TELEM-02/03, 2026-12-20.** Remember which [notice](../plans/telemetry/consent.md) the player answered to avoid repeated prompts. Keep Enable in memory for the promised launch duration. A saved grant could otherwise resume collection after a failed revocation.
+
 Receive closed minimized batches at a project-controlled service; send disclosure-filtered engineering summaries to GitHub through a trusted server/workflow identity. Direct client-to-GitHub writes expose credentials or player account identity. Broad analytics SDK defaults add unnecessary identity/enrichment and off-state behavior; optional crash diagnostics require separate scope and consent.
 
 Use memory-only queues, temporary session tokens and receipt-based expiry. Describe raw data as potentially identifiable and public counts as observations, not unique players or guaranteed anonymity. The daily-to-weekly aggregation contract deliberately trades low-volume coverage for short identifier retention and conservative disclosure control.

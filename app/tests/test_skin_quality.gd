@@ -87,7 +87,10 @@ func _run() -> void:
 	restored.call(true)
 	_check("reattached Home updates the finish", home.airplane.root != installed and home._shown_quality == "high/high"
 		and home.requested_aircraft == TRUCK and home.requested_livery == PAINT)
-	home.free()
+	# Home retires through the same end-of-frame queue as its shadow and model.
+	home.queue_free()
+	await process_frame
+	_check("the old model and Home are released", not is_instance_valid(installed) and not is_instance_valid(home))
 	resources.free()
 	var preview := Workshop.new()
 	root.add_child(preview)

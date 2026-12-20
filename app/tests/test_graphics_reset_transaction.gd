@@ -51,7 +51,7 @@ func _run() -> void:
 	view.add_child(settings)
 	settings.presentation_committed.connect(func() -> void: _commits += 1)
 	await process_frame
-	var delayed := AutoCalibration.current_workload()
+	var delayed := AutoCalibration.current_workload(root, SceneDetail.level(str(store.config.scene_detail), false))
 	delayed.merge({"adapter": RenderingServer.get_video_adapter_name(), "method": RenderingServer.get_current_rendering_method(),
 		"complete": false})
 	AutoCalibration.record_attempt(delayed)

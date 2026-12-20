@@ -4,6 +4,7 @@ extends RefCounted
 const FOLLOW := "scene"
 const TIERS := ["low", "medium", "high"]
 const PREVIEWS := &"openrc_skin_previews"
+const INSTALLED := &"installed_skin_quality"
 
 static var mode := FOLLOW
 static var revision := 0
@@ -34,10 +35,21 @@ static func signature() -> String:
 	return mode + "/" + level()
 
 
-static func apply(tree: SceneTree) -> void:
+## Staged world construction can yield between installing the model and
+## starting calibration. A resize in that gap can change Automatic.
+static func record_installation(flight: Node) -> void:
+	flight.set_meta(INSTALLED, signature())
+
+
+static func matches_installation(flight: Node) -> bool:
+	return flight.get_meta(INSTALLED, "") == signature()
+
+
+static func apply(tree: SceneTree) -> bool:
 	var current := signature()
 	if _applied == current:
-		return
+		return false
 	_applied = current
 	revision += 1
 	tree.call_group(PREVIEWS, "refresh_skin_quality")
+	return true

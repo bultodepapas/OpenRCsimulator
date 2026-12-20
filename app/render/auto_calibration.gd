@@ -510,11 +510,12 @@ static func workload_matches(verdict: Dictionary, workload: Dictionary) -> bool:
 ## largest output a launch can open) on this GPU. One-sided: a High miss at a smaller or similar output also
 ## holds for a larger one (a 1080p window on a 4K screen keeps its veto), while a miss measured at a materially
 ## larger output (4K) says nothing about a smaller screen (1080p). Unknown sizes keep the veto.
-static func rejects_high(adapter: String, pixels: int) -> bool:
+static func rejects_high(adapter: String, pixels: int, scene_level := "") -> bool:
 	var verdict := load_result(adapter, HIGH_METHOD)
 	var measured := int(verdict.get("pixels", 0))
+	var tier := "" if scene_level.is_empty() else SkinQuality.resolve(SkinQuality.mode, scene_level)
 	return bool(verdict.get("reject_high", false)) and bool(verdict.get("complete", false)) \
-		and skin_matches(verdict, {"skin_quality": SkinQuality.mode}) \
+		and skin_matches(verdict, {"skin_quality": SkinQuality.mode, "skin_tier": tier}) \
 		and (measured <= 0 or pixels <= 0 or float(measured) <= PIXEL_TOLERANCE * float(pixels))
 
 

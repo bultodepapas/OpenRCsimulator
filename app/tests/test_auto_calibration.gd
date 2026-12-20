@@ -532,6 +532,9 @@ func _test_skin_identity() -> void:
 	SkinQuality.mode = "high"
 	SkinQuality.apply(self)
 	var collector := AutoCalibration.new(null, gpu, "medium")
+	var candidate := Node.new()
+	SkinQuality.record_installation(candidate)
+	_check("the installed candidate can be measured", SkinQuality.matches_installation(candidate))
 	var recorded := AutoCalibration.current_workload(root, "medium")
 	recorded.merge({adapter = gpu, method = "forward_plus", level = "medium", complete = true, reject_high = true})
 	AutoCalibration.save_result(recorded)
@@ -541,12 +544,18 @@ func _test_skin_identity() -> void:
 	SkinQuality.mode = SkinQuality.FOLLOW
 	SkinQuality.apply(self)
 	var follow := AutoCalibration.current_workload(root, "high")
+	_check("a tier change during staged construction blocks measurement", not SkinQuality.matches_installation(candidate))
+	candidate.free()
 	_check("Follow scene needs its own evidence even at the same tier",
 		not AutoCalibration.workload_matches(loaded, follow) and not AutoCalibration.rejects_high(gpu, 0))
 	_check("old profiles only match Follow scene", AutoCalibration.skin_matches({}, follow)
 		and not AutoCalibration.skin_matches({}, recorded))
 	_check("different effective tiers invalidate a scene measurement",
 		not AutoCalibration.workload_matches(follow, AutoCalibration.current_workload(root, "low")))
+	follow.merge({adapter = gpu, method = "forward_plus", level = "high", complete = true, reject_high = true})
+	AutoCalibration.save_result(follow)
+	_check("a High skin miss cannot veto the renderer for Low skins",
+		AutoCalibration.rejects_high(gpu, 0, "extreme") and not AutoCalibration.rejects_high(gpu, 0, "low"))
 	SkinQuality.mode = "high"
 	SkinQuality.apply(self)
 	collector._process(0.0)

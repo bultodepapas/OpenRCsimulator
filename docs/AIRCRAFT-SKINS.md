@@ -13,6 +13,8 @@ identifies its model and follows the browser language.
 
 Home picks a paint the first time you view each vehicle in a session. With several paints available, it skips the last one shown. Choose **Change skin** to try paints on the model. **Add favorite** makes the current paint the starting choice for that vehicle on future launches. Trying another paint keeps the favorite. Select the starred paint and choose **Remove favorite** to resume random selection.
 
+In **Settings → Graphics → Details → Skin quality**, choose **Follow scene**, **Low**, **Medium** or **High**. Follow scene shows the effective tier in parentheses. High uses the largest available artwork. Medium keeps the finish maps with smaller artwork where available. Low drops optional surface detail. Some paints look identical at several tiers. The setting updates previews and applies to your next session. It leaves favorites and imported images intact.
+
 1. Choose a model on **Flight** or in **Vehicles**. Select **Change skin → Create a skin → Save skin template…**.
    Extract the ZIP and keep an untouched copy.
 2. Open `guide.html`. For the image route, give the assistant `kit.json`, the

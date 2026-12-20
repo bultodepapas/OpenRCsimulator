@@ -37,6 +37,7 @@ const CompanionConfig := preload("res://ai/companions/config.gd")
 const FailureConfig := preload("res://failures/config.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
+const HomePaints := preload("res://app_state/home_paints.gd")
 
 ## The Fly button was pressed (emitted once: further presses are ignored while the flight starts).
 signal fly_requested
@@ -2240,7 +2241,7 @@ func _update_livery(paint_only := false) -> void:
 	var id := selected_id()
 	if _livery_choices_aircraft != id:
 		paint_only = false
-		_livery_choices = Roster.skin_choices(id) if not activity_id.is_empty() else AirplaneBuilder.livery_choices(id)
+		_livery_choices = HomePaints.choices_for(id)
 		_livery_choices_aircraft = id
 		livery_preview_cache = {}
 	if not activity_id.is_empty():

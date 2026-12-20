@@ -32,7 +32,7 @@ const TECHNICAL_ENVIRONMENT: Array[String] = ["OPENRC_PACKAGE_DEFAULT_PROBE", "O
 
 
 ## facts: {release: Dictionary from TelemetryRelease.current() ({ok, ...}), interactive: bool, locale: String,
-## choice: "unset"|"enabled"|"disabled"|"unreadable", notice: String (the notice a saved grant accepted),
+## choice: "unset"|"seen"|"enabled"|"disabled"|"unreadable", notice: String (the notice a saved grant accepted),
 ## suspended: bool}. Returns {state, reason}.
 static func evaluate(facts: Variant) -> Dictionary:
 	if not facts is Dictionary:
@@ -50,10 +50,10 @@ static func evaluate(facts: Variant) -> Dictionary:
 	if typeof(choice) != TYPE_STRING:
 		return _result(OFF, "unknown")
 	match str(choice):
-		"enabled":
+		"enabled", "seen":
 			var notice: Variant = release.get("notice")
 			if typeof(notice) == TYPE_STRING and notice != "" and Contract.same_text(facts.get("notice"), notice):
-				return _result(ON, "granted")
+				return _result(ON, "granted") if choice == "enabled" else _result(OFF, "seen")
 			return _result(ASK, "new_notice")
 		"disabled":
 			return _result(OFF, "declined")

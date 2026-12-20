@@ -78,7 +78,7 @@ static func runtime(include_driver_info: bool = true) -> Dictionary:
 	var gpu := GpuCapability.lookup(adapter)
 	var detected := SceneDetail.detected()
 	var calibration := AutoCalibration.load_result(adapter, method)
-	if not AutoCalibration.skin_matches(calibration, AutoCalibration.current_workload(null, str(SceneDetail.automatic().level))):
+	if not AutoCalibration.skin_matches(calibration, AutoCalibration.current_workload(null, SceneDetail.workload_level())):
 		calibration = {}
 	return {
 		"format": FORMAT,

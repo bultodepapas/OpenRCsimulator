@@ -151,7 +151,7 @@ func _lifecycle() -> void:
 	_run(s, 70.0)
 	_check("nothing is queued or sent before Enable", s.queue.items.is_empty() and s._pending.is_empty()
 		and s.sender.sent.is_empty())
-	_check("Enable grants this launch and saves a prompt for next launch", s.enable() == OK and Store.load_choice(PATH).choice == "ask" and s.state == "on")
+	_check("Enable grants this launch and records the answered notice", s.enable() == OK and Store.load_choice(PATH).choice == "seen" and s.state == "on")
 	_check("admission starts a session", _events(s, "session_started").size() == 1)
 	_run(s, 41.0)
 	var windows := _events(s, "performance_window")
@@ -195,29 +195,39 @@ func _lifecycle() -> void:
 
 
 func _failed_revocation_restart() -> void:
+	for previous: String in ["ask", "enabled", "seen"]:
+		Store.save_choice(previous, Contract.NOTICE_VERSION, PATH)
+		var resumed := _service()
+		_check("answered notice stays silent after " + previous, resumed.state == "off" and not resumed.is_processing())
+		resumed.free()
+		Store.save_choice(previous, "old", PATH)
+		var changed := _service()
+		_check("a changed notice asks again after " + previous, changed.state == "ask" and changed.reason == "new_notice")
+		changed.free()
+
 	var refused := func(_choice: String, _notice: String, _path: String) -> Error: return ERR_FILE_NO_PERMISSION
 	for legacy: bool in [false, true]:
 		_remove()
 		if legacy:
 			Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
 		var s := _service()
-		_check("a new process starts with no grant or token", s.state == "ask" and s._session_id.is_empty())
+		_check("a new process starts with no grant or token", s.state == ("off" if legacy else "ask") and s._session_id.is_empty())
 		if legacy:
 			s.persist_choice = refused
 			_check("an explicit grant with unwritable storage applies in memory", s.enable() != OK and s.state == "on")
 		else:
-			_check("ordinary Enable writes a next-launch prompt", s.enable() == OK and s.state == "on"
-				and Store.load_choice(PATH).choice == "ask")
+			_check("ordinary Enable records the answered notice", s.enable() == OK and s.state == "on"
+				and Store.load_choice(PATH).choice == "seen")
 			s.persist_choice = refused
 		_run(s, 65)
 		_check("the active process had an in-flight request", s.sender.busy())
-		var saved := "enabled" if legacy else "ask"
+		var saved := "enabled" if legacy else "seen"
 		_check("failed revocation cancels the request and preserves the old file", s.disable() != OK
 			and s.state == "off" and s.queue.items.is_empty() and not s.sender.busy() and Store.load_choice(PATH).choice == saved)
 		s.free()
 		var restarted := _service()
 		_run(restarted, 65)
-		_check("restart with the surviving choice sends nothing", restarted.state == "ask"
+		_check("restart with the surviving choice sends nothing", restarted.state == "off"
 			and restarted.sender.sent.is_empty() and restarted._pending.is_empty() and restarted._session_id.is_empty())
 		restarted.free()
 	_remove()
@@ -388,13 +398,13 @@ func _off_switch_and_suspension() -> void:
 	_check("re-enabling starts a fresh session", session_after != "" and s.state == "on")
 	s.set_locale("de")
 	_check("an unreviewed language turns collection off without changing the saved choice", s.state == "off"
-		and s.reason == "locale" and s._session_id == "" and Store.load_choice(PATH).choice == "ask")
+		and s.reason == "locale" and s._session_id == "" and Store.load_choice(PATH).choice == "seen")
 	s.set_locale("es")
 	_check("a reviewed language resumes with another fresh session", s.state == "on" and s._session_id != session_after)
 	_run(s, 65.0)
 	s.sender.answer(410)
 	_check("410 suspends this process but keeps the player's choice", s.state == "off" and s.reason == "suspended"
-		and s.queue.items.is_empty() and Store.load_choice(PATH).choice == "ask")
+		and s.queue.items.is_empty() and Store.load_choice(PATH).choice == "seen")
 	_check("a suspended service cannot be re-enabled in-process", s.enable() == ERR_UNAVAILABLE and s.state == "off")
 	s.queue_free()
 

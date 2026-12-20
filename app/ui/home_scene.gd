@@ -491,7 +491,6 @@ func show_aircraft(id: String, livery := "") -> bool:
 	airplane.root.process_mode = Node.PROCESS_MODE_INHERIT
 	_preview_order.erase(key)
 	_preview_order.append(key)
-	_evict_previews(1 if replacing_finish else -1)
 	var rotorcraft: bool = Catalog.is_rotorcraft(id)
 	if retained:
 		_presentation = _preview_geometry[key].presentation
@@ -510,6 +509,8 @@ func show_aircraft(id: String, livery := "") -> bool:
 		if not airplane.root.is_connected("covering_changed", refresh):
 			airplane.root.connect("covering_changed", refresh)
 	_bind_preview_shadow()
+	# Release the old shadow's shared mesh references before its source model.
+	_evict_previews(1 if replacing_finish else -1)
 	if not retained:
 		if rotorcraft:
 			HeliNightLights.attach(airplane)
@@ -711,7 +712,6 @@ func refresh_skin_quality() -> void:
 		return
 	# Hold just the last working model until its replacement can be published.
 	_evict_previews(1)
-	discard_parked_preview()
 	if is_instance_valid(preview_geometry): preview_geometry.cancel_for(self)
 	if is_instance_valid(preview_resources): preview_resources.cancel_for(self)
 	request_aircraft(requested_aircraft, requested_livery)

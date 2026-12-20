@@ -9,11 +9,11 @@ extends RefCounted
 const DEFAULT_PATH := "user://telemetry_consent.cfg"
 const FORMAT := "openrc-telemetry-consent v1"
 const SECTION := "telemetry"
-# "enabled" is a historical file value. Current clients persist only a decline or a request to ask again.
-const CHOICES: Array[String] = ["enabled", "disabled", "ask"]
+# Older clients wrote "enabled" or "ask". Neither grants permission on restart.
+const CHOICES: Array[String] = ["enabled", "disabled", "ask", "seen"]
 
 
-## {choice: "unset"|"enabled"|"disabled"|"ask"|"unreadable", notice: String}
+## {choice: "unset"|"enabled"|"disabled"|"ask"|"seen"|"unreadable", notice: String}
 static func load_choice(path := DEFAULT_PATH) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"choice": "unset", "notice": ""}

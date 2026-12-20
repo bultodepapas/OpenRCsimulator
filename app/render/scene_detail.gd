@@ -44,7 +44,7 @@ static func set_preference(level: String) -> void:
 	_preference = level if LEVELS.has(level) or level == AUTO else ""
 
 
-static func level(preference: String = _preference) -> String:
+static func level(preference: String = _preference, use_calibration := true) -> String:
 	var requested := ""
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--scene_detail="):
@@ -54,13 +54,18 @@ static func level(preference: String = _preference) -> String:
 	if requested.is_empty():
 		requested = preference
 	if requested == AUTO:
-		return str(detected().level)
+		return str(detected().level) if use_calibration else str(automatic().level)
 	if not LEVELS.has(requested):
 		if not requested.is_empty() and not _warned.has(requested):
 			_warned[requested] = true
 			push_warning("Unknown scene detail '%s'; using %s" % [requested, DEFAULT])
 		return DEFAULT
 	return requested
+
+
+## Compare measurements against the requested workload, before applying their own offset.
+static func workload_level() -> String:
+	return level(_preference, false)
 
 
 ## The level Automatic picks for this GPU, with the reason shown in Settings. Tests may set
