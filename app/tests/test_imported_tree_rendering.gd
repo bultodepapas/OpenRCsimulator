@@ -40,6 +40,7 @@ var _failures := 0
 
 func _initialize() -> void:
 	ShaderClock.register()
+	_test_transformed_bounds()
 	_test_tree_texture_imports()
 	_test_opt_in_tree_cells_and_damage()
 	_test_tree_wind_with_tree_cells()
@@ -57,6 +58,27 @@ func _initialize() -> void:
 	else:
 		push_error("%d imported tree rendering test(s) failed" % _failures)
 		quit(1)
+
+
+func _corner_bounds(source: AABB, pose: Transform3D) -> AABB:
+	var expected := AABB(pose * source.position, Vector3.ZERO)
+	for corner in 8:
+		expected = expected.expand(pose * source.get_endpoint(corner))
+	return expected
+
+
+func _test_transformed_bounds() -> void:
+	var source := AABB(Vector3(-1.5, -0.2, 0.5), Vector3(3.25, 8.0, 1.75))
+	for scale: Vector3 in [Vector3.ONE, Vector3(-2, 0.75, 1.5), Vector3(0.5, 2, 0.25)]:
+		var basis := Basis.from_euler(Vector3(0.15, -1.3, 0.6)).scaled(scale)
+		for origin: Vector3 in [Vector3.ZERO, Vector3(-125, 2, 300), Vector3(600, 0, -500)]:
+			var pose := Transform3D(basis, origin)
+			var windy := ImportedVegetation._tree_wind_render_bounds(source, FIELD_CARD_LEAN_M, pose)
+			var expected := _corner_bounds(windy, pose)
+			var actual := ImportedVegetation._transform_aabb(windy, pose)
+			# Allow for float32 addition order at the outer treeline.
+			_check("wind bounds agree with transformed corners at %s scale %s" % [origin, scale],
+				actual.grow(0.0002).encloses(expected) and expected.grow(0.0002).encloses(actual))
 
 
 func _test_opt_in_tree_cells_and_damage() -> void:
@@ -1004,7 +1026,7 @@ func _tree_wind_cull_bounds_match_state(root: Node3D, expected_instance_count: i
 				floori(transform.origin.z / float(cell_size))
 			)
 		var key := "all" if cell_size == 0 else "%d_%d" % [cell.x, cell.y]
-		var transformed_bounds := ImportedVegetation._transform_aabb(record.get("bounds", AABB()), transform)
+		var transformed_bounds := _corner_bounds(record.get("bounds", AABB()), transform)
 		if not expected_cells.has(key):
 			expected_cells[key] = {"bounds": transformed_bounds, "count": 1}
 		else:

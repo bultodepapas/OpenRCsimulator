@@ -991,20 +991,6 @@ static func _wind_strength_for_role(role: String) -> float:
 
 
 static func _transform_aabb(bounds_value: AABB, transform: Transform3D) -> AABB:
-	var p := bounds_value.position
-	var s := bounds_value.size
-	var corners: Array[Vector3] = [
-		p,
-		p + Vector3(s.x, 0.0, 0.0),
-		p + Vector3(0.0, s.y, 0.0),
-		p + Vector3(0.0, 0.0, s.z),
-		p + Vector3(s.x, s.y, 0.0),
-		p + Vector3(s.x, 0.0, s.z),
-		p + Vector3(0.0, s.y, s.z),
-		p + s,
-	]
-	var first := transform * corners[0]
-	var result := AABB(first, Vector3.ZERO)
-	for index in range(1, corners.size()):
-		result = result.expand(transform * corners[index])
-	return result
+	# Godot transforms the axis intervals in native code, including rotated
+	# and reflected bases. The caller already includes any wind displacement.
+	return transform * bounds_value

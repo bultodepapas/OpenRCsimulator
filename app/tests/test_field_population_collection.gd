@@ -42,6 +42,7 @@ func _initialize() -> void:
 		_make_child(flat_mesh, placement, Transform3D.IDENTITY), owners)
 	_test_append_above()
 	_expect_added(cell, base_mesh, person_mesh, placement, offset)
+	_test_cell_selection(cell, person_mesh, placement, offset)
 	_test_added_bounds_after_mesh_roundtrip()
 	cell.free()
 	print("field population collection: %d checks, %d failed" % [_checks, _failed])
@@ -172,8 +173,33 @@ func _expect_added(cell: MeshInstance3D, base: ArrayMesh, person: ArrayMesh,
 	population.free()
 
 
-## Compare with the original complete ordered scan, including the static mesh
-## readback that precedes population appends in collect_cell_shape().
+func _test_cell_selection(cell: MeshInstance3D, person: ArrayMesh, placement: Dictionary,
+		offset: Transform3D) -> void:
+	var population := Node3D.new()
+	var other := Vector2i(1, 0)
+	var owners := {"blue:0": CELL_KEY, "red:0": other}
+	for outfit in ["blue", "red"]:
+		var child := _make_child(person, placement, offset)
+		child.set_meta("asset_key", outfit)
+		population.add_child(child)
+	var streams := {}
+	var below := FieldShadows.collect_cell_shape(cell, population, Vector2.ZERO, 1.0, 1.0, owners, streams)
+	_check("a static cell entirely below the cutoff admits no population", below.is_empty() and streams.is_empty())
+	cell.name = "cell_2_0"
+	var empty := FieldShadows.collect_cell_shape(cell, population, Vector2.ZERO, 1.0, 0.04, owners, streams)
+	_check("a cell with no matching outfit never requests population faces",
+		streams.is_empty() and empty.population_triangles == 0 and not empty.has("vertices"))
+	for key: Vector2i in [CELL_KEY, other]:
+		cell.name = "cell_%d_%d" % [key.x, key.y]
+		var shape := FieldShadows.collect_cell_shape(cell, population, Vector2.ZERO, 1.0, 0.04, owners, streams)
+		_check("outfits share a single pose stream across cells and keep separate ownership",
+			streams.size() == 1 and streams.has(person) and shape.population_placements == 1
+			and shape.population_triangles == 1 and not shape.has("vertices"))
+	cell.name = "cell_0_0"
+	population.free()
+
+
+## Compare with the original complete ordered scan, including its static mesh readback.
 func _test_added_bounds_after_mesh_roundtrip() -> void:
 	var cell := MeshInstance3D.new()
 	cell.name = "cell_0_0"

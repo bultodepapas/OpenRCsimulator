@@ -1,0 +1,213 @@
+--- a/tools/scenery/attribute_views.gd
++++ b/tools/scenery/attribute_views.gd
+@@ -105,5 +105,2 @@
+-	var lod_nodes := {}
+-	for name: String in groups:
+-		report.groups[name] = _geometry(groups[name])
+-		report.groups[name]["nodes"] = (groups[name] as Array).size()
+-		lod_nodes[name] = _instanced_lod_nodes(groups[name])
++	var trees: Node3D = field_node.get_node("Scenery/ImportedVegetationBatches")
++	report["batches"] = trees.get_child_count()
+@@ -129,18 +126,6 @@
+-		for sun: DirectionalLight3D in suns:
+-			sun.shadow_enabled = false
+-		row["without_sun_shadows"] = await _measure()
+-		for index in suns.size():
+-			(suns[index] as DirectionalLight3D).shadow_enabled = sun_shadow_states[index]
+-		for name: String in groups:
+-			var hidden: Array[Node3D] = []
+-			for node: Node3D in groups[name]:
+-				if node.visible:
+-					node.visible = false
+-					hidden.append(node)
+-			row.without[name] = await _measure()
+-			for node: Node3D in hidden:
+-				node.visible = true
+-		row["instanced_lod"] = {}
+-		for name: String in groups:
+-			if row.without[name].primitives != row.complete.primitives and not lod_nodes[name].is_empty():
+-				row.instanced_lod[name] = await _instanced_lod(groups, name, lod_nodes[name])
++		var img := root.get_texture().get_image()
++		row.pixels = [img.get_width(), img.get_height()]
++		row.digest = _digest(img.get_data())
++		trees.visible = false
++		row.without_trees = await _measure()
++		trees.visible = true
+@@ -149,0 +135,3 @@
++	if _args.has("cells"):
++		report["cells"] = await _cells(field_node, loaded.field)
++		report["bounds"] = _bounds(field_node)
+@@ -200,102 +188,71 @@
+-## The group's visible MultiMeshes with LOD surfaces and several instances.
+-func _instanced_lod_nodes(nodes: Array) -> Array[Dictionary]:
+-	var result: Array[Dictionary] = []
+-	for node: Node3D in nodes:
+-		var candidates: Array[Node] = node.find_children("*", "MultiMeshInstance3D", true, false)
+-		if node is MultiMeshInstance3D:
+-			candidates.push_front(node)
+-		for candidate: MultiMeshInstance3D in candidates:
+-			var multimesh := candidate.multimesh
+-			if not candidate.is_visible_in_tree() or multimesh == null or multimesh.mesh == null:
+-				continue
+-			var instances := multimesh.instance_count if multimesh.visible_instance_count < 0 else multimesh.visible_instance_count
+-			if instances >= 2 and Population.triangles(multimesh.mesh) != _full_detail_triangles(multimesh.mesh):
+-				result.append({node = candidate, path = str(node.get_path_to(candidate)), instances = instances,
+-					per_instance_surfaces = _full_detail_triangles(multimesh.mesh) > 0})
+-	return result
+-
+-
+-## Per drawn node from _instanced_lod_nodes: the counted primitives (hiding it) and one instance's
+-## primitives (all passes). Every instance shares the node's LOD, so the drawn cost is
+-## instances * one_instance. Surfaces without LODs are counted per instance, so a second frame with one
+-## visible instance separates them; the full AABB is pinned meanwhile because Godot would otherwise
+-## rebuild it from the visible instances and change the LOD distance and culling. Counts are per
+-## object and LOD depends only on the camera, so the other groups are hidden to keep frames cheap.
+-func _instanced_lod(groups: Dictionary, name: String, candidates: Array[Dictionary]) -> Array:
+-	var hidden: Array[Node3D] = []
+-	for other: String in groups:
+-		for node: Node3D in groups[other]:
+-			if other != name and node.visible:
+-				node.visible = false
+-				hidden.append(node)
+-	var group_primitives: int = (await _measure()).primitives
+-	var rows := []
+-	for entry: Dictionary in candidates:
+-		var candidate: MultiMeshInstance3D = entry.node
+-		candidate.visible = false
+-		var counted: int = group_primitives - (await _measure()).primitives
+-		candidate.visible = true
+-		if counted <= 0:
+-			continue
+-		var one_instance := counted
+-		if entry.per_instance_surfaces:
+-			var multimesh := candidate.multimesh
+-			var custom_aabb := multimesh.custom_aabb
+-			var visible_count := multimesh.visible_instance_count
+-			multimesh.custom_aabb = multimesh.get_aabb()
+-			multimesh.visible_instance_count = 1
+-			one_instance = counted - (group_primitives - (await _measure()).primitives)
+-			multimesh.visible_instance_count = visible_count
+-			multimesh.custom_aabb = custom_aabb
+-		rows.append({node = entry.path, instances = entry.instances, counted = counted, one_instance = one_instance})
+-	for node: Node3D in hidden:
+-		node.visible = true
+-	return rows
+-
+-
+-## Full-detail triangles of every visible mesh/MultiMesh under the group (MultiMesh: visible
+-## instances), split by whether the mesh carries generated LODs, plus real-time shadow casters.
+-func _geometry(nodes: Array) -> Dictionary:
+-	var result := {source_triangles = 0, lod_triangles = 0, full_detail_triangles = 0, shadow_caster_triangles = 0,
+-		full_detail_meshes_over_5000 = []}
+-	for node: Node in nodes:
+-		var stack: Array[Node] = [node]
+-		while not stack.is_empty():
+-			var current: Node = stack.pop_back()
+-			stack.append_array(current.get_children())
+-			if not current is GeometryInstance3D or not (current as GeometryInstance3D).is_visible_in_tree():
+-				continue
+-			var mesh: Mesh = null
+-			var count := 1
+-			if current is MeshInstance3D:
+-				mesh = (current as MeshInstance3D).mesh
+-			elif current is MultiMeshInstance3D and (current as MultiMeshInstance3D).multimesh != null:
+-				var multimesh := (current as MultiMeshInstance3D).multimesh
+-				mesh = multimesh.mesh
+-				count = multimesh.instance_count if multimesh.visible_instance_count < 0 else multimesh.visible_instance_count
+-			if mesh == null:
+-				continue
+-			var triangles := count * Population.triangles(mesh)
+-			# Surfaces without generated LODs draw at full detail (a tree's foliage may, its bark not).
+-			var full_detail := count * _full_detail_triangles(mesh)
+-			result.source_triangles += triangles
+-			result.lod_triangles += triangles - full_detail
+-			result.full_detail_triangles += full_detail
+-			if full_detail > 5000:
+-				(result.full_detail_meshes_over_5000 as Array).append("%s:%d" % [current.name, full_detail])
+-			if (current as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+-				result.shadow_caster_triangles += triangles
+-	return result
+-
+-
+-func _full_detail_triangles(mesh: Mesh) -> int:
+-	if not mesh is ArrayMesh:
+-		return Population.triangles(mesh)
+-	var array_mesh := mesh as ArrayMesh
+-	var total := 0
+-	for surface in array_mesh.get_surface_count():
+-		if not (RenderingServer.mesh_get_surface(mesh.get_rid(), surface).get("lods", []) as Array).is_empty():
+-			continue
+-		var index_count := array_mesh.surface_get_array_index_len(surface)
+-		total += (index_count if index_count > 0 else array_mesh.surface_get_array_len(surface)) / 3
+-	return total
++
++func _digest(data: PackedByteArray) -> String:
++	var sha := HashingContext.new()
++	sha.start(HashingContext.HASH_SHA256)
++	sha.update(data)
++	return sha.finish().hex_encode()
++
++func _cells(field: Node3D, data: Dictionary) -> Dictionary:
++	var shadows := preload("res://render/field_projected_shadows.gd")
++	var manager := field.get_node("ProjectedFieldShadows")
++	var pop: Node3D = field.get_node("Scenery/Population")
++	var pilot := Vector2(float(data.pilot.east), -float(data.pilot.north))
++	var cells: Array[MeshInstance3D] = []
++	for p in manager.projectors:
++		if str(p.source.name).begins_with("cell_"):
++			cells.append(p.source)
++	var candidates: Array[MeshInstance3D] = []
++	for child in field.get_node("Scenery").get_children():
++		if child is MeshInstance3D and str(child.name).begins_with("cell_"):
++			var box: AABB = child.mesh.get_aabb()
++			var c := box.get_center()
++			if box.size.y >= 0.08 and Vector2(c.x, c.z).distance_to(pilot) <= 100.0:
++				candidates.append(child)
++	var batches := 0
++	for child in pop.get_children():
++		if child is MultiMeshInstance3D and child.visible and str(child.get_meta("source_asset", "")) in ["standing","sitting","pilot"] and child.multimesh != null and child.multimesh.mesh != null and child.multimesh.instance_count > 0 and not child.get_meta("placements", []).is_empty() and not child.get_meta("instance_transforms", []).is_empty():
++			batches += 1
++	var owners: Dictionary = shadows.population_cell_owners(candidates, pop, pilot)
++	var times := []
++	var shapes := []
++	var reads := 0
++	for pass_index in 12:
++		var held := []
++		var streams := {}
++		var start := Time.get_ticks_usec()
++		for cell in cells:
++			held.append(shadows.collect_cell_shape(cell, pop, pilot, 100.0, 0.04, owners))
++		var elapsed := Time.get_ticks_usec() - start
++		if pass_index >= 2:
++			times.append(elapsed)
++		if pass_index == 0:
++			reads = streams.size()
++			for shape in held:
++				var a: PackedVector3Array = shape.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
++				shapes.append([shape.triangles,shape.population_triangles,shape.population_placements,_digest(a.to_byte_array()),_digest(var_to_bytes(shape.bounds))])
++		held.clear()
++		await RenderingServer.frame_post_draw
++	return {eligible_batches=batches, us=times, shapes=shapes, unique_streams=reads, candidates=candidates.size(), admissions=cells.size()}
++
++
++func _bounds(field: Node3D) -> Dictionary:
++	var vegetation := preload("res://scenery/imported_vegetation.gd")
++	var boxes: Array[AABB] = []
++	var poses: Array[Transform3D] = []
++	for root_node in field.find_children("*", "Node3D", true, false):
++		if root_node.has_meta("_imported_vegetation_state"):
++			for record in root_node.get_meta("_imported_vegetation_state").bounds:
++				boxes.append(record.bounds)
++				poses.append(record.transform)
++	var checksum := 0.0
++	var times := []
++	for run in 12:
++		var start := Time.get_ticks_usec()
++		for repeat in 20:
++			for i in boxes.size():
++				var b := vegetation._transform_aabb(boxes[i], poses[i])
++				checksum += b.size.x
++		var elapsed := Time.get_ticks_usec() - start
++		if run >= 2:
++			times.append(elapsed)
++	return {us=times, count=boxes.size(), loops=20, checksum=checksum}

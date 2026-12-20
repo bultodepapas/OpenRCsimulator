@@ -68,14 +68,18 @@ static func attach(field_node: Node3D, field: Dictionary, lighting: Dictionary) 
 				continue
 			candidate_cells.append(node)
 		var owners := population_cell_owners(candidate_cells, population, pilot)
+		# A pose mesh may serve several outfits and cells. Keep its faces only
+		# for this assembly, so a later field build sees any mesh changes.
+		var population_faces := {}
 		for node in candidate_cells:
 			# SA-12: no later cell can be admitted once every map slot or even the smallest target is taken,
 			# so stop before collecting more faces. Accepted casters and their order are unchanged.
 			if not manager.can_admit_more():
 				manager.skipped_collections += 1
 				continue
-			var shape := collect_cell_shape(node, population, pilot, MAX_SCENERY_RANGE, 0.04, owners)
-			if manager.add_caster(node, shape):
+			var shape := collect_cell_shape(node, population, pilot, MAX_SCENERY_RANGE, 0.04, owners, population_faces)
+			# An empty argument to add_caster would collect the same rejected cell again.
+			if not shape.is_empty() and manager.add_caster(node, shape):
 				var old := scenery.get_node_or_null(NodePath(str(node.name).replace("cell_", "shadows_"))) as MeshInstance3D
 				if old != null:
 					old.visible = false
@@ -204,15 +208,17 @@ static func population_cell_owners(cells: Array[MeshInstance3D], population: Nod
 
 static func collect_cell_shape(cell: MeshInstance3D, population: Node3D, pilot_xz: Vector2,
 		max_range_m: float = MAX_SCENERY_RANGE, min_height_m: float = 0.04,
-		owner_by_placement: Dictionary = {}) -> Dictionary:
-	var shape := Projected.collect(cell, min_height_m)
+		owner_by_placement: Dictionary = {}, population_faces: Dictionary = {}) -> Dictionary:
+	# Append to the original position stream without reading back the new static mesh.
+	var shape := Projected.collect(cell, min_height_m, Callable(), population != null)
 	if shape.is_empty() or population == null:
 		return shape
+	var vertices: PackedVector3Array = shape.vertices
+	shape.erase("vertices")
 	var cell_parts := str(cell.name).split("_")
 	if cell_parts.size() != 3:
 		return shape
 	var cell_key := Vector2i(int(cell_parts[1]), int(cell_parts[2]))
-	var vertices: PackedVector3Array = shape.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].duplicate()
 	var static_vertex_count := vertices.size()
 	var selected: Dictionary = {}
 	var elevated: Dictionary = {}
@@ -231,18 +237,26 @@ static func collect_cell_shape(cell: MeshInstance3D, population: Node3D, pilot_x
 		var count: int = mini(mm.instance_count, mini(placements.size(), transforms.size()))
 		if count == 0:
 			continue
-		var faces := mm.mesh.get_faces()
-		if faces.is_empty():
-			continue
-		var relative_to_cell: Transform3D = cell.transform.affine_inverse() * population.transform * child.transform
+		var asset_key := str(child.get_meta("asset_key", source_asset))
+		var faces := PackedVector3Array()
+		var relative_to_cell: Transform3D
 		for i in count:
 			var placement: Dictionary = placements[i]
 			var placement_xf: Transform3D = placement.get("transform", Transform3D.IDENTITY)
 			var pos := placement_xf.origin
-			var placement_id := "%s:%d" % [str(child.get_meta("asset_key", source_asset)), i]
+			var placement_id := "%s:%d" % [asset_key, i]
 			var owner: Vector2i = owner_by_placement.get(placement_id, Scenery._cell(-pos.z, pos.x))
 			if owner != cell_key or Vector2(pos.x, pos.z).distance_to(pilot_xz) > max_range_m:
 				continue
+			# Most batches contribute nothing to this cell. Defer all mesh work
+			# until a placement survives both tests, preserving submission order.
+			if faces.is_empty():
+				if not population_faces.has(mm.mesh):
+					population_faces[mm.mesh] = mm.mesh.get_faces()
+				faces = population_faces[mm.mesh]
+				if faces.is_empty():
+					break
+				relative_to_cell = cell.transform.affine_inverse() * population.transform * child.transform
 			selected[placement_id] = true
 			if float(placement.get("foot_height", 0.0)) > 0.001:
 				elevated[placement_id] = true
