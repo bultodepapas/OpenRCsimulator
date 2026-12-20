@@ -130,10 +130,13 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	var glow: Dictionary = model.get("propulsion", {}).get("glow", {})
 	airplane.aircraft_id = id
 	airplane.visual_family = family
-	if Catalog.variant_base(id) == "mega-stick" and not MegaStickCovering.bind(airplane, family, custom_livery, AircraftDetail.level()):
-		airplane.root.free()
-		push_error("Mega Stick covering does not match the imported rig of " + family)
-		return {}
+	if Catalog.variant_base(id) == "mega-stick":
+		if not MegaStickCovering.bind(airplane, family, custom_livery, AircraftDetail.level()):
+			airplane.root.free()
+			push_error("Mega Stick covering does not match the imported rig of " + family)
+			return {}
+		# Wings move vertically between variants. Register fuselage stripes to the engine.
+		airplane.root.set_meta("paint_origin_m", Vector3(0, manifest.datum.model_y_thrust, 0))
 	# Render-only part finishes (data/vehicle_paints.json, e.g. the Ugly Stik landing gear) on the validated model,
 	# before lighting, customization and paint kits copy its materials.
 	if family != TIMBER_ID and VehiclePaint.has_family(family):

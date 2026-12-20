@@ -1,4 +1,4 @@
-// Original heat-shrink schemes. Coordinates in metres on the undeformed film.
+// Original heat-shrink schemes. Rest coordinates in metres relative to thrust height.
 // Single and double wing panels share their marks with the moving trailing edge.
 uniform mat4 paint_to_model;
 uniform int part = 0;
@@ -33,8 +33,8 @@ vec4 scheme(bool front) {
 	float scale = tail ? 0.43 : 1.0;
 	float sweep = solar ? -0.38 : 0.68;
 	float along = (x - span + sweep * (z - (tail ? 1.06 : 0.17))) / scale;
-	float side = rest.y + 0.073 - 0.029 * z;
-	float d = plane ? along : (tail ? (rest.y - 0.088 + 0.52 * (z - 1.10)) * 2.8 : side * 4.8);
+	float side = rest.y - 0.029 * z;
+	float d = plane ? along : (tail ? (rest.y - 0.162 + 0.52 * (z - 1.10)) * 2.8 : side * 4.8);
 	float aa = max(fwidth(d) * 0.6, 0.0004);
 	float stripe = band(d, 0.083, aa);
 	float trim = band(d - 0.135, 0.027, aa);

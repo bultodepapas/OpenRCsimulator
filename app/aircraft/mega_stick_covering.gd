@@ -63,6 +63,7 @@ static func bind(airplane: Dictionary, family: String, custom: bool, level: Stri
 		carrier.visible = custom
 		layer.visible = not custom
 		(carrier if not custom else layer).set_meta("airframe_scuff_skip", true)
+	root.set_meta("stock_film", film)
 	root.set_meta("film_library", library)
 	root.set_meta("covering_family", family)
 	root.add_to_group(GROUP)
@@ -106,12 +107,22 @@ static func set_detail(root: Node3D, level: String) -> bool:
 	for layer: MeshInstance3D in root.find_children("frame_*", "MeshInstance3D", true, false):
 		layer.visible = clear
 		layer.visibility_range_end = 18.0 if level == "balanced" else 0.0
+	# Repainting starts from the builder's original material, even while a
+	# patterned finish is active. Keep that per-model source in the same tier.
+	var stock: StandardMaterial3D = root.get_meta("stock_film")
+	_stock_detail(stock, clear)
+	var template: ShaderMaterial
 	for layer: MeshInstance3D in root.find_children("film_*", "MeshInstance3D", true, false):
 		var mat := layer.get_active_material(0)
-		if mat is StandardMaterial3D:
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if clear else BaseMaterial3D.TRANSPARENCY_DISABLED
-			mat.albedo_color.a = 0.46 if clear else 1.0
+		if mat is StandardMaterial3D and mat != stock:
+			_stock_detail(mat, clear)
 		elif mat is ShaderMaterial:
-			var template := load(CIRCUIT) as ShaderMaterial
+			if template == null: template = load(CIRCUIT) as ShaderMaterial
 			mat.shader = template.shader if clear else template.get_meta("low_shader")
+			mat.set_shader_parameter("fine_detail", clear)
 	return true
+
+
+static func _stock_detail(mat: StandardMaterial3D, clear: bool) -> void:
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if clear else BaseMaterial3D.TRANSPARENCY_DISABLED
+	mat.albedo_color.a = 0.46 if clear else 1.0

@@ -450,6 +450,7 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 	while ancestor != root_node and ancestor is Node3D:
 		rest_to_model = (ancestor as Node3D).transform * rest_to_model
 		ancestor = ancestor.get_parent()
+	rest_to_model.origin -= Vector3(root_node.get_meta("paint_origin_m", Vector3.ZERO))
 	painted.set_shader_parameter("paint_to_model", rest_to_model)
 	painted.set_shader_parameter("part", int(binding.get("shader_part", 0)))
 	if binding.has("render_priority"):

@@ -48,6 +48,8 @@ func _variant(id: String) -> void:
 	_expect(wing.visible and not atlas.visible and not plane.has_meta("frame_library")
 		and Shadow.surface_casts(wing, 0), id + " low uses only opaque film")
 	_expect(Paint.resource_paths(id, "azure_circuit").size() == 2, id + " low preloads no wood")
+	var paint_transform: Transform3D = wing.get_active_material(0).get_shader_parameter("paint_to_model")
+	_expect(absf(paint_transform.origin.y + model.model_manifest.datum.model_y_thrust) < 0.0001, id + " stripe datum")
 	var low_identity: String = plane.get_meta("covering_sha256")
 	Detail.apply(self, {aircraft_detail = "balanced"})
 	for path in Paint.resource_paths(id, "solar_racer"):
@@ -56,6 +58,7 @@ func _variant(id: String) -> void:
 	_expect(frame != null and frame.visible and frame.visibility_range_end == 18.0
 		and frame.get_meta("extras") == atlas.get_meta("extras") and Shadow.surface_casts(frame, 0)
 		and not Shadow.surface_casts(wing, 0), id + " clear film keeps structural shadows")
+	_expect(wing.get_active_material(0).get_shader_parameter("fine_detail") == true, id + " restores trim")
 	_expect(low_identity != plane.get_meta("covering_sha256"), id + " cache knows assembly")
 	var count := 16 if id == "mega-stick-biplane" else 11
 	_expect(plane.find_children("film_*", "MeshInstance3D", true, false).size() == count
@@ -69,7 +72,8 @@ func _variant(id: String) -> void:
 	_expect(Paint.apply(plane, id, "solar_racer").ok and wing.get_active_material(0).get_shader_parameter("part") == 1
 		and not Shadow.surface_casts(wing, 0), id + " solar")
 	_expect(Paint.apply(plane, id).ok and wing.get_active_material(0) is StandardMaterial3D
-		and wing.get_active_material(0) != second.get_active_material(0), id + " factory restore")
+		and wing.get_active_material(0) != second.get_active_material(0)
+		and not Shadow.surface_casts(wing, 0), id + " factory restore after detail change")
 	ruby.root.free()
 	_geometry(model, id)
 	if id == "mega-stick-biplane":

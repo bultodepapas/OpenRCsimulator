@@ -63,5 +63,6 @@ python3 tools/godot/run_checked.py --timeout 100 -- "$(app/get-godot.sh)" --head
 
 - Balanced and Full expose wood. Working servo linkages, radio, fuel and the detailed engine remain open, along with hardware budgets and owner acceptance.
 - Existing custom kits still use the original remeshed UV surface and can show [streaks and gaps](../../../docs/research/mega-stick/2026-12-17-low-tier.md#open-skin-defect-mgs-04). The new stock geometry has no compatible player atlas.
+- The R168 retract hardware on the low wing, both swept wings and the biplane stays deployed. Their simulation data declares fixed taildragger gear.
 - Control ranges still use the original chord estimates. The swept variants need a separate throw and flight validation pass. No clearance sweep has been run.
 - Flight data is an estimate: Ugly Stik family aerodynamics at geometric similarity, Ultra Stick 25e identified lateral totals, the Big Gasser's estimated GP123 curve. Pitch inertia is 2.6 times the scaled Ultra Stick 25e because of the heavy engine and tail ballast.
