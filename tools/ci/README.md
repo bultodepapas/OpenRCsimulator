@@ -75,6 +75,7 @@ Manual dispatch always runs full qualification with read-only permissions. Each 
 | `unit_diagnostics` | Collect up to three failures per unit shard. A failure always prevents a success receipt. |
 | `visual_shadow` | Compare seven isolated groups on two runners with the unchanged full capture. |
 | `transfer_trial` | Store the six files at compression level 0 instead of 6. Send a second artifact containing the same Windows ZIP and checksums to NK-4. Compare upload, download, retry and storage costs with a normal run at the same commit. |
+| `macos_dmg` | Run the Mac smoke and produce a [Finder candidate](../release/README.md#mac-disk-image-candidate) for manual testing. No release upload. |
 | `macos_smoke` | Verify the exact ARM64 Mac package, run a short headless Ugly Stik trace and check its reference backend. Review the report separately. The CLI bypasses player preferences. Home, pause, resume, saved settings, rendering, Gatekeeper and device acceptance still need desktop checks. |
 
 `case_log.py` reconciles hosted Linux shell sections, expected CLI failures and unit script IDs with the source independently of JUnit. The case logs in the diagnostic artifacts record exit codes and timestamps. JUnit records reported physics backend identities when the flight prints them. A request alone cannot establish native coverage. Section counts cannot establish assertion counts. Use the native and package receipts for backend evidence.

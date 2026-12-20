@@ -55,6 +55,8 @@ class LocalePublicationTests(unittest.TestCase):
         downloads = []
         for lang, page in self.pages.items():
             with self.subTest(lang=lang):
+                self.assertTrue(page.select_one('.download-help [data-i18n="macInstall"]')["href"]
+                                .endswith("/docs/FIRST-LAUNCH.md#install-on-macos"))
                 downloads.append({a["href"] for a in page.select('a[href]')
                                   if '/releases/download/' in a["href"]})
                 for tag in page.select('[data-i18n]'):

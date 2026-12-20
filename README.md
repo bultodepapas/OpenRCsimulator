@@ -14,7 +14,7 @@ Fly radio-controlled airplanes, race FPV drones and drive monster trucks. Free f
 | --- | --- |
 | **Windows · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Open `OpenRC Simulator.exe`. |
 | **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
-| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · Open `OpenRC Simulator.app`. |
+| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.6.14&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
 
 [Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.6.14) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
 

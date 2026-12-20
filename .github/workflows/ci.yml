@@ -24,6 +24,10 @@ on:
         description: 'Exercise the same-run macOS bundle on a hosted Mac'
         type: boolean
         default: false
+      macos_dmg:
+        description: 'Run the Mac smoke and build a Finder disk image for testing only'
+        type: boolean
+        default: false
       publication_rebind:
         description: 'Collect checked Windows/Linux publication source-rebind evidence'
         type: boolean
@@ -1464,8 +1468,10 @@ jobs:
 
   macos-package:
     needs: [scope, export]
-    if: github.event_name == 'workflow_dispatch' && inputs.macos_smoke && needs.scope.outputs.export == 'true'
+    if: github.event_name == 'workflow_dispatch' && (inputs.macos_smoke || inputs.macos_dmg) && needs.scope.outputs.export == 'true'
     uses: ./.github/workflows/macos-package.yml
+    with:
+      build_dmg: ${{ inputs.macos_dmg }}
 
   native-kernel-windows-package:
     needs: [scope, export]

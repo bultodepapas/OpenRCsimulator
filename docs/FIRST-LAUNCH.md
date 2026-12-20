@@ -15,14 +15,23 @@ Download the ZIP for your platform and `SHA256SUMS` from the same [release](../R
 | Platform | Launch |
 | --- | --- |
 | Windows x86_64 | Run `OpenRC Simulator.exe` from the extracted folder |
-| macOS Apple Silicon / Intel | Move `OpenRC Simulator.app` and any supplied reference receipt together to Applications, then open the app |
+| macOS Apple Silicon / Intel | [Copy the whole game folder to Applications](#install-on-macos), then open the app |
 | Linux x86_64 | Run `chmod +x openrc-simulator.x86_64`, then `./openrc-simulator.x86_64`; requires OpenGL 3.3 graphics |
 
-If your Mac ZIP includes `OpenRC Simulator.app.openrc-reference-receipt`, move
-that file together with the app. Keep it beside the app for flight-log recording
-and exact replay.
+### Install on macOS
 
-These test builds have no trusted developer signing/notarization. If macOS refuses an unidentified developer, Apple's [opening-app guidance](https://support.apple.com/en-us/102445) explains the Privacy & Security override. Windows may show a reputation warning; platform policy can prevent launch. Native-platform and graphics acceptance remain separate from package checks.
+**ZIP → 📁 OpenRC Simulator → Applications → OpenRC Simulator.app**
+
+1. Download the Mac Universal ZIP and check it as described above. If Safari automatically expands it, turn off automatic opening of safe downloads in Safari settings and download the ZIP again for verification.
+2. Double-click the verified ZIP in Finder. Keep the app, `legal/` and `OpenRC Simulator.app.openrc-reference-receipt` together when supplied. The receipt lets you record and replay flights. If Finder extracted loose files, put them in one folder named **OpenRC Simulator**.
+3. Drag that folder to **Applications**. If you lack write access, use an Applications folder inside your home folder. Open the installed folder and double-click **OpenRC Simulator.app**.
+4. To update, quit the game, move the old folder aside and copy the new one. Keep the previous version until you have checked your radio settings. To undo the update, quit and put the old folder back.
+
+**If macOS cannot verify the developer**, the app has an ad-hoc signature and lacks Apple notarization. Only if you trust the official source and verified the download, follow [Apple’s illustrated instructions](https://support.apple.com/en-us/102445). After trying to open the app, go to **System Settings → Privacy & Security → Open Anyway** and confirm only for OpenRC. If the option is missing or a device policy blocks the app, stop. For a checksum mismatch, damage or malware warning, do not open the app. Report the version, macOS version and exact message.
+
+### Other platform warnings
+
+Windows may show a reputation warning; platform policy can prevent launch. Native-platform and graphics acceptance remain separate from package checks.
 
 ## 3. Fly
 

@@ -390,6 +390,20 @@ Report the actual state: prepared, tag pushed, CI passed, published, downloaded
 and verified, website updated. Keep automated software/integrity proof separate
 from native-device, GPU, pilot and physical qualification.
 
+## Mac disk image candidate
+
+Select `macos_dmg` on a manual CI run to include the Mac ZIP smoke and build a test image. The hosted job keeps `macos-dmg-candidate-<run>-<attempt>` for three days. The image, its own `SHA256SUMS` and `installers.json` stay outside the six release files. Never publish this artifact as a qualified build.
+
+On a Mac with Xcode command line tools and Python 3.12 in a clean virtual environment, use the same run’s Mac ZIP, manifest and sums in `$DIST`. Supply the full commit, run ID and repository independently of those files. Use a new output directory.
+
+```sh
+python3 -m pip install --only-binary=:all: --require-hashes -r tools/release/requirements-dmg.txt
+python3 -m tools.release.macos_dmg --distribution "$DIST" --out "$OUT" \
+  --expected-commit "$COMMIT" --expected-run-id "$RUN_ID" --expected-repository "$REPOSITORY"
+```
+
+The builder uses the smoke runner’s validated extractor, then dmgbuild uses ditto and hdiutil for the Finder layout. Check the local assessment in the report. A valid ad-hoc signature can still produce a Gatekeeper rejection. For [DT-INS-25](../../docs/plans/desktop-installers.md#build-and-qualification-order) use a real browser download with quarantine intact. Record the outer Actions archive separately if used. Repeat on the exact standalone image before making a public download claim.
+
 ## Mac reference bundle identity (DT-MAC-02h)
 
 `macos_reference_receipt.py` provides a separate, reference-only identity for a

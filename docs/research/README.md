@@ -221,6 +221,8 @@ add 115 pinned primary files, reusable-component spikes and player help drafts. 
 [update system plan](../plans/github-updates.md) owns implementation; no installed
 updater, delta savings or native recovery is claimed.
 
+[DT-INS-22, 2026-12-20](desktop-delivery-investigations/DT-INS-22/README.md) records a Universal DMG trial, installed reference identity and the local Gatekeeper rejection on an M1.
+
 [DT-INS-00, 2026-12-16](desktop-delivery-investigations/DT-INS-00/README.md) measures the v0.6.6 package
 (content by group, repeated data, long-range compression) and compares zero-cost installer trust routes and
 answers to GitHub's 2 GiB release limit. The [installer plan](../plans/desktop-installers.md) owns the work;

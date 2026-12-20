@@ -3,6 +3,9 @@ name: macOS release package smoke
 on:
   workflow_call:
     inputs:
+      build_dmg:
+        type: boolean
+        default: false
       artifact_name:
         description: Same-run release artifact containing the Mac ZIP, manifest and checksums
         required: false
@@ -31,7 +34,7 @@ jobs:
           python-version: '3.12.10'
           architecture: arm64
       - name: Check smoke runner contracts
-        run: python3 -m unittest tools.release.test_macos_package_smoke
+        run: python3 -m unittest tools.release.test_macos_package_smoke tools.release.test_macos_dmg
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ${{ inputs.artifact_name }}
@@ -43,6 +46,23 @@ jobs:
             --out "$RUNNER_TEMP/macos-package-smoke" \
             --expected-commit "$GITHUB_SHA" --expected-run-id "$GITHUB_RUN_ID" \
             --expected-repository "$GITHUB_REPOSITORY"
+      - name: Build and verify Finder candidate
+        if: inputs.build_dmg
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r tools/release/requirements-dmg.txt
+          python3 -m tools.release.macos_dmg \
+            --distribution "$RUNNER_TEMP/macos-package-distribution" \
+            --out "$RUNNER_TEMP/macos-dmg" \
+            --expected-commit "$GITHUB_SHA" --expected-run-id "$GITHUB_RUN_ID" \
+            --expected-repository "$GITHUB_REPOSITORY"
+      - if: inputs.build_dmg
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-dmg-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macos-dmg/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
       - name: Retain checked logs and report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

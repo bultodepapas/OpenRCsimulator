@@ -104,6 +104,12 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred(APP_SCENE)
 		set_process(false)
 		return
+	if OS.get_name() == "macOS" and OS.has_feature("template_release") \
+			and is_mac_install_image(OS.get_executable_path()):
+		OS.alert("Drag the OpenRC Simulator folder to Applications, eject the disk image, then open the installed app.",
+			"Install OpenRC Simulator")
+		get_tree().quit()
+		return
 	_quit_tree = get_tree()
 	_auto_accept_quit_before = _quit_tree.auto_accept_quit
 	_owns_quit_policy = true
@@ -534,6 +540,15 @@ func _fail() -> void:
 	_failed = true
 	intro.status_text = "Unable to load. Please restart."
 	push_error("Startup could not load " + APP_SCENE)
+
+
+## Finder adds a numeric suffix when the same volume is mounted twice.
+static func is_mac_install_image(executable: String) -> bool:
+	const PREFIX := "/Volumes/OpenRC Simulator Install"
+	const SUFFIX := "/OpenRC Simulator/OpenRC Simulator.app/Contents/MacOS/OpenRC Simulator"
+	if not executable.begins_with(PREFIX) or not executable.ends_with(SUFFIX): return false
+	var extra := executable.trim_prefix(PREFIX).trim_suffix(SUFFIX)
+	return extra.is_empty() or (extra.begins_with(" ") and extra.substr(1).is_valid_int())
 
 
 static func should_animate(display: String, args: PackedStringArray) -> bool:

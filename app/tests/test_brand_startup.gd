@@ -724,6 +724,11 @@ func _initial_error_focus_checks() -> void:
 
 func _run() -> void:
 	await _package_flight_window_checks()
+	var mac_app := "/OpenRC Simulator/OpenRC Simulator.app/Contents/MacOS/OpenRC Simulator"
+	for volume in ["/Volumes/OpenRC Simulator Install", "/Volumes/OpenRC Simulator Install 1"]:
+		check("install hint on " + volume, Startup.is_mac_install_image(volume + mac_app))
+	for installed in ["/Applications", "/Users/test/Applications", "/Volumes/External", "/Volumes/OpenRC Simulator Installed"]:
+		check("skip install hint on " + installed, not Startup.is_mac_install_image(installed + mac_app))
 	check("interactive launch animates", Startup.should_animate("Windows", PackedStringArray()))
 	check("headless launch bypasses intro", not Startup.should_animate("headless", PackedStringArray()))
 	for arg in ["--quick-flight", "--input-report", "--trace=tmp/check.csv", "--vehicle=mt8-bisonte"]:
