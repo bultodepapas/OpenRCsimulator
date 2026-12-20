@@ -78,7 +78,7 @@ jobs:
               channel="$channel-test"
               flags+=(--hidden)
             fi
-            bin/butler push "openrc-simulator-$TAG-$1.zip" "$project:$channel" --userversion "$TAG" "${flags[@]}"
+            bin/butler push "openrc-simulator-$TAG-$1.zip" "$project:$channel" --userversion "${TAG#v}" "${flags[@]}"
           }
           push_build windows-x86_64 windows-64
           push_build linux-x86_64 linux-64
