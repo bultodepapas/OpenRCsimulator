@@ -1,6 +1,6 @@
 ---
 name: openrc-skins
-description: Author, optimize or verify stock OpenRC paints, animated skins, liveries, decals and material finishes. Player .orskin files use a separate pipeline.
+description: Author, adapt, optimize or verify stock OpenRC paints, animated skins, liveries, decals and material finishes across vehicle variants. Player .orskin files use a separate pipeline.
 ---
 
 # Vehicle skins in OpenRC
@@ -13,23 +13,32 @@ Home lists fixed-wing registry paints after the delivered liveries.
 
 ## Authoring workflow
 
-1. **Inspect existing schemes and the actual asset.** Check the registry and source
-   generators for suitable work to reuse, preserving requests for a distinct design.
+1. **Identify the surface the player sees.** Resolve the catalog ID and
+   `VehiclePaint.family_for()`. Check the assembled model for generated stock
+   layers, a separate custom UV shell or a different exploration model.
+   Check existing schemes and generators for reusable work.
+   For original liveries, [inspect the delivery](../openrc-blender/SKILL.md#before-rebuilding-a-delivered-model)
+   before designing substitutes. Distinguish indexed finishes from those actually ported.
    Use `tools/skins/glb_inspect.py` for GLBs and
    `paint_audit.py` for UV density, stretch and conflicts. For procedural aircraft,
    inspect a built instance and its UV source. Material names can be shared by
    unrelated parts; use node bindings when a finish belongs only to one part.
 2. **Choose the cheapest sufficient layer.** Start with registry colours/finishes,
    node rules and shared CC0 maps. Bake a new atlas when the design needs unique
-   panels, lettering or wear. A new Stik skin can reuse its stock atlas directly;
-   a Blender export is unnecessary for a paint-only task.
+   panels, lettering or wear. The procedural Ugly Stik can reuse its atlas.
+   [Mega Stick](../../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure)
+   uses separate stock film. If a gap persists across finishes, inspect the
+   underlying faces and seams before repainting. Geometry repairs belong in
+   the owning generator when model work is in scope.
 3. **Generate reproducibly.** Use the pinned visual venv and the owning generator,
    not hand-edited PNGs. Record sources, licences and hashes. Read-modify-write
    `app/data/vehicle_paints.json` to preserve parallel work. Regenerate the recorded
    roughness mean whenever its map changes; run the actual generator's `--check`.
 4. **Review the production builders.** Inspect Home and flight at the [target resolution](../../../AGENTS.md#display-resolution-priorities),
-   both flanks, top and underside, then Low scene detail. Studio and atlas previews
-   alone cannot verify the target resolution.
+   both flanks, top and underside. Vary the setting that controls each layer.
+   Aircraft detail can change geometry independently of paint trim or scene detail.
+   Use the [live selection check](../openrc-debug/SKILL.md#check-a-fixed-wing-skin-in-game)
+   for picker, variant or preview changes.
    Record the actual viewport dimensions and renderer from the running app.
    Check lettering at its actual screen size, reflections at multiple angles and
    small accents on the visible aircraft. Atlas-area percentages alone cannot
@@ -59,6 +68,10 @@ Home lists fixed-wing registry paints after the delivered liveries.
   `part` from `shader_part`, and `fine_detail`. Project in rest metres so
   stripes stay on moving surfaces. Keep a unique livery ID and reuse the base
   GLB. Home rebuilds spatial paints instead of using the parked repaint shortcut.
+- Resolve the shared family for registry lookup and repaint eligibility. Keep
+  the variant ID for geometry. Check markings across deflected hinges and
+  compensate for sweep, stagger and span in the neutral pose. Verify the
+  original shader and parameters return after Full → Low → Full.
 - Mirror the **reading direction** per flank or wing face, and check directional
   emblems separately. A horse facing the nose on both sides and text reading
   left to right need different projections. For a labelled arrow, draw separate
@@ -74,10 +87,21 @@ Home lists fixed-wing registry paints after the delivered liveries.
   factory. Registry syntax alone misses a binding that matched no mesh. Check
   vehicle-specific livery lists and any consumers that require standard materials.
   Read each script's exact completion marker (`0 failed` and `0 failures` differ).
-- Use an isolated profile and explicitly select the skin in Home. A saved choice
-  can differ from the startup favorite. Record the selected name, weather, view
-  and rendered size. Pair a distant flight check with close views under controlled
-  lighting. Keep galleries outside Git and distinguish studio images from gameplay.
+
+## Transparent covering and shadows
+
+- A solid patch in a blended shader can look opaque and still cast no shadow.
+  Keep solid parts such as wing struts on an opaque surface within their
+  crash section. Check [which surfaces cast](../../../app/render/projected_shadow.gd)
+  and inspect the rendered shadow. The classifier does not expand shader includes.
+- For opaque finishes, check whether hidden interior meshes still load or draw.
+  Test a fresh build, switching to clear film and switching back. Preserve parts
+  visible through openings and references used by damage or animation.
+- The projected silhouette captures geometry at bind time. If the caster set
+  changes, refresh the bound cue and invalidate stale parked geometry. Exercise
+  the switch in Home and paused flight, then revisit the cached preview.
+  Compare the bound shape with the expected casters even if the material flags
+  already pass. See the [Mega Stick regression](../../../app/tests/test_mega_stick_covering.gd).
 
 ## UV and raster rules
 

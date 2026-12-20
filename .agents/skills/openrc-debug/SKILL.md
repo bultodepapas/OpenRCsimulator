@@ -20,3 +20,24 @@ For a standalone Bash session, start at the repository root. Set `D="python3 too
 | Physics or GPU | [Watchpoints, rewind, profiling and captures](../../../tools/debug/README.md#i-want-to). Missing or stale GPU timings cannot qualify performance. Use [flight logs](../../../docs/FLIGHT-LOGGING.md) for exact replay. |
 
 Collect evidence, stop only your own session and confirm cleanup.
+
+## Check a fixed-wing skin in game
+
+Use an isolated profile. Check `catalog`, then select **Variants** and **Change skin** where available. A saved favorite can differ from the requested paint. After each selection, wait for the preview and check the visible material.
+
+Close the picker. For registry paints, run these bridge commands in order. Compare the requested aircraft and paint IDs with the loaded IDs in Home and flight. Leave `fly` free of overrides to test the handoff.
+
+```text
+wait until='app.home_scene.preview_state() == "ready"'
+eval expr='[app.home.selected_id(), app.home.livery_id, app.home_scene.airplane.aircraft_id, app.home_scene.airplane.root.get_meta("vehicle_paint")]'
+fly
+pause
+eval expr='[app.flight.aircraft_id, app.flight.livery, app.flight._airplane.root.get_meta("vehicle_paint")]'
+step ticks=48
+```
+
+- Compare the `pause` and `step` ticks. Check backend, faults and logs. A reference fallback can verify visuals but cannot establish native performance.
+- Check `window` for viewport size. Record GPU, scene, weather, camera and detail settings. Pair a distant view with `view name=closeup` and orbit both sides and the underside. Click the [first-flight hint](../../../app/ui/first_flight_hint.gd) if it covers the model. Paused time does not expire it.
+- Return with `home`, then `wait until='app.home_build_pending == false and app.screens.is_top("home")'`. Repeat the preview wait and Home query. Include a non-base variant, shader → default and a cached choice. For a full audit, track each requested variant and paint ID, including the empty default ID.
+
+Inspect saved images before closing the session. Keep galleries outside Git. Report studio renders, game captures and headless checks separately.

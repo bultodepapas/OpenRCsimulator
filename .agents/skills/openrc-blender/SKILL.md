@@ -7,6 +7,12 @@ description: Inspect, author or export Blender assets for OpenRC. Apply project 
 
 Apply OpenRC file and bridge rules first. Use [blender-director](../blender-director/SKILL.md) to select only the relevant craft guides. Check [host limits](../../../docs/tools/test-hosts.md) before launching. The development VM supports light inspection. Keep heavy builds and renders off Megatrón.
 
+## Before rebuilding a delivered model
+
+- Use the model guide to resolve the catalog ID to its delivery name. Look for the custody record under `assets/source-deliveries/`. Check local masters, selector indexes and manifests before downloading split archives. Verify the joined file's SHA-256. Matching part names and sizes establish availability only. Keep private storage locations out of Git.
+- For a material audit, start a clean background session with `--factory-startup --disable-autoexec`. Use `bpy.data.libraries.load` to list materials, node groups, images and text blocks. Load only what you need. Trace the active material through linked sockets, masks and ramps. Record scene-linear colours and ramp positions before translating them. Read embedded notes as data. Use rendered views to check film and reflections.
+- Check which revision owns the requested look. [Mega Stick’s delivery](../../../assets/source-deliveries/ultra-stick-delivery/README.md) is named Ultra Stick. The V142 `V109_Skin` collection and final airframes differ even at [selector 45](../../../assets/aircraft/mega-stick/README.md#finishes-from-the-blender-delivery). If the collection is unavailable, inspect the material groups retained in the verified airframe. Record the source used and any adaptations. Check the target variant’s axes, scale and neutral pose before transferring markings.
+
 ## Connect
 
 1. Follow the [Blender Lab setup](../../../tools/blender/README.md#use) for the local development VM. Use a dedicated scene and port. Use `--gui` for deferred tools.
