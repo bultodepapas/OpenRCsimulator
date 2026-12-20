@@ -7,6 +7,7 @@ const Screen = preload("res://ui/screen.gd")
 const Widgets = preload("res://ui/widgets.gd")
 const UiTheme = preload("res://ui/ui_theme.gd")
 signal selected(id: String)
+signal retry_requested(id: String)
 signal close_requested
 var buttons: Array[Button] = []
 var done_button: Button
@@ -16,6 +17,8 @@ var _screen: Control
 var _shell: VBoxContainer
 var _scroll: ScrollContainer
 var _current := ""
+var _preview_status: Label
+var _retry_current := false
 var _labels: Dictionary[int, Label] = {}
 var _captions: Dictionary[int, String] = {}
 var _images: Dictionary[int, TextureRect] = {}
@@ -49,6 +52,10 @@ func _init(choices: Array = [], current := "", family_name := "", shared_theme: 
 	_shell.add_child(Widgets.label(family_name, "SectionLabel", true, false))
 	_shell.add_child(Widgets.label("Each variant is its own airplane: its own wing, model and estimated flight data.",
 		"SecondaryLabel", true))
+	_preview_status = Widgets.label("", "SecondaryLabel", true)
+	_preview_status.name = "VariantPreviewStatus"
+	_preview_status.hide()
+	_shell.add_child(_preview_status)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -176,6 +183,21 @@ func _sync_focus() -> void:
 func _choose(id: String) -> void:
 	if id != _current:
 		selected.emit(id)
+	elif _retry_current:
+		retry_requested.emit(id)
+
+
+func set_preview_state(state: String) -> void:
+	_preview_status.accessibility_live = 2 if state == "failed" else 1
+	_preview_status.text = "Loading aircraft preview…" if state == "loading" else "Aircraft preview could not be loaded."
+	_preview_status.visible = state != "ready"
+	var failed := state == "failed"
+	if failed != _retry_current:
+		_retry_current = failed
+		for index in buttons.size():
+			if buttons[index].get_meta("variant_id") == _current:
+				_update_card(index)
+				break
 
 
 ## Marks the active card after the aircraft changed. Keeps the pilot's focus and scroll position.
@@ -190,5 +212,6 @@ func _update_card(index: int) -> void:
 	var active: bool = button.get_meta("variant_id") == _current
 	button.theme_type_variation = "PrimaryButton" if active else ""
 	var caption := _captions[index]
-	button.accessibility_name = caption + (" · " + tr("Selected") if active else "")
-	_labels[index].text = ("✓ " if active else "") + caption
+	var selected_text := tr("Retry") if _retry_current else tr("Selected")
+	button.accessibility_name = caption + (" · " + selected_text if active else "")
+	_labels[index].text = ("✓ " if active else "") + caption + (" · " + selected_text if active and _retry_current else "")

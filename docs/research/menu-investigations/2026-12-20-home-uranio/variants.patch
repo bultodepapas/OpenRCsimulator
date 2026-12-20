@@ -1,0 +1,31 @@
+--- a/research/performance/home_switch_probe.gd
++++ b/research/performance/home_switch_probe.gd
+@@ -195,0 +196,2 @@
++	var family := preload("res://app_state/aircraft_catalog.gd").variants("mega-stick")
++	ids.append_array(family)
+@@ -213,0 +216,3 @@
++				"variant":
++					if not family.has(row.vehicle) or not family.has(previous.vehicle) or row.vehicle == previous.vehicle:
++						return "Invalid variant transition"
+@@ -324,0 +330,11 @@
++	if row.action == "variant":
++		if not app.screens.is_top("variants"):
++			if not home._pages[0].visible:
++				if not _navigate(home._page_buttons[0]): return null
++				await tree.process_frame
++			if not _navigate(home.variants_button): return null
++			await tree.process_frame
++		if not app.screens.is_top("variants"): return null
++		for card in app.screens.top().buttons:
++			if card.get_meta("variant_id") == row.vehicle: return card
++		return null
+@@ -382,0 +399,5 @@
++	if active.action == "variant" and app.screens.is_top("variants"):
++		for card in app.screens.top().buttons:
++			if card.get_meta("variant_id") == active.vehicle:
++				return card.is_visible_in_tree() and card.theme_type_variation == &"PrimaryButton"
++		return false
+@@ -454,0 +476,3 @@
++	if active.action == "variant":
++		active.position = app.home.aircraft_count_label.text
++		active.marked = app.home._pressed_catalog_row != null

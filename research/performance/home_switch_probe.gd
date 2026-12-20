@@ -1,6 +1,7 @@
 # UI-05 / UI-39. Rendered Home selection through the production buttons, gallery and preview owner.
 extends RefCounted
 
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Roster := preload("res://app_state/vehicle_roster.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const Prefs := preload("res://app_state/preferences.gd")
@@ -16,6 +17,8 @@ var prefetch := "scene_trim"
 var delay_ms := 350
 var capture := false
 var staged := false
+var close_variants := false
+var galleries: Array[Dictionary] = []
 var session_paint_seed := -1
 var dwell_msec := 0
 var first_home_usec := 0
@@ -46,6 +49,9 @@ func run(host: SceneTree, args: PackedStringArray) -> String:
 			"--switch-session-paint-seed":
 				if not value.is_valid_int() or int(value) < 0: return "Invalid session paint seed"
 				session_paint_seed = int(value)
+			"--switch-close-variants":
+				if name != option: return "Use --switch-close-variants without a value"
+				close_variants = true
 			"--switch-staged":
 				if name != option: return "Use --switch-staged without a value"
 				staged = true
@@ -149,7 +155,9 @@ func run(host: SceneTree, args: PackedStringArray) -> String:
 			error = "Home did not open"
 		else:
 			await _measure()
+	_summarize_operations()
 	var report := {format = "openrc-home-switch v1", complete = error.is_empty(), error = error,
+		close_variants = close_variants, galleries = galleries,
 		staged = staged, dwell_msec = dwell_msec, first_home_usec = first_home_usec,
 		session_paint_seed = session_paint_seed, interval = interval, diagnostic_capture = capture, cases_sha256 = FileAccess.get_sha256(cases),
 		engine = Engine.get_version_info(), adapter = RenderingServer.get_video_adapter_name(),
@@ -159,6 +167,12 @@ func run(host: SceneTree, args: PackedStringArray) -> String:
 		presented_pixels_verified = false, scope = "GUI dispatch to matching root on engine pre/post-draw. PNG readback is diagnostic; verify model crop independently.",
 		scheduled_inputs = rows.size() - 1, samples = samples, events = events}
 	if is_instance_valid(scene):
+		if is_instance_valid(app.home) and error.is_empty():
+			var launch_id: String = app.home.activity_id if not app.home.activity_id.is_empty() else app.home.aircraft_id
+			var paint: String = app.home.livery_id if Roster.is_activity(launch_id) else app._launch_paint(launch_id, app.home)
+			report.launch_selection = {vehicle = launch_id, skin = paint}
+			if launch_id != active.vehicle or paint != active.skin:
+				error = "Final launch selection differs from requested vehicle or paint"
 		report.stage_trace_available = scene.has_signal("preview_stage")
 		report.home_id = scene.get_instance_id()
 		report.landscape = app.landscape_id
@@ -200,9 +214,11 @@ func read_cases(path: String) -> String:
 		var row: Variant = parser.data
 		if not row is Dictionary or typeof(row.get("seq")) not in [TYPE_INT, TYPE_FLOAT] or row.seq != rows.size() \
 				or not row.get("action") is String or not row.get("skin") is String \
-				or not row.get("vehicle") is String or not ids.has(row.vehicle) or rows.size() >= MAX_ROWS:
+				or not row.get("vehicle") is String or rows.size() >= MAX_ROWS:
 			return "Invalid switch schedule row %d" % rows.size()
 		var action: String = row.action
+		if not ids.has(row.vehicle) and (action not in ["variant", "paint"] or not Catalog.is_player_selectable(row.vehicle)):
+			return "Invalid switch schedule row %d" % rows.size()
 		if rows.is_empty():
 			if action != "setup": return "First switch case must be setup"
 		else:
@@ -211,6 +227,9 @@ func read_cases(path: String) -> String:
 				"next", "previous":
 					if row.vehicle != Roster.step(previous.vehicle, 1 if action == "next" else -1):
 						return "Arrow target does not match roster order"
+				"variant":
+					if row.vehicle == previous.vehicle or not Catalog.variants(previous.vehicle).has(row.vehicle):
+						return "Invalid variant transition"
 				"row":
 					if row.vehicle == previous.vehicle: return "Row must switch vehicles"
 				"paint":
@@ -292,7 +311,8 @@ func _measure() -> void:
 		active.pipelines_at_dispatch = _pipeline_counts()
 		samples.append(active)
 		if row.action != "setup":
-			if app.screens.is_top("liveries"): active.thumbnails_pending = app.screens.top()._pending.size()
+			if app.screens.is_top("liveries") or app.screens.is_top("variants"):
+				active.thumbnails_pending = app.screens.top()._pending.size()
 			if previous_dispatch > 0: active.dispatch_interval_us = active.dispatch_us - previous_dispatch
 			previous_dispatch = active.dispatch_us
 			_activate(button)
@@ -302,6 +322,17 @@ func _measure() -> void:
 			active.outcome = "refused"
 			error = "Switch input did not select its expected vehicle and paint at row %d" % row.seq
 			break
+		if row.action == "variant":
+			if not app.screens.is_top("variants") or not _feedback_matches():
+				active.outcome = "failed"
+				error = "Variant card was not marked at row %d" % row.seq
+				break
+			active.card_marked_us = Time.get_ticks_usec()
+			if close_variants:
+				active.closed_while_pending = scene.preview_pending
+				if not _navigate(app.screens.top().done_button) or not app.screens.is_top("home"):
+					error = "Cannot dismiss variants at row %d" % row.seq
+					break
 		if row.action == "setup" or interval == "settled" or row.seq == rows.size() - 1:
 			while active.outcome == "pending" and error.is_empty() and Time.get_ticks_usec() < int(active.dispatch_us) + TIMEOUT_USEC:
 				await tree.process_frame
@@ -320,14 +351,47 @@ func _measure() -> void:
 	if scene.has_signal("preview_stage"): scene.disconnect("preview_stage", _on_stage)
 
 
+## Only compare synchronous calls with known boundaries. Never count a resource wait
+## or the time from committing a model to drawing it as uninterrupted main-thread work.
+func _summarize_operations() -> void:
+	for sample in samples:
+		if sample.action != "setup":
+			sample.longest_operation = {stage = "dispatch", usec = sample.dispatch_return_us - sample.dispatch_us}
+	var previous := {}
+	for event in events:
+		var sample: Dictionary = samples[int(event.seq_at_delivery)]
+		if not previous.is_empty() and sample.has("longest_operation") and previous.seq_at_delivery == event.seq_at_delivery \
+				and previous.generation == event.generation and event.generation == sample.generation \
+				and previous.frame == event.frame and previous.stage in ["build", "pose", "geometry", "repaint"]:
+			var elapsed := int(event.usec) - int(previous.usec)
+			if elapsed > sample.longest_operation.usec:
+				sample.longest_operation = {stage = previous.stage, usec = elapsed}
+		previous = event
+
+
 func _target(row: Dictionary) -> Button:
 	var home: Control = app.home
+	if row.action != "variant" and app.screens.is_top("variants"):
+		if not _navigate(app.screens.top().done_button): return null
+		await tree.process_frame
 	if row.action != "paint" and app.screens.is_top("liveries"):
 		if not _navigate(app.screens.top().cancel_button): return null
 		await tree.process_frame
+	if row.action == "variant":
+		if not app.screens.is_top("variants"):
+			if not app.screens.is_top("home"): return null
+			if not home._pages[0].visible:
+				if not _navigate(home._page_buttons[0]): return null
+				await tree.process_frame
+			if not _open_gallery(home.variants_button, "variants", row.seq): return null
+			await tree.process_frame
+		if not app.screens.is_top("variants"): return null
+		for button: Button in app.screens.top().buttons:
+			if button.get_meta("variant_id") == row.vehicle: return button
+		return null
 	if row.action == "paint":
 		if not app.screens.is_top("liveries"):
-			if not app.screens.is_top("home") or not _navigate(home.livery_button): return null
+			if not app.screens.is_top("home") or not _open_gallery(home.livery_button, "liveries", row.seq): return null
 			await tree.process_frame
 		if not app.screens.is_top("liveries"): return null
 		var picker: Node = app.screens.top()
@@ -345,6 +409,28 @@ func _target(row: Dictionary) -> Button:
 		var index: int = home._catalog_ids.find(row.vehicle)
 		return home._catalog_buttons[index] if index >= 0 else null
 	return home.next_button if row.action == "next" else home.previous_button
+
+
+func _open_gallery(button: Button, screen: String, seq: int) -> bool:
+	if not _focus(button): return false
+	var started := Time.get_ticks_usec()
+	_activate(button)
+	if not app.screens.is_top(screen): return false
+	galleries.append({screen = screen, seq = seq, opened_us = started})
+	return true
+
+
+func _observe_gallery(stamp: int) -> void:
+	if galleries.is_empty(): return
+	var opening: Dictionary = galleries.back()
+	if not app.screens.is_top(opening.screen): return
+	var picker: Node = app.screens.top()
+	if not opening.has("focus_draw_us"):
+		var focus := tree.root.gui_get_focus_owner()
+		if focus is Button and picker.buttons.has(focus) and focus.is_visible_in_tree() and not focus.disabled:
+			opening.focus_draw_us = stamp
+	if not opening.has("thumbnails_draw_us") and picker._pending.is_empty():
+		opening.thumbnails_draw_us = stamp
 
 
 func _focus(button: Button) -> bool:
@@ -380,6 +466,11 @@ func _selected() -> bool:
 
 func _feedback_matches() -> bool:
 	if not _selected(): return false
+	if app.screens.is_top("variants"):
+		for button: Button in app.screens.top().buttons:
+			if button.get_meta("variant_id") == active.vehicle:
+				return button.is_visible_in_tree() and button.theme_type_variation == &"PrimaryButton"
+		return false
 	if app.screens.is_top("liveries"):
 		var picker: Node = app.screens.top()
 		var card: Button = picker.buttons[picker._selected_index]
@@ -430,6 +521,7 @@ func _after_draw() -> void:
 	var stamp := Time.get_ticks_usec()
 	var previous := last_draw_usec
 	last_draw_usec = stamp
+	_observe_gallery(stamp)
 	if active.is_empty(): return
 	if _following_draw():
 		if not before_draw_feedback or not _feedback_matches() or before_draw_root != active.root_id or _visible_root_id() != active.root_id:
@@ -452,6 +544,18 @@ func _after_draw() -> void:
 	if not active.has("feedback_draw_us") or before_draw_root == 0 or before_draw_root != _visible_root_id(): return
 	active.outcome = "drawn"
 	active.draw_us = stamp
+	if active.action == "variant":
+		active.position = app.home.aircraft_count_label.text
+		active.marked = app.home._pressed_catalog_row != null
+		var base := Catalog.variant_base(active.vehicle)
+		var index: int = app.home._catalog_ids.find(base)
+		var ids := Roster.ids()
+		if index < 0 or app.home._pressed_catalog_row != app.home._catalog_buttons[index] \
+				or not app.home._catalog_buttons[index].button_pressed \
+				or active.position != "%d / %d" % [ids.find(base) + 1, ids.size()]:
+			error = "Wrong variant roster position at row %d" % active.seq
+			active.outcome = "failed"
+			return
 	active.pipelines_at_draw = _pipeline_counts()
 	active.cached_roots = scene._preview_models.size()
 	active.static_bytes = int(Performance.get_monitor(Performance.MEMORY_STATIC))

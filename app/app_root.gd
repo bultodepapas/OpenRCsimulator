@@ -1851,11 +1851,7 @@ func open_livery_picker(from: Control = null) -> void:
 		if not _loading_active and screens.top() == dialog and home != null \
 				and home.selected_id() == vehicle_id and _selection_save_error != OK:
 			_save_home_selection())
-	dialog.retry_requested.connect(func() -> void:
-		if not _loading_active and screens.top() == dialog and home != null and home.selected_id() == vehicle_id and home_scene != null \
-				and home_scene.requested_aircraft == vehicle_id and home_scene.requested_livery == home.livery_id \
-				and home_scene.preview_state() == "failed":
-			home_scene.request_aircraft(vehicle_id, home.livery_id))
+	dialog.retry_requested.connect(_retry_home_preview.bind(dialog, vehicle_id))
 	dialog.favorite_changed.connect(func(id: Variant) -> void:
 		if _loading_active or screens.top() != dialog or home == null or home.selected_id() != vehicle_id:
 			return
@@ -1889,6 +1885,14 @@ func close_livery_picker() -> void:
 	if screens.is_top("liveries"): screens.pop()
 
 
+## Retry only the failed preview. Do not select a new session paint or write preferences again.
+func _retry_home_preview(dialog: CanvasLayer, id: String) -> void:
+	if not _loading_active and screens.top() == dialog and home != null and home.selected_id() == id and home_scene != null \
+			and home_scene.requested_aircraft == id and home_scene.requested_livery == home.livery_id \
+			and home_scene.preview_state() == "failed":
+		home_scene.request_aircraft(id, home.livery_id)
+
+
 ## MGS-16: the Variants try-on panel; choosing a card selects that variant as the Home aircraft at once.
 func open_variant_picker(from: Control = null) -> void:
 	if _loading_active or home == null or not screens.is_top("home") or not home.activity_id.is_empty(): return
@@ -1901,9 +1905,12 @@ func open_variant_picker(from: Control = null) -> void:
 			summary = tr(str(variant.get("summary", ""))), thumbnail = str(variant.get("variant_thumbnail", ""))})
 	var base: Dictionary = Catalog.entry(Catalog.variant_base(home.aircraft_id))
 	var dialog := VariantPicker.new(choices, home.aircraft_id, tr(str(base.short_name)), home.theme)
+	if home_scene != null and home_scene.requested_aircraft == home.aircraft_id and home_scene.requested_livery == home.livery_id:
+		dialog.set_preview_state(home_scene.preview_state())
+	dialog.retry_requested.connect(func(id: String) -> void: _retry_home_preview(dialog, id))
 	dialog.close_requested.connect(func() -> void: if screens.is_top("variants"): screens.pop())
 	dialog.selected.connect(func(id: String) -> void:
-		if _loading_active or screens.top() != dialog or home == null or not family.has(home.aircraft_id):
+		if _loading_active or screens.top() != dialog or home == null or not family.has(home.selected_id()) or not family.has(id):
 			return
 		if set_aircraft(id) and is_instance_valid(dialog):
 			dialog.mark_selected(id))
@@ -2013,6 +2020,9 @@ func _on_home_preview_state(id: String, state: String, scene: Node3D) -> void:
 		var picker := screens.get_screen("liveries") as LiveryPicker
 		if picker != null and scene.requested_livery == home.livery_id:
 			picker.set_preview_state(state)
+		var variants := screens.get_screen("variants") as VariantPicker
+		if variants != null and scene.requested_livery == home.livery_id:
+			variants.set_preview_state(state)
 		if state == "failed":
 			_menu_feedback(&"reject")
 

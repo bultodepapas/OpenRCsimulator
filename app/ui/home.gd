@@ -1006,9 +1006,14 @@ func _update_hangar_bottom() -> void:
 	_hangar_panel.offset_bottom = get_viewport_rect().size.y - 24.0 - paint_reserve
 
 
+## Shape variants share one row. Keep the exact selection for details, paint and flight.
+func _catalog_index(id: String) -> int:
+	return _catalog_ids.find(Catalog.variant_base(id))
+
+
 ## The selected vehicle's row, or the first row the Hangar filters still show.
 func _catalog_focus_target() -> Button:
-	var selected := _catalog_buttons[maxi(0, _catalog_ids.find(selected_id()))]
+	var selected := _catalog_buttons[maxi(0, _catalog_index(selected_id()))]
 	if selected.visible:
 		return selected
 	for button: Button in _catalog_buttons:
@@ -1147,7 +1152,7 @@ func _request_vehicle(id: String) -> void:
 	id = Catalog.canonical_id(id)
 	_requested_aircraft_id = id
 	_update_catalog_selection()
-	var selected_index := _catalog_ids.find(id)
+	var selected_index := _catalog_index(id)
 	if selected_index >= 0 and is_inside_tree() and _catalog_buttons[selected_index].visible:
 		_catalog_buttons[selected_index].grab_focus()
 	if is_inside_tree() and _pages[1].visible:
@@ -1236,7 +1241,7 @@ func _update_catalog_selection() -> void:
 	_update_catalog_detail()
 	_update_launch_caption()
 	var shown_id := _requested_aircraft_id if not _requested_aircraft_id.is_empty() else selected_id()
-	var index := _catalog_ids.find(shown_id)
+	var index := _catalog_index(shown_id)
 	var row: Button = _catalog_buttons[index] if index >= 0 else null
 	if _pressed_catalog_row != row:
 		if _catalog_detail != null:
@@ -1406,7 +1411,7 @@ func open_aircraft_catalog(flown_id := "") -> void:
 		hangar_search.text = ""
 	set_hangar_filter("all")
 	_select_page(1)
-	var selected := _catalog_ids.find(selected_id() if flown_id.is_empty() else flown_id)
+	var selected := _catalog_index(selected_id() if flown_id.is_empty() else flown_id)
 	if selected >= 0 and _catalog_buttons[selected].visible:
 		_catalog_buttons[selected].grab_focus()
 	_schedule_selected_aircraft_reveal()
@@ -1416,7 +1421,7 @@ func _reveal_selected_aircraft() -> void:
 	if not is_inside_tree() or not _pages[1].visible: return
 	var selected := _catalog_buttons.find(get_viewport().gui_get_focus_owner())
 	if selected < 0:
-		selected = _catalog_ids.find(selected_id())
+		selected = _catalog_index(selected_id())
 	if selected >= 0:
 		if _hangar_mode and _hangar_scroll.is_ancestor_of(_catalog_buttons[selected]):
 			if _catalog_buttons[selected].is_visible_in_tree():
@@ -2644,10 +2649,9 @@ func _update_texts() -> void:
 	_refresh_launch_note()
 	set_stock_selection_notice(_retained_stock_id)
 	language_button.text = tr("Language: %s") % Preferences.LANGUAGES[current_language()]
-	var roster := Roster.ids()
-	var aircraft_position := roster.find(selected_id()) + 1
-	aircraft_count_label.text = "%d / %d" % [aircraft_position, roster.size()]
-	aircraft_count_label.tooltip_text = tr("Aircraft %d of %d") % [aircraft_position, roster.size()]
+	var aircraft_position := _catalog_index(selected_id()) + 1
+	aircraft_count_label.text = "%d / %d" % [aircraft_position, _catalog_ids.size()]
+	aircraft_count_label.tooltip_text = tr("Aircraft %d of %d") % [aircraft_position, _catalog_ids.size()]
 	var shown := Roster.entry(selected_id())
 	aircraft_name_label.text = _aircraft_display_name()
 	aircraft_name_label.tooltip_text = tr(shown.name)

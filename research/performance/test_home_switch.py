@@ -27,21 +27,22 @@ class HomeSwitchTests(unittest.TestCase):
             ("f4u-corsair-250", 13), ("sebart-avanti-s-a200-p100rx", 9),
             ("turbo-lumber-evolution", 6), ("moonrunner-x99", 2),
             ("xcell-60-research", 7), ("openrc-fpv5-x1", 4),
-            ("rc-blimp-5m", 8), ("mt8-bisonte", 4), ("monster-car-2", 3),
+            ("rc-blimp-5m", 10), ("mt8-bisonte", 4), ("monster-car-2", 4),
         ]
         self.assertEqual([(v, len(s)) for v, s in self.stock.items()], expected)
         rows = home.schedule(self.stock, "stock")
-        self.assertEqual(len(rows), 86)
-        self.assertEqual(len({(r["vehicle"], r["skin"]) for r in rows}), 86)
-        self.assertEqual([r["seq"] for r in rows], list(range(86)))
-        self.assertEqual(sum(r["action"] == "paint" for r in rows), 69)
+        self.assertEqual(len(rows), 89)
+        self.assertEqual(len({(r["vehicle"], r["skin"]) for r in rows}), 89)
+        self.assertEqual([r["seq"] for r in rows], list(range(89)))
+        self.assertEqual(sum(r["action"] == "paint" for r in rows), 72)
 
     def test_delivery_ids(self):
         self.assertEqual(self.stock["moonrunner-x99"], ["", "bolido"])
         self.assertNotIn("midnight", self.stock["f4u-corsair-250"])
         self.assertIn("nacar_abisal", self.stock["xcell-60-research"])
         self.assertEqual(self.stock["rc-blimp-5m"], [
-            "tiburon-blanco", "historico", "cromo-carbono-azul", "open_horizon", "lucid_leviathan", "tidal_bloom", "lotus_leap", "glasswater_garden"])
+            "tiburon-blanco", "historico", "cromo-carbono-azul", "open_horizon", "lucid_leviathan", "tidal_bloom", "lotus_leap", "glasswater_garden",
+            "prism_flutter", "critical_mass"])
         self.assertEqual(self.stock["openrc-fpv5-x1"], ["", "apex_solar", "copperline", "prism_venom"])
 
     def test_repeated_gallery_try_on(self):
@@ -56,6 +57,18 @@ class HomeSwitchTests(unittest.TestCase):
             self.assertEqual(restored["skin"], initial["skin"])
             self.assertIn(alternate["skin"], self.stock[vehicle][1:])
             self.assertEqual(repeated["skin"], alternate["skin"])
+
+    def test_variant_cards_stay_off_carousel(self):
+        rows = home.schedule(self.stock, "variants")
+        lap = ["mega-stick" + suffix for suffix in (
+            "-low-wing", "-forward-sweep", "-aft-sweep", "-glider", "-biplane", "")]
+        self.assertEqual(rows, [
+            dict(seq=i, action="variant" if i else "setup", vehicle=vehicle, skin="")
+            for i, vehicle in enumerate(["mega-stick"] + lap * 2)])
+        self.assertEqual(set(lap).intersection(self.stock), {"mega-stick"})
+        self.assertEqual(home.replay(rows, 6, self.stock)["root_hits"], 7)
+        with self.assertRaisesRegex(ValueError, "variant family"):
+            home.catalog(variant_family="stik-electric-6s")
 
     def test_wrap_and_reversal(self):
         ids = list(self.stock)
@@ -139,7 +152,7 @@ class HomeSwitchTests(unittest.TestCase):
                     [sys.executable, "-B", str(SCRIPT), *args], cwd=tmp, text=True)
             summary = json.loads(run())
             self.assertEqual(summary["root_capacity"], 3)
-            self.assertEqual(summary["looks"], 86)
+            self.assertEqual(summary["looks"], 89)
             prefs = json.loads(run("--favorites"))
             self.assertEqual(len(prefs), 16)
             self.assertEqual(prefs["openrc-fpv5-x1"], "")

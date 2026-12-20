@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 APP = Path(__file__).resolve().parents[2] / "app"
-SUITES = ("stock", "paint", "pair", "four", "forward", "reverse", "turn", "jump")
+SUITES = ("stock", "paint", "variants", "pair", "four", "forward", "reverse", "turn", "jump")
 
 
 def extract(text, pattern):
@@ -16,7 +16,7 @@ def extract(text, pattern):
     return matches[0]
 
 
-def catalog(app=APP):
+def catalog(app=APP, *, variant_family=None):
     """Narrow reader for the checked-in stock catalog. Reject unsupported shapes."""
     def read(path):
         return (app / path).read_text(encoding="utf-8")
@@ -47,10 +47,14 @@ def catalog(app=APP):
     for row in entries("app_state/aircraft_catalog.gd", "ENTRIES"):
         if re.search(r"^\s*player_selectable\s*=\s*false,", row, re.MULTILINE):
             continue
-        # MGS-16: shape variants sit behind their base's Variants button, not on the home carousel.
-        if re.search(r'^\s*variant_of = "[\w-]+",', row, re.MULTILINE):
-            continue
         vehicle = extract(row, r'^\s*id = "([\w-]+)",')
+        # Shape variants belong to their own gallery, never the carousel.
+        base = extract(row, r'^\s*variant_of = "([\w-]+)",') if "variant_of" in row else None
+        if variant_family is None:
+            if base:
+                continue
+        elif (base or vehicle) != variant_family:
+            continue
         family = extract(row, r'^\s*visual_family = "([\w-]+)",')
         liveries = []
         if family != "hx-700":
@@ -66,6 +70,11 @@ def catalog(app=APP):
                 liveries.append(entry["id"])
         # Airplane.resolve_livery_choice collapses the first livery to the empty ID.
         add(vehicle, [""] + liveries[1:] + painted(family))
+
+    if variant_family is not None:
+        if len(stock) < 2 or next(iter(stock)) != variant_family:
+            raise ValueError(f"Review variant family {variant_family}")
+        return stock
 
     for row in entries("app_state/vehicle_roster.gd", "ACTIVITIES"):
         vehicle, kind = extract(row, r'^\s*id = "([\w-]+)", family = (\w+),')
@@ -88,7 +97,14 @@ def schedule(stock, suite):
     n = len(ids)
     if n < 4 or suite not in SUITES:
         raise ValueError("Check roster size and suite")
-    if suite == "stock":
+    if suite == "variants":
+        base = "mega-stick"
+        family = catalog(variant_family=base)
+        if stock.get(base) != family[base] or set(stock).intersection(family) != {base}:
+            raise ValueError("Variant family does not match carousel")
+        sequence = [base] + (list(family)[1:] + [base]) * 2
+        keys = [(vehicle, family[vehicle][0]) for vehicle in sequence]
+    elif suite == "stock":
         keys = [(v, s) for v in ids for s in stock[v]]
     elif suite == "paint":
         # A procedural airplane, a separate livery GLB, and a shared truck scene.
@@ -122,7 +138,9 @@ def schedule(stock, suite):
     for i, (vehicle, skin) in enumerate(keys):
         action = "setup"
         if i:
-            if suite in ("forward", "reverse", "turn"):
+            if suite == "variants":
+                action = "variant"
+            elif suite in ("forward", "reverse", "turn"):
                 action = "next" if steps[i - 1] == 1 else "previous"
             else:
                 action = "paint" if keys[i - 1][0] == vehicle else "row"
