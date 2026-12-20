@@ -53,3 +53,33 @@ Use `--switch-interval-ms=50` on the burst runs. The [five arrows](arrows.jsonl)
 [Per-input data](samples.csv) includes all 119 inputs from eight completed checked runs. Blank fields denote absent stages or counters. The hit flag tests root membership at dispatch. The maximum gap includes the two following draws on settled samples. Zero for a superseded input can mean no draw observed. Stage deltas are elapsed time within the same generation. The surface delta is the engine counter change from dispatch to draw. Logs also emitted `OpVectorExtractDynamic is not supported yet` diagnostics. No visual or shader equivalence claim follows from probe completion.
 
 See the [follow-up plan](../../../plans/instant-home-vehicle-switching.md#8-shape-variants-and-desktop-latency).
+
+## Repeat visits
+
+UI-39-S12/S13 follow-up on Uranio CT 603 with the engine, renderer and resolution above. In a disposable checkout of `fab32ebc0` with imported assets, take only these runtime and probe paths from `fc003e290` to isolate Home from simultaneous Mega Stick art and catalog changes.
+
+```bash
+git restore --source=fc003e290 -- app/app_root.gd app/ui/{home,home_preview_capacity,home_scene,livery_picker,variant_picker,widgets}.gd research/performance/home_switch_probe.gd
+sha256sum app/app_root.gd app/ui/{home,home_preview_capacity,home_scene,livery_picker,variant_picker,widgets}.gd | sha256sum
+```
+
+The runtime digest was `27f23fc7f682a105a6f41c5d4b201930210d2f8dfed63e3a8dd817346d5cc11f`. Use the [switch command](../../../../research/performance/README.md#home-vehicle-and-paint-switching) directly, skipping the historical probe patch. Use the display flags above, `--switch-staged --prefetch=scene_trim`, the default 350 ms delay, zero dwell, fresh profiles and a shared warm driver cache. The probe pins the first scheduled paint for each vehicle. Two earlier unpinned trials failed to match the FPV quad at step 13 and were excluded.
+
+The [mixed route](mixed.jsonl) adds alternate and factory paints on Big Gasser, P-51 and Corsair to each plane lap. Generate the full roster with `python3 -B research/performance/home_switch.py --suite forward`. Run order was adaptive roster, adaptive mixed, a separate variant diagnostic, then mixed and roster with `OPENRC_HOME_PREVIEW_MODELS=8` on the same build. The virtual window lacked focus. Neither paired route issued speculative requests.
+
+[Per-input results](repeat-visits.csv) measure dispatch to matching draw. Each row below covers lap two of a single run. Memory columns show the highest sampled Godot counters during that lap. They exclude external use and peaks between draws.
+
+| Route | Model limit | Hits | Median draw ms | Worst draw ms | Worst gap ms | Static / video MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Mixed | 8 | 3/17 | 262.5 | 1411.2 | 390.1 | 688 / 1943 |
+| Mixed | Adaptive | 17/17 | 21.3 | 34.8 | 46.5 | 776 / 2005 |
+| Roster | 8 | 0/17 | 268.7 | 2077.1 | 390.8 | 851 / 2085 |
+| Roster | Adaptive | 17/17 | 21.4 | 37.2 | 50.5 | 960 / 2295 |
+
+On mixed lap two, the 11 plane changes went from 262.5 to 22.1 ms median and the three alternate paints from 474.5 to 17.5 ms. The remaining three inputs restored stock. Median feedback stayed near 21 ms overall. Home took 6.33–6.37 s across the four runs. First visits still incurred loads and builds. The adaptive roster's first lap reached 2297 ms and its largest gap was 467 ms. Each adaptive run preceded its control, so these samples cannot isolate order effects.
+
+Home retained 14 models on mixed and 17 on roster. The policy estimates 96 MiB system and 192 MiB video per additional model, reserving half the headroom above each floor. Actual model costs vary. A preliminary run using 192 MiB for both with more temporary data in memory still evicted the full roster in sequence. Godot cannot see other applications' GPU use. The GPU reported 0–1% utilization and 1 MiB used before these batches.
+
+For a separate [variant diagnostic](variants.jsonl), set `app.window_focus_probe = func() -> bool: return true` after instantiation in the external probe and add `--switch-dwell-ms=400`. Nine offers completed and all 12 selections drew correctly. This tests the focused path under simulated window focus. The checked runner also passed a separate integration run on `fc003e290` with the unmodified probe. All 34 mixed inputs, 12 shape selections with 400 ms dwell and six Mega Stick paint changes matched. Start on factory paint. Select `azure_circuit`, then `solar_racer`, then factory. Repeat that sequence once. The mixed second lap retained all 17 selections.
+
+The compositor and shader diagnostics above still apply. No independent pixel inspection, native flight or exported build was exercised.
