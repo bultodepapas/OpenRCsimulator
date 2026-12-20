@@ -47,8 +47,16 @@
     if (event.target.closest('a, button')) cancel();
   }, true);
   window.addEventListener('pagehide', cancel);
+  function showInstallSteps(platform) {
+    if (platform !== 'macos') return;
+    const steps = document.getElementById('mac-steps');
+    if (steps) steps.open = true;
+  }
   for (const [platform, item] of links) {
-    item.link.addEventListener('click', () => track(platform, item, 'manual'));
+    item.link.addEventListener('click', () => {
+      showInstallSteps(platform);
+      track(platform, item, 'manual');
+    });
   }
 
   if (!platforms.includes(requested)) return;
@@ -163,6 +171,7 @@
     return;
   }
 
+  showInstallSteps(requested);
   status.textContent = messages[lang] || messages.en;
   item.link.parentElement.before(status);
   item.link.style.outline = '3px solid currentColor';

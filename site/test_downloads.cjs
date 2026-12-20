@@ -19,6 +19,7 @@ function fixture(search = '?download=windows&release=v0.1.8', options = {}) {
   if (options.windowsHref) links[0].href = options.windowsHref;
   const window = {addEventListener: (name, callback) => listeners[name] = callback};
   const history = {state: options.state || null, replaceState(state) { this.state = state; }};
+  const steps = {open: false};
   const document = {
     title: 'OpenRC',
     documentElement: {lang: options.lang || 'en'},
@@ -28,7 +29,7 @@ function fixture(search = '?download=windows&release=v0.1.8', options = {}) {
       removeAttribute(name) { delete this.attributes[name]; },
       after(...elements) { this.siblings.push(...elements); },
       addEventListener(name, callback) { this[name] = callback; }}),
-    getElementById: () => ({scrollIntoView() {}}),
+    getElementById: id => id === 'mac-steps' ? steps : {scrollIntoView() {}},
     addEventListener: (name, callback) => listeners[name] = callback,
   };
   const hostname = options.hostname ?? 'bultodepapas.github.io';
@@ -40,7 +41,7 @@ function fixture(search = '?download=windows&release=v0.1.8', options = {}) {
   };
   if (options.navigator) context.navigator = options.navigator;
   vm.runInNewContext(source, context);
-  return {window, history, navigation, timers, links, listeners, inserted,
+  return {steps, window, history, navigation, timers, links, listeners, inserted,
     events: () => window.dataLayer.filter(e => e[0] === 'event'),
     expire: () => [...timers.keys()].forEach(callback => callback()),
   };
@@ -249,4 +250,15 @@ test('leaving the page cancels a pending automatic download', () => {
   const f = fixture();
   f.listeners.pagehide(); f.expire(); f.events()[0][2].event_callback();
   assert.equal(f.navigation.length, 0);
+});
+
+test('Mac instructions open on direct and README downloads only', () => {
+  const manual = fixture('');
+  manual.links[0].click();
+  assert.equal(manual.steps.open, false);
+  manual.links[2].click();
+  assert.equal(manual.steps.open, true);
+  assert.equal(fixture('?download=macos').steps.open, true);
+  assert.equal(fixture('?download=macos&release=v0.0.1').steps.open, false);
+  assert.equal(fixture('?download=macos', {navigator: {userAgent: PHONE}}).steps.open, false);
 });

@@ -57,6 +57,9 @@ class LocalePublicationTests(unittest.TestCase):
             with self.subTest(lang=lang):
                 self.assertTrue(page.select_one('.download-help [data-i18n="macInstall"]')["href"]
                                 .endswith("/docs/FIRST-LAUNCH.md#install-on-macos"))
+                self.assertEqual(len(page.select("#mac-steps li")), 3)
+                self.assertIn("OpenRC Simulator.app", page.select_one("#mac-steps").get_text())
+                self.assertEqual(page.select_one("#mac-steps a")["href"], "https://support.apple.com/102445")
                 downloads.append({a["href"] for a in page.select('a[href]')
                                   if '/releases/download/' in a["href"]})
                 for tag in page.select('[data-i18n]'):

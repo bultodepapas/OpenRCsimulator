@@ -49,8 +49,21 @@ class DiskImageTests(unittest.TestCase):
         self.assertTrue(size.endswith("m"))
         self.assertGreaterEqual(int(size[:-1]) * 1024**2, 3_109_875_031 + 512 * 1024**2)
 
+    @mock.patch.object(shutil, "which", return_value="/usr/bin/syspolicy_check")
     @mock.patch.object(subprocess, "run")
-    def test_assessment_rejection_is_recorded_separately(self, run):
+    def test_distribution_reason_survives_a_nonzero_exit(self, run, which):
+        run.side_effect = [subprocess.CompletedProcess([], 0),
+                           subprocess.CompletedProcess([], 3, "", "rejected"),
+                           subprocess.CompletedProcess([], 70, '{"output":["Notary Ticket Missing"]}', "note")]
+        result = self.check_image()
+        self.assertEqual(result["exit"], 3)
+        self.assertEqual(result["distribution"]["exit"], 70)
+        self.assertIn("Notary Ticket Missing", result["distribution"]["output"])
+        self.assertEqual(run.call_args.args[0][1], "distribution")
+
+    @mock.patch.object(shutil, "which", return_value=None)
+    @mock.patch.object(subprocess, "run")
+    def test_assessment_rejection_is_recorded_separately(self, run, which):
         run.return_value = subprocess.CompletedProcess([], 3, "", "rejected")
         self.assertEqual(self.check_image(), {"exit": 3, "output": "rejected"})
         self.assertEqual(run.call_args_list[0].args[0][0], "codesign")

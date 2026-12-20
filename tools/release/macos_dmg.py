@@ -3,6 +3,7 @@ import argparse
 from html import escape
 from importlib.metadata import distribution
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -51,7 +52,14 @@ def check_mount(mount, expected, guide):
     # Record local assessment separately. An ad-hoc candidate normally fails Gatekeeper.
     assessment = subprocess.run(["spctl", "--assess", "--type", "execute", "--verbose=4", app],
                                 capture_output=True, text=True)
-    return {"exit": assessment.returncode, "output": assessment.stdout + assessment.stderr}
+    result = {"exit": assessment.returncode, "output": assessment.stdout + assessment.stderr}
+    # Apple reports separate signing and notarization failures on macOS 14+.
+    checker = shutil.which("syspolicy_check")
+    if checker:
+        policy = subprocess.run([checker, "distribution", app, "--json"], capture_output=True, text=True)
+        result["distribution"] = {"exit": policy.returncode, "output": policy.stdout,
+                                  "diagnostics": policy.stderr}
+    return result
 
 
 def verify_image(image, mount, expected, guide):

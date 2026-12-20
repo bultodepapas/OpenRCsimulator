@@ -21,3 +21,9 @@ The installed executable recorded a separate calm Ugly Stik flight with `--headl
 - Both arm64 solver identities were `b1a808b400248a9369d7b38a2f13cfefa3bfc19eaf17fbf028302fffc52df420`.
 
 The transfer used curl. No browser quarantine, Finder drag, interactive approval, display, controller, update, offline or Intel claim follows. Keep the [remaining qualification steps](../../../plans/desktop-installers.md#build-and-qualification-order) open.
+
+## Distribution diagnosis
+
+On the same mounted candidate, `codesign -dv --verbose=2` reported an ad-hoc signature and no team identifier. On Ángel, `syspolicy_check distribution "<app path>" --json` returned 70 with an **Adhoc Signed App** warning and a fatal **Notary Ticket Missing** finding. The active keychain search found no valid Developer ID Application signing identity. This result applies to that user session and candidate only. Subsequent builds record the distribution check when available.
+
+[Apple’s distribution requirements](https://developer.apple.com/help/account/certificates/create-developer-id-certificates) apply to direct downloads. A PKG would also need a trusted installer signature. [Official Homebrew casks](https://docs.brew.sh/FAQ.html) require Gatekeeper acceptance. [Steam](https://partner.steamgames.com/doc/store/application/platforms) requires notarization for new Mac apps. [Mac Admins Open Source](https://macadmins.io/project-onboarding/) serves the Mac administration community. No eligibility or sponsorship was established for this simulator.
