@@ -23,7 +23,7 @@ static func write_index(exporter: EditorExportPlugin) -> void:
 
 static func _collect_scenes(dir: String, paths: Dictionary) -> void:
 	for name in DirAccess.get_files_at(dir):
-		if name.get_extension() == "glb":
+		if name.get_extension() in ["glb", "res"]:
 			paths[dir.path_join(name)] = true
 	for child in DirAccess.get_directories_at(dir):
 		_collect_scenes(dir.path_join(child), paths)

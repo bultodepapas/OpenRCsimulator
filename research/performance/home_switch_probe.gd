@@ -114,7 +114,7 @@ func run(host: SceneTree, args: PackedStringArray) -> String:
 	else:
 		prefs.aircraft = initial.vehicle
 	for row in rows:
-		if session_paint_seed < 0 and not prefs.paint_favorites.has(row.vehicle) and Roster.family(row.vehicle) != Roster.MULTIROTOR:
+		if session_paint_seed < 0 and not prefs.paint_favorites.has(row.vehicle):
 			prefs.paint_favorites[row.vehicle] = row.skin
 	if Prefs.save_to(cfg, prefs) != OK:
 		error = "Could not initialize private switch settings"

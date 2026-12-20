@@ -43,6 +43,18 @@ static func estimate_source(path: String, seen: Dictionary) -> int:
 	if path.get_extension() in ["glb", "png", "jpg", "jpeg", "webp"]:
 		var bytes := _import_bytes(path)
 		return _with_dependencies(path, bytes, seen) if bytes >= 0 and path.ends_with(".glb") else bytes
+	if path.begins_with("res://assets/aircraft/") and path.ends_with(".res"):
+		# Generated mesh libraries use Godot's compressed resource container.
+		# Budget expanded CPU, staging and GPU copies, as for cooked scenes.
+		var stream := FileAccess.open(path, FileAccess.READ)
+		if stream == null or stream.get_length() < 20 or stream.get_buffer(4).get_string_from_ascii() != "RSCC":
+			return -1
+		stream.get_32() # compression mode
+		var block_size := stream.get_32()
+		var expanded := stream.get_32()
+		if block_size == 0 or expanded == 0 or ResourceLoader.get_resource_type(path) != "MeshLibrary":
+			return -1
+		return _with_dependencies(path, 3 * expanded + MIB, seen)
 	if path.get_extension() not in ["tres", "gdshader", "gdshaderinc"]:
 		return -1
 	var file := FileAccess.open(path, FileAccess.READ)

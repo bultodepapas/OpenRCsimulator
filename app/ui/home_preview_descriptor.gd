@@ -172,7 +172,9 @@ static func geometry_key(model: Dictionary, rotor: bool, exact := true) -> Strin
 	var inputs := [format_key(), model.has("vehicle"), rotor, wheels, model.get("skids", {}).values(),
 		model.get("cg_model_m", Vector3.ZERO), _stable_path(root, prop) if prop != null else NodePath(),
 		root.get_meta("light_anchors", {}).has("landing")]
-	if not exact: inputs.append(Detail.level())
+	if not exact:
+		inputs.append(Detail.level())
+		if root.has_meta("covering_sha256"): inputs.append(root.get_meta("covering_sha256"))
 	var seen_meshes := {}
 	var nodes := root.find_children("*", "Node3D", true, false)
 	if root is MeshInstance3D: nodes.push_front(root)

@@ -7,6 +7,7 @@ Build OpenRC Simulator incrementally in `app/`. Prioritize realistic behavior an
 - Check `git status` and the current branch before editing. Preserve unrelated work and stage only your changes. Commits, pushes and merges are permitted within the user's requested scope; honor the requested branch and existing gates.
 - Before editing a path, read the applicable nested `AGENTS.md` files between the repository root and that path. A session started at the root may not have loaded them. Pass relevant scoped rules to helpers.
 - On the owner's Windows workstation keep `C:` free (owner rule): it holds only the system, installed tools, the checkout and small durable records. Copies, caches, scratch, worktrees, exports and test bulk go on `F:` (or `U:` when mounted; fallback `D:`), and are deleted when no longer needed. Details: [scratch and caches](docs/TOOLS.md#scratch-and-caches).
+- You can use blender in the windows pc.
 - Current code, configuration and accepted data establish implemented behavior. Start at the [master documentation index](docs/README.md); [ROADMAP](ROADMAP.md) owns current cross-project status, priorities and acceptance gates. Task plans supply detailed contracts; dated research qualifies only its recorded inputs. Read only the documents needed for the task:
 
 | Task | Read |

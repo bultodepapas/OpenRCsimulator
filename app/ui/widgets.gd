@@ -5,6 +5,25 @@ const UiTheme := preload("res://ui/ui_theme.gd")
 const Crystal := preload("res://ui/crystal_surface.gd")
 
 
+## Thumbnail and resource priority follow the last input. A stationary pointer
+## must not pin the gallery to a card while the player navigates with keys.
+class GalleryFocus extends RefCounted:
+	var _hover := -1
+
+	func watch(card: Button, index: int) -> void:
+		card.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseMotion:
+				_hover = index)
+		card.mouse_exited.connect(_clear)
+		card.focus_entered.connect(_clear)
+
+	func _clear() -> void:
+		_hover = -1
+
+	func target(cards: Array[Button], viewport: Viewport) -> int:
+		return _hover if _hover >= 0 else cards.find(viewport.gui_get_focus_owner())
+
+
 static func label(text: String, variation: String, wrap := false, translate := true) -> Label:
 	var control := Label.new()
 	control.text = text

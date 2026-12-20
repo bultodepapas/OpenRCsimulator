@@ -720,7 +720,7 @@ func _frame_generation_bind_flight() -> void:
 func _home_stream_visible() -> bool:
 	if not has_home or not is_instance_valid(home) or screens.get_screen("home") != home:
 		return false
-	for id: String in ["home", "liveries", "settings", "controls", "help", "telemetry_info", "statistics"]:
+	for id: String in ["home", "liveries", "variants", "settings", "controls", "help", "telemetry_info", "statistics"]:
 		if screens.is_top(id):
 			return true
 	return false
@@ -742,6 +742,13 @@ func _tick_preview_stream() -> void:
 		_preview_stream.stop(_home_preview_resources)
 		return
 	var vehicle: String = home.selected_id()
+	if screens.is_top("variants"):
+		var variants := screens.top() as VariantPicker
+		var focused := variants.preview_variant()
+		var key := "variant|%d|%s|%s" % [variants.get_instance_id(), vehicle, focused]
+		_preview_stream.tick(_home_preview_resources, key, _focused_variant_target.bind(vehicle, focused), now)
+		# Only warm the focused scene. A shape can be expensive to build synchronously.
+		return
 	if screens.is_top("liveries"):
 		var picker: LiveryPicker = screens.top() as LiveryPicker
 		var index := maxi(0, picker.preview_card()) if picker != null else 0
@@ -789,6 +796,20 @@ func _stage_idle_preview(now: int) -> void:
 		_preview_stream.ready.pop_front()
 		if outcome == "built":
 			return
+
+
+## UI-39-S13: each shape owns a separate aircraft and session paint. Hovering
+## must neither select a paint nor fall through to unrelated roster neighbours.
+func _focused_variant_target(cursor: Dictionary, current: String, focused: String) -> Dictionary:
+	if not cursor.is_empty() or focused.is_empty() or focused == current or not Catalog.variants(current).has(focused):
+		return {}
+	cursor.visited = true
+	var choices := AirplaneBuilder.stock_livery_choices(focused)
+	var paint: Variant = _home_paints.peek_stock(focused, choices, preferences.paint_favorites.get(focused),
+		CustomSkin.may_have_installed(focused), _home_paints.lookahead_rng())
+	if paint != null and home_scene.preview_cached(focused, str(paint)):
+		return {}
+	return {vehicle = focused, paint = str(paint) if paint != null else "", known = paint != null, part = &"scene"}
 
 
 func _next_gallery_target(cursor: Dictionary, vehicle: String, index: int) -> Dictionary:
@@ -916,7 +937,7 @@ func _tick_home_flight_preparation() -> void:
 		and not _home_preparation_quit_pending and has_home and home != null and screens.is_top("home") \
 		and is_instance_valid(home_scene) and home.activity_id.is_empty() \
 		and Catalog.can_fly(home.aircraft_id) and not Catalog.is_rotorcraft(home.aircraft_id)
-	var browsing: bool = screens.is_top("liveries") or (eligible and home.browsing_vehicles())
+	var browsing: bool = screens.is_top("liveries") or screens.is_top("variants") or (eligible and home.browsing_vehicles())
 	if is_instance_valid(_home_flight_preparation):
 		_home_flight_preparation.set_browsing(browsing)
 	eligible = eligible and not browsing
@@ -1797,7 +1818,7 @@ func set_livery(livery: String) -> void:
 		return
 	var previous: String = home.livery_id
 	var resolved: String = home.set_livery(livery)
-	if home.livery_choices().size() > 1:
+	if home.has_multiple_liveries():
 		_home_paints.remember(home.selected_id(), resolved)
 	if previous != resolved:
 		_home_activity_revision += 1

@@ -10,6 +10,7 @@ const UglyStik := preload("res://aircraft/ugly_stik_model.gd")
 const HX700 := preload("res://aircraft/hx700_model.gd")
 const AircraftCustomization := preload("res://render/aircraft_customization.gd")
 const LightingSkins := preload("res://render/lighting/lighting_skins.gd")
+const MegaStickCovering := preload("res://aircraft/mega_stick_covering.gd")
 const TimberVisualLighting := preload("res://aircraft/timber_visual_lighting.gd")
 const TimberVisualDetails := preload("res://aircraft/timber_visual_details.gd")
 const ExtraElectricLinkage := preload("res://aircraft/extra_300_electric_linkage.gd")
@@ -129,6 +130,10 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	var glow: Dictionary = model.get("propulsion", {}).get("glow", {})
 	airplane.aircraft_id = id
 	airplane.visual_family = family
+	if Catalog.variant_base(id) == "mega-stick" and not MegaStickCovering.bind(airplane, family, custom_livery, AircraftDetail.level()):
+		airplane.root.free()
+		push_error("Mega Stick covering does not match the imported rig of " + family)
+		return {}
 	# Render-only part finishes (data/vehicle_paints.json, e.g. the Ugly Stik landing gear) on the validated model,
 	# before lighting, customization and paint kits copy its materials.
 	if family != TIMBER_ID and VehiclePaint.has_family(family):
@@ -365,7 +370,8 @@ static func stock_livery_choices(id: String) -> Array:
 	var stock_paints: Array = [] if Catalog.is_rotorcraft(id) else VehiclePaint.choices(family).slice(1)
 	if not stock_paints.is_empty():
 		if choices.is_empty():
-			choices.append({id = "", label = Catalog.short_name(id)})
+			var label := VehiclePaint.label(family, "") if Catalog.variant_base(id) == "mega-stick" else Catalog.short_name(id)
+			choices.append({id = "", label = label})
 		choices.append_array(stock_paints)
 	if choices.is_empty() and CustomSkin.supports(id):
 		choices.append({id = "", label = Catalog.short_name(id)})

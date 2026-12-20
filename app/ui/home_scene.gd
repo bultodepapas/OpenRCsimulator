@@ -417,8 +417,8 @@ func _release_detached_previews() -> void:
 			_preview_order.erase(key)
 
 
-## Shows `id` in the fixed pose, retaining at most three recent visual models for this Home only.
-## Flight still builds and validates independently; replacing Home drops the cache and its resources.
+## Shows `id` in the fixed pose, retaining recent models within the device budget.
+## Flight still builds and validates independently.
 ## A non-default `livery` (F4U-16) is its own cached model.
 func show_aircraft(id: String, livery := "") -> bool:
 	var key := _preview_key(id, livery)
@@ -464,9 +464,9 @@ func show_aircraft(id: String, livery := "") -> bool:
 
 ## Least recently shown first, down to the device limit, or to the base limit under memory pressure.
 ## The model on show is always the most recent entry and is never evicted.
-func _evict_previews(limit := Capacity.limit()) -> void:
-	if _preview_order.size() > PREVIEW_MODEL_LIMIT and Capacity.pressure():
-		limit = PREVIEW_MODEL_LIMIT
+func _evict_previews(limit := -1) -> void:
+	if limit < 0:
+		limit = Capacity.retention_limit() if _preview_order.size() > PREVIEW_MODEL_LIMIT else Capacity.limit()
 	while _preview_order.size() > maxi(1, limit):
 		var evicted: String = _preview_order.pop_front()
 		if evicted == _shown_key:
@@ -898,6 +898,9 @@ func _repaint_ready(ok: bool, id: String, livery: String, generation: int) -> vo
 
 func _request_model(id: String, livery: String, generation: int) -> void:
 	if not _current_preview(id, livery, generation): return
+	# Drop excess visits before loading another scene if headroom has shrunk.
+	if _preview_order.size() > Capacity.MEDIUM:
+		_evict_previews()
 	if is_instance_valid(preview_resources):
 		_trace_preview_stage(generation, "resource_lookup")
 		var delivery := _admit_ready_preview.bind(id, livery, generation, Engine.get_process_frames())

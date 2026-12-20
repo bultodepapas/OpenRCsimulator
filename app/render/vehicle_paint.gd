@@ -13,6 +13,8 @@ const SceneDetail := preload("res://render/scene_detail.gd")
 const ExtraFinish := preload("res://aircraft/extra_300s_finish.gd")
 const P51Finish := preload("res://aircraft/p51d_finish.gd")
 const P51Geometry := preload("res://aircraft/p51d_geometry.gd")
+const MegaStickCovering := preload("res://aircraft/mega_stick_covering.gd")
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const TimberPaint := preload("res://render/timber_stock_paint.gd")
 const TwinPorterPropPaint := preload("res://render/twin_porter_prop_paint.gd")
 const DoorLiner := preload("res://render/vehicle_door_liner.gdshader")
@@ -28,6 +30,8 @@ static var _data: Dictionary = {}
 
 ## Paint family of a roster id: the HX-700 visual for the X-Cell research helicopter, the car ids as they are.
 static func family_for(vehicle_id: String) -> String:
+	if vehicle_id.begins_with("mega-stick") and Catalog.variant_base(vehicle_id) == "mega-stick":
+		return "mega-stick"
 	if vehicle_id == "xcell-60-research":
 		return "hx-700"
 	return vehicle_id if _vehicles().has(vehicle_id) else ""
@@ -80,6 +84,9 @@ static func resource_paths(vehicle_id: String, skin_id: String) -> PackedStringA
 		return PackedStringArray()
 	var skin := _skin(vehicle_id, skin_id)
 	var paths := {}
+	if family == "mega-stick":
+		for path in MegaStickCovering.resources(vehicle_id, AircraftDetail.level()):
+			paths[path] = true
 	if skin.has("display_engine"):
 		paths[str(skin.display_engine)] = true
 	if skin.has("covering"):
@@ -224,7 +231,7 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 	var copies := {}
 	var textures := {}
 	var level := SceneDetail.level()
-	var detail := level != "low"
+	var detail := AircraftDetail.level() != "low" if family == "mega-stick" else level != "low"
 	var matched: Array[Dictionary] = []
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D

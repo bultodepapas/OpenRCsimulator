@@ -5365,6 +5365,58 @@
 					}
 				}
 			]
+		},
+		"mega-stick": {
+			"default_label": "Ruby Film",
+			"base": {
+				"MS_metal": {
+					"metallic": 0.54,
+					"roughness": 0.37
+				},
+				"MS_film": {
+					"roughness": 0.36
+				}
+			},
+			"skins": [
+				{
+					"id": "azure_circuit",
+					"label": "Azure Circuit",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/circuit.tres",
+							"shader_part": 0
+						}
+					},
+					"nodes": {
+						"mesh_spinner": {
+							"MS_metal": {
+								"albedo": "#ff6819",
+								"metallic": 0.12,
+								"roughness": 0.29
+							}
+						}
+					}
+				},
+				{
+					"id": "solar_racer",
+					"label": "Solar Racer",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/circuit.tres",
+							"shader_part": 1
+						}
+					},
+					"nodes": {
+						"mesh_spinner": {
+							"MS_metal": {
+								"albedo": "#ffc329",
+								"metallic": 0.12,
+								"roughness": 0.29
+							}
+						}
+					}
+				}
+			]
 		}
 	},
 	"detail_map_means": {

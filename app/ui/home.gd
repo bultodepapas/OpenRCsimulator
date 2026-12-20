@@ -2209,15 +2209,16 @@ func set_livery(livery: String) -> String:
 			vehicle_skins[activity_id] = Roster.resolve_skin(activity_id, livery)
 	else:
 		_livery_preferences[aircraft_id] = livery
-	_update_livery()
+	_update_livery(true)
 	return livery_id
 
 
-func _update_livery() -> void:
+func _update_livery(paint_only := false) -> void:
 	if livery_button == null:
 		return
 	var id := selected_id()
 	if _livery_choices_aircraft != id:
+		paint_only = false
 		_livery_choices = Roster.skin_choices(id) if not activity_id.is_empty() else AirplaneBuilder.livery_choices(id)
 		_livery_choices_aircraft = id
 		livery_preview_cache = {}
@@ -2226,6 +2227,11 @@ func _update_livery() -> void:
 		livery_id = Roster.resolve_skin(id, wanted)
 	else:
 		livery_id = AirplaneBuilder.resolve_livery_choice(_livery_choices, str(_livery_preferences.get(id, "")))
+	# A try-on changes only the caption. The vehicle, actions and focus paths
+	# stay fixed while the gallery is open.
+	if paint_only and _livery_row != null and _pages.size() >= 2:
+		_update_paint_caption(_livery_row.get_parent() == _preview_paint_slot)
+		return
 	livery_button.visible = _livery_choices.size() > 1 or activity_id.is_empty() and CustomSkin.supports(id)
 	if variants_button != null:
 		variants_button.visible = activity_id.is_empty() and Catalog.variants(id).size() > 1
@@ -2250,13 +2256,7 @@ func _update_livery_row() -> void:
 		explore_button.accessibility_name = tr("Explore This Model")
 		explore_button.text = tr("Explore This Model") + ("\n" + tr("Exploded view · parts · internals") if two_lines else "")
 		explore_button.tooltip_text = tr("Take the model apart: exploded view, every part, the structure inside and the engine.")
-	if livery_button.visible:
-		var selected_paint := str(_livery_choices[_livery_index()].label)
-		var action := tr("Change skin")
-		livery_button.accessibility_name = "%s · %s" % [action, selected_paint]
-		# The compact catalog scroll can be shorter than two enlarged lines.
-		livery_button.text = livery_button.accessibility_name if not in_corner and UiTheme.text_scale >= 1.5 else action + "\n" + selected_paint
-		livery_button.tooltip_text = "%s\n%s" % [tr("Choose paint (%d)") % _livery_choices.size(), selected_paint]
+	_update_paint_caption(in_corner)
 	if not is_inside_tree():
 		return
 	var selected := _catalog_focus_target()
@@ -2284,10 +2284,24 @@ func _update_livery_row() -> void:
 	_update_hangar_bottom()
 
 
+func _update_paint_caption(in_corner: bool) -> void:
+	if livery_button.visible:
+		var selected_paint := str(_livery_choices[_livery_index()].label)
+		var action := tr("Change skin")
+		livery_button.accessibility_name = "%s · %s" % [action, selected_paint]
+		# The compact catalog scroll can be shorter than two enlarged lines.
+		livery_button.text = livery_button.accessibility_name if not in_corner and UiTheme.text_scale >= 1.5 else action + "\n" + selected_paint
+		livery_button.tooltip_text = "%s\n%s" % [tr("Choose paint (%d)") % _livery_choices.size(), selected_paint]
+
+
 func _livery_index() -> int:
 	for index in _livery_choices.size():
 		if _livery_choices[index].id == livery_id: return index
 	return 0
+
+
+func has_multiple_liveries() -> bool:
+	return _livery_choices.size() > 1
 
 
 func livery_choices() -> Array:

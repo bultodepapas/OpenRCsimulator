@@ -93,6 +93,10 @@ func _run() -> void:
 		if frame == 3:
 			check("a keyboard jump promotes the focused thumbnail", cache.has(choices.back().thumbnail))
 	check("thumbnail cache is bounded to the thirteen choices", cache.size() == 13)
+	progressive.buttons[5].gui_input.emit(InputEventMouseMotion.new())
+	check("pointer motion prioritizes the hovered paint", progressive.preview_card() == 5)
+	progressive.buttons[3].grab_focus()
+	check("keyboard focus supersedes a stationary pointer", progressive.preview_card() == 3)
 	for texture: Texture2D in cache.values():
 		check("each thumbnail decodes at its authored resolution", texture != null and texture.get_size() == Vector2(288, 162))
 	progressive.free()

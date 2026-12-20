@@ -1,6 +1,6 @@
 # Mega Stick: model source and integration guide
 
-Experimental aircraft built from the owner's Ultra Stick Blender delivery ([plan](../../../docs/plans/mega-stick.md), [model review](../../../docs/research/mega-stick/2026-12-17-delivery.md), [evidence](../../../docs/research/mega-stick/2026-12-17-evidence.md)). Catalog ID `mega-stick`; visual family `mega-stick`. This tier is the **Low** tier (MGS-03): an opaque skin with the delivered finish baked in, moving control surfaces, a spinning propeller and wheels, and no interior.
+Experimental aircraft built from the owner's Ultra Stick Blender delivery ([plan](../../../docs/plans/mega-stick.md), [model review](../../../docs/research/mega-stick/2026-12-17-delivery.md), [evidence](../../../docs/research/mega-stick/2026-12-17-evidence.md)). Catalog ID `mega-stick`; visual family `mega-stick`. The MGS-03 GLB supplies the rig, engine, propeller, wheels and player paint atlas. All six variants also have a [stock covering](#stock-covering-and-structure).
 
 ## Origin and identity
 
@@ -29,6 +29,14 @@ The master names parts at +Y with *Izq* and *Babor* (left, port), but +Y is the 
 5. Pivots come from driving the master's own control properties (10°) and reading the turn. Each `*_hinge` node's +X makes the app's positive angle move the trailing edge up (ailerons, elevator), right (rudder) or down (flaps). The thrust axis comes from the crankshaft's own animation.
 6. MGS-D3 is applied to the derived meshes: the drawn 23 in propeller is scaled about the hub to 26 in, and the main gear strap is stretched 70 mm below its mount with the wheels.
 
+## Stock covering and structure
+
+[MGS-04/08 generator](../../../research/mega-stick/build_covering.gd) reads each imported exploration pack in the same datum. The old remesh and some decimated exploration sheets have holes or folded faces. The generator lofts each constant-chord wing from the full tip section in unswept coordinates, cuts it at the aileron and mirrors the intact horizontal stabilizer section. It batches film and timber separately by crash section and moving part, including the upper wing. Each layer has 11 batches per monoplane and 16 on the biplane. The detailed explorer scene stays out of flight.
+
+[Runtime binding](../../../app/aircraft/mega_stick_covering.gd) uses the same stock selection on every variant. Ruby Film shows the wood through red covering. Azure Circuit and Solar Racer use rest-space markings and different bars on each underside. **Aircraft detail** controls the structure. Low builds opaque film without loading timber. Balanced draws timber within 18 m. Full retains it at all distances. The 18 m cutoff follows the Extra's existing setting pending GPU qualification. A live downgrade hides an already loaded frame to keep node references stable.
+
+The versioned visual layers carry a digest of section names, mesh arrays and pivot overrides for the Home geometry cache. The swept models' authored control axes run straight across angled surfaces. Their presentation rotates around the swept leading edges while preserving the rest pose. The GLB, model manifest, paint kit identity, collision geometry and flight data remain unchanged. On 20 December 2026 a Blender 5.2.2 check of the six hash-verified masters found a 102.18 mm aileron chord on both sides after removing sweep (206 mm per source unit). The [assembled model test](../../../app/tests/test_mega_stick_covering.gd) checks that dimension and the direction of travel, including both biplane wings.
+
 ## Regenerate
 
 The derivation needs the master, the pinned Blender 5.2.2, about 12 GB of memory at peak (16 GB hosts or more) and a GPU for the bake; the whole run takes about 16 minutes on an RTX 3090. Use the 64 GB Windows workstation ([host limits](../../../docs/tools/test-hosts.md)).
@@ -44,10 +52,16 @@ python3 research/aircraft-standardization/build_models.py
 
 Then re-import in Godot and refresh the downstream generators listed in the [model package guide](../../../docs/aircraft/model-packages.md#regenerate-and-verify). `build_visual.py --check` and `build_aircraft.py --check` run without Blender.
 
+For the stock layers alone, after importing the exploration packs, run from the repository root on an admitted host. Omit the final `-- --check` to regenerate the twelve compressed mesh libraries.
+
+```sh
+python3 tools/godot/run_checked.py --timeout 100 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/mega-stick/build_covering.gd" -- --check
+```
+
 ## Limits
 
-- Low tier only. The Balanced and Full tiers with visible structure, servos and linkages are MGS-08.
-- The skin is a remeshed shell: hinge gaps, small hardware and fine relief are lost; colours come from a bake of the delivered finish's covering.
-- Under a low sun the wing and rear fuselage show streaks along the span from the remeshed geometry ([open defect](../../../docs/research/mega-stick/2026-12-17-low-tier.md#open-skin-defect-mgs-04)).
-- Control ranges convert the HAN2365 high-rate throws with chords measured on this mesh. No clearance sweep has been run.
+- Balanced and Full expose wood. Working servo linkages, radio, fuel and the detailed engine remain open, along with hardware budgets and owner acceptance.
+- Existing custom kits still use the original remeshed UV surface and can show [streaks and gaps](../../../docs/research/mega-stick/2026-12-17-low-tier.md#open-skin-defect-mgs-04). The new stock geometry has no compatible player atlas.
+- Control ranges still use the original chord estimates. The swept variants need a separate throw and flight validation pass. No clearance sweep has been run.
 - Flight data is an estimate: Ugly Stik family aerodynamics at geometric similarity, Ultra Stick 25e identified lateral totals, the Big Gasser's estimated GP123 curve. Pitch inertia is 2.6 times the scaled Ultra Stick 25e because of the heavy engine and tail ballast.

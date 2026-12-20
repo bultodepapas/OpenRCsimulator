@@ -19,6 +19,11 @@ const PROPS := ["visible", "text", "tooltip_text", "offset_left", "offset_right"
 
 class CountingHome extends "res://ui/home.gd":
 	var layouts := 0
+	var row_updates := 0
+
+	func _update_livery_row() -> void:
+		row_updates += 1
+		super._update_livery_row()
 
 	func _apply_responsive_layout() -> void:
 		layouts += 1
@@ -90,6 +95,16 @@ func _run() -> void:
 	home.layouts = 0
 	home._apply_responsive_layout() # a direct resize/ready pass is not coalesced away
 	_check("a direct layout pass still runs", home.layouts == 1)
+	_select(home, "jensen-das-ugly-stik-60")
+	await process_frame
+	home.row_updates = 0
+	home.set_livery("silver_ace")
+	var caption := home.livery_button.text
+	_check("try-on updates the selected paint without rebuilding navigation",
+		home.livery_id == "silver_ace" and home.row_updates == 0 and caption.contains("SILVER ACE"))
+	home._update_livery_row()
+	_check("the paint caption matches a full refresh", home.livery_button.text == caption)
+	home.set_livery("")
 
 	# The single pass is the fixed point: a second and third pass (Home's former duplicates) change nothing.
 	var unstable: Array = []

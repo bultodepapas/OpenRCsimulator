@@ -2,6 +2,7 @@ extends RefCounted
 ## Screen-space LOD stays in Godot's renderer. Only a model bind or a player
 ## preference change writes instance settings; flight has no visibility polling.
 
+const MegaStickCovering := preload("res://aircraft/mega_stick_covering.gd")
 const GROUP := &"openrc_aircraft_detail"
 const ORIGINAL := &"openrc_aircraft_detail_original"
 const INTERIOR := &"openrc_aircraft_enclosed_part"
@@ -24,6 +25,9 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 	if level not in ["low", "balanced", "full"]: level = "balanced"
 	if level == _level: return
 	_level = level
+	for plane: Node3D in tree.get_nodes_in_group(MegaStickCovering.GROUP):
+		if not MegaStickCovering.set_detail(plane, level):
+			push_error("Could not apply Mega Stick aircraft detail")
 	for node: Node in tree.get_nodes_in_group(GROUP):
 		_apply_mesh(node as MeshInstance3D)
 

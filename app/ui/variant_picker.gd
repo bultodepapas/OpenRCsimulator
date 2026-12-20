@@ -1,7 +1,7 @@
 ## MGS-16: the Variants try-on panel. Lists the shape variants of the selected airframe (each its own catalog aircraft
 ## with its own model and flight data) as picture cards, bottom-left beside the model like the paint gallery.
 ## Choosing a card selects that aircraft at once and the panel stays open, so the pilot compares variants on the model
-## itself; Done or Escape closes it. Thumbnails load one per frame; browsing never requests a 3D model.
+## itself; Done or Escape closes it. Thumbnails load one per frame. Only selection changes the model.
 extends CanvasLayer
 const Screen = preload("res://ui/screen.gd")
 const Widgets = preload("res://ui/widgets.gd")
@@ -25,6 +25,7 @@ var _images: Dictionary[int, TextureRect] = {}
 var _paths: Dictionary[int, String] = {}
 var _pending: Array[int] = []
 var _columns := 0
+var _priority := Widgets.GalleryFocus.new()
 
 
 ## `choices`: [{id, label, summary?, thumbnail?}] in display order; `current` is the selected aircraft.
@@ -79,6 +80,7 @@ func _init(choices: Array = [], current := "", family_name := "", shared_theme: 
 		if not path.is_empty() and ResourceLoader.exists(path):
 			_paths[index] = path
 		button.pressed.connect(_choose.bind(str(choice.id)))
+		_priority.watch(button, index)
 		grid.add_child(button)
 		buttons.append(button)
 	var footer := HBoxContainer.new()
@@ -134,7 +136,10 @@ func _ready() -> void:
 func _load_next_thumbnail() -> void:
 	if not is_inside_tree() or is_queued_for_deletion() or _pending.is_empty():
 		return
-	var index: int = _pending.pop_front()
+	var index := _priority.target(buttons, get_viewport())
+	if not _pending.has(index):
+		index = _pending.front()
+	_pending.erase(index)
 	_images[index].texture = load(_paths[index]) as Texture2D
 	if not _pending.is_empty():
 		get_tree().process_frame.connect(_load_next_thumbnail, CONNECT_ONE_SHOT)
@@ -187,6 +192,14 @@ func _choose(id: String) -> void:
 		retry_requested.emit(id)
 
 
+func preview_variant() -> String:
+	var index := _priority.target(buttons, get_viewport())
+	if index < 0:
+		return ""
+	var id := str(buttons[index].get_meta("variant_id"))
+	return id if id != _current else ""
+
+
 func set_preview_state(state: String) -> void:
 	_preview_status.accessibility_live = 2 if state == "failed" else 1
 	_preview_status.text = "Loading aircraft preview…" if state == "loading" else "Aircraft preview could not be loaded."
@@ -202,9 +215,14 @@ func set_preview_state(state: String) -> void:
 
 ## Marks the active card after the aircraft changed. Keeps the pilot's focus and scroll position.
 func mark_selected(id: String) -> void:
+	if id == _current:
+		return
+	var previous := _current
 	_current = id
 	for index in buttons.size():
-		_update_card(index)
+		var card := str(buttons[index].get_meta("variant_id"))
+		if card == previous or card == id:
+			_update_card(index)
 
 
 func _update_card(index: int) -> void:

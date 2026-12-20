@@ -45,6 +45,18 @@ func _tiers() -> void:
 	_check("a software renderer keeps the base limit", Capacity.tier_limit(memory.call(64), _gpu("software", 0)) == Capacity.BASE)
 	_check("missing memory information keeps the base limit", Capacity.tier_limit({}, _gpu("discrete", 24)) == Capacity.BASE)
 	_check("headless runs keep the base limit", Capacity.limit() == Capacity.BASE)
+	var gpu := _gpu("discrete", 8)
+	var ram := {"available": Capacity.RAM_FLOOR + 6 * Capacity.EXTRA_RAM_BYTES}
+	_check("system headroom pays for three additional visits",
+		Capacity.medium_limit(ram, GIB, gpu, GIB / 2) == Capacity.MEDIUM + 3)
+	_check("missing counters cannot increase the limit",
+		Capacity.medium_limit({}, GIB, gpu, GIB / 2) == Capacity.MEDIUM and Capacity.medium_limit(ram, 0, gpu, GIB / 2) == Capacity.MEDIUM)
+	_check("application usage bounds extra visits",
+		Capacity.medium_limit(ram, 3 * GIB, gpu, GIB / 2) == Capacity.MEDIUM and Capacity.medium_limit(ram, GIB, gpu, GIB) == Capacity.MEDIUM)
+	_check("pressure takes precedence over extra visits", Capacity.medium_limit(ram, 7 * GIB, gpu, GIB / 2) == Capacity.BASE)
+	_check("graphics headroom limits extra visits independently",
+		Capacity.medium_limit(memory.call(24), 2 * GIB + 1, gpu, GIB / 2) == Capacity.MEDIUM + 11)
+	_check("growth stops at the high tier", Capacity.medium_limit(memory.call(24), GIB, gpu, GIB / 2) == Capacity.HIGH)
 
 
 func _pressure_rules() -> void:

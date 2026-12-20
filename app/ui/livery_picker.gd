@@ -20,6 +20,7 @@ var scroll: ScrollContainer
 var grid: GridContainer
 var _screen: Control
 var _selected_index := 0
+var _priority := Widgets.GalleryFocus.new()
 var _chosen := false
 var _images: Dictionary[int, TextureRect] = {}
 var _paths: Dictionary[int, String] = {}
@@ -107,6 +108,7 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 			_paths[index] = path
 			_add_thumbnail(index, button, str(choice.label))
 		button.pressed.connect(_choose.bind(str(choice.id)))
+		_priority.watch(button, index)
 		grid.add_child(button)
 		buttons.append(button)
 	if custom_skins:
@@ -231,7 +233,7 @@ func _load_next_preview() -> void:
 	# A scroll or keyboard jump changes priority without starting another loader.
 	var index := _selected_index
 	if not _pending.has(index):
-		index = buttons.find(get_viewport().gui_get_focus_owner())
+		index = _priority.target(buttons, get_viewport())
 	if not _pending.has(index):
 		index = _pending.front()
 		var visible_area := scroll.get_global_rect()
@@ -325,11 +327,9 @@ func _choose(id: String) -> void:
 ## The first card can represent the empty factory paint.
 func preview_card() -> int:
 	if buttons.is_empty(): return -1
-	var viewport := get_viewport()
-	for control: Control in [viewport.gui_get_hovered_control(), viewport.gui_get_focus_owner()]:
-		var index := buttons.find(control)
-		if index >= 0 and index != _selected_index:
-			return index
+	var index := _priority.target(buttons, get_viewport())
+	if index >= 0 and index != _selected_index:
+		return index
 	return (_selected_index + 1) % buttons.size() if buttons.size() > 1 else -1
 
 

@@ -72,6 +72,17 @@ func _variants(app: Node) -> void:
 	var family := Catalog.variants(MEGA)
 	_check("all shape cards present", picker.buttons.size() == family.size())
 	if picker.buttons.size() != family.size(): return
+	picker.buttons[2].gui_input.emit(InputEventMouseMotion.new())
+	_check("hover prioritizes the indicated shape", picker.preview_variant() == family[2])
+	picker.buttons[1].grab_focus()
+	var cursor := {}
+	var rng_state: int = app._home_paints._rng.state
+	var target: Dictionary = app._focused_variant_target(cursor, MEGA, picker.preview_variant())
+	_check("focus warms only one family scene", app._home_stream_visible() and target.get("vehicle") == family[1]
+		and target.get("part") == &"scene" and app._focused_variant_target(cursor, MEGA, family[1]).is_empty()
+		and app._focused_variant_target({}, MEGA, STIK).is_empty())
+	_check("focus leaves selection and paint history untouched", home.selected_id() == MEGA
+		and not app._home_paints._current.has(family[1]) and app._home_paints._rng.state == rng_state)
 	# Hold the first miss so loading and failure can be observed without a timer race.
 	var broker: Node = scene.preview_resources
 	var held := HeldResources.new()
