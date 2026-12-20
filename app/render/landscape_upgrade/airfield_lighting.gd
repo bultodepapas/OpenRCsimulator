@@ -737,13 +737,18 @@ func _build_fixture_hardware(lights: Dictionary) -> void:
 				var offset := pivot.z - mount.z
 				var bracket := Vector3(pivot.x, mount.y, mount.z + offset * 0.5)
 				_add_box(surface, Transform3D(Basis.IDENTITY, bracket), Vector3(0.045, 0.045, absf(offset) + 0.045), METAL_DARK)
+	# Instances retain their meshes, but the loader holds the PackedScene weakly.
+	# Pin one scene for this fixture pass so each head need only instantiate it.
+	var housing: PackedScene
 	var floods := 0
 	var posts := 0
 	for fx: Variant in fixtures:
 		if not (fx is Dictionary):
 			continue
 		if str(fx.get("type", "")) == "flood":
-			if not _add_imported_flood(fx):
+			if housing == null and not str(fx.get("installation_id", "")).is_empty():
+				housing = load(HEAD_PATH) as PackedScene
+			if not _add_imported_flood(fx, housing):
 				_add_flood_hardware(surface, fx)
 			floods += 1
 		elif str(fx.get("type", "")) == "stake_row":
@@ -804,10 +809,9 @@ func _build_marker_ground_spill(fixtures: Array) -> void:
 
 
 ## Reuse the downloaded module, with optical axis -Z; no procedural replacement housing.
-func _add_imported_flood(fx: Dictionary) -> bool:
+func _add_imported_flood(fx: Dictionary, scene: PackedScene) -> bool:
 	if str(fx.get("installation_id", "")).is_empty():
 		return false # historical v1 fixtures retain their existing hardware
-	var scene := load(HEAD_PATH) as PackedScene
 	if scene == null:
 		push_error("Night lighting head resource missing: " + HEAD_PATH)
 		return false

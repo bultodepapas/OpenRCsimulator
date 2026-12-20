@@ -109,3 +109,35 @@ For separate warm captures, set `OPENRC_CLUB_PITS_SEED=ui39-first` and add `--sw
 For the empty-cache Stik comparison, use the same seed, omit capture and point `XDG_CACHE_HOME` to a different newly created empty directory for every run. Each finished with 45 MiB of cache data. The filesystem cache was uncontrolled. In baseline/candidate then candidate/baseline order, Home was 94 and 69 ms slower with the change. The medians were 24.882 and 24.964 s. There is no demonstrated improvement with an empty driver cache.
 
 All 26 changes across the 17 timed runs drew the selected model or paint. Model identity, bounds and projector presence matched the controls, and shutdown drained preparation and released audio. In separate headless checks, build costs and shadow ownership passed their assertions but intermittently reported two leaked objects at exit. Verbose runs identified an MP3 stream and playback in candidate build costs and baseline shadow ownership. No timed run reported this warning.
+
+## Branded startup
+
+UI-28-R5 / UI-39 measured the animated curtain through handoff on the same Uranio setup. The baseline was `c9c90d201`. The candidate used the startup changes from this follow-up, including only the first three changed hunks in `app/app_root.gd` relative to the baseline. These paths identify the runtime inputs in the isolated checkout before instrumentation.
+
+```sh
+sha256sum app/app_root.gd app/render/field.gd app/scenery/{scenery,runway_meadow}.gd \
+  app/ui/brand_intro.gd app/ui/shaders/brand_atmosphere.gdshader app/ui/home_preview_stream.gd \
+  app/render/landscape_upgrade/airfield_lighting.gd | sha256sum
+# e4f973bcb7dbdd6b17ea12850b734e49f5915e86ab0e0e3bb457e5c68234a72b
+```
+
+In a disposable imported tree, apply [the trace patch](startup-trace.patch) with `git apply --unidiff-zero`. Launch the normal startup scene with the renderer and display arguments [above](#scope-and-reproduction), Dummy audio, `OPENRC_CLUB_PITS_SEED=start` and an absolute writable JSON path in `STARTOUT`. Each private profile started with preference defaults, day, legacy lighting, stock Ugly Stik, first flight hint seen, updates off and random sky off. The trace forces the window focus probe true so speculative work can run. The timing runs also stamped selected construction steps in AppRoot for attribution. Separate captures read back the branded screen.
+
+Each row of the trace records monotonic microseconds, event, intro clock, target fraction and displayed fraction. Total runs from startup ready to handoff after the fade. Home runs from shell instantiation until the menu is built. Gaps use consecutive `RenderingServer.frame_post_draw` events with nearest-rank p95. The virtual compositor and the probe cannot establish physical presentation latency. The empty-cache trials used distinct fresh `XDG_CACHE_HOME` directories. Filesystem caching was uncontrolled.
+
+| Cache | Run | Total (s) | Home (s) | Draw intervals | Over 100 ms | p95 (ms) | Longest (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Warm | Baseline 1 | 12.970 | 5.758 | 317 | 17 | 113.1 | 1142 |
+| Warm | Baseline 2 | 12.846 | 5.720 | 315 | 17 | 114.4 | 1140 |
+| Warm | Candidate 1 | 12.566 | 5.362 | 321 | 19 | 107.2 | 675 |
+| Warm | Candidate 2 | 12.468 | 5.322 | 321 | 19 | 106.6 | 683 |
+| Warm | Baseline 3 | 12.943 | 5.745 | 317 | 17 | 115.5 | 1130 |
+| Empty | Baseline 1 | 35.456 | 25.162 | 438 | 26 | 125.9 | 14183 |
+| Empty | Candidate | 36.056 | 25.999 | 616 | 20 | 61.3 | 13810 |
+| Empty | Baseline 2 | 35.548 | 25.269 | 441 | 25 | 120.6 | 14187 |
+
+The first empty trial preceded development. Warm controls 1 and 2 bracketed an intermediate version that also prefetched the treeline and barrier. That version took 37.542 s with an empty cache and spent 3.706 s getting from landscape start to scenery resolution. The final sequence dropped those early reads and ran empty candidate, warm candidates, empty control, warm control. GPU utilization was 0–3% with 1 MiB in use before the launches.
+
+The largest warm pause shrank by about 40% when the aircraft build and first 3D draw got separate frames. The number of warm gaps above 100 ms increased. All measured draw intervals advanced the intro clock. The first 3D draw still dominated the empty-cache trials. These samples establish neither uninterrupted animation nor a faster first install. The later scene-only offer brought completed background input predictions from two to three in both warm candidate runs. The empty-cache controls reported four completions and the candidate three. These counters include repeated offers and do not measure first-switch latency.
+
+Two ordinary resource reads in flight completed without the two count-zero RefCounted warnings seen on exit with both one and two threaded requests. A separate readback on the intermediate version, with the same presentation code, showed 12,292 pixels changing by at least 12 levels in one RGB channel in the top 350 rows, above the logo and bar, between intro times 6.95 and 8.30 s.

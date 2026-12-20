@@ -377,7 +377,9 @@ class _SceneryBuild:
 ## bounded and use Godot's resource cache. All scene mutation stays on the main thread.
 class HomeReads:
 	var _paths: Array[String] = []
-	var _active: Array[String] = []
+	# Two ordinary loads avoid the leaked nested load tokens seen with
+	# load_threaded_request on the pinned engine. Workers never touch nodes.
+	var _active: Dictionary[String, Thread] = {}
 	var _held: Array[Resource] = []
 	var _seen := {}
 	var _slots := clampi(OS.get_processor_count() - 2, 1, 2)
@@ -399,7 +401,14 @@ class HomeReads:
 		var asset := ImportedVegetation.get_asset(id)
 		_offer(str(asset.get("mesh", asset.get("scene", ""))))
 
-	func collect(job: _SceneryBuild) -> void:
+	func waiting(job: _SceneryBuild) -> bool:
+		if job.phase > _SceneryPhase.POPULATION:
+			_held.clear()
+			return false
+		_collect(job)
+		return poll() and (job.phase == _SceneryPhase.VEGETATION or waiting_for_fleet(job))
+
+	func _collect(job: _SceneryBuild) -> void:
 		if job.phase != _SceneryPhase.GROUPS and job.phase != _SceneryPhase.FLEET:
 			return
 		if not _fleet:
@@ -431,20 +440,20 @@ class HomeReads:
 		return not _paths.is_empty() and _fleet_paths.has(_paths.front())
 
 	func poll() -> bool:
-		for index in range(_active.size() - 1, -1, -1):
-			var path := _active[index]
-			var status := ResourceLoader.load_threaded_get_status(path)
-			if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				continue
-			_active.remove_at(index)
-			if status in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_FAILED]:
-				var resource := ResourceLoader.load_threaded_get(path)
+		for path: String in _active.keys():
+			var worker: Thread = _active[path]
+			if not worker.is_alive():
+				var resource: Resource = worker.wait_to_finish()
 				if resource != null:
 					_held.append(resource)
+				_active.erase(path)
 		while not _paths.is_empty() and _active.size() < _slots:
 			var path: String = _paths.pop_front()
-			if not ResourceLoader.has_cached(path) and ResourceLoader.load_threaded_request(path) == OK:
-				_active.append(path)
+			if ResourceLoader.has_cached(path):
+				continue
+			var worker := Thread.new()
+			if worker.start(ResourceLoader.load.bind(path)) == OK:
+				_active[path] = worker
 		return not _active.is_empty()
 
 	func cancel() -> void:
@@ -456,7 +465,7 @@ class HomeReads:
 		if what == NOTIFICATION_PREDELETE:
 			# Normal cancellation drains across frames. Only owner teardown can get here with work.
 			for path in _active:
-				ResourceLoader.load_threaded_get(path)
+				_active[path].wait_to_finish()
 
 
 static func begin_build(field: Dictionary, scenery: Dictionary, opts: Dictionary,

@@ -8,6 +8,7 @@ const LoadingBar := preload("res://ui/loading_bar.gd")
 const Intro := preload("res://ui/brand_intro.gd")
 const Startup := preload("res://ui/startup.gd")
 const FlightLoading := preload("res://ui/flight_loading.gd")
+const Scenery := preload("res://scenery/scenery.gd")
 const Meadow := preload("res://scenery/runway_meadow.gd")
 const HomeScene := preload("res://ui/home_scene.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
@@ -44,6 +45,7 @@ func _run() -> void:
 	_startup_stage_checks()
 	_flight_stage_checks()
 	_renderer_guard_hold_checks()
+	await _cancel_reads()
 	await _staged_home_checks()
 	print("Startup loading: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
@@ -218,8 +220,18 @@ func _renderer_guard_hold_checks() -> void:
 	confirmer.free()
 
 
+func _cancel_reads() -> void:
+	var reads := Scenery.HomeReads.new()
+	for species in ["landscapelab_quercus", "landscapelab_fagus", "landscapelab_pine", "clover_1"]:
+		reads.plant(species)
+	check("cold field requests admit at most two jobs", reads.poll() and reads._active.size() <= 2 and not reads._paths.is_empty())
+	var admitted := reads._active.size()
+	await reads.cancel()
+	check("cancel drains only the active reads", reads._active.is_empty() and reads._paths.is_empty()
+		and reads._held.size() == admitted)
+
+
 func _staged_home_checks() -> void:
-	var sync: Node3D = HomeScene.new()
 	var staged: Node3D = HomeScene.new(HomeScene.AirplaneBuilder.STIK_ID, HomeScene.FieldLoader.DEFAULT_PATH, {}, {}, {},
 		HomeScene.Landscapes.DEFAULT_ID, "", true)
 	check("a staged HomeScene only validates in its constructor", staged.field_errors.is_empty()
@@ -230,6 +242,7 @@ func _staged_home_checks() -> void:
 		return true
 	Meadow.clear_layout_cache()
 	var built: bool = await staged.build_world_staged(record)
+	var sync: Node3D = HomeScene.new()
 	var meadow := staged.get_node_or_null("Field/RunwayMeadow")
 	if meadow != null and OS.get_processor_count() > 1:
 		check("the worker accounts for companion stations before grass placement", meadow.get_meta("layout_reused", false))

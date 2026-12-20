@@ -147,8 +147,6 @@ static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_gra
 	context.use_stock_ground = use_stock_ground
 	context.standalone_ambience = standalone_ambience
 	context.home_view = home_view
-	if home_view and checkpoint.is_valid() and OS.get_processor_count() > 1 and field.get("id") == "default":
-		context.reads = Scenery.HomeReads.new()
 	while context.phase != _BuildPhase.DONE:
 		var selection_started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -168,7 +166,10 @@ static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_gra
 				partial.free()
 				return null
 		var work_started_usec: int = Time.get_ticks_usec()
-		if (context.reads != null and _waiting_for_inputs(context)) \
+		if context.phase == _BuildPhase.SCENERY_ATTACH and not context.scenery_started and home_view \
+				and checkpoint.is_valid() and OS.get_processor_count() > 1 and context.field.get("id") == "default":
+			context.reads = Scenery.HomeReads.new()
+		if (context.reads != null and context.scenery_build != null and context.reads.waiting(context.scenery_build)) \
 				or (context.phase == _BuildPhase.NEAR_GRASS and context.meadow != null and context.meadow.pending()):
 			context.work_usec += selection_usec + Time.get_ticks_usec() - work_started_usec
 			await Engine.get_main_loop().process_frame
@@ -179,50 +180,6 @@ static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_gra
 		context.work_usec += selection_usec + Time.get_ticks_usec() - work_started_usec
 	context.result.set_meta("field_build_ms", float(context.work_usec) / 1000.0)
 	return context.result
-
-
-## Offer only resources the selected field uses. Each phase releases its temporary
-## references once the ordinary synchronous builders own the inputs.
-static func _waiting_for_inputs(context: _BuildContext) -> bool:
-	var reads := context.reads
-	match context.phase:
-		_BuildPhase.GROUND_SETUP:
-			if not context.camera_local_trees and not context.field.objects.is_empty():
-				_init_trees(context)
-				if context.tree_half_angle > 0.0:
-					var species := {}
-					for object_data: Dictionary in context.field.objects:
-						for point: Array in object_data.positions:
-							var id := Treeline.detail_asset(point[0], point[1], context.front_azimuth, context.tree_half_angle)
-							if not id.is_empty(): species[id] = true
-					for id: String in species: reads.plant(id)
-		_BuildPhase.TREES:
-			if context.object_index == 0:
-				if reads.poll(): return true
-				for cue: Dictionary in context.flight_cues:
-					if cue.type == "flightline_barrier":
-						for id: String in FlightlineBarrier.Planting.ASSETS: reads.plant(id)
-		_BuildPhase.FLIGHT_CUES:
-			if context.cue_index == 0 and reads.poll(): return true
-		_BuildPhase.SCENERY_RESOLVE:
-			context.reads = Scenery.HomeReads.new()
-			return false
-		_BuildPhase.SCENERY_ATTACH:
-			var job := context.scenery_build
-			if job != null:
-				reads.collect(job)
-				var busy := reads.poll()
-				if job.phase == Scenery._SceneryPhase.BOTANICALS:
-					context.reads = null
-				return busy and (job.phase == Scenery._SceneryPhase.VEGETATION or reads.waiting_for_fleet(job))
-	reads.poll()
-	return false
-
-
-static func _init_trees(context: _BuildContext) -> void:
-	context.front_azimuth = Treeline.front_azimuth_deg(context.field)
-	context.tree_half_angle = FieldDetailPreferences.tree_half_angle(float(SceneDetail.profile().field_tree_half_angle_deg))
-	context.trees_initialized = true
 
 
 ## Resolves transitions that have no work so the callback labels the next chunk before it starts.
@@ -303,7 +260,9 @@ static func _advance_build(context: _BuildContext) -> void:
 			_build_ground_surface(context, surface)
 		_BuildPhase.TREES:
 			if not context.trees_initialized:
-				_init_trees(context)
+				context.front_azimuth = Treeline.front_azimuth_deg(context.field)
+				context.tree_half_angle = FieldDetailPreferences.tree_half_angle(float(SceneDetail.profile().field_tree_half_angle_deg))
+				context.trees_initialized = true
 			if context.object_index < context.field.objects.size():
 				var object_data: Dictionary = context.field.objects[context.object_index]
 				context.object_index += 1
@@ -405,6 +364,7 @@ static func _advance_build(context: _BuildContext) -> void:
 				wind_cues.append_array(attached_scenery.get_meta("flag_cues", []))
 				context.result.set_meta("wind_cues", wind_cues)
 				context.scenery_build = null
+				context.reads = null
 				context.phase = _BuildPhase.LAKE_ATTACH
 		_BuildPhase.LAKE_ATTACH:
 			var lake_node := LakeWorld.attach(context.result, context.field, context.grass, context.lake,

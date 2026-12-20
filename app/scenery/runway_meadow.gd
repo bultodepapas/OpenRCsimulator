@@ -126,8 +126,8 @@ class LayoutJob:
 			task = -1
 
 	func _notification(what: int) -> void:
-		if what == NOTIFICATION_PREDELETE:
-			join() # Last resort if the owning coroutine itself goes away.
+		if what == NOTIFICATION_PREDELETE and task >= 0:
+			WorkerThreadPool.wait_for_task_completion(task)
 
 
 static func _compute_job(result: Dictionary, field: Dictionary, quality: String, exclusions: Array, triangles: Dictionary) -> void:

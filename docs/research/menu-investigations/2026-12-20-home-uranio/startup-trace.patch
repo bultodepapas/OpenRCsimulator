@@ -1,0 +1,28 @@
+--- a/app/ui/startup.gd
++++ b/app/ui/startup.gd
+@@ -78,0 +79,3 @@
++var log_rows := []
++func stamp(label: String) -> void:
++	log_rows.append([Time.get_ticks_usec(), label, intro.elapsed if is_instance_valid(intro) else -1, intro.progress if is_instance_valid(intro) else -1, intro.progress_bar.shown if is_instance_valid(intro) else -1])
+@@ -79,0 +83,3 @@
++	stamp("begin")
++	RenderingServer.frame_post_draw.connect(stamp.bind("draw"))
++
+@@ -374,0 +381 @@
++	stamp("instantiate")
+@@ -375,0 +383,2 @@
++	app.window_focus_probe = func(): return true
++	stamp("attach app")
+@@ -386,0 +396 @@
++	stamp("app attached")
+@@ -399,0 +410 @@
++	stamp("built")
+@@ -422,0 +434,6 @@
++	stamp("end")
++	print("probe ", get_viewport().size, " ", app.home.selected_id(), " ", app.home.livery_id, " offers ", app._preview_stream.offered, " done ", app._preview_stream.completed)
++	var output := FileAccess.open(OS.get_environment("STARTOUT"), FileAccess.WRITE)
++	output.store_string(JSON.stringify(log_rows))
++	output.close()
++	app._commit_app_quit.call_deferred()
+@@ -428,0 +446 @@
++	stamp(stage)
