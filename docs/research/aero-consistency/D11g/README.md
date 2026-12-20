@@ -612,3 +612,14 @@ Linux beta2 generator and updater checks passed. On disposable copies,
 the inventory detected a physics comment and a version change to 0.6.15.
 Both current-law checks accepted those edits and rejected stale CLq
 provenance. Restoration reproduced the report exactly.
+
+### 2026-12-20 release v0.6.15
+
+The Linux beta2 baseline reproduced the [v0.6.14 report](2026-12-20-release-v0614/candidate-report.json)
+byte for byte. Of 157 inventory entries, only the project version and generator
+guard changed in the [candidate](2026-12-20-release-v0615/candidate-report.json).
+All numerical and provenance fields matched. The new aggregate is
+`f46944ce7379bd79df0821efb8b00611d1eedfbb7562087bef7191668907c224`.
+The inventory caught disposable source and version edits. Generator and
+updater agreed on current values, refused altered CLq provenance and passed
+after restoration with a byte-identical report.

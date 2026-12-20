@@ -36,7 +36,7 @@ const QUALIFIED_CURRENT_LAW := "section-plane-source-weighted-wake-velocity-v4"
 const QUALIFIED_HISTORICAL_LAW := "section-plane-source-weighted-wake-velocity-v3"
 const QUALIFIED_ENGINE_HASH := "cafc17a192acf67903910a68aeb3c076c0907a4b"
 const QUALIFIED_AIRCRAFT_SHA256 := "a41da0a68ee0c62f7a937a73915e010cfe9d4d49a391e2548c6f8a13187b8a79"
-const QUALIFIED_SOLVER_SHA256 := "a95b43b22e1d2dac2ddc3fcc9447c9012ed47cf6ef2e3de7850663304b0f9b19"
+const QUALIFIED_SOLVER_SHA256 := "f46944ce7379bd79df0821efb8b00611d1eedfbb7562087bef7191668907c224"
 const QUALIFIED_ROUNDED := {"Cmq": -8.082, "CLq": 2.357, "Cnr": -0.136}
 const HISTORICAL_SOURCE_SHA256 := {
 	"Cmq": "154c5a27ddabf76baa3a34c68196eb988c4691ebf2a1c10ef217a2f79ed33386",
