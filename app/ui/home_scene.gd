@@ -23,6 +23,8 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const Descriptor := preload("res://ui/home_preview_descriptor.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
+const Magnifier := preload("res://render/camera/magnifier.gd")
 const Showcase := preload("res://ui/home_showcase.gd")
 const Workbench := preload("res://ui/home_workbench.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
@@ -85,10 +87,15 @@ static var _parked_extra_order: Array[String] = []
 const SHELF_CHECK_SEC := 1.0
 static var _live_homes := 0 # scenes alive; a rebuild builds its successor first and must not park a duplicate
 var _shown_key := ""
+var _shown_quality := ""
+var _requested_quality := ""
 var _navigation: LightingVfx
 var _navigation_kit: Node3D
 var _navigation_fade := -1.0
 var showcase: Showcase
+var _scene_mask := 0
+var _inspection_model := 0
+var _inspection_aircraft := ""
 var _bench: Workbench
 var _showcase_area := Rect2(0.36, 0.15, 0.58, 0.70)
 var _render_budget: HomeRenderBudget
@@ -137,6 +144,7 @@ var _staged_build: Dictionary = {}
 ## `staged` (UI-28-R5) validates only; the owner then awaits build_world_staged() and calls finish_construction().
 func _init(aircraft := AirplaneBuilder.STIK_ID, field_path: String = FieldLoader.DEFAULT_PATH, selected_lighting: Dictionary = {}, selected_night_options: Dictionary = {}, selected_sky: Dictionary = {}, landscape_id: String = Landscapes.DEFAULT_ID, livery := "", staged := false) -> void:
 	name = "HomeScene"
+	add_to_group(SkinQuality.PREVIEWS)
 	_live_homes += 1
 	_source_field_path = field_path
 	_source_landscape = landscape_id
@@ -211,9 +219,12 @@ func finish_construction() -> void:
 	_environment = _world.environment
 
 	_shadow = Shadow.create(self, "auto", true) # The selected model can use the same depth pass as flight.
+	requested_aircraft = aircraft
 	requested_livery = livery
+	_requested_quality = SkinQuality.signature()
 	show_aircraft(aircraft, livery)
 	camera = Camera3D.new()
+	_scene_mask = camera.cull_mask
 	camera.set_meta(SunGlare.OPTICS_META, "lens")
 	camera.near = Spec.CAMERA.near
 	camera.far = Spec.CAMERA.far
@@ -246,14 +257,14 @@ func _frame_aircraft() -> void:
 		if _bench != null and _bench.visible:
 			if _source_landscape == "club_field":
 				azimuth = 101.0 # Look down the shelter row with the flight line beyond the wing.
-			showcase.set_pit(Workbench.camera_area(_source_landscape), _bench.position.y)
+			showcase.set_pit(Workbench.camera_area(_source_landscape), _bench.position.y + Workbench.HEIGHT)
 		else:
 			for surface: Dictionary in field.surfaces:
 				if surface.id == field.runway:
 					showcase.set_runway(surface, _parking_position(0.0).y)
 					break
 		showcase.bind(airplane.root.transform, _presentation.bounds, _source_landscape, azimuth, minimum)
-		if not showcase.pose(camera, viewport, _showcase_area):
+		if not _pose_showcase(viewport):
 			Presentation.fit(camera, airplane.root, _presentation.bounds, viewport, azimuth, Showcase.FOV, minimum)
 		if _render_budget != null:
 			_render_budget.view_changed()
@@ -288,6 +299,36 @@ func _bind_club_shadows() -> void:
 		landscape.get_meta("shadow_field_policy").bind_club_aircraft(_shadow)
 
 
+func inspect_pointer(event: InputEvent) -> void:
+	if camera == null or _render_budget == null or preview_pending or presentation_pending or _presentation.is_empty():
+		showcase.cancel_drag()
+		return
+	showcase.pointer(camera, event)
+
+
+func _pose_showcase(viewport: Vector2) -> bool:
+	var was_isolated := showcase.isolated
+	if not showcase.pose(camera, viewport, _showcase_area):
+		if was_isolated and not showcase.isolated:
+			# A reset can reject the cinematic pose on a very narrow layout.
+			camera.cull_mask = _scene_mask
+			Presentation.fit(camera, airplane.root, _presentation.bounds, viewport, showcase._opening, Showcase.FOV, showcase._floor)
+			return true
+		return false
+	# A below-deck shot would otherwise show the underside of the table or terrain.
+	# Reuse the aircraft-only layer on this Home model without another viewport.
+	if showcase.isolated:
+		var model: Node3D = airplane.root
+		if _inspection_model != model.get_instance_id():
+			Magnifier.tag(model)
+			_inspection_model = model.get_instance_id()
+		if not was_isolated:
+			camera.cull_mask = Magnifier.LAYER
+	elif was_isolated:
+		camera.cull_mask = _scene_mask
+	return true
+
+
 func update_showcase(delta: float, travel: bool, area: Rect2) -> void:
 	if camera == null or _render_budget == null or _presentation.is_empty():
 		return
@@ -298,8 +339,10 @@ func update_showcase(delta: float, travel: bool, area: Rect2) -> void:
 	if motion != null and not UiTheme.reduced_motion:
 		motion.preview(delta)
 	showcase.advance(delta, travel and not preview_pending and not presentation_pending and not _render_budget.hold_camera)
+	if showcase.manual and showcase.moving:
+		_render_budget.view_changed()
 	_render_budget.camera_moving = showcase.moving
-	if showcase.pose(camera, get_viewport().get_visible_rect().size, _showcase_area) and is_instance_valid(_navigation_kit):
+	if _pose_showcase(get_viewport().get_visible_rect().size) and is_instance_valid(_navigation_kit):
 		_update_navigation(_navigation_kit)
 
 
@@ -428,11 +471,17 @@ func show_aircraft(id: String, livery := "") -> bool:
 	if built.is_empty():
 		return false
 	if not airplane.is_empty():
+		if showcase != null and showcase.manual and _inspection_aircraft != id:
+			showcase.reset_view()
 		if airplane.root != built.root:
 			_release_navigation()
 		airplane.root.hide()
 		airplane.root.process_mode = Node.PROCESS_MODE_DISABLED
 	airplane = built
+	_inspection_aircraft = id
+	var quality := SkinQuality.signature()
+	var replacing_finish := not _shown_quality.is_empty() and _shown_quality != quality
+	_shown_quality = quality
 	_shown_key = key
 	if not retained:
 		_preview_models[key] = built
@@ -442,7 +491,7 @@ func show_aircraft(id: String, livery := "") -> bool:
 	airplane.root.process_mode = Node.PROCESS_MODE_INHERIT
 	_preview_order.erase(key)
 	_preview_order.append(key)
-	_evict_previews()
+	_evict_previews(1 if replacing_finish else -1)
 	var rotorcraft: bool = Catalog.is_rotorcraft(id)
 	if retained:
 		_presentation = _preview_geometry[key].presentation
@@ -470,6 +519,7 @@ func show_aircraft(id: String, livery := "") -> bool:
 
 func _refresh_covering_shadow(model: Node3D) -> void:
 	if airplane.get("root") == model and _preview_geometry.has(_shown_key):
+		_inspection_model = 0
 		_bind_preview_shadow()
 		_refresh_shown_presentation()
 
@@ -623,6 +673,8 @@ func refresh_aircraft_lighting() -> void:
 						layout = cached.get("light_layout", {})
 						break
 		kit = World.dress_aircraft(airplane.root, lighting_config, _lighting, CLOCK, layout)
+		if kit != null and kit != _navigation_kit and _inspection_model == airplane.root.get_instance_id():
+			Magnifier.tag(kit)
 		_navigation_kit = kit
 		if is_inside_tree() and is_instance_valid(camera):
 			_update_navigation(kit, true)
@@ -654,11 +706,25 @@ static func _light_layout_key(model: Dictionary) -> String:
 	return identity + ":" + var_to_bytes(poses).hex_encode().sha256_text()
 
 
+func refresh_skin_quality() -> void:
+	if camera == null or _requested_quality == SkinQuality.signature():
+		return
+	# Hold just the last working model until its replacement can be published.
+	_evict_previews(1)
+	discard_parked_preview()
+	if is_instance_valid(preview_geometry): preview_geometry.cancel_for(self)
+	if is_instance_valid(preview_resources): preview_resources.cancel_for(self)
+	request_aircraft(requested_aircraft, requested_livery)
+
+
 ## The card updates immediately. Cache misses allow a frame to present before
 ## starting resource preparation; only the most recent intent may build a model.
 func request_aircraft(id: String, livery := "") -> void:
-	if preview_pending and _active_preview_generation == _preview_generation and id == requested_aircraft and livery == requested_livery:
+	var quality := SkinQuality.signature()
+	if preview_pending and _active_preview_generation == _preview_generation and id == requested_aircraft \
+			and livery == requested_livery and _requested_quality == quality:
 		return
+	_requested_quality = quality
 	_preview_generation += 1
 	requested_aircraft = id
 	requested_livery = livery
@@ -690,7 +756,10 @@ func _trace_preview_stage(generation: int, stage: String) -> void:
 
 
 static func _preview_key(id: String, livery: String) -> String:
-	return id if livery.is_empty() else id + "#" + livery
+	var appearance := id if livery.is_empty() else id + "#" + livery
+	var quality := SkinQuality.signature()
+	# Keep the original key for the default builder profile.
+	return appearance if quality == "scene/high" else quality + "/" + appearance
 
 
 ## Whether this scene holds a model for `key`, after adopting the one a freed Home parked for it.
@@ -942,12 +1011,13 @@ func _admit_ready_preview(ok: bool, id: String, livery: String, generation: int,
 
 func _current_preview(id: String, livery: String, generation: int) -> bool:
 	return preview_pending and is_inside_tree() and not is_queued_for_deletion() and generation == _preview_generation \
-		and id == requested_aircraft and livery == requested_livery
+		and id == requested_aircraft and livery == requested_livery and _requested_quality == SkinQuality.signature()
 
 
 func _preview_resource_ready(ok: bool, id: String, livery: String, generation: int) -> void:
 	if not _current_preview(id, livery, generation): return
 	_trace_preview_stage(generation, "resource_ready")
+	if not _current_preview(id, livery, generation): return
 	if not ok:
 		_finish_preview(false)
 	elif not is_instance_valid(preview_geometry):
@@ -970,6 +1040,7 @@ func suspend_preview() -> void:
 
 
 func resume_preview() -> void:
+	refresh_skin_quality()
 	if preview_pending: _resume_pending_preview.call_deferred(_preview_generation)
 	if presentation_pending and not _pending_presentation.is_empty():
 		_presentation_generation += 1
@@ -1001,6 +1072,8 @@ func _release_navigation(deferred := false) -> void:
 
 
 func _exit_tree() -> void:
+	if showcase != null:
+		showcase.cancel_drag()
 	_exiting = true
 	# A detached field has already returned the screen and contact meshes.
 	# Retained Home must acquire a fresh map on re-entry, just like its bench.
@@ -1139,6 +1212,9 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 		_release_candidate(built.get("root"))
 		return
 	_trace_preview_stage(generation, "commit")
+	if not current.call():
+		_release_candidate(built.get("root"))
+		return
 	var key := _preview_key(id, livery)
 	_preview_models[key] = built
 	_preview_geometry[key] = geometry

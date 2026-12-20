@@ -2,7 +2,6 @@
 extends RefCounted
 
 const ImportedModel := preload("res://aircraft/imported_model.gd")
-const SceneDetail := preload("res://render/scene_detail.gd")
 const FAMILY := "turbo-lumber-evolution"
 const ORIGINAL := &"timber_stock_paint_original"
 const REST := &"timber_stock_paint_rest"
@@ -32,7 +31,7 @@ const TRIM := {
 }
 
 
-static func apply(root: Node3D, skin: String, covering_path: String) -> Dictionary:
+static func apply(root: Node3D, skin: String, covering_path: String, detail: bool) -> Dictionary:
 	if root == null:
 		return {ok = false, skin = "", materials = 0, error = "Lumber covering requires a 3D model"}
 	var preset: ShaderMaterial
@@ -48,7 +47,6 @@ static func apply(root: Node3D, skin: String, covering_path: String) -> Dictiona
 	var project_trim := preset != null and (prop_wood != null or bool(preset.get_meta(&"project_trim", false)))
 	var canopy_tint: Color = preset.get_meta(&"canopy_tint", Color.TRANSPARENT) if preset != null else Color.TRANSPARENT
 	var part_overrides: Dictionary = preset.get_meta(&"part_overrides", {}) if preset != null else {}
-	var detail := SceneDetail.level() != "low"
 	var count := 0
 	for mesh_node: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		var name := str(mesh_node.name)

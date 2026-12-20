@@ -14976,6 +14976,15 @@ msgstr "Balsa-Kunstflugmodell · 1,03 m · 3S-Elektroantrieb"
 msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
 msgstr "Experimenteller Entwurf von Roger Hardie. Masse, Schwerpunktlage und aerodynamisches Verhalten sind Schätzwerte. Die Erprobung im Flug steht noch aus."
 
+msgid "Skin quality"
+msgstr "Lackierungsqualität"
+
+msgid "Follow scene (%s)"
+msgstr "Wie Szene (%s)"
+
+msgid "Controls vehicle paint textures and surface detail. Changes apply to previews and your next session."
+msgstr "Legt die Texturen der Lackierung und die Oberflächendetails des Fahrzeugs fest. Änderungen gelten für die Vorschau und die nächste Sitzung."
+
 msgid "Aircraft detail"
 msgstr "Flugzeugdetails"
 

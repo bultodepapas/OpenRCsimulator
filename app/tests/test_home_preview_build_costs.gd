@@ -3,6 +3,7 @@ extends SceneTree
 ## device, and admit startup staging when no cooked cost covers the device.
 
 const BuildCosts := preload("res://ui/home_preview_build_costs.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const PATH := "user://test_home_preview_costs.cfg"
 
 var _checks := 0
@@ -42,6 +43,11 @@ func _estimates() -> void:
 	_check("implausible samples are ignored", BuildCosts.usec("mt8-bisonte", "") == 70_000)
 	BuildCosts.record("mt8-bisonte", "azul_glaciar", 25_000)
 	_check("each paint has its own cost", BuildCosts.usec("mt8-bisonte", "azul_glaciar") == 25_000)
+	SkinQuality.mode = "low"
+	_check("another skin tier needs its own measurement", BuildCosts.usec("mt8-bisonte", "") == -1)
+	BuildCosts.record("mt8-bisonte", "", 12_000)
+	SkinQuality.mode = SkinQuality.FOLLOW
+	_check("reverting keeps the first tier's cost", BuildCosts.usec("mt8-bisonte", "") == 70_000)
 
 
 func _persistence() -> void:
@@ -56,7 +62,8 @@ func _persistence() -> void:
 	BuildCosts.clear()
 	_check("another build, renderer or device starts empty", BuildCosts.usec("mt8-bisonte", "") == -1)
 	cfg.set_value("costs", "identity", BuildCosts.identity())
-	cfg.set_value("costs", "usec", {"mt8-bisonte#": "fast", "openrc-fpv5-x1#": 0, "rc-blimp-5m#tiburon-blanco": 1234})
+	cfg.set_value("costs", "usec", {BuildCosts._key("mt8-bisonte", ""): "fast",
+		BuildCosts._key("openrc-fpv5-x1", ""): 0, BuildCosts._key("rc-blimp-5m", "tiburon-blanco"): 1234})
 	cfg.save(PATH)
 	BuildCosts.clear()
 	_check("malformed rows are dropped", BuildCosts.usec("mt8-bisonte", "") == -1 and BuildCosts.usec("openrc-fpv5-x1", "") == -1

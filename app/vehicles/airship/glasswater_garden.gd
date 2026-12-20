@@ -17,9 +17,8 @@ var _builder := SurfaceTool.new()
 var _offset := 0
 
 
-func _init(model: Node3D) -> void:
-	super(model)
-	var fine := DETAIL.level() != "low"
+func _init(model: Node3D, fine: bool) -> void:
+	super(model, fine)
 	model.add_child(_pad)
 	_pad.name = "Lotus"
 	_skin.vertex_color_use_as_albedo = true
@@ -33,7 +32,7 @@ func _init(model: Node3D) -> void:
 	_small = _unit_sphere(10 if fine else 8, 5 if fine else 3)
 	_builder.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_build_leaf()
-	_build_frog()
+	_build_frog(fine)
 	_build_life(model)
 	_sphere.clear()
 	_small.clear()
@@ -113,7 +112,7 @@ func _smile() -> void:
 		_part(Vector3(0.078*s, 0.225, -0.16), Vector3.ONE*0.005, Color("19112b"))
 
 
-func _build_frog() -> void:
+func _build_frog(fine: bool) -> void:
 	var green := Color("86de26")
 	var dark := Color("279344")
 	var gold := Color("ff9219")
@@ -139,7 +138,7 @@ func _build_frog() -> void:
 	_part(Vector3.ZERO,Vector3(0.097,0.082,0.068),Color("fff291"))
 	_finish(_throat,"Throat")
 	# More segments on the glossy eye contours than on the small toe pads.
-	_sphere = _unit_sphere(24 if DETAIL.level() != "low" else 16, 13)
+	_sphere = _unit_sphere(24 if fine else 16, 13)
 	_pad.add_child(_eyes)
 	_eyes.position = Vector3(0,0.288,-0.13)
 	for s in [-1.0,1.0]:

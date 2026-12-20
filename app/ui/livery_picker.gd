@@ -30,6 +30,7 @@ var _labels: Dictionary[int, Label] = {}
 var _font_size := -1
 var _focus_columns := 0
 var _shell: VBoxContainer
+var _backdrop: ColorRect
 var _inspect: Button
 var _skin_actions: Array[Button] = []
 var _current := ""
@@ -49,7 +50,7 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 	_font_size = _screen.theme.get_font_size("font_size", "Button")
 	_screen.escape_before_gui = true
 	_screen.close_requested.connect(func() -> void: close_requested.emit())
-	_screen.dim(0.18) # keep the model readable: this is a try-on panel, not a page over the scene
+	_backdrop = _screen.dim(0.18) # keep the model readable: this is a try-on panel, not a page over the scene
 	panel = PanelContainer.new()
 	panel.name = "PaintPanel"
 	panel.theme_type_variation = "Card"
@@ -157,7 +158,9 @@ func _init(choices: Array = [], current := "", aircraft_name := "", previews: Di
 		grid.minimum_size_changed.connect(_resize)
 		panel.minimum_size_changed.connect(_resize)
 
-func enable_inspection(step: Callable) -> void:
+func enable_inspection(step: Callable, pointer := Callable()) -> void:
+	if pointer.is_valid():
+		_backdrop.gui_input.connect(pointer)
 	_inspect = Widgets.button("View", "", "InspectPaint")
 	_inspect.tooltip_text = tr("Cycle camera")
 	_inspect.accessibility_name = _inspect.tooltip_text

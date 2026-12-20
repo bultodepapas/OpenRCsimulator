@@ -3,7 +3,6 @@
 extends RefCounted
 
 const WATER := preload("res://assets/vehicle-paints/rc-blimp-5m/pond_surface.gdshader")
-const DETAIL := preload("res://render/scene_detail.gd")
 # Plane heights in metres at local up.z = -1 ... 1 in 1/32 increments.
 # Invert the integrated circular segments of the 33-station hull profile
 # at the level-rest fill of 0.145 m. Axisymmetry removes roll from the table.
@@ -32,10 +31,9 @@ var _tilt := Vector3.ZERO
 var _rate := Vector3.ZERO
 
 
-func _init(model: Node3D, reactor := false) -> void:
+func _init(model: Node3D, fine: bool, reactor := false) -> void:
 	_root = model.get_parent()
 	_reactor = reactor
-	var fine := DETAIL.level() != "low"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1.06, 5.16)
 	if reactor:

@@ -13621,6 +13621,15 @@ msgstr "Acrobático de balsa · 1,03 m · eléctrico 3S"
 msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
 msgstr "Diseño experimental de Roger Hardie. La masa, el centrado y la respuesta aerodinámica son estimaciones pendientes de validación en vuelo."
 
+msgid "Skin quality"
+msgstr "Calidad de la pintura"
+
+msgid "Follow scene (%s)"
+msgstr "Según la escena (%s)"
+
+msgid "Controls vehicle paint textures and surface detail. Changes apply to previews and your next session."
+msgstr "Ajusta las texturas de la pintura y los detalles de la superficie del vehículo. Los cambios se aplican a las vistas previas y a la próxima sesión."
+
 msgid "Aircraft detail"
 msgstr "Detalle de aeronaves"
 

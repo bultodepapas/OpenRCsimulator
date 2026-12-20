@@ -1,11 +1,13 @@
-## Aircraft detail is an independent, reversible graphics preference.
+## Aircraft detail and skin quality are independent, reversible graphics preferences.
 extends SceneTree
 
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const SettingsScreen := preload("res://ui/settings_screen.gd")
+const SceneDetail := preload("res://render/scene_detail.gd")
 const Languages := preload("res://i18n/languages.gd")
 const PREFS := "user://test_aircraft_detail_settings.cfg"
 const TOOLTIP := "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail."
+const SKIN_TOOLTIP := "Controls vehicle paint textures and surface detail. Changes apply to previews and your next session."
 
 var _checks := 0
 var _failures := 0
@@ -81,10 +83,12 @@ func _test_preferences() -> void:
 	_check("a valid recommendation applies to a fresh profile", store.apply_gpu_defaults(true) == OK and store.config.aircraft_detail == "low")
 	var manual: Dictionary = store.config.duplicate(true)
 	manual.aircraft_detail = "full"
+	manual.skin_quality = "high"
 	_check("a manual preference saves", store.save(manual) == OK)
 	DisplayPreferences.first_run_defaults = {"aircraft_detail": "balanced"}
 	_check("later GPU recommendations preserve the manual choice", store.apply_gpu_defaults(false) == OK
-		and DisplayPreferences.new(PREFS).config.aircraft_detail == "full")
+		and DisplayPreferences.new(PREFS).config.aircraft_detail == "full"
+		and DisplayPreferences.new(PREFS).config.skin_quality == "high")
 	DisplayPreferences.first_run_defaults = {"aircraft_detail": "future"}
 	_check("an unsupported recommendation is ignored", DisplayPreferences.recommended_defaults().aircraft_detail == "balanced")
 	DisplayPreferences.first_run_defaults = {}
@@ -103,10 +107,14 @@ func _test_settings() -> void:
 	await process_frame
 	var picker := settings.find_child("AircraftDetail", true, false) as OptionButton
 	var scene := settings.find_child("SceneDetail", true, false) as OptionButton
+	var skin := settings.find_child("SkinQuality", true, false) as OptionButton
 	_check("Graphics exposes the independent aircraft choice", picker != null and scene != null
 		and settings._pages[3].is_ancestor_of(picker)
 		and picker.get_parent().get_index() == scene.get_parent().get_index() + 1)
-	if picker == null or scene == null:
+	_check("Graphics Details offers four skin choices and follows the scene by default",
+		skin != null and settings._shadow_group.is_ancestor_of(skin) and skin.item_count == 4
+		and skin.get_item_metadata(skin.selected) == "scene")
+	if picker == null or scene == null or skin == null:
 		settings.queue_free()
 		return
 	var labels: Array[String] = []
@@ -138,6 +146,36 @@ func _test_settings() -> void:
 	_check("Restore graphics defaults resets aircraft detail", settings._draft.aircraft_detail == "balanced"
 		and picker.get_item_metadata(picker.selected) == "balanced" and previews.back().aircraft_detail == "balanced")
 	settings._revert()
+	var tier := ""
+	for detail: String in ["low", "extreme"]:
+		var index := DisplayPreferences.SCENE_DETAILS.find(detail)
+		scene.select(index)
+		scene.item_selected.emit(index)
+		var effective := SceneDetail.level(detail)
+		tier = "High" if effective == "extreme" else effective.capitalize()
+		_check("Follow scene shows the effective skin tier for %s" % detail,
+			skin.get_item_text(0) == "Follow scene (%s)" % tier and previews.back().skin_quality == "scene")
+	skin.select(2)
+	skin.item_selected.emit(2)
+	_check("skin quality previews independently without a display trial or save", previews.back().skin_quality == "medium"
+		and previews.back().scene_detail == "extreme" and previews.back().aircraft_detail == "full"
+		and settings._trial_deadline_msec == 0 and DisplayPreferences.load_from(PREFS).skin_quality == "scene")
+	settings._window_picker.select(1)
+	settings._window_picker.item_selected.emit(1)
+	settings._expire_display_trial()
+	_check("display timeout leaves skin edits intact", settings._draft.window_mode == "windowed"
+		and settings._draft.skin_quality == "medium" and previews.back().skin_quality == "medium")
+	store.writable = false
+	settings.keep_changes()
+	_check("a failed save keeps the skin draft for retry", settings._draft.skin_quality == "medium"
+		and DisplayPreferences.load_from(PREFS).skin_quality == "scene")
+	store.writable = true
+	settings.keep_changes()
+	_check("Keep saves skin quality", DisplayPreferences.load_from(PREFS).skin_quality == "medium")
+	settings._restore_graphics_defaults()
+	_check("graphics defaults restore Follow scene", skin.selected == 0 and previews.back().skin_quality == "scene")
+	settings._revert()
+	_check("Revert restores the saved skin choice", skin.selected == 2 and previews.back().skin_quality == "medium")
 	for locale: String in Languages.NAMES:
 		TranslationServer.set_locale(locale)
 		await process_frame
@@ -148,6 +186,16 @@ func _test_settings() -> void:
 		_check("%s options retranslate without losing the saved selection" % locale,
 			picker.get_item_text(0) == tr("Low") and picker.get_item_text(1) == tr("Balanced")
 			and picker.get_item_text(2) == tr("Full") and picker.get_item_metadata(picker.selected) == "full")
+		var skin_label := skin.get_parent().get_child(0) as Label
+		_check("%s skin labels retain the effective tier and saved choice" % locale,
+			skin_label != null and skin_label.text == tr("Skin quality") and skin.tooltip_text == tr(SKIN_TOOLTIP)
+			and skin.get_item_text(0) == tr("Follow scene (%s)") % tr(tier)
+			and skin.get_item_text(1) == tr("Low") and skin.get_item_text(2) == tr("Medium")
+			and skin.get_item_text(3) == tr("High") and skin.get_item_metadata(skin.selected) == "medium")
+	skin.select(1)
+	skin.item_selected.emit(1)
+	settings.close()
+	_check("Close drops unsaved skin edits", previews.back().skin_quality == "medium")
 	settings.queue_free()
 	await process_frame
 

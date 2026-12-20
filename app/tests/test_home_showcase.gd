@@ -158,6 +158,99 @@ func on_bench(scene: Node3D) -> bool:
 	return not contacts.is_empty()
 
 
+func mouse(point: Vector2, down: bool, button := MOUSE_BUTTON_LEFT, double := false) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = point
+	event.button_index = button
+	event.double_click = double
+	event.pressed = down
+	if down and button == MOUSE_BUTTON_LEFT:
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(event, true)
+
+
+func drag(point: Vector2, delta: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point + delta
+	motion.relative = delta
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(motion, true)
+
+
+func manual_views(app: Shell, out: String) -> void:
+	var scene: Node3D = app.home_scene
+	var orbit: Orbit = scene.showcase
+	var camera: Camera3D = scene.camera
+	var mask := camera.cull_mask
+	var parked: Transform3D = scene.airplane.root.transform
+	var area: Rect2 = app.home.showcase_area()
+	var pixels := root.get_visible_rect().size
+	var point := area.get_center() * pixels
+	var initial := camera.transform
+	var miss := (area.position + Vector2(0.005, 0.005)) * pixels
+	mouse(miss, true)
+	drag(miss, Vector2(100, 30))
+	mouse(miss, false)
+	app._tick_home_showcase(0)
+	check(camera.transform == initial and not orbit.manual, "sky misses the parked box")
+	mouse(point, true)
+	app._tick_home_showcase(0)
+	check(camera.transform == initial and orbit._dragging, "Home picks the aircraft without jumping")
+	var half_turn := Vector2(area.size.x * pixels.x / 2, 0)
+	drag(point, half_turn)
+	app._tick_home_showcase(0)
+	check(camera.basis.z.dot(initial.basis.z) < -0.9, "drag reaches opposite side")
+	if out != "": await capture(out, "opposite")
+	drag(point, -half_turn)
+	app._tick_home_showcase(0)
+	check(camera.transform.is_equal_approx(initial), "reversing a drag restores the shot")
+	for sign_y in [1, -1]:
+		drag(point, Vector2(0, sign_y * pixels.y))
+		app._tick_home_showcase(0)
+		var eye := (camera.position - orbit._center).normalized()
+		check(eye.dot(Vector3.UP) * sign_y > 0.9999 and camera.basis.is_finite()
+			and camera.unproject_position(orbit._center).distance_to(point) < 0.1, "centered vertical view %d" % sign_y)
+		check((mask == camera.cull_mask) == (sign_y == 1), "below deck isolates model")
+		if out != "": await capture(out, "top" if sign_y == 1 else "belly")
+	mouse(point, false)
+	var held := camera.transform
+	for i in 100: app._tick_home_showcase(0.05)
+	check(not orbit.moving and held == camera.transform and scene.airplane.root.transform == parked,
+		"released inspection holds camera and model still")
+	var choices: Array = app.home.livery_choices()
+	if choices.size() > 1:
+		check(scene.show_aircraft(app.home.selected_id(), choices[1].id) and orbit.isolated
+			and camera.transform.is_equal_approx(held) and scene._inspection_model == scene.airplane.root.get_instance_id(),
+			"paint swap retains the isolated angle and includes the new model")
+		if out != "": await capture(out, "repaint")
+		check(scene.show_aircraft(app.home.selected_id(), app.home.livery_id), "restore paint")
+	mouse(point, true, MOUSE_BUTTON_WHEEL_UP)
+	mouse(point, false, MOUSE_BUTTON_WHEEL_UP)
+	app._tick_home_showcase(0)
+	check(camera.position.distance_to(orbit._center) < held.origin.distance_to(orbit._center), "wheel zooms toward model")
+	mouse(point, true, MOUSE_BUTTON_LEFT, true)
+	mouse(point, false)
+	app._tick_home_showcase(0)
+	check(camera.transform.is_equal_approx(initial) and camera.cull_mask == mask and not orbit.manual,
+		"double click restores shot and visibility")
+	mouse(point, true)
+	app._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	drag(point, half_turn)
+	mouse(point, false)
+	app._tick_home_showcase(0)
+	check(camera.transform.is_equal_approx(initial) and not orbit._dragging and not orbit.manual,
+		"focus loss cancels capture without locking cinematic travel")
+	mouse(point, true)
+	app.open_help()
+	drag(point, half_turn)
+	mouse(point, false)
+	app._tick_home_showcase(0)
+	check(not orbit._dragging and not orbit.manual, "modal cancels drag")
+	app.close_help()
+	orbit.seek(0)
+	app._tick_home_showcase(0)
+
+
 func run() -> void:
 	pit_clearance()
 	shelf_and_frame()
@@ -187,6 +280,11 @@ func run() -> void:
 	check(no_damage, "no destructible cell copies")
 	var parked: Transform3D = scene.airplane.root.transform
 	check(on_bench(scene), "Stik wheels sit on the tabletop")
+	var out := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--orbit-out=") and DisplayServer.get_name() != "headless":
+			out = arg.trim_prefix("--orbit-out=")
+	await manual_views(app, out)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out=") and DisplayServer.get_name() != "headless":
 			await shadow_views(app, arg.trim_prefix("--out="))
@@ -222,6 +320,14 @@ func run() -> void:
 	var gallery: Node = app.screens.top()
 	check(app.screens.is_top("liveries"), "opened skin gallery")
 	if app.screens.is_top("liveries"):
+		var point: Vector2 = gallery.showcase_area().get_center() * root.get_visible_rect().size
+		var previous: Transform3D = scene.camera.transform
+		mouse(point, true)
+		drag(point, Vector2(100, 0))
+		mouse(point, false)
+		app._tick_home_showcase(0)
+		check(orbit.manual and previous != scene.camera.transform, "drag beside gallery")
+		if out != "": await capture(out, "gallery")
 		gallery._inspect.pressed.emit()
 		for i in 80: app._tick_home_showcase(0.04)
 		check(orbit.phase == 16.0 and app.home.livery_id == paint, "inspection holds angle without changing skin")
@@ -261,6 +367,20 @@ func run() -> void:
 	var draws: int = projector.redraw_count
 	orbit.seek(42.0)
 	app._tick_home_showcase(0.02)
+	var center: Vector2 = app.home.showcase_area().get_center() * root.get_visible_rect().size
+	mouse(center, true)
+	drag(center, Vector2(100, -700))
+	mouse(center, false)
+	app._tick_home_showcase(0)
+	await driver.settle()
+	var reset: Button = app.home.reset_view
+	check(reset.is_visible_in_tree() and orbit.isolated and projector.redraw_count == draws,
+		"manual view offers reset and reuses the shadow map")
+	var click := reset.get_global_rect().get_center()
+	mouse(click, true)
+	mouse(click, false)
+	app._tick_home_showcase(0)
+	check(not orbit.manual and not reset.visible and not orbit.isolated, "reset button returns to configured camera")
 	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "high", shadow_softness = "hard"})
 	check(manager.club_map == field and bench._core == depth and projector.redraw_count == draws,
 		"orbit and filtering reuse all three maps")
@@ -278,7 +398,15 @@ func run() -> void:
 		and scene.airplane.root.position.y < Bench.HEIGHT and scene.camera.position.z < -9.0, "quad returns to ground without the bench")
 	check(bench._core == null and manager.club_map != null and manager.club_map._layers.maps.size() == 1
 		and manager.club_map._screen.get_shader_parameter("bench_map") == null, "ground preview only releases table depth")
+	var ground_point: Vector2 = app.home.showcase_area().get_center() * root.get_visible_rect().size
+	mouse(ground_point, true)
+	drag(ground_point, Vector2(50, -1200))
+	mouse(ground_point, false)
+	app._tick_home_showcase(0)
+	check(orbit.isolated and scene.camera.position.y < 0, "ground model can be inspected from below")
+	if out != "": await capture(out, "ground")
 	check(scene.show_aircraft("xcell-60-research") and on_bench(scene), "helicopter skids fit the worktop")
+	check(not orbit.manual and scene.camera.cull_mask == scene._scene_mask, "new aircraft exits isolated inspection")
 	await driver.settle()
 	check(bench._core != null and bench._core._copies[bench][0].mesh == bench.mesh
 		and not bench._core.receiver.visible, "helicopter binds the resized table")

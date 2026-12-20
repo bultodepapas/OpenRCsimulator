@@ -19,6 +19,7 @@ const TimingLease := preload("res://render/render_timing_lease.gd")
 const GpuCapability := preload("res://render/gpu_capability.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 
 const CALIBRATION_PATH := "user://graphics_calibration.cfg"
 ## 3 (VQ-07h-A4): verdicts record the Scene detail level they measured. Older verdicts are discarded and measured
@@ -67,6 +68,7 @@ var _session: Node
 var _adapter := ""
 var _level := ""
 var _generation := 0
+var _skin_revision := SkinQuality.revision
 var _token := 0
 var _active_s := 0.0
 var _samples: PackedFloat64Array = []
@@ -123,7 +125,8 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if _generation != _reset_generation:
+	# A change followed by Revert still invalidates the sample window.
+	if _generation != _reset_generation or _skin_revision != SkinQuality.revision:
 		_reap(_store_task)
 		_store_task = -1
 		set_process(false)
@@ -165,7 +168,7 @@ func _process(delta: float) -> void:
 		result["level"] = _level
 		result["adapter"] = _adapter
 		result["method"] = RenderingServer.get_current_rendering_method()
-		result.merge(current_workload(get_viewport()), true)
+		result.merge(current_workload(get_viewport(), _level), true)
 		_begin_store(result)
 
 
@@ -371,6 +374,8 @@ static func load_result(adapter: String, method: String) -> Dictionary:
 		"pixels": maxi(int(values.get("pixels", 0)), 0),
 		"render_pixels": maxi(int(values.get("render_pixels", 0)), 0),
 		"msaa_3d": int(values.get("msaa_3d", -1)),
+		"skin_quality": str(values.get("skin_quality", SkinQuality.FOLLOW)),
+		"skin_tier": str(values.get("skin_tier", "")),
 		"gpu_p95_ms": float(values.get("gpu_p95_ms", 0.0)),
 		"cpu_p95_ms": float(values.get("cpu_p95_ms", 0.0)),
 		"interval_p95_ms": float(values.get("interval_p95_ms", 0.0)),
@@ -398,6 +403,8 @@ static func _section_values(result: Dictionary) -> Dictionary:
 		"pixels": maxi(int(result.get("pixels", 0)), 0),
 		"render_pixels": maxi(int(result.get("render_pixels", 0)), 0),
 		"msaa_3d": int(result.get("msaa_3d", -1)),
+		"skin_quality": str(result.get("skin_quality", SkinQuality.FOLLOW)),
+		"skin_tier": str(result.get("skin_tier", "")),
 		"gpu_p95_ms": float(result.get("gpu_p95_ms", 0.0)),
 		"samples": int(result.get("samples", 0)),
 		"cpu_p95_ms": float(result.get("cpu_p95_ms", 0.0)),
@@ -437,8 +444,9 @@ static func record_attempt(result: Dictionary) -> bool:
 
 
 static func _attempt_key(adapter: String, method: String, pixels: int, workload: Dictionary) -> String:
-	return "%s | %d | %d | %d" % [_section(adapter, method), maxi(pixels, 0),
-		maxi(int(workload.get("render_pixels", 0)), 0), int(workload.get("msaa_3d", -1))]
+	return "%s | %d | %d | %d | %s | %s" % [_section(adapter, method), maxi(pixels, 0),
+		maxi(int(workload.get("render_pixels", 0)), 0), int(workload.get("msaa_3d", -1)),
+		workload.get("skin_quality", SkinQuality.FOLLOW), workload.get("skin_tier", "")]
 
 
 ## Shared by the scheduling decision and its Settings explanation.
@@ -461,7 +469,7 @@ static func _pixels_match(measured: int, pixels: int) -> bool:
 
 ## The GPU workload identity of `viewport` (the root viewport by default): output pixels, the internal 3D pixels
 ## after the applied 3D scale (the selected reconstruction after any fallback) and the 3D MSAA. {} when unknown.
-static func current_workload(viewport: Viewport = null) -> Dictionary:
+static func current_workload(viewport: Viewport = null, scene_level := "") -> Dictionary:
 	if viewport == null:
 		var tree := Engine.get_main_loop() as SceneTree
 		viewport = tree.root if tree != null else null
@@ -473,12 +481,24 @@ static func current_workload(viewport: Viewport = null) -> Dictionary:
 	if output.x <= 0 or output.y <= 0:
 		return {}
 	var internal := Reconstruction.nominal_input_size(output, viewport.scaling_3d_scale)
-	return {"pixels": output.x * output.y, "render_pixels": internal.x * internal.y, "msaa_3d": int(viewport.msaa_3d)}
+	return {"pixels": output.x * output.y, "render_pixels": internal.x * internal.y, "msaa_3d": int(viewport.msaa_3d),
+		"skin_quality": SkinQuality.mode,
+		"skin_tier": "" if scene_level.is_empty() and SkinQuality.mode == SkinQuality.FOLLOW else SkinQuality.resolve(SkinQuality.mode, scene_level)}
+
+
+## Older verdicts measured Follow scene. Never reuse one for a pinned finish.
+static func skin_matches(verdict: Dictionary, workload: Dictionary) -> bool:
+	if verdict.get("skin_quality", SkinQuality.FOLLOW) != workload.get("skin_quality", SkinQuality.FOLLOW):
+		return false
+	var tier := str(workload.get("skin_tier", ""))
+	return tier.is_empty() or verdict.get("skin_tier", "") in ["", tier]
 
 
 ## Whether a verdict's internal 3D size and 3D MSAA describe `workload` (unknown values on either side match).
 ## The output size is compared separately (size_matches): callers pass it from their own boundary.
 static func workload_matches(verdict: Dictionary, workload: Dictionary) -> bool:
+	if not skin_matches(verdict, workload):
+		return false
 	if not _pixels_match(int(verdict.get("render_pixels", 0)), int(workload.get("render_pixels", 0))):
 		return false
 	var measured_msaa := int(verdict.get("msaa_3d", -1))
@@ -494,6 +514,7 @@ static func rejects_high(adapter: String, pixels: int) -> bool:
 	var verdict := load_result(adapter, HIGH_METHOD)
 	var measured := int(verdict.get("pixels", 0))
 	return bool(verdict.get("reject_high", false)) and bool(verdict.get("complete", false)) \
+		and skin_matches(verdict, {"skin_quality": SkinQuality.mode}) \
 		and (measured <= 0 or pixels <= 0 or float(measured) <= PIXEL_TOLERANCE * float(pixels))
 
 

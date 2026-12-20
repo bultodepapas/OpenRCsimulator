@@ -14832,6 +14832,15 @@ msgstr "Пилотажная модель из бальзы · 1,03 м · эле
 msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
 msgstr "Экспериментальная модель Роджера Харди. Масса, центровка и аэродинамические характеристики оценены расчётно и требуют лётных испытаний."
 
+msgid "Skin quality"
+msgstr "Качество окраски"
+
+msgid "Follow scene (%s)"
+msgstr "Как у сцены (%s)"
+
+msgid "Controls vehicle paint textures and surface detail. Changes apply to previews and your next session."
+msgstr "Настраивает текстуры окраски и детализацию поверхности модели. Изменения применяются при предварительном просмотре и в следующем сеансе."
+
 msgid "Aircraft detail"
 msgstr "Детализация самолёта"
 

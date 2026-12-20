@@ -77,6 +77,9 @@ static func runtime(include_driver_info: bool = true) -> Dictionary:
 	var method := RenderingServer.get_current_rendering_method()
 	var gpu := GpuCapability.lookup(adapter)
 	var detected := SceneDetail.detected()
+	var calibration := AutoCalibration.load_result(adapter, method)
+	if not AutoCalibration.skin_matches(calibration, AutoCalibration.current_workload(null, str(SceneDetail.automatic().level))):
+		calibration = {}
 	return {
 		"format": FORMAT,
 		"inputs": {
@@ -97,6 +100,6 @@ static func runtime(include_driver_info: bool = true) -> Dictionary:
 		"applied": {
 			"saved_renderer_mode": RendererPreference.load_state(),
 			"scene_detail_automatic": detected,
-			"calibration": AutoCalibration.load_result(adapter, method),
+			"calibration": calibration,
 		},
 	}

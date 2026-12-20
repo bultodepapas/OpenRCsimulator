@@ -9,7 +9,7 @@ extends RefCounted
 const AircraftLights := preload("res://render/world/aircraft_lights.gd")
 const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const Projected := preload("res://render/projected_shadow.gd")
-const SceneDetail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const ExtraFinish := preload("res://aircraft/extra_300s_finish.gd")
 const P51Finish := preload("res://aircraft/p51d_finish.gd")
 const P51Geometry := preload("res://aircraft/p51d_geometry.gd")
@@ -79,6 +79,10 @@ static func _stock_groups(family: String, skin: Dictionary) -> Array:
 ## Immutable resources the stock finish can request at the current detail level. The builder
 ## still owns material copies, node matching and all custom archive validation.
 static func resource_paths(vehicle_id: String, skin_id: String) -> PackedStringArray:
+	return _resource_paths(vehicle_id, skin_id, SkinQuality.level())
+
+
+static func _resource_paths(vehicle_id: String, skin_id: String, level: String) -> PackedStringArray:
 	var family := family_for(vehicle_id)
 	if family.is_empty():
 		return PackedStringArray()
@@ -91,37 +95,29 @@ static func resource_paths(vehicle_id: String, skin_id: String) -> PackedStringA
 		paths[str(skin.display_engine)] = true
 	if skin.has("covering"):
 		paths[str(skin.covering)] = true
-	var level := SceneDetail.level()
-	var fields := PackedStringArray(["emission_texture", "metallic_texture"])
-	if level != "low":
-		fields.append_array(["normal_texture", "roughness_texture"])
-	var high := level in ["high", "extreme"]
 	for group: Dictionary in _stock_groups(family, skin):
-		for binding: Dictionary in group.values():
-			if binding.has("spatial_shader"):
-				paths[str(binding.spatial_shader)] = true
+		for raw: Dictionary in group.values():
+			if raw.has("spatial_shader"):
+				paths[str(raw.spatial_shader)] = true
 				continue
-			for field in fields:
+			var binding := _tier_binding(raw, level)
+			for field: String in ["emission_texture", "metallic_texture", "normal_texture", "roughness_texture", "albedo_texture"]:
 				if binding.get(field) is String:
 					paths[binding[field]] = true
-			var albedo: Variant = binding.get("high_albedo_texture") if high else null
-			if not albedo is String:
-				albedo = binding.get("albedo_texture")
-			if albedo is String:
-				paths[albedo] = true
 	return PackedStringArray(paths.keys())
 
 
 ## A skin that has not been chosen may still share some immutable maps with
 ## factory paint and every other stock finish. Custom paint starts from factory.
 static func common_resource_paths(vehicle_id: String) -> PackedStringArray:
-	var common := resource_paths(vehicle_id, "")
+	var level := SkinQuality.level()
+	var common := _resource_paths(vehicle_id, "", level)
 	for choice: Dictionary in choices(vehicle_id):
 		if common.is_empty():
 			break
 		if str(choice.id).is_empty():
 			continue
-		var alternate := resource_paths(vehicle_id, str(choice.id))
+		var alternate := _resource_paths(vehicle_id, str(choice.id), level)
 		for index in range(common.size() - 1, -1, -1):
 			if common[index] not in alternate:
 				common.remove_at(index)
@@ -160,9 +156,12 @@ static func _bindings(family: String, skin: Dictionary, layers: Array) -> Dictio
 ## colour code); a layer may bind by material name and, under `nodes`, by mesh-node glob ("Brazo_Servo_*") with
 ## "*" for every material of that node. Painting is authoritative for this module's own copies: a surface whose
 ## binding disappeared (a layer switched off) returns to its imported material.
-## Returns {ok, skin, materials} where `materials` counts the prepared material copies.
+## Returns {ok, skin, materials, quality}. Animated interiors use the same tier as their skin.
 static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array = []) -> Dictionary:
-	return _apply(root, vehicle_id, skin_id, layers, {})
+	var level := SkinQuality.level()
+	var result := _apply(root, vehicle_id, skin_id, layers, {}, level)
+	result.quality = level
+	return result
 
 
 ## Only replace stock materials owned by this module. The ordinary builder
@@ -190,7 +189,7 @@ static func repaint_parked(root: Node3D, family: String, paint: String) -> bool:
 	if not can_repaint(root, family, paint):
 		return false
 	var plan := {surfaces = [], biases = []}
-	if not _apply(root, family, paint, [], plan).ok:
+	if not _apply(root, family, paint, [], plan, SkinQuality.level()).ok:
 		return false
 	for change: Dictionary in plan.biases:
 		var node: MeshInstance3D = change.node
@@ -205,7 +204,7 @@ static func repaint_parked(root: Node3D, family: String, paint: String) -> bool:
 	return true
 
 
-static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Array, plan: Dictionary) -> Dictionary:
+static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Array, plan: Dictionary, level: String) -> Dictionary:
 	var parked := not plan.is_empty()
 	var family := family_for(vehicle_id)
 	if root == null or family.is_empty():
@@ -213,7 +212,7 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 	var resolved := resolve(vehicle_id, skin_id)
 	var skin := _skin(vehicle_id, resolved)
 	if family == TimberPaint.FAMILY:
-		return TimberPaint.apply(root as Node3D, resolved, str(skin.get("covering", "")))
+		return TimberPaint.apply(root as Node3D, resolved, str(skin.get("covering", "")), level != "low")
 	if not parked and family == "big-gasser-123":
 		if not _display_engine(root as Node3D, str(skin.get("display_engine", ""))):
 			return {ok = false, skin = resolved, materials = 0, error = "Missing display engine"}
@@ -232,7 +231,7 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 	var node_lod_bias: Dictionary = skin.get("node_lod_bias", {})
 	var copies := {}
 	var textures := {}
-	var level := SceneDetail.level()
+	# Only Aircraft detail selects Mega Stick's opaque versus transparent carrier.
 	var detail := AircraftDetail.level() != "low" if family == "mega-stick" else level != "low"
 	var matched: Array[Dictionary] = []
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
@@ -319,7 +318,7 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 				elif binding.has("door_interior"):
 					copies[key] = _paint_door(source, binding, detail)
 				else:
-					copies[key] = _paint(source, binding, textures, level)
+					copies[key] = _paint(source, _tier_binding(binding, level), textures)
 			if binding.get("vertex_paint", "") == "twin_porter_prop" and mesh_node.mesh is ArrayMesh:
 				var original_mesh := mesh_node.mesh
 				mesh_node.mesh = TwinPorterPropPaint.paint(original_mesh, mesh_node, root as Node3D, detail)
@@ -336,7 +335,7 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 		(root as Node3D).set_meta("vehicle_paint", resolved)
 		(root as Node3D).set_meta("vehicle_paint_layers", layers.duplicate())
 		if family == "mega-stick" and root.has_meta("film_library"):
-			if not MegaStickCovering.set_detail(root, AircraftDetail.level()):
+			if not MegaStickCovering.set_detail(root, AircraftDetail.level(), true):
 				return {ok = false, skin = resolved, materials = 0, error = "Invalid Mega Stick frame"}
 	return {ok = true, skin = resolved, materials = copies.size()}
 
@@ -466,7 +465,29 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 	return painted
 
 
-static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Dictionary, level: String) -> StandardMaterial3D:
+## One map decision for dependency prediction and final binding. Never modify
+## the shared registry. In Low an explicit null normal clears source relief.
+static func _tier_binding(source: Dictionary, level: String) -> Dictionary:
+	if level == "high" and source.get("high_albedo_texture") is String:
+		var high := source.duplicate()
+		high.fallback_albedo_texture = source.get("albedo_texture")
+		high.albedo_texture = source.high_albedo_texture
+		return high
+	if level != "low" or not (source.has("normal_texture") or source.has("roughness_texture") or source.has("triplanar_scale")):
+		return source
+	var low := source.duplicate()
+	if source.has("normal_texture"):
+		low.normal_texture = null
+	if source.has("roughness_texture"):
+		# Godot multiplies the scalar by the texture. Preserve its mean sheen.
+		low.roughness = float(source.get("roughness", 1.0)) * float(_detail_means().get(str(source.roughness_texture), 1.0))
+		low.erase("roughness_texture")
+	if source.get("albedo_texture") == null:
+		low.erase("triplanar_scale")
+	return low
+
+
+static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Dictionary) -> StandardMaterial3D:
 	var painted := source.duplicate() as StandardMaterial3D
 	painted.set_meta(ORIGIN_META, source)
 	painted.set_meta(COPY_META, painted.get_instance_id())
@@ -485,11 +506,10 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 	# (the Avanti's tiled carbon trim), or no glow where the stock paint has an emission map.
 	if binding.has("albedo_texture"):
 		var albedo_texture: Texture2D
-		# A stock skin can reserve the largest colour atlas for High and Extreme.
-		if binding.has("high_albedo_texture") and level in ["high", "extreme"]:
-			albedo_texture = _texture(str(binding.high_albedo_texture), textures)
-		if albedo_texture == null and binding.albedo_texture != null:
+		if binding.albedo_texture != null:
 			albedo_texture = _texture(str(binding.albedo_texture), textures)
+		if albedo_texture == null and binding.get("fallback_albedo_texture") is String:
+			albedo_texture = _texture(str(binding.fallback_albedo_texture), textures)
 		if albedo_texture != null or binding.albedo_texture == null:
 			painted.albedo_texture = albedo_texture
 	if binding.has("emission_texture") and binding.emission_texture == null:
@@ -499,9 +519,7 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 		var emission_texture := _texture(str(binding.emission_texture), textures)
 		if emission_texture != null:
 			painted.emission_texture = emission_texture
-	var detail := level != "low"
-	# At Low scene detail a binding whose only projected maps are detail maps keeps its plain UV mapping.
-	if float(binding.get("triplanar_scale", 0.0)) > 0.0 and (detail or (binding.has("albedo_texture") and painted.albedo_texture != null)):
+	if float(binding.get("triplanar_scale", 0.0)) > 0.0:
 		# Object-space triplanar: the paint follows the vehicle, independent of the exported UVs.
 		var scale := float(binding.triplanar_scale)
 		painted.uv1_triplanar = true
@@ -520,34 +538,28 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 	if binding.has("specular"):
 		painted.metallic_specular = float(binding.specular)
 	if binding.has("roughness"):
-		# With a roughness map this is its multiplier (Godot multiplies the value by the map). When the map is
-		# skipped (Low scene detail), the multiplier times the map's mean keeps the same overall sheen.
 		painted.roughness = float(binding.roughness)
-		if binding.has("roughness_texture") and not detail:
-			painted.roughness *= float(_detail_means().get(str(binding.roughness_texture), 1.0))
 		painted.roughness_texture = null
 	if binding.has("clearcoat"):
 		# Lacquer over paint, resin over carbon: a second, sharper highlight (supported by every renderer).
 		painted.clearcoat_enabled = float(binding.clearcoat) > 0.0
 		painted.clearcoat = float(binding.clearcoat)
 		painted.clearcoat_roughness = float(binding.get("clearcoat_roughness", 0.05))
-	if binding.has("normal_texture") and (not detail or binding.normal_texture == null):
+	if binding.has("normal_texture") and binding.normal_texture == null:
 		# Low and smooth replacement finishes must not inherit the source relief.
 		painted.normal_enabled = false
 		painted.normal_texture = null
-	if detail:
-		# Surface detail maps (weave, brushing, rubber grain) are skipped at Low scene detail.
-		if binding.get("normal_texture") != null:
-			var normal_texture := _texture(str(binding.normal_texture), textures)
-			if normal_texture != null:
-				painted.normal_enabled = true
-				painted.normal_texture = normal_texture
-				painted.normal_scale = float(binding.get("normal_scale", 1.0))
-		if binding.has("roughness_texture"):
-			var roughness_texture := _texture(str(binding.roughness_texture), textures)
-			if roughness_texture != null:
-				painted.roughness_texture = roughness_texture
-				painted.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+	elif binding.get("normal_texture") != null:
+		var normal_texture := _texture(str(binding.normal_texture), textures)
+		if normal_texture != null:
+			painted.normal_enabled = true
+			painted.normal_texture = normal_texture
+			painted.normal_scale = float(binding.get("normal_scale", 1.0))
+	if binding.has("roughness_texture"):
+		var roughness_texture := _texture(str(binding.roughness_texture), textures)
+		if roughness_texture != null:
+			painted.roughness_texture = roughness_texture
+			painted.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
 	if painted.albedo_texture != null or painted.normal_texture != null or painted.roughness_texture != null or painted.metallic_texture != null:
 		# Grazing views of fine weaves and lettering stay crisp instead of smearing or shimmering.
 		painted.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -559,9 +571,9 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 	return painted
 
 
-## Detail maps follow the Scene detail preset (Settings > Graphics): every level but Low draws them.
+## Medium and High keep the authored surface maps.
 static func detail_enabled() -> bool:
-	return SceneDetail.level() != "low"
+	return SkinQuality.level() != "low"
 
 
 static func _texture(path: String, cache: Dictionary) -> Texture2D:

@@ -2,6 +2,7 @@
 ## kits keep their atlas and UV carriers. No tier supplies simulation geometry.
 extends RefCounted
 
+const SkinQuality := preload("res://render/skin_quality.gd")
 const DIR := "res://assets/aircraft/mega-stick/"
 const GROUP := &"mega_stick_covering"
 
@@ -125,8 +126,13 @@ static func _layer(carrier: MeshInstance3D, name: String, mesh: Mesh, material: 
 
 ## Called on paint and live settings changes only. Keep already-bound nodes
 ## stable for the flight's shadow and wreck references. Low starts without wood.
-static func set_detail(root: Node3D, level: String) -> bool:
+static func set_detail(root: Node3D, level: String, install_paint := false) -> bool:
 	var clear := _show_frame(level, root.get_meta("vehicle_paint", ""))
+	# Only a repaint may change the trim override. Aircraft detail can still
+	# switch carriers on the installed paint while a flight is running.
+	if install_paint:
+		root.set_meta(&"film_trim_override", null if SkinQuality.mode == SkinQuality.FOLLOW else SkinQuality.fine_trim(clear))
+	var trim := bool(root.get_meta(&"film_trim_override", clear))
 	var film: MeshLibrary = root.get_meta("film_library")
 	var identity := str(film.get_meta("geometry_sha256"))
 	if clear and not root.has_meta("frame_library"):
@@ -161,7 +167,7 @@ static func set_detail(root: Node3D, level: String) -> bool:
 			_stock_detail(mat, clear)
 		elif mat is ShaderMaterial and mat.has_meta("full_shader"):
 			mat.shader = mat.get_meta("full_shader" if clear else "low_shader")
-			mat.set_shader_parameter("fine_detail", clear)
+			mat.set_shader_parameter("fine_detail", trim)
 	if changed:
 		# A parked preview may be on the shelf without a live shadow owner.
 		root.set_meta("covering_shadow_dirty", true)

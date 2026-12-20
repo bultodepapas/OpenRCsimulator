@@ -44,7 +44,7 @@ static func set_preference(level: String) -> void:
 	_preference = level if LEVELS.has(level) or level == AUTO else ""
 
 
-static func level() -> String:
+static func level(preference: String = _preference) -> String:
 	var requested := ""
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--scene_detail="):
@@ -52,7 +52,7 @@ static func level() -> String:
 	if requested.is_empty():
 		requested = OS.get_environment("OPENRC_SCENE_DETAIL").strip_edges().to_lower()
 	if requested.is_empty():
-		requested = _preference
+		requested = preference
 	if requested == AUTO:
 		return str(detected().level)
 	if not LEVELS.has(requested):
@@ -118,7 +118,7 @@ static func calibrated(recommendation: Dictionary, adapter: String) -> Dictionar
 			or str(calibration.get("adapter", "")) != AutoCalibration.adapter_key(adapter) \
 			or str(calibration.get("method", "")) != RenderingServer.get_current_rendering_method() \
 			or not AutoCalibration.size_matches(calibration, _output_pixels()) \
-			or not AutoCalibration.workload_matches(calibration, AutoCalibration.current_workload()):
+			or not AutoCalibration.workload_matches(calibration, AutoCalibration.current_workload(null, str(recommendation.level))):
 		return recommendation
 	var shifted := recommendation.duplicate()
 	shifted.level = AutoCalibration.apply_verdict(str(recommendation.level), calibration)

@@ -3,6 +3,7 @@ extends SceneTree
 
 const AutoCalibration := preload("res://render/auto_calibration.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const RendererPreference := preload("res://app_state/renderer_preference.gd")
 const TimingLease := preload("res://render/render_timing_lease.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
@@ -30,6 +31,7 @@ func _run() -> void:
 	_test_scene_detail()
 	_test_renderer()
 	_test_workload_identity()
+	_test_skin_identity()
 	await _test_output_identity()
 	_test_view_tracking()
 	await _test_lifecycle()
@@ -523,6 +525,35 @@ func _test_workload_identity() -> void:
 		AutoCalibration.load_result(gpu, "forward_plus").is_empty() and not AutoCalibration.rejects_high(gpu, 2073600)
 		and AutoCalibration.needed(gpu, "forward_plus", 2073600))
 	AutoCalibration.clear()
+
+
+func _test_skin_identity() -> void:
+	var gpu := "skin test"
+	SkinQuality.mode = "high"
+	SkinQuality.apply(self)
+	var collector := AutoCalibration.new(null, gpu, "medium")
+	var recorded := AutoCalibration.current_workload(root, "medium")
+	recorded.merge({adapter = gpu, method = "forward_plus", level = "medium", complete = true, reject_high = true})
+	AutoCalibration.save_result(recorded)
+	var loaded := AutoCalibration.load_result(gpu, "forward_plus")
+	_check("a pinned tier survives calibration storage", loaded.skin_quality == "high" and loaded.skin_tier == "high"
+		and AutoCalibration.workload_matches(loaded, recorded))
+	SkinQuality.mode = SkinQuality.FOLLOW
+	SkinQuality.apply(self)
+	var follow := AutoCalibration.current_workload(root, "high")
+	_check("Follow scene needs its own evidence even at the same tier",
+		not AutoCalibration.workload_matches(loaded, follow) and not AutoCalibration.rejects_high(gpu, 0))
+	_check("old profiles only match Follow scene", AutoCalibration.skin_matches({}, follow)
+		and not AutoCalibration.skin_matches({}, recorded))
+	_check("different effective tiers invalidate a scene measurement",
+		not AutoCalibration.workload_matches(follow, AutoCalibration.current_workload(root, "low")))
+	SkinQuality.mode = "high"
+	SkinQuality.apply(self)
+	collector._process(0.0)
+	_check("a preview and revert retire mixed samples", collector.is_queued_for_deletion())
+	collector.free()
+	SkinQuality.mode = SkinQuality.FOLLOW
+	SkinQuality.apply(self)
 
 
 ## Audit 2026-11-19 F04/F06: measurement and consumers use the same output pixels at any UI scale.

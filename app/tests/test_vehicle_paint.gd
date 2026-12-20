@@ -11,6 +11,7 @@ const Mt8Model := preload("res://vehicles/ground/mt8_model.gd")
 const MonsterCar2Model := preload("res://vehicles/ground/monster_car_2_model.gd")
 const MonsterCar2Lights := preload("res://vehicles/ground/monster_car_2_lights.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const HELI := "xcell-60-research"
 
 var checks := 0
@@ -1321,6 +1322,7 @@ func _check_elan_35() -> void:
 				and liner.get_meta(VehiclePaint.ORIGIN_META) == entry.source
 				and not bool(liner.get_shader_parameter("brushed")))
 	SceneDetail.set_preference(previous)
+	_check_elan_tiers(jet.root, id)
 	VehiclePaint.apply(jet.root, id, "jeti_ruby")
 	glass = _node_material(jet.root, "canopy_glass", "canopy_glass")
 	check("switching liveries restores JETI Ruby's tint", glass != null
@@ -1333,6 +1335,30 @@ func _check_elan_35() -> void:
 		check("factory gear door restores the imported material and geometry",
 			entry.node.get_active_material(entry.surface) == entry.source and entry.node.mesh == entry.mesh)
 	jet.root.free()
+
+
+func _check_elan_tiers(plane: Node3D, id: String) -> void:
+	var previous := SkinQuality.mode
+	var scene: String = SceneDetail._preference
+	var base := "res://assets/vehicle-paints/avanti-s-a200/elan_35_fuselage"
+	for tier: String in ["high", "low", "medium"]:
+		SceneDetail.set_preference("high" if tier == "low" else "low")
+		SkinQuality.mode = tier
+		var atlas := base + (".png" if tier == "high" else "_low.png")
+		var unused := base + ("_low.png" if tier == "high" else ".png")
+		var fine := tier != "low"
+		var paths := VehiclePaint.resource_paths(id, "elan_35")
+		check(tier + " requests only its Élan 35 atlas and maps", atlas in paths and unused not in paths
+			and (base + "_normal.png" in paths) == fine and (base + "_roughness.png" in paths) == fine
+			and base + "_metallic.png" in paths)
+		var painted := VehiclePaint.apply(plane, id, "elan_35")
+		var body := _node_material(plane, "fuselage_core", "paint_fuselage")
+		check(tier + " binds those maps independently of scene detail", painted.ok and painted.quality == tier
+			and body != null and body.albedo_texture != null and body.albedo_texture.resource_path == atlas
+			and body.normal_enabled == fine and (body.normal_texture != null) == fine
+			and (body.roughness_texture != null) == fine and body.metallic_texture != null)
+	SkinQuality.mode = previous
+	SceneDetail.set_preference(scene)
 
 
 func _check_sabre_livery() -> void:

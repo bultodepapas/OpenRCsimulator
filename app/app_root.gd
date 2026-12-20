@@ -106,6 +106,7 @@ const FlightDrawWarmup := preload("res://render/flight_draw_warmup.gd")
 const FieldDetailPreferences := preload("res://render/field_detail_preferences.gd")
 const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const BirdDirector := preload("res://scenery/birds/bird_director.gd")
 const FlagQuality := preload("res://render/flag_quality.gd")
 const LensSettings := preload("res://render/lens/lens_settings.gd")
@@ -427,6 +428,8 @@ func _ready() -> void:
 	screens.surface_closed.connect(func(id: String, _restore: bool) -> void:
 		_radio_menu_epoch += 1
 		if id in ["pause", "home", "loading"]: _frame_generation_boundary("surface_close:" + id))
+	screens.surface_opened.connect(_cancel_home_drag.unbind(3))
+	screens.surface_closed.connect(_cancel_home_drag.unbind(2))
 	if _home_idle_cap_experiment:
 		screens.surface_opened.connect(_wake_home_idle_cap.unbind(3))
 		screens.surface_closed.connect(_wake_home_idle_cap.unbind(2))
@@ -519,6 +522,7 @@ func _ready() -> void:
 		fresh_install = not FileAccess.file_exists(preferences_path) and not FileAccess.file_exists(display_path)
 	DisplayPreferences.first_run_applies = fresh_install
 	display_preferences = DisplayPreferences.new(display_path)
+	SkinQuality.mode = str(display_preferences.config.get("skin_quality", SkinQuality.FOLLOW))
 	AutoGraphicsPolicy.startup_output_pixels = 0
 	if DisplayServer.get_name() != "headless":
 		AutoGraphicsPolicy.startup_output_pixels = AutoGraphicsPolicy.output_pixels(
@@ -1870,7 +1874,7 @@ func open_livery_picker(from: Control = null) -> void:
 		dialog.set_preview_state(home_scene.preview_state())
 	dialog.set_save_error(_selection_save_error)
 	if home_scene is HomeScene and home_scene.showcase != null:
-		dialog.enable_inspection(home_scene.showcase.inspect)
+		dialog.enable_inspection(home_scene.showcase.inspect, _home_pointer)
 	dialog.save_retry_requested.connect(func() -> void:
 		if not _loading_active and screens.top() == dialog and home != null \
 				and home.selected_id() == vehicle_id and _selection_save_error != OK:
@@ -1995,13 +1999,40 @@ func _save_home_selection(commit_aircraft := false) -> void:
 		picker.set_save_error(err)
 
 
+func _reset_home_view() -> void:
+	if home_scene is HomeScene and home_scene.showcase != null:
+		home_scene.showcase.reset_view()
+
+
+func _cancel_home_drag() -> void:
+	if is_instance_valid(home_scene) and home_scene is HomeScene and home_scene.showcase != null:
+		home_scene.showcase.cancel_drag()
+
+
+func _home_pointer(event: InputEvent) -> void:
+	if not event is InputEventMouse or not home_scene is HomeScene or home_scene.showcase == null:
+		return
+	if not _home_showcase_visible() or not (screens.is_top("home") or screens.is_top("liveries")):
+		_cancel_home_drag()
+		return
+	home_scene.inspect_pointer(event)
+
+
+func _home_showcase_visible() -> bool:
+	return not home_build_pending and not _loading_active and not _quit_audio_pending and not _home_prefetch_suspended
+
+
 func _tick_home_showcase(delta: float) -> void:
 	if not home_scene is HomeScene or not home_scene.is_inside_tree() or home_scene.showcase == null:
 		return
 	var travel := false
 	var area := Rect2()
-	if not home_build_pending and not _loading_active and not _quit_audio_pending and not _home_prefetch_suspended:
+	if _home_showcase_visible():
 		if screens.is_top("home"):
+			if home.reset_view == null:
+				home.enable_inspection(_home_pointer, _reset_home_view)
+			if home.reset_view.visible != home_scene.showcase.manual:
+				home.reset_view.visible = home_scene.showcase.manual
 			home_scene.showcase.track_focus(get_viewport().gui_get_focus_owner())
 			area = home.showcase_area()
 			travel = not UiTheme.reduced_motion and _last_presentation.get("home_camera_motion", true) \
@@ -2616,12 +2647,15 @@ func _attach_graphics_calibration() -> void:
 	var automatic_high := str(RendererPreference.load_state().mode) == "auto" and HighGraphics.active()
 	var pixels := get_window().size.x * get_window().size.y
 	var automatic_level := str(SceneDetail.automatic().level) if automatic_scene else ""
-	if not (automatic_scene or automatic_high) or not AutoCalibration.needed(adapter, method, pixels, automatic_level):
+	var installed_level := SceneDetail.level()
+	var workload := AutoCalibration.current_workload(get_viewport(), automatic_level if automatic_scene else installed_level)
+	if not (automatic_scene or automatic_high) or not AutoCalibration.needed(adapter, method, pixels, automatic_level, workload):
 		return
-	var calibration := AutoCalibration.new(flight.session, adapter, SceneDetail.level())
+	var calibration := AutoCalibration.new(flight.session, adapter, installed_level)
 	_flight_graphics_calibration = calibration
 	calibration.finished.connect(func(result: Dictionary) -> void:
 		SceneDetail.calibration = AutoCalibration.load_result(adapter, method)
+		SkinQuality.apply(get_tree())
 		print("Graphics calibration: ", JSON.stringify(result)))
 	flight.add_child(calibration) # freed with the flight; an interrupted flight measures again next time
 
@@ -3022,6 +3056,7 @@ func _apply_presentation(config: Dictionary) -> void:
 	var previous_shadows := ShadowSettings.native_enabled() if is_instance_valid(parked_home) else false
 	ShadowSettings.apply(config)
 	FieldDetailPreferences.apply(get_tree(), config)
+	SkinQuality.mode = str(config.get("skin_quality", SkinQuality.FOLLOW))
 	AircraftDetail.apply(get_tree(), config)
 	AircraftLightingPolicy.apply(config)
 	if previous_scene_revision != SceneLightPolicy.revision:
@@ -3122,6 +3157,7 @@ func _apply_calibration_reset(config: Dictionary) -> void:
 
 
 func _refresh_scene_detail_dependents(lens_changed: bool = false) -> void:
+	SkinQuality.apply(get_tree())
 	var lens_tier: String = str(LensSettings.resolve({}, true).quality)
 	lens_changed = lens_changed or (not _lens_tier_applied.is_empty() and lens_tier != _lens_tier_applied)
 	_lens_tier_applied = lens_tier
@@ -4471,6 +4507,8 @@ func _on_update_download(url: String) -> void:
 
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_cancel_home_drag()
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN] and _radio_menu_input != null:
 		_radio_menu_releases.append_array(_radio_menu_input.reset_context(true))
 		_radio_menu_ready_once = false

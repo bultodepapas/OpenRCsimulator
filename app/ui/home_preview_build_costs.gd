@@ -9,8 +9,9 @@ extends RefCounted
 
 const Descriptor := preload("res://ui/home_preview_descriptor.gd")
 const Detail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const PATH := "user://home_preview_costs.cfg"
-const FORMAT := 1
+const FORMAT := 2
 const MAX_USEC := 10_000_000
 const ENTRY_LIMIT := 256
 ## A faster sample moves the estimate this far toward itself.
@@ -26,8 +27,13 @@ static var _dirty := false
 
 
 static func identity() -> String:
-	return "%d|%s|%s|%s|%s" % [FORMAT, Descriptor.format_key(), Descriptor.platform_key(), Detail.level(),
+	return "%d|%s|%s|%s" % [FORMAT, Descriptor.format_key(), Descriptor.platform_key(),
 		str(ProjectSettings.get_setting("application/config/version", ""))]
+
+
+## Scene and skin can change several times after the profile was loaded.
+static func _key(id: String, paint: String) -> String:
+	return Detail.level() + "/" + SkinQuality.signature() + "/" + id + "#" + paint
 
 
 ## Measured microseconds for one appearance, or -1.
@@ -35,14 +41,14 @@ static func usec(id: String, paint: String) -> int:
 	if not enabled:
 		return -1
 	_load()
-	return int(_rows.get(id + "#" + paint, -1))
+	return int(_rows.get(_key(id, paint), -1))
 
 
 static func record(id: String, paint: String, measured_usec: int) -> void:
 	if not enabled or measured_usec <= 0 or measured_usec > MAX_USEC:
 		return
 	_load()
-	var key := id + "#" + paint
+	var key := _key(id, paint)
 	var previous := int(_rows.get(key, -1))
 	var estimate := measured_usec if previous <= 0 or measured_usec >= previous \
 		else int(round(previous + (measured_usec - previous) * DECAY))

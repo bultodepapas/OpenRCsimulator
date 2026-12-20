@@ -254,6 +254,7 @@ var _hangar_body: VBoxContainer
 var _hangar_scroll: ScrollContainer
 var _hangar_count_label: Label
 var _hangar_empty_label: Label
+var reset_view: Button
 var hangar_search: LineEdit
 var _hangar_filter_buttons: Dictionary[String, Button] = {}
 var _hangar_filter := "all"
@@ -1339,6 +1340,26 @@ func _ready() -> void:
 	# Keyboard focus starts on Fly and remains usable when the selected aircraft is preview-only.
 	(review_conditions_button if review_conditions_button.visible else fly_button if not fly_button.disabled else next_button).grab_focus.call_deferred()
 	set_process(true)
+
+
+func enable_inspection(pointer: Callable, reset: Callable) -> void:
+	var backdrop := Control.new()
+	backdrop.name = "AircraftInspection"
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.gui_input.connect(pointer)
+	add_child(backdrop)
+	move_child(backdrop, 0)
+	reset_view = Widgets.button("Reset view", "", "ResetHomeView")
+	reset_view.pressed.connect(reset)
+	reset_view.hide()
+	reset_view.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	reset_view.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	reset_view.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	reset_view.offset_left = -24
+	reset_view.offset_right = -24
+	reset_view.offset_top = -24
+	reset_view.offset_bottom = -24
+	add_child(reset_view)
 
 
 ## UI-25-R3. Normalized open space beside the actual rail, list and details after layout.

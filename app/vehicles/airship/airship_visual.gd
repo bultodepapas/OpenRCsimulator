@@ -76,20 +76,22 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 	root.add_child(model)
 	# Stock coverings reuse a delivered mesh; paint instance materials before the
 	# Workshop and lighting retain their immutable stock-material references.
+	var fine := true
 	if chosen.has("paint"):
 		var painted := VehiclePaint.apply(model, Catalog.STOCK_ID, str(chosen.paint))
 		if not painted.ok or str(painted.skin) != str(chosen.paint) or int(painted.materials) == 0:
 			return _refuse_build("Blimp stock paint is unavailable: " + str(chosen.paint))
+		fine = painted.quality != "low"
 	_liquid = null
 	paint_motion = null
 	if chosen.has("motion_ticks"):
 		var prop: RefCounted
 		if chosen.get("aquarium", false):
-			prop = preload("res://vehicles/airship/glasswater_garden.gd").new(model)
+			prop = preload("res://vehicles/airship/glasswater_garden.gd").new(model, fine)
 		elif chosen.get("reactor", false):
-			prop = LiquidTank.new(model, true)
+			prop = LiquidTank.new(model, fine, true)
 		elif chosen.get("butterflies", false):
-			prop = preload("res://vehicles/airship/prism_flutter.gd").new(model)
+			prop = preload("res://vehicles/airship/prism_flutter.gd").new(model, fine)
 		_liquid = prop as LiquidTank
 		paint_motion = preload("res://render/paint_motion.gd").bind(model, int(chosen.motion_ticks), prop)
 		if paint_motion == null:
@@ -113,7 +115,7 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 	# Port, starboard and axial rotors share one radius. The mesh is
 	# immutable, but each shaft still needs an independent alpha.
 	var meshes := {}
-	var segments := 24 if reactor and not VehiclePaint.detail_enabled() else 32
+	var segments := 24 if reactor and not fine else 32
 	for key: String in ROTOR_KEYS:
 		# Blimp blades stay visible at speed. Track the entire shaft under
 		# its vector hinge, including when the blur is also visible.

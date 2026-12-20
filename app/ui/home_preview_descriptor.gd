@@ -9,6 +9,7 @@ const INDEX := ROOT + "catalog.res"
 const STAMP := "res://home_preview_export.json"
 const NativeTextures := preload("res://ui/home_native_texture_scene.gd")
 const Detail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const SCHEMA := 4
 const MIB := 1024 * 1024
 const MAX_STARTUP_BYTES := 160 * MIB
@@ -137,7 +138,8 @@ static func startup_charge(cpu: int, video: int) -> int:
 ## A timing admits only the measured procedural appearance on this graphics profile.
 static func startup_cost_usec(id: String, paint: String) -> int:
 	var key := id + "#" + paint
-	if not enabled or not _installed.has(key) or not _startup.has(key) or Detail.level() != _startup_detail:
+	if not enabled or SkinQuality.mode != SkinQuality.FOLLOW or not _installed.has(key) \
+			or not _startup.has(key) or Detail.level() != _startup_detail:
 		return -1
 	var row: Dictionary = _startup[key]
 	var bytes := int(row.get("bytes", -1))
@@ -174,6 +176,8 @@ static func geometry_key(model: Dictionary, rotor: bool, exact := true) -> Strin
 		root.get_meta("light_anchors", {}).has("landing")]
 	if not exact:
 		inputs.append(Detail.level())
+		if SkinQuality.mode != SkinQuality.FOLLOW:
+			inputs.append(SkinQuality.signature())
 		if root.has_meta("covering_sha256"): inputs.append(root.get_meta("covering_sha256"))
 	var seen_meshes := {}
 	var nodes := root.find_children("*", "Node3D", true, false)

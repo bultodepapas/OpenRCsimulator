@@ -8,6 +8,8 @@ const INSPECTIONS := [16.0, 80.0, 112.0, 0.0]
 
 var phase := 0.0
 var moving := false
+var manual := false
+var isolated := false
 var _quiet := 0.0
 var _ramp := 0.0
 var _inspection := -1
@@ -15,6 +17,7 @@ var _site := ""
 var _opening := 32.0
 var _center := Vector3.ZERO
 var _axes := Basis.IDENTITY
+var _inverse := Basis.IDENTITY
 var _half := Vector3.ZERO
 var _floor := 1.5
 var _area := Rect2(0.36, 0.15, 0.58, 0.70)
@@ -28,6 +31,9 @@ var _rail_arc := false
 var _rail_heading := PI * 0.5
 var _arc_limit := 0.0
 var _focus_id := 0
+var _angles := Vector2.ZERO
+var _zoom := 1.0
+var _dragging := false
 
 
 func set_runway(surface: Dictionary, height: float) -> void:
@@ -47,8 +53,10 @@ func set_pit(area: Rect2, height: float) -> void:
 
 
 func bind(model: Transform3D, bounds: AABB, site: String, opening: float, minimum: float) -> void:
+	cancel_drag()
 	_center = model * bounds.get_center()
 	_axes = model.basis.transposed()
+	_inverse = model.basis.inverse()
 	_half = bounds.size * 0.5
 	_floor = minimum
 	_site = site
@@ -88,14 +96,70 @@ func inspect() -> void:
 	seek(INSPECTIONS[_inspection])
 
 
+func reset_view() -> void:
+	seek(phase)
+
+
 func seek(seconds: float) -> void:
+	cancel_drag()
+	manual = false
+	_zoom = 1.0
 	phase = fposmod(seconds, PERIOD)
 	_dirty = true
 	hold()
 
 
+func cancel_drag() -> void:
+	_dragging = false
+
+
+## GUI capture owns the gesture. Pick once in the parked box, then accumulate
+## pointer deltas until the next draw, even when the cursor leaves the model.
+func pointer(camera: Camera3D, event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		if not _dragging or (event.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+			cancel_drag()
+			return
+		if event.relative.is_zero_approx():
+			return
+		manual = true
+		var pixels := _viewport * _area.size
+		_angles.x = wrapf(_angles.x + event.relative.x * TAU / maxf(480.0, pixels.x), -PI, PI)
+		_angles.y = clampf(_angles.y + event.relative.y * PI / maxf(360.0, pixels.y), -PI / 2, PI / 2)
+		_dirty = true
+		return
+	if not event is InputEventMouseButton:
+		return
+	if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		cancel_drag()
+		return
+	if not event.pressed or event.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		return
+	if _viewport.x <= 0 or not _area.has_point(event.position / _viewport):
+		return
+	var origin := _inverse * (camera.project_ray_origin(event.position) - _center)
+	var direction := _inverse * camera.project_ray_normal(event.position)
+	if AABB(-_half, _half * 2.0).intersects_ray(origin, direction) == null:
+		return
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.double_click:
+			reset_view()
+			return
+		_dragging = true
+	else:
+		var steps: float = event.factor if event.factor > 0 else 1.0
+		var scale := 0.88 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 0.88
+		_zoom = clampf(_zoom * pow(scale, steps), 0.45, 1.5)
+		_dirty = true
+		manual = true
+	hold()
+
+
 ## Hidden time never enters the integration. A stalled frame cannot jump ahead on resume.
 func advance(delta: float, allowed: bool) -> void:
+	if manual or _dragging:
+		moving = _dirty
+		return
 	if not allowed:
 		hold()
 		return
@@ -149,6 +213,24 @@ func _plan(offset: Vector2, width: float, height: float, near: float) -> void:
 		_arc_limit = asin(clampf(across / reach, 0.0, 0.95))
 
 
+func _shot(u: float, offset: Vector2, area: Rect2) -> Vector2:
+	var azimuth := _opening - rad_to_deg(u) + 8.0 * sin(2.0 * u)
+	var pitch := atan(0.16) + deg_to_rad(3.0 * sin(2.0 * u) + 1.3 * (1.0 - cos(u)))
+	if _site == "kyoto_pontocho":
+		azimuth = _opening + 20.0 * sin(u)
+	elif _site == "green_paradise":
+		azimuth = _opening - 65.0 * sin(u)
+		pitch = lerpf(atan(0.16), pitch, 0.65)
+	if _rail_arc:
+		if _in_pits and _site == "club_field":
+			# See over the parked fleet behind the model in the narrow Hangar view.
+			pitch = lerpf(deg_to_rad(14.5), pitch, smoothstep(0.25, 0.4, area.size.x))
+		# Compensate for the off-centre subject before limiting the eye bearing.
+		var shift := atan2(offset.x, cos(pitch) + offset.y * sin(pitch))
+		azimuth = rad_to_deg(_rail_heading - shift + _arc_limit * sin(u))
+	return Vector2(deg_to_rad(azimuth), pitch)
+
+
 ## Solve the four off-centre frustum planes in closed form. No mesh reads, lookups or path cache.
 func pose(camera: Camera3D, viewport: Vector2, area: Rect2) -> bool:
 	if not _dirty and area == _area and viewport == _viewport:
@@ -157,13 +239,6 @@ func pose(camera: Camera3D, viewport: Vector2, area: Rect2) -> bool:
 		return false
 	_dirty = false
 	var u := TAU * phase / PERIOD
-	var azimuth := _opening - rad_to_deg(u) + 8.0 * sin(2.0 * u)
-	var pitch := atan(0.16) + deg_to_rad(3.0 * sin(2.0 * u) + 1.3 * (1.0 - cos(u)))
-	if _site == "kyoto_pontocho":
-		azimuth = _opening + 20.0 * sin(u)
-	elif _site == "green_paradise":
-		azimuth = _opening - 65.0 * sin(u)
-		pitch = lerpf(atan(0.16), pitch, 0.65)
 	var ty := tan(deg_to_rad(FOV * 0.5))
 	var tx := ty * viewport.x / viewport.y
 	var offset := (area.get_center() * 2.0 - Vector2.ONE) * Vector2(tx, -ty)
@@ -173,27 +248,37 @@ func pose(camera: Camera3D, viewport: Vector2, area: Rect2) -> bool:
 		_viewport = viewport
 		_plan(offset, half_width, half_height, camera.near)
 		_area = area
-	if _rail_arc:
-		if _in_pits and _site == "club_field":
-			# See over the parked fleet behind the model in the narrow Hangar view.
-			pitch = lerpf(deg_to_rad(14.5), pitch, smoothstep(0.25, 0.4, area.size.x))
-		# Compensate for the off-centre subject before limiting the eye bearing.
-		var shift := atan2(offset.x, cos(pitch) + offset.y * sin(pitch))
-		azimuth = rad_to_deg(_rail_heading - shift + _arc_limit * sin(u))
-	var angle := deg_to_rad(azimuth)
-	var forward := Vector3(-sin(angle), -tan(pitch), cos(angle)).normalized()
-	var right := forward.cross(Vector3.UP).normalized()
+	if not manual:
+		_angles = _shot(u, offset, area)
+	var angle := _angles.x
+	var pitch := _angles.y
+	# Analytic right stays defined at both poles. Above the cinematic range,
+	# rotate the off-centre subject ray onto the requested vertical at the pole.
+	var right := Vector3(-cos(angle), 0, -sin(angle))
+	var forward := Vector3(right.z, 0, -right.x) * cos(pitch) - Vector3.UP * sin(pitch)
 	var up := right.cross(forward)
+	if manual and absf(pitch) > deg_to_rad(15.0):
+		var ray := Vector3(offset.x, offset.y, -1).normalized()
+		var correction := Quaternion(ray, Vector3.FORWARD)
+		var weight := smoothstep(deg_to_rad(15.0), PI / 2, absf(pitch))
+		var frame := Basis(right, up, -forward) * Basis(Quaternion.IDENTITY.slerp(correction, weight))
+		right = frame.x
+		up = frame.y
+		forward = -frame.z
 	var x := right - offset.x * forward
 	var y := up - offset.y * forward
 	var horizontal := _upper(_extent(x - half_width * forward), _extent(x + half_width * forward)) / half_width
 	var vertical := _upper(_extent(y - half_height * forward), _extent(y + half_height * forward)) / half_height
-	var distance := _upper(_upper(horizontal, vertical), _upper(_floor, _extent(forward) + camera.near))
+	var depth := _extent(forward) + camera.near
+	var distance := _upper(_upper(horizontal, vertical), _upper(_floor, depth))
 	distance *= 1.03 * (1.0 + 0.05 * (1.0 - cos(u)))
+	if manual:
+		distance = maxf(distance * _zoom, depth + camera.near)
 	var eye := _center - (forward + right * offset.x + up * offset.y) * distance
-	if _clearance.has_area() and not _clearance.grow(-0.25).has_point(Vector2(eye.x, eye.z)):
-		return false
-	if eye.y < _ground + camera.near * 2.0:
+	var outside := _clearance.has_area() and not _clearance.grow(-0.25).has_point(Vector2(eye.x, eye.z))
+	var low := eye.y < _ground + camera.near * 2.0
+	isolated = manual and (outside or low)
+	if not manual and (outside or low):
 		return false
 	camera.transform = Transform3D(Basis(right, up, -forward), eye)
 	return true

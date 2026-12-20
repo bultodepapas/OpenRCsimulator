@@ -3,6 +3,7 @@ extends Control
 signal lighting_capability_changed(report: Dictionary)
 
 const AirplaneBuilder := preload("res://render/airplane.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const AircraftLights := preload("res://render/world/aircraft_lights.gd")
 const Customization := preload("res://render/aircraft_customization.gd")
 const ProfileSmoke := preload("res://render/smoke/profile_smoke.gd")
@@ -73,6 +74,7 @@ var _emission_stopped := false
 var _emission_stop_tick := -1
 var _fit_plume := false
 var _motion_selector: OptionButton
+var _skin_signature := ""
 var _requested_id := ""
 var _requested_scale := 1.0
 
@@ -111,6 +113,7 @@ var _layout_width := -1.0
 
 
 func _init() -> void:
+	add_to_group(SkinQuality.PREVIEWS)
 	_lighting_profile = LightingProfile.defaults()
 	name = "WorkshopPreview"
 	custom_minimum_size = Vector2(380, 250)
@@ -164,6 +167,16 @@ func _ready() -> void:
 		_refresh_camera()
 
 
+func _enter_tree() -> void:
+	if is_node_ready():
+		refresh_skin_quality.call_deferred()
+
+
+func refresh_skin_quality() -> void:
+	if is_inside_tree() and not _requested_id.is_empty() and _skin_signature != SkinQuality.signature():
+		set_aircraft(_requested_id, _requested_scale)
+
+
 ## The preview owns an isolated World3D and an optional visual smoke clock; it has no flight state.
 ## `scale` is the draft display scale; the original comparison member is the same model at 1.0.
 func set_aircraft(id: String, scale: float = 1.0) -> void:
@@ -172,9 +185,14 @@ func set_aircraft(id: String, scale: float = 1.0) -> void:
 	_requested_scale = clampf(scale, MIN_MODEL_SCALE, MAX_MODEL_SCALE) if is_finite(scale) else 1.0
 	if not is_instance_valid(_rig):
 		return
-	if id == _base_aircraft_id() and is_instance_valid(_airplane_root):
+	var same_model := id == _base_aircraft_id() and is_instance_valid(_airplane_root)
+	var quality := SkinQuality.signature()
+	if same_model and quality == _skin_signature:
 		if not is_equal_approx(previous_scale, _requested_scale): reset_playback()
 		_refresh_model_presentation(false)
+		return
+	var built: Dictionary = AirplaneBuilder.build(id)
+	if same_model and not is_instance_valid(built.get("root")):
 		return
 	_dispose_smoke()
 	reset_playback()
@@ -184,7 +202,6 @@ func set_aircraft(id: String, scale: float = 1.0) -> void:
 		_airplane_root.queue_free()
 		_airplane_root = null
 	_airplane = {}
-	var built: Dictionary = AirplaneBuilder.build(id)
 	if built.is_empty():
 		_model_bounds = AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
 		_rebuild_grid()
@@ -202,6 +219,7 @@ func set_aircraft(id: String, scale: float = 1.0) -> void:
 		_refresh_model_presentation()
 		return
 	_rig.add_child(_airplane_root)
+	_skin_signature = quality
 	_airplane_root.set_meta("workshop_aircraft_id", id)
 	_model_bounds = _measure_model_bounds(_airplane_root)
 	if _model_bounds.size.length_squared() <= 0.0001:

@@ -12,6 +12,7 @@ const Activity := preload("res://vehicles/airship/airship_scene.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 
 const REST := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const DAY := {"local_seconds": 12.0 * 3600.0, "sun_elevation_deg": 40.0}
@@ -418,7 +419,22 @@ func _test_builds_and_paint() -> void:
 				var channels: Vector4 = silk.get_shader_parameter("motion")
 				_check("absolute paint phase at %d" % tick, channels.is_equal_approx(motion.sample_reference(tick, 1440)))
 			_check("loop closes on the original phase", silk.get_shader_parameter("motion") == quarter)
+			var previous := SkinQuality.mode
+			var fine := SceneDetail.level() == "low"
+			SkinQuality.mode = "high" if fine else "low"
 			var other := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, skin)
+			SkinQuality.mode = previous
+			if skin == "prism_flutter":
+				var butterflies := other.root.get_node("Model/Butterflies") as MultiMeshInstance3D
+				_check("skin tier selects butterfly count", butterflies.multimesh.instance_count == (68 if fine else 44))
+			elif skin in ["glasswater_garden", "critical_mass"]:
+				var reactor := skin == "critical_mass"
+				var surface := other.root.get_node("Model/Coolant" if reactor else "Model/Water") as MeshInstance3D
+				var plane := surface.mesh as PlaneMesh
+				_check(skin + " liquid and hull share the installed skin tier",
+					plane.material.get_shader_parameter("fine_detail") == fine
+					and plane.subdivide_width == ((9 if fine else 5) if reactor else (12 if fine else 6))
+					and other.root.get_node("Model/airship/airship_mesh").get_active_material(9).get_shader_parameter("fine_detail") == fine)
 			var second: RefCounted = other.root.get_meta("airship_visual").paint_motion
 			if FileAccess.file_exists(motion.EXTENSION):
 				_check("installed native motion is active", motion._native != null)

@@ -3,18 +3,16 @@ extends RefCounted
 
 const WINGS := preload("res://assets/vehicle-paints/rc-blimp-5m/flutter_wings.gdshader")
 const GLOW := preload("res://assets/vehicle-paints/rc-blimp-5m/flutter_glow.gdshader")
-const DETAIL := preload("res://render/scene_detail.gd")
 var _wings := ShaderMaterial.new()
 var _glow := ShaderMaterial.new()
 
 
-func _init(model: Node3D) -> void:
+func _init(model: Node3D, fine: bool) -> void:
 	_wings.shader = WINGS
 	_glow.shader = GLOW
 	_glow.render_priority = 2
-	var low := DETAIL.level() == "low"
-	var count := 44 if low else 68
-	_batch(model, "Butterflies", _butterfly(16 if low else 28), _wings, count)
+	var count := 68 if fine else 44
+	_batch(model, "Butterflies", _butterfly(28 if fine else 16), _wings, count)
 	_batch(model, "Aureoles", QuadMesh.new(), _glow, count)
 
 

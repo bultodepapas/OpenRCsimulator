@@ -7,6 +7,7 @@ const Builder := preload("res://render/airplane.gd")
 const Imported := preload("res://aircraft/imported_model.gd")
 const Detail := preload("res://render/aircraft_detail.gd")
 const Paint := preload("res://render/vehicle_paint.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const Shadow := preload("res://render/projected_shadow.gd")
 const HomeScene := preload("res://ui/home_scene.gd")
 const Costs := preload("res://ui/home_preview_costs.gd")
@@ -89,6 +90,7 @@ func _variant(id: String) -> void:
 		and plane.find_children("frame_*", "MeshInstance3D", true, false).size() == count, id + " batches")
 	Detail.apply(self, {aircraft_detail = "full"})
 	_expect(frame.visibility_range_end == 0.0, id + " full retains detail")
+	_trim_tiers(plane, wing, frame, id)
 	var ruby := Builder.build(id)
 	var second := ruby.root.find_child("film_wing_left", true, false) as MeshInstance3D
 	_expect(not Paint.can_repaint(ruby.root, id, "azure_circuit"), id + " switch from Ruby to shader")
@@ -110,6 +112,21 @@ func _variant(id: String) -> void:
 	Detail.apply(self, {aircraft_detail = "low"})
 	_expect(not frame.visible and Shadow.surface_casts(wing, 0), id + " live return to opaque")
 	plane.free()
+
+
+func _trim_tiers(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id: String) -> void:
+	var previous := SkinQuality.mode
+	for tier: String in ["low", "medium", "high"]:
+		SkinQuality.mode = tier
+		_expect(Paint.apply(plane, id, "azure_circuit").ok, id + " install " + tier)
+		# A new preference only affects future builds. The airframe may change live.
+		SkinQuality.mode = SkinQuality.FOLLOW
+		for aircraft: String in ["low", "balanced", "full"]:
+			Detail.apply(self, {aircraft_detail = aircraft})
+			_expect(wing.get_active_material(0).get_shader_parameter("fine_detail") == (tier != "low")
+				and frame.visible == (aircraft != "low") and Shadow.surface_casts(wing, 0) == (aircraft == "low"),
+				id + " trim " + tier + " with airframe " + aircraft)
+	SkinQuality.mode = previous
 
 
 func _original_paints(plane: Node3D, wing: MeshInstance3D, id: String) -> void:

@@ -33,6 +33,7 @@ const FlightDynamicResolution := preload("res://render/flight_dynamic_resolution
 const FlightCompatibilityResolution := preload("res://render/flight_compatibility_resolution.gd")
 const NvidiaReflex := preload("res://render/nvidia_reflex.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const AutoGraphicsReport := preload("res://render/auto_graphics_report.gd")
 const RcTrackOption := preload("res://scenery/rc_track_option.gd")
 const RC_TRACK_TOOLTIP := "The RC car dirt circuit north of the runway, with its jumps, banked turns and barriers. It is physical: wheels roll over its relief and the airframe can hit it. Automatic leaves it off regardless of graphics settings or hardware. Applies at the next flight."
@@ -134,6 +135,7 @@ var _scene_lights_picker: OptionButton
 var _scene_lights_caption: Label
 var _scene_detail_picker: OptionButton
 var _aircraft_detail_picker: OptionButton
+var _skin_quality_picker: OptionButton
 var _flag_animation_picker: OptionButton
 ## LENS-01: one OptionButton per lens preference, by DisplayPreferences key.
 var _lens_pickers: Dictionary = {}
@@ -480,6 +482,9 @@ func _build() -> void:
 	_shadow_group.add_theme_constant_override("separation", 10)
 	_shadow_group.hide()
 	_refresh_shadow_group_button()
+	_skin_quality_picker = _camera_picker("SkinQuality", "skin_quality", DisplayPreferences.SKIN_QUALITIES)
+	_add_row(_shadow_group, "Skin quality", _skin_quality_picker)
+	_set_localized_tooltip(_skin_quality_picker, "Controls vehicle paint textures and surface detail. Changes apply to previews and your next session.")
 	_tree_detail_picker = _camera_picker("TreeDetail", "tree_detail", DisplayPreferences.TREE_DETAILS)
 	_add_row(_shadow_group, "Tree detail", _tree_detail_picker)
 	_set_localized_tooltip(_tree_detail_picker, "Tree rendering only. The field and its physical obstacles stay the same.")
@@ -1013,6 +1018,11 @@ func _choice_caption(key: String, value: Variant) -> String:
 				return tr("Automatic (%s)") % tr(str(SceneDetail.detected().level).capitalize())
 			return tr(str(value).capitalize())
 		"aircraft_detail": return {low = tr("Low"), balanced = tr("Balanced"), full = tr("Full")}.get(value, str(value))
+		"skin_quality":
+			if value == "scene":
+				var tier := SkinQuality.resolve("scene", SceneDetail.level(str(_draft.scene_detail)))
+				return tr("Follow scene (%s)") % tr(tier.capitalize())
+			return tr(str(value).capitalize())
 		"flag_animation": return {"auto": tr("Automatic"), "static": tr("Static"), "basic": tr("Basic"),
 			"detailed": tr("Detailed")}.get(value, str(value))
 		"parked_detail": return {auto = tr("Automatic"), lightweight = tr("Low"), standard = tr("Medium"), detailed = tr("High")}.get(value, str(value))
@@ -1498,7 +1508,9 @@ func _refresh_graphics_info() -> void:
 func _automatic_graphics_text() -> String:
 	var report := AutoGraphicsReport.runtime(false)
 	var summary := AutoGraphicsReport.player_summary(report)
-	var workload := AutoCalibration.current_workload()
+	var preference := str(_draft.scene_detail)
+	var scene_level := str(SceneDetail.automatic().level) if preference == SceneDetail.AUTO else SceneDetail.level(preference)
+	var workload := AutoCalibration.current_workload(null, scene_level)
 	var estimate: String = {"measured": "measured on this GPU model", "benchmarks": "from benchmark data",
 		"extrapolated": "extrapolated from a measured GPU"}.get(str(summary.estimate), "GPU not in the table")
 	var text := tr("Automatic for this GPU: %s mode, %s scene detail.") % [
@@ -1636,9 +1648,14 @@ func _refresh_language_save_text() -> void:
 func _on_presentation_option_changed() -> void:
 	_refresh_scene_lights_caption()
 	_emit_presentation()
+	_refresh_skin_quality_caption()
 	_refresh_shadow_info()
 	_sync_action_buttons()
 	call_deferred("_refresh_shared_theme")
+
+
+func _refresh_skin_quality_caption() -> void:
+	_skin_quality_picker.set_item_text(0, _choice_caption("skin_quality", "scene"))
 
 
 ## The current presentation choices, including an applied preview.
@@ -1706,6 +1723,7 @@ func keep_changes() -> void:
 		if is_inside_tree():
 			SceneDetail.apply(get_viewport(), str(_draft.scene_detail))
 		calibration_reset.emit(_draft.duplicate(true)) # refresh dependent effects without replaying display configuration
+		_refresh_skin_quality_caption()
 	_calibration_reset_pending = false
 	_calibration_reset_display_committed = false
 	_set_status("saved")
@@ -1781,6 +1799,8 @@ func _sync_controls() -> void:
 	_refresh_scene_lights_caption()
 	_select_metadata(_scene_detail_picker, _draft.scene_detail)
 	_select_metadata(_aircraft_detail_picker, _draft.get("aircraft_detail", DisplayPreferences.DEFAULTS.aircraft_detail))
+	_select_metadata(_skin_quality_picker, _draft.get("skin_quality", DisplayPreferences.DEFAULTS.skin_quality))
+	_refresh_skin_quality_caption()
 	_select_metadata(_flag_animation_picker, _draft.get("flag_animation", DisplayPreferences.DEFAULTS.flag_animation))
 	for key: String in _lens_pickers:
 		_select_metadata(_lens_pickers[key], _draft.get(key, DisplayPreferences.DEFAULTS[key]))
@@ -2188,7 +2208,7 @@ func _refresh_translated_text() -> void:
 	_refresh_update_status_text()
 	_refresh_telemetry_status_text()
 	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_lights_picker, "scene_lights"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_balloon_model_picker, "balloon_model"], [_parked_detail_picker, "parked_detail"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
-			[_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
+			[_skin_quality_picker, "skin_quality"], [_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_ray_tracing_picker, "ray_tracing"], [_ray_tracing_quality_picker, "ray_tracing_quality"],
 			[_lighting_quality_picker, "aircraft_lighting_quality"], [_home_camera_picker, "home_camera_motion"],
