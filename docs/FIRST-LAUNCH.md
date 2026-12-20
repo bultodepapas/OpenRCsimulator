@@ -38,6 +38,8 @@ Windows may show a reputation warning; platform policy can prevent launch. Nativ
 
 Home selects the aircraft, landscape, language, launch, weather and lighting. Menus support keyboard/mouse and a selected gamepad. Current source also offers opt-in menu control with a verified radio. English is the default, and the other interface languages appear in Settings. Valid settings are remembered.
 
+**Inspect the model** on Home or in Change skin. Hold the left mouse button on the model and drag sideways to orbit or vertically to look above and below it. Scroll over the model to zoom. Release to hold the angle while comparing skins. Double-click the model or choose **Reset view** on Home to return to the configured camera. Selecting another aircraft also resets the view.
+
 Current source offers the basic Ugly Stick and experimental Electric 6S as the two stock Stiks. Existing finite-glow Stik builds and explicit technical launches remain available; a hidden saved Home selection is explained and retained until an explicit successful selection/Fly save. See the [Stik configurations](UGLY-STIK-PLAN.md#stock-configurations). Protected or unavailable settings apply only to the session; [settings recovery](TOOLS.md#preference-file-recovery) preserves the accepted file and backup.
 
 **Fly** starts the airplane directly when its controls are ready; no extra **Continue** is needed. Unready or unavailable controls open Pause for recovery.

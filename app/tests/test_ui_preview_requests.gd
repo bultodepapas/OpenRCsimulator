@@ -189,7 +189,8 @@ func _test_pending_paint(ui: RefCounted) -> void:
 		await _frames(3)
 		_check("a daylight change keeps the factory Corsair while its new paint is held", refreshed
 			and scene.lighting_config.local_seconds == 13 * 3600 and scene.airplane.root == factory
-			and scene._shown_key == CORSAIR and scene._preview_models.size() == 1 and scene.preview_pending)
+			and scene._shown_key == HomeScene._preview_key(CORSAIR, "")
+			and scene._preview_models.size() == 1 and scene.preview_pending)
 		_check("repeated pending paint keeps one delivery", resources.callbacks.size() == 1
 			and scene._preview_generation == generation and ready.is_empty())
 		light.local_seconds = 0
@@ -208,7 +209,7 @@ func _test_pending_paint(ui: RefCounted) -> void:
 		var settled: bool = await ui.wait_until(func() -> bool: return _preview_settled(scene))
 		_check("repeated try-on keeps the in-progress build and publishes it once", settled and is_instance_valid(candidate)
 			and scene.airplane.root == candidate and scene.airplane.livery == "three_tone"
-			and ready == [CORSAIR + "#three_tone"] and resources.callbacks.size() == 1)
+			and ready == [HomeScene._preview_key(CORSAIR, "three_tone")] and resources.callbacks.size() == 1)
 		scene.request_aircraft(CORSAIR, "scarlet")
 		scene.suspend_preview()
 		scene.resume_preview()
@@ -385,16 +386,17 @@ func _run() -> void:
 	var obsolete := rollback_loader.callbacks[-1]
 	var previous_scene: WeakRef = weakref(rejected.home_scene)
 	var rollback_model: Node3D = rejected.home_scene.airplane.root
+	var jet_key := HomeScene._preview_key(JET, rejected.home.livery_id)
 	var before_rollback := rollback_loader.callbacks.size()
 	rejected.start_flight()
 	_check("failed Fly restores latest selection and usable Home", rejected.flight == null and rejected.home != null and rejected.home.aircraft_id == JET and not rejected.home.fly_button.disabled)
 	_check("rollback reattaches the same Home", previous_scene.get_ref() == rejected.home_scene and rejected.home_scene.is_inside_tree())
 	_check("rollback race starts without jet geometry or a busy worker", rejected.home_scene._preview_candidate == null
-		and not rejected.home_scene._preview_models.has(JET) and not rejected.home_scene.preview_geometry.busy())
+		and not rejected.home_scene._preview_models.has(jet_key) and not rejected.home_scene.preview_geometry.busy())
 	obsolete.call(true)
 	_check("old completion cannot begin geometry after rollback", rejected.home_scene.airplane.root == rollback_model
 		and rejected.home_scene.preview_pending and rejected.home_scene._preview_candidate == null
-		and not rejected.home_scene._preview_models.has(JET))
+		and not rejected.home_scene._preview_models.has(jet_key))
 	dispatched = await ui.wait_until(func() -> bool: return rollback_loader.callbacks.size() > before_rollback)
 	_check("rollback resumes the selected preview", dispatched)
 	if not dispatched:
@@ -403,7 +405,7 @@ func _run() -> void:
 		return
 	_check("old completion cannot publish while resumed request waits", rejected.home_scene.airplane.root == rollback_model
 		and rejected.home_scene.preview_pending and rejected.home_scene._preview_candidate == null
-		and not rejected.home_scene._preview_models.has(JET))
+		and not rejected.home_scene._preview_models.has(jet_key))
 	rollback_loader.callbacks[-1].call(true)
 	await ui.wait_until(func() -> bool: return is_instance_valid(rejected.home_scene._preview_candidate))
 	_check("current completion starts the requested geometry", is_instance_valid(rejected.home_scene._preview_candidate)

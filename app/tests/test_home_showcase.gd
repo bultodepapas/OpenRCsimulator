@@ -228,6 +228,10 @@ func manual_views(app: Shell, out: String) -> void:
 	mouse(point, false, MOUSE_BUTTON_WHEEL_UP)
 	app._tick_home_showcase(0)
 	check(camera.position.distance_to(orbit._center) < held.origin.distance_to(orbit._center), "wheel zooms toward model")
+	mouse(point, true, MOUSE_BUTTON_WHEEL_DOWN)
+	mouse(point, false, MOUSE_BUTTON_WHEEL_DOWN)
+	app._tick_home_showcase(0)
+	check(camera.transform.is_equal_approx(held), "opposite wheel steps cancel")
 	mouse(point, true, MOUSE_BUTTON_LEFT, true)
 	mouse(point, false)
 	app._tick_home_showcase(0)
@@ -309,6 +313,16 @@ func run() -> void:
 		for i in 100: app._tick_home_showcase(0.04)
 		check(orbit.phase == stopped and not orbit.moving, "hold " + flag)
 		if flag == "covered": app.close_help()
+		if flag in ["static", "reduced"]:
+			var point: Vector2 = app.home.showcase_area().get_center() * root.get_visible_rect().size
+			var before: Transform3D = scene.camera.transform
+			mouse(point, true)
+			drag(point, Vector2(150, 0))
+			mouse(point, false)
+			app._tick_home_showcase(0)
+			check(orbit.manual and scene.camera.transform != before, "deliberate inspection with " + flag)
+			orbit.reset_view()
+			app._tick_home_showcase(0)
 		if flag == "hangar":
 			check(scene.camera.basis.z.y > sin(deg_to_rad(14.0))
 				and fits(scene.camera, parked, scene._presentation.bounds, app.home.showcase_area()),
@@ -376,11 +390,19 @@ func run() -> void:
 	var reset: Button = app.home.reset_view
 	check(reset.is_visible_in_tree() and orbit.isolated and projector.redraw_count == draws,
 		"manual view offers reset and reuses the shadow map")
+	# Force a rejected cinematic pose to exercise the fixed-framing fallback on reset.
+	var clearance := orbit._clearance
+	orbit._clearance = Rect2(1000, 1000, 1, 1)
 	var click := reset.get_global_rect().get_center()
 	mouse(click, true)
 	mouse(click, false)
 	app._tick_home_showcase(0)
-	check(not orbit.manual and not reset.visible and not orbit.isolated, "reset button returns to configured camera")
+	check(not orbit.manual and not reset.visible and not orbit.isolated
+		and scene.camera.cull_mask == scene._scene_mask and scene.camera.position.y > Bench.HEIGHT,
+		"reset restores field and a safe pose even when the cinematic view is blocked")
+	orbit._clearance = clearance
+	orbit.seek(42.0)
+	app._tick_home_showcase(0)
 	Settings.apply({shadow_technique = "shadowcore", shadow_quality = "high", shadow_softness = "hard"})
 	check(manager.club_map == field and bench._core == depth and projector.redraw_count == draws,
 		"orbit and filtering reuse all three maps")
@@ -440,6 +462,10 @@ func run() -> void:
 func capture(out: String, label: String) -> Image:
 	for frame in 5:
 		await RenderingServer.frame_post_draw
+	if label in ["opposite", "top", "belly", "repaint", "gallery", "ground"]:
+		print("Inspection %s at %s, %d draws, %d primitives" % [label, root.size,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	var image := root.get_texture().get_image()
 	check(image.save_png(out.path_join(label + ".png")) == OK, "capture " + label)
 	return image
