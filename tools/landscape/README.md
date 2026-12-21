@@ -31,3 +31,16 @@ Sun cases ([SUN plan](../../docs/plans/sun.md)). The `glare_afterimage*` and `gl
 Production controls: `--sun-glare=0..2` (or `off`), `OPENRC_SUN_GLARE`; `--pilot-eyewear=none|cap|sunglasses|cap+sunglasses`, `OPENRC_PILOT_EYEWEAR` (SUN-06); `--landscape-upgrade=off`, `OPENRC_LANDSCAPE_UPGRADE=off`; existing scenery switches remain in [scenery tools](../scenery/README.md). The upgrade switch disables the new runtime integration, not the authored people/parking refinements.
 
 Final proofs, screenshots and limits: [LU-06](../../docs/research/landscape-upgrade/LU-06/README.md).
+
+## Club bridge and tunnel
+
+Run [the structure generator](export_track_structures.py) in Blender 5.3 from the repository root. Set `OUT` to a fresh scratch directory. Omit `--blend` to skip the editable assembly.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/landscape/export_track_structures.py -- "$OUT" --blend
+```
+
+Copy only `ClubBridge.glb` and `QuarryTunnel.glb` into [track-structures](../../app/assets/landscape/track-structures/). Reimport with the [pinned Godot engine](../../docs/TOOLS.md#developer-setup). Each mesh uses one surface. Its vertex colours identify parts for the [bridge](../../app/vehicles/ground/track_bridge.gdshader) and [tunnel](../../app/vehicles/ground/track_tunnel.gdshader) shaders. Blender material slots are editing aids. The [course](../../app/data/ground_vehicle/airfield_track.json) owns the dimensions. Update the generator and the [view's fit checks](../../app/vehicles/ground/airfield_track_view.gd) together if the stock sizes change.
+
+Run [the track view test](../../app/tests/test_rcv_track_view.gd) for the part IDs, clearance and triangle limits. Inspect `circuit_under`, `circuit_deck`, `circuit_portal` and `circuit_tunnel` in the [field capture](../../app/scenery/capture_views.gd) with `--rc_track=on`.

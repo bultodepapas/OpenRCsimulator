@@ -155,15 +155,8 @@ func _default_field() -> void:
 func _rc_circuit() -> void:
 	var field: Dictionary = FieldLoader.load_from(FieldLoader.DEFAULT_PATH).field
 	var circuit: Dictionary = AirfieldTrack.load_default().track
-	# The highest point of the tabletop ramp on the south straight.
-	var at := Vector2(39.0, -6.0)
-	var best := -INF
-	for i in 81:
-		var east: float = -6.0 + 0.05 * float(i)
-		var lift: float = AirfieldTrack.composed(PackedFloat64Array([0.0, 0.0, 0.0]), circuit, 39.0, east)[0]
-		if lift > best:
-			best = lift
-			at = Vector2(39.0, east)
+	var at := Vector2(circuit.ramps[0].north_m, circuit.ramps[0].east_m)
+	var best := float(circuit.pad_height_m) + float(circuit.ramps[0].height_m)
 	var options := {north_offset_m = at.x, east_offset_m = at.y}
 	var plain := _session(field, options)
 	var with_options := options.duplicate()

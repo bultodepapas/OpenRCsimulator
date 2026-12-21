@@ -30,7 +30,7 @@ func _initialize() -> void:
 	# must follow the session's accepted terrain, not a cached observer copy.
 	var track: Dictionary = Track.load_default().track
 	_check("circuit installs at tick zero", session.set_rc_track(track))
-	_pose(39.0, -4.0, 0.755)
+	_pose(36.0, -4.8, 0.755)
 	var narrow: PackedFloat64Array = session.gear_compressions(session.sim.state)
 	print("F3 physical wheel compression: ", narrow)
 	_check("tabletop witness has three physical contacts", narrow.size() == 3
@@ -40,7 +40,7 @@ func _initialize() -> void:
 		and witness.intended_support and witness.stop_support and not witness.clearance_ok)
 	_check("tabletop broadphase retains the physical wheel values",
 		adapter._compressions(session.sim.state).to_byte_array() == narrow.to_byte_array())
-	_pose(39.0, -4.0, 0.915)
+	_pose(36.0, -4.8, 0.915)
 	var near: Dictionary = adapter.sample()
 	_check("airborne just above tabletop has not cleared the landing envelope", near.valid
 		and not near.supported and not near.clearance_ok)
@@ -61,8 +61,8 @@ func _pose(north: float, east: float, height: float, speed := 0.0, roll := 0.0) 
 
 func _test_ground_grid() -> void:
 	# Tabletop, ramp, roller, bank, circuit edge, runway and ordinary field.
-	for point: Array in [[39.0, -4.0], [39.31, -4.1], [50.91, -3.7],
-		[40.527864045, 16.0], [37.0, -4.0], [15.0, 0.0], [80.0, 0.0]]:
+	for point: Array in [[36.0, -4.8], [35.6, -5.3], [42.18, 3.44],
+		[39.6, 20.0], [39.6, 21.2], [15.0, 0.0], [80.0, 0.0]]:
 		var ground: PackedFloat64Array = session.environment.ground(point[0], point[1])
 		for relative_height: float in [0.24, 0.40, 0.60, 50.0]:
 			_pose(point[0], point[1], ground[0] + relative_height)
@@ -82,7 +82,7 @@ func _test_ground_grid() -> void:
 
 
 func _test_banked_control() -> void:
-	var point := [40.527864045, 16.0]
+	var point := [39.6, 20.0]
 	var ground: PackedFloat64Array = session.environment.ground(point[0], point[1])
 	var aligned_roll := -atan(ground[2])
 	var roll := aligned_roll + signf(aligned_roll) * deg_to_rad(14.0)
@@ -92,7 +92,7 @@ func _test_banked_control() -> void:
 
 
 func _test_mutations(track: Dictionary) -> void:
-	_pose(39.0, -4.0, 0.755)
+	_pose(36.0, -4.8, 0.755)
 	_check("circuit can be removed before flight", session.set_rc_track({}))
 	var removed: Dictionary = adapter.sample()
 	_check("removed circuit stops supporting elevated aircraft", not removed.supported and removed.clearance_ok)
@@ -115,10 +115,10 @@ func _test_invalid_inputs() -> void:
 	session.ground_surfaces = PackedFloat64Array([NAN])
 	_check("malformed surface table cannot yield a valid statistics sample", not adapter.sample().valid)
 	session.ground_surfaces = surfaces
-	_pose(39.0, -4.0, 0.755)
+	_pose(36.0, -4.8, 0.755)
 	session.sim.state[RB.POS] = NAN
 	_check("nonfinite position cannot yield a valid sample", not adapter.sample().valid)
-	_pose(39.0, -4.0, 0.755)
+	_pose(36.0, -4.8, 0.755)
 
 
 func _test_episodes() -> void:
@@ -145,7 +145,7 @@ func _test_episodes() -> void:
 
 
 func _feed(detector: RefCounted, events: Array[Dictionary], ticks: int, height: float, speed: float) -> void:
-	_pose(39.0, -4.0, height, speed)
+	_pose(36.0, -4.8, height, speed)
 	for i: int in ticks:
 		session.sim.tick += 1
 		events.append_array(detector.observe(adapter.sample()))

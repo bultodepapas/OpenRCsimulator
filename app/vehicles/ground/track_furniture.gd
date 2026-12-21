@@ -1,7 +1,7 @@
 ## Render-only RC circuit furniture. Placement uses the accepted track and road sampler.
 extends RefCounted
 
-const BOARD_SCENE := preload("res://assets/landscape/track-signage/billboardLow.glb")
+const Track := preload("res://physics/ground_vehicle/airfield_track.gd")
 const FLAG_SCENE := preload("res://assets/landscape/track-signage/flagCheckersSmall.glb")
 const BOARD_SCALE := 1.35
 const FLAG_SCALE := 2.65
@@ -13,6 +13,9 @@ static func add(root: Node3D, track: Dictionary, road: Callable) -> void:
 	var furniture := Node3D.new()
 	furniture.name = "TrackFurniture"
 	root.add_child(furniture)
+	if Track.is_eight(track):
+		_add_start_equipment(furniture, track, road)
+		return
 	var es := TranslationServer.get_locale().begins_with("es")
 	var access: Dictionary = track.get("access", {})
 	var access_east := float(access.get("east_m", -10.0))
@@ -40,7 +43,7 @@ static func _add_board(parent: Node3D, road: Callable, board_name: String,
 	sign_root.position = Vector3(east, float(sample.height_m) + 0.006, -north)
 	sign_root.rotation.y = yaw
 	parent.add_child(sign_root)
-	var source := BOARD_SCENE.instantiate() as Node3D
+	var source := (load("res://assets/landscape/track-signage/billboardLow.glb") as PackedScene).instantiate() as Node3D
 	var model := source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var bounds := model.mesh.get_aabb()
 	var frame := MeshInstance3D.new()
@@ -95,16 +98,13 @@ static func _add_start_equipment(parent: Node3D, track: Dictionary, road: Callab
 			break
 	if start.is_empty():
 		return
-	var center_north := float(track.get("center_north_m", start.get("north_m", 39.0))) - float(track.get("radius_m", 6.0))
-	# The painted staging line sits in the access merge. Place freestanding gear
-	# downstream of that merge, before the first tabletop, clear of access traffic.
-	var gate_east := float(track.get("center_east_m", 0.0)) - float(track.get("half_straight_m", 12.0)) + 5.9
-	var post_offset := float(track.get("lane_width_m", 3.2)) * 0.5 + 0.72
 	var gate := Node3D.new()
 	gate.name = "StartTimingGate"
 	parent.add_child(gate)
 	for side in [-1.0, 1.0]:
-		var post_north: float = center_north + float(side) * post_offset
+		var position := Track.timing_post_ne(track, side)
+		var post_north := position[0]
+		var gate_east := position[1]
 		var sample: Variant = road.call(post_north, gate_east)
 		if typeof(sample) != TYPE_DICTIONARY or not is_finite(float(sample.get("height_m", NAN))):
 			continue
@@ -123,7 +123,8 @@ static func _add_start_equipment(parent: Node3D, track: Dictionary, road: Callab
 			_material(Color("#181d20"), 0.22, 0.1))
 		_sphere(post, "StatusLens", 0.015, Vector3(-0.052, 0.59, 0.075),
 			_material(Color("#a75c3f"), 0.18, 0.05))
-		_add_flag(gate, road, gate_east - 0.8, post_north, side)
+		var offset := 0.0 if not Track.is_eight(track) else float(side) * 0.25
+		_add_flag(gate, road, gate_east - (0.20 if Track.is_eight(track) else 0.8), post_north + offset, side)
 
 
 static func _add_flag(parent: Node3D, road: Callable, east: float, north: float, side: float) -> void:

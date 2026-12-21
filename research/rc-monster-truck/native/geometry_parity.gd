@@ -12,6 +12,7 @@ static func run(native: Object) -> Dictionary:
 func _initialize() -> void:
 	var native := VehicleDynamics._load_native_backend()
 	if native == null or not native.has_method("sample_airfield_geometry") \
+			or not native.has_method("prepare_banked_eight_geometry") \
 			or not native.has_method("prepare_airfield_geometry") or not native.has_method("prepare_lake_geometry"):
 		push_error("OPENRC_NATIVE_GEOMETRY_PARITY: verified installed backend or geometry method unavailable")
 		quit(1)
@@ -42,6 +43,9 @@ class NativeProbe extends RefCounted:
 
 	func prepare_airfield_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Variant:
 		return _counting(native.call("prepare_airfield_geometry", surfaces, track))
+
+	func prepare_banked_eight_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Variant:
+		return _counting(native.call("prepare_banked_eight_geometry", surfaces, track))
 
 	func prepare_lake_geometry(surfaces: PackedFloat64Array, track: Dictionary, lake: Dictionary) -> Variant:
 		return _counting(native.call("prepare_lake_geometry", surfaces, track, lake))
@@ -88,7 +92,11 @@ class CountingContext extends RefCounted:
 
 ## These stand in for an older extension and a faulty prepared context at the adapter boundary.
 class OldNativeProbe extends RefCounted:
-	pass
+	var calls := 0
+
+	func prepare_airfield_geometry(_surfaces: PackedFloat64Array, _track: Dictionary) -> Object:
+		calls += 1
+		return null
 
 
 class MalformedContext extends RefCounted:
@@ -103,6 +111,9 @@ class MalformedContext extends RefCounted:
 class MalformedNativeProbe extends RefCounted:
 	var context: MalformedContext
 	var output: Variant
+
+	func prepare_banked_eight_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Object:
+		return prepare_airfield_geometry(surfaces, track)
 
 	func prepare_airfield_geometry(_surfaces: PackedFloat64Array, _track: Dictionary) -> Object:
 		context = MalformedContext.new()
@@ -126,6 +137,7 @@ class GeometrySuite extends RefCounted:
 	func run_core(native: Object) -> Dictionary:
 		_native = native
 		if _native == null or not _native.has_method("sample_airfield_geometry") \
+				or not _native.has_method("prepare_banked_eight_geometry") \
 				or not _native.has_method("prepare_airfield_geometry"):
 			_fail("native geometry methods unavailable")
 			return _result()
@@ -186,6 +198,7 @@ class GeometrySuite extends RefCounted:
 				_fail("overlapping ramp/roller fixture does not establish last-feature precedence")
 			_geometry(overlap, surfaces, changed)
 		var limit_track: Dictionary = track.duplicate(true)
+		limit_track.erase("bridge")
 		for group: String in ["ramps", "rollers"]:
 			var source: Dictionary = limit_track[group][0]
 			var features: Array = []
@@ -208,6 +221,8 @@ class GeometrySuite extends RefCounted:
 			_fail("coverage-tie track must satisfy Track.valid")
 		else:
 			_set_context(surfaces, tie)
+			for point: Dictionary in _points(tie, surfaces, false):
+				_geometry(point, surfaces, tie)
 			var tie_point := {"label": "coverage-tie", "n": float(tie.center_north_m) + float(tie.radius_m),
 				"e": float(tie.center_east_m)}
 			_checks += 1
@@ -215,6 +230,7 @@ class GeometrySuite extends RefCounted:
 				_fail("coverage tie fixture does not establish strict-increase precedence")
 			_geometry(tie_point, surfaces, tie)
 		var zero_track: Dictionary = track.duplicate(true)
+		zero_track.erase("bridge")
 		zero_track.center_north_m = 0.0
 		zero_track.center_east_m = 0.0
 		zero_track.access.north_min_m = -10.0
@@ -383,7 +399,9 @@ class GeometrySuite extends RefCounted:
 		if provider.is_empty():
 			_fail("prepared road lost its contact capability")
 			return
-		var dry := PackedFloat64Array([39, -9, 44, -6, _negative_zero(), 0, 0, _negative_zero(), 39, -9])
+		var wall: Dictionary = course.track.walls[0]
+		var dry := PackedFloat64Array([39, -9, wall.north_min_m, wall.east_min_m,
+			_negative_zero(), 0, 0, _negative_zero(), 39, -9])
 		var samples := VehicleDynamics._sample_road_batch(VehicleDynamics._evaluation_road(road), dry)
 		_equal("exact repeated and signed-zero pairs", samples.samples, provider.batch.call(dry))
 		_equal("immutable capability", true, provider.is_read_only())
@@ -401,7 +419,13 @@ class GeometrySuite extends RefCounted:
 			_equal("mixed batch fallback", expected, actual)
 		var crowded := course.duplicate(true)
 		crowded.scenery_walls = []
-		for i in VehicleDynamics.MAX_WALL_CONTACT_BOXES - course.track.walls.size():
+		# The three bridge parts overlap in east. The tunnel and slalom
+		# clusters sit outside that interval and cannot use those slots.
+		_equal("separated circuit wall allowance", 3, course_script.call("_wall_reserve",
+			course.track, Track.wall_query_bounds(course.track), Track.bridge_parts(course.track).size()))
+		var touching := PackedFloat64Array([0, 1, 0, 2, 0, 1, 0, 1, 0, 1, 1, 2])
+		_equal("touching expanded walls both reserve a slot", 2, course_script.call("_wall_reserve", {}, touching, 0))
+		for i in VehicleDynamics.MAX_WALL_CONTACT_BOXES - 3:
 			crowded.scenery_walls.append(course.track.walls[0])
 		var scenery = load("res://physics/ground_vehicle/scenery_walls.gd")
 		crowded.scenery_bins = scenery._bins(crowded.scenery_walls)
@@ -605,11 +629,14 @@ class GeometrySuite extends RefCounted:
 		var course: Dictionary = original.duplicate(true)
 		course.lake = {}
 		course.wet_bounds = PackedFloat64Array()
-		var expected: Dictionary = course_script.call("sample", course, 39.0, -4.0)
+		var n := float(course.track.ramps[0].north_m)
+		var e := float(course.track.ramps[0].east_m)
+		var expected: Dictionary = course_script.call("sample", course, n, e)
 		var old := OldNativeProbe.new()
 		VehicleDynamics._native_backend_instance = old
 		var old_road: Callable = course_script.call("prepare_road", course)
-		_equal("old extension fallback", expected, old_road.call(39.0, -4.0))
+		_equal("old extension fallback", expected, old_road.call(n, e))
+		_equal("legacy oval decoder never receives an eight", 0, old.calls)
 		var probe := NativeProbe.new()
 		probe.native = _native
 		VehicleDynamics._native_backend_instance = probe
@@ -622,7 +649,7 @@ class GeometrySuite extends RefCounted:
 			[PackedFloat64Array([0, 0, 0, -1, 1, 1, 1, 0.5]), ""],
 		]:
 			probe.dry_override = invalid
-			_equal("malformed dry sample fallback", expected, dry_road.call(39.0, -4.0))
+			_equal("malformed dry sample fallback", expected, dry_road.call(n, e))
 		_checks += 1
 		if probe.dry_calls == 0 or probe.geometry_calls != 2 * probe.dry_calls:
 			_fail("malformed dry queries must use the full geometry once each")
@@ -637,7 +664,7 @@ class GeometrySuite extends RefCounted:
 			bad.output = output
 			VehicleDynamics._native_backend_instance = bad
 			var bad_road: Callable = course_script.call("prepare_road", course)
-			_equal("malformed context fallback", expected, bad_road.call(39.0, -4.0))
+			_equal("malformed context fallback", expected, bad_road.call(n, e))
 			_checks += 1
 			if bad.context == null or bad.context.calls != 1:
 				_fail("malformed prepared context was not sampled once")
@@ -652,9 +679,11 @@ class GeometrySuite extends RefCounted:
 		var road: Callable = course_script.call("prepare_road", course)
 		var road_calls := 0
 		var surface_before: Dictionary = course_script.call("sample", course, 15.0, 0.0)
-		var feature_before: Dictionary = course_script.call("sample", course, 39.0, -4.0)
+		var ramp_n := float(course.track.ramps[0].north_m)
+		var ramp_e := float(course.track.ramps[0].east_m)
+		var feature_before: Dictionary = course_script.call("sample", course, ramp_n, ramp_e)
 		_equal("prepared surface before mutation", surface_before, road.call(15.0, 0.0))
-		_equal("prepared feature before mutation", feature_before, road.call(39.0, -4.0))
+		_equal("prepared feature before mutation", feature_before, road.call(ramp_n, ramp_e))
 		road_calls += 2
 		var lake_points: Array = []
 		var lake_before: Array = []
@@ -683,7 +712,7 @@ class GeometrySuite extends RefCounted:
 		for index in range(0, bank.size(), 2): bank[index] += 3.0
 		course.lake.bank_ne_m = bank
 		var surface_after: Dictionary = course_script.call("sample", course, 15.0, 0.0)
-		var feature_after: Dictionary = course_script.call("sample", course, 39.0, -4.0)
+		var feature_after: Dictionary = course_script.call("sample", course, ramp_n, ramp_e)
 		_checks += 2
 		if _diff(surface_before, surface_after, "surface mutation").is_empty():
 			_fail("public sample did not observe the mutated surface table")
@@ -691,7 +720,7 @@ class GeometrySuite extends RefCounted:
 				or str(feature_after.feature_id) != "mutated-tabletop":
 			_fail("public sample did not observe nested ramp and feature-id mutations")
 		_equal("prepared surface after mutation", surface_before, road.call(15.0, 0.0))
-		_equal("prepared feature after mutation", feature_before, road.call(39.0, -4.0))
+		_equal("prepared feature after mutation", feature_before, road.call(ramp_n, ramp_e))
 		road_calls += 2
 		var changed_bank_samples := 0
 		for index in lake_points.size():
@@ -709,7 +738,8 @@ class GeometrySuite extends RefCounted:
 
 
 	func _set_context(surfaces: PackedFloat64Array, track: Dictionary) -> void:
-		var result: Variant = _native.call("prepare_airfield_geometry", surfaces, track)
+		var method := "prepare_banked_eight_geometry" if Track.is_eight(track) else "prepare_airfield_geometry"
+		var result: Variant = _native.call(method, surfaces, track)
 		_checks += 1
 		if typeof(result) != TYPE_OBJECT or result == null or not result.has_method("sample"):
 			_prepared = null
@@ -789,20 +819,36 @@ class GeometrySuite extends RefCounted:
 		for edge: float in [access_e - access_half - shoulder, access_e - access_half,
 				access_e + access_half, access_e + access_half + shoulder]:
 			for value: float in _neighbors(edge): _add(result, "access-e", access_n, value)
-		var technical_half := float(track.technical_width_m) * 0.5
-		for edge: float in [cn - technical_half - shoulder, cn - technical_half,
-				cn + technical_half, cn + technical_half + shoulder]:
-			for value: float in _neighbors(edge): _add(result, "technical-n", value, ce)
+		var sine := radius / length if Track.is_eight(track) else 0.0
+		var cosine := sqrt(1.0 - sine * sine)
+		if Track.is_eight(track):
+			# Neighbours on both sides of the tangent joins and the overlapping shoulders.
+			for side: float in [-1.0, 1.0]:
+				for along: float in [-length * cosine, 0.0, length * cosine]:
+					for across: float in [-half - shoulder, -half, 0.0, half, half + shoulder]:
+						var n := cn + along * side * sine + across * cosine
+						var e := ce + along * cosine - across * side * sine
+						for value: float in _neighbors(n): _add(result, "tangent", value, e)
+						for value: float in _neighbors(e): _add(result, "tangent", n, value)
+				var mid := half + 0.5 * shoulder
+				for value: float in _neighbors(cn + side * mid / cosine): _add(result, "crossing", value, ce)
+				for value: float in _neighbors(ce + side * mid / sine): _add(result, "crossing", cn, value)
+		else:
+			var technical_half := float(track.technical_width_m) * 0.5
+			for edge: float in [cn - technical_half - shoulder, cn - technical_half,
+					cn + technical_half, cn + technical_half + shoulder]:
+				for value: float in _neighbors(edge): _add(result, "technical-n", value, ce)
 		# Feature starts are -(deck/2 + approach), not simply -approach.
 		for group: String in ["ramps", "rollers"]:
 			for feature: Dictionary in track[group]:
 				var fh := float(feature.width_m) * 0.5
 				var fd := float(feature.deck_m) * 0.5
-				for east_offset: float in [-fd - float(feature.approach_m), -fd, fd,
+				var slope := sine * float(feature.get("diagonal", 0.0))
+				for along: float in [-fd - float(feature.approach_m), -fd, fd,
 						fd + float(feature.descent_m)]:
-					var east := float(feature.east_m) + east_offset
-					for north_offset: float in [-fh - shoulder, -fh, 0.0, fh, fh + shoulder]:
-						var north := float(feature.north_m) + north_offset
+					for across: float in [-fh - shoulder, -fh, 0.0, fh, fh + shoulder]:
+						var east := float(feature.east_m) + along * cosine - across * slope
+						var north := float(feature.north_m) + along * slope + across * cosine
 						for e: float in _neighbors(east):
 							for n: float in _neighbors(north):
 								_add(result, group + "-transition", n, e)
@@ -822,6 +868,7 @@ class GeometrySuite extends RefCounted:
 
 	func _changed_track(track: Dictionary) -> Dictionary:
 		var changed: Dictionary = track.duplicate(true)
+		changed.erase("bridge")
 		changed.pad_height_m = 0.052
 		changed.bank_height_m = 0.96
 		changed.lane_width_m = 3.45
@@ -843,6 +890,10 @@ class GeometrySuite extends RefCounted:
 
 	func _tie_track(track: Dictionary) -> Dictionary:
 		var tie: Dictionary = track.duplicate(true)
+		# Legacy oval descriptors lack a layout key and retain the technical lane.
+		tie.erase("layout")
+		tie.erase("east_lip_m")
+		tie.erase("bridge")
 		tie.technical_width_m = 20.0
 		tie.access = {"north_min_m": 35.0, "north_max_m": 55.0, "east_m": 0.0, "width_m": 10.0}
 		tie.ramps = []
@@ -860,6 +911,20 @@ class GeometrySuite extends RefCounted:
 		bad_rects[1] = bad_rects[0]
 		_prepare_refused("invalid surface rectangle", bad_rects, track)
 		var bad_track: Dictionary = track.duplicate(true)
+		bad_track.layout = "unknown"
+		_prepare_refused("unknown layout", surfaces, bad_track)
+		bad_track = track.duplicate(true)
+		bad_track.radius_m = bad_track.half_straight_m
+		_prepare_refused("degenerate tangent", surfaces, bad_track)
+		bad_track.half_straight_m = 10.0
+		bad_track.radius_m = 9.0
+		_prepare_refused("overlapping arc shoulders", surfaces, bad_track)
+		bad_track.radius_m = 2.5
+		_prepare_refused("covered arc centre", surfaces, bad_track)
+		bad_track = track.duplicate(true)
+		bad_track.ramps[0].diagonal = 0.0
+		_prepare_refused("invalid ramp orientation", surfaces, bad_track)
+		bad_track = track.duplicate(true)
 		bad_track.center_north_m = "45"
 		_prepare_refused("nonnumeric center", surfaces, bad_track)
 		bad_track = track.duplicate(true)
@@ -911,7 +976,8 @@ class GeometrySuite extends RefCounted:
 				or not context_b.has_method("sample"):
 			_fail("independent geometry contexts could not be prepared")
 			return
-		var points := [[15.0, 0.0], [39.0, -4.0], [45.0, 0.0]]
+		var points := [[15.0, 0.0], [track.ramps[0].north_m, track.ramps[0].east_m],
+			[track.center_north_m, track.center_east_m]]
 		var expected_a: Array = []
 		var expected_b: Array = []
 		for point: Array in points:
@@ -933,7 +999,7 @@ class GeometrySuite extends RefCounted:
 		var changed_surface: PackedFloat64Array = GroundTerrain.sample_validated(15.0, 0.0, input_rects)
 		if _diff(expected_a[0].terrain, changed_surface, "mutated surface").is_empty():
 			_fail("packed surface mutation was not discriminating")
-		var changed_feature: Dictionary = Track.sample(input_track, 39.0, -4.0)
+		var changed_feature: Dictionary = Track.sample(input_track, points[1][0], points[1][1])
 		if _diff(expected_a[1].overlay, changed_feature, "mutated feature").is_empty() \
 				or str(changed_feature.feature_id) != "mutated-tabletop":
 			_fail("nested track and feature-id mutations were not discriminating")

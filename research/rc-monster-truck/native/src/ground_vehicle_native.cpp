@@ -76,6 +76,20 @@ bool read_airfield_track(const godot::Dictionary &dictionary, openrc::airfield_g
 	for (double dimension : {track.length, track.radius, track.lane_width, track.shoulder, track.technical_width}) {
 		if (dimension <= 0.0 || dimension > 100.0) return false;
 	}
+	if (dictionary.has("layout")) {
+		const godot::Variant layout = lookup(dictionary, "layout");
+		if (layout.get_type() != godot::Variant::STRING ||
+				static_cast<godot::String>(layout) != "figure_eight_v1" || track.radius >= track.length) return false;
+		// Match AirfieldTrack.valid: keep both arc shoulders clear of the crossing.
+		const double margin = track.lane_width * 0.5 + track.shoulder;
+		if (track.radius <= margin || track.radius * (track.radius + margin) > track.length * track.length) return false;
+		track.figure_eight = true;
+		track.sine = track.radius / track.length;
+		track.cosine = std::sqrt(1.0 - track.sine * track.sine);
+	}
+	if (dictionary.has("east_lip_m") && (!track.figure_eight ||
+			!read_number(dictionary, "east_lip_m", track.east_lip) ||
+			track.east_lip < 0.0 || track.east_lip > 1.5)) return false;
 	if (track.pad_height < 0.0 || track.pad_height > 0.2 ||
 			track.bank_height < 0.0 || track.bank_height > 2.0) return false;
 	const godot::Variant access_value = lookup(dictionary, "access");
@@ -100,6 +114,8 @@ bool read_airfield_track(const godot::Dictionary &dictionary, openrc::airfield_g
 			ids[track.feature_count] = static_cast<godot::String>(id);
 			if (ids[track.feature_count].is_empty()) return false;
 			Feature &feature = track.features[track.feature_count];
+			if (track.figure_eight && (!read_number(item, "diagonal", feature.diagonal) ||
+					std::fabs(feature.diagonal) != 1.0)) return false;
 			if (!read_number(item, "north_m", feature.north) ||
 					!read_number(item, "east_m", feature.east) ||
 					!read_number(item, "height_m", feature.height) ||
@@ -1014,6 +1030,9 @@ protected:
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake_terrain", "lake", "north", "east", "base"), &OpenRCGroundVehicleNative::sample_lake_terrain);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_airfield_geometry", "north", "east", "surfaces", "track"), &OpenRCGroundVehicleNative::sample_airfield_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("prepare_airfield_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
+		// Older extensions silently decode the eight as an oval. Advertise the updated decoder explicitly.
+		godot::ClassDB::bind_method(godot::D_METHOD("prepare_figure_eight_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
+		godot::ClassDB::bind_method(godot::D_METHOD("prepare_banked_eight_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("prepare_lake_geometry", "surfaces", "track", "lake"), &OpenRCGroundVehicleNative::prepare_lake_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("integrate_body", "state", "model", "controls", "road_stage",
 				"dt", "substeps", "first"), &OpenRCGroundVehicleNative::integrate_body);

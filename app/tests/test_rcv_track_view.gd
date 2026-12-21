@@ -19,6 +19,12 @@ func _initialize() -> void:
 	var road := func(n: float, e: float) -> Dictionary: return Course.sample(course, n, e)
 	var view := View.build(course, road, null, {track_bands = true})
 	var surface := view.get_node("DirtLoopSurface") as MeshInstance3D
+	var bridge := view.get_node("TrackBridge") as MeshInstance3D
+	check(bridge.get_aabb().size.distance_to(Vector3(8.6, 0.37, 3.44)) < 0.0001
+		and (bridge.transform * Vector3(4.3, 0.0, 0.0)).distance_to(Vector3(3.44, 1.195, -37.02)) < 0.0001
+		and bridge.mesh.get_surface_count() == 1 and bridge.mesh.get_faces().size() <= 1150 * 3,
+		"bridge batch matches the raised lane and both wheel stops")
+	_check_structure(bridge, 5, 1.60, 0.0)
 	var arrays := surface.mesh.surface_get_arrays(0)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -44,8 +50,29 @@ func _initialize() -> void:
 	# ArrayMesh packs normals; its angular quantization is distinct from the float64 sampler.
 	check(max_normal_error < 0.0002, "render normals match physical gradient within packed-normal precision: %.8f" % max_normal_error)
 	check(winding_valid, "terrain uses visible clockwise Godot front faces")
+	var tunnel := view.get_node("QuarryTunnel") as MeshInstance3D
+	var edited: Dictionary = course.track.duplicate(true)
+	edited.walls[-1].north_min_m += 0.1
+	check(View._tunnel_parts(edited).is_empty(), "misaligned roof keeps its independent collision dimensions")
+	var envelope := tunnel.get_aabb()
+	check((envelope.position + tunnel.position).distance_to(Vector3(-21.42, -0.03, -42.6)) < 0.0001
+		and (envelope.end + tunnel.position).distance_to(Vector3(-15.96, 2.16, -36.6)) < 0.0001,
+		"masonry and roof fit their shared collision envelope")
+	check(tunnel.mesh.get_surface_count() == 1 and tunnel.mesh.get_faces().size() <= 4500,
+		"west tunnel uses one opaque batch under 1500 triangles")
+	_check_structure(tunnel, 8, 2.31, 1.86)
+	_check_edited_structures(course.track)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var appeared := [false, false]
+	for i in vertices.size():
+		var v := vertices[i]
+		if colors[i].a < 0.5 and absf(v.y) < 0.012:
+			if absf(v.x - 9.7) < 0.30 and absf(v.z + 36.0) < 0.20: appeared[0] = true
+			if absf(v.x - 14.1) < 0.30 and absf(v.z + 41.35) < 0.20: appeared[1] = true
+	check(appeared[0] and appeared[1], "grass tracks swing around both obstacles at field level")
 	var barrier_triangles := 0
 	for wall: Dictionary in course.track.walls:
+		if str(wall.id).begins_with("quarry_"): continue
 		var rendered := view.get_node(str(wall.id)) as MeshInstance3D
 		var bounds := rendered.get_aabb()
 		var lower := bounds.position + rendered.position
@@ -62,17 +89,13 @@ func _initialize() -> void:
 			check(barrier_vertices.size() > 500 and barrier_uvs.size() == barrier_vertices.size(), "wall retains detailed mapped geometry: " + str(wall.id))
 			var finish := barrier_mesh.surface_get_material(0) as BaseMaterial3D
 			check(finish != null and finish.albedo_texture != null and finish.normal_texture != null, "wall retains source PBR maps: " + str(wall.id))
-	check(barrier_triangles > 0 and barrier_triangles < 40000, "five fitted barriers stay within render geometry budget: %d triangles" % barrier_triangles)
+			var stripe := rendered.material_override as ShaderMaterial
+			check(stripe != null and stripe.get_shader_parameter("concrete") == true
+				and stripe.get_shader_parameter("base_map") == finish.albedo_texture,
+				"weathered barrier uses the original concrete map: " + str(wall.id))
+	check(barrier_triangles > 0 and barrier_triangles < 40000, "infield barriers stay within render geometry budget: %d triangles" % barrier_triangles)
 	var furniture := view.get_node("TrackFurniture") as Node3D
-	var clear_signs := true
-	for sign_name in ["AccessSign", "JumpsSign", "SlalomSign", "RollersSign"]:
-		var sign_root := furniture.get_node(sign_name) as Node3D
-		for sample_index in range(8):
-			var angle := TAU * float(sample_index) / 8.0
-			var east := sign_root.position.x + cos(angle) * 0.65
-			var north := -sign_root.position.z + sin(angle) * 0.65
-			clear_signs = clear_signs and float(road.call(north, east).track_coverage) < 0.0001
-	check(clear_signs, "all sign footprints remain clear of the sampled road")
+	check(furniture.find_children("*Sign", "", true, false).is_empty(), "the driving circuit has no signboards")
 	var stacks := view.get_node("TrackTyreStacks") as Node3D
 	var tyres := stacks.find_children("WornTyre*", "MeshInstance3D", true, false)
 	var clear_tyres := true
@@ -89,6 +112,18 @@ func _initialize() -> void:
 		var tyre_mesh := (tyres[0] as MeshInstance3D).mesh
 		var tyre_finish := tyre_mesh.surface_get_material(0) as BaseMaterial3D
 		check(tyre_finish != null and tyre_finish.albedo_texture != null and tyre_finish.normal_texture != null and tyre_finish.roughness_texture != null, "tyre source retains color, normal and roughness maps")
+		var layers := {}
+		var correct := true
+		for tyre: MeshInstance3D in tyres:
+			var paint := tyre.material_override as ShaderMaterial
+			var layer := tyre.get_index()
+			correct = correct and paint != null and paint.get_shader_parameter("tyre_layer") == float(layer) \
+				and paint.get_shader_parameter("base_map") == tyre_finish.albedo_texture \
+				and paint.get_shader_parameter("normal_map") == tyre_finish.normal_texture \
+				and paint.get_shader_parameter("arm_map") == tyre_finish.roughness_texture \
+				and layers.get(layer, paint) == paint
+			layers[layer] = paint
+		check(correct and layers.size() == 3, "drive stacks share one original-map paint material per layer")
 	var service := view.get_node("TrackServiceDetail") as Node3D
 	check(service.get_child_count() == 3, "two safety tape spans and a timing cabinet dress the verges")
 	var service_clear := true
@@ -125,3 +160,34 @@ func _initialize() -> void:
 	view.free()
 	print("RCV track view: %d failures" % failures)
 	quit(1 if failures else 0)
+
+
+func _check_structure(node: MeshInstance3D, expected_parts: int, lane_half: float, height: float) -> void:
+	var arrays := node.mesh.surface_get_arrays(0)
+	var parts := {}
+	for c: Color in arrays[Mesh.ARRAY_COLOR]:
+		parts[c.to_html(false)] = true
+	check(parts.size() == expected_parts and node.material_override is ShaderMaterial,
+		"%s preserves the Blender part colours and one track shader" % node.name)
+	var clear := true
+	for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+		if height == 0.0:
+			if absf(v.z) < lane_half - 0.001 and v.y > 0.001: clear = false
+		elif absf(v.x) < lane_half - 0.001 and v.y > 0.004 and v.y < height - 0.001:
+			clear = false
+	check(clear, "%s keeps the driving aperture clear" % node.name)
+
+
+func _check_edited_structures(track: Dictionary) -> void:
+	var edited := track.duplicate(true)
+	edited.bridge.curb_m = 0.24
+	edited.walls[-1].top_up_m = 2.40
+	var holder := Node3D.new()
+	View._add_bridge(holder, edited)
+	var pieces := View._tunnel_parts(edited)
+	View._add_tunnel(holder, [pieces.quarry_outer, pieces.quarry_inner, pieces.quarry_roof], null)
+	var bridge := holder.get_node("TrackBridge") as MeshInstance3D
+	var gallery := holder.get_node("QuarryTunnel") as MeshInstance3D
+	check(is_equal_approx(bridge.get_aabb().end.y, 0.24) and is_equal_approx(gallery.get_aabb().end.y, 2.40),
+		"custom layouts retain their own curb and roof heights")
+	holder.free()

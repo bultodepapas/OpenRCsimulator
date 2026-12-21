@@ -74,26 +74,41 @@ static func grass_exclusions(track: Dictionary) -> Array[Dictionary]:
 	var length := float(track.half_straight_m)
 	var radius := float(track.radius_m)
 	var reach := float(track.lane_width_m) * 0.5 + float(track.shoulder_m) * GRASS_SHOULDER_FRACTION
-	# Straights: one rectangle per lane, south and north of the infield.
+	var eight := Track.is_eight(track)
+	var angle := asin(radius / length) if eight else 0.0
+	# A pair of full tangent strips through the level crossing, or the
+	# parallel lanes of a legacy recording. NE coordinates for GrassMask.
 	for side: float in [-1.0, 1.0]:
-		var lane := cn + side * radius
-		records.append(_rect("rc-track-straight-%s" % ("south" if side < 0.0 else "north"),
-			lane - reach, lane + reach, ce - length, ce + length))
+		if eight:
+			var axis := Vector2(side * sin(angle), cos(angle))
+			var delta := axis * (length * cos(angle))
+			var edge := Vector2(axis.y, -axis.x) * reach
+			var center := Vector2(cn, ce)
+			records.append(GrassMask._record("rc-track-diagonal-%d" % int(side), "dirt_track",
+				PackedVector2Array([center - delta - edge, center - delta + edge,
+					center + delta + edge, center + delta - edge])))
+		else:
+			var lane := cn + side * radius
+			records.append(_rect("rc-track-straight-%s" % ("south" if side < 0.0 else "north"),
+				lane - reach, lane + reach, ce - length, ce + length))
+	var sweep := PI + 2.0 * angle
+	var segments := ceili(TURN_SEGMENTS * sweep / PI)
 	# Turns: annular sectors around each end, as short quads.
 	for end: float in [-1.0, 1.0]:
 		var turn_east := ce + end * length
-		for segment in range(TURN_SEGMENTS):
-			var a0 := -PI * 0.5 + PI * float(segment) / float(TURN_SEGMENTS)
-			var a1 := -PI * 0.5 + PI * float(segment + 1) / float(TURN_SEGMENTS)
+		for segment in range(segments):
+			var a0 := -sweep * 0.5 + sweep * float(segment) / segments
+			var a1 := -sweep * 0.5 + sweep * float(segment + 1) / segments
 			var inner := radius - reach
-			var outer := (radius + reach) / cos(PI * 0.5 / float(TURN_SEGMENTS)) # chords enclose the outer arc
+			var outer := (radius + reach) / cos(sweep * 0.5 / segments) # chords enclose the outer arc
 			var points := PackedVector2Array()
 			for corner: Array in [[inner, a0], [outer, a0], [outer, a1], [inner, a1]]:
 				points.append(Vector2(cn + float(corner[0]) * sin(float(corner[1])),
 					turn_east + end * float(corner[0]) * cos(float(corner[1]))))
 			records.append(GrassMask._record("rc-track-turn-%d-%02d" % [int(end), segment], "dirt_track", points))
-	var technical := float(track.technical_width_m) * 0.5 + float(track.shoulder_m) * GRASS_SHOULDER_FRACTION
-	records.append(_rect("rc-track-technical", cn - technical, cn + technical, ce - length - radius, ce + length + radius))
+	if not eight:
+		var technical := float(track.technical_width_m) * 0.5 + float(track.shoulder_m) * GRASS_SHOULDER_FRACTION
+		records.append(_rect("rc-track-technical", cn - technical, cn + technical, ce - length - radius, ce + length + radius))
 	var access: Dictionary = track.access
 	var access_reach := float(access.width_m) * 0.5 + float(track.shoulder_m) * GRASS_SHOULDER_FRACTION
 	records.append(_rect("rc-track-access", float(access.north_min_m) - float(track.shoulder_m) * GRASS_SHOULDER_FRACTION,

@@ -234,12 +234,12 @@ func _run() -> void:
 func _rc_circuit_replay(field: Dictionary, context: Dictionary, legacy: bool) -> void:
 	var circuit: Dictionary = AirfieldTrack.load_default().track
 	if legacy:
-		circuit.erase("club_boundary")
+		circuit = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/rc_track_oval.json"))
 	var s: Node = Session.new()
 	root.add_child(s)
 	var built: Dictionary = CollisionSetup.build(field, circuit)
 	var prepared: bool = built.ok and s.set_collision_world(built.world) \
-		and s.prepare(field, {north_offset_m = 39.0, east_offset_m = -4.5, rc_track = circuit})
+		and s.prepare(field, {north_offset_m = circuit.ramps[0].north_m, east_offset_m = circuit.ramps[0].east_m, rc_track = circuit})
 	var path := DIR + ("/rc_circuit_legacy.orfl" if legacy else "/rc_circuit.orfl")
 	var recorder := MultirotorLog.new(s)
 	var ok: bool = prepared and recorder.start(context, path) == OK

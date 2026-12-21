@@ -263,11 +263,17 @@ static func prepare_airfield_geometry(surfaces: PackedFloat64Array, track: Dicti
 	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE: return null
 	var native := _load_native_backend()
 	if native == null or not native.has_method("prepare_airfield_geometry"): return null
+	# Earlier extensions silently ignore the new layout or its asymmetric lip.
+	var eight: bool = track.get("layout", "") == "figure_eight_v1"
+	var method := "prepare_airfield_geometry"
+	if eight:
+		method = "prepare_banked_eight_geometry" if track.has("east_lip_m") else "prepare_figure_eight_geometry"
+		if not native.has_method(method): return null
 	var prepared: Variant
 	if not lake.is_empty() and native.has_method("prepare_lake_geometry"):
 		prepared = native.call("prepare_lake_geometry", surfaces, track, lake)
 	else:
-		prepared = native.call("prepare_airfield_geometry", surfaces, track)
+		prepared = native.call(method, surfaces, track)
 	if typeof(prepared) != TYPE_OBJECT or prepared == null or not prepared.has_method("sample"): return null
 	return prepared
 
@@ -987,6 +993,22 @@ static func _evaluate_active(
 	var center_value: Variant = evaluation_road.call(state[POS], state[POS + 1])
 	if typeof(center_value) != TYPE_DICTIONARY or not WetPhysics.surface_is_valid(center_value):
 		return _failure("Malformed environmental road sample")
+	# Resolve the vertical layer separately at every stage, with no retained
+	# lane flag. Underneath, the hull and wheels meet the solid slab. Above,
+	# use ordinary tyre grip over its footprint and never count the slab twice.
+	var checked := _validated_walls(center_value)
+	if not checked.ok: return checked
+	for i in checked.walls.size():
+		var deck: Dictionary = checked.walls[i]
+		if not deck.get("driveable", false) or not _above_deck(state, model, deck): continue
+		var lower_road := evaluation_road
+		evaluation_road = func(north: float, east: float) -> Variant:
+			var base: Variant = lower_road.call(north, east)
+			if typeof(base) != TYPE_DICTIONARY: return base
+			return deck_surface(base, deck, north, east)
+		checked.walls.remove_at(i)
+		provider = {} # The terrain-only native batch has no vertical coordinate.
+		break
 	var prime := Callable()
 	var environmental: Dictionary = {}
 	if not _valid_external_force(controls): return _failure("Malformed external generalized force")
@@ -1033,7 +1055,7 @@ static func _evaluate_active(
 	if not bool(result.get("ok", false)):
 		return result
 	if not environmental.is_empty(): result["environment"] = environmental
-	result = _apply_wall_contacts(state, model, evaluation_road, result, calculate_energy, center_value)
+	result = _apply_wall_contacts(state, model, checked.walls, result, calculate_energy)
 	var preload_n := float(model.get("suspension_preload_n", 0.0))
 	if result.ok and calculate_energy and preload_n > 0.0:
 		# Potential relative to the authored zero-travel datum, U = kx²/2 + F₀x.
@@ -1045,7 +1067,7 @@ static func _evaluate_active(
 	return result
 
 
-## Optional static AABBs are sampled once at the sprung-body center, shared by
+## Optional static boxes are sampled once at the sprung-body center, shared by
 ## both solver backends, and applied as additive generalized forces. The road
 ## callback remains the source of truth. An absent `walls` field means no boxes.
 ## Both evaluators return a fresh result per stage. Complete that result in place
@@ -1053,10 +1075,9 @@ static func _evaluate_active(
 static func _apply_wall_contacts(
 	state: PackedFloat64Array,
 	model: Dictionary,
-	road: Callable,
+	walls: Array,
 	result: Dictionary,
 	calculate_energy: bool,
-	cached_center: Dictionary = {},
 ) -> Dictionary:
 	var hull_radii: PackedFloat64Array = model["hull_probe_radii_m"]
 	var wheel_wall_load := PackedFloat64Array()
@@ -1071,14 +1092,6 @@ static func _apply_wall_contacts(
 	result["wall_contact_count"] = 0
 	result["wall_normal_load_n"] = 0.0
 	result["wall_friction_power_w"] = 0.0
-	var center_sample: Variant = cached_center if not cached_center.is_empty() else road.call(state[POS], state[POS + 1])
-	if typeof(center_sample) != TYPE_DICTIONARY:
-		return _failure("Road callback must return a Dictionary for wall sampling")
-	var center_surface: Dictionary = center_sample
-	var walls_result := _validated_walls(center_surface)
-	if not bool(walls_result.get("ok", false)):
-		return _failure(str(walls_result.get("error", "Malformed wall data")))
-	var walls: Array = walls_result["walls"]
 	if walls.is_empty():
 		return result
 
@@ -1119,7 +1132,7 @@ static func _apply_wall_contacts(
 			PackedFloat64Array([0.0, 0.0, -left_steer_rate]),
 			M.scale(spin_axis_body[corner], state[WHEEL_SPIN + corner])))
 		for wall in walls:
-			var contact := _sphere_aabb_contact(hub_world, tire_radius, wall)
+			var contact := _sphere_box_contact(hub_world, tire_radius, wall)
 			if not bool(contact.get("overlap", false)):
 				continue
 			var normal: PackedFloat64Array = contact["normal_ned"]
@@ -1156,7 +1169,7 @@ static func _apply_wall_contacts(
 		var center_velocity_body := M.add(body_velocity, M.cross(body_rate, center))
 		var center_velocity_world := M.q_rotate(q, center_velocity_body)
 		for wall in walls:
-			var contact := _sphere_aabb_contact(center_world, hull_radii[probe], wall)
+			var contact := _sphere_box_contact(center_world, hull_radii[probe], wall)
 			if not bool(contact.get("overlap", false)):
 				continue
 			var normal: PackedFloat64Array = contact["normal_ned"]
@@ -1247,8 +1260,68 @@ static func _validated_walls(sample: Dictionary) -> Dictionary:
 				or clean["east_min_m"] >= clean["east_max_m"] \
 				or clean["bottom_up_m"] >= clean["top_up_m"] or clean["mu"] < 0.0:
 			return _failure("Road wall %d has invalid bounds or friction" % index)
+		if wall.has("frame"):
+			if typeof(wall.frame) != TYPE_PACKED_FLOAT64_ARRAY or wall.frame.size() != 4 or not _finite_array(wall.frame):
+				return _failure("Invalid oriented wall frame")
+			var f: PackedFloat64Array = wall.frame
+			if absf(f[2] * f[2] + f[3] * f[3] - 1.0) > 1.0e-12:
+				return _failure("Invalid oriented wall axes")
+			clean.frame = f
+			if typeof(wall.get("driveable", false)) != TYPE_BOOL:
+				return _failure("Invalid oriented wall type")
+			if wall.get("driveable", false):
+				if clean.north_min_m != -clean.north_max_m or clean.east_min_m != -clean.east_max_m or clean.mu <= 0.0:
+					return _failure("Invalid driveable box")
+				clean.driveable = true
 		valid_walls.append(clean)
 	return {"ok": true, "walls": valid_walls}
+
+
+## Use the rolling plane only when the complete vehicle can meet it from
+## above. A side entry, wheel hanging below the lip or underside strike
+## stays on the bounded solid-box contact path, even with a high chassis.
+static func _above_deck(state: PackedFloat64Array, model: Dictionary, deck: Dictionary) -> bool:
+	var height := -state[POS + 2] - float(deck.top_up_m)
+	if height < 0.0: return false
+	var geometry := _corner_geometry(state, model, state[STEER], state[STEER_RATE], 0.0)
+	if not geometry.ok: return false
+	var q := M.q_normalized(_state_quaternion(state))
+	var down := M.q_rotate(M.q_conj(q), PackedFloat64Array([0.0, 0.0, 1.0]))
+	for hub in geometry.hub_position_body:
+		if M.dot(hub, down) > height: return false
+	var centers: PackedFloat64Array = model.hull_probe_centers_frd_m
+	for i in range(0, centers.size(), 3):
+		if centers[i] * down[0] + centers[i + 1] * down[1] + centers[i + 2] * down[2] > height: return false
+	return true
+
+
+static func deck_surface(base: Dictionary, deck: Dictionary, north: float, east: float) -> Dictionary:
+	var f: PackedFloat64Array = deck.frame
+	var n := north - f[0]
+	var e := east - f[1]
+	if absf(n * f[2] + e * f[3]) > deck.north_max_m or absf(e * f[2] - n * f[3]) > deck.east_max_m:
+		return base
+	var surface := base.duplicate()
+	surface.height_m = deck.top_up_m
+	surface.normal_ned = PackedFloat64Array([0.0, 0.0, -1.0])
+	surface.mu = deck.mu
+	surface.rolling = 1.0
+	surface.surface_id = "bridge_deck"
+	return surface
+
+
+static func _sphere_box_contact(center_ned: PackedFloat64Array, radius: float, wall: Dictionary) -> Dictionary:
+	if not wall.has("frame"): return _sphere_aabb_contact(center_ned, radius, wall)
+	var f: PackedFloat64Array = wall.frame
+	var n := center_ned[0] - f[0]
+	var e := center_ned[1] - f[1]
+	var local := PackedFloat64Array([n * f[2] + e * f[3], e * f[2] - n * f[3], center_ned[2]])
+	var contact := _sphere_aabb_contact(local, radius, wall)
+	if contact.overlap:
+		var normal: PackedFloat64Array = contact.normal_ned
+		contact.normal_ned = PackedFloat64Array([normal[0] * f[2] - normal[1] * f[3],
+			normal[1] * f[2] + normal[0] * f[3], normal[2]])
+	return contact
 
 
 static func _sphere_aabb_contact(center_ned: PackedFloat64Array, radius: float, wall: Dictionary) -> Dictionary:

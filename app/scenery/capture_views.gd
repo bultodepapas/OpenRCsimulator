@@ -1,13 +1,14 @@
 ## SCENERY-PLAN SC-03: renders the named views of postcards.gd with the production field, sky, haze and sun, and writes
 ## <out>/<view>.png plus <out>/views.json (draw calls, primitives, objects, build stats). Needs a real renderer:
 ##   xvfb-run -a -s '-screen 0 1920x1080x24' godot --path app --rendering-driver opengl3 --resolution 1280x720 \
-##     --script res://scenery/capture_views.gd -- --out=/tmp/scn [--scenery=on] [--rc_track=on] [--views=a,b] [--t=1.5]
+##     --script res://scenery/capture_views.gd -- --out=/tmp/scn [--scenery=on] [--rc_track=on] [--ground_detail=simple|full] [--views=a,b] [--t=1.5]
 ## With --scenery=off the same views give the empty-field baseline the budget check subtracts.
 extends SceneTree
 
 const Atmosphere = preload("res://render/atmosphere.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
+const FieldDetail = preload("res://render/field_detail_preferences.gd")
 const RcTrackOption = preload("res://scenery/rc_track_option.gd")
 const World = preload("res://render/world/world.gd")
 const ShaderClock = preload("res://render/shader_clock.gd")
@@ -42,8 +43,20 @@ const DETAIL_VIEWS := {
 	"carpark_close": {eye = [-39.0, -10.0, -1.4], at = [-39.0, -18.0, 0.0], fov = 55.0},
 	"runway_aerial": {eye = [-24.0, 0.0, -38.0], at = [12.0, 0.0, 0.0], fov = 55.0},
 	"runway_verge": {eye = [5.0, 46.0, -1.25], at = [10.0, 31.0, 0.0], fov = 48.0},
-	"circuit_overview": {eye = [25.0, 22.0, -15.0], at = [45.0, 0.0, 0.0], fov = 56.0},
-	"circuit_bank": {eye = [40.0, 22.0, -1.28], at = [43.0, 19.7, -0.4], fov = 53.0},
+	"circuit_overview": {eye = [15.0, 17.0, -24.0], at = [39.6, 0.0, 0.0], fov = 56.0},
+	"circuit_grid": {eye = [31.0, -9.8, -1.2], at = [37.0, -3.2, -0.2], fov = 56.0},
+	"circuit_plan": {eye = [38.6, 0.0, -32.0], at = [39.6, 0.0, 0.0], fov = 48.0},
+	"circuit_bank": {eye = [35.5, 15.5, -1.1], at = [39.7, 19.65, -0.80], fov = 60.0},
+	"circuit_apex": {eye = [37.1, 18.6, -0.82], at = [40.2, 16.9, -0.08], fov = 60.0},
+	"circuit_infield": {eye = [34.8, 13.6, -0.56], at = [37.3, 11.9, -0.25], fov = 49.0},
+	"circuit_slalom": {eye = [28.8, 14.4, -8.6], at = [39.6, 11.35, -0.15], fov = 50.0},
+	"circuit_quarry": {eye = [30.6, -9.2, -7.8], at = [39.6, -17.3, -0.55], fov = 55.0},
+	"circuit_portal": {eye = [34.6, -17.75, -1.18], at = [40.5, -19.2, -0.92], fov = 66.0},
+	"circuit_tunnel": {eye = [41.65, -18.55, -0.92], at = [36.6, -18.8, -1.0], fov = 77.0},
+	"circuit_kicker": {eye = [46.9, -13.6, -1.54], at = [45.45, -16.92, -0.62], fov = 57.0},
+	"circuit_bridge": {eye = [29.6, -1.8, -4.7], at = [39.6, 0.0, -0.62], fov = 43.0},
+	"circuit_under": {eye = [37.26, -3.12, -0.65], at = [41.4, 2.4, -0.40], fov = 61.0},
+	"circuit_deck": {eye = [35.16, 5.92, -1.94], at = [40.2, -0.8, -1.15], fov = 52.0},
 	"circuit_hedge": {eye = [151.0, 56.0, -1.7], at = [162.0, 62.0, -1.0], fov = 48.0},
 	"worn_path": {eye = [-15.0, 11.0, -1.3], at = [-13.8, 18.0, 0.0], fov = 48.0},
 	"taxi_close": {eye = [5.0, -31.0, -2.0], at = [14.0, -27.0, -0.1], fov = 55.0},
@@ -75,6 +88,12 @@ func capture_field() -> int:
 	if DirAccess.make_dir_recursive_absolute(out) != OK: return 1
 	ShaderClock.register()
 	ShaderClock.update(float(_args.get("t", "1.5")))
+	var ground_detail := str(_args.get("ground_detail", "full"))
+	if ground_detail not in ["simple", "full"]:
+		printerr("Unknown ground detail: ", ground_detail)
+		return 1
+	if _args.has("ground_detail"):
+		FieldDetail.apply(self, {ground_detail = ground_detail})
 	if _args.has("shadow_technique"):
 		ShadowSettings.apply(_args)
 	var world := Node3D.new()
@@ -103,7 +122,7 @@ func capture_field() -> int:
 	world.add_child(cam)
 	cam.current = true
 	var scenery := field_node.get_node_or_null("Scenery")
-	var report := {scenery = Scenery.enabled(), rc_track_identity = field_node.get_meta("rc_track_identity", ""),
+	var report := {scenery = Scenery.enabled(), ground_detail = ground_detail, rc_track_identity = field_node.get_meta("rc_track_identity", ""),
 		field_build_ms = build_ms, adapter = RenderingServer.get_video_adapter_name(),
 		renderer = RenderingServer.get_current_rendering_method(), shadows = ShadowSettings.effective(),
 		viewport = [root.size.x, root.size.y], window = [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],

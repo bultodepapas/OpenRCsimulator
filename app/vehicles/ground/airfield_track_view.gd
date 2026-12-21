@@ -3,15 +3,20 @@ extends RefCounted
 
 const GRAVEL_SHADER := preload("res://scenery/gravel.gdshader")
 const PALETTE := preload("res://scenery/palette.gd")
+const MeshKit := preload("res://scenery/mesh_kit.gd")
+const GroundFeatures := preload("res://scenery/ground_features.gd")
+const Scenery := preload("res://scenery/scenery.gd")
 const TRACK_FURNITURE := preload("res://vehicles/ground/track_furniture.gd")
 const TRACK_SERVICE := preload("res://vehicles/ground/track_service_detail.gd")
 const MARK_PAINT := preload("res://vehicles/ground/track_mark_paint.gdshader")
+const SAFETY_PAINT := preload("res://vehicles/ground/track_safety_paint.gdshader")
 const TRACK_BARRIER := preload("res://assets/landscape/track-barrier/concrete-road-barrier-lod2.glb")
 const TRACK_TYRE := preload("res://assets/landscape/track-tyre/old-tyre-1k.glb")
 const TRACK := preload("res://physics/ground_vehicle/airfield_track.gd")
 const GRID_STEP_M := 0.10
-## RC-TRACK: the airplane field's circuit, seen from 20 m and farther. The 0.20 m grid keeps the ramp
-## chord error near 1.5 cm (0.48 m x 6 / 1 m^2 x 0.2^2 / 8) and quarters the triangles of the 0.10 m drive grid.
+## Extra samples keep the steep outer lip within the 8 mm drive-view tolerance.
+const BANKED_GRID_STEP_M := 0.08
+## The flight view keeps its coarser dirt grid and shares the same bridge batch.
 const FLIGHT_GRID_STEP_M := 0.20
 ## Flight profile visibility: fine hardware fades out by these camera distances (m); see _apply_flight_ranges.
 const FLIGHT_FINE_RANGE_M := 30.0
@@ -45,9 +50,12 @@ static func build(course: Dictionary, road: Callable, ground_material: ShaderMat
 	if typeof(value) != TYPE_DICTIONARY or value.is_empty() or not road.is_valid():
 		return root
 	var track: Dictionary = value
+	var gallery := _tunnel_parts(track)
 	var flight := str(options.get("profile", "")) == "flight"
-	var step := float(options.get("grid_step_m", FLIGHT_GRID_STEP_M if flight else GRID_STEP_M))
+	var drive_step := BANKED_GRID_STEP_M if track.has("east_lip_m") else GRID_STEP_M
+	var step := float(options.get("grid_step_m", FLIGHT_GRID_STEP_M if flight else drive_step))
 	var cache_key := str(options.get("cache_key", ""))
+	var road_finish: ShaderMaterial
 	var mesh := _dirt_mesh_for_key(track, road, step, cache_key, bool(options.get("track_bands", false)))
 	if mesh != null:
 		var material := ShaderMaterial.new()
@@ -55,7 +63,19 @@ static func build(course: Dictionary, road: Callable, ground_material: ShaderMat
 		material.set_shader_parameter("detail_strength", 0.72)
 		if ground_material != null:
 			material = ground_material.duplicate() as ShaderMaterial
+			road_finish = material
+			for ramp: Dictionary in track.get("ramps", []):
+				if ramp.id in ["quarry_takeoff", "quarry_return"]:
+					# The north approach runs opposite the ramp's increasing axis.
+					var face_m: float = ramp.descent_m if ramp.id == "quarry_takeoff" else ramp.approach_m
+					material.set_shader_parameter("rc_" + str(ramp.id), Vector4(
+						ramp.east_m, -ramp.north_m, ramp.width_m * 0.5, face_m + 0.5 * ramp.deck_m))
 			material.set_shader_parameter("rc_track_surface", true)
+			material.set_shader_parameter("rc_figure_eight", TRACK.is_eight(track))
+			material.set_shader_parameter("rc_grass_slalom", track.get("infield_line") == "grass_slalom")
+			material.set_shader_parameter("rc_access_east", float(track.access.east_m))
+			if track.has("bridge"):
+				material.set_shader_parameter("rc_bridge_half_span", float(track.bridge.half_span_m))
 			material.set_shader_parameter("rc_track_shape", Vector4(
 				float(track.center_east_m), -float(track.center_north_m),
 				float(track.half_straight_m), float(track.radius_m)))
@@ -69,21 +89,99 @@ static func build(course: Dictionary, road: Callable, ground_material: ShaderMat
 		surface.material_override = material
 		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(surface)
+	# The eight carries its flush rubber edging and start grid in the road material.
+	if not TRACK.is_eight(track):
+		if flight:
+			_add_merged_marks(root, track, road)
+		else:
+			_add_start_line(root, track, road)
+			_add_arrows(root, track, road)
+	_add_walls(root, track, gallery)
+	if not gallery.is_empty():
+		_add_tunnel(root, [gallery.quarry_outer, gallery.quarry_inner, gallery.quarry_roof], road_finish)
+	if track.has("bridge"):
+		_add_bridge(root, track)
 	if flight:
-		_add_merged_marks(root, track, road)
+		_add_instanced_tyre_stacks(root, track, road)
 	else:
-		_add_start_line(root, track, road)
-		_add_arrows(root, track, road)
-	_add_walls(root, track)
-	if flight:
-		_add_instanced_tyre_stacks(root, road)
-	else:
-		_add_tyre_stacks(root, road)
+		_add_tyre_stacks(root, track, road)
 	TRACK_FURNITURE.add(root, track, road)
 	TRACK_SERVICE.add(root, track, road)
 	if flight:
 		_apply_flight_ranges(root)
+	if TRACK.is_eight(track):
+		_add_infield_contacts(root, track, road)
 	return root
+
+
+## Each Blender export contains a single mesh in the local road frame.
+## Keep the imported LODs and part colours. Load only for matching layouts.
+static func _structure_mesh(path: String) -> Mesh:
+	var scene := load(path) as PackedScene
+	if scene == null: return null
+	var instance := scene.instantiate()
+	var node := instance.find_child("*", true, false) as MeshInstance3D
+	var mesh := node.mesh if node != null else null
+	instance.free()
+	return mesh
+
+
+## One batch for both wheel stops and the span. Local X follows the upper
+## lane, Y is measured from the rolling surface, Z spans the planks.
+static func _add_bridge(root: Node3D, track: Dictionary) -> void:
+	var parts := TRACK.bridge_parts(track)
+	var deck := parts[0]
+	var top := float(deck.up) + float(deck.height)
+	var bridge := MeshInstance3D.new()
+	bridge.name = "TrackBridge"
+	bridge.position = Vector3(deck.east, top, -deck.north)
+	bridge.rotation.y = -deg_to_rad(deck.heading_deg)
+	if is_equal_approx(deck.width, 8.6) and is_equal_approx(deck.length, 3.44) \
+			and is_equal_approx(deck.height, 0.18) and is_equal_approx(parts[1].height, 0.19):
+		bridge.mesh = _structure_mesh("res://assets/landscape/track-structures/ClubBridge.glb")
+	if bridge.mesh == null:
+		# Edited layouts keep all three authored contact envelopes.
+		var kit := MeshKit.new()
+		var local := bridge.transform.affine_inverse()
+		for part: Dictionary in parts:
+			var centre := local * Vector3(part.east, part.up + 0.5 * part.height, -part.north)
+			kit.box(Vector3(part.width, part.height, part.length), centre,
+				Color.BLACK if part.part == "bridge_deck" else Color.YELLOW, true)
+		bridge.mesh = kit.to_mesh(null)
+	var finish := ShaderMaterial.new()
+	finish.shader = load("res://vehicles/ground/track_bridge.gdshader")
+	finish.set_shader_parameter("timber", load("res://assets/landscape/pilot-station/Wood050_1K-JPG_Color.jpg"))
+	finish.set_shader_parameter("lane_half_width", float(track.lane_width_m) * 0.5)
+	finish.set_shader_parameter("half_span", float(deck.width) * 0.5)
+	bridge.material_override = finish
+	root.add_child(bridge)
+
+
+## Soft occlusion where the tyres and barriers press into the infield.
+## One short-range batch in both views, independent of directional shadows.
+static func _add_infield_contacts(root: Node3D, track: Dictionary, road: Callable) -> void:
+	var kit := MeshKit.new()
+	for item: Dictionary in TRACK.dressing(track):
+		if str(item.id).begins_with("rc_track:wall:quarry_"): continue
+		if item.part != "tyre_stack" and item.part != "barrier":
+			continue
+		var sample := _sample(road, item.east, item.north)
+		if not _valid_height(sample) or _coverage(sample) > 0.0:
+			continue
+		# Place the scenery contact fan on the sampled grass instead of its
+		# usual elevated scenery layer. Allow a soft fringe beyond the base.
+		kit.xf.origin = Vector3(item.east, float(sample.height_m) + 0.004 - GroundFeatures.LIFT_SHADOW, -item.north)
+		var extent := Vector3(item.width + 0.36, 0.0, item.length + 0.36)
+		GroundFeatures.contact_shadow(kit, Transform3D.IDENTITY, extent, "pit_contact", Vector3.ZERO)
+	if kit.is_empty():
+		return
+	var contacts := MeshInstance3D.new()
+	contacts.name = "TrackInfieldContacts"
+	contacts.mesh = kit.to_mesh(Scenery.shadow_material())
+	contacts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	contacts.visibility_range_end = FLIGHT_FINE_RANGE_M
+	contacts.visibility_range_end_margin = 2.0
+	root.add_child(contacts)
 
 
 ## Release only this cache's references; meshes still used by scenes remain valid.
@@ -146,6 +244,24 @@ static func _retain_surface(key: String, mesh: ArrayMesh, geometry_bytes: int) -
 	_surface_cache_geometry_bytes += geometry_bytes
 
 
+static func _tunnel_parts(track: Dictionary) -> Dictionary:
+	var parts := {}
+	for wall: Dictionary in track.get("walls", []):
+		if wall.get("id") in ["quarry_outer", "quarry_inner", "quarry_roof"]:
+			parts[wall.id] = wall
+	# Older or edited layouts may have independent walls. Only combine
+	# matching piers and a roof that covers both of them.
+	if parts.size() != 3: return {}
+	var roof: Dictionary = parts.quarry_roof
+	for pier: Dictionary in [parts.quarry_outer, parts.quarry_inner]:
+		if pier.north_min_m != roof.north_min_m or pier.north_max_m != roof.north_max_m \
+				or pier.top_up_m != roof.bottom_up_m:
+			return {}
+	if parts.quarry_outer.east_min_m != roof.east_min_m or parts.quarry_inner.east_max_m != roof.east_max_m:
+		return {}
+	return parts
+
+
 ## Only covered grid points become vertices, so the buffer holds no unused rows and the AABB is the dirt's own.
 static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key: String = "",
 		track_bands := false) -> ArrayMesh:
@@ -171,24 +287,51 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 	var access_reach := float(track.access.width_m) * 0.5 + shoulder
 	var access_min := float(track.access.north_min_m) - shoulder
 	var access_max := float(track.access.north_max_m) + shoulder
+	var eight := track_bands and TRACK.is_eight(track)
+	var grass_slalom: bool = track.get("infield_line") == "grass_slalom"
+	var length := float(track.half_straight_m)
+	var sine := radius / length if eight else 0.0
+	var cosine := sqrt(1.0 - sine * sine)
+	var columns_e := PackedFloat64Array()
 	var end_squared := PackedFloat64Array()
 	var access_column := PackedByteArray()
 	for east in easts:
-		var excess := maxf(0.0, absf(east - float(track.center_east_m)) - float(track.half_straight_m))
+		var x := absf(east - float(track.center_east_m))
+		columns_e.append(x)
+		var excess := x - length if eight else maxf(0.0, x - length)
 		end_squared.append(excess * excess)
 		access_column.append(int(absf(east - float(track.access.east_m)) <= access_reach))
 	for ni in range(norths.size()):
 		var n := norths[ni] - float(track.center_north_m)
 		var in_access := norths[ni] >= access_min and norths[ni] <= access_max
 		var in_technical := absf(n) <= technical
+		# An S-shaped pair of worn wheel paths skirts the eastern tyre stack
+		# and slalom barrier. The grass retains its sampled height and grip.
+		var trail_e := INF
+		var trail_scale := 1.0
+		var wear := 0.0
+		if grass_slalom and absf(n) < radius:
+			var phase := (n + 1.1) * 0.55
+			trail_e = float(track.center_east_m) + length - 0.10 + 2.2 * sin(phase)
+			var slope := 1.21 * cos(phase)
+			trail_scale = 1.0 / sqrt(1.0 + slope * slope)
+			wear = 1.0 - smoothstep(radius - 1.5, radius, absf(n))
 		var low := inner * inner - n * n
 		var high := outer * outer - n * n
 		for ei in range(columns):
-			if track_bands and not in_technical and not (in_access and access_column[ei]) \
-					and (end_squared[ei] < low or end_squared[ei] > high):
-				continue
+			var from_trail := absf(easts[ei] - trail_e) * trail_scale if wear > 0.0 else INF
+			if track_bands and from_trail > 0.88 and not (in_access and access_column[ei]):
+				if eight and columns_e[ei] * cosine + absf(n) * sine < length * cosine:
+					if absf(absf(n) * cosine - columns_e[ei] * sine) > margin:
+						continue
+				elif (eight or not in_technical) and (end_squared[ei] < low or end_squared[ei] > high):
+					continue
 			var sample := _sample(road, easts[ei], norths[ni])
 			var coverage := _coverage(sample)
+			if from_trail < 0.88:
+				var rut := 1.0 - smoothstep(0.045, 0.20, absf(from_trail - 0.245))
+				var scuff := 1.0 - smoothstep(0.27, 0.88, from_trail)
+				coverage = maxf(coverage, wear * (0.51 * scuff + 0.37 * rut))
 			if coverage <= 0.0001 or not _valid_height(sample):
 				continue
 			remap[ni * columns + ei] = vertices.size()
@@ -209,11 +352,14 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 			if a < 0 or b < 0 or c < 0 or d < 0:
 				continue
 			# E grows toward +X while N grows toward -Z; use an upward-facing winding.
+			# Split along the closest contour on the steep lip and approach
+			# ramps. This reduces chord error without increasing the grid.
+			var flip := track.has("east_lip_m") and absf(vertices[a].y - vertices[d].y) < absf(vertices[b].y - vertices[c].y)
 			indices[cursor] = a
 			indices[cursor + 1] = c
-			indices[cursor + 2] = b
+			indices[cursor + 2] = d if flip else b
 			indices[cursor + 3] = b
-			indices[cursor + 4] = c
+			indices[cursor + 4] = a if flip else c
 			indices[cursor + 5] = d
 			cursor += 6
 	indices.resize(cursor)
@@ -368,12 +514,69 @@ static func _add_arrow(root: Node3D, road: Callable, east: float, north: float, 
 	root.add_child(arrow)
 
 
-static func _add_walls(root: Node3D, track: Dictionary) -> void:
+## The imported assets and cached barrier meshes are shared with the older course.
+## Override only the new circuit's instances, retaining all three original maps.
+static func _safety_paint(mesh: Mesh, concrete: bool, layer := -1) -> ShaderMaterial:
+	if mesh.get_surface_count() != 1:
+		return null
+	var source := mesh.surface_get_material(0) as BaseMaterial3D
+	if source == null or not source.albedo_texture or not source.normal_texture or not source.roughness_texture:
+		return null
+	var finish := ShaderMaterial.new()
+	finish.shader = SAFETY_PAINT
+	finish.set_shader_parameter("base_map", source.albedo_texture)
+	finish.set_shader_parameter("normal_map", source.normal_texture)
+	finish.set_shader_parameter("arm_map", source.roughness_texture)
+	finish.set_shader_parameter("concrete", concrete)
+	finish.set_shader_parameter("tyre_layer", float(layer))
+	return finish
+
+
+## Use the Blender gallery only when both piers and the slab still fit.
+static func _add_tunnel(root: Node3D, walls: Array, ground: ShaderMaterial) -> void:
+	var tunnel := MeshInstance3D.new()
+	tunnel.name = "QuarryTunnel"
+	var roof: Dictionary = walls[2]
+	var length := float(roof.north_max_m) - float(roof.north_min_m)
+	var width := float(roof.east_max_m) - float(roof.east_min_m)
+	var half := 0.5 * length
+	var soffit := float(roof.bottom_up_m)
+	var depth := float(roof.top_up_m) - soffit
+	tunnel.position = Vector3(roof.east_min_m + width * 0.5, 0.0, -roof.north_min_m - half)
+	if ground != null:
+		ground.set_shader_parameter("rc_tunnel", Vector4(tunnel.position.x, tunnel.position.z, width * 0.5, half))
+	var stock := is_equal_approx(width, 5.46) and is_equal_approx(length, 6.0) \
+		and is_equal_approx(soffit, 1.86) and is_equal_approx(depth, 0.3)
+	for i in 2:
+		var pier: Dictionary = walls[i]
+		stock = stock and is_equal_approx(pier.bottom_up_m, -0.03) \
+			and is_equal_approx(pier.east_max_m - pier.east_min_m, 0.42)
+	if stock:
+		tunnel.mesh = _structure_mesh("res://assets/landscape/track-structures/QuarryTunnel.glb")
+	if tunnel.mesh == null:
+		var kit := MeshKit.new()
+		for wall: Dictionary in walls:
+			var w := float(wall.east_max_m) - float(wall.east_min_m)
+			var h := float(wall.top_up_m) - float(wall.bottom_up_m)
+			var x := float(wall.east_min_m) + w * 0.5 - tunnel.position.x
+			kit.box(Vector3(w, h, length), Vector3(x, wall.bottom_up_m + h * 0.5, 0),
+				Color.GREEN if wall == roof else Color.BLACK, true)
+		tunnel.mesh = kit.to_mesh(null)
+	var material := ShaderMaterial.new()
+	material.shader = load("res://vehicles/ground/track_tunnel.gdshader")
+	material.set_shader_parameter("aggregate", load("res://assets/landscape/pilot-station/Concrete034_1K-JPG_Color.jpg"))
+	material.set_shader_parameter("bounds", Vector3(width * 0.5, soffit, half))
+	tunnel.material_override = material
+	root.add_child(tunnel)
+
+
+static func _add_walls(root: Node3D, track: Dictionary, gallery: Dictionary) -> void:
 	var walls: Array = track.get("walls", [])
 	for i in range(walls.size()):
 		if typeof(walls[i]) != TYPE_DICTIONARY:
 			continue
 		var wall: Dictionary = walls[i]
+		if gallery.has(wall.id): continue
 		var nmin := float(wall.north_min_m)
 		var nmax := float(wall.north_max_m)
 		var emin := float(wall.east_min_m)
@@ -385,12 +588,14 @@ static func _add_walls(root: Node3D, track: Dictionary) -> void:
 		# Fit the CC0 barrier's actual vertices, including its worn edges and lifting
 		# loops, to the physical box. Baked vertices keep get_aabb() exact as well.
 		barrier.mesh = _fitted_barrier(size, i % 2 == 1)
+		if TRACK.is_eight(track):
+			barrier.material_override = _safety_paint(barrier.mesh, true)
 		barrier.position = Vector3((emin + emax) * 0.5, (bottom + top) * 0.5, -(nmin + nmax) * 0.5)
 		barrier.name = str(wall.get("id", "TrackWall"))
 		root.add_child(barrier)
 
 
-static func _add_tyre_stacks(root: Node3D, road: Callable) -> void:
+static func _add_tyre_stacks(root: Node3D, track: Dictionary, road: Callable) -> void:
 	# Worn 0.6 m tyres sit beyond the road shoulder, not on the contact course.
 	# CR-AUD-14: these stacks are solid for the car through the shared scenery world (RcTrack dressing), not here.
 	var source := TRACK_TYRE.instantiate()
@@ -399,14 +604,11 @@ static func _add_tyre_stacks(root: Node3D, road: Callable) -> void:
 		source.free()
 		return
 	var tyre_mesh := (meshes[0] as MeshInstance3D).mesh
+	var finishes: Array[ShaderMaterial] = []
 	var stacks := Node3D.new()
 	stacks.name = "TrackTyreStacks"
 	root.add_child(stacks)
-	var placements := [
-		{"east": -17.0, "north": 34.5, "count": 3, "yaw": 0.25},
-		{"east": 3.4, "north": 34.9, "count": 2, "yaw": -0.32},
-		{"east": -21.8, "north": 45.0, "count": 3, "yaw": 0.68},
-	]
+	var placements := TRACK.tyre_stacks(track)
 	for index in range(placements.size()):
 		var placement: Dictionary = placements[index]
 		var east := float(placement.east)
@@ -422,6 +624,10 @@ static func _add_tyre_stacks(root: Node3D, road: Callable) -> void:
 			var tyre := MeshInstance3D.new()
 			tyre.name = "WornTyre%02d" % layer
 			tyre.mesh = tyre_mesh
+			if TRACK.is_eight(track):
+				if layer >= finishes.size():
+					finishes.append(_safety_paint(tyre_mesh, false, layer))
+				tyre.material_override = finishes[layer]
 			tyre.rotation = Vector3(PI * 0.5, float(placement.yaw) + layer * 0.61, 0.0)
 			tyre.position = Vector3(sin(float(layer) * 1.7) * 0.014,
 				0.082237 + float(layer) * 0.165, cos(float(layer) * 1.3) * 0.012)
@@ -560,14 +766,16 @@ static func _append_arrow(tool: SurfaceTool, road: Callable, east: float, north:
 
 
 ## Flight profile: the eight worn tyres as one instanced draw per tyre surface, on the same placements.
-static func _add_instanced_tyre_stacks(root: Node3D, road: Callable) -> void:
+static func _add_instanced_tyre_stacks(root: Node3D, track: Dictionary, road: Callable) -> void:
 	var source := TRACK_TYRE.instantiate()
 	var meshes := source.find_children("*", "MeshInstance3D", true, false)
 	if meshes.is_empty():
 		source.free()
 		return
 	var transforms: Array[Transform3D] = []
-	for placement: Dictionary in TRACK.TYRE_STACKS:
+	var layers := PackedInt32Array()
+	var painted := TRACK.is_eight(track)
+	for placement: Dictionary in TRACK.tyre_stacks(track):
 		var sample := _sample(road, float(placement.east), float(placement.north))
 		if not _valid_height(sample):
 			continue
@@ -577,13 +785,20 @@ static func _add_instanced_tyre_stacks(root: Node3D, road: Callable) -> void:
 			var offset := Vector3(sin(float(layer) * 1.7) * 0.014, 0.082237 + float(layer) * 0.165,
 				cos(float(layer) * 1.3) * 0.012)
 			transforms.append(Transform3D(basis, base + offset))
+			if painted:
+				layers.append(layer)
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = (meshes[0] as MeshInstance3D).mesh
+	multimesh.use_custom_data = painted
 	multimesh.instance_count = transforms.size()
 	for index in transforms.size():
 		multimesh.set_instance_transform(index, transforms[index])
+		if painted:
+			multimesh.set_instance_custom_data(index, Color(layers[index], 0.0, 0.0, 0.0))
 	var instance := MultiMeshInstance3D.new()
+	if painted:
+		instance.material_override = _safety_paint(multimesh.mesh, false)
 	instance.name = "TrackTyreStacks"
 	instance.multimesh = multimesh
 	root.add_child(instance)
@@ -649,4 +864,3 @@ static func _mark_material(color: Color) -> ShaderMaterial:
 	material.shader = MARK_PAINT
 	material.set_shader_parameter("pigment", color)
 	return material
-

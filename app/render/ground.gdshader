@@ -276,6 +276,11 @@ vec3 terrain_height(vec2 north_east) {
 }
 
 void vertex() {
+	// The field shades its millimetre-scale relief on a flat plane. Keep
+	// the overlay visible where the worn grass follows a shallow hollow.
+	if (rc_track_surface && rc_grass_slalom && VERTEX.x > rc_track_shape.x) {
+		VERTEX.y = max(VERTEX.y, 0.001);
+	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	rc_coverage = 1.0 - COLOR.a;
 }

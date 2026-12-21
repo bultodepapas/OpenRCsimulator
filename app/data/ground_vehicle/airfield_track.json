@@ -1,21 +1,21 @@
 {
   "format": "openrc-airfield-track v1",
-  "id": "bisonte-dirt-circuit",
+  "id": "club-figure-eight",
   "club_boundary": "clipped-north-v1",
   "source": "Estimated gameplay geometry; pump-track and RC dirt-jump inspiration documented in docs/research/rc-monster-truck/RCV-track/README.md. Not measured vehicle validation.",
-  "center_north_m": 45.0,
+  "center_north_m": 39.6,
   "center_east_m": 0.0,
   "half_straight_m": 12.0,
-  "radius_m": 6.0,
+  "radius_m": 7.2,
   "lane_width_m": 3.2,
   "shoulder_m": 1.2,
   "pad_height_m": 0.035,
-  "bank_height_m": 0.85,
+  "bank_height_m": 0.66,
   "mu": 0.82,
   "rolling": 1.0,
   "access": {
     "north_min_m": 22.2,
-    "north_max_m": 39.0,
+    "north_max_m": 32.4,
     "east_m": -10.0,
     "width_m": 2.6
   },
@@ -23,130 +23,177 @@
   "ramps": [
     {
       "id": "tabletop",
-      "north_m": 39.0,
-      "east_m": -4.0,
+      "north_m": 36.0,
+      "east_m": -4.8,
       "height_m": 0.48,
       "approach_m": 1.0,
       "deck_m": 0.45,
       "descent_m": 1.8,
-      "width_m": 3.2
+      "width_m": 3.2,
+      "diagonal": 1
     },
     {
-      "id": "step_up",
-      "north_m": 39.0,
-      "east_m": 6.0,
+      "id": "bridge_northwest",
+      "north_m": 42.18,
+      "east_m": -3.44,
+      "height_m": 1.16,
+      "approach_m": 4.7,
+      "deck_m": 0.3,
+      "descent_m": 1.6,
+      "width_m": 3.4,
+      "diagonal": -1
+    },
+    {
+      "id": "bridge_southeast",
+      "north_m": 37.02,
+      "east_m": 3.44,
+      "height_m": 1.16,
+      "approach_m": 1.6,
+      "deck_m": 0.3,
+      "descent_m": 4.7,
+      "width_m": 3.4,
+      "diagonal": -1
+    },
+    {
+      "id": "quarry_takeoff",
+      "north_m": 46.0,
+      "east_m": -16.8,
+      "height_m": 0.38,
+      "approach_m": 1.55,
+      "deck_m": 0.26,
+      "descent_m": 1.1,
+      "width_m": 1.28,
+      "diagonal": 1
+    },
+    {
+      "id": "quarry_return",
+      "north_m": 34.48,
+      "east_m": -15.84,
       "height_m": 0.28,
-      "approach_m": 1.0,
-      "deck_m": 0.35,
-      "descent_m": 1.5,
-      "width_m": 3.2
+      "approach_m": 1.04,
+      "deck_m": 0.16,
+      "descent_m": 1.46,
+      "width_m": 1.28,
+      "diagonal": -1
     }
   ],
   "rollers": [
     {
       "id": "roller_1",
-      "north_m": 51.0,
-      "east_m": -4.0,
+      "north_m": 42.12,
+      "east_m": 3.36,
       "height_m": 0.12,
       "approach_m": 1.0,
       "deck_m": 0.0,
       "descent_m": 1.0,
-      "width_m": 3.2
+      "width_m": 3.2,
+      "diagonal": 1
     },
     {
       "id": "roller_2",
-      "north_m": 51.0,
-      "east_m": 0.0,
+      "north_m": 43.47,
+      "east_m": 5.16,
       "height_m": 0.12,
       "approach_m": 1.0,
       "deck_m": 0.0,
       "descent_m": 1.0,
-      "width_m": 3.2
+      "width_m": 3.2,
+      "diagonal": 1
     },
     {
       "id": "roller_3",
-      "north_m": 51.0,
-      "east_m": 4.0,
+      "north_m": 44.82,
+      "east_m": 6.96,
       "height_m": 0.12,
       "approach_m": 1.0,
       "deck_m": 0.0,
       "descent_m": 1.0,
-      "width_m": 3.2
+      "width_m": 3.2,
+      "diagonal": 1
     }
   ],
   "walls": [
     {
       "id": "slalom_1",
-      "north_min_m": 43.3,
-      "north_max_m": 44.7,
-      "east_min_m": -6.15,
-      "east_max_m": -5.85,
+      "north_min_m": 38.9,
+      "north_max_m": 40.3,
+      "east_min_m": -11.15,
+      "east_max_m": -10.85,
       "bottom_up_m": -0.03,
       "top_up_m": 0.55,
       "mu": 0.65
     },
     {
       "id": "slalom_2",
-      "north_min_m": 45.3,
-      "north_max_m": 46.7,
-      "east_min_m": -0.15,
-      "east_max_m": 0.15,
+      "north_min_m": 38.9,
+      "north_max_m": 40.3,
+      "east_min_m": 10.85,
+      "east_max_m": 11.15,
       "bottom_up_m": -0.03,
       "top_up_m": 0.55,
       "mu": 0.65
     },
     {
-      "id": "slalom_3",
-      "north_min_m": 43.3,
-      "north_max_m": 44.7,
-      "east_min_m": 5.85,
-      "east_max_m": 6.15,
+      "id": "quarry_outer",
+      "north_min_m": 36.6,
+      "north_max_m": 42.6,
+      "east_min_m": -21.42,
+      "east_max_m": -21.0,
       "bottom_up_m": -0.03,
-      "top_up_m": 0.55,
+      "top_up_m": 1.86,
       "mu": 0.65
     },
     {
-      "id": "start_south",
-      "north_min_m": 37.25,
-      "north_max_m": 37.6,
-      "east_min_m": -8.0,
-      "east_max_m": -6.5,
+      "id": "quarry_inner",
+      "north_min_m": 36.6,
+      "north_max_m": 42.6,
+      "east_min_m": -16.38,
+      "east_max_m": -15.96,
       "bottom_up_m": -0.03,
-      "top_up_m": 0.55,
+      "top_up_m": 1.86,
       "mu": 0.65
     },
     {
-      "id": "start_north",
-      "north_min_m": 40.4,
-      "north_max_m": 40.75,
-      "east_min_m": -8.0,
-      "east_max_m": -6.5,
-      "bottom_up_m": -0.03,
-      "top_up_m": 0.55,
+      "id": "quarry_roof",
+      "north_min_m": 36.6,
+      "north_max_m": 42.6,
+      "east_min_m": -21.42,
+      "east_max_m": -15.96,
+      "bottom_up_m": 1.86,
+      "top_up_m": 2.16,
       "mu": 0.65
     }
   ],
   "spawns": [
     {
       "id": "track_start",
-      "north_m": 39.0,
-      "east_m": -9.0,
-      "heading_rad": 1.5707963267948966,
+      "north_m": 33.6,
+      "east_m": -8.0,
+      "heading_rad": 0.9272952180016123,
       "vehicle_up_m": 0.5
     },
     {
       "id": "track_technical",
-      "north_m": 45.0,
-      "east_m": -10.0,
+      "north_m": 39.6,
+      "east_m": -15.0,
       "heading_rad": 1.5707963267948966,
       "vehicle_up_m": 0.5
     },
     {
       "id": "track_rollers",
-      "north_m": 51.0,
-      "east_m": 9.0,
-      "heading_rad": 4.71238898038469,
+      "north_m": 33.3,
+      "east_m": 8.4,
+      "heading_rad": -0.9272952180016123,
       "vehicle_up_m": 0.5
     }
-  ]
+  ],
+  "layout": "figure_eight_v1",
+  "east_lip_m": 1.32,
+  "infield_line": "grass_slalom",
+  "bridge": {
+    "half_span_m": 4.3,
+    "rise_m": 1.16,
+    "thickness_m": 0.18,
+    "curb_m": 0.19
+  }
 }

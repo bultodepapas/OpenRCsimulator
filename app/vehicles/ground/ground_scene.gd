@@ -27,6 +27,7 @@ const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const LakeWorld = preload("res://render/lake/lake_world.gd")
 const Scenery = preload("res://scenery/scenery.gd")
 const CollisionSetup = preload("res://scenery/collision_setup.gd")
+const VehicleDynamics := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 const AirfieldTrack = preload("res://physics/ground_vehicle/airfield_track.gd")
 const LightingConfig = preload("res://environment/time_of_day_config.gd")
 const TimeOfDayLighting = preload("res://render/time_of_day_lighting.gd")
@@ -205,6 +206,7 @@ var _owns_auto_quit := false
 var _departure_recorder: DepartureRecorder
 var _contact_debug: MeshInstance3D
 var _render_road: Callable
+var _drawn_up_m := 0.0
 var _audio_weight_n := 0.0
 var _controller_device_id := -1
 var _controller_generation := 0
@@ -278,7 +280,7 @@ func prepare_activity() -> void:
 	camera_rig.bind_front(vehicle_id, visual)
 	# SA-08: a Projected shadow selection also gives the car its planar shadow, on the drawn course surface.
 	preload("res://render/vehicle_shadow_cue.gd").attach(self, visual.root, _lighting,
-		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m)
+		func(x: float, z: float) -> float: return _drawn_surface(-z, x).height_m)
 	if _vehicle_entry.nitro: visual["gear_ratio"] = float(_model.powertrain.gear_ratio)
 	_damage_view = DamageView.new()
 	if not _damage_view.prepare(visual):
@@ -593,6 +595,7 @@ func _prepare_airfield() -> bool:
 		push_warning("Ground vehicle scenery collision unavailable: " + "; ".join(obstacles.get("errors", [])))
 	else:
 		_obstacle_proxies = obstacles.world.proxies
+		camera_rig.bind_obstacles(obstacles.world)
 	return session.prepare_airfield(loaded, {}, lake.lake, vehicle_id,
 		obstacles.get("world", {}) if bool(obstacles.get("ok", false)) else {})
 
@@ -923,9 +926,20 @@ func _hold_covered_view(ready: Callable, frames := 2) -> bool:
 	return true
 
 
+## Only presentation follows the interpolated car onto the upper road.
+## The dirt mesh stays on the lower heightfield, even under the span.
+func _drawn_surface(north: float, east: float) -> Dictionary:
+	var base: Dictionary = _render_road.call(north, east)
+	for box: Dictionary in base.get("walls", []):
+		if box.get("driveable", false) and _drawn_up_m >= box.top_up_m:
+			return VehicleDynamics.deck_surface(base, box, north, east)
+	return base
+
+
 func _update_camera(target: Vector3, basis: Basis, delta: float, garage: bool) -> void:
+	_drawn_up_m = target.y
 	camera_rig.update(camera, target, basis, delta, garage,
-		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m, visual.root)
+		func(x: float, z: float) -> float: return _drawn_surface(-z, x).height_m, visual.root)
 
 
 func _process(delta: float) -> void:
@@ -948,7 +962,7 @@ func _process(delta: float) -> void:
 	_update_camera(target, basis, delta, dashboard.menu_visible)
 	World.update(_environment, 37.0 + session.time_s(), Vector3.ZERO, target, camera)
 	var telemetry: Dictionary = session.telemetry_snapshot()
-	telemetry.surface_id = _render_road.call(drawn[0], drawn[1]).surface_id
+	telemetry.surface_id = _drawn_surface(drawn[0], drawn[1]).surface_id
 	telemetry["service_stationary"] = session.nitro_service_stationary()
 	_damage_view.update(session.damage_visual_state(), true)
 	var simulated_delta := maxf(0.0, session.time_s() - _effects_time_s)
@@ -957,7 +971,7 @@ func _process(delta: float) -> void:
 		_nitro_exhaust.observe(telemetry, session.paused, simulated_delta)
 	if _effects != null:
 		var night_weight := 1.0 - smoothstep(-4.0, 3.0, World.aircraft_sun_elevation(_lighting))
-		_effects.update_render(simulated_delta, telemetry, _last_controls, _render_road, session.paused, night_weight)
+		_effects.update_render(simulated_delta, telemetry, _last_controls, _drawn_surface, session.paused, night_weight)
 		if _wet_effects != null:
 			_wet_effects.audio_enabled = enable_audio
 			_wet_effects.update_render(simulated_delta, telemetry, session.paused, night_weight)
@@ -966,7 +980,7 @@ func _process(delta: float) -> void:
 				var water := _peak(_wet_effects.get("_water_activity"))
 				_lens.kick_up(mud, water, target, float(telemetry.get("speed_m_per_s", 0.0)), simulated_delta)
 		dashboard.update_lights(_effects.headlights_enabled, _effects.auxiliary_enabled, _effects.neon_enabled)
-	_contact_debug.update_snapshot(drawn, _model, telemetry, _render_road)
+	_contact_debug.update_snapshot(drawn, _model, telemetry, _drawn_surface)
 	if _lens != null:
 		_lens.advance(delta, session.time_s(), session.paused)
 	dashboard.update_snapshot(telemetry, session.paused, session.time_s(), session.recording, _show_diagnostics or mode == 2)

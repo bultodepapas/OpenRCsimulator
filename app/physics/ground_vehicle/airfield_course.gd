@@ -195,12 +195,15 @@ static func prepare_road(course: Dictionary) -> Callable:
 	var frozen := {}
 	for key in ["surface_rects", "surface_rows", "lake", "track", "wet_bounds", "bounds", "scenery_walls", "scenery_bins"]:
 		if course.has(key): frozen[key] = _sampler_snapshot(course[key])
-	frozen.make_read_only()
 	var geometry: Object
 	var rects: Variant = frozen.get("surface_rects", PackedFloat64Array())
 	var track: Variant = frozen.get("track", {})
 	if typeof(track) != TYPE_DICTIONARY or (not track.is_empty() and not Track.surface_factors_are_valid(track)):
 		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
+	if track.has("bridge") and not Track.valid(track):
+		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
+	frozen["bridge_boxes"] = _bridge_boxes(track)
+	frozen.make_read_only()
 	var wall_bounds := Track.wall_query_bounds(track)
 	if wall_bounds.is_empty():
 		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
@@ -208,8 +211,9 @@ static func prepare_road(course: Dictionary) -> Callable:
 	var bins: Variant = frozen.get("scenery_bins", {})
 	if typeof(scenery) != TYPE_ARRAY or typeof(bins) != TYPE_DICTIONARY:
 		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
-	# Even if all authored walls overlap, these many scenery boxes still fit.
-	var room: int = VehicleDynamics.MAX_WALL_CONTACT_BOXES - track.get("walls", []).size()
+	# Reserve only boxes that could share one query. Counting distant
+	# tunnel and bridge walls together would disable every populated bin.
+	var room := VehicleDynamics.MAX_WALL_CONTACT_BOXES - _wall_reserve(track, wall_bounds, frozen.bridge_boxes.size())
 	var crowded: Variant = SceneryWalls.crowded_bins(scenery, bins, room)
 	if crowded == null:
 		return func(_north: float, _east: float) -> Dictionary: return _invalid_sample()
@@ -376,6 +380,50 @@ static func _mud_rolling(rolling: float, fraction: float) -> float:
 	return lerpf(rolling, WetPhysics.MUD_ROLLING, fraction)
 
 
+static func _bridge_reach(track: Dictionary) -> float:
+	return float(track.bridge.half_span_m) + float(track.lane_width_m) * 0.5 + 1.2
+
+
+## Conservative overlap count for the native batch overflow guard. Ignore
+## north and height. A maximum overlap of closed east intervals occurs at
+## a left endpoint. At most eight boxes are considered once per preparation.
+static func _wall_reserve(track: Dictionary, bounds: PackedFloat64Array, bridge_count: int) -> int:
+	var spans := PackedFloat64Array()
+	for i in range(6, bounds.size(), 4):
+		spans.append(bounds[i])
+		spans.append(bounds[i + 1])
+	if bridge_count > 0:
+		var reach := _bridge_reach(track)
+		for i in bridge_count:
+			spans.append(track.center_east_m - reach)
+			spans.append(track.center_east_m + reach)
+	var maximum := 0
+	for i in range(0, spans.size(), 2):
+		var count := 0
+		for j in range(0, spans.size(), 2):
+			if spans[j] <= spans[i] and spans[i] <= spans[j + 1]:
+				count += 1
+		maximum = maxi(maximum, count)
+	return maximum
+
+
+## Unlike a building shell, the deck must support tyres anywhere on its top
+## face and leave the air below it empty. Bake its local frame once per road.
+static func _bridge_boxes(track: Dictionary) -> Array[Dictionary]:
+	var boxes: Array[Dictionary] = []
+	for part: Dictionary in Track.bridge_parts(track):
+		var yaw := deg_to_rad(float(part.heading_deg))
+		var box := {"id": part.id, "mu": track.mu,
+			"frame": PackedFloat64Array([part.north, part.east, cos(yaw), sin(yaw)]),
+			"north_min_m": -0.5 * part.length, "north_max_m": 0.5 * part.length,
+			"east_min_m": -0.5 * part.width, "east_max_m": 0.5 * part.width,
+			"bottom_up_m": part.up, "top_up_m": part.up + part.height,
+			"driveable": part.part == "bridge_deck"}
+		box.make_read_only()
+		boxes.append(box)
+	return boxes
+
+
 ## Both sampling paths use identical surface metadata, wall queries and overflow accounting.
 static func _road_result(course: Dictionary, north_m: float, east_m: float, track: Dictionary, row_index: int,
 		height: float, normal: PackedFloat64Array, mu: float, rolling: float, coverage: float,
@@ -409,6 +457,19 @@ static func _road_result(course: Dictionary, north_m: float, east_m: float, trac
 		"track_coverage": coverage,
 		"walls": Track.nearby_walls(track, north_m, east_m, wall_bounds),
 	}
+	if track.has("bridge"):
+		var dn := north_m - float(track.center_north_m)
+		var de := east_m - float(track.center_east_m)
+		var reach := _bridge_reach(track)
+		if absf(dn) < reach and absf(de) < reach:
+			var boxes: Array = course.bridge_boxes if course.has("bridge_boxes") else _bridge_boxes(track)
+			for box: Dictionary in boxes:
+				var frame: PackedFloat64Array = box.frame
+				var n := north_m - frame[0]
+				var e := east_m - frame[1]
+				if absf(n * frame[2] + e * frame[3]) <= box.north_max_m + Track.WALL_QUERY_MARGIN_M \
+						and absf(e * frame[2] - n * frame[3]) <= box.east_max_m + Track.WALL_QUERY_MARGIN_M:
+					result.walls.append(box)
 	# CR-AUD-14: the shared scenery near this point, nearest first, within the dynamics' wall budget; what does not fit
 	# is counted (walls_omitted) instead of being dropped silently.
 	var scenery_value: Variant = course.get("scenery_walls")

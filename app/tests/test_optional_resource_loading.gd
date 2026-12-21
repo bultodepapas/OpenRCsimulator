@@ -21,6 +21,8 @@ func _run() -> void:
 		"res://assets/landscape/pond-plants/nymphaea_leaf.glb",
 		"res://assets/landscape/pond-plants/white_waterlily_flower.glb",
 		"res://assets/landscape/track-barrier/concrete-road-barrier-lod2.glb",
+		"res://assets/landscape/track-structures/ClubBridge.glb",
+		"res://assets/landscape/track-structures/QuarryTunnel.glb",
 		"res://assets/landscape/track-tyre/old-tyre-1k.glb"])
 	for path: String in paths:
 		check("field, lake and aircraft scripts leave optional resource unloaded: " + path,

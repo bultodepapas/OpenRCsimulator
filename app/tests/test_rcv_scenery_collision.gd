@@ -84,7 +84,7 @@ func _run() -> void:
 			and int(summary.get("drivable", 0)) > 0 and int(summary.get("walls", 0)) >= int(summary.admitted), str(summary))
 		var open_road: Dictionary = s.environment.course(15.0, 0.0)
 		_check(vehicle_id + " runway keeps no wall", open_road.get("walls", []).is_empty(), str(open_road.get("walls", [])))
-		var slalom: Dictionary = s.environment.course(44.0, -6.0)
+		var slalom: Dictionary = s.environment.course(39.6, -11.0)
 		_check(vehicle_id + " slalom wall stays a single course wall", _course_walls_not_duplicated(slalom),
 			str(slalom.get("walls", [])))
 		_check(vehicle_id + " a dense sample stays within the wall budget", _budget_holds(s, course))

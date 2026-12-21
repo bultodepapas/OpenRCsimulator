@@ -162,7 +162,7 @@ func _ready() -> void:
 	if airfield:
 		column.add_child(_label(words("Airfield · Shared runway", "Aeródromo · Pista de aviones"), 14))
 	if track_available:
-		var directions := _label(words("Dirt circuit north of the runway. Follow the access lane or choose a circuit start below.", "Circuito de tierra al norte de la pista. Sigue el camino de acceso o elige una entrada abajo."), 14)
+		var directions := _label(words("Figure-eight dirt circuit north of the runway. Follow the access lane or choose a circuit start below.", "Circuito de tierra en ocho al norte de la pista. Sigue el camino de acceso o elige una entrada abajo."), 14)
 		directions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(directions)
 	header.add_child(_label(words("Driving controls", "Controles del carro"), 15))
@@ -195,7 +195,7 @@ func _ready() -> void:
 	var location_titles := [words("Runway center", "Centro de pista"), words("Runway end", "Extremo de pista")] if airfield else [words("Start line", "Salida"), words("Jump approach", "Entrada al salto"), words("Bump lane", "Carril de baches"), words("Grass", "Césped"), words("Gravel", "Grava"), words("Low-grip pad", "Pista deslizante")]
 	if track_available:
 		spawn_ids.append_array(["track_start", "track_technical", "track_rollers"])
-		location_titles.append_array([words("Circuit · Ramps", "Circuito · Rampas"), words("Circuit · Wall slalom", "Circuito · Eslalon de paredes"), words("Circuit · Rollers", "Circuito · Ondulaciones")])
+		location_titles.append_array([words("Circuit · Ramps", "Circuito · Rampas"), words("Circuit · Infield", "Circuito · Interior"), words("Circuit · Bridge", "Circuito · Puente")])
 	if lake_available:
 		spawn_ids.append("lake_shore")
 		location_titles.append(words("Lake · Shallow shore", "Lago · Orilla poco profunda"))

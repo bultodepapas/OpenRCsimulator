@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Chase = preload("res://render/camera/chase_view.gd")
+const CameraCollision := preload("res://render/camera/camera_collision.gd")
 const CameraMath = preload("res://render/camera/camera_math.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
@@ -14,6 +15,7 @@ const GARAGE_OVERVIEW := 6
 const FPV_HFOV_DEG := 90.0
 
 var chase = Chase.new()
+var _obstacles := Callable()
 var mode := 0
 var orbit_yaw := PI + 0.65
 var orbit_pitch := 0.28
@@ -50,6 +52,13 @@ func bind_front(vehicle_id: String, visual: Dictionary) -> bool:
 	_front_mount = Transform3D(Basis.IDENTITY, point)
 	_has_front_mount = true
 	return true
+
+
+## Reuse the shared obstacle inventory and the chase boom's damped recovery.
+## The car lens has a 5 cm near plane, much shorter than the aircraft lens.
+func bind_obstacles(world: Dictionary) -> void:
+	_obstacles = func(start: Vector3, finish: Vector3) -> float:
+		return CameraCollision.free_fraction(world, start, finish, 0.08)
 
 
 func cycle(has_overview: bool) -> void:
@@ -95,7 +104,7 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		camera.global_basis = CameraMath.look_basis(position, track_center + Vector3(4.0 if menu else 0.0, 0.0, 4.0))
 		camera.fov = 48.0
 	elif mode == 0 and not menu:
-		var pose: Dictionary = chase.update(target, body, dt, false, terrain)
+		var pose: Dictionary = chase.update(target, body, dt, false, terrain, Vector3.INF, _obstacles)
 		camera.global_position = pose.position
 		camera.global_basis = pose.basis
 		camera.fov = 54.0

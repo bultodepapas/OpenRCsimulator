@@ -44,7 +44,24 @@ func _run() -> void:
 	if not loaded.ok:
 		quit(1)
 		return
-	var track: Dictionary = loaded.track
+	var eight: Dictionary = loaded.track
+	_test_height_envelopes(eight)
+	var tight := eight.duplicate(true)
+	tight.half_straight_m = 10.0
+	tight.radius_m = 9.0
+	_check("reflected arc shoulders cannot overlap at the symmetry axis", not Track.valid(tight))
+	tight.radius_m = 2.5
+	_check("inside shoulder cannot cover the arc centre", not Track.valid(tight))
+	var rise := Crossing.first(_state(36.0, -4.8, 1.0), _state(36.0, -4.8, -0.1), point, eight, PackedFloat64Array(), 0.05)
+	_check("diagonal tabletop vertical crossing", rise.ok and rise.index == 0 and absf(rise.fraction - (1.0 - 0.515) / 1.1) < 0.000001)
+	var roll_a := _state(41.82, 2.96, 0.15)
+	var roll_b := _state(42.42, 3.76, 0.15)
+	var roll := Crossing.first(roll_a, roll_b, point, eight, PackedFloat64Array(), 0.05)
+	_check("diagonal roller catches an interior hit with clear endpoints", roll.ok and roll.index == 0
+		and _depth(roll_a, eight) < 0.0 and _depth(roll_b, eight) < 0.0
+		and absf(roll.fraction - _first_monotone_root(roll_a, roll_b, eight, 0.5)) < 0.000001)
+	# Preserve the original measured crossing, grazing, lake and tie fixtures.
+	var track: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/rc_track_oval.json"))
 	var previous := _state(39.0, -4.0, 1.0)
 	var below_datum := _state(39.0, -4.0, -0.1)
 	var hit := Crossing.first(previous, below_datum, point, track, PackedFloat64Array(), 0.05)
@@ -128,6 +145,9 @@ func _test_height_envelopes(track: Dictionary) -> void:
 			for de: float in [-reach, 0.0, reach]:
 				bounded = bounded and float(Track.sample(track, north + dn, east + de).height_m) <= upper + 1.0e-12
 	_check("interval envelopes retain capsule/mask/ramp boundary witnesses", bounded)
+	if Track.is_eight(track):
+		_check("diagonal plateau envelope stays exact", absf(Track.height_upper_bound(track, 36.0, -4.8, 0.02) - 0.515) < 1.0e-15)
+		return
 	for east: float in [-5.225, -4.225, -4.0, -3.775, -1.975]:
 		var upper: float = Track.height_upper_bound(track, 39.0, east, 1.0e-9)
 		_check("tabletop seam enclosed at %.3f" % east, float(Track.sample(track, 39.0, east).height_m) <= upper + 1.0e-12)

@@ -57,6 +57,11 @@ static func _build_uncached(world: Dictionary, course_walls: Array, ground_up: C
 	if typeof(proxies_value) != TYPE_ARRAY:
 		return {walls = walls, bins = {}, summary = summary}
 	for proxy: Dictionary in proxies_value:
+		# AirfieldCourse owns the exact diagonal slab and curbs, including
+		# their underside. A second perimeter shell would obstruct the ramp.
+		if str(proxy.get("id", "")).begins_with("rc_track:bridge:"):
+			summary.duplicate += 1
+			continue
 		var response := str(proxy.get("response_class", ""))
 		if response in DRIVABLE_RESPONSES:
 			summary.drivable += 1

@@ -183,7 +183,7 @@ func _suite(tag: String, data: Dictionary) -> void:
 		_reason(p, _pose(data, level, 0.3, 10.0, -3.0, plane).body, _all(SPIN)).is_empty())
 
 
-## The shipped default RC circuit (audit experiments/rc_ramp_disc.gd): north 39.0, east -5.1, yaw 0, hubs 5 mm clear
+## The shipped default RC circuit (audit experiments/rc_ramp_disc.gd): north 35.34, east -5.68, yaw 0, hubs 5 mm clear
 ## of their sampled terrain; the audit's rim witness penetrates by 0.0283 m.
 func _rc_ramp() -> void:
 	var field: Dictionary = FieldLoader.load_from(FieldLoader.DEFAULT_PATH)
@@ -199,11 +199,11 @@ func _rc_ramp() -> void:
 		return
 	var ground: Callable = s.plant.ground
 	var level: PackedFloat64Array = M.q_identity()
-	var hit: Dictionary = _pose(s.data, level, 0.005, 39.0, -5.1, ground)
+	var hit: Dictionary = _pose(s.data, level, 0.005, 35.34, -5.68, ground)
 	var witness: float = _brute(s.data, hit.body, ground)
 	_check("RC ramp premise: hubs 5 mm clear, a rim point penetrates by more than 2 cm (audit: 0.0283 m)", witness > 0.02, "%.6f m" % witness)
 	_check("RC ramp: the uphill rim is a propeller strike", _reason(s.plant, hit.body, _all(SPIN)) == STRIKE)
-	var clear: Dictionary = _pose(s.data, level, 0.05, 39.0, -5.1, ground)
+	var clear: Dictionary = _pose(s.data, level, 0.05, 35.34, -5.68, ground)
 	_check("RC ramp: hubs 50 mm clear is no strike", _brute(s.data, clear.body, ground) < 0.0
 		and _reason(s.plant, clear.body, _all(SPIN)).is_empty(), "%.6f m" % _brute(s.data, clear.body, ground))
 	s.free()

@@ -26,10 +26,14 @@ struct Feature {
 	double deck = 0.0;
 	double descent = 0.0;
 	double width = 0.0;
+	double diagonal = 0.0;
 };
 
 struct Track {
 	bool present = false;
+	bool figure_eight = false;
+	double sine = 0.0;
+	double cosine = 1.0;
 	double center_north = 0.0;
 	double center_east = 0.0;
 	double length = 0.0;
@@ -38,6 +42,7 @@ struct Track {
 	double shoulder = 0.0;
 	double pad_height = 0.0;
 	double bank_height = 0.0;
+	double east_lip = 0.0;
 	double technical_width = 0.0;
 	double access_north_min = 0.0;
 	double access_north_max = 0.0;
@@ -190,17 +195,34 @@ inline Overlay sample_track(const Track &track, double north, double east) {
 	const double shoulder = track.shoulder;
 	if (std::fabs(e) > length + radius + half + shoulder || north < track.access_north_min - shoulder ||
 			(std::fabs(n) > radius + half + shoulder && north > track.center_north)) return out;
-	const double excess_e = e - clampf(e, -length, length);
-	const double distance = std::sqrt(n * n + excess_e * excess_e);
-	const double radial_n = distance > 1e-12 ? n / distance : 0.0;
-	const double radial_e = distance > 1e-12 ? excess_e / distance : 0.0;
-	const double lateral = distance - radius;
+	double radial_n, radial_e, lateral;
+	if (track.figure_eight && std::fabs(e) * track.cosine + std::fabs(n) * track.sine < length * track.cosine) {
+		// Straight tangent to each mirrored lobe of the eight.
+		lateral = std::fabs(n) * track.cosine - std::fabs(e) * track.sine;
+		radial_n = signf(n) * track.cosine;
+		radial_e = -signf(e) * track.sine;
+	} else {
+		const double excess_e = track.figure_eight ? std::fabs(e) - length : e - clampf(e, -length, length);
+		const double distance = std::sqrt(n * n + excess_e * excess_e);
+		radial_n = distance > 1e-12 ? n / distance : 0.0;
+		radial_e = distance > 1e-12 ? excess_e / distance : 0.0;
+		if (track.figure_eight) radial_e *= signf(e);
+		lateral = distance - radius;
+	}
 	const auto strip = band(lateral, half, shoulder);
 	double coverage = strip[0];
 	double cn = strip[1] * radial_n;
 	double ce = strip[1] * radial_e;
 	FeatureId feature = coverage > 0.0 ? FeatureId::DIRT_LOOP : FeatureId::NONE;
-	if (coverage < 1.0) {
+	if (track.figure_eight && coverage < 1.0) {
+		const auto other = band(std::fabs(n) * track.cosine + std::fabs(e) * track.sine, half, shoulder);
+		if (other[0] > 0.0) {
+			cn = cn * (1.0 - other[0]) + (1.0 - coverage) * other[1] * track.cosine * signf(n);
+			ce = ce * (1.0 - other[0]) + (1.0 - coverage) * other[1] * track.sine * signf(e);
+			coverage += (1.0 - coverage) * other[0];
+			feature = FeatureId::DIRT_LOOP;
+		}
+	} else if (coverage < 1.0) {
 		const auto technical_n = band(n, track.technical_width * 0.5, shoulder);
 		const auto technical_e = band(e, length + radius, shoulder);
 		const double technical = technical_n[0] * technical_e[0];
@@ -254,15 +276,23 @@ inline Overlay sample_track(const Track &track, double north, double east) {
 		bank_shape_value = across * across * (3.0 - 2.0 * across);
 		bank_slope = 6.0 * across * (1.0 - across);
 	}
-	const double bank = track.bank_height * bank_shape_value;
-	const double bank_d = track.bank_height * bank_slope * across_d;
+	double bank = track.bank_height * bank_shape_value;
+	double bank_d = track.bank_height * bank_slope * across_d;
+	if (e > 0.0 && across > 0.5 && track.east_lip > 0.0) {
+		const double lip = 2.0 * across - 1.0;
+		bank += track.east_lip * lip * lip * (3.0 - 2.0 * lip);
+		bank_d += track.east_lip * 12.0 * lip * (1.0 - lip) * across_d;
+	}
 	height += bank * turn_value * strip[0];
 	dn += turn_value * (bank_d * strip[0] + bank * strip[1]) * radial_n;
 	de += turn_value * (bank_d * strip[0] + bank * strip[1]) * radial_e + bank * turn_e * strip[0];
 	if (turn_value * strip[0] > 0.05) feature = FeatureId::BANKED_TURN;
 	for (std::size_t i = 0; i < track.feature_count; ++i) {
 		const Feature &ramp = track.features[i];
-		const double offset = east - ramp.east;
+		const double s = ramp.diagonal * track.sine;
+		const double offset = track.figure_eight
+				? (east - ramp.east) * track.cosine + (north - ramp.north) * s
+				: east - ramp.east;
 		const double deck = ramp.deck;
 		double along_value = 0.0;
 		double along_slope = 0.0;
@@ -290,11 +320,16 @@ inline Overlay sample_track(const Track &track, double north, double east) {
 			along_slope = -down_slope / descent;
 		}
 		if (along_value == 0.0) continue;
-		const auto cross = band(north - ramp.north, ramp.width * 0.5, shoulder);
+		const double cross_offset = track.figure_eight
+				? (north - ramp.north) * track.cosine - (east - ramp.east) * s
+				: north - ramp.north;
+		const auto cross = band(cross_offset, ramp.width * 0.5, shoulder);
 		const double h = ramp.height;
 		height += h * along_value * cross[0];
-		dn += h * along_value * cross[1];
-		de += h * along_slope * cross[0];
+		const double along_n = h * along_slope * cross[0];
+		const double across_n = h * along_value * cross[1];
+		dn += track.figure_eight ? along_n * s + across_n * track.cosine : across_n;
+		de += track.figure_eight ? along_n * track.cosine - across_n * s : along_n;
 		if (cross[0] > 0.0) {
 			feature = FeatureId::CUSTOM;
 			out.custom_feature = i;
