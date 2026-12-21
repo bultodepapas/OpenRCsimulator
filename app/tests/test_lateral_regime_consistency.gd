@@ -74,10 +74,10 @@ const FLOORS := { CYb = 0.01, Clb = 0.002, Cnb = 0.002, roll = 0.0 }
 ## MoonRunner roll (FWU-38 step 1, 2026-12-17): the oracle Clp is the κ-Weissinger wing term plus winglet and strip drag (−0.2124 → −0.4208), no longer the
 ## flight-identified value; Clδa stays as authored: helix 0.165/0.090 (0.55) → 0.083/0.090 (1.08); roll exception removed: docs/research/fixed-wing-unification/FWU-38-step1-moonrunner.md.
 ## MoonRunner CYβ (not in the audit): its fin + body keys equal CYb, but CD/|CYb| is, with the Turbo Lumber's, the fleet's largest (0.18), so the
-## wing drag missing from the local side force (see above) puts it 14 % low. No plan step owns it yet.
+## wing drag missing from the local side force (see above) puts it 14 % low. FWU-40 tests this offline.
 ## Mega Stick glider and biplane CYβ (MGS-16, 2026-12-18), oracle/local −0.2793/−0.2393 and −0.2030/−0.1773 (13–14 % low):
 ## the same missing −CD·β wing drag; the glider's long wing and the biplane's two wings carry the largest CD/|CYb| of the
-## Mega Stick variants. No plan step owns it yet.
+## Mega Stick variants. FWU-40 tests both alongside the MoonRunner.
 const EXCEPTIONS := {
 	"mega-stick-glider": { CYb = 0.15 },
 	"mega-stick-biplane": { CYb = 0.15 },

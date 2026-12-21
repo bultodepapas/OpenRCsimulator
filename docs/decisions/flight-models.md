@@ -24,6 +24,8 @@ Nothing is frozen for this work. The basic Ugly Stik may change as an intentiona
 
 **FWU-36 (2026-12-21).** Retain the sampled shaft for explicit fixed-fuel installations and replay. Keep the basic Stik on its existing drive as a D1 exception. The [isolated trial](../research/fixed-wing-unification/FWU-36-installed-checks.md#stik-trial) shows that a shaft table alone selects the sampled route without coupled spin reaction. Explicit coupling needs a compatible regression format. Both routes lose new Workshop size, mass and power transforms. Reconsider promotion when the part-throttle fit, coupled checkpoints, flight cards and Workshop compatibility qualify together. The finite-glow 61FX remains the witness.
 
+**FWU-40 (2026-12-21).** Keep `spanwise-drag-v1` offline. Two different drag projections satisfy the attached comparison. [The F4U component estimate](../research/fixed-wing-unification/FWU-40-spanwise-drag.md#where-the-force-acts) leaves too little wing drag to explain the yaw discrepancy by itself. Resolve which surfaces carry the side force and its moment before changing the flight law.
+
 ## Share mechanics while keeping propulsion sources distinct
 
 **G2 / NITRO / AV.** Electrical, turbine, two-stroke and true four-stroke sources retain their own power and lifecycle laws; supported coupled routes solve shaft/body reactions at the same integration stages. Installed profiles bind source data and calibration instead of borrowing a rating as installed performance. This permits shared mechanics without pretending all legacy routes use the newest shaft model. [Propulsion contract](../PROPULSION-CORE-PLAN.md), [glow guide](../GLOW-ENGINES.md), [turbine coupling](../research/turbine-realism/AV-20/README.md).

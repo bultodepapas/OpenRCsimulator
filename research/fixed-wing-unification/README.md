@@ -154,3 +154,23 @@ fwu_check p51/p51-24/sideslip_probe --data=res://data/aircraft/p51d_mustang_120.
 [Installed tail](installed_tail.gd) tests full elevator travel and the rejected P-51 and jet control settings. [Shaft routes](shaft_routes.gd) inspects default sessions and times five subsequent data loads per input. [Combustion hub](combustion_hub.gd) checks point velocity and Ct/Cp component parity. Its seven rate vectors per installation are fixed, independent of the inherited random-state count.
 
 [Shaft flights](shaft_flights.gd) uses separate output directories for each experiment. Keep the recordings, scratch input and reader reports together. Compare the same ticks and command columns. A zero-wind spatial flight also exercises spatial aerodynamic continuation. The Stik runs compare lagged, finite-glow, sampled and coupled installations at each build's own trim. Only the reader's candidate mode starts from the baseline checkpoint.
+
+## FWU-40 strip loads
+
+Run the [offline comparison](../../docs/research/fixed-wing-unification/FWU-40-spanwise-drag.md) from the root with the pinned engine and an imported project. Follow the [host rules](../../docs/tools/test-hosts.md). The sampler needs a new absolute output directory. The standalone C++17 checker can run on a separate little-endian host with the same sources and the unmodified binary.
+
+```sh
+set -eu
+engine="$(app/get-godot.sh)"
+src="$PWD/research/fixed-wing-unification/fwu40"
+mkdir -p tmp
+out="$(mktemp -d "$PWD/tmp/fwu40.XXXXXXXX")"
+python3 tools/godot/run_checked.py --timeout 480 --require-text '0 failures' -- \
+  "$engine" --headless --path app --audio-driver Dummy --script "$src/sample.gd" -- "$out/sample"
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -O2 -fno-fast-math -ffp-contract=off \
+  "$src/check.cpp" -o "$out/check"
+"$out/check" "$out/sample/strips.bin"
+sha256sum "$out/sample/derivatives.csv" "$out/sample/strips.bin"
+```
+
+[The sampler](fwu40/sample.gd) writes four rows per airplane and sideslip step in `derivatives.csv`. Its binary starts with two little-endian 32-bit words (magic `0x46575540`, strip count), then 37 binary64 values per strip. [The checker](fwu40/check.cpp) reconstructs the loads using [the C++ law](fwu40/strip.hpp) and rejects missing or extra bytes. Keep both outputs together in scratch.
