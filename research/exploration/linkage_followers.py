@@ -27,6 +27,40 @@ RODS = (
 SOURCE = "research/exploration/linkage_followers.py"
 
 
+def align_swept_controls(pack):
+    """Convert freshly sampled, straight Blender tracks to rigid motion about the swept hinge.
+
+    Both masters shear the vertices aft from |x| = 72.1 mm *after* their object transforms.
+    The export seats therefore include the shear, but the sampled rotations do not.
+    """
+    degrees = {"mega-stick-forward-sweep": -5.0, "mega-stick-aft-sweep": 7.5}.get(pack["id"])
+    if degrees is None:
+        return
+    seats = {p["id"]: p["seat"] for p in pack["parts"]}
+    for mechanism in pack["mechanisms"]:
+        if mechanism["id"] not in ("ailerons", "flaps"):
+            continue
+        for part, track in mechanism["parts"].items():
+            x = seats[part][0]
+            angle = math.radians(degrees if x > 0 else -degrees)
+            c, s = math.cos(angle), math.sin(angle)
+            shear = (abs(x) - 0.0721) * math.tan(math.radians(degrees))
+            for i, (dx, dy, dz, qx, qy, qz, qw) in enumerate(track):
+                if abs(qy) + abs(qz) > 1e-6:
+                    raise ValueError("Expected a spanwise source rotation on " + part)
+                if qx:
+                    # Resolve the instantaneous axis from the sampled displacement.
+                    # Project the seat-to-axis distance onto the swept chord, then
+                    # correct the translation by (R - I) times that change of seat.
+                    axis_z = (dz + dy * qw / qx) * 0.5
+                    correction = (1 - c) * axis_z - c * shear
+                    dy -= 2 * qx * qw * correction
+                    dz -= 2 * qx * qx * correction
+                delta = (c * dx - s * dz, dy, s * dx + c * dz)
+                track[i] = [round(v, 6) + 0.0 for v in delta] + [round(c * qx, 7), 0.0, round(s * qx, 7), qw]
+        mechanism["source"] += " with rigid swept-axis correction (" + SOURCE + ")"
+
+
 def _sub(a, b):
     return [x - y for x, y in zip(a, b)]
 

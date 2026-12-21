@@ -313,6 +313,8 @@ def classify(obj, centre, upper_group=True):
         return "rudder"
     if "GP123_Montaje" in chain or name.startswith(ENGINE_PREFIXES):
         return "engine"
+    if name.startswith("MGS · "):  # telescopic fittings (rotating bushes matched by G08 above)
+        return "gear"
     if name.startswith(R168_PREFIXES):  # the low wings' wing-mounted trailing-link legs
         return ("wheel_" + side) if name.startswith(R168_WHEEL) else "gear"
     if name.startswith(GEAR_PREFIXES) or name.startswith(("Rueda_principal",)):

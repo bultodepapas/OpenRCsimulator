@@ -26,11 +26,7 @@ static func level() -> String:
 	return resolve(FOLLOW, load("res://render/scene_detail.gd").level())
 
 
-static func fine_trim(aircraft_fine: bool) -> bool:
-	return aircraft_fine if mode == FOLLOW else mode != "low"
-
-
-## Explicit choices pin Mega Stick trim, even at the current scene tier.
+## Keep the preference and resolved scene tier in the preview key.
 static func signature() -> String:
 	return mode + "/" + level()
 

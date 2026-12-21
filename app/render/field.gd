@@ -6,6 +6,7 @@ const Frames = preload("res://render/frames.gd")
 const FieldLightData = preload("res://render/world/field_lights.gd")
 const FieldDetailPreferences := preload("res://render/field_detail_preferences.gd")
 const Treeline = preload("res://render/treeline.gd")
+const TreelineGround := preload("res://render/treeline_ground.gd")
 const FieldTreeDetail = preload("res://render/field_tree_detail.gd")
 const FpvFieldTrees = preload("res://render/fpv_field_trees.gd")
 const SceneDetail = preload("res://render/scene_detail.gd")
@@ -440,6 +441,7 @@ static func _advance_build(context: _BuildContext) -> void:
 					context.materials.append(countryside.get_meta("lighting_material") as ShaderMaterial)
 			context.phase = _BuildPhase.PROJECTED_SHADOWS
 		_BuildPhase.PROJECTED_SHADOWS:
+			_attach_treeline_ground(context)
 			FieldProjectedShadows.attach(context.result, context.field, context.lighting)
 			ShadowFieldPolicy.attach(context.result, context.field)
 			context.result.set_meta("lighting_materials", context.materials)
@@ -511,6 +513,24 @@ static func _countryside_layout_is_present(context: _BuildContext) -> bool:
 		if group.get("id") == "countryside-hamlet":
 			return true
 	return false
+
+
+# By this stage the ground copies, circuit and optional farm surfaces all exist.
+static func _attach_treeline_ground(context: _BuildContext) -> void:
+	if context.grass == null or context.field.objects.is_empty():
+		return
+	# The field contract permits one treeline. Its root owns the pilot offset.
+	var grove: Dictionary = context.field.objects[0]
+	if grove.positions.is_empty():
+		return
+	var trees := context.result.get_node(NodePath(grove.id)) as Node3D
+	var targets: Array[ShaderMaterial] = []
+	for material in context.materials:
+		if material.shader == Atmosphere.GROUND_SHADER or material.shader == Countryside.SHADER:
+			targets.append(material)
+	var cover := TreelineGround.new()
+	cover.setup(trees, grove.positions, targets)
+	context.result.add_child(cover)
 
 
 static func _build_ground_setup(context: _BuildContext) -> void:

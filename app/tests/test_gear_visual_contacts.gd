@@ -58,6 +58,12 @@ func _initialize() -> void:
 			var axle: Vector3 = _in_model_frame(wheel, visual.root).origin
 			var radius: float = float(contact.get("wheel_radius", NAN))
 			_check("%s %s has a profiled wheel radius" % [id, contact.name], is_finite(radius) and radius > 0.0)
+			if Catalog.variant_base(id) == "mega-stick" and key in ["left", "right"]:
+				var tire := wheel.find_child("mesh_wheel_" + key, true, false) as MeshInstance3D
+				var bounds := tire.transform * tire.get_aabb()
+				var error_m := absf(bounds.position.y + radius)
+				_check("%s %s detailed tread reaches the contact" % [id, key], error_m <= TOLERANCE_M,
+					"%.3f mm" % (error_m * 1000.0))
 			# LE frame [x_aft, y_right, z_up] of the rendered wheel bottom, and of the physics contact (body FRD about the CG).
 			var bottom := PackedFloat64Array([axle.z - datum.x, axle.x, axle.y - radius - datum.y])
 			var r: PackedFloat64Array = contact.position

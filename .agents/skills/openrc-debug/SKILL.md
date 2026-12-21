@@ -38,6 +38,16 @@ step ticks=48
 
 - Compare the `pause` and `step` ticks. Check backend, faults and logs. A reference fallback can verify visuals but cannot establish native performance.
 - Check `window` for viewport size. Record GPU, scene, weather, camera and detail settings. Pair a distant view with `view name=closeup` and orbit both sides and the underside. Click the [first-flight hint](../../../app/ui/first_flight_hint.gd) if it covers the model. Paused time does not expire it.
+- Daylight and calm wind can still leave the aircraft under heavy cloud. Select a clear sky in the weather dialog and verify `app.flight.sky_config.preset` for matched paint reviews. Keep sky, camera and time fixed while comparing tiers.
 - Return with `home`, then `wait until='app.home_build_pending == false and app.screens.is_top("home")'`. Repeat the preview wait and Home query. Include a non-base variant, shader → default and a cached choice. For a full audit, track each requested variant and paint ID, including the empty default ID.
+
+For repeat selection checks, record the aircraft and paint ID after each preview settles. Before stopping, inspect the [public preparation snapshot](../../../app/app_root.gd) and pending preview work. The preview can be ready while the flight scene loads. An unfocused window can skip preparation entirely, so the private worker may be null.
+
+```text
+eval expr='app.home_flight_preparation'
+wait until='not app.home_flight_preparation.scene_active and (not app.home_flight_preparation.trim_active or app.home_flight_preparation.get("trim_ready", false))'
+```
+
+Check whether a focus-loss pause menu obscures the wing. For a clean capture, hide a visible `app.pause_menu` layer only while taking the screenshot, then restore it. Keep the simulation paused. On a shutdown warning, repeat with `--verbose` and a known finish under the same sequence. Distinguish a successful selection from a clean exit. A generic `RefCounted` warning alone does not identify its owner.
 
 Inspect saved images before closing the session. Keep galleries outside Git. Report studio renders, game captures and headless checks separately.

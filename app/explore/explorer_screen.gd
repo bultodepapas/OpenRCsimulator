@@ -19,6 +19,7 @@ const Widgets = preload("res://ui/widgets.gd")
 const Pack = preload("res://explore/exploration_pack.gd")
 const Layout = preload("res://explore/explode_layout.gd")
 const Materials = preload("res://explore/explorer_materials.gd")
+const EngineModel = preload("res://explore/labs/engine_lab_model.gd")
 
 signal close_requested
 
@@ -119,6 +120,7 @@ var _rest_basis: Dictionary = {} # part id -> global Basis at load
 var _section_nodes: Dictionary = {} # part id -> Node3D (cut mesh)
 var _moved_by: Dictionary = {} # part id -> Array of mechanism dictionaries that move it
 var _mechanisms: Dictionary = {} # mechanism id -> mechanism dictionary
+var _reeds: Array[MeshInstance3D] = []
 var _operation_box: VBoxContainer
 var _operation_label: Label
 var _readout: Label
@@ -486,6 +488,7 @@ func _clear_model() -> void:
 	_section_nodes = {}
 	_moved_by = {}
 	_mechanisms = {}
+	_reeds.clear()
 	_tracks = {}
 	_phase = {}
 	_dirty_parts = {}
@@ -532,6 +535,9 @@ func _finish_loading(scene: PackedScene) -> void:
 		for child in node.find_children("*", "MeshInstance3D", true, false):
 			list.append(child)
 		meshes[part.id] = list
+		for mesh in list:
+			if mesh.get_blend_shape_count() == 1 and mesh.find_blend_shape_by_name(&"ReedLift") == 0:
+				_reeds.append(mesh)
 		_rest_basis[part.id] = node.global_transform.basis
 		var parent := node.get_parent() as Node3D
 		_to_local[part.id] = parent.global_transform.affine_inverse() if parent != null else Transform3D.IDENTITY
@@ -973,6 +979,11 @@ func _apply_transforms(ids: Array, every := false) -> void:
 		_layout_dirty = false
 	_motion_dirty = false
 	_dirty_parts = {}
+	# A reed flexes while its foot, clamp and screws stay on their seats.
+	if not _reeds.is_empty() and mechanism_values.has("crank") and mechanism_values.has("throttle"):
+		var weight := EngineModel.reed_weight(mechanism_values.crank, mechanism_values.throttle)
+		for reed in _reeds:
+			reed.set_blend_shape_value(0, weight)
 	var a := _ramp_a
 	var b := _ramp_b
 	for n in ids.size():

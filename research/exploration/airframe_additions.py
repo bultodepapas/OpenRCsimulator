@@ -133,13 +133,13 @@ def _sheet_mesh(name, sections, sign, inset):
     return mesh
 
 
-def _trim(obj, x_cut):
-    """Cut a cap strip at x = x_cut (master frame) and keep the part aft of it, closing the cut."""
+def _trim(obj, x_cut, y=0, slope=0):
+    """Cut a cap strip at the local spar face (master frame) and keep the part aft of it, closing the cut."""
     if obj.data.users > 1:
         obj.data = obj.data.copy()
     inverse = obj.matrix_world.inverted()
-    co = inverse @ Vector((x_cut, 0, 0))
-    no = (inverse.to_3x3().transposed().inverted() @ Vector((1, 0, 0))).normalized()
+    co = inverse @ Vector((x_cut, y, 0))
+    no = (inverse.to_3x3().transposed().inverted() @ Vector((1, -slope, 0))).normalized()
     mesh = bmesh.new()
     mesh.from_mesh(obj.data)
     geom = mesh.verts[:] + mesh.edges[:] + mesh.faces[:]
@@ -210,7 +210,7 @@ def _lay_film(obj, built, depsgraph, unit_m):
     return moved
 
 
-def d_tube(scene, root, unit_m, balsa_prefix="V56 | Lite · Balsa"):
+def d_tube(scene, root, unit_m, balsa_prefix="V56 | Lite · Balsa", *, prefix="", extended=False, swept=False):
     """Adds the D-tube sheets and trims the cap strips under them. Returns (log entries, notes)."""
     depsgraph = bpy.context.evaluated_depsgraph_get()
     balsa = next((m for m in bpy.data.materials if m.name.startswith(balsa_prefix)), None)
@@ -219,19 +219,25 @@ def d_tube(scene, root, unit_m, balsa_prefix="V56 | Lite · Balsa"):
         built = {}
         ribs = []
         for obj in scene.objects:
-            match = re.fullmatch(r"Costilla_fija_%s_(\d+)" % side, obj.name)
+            if not obj.name.startswith(prefix):
+                continue
+            base = obj.name.removeprefix(prefix)
+            match = re.fullmatch(r"Costilla_fija_%s_(\d+)" % side, base)
+            if extended and not match:
+                match = re.fullmatch(r"V272 · Extensión \d+ · Costilla_fija_%s_(\d+)" % side, base)
             if match and obj.type == "MESH" and obj.visible_get():
                 ribs.append((int(match[1]), obj))
         for face, sign in FACES:
-            spar = bpy.data.objects.get("Larguero1_cabeza_%s_%s" % ("superior" if sign > 0 else "inferior", side))
+            spar = bpy.data.objects.get(prefix + "Larguero1_cabeza_%s_%s" % ("superior" if sign > 0 else "inferior", side))
             if spar is None or not ribs:
                 notes.append("%s %s: no ribs or main spar cap; no sheet" % (side, face))
                 continue
             spar_tree = _world_bvh(spar, depsgraph)[0]
             sections, trims = [], []
-            for number, rib in sorted(ribs):
-                cap = bpy.data.objects.get("P24_Apoyo_C%02d_%s_%s" % (number, face, side)) \
-                    or bpy.data.objects.get("P23_Tapeta_R%02d_%s_%s" % (number, face, side))  # the tip bay's rib cap
+            for number, rib in sorted(ribs, key=lambda entry: (entry[0], entry[1].name)):
+                stem = rib.name.split("Costilla_fija_")[0]
+                cap = bpy.data.objects.get(stem + "P24_Apoyo_C%02d_%s_%s" % (number, face, side)) \
+                    or bpy.data.objects.get(stem + "P23_Tapeta_R%02d_%s_%s" % (number, face, side))  # the tip bay's rib cap
                 if cap is None or not cap.visible_get():
                     notes.append("%s %s rib %d: no cap strip" % (side, face, number))
                     continue
@@ -241,14 +247,14 @@ def d_tube(scene, root, unit_m, balsa_prefix="V56 | Lite · Balsa"):
                     continue
                 y, points, thickness, x_b = station
                 sections.append((y, _resample(points, SAMPLES), thickness))
-                trims.append((cap, x_b))
+                trims.append((cap, x_b, y))
             if len(sections) < 2:
                 notes.append("%s %s: fewer than two stations; no sheet" % (side, face))
                 continue
             sections.sort(key=lambda s: abs(s[0]))
             # Run the sheet from the leading-edge strip's root end to its tip end, extending the end sections along
             # the panel's own sweep and dihedral.
-            strip = bpy.data.objects.get("Liston_borde_ataque_%s" % side)
+            strip = bpy.data.objects.get(prefix + "Liston_borde_ataque_%s" % side)
             if strip is not None:
                 _, lo, hi = _world_bvh(strip, depsgraph)
                 ends = sorted((lo.y, hi.y), key=abs)
@@ -257,12 +263,12 @@ def d_tube(scene, root, unit_m, balsa_prefix="V56 | Lite · Balsa"):
                         continue
                     t = (end - near[0]) / (near[0] - far[0])
                     points = [(xa + (xa - xb) * t, za + (za - zb) * t) for (xa, za), (xb, zb) in zip(near[1], far[1])]
-                    extended = (end, points, near[2])
+                    extension = (end, points, near[2])
                     if abs(end) < abs(sections[0][0]):
-                        sections.insert(0, extended)
+                        sections.insert(0, extension)
                     else:
-                        sections.append(extended)
-            name = "Chapa_tubo_D_%s_%s" % (face, side)
+                        sections.append(extension)
+            name = prefix + "Chapa_tubo_D_%s_%s" % (face, side)
             mesh = _sheet_mesh(name, sections, sign, FILM_CLEARANCE_M / unit_m)
             if balsa is not None:
                 mesh.materials.append(balsa)
@@ -270,15 +276,24 @@ def d_tube(scene, root, unit_m, balsa_prefix="V56 | Lite · Balsa"):
             scene.collection.objects.link(sheet)
             sheet.parent = root
             log.append(("added", name))
-            for cap, x_b in trims:
-                _trim(cap, x_b)
+            for cap, x_b, y in trims:
+                # The sweep modifier acts after mesh edits. A world cut on the
+                # original vertices would apply the spanwise offset twice.
+                slope = 0.0
+                if swept:
+                    mesh = bpy.data.meshes.new_from_object(cap.evaluated_get(depsgraph), depsgraph=depsgraph)
+                    cap.modifiers.clear()
+                    cap.data = mesh
+                    _, other_x, other_y = min((v for v in trims if v[0] != cap), key=lambda v: abs(v[2] - y))
+                    slope = (other_x - x_b) / (other_y - y)
+                _trim(cap, x_b, y, slope)
                 log.append(("trimmed", cap.name))
             mean = sum(s[2] for s in sections) / len(sections) * unit_m * 1000
             notes.append("%s %s: %d stations, %.2f mm sheet" % (side, face, len(sections), mean - FILM_CLEARANCE_M * 1000))
             built[sign] = sections
         if len(built) == 2:
             for film in FILMS:
-                obj = bpy.data.objects.get(film % side)
+                obj = bpy.data.objects.get(prefix + film % side)
                 if obj is not None and obj.visible_get():
                     moved = _lay_film(obj, built, depsgraph, unit_m)
                     log.append(("film", obj.name))
@@ -335,13 +350,15 @@ def _truss_bay(name, a, b, front_x, back_x, span, thick, depth, width, material,
     return obj
 
 
-def control_trusses(unit_m):
+def control_trusses(unit_m, *, elevator_only=False):
     """Add the truss diagonals to every built-up control surface. Returns (log, notes)."""
     log, notes = [], []
     controls = [o for o in bpy.data.objects if o.type == "EMPTY"
                 and re.sub(r"^BIP · ", "", o.name).startswith(CONTROL_PREFIXES)]
     for control in controls:
         base = re.sub(r"^BIP · ", "", control.name)
+        if elevator_only and base != "CTRL_Elevador":
+            continue
         prefix = "BIP · " if control.name.startswith("BIP · ") else ""
         surface = next(SURFACE_NAMES[p] for p in CONTROL_PREFIXES if base.startswith(p))
         members = [o for o in control.children_recursive if o.type == "MESH" and o.visible_get()

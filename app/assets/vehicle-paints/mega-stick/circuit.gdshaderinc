@@ -1,13 +1,15 @@
 // Original heat-shrink schemes. Rest coordinates in metres relative to thrust height.
 // Single and double wing panels share their marks with the moving trailing edge.
-uniform mat4 paint_to_model;
+#include "res://assets/vehicle-paints/mega-stick/film.gdshaderinc"
+uniform vec3 base_color : source_color;
 uniform int part = 0;
-uniform bool fine_detail = true;
 varying vec3 rest;
 varying float underside;
 
 void vertex() {
-	rest = (paint_to_model * vec4(VERTEX, 1.0)).xyz;
+	rest = film_position(VERTEX);
+	rest.x /= cut.w;
+	rest.z += (cut.y + 1.45) * 0.206;
 	underside = (mat3(paint_to_model) * NORMAL).y;
 }
 
@@ -20,13 +22,11 @@ vec4 scheme(bool front) {
 	vec3 ivory = vec3(0.94, 0.94, 0.83);
 	vec3 orange = vec3(1.0, 0.105, 0.009);
 	bool solar = part == 1;
-	vec3 base = solar ? vec3(1.0, 0.53, 0.012) : vec3(0.012, 0.19, 0.65);
 	vec3 accent = solar ? navy : ivory;
 	float x = abs(rest.x);
 	float z = rest.z;
-	bool tail = z > 0.86;
-	bool wing = x > 0.078 && z < 0.62;
-	bool plane = wing || (tail && x > 0.032);
+	bool tail = cut.x >= 2.0;
+	bool plane = cut.x == 1.0 || cut.x == 2.0;
 	// The asymmetric underside bars distinguish a bank from inverted flight.
 	bool belly = plane && (front ? underside : -underside) < -0.4;
 	float span = tail ? 0.26 : 0.74;
@@ -42,7 +42,7 @@ vec4 scheme(bool front) {
 		trim = max(trim, band(d + 0.115, 0.009, aa) * (1.0 - smoothstep(0.008, 0.028, aa)));
 	}
 	float tip = smoothstep(0.24 - aa, 0.24 + aa, d);
-	vec3 paint = mix(base, accent, stripe);
+	vec3 paint = mix(base_color, accent, stripe);
 	paint = mix(paint, orange, trim);
 	paint = mix(paint, solar ? orange : navy, tip);
 	float mask = max(max(stripe, trim), tip);

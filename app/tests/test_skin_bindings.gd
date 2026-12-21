@@ -112,12 +112,16 @@ func _initialize() -> void:
 	refused = Paint.apply(model, "big-gasser-123", "monza")
 	_check("a refused finish keeps its display engine", not refused.ok and is_instance_valid(engine)
 		and engine.get_parent() == model and body.get_active_material(0) == installed)
+	# Meet the hardware contract so the missing frame fails after material preparation.
+	var wheel := _part(model, "MS_rubber")
+	_part(model, "MS_carbon")
+	_part(model, "MS_metal").name = "mesh_tailwheel"
 	model.set_meta("film_library", MeshLibrary.new())
 	model.set_meta("covering_family", "mega-stick")
 	refused = Paint.apply(model, "mega-stick", "")
-	_check("an incomplete frame retains the current paint and trim", not refused.ok and "frame" in refused.error
+	_check("an incomplete frame retains the current paint and hardware", not refused.ok and "frame" in refused.error
 		and model.get_meta("vehicle_paint") == SKIN and body.get_active_material(0) == installed
-		and not model.has_meta("film_trim_override") and not model.has_meta("frame_library"))
+		and wheel.get_surface_override_material(0) == null and not model.has_meta("frame_library"))
 	binding.erase("high_albedo_texture")
 	binding.albedo_texture = MISSING
 	recipe.node_lod_bias.Film_Fuselaje = 64.0

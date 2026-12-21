@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" load_steps=2 format=3]
 
-[ext_resource type="Shader" path="res://assets/vehicle-paints/mega-stick/abisal_parts.gdshader" id="1"]
+[ext_resource type="Shader" path="res://assets/vehicle-paints/mega-stick/parts.gdshader" id="1"]
 
 [resource]
 shader = ExtResource("1")

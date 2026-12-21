@@ -4,6 +4,17 @@
 
 For stock artwork, start with [inventory](#stock-source-inventory) and [studio previews](#inspection-and-previews). For player templates, [generate](#generate) the kit, then [export and check](#export-and-check). Keep project files and captures outside the runtime tree.
 
+## Develop a stock skin
+
+Use the [tier contract](../../docs/plans/vehicle-skin-quality.md#player-controls-and-quality-contract) for every new appearance, including generated and animated finishes. For the Mega Stick family, follow the [adaptation guide](../../assets/aircraft/mega-stick/SKINS.md) alongside this checklist.
+
+1. **Identify the selection.** List the Home build IDs and variants. Keep one stable ID per appearance, including its favorite. Check that picker labels are distinct within each build. Verify the assembled mesh, UVs, moving pivots, light groups and current material users. Keep player archives on their original model and kit identities.
+2. **Choose the paint layer.** Share hardware in the family base. Use exact node overrides for exceptions. Use rest-space projection for overlapping UVs and filters for subpixel edges. Split files for independently edited parts or different texel densities. Reuse identical resources and avoid upscaling. Keep sources, licenses, hashes and the reproducible generator together.
+3. **Prepare the tiers.** Start with High and check the closest useful view. Confirm the largest approved art, readable markings, relief, specular response and any coating. Compare Medium at the same angle with compact color and retained finish maps. Check Low with optional maps and fine work removed. Keep palette, legibility, opacity, metal boundaries, emission, silhouette and motion. A procedural design can share shader code at all tiers.
+4. **Bind once per build.** [SkinQuality](../../app/render/skin_quality.gd) resolves Follow scene and explicit choices. Share immutable resources, duplicate mutable materials and keep the active model intact on a failed install. Test predicted paths, loaded textures, dimensions, shader parameters and `vehicle_paint_fallbacks`. Check the [Home preparation rules](../home_preview/README.md) before shipping changes to its inputs.
+5. **Prove the result.** Run the [inventory](#stock-source-inventory), [binding checks](../../app/tests/test_skin_bindings.gd), [paint tests](../../app/tests/test_vehicle_paint.gd) and affected model and [kit checks](#export-and-check). Exercise High → Low → High, luminous → plain → factory, a second untouched instance and Home → activity → Home. Check every variant at all three tiers. Vary structural detail separately.
+6. **Inspect matched renders.** Start at 1920×1080 in [both studio environments](#inspection-and-previews). Review flanks, top, underside, distant mips, deflected controls, backlit glass, seams and shadows. Compare tire, hub, gear, spinner, blade tips and blur in motion. Render the partial fade in the scene tree to catch incorrect pivot transforms on copied blades. Measure load, switching, memory and frame time on target hardware before making performance claims.
+
 ## Stock source inventory
 
 Run [the source audit](audit_stock_paints.py) on its own to check declared resources, including optional High textures, without starting Godot. To include the actual Home providers and their tier choices, use a fresh scratch directory on an admitted host. Run from the repository root.
@@ -130,10 +141,27 @@ See [model recipes](recipes.md) for [helicopter and blimp finishes](recipes.md#h
 `app/data/vehicle_paints.json` lists them per vehicle: an
 always-on `base` (the HX-700 carbon fibre, which the Blender export left as a
 white unbaked procedural) and named skins chosen in Home's paint gallery.
-`app/render/vehicle_paint.gd` applies them as per-instance `StandardMaterial3D`
-copies matched by glTF material name, before lights, rotor blur and damage copy
-the materials. Saved choices: `[liveries]` for the helicopter, `[vehicle_skins]`
-for the cars. The agent workflow is the `openrc-skins` skill.
+[VehiclePaint](../../app/render/vehicle_paint.gd) matches material names and mesh
+patterns before lighting, rotor blur and damage. It copies standard materials
+or installs per-mesh `spatial_shader` instances. See the [agent workflow](../../.agents/skills/openrc-skins/SKILL.md).
+
+### Color and finish maps
+
+- Put markings in sRGB `albedo_texture`. Pair a larger `high_albedo_texture`
+  with compact color of matching aspect and channels. High selects one and
+  reports a fallback if the optional file fails. Replacing color clears
+  inherited High art. Keep mipmaps and extrude atlas gutters.
+- For standard materials, keep roughness and metallic data linear and use
+  OpenGL +Y normals. Record the mean for each replacement roughness map in
+  `detail_map_means`. Low uses that mean times the roughness factor. Preserve
+  the metallic mask and use black emission color for map-only glow.
+- A mapped spatial shader receives `albedo_texture` and optional linear
+  `detail_texture`. Declare the actual samplers, document channels and skip
+  optional reads with `fine_detail` or a dedicated Low program. Keep tier-specific textures out of template
+  defaults. Additional channels need explicit support in prediction, binding,
+  the source audit and tests. See [mapped Mega Stick film](recipes.md#mega-stick-mapped-film) for emissive, satin and partially transparent examples. Check the [structural fallback](../../assets/aircraft/mega-stick/SKINS.md#separate-opacity-from-quality) on mapped wings with windows.
+  Compare decoded data against the generated images after import. Check small
+  height gradients separately from pigment, especially on near-white finishes.
 
 ### Stock glazing and opacity
 

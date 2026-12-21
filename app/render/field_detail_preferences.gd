@@ -3,6 +3,7 @@ extends RefCounted
 
 const RcGroundMaterial := preload("res://render/rc_ground_material.gd")
 const FLIGHT_TRACKS := &"openrc_flight_tracks"
+const TREELINE_GROUND := &"openrc_treeline_ground"
 const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 const GROUND_ULTRA := &"openrc_ground_ultra"
@@ -47,6 +48,7 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 	_ground_detail = ground
 	ensure_ground_global()
 	RenderingServer.global_shader_parameter_set(GROUND_ULTRA, ground == "ultra")
+	tree.call_group(TREELINE_GROUND, &"refresh")
 	if was_simple != (ground == "simple"):
 		RenderingServer.global_shader_parameter_set(GROUND_SIMPLE, ground == "simple")
 		for surface: MeshInstance3D in tree.get_nodes_in_group(FLIGHT_TRACKS):

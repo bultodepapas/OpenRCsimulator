@@ -38,7 +38,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import derive_low as D  # noqa: E402
 import explode_rules as R  # noqa: E402
 import linkage_followers  # noqa: E402
-import airframe_additions  # noqa: E402  (D-tube sheeting the masters leave out)
+import build_mechanical  # noqa: E402
+import reed_lift  # noqa: E402
 import glb_strides  # noqa: E402  (byteStride on vertex buffers: Godot warns three times per mesh without it)
 from glossary import AIRFRAME_FUEL_PATH, NOTES_SOURCE, SYSTEM_NOTES, flows, label, metadata, pack_labels, side_of  # noqa: E402
 import mechanisms  # noqa: E402
@@ -206,6 +207,7 @@ def sample_mechanisms(scene, root, objects, centres):
         g = (D.AXES @ v) * D.UNIT_M
         return [round(g.x, 6) + 0.0, round(g.z, 6) + 0.0, round(-g.y, 6) + 0.0]
     control = bpy.data.objects.get("GP123_Control_Motor")
+    upper = bpy.data.objects.get(D.VARIANTS["biplane"]["upper_driver"])
     out = []
     for spec in AIRFRAME_MECHANISMS:
         if "crank" in spec:
@@ -236,134 +238,33 @@ def sample_mechanisms(scene, root, objects, centres):
             settle_scene(scene, control, **{spec["engine_prop"]: original})
         else:
             original = {prop: root[prop] for prop in spec["props"]}
+            # The upper wing has its own controller, separate from the root.
+            # Measure its linkages about their own seats at the same commands.
+            upper_props = {name.removeprefix("CTRL_"): spec["props"][prop]
+                           for name, (prop, role) in D.CONTROLS.items()
+                           if upper is not None and role in ("aileron", "flap") and prop in spec["props"]}
+            upper_rest = {prop: upper[prop] for prop in upper_props}
 
             def apply(value, props=spec["props"]):
+                if upper_props:
+                    for prop, sign in upper_props.items():
+                        upper[prop] = value * sign
+                    upper.update_tag()
                 settle_scene(scene, root, **{prop: value * sign for prop, sign in props.items()})
             parts, visibility = mechanisms.sample(objects, rest, spec["values"], apply, to_model, rotation, (), centres)
+            if upper_props:
+                for prop, value in upper_rest.items():
+                    upper[prop] = value
+                upper.update_tag()
             settle_scene(scene, root, **original)
         if not parts:
             continue
         row = {k: v for k, v in spec.items() if k not in ("props", "engine_prop", "crank")}
+        if upper is not None and spec["id"] in ("ailerons", "flaps"):
+            row["source"] += " and matching upper-wing controller properties"
         row["parts"] = dict(sorted(parts.items()))
         out.append(row)
     return out
-
-
-FIREWALL = "Mamparo_frontal_sin_perforaciones"
-NOSE_DOUBLERS = ("F05_Refuerzo_lateral_morro_Der", "F05_Refuerzo_lateral_morro_Izq")
-TRIANGLE_LEG_M = 0.0127  # 1/2 in balsa triangle stock
-
-
-def add_triangle_stock(scene, root):
-    """The masters glue the firewall to the fuselage with nothing behind it; stick kits (RHB Ultra Stick plan:
-    'balsa triangle stock 4 sides') fillet that joint with triangle stock. Adds four balsa strips along the
-    firewall's rear inner edges, as generated parts. Returns a repair log."""
-    firewall = bpy.data.objects.get(FIREWALL)
-    doublers = [bpy.data.objects.get(n) for n in NOSE_DOUBLERS]
-    if firewall is None or None in doublers or not firewall.visible_get():
-        return []
-
-    def box(obj):
-        pts = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
-        return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
-    flo, fhi = box(firewall)
-    inner_y = min(min(abs(lo.y), abs(hi.y)) for lo, hi in (box(d) for d in doublers))
-    zs = [box(d) for d in doublers]
-    z_low, z_high = max(lo.z for lo, _ in zs), min(hi.z for _, hi in zs)
-    leg = TRIANGLE_LEG_M / D.UNIT_M
-    x0 = fhi.x  # the firewall's rear face (the nose is -X)
-    balsa = next((m for m in bpy.data.materials if m.name.startswith("V56 | Lite · Balsa")), None)
-    made = []
-    # (name, start, end, the two leg directions in the plane across the strip)
-    strips = (
-        ("Triangulo_cortafuegos_superior", Vector((x0, -inner_y, z_high)), Vector((x0, inner_y, z_high)), Vector((0, 0, -1))),
-        ("Triangulo_cortafuegos_inferior", Vector((x0, -inner_y, z_low)), Vector((x0, inner_y, z_low)), Vector((0, 0, 1))),
-        ("Triangulo_cortafuegos_Der", Vector((x0, -inner_y, z_low + leg)), Vector((x0, -inner_y, z_high - leg)), Vector((0, 1, 0))),
-        ("Triangulo_cortafuegos_Izq", Vector((x0, inner_y, z_low + leg)), Vector((x0, inner_y, z_high - leg)), Vector((0, -1, 0))),
-    )
-    aft = Vector((1, 0, 0))
-    for name, a, b, inward in strips:
-        verts = [a, a + aft * leg, a + inward * leg, b, b + aft * leg, b + inward * leg]
-        faces = [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]
-        mesh = bpy.data.meshes.new(name)
-        mesh.from_pydata([tuple(v) for v in verts], [], faces)
-        fix = bmesh.new()
-        fix.from_mesh(mesh)
-        bmesh.ops.recalc_face_normals(fix, faces=fix.faces)
-        fix.to_mesh(mesh)
-        fix.free()
-        mesh.update()
-        if balsa is not None:
-            mesh.materials.append(balsa)
-        obj = bpy.data.objects.new(name, mesh)
-        scene.collection.objects.link(obj)
-        obj.parent = root
-        made.append(("added", name))
-    bpy.context.view_layer.update()
-    return made
-
-
-def install_gear(visible, spec):
-    """MGS-D3 / MGS-16: the main gear as the flight model flies it (research/mega-stick/derive_low.py
-    modify_installation): legs GEAR_RAISE_M longer below their mount and, on the raked R168 variants, sheared so the
-    axle moves gear_rake_m forward; the main wheels move rigidly with the axle. Tail-wheel parts are left alone.
-    Runs after the R168 forward move. Returns (raise_m, rake_m)."""
-    raise_m = spec.get("gear_raise_m", D.GEAR_RAISE_M)
-    rake_m = spec.get("gear_rake_m", 0.0)
-    drop, rake = raise_m / D.UNIT_M, -rake_m / D.UNIT_M  # model units; master +X is aft
-
-    def side_of(obj):
-        return "right" if (obj.matrix_world @ Vector((0.0, 0.0, 0.0))).y > 0 else "left"
-
-    def bounds(objs):
-        pts = [obj.matrix_world @ Vector(c) for obj in objs for c in obj.bound_box]
-        return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
-
-    wheels, gear = [], []
-    for obj in visible:
-        low, high = bounds([obj])
-        group = D.classify(obj, (low + high) / 2, upper_group=False)
-        if group in ("wheel_left", "wheel_right"):
-            wheels.append(obj)
-        elif group == "gear":
-            gear.append(obj)
-    if not wheels:
-        return 0.0, 0.0
-    wheel_low, wheel_high = bounds(wheels)
-    axle_z = (wheel_low.z + wheel_high.z) / 2
-    main_x = (wheel_low.x + wheel_high.x) / 2
-    if spec.get("gear") == "r168":
-        mount_z = bounds([o for o in gear if o.name.startswith(D.R168_LEG)])[1].z
-    else:
-        mount_z = bounds([o for o in gear if o.name.startswith("V45_M_Fleje")])[1].z
-    span = mount_z - axle_z
-    scale = (span + drop) / span
-    for obj in gear:
-        if obj.type != "MESH":
-            continue
-        if obj.data.users > 1:
-            obj.data = obj.data.copy()
-        to_world, to_local = obj.matrix_world.copy(), obj.matrix_world.inverted()
-        mesh = obj.data
-        co = np.empty(len(mesh.vertices) * 3)
-        mesh.vertices.foreach_get("co", co)
-        world = np.array([to_world @ Vector(v) for v in co.reshape(-1, 3)])
-        sel = (world[:, 2] < mount_z) & (np.abs(world[:, 0] - main_x) < 0.6)
-        if not sel.any():
-            continue
-        world[sel, 2] = mount_z - (mount_z - world[sel, 2]) * scale
-        if rake:
-            depth = np.minimum((mount_z - world[sel, 2]) / (span + drop), 1.0)
-            world[sel, 0] += rake * depth
-        local = np.array([to_local @ Vector(v) for v in world])
-        mesh.vertices.foreach_set("co", local.ravel())
-        mesh.update()
-    names = set(o.name for o in wheels)
-    for obj in wheels:
-        if obj.parent is None or obj.parent.name not in names:
-            obj.matrix_world = Matrix.Translation((rake, 0.0, -drop)) @ obj.matrix_world
-    bpy.context.view_layer.update()
-    return raise_m, rake_m
 
 
 def main():
@@ -377,21 +278,9 @@ def main():
         raise SystemExit("unpinned master for " + variant)
     scene = bpy.data.scenes["Scene"]
     root = bpy.data.objects[D.ROOT_NAME]
-    root.matrix_world = Matrix.Identity(4)
-    bpy.context.view_layer.update()
-    repairs = D.apply_repairs(spec, interior=True)
-    additions = add_triangle_stock(scene, root)
-    try:
-        log, addition_notes = airframe_additions.d_tube(scene, root, D.UNIT_M)
-    except Exception as error:  # a variant whose wing the generator does not read: export without, and say so
-        log, addition_notes = [], ["D-tube sheeting not generated: %s" % error]
-    additions += log
-    truss_log, truss_notes = airframe_additions.control_trusses(D.UNIT_M)
-    additions += truss_log
-    addition_notes += truss_notes
-    for note in addition_notes:
-        print("[additions]", note)
-    added = {name for kind, name in additions if kind == "added"}
+    originals = {o.as_pointer() for o in scene.objects}
+    repairs = build_mechanical.build()
+    added = {o.name for o in scene.objects if o.type == "MESH" and o.as_pointer() not in originals}
     visible = sorted((o for o in scene.objects if o.type == "MESH" and o.visible_get() and D.ROOT_NAME in D.ancestors(o)),
                      key=lambda o: o.name)
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -402,18 +291,6 @@ def main():
     le_x = float(band[:, 0].min())
     datum = Vector((le_x, 0.0, float(band[band[:, 0] < le_x + 0.004][:, 2].mean())))
     to_game = Matrix.Translation(-(D.AXES @ datum) * D.UNIT_M) @ Matrix.Scale(D.UNIT_M, 4) @ D.AXES.to_4x4()
-    gear_moved_m = 0.0
-    if spec.get("gear") == "r168":
-        # As in the flight model: the drawn legs stand behind the CG; move the whole gear forward (not stretched).
-        shift = D.gear_shift(visible, le_x)
-        movers = [o for o in bpy.data.objects if o.name.startswith(D.R168_PREFIXES)]
-        names = set(o.name for o in movers)
-        for obj in movers:
-            if obj.parent is None or obj.parent.name not in names:
-                obj.matrix_world = Matrix.Translation((shift, 0.0, 0.0)) @ obj.matrix_world
-        bpy.context.view_layer.update()
-        gear_moved_m = -shift * D.UNIT_M
-    gear_raise_m, gear_rake_m = install_gear(visible, spec)
 
     def model(v):  # Blender game frame (x right, y nose, z up) -> glTF/Godot (x, z, -y)
         return [round(v.x, 6) + 0.0, round(v.z, 6) + 0.0, round(-v.y, 6) + 0.0]
@@ -434,10 +311,10 @@ def main():
 
     rows, parts = [], []
     for index, obj in enumerate(visible):
-        mask = owner == index
-        if not mask.any():
+        start, end = np.searchsorted(owner, (index, index + 1))
+        if start == end:
             continue
-        centre_root = Vector(verts[np.unique(tris[mask])].mean(0))
+        centre_root = Vector(verts[np.unique(tris[start:end])].mean(0))
         group = D.classify(obj, centre_root, upper_group=False)
         section = SECTION_OF_GROUP.get(group, group)
         if section not in SECTION_OFFSETS:
@@ -467,15 +344,17 @@ def main():
     for obj, section, system, group in parts:
         mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph), depsgraph=depsgraph)
         mesh.transform(to_game @ obj.matrix_world)
-        weld = bmesh.new()
-        weld.from_mesh(mesh)
-        bmesh.ops.remove_doubles(weld, verts=weld.verts, dist=WELD_M)
-        # Laser-cut plywood and balsa parts are flat: merging coplanar faces first keeps their outlines exact and
-        # leaves the triangle budget to curved parts; collapse decimation on raw plates folds them into stars.
-        bmesh.ops.dissolve_limit(weld, angle_limit=math.radians(DISSOLVE_DEG), use_dissolve_boundaries=False,
-                                 verts=weld.verts, edges=weld.edges, delimit={"MATERIAL"})
-        weld.to_mesh(mesh)
-        weld.free()
+        # Preserve vertex correspondence for the flexing reed tongues.
+        if not reed_lift.is_leaf(obj):
+            weld = bmesh.new()
+            weld.from_mesh(mesh)
+            bmesh.ops.remove_doubles(weld, verts=weld.verts, dist=WELD_M)
+            # Laser-cut plywood and balsa parts are flat: merging coplanar faces first keeps their outlines exact and
+            # leaves the triangle budget to curved parts; collapse decimation on raw plates folds them into stars.
+            bmesh.ops.dissolve_limit(weld, angle_limit=math.radians(DISSOLVE_DEG), use_dissolve_boundaries=False,
+                                     verts=weld.verts, edges=weld.edges, delimit={"MATERIAL"})
+            weld.to_mesh(mesh)
+            weld.free()
         mesh.calc_loop_triangles()
         count = len(mesh.loop_triangles)
         if count == 0:
@@ -483,6 +362,7 @@ def main():
             continue
         staged.append((obj, section, system, group, mesh, count))
     ratio = budget_ratio([(count, system) for _, _, system, _, _, count in staged])
+    copies = []
     for obj, section, system, group, mesh, count in staged:
         node_id = slug(obj.name)
         while node_id in used:
@@ -491,11 +371,17 @@ def main():
         copy = bpy.data.objects.new(node_id, mesh)
         export.objects.link(copy)
         target = part_target(count, system, ratio)
-        if target < count:
+        if target < count and not reed_lift.is_leaf(obj):
             modifier = copy.modifiers.new("decimate", "DECIMATE")
             modifier.decimate_type = "COLLAPSE"
             modifier.ratio = max(target / count, 0.01)
-            reduced = bpy.data.meshes.new_from_object(copy.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        copies.append((node_id, copy))
+    # Evaluate the independent decimators together. Updating the entire master
+    # after every part is particularly expensive on the two-wing installation.
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    for (obj, section, system, group, mesh, count), (node_id, copy) in zip(staged, copies):
+        if copy.modifiers:
+            reduced = bpy.data.meshes.new_from_object(copy.evaluated_get(depsgraph))
             copy.modifiers.clear()
             copy.data = reduced
             reduced.calc_loop_triangles()
@@ -534,6 +420,8 @@ def main():
         copy.data.transform(Matrix.Translation(-centre))
         copy.matrix_world = Matrix.Translation(centre)
         copy.parent = pack_root
+        if reed_lift.is_leaf(obj):
+            reed_lift.attach(obj, copy, to_game @ obj.matrix_world)
         copy.data.shade_smooth()
         copy.data.set_sharp_from_angle(angle=math.radians(35))
         triangles += count
@@ -561,10 +449,12 @@ def main():
                 "source": "master part metadata; the author marks it inherited and unverified"},
             "seat": model(centre), "explode": model(offset), "triangles": count,
         })
+        if system == "gear" and any(n.startswith("MGS · Corredera ") for n in D.ancestors(obj)):
+            rows[-1]["gear_slide"] = True  # complete sprung assembly including its fairing and screws
         if obj.name in added:  # generated here, not in the master: say so on the label and the part card
             rows[-1]["added"] = True
-            rows[-1]["process"] = "Generated by " + airframe_additions.GENERATOR \
-                if re.sub(r"^BIP · ", "", obj.name).startswith(("Chapa_tubo_D", "Diagonal_")) else "Generated by " + GENERATOR
+            generator = "mechanical_engine" if obj.name.startswith("GP123_") else "build_mechanical"
+            rows[-1]["process"] = f"Generated by research/mega-stick/{generator}.py"
         source_text = {k: obj.get(key) for k, key in (("material", "material"), ("process", "proceso"), ("standard", "norma"))
                        if isinstance(obj.get(key), str) and metadata(obj.get(key)) != obj.get(key)}
         if source_text:
@@ -573,9 +463,8 @@ def main():
     game_to_master = to_game.inverted()
     mechanism_rows = sample_mechanisms(scene, root, {node_id: obj for obj, node_id, *_ in built},
                                        {node_id: game_to_master @ centre for _, node_id, _, _, _, centre, _, _ in built})
-    for obj in list(scene.objects):
-        if obj.name not in {o.name for o in export.objects}:
-            bpy.data.objects.remove(obj, do_unlink=True)
+    keep = set(export.objects)
+    bpy.data.batch_remove(ids=[obj for obj in scene.objects if obj not in keep])
     for other in [s for s in bpy.data.scenes if s != scene]:  # the masters carry presentation scenes too
         bpy.data.scenes.remove(other)
     pack_id = spec["pack_id"]
@@ -606,20 +495,14 @@ def main():
             "Airframe explode offsets are an explanatory layout, not a disassembly path.",
             "Parts are welded and decimated to a %d-triangle budget for interactive use; covering film keeps %d %% of its triangles." % (TRIANGLE_BUDGET, round(COVERING_RATIO * 100)),
             "Labels are English glossary renderings of the source names; sides come from geometry.",
-        ] + ([f"The wing-mounted main legs stand {gear_moved_m * 1000:.0f} mm further forward than drawn, as in the "
-              "flight model (drawn behind the CG)."] if gear_moved_m else []) + (
-            [f"Main gear as flown (MGS-D3): legs {gear_raise_m * 1000:.0f} mm longer than drawn"
-             + (f", raked {gear_rake_m * 1000:.0f} mm forward at the axle" if gear_rake_m else "")
-             + "; the propeller is drawn at 23 in, the flight model flies the 26 in."] if gear_raise_m else []) + (
-            [f"Design repairs: {len(repairs)} parts dropped, turned to the underside or moved into contact "
-             "(research/mega-stick/derive_low.py apply_repairs)."] if repairs else []) + (
-            [f"Parts marked (added) are generated where the master has none ({len(added)}: firewall triangle stock, "
-             "D-tube sheeting); rib cap strips are trimmed back to the main spar under the sheeting and the covering "
-             "lies on it there instead of sagging between ribs (" + airframe_additions.GENERATOR + ")."] if added else []) + [
-            "D-tube sheeting not generated: " + n.split(": ", 1)[1] for n in addition_notes if n.startswith("D-tube")] + [
+            "Mechanical revision B, deployed gear and 23 in propeller. Flight uses a 26 in propeller and "
+            "retains the forward main wheel positions on the four wing-mounted installations.",
+            f"Derived from the pinned master with {len(repairs)} base repairs and {len(added)} generated parts "
+            "(research/mega-stick/build_mechanical.py).",
             "The elevator and rudder pushrods follow their clevises; the master's rigs leave them still "
             "(research/exploration/linkage_followers.py)."],
     }
+    linkage_followers.align_swept_controls(pack)
     linkage_followers.follow(pack)  # the long pushrods ride on their clevises (the rigs leave them still)
     with open(os.path.join(out, pack_id + ".json"), "w", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(pack, ensure_ascii=False, indent=1) + "\n")

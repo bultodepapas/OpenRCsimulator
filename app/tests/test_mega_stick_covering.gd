@@ -8,11 +8,31 @@ const Imported := preload("res://aircraft/imported_model.gd")
 const Detail := preload("res://render/aircraft_detail.gd")
 const Paint := preload("res://render/vehicle_paint.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
+const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
 const Shadow := preload("res://render/projected_shadow.gd")
 const HomeScene := preload("res://ui/home_scene.gd")
 const Costs := preload("res://ui/home_preview_costs.gd")
 const Wreck := preload("res://render/crash/wreck.gd")
 const ORIGINALS := {"prisma": 2, "clear_film": 3, "classic_red": 6, "ruby_chrome": 44, "ruby_crystal": 45}
+const MAPPED := {
+	"abisal": 7, "abisal_organico": 8, "lazos_de_palacio": 9,
+	"vuelo_rosa": 10, "armadura_carmesi": 11, "ojo_del_tiempo": 12,
+}
+const FILM_PROGRAMS := {"armadura_carmesi": "armadura_windows", "ojo_del_tiempo": "ojo"}
+const HARDWARE := {
+	"lazos_de_palacio": {spinner = 6, hub = 7, fork = 8, gear = 9, blade = 2,
+		wheel_color = Color("#a17784"), tail_color = Color("#ac8590"), tip = Color("#fff1e9"),
+		cone_color = Color("#ed9fbc"), gear_color = Color("#ed9fbc")},
+	"vuelo_rosa": {spinner = 10, hub = 11, fork = 12, gear = 13, blade = 3,
+		wheel_color = Color("#a07d89"), tail_color = Color("#a88691"), tip = Color("#fff6f4"),
+		cone_color = Color("#fff6f4"), gear_color = Color("#f3b8cd")},
+	"armadura_carmesi": {spinner = 14, hub = 15, fork = 16, gear = 17, blade = 4,
+		wheel_color = Color("#826345"), tail_color = Color("#7a5a42"), tip = Color("#e8bf83"),
+		cone_color = Color("#75152c"), gear_color = Color("#75152c")},
+	"ojo_del_tiempo": {spinner = 18, hub = 19, fork = 20, gear = 21, blade = 5,
+		wheel_color = Color("#73543b"), tail_color = Color("#6b4c3c"), tip = Color("#e4ba85"),
+		cone_color = Color("#553646"), gear_color = Color("#5c2949")},
+}
 var checks := 0
 var failures := 0
 
@@ -101,7 +121,13 @@ func _parked_shadow() -> void:
 
 
 func _variant(id: String) -> void:
-	_expect(Builder.stock_livery_choices(id).size() == 4 + ORIGINALS.size() and Builder.resolve_livery(id, "azure_circuit") == "azure_circuit"
+	var choices := Builder.stock_livery_choices(id)
+	var labels := {}
+	for choice: Dictionary in choices:
+		_expect(not labels.has(choice.label), id + " unique stock label " + choice.label)
+		labels[choice.label] = choice.id
+	_expect(labels.get("Ojo del Tiempo") == "ojo_del_tiempo", id + " V75 picker label")
+	_expect(choices.size() == 3 + ORIGINALS.size() + MAPPED.size() and Builder.resolve_livery(id, "azure_circuit") == "azure_circuit"
 		and Builder.resolve_livery(id, "solar_racer") == "solar_racer", id + " stock picker")
 	Detail.apply(self, {aircraft_detail = "low"})
 	var model := Builder.build(id, NAN, {}, "azure_circuit")
@@ -118,25 +144,38 @@ func _variant(id: String) -> void:
 		and plane.get_meta("vehicle_paint") == "azure_circuit", id + " keep current preview until rebuild")
 	_expect(wing.visible and not atlas.visible and not plane.has_meta("frame_library")
 		and Shadow.surface_casts(wing, 0), id + " low uses only opaque film")
-	_expect(Paint.resource_paths(id, "azure_circuit").size() == 2, id + " low preloads no wood")
+	_expect(Paint.resource_paths(id, "azure_circuit").size() == 4, id + " low preloads no wood")
 	var paint_transform: Transform3D = wing.get_active_material(0).get_shader_parameter("paint_to_model")
 	_expect(absf(paint_transform.origin.y + model.model_manifest.datum.model_y_thrust) < 0.0001, id + " stripe datum")
 	var low_identity: String = plane.get_meta("covering_sha256")
+	var low_parts := {}
+	_expect(not plane.has_meta("hardware_library"), id + " cold Low skips detailed mechanical meshes")
+	for key: String in ["engine", "gear", "wheel_left", "wheel_right"]:
+		var part := plane.find_child("mesh_" + key, true, false) as MeshInstance3D
+		low_parts[key] = part.mesh
 	Detail.apply(self, {aircraft_detail = "balanced"})
+	_expect(plane.has_meta("hardware_library"), id + " Balanced loads the mechanical assembly")
+	for key: String in low_parts:
+		var part := plane.find_child("mesh_" + key, true, false) as MeshInstance3D
+		_expect(part.mesh != low_parts[key] and part.get_active_material(0) != null, id + " installed " + key)
+		if key.begins_with("wheel_"):
+			var centre := part.transform * part.get_aabb().get_center()
+			_expect(str(part.get_parent().name) == key + "_axle" and Vector2(centre.y, centre.z).length() < 0.0005,
+				id + " detailed wheel centred on " + key + " axle " + str(centre))
 	for path in Paint.resource_paths(id, "solar_racer"):
 		_expect(Costs.estimate_source(path, {}) > 0, id + " Home charge " + path)
 	var frame := plane.find_child("frame_wing_left", true, false) as MeshInstance3D
 	_expect(frame != null and frame.visible and frame.visibility_range_end == 18.0
 		and frame.get_meta("extras") == atlas.get_meta("extras") and Shadow.surface_casts(frame, 0)
 		and not Shadow.surface_casts(wing, 0), id + " clear film keeps structural shadows")
-	_expect(wing.get_active_material(0).get_shader_parameter("fine_detail") == true, id + " restores trim")
+	_expect(wing.get_active_material(0).get_shader_parameter("fine_detail") == (SkinQuality.level() != "low"), id + " keeps scene trim")
 	_expect(low_identity != plane.get_meta("covering_sha256"), id + " cache knows assembly")
 	var count := 16 if id == "mega-stick-biplane" else 11
 	_expect(plane.find_children("film_*", "MeshInstance3D", true, false).size() == count
 		and plane.find_children("frame_*", "MeshInstance3D", true, false).size() == count, id + " batches")
 	Detail.apply(self, {aircraft_detail = "full"})
 	_expect(frame.visibility_range_end == 0.0, id + " full retains detail")
-	_trim_tiers(plane, wing, frame, id)
+	_paint_tiers(plane, wing, frame, id)
 	var ruby := Builder.build(id)
 	var second := ruby.root.find_child("film_wing_left", true, false) as MeshInstance3D
 	_expect(not Paint.can_repaint(ruby.root, id, "azure_circuit"), id + " switch from Ruby to shader")
@@ -145,10 +184,12 @@ func _variant(id: String) -> void:
 	_expect(Paint.apply(plane, id, "solar_racer").ok and wing.get_active_material(0).get_shader_parameter("part") == 1
 		and not Shadow.surface_casts(wing, 0), id + " solar")
 	_original_paints(plane, wing, id)
-	_abisal(plane, wing, frame, id)
+	for skin: String in MAPPED:
+		_mapped(plane, wing, frame, id, skin)
 	_expect(Paint.apply(plane, id).ok and wing.get_active_material(0) is StandardMaterial3D
 		and wing.get_active_material(0) != second.get_active_material(0)
 		and not Shadow.surface_casts(wing, 0), id + " factory restore after detail change")
+	_blur(ruby, id + " factory", 0)
 	ruby.root.free()
 	_geometry(model, id)
 	if id == "mega-stick-biplane":
@@ -158,21 +199,90 @@ func _variant(id: String) -> void:
 		wreck.free()
 	Detail.apply(self, {aircraft_detail = "low"})
 	_expect(not frame.visible and Shadow.surface_casts(wing, 0), id + " live return to opaque")
+	for key: String in low_parts:
+		var part := plane.find_child("mesh_" + key, true, false) as MeshInstance3D
+		_expect(part.mesh == low_parts[key], id + " restored compact " + key)
 	plane.free()
 
 
-func _trim_tiers(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id: String) -> void:
+func _paint_tiers(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id: String) -> void:
 	var previous := SkinQuality.mode
-	for tier: String in ["low", "medium", "high"]:
-		SkinQuality.mode = tier
-		_expect(Paint.apply(plane, id, "azure_circuit").ok, id + " install " + tier)
-		# A new preference only affects future builds. The airframe may change live.
-		SkinQuality.mode = SkinQuality.FOLLOW
-		for aircraft: String in ["low", "balanced", "full"]:
-			Detail.apply(self, {aircraft_detail = aircraft})
-			_expect(wing.get_active_material(0).get_shader_parameter("fine_detail") == (tier != "low")
-				and frame.visible == (aircraft != "low") and Shadow.surface_casts(wing, 0) == (aircraft == "low"),
-				id + " trim " + tier + " with airframe " + aircraft)
+	var prop := plane.find_child("mesh_propeller", true, false) as MeshInstance3D
+	var wheel := plane.find_child("mesh_wheel_left", true, false) as MeshInstance3D
+	var tail := plane.find_child("mesh_tailwheel", true, false) as MeshInstance3D
+	var spinner := plane.find_child("mesh_spinner", true, false) as MeshInstance3D
+	var gear := plane.find_child("mesh_gear", true, false) as MeshInstance3D
+	var engine := plane.find_child("mesh_engine", true, false) as MeshInstance3D
+	var flap := plane.find_child("film_aileron_left", true, false) as MeshInstance3D
+	for choice: Dictionary in Paint.choices(id):
+		var skin: String = choice.id
+		var mapped := MAPPED.has(skin)
+		var hardware_parts: Dictionary = HARDWARE.get(skin, {})
+		var windows := skin == "armadura_carmesi"
+		var opaque := (mapped and not windows) or skin == "classic_red"
+		for mode: String in ["scene", "high", "low", "medium"]:
+			SkinQuality.mode = mode
+			var tier := SkinQuality.level()
+			var label := "%s %s %s" % [id, choice.label, mode]
+			var applied := Paint.apply(plane, id, skin)
+			_expect(applied.ok and applied.fallbacks.is_empty() and applied.skin == skin, label + " install")
+			var blade := prop.get_active_material(0) as ShaderMaterial
+			var hub := wheel.get_active_material(0) as ShaderMaterial
+			_expect(blade.has_meta("rotor_fade") and Shadow.material_casts(blade)
+				and blade.get_shader_parameter("part") == hardware_parts.get("blade", 1 if mapped else 0)
+				and hub.get_shader_parameter("part") == hardware_parts.get("hub", 2 if mapped else 3)
+				and hub.get_shader_parameter("diameter") == wheel.get_aabb().size.y, label + " blade and hub")
+			var fork := tail.get_active_material(0) as ShaderMaterial
+			_expect(fork.get_shader_parameter("part") == hardware_parts.get("fork", 5 if mapped else 4)
+				and fork.get_shader_parameter("paint_to_pivot") == Projection(tail.transform), label + " tailwheel and fork")
+			if mapped:
+				var cone := spinner.get_active_material(0) as ShaderMaterial
+				_expect(cone != null and cone.get_shader_parameter("part") == hardware_parts.get("spinner", 0),
+					label + " spinner finish")
+			var leg := gear.get_active_material(0) as ShaderMaterial
+			if not hardware_parts.is_empty():
+				_expect(CasterColor.resolve(prop).color.is_equal_approx(hardware_parts.tip)
+					and CasterColor.resolve(spinner).color.is_equal_approx(hardware_parts.cone_color)
+					and CasterColor.resolve(gear).color.is_equal_approx(hardware_parts.gear_color),
+					label + " blade tips, spinner and gear palette")
+				_expect(CasterColor.resolve(tail).color.is_equal_approx(hardware_parts.tail_color)
+					and CasterColor.resolve(wheel).color.is_equal_approx(hardware_parts.wheel_color),
+					label + " wheel reflections include painted hubs")
+				_expect(leg != null and leg.get_shader_parameter("part") == hardware_parts.gear
+					and is_equal_approx(leg.get_shader_parameter("mesh_y_min"), gear.get_aabb().position.y)
+					and is_equal_approx(leg.get_shader_parameter("diameter"), gear.get_aabb().size.y)
+					and leg.get_shader_parameter("high_detail") == (tier == "high")
+					and leg.get_shader_parameter("fine_detail") == (tier != "low"), label + " gear gradient")
+			else:
+				_expect(leg == null, label + " gear restored")
+			for mesh in [prop, wheel, tail, spinner, gear]:
+				_expect(not CasterColor.resolve(mesh).fallback, label + " reflection color " + mesh.name)
+			for hardware in [blade, hub, fork]:
+				_expect(hardware.get_shader_parameter("high_detail") == (tier == "high")
+					and hardware.get_shader_parameter("fine_detail") == (tier != "low"), label + " hardware detail")
+			_expect((spinner.get_active_material(0) is ShaderMaterial) == mapped
+				and engine.get_active_material(0) is StandardMaterial3D
+				and is_equal_approx(engine.get_active_material(0).roughness, 0.37), label + " isolated spinner")
+			# Changing preferences must not re-tier an installed aircraft on a live carrier swap.
+			SkinQuality.mode = "low" if tier == "high" else "high"
+			for aircraft: String in ["low", "balanced", "full"]:
+				Detail.apply(self, {aircraft_detail = aircraft})
+				_expect(hub.get_shader_parameter("diameter") == wheel.get_aabb().size.y
+					and (leg == null or (leg.get_shader_parameter("diameter") == gear.get_aabb().size.y
+						and leg.get_shader_parameter("mesh_y_min") == gear.get_aabb().position.y)), label + " hardware bounds " + aircraft)
+				var clear := not opaque and aircraft != "low"
+				var film := wing.get_active_material(0)
+				_expect(frame.visible == clear and Shadow.surface_casts(wing, 0) == (windows or not clear), label + " shadow " + aircraft)
+				if not clear and not mapped:
+					_expect(not CasterColor.resolve(wing).fallback, label + " opaque film color")
+				if skin.is_empty():
+					_expect(film is StandardMaterial3D and film.clearcoat_enabled == (tier == "high")
+						and is_equal_approx(film.albedo_color.a, 0.46 if clear else 1.0), label + " Ruby " + aircraft)
+				else:
+					_expect(film is ShaderMaterial and film.get_shader_parameter("high_detail") == (tier == "high")
+						and film.get_shader_parameter("fine_detail") == (tier != "low")
+						and film.get_shader_parameter("cut") == flap.get_active_material(0).get_shader_parameter("cut")
+						and film.get_shader_parameter("cut").x == 1.0, label + " trim " + aircraft)
 	SkinQuality.mode = previous
 
 
@@ -182,7 +292,7 @@ func _original_paints(plane: Node3D, wing: MeshInstance3D, id: String) -> void:
 	var rudder := plane.find_child("film_rudder", true, false) as MeshInstance3D
 	var frame := plane.find_child("frame_wing_left", true, false) as MeshInstance3D
 	var solid := Builder.build(id, NAN, {}, "classic_red")
-	_expect(not solid.root.has_meta("frame_library") and Paint.resource_paths(id, "classic_red").size() == 2,
+	_expect(not solid.root.has_meta("frame_library") and Paint.resource_paths(id, "classic_red").size() == 5,
 		id + " opaque finish skips timber even on Full")
 	_expect(Paint.apply(solid.root, id, "clear_film").ok and solid.root.has_meta("frame_library"),
 		id + " repaint loads timber on demand")
@@ -213,11 +323,7 @@ func _original_paints(plane: Node3D, wing: MeshInstance3D, id: String) -> void:
 			and film.get_shader_parameter("part") == ORIGINALS[skin], label + " restore finish")
 
 
-func _abisal(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id: String) -> void:
-	var previous := SkinQuality.mode
-	var fresh := Builder.build(id, NAN, {}, "abisal")
-	_expect(fresh.root.get_meta("vehicle_paint") == "abisal" and not fresh.root.has_meta("frame_library"),
-		id + " opaque Abisal starts without timber")
+func _blur(fresh: Dictionary, id: String, part: int) -> void:
 	root.add_child(fresh.root)
 	var rotor := preload("res://render/propeller_blur.gd").attach(fresh, null, fresh.root)
 	_expect(rotor != null, id + " three-blade blur")
@@ -228,38 +334,77 @@ func _abisal(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id: Str
 		var disc := rotor._disc_materials[0] as ShaderMaterial
 		_expect(blade != null and disc != null and blade.shader == disc.shader
 			and blade.shader != original.shader and Shadow.material_casts(original)
-			and blade.get_shader_parameter("paint_to_pivot") == original.get_shader_parameter("paint_to_pivot")
+			and blade.get_shader_parameter("paint_to_pivot") == Projection(rotor._originals[0].transform)
+			and original.get_shader_parameter("paint_to_pivot") == Projection(rotor._originals[0].transform)
+			and disc.get_shader_parameter("part") == part and blade.get_shader_parameter("part") == part
+			and disc.get_shader_parameter("base_color") == original.get_shader_parameter("base_color")
+			and blade.get_shader_parameter("fine_detail") == original.get_shader_parameter("fine_detail")
+			and disc.get_shader_parameter("high_detail") == original.get_shader_parameter("high_detail")
 			and disc.get_shader_parameter("swept_disc") and is_equal_approx(blade.get_shader_parameter("rotor_opacity"), 0.5),
 			id + " radial tip gradient survives partial blur")
+		rotor.update(4400.0)
+		_expect(rotor._disc.visible and not rotor._blade_copies[0].visible, id + " full sweep")
+		rotor.update(0.0)
+		_expect(not rotor._disc.visible and rotor._originals[0].visible, id + " stopped propeller")
+
+
+func _mapped(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id: String, skin: String) -> void:
+	var previous := SkinQuality.mode
+	var fresh := Builder.build(id, NAN, {}, skin)
+	var windows := skin == "armadura_carmesi"
+	_expect(fresh.root.get_meta("vehicle_paint") == skin and fresh.root.has_meta("frame_library") == windows,
+		id + " " + skin + " fresh frame dependencies")
+	_blur(fresh, id + " " + skin, HARDWARE.get(skin, {}).get("blade", 1))
 	fresh.root.free()
 	var aileron := plane.find_child("film_aileron_left", true, false) as MeshInstance3D
 	var prop := plane.find_child("mesh_propeller", true, false) as MeshInstance3D
-	for tier: String in SkinQuality.TIERS:
+	for tier: String in ["high", "low", "medium", "high"]:
 		SkinQuality.mode = tier
-		var label := id + " Abisal " + tier
-		var paths := Paint.resource_paths(id, "abisal")
-		var base := "res://assets/vehicle-paints/mega-stick/abisal_"
+		var label := "%s %s %s" % [id, skin, tier]
+		var paths := Paint.resource_paths(id, skin)
+		var base := "res://assets/vehicle-paints/mega-stick/" + skin + "_"
 		var pigment := base + ("high.png" if tier == "high" else "color.png")
-		_expect(paths.size() == (5 if tier == "low" else 6) and pigment in paths
+		_expect(paths.size() == (6 if tier == "low" else 7) + int(windows) and pigment in paths
+			and (("res://assets/aircraft/mega-stick/" + id + "-frame.res") in paths) == windows
 			and ((base + "signals.png") in paths) == (tier != "low"), label + " exact preload")
-		_expect(Paint.apply(plane, id, "abisal").ok and not frame.visible, label + " install")
+		_expect(Paint.apply(plane, id, skin).ok and frame.visible == windows, label + " install")
 		var film := wing.get_active_material(0) as ShaderMaterial
+		var suffix := "_low.gdshader" if tier == "low" else ".gdshader"
+		var shader_name := str(FILM_PROGRAMS.get(skin, "mapped")) + suffix
+		_expect(film.shader.resource_path.get_file() == shader_name
+			and film.get_shader_parameter("part") == MAPPED[skin], label + " surface program")
 		var color := film.get_shader_parameter("albedo_texture") as Texture2D
 		var signals := film.get_shader_parameter("detail_texture") as Texture2D
-		_expect(color != null and color.resource_path == pigment and color.get_width() == (4096 if tier == "high" else 2048)
-			and (signals != null) == (tier != "low") and film.get_shader_parameter("fine_detail") == (signals != null),
+		_expect(color != null and color.resource_path == pigment and color.get_size() == (Vector2(4096, 3072) if tier == "high" else Vector2(2048, 1536))
+			and (signals != null) == (tier != "low") and film.get_shader_parameter("fine_detail") == (signals != null)
+			and (signals == null or (signals.resource_path == base + "signals.png" and signals.get_size() == Vector2(2048, 1536))),
 			label + " maps")
 		var flap := aileron.get_active_material(0) as ShaderMaterial
 		_expect(flap.get_shader_parameter("cut") == film.get_shader_parameter("cut")
 			and flap.get_shader_parameter("albedo_texture") == color, label + " shared chart")
 		_expect(prop.get_active_material(0).has_meta("rotor_fade"), label + " two-tone blur")
-		for level in ["low", "balanced", "full"]:
+		for level: String in ["low", "balanced", "full"]:
 			Detail.apply(self, {aircraft_detail = level})
-			_expect(not frame.visible and Shadow.surface_casts(wing, 0)
-				and film.get_shader_parameter("fine_detail") == (tier != "low"), label + " opaque " + level)
+			var open := windows and level != "low"
+			_expect(frame.visible == open and Shadow.surface_casts(wing, 0)
+				and film.get_shader_parameter("fine_detail") == (tier != "low"), label + " structure " + level)
+			if windows:
+				_expect(film.shader.resource_path.get_file() == ("armadura_windows" if open else "armadura") + suffix
+					and film.get_shader_parameter("fixed_wing") and film.get_shader_parameter("albedo_texture") == color
+					and (not open or film.get_shader_parameter("range_limited") == (level == "balanced"))
+					and film.get_shader_parameter("detail_texture") == signals, label + " wing swap " + level)
+				_expect(flap.shader.resource_path.get_file() == "armadura" + suffix and not flap.get_shader_parameter("fixed_wing")
+					and Shadow.surface_casts(aileron, 0), label + " solid control")
+				for timber in plane.find_children("frame_*", "MeshInstance3D", true, false):
+					_expect(timber.visible == (open and timber.name.begins_with("frame_wing_")), label + " " + timber.name)
+				if id == "mega-stick-biplane":
+					var upper := plane.find_child("film_wing_upper", true, false) as MeshInstance3D
+					_expect(upper.get_active_material(0).shader == film.shader
+						and upper.get_active_material(1).resource_name == "MS_struts" and Shadow.surface_casts(upper, 1),
+						label + " upper windows and opaque supports")
 	SkinQuality.mode = previous
 	_expect(Paint.apply(plane, id, "clear_film").ok and frame.visible and not Shadow.surface_casts(wing, 0)
-		and not prop.get_active_material(0).has_meta("rotor_fade"), id + " restore transparent film and prop")
+		and prop.get_active_material(0).get_shader_parameter("part") == 0, id + " restore transparent film and prop")
 
 
 func _geometry(model: Dictionary, id: String) -> void:

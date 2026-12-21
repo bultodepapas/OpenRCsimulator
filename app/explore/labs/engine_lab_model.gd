@@ -129,14 +129,17 @@ func transfer_open(theta: float) -> float:
 	return port_open(theta, transfer_top, transfer_bottom)
 
 
-## The file's own reed-petal driver: lift = 0.22 (0.3 + 0.7 throttle) max(0, sin a), a the file's crank angle.
+## Both the installed and standalone engines use the file's crank angle, in degrees.
+static func reed_weight(crank: float, throttle: float) -> float:
+	return (0.3 + 0.7 * throttle) * maxf(0.0, sin(deg_to_rad(crank)))
+
+
 func reed_lift(theta: float, throttle: float) -> float:
-	var a := deg_to_rad(value_from_theta(theta))
-	return 0.22 * (0.3 + 0.7 * throttle) * maxf(0.0, sin(a))
+	return 0.22 * reed_open(theta, throttle)
 
 
 func reed_open(theta: float, throttle: float) -> float:
-	return reed_lift(theta, throttle) / 0.22
+	return reed_weight(value_from_theta(theta), throttle)
 
 
 ## Cylinder volume above the crown, m^3.

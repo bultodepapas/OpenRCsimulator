@@ -1,5 +1,18 @@
 Stock vehicle paint textures
 
+- mega-stick/abisal*.png, mega-stick/lazos_de_palacio*.png,
+  mega-stick/vuelo_rosa*.png, mega-stick/armadura_carmesi*.png and
+  mega-stick/ojo_del_tiempo*.png use the owner's Ultra Stick delivery,
+  authorized for OpenRC.
+  Selector 07 uses V70 in V142. Selectors 08–12 use V71–V75 in
+  the V249 high wing. Each set combines five pigment charts and five linear
+  signal charts. The V72 and V73 satin finishes store
+  roughness in pigment alpha and height separately. V74 stores its blue
+  light mask in pigment alpha and projects geometric windows. V75 packs
+  emerald and amber light in opaque pigment alpha for Low. See hashes and
+  rights in assets/source-deliveries/ultra-stick-delivery/. Rebuild with
+  tools/skins/build_mega_stick_film.py as described in tools/skins/recipes.md.
+
 - ion-r5/ Prism Venom: original procedural opal facets, gold, iris, blade
   films and translucent green battery. The six cell patterns use view parallax
   on the shell. Carbon edges reuse ambientCG Fabric004 (shared/LICENSES.txt,

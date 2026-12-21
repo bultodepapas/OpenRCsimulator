@@ -16,7 +16,9 @@ One appearance has one stable build ID, gallery card and favorite across all tie
 
 Share identical assets across tiers. Avoid upscaling and duplicate files. Keep all remaining mips. [Player packages](../../app/aircraft/custom_skin.gd) retain full validation, original bytes and identity. The pixel budget applies after decode, so a 4096×440 tail fits Medium. These limits do not reduce download size or bound decoder memory.
 
-Aircraft detail controls structure. On Mega Stick, procedural trim follows Aircraft detail in Follow scene and the skin tier otherwise. [Abisal](../../tools/skins/recipes.md#mega-stick-abisal) binds its texture set at build time like other mapped paints. [Prism Flutter](../../app/vehicles/airship/prism_flutter.gd) uses 28/20/16 segments per lobe and 68/68/44 butterflies at High/Medium/Low. Preserve flight paths, halo alignment and simulation-driven phase.
+Aircraft detail controls structure. On [Mega Stick](../../assets/aircraft/mega-stick/SKINS.md#skin-quality-on-mega-stick), the installed skin tier selects maps, trim and finish even in Follow scene. Changing Aircraft detail can replace translucent film with an opaque carrier and hide timber. Preserve the installed paint on both carriers.
+
+[Prism Flutter](../../app/vehicles/airship/prism_flutter.gd) uses 28/20/16 segments per lobe and 68/68/44 butterflies at High/Medium/Low. Preserve flight paths, halo alignment and simulation-driven phase.
 
 ## One skin with separate texture files
 

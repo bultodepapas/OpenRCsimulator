@@ -293,7 +293,7 @@ Start with the [current model guide and remaining acceptance](../UGLY-STIK-PLAN.
 
 The experimental **Big Gasser 123** has a [flight and God Test guide](big-gasser/2026-12-16-realism.md), [research register](big-gasser/2026-12-16-evidence.md), [delivery and Blender audit](big-gasser/2026-12-16-delivery.md), [first engineering flight](big-gasser/2026-12-16-flight.md) and [integration plan](../plans/big-gasser.md).
 
-**Mega Stick** · [Delivery and measurements](mega-stick/2026-12-17-delivery.md) · [Low tier](mega-stick/2026-12-17-low-tier.md) · [Assembly and mechanisms](mega-stick/2026-12-17-assembly-audit.md) · [Variant physics and ground handling](mega-stick/2026-12-18-variants.md) · [Stock finishes and shadow checks](mega-stick/2026-12-20-covering.md)
+**Mega Stick** · [Delivery and measurements](mega-stick/2026-12-17-delivery.md) · [Low tier](mega-stick/2026-12-17-low-tier.md) · [Assembly and mechanisms](mega-stick/2026-12-17-assembly-audit.md) · [Variant physics and ground handling](mega-stick/2026-12-18-variants.md) · [Stock finishes and shadow checks](mega-stick/2026-12-20-covering.md) · [Mechanical revision and GP123 inspection](mega-stick/2026-12-21-mechanical-audit.md)
 
 **Explore This Model** · [GP123 engine lab](exploration/engine-lab.md) · [Airframe structure and D-tube sheeting](exploration/airframe-structure.md)
 

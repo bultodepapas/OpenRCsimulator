@@ -1,5 +1,5 @@
 ## MGS-04/08. The exploration meshes are already in the flight datum, in metres.
-## Batch the intact sheets and timber offline, without loading the explorer in flight.
+## Batch the covering, timber and mechanical assemblies offline for Home and flight.
 extends SceneTree
 
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
@@ -24,6 +24,7 @@ func _build(family: String) -> bool:
 	var nodes := {}
 	for node: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
 		nodes[str(node.name)] = node
+	var hardware := _hardware(family, pack.parts, nodes)
 	var moving := {}
 	for mechanism: Dictionary in pack.mechanisms:
 		if mechanism.id in ["ailerons", "flaps", "elevator", "rudder"]:
@@ -73,7 +74,118 @@ func _build(family: String) -> bool:
 				batches[group] = SurfaceTool.new()
 			(batches[group] as SurfaceTool).append_from(node.mesh, slot, node.transform)
 	source.free()
+	for batch: SurfaceTool in hardware.values(): batch.index()
+	if hardware.size() != 4 or not _save(family, "hardware", hardware): return false
 	return _save(family, "film", skins, pivots, struts) and _save(family, "frame", frames)
+
+
+## MGS-17. Keep the socket, cross pin, actuator and service plate square to
+## the wing. The fixed flight leg leaves the plate vertically, then bends
+## forward to the existing contact. Everything below the guide moves rigidly.
+func _leg(nodes: Dictionary, side: String, axle: Vector3) -> Dictionary:
+	var pin: Vector3 = nodes["r168_pasador_pasante_" + side].position
+	var tire: Vector3 = nodes["r168_neumatico_radial_" + side].position
+	var socket: MeshInstance3D = nodes["r168_trunnion_boca_de_pata_" + side]
+	var mouth := socket.position.y + socket.get_aabb().position.y
+	var knee := pin + Vector3.DOWN * 0.016
+	var from := tire - pin
+	var to := axle - knee
+	from.x = 0.0
+	to.x = 0.0
+	var extension := sqrt(to.length_squared() - from.z * from.z) + from.y
+	var angle := (from + Vector3.DOWN * extension).signed_angle_to(to, Vector3.RIGHT)
+	var rotation := Basis(Vector3.RIGHT, angle)
+	var bend := Transform3D(rotation, knee - rotation * pin)
+	var leg := bend.translated_local(Vector3.DOWN * extension)
+	var error := (leg * tire - axle).length()
+	var cover: MeshInstance3D = nodes["v176_tapa_fija_de_servicio_sobre_el_pivote_" + side]
+	var cover_bottom := cover.position.y + cover.get_aabb().position.y
+	if not is_finite(error) or error > 0.0005 or angle <= 0 or knee.y + 0.0045 >= cover_bottom:
+		printerr("Invalid deployed geometry for ", side)
+		return {}
+	print(side, " rake ", rad_to_deg(angle), " deg, axle error (mm) ", 1000.0 * error)
+	return {pose = leg, pin = pin, mouth = mouth, angle = angle, knee = knee}
+
+
+## Flight-only fixed 5.56 mm shank. The two tangents meet 16 mm below the
+## pivot. Start the bend 4.5 mm before that intersection, clear of the cover.
+## Its lower end enters the guide by the same 16 mm as the deployed model.
+func _shank(batch: SurfaceTool, leg: Dictionary, color: Color) -> void:
+	const SEGMENTS := 20
+	const TANGENT := 0.0045
+	var knee: Vector3 = leg.knee
+	var start := knee + Vector3.UP * TANGENT
+	var radius := TANGENT / tan(leg.angle * 0.5)
+	var rings := [Transform3D(Basis.IDENTITY, Vector3(knee.x, leg.mouth, knee.z))]
+	for i in 9:
+		var turn := Basis(Vector3.RIGHT, leg.angle * i / 8.0)
+		rings.append(Transform3D(turn, start + (turn.z - Vector3.BACK) * radius))
+	var pose: Transform3D = leg.pose
+	rings.append(Transform3D(pose.basis, pose * (leg.pin + Vector3.DOWN * 0.124)))
+	for i in range(1, rings.size()):
+		for j in SEGMENTS:
+			for corner: int in [0, 2, 1, 1, 2, 3]:
+				var phi := TAU * (j + (corner & 1)) / SEGMENTS
+				var ring: Transform3D = rings[i - 1 + (corner >> 1)]
+				var normal := ring.basis * Vector3(cos(phi), 0.0, sin(phi))
+				batch.set_color(color)
+				batch.set_normal(normal)
+				batch.add_vertex(ring.origin + normal * 0.00278)
+
+
+func _hardware(family: String, parts: Array, nodes: Dictionary) -> Dictionary:
+	var batches := {}
+	var rig := (load(DIR + family + ".glb") as PackedScene).instantiate()
+	var legs := {}
+	for side: String in ["babor", "estribor"]:
+		if not nodes.has("r168_pasador_pasante_" + side): continue
+		var key := "wheel_right_axle" if side == "babor" else "wheel_left_axle"
+		var axle := rig.find_child(key, true, false) as Node3D
+		legs[side] = _leg(nodes, side, axle.position)
+		if legs[side].is_empty():
+			rig.free()
+			return {}
+	rig.free()
+	for part: Dictionary in parts:
+		if part.system not in ["engine", "gear"]: continue
+		var id := str(part.id)
+		if part.system == "gear" and "cola" in id: continue # the separate steering rig stays in the flight GLB
+		var node: MeshInstance3D = nodes[id]
+		var group := str(part.system)
+		var pose := node.transform
+		if id.begins_with("rueda_principal_") or id.begins_with("mgs_casquillo_de_rueda_") \
+				or id.begins_with("r168_neumatico_radial_") or id.begins_with("r168_rin_torneado_"):
+			group = "wheel_left" if node.position.x < 0 else "wheel_right"
+		if not batches.has(group):
+			var batch := SurfaceTool.new()
+			batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+			batches[group] = batch
+		if part.get("gear_slide", false) or id.begins_with("mgs_tubo_interior_"):
+			var leg: Dictionary = legs["babor" if node.position.x > 0 else "estribor"]
+			if id.begins_with("mgs_tubo_interior_"):
+				var metal := node.mesh.surface_get_material(0) as StandardMaterial3D
+				_shank(batches[group], leg, metal.albedo_color.srgb_to_linear())
+				continue
+			pose = leg.pose * pose
+		_append_part(batches[group], node, pose)
+	return batches
+
+
+## One surface per existing carrier. Vertex colors retain the contrast between
+## the aluminium case, black leads, plug boots and bronze fittings.
+func _append_part(batch: SurfaceTool, node: MeshInstance3D, pose: Transform3D) -> void:
+	for slot in node.mesh.get_surface_count():
+		var arrays := node.mesh.surface_get_arrays(slot)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var material := node.mesh.surface_get_material(slot) as StandardMaterial3D
+		var color := material.albedo_color.srgb_to_linear()
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i in indices:
+			var p := vertices[i]
+			batch.set_color(color)
+			batch.set_normal(pose.basis * normals[i])
+			batch.add_vertex(pose * p)
 
 
 func _aft_sheet(id: String) -> bool:

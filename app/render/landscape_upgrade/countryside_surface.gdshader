@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_back;
 
 global uniform bool openrc_ground_ultra;
+#include "res://render/treeline_ground.gdshaderinc"
 
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D soil_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -262,7 +263,9 @@ void fragment() {
 	if (openrc_ground_ultra && (kind < 1.5 || kind > 5.5)) {
 		albedo = field_finish(albedo, kind, UV, full_width_m, span);
 	}
-	ALBEDO = albedo;
+	float direct_light;
+	ALBEDO = grove_floor(albedo, world_pos.xz, sun_dir, direct_light);
+	grove_light = direct_light;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 
@@ -277,5 +280,6 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR * max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI) * ATTENUATION;
+	float transmission = LIGHT_IS_DIRECTIONAL ? grove_light : 1.0;
+	DIFFUSE_LIGHT += LIGHT_COLOR * max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI) * ATTENUATION * transmission;
 }

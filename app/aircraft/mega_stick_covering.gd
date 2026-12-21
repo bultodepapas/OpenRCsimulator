@@ -2,17 +2,18 @@
 ## kits keep their atlas and UV carriers. No tier supplies simulation geometry.
 extends RefCounted
 
-const SkinQuality := preload("res://render/skin_quality.gd")
 const DIR := "res://assets/aircraft/mega-stick/"
+const FIXED_WINGS := ["wing_left", "wing_right", "wing_upper"]
 const GROUP := &"mega_stick_covering"
 
 
 static func _show_frame(level: String, paint: String) -> bool:
-	return level != "low" and paint not in ["classic_red", "abisal"]
+	return level != "low" and paint not in ["classic_red", "abisal", "abisal_organico", "lazos_de_palacio", "vuelo_rosa", "ojo_del_tiempo"]
 
 
 static func resources(family: String, level: String, paint: String) -> PackedStringArray:
 	var paths := PackedStringArray([DIR + family + "-film.res"])
+	if level != "low": paths.append(DIR + family + "-hardware.res")
 	if _show_frame(level, paint): paths.append(DIR + family + "-frame.res")
 	return paths
 
@@ -32,6 +33,11 @@ static func bind(airplane: Dictionary, family: String, custom: bool) -> bool:
 	var carriers := {}
 	for mesh: MeshInstance3D in root.find_children("mesh_*", "MeshInstance3D", true, false):
 		var mat := mesh.get_active_material(0)
+		if mesh.name in [&"mesh_engine", &"mesh_gear"]:
+			# Keep paint's source independent of the shared GLB and of the spinner.
+			var metal := mat.duplicate() as StandardMaterial3D
+			metal.vertex_color_use_as_albedo = true
+			mesh.set_surface_override_material(0, metal)
 		if mat != null and mat.resource_name == "MS_skin":
 			carriers[str(mesh.name).trim_prefix("mesh_")] = mesh
 	if library.get_item_list().size() != carriers.size(): return false
@@ -87,11 +93,16 @@ static func bind(airplane: Dictionary, family: String, custom: bool) -> bool:
 ## The source selector cuts fabric in Blender root coordinates. Keep the
 ## whole wing, including its controls, on one ruler in the neutral pose.
 static func configure_cut(mat: ShaderMaterial, family: String, layer: String) -> void:
-	# Rojo clásico is opaque even with the timber installed.
-	if mat.get_shader_parameter("part") == 6:
-		mat.set_meta("full_shader", mat.get_meta("low_shader"))
-		mat.shader = mat.get_meta("low_shader")
 	var group := layer.trim_prefix("film_")
+	# Keep the installed skin tier when the live aircraft detail changes.
+	# Ailerons and flaps share the wing chart but have no transparent panels.
+	if mat.has_meta("window_shader"):
+		var fixed := group in FIXED_WINGS
+		mat.set_shader_parameter("fixed_wing", fixed)
+		if fixed:
+			var compact: bool = mat.shader == mat.get_meta("low_shader")
+			mat.set_meta("full_shader", mat.get_meta("window_low_shader" if compact else "window_shader"))
+			mat.set_meta("low_shader", mat.shader)
 	var datum := -1.31
 	var slope := 0.0
 	match family:
@@ -124,9 +135,50 @@ static func _layer(carrier: MeshInstance3D, name: String, mesh: Mesh, material: 
 	return layer
 
 
+## Preserve the four live nodes, including wheel pivots and finish overrides.
+## The cold Low path retains the compact GLB and never loads this library.
+static func _ensure_hardware(root: Node3D, level: String) -> bool:
+	if level == "low" or root.has_meta("hardware_library"): return true
+	var library := _library(root.get_meta("covering_family"), "hardware")
+	if library == null: return false
+	var pending := ["engine", "gear", "wheel_left", "wheel_right"]
+	var carriers := {}
+	for i in library.get_item_list():
+		var key := library.get_item_name(i)
+		if not pending.has(key): return false
+		pending.erase(key)
+		var node := root.find_child("mesh_" + key, true, false) as MeshInstance3D
+		var replacement := library.get_item_mesh(i)
+		if node == null or replacement == null or replacement.get_surface_count() != 1: return false
+		carriers[i] = {path = root.get_path_to(node), low = node.mesh}
+	if not pending.is_empty(): return false
+	root.set_meta("hardware_library", library)
+	root.set_meta("hardware_carriers", carriers)
+	return true
+
+
+static func _hardware_detail(root: Node3D, level: String) -> String:
+	if not root.has_meta("hardware_library"): return ""
+	var library: MeshLibrary = root.get_meta("hardware_library")
+	var carriers: Dictionary = root.get_meta("hardware_carriers")
+	for i in carriers:
+		var node := root.get_node(carriers[i].path) as MeshInstance3D
+		var mesh: Mesh = carriers[i].low if level == "low" else library.get_item_mesh(i)
+		if mesh == node.mesh: continue
+		var finish := node.get_active_material(0)
+		node.mesh = mesh
+		node.set_surface_override_material(0, finish)
+		if finish is ShaderMaterial and finish.has_meta("paint_in_pivot"):
+			var bounds := node.get_aabb()
+			finish.set_shader_parameter("diameter", bounds.size.y)
+			finish.set_shader_parameter("mesh_y_min", bounds.position.y)
+	return "" if level == "low" else str(library.get_meta("geometry_sha256"))
+
+
 ## Validate all carriers before adding the first layer. A rejected repaint
 ## must leave the previous finish, frame and trim settings intact.
 static func ensure_frame(root: Node3D, level: String, paint: String) -> bool:
+	if not _ensure_hardware(root, level): return false
 	if not _show_frame(level, paint) or root.has_meta("frame_library"): return true
 	var film: MeshLibrary = root.get_meta("film_library")
 	var frame := _library(root.get_meta("covering_family"), "frame")
@@ -151,24 +203,21 @@ static func ensure_frame(root: Node3D, level: String, paint: String) -> bool:
 
 ## Called on paint and live settings changes only. Keep already-bound nodes
 ## stable for the flight's shadow and wreck references. Low starts without wood.
-static func set_detail(root: Node3D, level: String, install_paint := false) -> bool:
+static func set_detail(root: Node3D, level: String) -> bool:
 	var paint := str(root.get_meta("vehicle_paint", ""))
 	if not ensure_frame(root, level, paint): return false
 	var clear := _show_frame(level, paint)
-	# Only a repaint may change the trim override. Aircraft detail can still
-	# switch carriers on the installed paint while a flight is running.
-	if install_paint:
-		root.set_meta(&"film_trim_override", null if SkinQuality.mode == SkinQuality.FOLLOW else SkinQuality.fine_trim(clear))
-	var trim := bool(root.get_meta(&"film_trim_override", clear))
 	var film: MeshLibrary = root.get_meta("film_library")
-	var identity := str(film.get_meta("geometry_sha256"))
+	var wings_only := paint == "armadura_carmesi"
+	var identity := str(film.get_meta("geometry_sha256")) + _hardware_detail(root, level)
 	if clear:
 		identity += str(root.get_meta("frame_library").get_meta("geometry_sha256"))
+		if wings_only: identity += "/fixed-wings"
 	var digest := identity.sha256_text()
 	var changed: bool = root.get_meta("covering_sha256", digest) != digest
 	root.set_meta("covering_sha256", digest)
 	for layer: MeshInstance3D in root.find_children("frame_*", "MeshInstance3D", true, false):
-		layer.visible = clear
+		layer.visible = clear and (not wings_only or str(layer.name).trim_prefix("frame_") in FIXED_WINGS)
 		layer.visibility_range_end = 18.0 if level == "balanced" else 0.0
 	# Repainting starts from the builder's original material, even while a
 	# patterned finish is active. Keep that per-model source in the same tier.
@@ -180,7 +229,8 @@ static func set_detail(root: Node3D, level: String, install_paint := false) -> b
 			_stock_detail(mat, clear)
 		elif mat is ShaderMaterial and mat.has_meta("full_shader"):
 			mat.shader = mat.get_meta("full_shader" if clear else "low_shader")
-			mat.set_shader_parameter("fine_detail", trim)
+			if clear and mat.has_meta("window_shader"):
+				mat.set_shader_parameter("range_limited", level == "balanced")
 	if changed:
 		# A parked preview may be on the shelf without a live shadow owner.
 		root.set_meta("covering_shadow_dirty", true)

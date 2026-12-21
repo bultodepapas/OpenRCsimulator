@@ -7,3 +7,4 @@
 shader = ExtResource("1")
 metadata/full_shader = ExtResource("1")
 metadata/low_shader = ExtResource("2")
+metadata/mega_stick_cut = true

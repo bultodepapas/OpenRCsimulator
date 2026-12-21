@@ -1,5 +1,8 @@
 extends SceneTree
 
+const Cover := preload("res://render/treeline_ground.gd")
+const Shadows := preload("res://render/shadow_settings.gd")
+const Preferences := preload("res://render/field_detail_preferences.gd")
 const Ground := preload("res://render/ground.gd")
 const GrassDetail := preload("res://render/grass_ground_material.gd")
 const RcDetail := preload("res://render/rc_ground_material.gd")
@@ -137,9 +140,57 @@ func _run() -> void:
 	enhanced_runway.set_shader_parameter("grass_photo_enabled", false)
 	_check("changing an enhanced surface clone cannot mutate its source", enhanced.get_shader_parameter("grass_photo_enabled") == true)
 
+	_check_grove(ordinary, runway, independent)
 	OS.set_environment("OPENRC_GRASS_QUALITY", previous_quality)
 	print("Grass ground material: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _check_grove(ground: ShaderMaterial, runway: ShaderMaterial, other: ShaderMaterial) -> void:
+	var positions := [[12.0, 8.0, 0.0], [-20.0, -42.0, 0.0]]
+	var bounds := Cover.footprint(positions)
+	var image := Cover.bake(positions, bounds)
+	_check("canopy is mipmapped R8", image.has_mipmaps() and image.get_format() == Image.FORMAT_R8)
+	_check("tree roots are dense and open spaces stay clear", image.get_pixel(68, 18).r > 0.95
+		and image.get_pixel(18, 50).r > 0.95 and image.get_pixel(43, 34).r == 0.0)
+	var trees := Node3D.new()
+	trees.position = Vector3(-77, 0, -2)
+	Preferences.register_tree(trees)
+	root.add_child(trees)
+	var cover := Cover.new()
+	cover.setup(trees, positions, [ground, runway])
+	root.add_child(cover)
+	_check("Full leaves the canopy unallocated", ground.get_shader_parameter("grove_map") == null)
+	Preferences.apply(self, {ground_detail = "ultra"})
+	var mask := ground.get_shader_parameter("grove_map") as Texture2D
+	var mapping: Vector4 = ground.get_shader_parameter("grove_bounds")
+	_check("canopy follows the pilot offset and NED orientation", mapping.is_equal_approx(
+		Vector4(-137.0, -32.0, 1.0 / 86.0, 1.0 / 68.0)))
+	_check("field copies share the mask without affecting another field", mask != null
+		and runway.get_shader_parameter("grove_map") == mask and other.get_shader_parameter("grove_map") == null)
+	var requested: Dictionary = Shadows.describe().requested
+	Shadows.apply({shadow_technique = "off"})
+	_check("shadows Off retains only ground colour", ground.get_shader_parameter("grove_projected") == false
+		and ground.get_shader_parameter("grove_map") == mask)
+	Shadows.apply({shadow_technique = "projected"})
+	_check("projected light reuses the same canopy", runway.get_shader_parameter("grove_projected") == true
+		and runway.get_shader_parameter("grove_map") == mask)
+	Shadows.apply(requested)
+	trees.hide()
+	_check("hiding the treeline clears the canopy", ground.get_shader_parameter("grove_map") == null)
+	trees.show()
+	_check("showing the treeline restores canopy cover", ground.get_shader_parameter("grove_map") != null)
+	Preferences.apply(self, {tree_detail = "off", ground_detail = "ultra"})
+	_check("tree detail Off clears both copies", ground.get_shader_parameter("grove_map") == null
+		and runway.get_shader_parameter("grove_map") == null)
+	Preferences.apply(self, {ground_detail = "ultra"})
+	root.remove_child(cover)
+	Preferences.apply(self, {ground_detail = "simple"})
+	root.add_child(cover)
+	_check("a returning field follows the new ground setting", ground.get_shader_parameter("grove_map") == null)
+	Preferences.apply(self, {ground_detail = "full"})
+	cover.free()
+	trees.free()
 
 
 func _check_photo_disabled(material: ShaderMaterial, label: String) -> void:

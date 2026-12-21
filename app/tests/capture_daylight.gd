@@ -117,6 +117,7 @@ func _field(site: String, roll_only := false) -> void:
 	if site == "kyoto_pontocho":
 		await _shot("kyoto_pilot", cam, env)
 		await _shot("kyoto", cam, env, Vector3(-109, 34, -9), Vector3(70, 8, -78), 55)
+		await _shot("kyoto_grove", cam, env, Vector3(-116, 53, 385), Vector3(-151, 1, 492), 52)
 		flight.free()
 		return
 	if site == "green_paradise":
@@ -137,6 +138,7 @@ func _field(site: String, roll_only := false) -> void:
 	await _shot("base", cam, env, Vector3(25, 74, 106), Vector3(-5, 1, -22), 40)
 	await _shot("harvest", cam, env, Vector3(270, 64, -606), Vector3(358, 0, -702), 52)
 	await _shot("valley", cam, env, Vector3(181, 212, 118), Vector3(659, 0, -189), 53)
+	await _shot("wood", cam, env, Vector3(-130, 59, 255), Vector3(-65, 4, 414), 52)
 	await _shot("runway", cam, env, Vector3(12, 1.1, 43), Vector3(15, 4, -30), 50)
 	await _shot("shelter", cam, env, Vector3(7.4, 2.1, 6.8), Vector3(0, 1.9, 20.3), 47)
 	await _shot("lake", cam, env, Vector3(113, 1.5, -78), Vector3(130, -0.45, -112), 58)

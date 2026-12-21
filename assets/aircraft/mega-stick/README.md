@@ -1,6 +1,6 @@
 # Mega Stick: model source and integration guide
 
-Experimental aircraft built from the owner's Ultra Stick Blender delivery ([plan](../../../docs/plans/mega-stick.md), [model review](../../../docs/research/mega-stick/2026-12-17-delivery.md), [evidence](../../../docs/research/mega-stick/2026-12-17-evidence.md)). Catalog ID `mega-stick`; visual family `mega-stick`. The MGS-03 GLB supplies the rig, engine, propeller, wheels and player paint atlas. All six variants share the [stock covering](#stock-covering-and-structure).
+Experimental aircraft built from the owner's Ultra Stick Blender delivery ([plan](../../../docs/plans/mega-stick.md), [model review](../../../docs/research/mega-stick/2026-12-17-delivery.md), [evidence](../../../docs/research/mega-stick/2026-12-17-evidence.md)). Catalog ID `mega-stick`; visual family `mega-stick`. The MGS-03 GLB supplies the rig, compact hardware, propeller and player paint atlas. All six variants share the [stock covering](#stock-covering-and-structure).
 
 ## Origin and identity
 
@@ -33,7 +33,9 @@ The master names parts at +Y with *Izq* and *Babor* (left, port), but +Y is the 
 
 To port a finish from the Ultra Stick collection, follow the [Mega Stick skin adaptation guide](SKINS.md).
 
-In Home, choose **Mega Stick** → **Variants** → **Change skin**. The [paint registry](../../../app/data/vehicle_paints.json) offers Ruby Film (default), Azure Circuit, Solar Racer and [six Blender adaptations](#finishes-from-the-blender-delivery). Azure Circuit and Solar Racer have distinct underside bars. Custom kits retain their original UV shell and [its limitations](#limits).
+In Home, choose **Mega Stick** → **Variants** → **Change skin**. The [paint registry](../../../app/data/vehicle_paints.json) offers Ruby Film (default), Azure Circuit, Solar Racer and [Blender adaptations](#finishes-from-the-blender-delivery). Azure Circuit and Solar Racer have distinct underside bars. Custom kits retain their original UV shell and [its limitations](#limits).
+
+[Skin quality](SKINS.md#skin-quality-on-mega-stick) sets maps, trim, coating and hardware at build time. Aircraft detail independently controls the structure shown below.
 
 | Aircraft detail | Translucent stock finishes |
 | --- | --- |
@@ -41,7 +43,9 @@ In Home, choose **Mega Stick** → **Variants** → **Change skin**. The [paint 
 | Balanced | Timber visible within 18 m. |
 | Full | Timber visible at all distances. |
 
-Rojo clásico and Abisal stay opaque and skip timber at every level. A live downgrade hides already loaded timber. [Runtime binding](../../../app/aircraft/mega_stick_covering.gd) refreshes the projected shadow in Home and flight when the visible structure changes.
+Rojo clásico and selectors 7–10 and 12 stay opaque and skip timber. Armadura Carmesí shows timber only inside fixed wings on Balanced and Full. A live downgrade hides already loaded timber. [Runtime binding](../../../app/aircraft/mega_stick_covering.gd) refreshes the projected shadow in Home and flight when the visible structure changes.
+
+Balanced and Full use [Revision B](../../../docs/research/mega-stick/2026-12-21-mechanical-audit.md) for the engine, gear and both wheels, even with an opaque finish. Four replacement meshes share the existing nodes, section assignments and axle pivots. Low uses the compact hardware in the flight GLB. The Home and flight builders load only the batched libraries. **Explore This Model** opens the individual parts, including the flexing GP123 reeds.
 
 The [generator](../../../research/mega-stick/build_covering.gd) lofts wings and stabilizers from intact sections and closes the aft fuselage around seven measured sections. It groups film and timber by crash section and moving part, with 11 batches per layer on monoplanes and 16 on the biplane. The upper wing’s braces use a separate opaque surface so they cast shadows through clear film.
 
@@ -49,7 +53,7 @@ The versioned visual layers carry a digest of section names, mesh arrays and piv
 
 ### Finishes from the Blender delivery
 
-The [film shader](../../../app/assets/vehicle-paints/mega-stick/original.gdshaderinc) adapts five [V109_Skin selectors](../../source-deliveries/ultra-stick-delivery/skins-index.csv) from the material groups in the delivered high-wing master. It maps the neutral pose back to source units, compensates for sweep and adjusts the bands for the extended span. It approximates film transmission with alpha and edge highlights and omits factory lettering. See the [in-game checks](../../../docs/research/mega-stick/2026-12-20-covering.md) for coverage and limits.
+The [V109_Skin selectors](../../source-deliveries/ultra-stick-delivery/skins-index.csv) below use the neutral pose, with corrections for sweep and extended span. The [procedural film shader](../../../app/assets/vehicle-paints/mega-stick/original.gdshaderinc) handles 2, 3, 6, 44 and 45. It approximates transmission with alpha and edge highlights and omits factory lettering. Selectors 7–12 share the [five-chart projection](../../../app/assets/vehicle-paints/mega-stick/charts.gdshaderinc). Only 7 and 8 share the same hardware colors. See the [adaptation guide](SKINS.md#check-the-result) for verification and the [original covering checks](../../../docs/research/mega-stick/2026-12-20-covering.md) for their scope.
 
 | Selector | In-game finish | Visual check |
 | --- | --- | --- |
@@ -57,6 +61,11 @@ The [film shader](../../../app/assets/vehicle-paints/mega-stick/original.gdshade
 | 3 | Transparente | Clear film without decals, with opaque biplane struts |
 | 6 | Rojo clásico | Opaque scarlet, ivory fields and black crosses |
 | 7 | [Abisal](../../../tools/skins/recipes.md#mega-stick-abisal) | Opaque teal scales, eyes on both flanks, mirrored wings and tail, luminous cyan and violet dots, pale propeller tips |
+| 8 | [Abisal Orgánico](../../../tools/skins/recipes.md#mega-stick-abisal) | Varying scale patterns, raised eyelids, curved gills, rooted fangs, fin rays, cyan patches and a dark painted firewall |
+| 9 | [Lazos de Palacio](../../../tools/skins/recipes.md#lazos-de-palacio) | Strawberry ribbons and ivory scallops on both wing faces, tail bows, a champagne tiara with a painted blue gem, pink running gear and pearl blade tips |
+| 10 | [Vuelo Rosa](../../../tools/skins/recipes.md#vuelo-rosa) | Crossed pink ribbons on both wing faces and tail, a long fuchsia side stripe, pearl spinner with a blush tip and pink blade bands |
+| 11 | [Armadura Carmesí](../../../tools/skins/recipes.md#armadura-carmesí) | Crimson lacquer, champagne metal, three amber windows per half-wing, blue markings and gold spinner and blade tips |
+| 12 | [Ojo del Tiempo](../../../tools/skins/recipes.md#ojo-del-tiempo) | Opaque indigo and burgundy film, circular wing seals, brass trim, emerald and amber lights and gold blade tips |
 | 44 | Stik Rubí y Cromo | Translucent ruby with ivory fields and reflective crosses |
 | 45 | Stik Rubí Cristalino | Clear fields with the final airframe's black crosses. V142 used chrome. V276 moved the wing marks 18 mm outboard and 12 mm forward. |
 
@@ -75,7 +84,7 @@ python3 research/aircraft-standardization/build_models.py
 
 Then re-import in Godot and refresh the downstream generators listed in the [model package guide](../../../docs/aircraft/model-packages.md#regenerate-and-verify). `build_visual.py --check` and `build_aircraft.py --check` run without Blender.
 
-For the stock layers alone, after importing the exploration packs, run from the repository root on an admitted host. Omit the final `-- --check` to regenerate the twelve compressed mesh libraries.
+For the stock layers alone, after importing the exploration packs, run from the repository root on an admitted host. Omit the final `-- --check` to regenerate the eighteen compressed mesh libraries.
 
 ```sh
 python3 tools/godot/run_checked.py --timeout 100 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
@@ -84,7 +93,7 @@ python3 tools/godot/run_checked.py --timeout 100 -- "$(app/get-godot.sh)" --head
 
 ## Limits
 
-- Balanced and Full expose wood. Working servo linkages, radio, fuel and the detailed engine remain open, along with hardware budgets and owner acceptance.
+- The flight engine is a static batch behind the animated propeller. Individual internals, radio, fuel and linkage demonstrations belong to Explore This Model. Performance and owner acceptance remain open.
 - Existing custom kits still use the original remeshed UV surface and can show [streaks and gaps](../../../docs/research/mega-stick/2026-12-17-low-tier.md#open-skin-defect-mgs-04). The new stock geometry has no compatible player atlas.
 - The R168 retract hardware on the low wing, both swept wings and the biplane stays deployed. Their simulation data declares fixed taildragger gear.
 - Control ranges still use the original chord estimates. The swept variants need a separate throw and flight validation pass. No clearance sweep has been run.

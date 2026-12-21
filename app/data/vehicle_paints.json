@@ -5382,7 +5382,77 @@
 					"roughness": 0.37
 				},
 				"MS_film": {
-					"roughness": 0.36
+					"roughness": 0.36,
+					"clearcoat": 0.22,
+					"clearcoat_roughness": 0.21
+				},
+				"MS_carbon": {
+					"spatial_shader": "res://assets/vehicle-paints/mega-stick/prop.tres",
+					"shader_part": 0,
+					"albedo": "#242426"
+				},
+				"MS_rubber": {
+					"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+					"shader_part": 3,
+					"albedo": "#181b1f"
+				}
+			},
+			"base_nodes": {
+				"mesh_spinner": {
+					"MS_metal": {
+						"roughness": 0.24
+					}
+				},
+				"mesh_gear": {
+					"MS_metal": {
+						"metallic": 0.39,
+						"roughness": 0.42
+					}
+				},
+				"mesh_tailwheel": {
+					"MS_metal": {
+						"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+						"shader_part": 4,
+						"albedo": "#181b1f"
+					}
+				}
+			},
+			"layers": {
+				"abisal_hardware": {
+					"nodes": {
+						"mesh_spinner": {
+							"MS_metal": {
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+								"shader_part": 0,
+								"albedo": "#092335"
+							}
+						},
+						"mesh_gear": {
+							"MS_metal": {
+								"albedo": "#246073",
+								"metallic": 0.37,
+								"roughness": 0.32
+							}
+						},
+						"mesh_tailwheel": {
+							"MS_metal": {
+								"shader_part": 5,
+								"albedo": "#091222"
+							}
+						},
+						"mesh_propeller": {
+							"MS_carbon": {
+								"shader_part": 1,
+								"albedo": "#0d3142"
+							}
+						},
+						"mesh_wheel_*": {
+							"MS_rubber": {
+								"shader_part": 2,
+								"albedo": "#091222"
+							}
+						}
+					}
 				}
 			},
 			"skins": [
@@ -5392,7 +5462,8 @@
 					"materials": {
 						"MS_film": {
 							"spatial_shader": "res://assets/vehicle-paints/mega-stick/circuit.tres",
-							"shader_part": 0
+							"shader_part": 0,
+							"albedo": "#1d79d3"
 						}
 					},
 					"nodes": {
@@ -5411,7 +5482,8 @@
 					"materials": {
 						"MS_film": {
 							"spatial_shader": "res://assets/vehicle-paints/mega-stick/circuit.tres",
-							"shader_part": 1
+							"shader_part": 1,
+							"albedo": "#ffc01d"
 						}
 					},
 					"nodes": {
@@ -5430,7 +5502,8 @@
 					"materials": {
 						"MS_film": {
 							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
-							"shader_part": 45
+							"shader_part": 45,
+							"albedo": "#cd1726"
 						}
 					},
 					"nodes": {
@@ -5449,7 +5522,8 @@
 					"materials": {
 						"MS_film": {
 							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
-							"shader_part": 44
+							"shader_part": 44,
+							"albedo": "#cd1726"
 						}
 					},
 					"nodes": {
@@ -5468,7 +5542,8 @@
 					"materials": {
 						"MS_film": {
 							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
-							"shader_part": 6
+							"shader_part": 6,
+							"albedo": "#cd1726"
 						}
 					}
 				},
@@ -5478,7 +5553,8 @@
 					"materials": {
 						"MS_film": {
 							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
-							"shader_part": 3
+							"shader_part": 3,
+							"albedo": "#fefbf0"
 						}
 					}
 				},
@@ -5488,7 +5564,8 @@
 					"materials": {
 						"MS_film": {
 							"spatial_shader": "res://assets/vehicle-paints/mega-stick/original.tres",
-							"shader_part": 2
+							"shader_part": 2,
+							"albedo": "#1bcbcb"
 						}
 					}
 				},
@@ -5497,40 +5574,213 @@
 					"label": "Abisal",
 					"materials": {
 						"MS_film": {
-							"spatial_shader": "res://assets/vehicle-paints/mega-stick/abisal.tres",
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/mapped.tres",
 							"shader_part": 7,
 							"albedo_texture": "res://assets/vehicle-paints/mega-stick/abisal_color.png",
 							"high_albedo_texture": "res://assets/vehicle-paints/mega-stick/abisal_high.png",
 							"detail_texture": "res://assets/vehicle-paints/mega-stick/abisal_signals.png"
-						},
-						"MS_carbon": {
-							"spatial_shader": "res://assets/vehicle-paints/mega-stick/abisal_prop.tres",
-							"shader_part": 1
-						},
-						"MS_rubber": {
-							"spatial_shader": "res://assets/vehicle-paints/mega-stick/abisal_parts.tres",
-							"shader_part": 2
+						}
+					},
+					"node_layer": "abisal_hardware"
+				},
+				{
+					"id": "abisal_organico",
+					"label": "Abisal Orgánico",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/mapped.tres",
+							"shader_part": 8,
+							"albedo_texture": "res://assets/vehicle-paints/mega-stick/abisal_organico_color.png",
+							"high_albedo_texture": "res://assets/vehicle-paints/mega-stick/abisal_organico_high.png",
+							"detail_texture": "res://assets/vehicle-paints/mega-stick/abisal_organico_signals.png"
+						}
+					},
+					"node_layer": "abisal_hardware"
+				},
+				{
+					"id": "lazos_de_palacio",
+					"label": "Lazos de Palacio",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/mapped.tres",
+							"shader_part": 9,
+							"albedo_texture": "res://assets/vehicle-paints/mega-stick/lazos_de_palacio_color.png",
+							"high_albedo_texture": "res://assets/vehicle-paints/mega-stick/lazos_de_palacio_high.png",
+							"detail_texture": "res://assets/vehicle-paints/mega-stick/lazos_de_palacio_signals.png"
 						}
 					},
 					"nodes": {
 						"mesh_spinner": {
 							"MS_metal": {
-								"spatial_shader": "res://assets/vehicle-paints/mega-stick/abisal_parts.tres",
-								"shader_part": 0
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+								"shader_part": 6,
+								"albedo": "#ed9fbc"
 							}
 						},
 						"mesh_gear": {
 							"MS_metal": {
-								"albedo": "#246073",
-								"metallic": 0.37,
-								"roughness": 0.32
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+								"shader_part": 9,
+								"albedo": "#ed9fbc"
 							}
 						},
 						"mesh_tailwheel": {
 							"MS_metal": {
-								"albedo": "#102833",
-								"metallic": 0.37,
-								"roughness": 0.34
+								"shader_part": 8,
+								"albedo": "#ac8590"
+							}
+						},
+						"mesh_propeller": {
+							"MS_carbon": {
+								"shader_part": 2,
+								"albedo": "#fff1e9"
+							}
+						},
+						"mesh_wheel_*": {
+							"MS_rubber": {
+								"shader_part": 7,
+								"albedo": "#a17784"
+							}
+						}
+					}
+				},
+				{
+					"id": "vuelo_rosa",
+					"label": "Vuelo Rosa",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/mapped.tres",
+							"shader_part": 10,
+							"albedo_texture": "res://assets/vehicle-paints/mega-stick/vuelo_rosa_color.png",
+							"high_albedo_texture": "res://assets/vehicle-paints/mega-stick/vuelo_rosa_high.png",
+							"detail_texture": "res://assets/vehicle-paints/mega-stick/vuelo_rosa_signals.png"
+						}
+					},
+					"nodes": {
+						"mesh_spinner": {
+							"MS_metal": {
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+								"shader_part": 10,
+								"albedo": "#fff6f4"
+							}
+						},
+						"mesh_gear": {
+							"MS_metal": {
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+								"shader_part": 13,
+								"albedo": "#f3b8cd"
+							}
+						},
+						"mesh_tailwheel": {
+							"MS_metal": {
+								"shader_part": 12,
+								"albedo": "#a88691"
+							}
+						},
+						"mesh_propeller": {
+							"MS_carbon": {
+								"shader_part": 3,
+								"albedo": "#fff6f4"
+							}
+						},
+						"mesh_wheel_*": {
+							"MS_rubber": {
+								"shader_part": 11,
+								"albedo": "#a07d89"
+							}
+						}
+					}
+				},
+				{
+					"id": "armadura_carmesi",
+					"label": "Armadura Carmesí",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/armadura.tres",
+							"shader_part": 11,
+							"albedo_texture": "res://assets/vehicle-paints/mega-stick/armadura_carmesi_color.png",
+							"high_albedo_texture": "res://assets/vehicle-paints/mega-stick/armadura_carmesi_high.png",
+							"detail_texture": "res://assets/vehicle-paints/mega-stick/armadura_carmesi_signals.png"
+						}
+					},
+					"nodes": {
+						"mesh_spinner": {
+							"MS_metal": {
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+								"shader_part": 14,
+								"albedo": "#75152c"
+							}
+						},
+						"mesh_gear": {
+							"MS_metal": {
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+								"shader_part": 17,
+								"albedo": "#75152c"
+							}
+						},
+						"mesh_tailwheel": {
+							"MS_metal": {
+								"shader_part": 16,
+								"albedo": "#7a5a42"
+							}
+						},
+						"mesh_propeller": {
+							"MS_carbon": {
+								"shader_part": 4,
+								"albedo": "#e8bf83"
+							}
+						},
+						"mesh_wheel_*": {
+							"MS_rubber": {
+								"shader_part": 15,
+								"albedo": "#826345"
+							}
+						}
+					}
+				},
+				{
+					"id": "ojo_del_tiempo",
+					"label": "Ojo del Tiempo",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/ojo.tres",
+							"shader_part": 12,
+							"albedo_texture": "res://assets/vehicle-paints/mega-stick/ojo_del_tiempo_color.png",
+							"high_albedo_texture": "res://assets/vehicle-paints/mega-stick/ojo_del_tiempo_high.png",
+							"detail_texture": "res://assets/vehicle-paints/mega-stick/ojo_del_tiempo_signals.png"
+						}
+					},
+					"nodes": {
+						"mesh_spinner": {
+							"MS_metal": {
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+								"shader_part": 18,
+								"albedo": "#553646"
+							}
+						},
+						"mesh_gear": {
+							"MS_metal": {
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/parts.tres",
+								"shader_part": 21,
+								"albedo": "#5c2949"
+							}
+						},
+						"mesh_tailwheel": {
+							"MS_metal": {
+								"shader_part": 20,
+								"albedo": "#6b4c3c"
+							}
+						},
+						"mesh_propeller": {
+							"MS_carbon": {
+								"shader_part": 5,
+								"albedo": "#e4ba85"
+							}
+						},
+						"mesh_wheel_*": {
+							"MS_rubber": {
+								"shader_part": 19,
+								"albedo": "#73543b"
 							}
 						}
 					}

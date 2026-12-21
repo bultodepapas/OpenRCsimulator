@@ -319,8 +319,7 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 	var surfaces: Array[Dictionary] = []
 	var biases: Array[Dictionary] = []
 	var meshes := {}
-	# Only Aircraft detail selects Mega Stick's opaque versus transparent carrier.
-	var detail := AircraftDetail.level() != "low" if family == "mega-stick" else level != "low"
+	var detail := level != "low"
 	var matched: Array[Dictionary] = []
 	var matched_targets: Array[Dictionary] = []
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
@@ -414,6 +413,8 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 					if not (template is Shader or (template is ShaderMaterial and template.shader != null)):
 						return {ok = false, skin = resolved, materials = 0, error = "Missing shader for %s: %s" % [source.resource_name, path]}
 					var spatial := _paint_spatial(source, binding, mesh_node, root as Node3D, detail, template)
+					if family == "mega-stick":
+						spatial.set_shader_parameter("high_detail", level == "high")
 					if binding.has("albedo_texture"):
 						var maps := _tier_binding(binding, level, textures, fallbacks)
 						for field in ["albedo_texture", "detail_texture"]:
@@ -425,7 +426,10 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 					copies[key] = _paint_door(source, binding, detail)
 				else:
 					var selected := _tier_binding(binding, level, textures, fallbacks)
-					copies[key] = _paint(source, selected, textures)
+					var painted := _paint(source, selected, textures)
+					if family == "mega-stick" and source.resource_name == "MS_film" and level != "high":
+						painted.clearcoat_enabled = false
+					copies[key] = painted
 			if binding.get("vertex_paint", "") == "twin_porter_prop" and mesh_node.mesh is ArrayMesh:
 				var original_mesh := mesh_node.get_meta(ORIGIN_MESH_META, mesh_node.mesh) as ArrayMesh
 				meshes[mesh_node] = TwinPorterPropPaint.paint(original_mesh, mesh_node, root as Node3D, detail)
@@ -453,7 +457,7 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 		if parked: return {ok = true}
 		(root as Node3D).set_meta("vehicle_paint_layers", layers.duplicate())
 		if family == "mega-stick" and root.has_meta("film_library"):
-			MegaStickCovering.set_detail(root, AircraftDetail.level(), true)
+			MegaStickCovering.set_detail(root, AircraftDetail.level())
 	return {ok = true, skin = resolved, materials = copies.size(), fallbacks = fallbacks}
 
 
@@ -579,9 +583,16 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 	rest_to_model.origin -= Vector3(root_node.get_meta("paint_origin_m", Vector3.ZERO))
 	painted.set_shader_parameter("paint_to_model", rest_to_model)
 	painted.set_shader_parameter("part", int(binding.get("shader_part", 0)))
+	# The dominant sRGB swatch also supplies the reflection caster color.
+	if binding.has("albedo") and (painted.has_meta("paint_in_pivot") or painted.has_meta("mega_stick_cut")):
+		painted.set_shader_parameter("base_color", Color(str(binding.albedo)))
 	if painted.has_meta("paint_in_pivot"):
-		painted.set_shader_parameter("paint_to_pivot", mesh_node.transform)
-		painted.set_shader_parameter("diameter", mesh_node.get_aabb().size.y)
+		# Match the shader's mat4. A Transform3D can draw correctly but read
+		# back as identity when the renderer copies a blade for partial blur.
+		painted.set_shader_parameter("paint_to_pivot", Projection(mesh_node.transform))
+		var bounds := mesh_node.get_aabb()
+		painted.set_shader_parameter("diameter", bounds.size.y)
+		painted.set_shader_parameter("mesh_y_min", bounds.position.y)
 	if painted.has_meta("mega_stick_cut"):
 		MegaStickCovering.configure_cut(painted, root_node.get_meta("covering_family"), mesh_node.name)
 	if binding.has("render_priority"):

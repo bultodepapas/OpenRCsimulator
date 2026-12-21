@@ -11,6 +11,32 @@ Runtime bindings normally copy `StandardMaterial3D` per instance before lights,
 blur, damage and custom paint kits. Projected finishes use `ShaderMaterial`.
 Home lists fixed-wing registry paints after the delivered liveries.
 
+## Required for every stock finish
+
+Follow the [quality contract](../../../docs/plans/vehicle-skin-quality.md) and
+[development checklist](../../../tools/skins/README.md#develop-a-stock-skin).
+Treat one selection as one appearance across all variants and tiers. Keep its
+ID, favorite, palette, orientation cues, opacity, metal boundaries, lights,
+hinges and moving parts intact. Keep player kits and their hashes separate.
+
+1. Resolve [SkinQuality](../../../app/render/skin_quality.gd) when building.
+   Follow scene uses the effective scene tier. An explicit choice wins.
+   Preserve the installed tier through live structural changes.
+2. **High** uses the best approved source, full markings, authored surface
+   detail and justified highlights. **Medium** keeps the finish with compact
+   art where available. **Low** removes optional maps and fine work. Give
+   important masks and emission a cheap fallback. Share identical resources.
+   Keep sharp procedural graphics procedural. Verify any resolution increase
+   with matched renders.
+3. Audit film, glass, frames, tires, hubs, gear, spinner, stopped blades and
+   blur as applicable. Match the predicted Home dependencies to the actual
+   installed materials. Exercise High → Low → High and return to factory.
+   Check a second instance and inspect the full variant × tier matrix at 1080p.
+4. For [Mega Stick](../../../assets/aircraft/mega-stick/SKINS.md), inherit
+   family hardware, use the variant's model and covering libraries, and test
+   all three Aircraft detail levels independently. Explicitly check the opaque
+   pass, backlit timber, upper-wing supports and partial propeller blur.
+
 ## Authoring workflow
 
 1. **Identify the surface the player sees.** Resolve the catalog ID and
@@ -47,12 +73,54 @@ Home lists fixed-wing registry paints after the delivered liveries.
    bindings merit the targeted paint test even when loader code is unchanged. Run
    the checked
    `app/tests/test_vehicle_paint.gd` and relevant livery, picker, custom-skin and
-   vehicle tests. Cover variant registration, repainting and Low when affected.
+   vehicle tests. Cover variant registration, repainting and each skin tier.
    Colour-only edits do not justify broad physics suites or new tests that repeat
    the implementation. Read engine errors/warnings and completion markers as well
    as assertion counts. Keep captures in ignored evidence, not tracked image folders.
    Inspect imported masks through `Texture2D.get_image()` and decompress its CPU
    copy if needed; raw `Image.load_from_file(res://...)` emits export warnings.
+
+## Mega Stick selectors
+
+Use the [finish table](../../../assets/aircraft/mega-stick/README.md#finishes-from-the-blender-delivery)
+and [adaptation guide](../../../assets/aircraft/mega-stick/SKINS.md). Work one
+selector at a time. Verify its Blender revision, active sockets and packed
+images. A selector number, material revision and runtime part can differ.
+
+- Compare both sides and the underside against the source. Check the firewall
+  mask against the forward normal. Keep the motor and fasteners separate.
+  Use face orientation for chart selection at smooth corners. Check round
+  seals for stretch on the glider and shear on both swept wings.
+- Reuse the [mapped film pipeline](../../../tools/skins/recipes.md#mega-stick-mapped-film)
+  only for compatible projections. Declare the alpha meaning for each finish.
+  Preserve independent glow masks where needed. For painted gems and metallic
+  accents, verify emission in the graph before reserving channels or adding light.
+  For V72/V73-style satin, verify empty G and B on all five technical charts,
+  register the exact pigment suffix in `SATIN_PIGMENTS` and keep roughness in
+  both pigment sizes. Test that Low binds only pigment and stays opaque.
+  For [dual emission](../../../tools/skins/recipes.md#ojo-del-tiempo), trace
+  actual colors and gains, then verify both hues after compression and mip filtering.
+- For [partial windows](../../../assets/aircraft/mega-stick/SKINS.md#separate-opacity-from-quality),
+  test skin and structure independently. V74 uses pigment alpha for blue light.
+  Derive pane opacity from the wing chart. Pair each skin program with its
+  opaque Low aircraft-detail fallback. Check the pane edge,
+  backlit ribs, solid controls and supports, the Balanced distance cutoff and
+  shadow behavior. A shared chart does not imply shared transparency.
+- Share identical hardware through a node layer. For a different palette,
+  [map the actual components](../../../assets/aircraft/mega-stick/SKINS.md#finish-the-moving-parts).
+  Check variant bounds and pivot axes again after live mesh swaps. Compute
+  combined wheel swatches in linear space, including the tail fork.
+  Paint the gear strap while preserving factory pins and fittings. Render
+  the installed propeller at 0, 600 and 4400 rpm. Check that the private
+  blade copy uses the same pivot matrix and stripe radii as the parked blades.
+- Extend the assembled regression, including unique picker labels and IDs,
+  exact preload paths and tier restoration. Rebuild from the verified
+  source, run `--check`, inspect imported
+  channels and compare High, Medium and Low at the same pose. For subtle relief,
+  compare decoded height gradients and mip sizes before changing compression.
+  Compare the nearest existing finish at the same pose. For similar palettes,
+  switch between them on one loaded model and check hardware as well as film.
+  Update the selector table, recipe and texture provenance together.
 
 ## Projected finishes on imported aircraft
 
@@ -201,9 +269,9 @@ capture cannot establish that accepted flight ticks drive the prop.
   check that settling motion continues after the controls return to neutral.
 
 Compare matched [airship previews](../../../tools/skins/airship_paint_preview.gd)
-with the same renderer, size, view, pose and `--paint-tick` on Low and High.
+with the same renderer, size, view, pose and `--paint-tick` on Low, Medium and High.
 Run [presentation checks](../../../app/tests/test_airship_presentation.gd)
-at both levels and verify a live skin swap with advancing ticks. Report
+at all three levels and verify a live skin swap with advancing ticks. Report
 geometry savings separately from frame times measured on target hardware.
 
 ## Shared-host verification

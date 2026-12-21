@@ -61,7 +61,6 @@ func _check_measured(model: Model, pack: Dictionary) -> void:
 	var crank := _crank(pack)
 	var values: Array = crank.get("values", [])
 	var worst := 0.0
-	var worst_rod := 0.0
 	for side: String in ["piston_d", "piston_i"]:
 		var track: Array = crank.parts.get(side, [])
 		for k in values.size():
@@ -70,17 +69,14 @@ func _check_measured(model: Model, pack: Dictionary) -> void:
 	_check("piston travel matches the crank mechanism at all 72 samples within 0.05 mm", worst < 5e-5, "%.6f m" % worst)
 	_check("TDC is the file's rest sample, where the piston has not moved", Vector3(crank.parts.piston_d[0][0],
 		crank.parts.piston_d[0][1], crank.parts.piston_d[0][2]).length() < 1e-6 and model.theta_from_value(0.0) == 0.0)
-	# The file's reed petals open only while the pistons move outward (crankcase volume growing).
-	var reed_ok := true
-	var petal: Array = crank.parts.get("valvula_laminas_petalo_n", [])
-	for k in values.size():
-		var theta := model.theta_from_value(float(values[k]))
-		var lifted := absf(float(petal[k][6])) < 0.9999999
+	# The clamp stays put. Opening is now a blend weight on the slotted leaf.
+	var reed_ok: bool = not crank.parts.has("valvula_laminas_petalo_n") and not crank.parts.has("valvula_laminas_petalo_p")
+	for value: float in values:
+		var theta := model.theta_from_value(value)
 		var outward := model.travel(theta + 1.0) < model.travel(theta)
-		if lifted and not outward:
+		if theta != 180.0 and (model.reed_open(theta, 0.0) > 1e-3) != outward:
 			reed_ok = false
-		worst_rod = maxf(worst_rod, absf(float(model.reed_open(theta, 0.0) > 1e-3) - float(lifted)))
-	_check("the reed opens only on the pistons' outward stroke, as the lab's reed law", reed_ok and worst_rod == 0.0)
+	_check("the reed opens only on the pistons' outward stroke", reed_ok)
 	var visibility: Array = crank.get("visibility", {}).get("chispa_d", [])
 	var spark_angles: Array = []
 	for k in visibility.size():
@@ -93,9 +89,12 @@ func _check_measured(model: Model, pack: Dictionary) -> void:
 ## The generated internal parts: labelled as added, fitted without interference, routed for the gas parcels.
 func _check_added(pack: Dictionary) -> void:
 	var added: Array = pack.parts.filter(func(p: Dictionary) -> bool: return p.get("added", false))
-	_check("13 added parts: 4 transfer passages, the impulse line (3) and 2 muffler interiors (3 each)", added.size() == 13, str(added.size()))
+	var hardware := added.filter(func(p: Dictionary) -> bool: return str(p.id).begins_with("valvula_laminas_petalo_"))
+	_check("two retainers and four screws", hardware.size() == 6 and
+		hardware.filter(func(p: Dictionary) -> bool: return str(p.id).ends_with("_retenedor")).size() == 2)
 	_check("added parts say so in their labels", added.all(func(p: Dictionary) -> bool: return str(p.label).ends_with("(added)")))
 	var entries: Array = pack.labs[0].data.get("added", [])
+	_check("13 gas-path parts with clearance records", entries.size() == 13 and added.size() == 19)
 	var hidden: Array = entries.filter(func(e: Dictionary) -> bool: return e.section_only).map(func(e: Dictionary) -> String: return e.kind)
 	_check("interior parts are section-only; the external impulse line is not",
 		hidden.count("transfer_passage") == 4 and hidden.count("muffler_baffle") == 2 and not hidden.has("impulse_hose"))
@@ -107,8 +106,8 @@ func _check_added(pack: Dictionary) -> void:
 		clean = clean and c.overlaps.is_empty() and int(c.moving_overlap_steps) == 0
 		worst_static = minf(worst_static, float(c.clear_mm))
 		worst_moving = minf(worst_moving, float(c.moving_clear_mm))
-	_check("no added part intersects any part, nor the crank train over a turn", clean)
-	_check("added parts clear static parts by 0.1 mm and the crank train by 1.5 mm", worst_static >= 0.1 and worst_moving >= 1.5,
+	_check("no generated gas-path part intersects any part, nor the crank train over a turn", clean)
+	_check("gas-path parts clear static parts by 0.1 mm and the crank train by 1.5 mm", worst_static >= 0.1 and worst_moving >= 1.5,
 		"%.2f / %.2f mm" % [worst_static, worst_moving])
 	var passage: Dictionary = {}
 	for entry: Dictionary in entries:

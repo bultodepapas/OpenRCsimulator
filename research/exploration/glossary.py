@@ -285,6 +285,13 @@ _TIP = {"BA": "leading-edge", "BS": "trailing-edge", "AFr": "aileron leading-edg
 # main and rear spars, and the F05 "larguero" pair are fuselage longerons. Matched on the source name; the side
 # is added as usual.
 SOURCE_RULES = (
+    (r"MGS · Casquillo de rueda", lambda m: "Wheel hub bushing"),
+    (r"MGS · Tubo interior", lambda m: "Retract inner tube"),
+    (r"MGS · Guía de bronce", lambda m: "Retract bronze guide"),
+    (r"MGS · Rascador", lambda m: "Retract wiper seal"),
+    (r"MGS · Tope de compresión", lambda m: "Retract compression stop"),
+    (r"Valvula_Laminas_Petalo_([NP])_Retenedor", lambda m: f"Reed {m[1]} retainer"),
+    (r"Valvula_Laminas_Petalo_([NP])_Tornillo_([12])", lambda m: f"Reed {m[1]} clamp screw {m[2]}"),
     (r"P24_Apoyo_C(\d+)_(Sup|Inf)", lambda m: "Rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),
     (r"P24_Apoyo_A(\d+)_(Sup|Inf)", lambda m: "Aileron rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),
     (r"P24_Apoyo_F(\d+)_(Sup|Inf)", lambda m: "Flap rib %d cap strip, %s" % (int(m[1]), _FACE[m[2].lower()])),

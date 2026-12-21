@@ -23,6 +23,25 @@ def pack(horn_moves):
 
 
 class Followers(unittest.TestCase):
+    def test_swept_axis_stays_fixed_on_both_wings(self):
+        turn = math.radians(20)
+        for variant, angle in (("forward", -5), ("aft", 7.5)):
+            for side in (-1, 1):
+                z = (0.90 - 0.0721) * math.tan(math.radians(angle))
+                # A seat exactly on the final hinge. The original track rotated
+                # it about a straight line at z = 0, pulling the tip away.
+                sample = [0, -z * math.sin(turn), z * (math.cos(turn) - 1),
+                          math.sin(turn / 2), 0, 0, math.cos(turn / 2)]
+                track = [sample]
+                L.align_swept_controls({
+                    "id": f"mega-stick-{variant}-sweep",
+                    "parts": [{"id": "tip", "seat": [side * 0.90, 0, z]}],
+                    "mechanisms": [{"id": "ailerons", "source": "test", "parts": {"tip": track}}],
+                })
+                self.assertEqual(track[0][:3], [0, 0, 0])
+                axis = [side, 0, math.tan(math.radians(angle))]
+                self.assertLess(math.dist(axis, L.rotate(track[0][3:], axis)), 1e-6)
+
     def test_rod_ends_stay_on_their_anchors(self):
         p = pack([0.03, 0.0, -0.03])
         self.assertEqual(L.follow(p), [ROD])

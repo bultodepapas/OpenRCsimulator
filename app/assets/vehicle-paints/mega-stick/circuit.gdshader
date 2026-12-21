@@ -5,7 +5,7 @@ render_mode cull_disabled, depth_draw_never;
 void fragment() {
 	vec4 paint = scheme(FRONT_FACING);
 	ALBEDO = paint.rgb;
-	ROUGHNESS = 0.38;
+	ROUGHNESS = 0.38 - film_polish(rest.z);
 	SPECULAR = 0.32;
 	ALPHA = paint.a;
 }

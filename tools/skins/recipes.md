@@ -176,27 +176,63 @@ visual venv. Use `--check` to verify the generated files.
 
 ## Fixed wing
 
-### Mega Stick Abisal
+### Mega Stick mapped film
 
-For other selectors, follow the [Mega Stick skin adaptation guide](../../assets/aircraft/mega-stick/SKINS.md).
-
-Selector 07 uses the owner's [V142 master](../../assets/source-deliveries/ultra-stick-delivery/README.md). With Blender 5.2.2 and the visual venv, run the [cooker](build_mega_stick_abisal.py) on the restored file. Omit `--check` to regenerate.
+Use the [adaptation guide](../../assets/aircraft/mega-stick/SKINS.md) for projection, assembly and review. Use Blender 5.2.2 and the pinned visual environment. Set `master` to `Ultra_Stick_Final_V142.blend` and `high_wing` to `Ultra_Stick_Lite_V249_Ala_Alta.blend`. The [generator](build_mega_stick_film.py) verifies the [delivery hash](../../assets/source-deliveries/ultra-stick-delivery/README.md) before loading images. Run the command for the selector you changed. Omit `--check` to regenerate.
 
 ```sh
-python tools/skins/build_mega_stick_abisal.py "$master" --blender "$blender" --check
+python tools/skins/build_mega_stick_film.py "$master" --blender "$blender" --selector 7 --check
+python tools/skins/build_mega_stick_film.py "$high_wing" --blender "$blender" --selector 8 --check
+python tools/skins/build_mega_stick_film.py "$high_wing" --blender "$blender" --selector 9 --check
+python tools/skins/build_mega_stick_film.py "$high_wing" --blender "$blender" --selector 10 --check
+python tools/skins/build_mega_stick_film.py "$high_wing" --blender "$blender" --selector 11 --check
+python tools/skins/build_mega_stick_film.py "$high_wing" --blender "$blender" --selector 12 --check
 ```
 
-The five charts cover the wing, stabilizer, fin, sides and spine. Keep the [shader](../../app/assets/vehicle-paints/mega-stick/abisal.gdshader) in sync with the cooker's cells and 16 px gutters. Fold the stabilizer span after interpolation. Use the neutral hinge transforms for paint and the rotating pivots for hardware.
+Each finish uses five pigment and five packed signal images. The [shared opaque](../../app/assets/vehicle-paints/mega-stick/mapped.tres), [Ojo](../../app/assets/vehicle-paints/mega-stick/ojo.tres) and [windowed](../../app/assets/vehicle-paints/mega-stick/armadura.tres) templates read `<id>_high.png` on High or `<id>_color.png` on Medium and Low. Bind `<id>_signals.png` as `detail_texture` for High and Medium. Pigment RGB is sRGB. Alpha and all signal channels are linear data. Disable alpha border repair and premultiplication.
 
-| Skin tier | sRGB pigment | Linear detail |
-| --- | --- | --- |
-| High | 4096×3072 | 2048×1536 |
-| Medium | 2048×1536 | Same as High |
-| Low | 2048×1536 | None. Use pigment alpha for glow and mean roughness 0.34. |
+For all mapped finishes, run [the assembled checks](../../app/tests/test_mega_stick_covering.gd). Inspect the paired markings (eyes, bows or crossed ribbons), both tail halves, the belly, blade tips through blur and [all six wings](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure).
 
-For mapped `spatial_shader` rules, bind `albedo_texture`, optional `high_albedo_texture` and `detail_texture`. The latter enables `fine_detail` on Medium and High. Abisal packs height, cyan, violet and roughness in RGBA. Both atlases use independent channels, mipmaps and GPU compression with alpha border repair off. Film stays opaque.
+#### Mega Stick Abisal
 
-Run [the assembled checks](../../app/tests/test_mega_stick_covering.gd) and inspect both eyes, both tail halves, the belly, blade tips through blur and [all six wings](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure).
+Abisal (`abisal`, part 7) uses V70 artwork. Abisal Orgánico (`abisal_organico`, part 8) uses the ten V71 images retained in the high wing. The shared `abisal_hardware` node layer follows the V71 delivery notes. Keep the slit pupils, curved gills, rooted fangs, wing membranes and dark firewall specific to part 8. The shader approximates the firewall's procedural noise with a gradient and ridge on the forward-facing film. Mask by position and neutral surface normal to exclude the engine and side panels.
+
+The signal channels are height, cyan emission, violet emission and roughness. Low omits this map. Use mean roughness 0.34 for V70 and 0.375 for V71. Medium uses a 0.12 coat. High uses 0.18 for V70 and 0.193 for V71.
+
+Low reads pigment alpha as data. V70 stores combined intensity and estimates hue from pigment. V71 resizes each signal independently and assigns the combined intensity to the stronger hue. It uses 72 as neutral, 255 for full cyan and 0 for full violet. Keep the one-code noise tolerance in the shader. Overlapping colors lose the weaker hue and can cancel in distant mips. Use this packing only where the two masks rarely coincide.
+
+#### Lazos de Palacio
+
+Selector 09 (`lazos_de_palacio`, part 9) uses the V72 `pigmento palacio` and `relieve y satén · sin emisión` charts. Verify G and B are empty. Resize R (height) and A (roughness) independently. Put roughness in pigment alpha at both sizes and store height as a grayscale image. Low keeps variable satin gloss without a second sample. Medium adds relief and a 0.12 coat. High uses the full pigment atlas, 0.192 coat and mapped coat roughness.
+
+Check bows on both wing faces, both flanks, stabilizer and spine. The fin's blue jewel is paint. Mask the blush and rounded border to the forward firewall. Keep the engine unpainted.
+
+#### Vuelo Rosa
+
+Selector 10 (`vuelo_rosa`, part 10) uses the V73 `pigmento Vuelo Rosa` charts. The paired signal images use the same satin packing as [Palacio](#lazos-de-palacio). Verify both unused channels are empty in every chart before adding a revision to `SATIN_PIGMENTS`. Preserve the crossed ribbons on both wing faces and tail, the long fuchsia side stripe and the unbranded artwork.
+
+The opaque pearl film uses 0.018 metallic. Medium and High add a rounded border and slanted coral stripe on the firewall, with ink relief at 0.00009 × 0.245. Coat weight is 0.12 on Medium and 0.166 on High. Check the pearl spinner, blush tip, fuchsia band and pink trim against Palacio.
+
+#### Satin hardware
+
+V72 and V73 share [scene-linear palette definitions](../../app/assets/vehicle-paints/mega-stick/satin.gdshaderinc) and [component roles](../../assets/aircraft/mega-stick/SKINS.md#finish-the-moving-parts). Keep the wood at the propeller root. Radial stripes follow the installed propeller through blur. This simplifies the curved stripe profile. The tire uses mean roughness in place of fine grain.
+
+Keep separate clearcoat on the film. On small parts, High approximates the source coat with a single highlight, including on the swept disc. The [hardware shader](../../app/assets/vehicle-paints/mega-stick/parts.gdshader) uses precomputed specular values from the coat weight. This omits the secondary tinted highlight. Check under grazing light before changing the approximation.
+
+
+#### Armadura Carmesí
+
+Selector 11 (`armadura_carmesi`, part 11) uses V74 in the V249 high wing. Combine `pigmento Armadura Carmesí` with `relieve, señal fría y rugosidad`. Copy G into pigment alpha for the ice-blue marks at 0.34 strength. B is empty. Medium and High use R for relief and A for roughness. Low uses the source mean of 0.30542. Derive metal and coat from linear pigment green as in the source.
+
+The [window shader](../../app/assets/vehicle-paints/mega-stick/armadura.gdshaderinc) reconstructs three clipped openings per half-wing from the unswept chart. Check both faces, graphite borders, fine gold lines, solid controls, ventral returns and upper-wing struts. Thin amber alpha and a grazing highlight approximate transmission. The depth prepass keeps metal solid. The projected shadow uses the whole wing silhouette. Low aircraft detail fills the windows with amber. Balanced fades to that fill before ribs disappear at 18 m.
+
+Keep the three-lobed spinner tip, gold hubs, dark rubber, crimson gear and wooden blade roots. Normalize blade bands to the installed 26-inch propeller for continuity through blur. The stock engine is a single material surface. Keep its neutral finish because the source GP123 masks select individual exterior components.
+
+#### Ojo del Tiempo
+
+Selector 12 (`ojo_del_tiempo`, part 12) uses V75 in the V249 high wing. Pair `pigmento Ojo del Tiempo` with `relieve, esmeralda, ámbar y rugosidad`. The [opaque shader](../../app/assets/vehicle-paints/mega-stick/ojo.gdshaderinc) reads height, emerald, amber and roughness from RGBA. The Cian and Ultravioleta sockets drive emerald × 1.05 and amber × 0.38. On Low, resize each mask before combining intensities. Encode the dominant hue above 73 for emerald or below 71 for amber in pigment alpha. Keep 71–73 dark and use mean roughness 0.46491.
+
+Exclude jade from the brass mask. High and Medium use 0.203 mm relief at 0.44 strength and a stronger coat on both accents. Medium uses 65% of the High coat. Inspect both wing seals, the aft burgundy band and the firewall border. The finish approximates sheen and directional highlights with roughness and coat. Emission adds no local lights. Small hardware uses a single highlight. Radial gold blade bands replace curved stripes for continuity through blur.
 
 ### Extra 300 EP: Radiolink T16D
 

@@ -1,17 +1,13 @@
 // V109_Skin on the owner's Ultra Stick. Coordinates are in the original
 // 206 mm units. All measurements precede hinge animation and aircraft pose.
-uniform mat4 paint_to_model;
+#include "res://assets/vehicle-paints/mega-stick/film.gdshaderinc"
+uniform vec3 base_color : source_color;
 uniform int part = 45;
-uniform bool fine_detail = true;
-// Section (body, wing, horizontal tail, fin), chord origin, sweep, span ratio.
-uniform vec4 cut;
 varying vec3 cloth;
 
 void vertex() {
-	vec3 rest = (paint_to_model * vec4(VERTEX, 1.0)).xyz;
-	float span = abs(rest.x);
-	float aft = rest.z - (cut.x == 1.0 ? span * cut.z : 0.0);
-	cloth = vec3(aft, span, rest.y) / 0.206 + vec3(cut.y, 0.0, 1.27);
+	vec3 rest = film_position(VERTEX);
+	cloth = vec3(rest.z, rest.x, rest.y) / 0.206 + vec3(cut.y, 0.0, 1.27);
 }
 
 float edge(float distance_to_edge, float aa) {
@@ -30,7 +26,7 @@ float cross_mask(vec2 p) {
 // V58 polyester swatches in scene-linear RGB. No factory lettering.
 vec4 prisma(vec3 p) {
 	vec4 honey = vec4(0.90466, 0.40724, 0.04092, 0.50);
-	vec4 lagoon = vec4(0.01096, 0.59720, 0.59720, 0.54);
+	vec4 lagoon = vec4(base_color, 0.54);
 	vec4 coral = vec4(0.95597, 0.11697, 0.09531, 0.58);
 	vec4 violet = vec4(0.28744, 0.12744, 0.75294, 0.58);
 	vec4 petrol = vec4(0.02217, 0.07421, 0.16203, 0.87);
@@ -78,31 +74,33 @@ vec4 prisma(vec3 p) {
 }
 
 vec4 finish(out float metal) {
+	// Fold after interpolation on the continuous horizontal stabilizer.
+	vec3 panel_pos = vec3(cloth.x, abs(cloth.y), cloth.z);
 	metal = 0.0;
 	vec4 clear_film = vec4(0.995, 0.966, 0.874, 0.16);
-	if (part == 3) { return clear_film; }
-	if (part == 2) { return prisma(cloth); }
+	if (part == 3) { return vec4(base_color, clear_film.a); }
+	if (part == 2) { return prisma(panel_pos); }
 	bool crystal = part == 45;
-	vec4 red = vec4(0.610496, 0.008568, 0.019382, part == 6 ? 1.0 : 0.50);
+	vec4 red = vec4(base_color, part == 6 ? 1.0 : 0.50);
 	vec4 panel = crystal ? clear_film : vec4(0.913099, 0.887923, 0.822786, 1.0);
 	if (cut.x == 2.0) { return red; }
 	float field = 1.0;
 	float trim = 0.0;
 	vec2 uv;
 	if (cut.x == 1.0) {
-		float span = cloth.y * 0.2 / cut.w;
+		float span = panel_pos.y * 0.2 / cut.w;
 		float a = max(0.0001, 0.55 * fwidth(span));
 		field = edge(min(span - 0.508, 0.910 - span), a);
 		trim = edge(min(span - 0.501, 0.916 - span), a) - field;
-		uv = vec2(cloth.y * 1.355014 - 4.818428 * cut.w, cloth.x * 1.355014 + 0.612466);
+		uv = vec2(panel_pos.y * 1.355014 - 4.818428 * cut.w, panel_pos.x * 1.355014 + 0.612466);
 		// V276 moves the i45 marks 18 mm outboard and 12 mm forward.
 		if (crystal) { uv += vec2(-0.118399, 0.078933); }
 	} else if (cut.x == 3.0) {
-		uv = cloth.xz * 3.623188 - vec2(13.492754, 7.264493);
+		uv = panel_pos.xz * 3.623188 - vec2(13.492754, 7.264493);
 	} else {
-		float a = max(0.0001, 0.55 * fwidth(cloth.x));
-		field = edge(min(cloth.x - 0.639, 1.157 - cloth.x), a);
-		uv = cloth.xy * 4.926108 - vec2(4.408867, 0.0);
+		float a = max(0.0001, 0.55 * fwidth(panel_pos.x));
+		field = edge(min(panel_pos.x - 0.639, 1.157 - panel_pos.x), a);
+		uv = panel_pos.xy * 4.926108 - vec2(4.408867, 0.0);
 	}
 	float ink = clamp(trim + field * cross_mask(uv), 0.0, 1.0);
 	vec3 pigment = vec3(0.008023, 0.008568, 0.009721);

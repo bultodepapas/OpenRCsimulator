@@ -1,6 +1,7 @@
 ## XPL-02/04a/05/06: exploration pack format, reference explode layout and the Explore This Model screen.
 extends SceneTree
 
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Pack := preload("res://explore/exploration_pack.gd")
 const Layout := preload("res://explore/explode_layout.gd")
 const PACK_PATH := "res://data/exploration/gp123-wj71.json"
@@ -19,6 +20,7 @@ func _check(name: String, ok: bool, detail: String = "") -> void:
 
 func _initialize() -> void:
 	_check_refusals()
+	_check_installations()
 	var loaded := Pack.load_file(PACK_PATH)
 	_check("GP123 pack loads", loaded.ok, str(loaded.errors))
 	if loaded.ok:
@@ -26,6 +28,72 @@ func _initialize() -> void:
 		await _check_explorer()
 	print("Exploration pack: %d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+func _check_installations() -> void:
+	for family: String in Catalog.variants("mega-stick"):
+		var loaded := Pack.load_file("res://data/exploration/%s.json" % family)
+		_check(family + " pack validates", loaded.ok, str(loaded.errors))
+		if not loaded.ok: continue
+		var scene := load(loaded.pack.asset.path) as PackedScene
+		var source := scene.instantiate()
+		var nodes := {}
+		for mesh: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
+			nodes[str(mesh.name)] = mesh
+		var missing := 0
+		var wheels := 0
+		var sliding := 0
+		var braces := 0
+		var sheets := 0
+		var bolts := 0
+		for part: Dictionary in loaded.pack.parts:
+			var id := str(part.id)
+			if not nodes.has(part.node): missing += 1
+			if part.get("gear_slide", false) and part.system == "gear": sliding += 1
+			if id.begins_with("mgs_casquillo_de_rueda_") and part.system == "gear": wheels += 1
+			if id.trim_prefix("bip_").begins_with("diagonal_") and part.get("added", false): braces += 1
+			if id.trim_prefix("bip_").begins_with("chapa_tubo_d_"): sheets += 1
+			if id.begins_with("v12_perno_m6x30_vastago_"): bolts += 1
+		_check(family + " binds every part and four corrected bolts", missing == 0 and bolts == 4)
+		var fixed := family in ["mega-stick", "mega-stick-glider"]
+		_check(family + " main gear fittings", wheels == (4 if fixed else 0) and sliding == (0 if fixed else 126))
+		var biplane := family == "mega-stick-biplane"
+		_check_wing_motion(family, loaded.pack.mechanisms)
+		_check(family + " sheeted leading edges and braced controls", sheets == (8 if biplane else 4)
+			and braces == (48 if biplane else (40 if family == "mega-stick-glider" else 28)), str([sheets, braces]))
+		if biplane:
+			_check("upper harness retained without duplicate retract plugs", nodes.has("bip_conector_rapido_superior_der_macho_desmontable")
+				and nodes.has("bip_conector_rapido_superior_izq_macho_desmontable") and not nodes.has("bip_e172_raiz_ala_babor"))
+		for side: String in ["n", "p"]:
+			var id := "gp123_valvula_laminas_petalo_" + side
+			_check(family + " clamped flexing reed " + side, nodes.has(id) and nodes[id].find_blend_shape_by_name(&"ReedLift") == 0
+				and nodes.has(id + "_retenedor") and nodes.has(id + "_tornillo_1") and nodes.has(id + "_tornillo_2"))
+		source.free()
+
+
+func _check_wing_motion(family: String, mechanisms: Array) -> void:
+	var biplane := family == "mega-stick-biplane"
+	for mechanism: Dictionary in mechanisms:
+		if mechanism.id not in ["ailerons", "flaps"]: continue
+		var surface := "aleron" if mechanism.id == "ailerons" else "flap"
+		for side: String in ["der", "izq"]:
+			var tracks: Dictionary = mechanism.parts
+			var key := surface + "_" + side
+			if biplane:
+				var upper: Array = tracks.get("bip_" + key, [])
+				var lower: Array = tracks[key]
+				_check("both wings respond to " + key, upper.size() == lower.size()
+					and absf(upper.back()[3]) > 0.17 and is_equal_approx(upper.back()[3], lower.back()[3]))
+			if family.ends_with("-sweep"):
+				var stem := "bloque_bisagra_" + key
+				var outer := "_4_movil" if surface == "aleron" else "_3_movil"
+				var inner_track: Array = tracks[stem + "_1_movil"]
+				var outer_track: Array = tracks[stem + outer]
+				var expected := 0.004967 if side == "izq" and surface == "aleron" else -0.004967
+				var aligned := absf(inner_track.back()[1] - expected) < 0.00006
+				for i in inner_track.size():
+					aligned = aligned and absf(inner_track[i][1] - outer_track[i][1]) < 0.00001
+				_check(family + " swept hinge stays aligned on " + key, aligned)
 
 
 func _fixture() -> Dictionary:
@@ -196,12 +264,26 @@ func _check_explorer() -> void:
 	_check("closing the explorer restores the 3D behind it", not root.get_viewport().disable_3d)
 
 
+func _check_reeds(explorer: CanvasLayer, prefix: String) -> void:
+	for sample: Vector3 in [Vector3(90, 0, 0.3), Vector3(90, 1, 1), Vector3(270, 1, 0), Vector3.ZERO]:
+		explorer.set_mechanism("crank", sample.x)
+		explorer.set_mechanism("throttle", sample.y)
+		explorer._flush()
+		for side: String in ["n", "p"]:
+			var id := prefix + "valvula_laminas_petalo_" + side
+			var leaf := explorer.meshes[id][0] as MeshInstance3D
+			_check("%s lift at %s" % [id, sample], leaf.find_blend_shape_by_name(&"ReedLift") == 0
+				and is_equal_approx(leaf.get_blend_shape_value(0), sample.z)
+				and not explorer._mechanisms.crank.parts.has(id + "_retenedor"))
+
+
 ## XPL-06/07: the engine file's rigs replayed: throttle and choke turn their shafts by the file's own angles,
 ## the crank turns pistons and rods, the spark shows only near its measured crank angle, the section swaps meshes.
 func _check_engine_operation(explorer: CanvasLayer) -> void:
 	var pack: Dictionary = explorer.pack
 	var ids: Array = pack.mechanisms.map(func(m: Dictionary) -> String: return m.id)
 	_check("the engine pack carries its crank, throttle and choke rigs", ids == ["crank", "throttle", "choke"], str(ids))
+	_check_reeds(explorer, "")
 	var shaft: Node3D = explorer.parts["carburador_acelerador"]
 	var closed := shaft.global_transform.basis
 	explorer.set_mechanism("throttle", 1.0)
@@ -262,6 +344,7 @@ func _check_airframe_operation(explorer: CanvasLayer) -> void:
 	var ids: Array = explorer.pack.mechanisms.map(func(m: Dictionary) -> String: return m.id)
 	_check("the airframe pack carries the engine, throttle and control rigs",
 		ids == ["crank", "throttle", "ailerons", "elevator", "rudder", "flaps"], str(ids))
+	_check_reeds(explorer, "gp123_")
 	var right: Node3D = explorer.parts["aleron_der"]
 	var left: Node3D = explorer.parts["aleron_izq"]
 	explorer.set_mechanism("ailerons", 20.0)

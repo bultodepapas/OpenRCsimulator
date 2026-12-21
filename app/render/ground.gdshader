@@ -21,6 +21,7 @@ render_mode cull_back;
 #include "res://render/cloud_field.gdshaderinc"
 #include "res://render/cloud_shadow_map.gdshaderinc"
 #include "res://render/grass_surface.gdshaderinc"
+#include "res://render/treeline_ground.gdshaderinc"
 #include "res://render/turf_detail.gdshaderinc"
 #include "res://render/rc_ground_detail.gdshaderinc"
 #include "res://render/grass_canopy.gdshaderinc"
@@ -475,6 +476,9 @@ void fragment() {
 			}
 		}
 	}
+	float direct_light;
+	ALBEDO = grove_floor(ALBEDO, world_pos.xz, sun_dir, direct_light);
+	grove_light = direct_light;
 	vec3 haze = haze_lin + sun_lin * pow(max(dot(v, sun_dir), 0.0), 8.0) * sun_scatter + lobe_term(v);
 	float rim = rim_angular
 		? 1.0 - smoothstep(1.0 / rim_end, 1.0 / rim_start, 1.0 / max(d, 1e-3))
@@ -497,7 +501,7 @@ void light() {
 		float side = (2.0 / PI) * sqrt(max(0.0, 1.0 - sun_dir.y * sun_dir.y));
 		diffuse = mix(diffuse, side / PI, canopy_weight);
 	}
-	float transmission = LIGHT_IS_DIRECTIONAL ? cloud_transmission : 1.0;
+	float transmission = LIGHT_IS_DIRECTIONAL ? cloud_transmission * grove_light : 1.0;
 	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * transmission;
 	// Dry soil's weak dielectric reflection, with the downloaded roughness.
 	// Zero outside the RC dirt; the accepted field lighting remains exact there.
