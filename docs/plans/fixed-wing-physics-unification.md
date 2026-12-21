@@ -10,7 +10,7 @@ Apply the same physical mechanisms wherever the equipment and flight regime call
 
 **Next work within FWU**
 
-1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) on the current roster. Extend the trim sweep to the full card, record unsupported cases and measure each regime. Run the [complete native campaign](#phase-g--native-first) before claiming fleet-wide native coverage.
+1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) on the current roster. Use the [v5 exceptions](../research/fixed-wing-unification/FWU-01-card-v5-exceptions.csv) when selecting follow-up checks. Retain matching conformance, measure each regime and run the [complete native campaign](#phase-g--native-first) before claiming fleet-wide native coverage.
 2. Use the [structure checks](#phase-b--structure) to protect unchanged behavior. Retain the [FWU-36 compatibility routes](../research/fixed-wing-unification/FWU-36-installed-checks.md#shaft-routes). Keep the proposed Stik roll-entry change behind owner review.
 3. Require a documented shortfall and an independent answer before starting a [new law](#phase-e--canonical-laws-when-an-adopter-needs-them). Keep the [FWU-50 gate](#phase-f--enforce) clean as each installation changes.
 
@@ -92,7 +92,7 @@ The [track registry](../TRACKS.md#simulation-measurement-and-input) assigns laws
 | Step | State and exit |
 | --- | --- |
 | **FWU-00** | [Original fleet audit](../research/fixed-wing-unification/2026-12-16-fleet-audit.md) recorded. Its counts apply to its source revision. |
-| **FWU-01** | **Open.** The [20 December Linux baseline](../research/fixed-wing-unification/FWU-01-native-baseline.md) covers the roster, file identities, reference trim sweep and short exact native replay for all 25 inputs. Complete [card v5](../../research/flight-test/README.md), retain conformance on matching inputs and record cost per regime. [FT-05](../research/flight-test/FT-05/README.md) covers earlier inputs. |
+| **FWU-01** | **Open.** The [20 December baseline](../research/fixed-wing-unification/FWU-01-native-baseline.md) established file identities, reference trim and short exact native replay. The [21 December v5 card](../research/fixed-wing-unification/FWU-01-card-v5.md) matched all 1,000 results between reference and native stage across 25 inputs, including rejected steps and unsupported cases. Retain conformance on matching inputs and record cost per regime. [FT-05](../research/flight-test/FT-05/README.md) covers earlier inputs. |
 | **FWU-02** | [Ledger and profile](../../research/fixed-wing-unification/README.md) implemented. Review presence changes and reasons together. This supplies the fixed-wing inventory for [ONE-2d](one-engine-physics.md#delivery-order), which also needs actual bindings, tests and routes. |
 | **FWU-03** | [Reference comparisons](#regime-checks) implemented. Trace remaining exceptions to their owners. Establish equivalent native sampling and account explicitly for electric Stik, Twin Porter and both non-catalog APC files. [Propeller coverage](../../research/native-kernel/build.py) includes the first two but tests a different quantity. |
 
@@ -100,7 +100,7 @@ The [track registry](../TRACKS.md#simulation-measurement-and-input) assigns laws
 
 1. Reconcile the [automatic card list](../../research/flight-test/flight_test.gd) with all 20 base IDs. It selects successful trimmed starts and loads `entry.data`. Record omissions and failed cases with reasons.
 2. Add five separate pack cases using [one explicit aircraft ID and `--data`](../../research/flight-test/run.py) per file. Check that the data ID matches the base and retain the selected file hash.
-3. Label these as reference runs. The catalog card uses the [session default](../../app/sim/flight_session.gd). For supported production flights, handling and tick cost, run the [qualified native path](#phase-g--native-first) separately and record the actual backend.
+3. Keep the [reference card](../../research/flight-test/README.md#standard-workflow) and `--physics-backend native` runs separate. Check actual stage identity and accepted ticks. Static tests contribute no stage ticks. Measure production costs through the [qualified native path](#phase-g--native-first).
 
 ### Phase B · Structure
 

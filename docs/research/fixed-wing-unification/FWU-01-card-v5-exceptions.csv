@@ -1,0 +1,83 @@
+aircraft,battery,test,status,accepted_ticks,notes
+big-gasser-123,ideal,stall_power_on,invalid,9600,no stall break within 40 s
+big-gasser-123,ideal,knife_edge_full_rudder,invalid,9600,"right 100 %: bank 61.6°, vertical speed 21.44 m/s, rudder saturated 96 %"
+extra-300-electric,ideal,knife_edge_full_rudder,invalid,9600,"right 100 %: bank 30.2°, vertical speed 11.86 m/s, rudder saturated 91 % | left 100 %: bank -38.0°, vertical speed 10.44 m/s, rudder saturated 93 %"
+extra-300-electric,ideal,spin_inverted,invalid,4128,right inverted spin not recovered simulation fault: step rejected: joint stage evaluation is nonfinite or malformed | left inverted spin not recovered simulation fault: step rejected: RK joint stage evaluation is nonfinite or malformed | spin_inverted tick 2019: simulation fault: step rejected: joint stage evaluation is nonfinite or malformed | spin_inverted tick 2109: simulation fault: step rejected: RK joint stage evaluation is nonfinite or malformed
+extra-300-electric,pack,knife_edge_full_rudder,invalid,9600,"right 100 %: bank 30.4°, vertical speed 12.61 m/s, rudder saturated 91 % | left 100 %: bank -39.9°, vertical speed 11.14 m/s, rudder saturated 92 %"
+extra-300-electric,pack,spin_inverted,invalid,4128,right inverted spin not recovered simulation fault: step rejected: joint stage evaluation is nonfinite or malformed | left inverted spin not recovered simulation fault: step rejected: RK joint stage evaluation is nonfinite or malformed | spin_inverted tick 2019: simulation fault: step rejected: joint stage evaluation is nonfinite or malformed | spin_inverted tick 2109: simulation fault: step rejected: RK joint stage evaluation is nonfinite or malformed
+f4u-corsair-250,ideal,inverted_speeds,invalid,11520,"start: inverted hold not achieved: |bank| 161.5°, vertical speed -18.47 m/s"
+f4u-corsair-250,ideal,inverted_turn,invalid,9600,"left: bank -134.7°, vertical speed 1.73 m/s"
+f4u-corsair-250,ideal,outside_loop,invalid,1952,"sideslip above 10°: rolling departure, not a clean loop"
+f4u-corsair-250,ideal,snap_roll,invalid,3663,"right snap: levelled, exit bank -56.9° | left snap: autorotation ended 341° short of the finish (autorotation ended)"
+f4u-corsair-250,ideal,stall_turn,invalid,38400,"right_0.35Vs: no up-line, not recovered | left_0.35Vs: no up-line, not recovered | right_0.6Vs: no up-line, not recovered | left_0.6Vs: no up-line, not recovered"
+guaro3d-twin-porter,ideal,inverted_speeds,invalid,11520,"start: inverted hold not achieved: |bank| 179.1°, vertical speed 4.05 m/s"
+guaro3d-twin-porter,ideal,inverted_turn,invalid,9600,"right: bank 135.4°, vertical speed -10.91 m/s | left: bank -134.6°, vertical speed -11.61 m/s"
+guaro3d-twin-porter,pack,inverted_speeds,invalid,11520,"start: inverted hold not achieved: |bank| 179.1°, vertical speed 4.17 m/s"
+guaro3d-twin-porter,pack,inverted_turn,invalid,9600,"right: bank 134.5°, vertical speed -13.51 m/s | left: bank -133.5°, vertical speed -14.63 m/s"
+mega-stick,ideal,stall_power_on,invalid,9600,no stall break within 40 s
+mega-stick,ideal,stall_turn,invalid,38400,"right_0.35Vs: no up-line, not recovered | left_0.35Vs: no up-line, not recovered | right_0.6Vs: no up-line, not recovered | left_0.6Vs: no up-line, not recovered"
+mega-stick,ideal,glide_turn,invalid,10612,"45°: circle completed, bank 34.6° | 60°: circle completed, bank 39.4°"
+mega-stick,ideal,stall_turning,invalid,8628,45_right: not recovered | stall_turning 45_right: stopped at the 60 m floor after 10.3 s
+mega-stick-aft-sweep,ideal,stall_power_on,invalid,9600,no stall break within 40 s
+mega-stick-aft-sweep,ideal,loop,invalid,1155,"sideslip above 10°: rolling departure, not a clean loop"
+mega-stick-aft-sweep,ideal,inverted_speeds,invalid,11520,"start: inverted hold not achieved: |bank| 178.7°, vertical speed 3.02 m/s"
+mega-stick-aft-sweep,ideal,outside_loop,invalid,1781,"sideslip above 10°: rolling departure, not a clean loop"
+mega-stick-aft-sweep,ideal,glide_turn,invalid,11356,"45°: circle completed, bank 31.5°"
+mega-stick-aft-sweep,ideal,stall_turning,invalid,7809,45_right: not recovered | stall_turning 45_right: stopped at the 60 m floor after 7.4 s
+mega-stick-aft-sweep,ideal,stall_held,invalid,10174,wings_level: not recovered | stall_held wings_level: stopped at the 60 m floor after 26.2 s
+mega-stick-biplane,ideal,stall_power_on,invalid,9600,no stall break within 40 s
+mega-stick-biplane,ideal,loop,invalid,864,"sideslip above 10°: rolling departure, not a clean loop"
+mega-stick-biplane,ideal,outside_loop,invalid,1319,"sideslip above 10°: rolling departure, not a clean loop"
+mega-stick-biplane,ideal,stall_turn,invalid,38400,"right_0.35Vs: no up-line, not recovered | left_0.35Vs: no up-line, not recovered | right_0.6Vs: no up-line, not recovered | left_0.6Vs: no up-line, not recovered"
+mega-stick-biplane,ideal,glide_turn,invalid,9432,"45°: circle completed, bank 38.6° | 60°: circle completed, bank 51.1°"
+mega-stick-biplane,ideal,stall_turning,invalid,8776,45_right: not recovered | 45_left: not recovered | stall_turning 45_right: stopped at the 60 m floor after 8.1 s | stall_turning 45_left: stopped at the 60 m floor after 10.8 s
+mega-stick-forward-sweep,ideal,stall_power_on,invalid,9600,no stall break within 40 s
+mega-stick-forward-sweep,ideal,loop,invalid,1062,"sideslip above 10°: rolling departure, not a clean loop"
+mega-stick-forward-sweep,ideal,glide_turn,invalid,10444,"45°: circle completed, bank 36.2° | 60°: circle completed, bank 40.2°"
+mega-stick-forward-sweep,ideal,stall_turning,invalid,8756,45_right: not recovered | stall_turning 45_right: stopped at the 60 m floor after 10.7 s
+mega-stick-glider,ideal,stall_power_on,invalid,9600,no stall break within 40 s
+mega-stick-glider,ideal,loop,invalid,1033,"sideslip above 10°: rolling departure, not a clean loop"
+mega-stick-glider,ideal,knife_edge,invalid,9600,"right 100 %: bank 91.1°, vertical speed 3.22 m/s, rudder saturated 17 % | left 100 %: bank -90.3°, vertical speed 1.24 m/s, rudder saturated 0 %"
+mega-stick-glider,ideal,outside_loop,invalid,1536,"sideslip above 10°: rolling departure, not a clean loop"
+mega-stick-glider,ideal,stall_turn,invalid,38400,"right_0.35Vs: no pivot in 6 s (nose not 70° down), not recovered | left_0.35Vs: no pivot in 6 s (nose not 70° down), not recovered | right_0.6Vs: no pivot in 6 s (nose not 70° down), not recovered | left_0.6Vs: no pivot in 6 s (nose not 70° down), not recovered"
+mega-stick-glider,ideal,glide_turn,invalid,9096,"30°: circle completed, bank 24.3° | 45°: circle completed, bank 32.4° | 60°: circle completed, bank 43.6°"
+mega-stick-glider,ideal,stall_turning,invalid,9276,45_right: not recovered | 45_left: not recovered | stall_turning 45_right: stopped at the 60 m floor after 7.9 s | stall_turning 45_left: stopped at the 60 m floor after 10.9 s
+mega-stick-low-wing,ideal,stall_power_on,invalid,9600,no stall break within 40 s
+mega-stick-low-wing,ideal,loop,invalid,1098,"sideslip above 10°: rolling departure, not a clean loop"
+mega-stick-low-wing,ideal,glide_turn,invalid,10484,"45°: circle completed, bank 33.1° | 60°: circle completed, bank 39.1°"
+mega-stick-low-wing,ideal,stall_turning,invalid,8977,45_right: not recovered | stall_turning 45_right: stopped at the 60 m floor after 10.8 s
+moonrunner-x99,ideal,turn_60,invalid,9600,"left: bank -50.2°, vertical speed 0.07 m/s"
+moonrunner-x99,ideal,inverted,invalid,3840,"inverted hold not achieved: |bank| 178.2°, vertical speed -1.18 m/s"
+moonrunner-x99,ideal,takeoff,skipped,0,no qualified runway start for this aircraft
+moonrunner-x99,ideal,landing,skipped,0,no qualified runway start for this aircraft
+moonrunner-x99,ideal,inverted_speeds,invalid,9931,"start: inverted hold not achieved: |bank| 117.1°, vertical speed 0.00 m/s | 0.6Vmax: inverted hold not achieved: |bank| 178.2°, vertical speed -1.18 m/s | 0.8Vmax: inverted hold not achieved: |bank| 176.4°, vertical speed -7.86 m/s | inverted_speeds start: stopped at the 60 m floor after 9.4 s"
+moonrunner-x99,ideal,inverted_turn,invalid,9600,"right: bank 135.6°, vertical speed -3.07 m/s | left: bank -135.6°, vertical speed -3.08 m/s"
+moonrunner-x99,ideal,snap_roll,invalid,4000,"right snap: autorotation ended 336° short of the finish (autorotation ended) | left snap: levelled, exit bank -55.0°"
+moonrunner-x99,ideal,glide_turn,invalid,14886,"45°: circle completed, bank 39.1° | 60°: circle completed, bank 50.2°"
+moonrunner-x99,ideal,dead_stick_landing,skipped,0,no qualified runway start for this aircraft
+moonrunner-x99,ideal,go_around,skipped,0,no qualified runway start for this aircraft
+moonrunner-x99,pack,turn_60,invalid,9600,"left: bank -51.0°, vertical speed 0.07 m/s"
+moonrunner-x99,pack,inverted,invalid,3840,"inverted hold not achieved: |bank| 178.6°, vertical speed 5.48 m/s"
+moonrunner-x99,pack,takeoff,skipped,0,no qualified runway start for this aircraft
+moonrunner-x99,pack,landing,skipped,0,no qualified runway start for this aircraft
+moonrunner-x99,pack,inverted_speeds,invalid,9930,"start: inverted hold not achieved: |bank| 117.0°, vertical speed 0.00 m/s | 0.6Vmax: inverted hold not achieved: |bank| 178.6°, vertical speed 5.48 m/s | 0.8Vmax: inverted hold not achieved: |bank| 177.5°, vertical speed -2.58 m/s | inverted_speeds start: stopped at the 60 m floor after 9.4 s"
+moonrunner-x99,pack,inverted_turn,invalid,9600,"right: bank 135.2°, vertical speed -2.84 m/s | left: bank -135.6°, vertical speed -3.23 m/s"
+moonrunner-x99,pack,snap_roll,invalid,4001,"right snap: autorotation ended 336° short of the finish (autorotation ended) | left snap: levelled, exit bank -54.8°"
+moonrunner-x99,pack,glide_turn,invalid,14886,"45°: circle completed, bank 39.1° | 60°: circle completed, bank 50.2°"
+moonrunner-x99,pack,dead_stick_landing,skipped,0,no qualified runway start for this aircraft
+moonrunner-x99,pack,go_around,skipped,0,no qualified runway start for this aircraft
+p51d-mustang-120,ideal,stall_cross_controlled,invalid,3553,left: not recovered | stall_cross_controlled left: stopped at the 60 m floor after 8.3 s
+sebart-avanti-s-a200-p100rx,ideal,stall_turn,invalid,20242,"right_0.35Vs: tail slide | left_0.35Vs: tail slide | right_0.6Vs: no pivot in 6 s (nose not 70° down), not recovered | left_0.6Vs: tail slide | stall_turn right_0.6Vs: stopped at the 60 m floor after 36.4 s"
+sebart-avanti-s-a200-p100rx,ideal,spin_inverted,invalid,8720,right inverted spin not recovered | spin_inverted right: stopped at the 60 m floor after 20.5 s
+stik-electric-6s,pack,knife_edge_full_rudder,invalid,9600,"right 100 %: bank 71.0°, vertical speed 17.05 m/s, rudder saturated 95 % | left 100 %: bank -70.9°, vertical speed 17.27 m/s, rudder saturated 92 %"
+stik-glow-55ax-2t,ideal,knife_edge,invalid,9600,"right 50 %: bank 89.8°, vertical speed -0.71 m/s, rudder saturated 0 % | left 50 %: bank -89.9°, vertical speed -0.70 m/s, rudder saturated 0 %"
+stik-glow-55ax-2t,ideal,knife_edge_full_rudder,invalid,9600,"right 100 %: bank 71.3°, vertical speed 17.01 m/s, rudder saturated 98 %"
+stik-glow-61fx-2t,ideal,stall_power_on,invalid,9600,no stall break within 40 s
+stik-glow-61fx-2t,ideal,knife_edge_full_rudder,invalid,9600,"left 100 %: bank -78.0°, vertical speed 19.69 m/s, rudder saturated 96 %"
+stik-glow-fs64v-4t,ideal,glide_turn,invalid,9283,"30°: circle completed, bank -18.1° | 45°: circle completed, bank -19.3°"
+turbo-lumber-evolution,ideal,inverted_speeds,invalid,11520,"start: inverted hold not achieved: |bank| 179.3°, vertical speed 3.97 m/s"
+turbo-lumber-evolution,ideal,inverted_turn,invalid,9600,"left: bank -134.8°, vertical speed 1.19 m/s"
+turbo-lumber-evolution,ideal,spin_inverted,invalid,11824,right inverted spin not recovered | left inverted spin not recovered | spin_inverted right: stopped at the 60 m floor after 27.1 s | spin_inverted left: stopped at the 60 m floor after 22.2 s
+turbo-lumber-evolution,pack,inverted_speeds,invalid,11520,"start: inverted hold not achieved: |bank| 179.3°, vertical speed 4.07 m/s"
+turbo-lumber-evolution,pack,inverted_turn,invalid,9600,"left: bank -134.8°, vertical speed 1.50 m/s"
+turbo-lumber-evolution,pack,spin_inverted,invalid,11824,right inverted spin not recovered | left inverted spin not recovered | spin_inverted right: stopped at the 60 m floor after 27.1 s | spin_inverted left: stopped at the 60 m floor after 22.2 s
