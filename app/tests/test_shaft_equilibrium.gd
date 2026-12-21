@@ -24,7 +24,26 @@ func fixture() -> Dictionary:
 			idle_power = 0.5, peak_indicated_power = 2000.0 } }
 
 
+func _low_power_trim() -> void:
+	var data := AD.load_file("res://data/aircraft/mega_stick.json")
+	check("Mega Stick loads", data.ok)
+	if not data.ok:
+		return
+	var model: Dictionary = data.model
+	var throws: Dictionary = model.controls.throw_rad
+	var result := Trim.solve("level", 15.0, model, 9.80665, throws)
+	var warm := Trim.solve("level", 15.0, model, 9.80665, throws, 1.225, 1.0,
+		PackedFloat64Array([0.05, -0.05, 0.05, 0.0, 0.0, 0.0]))
+	check("low-power level trim reaches the near-idle root", result.ok and warm.ok and result.residual < 1e-8
+		and result.throttle > 0.0 and result.throttle < 0.05 and absf(result.throttle - warm.throttle) < 1e-9
+		and absf(result.rpm - warm.rpm) < 1e-5)
+	var first := Trim._solve_from("level", model.start_speed, model, 9.80665, throws, 0.4, 1.225, 1.0)
+	check("a converged stock start keeps the first solution", first.ok and var_to_bytes(first) ==
+		var_to_bytes(Trim.solve("level", model.start_speed, model, 9.80665, throws)))
+
+
 func _initialize() -> void:
+	_low_power_trim()
 	var prop := fixture()
 	var before := var_to_bytes(prop)
 	for rho in [0.5, 1.0, 2.0]:

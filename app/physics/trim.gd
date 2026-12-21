@@ -150,6 +150,13 @@ static func solve(mode: String, V: float, model: Dictionary, g: float, throws: D
 		result = _solve_from(mode, V, model, g, throws, guess, rho, engine_charge_ratio)
 		if result.ok:
 			return result
+	# FWU-36. At low power a shaft can reach the throttle clamp from all
+	# three seeds, losing the throttle column of the Jacobian. Try a lower
+	# seed last and preserve the original diagnostic if it also fails.
+	if mode == "level" and Propulsion.has_shaft(model.propulsion) and not Propulsion.is_glow(model.propulsion):
+		var low := _solve_from(mode, V, model, g, throws, 0.2, rho, engine_charge_ratio)
+		if low.ok:
+			return low
 	return result
 
 
