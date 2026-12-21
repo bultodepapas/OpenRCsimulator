@@ -542,7 +542,7 @@ static func _validate_legacy(raw: Dictionary, domain: Dictionary = {}, layout: D
 	var envelope := _envelope(errors, aero_node.get("envelope"), aero) if errors.is_empty() else {}
 	if not envelope.is_empty():
 		envelope.station_ys = station_ys(span, chords)
-	var surfaces := _surfaces(errors, aero_node.get("surfaces"), aero, area, span, arp, envelope, domain, layout)
+	var surfaces := _surfaces(errors, warnings, aero_node.get("surfaces"), aero, area, span, arp, envelope, domain, layout)
 	if surfaces.has("wing_separated_force_offset") and (tailless or raw.has("flaps")):
 		errors.append("aero.surfaces.wing_separated_force_offset: supported only on conventional wings without flaps")
 	if errors.is_empty() and not envelope.is_empty() and not surfaces.is_empty():
@@ -1478,6 +1478,60 @@ static func _table(errors: PackedStringArray, path: String, node: Variant, lo: f
 	return out
 
 
+## FWU-12. A glow installation can supply the hover force, but only a legacy
+## shaft or an electric drive accepts windmilling rows in its Cp table.
+enum PropellerDrive { PRESCRIBED, SHAFT, INSTALLED_GLOW, ELECTRIC }
+
+
+static func _propeller_quantity(errors: PackedStringArray, prop: Dictionary, key: String,
+		unit: String, lo: float, hi: float, size: int, drive: PropellerDrive, domain: Dictionary) -> Variant:
+	var path := "propulsion.propeller." + key
+	if drive == PropellerDrive.ELECTRIC:
+		return _electric_q(errors, path, prop.get(key), unit, lo, hi, size)
+	return _dq(domain, errors, path, prop.get(key), unit, lo, hi, size)
+
+
+static func _propeller_core(errors: PackedStringArray, prop: Dictionary, drive: PropellerDrive,
+		domain: Dictionary = {}) -> Dictionary:
+	var diameter = _propeller_quantity(errors, prop, "diameter", "m", 0.05, 2.0, 0, drive, domain)
+	var offset = _propeller_quantity(errors, prop, "thrust_line_offset", "m", -1.0, 1.0, 3, drive, domain)
+	var rotor = _propeller_quantity(errors, prop, "rotating_inertia", "kg·m2", 0.0, 0.1, 0, drive, domain)
+	var windmilling := drive == PropellerDrive.SHAFT or drive == PropellerDrive.ELECTRIC
+	var ct := _table(errors, "propulsion.propeller.ct_table", prop.get("ct_table"), -0.5, 0.5)
+	var cp := _table(errors, "propulsion.propeller.cp_table", prop.get("cp_table"), -0.3 if windmilling else 0.0, 0.5)
+	if drive == PropellerDrive.ELECTRIC:
+		for key: String in ["ct_table", "cp_table"]:
+			if prop.get(key) is Dictionary:
+				_reject_unknown_keys(errors, "propulsion.propeller." + key, prop[key], ["value", "unit", "kind", "source"])
+	return {diameter = diameter, offset = offset, rotor_inertia = rotor, ct = ct, cp = cp}
+
+
+static func _check_static_propeller(errors: PackedStringArray, core: Dictionary) -> void:
+	if not core.ct.is_empty() and core.ct[1] <= 0.0:
+		errors.append("propulsion.propeller.ct_table: static Ct must be positive (a propeller that pushes)")
+	if not core.cp.is_empty() and core.cp[1] <= 0.0:
+		errors.append("propulsion.propeller.cp_table: static Cp must be positive (a propeller that absorbs power)")
+
+
+static func _minimum_cp(cp: PackedFloat64Array) -> float:
+	var minimum := 0.0
+	for i in range(1, cp.size(), 2):
+		minimum = minf(minimum, cp[i])
+	return minimum
+
+
+static func _propeller_axis(errors: PackedStringArray, prop: Dictionary, drive: PropellerDrive,
+		domain: Dictionary = {}) -> PackedFloat64Array:
+	if not prop.has("thrust_angles"):
+		return PackedFloat64Array([1.0, 0.0, 0.0]) if drive == PropellerDrive.ELECTRIC else PackedFloat64Array()
+	var angles = _propeller_quantity(errors, prop, "thrust_angles", "deg", -10.0, 10.0, 2, drive, domain)
+	if angles == null:
+		return PackedFloat64Array()
+	var down := deg_to_rad(angles[0])
+	var right := deg_to_rad(angles[1])
+	return PackedFloat64Array([M.cos_(down) * M.cos_(right), M.cos_(down) * M.sin_(right), M.sin_(down)])
+
+
 static func _propulsion(errors: PackedStringArray, node: Variant, domain: Dictionary = {}) -> Dictionary:
 	if typeof(node) != TYPE_DICTIONARY:
 		errors.append("propulsion: missing")
@@ -1498,52 +1552,28 @@ static func _propulsion(errors: PackedStringArray, node: Variant, domain: Dictio
 	var lag = _dq(domain, errors, "propulsion.engine.lag_time_constant", e.get("lag_time_constant"), "s", 0.01, 5.0)
 	_dq(domain, errors, "propulsion.engine.peak_power", e.get("peak_power"), "W", 10.0, 20000.0)
 	_dq(domain, errors, "propulsion.engine.peak_power_rpm", e.get("peak_power_rpm"), "rpm", 1000.0, 50000.0)
-	var diameter = _dq(domain, errors, "propulsion.propeller.diameter", pr.get("diameter"), "m", 0.05, 2.0)
-	var offset = _dq(domain, errors, "propulsion.propeller.thrust_line_offset", pr.get("thrust_line_offset"), "m", -1.0, 1.0, 3)
-	var rotor = _dq(domain, errors, "propulsion.propeller.rotating_inertia", pr.get("rotating_inertia"), "kg·m2", 0.0, 0.1)
-	var ct := _table(errors, "propulsion.propeller.ct_table", pr.get("ct_table"), -0.5, 0.5)
-	# Cp below 0 = the windmilling branch (the air drives the propeller); only a shaft model may use it.
-	var cp := _table(errors, "propulsion.propeller.cp_table", pr.get("cp_table"), -0.3 if e.has("shaft") else 0.0, 0.5)
+	var drive := PropellerDrive.PRESCRIBED
+	if e.has("shaft"):
+		drive = PropellerDrive.SHAFT
+	elif e.has("glow_installation"):
+		drive = PropellerDrive.INSTALLED_GLOW
+	var core := _propeller_core(errors, pr, drive, domain)
 	if max_rpm != null and idle != null and idle >= max_rpm:
 		errors.append("propulsion.engine: idle_rpm %s must be below max_rpm_static %s" % [idle, max_rpm])
-	if not ct.is_empty() and ct[1] <= 0.0:
-		errors.append("propulsion.propeller.ct_table: static Ct must be positive (a propeller that pushes)")
-	if not cp.is_empty() and cp[1] <= 0.0:
-		errors.append("propulsion.propeller.cp_table: static Cp must be positive (a propeller that absorbs power)")
-	var out := { max_rpm = max_rpm, idle_rpm = idle, lag = lag, diameter = diameter, offset = offset, ct = ct, cp = cp, rotor_inertia = rotor }
-	# Optional (P51-06/12): each absent key leaves the D5 behaviour bit for bit.
-	if e.has("shaft"):
-		out.shaft = _shaft(errors, e.get("shaft"), rotor)
-		var cp_min := 0.0
-		for i in range(1, cp.size(), 2):
-			cp_min = minf(cp_min, cp[i])
-		out.cp_min = cp_min
-	if pr.has("thrust_angles"):
-		var angles = _dq(domain, errors, "propulsion.propeller.thrust_angles", pr.get("thrust_angles"), "deg", -10.0, 10.0, 2)
-		if angles != null:
-			var down := deg_to_rad(angles[0])
-			var right := deg_to_rad(angles[1])
-			out.axis = PackedFloat64Array([M.cos_(down) * M.cos_(right), M.cos_(down) * M.sin_(right), M.sin_(down)])
-	if pr.has("normal_force"):
-		if not out.has("axis"):
-			errors.append("propulsion.propeller.normal_force: needs thrust_angles (give [0, 0] for an axial shaft)")
-		out.normal_force = _table(errors, "propulsion.propeller.normal_force", pr.get("normal_force"), 0.0, 1.0)
-	# FWU-22: any rotor with shaft dynamics (legacy shaft or glow installation; electric in _electric_propeller_terms).
-	# The prescribed-RPM lag route has none and stays refused.
-	if pr.has("hover_h_force"):
-		if not (out.has("shaft") or e.has("glow_installation")) or not out.has("normal_force"):
-			errors.append("propulsion.propeller.hover_h_force: requires shaft dynamics (engine.shaft or engine.glow_installation) and normal_force")
-		out.hover_h_force = _q(errors, "propulsion.propeller.hover_h_force", pr.hover_h_force, "1", .001, .1)
-	if pr.has("pfactor_moment"):
-		if not out.has("axis"):
-			errors.append("propulsion.propeller.pfactor_moment: needs thrust_angles (give [0, 0] for an axial shaft)")
-		out.pfactor_moment = _table(errors, "propulsion.propeller.pfactor_moment", pr.get("pfactor_moment"), 0.0, 1.0)
-	if pr.has("slipstream"):
-		if not out.has("axis"):
-			errors.append("propulsion.propeller.slipstream: needs thrust_angles (give [0, 0] for an axial shaft)")
-		out.slipstream = _slipstream(errors, pr.get("slipstream"), domain)
-		if out.slipstream.has("edge_fraction") and out.get("axis") != PackedFloat64Array([1.0, 0.0, 0.0]):
-			errors.append("propulsion.propeller.slipstream: smooth profile currently requires an axial shaft")
+	_check_static_propeller(errors, core)
+	var out := {max_rpm = max_rpm, idle_rpm = idle, lag = lag, diameter = core.diameter,
+		offset = core.offset, ct = core.ct, cp = core.cp, rotor_inertia = core.rotor_inertia}
+	if drive == PropellerDrive.SHAFT:
+		out.shaft = _shaft(errors, e.get("shaft"), core.rotor_inertia)
+		out.cp_min = _minimum_cp(core.cp)
+	var axis := _propeller_axis(errors, pr, drive, domain)
+	if not axis.is_empty():
+		out.axis = axis
+	# Checkpoint bytes distinguish the combustion model's StringName keys
+	# from the electric model's String keys even when lookups agree.
+	var terms := _propeller_terms(errors, pr, drive, axis, core.offset, domain)
+	for key in terms:
+		out[StringName(key)] = terms[key]
 	return out
 
 
@@ -1591,41 +1621,21 @@ static func _electric_propulsion(errors: PackedStringArray, node: Dictionary) ->
 	])
 	if prop_raw.has("name") and typeof(prop_raw.name) != TYPE_STRING:
 		errors.append("propulsion.propeller.name: expected a string")
-	var diameter = _electric_q(errors, "propulsion.propeller.diameter", prop_raw.get("diameter"), "m", 0.05, 2.0)
-	var offset = _electric_q(errors, "propulsion.propeller.thrust_line_offset", prop_raw.get("thrust_line_offset"), "m", -1.0, 1.0, 3)
-	var rotor = _electric_q(errors, "propulsion.propeller.rotating_inertia", prop_raw.get("rotating_inertia"), "kg·m2", 0.0, 0.1)
-	var ct_node: Variant = prop_raw.get("ct_table")
-	var cp_node: Variant = prop_raw.get("cp_table")
-	var ct := _table(errors, "propulsion.propeller.ct_table", ct_node, -0.5, 0.5)
-	var cp := _table(errors, "propulsion.propeller.cp_table", cp_node, -0.3, 0.5)
-	if typeof(ct_node) == TYPE_DICTIONARY:
-		_reject_unknown_keys(errors, "propulsion.propeller.ct_table", ct_node, ["value", "unit", "kind", "source"])
-	if typeof(cp_node) == TYPE_DICTIONARY:
-		_reject_unknown_keys(errors, "propulsion.propeller.cp_table", cp_node, ["value", "unit", "kind", "source"])
-	var angles: Variant = null
-	if prop_raw.has("thrust_angles"):
-		angles = _electric_q(errors, "propulsion.propeller.thrust_angles", prop_raw.get("thrust_angles"), "deg", -10.0, 10.0, 2)
+	var core := _propeller_core(errors, prop_raw, PropellerDrive.ELECTRIC)
+	var axis := _propeller_axis(errors, prop_raw, PropellerDrive.ELECTRIC)
 	if not errors.is_empty():
 		return {}
 	# Cross-field checks and derived values only run after every raw quantity is known finite and in range.
 	if context_rpm > kv * context_voltage:
 		errors.append("propulsion.motor.no_load_context.rpm: must not exceed Kv × test voltage")
-	if rotor <= 0.0:
+	if core.rotor_inertia <= 0.0:
 		errors.append("propulsion.propeller.rotating_inertia: electric rotor inertia must be positive")
-	if ct[1] <= 0.0:
-		errors.append("propulsion.propeller.ct_table: static Ct must be positive (a propeller that pushes)")
-	if cp[1] <= 0.0:
-		errors.append("propulsion.propeller.cp_table: static Cp must be positive (a propeller that absorbs power)")
+	_check_static_propeller(errors, core)
 	if not errors.is_empty():
 		return {}
-	var terms := _electric_propeller_terms(errors, prop_raw, offset)
+	var terms := _propeller_terms(errors, prop_raw, PropellerDrive.ELECTRIC, axis, core.offset)
 	if not errors.is_empty():
 		return {}
-	var axis := PackedFloat64Array([1.0, 0.0, 0.0])
-	if angles != null:
-		var down := deg_to_rad(angles[0])
-		var right := deg_to_rad(angles[1])
-		axis = PackedFloat64Array([M.cos_(down) * M.cos_(right), M.cos_(down) * M.sin_(right), M.sin_(down)])
 	var max_rpm: float = kv * reference_voltage
 	if not is_finite(max_rpm) or max_rpm <= 0.0:
 		if battery_raw.get("kind") == "fixed_voltage":
@@ -1641,16 +1651,14 @@ static func _electric_propulsion(errors: PackedStringArray, node: Dictionary) ->
 		esc = {kind = "ideal_motoring", command_mapping = "identity"} if lvc.is_empty() \
 			else {"kind": "ideal_motoring", "command_mapping": "identity", "low_voltage_cutoff": lvc},
 		max_rpm = max_rpm,
-		diameter = diameter,
-		offset = offset,
-		rotor_inertia = rotor,
-		ct = ct,
-		cp = cp,
+		diameter = core.diameter,
+		offset = core.offset,
+		rotor_inertia = core.rotor_inertia,
+		ct = core.ct,
+		cp = core.cp,
 		axis = axis,
 	}
-	var cp_min: float = 0.0
-	for i in range(1, cp.size(), 2):
-		cp_min = minf(cp_min, cp[i])
+	var cp_min := _minimum_cp(core.cp)
 	if cp_min < 0.0:
 		out.cp_min = cp_min
 	for key: String in terms:
@@ -1658,45 +1666,64 @@ static func _electric_propulsion(errors: PackedStringArray, node: Dictionary) ->
 	return out
 
 
-## FWU-20/21: optional electric normal force, P-factor and segmented tail/fin wake, each with the combustion law's
-## bounds and closed evidence objects. Each requires authored thrust_angles: electric always derives an axis, so the
-## combustion `out.has("axis")` test cannot express the opt-in. FWU-22/23: the hub in-plane force (with normal force)
-## and the wing stations (validated with the wing) as on a combustion shaft. The smooth or transported wake stays
-## combustion-only; the wake is modelled behind a tractor hub only. Absent keys return {}.
-static func _electric_propeller_terms(errors: PackedStringArray, prop_raw: Dictionary, offset: PackedFloat64Array) -> Dictionary:
+## Keep the historical optional field order for each normalized dictionary.
+## A default electric axis never opts a propeller into a force or wake law.
+static func _propeller_terms(errors: PackedStringArray, prop: Dictionary, drive: PropellerDrive,
+		axis: PackedFloat64Array, offset: Variant, domain: Dictionary = {}) -> Dictionary:
 	var out := {}
-	var quantity_keys := ["value", "unit", "kind", "source"]
-	if prop_raw.has("hover_h_force"):
-		if not prop_raw.has("normal_force"):
-			errors.append("propulsion.propeller.hover_h_force: requires normal_force")
-		var hover_node: Variant = prop_raw.get("hover_h_force")
-		if typeof(hover_node) == TYPE_DICTIONARY:
-			_reject_unknown_keys(errors, "propulsion.propeller.hover_h_force", hover_node, quantity_keys)
-		var hover: Variant = _q(errors, "propulsion.propeller.hover_h_force", hover_node, "1", .001, .1)
-		if hover != null:
-			out.hover_h_force = hover
-	for key: String in ["normal_force", "pfactor_moment"]:
-		if not prop_raw.has(key):
+	var electric := drive == PropellerDrive.ELECTRIC
+	var authored_axis := prop.has("thrust_angles") and not axis.is_empty()
+	var keys := ["hover_h_force", "normal_force", "pfactor_moment"] if electric \
+		else ["normal_force", "hover_h_force", "pfactor_moment"]
+	for key: String in keys:
+		if not prop.has(key):
 			continue
-		var table_path := "propulsion.propeller." + key
-		if not prop_raw.has("thrust_angles"):
-			errors.append(table_path + ": needs thrust_angles (give [0, 0] for an axial shaft)")
-		var node: Variant = prop_raw.get(key)
-		if typeof(node) == TYPE_DICTIONARY:
-			_reject_unknown_keys(errors, table_path, node, quantity_keys)
-		out[key] = _table(errors, table_path, node, 0.0, 1.0)
-	if not prop_raw.has("slipstream"):
+		var path := "propulsion.propeller." + key
+		if key == "hover_h_force":
+			if drive == PropellerDrive.PRESCRIBED or not prop.has("normal_force"):
+				errors.append(path + (": requires normal_force" if electric else
+					": requires shaft dynamics (engine.shaft or engine.glow_installation) and normal_force"))
+			var hover = _propeller_quantity(errors, prop, key, "1", .001, .1, 0, drive, {})
+			if hover != null or not electric:
+				out[key] = hover
+			continue
+		if not authored_axis:
+			errors.append(path + ": needs thrust_angles (give [0, 0] for an axial shaft)")
+		if electric and prop[key] is Dictionary:
+			_reject_unknown_keys(errors, path, prop[key], ["value", "unit", "kind", "source"])
+		out[key] = _table(errors, path, prop[key], 0.0, 1.0)
+	if not prop.has("slipstream"):
 		return out
 	var path := "propulsion.propeller.slipstream"
-	if not prop_raw.has("thrust_angles"):
+	if not authored_axis:
 		errors.append(path + ": needs thrust_angles (give [0, 0] for an axial shaft)")
-	var ss_node: Variant = prop_raw.get("slipstream")
+	if electric:
+		_check_electric_wake_fields(errors, prop.slipstream)
+	var wake := _slipstream(errors, prop.slipstream, domain)
+	if electric:
+		if wake.is_empty():
+			return out
+		if offset[0] > 0.0:
+			errors.append(path + ": the electric wake is modelled behind a tractor only (propeller ahead of the CG)")
+		for i: int in wake.pieces.size():
+			if wake.pieces[i].root[0] <= wake.hub[0]:
+				errors.append("%s.pieces[%d].root: must be behind hub" % [path, i])
+	elif wake.has("edge_fraction") and axis != PackedFloat64Array([1.0, 0.0, 0.0]):
+		errors.append(path + ": smooth profile currently requires an axial shaft")
+	out.slipstream = wake
+	return out
+
+
+## Electric evidence is closed and only admits the segmented wake.
+static func _check_electric_wake_fields(errors: PackedStringArray, ss_node: Variant) -> void:
+	var path := "propulsion.propeller.slipstream"
+	var quantity_keys := ["value", "unit", "kind", "source"]
 	if typeof(ss_node) == TYPE_DICTIONARY:
 		var ss: Dictionary = ss_node
-		for key: String in ["edge_fraction", "reverse_fade", "transport_speed_floor"]:
+		var refused := ["edge_fraction", "reverse_fade", "transport_speed_floor"]
+		for key: String in refused:
 			if ss.has(key):
 				errors.append("%s.%s: electric_prop admits the segmented (legacy) wake only" % [path, key])
-		var refused := ["edge_fraction", "reverse_fade", "transport_speed_floor"]
 		_reject_unknown_keys(errors, path, ss, ["hub", "wash_factor", "swirl_factor", "vertical_drift", "pieces",
 			"propeller_sidewash", "wing_stations"] + refused)
 		for key: String in ss:
@@ -1712,16 +1739,6 @@ static func _electric_propeller_terms(errors: PackedStringArray, prop_raw: Dicti
 				for key: String in pieces[i]:
 					if key != "surface" and typeof(pieces[i][key]) == TYPE_DICTIONARY:
 						_reject_unknown_keys(errors, "%s.%s" % [label, key], pieces[i][key], quantity_keys)
-	var wake := _slipstream(errors, ss_node)
-	if wake.is_empty():
-		return out
-	if offset[0] > 0.0:
-		errors.append(path + ": the electric wake is modelled behind a tractor only (propeller ahead of the CG)")
-	for i: int in wake.pieces.size():
-		if wake.pieces[i].root[0] <= wake.hub[0]:
-			errors.append("%s.pieces[%d].root: must be behind hub" % [path, i])
-	out.slipstream = wake
-	return out
 
 
 ## Parse one closed battery branch. Fixed-voltage normalization stays unchanged for EL1b callers.
@@ -2875,7 +2892,7 @@ static func _hull_body(hull: PackedFloat64Array, cg: Variant) -> PackedFloat64Ar
 
 ## Local-surface data has explicit evidence like the reference derivatives. Linked rudder
 ## derivatives are about ARP, not CG; the final load transfer supplies the remaining arm.
-static func _surfaces(errors: PackedStringArray, node: Variant, aero: Dictionary,
+static func _surfaces(errors: PackedStringArray, warnings: PackedStringArray, node: Variant, aero: Dictionary,
 		area: Variant, span: Variant, arp: Variant, env: Dictionary, domain: Dictionary = {}, layout: Dictionary = {}) -> Dictionary:
 	if typeof(node) != TYPE_DICTIONARY:
 		errors.append("aero.surfaces: expected an object")
@@ -3029,11 +3046,17 @@ static func _surfaces(errors: PackedStringArray, node: Variant, aero: Dictionary
 	var cy: float = fin.lift_slope*fin.area/area*fin.control_effectiveness
 	var expected := {CYdr = cy, Cndr = -cy*arm/span, Cldr = cy*(fin.position[2]-arp[2])/span,
 		Cnb = fin.lift_slope*fin.area/area*arm/span + float(out.get("body_cn_beta", 0.0))}
-	if out.has("wing_body_cl_beta"):
-		expected.Clb = -fin.lift_slope*fin.area/area*(fin.position[2]-arp[2])/span + float(out.wing_body_cl_beta)
-	if out.has("body_cy_beta"):
-		expected.CYb = -fin.lift_slope*fin.area/area + float(out.body_cy_beta)
+	# FWU-13. Missing optional modules contribute zero locally. Preserve the
+	# legacy oracle, but tell the author when the fin alone cannot reproduce it.
+	expected.Clb = -fin.lift_slope*fin.area/area*(fin.position[2]-arp[2])/span + float(out.get("wing_body_cl_beta", 0.0))
+	expected.CYb = -fin.lift_slope*fin.area/area + float(out.get("body_cy_beta", 0.0))
+	var optional_terms := {Clb = "wing_body_cl_beta", CYb = "body_cy_beta"}
 	for key in expected:
-		if absf(aero[key]-expected[key]) > 1e-8:
+		if absf(aero[key]-expected[key]) <= 1e-8:
+			continue
+		if optional_terms.has(key) and not out.has(optional_terms[key]):
+			warnings.append("aero.coefficients.%s: %.8f differs from fin-only value %.8f without aero.surfaces.%s" % [
+				key, aero[key], expected[key], optional_terms[key]])
+		else:
 			errors.append("aero.coefficients.%s: inconsistent with vertical surface force/arm, body_cn_beta, wing_body_cl_beta and body_cy_beta (expected %.8f)" % [key, expected[key]])
 	return out

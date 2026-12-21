@@ -10,11 +10,8 @@
 # VEIL_CUT_DEG is added: the wide, nearly uniform remainder is part of the everyday look the day was calibrated with
 # (the same convention as FW-MOON-08a's aureole).
 #
-# The steady veil alone leaves a dark model visible even 1° from the sun (SUN-00 §2: 15–30 % of its contrast). What
-# loses it is photobleaching: the sun's retinal image is ~58 times the afterimage threshold, so a glance bleaches the
-# patch it falls on within a fraction of a second, and that patch shows no detail (white while the sun is on it, a dark
-# violet afterimage after) until the cones recover, seconds later. In the pilot view the camera follows the model, so
-# the patch lands where the model is.
+# The optional afterimage models local loss of acuity when the pilot looks straight at the sun.
+# The display limits keep the model readable during and after a crossing.
 extends RefCounted
 
 const Spec := preload("res://spec.gd")
@@ -75,22 +72,16 @@ const HORIZON_PRIOR_DEG := 3.0
 ## ~0.2 ms and its ~1° halo of scattered light (~10⁻³ of it) in ~0.2 s (SUN-00 §2). A cell covering disc and halo is
 ## given 0.05 s (estimate): any passage of the sun's image bleaches its path, a 0.15 s glance leaves an afterimage
 ## (Ho et al. 2011), and a dimmer sun (sunset, thin cloud) needs proportionally longer. Acuity returns within 5–30 s
-## (clinical photostress recovery < 30 s), so masking fades with 8 s (estimate; the minutes-long faint tail is not drawn).
+## in the research model. The game uses a shorter display recovery so a glance does not obscure the next pass.
 const AFTER_BLEACH_S := 0.05
-const AFTER_RECOVER_S := 8.0
-## The bleached spot's angular radius (rad): the 0.27° disc plus the ~1° halo of scattered light that is also above the
-## afterimage threshold (SUN-00 §2.1).
+const AFTER_RECOVER_S := 1.5
+## Use one display projection for the eye, independent of the pilot camera zoom.
+## A 0.02 rad cell covers about 2.5% of the viewport height in radius.
 const AFTER_BASE_RADIUS := 0.02
-## The sun only marks the retina inside the eye's field: full up to FIELD_FULL_DEG from the gaze, none past
-## FIELD_NONE_DEG (brow and nose; estimates).
-const FIELD_FULL_DEG := 50.0
-const FIELD_NONE_DEG := 75.0
-## How far a fully bleached patch masks the view (display mix of its blurred image), and the tint it takes once the
-## sun's light has left it: the negative afterimage of a white sun, darker and violet (a display multiplier). While the
-## sun is still on it the patch only loses detail. Masking is drawn by blurring the image over the patch (acuity loss):
-## a dark patch alone barely lowers a dark model's Weber contrast (measured: 32 % kept).
-const AFTER_MAX_ALPHA := 0.95
-const AFTER_TINT := Vector3(0.62, 0.58, 0.80)
+const AFTER_TAN_HALF_HEIGHT := 0.4
+## Limit the combined blur and keep a slight cool tint when the sun moves away.
+const AFTER_MAX_ALPHA := 0.38
+const AFTER_TINT := Vector3(0.73, 0.75, 0.84)
 ## A simulation-clock step longer than this (or backwards) is a restart, a seek or a jump: the eye starts rested.
 const AFTER_MAX_STEP_S := 5.0
 
@@ -300,9 +291,15 @@ static func horizon_prior(elevation_rad: float) -> float:
 	return smoothstep(0.0, deg_to_rad(HORIZON_PRIOR_DEG), elevation_rad)
 
 
-## The share of the eye's field a source `gaze_angle_rad` from the gaze falls in (1 well inside, 0 behind the brow).
+## The same point on the display gives the same retinal direction at every zoom.
+static func afterimage_ray(sun_view: Vector3, tan_half_height: float) -> Vector3:
+	return Vector3(sun_view.x, sun_view.y, sun_view.z * tan_half_height / AFTER_TAN_HALF_HEIGHT).normalized()
+
+
+## Only direct glances leave a trace. Otherwise a slow pan can fill all eight
+## cells with peripheral exposures before the source reaches the aircraft.
 static func field_weight(gaze_angle_rad: float) -> float:
-	return 1.0 - smoothstep(deg_to_rad(FIELD_FULL_DEG), deg_to_rad(FIELD_NONE_DEG), gaze_angle_rad)
+	return 1.0 - smoothstep(1.5 * AFTER_BASE_RADIUS, 3.5 * AFTER_BASE_RADIUS, gaze_angle_rad)
 
 
 ## The bleached retina as fixed cells of AFTER_BASE_RADIUS (view space, fixed to the gaze). The sun's image adds dose

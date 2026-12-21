@@ -15,17 +15,17 @@ func _initialize() -> void:
 	for rate in [120, 240, 480]:
 		var x := 0.0
 		for i in rate / 2:
-			x = Commands.keyboard_pitch(x, 1.0, 1.0 / rate, 1.0, 0.25)
+			x = Commands.keyboard_axis(x, 1.0, 1.0 / rate, 1.0, 0.25)
 		check("half stick after half second at %d Hz" % rate, absf(x - 0.5) < 1e-12)
 		for i in rate / 2:
-			x = Commands.keyboard_pitch(x, 1.0, 1.0 / rate, 1.0, 0.25)
+			x = Commands.keyboard_axis(x, 1.0, 1.0 / rate, 1.0, 0.25)
 		check("full travel retained at %d Hz" % rate, absf(x - 1.0) < 1e-12)
 		for i in rate / 4:
-			x = Commands.keyboard_pitch(x, 0.0, 1.0 / rate, 1.0, 0.25)
+			x = Commands.keyboard_axis(x, 0.0, 1.0 / rate, 1.0, 0.25)
 		check("release unloads in quarter second at %d Hz" % rate, absf(x) < 1e-12)
-	check("reversal centers first, then builds opposite input", absf(Commands.keyboard_pitch(0.4, -1.0, 0.3, 1.0, 0.25) + 0.2) < 1e-12)
-	check("signed symmetry", absf(Commands.keyboard_pitch(-0.4, 1.0, 0.3, 1.0, 0.25) - 0.2) < 1e-12)
-	check("partial return stops exactly at target", Commands.keyboard_pitch(0.4, 0.2, 0.3, 1.0, 0.25) == 0.2)
+	check("reversal centers first, then builds opposite input", absf(Commands.keyboard_axis(0.4, -1.0, 0.3, 1.0, 0.25) + 0.2) < 1e-12)
+	check("signed symmetry", absf(Commands.keyboard_axis(-0.4, 1.0, 0.3, 1.0, 0.25) - 0.2) < 1e-12)
+	check("partial return stops exactly at target", Commands.keyboard_axis(0.4, 0.2, 0.3, 1.0, 0.25) == 0.2)
 	var c := {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 0.5}
 	var raw_input := {roll = 1.0, pitch = 1.0, yaw = 1.0, throttle = 1.0}
 	var old: Dictionary = Commands.step_commands(c, raw_input, 0.25)
@@ -84,7 +84,7 @@ func _initialize() -> void:
 		check("keyboard sampler respects %s profile" % profile, absf(session.commands.pitch - (1.0 if profile == "full" else 0.25)) < 1e-12)
 		session.reset()
 		check("reset centers virtual stick and retains solved trim", session.commands.pitch == 0.0 and session.trims.pitch == session.start.pitch_command)
-	session.read_raw = func() -> Dictionary: return KeyboardInput.read_raw()
+	session.read_raw = KeyboardInput.read_airplane
 	var down := InputEventKey.new()
 	down.keycode = KEY_DOWN
 	down.physical_keycode = KEY_DOWN

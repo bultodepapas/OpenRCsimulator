@@ -82,3 +82,47 @@ Compare actual backend, input hashes, completion, tick and input counts, and fin
 `fwu41/` holds the prototypes of the [FWU-41 slender-body design study](../../docs/research/fixed-wing-unification/FWU-41-slender-body-design.md): `body_law.py` (the candidate law), `fleet.py`, `analysis.py`, `spiral.py` (needs numpy), `converge.py` and `letko_validate.py`. They are analysis tools, not generators; the record lists the commands. `fwu41/knife_edge.py` adds the reduced knife-edge model and law C of the [FWU-41b large-sideslip study](../../docs/research/fixed-wing-unification/FWU-41b-large-sideslip-side-force.md).
 
 `fwu45/` holds the prototypes of the [FWU-45 spin and tail-wake study](../../docs/research/fixed-wing-unification/FWU-45-spin-and-tail-wake-study.md): `spin_model.py` (reduced loads with the candidate terms), `spin_balance.py` (steady-spin equilibria), `measured_state.py`, `reference_spins.py`, `fleet_tails.py`, `damping.py` and `rotary.py`; pure Python, run from the repository root as the record lists.
+
+## Extra post-stall comparison (FWU-35)
+
+Expect zero change at the card's start-speed level trim (0.01° angle of attack and 0.001 throttle and pitch resolution). The trials keep the attached line. A larger aft displacement should increase the nose-down moment at positive lift during separation. The stall break, entry and pullout depend on the pilot and the local flow.
+
+Use a frozen project with a verified native installation and the checked runner. Run [extra_post_stall.gd](extra_post_stall.gd) with a fresh absolute directory per case. The full native set takes 37 cards.
+
+```bash
+engine="$(app/get-godot.sh)"
+mkdir -p "$PWD/tmp"
+out="$(mktemp -d "$PWD/tmp/fwu35.XXXXXX")"
+run_extra_card() {
+    python3 tools/godot/run_checked.py --timeout 480 --require-text 'FWU-35 complete' -- \
+        "$engine" --headless --path app --audio-driver Dummy \
+        --script "$PWD/research/fixed-wing-unification/extra_post_stall.gd" -- \
+        "$1" "$2" "$3" "$4" "$out/$1-$2-$3-$4"
+}
+run_extra_card stik stock 0 native
+for installation in 300s gasser ep pack; do
+    for wing in blend uniform graded; do
+        for offset in 0 125 250; do
+            run_extra_card "$installation" "$wing" "$offset" native || exit 1
+        done
+    done
+done
+python3 research/fixed-wing-unification/test_extra_post_stall.py
+python3 research/fixed-wing-unification/extra_post_stall.py "$out" "$out/matrix.csv"
+```
+
+For the reference comparison, use the same shell and output parent. Each case hashes the concatenated accepted body states in tick order, excluding the initial condition. The reducer compares the seven flights per case including entry ticks, floor stops and any rejected tick after the hold. It refuses incomplete holds.
+
+```bash
+run_extra_card 300s graded 250 gdscript_reference
+run_extra_card gasser blend 125 gdscript_reference
+run_extra_card gasser graded 125 gdscript_reference
+run_extra_card ep blend 0 gdscript_reference
+run_extra_card pack blend 0 gdscript_reference
+run_extra_card stik stock 0 gdscript_reference
+python3 research/fixed-wing-unification/extra_post_stall.py --check-reference "$out" "$out/compared.csv"
+```
+
+For each stock control, follow the [flight-log workflow](../../docs/FLIGHT-LOGGING.md) on both `spin_right.orfl` and `spin_left.orfl` under the card's aircraft directory. Require complete exact replay on the recorded backend. Compare one changed input at a time on the reference tape. For example, compare `gasser-blend-125-gdscript_reference` with `gasser-uniform-125-native/trial.json` to test the table alone. The candidate runs on the reference backend regardless of the directory name. Keep raw logs and reports outside Git.
+
+See [FWU-35 results](../../docs/research/fixed-wing-unification/FWU-35-extra-post-stall.md) for the sampled criteria, rejected steps and limits of the comparison.

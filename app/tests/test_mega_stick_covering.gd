@@ -31,27 +31,73 @@ func _expect(ok: bool, label: String) -> void:
 func _run() -> void:
 	var variants := Catalog.variants("mega-stick")
 	_expect(variants.size() == 6, "six airframes")
+	await _parked_shadow()
 	for id: String in variants:
 		_variant(id)
-	_parked_shadow()
 	print("Mega Stick covering: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 
 
 func _parked_shadow() -> void:
 	var id := "mega-stick-biplane"
+	Detail.apply(self, {aircraft_detail = "low"})
 	var scene := HomeScene.new(id)
 	root.add_child(scene)
+	var glider := "mega-stick-glider"
+	_expect(scene._stage_detached(glider, "azure_circuit", Time.get_ticks_usec() + 4000000),
+		"predict a different airframe without its frame library")
+	root.remove_child(scene)
+	Detail.apply(self, {aircraft_detail = "balanced"})
+	root.add_child(scene)
+	_expect(scene.airplane.root.has_meta("frame_library")
+		and not scene.airplane.root.has_meta("covering_shadow_dirty"),
+		"retained Low Home catches up on a cold return to Balanced")
+	_expect(not scene.warm_detached_preview() and not scene.preview_cached(glider, "azure_circuit"),
+		"cold frame goes back through resource admission instead of loading on idle attach")
+	Detail.apply(self, {aircraft_detail = "low"})
 	_expect(scene.show_aircraft(id, "clear_film"), "parked transparent biplane")
 	var low: Dictionary = scene._preview_geometry[scene._shown_key].shape
+	var balanced_triangles := 0
 	for level in ["full", "balanced", "low"]:
 		Detail.apply(self, {aircraft_detail = level})
 		var shape: Dictionary = scene._preview_geometry[scene._shown_key].shape
+		if level == "balanced": balanced_triangles = shape.triangles
 		var cue: Dictionary = scene._shadow.get_meta("projected_shadow_geometry")
 		var count: int = cue.get("pending_triangles", cue.triangles)
 		_expect(count == shape.triangles and (count == low.triangles) == (level == "low"),
 			"parked silhouette tracks the active covering on " + level)
+	_expect(scene._stage_detached(id, "azure_circuit", Time.get_ticks_usec() + 4000000),
+		"stage a second finish off-tree at Low")
+	Detail.apply(self, {aircraft_detail = "balanced"})
+	_expect(scene.warm_detached_preview() and scene.show_aircraft(id, "azure_circuit"),
+		"attach and select the staged finish at Balanced")
+	var wing := scene.airplane.root.find_child("film_wing_left", true, false) as MeshInstance3D
+	var frame := scene.airplane.root.find_child("frame_wing_left", true, false) as MeshInstance3D
+	_expect(frame != null and frame.visible and frame.visibility_range_end == 18.0
+		and not Shadow.surface_casts(wing, 0), "staged film and frame catch up before display")
+	_expect(scene._preview_geometry[scene._shown_key].shape.triangles == balanced_triangles,
+		"staged shadow agrees with live Balanced covering")
+	root.remove_child(scene)
+	Detail.apply(self, {aircraft_detail = "low"})
+	root.add_child(scene)
+	_expect(Shadow.surface_casts(wing, 0) and scene._preview_geometry[scene._shown_key].shape.triangles == low.triangles,
+		"retained Home restores opaque film and its shadow after an off-tree change")
+	var geometry := HomeScene.PreviewGeometry.new()
+	root.add_child(geometry)
+	scene.preview_geometry = geometry
+	scene.preview_stage.connect(func(_generation: int, stage: String) -> void:
+		if stage == "after_build_wait":
+			Detail.apply(self, {aircraft_detail = "balanced"}))
+	scene.request_aircraft(id, "solar_racer")
+	for i in 30:
+		if not scene.preview_pending: break
+		await process_frame
+	_expect(Detail.level() == "balanced" and scene.preview_state() == "ready"
+		and scene.airplane.root.get_meta("vehicle_paint", "") == "solar_racer"
+		and scene._preview_geometry[scene._shown_key].shape.triangles == balanced_triangles,
+		"detail changes between build and commit update the candidate and shadow together")
 	scene.free()
+	geometry.free()
 
 
 func _variant(id: String) -> void:

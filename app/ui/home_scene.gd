@@ -25,6 +25,7 @@ const Preferences := preload("res://app_state/preferences.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const Descriptor := preload("res://ui/home_preview_descriptor.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
+const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const Magnifier := preload("res://render/camera/magnifier.gd")
 const Showcase := preload("res://ui/home_showcase.gd")
 const Workbench := preload("res://ui/home_workbench.gd")
@@ -382,7 +383,7 @@ func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
 	var built := _build_model(id, paint)
 	if built.is_empty(): return false
 	var share := _shares_meshes(built)
-	var source := _parked_inputs(id, built, paint, share)
+	var source := _parked_inputs(id, built, paint, share, true)
 	if Time.get_ticks_usec() >= deadline_usec or (_needs_night_layout(lighting_config, Conditions.resolve()) and not source.has("prepared_light_layout")):
 		built.root.free()
 		return false
@@ -429,6 +430,7 @@ func warm_detached_preview() -> bool:
 	for key: String in _preview_order:
 		var root: Variant = (_preview_models[key] as Dictionary).get("root")
 		if is_instance_valid(root) and (root as Node).get_parent() == null:
+			if _drop_cold_prediction(key): return false
 			var model := root as Node3D
 			model.hide()
 			model.process_mode = Node.PROCESS_MODE_DISABLED
@@ -450,6 +452,16 @@ static func inputs_resident(id: String, paint: String) -> bool:
 	for path: String in VehiclePaint.resource_paths(PreviewResources._paint_family(id), paint):
 		if not ResourceLoader.has_cached(path):
 			return false
+	return true
+
+
+func _drop_cold_prediction(key: String) -> bool:
+	var model: Node3D = _preview_models[key].root
+	if model.get_parent() != null or AircraftDetail.can_resume_cached(model): return false
+	model.free()
+	_preview_models.erase(key)
+	_preview_geometry.erase(key)
+	_preview_order.erase(key)
 	return true
 
 
@@ -584,7 +596,9 @@ func _refresh_shown_presentation() -> void:
 	if _bench != null:
 		_bench.light(_shadow, direction, celestial)
 	if is_inside_tree() and camera != null:
-		_frame_aircraft() # Refreshes lights at the final camera distance and exposure.
+		# On re-entry the model can refresh its covering before the camera
+		# joins the tree. _enter_tree already schedules the final camera fit.
+		if camera.is_inside_tree(): _frame_aircraft()
 	else:
 		refresh_aircraft_lighting()
 
@@ -597,12 +611,14 @@ static func _build_model(id: String, livery: String) -> Dictionary:
 ## Lower the live gear first. The cook and the runtime compare the same local pose.
 ## UI-39-S6: without a cooked record, a geometry stored by an earlier session for the same appearance and
 ## collector (`share`) is reused; otherwise the live result is queued for storage.
-func _parked_inputs(id: String, built: Dictionary, paint := "", share := false) -> Dictionary:
+func _parked_inputs(id: String, built: Dictionary, paint := "", share := false, speculative := false) -> Dictionary:
 	if not built.has("vehicle"):
 		Presentation.extend_gear(built)
 	var rotor := Catalog.is_rotorcraft(id)
 	var source := Descriptor.lookup(id, paint, built, rotor)
-	if source.is_empty():
+	# Never hash checkout assets on an idle prediction. A package already
+	# has its build receipt and needs no source reads.
+	if source.is_empty() and (not speculative or GeometryCache.packaged()):
 		var key := GeometryCache.key_for(id, paint, built, rotor, share)
 		source = GeometryCache.lookup(key, built)
 		if source.is_empty() and not key.is_empty():
@@ -790,7 +806,7 @@ func _has_preview(key: String) -> bool:
 				root.get_parent().remove_child(root)
 			_preview_models[key] = entry.model
 			_preview_geometry[key] = entry.geometry
-	return _preview_models.has(key)
+	return _preview_models.has(key) and not _drop_cold_prediction(key)
 
 
 ## The shelf exists before any Home is freed: adding a child to the root is not possible while the app tears the
@@ -1169,6 +1185,7 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 		await _preview_frame
 		if not _current_preview(id, livery, generation): return
 	_trace_preview_stage(generation, "build")
+	var cost_profile := BuildCosts.profile() if BuildCosts.enabled else ""
 	var build_started := Time.get_ticks_usec()
 	var built: Dictionary = _build_model(id, livery)
 	var blocked_usec := Time.get_ticks_usec() - build_started
@@ -1198,7 +1215,9 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 	_trace_preview_stage(generation, "geometry")
 	var geometry_started := Time.get_ticks_usec()
 	var geometry := _parked_geometry(built, presentation, source, share)
-	BuildCosts.record(id, livery, blocked_usec + Time.get_ticks_usec() - geometry_started)
+	# A detached build can span a change to Aircraft detail.
+	if not cost_profile.is_empty() and cost_profile == BuildCosts.profile():
+		BuildCosts.record(id, livery, blocked_usec + Time.get_ticks_usec() - geometry_started)
 	if Catalog.is_rotorcraft(id): HeliNightLights.attach(built)
 	if not geometry.has("prepared_light_layout") and not geometry.has("light_layout") and not vehicle and not Catalog.is_rotorcraft(id) and _needs_night_layout(lighting_config, Conditions.resolve()):
 		_trace_preview_stage(generation, "night_fit")
@@ -1217,6 +1236,10 @@ func _build_requested_preview(id: String, livery: String, generation: int) -> vo
 	_trace_preview_stage(generation, "commit")
 	if not current.call():
 		_release_candidate(built.get("root"))
+		return
+	if not AircraftDetail.can_resume_cached(built.root):
+		_release_candidate(built.root)
+		_request_model(id, livery, generation)
 		return
 	var key := _preview_key(id, livery)
 	_preview_models[key] = built

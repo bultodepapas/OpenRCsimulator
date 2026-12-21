@@ -11,7 +11,6 @@ const PreviewScript := preload("res://ui/workshop_preview.gd")
 const Activity := preload("res://vehicles/airship/airship_scene.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
-const SceneDetail := preload("res://render/scene_detail.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 
 const REST := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -39,6 +38,7 @@ func _run() -> void:
 	_test_describe()
 	_test_stock_covering()
 	_test_builds_and_paint()
+	_test_flutter_tiers()
 	_test_pond()
 	_test_coolant()
 	_test_expected_presentation()
@@ -329,6 +329,65 @@ func _painted_profile(bindings: Dictionary) -> Dictionary:
 	return profile
 
 
+func _test_flutter_tiers() -> void:
+	var previous := SkinQuality.mode
+	var seeds := PackedColorArray()
+	for tier: String in ["high", "medium", "low"]:
+		SkinQuality.mode = tier
+		var built := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "prism_flutter")
+		_check("Prism Flutter builds at " + tier, built.get("root") is Node3D)
+		if not built.get("root") is Node3D: continue
+		var root_node: Node3D = built.root
+		var wings := root_node.get_node("Model/Butterflies") as MultiMeshInstance3D
+		var glow := root_node.get_node("Model/Aureoles") as MultiMeshInstance3D
+		var swarm := wings.multimesh
+		var mesh := swarm.mesh as ArrayMesh
+		var count := 44 if tier == "low" else 68
+		var vertices := mesh.surface_get_array_len(0) * swarm.instance_count
+		var triangles := mesh.surface_get_array_index_len(0) / 3 * swarm.instance_count
+		_check(tier + " wing and halo geometry", swarm.instance_count == count
+			and vertices == {"low": 6688, "medium": 12512, "high": 16864}[tier]
+			and triangles == {"low": 8624, "medium": 16592, "high": 23120}[tier]
+			and glow.multimesh.instance_count == count and glow.multimesh.mesh.get_faces().size() == 6,
+			"%d instanced vertices and %d wing triangles" % [vertices, triangles])
+		# The headless renderer does not store MultiMesh instance data.
+		if DisplayServer.get_name() != "headless":
+			var paired := swarm.use_custom_data and glow.multimesh.use_custom_data
+			for i in swarm.instance_count:
+				var seed := swarm.get_instance_custom_data(i)
+				if tier == "high": seeds.append(seed)
+				paired = paired and absf(seed.r - (i + 0.5) / count) < 0.001 and seed == glow.multimesh.get_instance_custom_data(i)
+				if tier == "medium": paired = paired and i < seeds.size() and seed == seeds[i]
+			_check(tier + " keeps halos on their butterflies and preserves the full swarm's paths", paired)
+		var uv: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+		var flex := 0
+		var tips := 0
+		for point in uv:
+			if point.is_equal_approx(Vector2(0.25, 1.0)): tips += 1
+			if point.is_equal_approx(Vector2(0.25, 1.0) * 0.56): flex += 1
+		_check(tier + " keeps the quarter-span tail and flex samples on all four lobes", tips == 4 and flex == 4)
+		var motion: RefCounted = root_node.get_meta("airship_visual").paint_motion
+		var hull := root_node.get_node("Model/airship/airship_mesh") as MeshInstance3D
+		var glass := hull.get_active_material(9) as ShaderMaterial
+		_check(tier + " retains the requested glass detail", glass.get_shader_parameter("fine_detail") == (tier != "low"))
+		var expected: Vector4 = motion.sample_reference(1253, 1440)
+		for driver: String in ["installed", "reference"]:
+			if driver == "reference":
+				if motion._native == null: break
+				motion._native = null
+			motion.seek(1253)
+			var replacement := glass.duplicate() as ShaderMaterial
+			replacement.set_shader_parameter("motion", Vector4.ZERO)
+			hull.set_surface_override_material(9, replacement)
+			_check(tier + " " + driver + " refreshes swapped glass once at a frozen tick",
+				motion.seek(1253) and not motion.seek(1253)
+				and replacement.get_shader_parameter("motion").is_equal_approx(expected)
+				and wings.material_override.get_shader_parameter("motion").is_equal_approx(expected)
+				and glow.material_override.get_shader_parameter("motion").is_equal_approx(expected))
+		root_node.free()
+	SkinQuality.mode = previous
+
+
 func _test_builds_and_paint() -> void:
 	for skin: String in Catalog.SKIN_IDS:
 		var built := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "" if skin == Catalog.DEFAULT_SKIN else skin)
@@ -406,8 +465,8 @@ func _test_builds_and_paint() -> void:
 				var swarm := blimp.get_node("Model/Butterflies") as MultiMeshInstance3D
 				var glow := blimp.get_node("Model/Aureoles") as MultiMeshInstance3D
 				var wing_indices: int = swarm.multimesh.mesh.surface_get_array_index_len(0)
-				var wing_budget := 9000 if SceneDetail.level() == "low" else 24000
-				_check("instanced wings fit the scene detail triangle budget",
+				var wing_budget: int = {"low": 9000, "medium": 17000, "high": 24000}[SkinQuality.level()]
+				_check("instanced wings fit the skin quality triangle budget",
 					wing_indices > 0 and wing_indices * swarm.multimesh.instance_count <= 3 * wing_budget)
 				_check("butterflies and halos share the flight phase and population",
 					swarm.multimesh.instance_count >= 44 and swarm.multimesh.instance_count == glow.multimesh.instance_count
@@ -420,7 +479,7 @@ func _test_builds_and_paint() -> void:
 				_check("absolute paint phase at %d" % tick, channels.is_equal_approx(motion.sample_reference(tick, 1440)))
 			_check("loop closes on the original phase", silk.get_shader_parameter("motion") == quarter)
 			var previous := SkinQuality.mode
-			var fine := SceneDetail.level() == "low"
+			var fine := SkinQuality.level() == "low"
 			SkinQuality.mode = "high" if fine else "low"
 			var other := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, skin)
 			SkinQuality.mode = previous
@@ -536,7 +595,7 @@ func _test_pond() -> void:
 	for part: MeshInstance3D in pond._pad.find_children("*", "MeshInstance3D", true, false):
 		if part.name in ["Leaf", "Frog", "Throat", "Eyes", "Tongue"]:
 			indices += part.mesh.surface_get_array_index_len(0)
-	var budget := 10000 if SceneDetail.level() == "low" else 20000
+	var budget := 10000 if SkinQuality.level() == "low" else 20000
 	_check("frog and lotus fit the scene detail triangle budget", indices > 0 and indices <= 3 * budget)
 	_check("glass and water draw separately behind solid fins", glass.render_priority > pond._surface.render_priority
 		and mesh.get_active_material(2) is StandardMaterial3D)
@@ -642,10 +701,10 @@ func _test_stock_covering() -> void:
 	finish = painted_mesh.get_active_material(9) as StandardMaterial3D
 	_check("repainting stays one copy deep", finish.get_meta(VehiclePaint.ORIGIN_META, null) == source
 		and not source.has_meta(VehiclePaint.ORIGIN_META) and finish.albedo_texture == atlas)
-	var preference := SceneDetail._preference
-	SceneDetail.set_preference("low")
+	var preference := SkinQuality.mode
+	SkinQuality.mode = "low"
 	var low := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "open_horizon")
-	SceneDetail.set_preference(preference)
+	SkinQuality.mode = preference
 	_check("Low builds the stock covering", not low.is_empty())
 	if not low.is_empty():
 		var low_mesh := low.root.get_node("Model/airship/airship_mesh") as MeshInstance3D

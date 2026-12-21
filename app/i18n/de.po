@@ -7615,6 +7615,12 @@ msgstr "Überkopfpassagen glätten"
 msgid "Fly-by"
 msgstr "Vorbeiflug"
 
+msgid "Sun afterimage"
+msgstr "Sonnen-Nachbild"
+
+msgid "In pilot view, a faint spot briefly lingers after you look at the sun."
+msgstr "In der Pilotenansicht bleibt nach einem Blick in die Sonne kurz ein schwacher Fleck sichtbar."
+
 msgid "Magnifier"
 msgstr "Lupe"
 

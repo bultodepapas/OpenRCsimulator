@@ -394,6 +394,9 @@ func _run() -> void:
 		and session.sim.paused)
 
 	settings = app.screens.get_screen("settings") as CanvasLayer
+	settings._sun_afterimage_toggle.button_pressed = true
+	_check("sun afterimage previews on the paused camera",
+		rig.camera.get_meta(DisplayPreferences.CameraSettings.SUN_AFTERIMAGE_META, false) and session.sim.tick == held_tick)
 	_preview_camera_zoom(settings)
 	_check("camera preview overrides the manual flight zoom", rig.auto_zoom and rig.zoom_law == "gentle"
 		and rig.chase.zoom == 1.25)
@@ -405,6 +408,8 @@ func _run() -> void:
 		rig.auto_zoom and rig.chase.zoom == manual_distance)
 	_preview_camera_zoom(settings)
 	settings._revert()
+	_check("Revert restores the default on the paused camera", not settings._sun_afterimage_toggle.button_pressed
+		and not rig.camera.get_meta(DisplayPreferences.CameraSettings.SUN_AFTERIMAGE_META, false))
 	_check("Revert restores the live zoom overrides", not rig.auto_zoom and rig.zoom_law == "constant"
 		and rig.chase.zoom == manual_distance)
 	settings._msaa_picker.select(1)

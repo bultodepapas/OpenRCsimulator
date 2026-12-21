@@ -469,7 +469,7 @@ static func _pixels_match(measured: int, pixels: int) -> bool:
 
 ## The GPU workload identity of `viewport` (the root viewport by default): output pixels, the internal 3D pixels
 ## after the applied 3D scale (the selected reconstruction after any fallback) and the 3D MSAA. {} when unknown.
-static func current_workload(viewport: Viewport = null, scene_level := "") -> Dictionary:
+static func current_workload(viewport: Viewport = null, scene_level := "", skin_mode: String = SkinQuality.mode) -> Dictionary:
 	if viewport == null:
 		var tree := Engine.get_main_loop() as SceneTree
 		viewport = tree.root if tree != null else null
@@ -482,8 +482,8 @@ static func current_workload(viewport: Viewport = null, scene_level := "") -> Di
 		return {}
 	var internal := Reconstruction.nominal_input_size(output, viewport.scaling_3d_scale)
 	return {"pixels": output.x * output.y, "render_pixels": internal.x * internal.y, "msaa_3d": int(viewport.msaa_3d),
-		"skin_quality": SkinQuality.mode,
-		"skin_tier": "" if scene_level.is_empty() and SkinQuality.mode == SkinQuality.FOLLOW else SkinQuality.resolve(SkinQuality.mode, scene_level)}
+		"skin_quality": skin_mode,
+		"skin_tier": "" if scene_level.is_empty() and skin_mode == SkinQuality.FOLLOW else SkinQuality.resolve(skin_mode, scene_level)}
 
 
 ## Older verdicts measured Follow scene. Never reuse one for a pinned finish.

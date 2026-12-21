@@ -51,6 +51,23 @@ func _initialize() -> void:
 	c = Commands.step_commands(c, _raw({}), 0.25)
 	_check("re-centers", absf(c.roll) < 1e-12, str(c.roll))
 
+	# Airplane keyboard travel uses elapsed time, independently of sampling frequency.
+	var keys := _raw({airplane_keys = true, roll = 1.0, pitch = -1.0, yaw = 1.0})
+	for hz: int in [120, 240, 480]:
+		c = Commands.neutral_commands()
+		for i in hz / 4:
+			c = Commands.step_commands(c, keys, 1.0 / hz)
+		_check("quarter-second hold at %d Hz" % hz, is_equal_approx(c.roll, 0.5)
+			and is_equal_approx(c.pitch, -0.5) and is_equal_approx(c.yaw, 0.5), str(c))
+		for i in hz / 4:
+			c = Commands.step_commands(c, keys, 1.0 / hz)
+		_check("half-second hold at %d Hz" % hz, is_equal_approx(c.roll, 1.0)
+			and is_equal_approx(c.pitch, -1.0) and is_equal_approx(c.yaw, 1.0), str(c))
+	_check("reversal spends 75 ms centering and 25 ms building opposite input",
+		is_equal_approx(Commands.keyboard_axis(0.5, -1.0, 0.1), -0.05))
+	_check("unmarked input keeps its original slew",
+		is_equal_approx(Commands.step_commands(Commands.neutral_commands(), _raw({roll = 1.0}), 0.1).roll, 0.4))
+
 	# Throttle
 	_check("throttle holds", Commands.step_commands(Commands.neutral_commands(), _raw({}), 10.0).throttle == 0.5)
 	_check("throttle clamps high", Commands.step_commands(Commands.neutral_commands(), _raw({ throttle = 1.0 }), 10.0).throttle == 1.0)

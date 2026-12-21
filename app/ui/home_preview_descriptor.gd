@@ -9,6 +9,7 @@ const INDEX := ROOT + "catalog.res"
 const STAMP := "res://home_preview_export.json"
 const NativeTextures := preload("res://ui/home_native_texture_scene.gd")
 const Detail := preload("res://render/scene_detail.gd")
+const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 const SCHEMA := 4
 const MIB := 1024 * 1024
@@ -21,6 +22,7 @@ static var _record_hashes: Dictionary
 static var _dev_approved := {}
 static var _startup := {}
 static var _startup_detail := ""
+static var _startup_aircraft_detail := ""
 static var _startup_verified := {}
 static var compare_all := false # strict offline round-trip and qualification
 static var _read_index := false
@@ -65,6 +67,7 @@ static func _load_index() -> void:
 	if index.get_meta("rendered", false):
 		_startup = index.get_meta("startup", {})
 		_startup_detail = index.get_meta("detail", "")
+		_startup_aircraft_detail = index.get_meta("aircraft_detail", "")
 	_record_hashes = index.get_meta("records", {})
 	_installed = entries
 
@@ -139,7 +142,8 @@ static func startup_charge(cpu: int, video: int) -> int:
 static func startup_cost_usec(id: String, paint: String) -> int:
 	var key := id + "#" + paint
 	if not enabled or SkinQuality.mode != SkinQuality.FOLLOW or not _installed.has(key) \
-			or not _startup.has(key) or Detail.level() != _startup_detail:
+			or not _startup.has(key) or Detail.level() != _startup_detail \
+			or AircraftDetail.level() != _startup_aircraft_detail:
 		return -1
 	var row: Dictionary = _startup[key]
 	var bytes := int(row.get("bytes", -1))

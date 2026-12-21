@@ -105,6 +105,7 @@ var visual: RefCounted
 var view: RefCounted = ViewController.new()
 var hud: CanvasLayer
 var camera: Camera3D
+var camera_preferences := {}
 var input = PilotInput.new()
 var field := {}
 ## CR-AUD-01: the field's enabled lake, resolved like the field builder resolves it and passed to every session
@@ -276,6 +277,7 @@ func prepare_activity() -> void:
 	view.hfov_deg = float(camera_data.hfov_deg)
 	var pilot: Dictionary = field.pilot
 	view.pilot_eye = Frames.ned_to_render([pilot.north, pilot.east, pilot.down - pilot.eye_height])
+	view.sun_afterimage = camera_preferences.get("camera_sun_afterimage", false)
 	camera = view.build(self, Spec.CAMERA.far)
 	_start_ray_tracing()
 	get_viewport().size_changed.connect(_on_viewport_resized)

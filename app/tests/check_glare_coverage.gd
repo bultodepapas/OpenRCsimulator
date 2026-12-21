@@ -97,6 +97,7 @@ func _afterimage_coverage(camera: Camera3D) -> bool:
 	var glare := Glare.new()
 	root.add_child(glare)
 	glare.set_process(false)
+	glare._ensure_afterimage()
 	camera.set_perspective(50, 0.05, 500)
 	var ok := true
 	for output: Vector2i in [Vector2i(1920, 1080), Vector2i(721, 963)]:
@@ -107,14 +108,14 @@ func _afterimage_coverage(camera: Camera3D) -> bool:
 		var clear := await _pixels()
 		var size := root.get_visible_rect().size
 		var aspect := size.x / size.y
-		var height := Glare.SunOptics.view_tan_half_height(camera.fov, camera.keep_aspect == Camera3D.KEEP_WIDTH, aspect)
+		var height := Glare.SunOptics.AFTER_TAN_HALF_HEIGHT
 		for center: Vector2 in [Vector2(0.5, 0.5), Vector2(-0.005, 0.4), Vector2(0.99, 0.995)]:
 			var offset := (center * 2.0 - Vector2.ONE) * Vector2(aspect, -1.0) * height
 			var ray := Vector3(offset.x, offset.y, -1.0).normalized()
 			glare._afterimage = {patches = [{dir = ray, dose = 1.0},
 				{dir = ray.rotated(Vector3.UP, 0.025), dose = 0.7}]}
 			var dose := 1.0 if center.x == 0.5 else 0.0
-			glare._after_layer.visible = glare._show_afterimage(camera, ray, dose)
+			glare._after_layer.visible = glare._show_afterimage(ray, dose)
 			var bounded := glare._after_rect.get_rect()
 			var result := await _pixels()
 			glare._after_rect.position = Vector2.ZERO
@@ -124,6 +125,22 @@ func _afterimage_coverage(camera: Camera3D) -> bool:
 				and bounded.has_area() and bounded.get_area() < size.x * size.y * 0.1
 			print("Afterimage ", output, " ", center, " ", bounded, " matched=", passed)
 			ok = ok and passed
+		# Even eight coincident cells must leave as much detail at their centre
+		# as a single saturated cell. Compare against the actual screen texture.
+		glare._afterimage = {patches = [{dir = Vector3.FORWARD, dose = 1.0}]}
+		glare._after_layer.visible = glare._show_afterimage(Vector3.FORWARD, 0.0)
+		var single := await _pixels()
+		for i in Glare.SunOptics.AFTER_PATCHES - 1:
+			glare._afterimage.patches.append(glare._afterimage.patches[0])
+		glare._show_afterimage(Vector3.FORWARD, 0.0)
+		var overlap := await _pixels()
+		var pixel := ((output.y >> 1) * output.x + (output.x >> 1)) * 3
+		var bounded_mask := single.size() > pixel + 2 and overlap.size() == single.size() and single != clear
+		if bounded_mask:
+			for channel in 3:
+				bounded_mask = bounded_mask and absi(single[pixel + channel] - overlap[pixel + channel]) <= 1
+		print("Afterimage overlap ", output, " bounded=", bounded_mask)
+		ok = ok and bounded_mask
 	glare.free()
 	return ok
 

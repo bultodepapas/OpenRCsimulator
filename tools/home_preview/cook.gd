@@ -8,7 +8,8 @@ const Descriptor := preload("res://ui/home_preview_descriptor.gd")
 const Sources := preload("res://addons/home_preview_export/source_digest.gd")
 const Presentation := preload("res://ui/home_presentation.gd")
 const Geometry := preload("res://ui/home_preview_geometry.gd")
-const Roster := preload("res://app_state/vehicle_roster.gd")
+const Paints := preload("res://app_state/home_paints.gd")
+const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Paint := preload("res://render/vehicle_paint.gd")
 const Detail := preload("res://render/scene_detail.gd")
@@ -50,8 +51,9 @@ func run() -> void:
 		printerr("Home cook requires a new output directory")
 		quit(1)
 		return
+	var vehicles := Paints.stock_vehicles()
 	for id in requested:
-		if not Roster.has(id):
+		if not vehicles.has(id):
 			printerr("Unknown stock vehicle: ", id)
 			quit(1)
 			return
@@ -62,16 +64,12 @@ func run() -> void:
 			costs = old.get_meta("costs", {}).duplicate()
 	var home := Home.new(Builder.STIK_ID, Field.DEFAULT_PATH, {}, {}, {}, Landscapes.DEFAULT_ID, "", true)
 	var success := home.field_errors.is_empty()
-	for id in Roster.ids():
+	for id in vehicles:
 		if not success: break
 		if not requested.is_empty() and not requested.has(id): continue
-		var activity := Roster.is_activity(id)
-		var paints: Array = Roster.skin_choices(id) if activity else Builder.stock_livery_choices(id)
-		var choices := PackedStringArray([Roster.resolve_skin(id, "") if activity else ""])
-		for entry: Dictionary in paints:
-			var paint := Roster.resolve_skin(id, str(entry.id)) if activity else Builder.resolve_livery_choice(paints, str(entry.id))
-			if not choices.has(paint):
-				choices.append(paint)
+		var choices := Paints.build_ids(id, Paints.choices_for(id, true))
+		if choices.is_empty(): choices.append("")
+		var before := models
 		for paint in choices:
 			var cpu_before := OS.get_static_memory_usage()
 			var high_water := OS.get_static_memory_peak_usage()
@@ -104,6 +102,9 @@ func run() -> void:
 			built.root.free()
 			if not success: break
 			await process_frame
+		if requested.has(id) and models == before:
+			printerr("No eligible Home appearance for ", id)
+			success = false
 	home.free()
 	if success:
 		var source := Sources.digest()
@@ -235,6 +236,7 @@ func _write_index(directory: String, entries: Dictionary, records: Dictionary, s
 	index.set_meta("records", records)
 	index.set_meta("adapter", RenderingServer.get_video_adapter_name())
 	index.set_meta("detail", Detail.level())
+	index.set_meta("aircraft_detail", AircraftDetail.level())
 	var covered := {}
 	for key: String in entries:
 		if startup.has(key): covered[key] = startup[key]
@@ -264,21 +266,11 @@ func _write_index(directory: String, entries: Dictionary, records: Dictionary, s
 ## manifest again; these byte proofs protect a timing from an edited procedural input.
 func _procedural_proofs(id: String, paint: String, manifest: Dictionary) -> Dictionary:
 	var paths := PackedStringArray(["res://render/airplane.gd", "res://render/vehicle_paint.gd",
+		"res://render/skin_quality.gd", "res://render/aircraft_detail.gd",
 		"res://data/vehicle_paints.json", "res://aircraft/procedural_skin.gd"])
 	var family := Catalog.visual_family(id)
 	for directory: String in ["res://data/aircraft_models/", "res://data/aircraft_model_overlays/"]:
 		if FileAccess.file_exists(directory + family + ".json"): paths.append(directory + family + ".json")
 	for dependency: Dictionary in manifest.dependencies: paths.append(str(dependency.path))
 	paths.append_array(Paint.resource_paths(family, paint))
-	var sources := {}
-	var total := 0
-	for path in paths:
-		if sources.has(path): continue
-		var file := FileAccess.open(path, FileAccess.READ)
-		if file == null: return {}
-		total += file.get_length()
-		file.close()
-		# Includes embedded component scenes and the selected paint, read once at startup.
-		if total > 32 * 1024 * 1024: return {}
-		sources[path] = FileAccess.get_sha256(path)
-	return sources
+	return Sources.startup_proofs(paths)

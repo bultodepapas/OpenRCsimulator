@@ -12,7 +12,7 @@ from catalog import RENDER_SCALES, SHADOW_CHOICES
 FORMAT = "openrc-godtest-graphics-v2"
 CAMERA_KEYS = {"camera_view", "camera_fov", "camera_auto_zoom", "camera_zoom_law",
                "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
-               "camera_chase_distance", "camera_sensitivity", "camera_invert_y"}
+               "camera_chase_distance", "camera_sensitivity", "camera_invert_y", "camera_sun_afterimage"}
 OWNED_KEYS = {"window_mode", "window_resolution", "scene_detail", "max_fps", "vsync_mode",
               "reconstruction", "dynamic_resolution_fps", "master_volume"} | CAMERA_KEYS
 
@@ -44,6 +44,11 @@ def validate_graphics(manifest: dict, identity: dict, phases: list[dict]) -> dic
         return {"status": "incomplete", "issues": ["invalid automatic graphics receipt shape"]}
     recommended, overrides = receipt["recommendation"], receipt["overrides"]
     allowed = OWNED_KEYS | (manifest.keys() & SHADOW_CHOICES.keys()) | ({"render_scale"} if "render_scale" in manifest else set())
+    # Earlier v2 captures predate this camera control. Home records the entire
+    # display configuration, independently of the benchmark overrides.
+    effective = identity.get("effective_display", {})
+    if isinstance(effective, dict) and "camera_sun_afterimage" not in effective:
+        allowed.discard("camera_sun_afterimage")
     if set(overrides) != allowed:
         issues.append("automatic graphics override keys differ from the benchmark contract")
     required = {"window_mode": manifest.get("window_mode", "windowed"),
@@ -69,7 +74,6 @@ def validate_graphics(manifest: dict, identity: dict, phases: list[dict]) -> dic
         actual = receipt[name]
         if set(actual) != set(wanted) or any(not same(actual[k], v) for k, v in wanted.items() if k in actual):
             issues.append("automatic graphics " + name + " does not account for the complete policy")
-    effective = identity.get("effective_display", {})
     if not isinstance(effective, dict) or any(k not in effective or not same(effective[k], v) for k, v in expected.items()):
         issues.append("automatic graphics differ from the product Home readback")
     inputs = receipt["inputs"]

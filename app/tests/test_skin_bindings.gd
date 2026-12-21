@@ -101,6 +101,7 @@ func _initialize() -> void:
 		and body.lod_bias == old_bias and model.get_meta("vehicle_paint") == SKIN)
 	binding.albedo_texture = normal_path
 	_check_glazing(model, fin, binding)
+	_check_packed_masks(model, fin, binding)
 	binding.normal_texture = MISSING
 	Quality.mode = "medium"
 	_check("Medium refuses absent relief", not Paint.apply(model, FAMILY, SKIN).ok)
@@ -121,6 +122,95 @@ func _initialize() -> void:
 	Quality.mode = previous
 	print("skin binding failures: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _check_packed_masks(model: Node3D, fin: MeshInstance3D, binding: Dictionary) -> void:
+	var original := binding.duplicate()
+	var rough := "res://fixture_rough.png"
+	var metal := "res://fixture_metal.png"
+	var packed := "res://fixture_rm.png"
+	var maps := {}
+	for path: String in [rough, metal, packed]:
+		var image := Image.create(2, 2, false, Image.FORMAT_RGB8)
+		for y in 2:
+			for x in 2:
+				# Independent horizontal roughness and vertical metal steps.
+				var pixel := Color(1, x, y)
+				if path != packed:
+					var v := x if path == rough else y
+					pixel = Color(v, v, v)
+				image.set_pixel(x, y, pixel)
+		maps[path] = ImageTexture.create_from_image(image)
+		maps[path].take_over_path(path)
+	Paint._data.detail_map_means[rough] = 0.5
+	binding.merge({roughness_texture = rough, metallic_texture = metal, roughness = 0.7,
+		metallic = 0.9, packed_rm_texture = packed}, true)
+	for tier: String in ["high", "medium", "low", "high"]:
+		Quality.mode = tier
+		var paths := Paint.resource_paths(FAMILY, SKIN)
+		var ok := Paint.repaint_parked(model, FAMILY, SKIN)
+		var finish := fin.get_active_material(0) as StandardMaterial3D
+		if tier == "low":
+			_check("Low skips packed data and keeps the independent metal boundary", ok
+				and metal in paths and rough not in paths and packed not in paths
+				and finish.metallic_texture == maps[metal] and finish.roughness_texture == null
+				and finish.metallic_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+				and is_equal_approx(finish.roughness, 0.35))
+		else:
+			_check(tier + " shares the packed texture with explicit G and B channels", ok
+				and packed in paths and rough not in paths and metal not in paths
+				and finish.roughness_texture == maps[packed] and finish.metallic_texture == maps[packed]
+				and finish.roughness_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+				and finish.metallic_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+				and is_equal_approx(finish.roughness, 0.7) and is_equal_approx(finish.metallic, 0.9))
+	var installed := fin.get_active_material(0)
+	if DisplayServer.get_name() != "headless":
+		var readback: Image = installed.roughness_texture.get_image()
+		var separate_r: Image = maps[rough].get_image()
+		var separate_m: Image = maps[metal].get_image()
+		var matches := true
+		for y in 2:
+			for x in 2:
+				var pixel := readback.get_pixel(x, y)
+				matches = matches and pixel.g == separate_r.get_pixel(x, y).r and pixel.b == separate_m.get_pixel(x, y).r
+		_check("packed readback matches both independent patterns", matches)
+	Paint._data.detail_map_means.erase(rough)
+	_check("a missing Low roughness mean invalidates the pair", not Paint.apply(model, FAMILY, SKIN).ok
+		and fin.get_active_material(0) == installed)
+	Paint._data.detail_map_means[rough] = 0.5
+	binding.metallic_texture = null
+	var bad := Paint.apply(model, FAMILY, SKIN)
+	_check("incomplete packed pair cannot partially replace the finish", not bad.ok
+		and "packed_rm_texture" in bad.get("error", "") and fin.get_active_material(0) == installed)
+	binding.metallic_texture = metal
+	var recipe := Paint._skin(FAMILY, SKIN)
+	recipe.nodes = {"Film_Deriva_*": {"*": {roughness_texture = null}}}
+	var paths := Paint.resource_paths(FAMILY, SKIN)
+	var layered := Paint.apply(model, FAMILY, SKIN)
+	var split := fin.get_active_material(0) as StandardMaterial3D
+	_check("node overrides drop the pair and predict the surviving standalone channel",
+		layered.ok and metal in paths and rough not in paths and split.roughness_texture == null
+		and split.metallic_texture == maps[metal] and split.metallic_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE)
+	recipe.erase("nodes")
+	binding.high_albedo_texture = MISSING
+	maps[packed].resource_path = ""
+	var wrong_type := StandardMaterial3D.new()
+	wrong_type.take_over_path(packed)
+	var fallback := Paint.apply(model, FAMILY, SKIN)
+	var separate := fin.get_active_material(0) as StandardMaterial3D
+	_check("invalid pack falls back independently of the High atlas and restores grayscale", fallback.ok
+		and fallback.fallbacks.get(MISSING) == binding.albedo_texture
+		and fallback.fallbacks.get(packed) == [rough, metal]
+		and separate.roughness_texture == maps[rough] and separate.metallic_texture == maps[metal]
+		and separate.roughness_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+		and separate.metallic_texture_channel == BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE)
+	wrong_type.resource_path = ""
+	paths = Paint.resource_paths(FAMILY, SKIN)
+	_check("missing pack predicts both separate files", packed not in paths and rough in paths and metal in paths)
+	binding.clear()
+	binding.merge(original)
+	Paint._data.detail_map_means.erase(rough)
+	for texture: Texture2D in maps.values(): texture.resource_path = ""
 
 
 func _check_glazing(model: Node3D, fin: MeshInstance3D, binding: Dictionary) -> void:

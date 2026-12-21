@@ -238,6 +238,9 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 			return {}
 		airplane.custom_skin = {id = paint.id, label = paint.label, sha256 = paint.sha256}
 	if manifest.asset.kind == "imported_glb":
+		if airplane.root.is_in_group(MegaStickCovering.GROUP):
+			# A speculative model can be freed before it ever enters the tree.
+			_retain_surface_override_materials(airplane.root, &"_covering_override_materials")
 		AircraftDetail.bind(airplane.root, family)
 		if uses_flight_shell(family): _bind_flight_shell(airplane)
 	_accepted_datums[id] = Vector2(float(manifest.datum.model_z_le), float(manifest.datum.model_y_thrust))
@@ -323,17 +326,17 @@ static func _build_airship(expected_presentation: Dictionary, livery_id: String)
 ## is freed. Keep the same resources on each mesh through that teardown, also
 ## when a wreck reparents the mesh. Paint stages may replace overrides, so add
 ## those without dropping prior ones until the mesh itself is released.
-static func _retain_surface_override_materials(model: Node3D) -> void:
+static func _retain_surface_override_materials(model: Node3D, key := &"_timber_override_materials") -> void:
 	var nodes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
 	if model is MeshInstance3D: nodes.push_front(model)
 	for node: Node in nodes:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null: continue
-		var retained: Array = mesh.get_meta("_timber_override_materials", [])
+		var retained: Array = mesh.get_meta(key, [])
 		for surface in mesh.mesh.get_surface_count():
 			var material := mesh.get_surface_override_material(surface)
 			if material != null and not retained.has(material): retained.append(material)
-		if not retained.is_empty(): mesh.set_meta("_timber_override_materials", retained)
+		if not retained.is_empty(): mesh.set_meta(key, retained)
 
 
 ## F4U-16: the selectable liveries of an aircraft's visual family as [{id, label}], default first; empty when the family

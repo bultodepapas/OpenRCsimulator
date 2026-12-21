@@ -6908,6 +6908,12 @@ msgstr "頭上通過時の視点を滑らかにする"
 msgid "Fly-by"
 msgstr "通過視点"
 
+msgid "Sun afterimage"
+msgstr "太陽の残像"
+
+msgid "In pilot view, a faint spot briefly lingers after you look at the sun."
+msgstr "操縦者視点で太陽を見ると、しばらく薄い残像が残ります。"
+
 msgid "Magnifier"
 msgstr "拡大鏡"
 

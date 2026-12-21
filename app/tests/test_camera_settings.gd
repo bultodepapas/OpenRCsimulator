@@ -48,7 +48,7 @@ func _validation() -> void:
 	_check("an empty dictionary means the defaults", CameraSettings.normalized({}) == CameraSettings.DEFAULTS)
 	for bad: Dictionary in [{camera_view = "cockpit"}, {camera_fov = 51}, {camera_fov = "50"}, {camera_auto_zoom = 1},
 			{camera_zoom_law = "fisheye"}, {camera_horizon_bias = "on"}, {camera_overhead_smoothing = 0}, {camera_magnifier = "big"},
-			{camera_chase_distance = 3.0}, {camera_sensitivity = -1.0}, {camera_invert_y = "yes"}]:
+			{camera_chase_distance = 3.0}, {camera_sensitivity = -1.0}, {camera_invert_y = "yes"}, {camera_sun_afterimage = "on"}]:
 		_check("rejects %s" % str(bad), not CameraSettings.errors(bad).is_empty())
 	_check("an integer multiplier is accepted (1 = 100 %)", CameraSettings.errors({camera_sensitivity = 1}).is_empty())
 
@@ -61,7 +61,7 @@ func _file_round_trip() -> void:
 	var draft := store.config.duplicate(true)
 	draft.merge({camera_view = "chase", camera_fov = 35, camera_auto_zoom = false, camera_chase_distance = 1.25,
 		camera_sensitivity = 0.5, camera_invert_y = true, camera_zoom_law = "gentle", camera_horizon_bias = true,
-		camera_overhead_smoothing = true}, true)
+		camera_overhead_smoothing = true, camera_sun_afterimage = true}, true)
 	_check("a camera draft saves", store.save(draft) == OK)
 	var loaded := DisplayPreferences.load_from(path)
 	_check("round trip keeps every camera value", CameraSettings.normalized(loaded) == CameraSettings.normalized(draft), str(CameraSettings.normalized(loaded)))
@@ -72,6 +72,10 @@ func _file_round_trip() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(path)
 	_check("stored under [camera]", cfg.get_value("camera", "fov") == 35 and cfg.get_value("camera", "view") == "chase")
+	cfg.erase_section_key("camera", "sun_afterimage")
+	cfg.save(path)
+	loaded = DisplayPreferences.load_from(path)
+	_check("existing camera profiles start without a sun afterimage", not loaded.camera_sun_afterimage and loaded.camera_view == "chase")
 	cfg.set_value("camera", "fov", 999)
 	cfg.save(path)
 	loaded = DisplayPreferences.load_from(path)
@@ -205,6 +209,7 @@ func _settings_page() -> void:
 		var picker: OptionButton = pickers[key]
 		complete = complete and picker.is_visible_in_tree() and picker.get_item_metadata(picker.selected) == CameraSettings.DEFAULTS[key]
 	_check("Camera page shows every option at its default", complete
+		and screen._sun_afterimage_toggle.is_visible_in_tree() and not screen._sun_afterimage_toggle.button_pressed
 		and screen._camera_zoom_picker.get_item_metadata(screen._camera_zoom_picker.selected) == "constant"
 		and not screen._camera_invert_toggle.button_pressed
 		and screen._camera_aids_picker.get_item_metadata(screen._camera_aids_picker.selected) == "off"
@@ -231,11 +236,13 @@ func _settings_page() -> void:
 	screen._camera_fov_picker.item_selected.emit(index)
 	_check("choosing 35° previews it live (no display trial)", not previews.is_empty() and previews.back().camera_fov == 35
 		and screen._trial_deadline_msec == 0)
+	screen._sun_afterimage_toggle.button_pressed = true
+	_check("sun afterimage previews immediately", previews.back().camera_sun_afterimage and screen._trial_deadline_msec == 0)
 	screen._camera_invert_toggle.button_pressed = true
 	screen.keep_changes()
 	var saved := DisplayPreferences.load_from(path)
 	_check("Keep stores the camera choices", saved.camera_fov == 35 and saved.camera_invert_y and saved.camera_zoom_law == "partial"
-		and saved.camera_horizon_bias and not saved.camera_overhead_smoothing)
+		and saved.camera_horizon_bias and not saved.camera_overhead_smoothing and saved.camera_sun_afterimage)
 	screen.queue_free()
 	viewport.queue_free()
 	await process_frame

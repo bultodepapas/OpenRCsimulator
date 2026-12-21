@@ -1,8 +1,7 @@
 # SUN-01…04 (docs/plans/sun.md): the sun's optics held in float64. CIE 146:2002 straylight against hand values and the
 # SUN-00 research numbers; the overlay's alpha reproduces the contrast loss 1/(1 + r) exactly at the design point; the
 # steady veil over sky and aureole stays in the textbook band (a model 1° from the sun keeps 15–45 % of its contrast),
-# and photobleaching is what hides it: a 0.15 s glance marks the eye, a 1 s crossing masks it, 30 s restores it; the
-# calibrated day is scale 1; limb darkening
+# and the optional afterimage fades after a glance. The calibrated day is scale 1. Limb darkening
 # keeps the disc's mean; refraction flattens a low disc like the moon's; the aureole's KS91 shape is continuous and
 # ends at 45°; the afterimage integrates exactly (frame-rate independent), recovers, keeps separate patches and
 # ignores pauses and bad input; the CPU cloud mirror's 32-bit hash and decks behave like the shader's.
@@ -53,17 +52,23 @@ func _afterimage_draw() -> void:
 	var glare := SunGlare.new()
 	root.add_child(glare)
 	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.make_current()
 	var sample := SubViewport.new()
+	glare.prepare_afterimage(sample)
+	_check("default skips afterimage allocation and warmup", glare._after_layer == null and sample.get_child_count() == 0)
+	camera.set_meta(SunGlare.CameraSettings.SUN_AFTERIMAGE_META, true)
 	glare.intensity = 0.0
 	glare.prepare_afterimage(sample)
 	_check("disabled glare skips warmup", sample.get_child_count() == 0)
 	glare.intensity = 1.0
+	glare._ensure_afterimage()
 	var far_ray := Vector3(10.0, 0.0, -1.0).normalized()
 	glare._afterimage = {patches = [{dir = far_ray, dose = 1.0}]}
-	_check("no draw for an offscreen cell", not glare._show_afterimage(camera, Vector3.FORWARD, 0.0))
+	_check("no draw for an offscreen cell", not glare._show_afterimage(Vector3.FORWARD, 0.0))
 	glare._afterimage.patches.append({dir = Vector3.FORWARD, dose = 0.001})
 	_check("global strength gate includes a faint visible cell",
-		glare._show_afterimage(camera, Vector3.FORWARD, 0.0)
+		glare._show_afterimage(Vector3.FORWARD, 0.0)
 		and glare._after_rect.get_rect().has_point(root.get_visible_rect().get_center()))
 	var state := glare._afterimage.duplicate(true)
 	var bounds := glare._after_rect.get_rect()
@@ -222,7 +227,7 @@ func _afterimage() -> void:
 	for patch: Dictionary in sweep.patches:
 		if (patch.dir as Vector3).angle_to(ahead) < SunOptics.AFTER_BASE_RADIUS:
 			centre = maxf(centre, float(patch.dose))
-	_check("a sweep bleaches a streak through the centre", (sweep.patches as Array).size() >= 5 and centre > 0.8, str(centre))
+	_check("a sweep marks the centre and starts fading", (sweep.patches as Array).size() >= 5 and centre > 0.5 and centre < 0.8, str(centre))
 	var many := rest
 	for i in 12:
 		many = SunOptics.afterimage_step(many, 0.3, 1.0, Vector3(sin(i * 0.4), 0.0, -cos(i * 0.4)))
@@ -232,13 +237,17 @@ func _afterimage() -> void:
 		and alphas[0] <= SunOptics.AFTER_MAX_ALPHA and alphas[1] == 0.0)
 	var faded := SunOptics.afterimage_step(one, 200.0, 0.0, ahead)
 	_check("a recovered patch is dropped", (faded.patches as Array).is_empty())
-	# SUN-00 §2: a 0.15 s glance at the sun leaves an afterimage; a one-second crossing masks the view; 30 s restores it.
+	# The optional effect should be visible but leave the model readable.
 	var glance := SunOptics.afterimage_step(rest, 0.15, 1.0, ahead)
 	_check("a 0.15 s glance marks the eye", SunOptics.afterimage_alphas(glance)[0] > 0.25, str(SunOptics.afterimage_alphas(glance)[0]))
 	var crossing := SunOptics.afterimage_step(rest, 1.0, 1.0, ahead)
-	_check("a 1 s crossing masks the view", SunOptics.afterimage_alphas(crossing)[0] > 0.75, str(SunOptics.afterimage_alphas(crossing)[0]))
-	var recovered := SunOptics.afterimage_step(crossing, 30.0, 0.0, ahead)
-	_check("30 s restores it", SunOptics.afterimage_alphas(recovered)[0] < 0.05)
+	_check("even a 1 s stare masks less than 40%", SunOptics.afterimage_alphas(crossing)[0] < 0.4)
+	var recovered := SunOptics.afterimage_step(crossing, 5.0, 0.0, ahead)
+	_check("under 2% remains after 5 s", SunOptics.afterimage_alphas(recovered)[0] < 0.02)
+	var narrow := SunOptics.afterimage_ray(Vector3(0.005, 0.0, -1.0).normalized(), 0.05)
+	var wide := SunOptics.afterimage_ray(Vector3(0.05, 0.0, -1.0).normalized(), 0.5)
+	_check("zoom keeps a given screen position on the same cell", narrow.is_equal_approx(wide))
+	_check("peripheral sun cannot fill the cell budget", SunOptics.field_weight(0.08) == 0.0)
 	var sunset := SunOptics.afterimage_step(rest, 0.15, 0.2, ahead)
 	_check("a dim sun marks less", SunOptics.afterimage_dose(sunset) < SunOptics.afterimage_dose(glance))
 	_check("the eye's field: full ahead, none behind", SunOptics.field_weight(0.0) == 1.0 and SunOptics.field_weight(PI / 2.0) == 0.0)

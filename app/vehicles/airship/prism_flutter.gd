@@ -3,44 +3,50 @@ extends RefCounted
 
 const WINGS := preload("res://assets/vehicle-paints/rc-blimp-5m/flutter_wings.gdshader")
 const GLOW := preload("res://assets/vehicle-paints/rc-blimp-5m/flutter_glow.gdshader")
+const WING_STEPS := {"low": 16, "medium": 20, "high": 28}
 var _wings := ShaderMaterial.new()
 var _glow := ShaderMaterial.new()
 
 
-func _init(model: Node3D, fine: bool) -> void:
+func _init(model: Node3D, tier: String) -> void:
 	_wings.shader = WINGS
 	_glow.shader = GLOW
 	_glow.render_priority = 2
-	var count := 68 if fine else 44
-	_batch(model, "Butterflies", _butterfly(28 if fine else 16), _wings, count)
-	_batch(model, "Aureoles", QuadMesh.new(), _glow, count)
+	var count := 44 if tier == "low" else 68
+	var wings := _batch(model, "Butterflies", _butterfly(WING_STEPS[tier]), _wings, count)
+	var glow := _batch(model, "Aureoles", QuadMesh.new(), _glow, count)
+	# Medium keeps High's exact flight paths. Each halo follows one wing
+	# instance, so generate its station, phase, hue and size just once.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 48153
+	for i in count:
+		var seed := Color((i+0.5)/count, fposmod(i*0.381966 + rng.randf_range(-0.12,0.12),1.0),
+			fposmod(0.52+i*0.271828,1.0), rng.randf())
+		wings.set_instance_custom_data(i, seed)
+		glow.set_instance_custom_data(i, seed)
 
 
-func _batch(model: Node3D, label: String, mesh: Mesh, material: ShaderMaterial, count: int) -> void:
+func _batch(model: Node3D, label: String, mesh: Mesh, material: ShaderMaterial, count: int) -> MultiMesh:
 	var swarm := MultiMesh.new()
 	swarm.transform_format = MultiMesh.TRANSFORM_3D
 	swarm.use_custom_data = true
 	swarm.mesh = mesh
 	swarm.instance_count = count
 	swarm.custom_aabb = AABB(Vector3(-0.55,-0.55,-2.48), Vector3(1.1,1.1,4.96))
-	# Replay the same seed for both batches without affecting game randomness.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 48153
 	for i in count:
 		swarm.set_instance_transform(i, Transform3D.IDENTITY)
-		swarm.set_instance_custom_data(i, Color((i+0.5)/count, fposmod(i*0.381966 + rng.randf_range(-0.12,0.12),1.0),
-			fposmod(0.52+i*0.271828,1.0), rng.randf()))
 	var batch := MultiMeshInstance3D.new()
 	batch.name = label
 	batch.multimesh = swarm
 	batch.material_override = material
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	model.add_child(batch)
+	return swarm
 
 
 # An intermediate ring lets the tips flex independently of the wing roots.
 # UV encodes angle times radius so the vein pattern stays continuous.
-# Both segment counts sample the narrow swallowtail at u = 0.25.
+# Every segment count samples the narrow swallowtail at u = 0.25.
 func _butterfly(steps: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

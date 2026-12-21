@@ -4,6 +4,7 @@ extends RefCounted
 
 const MegaStickCovering := preload("res://aircraft/mega_stick_covering.gd")
 const GROUP := &"openrc_aircraft_detail"
+const DETACHED_LEVEL := &"openrc_detached_detail"
 const ORIGINAL := &"openrc_aircraft_detail_original"
 const INTERIOR := &"openrc_aircraft_enclosed_part"
 const INTERIOR_SHADOW := &"openrc_aircraft_enclosed_shadow"
@@ -33,6 +34,11 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 
 
 static func bind(root: Node3D, family: String) -> void:
+	# Home can prepare a model off-tree or detach the whole scene between visits.
+	# Neither receives live group updates. Catch up before the first draw.
+	_remember_detail(root)
+	root.tree_exiting.connect(_remember_detail.bind(root))
+	root.tree_entered.connect(_resume_detail.bind(root))
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null: continue
 		mi.set_meta(ORIGINAL, Vector2(mi.lod_bias, mi.visibility_range_end))
@@ -47,6 +53,31 @@ static func bind(root: Node3D, family: String) -> void:
 			mi.set_meta(&"airframe_scuff_skip", true)
 		mi.add_to_group(GROUP, true)
 		_apply_mesh(mi)
+
+
+static func _remember_detail(root: Node3D) -> void:
+	root.set_meta(DETACHED_LEVEL, _level)
+
+
+## Low may have skipped a frame library. An idle prediction must never
+## synchronously load that missing input when the player raises detail.
+static func can_resume_cached(root: Node3D) -> bool:
+	if root.get_meta(DETACHED_LEVEL, _level) == _level or not root.is_in_group(MegaStickCovering.GROUP):
+		return true
+	var family: String = root.get_meta("covering_family")
+	for path in MegaStickCovering.resources(family, _level, root.get_meta("vehicle_paint", "")):
+		if not ResourceLoader.has_cached(path): return false
+	return true
+
+
+static func _resume_detail(root: Node3D) -> void:
+	var previous: String = root.get_meta(DETACHED_LEVEL)
+	root.remove_meta(DETACHED_LEVEL)
+	if previous == _level: return
+	if root.is_in_group(MegaStickCovering.GROUP) and not MegaStickCovering.set_detail(root, _level):
+		push_error("Could not restore Mega Stick aircraft detail")
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.is_in_group(GROUP): _apply_mesh(mi)
 
 
 ## The v19 exports merge wood, cockpit and film into different assemblies

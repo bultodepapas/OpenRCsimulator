@@ -76,12 +76,13 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 	root.add_child(model)
 	# Stock coverings reuse a delivered mesh; paint instance materials before the
 	# Workshop and lighting retain their immutable stock-material references.
-	var fine := true
+	var tier := "high"
 	if chosen.has("paint"):
 		var painted := VehiclePaint.apply(model, Catalog.STOCK_ID, str(chosen.paint))
 		if not painted.ok or str(painted.skin) != str(chosen.paint) or int(painted.materials) == 0:
 			return _refuse_build("Blimp stock paint is unavailable: " + str(painted.get("error", chosen.paint)))
-		fine = painted.quality != "low"
+		tier = painted.quality
+	var fine := tier != "low"
 	_liquid = null
 	paint_motion = null
 	if chosen.has("motion_ticks"):
@@ -91,7 +92,7 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 		elif chosen.get("reactor", false):
 			prop = LiquidTank.new(model, fine, true)
 		elif chosen.get("butterflies", false):
-			prop = preload("res://vehicles/airship/prism_flutter.gd").new(model, fine)
+			prop = preload("res://vehicles/airship/prism_flutter.gd").new(model, tier)
 		_liquid = prop as LiquidTank
 		paint_motion = preload("res://render/paint_motion.gd").bind(model, int(chosen.motion_ticks), prop)
 		if paint_motion == null:

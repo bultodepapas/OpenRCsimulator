@@ -7392,6 +7392,12 @@ msgstr "Сглаживать пролёты над головой"
 msgid "Fly-by"
 msgstr "Пролёт мимо"
 
+msgid "Sun afterimage"
+msgstr "След от солнца"
+
+msgid "In pilot view, a faint spot briefly lingers after you look at the sun."
+msgstr "В режиме пилота после взгляда на солнце ненадолго остаётся бледное пятно."
+
 msgid "Magnifier"
 msgstr "Увеличительное стекло"
 

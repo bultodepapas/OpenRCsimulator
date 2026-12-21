@@ -9,6 +9,10 @@ const ControlSurfaces := preload("res://physics/control_surfaces.gd")
 const ControlActuators := preload("res://physics/control_actuators.gd")
 const Scenarios := preload("res://sim/scenarios.gd")
 
+## Seconds from centre to full stick and back. Short taps start moving immediately.
+const KEY_PRESS_TIME := 0.5
+const KEY_RELEASE_TIME := 0.15
+
 static var _data_throws_deg := {}
 
 
@@ -26,13 +30,23 @@ static func rate_limit(value: float, target: float, rate: float, dt: float) -> f
 
 
 static func step_commands(c: Dictionary, raw: Dictionary, dt: float, keyboard := {}) -> Dictionary:
+	var throttle := clampf(c.throttle + raw.throttle * Spec.CONTROLS.throttle_rate * dt, 0.0, 1.0)
+	if raw.get("airplane_keys", false):
+		return {
+			roll = keyboard_axis(c.roll, raw.roll, dt),
+			pitch = keyboard_axis(c.pitch, raw.pitch, dt,
+				keyboard.get("pitch_press_time", KEY_PRESS_TIME), keyboard.get("pitch_release_time", KEY_RELEASE_TIME)),
+			yaw = keyboard_axis(c.yaw, raw.yaw, dt),
+			throttle = throttle,
+		}
+	# Other vehicles and injected readers keep their existing slew and optional pitch profile.
 	var rate: float = Spec.CONTROLS.rate
 	return {
 		roll = rate_limit(c.roll, raw.roll, rate, dt),
 		pitch = rate_limit(c.pitch, raw.pitch, rate, dt) if keyboard.is_empty() else
-			keyboard_pitch(c.pitch, raw.pitch, dt, keyboard.pitch_press_time, keyboard.pitch_release_time),
+			keyboard_axis(c.pitch, raw.pitch, dt, keyboard.pitch_press_time, keyboard.pitch_release_time),
 		yaw = rate_limit(c.yaw, raw.yaw, rate, dt),
-		throttle = clampf(c.throttle + raw.throttle * Spec.CONTROLS.throttle_rate * dt, 0.0, 1.0),
+		throttle = throttle,
 	}
 
 
@@ -40,7 +54,7 @@ static func step_commands(c: Dictionary, raw: Dictionary, dt: float, keyboard :=
 ## Releasing/reversing unloads promptly; increasing deflection takes the declared press time.
 ## A reversal spends the remaining tick moving away from zero at the press rate (timestep independent).
 ## This does not read airspeed, angle of attack or loads and cannot prevent an accelerated stall.
-static func keyboard_pitch(value: float, target: float, dt: float, press_time: float, release_time: float) -> float:
+static func keyboard_axis(value: float, target: float, dt: float, press_time := KEY_PRESS_TIME, release_time := KEY_RELEASE_TIME) -> float:
 	if value * target < 0.0:
 		var to_zero := absf(value) * release_time
 		if dt <= to_zero:

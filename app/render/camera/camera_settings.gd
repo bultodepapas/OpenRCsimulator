@@ -4,6 +4,7 @@
 extends RefCounted
 
 const PilotCamera := preload("res://render/pilot_camera.gd")
+const SUN_AFTERIMAGE_META := &"openrc_sun_afterimage"
 
 ## The view a Home flight starts in (D1: the pilot view stays the default).
 const VIEWS: Array[String] = ["pilot", "chase", "flyby", "orbit", "fpv"]
@@ -24,6 +25,7 @@ const DEFAULTS := {
 	"camera_horizon_bias": false,
 	"camera_overhead_smoothing": false,
 	"camera_magnifier": "off",
+	"camera_sun_afterimage": false,
 	"camera_chase_distance": 1.0,
 	"camera_sensitivity": 1.0,
 	"camera_invert_y": false,
@@ -41,7 +43,7 @@ static func errors(raw: Dictionary) -> PackedStringArray:
 		out.append("camera_magnifier must be off, auto or on")
 	if typeof(raw.get("camera_zoom_law", DEFAULTS.camera_zoom_law)) != TYPE_STRING or raw.get("camera_zoom_law", DEFAULTS.camera_zoom_law) not in PilotCamera.ZOOM_LAWS:
 		out.append("camera_zoom_law must be constant, partial or gentle")
-	for key: String in ["camera_auto_zoom", "camera_invert_y", "camera_horizon_bias", "camera_overhead_smoothing"]:
+	for key: String in ["camera_auto_zoom", "camera_invert_y", "camera_horizon_bias", "camera_overhead_smoothing", "camera_sun_afterimage"]:
 		if typeof(raw.get(key, DEFAULTS[key])) != TYPE_BOOL:
 			out.append("%s must be a boolean" % key)
 	for pair: Array in [["camera_chase_distance", CHASE_DISTANCES], ["camera_sensitivity", SENSITIVITIES]]:
@@ -61,6 +63,7 @@ static func normalized(raw: Dictionary) -> Dictionary:
 		"camera_horizon_bias": bool(raw.get("camera_horizon_bias", DEFAULTS.camera_horizon_bias)),
 		"camera_overhead_smoothing": bool(raw.get("camera_overhead_smoothing", DEFAULTS.camera_overhead_smoothing)),
 		"camera_magnifier": str(raw.get("camera_magnifier", DEFAULTS.camera_magnifier)),
+		"camera_sun_afterimage": bool(raw.get("camera_sun_afterimage", DEFAULTS.camera_sun_afterimage)),
 		"camera_chase_distance": float(raw.get("camera_chase_distance", DEFAULTS.camera_chase_distance)),
 		"camera_sensitivity": float(raw.get("camera_sensitivity", DEFAULTS.camera_sensitivity)),
 		"camera_invert_y": bool(raw.get("camera_invert_y", DEFAULTS.camera_invert_y)),
@@ -119,5 +122,6 @@ static func apply_live(rig: RefCounted, config: Dictionary) -> void:
 	rig.horizon_bias = bool(config.camera_horizon_bias)
 	rig.overhead_smoothing = bool(config.camera_overhead_smoothing)
 	rig.magnifier = str(config.camera_magnifier)
+	rig.camera.set_meta(SUN_AFTERIMAGE_META, config.camera_sun_afterimage)
 	rig.orbit.sensitivity = float(config.camera_sensitivity)
 	rig.orbit.invert_y = bool(config.camera_invert_y)

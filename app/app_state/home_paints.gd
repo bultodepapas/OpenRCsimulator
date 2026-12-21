@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Roster := preload("res://app_state/vehicle_roster.gd")
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 
 var _current := {}
@@ -12,6 +13,17 @@ var _history_prefix: String
 func _init(preferences_path: String, writable: bool) -> void:
 	if writable:
 		_history_prefix = preferences_path + ".last-paint-"
+
+
+## Offline consumers need every selectable airframe, including variant cards
+## nested under one Home roster entry.
+static func stock_vehicles() -> PackedStringArray:
+	var vehicles := Roster.ids()
+	for base: String in Catalog.player_ids():
+		for variant: String in Catalog.variants(base):
+			if not vehicles.has(variant) and Catalog.is_player_selectable(variant):
+				vehicles.append(variant)
+	return vehicles
 
 
 ## Keep provider order, labels and thumbnails. Speculation never reads player archives.

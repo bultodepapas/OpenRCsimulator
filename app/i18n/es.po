@@ -6637,6 +6637,12 @@ msgid "Fly-by"
 msgstr "Pasada"
 
 # CAM-18: magnifier inset.
+msgid "Sun afterimage"
+msgstr "Huella del sol"
+
+msgid "In pilot view, a faint spot briefly lingers after you look at the sun."
+msgstr "En la vista del piloto, queda una mancha tenue durante unos instantes después de mirar al sol."
+
 msgid "Magnifier"
 msgstr "Lupa"
 

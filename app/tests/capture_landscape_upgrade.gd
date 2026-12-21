@@ -325,6 +325,8 @@ func _run() -> void:
 		blocker.visible = false
 		flare.intensity = 1.0
 		camera.set_meta(&"openrc_optics", "lens" if case.begins_with("glare_lens") else "eye") # SUN-04
+		camera.set_meta(Glare.CameraSettings.SUN_AFTERIMAGE_META,
+			case.begins_with("glare_afterimage") or case.begins_with("glare_crossing"))
 		if flare.has_method("rest"):
 			flare.rest()
 		built.environment.tonemap_exposure = original_exposure

@@ -111,6 +111,24 @@ func _run() -> void:
 			"%s selection preserves the paused tick and saved skin" % paint)
 		var reloaded: Dictionary = AppRoot.Preferences.load_from(app.preferences_path)
 		check(reloaded.airship_skin == paint, "%s survives preference reload" % paint)
+		if paint == "prism_flutter":
+			var wings: ShaderMaterial = activity.visual.model.get_node("Butterflies").material_override
+			var halos: ShaderMaterial = activity.visual.model.get_node("Aureoles").material_override
+			var phase: Vector4 = activity.visual.paint_motion.sample_reference(paused_tick, 1440)
+			check(wings.get_shader_parameter("motion").is_equal_approx(phase)
+				and halos.get_shader_parameter("motion").is_equal_approx(phase), "wings and halos start on the paused tick")
+			activity.hud.resume_button.pressed.emit()
+			for i in 10:
+				await physics_frame
+			root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			var resumed_tick: int = activity.session.sim.tick
+			await process_frame
+			await process_frame
+			phase = activity.visual.paint_motion.sample_reference(resumed_tick, 1440)
+			check(activity.session.paused and resumed_tick > paused_tick and activity.session.sim.tick == resumed_tick
+				and wings.get_shader_parameter("motion").is_equal_approx(phase)
+				and halos.get_shader_parameter("motion").is_equal_approx(phase), "wings and halos follow flight through resume and pause")
+			paused_tick = resumed_tick
 	var silk: ShaderMaterial = activity.visual.model.get_node("airship/airship_mesh").get_active_material(9)
 	var frozen: Vector4 = silk.get_shader_parameter("motion")
 	await process_frame

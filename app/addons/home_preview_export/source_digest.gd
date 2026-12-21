@@ -1,5 +1,5 @@
-## Source-side receipt used by the offline geometry cook and exporter only.
-## Hash raw inputs in native FileAccess code; no source files are read by the player.
+## Source receipts for the offline cook, exporter and editable checkout.
+## Hash raw inputs in native FileAccess code. Packaged players use the export stamp.
 @tool
 extends RefCounted
 
@@ -10,10 +10,31 @@ const DIRECTORIES := ["res://aircraft", "res://vehicles", "res://physics", "res:
 	"res://assets/airships", "res://render/lighting", "res://render/rotor"]
 const DERIVE := ["res://ui/home_scene.gd", "res://ui/home_presentation.gd", "res://ui/home_vehicle_preview.gd",
 	"res://ui/home_preview_geometry.gd", "res://ui/home_preview_descriptor.gd",
-	"res://render/projected_shadow.gd", "res://render/shadow.gd", "res://render/world/aircraft_lights.gd"]
-const FILES := ["res://render/airplane.gd", "res://ui/home_native_texture_scene.gd", "res://spec.gd", "res://workshop/presentation.gd",
-	"res://render/scene_detail.gd", "res://render/vehicle_paint.gd", "res://app_state/aircraft_catalog.gd",
-	"res://app_state/vehicle_roster.gd", "res://data/aircraft_customization.json", "res://data/vehicle_paints.json"]
+	"res://render/projected_shadow.gd", "res://render/shadow.gd", "res://render/world/aircraft_lights.gd",
+	"res://render/aircraft_detail.gd", "res://render/skin_quality.gd", "res://app_state/home_paints.gd",
+	"res://render/vehicle_paint.gd", "res://render/airplane.gd", "res://data/vehicle_paints.json"]
+const FILES := ["res://ui/home_native_texture_scene.gd", "res://spec.gd", "res://workshop/presentation.gd",
+	"res://render/scene_detail.gd", "res://app_state/aircraft_catalog.gd",
+	"res://app_state/vehicle_roster.gd", "res://data/aircraft_customization.json"]
+
+
+## Bound the source bytes that a procedural timing can ask Home to verify.
+static func startup_proofs(paths: PackedStringArray) -> Dictionary:
+	var sources := {}
+	var total := 0
+	for path in paths:
+		if sources.has(path): continue
+		if not FileAccess.file_exists(path): return {}
+		for input: String in [path, path + ".import"]:
+			if input != path and not FileAccess.file_exists(input): continue
+			var size := FileAccess.get_size(input)
+			if size < 0: return {}
+			total += size
+			if total > 32 * 1024 * 1024: return {}
+			var digest := FileAccess.get_sha256(input)
+			if digest.length() != 64: return {}
+			sources[input] = digest
+	return sources
 
 static func derive_digest() -> String:
 	return _hash_files(DERIVE)

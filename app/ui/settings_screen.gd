@@ -170,6 +170,7 @@ var _camera_sensitivity_picker: OptionButton
 var _camera_zoom_picker: OptionButton
 var _camera_aids_picker: OptionButton
 var _camera_magnifier_picker: OptionButton
+var _sun_afterimage_toggle: CheckButton
 var _camera_invert_toggle: CheckButton
 var _graphics_info: Label
 ## UI-40f: the one-line graphics summary shown on the page; the full diagnostic text lives under Details.
@@ -634,6 +635,9 @@ func _build() -> void:
 	_camera_magnifier_picker = _camera_picker("CameraMagnifier", "camera_magnifier", CameraSettings.MAGNIFIER_MODES)
 	_set_localized_tooltip(_camera_magnifier_picker, "Pilot view: a small window at the top shows the airplane up close, so its attitude reads while the main view keeps the real distance. Automatic shows it when the airplane gets small.")
 	_add_row(camera_page, "Magnifier", _camera_magnifier_picker)
+	_sun_afterimage_toggle = _camera_toggle("SunAfterimage", "camera_sun_afterimage",
+		"In pilot view, a faint spot briefly lingers after you look at the sun.")
+	_add_row(camera_page, "Sun afterimage", _sun_afterimage_toggle)
 	_camera_chase_picker = _camera_picker("CameraChaseDistance", "camera_chase_distance", CameraSettings.CHASE_DISTANCES)
 	_add_row(camera_page, "Chase distance", _camera_chase_picker)
 	_camera_sensitivity_picker = _camera_picker("CameraSensitivity", "camera_sensitivity", CameraSettings.SENSITIVITIES)
@@ -1020,7 +1024,8 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"aircraft_detail": return {low = tr("Low"), balanced = tr("Balanced"), full = tr("Full")}.get(value, str(value))
 		"skin_quality":
 			if value == "scene":
-				var tier := SkinQuality.resolve("scene", SceneDetail.level(str(_draft.scene_detail)))
+				# Automatic may have a different calibration for the pinned skin.
+				var tier := SkinQuality.resolve(SkinQuality.FOLLOW, SceneDetail.level(str(_draft.scene_detail), true, SkinQuality.FOLLOW))
 				return tr("Follow scene (%s)") % tr(tier.capitalize())
 			return tr(str(value).capitalize())
 		"flag_animation": return {"auto": tr("Automatic"), "static": tr("Static"), "basic": tr("Basic"),
@@ -1834,6 +1839,7 @@ func _sync_controls() -> void:
 	_select_metadata(_camera_zoom_picker, str(_draft.get("camera_zoom_law", CameraSettings.DEFAULTS.camera_zoom_law))
 		if bool(_draft.get("camera_auto_zoom", CameraSettings.DEFAULTS.camera_auto_zoom)) else "off")
 	_select_metadata(_camera_magnifier_picker, str(_draft.get("camera_magnifier", CameraSettings.DEFAULTS.camera_magnifier)))
+	_sun_afterimage_toggle.set_pressed_no_signal(_draft.camera_sun_afterimage)
 	var horizon := bool(_draft.get("camera_horizon_bias", CameraSettings.DEFAULTS.camera_horizon_bias))
 	var overhead := bool(_draft.get("camera_overhead_smoothing", CameraSettings.DEFAULTS.camera_overhead_smoothing))
 	_select_metadata(_camera_aids_picker, "both" if horizon and overhead else ("horizon" if horizon else ("overhead" if overhead else "off")))

@@ -248,6 +248,7 @@ python3 "$HERE/../research/aircraft-standardization/test_moonrunner_geometry.py"
 python3 "$HERE/../research/aircraft-standardization/test_moonrunner_overlay.py"
 python3 "$HERE/../tools/aircraft/moonrunner/test_lab.py"
 python3 "$HERE/../tools/skins/test_skin_kits.py"
+python3 "$HERE/../tools/skins/test_audit_stock_paints.py"
 }; end_section
 
 section "AS-VF: Extra 300 EP source geometry, textures and aircraft data"; section_body() {
@@ -261,6 +262,7 @@ python3 "$extra/test_visual.py"
 
 section "BG-02: experimental Big Gasser costing and presentation"; section_body() {
 gasser="$HERE/../research/big-gasser"
+python3 "$gasser/test_build_aircraft.py"
 python3 "$gasser/build_costing_entry.py" --check
 python3 "$gasser/test_visual.py"
 python3 "$gasser/test_review_roll.py"

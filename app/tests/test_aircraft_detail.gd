@@ -27,12 +27,16 @@ func _run() -> void:
 		quit(1)
 		return
 	var plane: Node3D = model.root
+	Detail.apply(self, {aircraft_detail = "low"})
 	root.add_child(plane)
 	var rib := plane.find_child("W1_L", true, false) as MeshInstance3D
 	var wing := plane.find_child("Film_Ala_L", true, false) as MeshInstance3D
 	var pilot := plane.find_child("Piloto", true, false) as MeshInstance3D
 	var source_mesh := wing.mesh
 	var original: Vector2 = wing.get_meta(Detail.ORIGINAL)
+	_expect(rib.visibility_range_end == 4.0 and is_equal_approx(wing.lod_bias, original.x * Detail.lod_factor()),
+		"detached Extra catches up on enclosed geometry and exterior LOD")
+	Detail.apply(self, {aircraft_detail = "balanced"})
 	var enclosed_count := 0
 	for node: MeshInstance3D in plane.find_children("*", "MeshInstance3D", true, false):
 		if node.has_meta(Detail.INTERIOR): enclosed_count += 1

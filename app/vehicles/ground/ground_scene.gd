@@ -13,6 +13,7 @@ const VehicleCatalog = preload("res://vehicles/ground/vehicle_catalog.gd")
 const Dashboard = preload("res://vehicles/ground/ground_dashboard.gd")
 const CheckpointReview = preload("res://vehicles/ground/checkpoint_review.gd")
 const CameraRig = preload("res://vehicles/ground/ground_camera.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const CourseView = preload("res://vehicles/ground/course_view.gd")
 const TrackView = preload("res://vehicles/ground/airfield_track_view.gd")
 const RcGroundMaterial = preload("res://render/rc_ground_material.gd")
@@ -140,6 +141,7 @@ var session: Node
 var visual := {}
 var dashboard: CanvasLayer
 var camera: Camera3D
+var camera_preferences := {}
 var camera_rig = CameraRig.new()
 var driver = Driver.new()
 var user_args := PackedStringArray()
@@ -340,6 +342,7 @@ func prepare_activity() -> void:
 	if _vehicle_entry.get("nitro", false) and enable_vehicle_effects:
 		GroundEffects.NitroLights.configure_environment(_environment)
 	camera = Camera3D.new()
+	camera.set_meta(CameraSettings.SUN_AFTERIMAGE_META, camera_preferences.get("camera_sun_afterimage", false))
 	# CAM-26: 5 cm, not 1 cm. The 24-bit depth step grows as z²/near (6 m at 1 km with 1 cm); the closest camera
 	# (orbit 0.9 m from the truck, 0.12 m above the ground) never comes near 5 cm of a surface.
 	camera.near = 0.05

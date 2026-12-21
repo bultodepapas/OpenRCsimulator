@@ -41,6 +41,15 @@ class GraphicsEvidenceTests(unittest.TestCase):
     def test_complete_policy_and_explicit_benchmark_exceptions(self):
         self.assertEqual(validate_graphics(*fixture())["status"], "complete")
 
+    def test_afterimage_override_tracks_home_camera_support(self):
+        manifest, identity, phases = fixture()
+        for key in ("overrides", "expected", "readback"):
+            identity["graphics"][key].pop("camera_sun_afterimage")
+        phases[0]["graphics_preferences"].pop("camera_sun_afterimage")
+        self.assertEqual(validate_graphics(manifest, identity, phases)["status"], "incomplete")
+        identity["effective_display"].pop("camera_sun_afterimage")
+        self.assertEqual(validate_graphics(manifest, identity, phases)["status"], "complete")
+
     def test_old_filtered_subset_is_not_a_complete_automatic_profile(self):
         for key in ("tree_detail", "ground_detail", "lens_effects", "aircraft_lighting_show_vfx"):
             with self.subTest(key=key):

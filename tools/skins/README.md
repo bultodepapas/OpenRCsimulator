@@ -6,6 +6,22 @@ P-51D, Corsair, Vantage Jet, Turbo Lumber, MoonRunner X99, Twin Porter and HX-70
 Kits use the same paint bindings as the runtime.
 See [the skin contract and player flow](../../docs/AIRCRAFT-SKINS.md).
 
+## Stock source inventory
+
+Run [the source audit](audit_stock_paints.py) on its own to check declared resources, including optional High textures, without starting Godot. To include the actual Home providers and their tier choices, use a fresh scratch directory on an admitted host. Run from the repository root.
+
+```sh
+work="$(mktemp -d)"
+python3 tools/godot/run_checked.py --timeout 120 --require-text "0 failed" -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script res://tests/test_skin_inventory.gd -- --report="$work/home.json"
+python3 -B tools/skins/audit_stock_paints.py --inventory "$work/home.json" --out "$work/stock.json"
+```
+
+The join checks the registry hash. Regenerate both files after changing any source. `home.appearances` lists the vehicle, visual family, build ID, kit, scene and direct dependencies per tier. `families` records shared bases, optional components and layer references. `rules` keeps the authored material names, node patterns, colors, maps and finish values. `resources` contains source hashes, image headers and import settings. Source bytes count each direct path once per appearance and tier. They exclude indirect inputs, decoded buffers, renderer allocations and optional player archives.
+
+The audit catches duplicate JSON keys, unknown finish fields, broken layer references, missing files and invalid Low roughness means. It does not merge glob matches, inspect decoded pixels or prove a surface was painted. Run [binding tests](../../app/tests/test_skin_bindings.gd) and the [built appearance probe](../../research/performance/README.md#one-stock-appearance-vq-02-sk0) for those runtime checks.
+
 ## Avanti REVOC release check
 
 Run the following command with the pinned visual environment.
@@ -186,6 +202,30 @@ The [shader](../../app/assets/vehicle-paints/rc-blimp-5m/tidal_bloom.gdshader)
 uses model coordinates and a Workshop `tint` parameter. Low drops the threads
 and sparks. The effect needs no frame atlas, video decoder or texture uploads.
 
+### RC blimp — Prism Flutter (VQ-02-SK3c)
+
+Compare the [wing and halo batches](../../docs/plans/vehicle-skin-quality.md#player-controls-and-quality-contract)
+at identical ticks. Run the studio preview from the repository root on a
+[render host](../../docs/tools/test-hosts.md) with an absolute, fresh output directory per tier.
+
+```sh
+python3 tools/godot/run_checked.py --timeout 90 --require-text 'saved ' -- \
+  "$(app/get-godot.sh)" --path app --audio-driver Dummy --windowed --resolution 320x200 \
+  --script "$PWD/tools/skins/airship_paint_preview.gd" -- \
+  --vehicle=rc-blimp-5m --skin=prism_flutter --skin-quality=medium \
+  --size=1920x1080 --views=left,right,top,below --paint-tick=360 --out="<absolute directory>"
+```
+
+Repeat at High and Low. Compare the printed renderer, viewport, effective tier,
+driver, instances and triangles. For the wing edges use `--views=front34 --zoom=2.3
+--vector-deg=35 --fin-deg=-15 --rotor-speed=0.7` at ticks 1249, 1253 and 1257.
+These poses are four 240 Hz ticks apart. Check the swallowtails, eye markings,
+halos and glass while stepping between them. Use a different directory per
+tick because the filename identifies only the vehicle, skin and view.
+Run [the presentation check](../../app/tests/test_airship_presentation.gd)
+with a renderer to read back each pair of instance seeds. The headless path
+checks geometry and both motion drivers when the native extension is installed.
+
 ### RC blimp — Lotus Leap (BL-09)
 
 The [frog shader](../../app/assets/vehicle-paints/rc-blimp-5m/lotus_leap.gdshader)
@@ -253,6 +293,37 @@ volume slightly.
 Rebuild the fin and gondola maps with
 [build_airship_critical_mass.py](build_airship_critical_mass.py) in the
 visual venv. Use `--check` to verify the generated files.
+
+### Packed roughness and metal trial (VQ-02-SK4)
+
+Keep the grayscale `roughness_texture` and `metallic_texture` masters. Only
+trial `packed_rm_texture` on a standard material when the two masks use the
+same dimensions, UVs, filtering and mip chain. Use a linear RGB texture with
+red fixed at 255, roughness in green and metallic in blue. Leave occlusion on its
+existing binding. Record the standalone roughness mean in `detail_map_means`.
+
+High and Medium select the same texture for both slots. An unavailable pack
+falls back to the separate files and records both paths in
+`vehicle_paint_fallbacks`. Low uses the standalone metal mask and scalar
+roughness. Replacing either source in a layer discards the inherited pack.
+Use `"packed_rm_texture": null` to switch back to the originals explicitly.
+
+Run the [comparison](check_packed_masks.gd) with the pinned editor on a
+[desktop render host](../../docs/tools/test-hosts.md) with BC1 and BC7 support.
+
+```sh
+python3 tools/godot/run_checked.py --timeout 120 --require-text 'Packed mask comparison: complete' -- \
+  "$(app/get-godot.sh)" --path app --audio-driver Dummy --windowed --resolution 320x200 \
+  --script "$PWD/tools/skins/check_packed_masks.gd"
+```
+
+The tool reads the original grayscale PNGs, builds mipmaps, compresses the
+candidate in memory and binds it to the HX-700 tail blades and Ugly Stik film
+through the production builder. It reports compressed image bytes across all
+mips and top-level mean absolute and peak errors against each source in 8-bit
+units. The separate baseline uses the installed textures decoded to L8.
+Completion verifies the binding. Review the errors and highlights before
+adopting a pack. No files are installed or changed.
 
 ### Extra 300 EP: Radiolink T16D
 
@@ -364,7 +435,7 @@ colour grain. A render-only, cached vertex-colour mesh cuts the tip paint edges
 cleanly despite the source UVs; the blur disc keeps the outer tip band at speed.
 Hartzell's [propeller paint guidance](https://hartzellprop.com/taking-care-of-your-propellers-paint/)
 informed the high-contrast tip treatment. Scuffs, fasteners, vents and
-access-panel marks are omitted at Low scene detail. The model-aligned
+access-panel marks are omitted at Low skin quality. The model-aligned
 shader avoids the source CAD UVs, which overlap and repeat; the original GLB,
 articulation, physics and player skin kit are unchanged.
 The composition takes its two-tone and restrained trim cues from Bugatti's
@@ -420,13 +491,16 @@ maps worth a moving-light review. See the [method and stock comparisons](../../d
 
 `paint_preview.gd` builds the vehicle through the game's builders (aircraft ids,
 `xcell-60-research` for the HX-700, or an RC car id). It saves 1600×1000 studio
-views. Prefix `OPENRC_SCENE_DETAIL=low` to check the Low preset.
+views by default. Set `--size=1920x1080` for matched captures. Both studio
+scripts accept `--skin-quality=scene|low|medium|high` and independently
+`--aircraft-detail=low|balanced|full`. With the default `--skin-quality=scene`,
+prefix `OPENRC_SCENE_DETAIL=low` to check Follow scene at Low.
 
 Bindings may set albedo/emission colours and maps, metallic, roughness,
 clearcoat, and object-space triplanar detail: the shared CC0 twill-carbon,
 brushed-metal and rubber maps in `app/assets/vehicle-paints/shared/`
 (ambientCG, see its `LICENSES.txt`). With a `roughness_texture`, `roughness`
-is its multiplier. Normal and roughness maps are skipped at Low scene detail.
+is its multiplier. Low skin quality skips replacement normal and roughness maps.
 Keep albedos out of pure black (charcoal plastic and rubber sit near sRGB
 `#19`–`#20`) and keep `Pala_Carbono` dark: the rotor blur samples its colour.
 
@@ -579,7 +653,7 @@ weave and the bundled OFL Noto font. The registry binds albedo, selective emissi
 and roughness to instance-owned film materials, retaining the stock film normals.
 The stock material adds its emission colour to the map: black emission colour
 keeps the carbon dark while the map alone supplies the luminous traces.
-Low scene detail skips the roughness map and uses its recorded mean instead.
+Low skin quality skips the roughness map and uses its recorded mean instead.
 
 The stock atlas and custom-kit identity stay unchanged. Both wing faces share UVs;
 the acid-yellow belly keel and striped stabiliser underside provide the underside

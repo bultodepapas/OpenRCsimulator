@@ -44,6 +44,9 @@ func _test_track_lighting(car: Activity, id: String) -> void:
 func _test_drive_entry(id: String) -> void:
 	var car := Activity.new()
 	car.vehicle_id = id
+	var afterimage := id == "monster-car-2"
+	if afterimage:
+		car.camera_preferences = {camera_sun_afterimage = true}
 	car.use_practice_fixture = true
 	car.enable_audio = false
 	car.enable_course_visual = false
@@ -53,6 +56,7 @@ func _test_drive_entry(id: String) -> void:
 	if not car.startup_error.is_empty():
 		car.free()
 		return
+	check(car.camera.get_meta(Activity.CameraSettings.SUN_AFTERIMAGE_META) == afterimage, id + " pilot afterimage preference")
 	_test_track_lighting(car, id)
 	var state: PackedByteArray = car.session.state_snapshot().to_byte_array()
 	var inspection := car.camera.global_transform

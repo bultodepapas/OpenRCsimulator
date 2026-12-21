@@ -9,6 +9,7 @@
 extends SceneTree
 
 const Spec := preload("res://spec.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const SunOptics := preload("res://render/sun/sun_optics.gd")
 
 class TestFlight extends "res://main.gd":
@@ -56,6 +57,7 @@ func _frames(flight: Node, glare: Node, count: int, advance := true) -> void:
 
 func _run() -> void:
 	var flight: TestFlight = TestFlight.new()
+	flight.camera_preferences = CameraSettings.normalized({})
 	flight.options = {"soundscape": "off", "crash-effects": "off", "smoke": "off"}
 	root.add_child(flight)
 	await process_frame
@@ -65,6 +67,18 @@ func _run() -> void:
 		_finish(flight)
 		return
 	check("processed after Main, so it sees this frame's World.update", flight.is_ancestor_of(glare))
+	var rig: RefCounted = flight._rig
+	var sun_az := float(Spec.ATMOSPHERE.sun_azimuth_deg)
+	var sun_el := float(Spec.ATMOSPHERE.sun_elevation_deg)
+	rig.look = Vector2(sun_az, sun_el)
+	_frames(flight, glare, 10)
+	check("default keeps the live veil without an afterimage", glare.visible and glare._after_layer == null
+		and glare._after_clock == -1.0 and glare._afterimage.patches.is_empty())
+	rig.look = Vector2(sun_az + 40.0, sun_el)
+	_frame(flight, glare)
+	check("default leaves no trace after a crossing", glare.get_node_or_null("Afterimage") == null)
+	flight.apply_camera_preferences({camera_sun_afterimage = true})
+	_frame(flight, glare)
 	var layer: CanvasLayer = glare.get_node_or_null("Afterimage")
 	var lowest_ui := 1 << 30
 	for node: Node in root.find_children("*", "CanvasLayer", true, false):
@@ -74,9 +88,6 @@ func _run() -> void:
 		"%s vs %d" % [str(layer.layer if layer != null else null), lowest_ui])
 
 	# The pilot's eye on the calibrated sun (landscape-review look, an eye view), then 1 s of flight time.
-	var rig: RefCounted = flight._rig
-	var sun_az := float(Spec.ATMOSPHERE.sun_azimuth_deg)
-	var sun_el := float(Spec.ATMOSPHERE.sun_elevation_deg)
 	rig.look = Vector2(sun_az, sun_el)
 	var clock_before: float = flight.session.sim.time()
 	_frames(flight, glare, 60)
@@ -148,16 +159,14 @@ func _run() -> void:
 	check("sunglasses slow the bleaching", shaded < 0.5 * bare, "%f vs %f" % [shaded, bare])
 	glare.eyewear = {cap = false, sunglasses = false}
 
-	# A level gaze can bleach the eye even with the whole patch above the view.
+	# A high sun outside the frame cannot consume the cells before a crossing.
 	glare.rest()
 	rig.look = Vector2(sun_az, 0.0)
 	_frames(flight, glare, 60)
-	check("offscreen bleaching keeps history without a fullscreen blur",
-		float(glare.get_meta("afterimage", 0.0)) > 0.5 and not layer.visible)
-	var camera: Camera3D = flight._camera
+	check("no peripheral marks", glare._afterimage.patches.is_empty() and not layer.visible)
 	var size: Vector2 = glare.get_viewport().get_visible_rect().size
 	var aspect: float = size.x / size.y
-	var tan_half := SunOptics.view_tan_half_height(camera.fov, camera.keep_aspect == Camera3D.KEEP_WIDTH, aspect)
+	var tan_half := SunOptics.AFTER_TAN_HALF_HEIGHT
 	var radius := 0.02
 	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 		var edge := tan_half * (aspect if direction.x != 0.0 else 1.0)
@@ -166,9 +175,27 @@ func _run() -> void:
 			var ray := Vector3(offset.x, offset.y, -1.0).normalized()
 			glare._afterimage = {patches = [{dir = ray, dose = 1.0, radius = radius}]}
 			check("edge %s at %s radii" % [direction, radii],
-				glare._show_afterimage(camera, ray, 1.0) == (radii < 4.0))
+				glare._show_afterimage(ray, 1.0) == (radii < 4.0))
 			glare._afterimage.patches.append({dir = Vector3.FORWARD, dose = 0.001})
-			check("a faint overlapping patch still contributes", glare._show_afterimage(camera, ray, 1.0))
+			check("a faint overlapping patch still contributes", glare._show_afterimage(ray, 1.0))
+
+	glare.rest()
+	rig.look = Vector2(sun_az, sun_el)
+	_frames(flight, glare, 10)
+	check("mark present before switching off", layer.visible)
+	var bounds: Rect2 = glare._after_rect.get_rect()
+	flight._camera.fov = 6.0
+	glare._process(0.0)
+	check("zoom cannot enlarge a lingering mark", glare._after_rect.get_rect() == bounds
+		and bounds.size.y <= ceilf(size.y * 0.21) + 1.0)
+	flight.apply_camera_preferences({camera_sun_afterimage = false})
+	_frame(flight, glare, false)
+	check("switching off clears the mark even while paused", not layer.visible and glare._after_layer == null
+		and glare._after_clock == -1.0 and glare._afterimage.patches.is_empty() and glare.visible)
+	flight.apply_camera_preferences({camera_sun_afterimage = true})
+	_frame(flight, glare, false)
+	check("switching back on starts rested", not glare._after_layer.visible and glare._afterimage.patches.is_empty()
+		and glare.get_node_or_null("Afterimage") == glare._after_layer)
 
 	# --sun-glare=off: the node stays (one code path), draws and bleaches nothing.
 	glare.rest()
@@ -176,7 +203,7 @@ func _run() -> void:
 	rig.look = Vector2(sun_az, sun_el)
 	_frames(flight, glare, 60)
 	check("strength 0: no veil", not glare.visible)
-	check("strength 0: no bleaching", float(glare.get_meta("afterimage", 0.0)) == 0.0 and not layer.visible)
+	check("strength 0: no bleaching", float(glare.get_meta("afterimage", 0.0)) == 0.0 and glare._after_layer == null)
 	_finish(flight)
 
 

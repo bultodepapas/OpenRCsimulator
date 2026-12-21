@@ -1416,6 +1416,8 @@ func _prepare_activity_launch(departing_home: Control, vehicle_id: String, stage
 
 
 func _attach_activity_candidate(candidate: Node3D, departing_home: Control, staged: bool) -> bool:
+	if departing_home != null and "camera_preferences" in candidate:
+		candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
 	if staged:
 		candidate.process_mode = Node.PROCESS_MODE_DISABLED
 		if candidate.has_method("prepare_activity"):
@@ -1550,7 +1552,6 @@ func start_airship(skin_id: String = "") -> void:
 		candidate.departure_managed = true
 		candidate.skin_id = skin_id
 		if departing_home != null:
-			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
 			candidate.start_index = 1 if departing_home.start_choice == "runway" else 0
 		candidate.field_path = field_path
 		candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)

@@ -7,6 +7,7 @@ extends RefCounted
 
 const Frames = preload("res://render/frames.gd")
 const CameraMath = preload("res://render/camera/camera_math.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
 
 const VIEWS := ["fpv", "chase", "pilot"]
@@ -47,6 +48,7 @@ var camera: Camera3D
 var _shake := 0.0
 var _shake_time := 0.0
 var view := 0
+var sun_afterimage := false
 var tilt_deg := 40.0
 var hfov_deg := 120.0
 ## The original scalar pose remains selectable for parity checks on the same flight.
@@ -202,6 +204,8 @@ func shake(strength: float) -> void:
 func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: float, ground: Callable) -> void:
 	if camera == null:
 		return
+	if sun_afterimage:
+		camera.set_meta(CameraSettings.SUN_AFTERIMAGE_META, VIEWS[view] == "pilot")
 	var position := PackedFloat64Array([pose[0], pose[1], pose[2]])
 	var attitude := pose.slice(6, 10)
 	var target := Frames.ned_to_render([pose[0], pose[1], pose[2]])

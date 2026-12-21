@@ -86,8 +86,26 @@ func _run() -> void:
 	root.add_child(_main)
 	await process_frame
 
+	# Sample by accepted ticks so a slow render frame cannot turn the tap into a hold.
+	for key in [KEY_RIGHT, KEY_DOWN, KEY_A]:
+		_key(key, true)
+	Input.flush_buffered_events()
+	for i in 24:
+		await _main.session.sim.stepped
+	var tap: Dictionary = _main.session.commands
+	_check("Stik 100 ms tap moves each virtual stick one fifth", _main.session.raw.roll == 1.0
+		and is_equal_approx(tap.roll, 0.2) and is_equal_approx(tap.pitch, 0.2)
+		and is_equal_approx(tap.yaw, -0.2), str(tap))
+	for key in [KEY_RIGHT, KEY_DOWN, KEY_A]:
+		_key(key, false)
+	Input.flush_buffered_events()
+	for i in 8:
+		await _main.session.sim.stepped
+	var rest: Dictionary = _main.session.commands
+	_check("short tap releases promptly", rest.roll == 0.0 and rest.pitch == 0.0 and rest.yaw == 0.0, str(rest))
+
 	_key(KEY_RIGHT, true)
-	await create_timer(0.5).timeout # limiter needs 0.25 s
+	await create_timer(0.65).timeout # allow the half-second stick travel and a panel update
 	var r := _row("roll")
 	var expected_aileron_deg: float = clampf(1.0 + _main.session.trims.roll, -1.0, 1.0) \
 		* _main.session.throws_deg().aileron
@@ -222,15 +240,15 @@ func _run() -> void:
 		and timber_session.trace_meta().propulsion_model == "electric-pack-ecm-coupled-events-v1")
 
 	_key(KEY_RIGHT, true)
-	await create_timer(0.5).timeout
+	await create_timer(0.65).timeout
 	_check("Lumber keyboard roll reaches the session", timber_session.raw.roll == 1.0 and timber_session.commands.roll > 0.9, str(timber_session.commands))
 	_key(KEY_RIGHT, false)
 	_key(KEY_DOWN, true)
-	await create_timer(0.5).timeout
+	await create_timer(0.65).timeout
 	_check("Lumber keyboard pitch reaches the session", timber_session.raw.pitch == 1.0 and timber_session.commands.pitch > 0.9, str(timber_session.commands))
 	_key(KEY_DOWN, false)
 	_key(KEY_D, true)
-	await create_timer(0.5).timeout
+	await create_timer(0.65).timeout
 	_check("Lumber keyboard rudder reaches the session", timber_session.raw.yaw == 1.0 and timber_session.commands.yaw > 0.9, str(timber_session.commands))
 	_key(KEY_D, false)
 	var timber_trim: float = timber_session.start.throttle

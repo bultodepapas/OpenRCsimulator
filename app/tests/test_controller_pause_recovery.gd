@@ -340,12 +340,19 @@ func _practice_start(ui: UiDriver) -> void:
 		app.open_pause()
 		check("practice switches to keyboard", app.controllers.select_devices(-1, -1))
 		app.restart_flight()
-		var held_keys := {roll = 1.0, pitch = 0.0, yaw = 0.0, throttle = 0.0}
-		app.pause_menu.landing_keyboard_reader = func() -> Dictionary: return held_keys
+		var arrow := InputEventKey.new()
+		arrow.physical_keycode = KEY_RIGHT
+		arrow.keycode = KEY_RIGHT
+		arrow.pressed = true
+		Input.parse_input_event(arrow)
+		Input.flush_buffered_events()
 		app.continue_flight()
 		check("practice refuses held flight keys before masking", session.sim.paused and session.sim.tick == 0
 			and app.pause_menu != null and app.pause_menu.status_label.text.contains("Release"))
-		held_keys.roll = 0.0
+		var released := arrow.duplicate()
+		released.pressed = false
+		Input.parse_input_event(released)
+		Input.flush_buffered_events()
 		app.continue_flight()
 		check("practice accepts released keys", not session.sim.paused)
 	await ui.close_app(app)

@@ -7640,6 +7640,12 @@ msgstr "Adoucir les passages à la verticale"
 msgid "Fly-by"
 msgstr "Passage"
 
+msgid "Sun afterimage"
+msgstr "Image rémanente du soleil"
+
+msgid "In pilot view, a faint spot briefly lingers after you look at the sun."
+msgstr "En vue pilote, une légère tache persiste un instant après avoir regardé le soleil."
+
 msgid "Magnifier"
 msgstr "Loupe"
 

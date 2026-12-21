@@ -4,6 +4,7 @@ extends SceneTree
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const SettingsScreen := preload("res://ui/settings_screen.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const Languages := preload("res://i18n/languages.gd")
 const PREFS := "user://test_aircraft_detail_settings.cfg"
 const TOOLTIP := "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail."
@@ -147,6 +148,21 @@ func _test_settings() -> void:
 		and picker.get_item_metadata(picker.selected) == "balanced" and previews.back().aircraft_detail == "balanced")
 	settings._revert()
 	var tier := ""
+	SceneDetail.adapter_override = PackedStringArray(["NVIDIA GeForce RTX 3090", "NVIDIA"])
+	SceneDetail.calibration = {adapter = SceneDetail.AutoCalibration.adapter_key("NVIDIA GeForce RTX 3090"),
+		method = RenderingServer.get_current_rendering_method(), pixels = root.size.x * root.size.y,
+		scene_offset = -1, level = "high", complete = true, skin_quality = "high", skin_tier = "high"}
+	SkinQuality.mode = "high"
+	scene.select(0)
+	scene.item_selected.emit(0)
+	skin.select(3)
+	skin.item_selected.emit(3)
+	_check("the Follow caption uses the prospective mode under Automatic",
+		SceneDetail.level(SceneDetail.AUTO) == "medium" and skin.get_item_text(0) == "Follow scene (High)")
+	SkinQuality.mode = SkinQuality.FOLLOW
+	SceneDetail.adapter_override.clear()
+	SceneDetail.calibration = {}
+	settings._revert()
 	for detail: String in ["low", "extreme"]:
 		var index := DisplayPreferences.SCENE_DETAILS.find(detail)
 		scene.select(index)

@@ -8,14 +8,25 @@
 
 | Step | Implemented in source | Still to qualify |
 | --- | --- | --- |
-| SK0 | The [stock inventory check](../../app/tests/test_skin_inventory.gd) enumerates Home choices, kits and predicted resources. The [single-model probe](../../research/performance/README.md#one-stock-appearance-vq-02-sk0) joins active surfaces to their materials, colors, transparency and assigned textures after a real Home build. | Complete the per-part UV, import, shader, byte and timing inventory. Capture baselines before changing artwork. |
+| SK0 | The [stock source inventory](../../tools/skins/README.md#stock-source-inventory) joins Home choices and predicted resources to authored rules, image headers, file hashes and import settings. The [single-model probe](../../research/performance/README.md#one-stock-appearance-vq-02-sk0) joins active surfaces to their materials, colors, transparency and assigned textures after a real Home build. | Complete per-part UV, indirect shader input, residency and timing measurements. Capture baselines before changing artwork. |
 | SK1 | [HomePaints](../../app/app_state/home_paints.gd) shares provider order and default build IDs. [VehiclePaint](../../app/render/vehicle_paint.gd) stages surface, mesh and LOD changes and [checks required maps and artwork targets](../../app/tests/test_skin_bindings.gd) before applying them. | Complete source revision checks, player-facing diagnostics and rendered comparisons across families. |
-| SK2 | [SkinQuality](../../app/render/skin_quality.gd) drives the localized setting, previews and new builds. Lumber, Mega Stick and animated blimp interiors consume the selected detail. [Preview tests](../../app/tests/test_skin_quality.gd) cover late delivery, failure, reversal, re-entry and Workshop scale. [Calibration](../../app/tests/test_auto_calibration.gd) checks the installed finish before sampling and separates verdicts by mode and tier. | Exercise live settings, resize during staged loading, retained models and export caches on rendered targets. |
-| SK3a | The [Extra EP trial generator](../../tools/skins/README.md#extra-300-ep-trials-vq-02-sk3a) writes one candidate texture, a matching registry and a hash receipt per experiment. Shipping assets and kits are unchanged. | Import each trial separately and compare lettering, highlights and cost in matched views. |
+| SK2 | [SkinQuality](../../app/render/skin_quality.gd) drives the localized setting, previews and new builds. Lumber, Mega Stick and animated blimp interiors consume the selected detail. [Preview tests](../../app/tests/test_skin_quality.gd) cover late delivery, failure, reversal, re-entry and Workshop scale. [Calibration](../../app/tests/test_auto_calibration.gd) checks the installed finish before sampling and separates verdicts by mode and tier. | Exercise resize during staged loading, retained models and export caches on rendered targets. |
+| SK3a | The [Extra EP trial generator](../../tools/skins/README.md#extra-300-ep-trials-vq-02-sk3a) writes one candidate texture, a matching registry and a hash receipt per experiment. Shipping assets and kits are unchanged. | Check close views, motion and cost on target hardware before promoting either trial. |
 | SK3b | [Explicit glazing modes](../../tools/skins/README.md#stock-glazing-and-opacity), single application of HX-700 rotor tint and [matched sun and gray-card checks](../tools/graphics.md#stock-finish-comparison). | Compare assembled models in motion, backlit film, cockpit visibility and native shadows on target hardware. |
-| SK3c–SK4 | Existing assets remain the baseline. | Migrate the remaining fleet and qualify source and exported builds. |
+| SK3c | The [Prism Flutter trial](../../tools/skins/README.md#rc-blimp--prism-flutter-vq-02-sk3c) reduces Medium wing geometry while retaining every flight path and halo. | Review motion and measure GPU cost on target hardware. Continue the family audit. |
+| SK4 | The [MT8 route](../../app/tests/test_skin_quality.gd) checks sidewall detail across Home → Drive → Home. [Airship activity](../../app/tests/test_airship_activity.gd) covers cancellation, paused swaps and resume. [Workshop](../../app/tests/test_airship_workshop_flow.gd) checks the trial paint and retained draft. [Packed masks](#material-maps-and-component-colors) remain experimental. | Qualify the remaining routes, rendered motion and exported builds. Refresh [prepared Home records](../../tools/home_preview/README.md) on each target after changes to the paint builder. |
 
-The December 20 Linux headless inventory found **22 selectable vehicles including variants**, **136 vehicle and paint combinations** and **18 distinct kit archives**. It counted **180 / 258 / 258** distinct direct paint dependency paths at Low / Medium / High with the default Aircraft detail. Medium and High can request the same number of files at different resolutions. The counts exclude embedded textures, indirect shader inputs and player archives. They cannot establish residency, picture quality or frame time.
+The December 21 Linux headless inventory found **22 selectable vehicles including variants**, **136 vehicle and paint combinations** and **18 distinct kit archives**. It counted **180 / 258 / 258** distinct direct paint dependency paths at Low / Medium / High with the default Aircraft detail. Medium and High can request the same number of files at different resolutions. The counts exclude embedded textures, indirect shader inputs and player archives. They cannot establish residency, picture quality or frame time.
+
+The source audit found **749 material and node rules** across **15 registry families**, including shared bases and inspection layers. All **218 PNG and JPEG files** declared mipmaps. Across all appearances the direct file sets differed for 33 Low versus Medium choices and one Medium versus High choice, Avanti Élan 35. Equal path lists can still select different shader work or geometry. Each column below counts a resource once across the fleet.
+
+| Direct dependency measure | Low | Medium | High |
+| --- | ---: | ---: | ---: |
+| Source images | 138 | 216 | 216 |
+| Base image texels | 494,362,624 | 705,699,840 | 781,197,312 |
+| All direct source bytes, including non-image resources | 42,991,557 | 63,928,135 | 70,143,240 |
+
+**Preview reuse.** The [Mega Stick checks](../../app/tests/test_mega_stick_covering.gd) exercise Low to Balanced before attachment, during an asynchronous build, and the reverse on Home re-entry. A prediction missing its frame returns to resource admission. An already retained airframe catches up when it re-enters the tree. Check for blocking frame loads on a cold return. The [Extra check](../../app/tests/test_aircraft_detail.gd) covers enclosed-part range and exterior LOD. The [settings check](../../app/tests/test_aircraft_detail_settings.gd) previews Follow scene using that mode's own calibration. [Home preparation](../../tools/home_preview/README.md) now includes nested variants and separates timing profiles by aircraft detail.
 
 ## What the current paths share
 
@@ -48,7 +59,15 @@ Author the least expensive version that passes each tier. Reuse the same resourc
 
 **First comparison.** The [Élan 35 generator](../../tools/skins/build_vehicle_paints.py) already supplies an 8192×8192 fuselage and 8192×4096 wing for High. Medium and Low use 4096×4096 and 4096×2048. That removes 75% of the top-level texels on those two maps. Low also skips the bound detail maps. Verify the instruments, metallic mask, lettering and sheen on the jet. Use an MT8 color change as the control that needs no extra atlas. Measure resident memory separately.
 
-**Animated comparison.** [Prism Flutter](../../app/vehicles/airship/prism_flutter.gd) uses 68 butterflies with 28 wing segments above Low and 44 with 16 at Low. Try **68 butterflies with 20 segments** at Medium only if vertex cost warrants it. This preserves the population, flex ring and tail sample at one quarter span. Compare the wing and halo batches, transparent overdraw and moving outline. Keep the existing Medium if the trial fails.
+**Animated comparison.** [Prism Flutter](../../app/vehicles/airship/prism_flutter.gd) selects the wing mesh once from the installed paint tier. The [assembled model check](../../app/tests/test_airship_presentation.gd) counts each mesh across its instances. The wing batch includes bodies and feelers.
+
+| Skin tier | Butterflies | Segments per lobe | Instanced vertices | Wing triangles | Halo triangles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| High and previous Medium | 68 | 28 | 16,864 | 23,120 | 136 |
+| Medium trial | 68 | 20 | 12,512 | 16,592 | 136 |
+| Low | 44 | 16 | 6,688 | 8,624 | 88 |
+
+Medium removes 4,352 vertex inputs and 6,528 triangles from the wing batch. All tiers sample the flex ring and the narrow tail at one quarter span. Medium retains High's glass, halo quads and flight paths. The same transparent surfaces still overlap. Compare moving outlines, transparent overdraw and frame times on target hardware before acceptance. Restore Medium to 28 segments if movement degrades or the cost comparison fails.
 
 ## One skin with separate texture files
 
@@ -69,7 +88,11 @@ The stock [Radiolink recipe](../../tools/skins/build_extra300ep_radiolink.py) al
 
 **Finish trial.** Test a satin patch against glossy film with a separate `radiolink_fuselage_roughness.png` at 1024×512 on the same UVs. Use `roughness_texture` with an explicit multiplier and regenerated mean. Hold all color images fixed. Compare High and Medium with the scalar finish and check the Low mean under moving light. Rebuild all affected channels when a shared stripe or palette changes.
 
-**December 20 headless checks.** The stock fin regenerated byte for byte. Both scratch PNGs were decoded into memory and applied separately to the Extra EP using their candidate registries. High selected the larger image on both fin surfaces. Medium and Low kept the stock fin. The fuselage used the mask at High and Medium with a 0.36 multiplier. Low omitted the mask and used 0.14685 roughness. This checks binding and scalar selection only. Production import, mipmaps, visual comparisons and measured cost remain open.
+**December 20 headless checks.** The stock fin regenerated byte for byte. Both scratch PNGs were decoded into memory and applied separately to the Extra EP using their candidate registries. High selected the larger image on both fin surfaces. Medium and Low kept the stock fin. The fuselage used the mask at High and Medium with a 0.36 multiplier. Low omitted the mask and used 0.14685 roughness. These checks isolated binding and scalar selection.
+
+**December 21 import and image checks.** Imported each PNG separately in a scratch project, then substituted the imported texture and its matching recipe on the stock EP builder. Godot 4.8 beta 2 on Linux used OpenGL Compatibility with llvmpipe at 1920×1080, High skin and Balanced aircraft detail. Both captured sides kept the T16D marking readable. The 4096×2048 fin used 5,592,424 bytes of compressed image data including 12 mip levels below the base. It changed 1,288 left-view and 1,164 right-view pixels by at least one RGB code value. Only 20 and 63 respectively changed by more than 16. Keep the stock fin pending a visible benefit in closer views.
+
+The 1024×512 satin mask used 699,051 bytes with 10 mip levels below the base. With light yaw at +35° the change affected 444 pixels on the left and 11,305 on the right. At −35° on the left it affected 11,465 pixels, concentrated along the upper fuselage. Review the moving highlight before adopting the mask. These figures describe imported image data and matched frame differences. Hardware memory, timing and production export remain open.
 
 ### Choose where resolution pays
 
@@ -101,7 +124,16 @@ Use [SILVER ACE](../../tools/skins/README.md#ugly-stik-silver-ace-us-v20) as the
 | Clearcoat and emission | Use a second highlight sparingly on lacquer, varnish or resin over carbon. Preserve control of lamps and instruments by the lighting rig. Clear inherited glow when replacing an emissive design. [Filament coating examples](https://google.github.io/filament/main/materials.html) |
 | Decals, tint and detail masks | Keep editable masks for gloss variations, bands, wear and glazing borders. Bake static markings into the part map when possible. Protect logos from normal-map seams and keep Workshop markings independently editable. |
 
-Trial packing occlusion, roughness and metal into **R, G and B** only if resolution, UVs, filtering and tier lifetime match. Follow [Godot's ORM convention](https://docs.godotengine.org/en/stable/classes/class_basematerial3d.html). The [stock binder](../../app/render/vehicle_paint.gd) currently reads roughness and metallic as grayscale. Add explicit channel selection and verify with independent test patterns before using packed files. Keep a separate metal mask when Low would otherwise load discarded detail. Preserve `StandardMaterial3D` consumers. Measure actual shader samples before crediting a saving.
+The [stock binder](../../app/render/vehicle_paint.gd) accepts an optional [packed roughness and metal trial](../../tools/skins/README.md#packed-roughness-and-metal-trial-vq-02-sk4) using the green and blue channels of [Godot's ORM convention](https://docs.godotengine.org/en/stable/classes/class_basematerial3d.html). Keep occlusion independent. High and Medium can share one texture on `StandardMaterial3D`. Low retains the separate metal boundary and uses the original roughness mean. The [binding checks](../../app/tests/test_skin_bindings.gd) exercise independent channel patterns, layer overrides and fallback to the originals.
+
+**December 21 desktop trial.** Godot 4.8 beta 2 on Linux Compatibility with llvmpipe bound both candidates in memory. Counts include every mip of the two masks only. Peak errors compare the decoded top mip with the corresponding 8-bit source.
+
+| Binding | Surfaces | Image bytes, separate → packed | Peak roughness error | Peak metal error |
+| --- | ---: | ---: | ---: | ---: |
+| HX-700 Escualo Negro tail blades, BC1, 512×192 | 2 | 131,152 → 65,576 | 15 → 34 | 31 → 33 |
+| Ugly Stik Silver Ace film, BC7, 2048² | 19 | 11,184,864 → 5,592,432 | 6 → 6 | 13 → 79 |
+
+Keep both shipped pairs separate. The candidate halves the compressed image bytes but increases local error, especially along the Stik's metal mask. Compare moving highlights and mask edges before adoption. Measure shader samples, package growth, actual residency and frame time separately. The original maps must remain available for Low and fallback.
 
 ### Component palette
 

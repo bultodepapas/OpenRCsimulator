@@ -37,6 +37,7 @@ const Magnifier := preload("res://render/camera/magnifier.gd")
 const CameraCollision := preload("res://render/camera/camera_collision.gd")
 const GroundTerrain := preload("res://physics/ground_terrain.gd")
 const Commands := preload("res://input/commands.gd")
+const Keyboard := preload("res://input/keyboard.gd")
 const ControlSurfaces := preload("res://physics/control_surfaces.gd")
 const InputPanel := preload("res://render/panel.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
@@ -689,6 +690,7 @@ func _mark_sound_preparation(boundary: StringName) -> void:
 ## Freeze the same foreground setup as the historical path; selected weather/fuel still apply later.
 func _new_flight_setup(args: Dictionary) -> Dictionary:
 	var next_session := FlightSession.new()
+	next_session.read_raw = Keyboard.read_airplane
 	var mac_native := _experimental_native_macos_option(args)
 	if not mac_native.ok:
 		startup_error = mac_native.error

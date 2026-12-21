@@ -81,20 +81,19 @@ func _send_key(key: Key, pressed: bool) -> void:
 
 func _key_contract(key: Key, axis: String, expected: float, throws: Dictionary) -> void:
 	_send_key(key, true)
-	var raw := Keyboard.read_raw()
+	var raw := Keyboard.read_airplane()
 	var raw_ok: bool = raw.roll == (expected if axis == "roll" else 0.0) \
 		and raw.pitch == (expected if axis == "pitch" else 0.0) \
 		and raw.yaw == (expected if axis == "yaw" else 0.0) \
 		and raw.throttle == (expected if axis == "throttle" else 0.0)
 	_check("physical key %s changes only raw %s" % [key, axis], raw_ok, str(raw))
 
-	# Apply the documented 4 command-units/s keyboard slew for 0.25 s: the
-	# stick reaches full command while throttle remains a separate, slower axis.
-	var command := Commands.step_commands(Commands.neutral_commands(), raw, 0.25)
+	# Hold to full airplane stick travel. Throttle remains a separate, slower axis.
+	var command := Commands.step_commands(Commands.neutral_commands(), raw, 0.5)
 	var command_ok: bool = command.roll == (expected if axis == "roll" else 0.0) \
 		and command.pitch == (expected if axis == "pitch" else 0.0) \
 		and command.yaw == (expected if axis == "yaw" else 0.0) \
-		and is_equal_approx(command.throttle, 0.5 + (expected * 0.125 if axis == "throttle" else 0.0))
+		and is_equal_approx(command.throttle, 0.5 + (expected * 0.25 if axis == "throttle" else 0.0))
 	_check("raw %s remains independent after command shaping" % axis, command_ok, str(command))
 
 	var surfaces := Commands.surface_deflections_deg(command, throws)

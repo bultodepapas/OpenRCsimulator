@@ -1,4 +1,4 @@
-## VQ-02-SK2. Hold the same paint across out-of-order resource completions.
+## VQ-02-SK2/SK4. Hold the same paint across delayed loads and a round trip through Drive.
 extends SceneTree
 
 const SkinQuality := preload("res://render/skin_quality.gd")
@@ -54,6 +54,7 @@ func _run() -> void:
 			_check("manual override " + choice, SkinQuality.resolve(choice, level) == choice)
 	var original := SceneDetail.level()
 	_select("medium")
+	var parking := HomeScene.parking_enabled
 	HomeScene.parking_enabled = false
 	var resources := DelayedResources.new()
 	root.add_child(resources)
@@ -107,5 +108,68 @@ func _run() -> void:
 	_select(SkinQuality.FOLLOW)
 	await process_frame
 	await process_frame
+	HomeScene.parking_enabled = parking
+	await _drive_round_trip()
 	print("skin quality: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
+
+
+func _tire(model: Node3D) -> StandardMaterial3D:
+	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if node.mesh == null: continue
+		for index in node.mesh.get_surface_count():
+			var mat := node.get_active_material(index) as StandardMaterial3D
+			if mat != null and mat.resource_name == "MT8_Tire_Rubber": return mat
+	return null
+
+
+func _drive_round_trip() -> void:
+	var app := preload("res://app_root.gd").new()
+	var ui := preload("res://tests/ui_driver.gd").new(self)
+	app.preferences_path = "user://test_skin_drive.cfg"
+	for suffix in ["", ".display", ".controllers", ".legacy_rc"]:
+		var path := ProjectSettings.globalize_path(app.preferences_path + suffix)
+		if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+	app.user_args = PackedStringArray()
+	app.update_check_url = "http://127.0.0.1:1/unavailable"
+	app.flight_loading_enabled = false
+	# Use the real rig and paint builder on the practice course.
+	app.ground_vehicle_factory = func() -> Node3D:
+		var truck := preload("res://vehicles/ground/ground_scene.gd").new()
+		truck.use_practice_fixture = true
+		truck.enable_course_visual = false
+		truck.enable_audio = false
+		return truck
+	root.add_child(app)
+	await ui.settle()
+	var config: Dictionary = app.display_preferences.config.duplicate(true)
+	config.skin_quality = "high"
+	app._apply_presentation(config)
+	_check("select MT8", app.set_vehicle(TRUCK))
+	app.set_livery(PAINT)
+	var until := Time.get_ticks_msec() + 15000
+	while app.home_scene.preview_pending and Time.get_ticks_msec() < until:
+		await process_frame
+	var shown := _tire(app.home_scene.airplane.root)
+	_check("Home has High sidewall detail", shown != null and shown.normal_enabled and shown.normal_texture != null
+		and app.home_scene._shown_quality == "high/high" and app.home_scene.airplane.get("livery") == PAINT)
+	app.home.fly_button.pressed.emit()
+	await ui.settle()
+	var drive := app.ground_vehicle
+	_check("Drive uses the Home paint", drive != null and drive.visual.skin == PAINT)
+	if drive != null:
+		var tire := _tire(drive.visual.root)
+		_check("the installed truck carries the same sidewall", shown != null and tire != null
+			and tire.normal_texture == shown.normal_texture and tire.albedo_texture == shown.albedo_texture)
+		config.skin_quality = "low"
+		app._apply_presentation(config)
+		_check("a tier change preserves installed detail", tire != null and _tire(drive.visual.root) == tire and tire.normal_enabled)
+		drive.handle_action("home")
+		await ui.settle()
+		_check("return restores the same paint at Low", app.home != null and app.home.livery_id == PAINT
+			and app.home_scene._shown_quality == "low/low" and app.home_scene.airplane.get("livery") == PAINT)
+		if app.home != null:
+			var low := _tire(app.home_scene.airplane.root)
+			_check("Low keeps sidewall lettering and removes only relief", low != null and tire != null
+				and low.albedo_texture == tire.albedo_texture and not low.normal_enabled and low.normal_texture == null)
+	await ui.close_app(app)

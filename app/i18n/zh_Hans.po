@@ -6799,6 +6799,12 @@ msgstr "平滑处理头顶掠过"
 msgid "Fly-by"
 msgstr "掠过视角"
 
+msgid "Sun afterimage"
+msgstr "太阳残影"
+
+msgid "In pilot view, a faint spot briefly lingers after you look at the sun."
+msgstr "在飞手视角下，直视太阳后会短暂留下淡淡的光斑。"
+
 msgid "Magnifier"
 msgstr "放大窗口"
 

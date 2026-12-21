@@ -7532,6 +7532,12 @@ msgstr "Suavizar passagens sobre a cabeça"
 msgid "Fly-by"
 msgstr "Passagem"
 
+msgid "Sun afterimage"
+msgstr "Imagem residual do sol"
+
+msgid "In pilot view, a faint spot briefly lingers after you look at the sun."
+msgstr "Na visão do piloto, uma mancha suave permanece por alguns instantes após olhar para o sol."
+
 msgid "Magnifier"
 msgstr "Lupa"
 

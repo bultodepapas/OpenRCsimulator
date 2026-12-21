@@ -11,6 +11,7 @@ const Screen := preload("res://ui/screen.gd")
 const ScreenTheme := preload("res://ui/ui_theme.gd")
 const Widgets := preload("res://ui/widgets.gd")
 const KeyCap := preload("res://ui/key_cap.gd")
+const Keyboard := preload("res://input/keyboard.gd")
 const UiScale := preload("res://ui/ui_scale.gd")
 const Units := preload("res://render/overlays/units.gd")
 const CompanionConfig := preload("res://ai/companions/config.gd")
@@ -689,11 +690,8 @@ func landing_input_prompt(session: Node) -> String:
 			if session.radio.is_rate_throttle():
 				return tr("Center the sticks before starting the approach.")
 			return tr("Center the sticks and lower the throttle before starting the approach.")
-	else:
-		var keys: Dictionary = landing_keyboard_reader.call()
-		for axis in keys:
-			if keys[axis] != 0.0:
-				return tr("Release the flight keys before starting the approach.")
+	elif not Keyboard.held_axes(landing_keyboard_reader.call()).is_empty():
+		return tr("Release the flight keys before starting the approach.")
 	return ""
 
 

@@ -94,6 +94,8 @@ Current source records local fixed-wing flight statistics. Open **Home → Pract
 | F2 | Cycle flight overlays. See the [current-source presets and order](plans/flight-overlays.md#presets-and-settings). |
 | F5 | Reload the aircraft data file |
 
+**Flying with the keyboard.** Tap an arrow or A/D for a small correction. Hold for half a second to reach full stick travel. Releasing the key centres the stick in at most 0.15 seconds. The Vantage Jet has a slower elevator response in Sport and Normal. W/S change the throttle, which stays where you leave it.
+
 Gear, brake, flap, smoke and glow shortcuts are limited to aircraft with those systems. Keys refer to physical QWERTY positions; in-game Help shows your keyboard's labels. At startup and on Home, a connected controller is selected automatically; with no devices, flight uses the keyboard. Controller settings can override that choice.
 
 On airplanes with manual rates, keyboard and gamepad flights use OpenRC's rates. A configured joystick defaults to OpenRC rates, and a radio transmitter defaults to its own. Radio and joystick profiles can choose either owner in **Controls → Extra channels → Dual rates and expo**. With OpenRC rates and no bound rate switch, ordinary flights start in **sport**, with full aileron travel and the normal elevator/rudder response. Gamepads apply their own deadzone/expo once; calibrated joysticks and radios using OpenRC rates use the aircraft expo once. **N**, the **left stick press (L3)** on a standard gamepad, or a remapped *Dual rates: normal / high* action switches between the selected high profile and normal low rates. The default pair is **sport ↔ normal**.

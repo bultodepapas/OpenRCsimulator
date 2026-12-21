@@ -450,6 +450,14 @@ func _test_scene_detail() -> void:
 	_check("an explicit level is never changed", SceneDetail.level() == "high")
 	SceneDetail.set_preference(SceneDetail.AUTO)
 	_check("Automatic applies the verdict", SceneDetail.level() == "medium")
+	SceneDetail.calibration.skin_quality = "high"
+	SceneDetail.calibration.skin_tier = "high"
+	SkinQuality.mode = "high"
+	var offered := SceneDetail.level(SceneDetail.AUTO, true, SkinQuality.FOLLOW)
+	_check("Follow previews its own calibration without changing the pinned setting",
+		offered == "high" and SceneDetail.level() == "medium" and SkinQuality.mode == "high")
+	SkinQuality.mode = SkinQuality.FOLLOW
+	_check("selecting Follow applies the advertised tier", SkinQuality.level() == offered)
 	SceneDetail.set_preference("")
 	SceneDetail.calibration = {}
 

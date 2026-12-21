@@ -95,6 +95,10 @@ func _round_trip(home: Node3D, id: String, paint: String, share: bool) -> void:
 
 
 func _code_identity() -> void:
+	var engine := "res://assets/vehicle-paints/big-gasser-123/gp123.glb"
+	_check("the insert is part of the selected skin's geometry proof",
+		GeometryCache._scene_inputs("big-gasser-123", "diamond_gp123", false).has(engine)
+		and GeometryCache._scene_inputs("big-gasser-123", "", false).is_empty())
 	_check("a cook stamp identifies the code", GeometryCache.code_identity({"source": "abc"}, true, null, "") == "cook:abc")
 	_check("a clean package commit identifies the code", GeometryCache.code_identity(null, true,
 		{"commit": "2d76dd4de0", "dirty": false}, "") == "commit:2d76dd4de0")

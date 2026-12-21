@@ -13,6 +13,7 @@ const GpuCapability := preload("res://render/gpu_capability.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const AutoCalibration := preload("res://render/auto_calibration.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const LEVELS: Array[String] = ["low", "medium", "high", "extreme"]
 const DEFAULT := "high"
 const AUTO := "auto"
@@ -44,7 +45,7 @@ static func set_preference(level: String) -> void:
 	_preference = level if LEVELS.has(level) or level == AUTO else ""
 
 
-static func level(preference: String = _preference, use_calibration := true) -> String:
+static func level(preference: String = _preference, use_calibration := true, skin_mode: String = SkinQuality.mode) -> String:
 	var requested := ""
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--scene_detail="):
@@ -54,7 +55,7 @@ static func level(preference: String = _preference, use_calibration := true) -> 
 	if requested.is_empty():
 		requested = preference
 	if requested == AUTO:
-		return str(detected().level) if use_calibration else str(automatic().level)
+		return str(detected(skin_mode).level) if use_calibration else str(automatic().level)
 	if not LEVELS.has(requested):
 		if not requested.is_empty() and not _warned.has(requested):
 			_warned[requested] = true
@@ -73,10 +74,10 @@ static func workload_level() -> String:
 static var adapter_override: PackedStringArray = []
 
 
-static func detected() -> Dictionary:
+static func detected(skin_mode: String = SkinQuality.mode) -> Dictionary:
 	if adapter_override.size() == 2:
-		return calibrated(recommend(adapter_override[0], adapter_override[1]), adapter_override[0])
-	return calibrated(automatic(), RenderingServer.get_video_adapter_name())
+		return calibrated(recommend(adapter_override[0], adapter_override[1]), adapter_override[0], skin_mode)
+	return calibrated(automatic(), RenderingServer.get_video_adapter_name(), skin_mode)
 
 
 ## The Automatic recommendation for this host before any measured verdict.
@@ -117,13 +118,13 @@ static func _output_pixels() -> int:
 
 ## Shifts an Automatic recommendation by the stored calibration measured on this adapter and renderer at a
 ## similar output size.
-static func calibrated(recommendation: Dictionary, adapter: String) -> Dictionary:
+static func calibrated(recommendation: Dictionary, adapter: String, skin_mode: String = SkinQuality.mode) -> Dictionary:
 	var offset := int(calibration.get("scene_offset", 0))
 	if not bool(calibration.get("complete", false)) or offset == 0 \
 			or str(calibration.get("adapter", "")) != AutoCalibration.adapter_key(adapter) \
 			or str(calibration.get("method", "")) != RenderingServer.get_current_rendering_method() \
 			or not AutoCalibration.size_matches(calibration, _output_pixels()) \
-			or not AutoCalibration.workload_matches(calibration, AutoCalibration.current_workload(null, str(recommendation.level))):
+			or not AutoCalibration.workload_matches(calibration, AutoCalibration.current_workload(null, str(recommendation.level), skin_mode)):
 		return recommendation
 	var shifted := recommendation.duplicate()
 	shifted.level = AutoCalibration.apply_verdict(str(recommendation.level), calibration)

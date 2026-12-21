@@ -115,6 +115,7 @@ const DEFAULTS := {
 	"camera_horizon_bias": CameraSettings.DEFAULTS.camera_horizon_bias,
 	"camera_overhead_smoothing": CameraSettings.DEFAULTS.camera_overhead_smoothing,
 	"camera_magnifier": CameraSettings.DEFAULTS.camera_magnifier,
+	"camera_sun_afterimage": CameraSettings.DEFAULTS.camera_sun_afterimage,
 	"camera_chase_distance": CameraSettings.DEFAULTS.camera_chase_distance,
 	"camera_sensitivity": CameraSettings.DEFAULTS.camera_sensitivity,
 	"camera_invert_y": CameraSettings.DEFAULTS.camera_invert_y,
@@ -132,7 +133,7 @@ const OPTIONAL_KEYS: Array[String] = [
 	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
-	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
+	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier", "camera_sun_afterimage",
 	"aircraft_lighting_quality", "aircraft_lighting_quality_source", "aircraft_lighting_reduced_flashes", "aircraft_lighting_show_vfx",
 	"shadow_quality", "shadow_technique", "shadow_aircraft_cue", "shadow_distance", "shadow_softness", "shadow_cloud",
 	"lens_effects", "impact_effects", "impact_colour", "lens_rain", "lens_glasses", "lens_grime", "lens_clear_centre",
@@ -144,6 +145,7 @@ const CAMERA_FILE_KEYS := {
 	"camera_chase_distance": "chase_distance", "camera_sensitivity": "sensitivity", "camera_invert_y": "invert_y",
 	"camera_zoom_law": "zoom_law", "camera_horizon_bias": "horizon_bias", "camera_overhead_smoothing": "overhead_smoothing",
 	"camera_magnifier": "magnifier",
+	"camera_sun_afterimage": "sun_afterimage",
 }
 ## FW-RGB-13: display.cfg [aircraft_lighting] key for each global aircraft-lighting preference.
 const AIRCRAFT_LIGHTING_FILE_KEYS := {

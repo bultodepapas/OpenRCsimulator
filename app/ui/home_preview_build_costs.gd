@@ -3,15 +3,17 @@
 ## table covers only the device it was cooked on, so other devices staged nothing at startup
 ## (docs/research/menu-investigations/2026-12-16-switch-loading-rtx3090/README.md). Home records the
 ## synchronous build, pose and geometry time of each appearance it builds, keyed by build, renderer,
-## adapter and scene detail, and keeps it in the player profile for later sessions.
+## adapter, scene, aircraft detail and skin tier for later sessions.
 ## The estimate is conservative: a slower sample replaces it at once; a faster one lowers it gradually.
 extends RefCounted
 
 const Descriptor := preload("res://ui/home_preview_descriptor.gd")
+const GeometryCache := preload("res://ui/home_preview_geometry_cache.gd")
 const Detail := preload("res://render/scene_detail.gd")
+const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 const PATH := "user://home_preview_costs.cfg"
-const FORMAT := 2
+const FORMAT := 3
 const MAX_USEC := 10_000_000
 const ENTRY_LIMIT := 256
 ## A faster sample moves the estimate this far toward itself.
@@ -27,13 +29,20 @@ static var _dirty := false
 
 
 static func identity() -> String:
-	return "%d|%s|%s|%s" % [FORMAT, Descriptor.format_key(), Descriptor.platform_key(),
-		str(ProjectSettings.get_setting("application/config/version", ""))]
+	# Checkout derivation code alone cannot identify all source assets.
+	# Retain those measurements in memory for this session only.
+	if not GeometryCache.packaged(): return ""
+	var build := GeometryCache.identity()
+	return "" if build.is_empty() else "%d|%s|%s" % [FORMAT, build, Descriptor.platform_key()]
 
 
-## Scene and skin can change several times after the profile was loaded.
+## Each setting can change independently after the profile was loaded.
+static func profile() -> String:
+	return Detail.level() + "/" + AircraftDetail.level() + "/" + SkinQuality.signature()
+
+
 static func _key(id: String, paint: String) -> String:
-	return Detail.level() + "/" + SkinQuality.signature() + "/" + id + "#" + paint
+	return profile() + "/" + id + "#" + paint
 
 
 ## Measured microseconds for one appearance, or -1.
@@ -62,7 +71,7 @@ static func record(id: String, paint: String, measured_usec: int) -> void:
 
 ## Writes only after a change. A failed write keeps the measurements for this session.
 static func save() -> void:
-	if not enabled or not _dirty:
+	if not enabled or not _dirty or _identity.is_empty():
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("costs", "identity", _identity)
@@ -80,9 +89,14 @@ static func clear() -> void:
 static func _load() -> void:
 	if _loaded:
 		return
+	_load_profile(identity())
+
+
+static func _load_profile(build: String) -> void:
 	_loaded = true
-	_identity = identity()
+	_identity = build
 	_rows = {}
+	if _identity.is_empty(): return
 	var cfg := ConfigFile.new()
 	if not FileAccess.file_exists(path) or cfg.load(path) != OK or cfg.get_value("costs", "identity", "") != _identity:
 		return

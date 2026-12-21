@@ -13,12 +13,13 @@ const Descriptor := preload("res://ui/home_preview_descriptor.gd")
 const Projected := preload("res://render/projected_shadow.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const PreviewResources := preload("res://ui/home_preview_resources.gd")
+const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const VehiclePreview := preload("res://ui/home_vehicle_preview.gd")
 const SOURCE_DIGEST := "res://addons/home_preview_export/source_digest.gd"
 const BUILD_INFO := "res://build_info.json"
 const DIRECTORY := "user://home_preview_geometry"
 const INDEX := "index.cfg"
-const FORMAT := 2
+const FORMAT := 3
 const ENTRY_LIMIT := 96
 const BYTE_LIMIT := 192 * 1024 * 1024
 const PENDING_LIMIT := 8
@@ -36,6 +37,10 @@ static var _order: Array[String] = [] # least recently used first
 static var _pending: Array[Dictionary] = [] # {key, bytes}
 
 
+static func packaged() -> bool:
+	return FileAccess.file_exists("res://project.binary") or OS.has_feature("template")
+
+
 ## Build, renderer-independent code and engine identity. Empty disables the cache.
 ## A package uses its Home cook stamp, or else the clean commit its build info records (an export
 ## with stale cook inputs carries no stamp); a dirty or manual export keeps the cache off.
@@ -43,14 +48,14 @@ static func identity() -> String:
 	if not _identity.is_empty():
 		return _identity
 	var stamp: Variant = JSON.parse_string(FileAccess.get_file_as_string(Descriptor.STAMP)) if FileAccess.file_exists(Descriptor.STAMP) else null
-	var packaged := FileAccess.file_exists("res://project.binary") or OS.has_feature("template")
-	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUILD_INFO)) if packaged and FileAccess.file_exists(BUILD_INFO) else null
+	var is_package := packaged()
+	var info: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUILD_INFO)) if is_package and FileAccess.file_exists(BUILD_INFO) else null
 	var derive := ""
-	if stamp == null and not packaged and ResourceLoader.exists(SOURCE_DIGEST):
+	if stamp == null and not is_package and ResourceLoader.exists(SOURCE_DIGEST):
 		var digest := load(SOURCE_DIGEST) as Script
 		if digest != null and digest.has_method("derive_digest"):
 			derive = digest.derive_digest()
-	var code := code_identity(stamp, packaged, info, derive)
+	var code := code_identity(stamp, is_package, info, derive)
 	if code.is_empty():
 		return ""
 	_identity = "%d|%s|%s|%s" % [FORMAT, Descriptor.format_key(), code, str(ProjectSettings.get_setting("application/config/version", ""))]
@@ -73,18 +78,41 @@ static func key_for(id: String, paint: String, model: Dictionary, rotor: bool, s
 	if not enabled or identity().is_empty() or Descriptor.built_is_custom(model):
 		return ""
 	var source := str(model.get("model_manifest_sha256", ""))
-	if source.is_empty():
-		# RC vehicles have no model manifest: identify their scene and paint data by file stamp.
-		var scene := PreviewResources.path_for(id, paint)
-		if scene.is_empty() or not FileAccess.file_exists(scene):
-			return ""
-		source = _stamp(scene) + "|" + _stamp(scene + ".import") + "|" + _stamp("res://data/vehicle_paints.json")
+	# Activities lack a model manifest. Packaged identity already covers the
+	# assets. In a checkout, equal timestamps and bounds cannot prove vertices.
+	if not packaged():
+		var paths := _scene_inputs(id, paint, source.is_empty())
+		if not paths.is_empty():
+			var proof := _scene_revision(paths)
+			if proof.is_empty(): return ""
+			source += "|" + proof
 	var structure := Descriptor.geometry_key(model, rotor, false)
 	if structure.is_empty():
 		return ""
 	var root := model.root as Node
 	var inputs := [identity(), id, paint, source, str(root.get_meta("asset_sha256", "")), structure, share]
 	return Descriptor._digest(var_to_bytes(inputs))
+
+
+## An aircraft's manifest doesn't cover optional geometry installed by
+## the skin, e.g. the GP123 engine under the transparent covering.
+static func _scene_inputs(id: String, paint: String, needs_scene: bool) -> PackedStringArray:
+	var paths := PackedStringArray()
+	if needs_scene: paths.append(PreviewResources.path_for(id, paint))
+	if not paint.is_empty():
+		for path in VehiclePaint.resource_paths(PreviewResources._paint_family(id), paint):
+			if path.ends_with(".glb"): paths.append(path)
+	return paths
+
+
+## Only editable checkouts need these extra bytes. Avoid GPU readback
+## and skip profile reuse if the source proof would exceed the input budget.
+static func _scene_revision(paths: PackedStringArray) -> String:
+	if paths.has(""): return ""
+	var sources := load(SOURCE_DIGEST) as Script
+	if sources == null: return ""
+	var proof: Dictionary = sources.startup_proofs(paths)
+	return "" if proof.is_empty() else Descriptor._digest(var_to_bytes(proof))
 
 
 ## Recreate a stored geometry for `model`, or {} on any mismatch.
@@ -240,12 +268,6 @@ static func _plain_presentation(pose: Dictionary) -> Dictionary:
 		if pose.has(key):
 			plain[key] = pose[key]
 	return plain
-
-
-static func _stamp(path: String) -> String:
-	if not FileAccess.file_exists(path):
-		return "absent"
-	return "%d:%d" % [FileAccess.get_size(path), FileAccess.get_modified_time(path)]
 
 
 static func _load() -> void:

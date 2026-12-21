@@ -105,6 +105,12 @@ func _inspection_views(view: RefCounted, pose: PackedFloat64Array, mount: Packed
 	_check("chase uses its own lens, not the FPV one", is_equal_approx(view.camera.fov, Cam.CHASE_VFOV_DEG))
 	_check("chase eye is clamped above the terrain", view.camera.global_position.y >= 50.0 + Cam.EYE_CLEARANCE_M - 1.0e-4,
 		str(view.camera.global_position))
+	view.sun_afterimage = true
+	for mode in Cam.VIEWS.size():
+		view.view = mode
+		view.update(pose, mount, 0.016, Callable())
+		_check("sun afterimage only in pilot view: %s" % view.view_name(),
+			view.camera.get_meta(Cam.CameraSettings.SUN_AFTERIMAGE_META) == (view.view_name() == "pilot"))
 	view.view = 0
 	for d: float in [20.0, 30.0, 40.0]:
 		var vfov := Cam.pilot_vfov_deg(d)

@@ -4,6 +4,9 @@ extends SceneTree
 
 const BuildCosts := preload("res://ui/home_preview_build_costs.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
+const AircraftDetail := preload("res://render/aircraft_detail.gd")
+const Descriptor := preload("res://ui/home_preview_descriptor.gd")
+const Sources := preload("res://addons/home_preview_export/source_digest.gd")
 const PATH := "user://test_home_preview_costs.cfg"
 
 var _checks := 0
@@ -21,6 +24,7 @@ func _run() -> void:
 	BuildCosts.clear()
 	_estimates()
 	_persistence()
+	_cooked_cost()
 	await _staging()
 	BuildCosts.clear()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
@@ -48,29 +52,80 @@ func _estimates() -> void:
 	BuildCosts.record("mt8-bisonte", "", 12_000)
 	SkinQuality.mode = SkinQuality.FOLLOW
 	_check("reverting keeps the first tier's cost", BuildCosts.usec("mt8-bisonte", "") == 70_000)
+	var previous := AircraftDetail.level()
+	AircraftDetail.apply(self, {aircraft_detail = "low"})
+	BuildCosts.record("mega-stick", "clear_film", 18_000)
+	AircraftDetail.apply(self, {aircraft_detail = "full"})
+	_check("Full cannot use a frameless estimate", BuildCosts.usec("mega-stick", "clear_film") == -1)
+	AircraftDetail.apply(self, {aircraft_detail = "low"})
+	_check("Low still has its own estimate", BuildCosts.usec("mega-stick", "clear_film") == 18_000)
+	AircraftDetail.apply(self, {aircraft_detail = previous})
 
 
 func _persistence() -> void:
 	BuildCosts.save()
+	_check("checkout costs stay in memory without a package receipt", not FileAccess.file_exists(PATH))
+	BuildCosts.clear()
+	BuildCosts._load_profile("test package")
+	BuildCosts.record("mt8-bisonte", "", 70_000)
+	BuildCosts.save()
 	_check("the profile file is written", FileAccess.file_exists(PATH))
 	BuildCosts.clear()
+	BuildCosts._load_profile("test package")
 	_check("a restart reads the same build's costs", BuildCosts.usec("mt8-bisonte", "") == 70_000)
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)
 	cfg.set_value("costs", "identity", "another build")
 	cfg.save(PATH)
 	BuildCosts.clear()
+	BuildCosts._load_profile("test package")
 	_check("another build, renderer or device starts empty", BuildCosts.usec("mt8-bisonte", "") == -1)
-	cfg.set_value("costs", "identity", BuildCosts.identity())
+	cfg.set_value("costs", "identity", "test package")
 	cfg.set_value("costs", "usec", {BuildCosts._key("mt8-bisonte", ""): "fast",
 		BuildCosts._key("openrc-fpv5-x1", ""): 0, BuildCosts._key("rc-blimp-5m", "tiburon-blanco"): 1234})
 	cfg.save(PATH)
 	BuildCosts.clear()
+	BuildCosts._load_profile("test package")
 	_check("malformed rows are dropped", BuildCosts.usec("mt8-bisonte", "") == -1 and BuildCosts.usec("openrc-fpv5-x1", "") == -1
 		and BuildCosts.usec("rc-blimp-5m", "tiburon-blanco") == 1234)
 	BuildCosts.enabled = false
 	_check("disabled costs read nothing", BuildCosts.usec("rc-blimp-5m", "tiburon-blanco") == -1)
 	BuildCosts.enabled = true
+
+
+func _cooked_cost() -> void:
+	var source := "user://test-home-%d.png" % OS.get_process_id()
+	var sidecar := source + ".import"
+	for path in [source, sidecar]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string("sample")
+		file.close()
+	var proofs := Sources.startup_proofs(PackedStringArray([source, source]))
+	var inputs := PackedStringArray([source])
+	var revision := BuildCosts.GeometryCache._scene_revision(inputs)
+	_check("procedural estimates include the import recipe once", proofs.size() == 2 and proofs.has(sidecar))
+	var key := "test#"
+	Descriptor._installed[key] = {}
+	Descriptor._startup[key] = {bytes = 1024, usec = 123, sources = proofs}
+	Descriptor._startup_detail = Descriptor.Detail.level()
+	var previous := AircraftDetail.level()
+	Descriptor._startup_aircraft_detail = previous
+	_check("matching inputs admit the timing", Descriptor.startup_cost_usec("test", "") == 123)
+	AircraftDetail.apply(self, {aircraft_detail = "low" if previous != "low" else "full"})
+	_check("different aircraft detail rejects cooked estimates", Descriptor.startup_cost_usec("test", "") == -1)
+	AircraftDetail.apply(self, {aircraft_detail = previous})
+	var changed := FileAccess.open(sidecar, FileAccess.WRITE)
+	changed.store_string("edited")
+	changed.close()
+	_check("a same-size edit changes the activity geometry key",
+		not revision.is_empty() and revision != BuildCosts.GeometryCache._scene_revision(inputs))
+	Descriptor._startup_verified.clear()
+	_check("a same-size import edit invalidates the timing", Descriptor.startup_cost_usec("test", "") == -1)
+	Descriptor._installed.erase(key)
+	Descriptor._startup.erase(key)
+	Descriptor._startup_verified.clear()
+	for path in [source, sidecar]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func _staging() -> void:

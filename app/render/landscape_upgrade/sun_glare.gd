@@ -1,7 +1,6 @@
 ## SUN-02/03/04 (docs/plans/sun.md; was LU-04): the optics of looking toward the sun.
 ## The pilot view is an eye: the CIE disability-glare veil over the sky and aureole behind the model, with the ciliary
-## corona (pass 0, sun_glare.gdshader), and the patches the sun's image bleaches on the retina, which lose all detail
-## while the model crosses the sun and for seconds after (a canvas overlay under the interface, sun_afterimage.gdshader).
+## corona (pass 0, sun_glare.gdshader), and an optional afterimage under the interface (sun_afterimage.gdshader).
 ## Chase, orbit and close-up cameras are lenses: a smaller veil and a starburst (pass 0), ghosts (pass 1), no bleaching.
 ## Reads the actual sky material and exposure each frame, so FW flow, TOD edits and weather cannot leave stale solar
 ## inputs; never writes the sky except LU-04's one-time disc cloud occlusion. Math and constants:
@@ -9,6 +8,7 @@
 extends MeshInstance3D
 
 const Options := preload("res://render/landscape_upgrade/options.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const GLARE_SHADER := preload("res://render/landscape_upgrade/sun_glare.gdshader")
 const AFTERIMAGE_SHADER := preload("res://render/sun/sun_afterimage.gdshader")
 const SunOptics := preload("res://render/sun/sun_optics.gd")
@@ -83,6 +83,17 @@ func _ready() -> void:
 	_secondary.material_override = _secondary_material
 	_configure_overlay(_secondary)
 	add_child(_secondary)
+	set_meta("afterimage", 0.0)
+	_process(0.0)
+
+
+func _afterimage_enabled(camera: Camera3D) -> bool:
+	return intensity > 0.0 and camera != null and camera.get_meta(CameraSettings.SUN_AFTERIMAGE_META, false) == true
+
+
+func _ensure_afterimage() -> void:
+	if _after_layer != null:
+		return
 	_after_layer = CanvasLayer.new()
 	_after_layer.name = "Afterimage"
 	_after_layer.layer = AFTERIMAGE_LAYER
@@ -91,18 +102,19 @@ func _ready() -> void:
 	_after_material = ShaderMaterial.new()
 	_after_material.shader = AFTERIMAGE_SHADER
 	_after_material.set_shader_parameter("tint", SunOptics.AFTER_TINT)
+	_after_material.set_shader_parameter("max_mask", SunOptics.AFTER_MAX_ALPHA)
 	_after_rect.material = _after_material
 	_after_layer.add_child(_after_rect)
 	_after_layer.visible = false
 	add_child(_after_layer)
-	_process(0.0)
 
 
 ## Exercise the screen-texture variant in the disposable loading viewport.
 ## Sharing the material leaves the pilot's cells, clock and live overlay alone.
 func prepare_afterimage(viewport: SubViewport) -> void:
-	if intensity <= 0.0 or _after_material == null:
+	if not _afterimage_enabled(get_viewport().get_camera_3d()):
 		return
+	_ensure_afterimage()
 	var sample := ColorRect.new()
 	sample.size = Vector2(4, 4)
 	sample.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -198,19 +210,15 @@ func _process(_delta: float) -> void:
 	var worn: Dictionary = SunOptics.eyewear_factors(eyewear, sun_view) if eye else {veil = 1.0, dose = 1.0}
 	var strength := intensity * float(src.e_over_b) * clouds * float(worn.veil)
 	var dose := intensity * float(src.illuminance) * clouds * prior * float(worn.dose)
-	_advance_afterimage(sun_view, dose if eye else 0.0)
+	_update_afterimage(camera, sun_view, dose, eye)
 	var veil := perspective and strength > 0.0 and dir.y > -0.02 and veil_reaches_view(camera, dir)
 	visible = veil
 	_secondary.visible = veil and lens
-	# F5b: a rested eye (no cells) hides the layer: _show_afterimage would return false (every cell's alpha is 0), and
-	# the uniforms it writes are not drawn while hidden. A frame with cells writes them before the layer shows again.
-	_after_layer.visible = eye and not (_afterimage.patches as Array).is_empty() and _show_afterimage(camera, sun_view, dose)
 	var background := float(src.e_over_b) * clouds
 	var coeff := SunOptics.aureole_background_coeff(rad_to_deg(asin(clampf(dir.y, -1.0, 1.0))), Atmosphere.aureole_aerosol_factor())
 	set_meta("strength", strength * prior)
 	set_meta("background_scale", background)
 	set_meta("illuminance", dose)
-	set_meta("afterimage", SunOptics.afterimage_dose(_afterimage))
 	set_meta("optics", optics)
 	set_meta("aureole_coeff", coeff)
 	set_meta("kappa", kappa)
@@ -298,14 +306,36 @@ static func veil_reaches_view(camera: Camera3D, dir: Vector3) -> bool:
 	return forward.angle_to(dir) < half_diagonal + deg_to_rad(SunOptics.VEIL_CUT_DEG)
 
 
-## Places the bleached patches on screen (fixed to the view: the camera is the pilot's gaze). Returns whether any shows.
-func _show_afterimage(camera: Camera3D, sun_view: Vector3, dose: float) -> bool:
+func _update_afterimage(camera: Camera3D, sun_view: Vector3, dose: float, eye: bool) -> void:
+	if not _afterimage_enabled(camera):
+		if _after_layer != null:
+			rest()
+			remove_child(_after_layer)
+			_after_layer.queue_free()
+			_after_layer = null
+			_after_material = null
+			_after_rect = null
+		return
+	_ensure_afterimage()
+	# Project only the incoming light through the current zoom. Previous exposures
+	# stay fixed on the display when the pilot's auto zoom changes.
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.x / maxf(size.y, 1.0)
+	var half_height := SunOptics.view_tan_half_height(camera.fov, camera.keep_aspect == Camera3D.KEEP_WIDTH, aspect)
+	var ray := SunOptics.afterimage_ray(sun_view, half_height)
+	_advance_afterimage(ray, dose if eye else 0.0)
+	_after_layer.visible = eye and not (_afterimage.patches as Array).is_empty() and _show_afterimage(ray, dose)
+	set_meta("afterimage", SunOptics.afterimage_dose(_afterimage))
+
+
+## Place the bleached patches on the display. Returns whether any shows.
+func _show_afterimage(sun_view: Vector3, dose: float) -> bool:
 	var size := get_viewport().get_visible_rect().size
 	if size.x <= 0.0 or size.y <= 0.0:
 		return false
 	var alphas := SunOptics.afterimage_alphas(_afterimage)
 	var patches: Array = _afterimage.patches
-	var tan_half_height := SunOptics.view_tan_half_height(camera.fov, camera.keep_aspect == Camera3D.KEEP_WIDTH, size.x / size.y)
+	var tan_half_height := SunOptics.AFTER_TAN_HALF_HEIGHT
 	var packed := PackedVector4Array()
 	var lit := PackedFloat32Array()
 	var any := false
@@ -321,8 +351,7 @@ func _show_afterimage(camera: Camera3D, sun_view: Vector3, dose: float) -> bool:
 			if d.z < -0.05 else Vector2(-10.0, -10.0)
 		var patch_uv := Vector4(uv.x, uv.y, tan(radius) / tan_half_height * 0.5, alpha)
 		packed.append(patch_uv)
-		# At four radii the shader's mask is at most exp(-128). Its
-		# strength gate is global, so even faint overlapping patches count.
+		# The shader cuts off at four radii. Even faint overlapping patches count.
 		if alpha > 0.0:
 			var gap := uv - uv.clamp(Vector2.ZERO, Vector2.ONE)
 			gap.x *= size.x / size.y
@@ -375,3 +404,6 @@ func _advance_afterimage(sun_view: Vector3, e: float) -> void:
 func rest() -> void:
 	_afterimage = SunOptics.afterimage_rest()
 	_after_clock = -1.0
+	if _after_layer != null:
+		_after_layer.visible = false
+	set_meta("afterimage", 0.0)

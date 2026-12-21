@@ -13,7 +13,11 @@ Move the full output outside the project before exporting. Keep the compact bund
 
 A rendered cook also measures procedural builds with up to 32 MiB of inputs to verify in a checkout. The cook samples Godot static and video memory while the new model is still held. It includes a new static high water mark if observed. Each slot allows up to 160 MiB for twice the combined increase plus 16 MiB, with a 64 MiB minimum estimate even on a warm cache. These estimates cannot bound an unobserved transient allocation or total process memory. Missing counters and excessive estimates disqualify the appearance.
 
-Home requires a matching device profile and detail, verified inputs, at least 1 GiB of available memory beyond a slot, and twice the measured time plus a 250 ms margin before starting a detached build. The deadline is an admission check. One builder call can run past it.
+The cook includes nested selectable variants. A filtered cook such as `--vehicles=mega-stick-biplane` fails if any requested ID produces no eligible record. Use the [stock inventory](../skins/README.md#stock-source-inventory) to check the expected build IDs.
+
+Home requires a matching device profile, scene and aircraft detail, verified inputs, at least 1 GiB of available memory beyond a slot, and twice the measured time plus a 250 ms margin before starting a detached build. The deadline is an admission check. One builder call can run past it.
+
+Cooked timings apply only to Follow scene and include available import settings in the source proof. Locally measured timings use separate keys for each skin mode and tier. They persist across launches only in a package with a cook receipt or clean build identity. An editable checkout keeps timings for the current session. On an interactive checkout cache miss, activity models and optional paint GLBs need a bounded source and import hash before profile geometry can be reused. Idle predictions skip this checkout lookup. Rebuild and requalify older catalogs before distributing them.
 
 Keep the generated `catalog.res`, `build.json` and content-keyed resources together as a target build artifact. To update a dataset, cook into a new output directory with `--reuse=res://assets/home_preview`. The cook compares the exact input geometry and the derivation code, reuses the existing payloads that still match and computes changed records.
 

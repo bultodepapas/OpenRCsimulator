@@ -227,7 +227,7 @@ const MOONRUNNER_NATIVE_IDENTITY := {
 	"abi_version": 2,
 	"backend": "native",
 	"backend_version": "openrc-native-kernel-stage-v2",
-	"binary_sha256": "6f694a8ee1a35e0dd64f78d763d7e4e648c9ec01d3eaa53c861763d64a5b39c9",
+	"binary_sha256": "831cd8dfb2dc0f90608dd581e1e6bc4a2a3a398ea7fd9c01ccc2a95d1d235dcc",
 	"lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
 	"source_sha256": "f3e6256ebf8cd0dd8fde3a69d7177f1097d373699e44fbd50fcde826a8204e6a",
 }
@@ -263,12 +263,12 @@ const TERMINAL_CASES := {
 				"on": {
 					"physical": "16bb5f73db64140463a981131d886fa42e7c0da74c7d193f36d0bc7d1e43712b",
 					"reference": "2bc2cfecc51c0935ef0a9c11ffea5313e2fb1b54b7ca682b8b0c4f6f050e5171",
-					"native": "878a4882ab9fa50babdc2d4b4bf5adc50f1eb0bc6a84176a951681de34a958aa",
+					"native": "c3c22dfbde06a9ec1d1cdc69a8c333095d985b0ffe59431d51236b0b770bd993",
 				},
 				"off": {
 					"physical": "780948f44401cef34367ad1fd087b6ee5cfabab2e985310ec51878f817aeeeb3",
 					"reference": "b102c0de403230c8523fc9ce66d3612b821ee055447f10cb432212af99e30bc0",
-					"native": "7e7b6456826776513d62cea6324c57fe0ea82422eb4dfec74ffa6b8df541a140",
+					"native": "22913ae6b2d8dca999fce21a987010b1ed679fc79dca6d0a1c476bdcc799f195",
 				},
 			},
 		},
@@ -294,12 +294,12 @@ const TERMINAL_CASES := {
 				"on": {
 					"physical": "a6e06c3860cac2d3de5cc2e2408e76ed6d239d7ea6e021af98f3ba2f45b6db4e",
 					"reference": "e1781c055db6a5411d92564dd10c04df036656c54e4ca4888d3576b9becd263c",
-					"native": "87330e9e7daa12a417bceaeebb5e615f6fb43f65c421ebcc8834882e7b4f5bc1",
+					"native": "cc5b02feba27654418183957a1b69251cd3d3619c9060bbb2198d0117e31dadd",
 				},
 				"off": {
 					"physical": "26816c90e96ac7eba548472bb94d9020695ef63cca3b2ecf7bb80449396e016c",
 					"reference": "7bd243a12751d95b08793713c08bb276030170aa08fd24b450618e64dae9c2b3",
-					"native": "77bb731e551e6b0e36298fb936d015fb7a5cf4acdc0f7dea9db79f2caa43a688",
+					"native": "78b9c07aab058111efdf7a4af4bc1ad7a61bb31ff5dac77d4a57cfef90c72f55",
 				},
 			},
 		},

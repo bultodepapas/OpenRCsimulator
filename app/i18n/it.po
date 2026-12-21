@@ -7511,6 +7511,12 @@ msgstr "Attenua i passaggi sopra la testa"
 msgid "Fly-by"
 msgstr "Sorvolo ravvicinato"
 
+msgid "Sun afterimage"
+msgstr "Immagine residua del sole"
+
+msgid "In pilot view, a faint spot briefly lingers after you look at the sun."
+msgstr "Nella vista del pilota, dopo aver guardato il sole rimane per poco una macchia tenue."
+
 msgid "Magnifier"
 msgstr "Ingrandimento"
 

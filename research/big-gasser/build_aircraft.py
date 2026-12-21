@@ -108,7 +108,11 @@ def geometry(donor, mass, cg):
         rescale(ref, key)
     rescale(ref, "wing_area", 2)
     aero["source"] = AERO
+    # FWU-35: keep the analytic stall blend. The EP's section table and
+    # spanwise progression are unqualified at the Gasser's Reynolds numbers.
+    aero.pop("wing_polar", None)
     surfaces = aero["surfaces"]
+    surfaces.pop("wing_separated_force_offset", None)  # Insert the Gasser estimate in its usual order below.
     for group in (aero["coefficients"], aero["reference_coefficients"], aero["envelope"],
                   surfaces, surfaces["horizontal"], surfaces["vertical"]):
         for value in group.values():

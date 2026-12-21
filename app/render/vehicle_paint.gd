@@ -101,16 +101,39 @@ static func _resource_paths(vehicle_id: String, skin_id: String, level: String) 
 		paths[str(skin.display_engine)] = true
 	if skin.has("covering"):
 		paths[str(skin.covering)] = true
-	for group: Dictionary in _stock_groups(family, skin):
-		for raw: Dictionary in group.values():
+	var groups := _stock_groups(family, skin)
+	for index in groups.size():
+		var group: Dictionary = groups[index]
+		for name: String in group:
+			var raw: Dictionary = group[name]
 			if raw.has("spatial_shader"):
 				paths[str(raw.spatial_shader)] = true
 				continue
 			var binding := _tier_binding(raw, level)
+			if binding.get("packed_rm_texture") is String:
+				_predict_split_masks(paths, groups, index, name, raw)
 			for field: String in MAP_FIELDS:
 				if binding.get(field) is String:
 					paths[binding[field]] = true
 	return PackedStringArray(paths.keys())
+
+
+# Before loading a mesh, a glob may match only some instances of a material.
+# Keep the pack for untouched parts and include surviving maps for overrides.
+static func _predict_split_masks(paths: Dictionary, groups: Array, index: int, name: String, pair: Dictionary) -> void:
+	for i in range(index, groups.size()):
+		var group: Dictionary = groups[i]
+		for target: String in group:
+			# Within a node rule the exact material follows its wildcard.
+			if i == index and (name != "*" or target == "*"): continue
+			if name != "*" and target != "*" and name != target: continue
+			var layer: Dictionary = group[target]
+			if layer.get("packed_rm_texture") is String: continue
+			if not (layer.has("roughness_texture") or layer.has("metallic_texture") or layer.has("packed_rm_texture")):
+				continue
+			for field: String in ["roughness_texture", "metallic_texture"]:
+				if not layer.has(field) and pair.get(field) is String:
+					paths[pair[field]] = true
 
 
 ## A skin that has not been chosen may still share some immutable maps with
@@ -206,7 +229,7 @@ static func _artwork_targets(materials: Dictionary) -> Dictionary:
 	var targets := {}
 	for name: String in materials:
 		var binding: Dictionary = materials[name]
-		if binding.has("spatial_shader") or binding.has("high_albedo_texture") \
+		if binding.has("spatial_shader") or binding.has("high_albedo_texture") or binding.get("packed_rm_texture") != null \
 				or binding.has("transparency") or binding.has("opacity") or binding.get("glazed_albedo", false):
 			targets[name] = true
 		for field: String in MAP_FIELDS:
@@ -375,6 +398,10 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 			if binding.has("spatial_shader"):
 				key += ":%d" % mesh_node.get_instance_id()
 			if not copies.has(key):
+				if binding.get("packed_rm_texture") != null:
+					var issue := _mask_pair_error(binding)
+					if not issue.is_empty():
+						return {ok = false, skin = resolved, materials = 0, error = source.resource_name + ": packed_rm_texture " + issue}
 				if binding.has("transparency") or binding.has("opacity"):
 					var problem := _transparency_error(binding)
 					if not problem.is_empty():
@@ -390,9 +417,7 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 				elif binding.has("door_interior"):
 					copies[key] = _paint_door(source, binding, detail)
 				else:
-					var selected := _tier_binding(binding, level, textures)
-					if selected.has("fallback_from"):
-						fallbacks[selected.fallback_from] = selected.albedo_texture
+					var selected := _tier_binding(binding, level, textures, fallbacks)
 					copies[key] = _paint(source, selected, textures)
 			if binding.get("vertex_paint", "") == "twin_porter_prop" and mesh_node.mesh is ArrayMesh:
 				var original_mesh := mesh_node.get_meta(ORIGIN_MESH_META, mesh_node.mesh) as ArrayMesh
@@ -453,6 +478,9 @@ static func _merged(under: Dictionary, over: Dictionary) -> Dictionary:
 	if over.is_empty():
 		return under
 	var merged := under.duplicate()
+	# A node override can replace just one half of a previously paired finish.
+	if under.has("packed_rm_texture") and (over.has("roughness_texture") or over.has("metallic_texture")):
+		merged.erase("packed_rm_texture")
 	merged.merge(over, true)
 	return merged
 
@@ -549,27 +577,56 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 	return painted
 
 
+static func _mask_pair_error(binding: Dictionary) -> String:
+	if binding.has("spatial_shader") or binding.has("door_interior"): return "requires a standard material"
+	for field: String in ["roughness_texture", "metallic_texture", "packed_rm_texture"]:
+		if not binding.get(field) is String or binding[field].is_empty(): return "requires a path for " + field
+	if binding.packed_rm_texture in [binding.roughness_texture, binding.metallic_texture]:
+		return "cannot replace its own fallback"
+	var mean: Variant = _detail_means().get(binding.roughness_texture)
+	if typeof(mean) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(mean) or mean < 0.0 or mean > 1.0:
+		return "requires a valid Low roughness mean for " + binding.roughness_texture
+	return ""
+
+
+# Resource prediction never decodes an image. At bind time, retain only
+# successful optional loads so the original maps can still be used.
+static func _optional_map(path: String, textures: Variant) -> bool:
+	if not ResourceLoader.exists(path, "Texture2D"): return false
+	if textures == null: return true
+	if not textures.has(path):
+		var texture := load(path) as Texture2D
+		if texture == null: return false
+		textures[path] = texture
+	return textures[path] != null
+
+
 ## One map decision for dependency prediction and final binding. Never modify
 ## the shared registry. In Low an explicit null normal clears source relief.
-static func _tier_binding(source: Dictionary, level: String, textures: Variant = null) -> Dictionary:
-	if level == "high" and source.get("high_albedo_texture") is String:
-		var high := source.duplicate()
-		var path: String = source.high_albedo_texture
-		# Prediction must stay free of loads. At build time a resource that
-		# exists can still fail to decode. Cache only successful optional maps.
-		var available := ResourceLoader.exists(path, "Texture2D")
-		if available and textures != null and not textures.has(path):
-			var atlas := load(path) as Texture2D
-			available = atlas != null
-			if available: textures[path] = atlas
-		if source.get("albedo_texture") is String and not available:
-			high.fallback_from = source.high_albedo_texture
-		else:
-			high.albedo_texture = source.high_albedo_texture
-		return high
-	if level != "low" or not (source.has("normal_texture") or source.has("roughness_texture") or source.has("triplanar_scale")):
+static func _tier_binding(source: Dictionary, level: String, textures: Variant = null, fallbacks: Variant = null) -> Dictionary:
+	if level != "low":
+		var high := level == "high" and source.get("high_albedo_texture") is String
+		var packed := source.get("packed_rm_texture") is String
+		if not high and not packed: return source
+		var selected := source.duplicate()
+		if high:
+			if _optional_map(source.high_albedo_texture, textures) or not source.get("albedo_texture") is String:
+				selected.albedo_texture = source.high_albedo_texture
+			elif fallbacks != null:
+				fallbacks[source.high_albedo_texture] = source.albedo_texture
+		if packed:
+			if _optional_map(source.packed_rm_texture, textures):
+				selected.roughness_texture = source.packed_rm_texture
+				selected.metallic_texture = source.packed_rm_texture
+			else:
+				selected.erase("packed_rm_texture")
+				if fallbacks != null:
+					fallbacks[source.packed_rm_texture] = [source.roughness_texture, source.metallic_texture]
+		return selected
+	if not (source.has("normal_texture") or source.has("roughness_texture") or source.has("triplanar_scale")):
 		return source
 	var low := source.duplicate()
+	low.erase("packed_rm_texture")
 	if source.has("normal_texture"):
 		low.normal_texture = null
 	if source.get("roughness_texture") is String:
@@ -648,7 +705,8 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 		var metallic_texture := _texture(str(binding.metallic_texture), textures)
 		if metallic_texture != null:
 			painted.metallic_texture = metallic_texture
-			painted.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+			painted.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE if binding.get("packed_rm_texture") != null \
+				else BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
 	if binding.has("specular"):
 		painted.metallic_specular = float(binding.specular)
 	if binding.has("roughness"):
@@ -675,7 +733,8 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 		var roughness_texture := _texture(str(binding.roughness_texture), textures)
 		if roughness_texture != null:
 			painted.roughness_texture = roughness_texture
-			painted.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+			painted.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN if binding.get("packed_rm_texture") != null \
+				else BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
 	if painted.albedo_texture != null or painted.normal_texture != null or painted.roughness_texture != null or painted.metallic_texture != null:
 		# Grazing views of fine weaves and lettering stay crisp instead of smearing or shimmering.
 		painted.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
