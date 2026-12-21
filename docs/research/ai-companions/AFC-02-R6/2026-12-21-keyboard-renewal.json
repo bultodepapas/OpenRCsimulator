@@ -1,0 +1,134 @@
+{
+  "date": "2026-12-21",
+  "scope": "AFC-02-R6 / FWU-60, Linux x86-64 headless on Primis CT405, 240 Hz, OPENRC_CLUB_PITS_SEED=1",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "base": "6e3dff5e1e168c69e056b1704cfb887149f67d7e",
+  "previous_pair": "8e6ef2293bea14de232e94ff25ded32bf43f3ef8",
+  "method": "X uses the previous Main and AppRoot on the base solver with its existing manifest and profile. Y uses both base scripts with renewed pins. Both use the updated Pause test driver. Strict shell and restore omit the single accept_current_solver_for_tests() call and run with --fixed-fps 60. The library was absent for strict shell, restore and circuit. Scenery imports reported UID path fallback warnings.",
+  "sha256": {
+    "res://app_root.gd": {
+      "previous": "f4bd2b546f52bd827a75e166d76d4a70053ac14aacbf6b70a5098b4ed2b9c0a9",
+      "renewed": "a1c183c9a0c5b873cba60eebf9effaee484600691d21be6b92e008a497fe1474"
+    },
+    "res://main.gd": {
+      "previous": "8ac726c2bf9bbec893a349e496da14f39e68437404f94d6f83b6c4cdb645d76b",
+      "renewed": "883e881228cacb589f312ec82f5d34dbbcfcebfe53d5515e97f63dd144c4106c"
+    },
+    "app/data/ai/companions/behavior-manifest.json": {
+      "previous": "b03a7e960102bfb4fab28f992b1562fc3095259137f535baf2f657db9bde1541",
+      "renewed": "5b29cbb1c635b3ef7f47b6411b05f10f6420ffc098a326cc8d46d22f0077fcc1"
+    },
+    "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": {
+      "previous": "36fe76ff74a25139140d93713ea5ddf7bfee2f17f7c6ca84002128459248dad2",
+      "renewed": "e53c9c6093e12c574089f42d51861dad2ef7d3fd70ffb7153d0cb721b57e6710"
+    }
+  },
+  "companion_solver_qualification_sha256": "a01f740d43993d485b843372ebe43fc6b99b04df040f2f4e0a5a61a67db85e18",
+  "additional_inputs_sha256": {
+    "app/input/keyboard.gd": "a045c7fffe35b8dd2ebb2ccebeb9438b954a905c3bfb9245c177c6c5885d4201",
+    "app/input/commands.gd": "6c440d0598cbce020da0beac8d3feb697287853cb0933c1832513acb9c39f6f1",
+    "research/ai-companions/production_probe.gd": "18132874839a83564d3e656990c9137de4e02be5acb78ebe176ecf8f816c60cc"
+  },
+  "probe_sha256": {
+    "research/ai-companions/keyboard_encounter.gd": "5521c39bdedcd067d91c2fbd0f144dea5cd5134c1078c2399a87ba58759d1ce8",
+    "app/tests/test_companions_shell.gd": "bd8f037cbb88c45abd3f382e9856a31e8accecfbf53b17c42ab0cbfaad460136"
+  },
+  "strict_scripts_sha256": {
+    "strict_restore.gd": "7b9908fdddd2b33558643044b0a02c5cf1160460555d5128642557cd9e23b4d1",
+    "strict_shell.gd": "e37124a1c3017dac78a51e964a00a414d47f60105d640c9c6ee9cd7647de2c52"
+  },
+  "keyboard": "Run research/ai-companions/keyboard_encounter.gd with --previous-reader for X, no argument for Y, then --native for Y with the installed library. All runs assert the player backend and a reference companion on every tick. Input dependencies are recorded here separately from the declared behavior manifest.",
+  "negative_controls": "Run test_companions_behavior_manifest.gd with OPENRC_BEHAVIOR_EXPECT_REFUSAL=1 on the two stale base pins before renewal, then on Y with a comment appended to main.gd and app_root.gd separately. Restore each file after its check.",
+  "circuit": {
+    "ticks": 28800,
+    "count": 3,
+    "weather": "calm",
+    "seed": 1,
+    "min_clearance_m": 34.5761184267104,
+    "world": "5d77ebf21f1813dff10fdcc84da60929ffaa6ef83e08c07c0c19e57cbb545902",
+    "both_reports_sha256": "08b844653297e4de487d52a3bb0f10dce3f366c48a77d5510e45700297ac329a"
+  },
+  "checks": {
+    "baseline": {
+      "summary": "companion behavior manifest: 8 checks, 0 failed",
+      "log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd"
+    },
+    "negative-main": {
+      "summary": "companion behavior manifest: 8 checks, 0 failed",
+      "log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd"
+    },
+    "negative-app_root": {
+      "summary": "companion behavior manifest: 8 checks, 0 failed",
+      "log_sha256": "357c10bff96edf8389196dae66c4d367bb9e870d0f09ef06431285df35324fdd"
+    },
+    "X-behavior_manifest": {
+      "summary": "companion behavior manifest: 39 checks, 0 failed",
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    "X-profiles": {
+      "summary": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    "X-shell": {
+      "summary": "Companions shell: 0 failed",
+      "log_sha256": "65033046d6f252382ea3501d5000e1d5f280384cfcd1fee7d9fb131beb29b2bf"
+    },
+    "X-restore": {
+      "summary": "companion restore lifecycle: 36 checks, 0 failed",
+      "log_sha256": "8925ba5bfb1e28ce98b93cf0b149e75b9f6b7eb49a267e0f81504cafaebca8d9"
+    },
+    "X-circuit": {
+      "summary": "COMPANION PRODUCTION CHECK COMPLETE",
+      "log_sha256": "c4b1506f07c18e571408e5b8b4ea5f50336c8ce445c38c4e8beec511b7ef98b1"
+    },
+    "X-keys": {
+      "summary": "FWU-60 gdscript_reference roll=[0.2, 0.0, 0.0] observations=9 avoided=true failures=0",
+      "log_sha256": "a7105c691ba72969299118d79cfb8d26068d909b01181431ba5b23263a347922"
+    },
+    "Y-behavior_manifest": {
+      "summary": "companion behavior manifest: 39 checks, 0 failed",
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    "Y-profiles": {
+      "summary": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    "Y-shell": {
+      "summary": "Companions shell: 0 failed",
+      "log_sha256": "f9ee7297b2d182e379ce922015ff73d62de6a19deb3055618e7dc1df55051872"
+    },
+    "Y-restore": {
+      "summary": "companion restore lifecycle: 36 checks, 0 failed",
+      "log_sha256": "3339c1b9cb5d764e46fd9f46c88c59750689f3fa6770e1670a6ddbf8c85ae11d"
+    },
+    "Y-circuit": {
+      "summary": "COMPANION PRODUCTION CHECK COMPLETE",
+      "log_sha256": "c4b1506f07c18e571408e5b8b4ea5f50336c8ce445c38c4e8beec511b7ef98b1"
+    },
+    "Y-keys": {
+      "summary": "FWU-60 gdscript_reference roll=[0.1, -0.07, 0.0] observations=9 avoided=true failures=0",
+      "log_sha256": "27eca2244a736ab54507ef0e4b79eaec428a32f4632bf41bbc66a442cba71c88"
+    },
+    "native-keys": {
+      "summary": "FWU-60 native roll=[0.1, -0.07, 0.0] observations=9 avoided=true failures=0",
+      "log_sha256": "074dcdd1e53658d8a04e7116a45bbb08613b9d0999a97e37ffd5c830d5cefa36"
+    },
+    "reference-controls": {
+      "summary": "25 checks, 0 failed",
+      "log_sha256": "4b635aa5bf5e3998d758e1fcf848e73855cc265206115d0c8578da6896afe83c"
+    },
+    "reference-pullup_invariants": {
+      "summary": "D8b-R2c: 41 checks, 0 failed",
+      "log_sha256": "cf8c010a6a2d26cce58032936eb40a5a3bf3d5b5e1abdc9021bfb3304fb9de96"
+    },
+    "traffic": {
+      "summary": "companion traffic lifecycle: 40 checks, 0 failed",
+      "log_sha256": "4f312bcea49c1003d2ebc7e192d45e057025b4bc6e2a54d157bb98113fe984a6"
+    },
+    "shell-installed": {
+      "summary": "Companions shell: 0 failed",
+      "log_sha256": "4a6977f5372d20a9c4784febca6253876e510d96f5abeb4173c89303387b68bb"
+    }
+  }
+}

@@ -512,7 +512,11 @@ func _check_capture_shell() -> void:
 
 func _open_pause_companions(app: Node) -> void:
 	var menu: CanvasLayer = app.pause_menu
-	menu.companions_button.grab_focus() # UI-40a: Pause shows every action without a disclosure
+	if not menu.next_flight_container.visible:
+		menu.more_button.grab_focus()
+		await ui.tap(KEY_ENTER)
+		await ui.settle()
+	menu.companions_button.grab_focus()
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
 

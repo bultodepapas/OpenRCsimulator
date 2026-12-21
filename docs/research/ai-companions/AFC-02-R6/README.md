@@ -327,3 +327,34 @@ It ran on the Windows workstation at `213bcce55`, after the [solver re-bind](../
 - three-companion, 28,800-tick Club circuit: the reports match byte for byte (`a4245a27…`, the same report as on December 17).
 
 Before renewal, the pin refused. After it, appending a comment to `main.gd` or `app_root.gd` causes a refusal again. [Sources, checks and reports](2026-12-18-candidate-compare-behavior-renewal.json)
+
+### 2026-12-21 keyboard and shell renewal
+
+FWU-60 renewed Main and AppRoot against `6e3dff5e1`. Main now selects
+`Keyboard.read_airplane` for the player. Its input changes the commands
+a companion observes. AppRoot changes include Home preparation, vehicle
+selection, display and Pause handling. The other fourteen behavior pins,
+controller and solver qualification are unchanged.
+
+On Primis, compare the previous pinned pair from `8e6ef2293` and the new
+pair on the same solver. Both passed the manifest (39), profiles (95),
+strict restore (36) and strict shell checks. The shell driver now opens
+**More options** before selecting **Flight companions** when the row is
+hidden. A separate comment in either renewed file restored refusal.
+
+The [keyboard encounter](../../../../research/ai-companions/keyboard_encounter.gd)
+uses Main's player session and injects right, left and release for 12 ticks
+each. At 240 Hz, the previous roll commands ended each interval at +0.20,
+0 and 0. The new reader produced +0.10, −0.07 and 0. Both runs delivered
+nine player samples to the companion and engaged avoidance. The 150 ms
+window ends before closest approach. It cannot establish safe separation
+or attribute the decision to the roll change. The new reader also passed
+with a native player and a reference companion. The traffic lifecycle
+suite passed 40 checks and the ordinary shell suite passed with the
+library installed.
+
+The separate [Club circuit](../../../../research/ai-companions/production_probe.gd)
+constructs the session directly with player input disabled. Three companions
+completed 28,800 ticks on both sides. The reports matched byte for byte.
+This comparison covers the manager and admitted circuit only.
+[Inputs, reproduction and results](2026-12-21-keyboard-renewal.json)

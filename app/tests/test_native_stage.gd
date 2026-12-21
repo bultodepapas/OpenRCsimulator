@@ -185,7 +185,7 @@ func run_all() -> void:
 	check("native source gate accepts the current data hash",
 		NativeStage._source_error({mirrored_sources = {new_wing_source: new_wing_hash}}).is_empty())
 	var status: Dictionary = NativeStage.library_status(_experimental_native_macos)
-	check("library status carries a reason when absent", status.ok or not str(status.reason).is_empty(), str(status))
+	check("unavailable library status carries a reason", status.ok or not str(status.reason).is_empty(), str(status))
 	var stik := runway(STIK)
 	var reference_stage: Callable = stik.sim.model.stage
 	var reference_pre_tick: Callable = stik.sim.model.pre_tick
@@ -228,7 +228,10 @@ func run_all() -> void:
 		if status.ok:
 			check("an installed library is refused only for a stale mirrored source",
 				str(prepared.reason).begins_with("mirrored source differs"), str(prepared.reason))
-		print("Native stage: library %s; refused: %s" % ["installed" if status.ok else "absent", prepared.reason])
+		elif str(status.reason).begins_with("mirrored source differs"):
+			check("both aircraft report the same stale source as the loader",
+				prepared.reason == status.reason and p51_prepared.get("reason") == status.reason, str(status))
+		print("Native stage refused: ", prepared.reason)
 		stik.free()
 		finish()
 		return
