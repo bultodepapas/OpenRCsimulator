@@ -31,7 +31,7 @@ func _raw() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(DATA))
 
 
-## The same aircraft with the wing-body term removed (Clb kept, no rule applies) or set to `value` (Clb kept consistent).
+## The same aircraft with the wing-body term removed (Clb kept, mismatch warns) or set to `value` (Clb kept consistent).
 func _variant(raw: Dictionary, value: Variant) -> Dictionary:
 	var out: Dictionary = raw.duplicate(true)
 	if value == null:
@@ -77,6 +77,14 @@ func _initialize() -> void:
 	if not (with_term.ok and without.ok and zero.ok):
 		_finish()
 		return
+	# FWU-13. Subtract the authored contribution to obtain the independent fin-only value.
+	var bare := _variant(raw, null)
+	bare.aero.coefficients.Clb.value -= raw.aero.surfaces.wing_body_cl_beta.value
+	var matched := AD.validate_and_derive(bare)
+	_check("undeclared wing-body term warns once when the fin cannot reproduce Clb",
+		str(without.warnings).count("aero.coefficients.Clb:") == 1 and "wing_body_cl_beta" in str(without.warnings))
+	_check("fin-only Clb needs no warning", matched.ok and not "aero.coefficients.Clb:" in str(matched.warnings))
+	_check("an explicit zero remains an authored term", not "aero.coefficients.Clb:" in str(zero.warnings))
 	var mw: Dictionary = with_term.model
 	var m0: Dictionary = without.model
 	var mz: Dictionary = zero.model

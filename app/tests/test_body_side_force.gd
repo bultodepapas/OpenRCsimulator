@@ -124,7 +124,14 @@ func _initialize() -> void:
 	var undeclared: Dictionary = raw.duplicate(true)
 	undeclared.aero.surfaces.erase("body_cy_beta")
 	undeclared.aero.surfaces.erase("body_crossflow_area")
-	_check("without the fields the old data form (CYb free) still loads", AD.validate_and_derive(undeclared).get("ok", false))
+	var omitted := AD.validate_and_derive(undeclared)
+	_check("missing body term keeps CYb and warns once", omitted.ok and omitted.model.aero.CYb == raw.aero.coefficients.CYb.value
+		and _cyb_warnings(omitted) == 1)
+	undeclared.aero.coefficients.CYb.value -= body_cy
+	var matched := AD.validate_and_derive(undeclared)
+	_check("fin-only CYb needs no warning", matched.ok and _cyb_warnings(matched) == 0)
+	_check("inconsistent authored CYb remains a refusal without an omission warning", _cyb_warnings(refused) == 0)
+	_check_unassisted_fin()
 
 	# FWU-37 (2026-12-17): the Stik family carries the body side force since its promotion
 	# (docs/research/fixed-wing-unification/FWU-stik-family-promotion.md); the opt-out form is the undeclared copy above.
@@ -216,3 +223,24 @@ func _reverse_flow_checks() -> void:
 func _finish() -> void:
 	print("D10-R3 body side force: %d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _cyb_warnings(result: Dictionary) -> int:
+	var count := 0
+	for warning: String in result.warnings:
+		if warning.begins_with("aero.coefficients.CYb:") and "body_cy_beta" in warning:
+			count += 1
+	return count
+
+
+func _check_unassisted_fin() -> void:
+	# The pusher has elevons and a vertical fin. No horizontal surface is required.
+	var wing: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/aircraft/moonrunner_x99.json"))
+	wing.aero.surfaces.erase("body_cy_beta")
+	wing.aero.surfaces.erase("wing_body_cl_beta")
+	var result := AD.validate_and_derive(wing)
+	_check("tailless omissions report both mismatches", result.ok and _cyb_warnings(result) == 1
+		and "aero.coefficients.Clb:" in str(result.warnings))
+	wing.aero.coefficients.Cnb.value += 0.01
+	var invalid := AD.validate_and_derive(wing)
+	_check("omissions cannot downgrade Cnb errors", not invalid.ok and "aero.coefficients.Cnb:" in str(invalid.errors))
