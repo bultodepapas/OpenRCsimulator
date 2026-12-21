@@ -31,6 +31,8 @@ The master names parts at +Y with *Izq* and *Babor* (left, port), but +Y is the 
 
 ## Stock covering and structure
 
+To port a finish from the Ultra Stick collection, follow the [Mega Stick skin adaptation guide](SKINS.md).
+
 In Home, choose **Mega Stick** → **Variants** → **Change skin**. The [paint registry](../../../app/data/vehicle_paints.json) offers Ruby Film (default), Azure Circuit, Solar Racer and [six Blender adaptations](#finishes-from-the-blender-delivery). Azure Circuit and Solar Racer have distinct underside bars. Custom kits retain their original UV shell and [its limitations](#limits).
 
 | Aircraft detail | Translucent stock finishes |

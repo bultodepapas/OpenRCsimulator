@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""FWU-61. Compare installed and reduced aircraft data on one pristine NK-10 build."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from statistics import median
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT))
+from research.performance import session_baseline
+from tools.godot.run_checked import run_checked
+from tools.testqueue import common as admission
+import reduce
+import verify_identical
+
+PROBE = HERE / "fwu_terms.gd"
+SESSION = ROOT / "research/performance/session_probe.gd"
+STIK = "jensen-das-ugly-stik-60"
+PROP = "propulsion.propeller."
+STIK_TERMS = tuple(PROP + key for key in ("slipstream", "normal_force", "pfactor_moment"))
+ELECTRIC_TERMS = (*STIK_TERMS, "aero.ground_effect")
+# Reproduce the December 18 experiment. An empty list is a repeat-only control.
+TERMS = {
+    STIK: STIK_TERMS,
+    "stik-glow-61fx-2t": STIK_TERMS,
+    "stik-electric-6s": STIK_TERMS,
+    "extra-300-electric": ELECTRIC_TERMS,
+    "turbo-lumber-evolution": ELECTRIC_TERMS,
+    "gp-extra-300s-60": (PROP + "hover_h_force", PROP + "slipstream.wing_stations"),
+    "p51d-mustang-120": (),
+    "big-gasser-123": (),
+    "f4u-corsair-250": (),
+    "sebart-avanti-s-a200-p100rx": (),
+}
+BUDGET = 500
+WARMUP = 2400
+RECEIPTS = {"linux": "build-receipt.json", "win32": "build-receipt-windows.json",
+            "darwin": "build-receipt-macos.json"}
+
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def without_terms(source: bytes, aircraft: str) -> bytes:
+    data = json.loads(source)
+    if data["id"] != aircraft or not TERMS[aircraft]:
+        raise ValueError("expected a matching aircraft with removable terms")
+    for path in TERMS[aircraft]:
+        parent = data
+        *keys, name = path.split(".")
+        for key in keys:
+            parent = parent[key]
+        if name not in parent:
+            raise ValueError(f"missing campaign term {path}")
+        del parent[name]
+    return (json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode()
+
+
+def identity(report: dict) -> dict:
+    # Aircraft bytes and trajectory can differ between arms. Everything here must match.
+    keys = ("machine", "world", "solver_identity_kind", "solver_sha256", "probe_sha256",
+            "aircraft_id", "case_id", "tick_hz", "requested", "experimental_native_macos")
+    return {**{k: report[k] for k in keys}, "native": report["backend"]["actual"],
+            "battery": report["battery"]["mode"]}
+
+
+def check_receipt(receipt: dict, engine_sha256: str, report: dict) -> None:
+    platform = report["machine"]["os"].lower()
+    row = receipt["platforms"].get(platform, {})
+    actual = report["backend"]["actual"]
+    if row.get("engine_sha256") != engine_sha256 or any(
+        row.get(key) != actual[key]
+        for key in ("binary_sha256", "source_sha256", "lock_sha256", "backend_version", "abi_version")
+    ):
+        raise ValueError("native identity differs from the selected build receipt")
+
+
+def summarize(first: dict, repeat: dict, timed: dict) -> dict:
+    for report in (first, repeat):
+        verdict = verify_identical.compare_timers(report, timed)
+        if not verdict["identical"]:
+            raise ValueError(f"flight changed on repeat or timing: {verdict['differences']}")
+    row = reduce.kernel_row(timed, first)
+    if not row["valid_for_record"] or row["warnings"]:
+        raise ValueError(f"invalid kernel row: {row['errors'] + row['warnings']}")
+    if row["integrate_tick"]["calls_per_tick"] != 1:
+        raise ValueError("expected one native integration per sampled tick")
+    samples = [r["tick_usec"] for r in (first, repeat)]
+    batches = [reduce.gate_p(ticks) for ticks in samples]
+    if any(not b or b["dropped_ticks"] for b in batches):
+        raise ValueError("need complete 120-tick batches")
+    p95 = [b["p95_batch_mean_usec"] for b in batches]
+    return {"aircraft_sha256": first["aircraft_sha256"], "fingerprint": first["fingerprint"],
+            "individual_ticks": [reduce.tick_stats(ticks) for ticks in samples],
+            "batches": batches, "median_of_run_p95_usec": median(p95),
+            "runs_over_budget": sum(value > BUDGET for value in p95),
+            "timed_usec_per_tick": {k: v["usec_per_tick"] for k, v in row["lines"].items()},
+            "timer_mean_delta_usec": row["timer_cost"]["tick_mean_usec"]}
+
+
+def check_paths(app: Path, out: Path) -> None:
+    # A temporary aircraft under a real checkout would change the fleet inventory.
+    for path in (app, out):
+        if path.drive.lower() == "c:" or path.as_posix().lower().startswith("/c/"):
+            raise ValueError("use a scratch drive off C: for the disposable app and output")
+    if (app.parent / ".git").exists() or (app / ".git").exists():
+        raise ValueError("--app must be a disposable copy of the project")
+    if out.is_relative_to(app) or not (app / "data/aircraft").resolve().is_relative_to(app):
+        raise ValueError("keep output outside the project and aircraft data inside it")
+
+
+def run(args: argparse.Namespace) -> None:
+    admission.require_exclusive("headless")
+    if not 0 < args.samples <= 72000 or args.samples % reduce.BATCH_TICKS:
+        raise ValueError("samples must be a positive multiple of 120 up to 72000")
+    out = args.out.resolve()
+    app = args.app.resolve()
+    check_paths(app, out)
+    out.mkdir(parents=True, exist_ok=False)
+    engine = args.godot.resolve()
+    expected = dict(aircraft_id=args.aircraft, case_id=args.case, battery=args.battery, observer=True,
+                    physics_backend="native", godot=session_baseline.REQUIRED_GODOT_REPORT,
+                    requested=dict(warmup_ticks=WARMUP, sample_ticks=args.samples))
+    inputs = {"engine": engine, "session_probe": SESSION, "probe": PROBE,
+              "receipt": app / "native/kernel" / RECEIPTS[sys.platform], "driver": Path(__file__),
+              "reducer": HERE / "reduce.py", "verifier": HERE / "verify_identical.py",
+              "validator": ROOT / "research/performance/session_baseline.py"}
+    hashes = {key: sha(path) for key, path in inputs.items()}
+    receipt = json.loads(inputs["receipt"].read_bytes())
+    reports = {}
+
+    def fly(label: str, variant: Path | None = None) -> dict:
+        output = out / f"{label}.json"
+        options = [f"--aircraft={args.aircraft}", f"--battery={args.battery}", f"--case={args.case}",
+                   "--physics-backend=native", f"--warmup-ticks={WARMUP}", f"--sample-ticks={args.samples}",
+                   f"--output={output}"]
+        if label.endswith("-timed"):
+            options.append("--kernel-timing=on")
+        if args.experimental_native_macos:
+            options.append("--experimental-native-macos=true")
+        if variant:
+            options.append("--without=res://" + variant.relative_to(app).as_posix())
+        result = run_checked([str(engine), "--headless", "--path", str(app), "--audio-driver", "Dummy",
+                              "--script", str(PROBE), "--", *options], out / "checks", label=label, timeout=300,
+                             required=[f"session probe: {args.aircraft} / {args.case} / {args.samples} samples / complete"])
+        if not result["ok"]:
+            raise ValueError(f"{label} failed, see {result['log']}")
+        report = json.loads(output.read_bytes())
+        errors = session_baseline.validate_probe_report(report, expected=expected)
+        if errors:
+            raise ValueError(f"{label}: {errors}")
+        check_receipt(receipt, hashes["engine"], report)
+        if report["experimental_native_macos"] != args.experimental_native_macos:
+            raise ValueError(f"{label}: Mac opt-in differs from request")
+        if report["probe_sha256"] != hashes["probe"] or (reports and identity(report) != identity(reports["current-1"])):
+            raise ValueError(f"{label}: changed probe, host or simulation identity")
+        reports[label] = report
+        print(f"{label} complete", flush=True)
+        return report
+
+    current = fly("current-1")
+    stock = app / current["battery"]["data_path"].removeprefix("res://")
+    source = stock.read_bytes()
+    if hashlib.sha256(source).hexdigest() != current["aircraft_sha256"]:
+        raise ValueError("catalog data changed")
+    arms = ["current"]
+    if TERMS[args.aircraft]:
+        # Keep the original catalog paths and all native receipt entries untouched.
+        reduced = without_terms(source, args.aircraft)
+        (out / "without.json").write_bytes(reduced)
+        with tempfile.TemporaryDirectory(prefix="fwu61-", dir=app / "data/aircraft") as temp:
+            variant = Path(temp) / "without.json"
+            variant.write_bytes(reduced)
+            without = fly("without-1", variant)
+            if without["aircraft_sha256"] != hashlib.sha256(reduced).hexdigest():
+                raise ValueError("session did not load the reduced data")
+            fly("without-2", variant)
+            fly("current-2")
+            fly("current-timed")
+            fly("without-timed", variant)
+        arms.append("without")
+    else:
+        fly("current-2")
+        fly("current-timed")
+    if stock.read_bytes() != source or any(sha(path) != hashes[key] for key, path in inputs.items()):
+        raise ValueError("inputs changed during measurement")
+    summary = {"format": "openrc-fwu61 v1", **identity(current), "removed": TERMS[args.aircraft],
+               "input_sha256": hashes, "budget_usec": BUDGET}
+    for arm in arms:
+        summary[arm] = summarize(*(reports[f"{arm}-{suffix}"] for suffix in ("1", "2", "timed")))
+    if "without" in summary:
+        a, b = summary["current"], summary["without"]
+        summary["current_minus_without_usec"] = {
+            "batch_p95": a["median_of_run_p95_usec"] - b["median_of_run_p95_usec"],
+            "kernel_self": a["timed_usec_per_tick"]["kernel_self"] - b["timed_usec_per_tick"]["kernel_self"]}
+    (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(f"FWU-61 complete: {out / 'summary.json'}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--godot", required=True, type=Path)
+    parser.add_argument("--app", type=Path, required=True, help="disposable imported project with native installed")
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--aircraft", choices=TERMS, default=STIK)
+    parser.add_argument("--battery", choices=("ideal", "pack"), default="ideal")
+    parser.add_argument("--experimental-native-macos", action="store_true")
+    parser.add_argument("--case", choices=session_baseline.CASES, default="trim")
+    parser.add_argument("--samples", type=int, default=14400)
+    run(parser.parse_args())

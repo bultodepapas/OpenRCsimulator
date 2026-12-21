@@ -14,6 +14,7 @@ for test in \
   native-kernel/test_devtools.py \
   native-kernel/ledger/test_instrument.py \
   native-kernel/ledger/test_reduce.py \
+  native-kernel/ledger/test_fwu_terms.py \
   native-kernel/ledger/test_switch_ab.py \
   flight-test/test_run.py \
   fixed-wing-unification/test_fleet_ledger.py \

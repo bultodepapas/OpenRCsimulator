@@ -156,11 +156,50 @@ $NK_LOCK --mode exclusive --label <name>:ab -- python research/native-kernel/led
 
 Outputs in `--out`: `abba.json`, `all-a.json`, `all-b.json` (or `pNNN-A|B.json` in process mode), `row.json` and `row.md`; `checks/` holds each flight's checked-runner log. `switch_ab.py reduce` re-reduces existing outputs. The exit status is 0 only when the row has no errors; the verdict is in the row.
 
+## FWU-61 campaign terms
+
+Use [fwu_terms.py](fwu_terms.py) to repeat the [December 18 comparison](../../../docs/research/native-kernel/NK-10/2026-12-18-fwu-terms.md).
+Reserve an [exclusive turn](../../../docs/tools/test-hosts.md#benchmark-turns).
+Set `APP` to a disposable, imported copy of the pristine project with the
+qualified native installation and `ENGINE` to its pinned executable. Use the
+same revision for the probe and project. Keep the output outside the project.
+The runner temporarily adds an aircraft under the copy's data directory.
+The catalog files, receipt and library stay intact.
+
+```sh
+python3 research/native-kernel/ledger/fwu_terms.py --godot "$ENGINE" --app "$APP" \
+  --aircraft jensen-das-ugly-stik-60 --case maneuver --out "$OUT/stik-maneuver"
+```
+
+Choose a supported aircraft with `--help`. Use `--battery pack` for a finite
+pack and `--experimental-native-macos` for Mac source research. The underlying
+[session probe](../../performance/session_probe.gd) uses reference trim.
+Its runway case holds idle throttle. Each run warms up for 2,400 ticks,
+then samples 14,400 by default. If a flight ends early, preserve the failed
+attempt and use a new output directory for a shorter comparison.
+`--samples` must be a positive multiple of 120. Compare equal windows only.
+
+The runner flies current, reduced, reduced, current in separate processes,
+then repeats each with kernel timers on. P-51, Big Gasser, Corsair and
+Avanti are unchanged controls with two timer-off flights and one timed flight.
+The runner checks the actual backend and complete tick coverage. The two
+untimed fingerprints must match the timed flight for the same data.
+Removing terms can change the trajectory, so whole-tick deltas include
+the cost of flying a different path.
+
+`summary.json` contains both timer-off runs' individual tick statistics,
+the p95 of consecutive 120-tick means for each run, the median of those
+two p95s, the count above 500 µs and the timer-on breakdown. Keep the
+raw reports, `checks/` logs and any `without.json` beside the summary.
+The [Linux comparison](../../../docs/research/native-kernel/NK-10/2026-12-21-fwu-terms.md)
+documents the host, inputs and limits of those measurements.
+
 ## Tests
 
 ```sh
 python3 research/native-kernel/ledger/test_instrument.py
 python3 research/native-kernel/ledger/test_reduce.py
+python3 research/native-kernel/ledger/test_fwu_terms.py
 python3 research/native-kernel/ledger/test_switch_ab.py
 ```
 

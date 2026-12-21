@@ -178,6 +178,8 @@ visual venv. Use `--check` to verify the generated files.
 
 ### Mega Stick Abisal
 
+For other selectors, follow the [Mega Stick skin adaptation guide](../../assets/aircraft/mega-stick/SKINS.md).
+
 Selector 07 uses the owner's [V142 master](../../assets/source-deliveries/ultra-stick-delivery/README.md). With Blender 5.2.2 and the visual venv, run the [cooker](build_mega_stick_abisal.py) on the restored file. Omit `--check` to regenerate.
 
 ```sh
