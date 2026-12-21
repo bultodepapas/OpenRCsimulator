@@ -8,11 +8,14 @@ extends SceneTree
 ## reflections (atmosphere.gd), so bare metal shows its diffuse share. --env=sky adds sky reflections (High profile).
 ## --focus=x,y,z aims at a point in the vehicle's model space (glTF axes) for decal close-ups; combine with --zoom.
 ## Ids: aircraft catalog ids (the HX-700 is xcell-60-research) or RC cars (mt8-bisonte, monster-car-2).
-## Add OPENRC_SCENE_DETAIL=low to check the Low preset. Output: <out>/<vehicle>_<skin>_<view>.png at 1600x1000,
+## --skin-quality=scene|low|medium|high and --aircraft-detail=low|balanced|full are independent.
+## Output: <out>/<vehicle>_<skin>_<view>.png at 1600x1000,
 ## or at --size=WxH (for example --size=1920x1080 for native 1080p review).
 
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
+const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const VIEW_DIRECTIONS := {
 	"front34": Vector3(-0.9, 0.55, -1.0), "right": Vector3(1.0, 0.12, 0.0), "left": Vector3(-1.0, 0.12, 0.0),
 	"top": Vector3(0.15, 1.0, 0.35), "below": Vector3(0.6, -0.8, -0.4), "rear34": Vector3(1.0, 0.45, 1.1),
@@ -27,7 +30,7 @@ func _init() -> void:
 	_viewport = SubViewport.new()
 	_viewport.size = Vector2i(1600, 1000)
 	_viewport.msaa_3d = Viewport.MSAA_4X
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_viewport.own_world_3d = true
 	root.add_child(_viewport)
 	var environment := Environment.new()
@@ -95,6 +98,14 @@ func _bounds(node: Node) -> AABB:
 
 
 func _run() -> void:
+	var tier := _option("skin-quality", SkinQuality.FOLLOW)
+	var detail := _option("aircraft-detail", AircraftDetail.level())
+	if (tier != SkinQuality.FOLLOW and tier not in SkinQuality.TIERS) or detail not in ["low", "balanced", "full"]:
+		push_error("paint_preview: invalid skin quality or aircraft detail")
+		quit(2)
+		return
+	SkinQuality.mode = tier
+	AircraftDetail.apply(self, {aircraft_detail = detail})
 	var vehicle := _option("vehicle", "")
 	var skin := _option("skin", "")
 	var out := _option("out", "")
@@ -103,10 +114,18 @@ func _run() -> void:
 	var size := _option("size", "").split("x")
 	if size.size() == 2 and size[0].is_valid_int() and size[1].is_valid_int():
 		_viewport.size = Vector2i(int(size[0]), int(size[1]))
-	if vehicle.is_empty() or out.is_empty():
-		push_error("paint_preview: pass --vehicle=<id> and --out=<absolute dir>")
+	if vehicle.is_empty() or not out.is_absolute_path() or DisplayServer.get_name() == "headless":
+		push_error("paint_preview: use a renderer, --vehicle=<id> and --out=<absolute dir>")
 		quit(2)
 		return
+	for view: String in views:
+		if not VIEW_DIRECTIONS.has(view):
+			push_error("paint_preview: unknown view " + view)
+			quit(2)
+			return
+	print("Paint preview: viewport=%s renderer=%s adapter=%s skin_quality=%s aircraft_detail=%s" % [
+		_viewport.size, RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name(),
+		SkinQuality.signature(), AircraftDetail.level()])
 	if _option("env", "flight") == "flight":
 		_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		_environment.ambient_light_color = Color(0.60, 0.66, 0.74)
@@ -128,9 +147,6 @@ func _run() -> void:
 		centre = node.to_global(Vector3(float(focus[0]), float(focus[1]), float(focus[2])))
 	var distance := box.size.length() * 1.25 / zoom
 	for view: String in views:
-		if not VIEW_DIRECTIONS.has(view):
-			push_warning("paint_preview: unknown view " + view)
-			continue
 		var direction: Vector3 = (VIEW_DIRECTIONS[view] as Vector3).normalized()
 		var lift := 0.0
 		if view == "below":
@@ -138,10 +154,17 @@ func _run() -> void:
 		node.position.y += lift
 		_camera.position = centre + Vector3(0, lift, 0) + direction * distance
 		_camera.look_at(centre + Vector3(0, lift, 0), Vector3.UP if absf(direction.y) < 0.95 else Vector3.BACK)
-		for i in 8:
-			await process_frame
+		# Warm the view and then read the completed frame at the same pose.
+		for i in 2:
+			_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
 		var path := out.path_join("%s_%s_%s.png" % [vehicle, skin if not skin.is_empty() else "default", view])
-		_viewport.get_texture().get_image().save_png(path)
+		var image := _viewport.get_texture().get_image()
+		if image == null or image.get_size() != _viewport.size or image.save_png(path) != OK:
+			push_error("paint_preview: could not save " + path)
+			node.queue_free()
+			quit(1)
+			return
 		print("saved ", path)
 		node.position.y -= lift
 	node.queue_free()

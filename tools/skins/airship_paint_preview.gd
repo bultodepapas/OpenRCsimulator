@@ -30,7 +30,13 @@ func _build(vehicle: String, skin: String) -> Node3D:
 	if visual.paint_motion != null:
 		visual.paint_motion.seek(int(tick))
 		print("Paint tick %s (%s)" % [tick, "native" if visual.paint_motion._native != null else "reference"])
-	print("Airship paint preview: viewport=%s renderer=%s detail=%s vector=%s fin=%s shaft=%s" % [
-		_viewport.size, RenderingServer.get_current_rendering_method(),
-		visual.VehiclePaint.SceneDetail.level(), vector_deg, fin_deg, shaft_speed])
+	print("Airship paint preview: skin=%s vector=%s fin=%s shaft=%s" % [
+		visual.active_skin, vector_deg, fin_deg, shaft_speed])
+	for batch: MultiMeshInstance3D in node.find_children("*", "MultiMeshInstance3D", true, false):
+		var swarm := batch.multimesh
+		if swarm == null or swarm.mesh == null: continue
+		var count := swarm.instance_count if swarm.visible_instance_count < 0 else swarm.visible_instance_count
+		# get_faces expands both the indexed wing and the primitive halo quad.
+		var triangles := swarm.mesh.get_faces().size() / 3
+		print("%s: instances=%d triangles=%d" % [batch.name, count, count * triangles])
 	return node
