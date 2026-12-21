@@ -1,0 +1,400 @@
+{
+  "step": "VQ-01d / CAM-22",
+  "engine": "4.8-beta2 (official)",
+  "graphics": {
+    "active": "high",
+    "gpu": "NVIDIA GeForce RTX 3060 Ti",
+    "renderer": "forward_plus",
+    "requested": "high"
+  },
+  "physics": {
+    "abi_version": 2,
+    "backend": "native",
+    "backend_version": "openrc-native-kernel-stage-v2",
+    "binary_sha256": "831cd8dfb2dc0f90608dd581e1e6bc4a2a3a398ea7fd9c01ccc2a95d1d235dcc",
+    "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+    "source_sha256": "f3e6256ebf8cd0dd8fde3a69d7177f1097d373699e44fbd50fcde826a8204e6a"
+  },
+  "hashes": {
+    "app/tests/capture_field_reflections.gd": "d6ec59a7a0108056e7b1c7da2721706a3c835b4a4fdd3f1fedb3ffb5d15c4488",
+    "app/tests/stik_panels.gdshader": "731d9051e5e48bc172dcf70e48521cf75dbf7eb77a462c4835cbda8526366000",
+    "app/tests/capture_stik_visibility.gd": "2a9f00b253338f35c926879d0a6e1aa2f47f58513f0cf7f6d1c1f7425bc90fb6",
+    "app/aircraft/ugly_stik_finish.gd": "3d816c1efdd76815b764cd322cb443ec91fefe2f2cf4e15131784a39c2912f84",
+    "app/render/camera/camera_rig.gd": "9ee528d2ac6e774642800429b79d09c8baec24bffa45d8a206574e7fde9d022c",
+    "research/performance/compare_stik_visibility.py": "229c844f4a60f93c9adbafab57b0578926221795d17f60d4c1ee61695e91ba67"
+  },
+  "runs": {
+    "stock": {
+      "manifest": "2123f8eb198f693a646f12b7be575a8c5b7fa404509a0d3836565d3d303b944e",
+      "flight_49": "b61ee0ba60a16569463bf14dffe74b0501fd38840105427dfde354f81eab5bc2",
+      "arc_020_27": "e37c2e3e74cf6dce2890cbe16ce18830a204340caa86d2017235f8dc78a7a7b0",
+      "identical_to_stock": 247
+    },
+    "repeat": {
+      "manifest": "2123f8eb198f693a646f12b7be575a8c5b7fa404509a0d3836565d3d303b944e",
+      "flight_49": "b61ee0ba60a16569463bf14dffe74b0501fd38840105427dfde354f81eab5bc2",
+      "arc_020_27": "e37c2e3e74cf6dce2890cbe16ce18830a204340caa86d2017235f8dc78a7a7b0",
+      "identical_to_stock": 247
+    },
+    "film": {
+      "manifest": "dd281a118b75dda600c4744e5c20ec7dc75e0c5008c487431ea83ef0b6f61712",
+      "flight_49": "b61ee0ba60a16569463bf14dffe74b0501fd38840105427dfde354f81eab5bc2",
+      "arc_020_27": "e37c2e3e74cf6dce2890cbe16ce18830a204340caa86d2017235f8dc78a7a7b0",
+      "identical_to_stock": 247
+    },
+    "mip5": {
+      "manifest": "9eae99c48c46b7d23a5e452c26c82ceee4028bb284b621de69bbd4998f214a14",
+      "flight_49": "b61ee0ba60a16569463bf14dffe74b0501fd38840105427dfde354f81eab5bc2",
+      "arc_020_27": "5144b38086106eb27c11b2ba10fbbeece18f7cd2e97e3c56424aff6b91b18bc7",
+      "identical_to_stock": 105
+    },
+    "flat": {
+      "manifest": "c9ed1a69adc75c981ff66e9dd14eeddd279637c4047c62e3d5e2587afd781a00",
+      "flight_49": "1fe0b23aa5d5676e2f21ba2834ff9b2522c1fb5f1177909397e7f7e1b550a192",
+      "arc_020_27": "c03e6c6fda5fdd65479c2855240dea9b8c981a80ab5aae4ba4fcb38d3eebb743",
+      "identical_to_stock": 2
+    },
+    "panels": {
+      "manifest": "fa1d23f531a7decdcd30cfe447f06cb024b1d86c2821bda292d9deaef57e37a8",
+      "flight_49": "79fa9683e172b11a93114fe72d7a4ce7f7aaac7005e8ad5d177258be9a4356b3",
+      "arc_020_27": "238440a9369b51c1ebb61a679eb32294b21de44436f39c2c34345740208b6090",
+      "identical_to_stock": 23
+    }
+  },
+  "pairs": {
+    "stock-repeat": {
+      "flight": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0
+      },
+      "arc_005": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_020": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_050": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_100": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_200": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      }
+    },
+    "stock-film": {
+      "flight": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0
+      },
+      "arc_005": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_020": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_050": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_100": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_200": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 0,
+        "top_ge16": 0,
+        "under_ge16": 0
+      }
+    },
+    "stock-mip5": {
+      "flight": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 2
+      },
+      "arc_005": {
+        "first_ge16": 0,
+        "max_ge16": 4759,
+        "max_frame": 10,
+        "peak": 151,
+        "top_ge16": 4728,
+        "under_ge16": 4369
+      },
+      "arc_020": {
+        "first_ge16": 3,
+        "max_ge16": 44,
+        "max_frame": 5,
+        "peak": 59,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_050": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 5,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_100": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 2,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_200": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 3,
+        "top_ge16": 0,
+        "under_ge16": 0
+      }
+    },
+    "stock-flat": {
+      "flight": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 14
+      },
+      "arc_005": {
+        "first_ge16": 7,
+        "max_ge16": 549,
+        "max_frame": 7,
+        "peak": 27,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_020": {
+        "first_ge16": 25,
+        "max_ge16": 3,
+        "max_frame": 25,
+        "peak": 17,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_050": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 10,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_100": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 8,
+        "top_ge16": 0,
+        "under_ge16": 0
+      },
+      "arc_200": {
+        "first_ge16": null,
+        "max_ge16": 0,
+        "max_frame": null,
+        "peak": 6,
+        "top_ge16": 0,
+        "under_ge16": 0
+      }
+    },
+    "film-panels": {
+      "flight": {
+        "first_ge16": 0,
+        "max_ge16": 145,
+        "max_frame": 51,
+        "peak": 195
+      },
+      "arc_005": {
+        "first_ge16": 0,
+        "max_ge16": 17584,
+        "max_frame": 28,
+        "peak": 209,
+        "top_ge16": 0,
+        "under_ge16": 17369
+      },
+      "arc_020": {
+        "first_ge16": 0,
+        "max_ge16": 1175,
+        "max_frame": 27,
+        "peak": 208,
+        "top_ge16": 0,
+        "under_ge16": 1175
+      },
+      "arc_050": {
+        "first_ge16": 0,
+        "max_ge16": 224,
+        "max_frame": 28,
+        "peak": 207,
+        "top_ge16": 0,
+        "under_ge16": 218
+      },
+      "arc_100": {
+        "first_ge16": 19,
+        "max_ge16": 144,
+        "max_frame": 27,
+        "peak": 206,
+        "top_ge16": 0,
+        "under_ge16": 144
+      },
+      "arc_200": {
+        "first_ge16": 0,
+        "max_ge16": 144,
+        "max_frame": 28,
+        "peak": 204,
+        "top_ge16": 0,
+        "under_ge16": 142
+      }
+    },
+    "stock-panels": {
+      "flight": {
+        "first_ge16": 0,
+        "max_ge16": 145,
+        "max_frame": 51,
+        "peak": 195
+      },
+      "arc_005": {
+        "first_ge16": 0,
+        "max_ge16": 17584,
+        "max_frame": 28,
+        "peak": 209,
+        "top_ge16": 0,
+        "under_ge16": 17369
+      },
+      "arc_020": {
+        "first_ge16": 0,
+        "max_ge16": 1175,
+        "max_frame": 27,
+        "peak": 208,
+        "top_ge16": 0,
+        "under_ge16": 1175
+      },
+      "arc_050": {
+        "first_ge16": 0,
+        "max_ge16": 224,
+        "max_frame": 28,
+        "peak": 207,
+        "top_ge16": 0,
+        "under_ge16": 218
+      },
+      "arc_100": {
+        "first_ge16": 19,
+        "max_ge16": 144,
+        "max_frame": 27,
+        "peak": 206,
+        "top_ge16": 0,
+        "under_ge16": 144
+      },
+      "arc_200": {
+        "first_ge16": 0,
+        "max_ge16": 144,
+        "max_frame": 28,
+        "peak": 204,
+        "top_ge16": 0,
+        "under_ge16": 142
+      }
+    }
+  },
+  "capture": {
+    "date": "2026-12-21",
+    "platform": "Linux Xwayland",
+    "driver": "vulkan",
+    "output": [
+      1920,
+      1080
+    ],
+    "scale": 1.0,
+    "msaa_samples": 4,
+    "manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
+    "span_m": 1.522343397140503,
+    "crop_xywh": [
+      720,
+      300,
+      480,
+      480
+    ],
+    "preset": "fair_cumulus",
+    "seed": 1253,
+    "pits": {
+      "kind": "club-pits",
+      "layout": {
+        "aircraft": "turbo-lumber-evolution",
+        "cargo": "fuselage",
+        "enabled": true,
+        "paint": "club_regatta",
+        "version": 1
+      },
+      "requested": "123"
+    },
+    "shadows": {
+      "shadow_aircraft_cue": "auto",
+      "shadow_cloud": "on",
+      "shadow_distance": "auto",
+      "shadow_quality": "current",
+      "shadow_softness": "auto",
+      "shadow_technique": "auto"
+    },
+    "frames_per_run": 247,
+    "frame_indices": "zero-based",
+    "ge16": "pixels in crop with absolute RGB difference >=16 in at least one 8-bit channel",
+    "peak": "largest absolute 8-bit channel difference in crop"
+  },
+  "input_sha256": "89556e07eae8392db8ee11ce069263c6a2e92704387b73580b9b217ad54ce675",
+  "godot_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+}

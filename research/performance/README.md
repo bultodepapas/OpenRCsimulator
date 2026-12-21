@@ -1036,6 +1036,56 @@ defaults, an MT8 paint, override precedence and repeated scans.
 
 ### Moving visibility reference (VQ-01d / CAM-22)
 
+#### 1080p Stik roll
+
+Use one imported snapshot and the [rendered test host rules](../../docs/tools/test-hosts.md).
+The [capture](../../app/tests/capture_stik_visibility.gd) starts a native Ugly Stik
+in fair cumulus. It records a 640-tick roll at ten ticks per frame, then pauses
+and turns the rendered model through 36 attitudes at each of 5, 20, 50, 100
+and 200 m. The inspection poses do not enter simulation. The pilot camera uses
+constant autozoom. The 100 m arc is at 2.3° elevation and the others at 10°.
+
+On a free local graphics host with a clean user profile, from the repository root
+in Bash, use a fresh absolute output directory for each launch.
+
+```bash
+set -eu
+unset OPENRC_RT_SKY OPENRC_RT_SHAFTS
+export OPENRC_GRAPHICS_PROFILE=high OPENRC_SCENE_DETAIL=high OPENRC_SCENERY=on OPENRC_CLUB_PITS_SEED=123
+engine="$(app/get-godot.sh)"
+out="$(mktemp -d)"
+for name in stock panels film flat mip5 repeat; do
+  arm=$name
+  if [ "$name" = repeat ]; then arm=stock; fi
+  python3 tools/godot/run_checked.py --timeout 210 --require-text "VQ-01d 247 captures, errors []" -- \
+    "$engine" --path app --audio-driver Dummy --rendering-method forward_plus --resolution 1920x1080 \
+    --script res://tests/capture_stik_visibility.gd -- --arm="$arm" --out="$out/$name" --rc_track=off --scene_detail=high
+done
+python_visual="$(app/tests/visual-env.sh)"
+for pair in stock-repeat stock-film stock-flat stock-mip5 film-panels stock-panels; do
+  "$python_visual" research/performance/compare_stik_visibility.py \
+    "$out/${pair%-*}" "$out/${pair#*-}" > "$out/$pair.json"
+done
+```
+
+`stock` uses the original material. `mip5` starts the colour atlas at its
+64 × 64 level and keeps all coarser levels. `flat` disables just the wing film
+normal map. `film` passes the original art through the trial shader. Compare
+it with `panels` to isolate the underside bands. The script restores the
+original overrides and checks the paused checkpoint. Each report includes full
+1080p keyframes and centred 480 × 480 crops for other samples. The
+[comparator](compare_stik_visibility.py) checks matching receipts and PNG hashes,
+then counts pixels changing by at least 4, 16 or 64 codes in any RGB channel
+inside the crop. First difference is a review cue, never an orientation score.
+
+For a manual flight replace `--out=…` with `--live` and omit the capture runner
+and its timeout. Use `--arm=stock` or `--arm=panels`. The technical direct
+route uses keyboard or legacy first-device input and bypasses Home's selected
+controller profile. It does not capture or command the roll.
+See the [1080p evidence](../../docs/research/visual-quality-implementation/VQ-01d/README.md#1080p-stik-roll).
+
+#### Compatibility reference
+
 `visibility_capture.gd` reuses the existing aircraft/field builders, CG conversion
 and pilot CameraRig in an isolated native Compatibility SubViewport, 1280×720,
 4× MSAA. It samples prescribed render poses at 30 Hz along a 100 m arc; it does not

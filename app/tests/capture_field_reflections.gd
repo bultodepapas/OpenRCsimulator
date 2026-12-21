@@ -71,6 +71,12 @@ func _run() -> void:
 		_report.errors.append("Expected scenery, Automatic shadows, RT off, native scale and 4x MSAA")
 	if _report.physics.identity.backend != "native" or _flight.aircraft_id != "jensen-das-ugly-stik-60":
 		_report.errors.append("Expected the native Ugly Stik")
+	await _sequence()
+	_finish()
+
+
+func _sequence() -> void:
+	var session := _flight.session
 	var sky := _flight._env.sky
 	_present()
 	await _frame("clear_first", 1)
@@ -107,7 +113,6 @@ func _run() -> void:
 	await _frame("return", 20)
 	_present("club")
 	await _frame("club", 20)
-	_finish()
 
 
 func _present(view := "underside") -> void:
@@ -134,7 +139,7 @@ func _present(view := "underside") -> void:
 	_flight._present_ambient(true)
 
 
-func _frame(label: String, draws: int) -> void:
+func _frame(label: String, draws: int, crop := Rect2i()) -> void:
 	for i in draws:
 		await RenderingServer.frame_post_draw
 	var env := _flight._env
@@ -149,8 +154,13 @@ func _frame(label: String, draws: int) -> void:
 		_report.errors.append("Unexpected resolved light at " + label)
 	var image := root.get_texture().get_image()
 	var path := _out.path_join(label + ".png")
-	if image == null or image.get_size() != SIZE or image.save_png(path) != OK:
+	if image == null or image.get_size() != SIZE:
 		_report.errors.append("Missing 1080p capture " + label)
+		return
+	if crop.has_area():
+		image = image.get_region(crop)
+	if image.save_png(path) != OK:
+		_report.errors.append("Cannot save capture " + label)
 		return
 	var sim: Node = _flight.session.sim
 	var camera := _flight._camera
@@ -172,6 +182,6 @@ func _finish() -> void:
 		return
 	file.store_string(JSON.stringify(_report, "  ", true, true))
 	file.close()
-	print("VQ-07e ", _report.frames.size(), " captures, errors ", _report.errors)
+	print(_report.format, " ", _report.frames.size(), " captures, errors ", _report.errors)
 	_flight.free()
 	quit(0 if _report.errors.is_empty() else 1)

@@ -17,3 +17,20 @@ The experimental pass uses one hard visibility ray, the actual light mask and op
 The official Vulkan editor rendered ten 1920×1080 views with 4× MSAA at exposure 0.6. With a clear sky and colour ambient, changing the lower hemisphere from haze to field changed the mirror's display RGB from (0.729, 0.831, 0.871) to (0.243, 0.333, 0.161). The downward card stayed fixed. With sky ambient the same field change reduced the card from (0.239, 0.325, 0.365) to (0.051, 0.082, 0.043). This dark underside needs pilot review and calibration before promotion. [Sky measurements and hashes](windows-sky.json)
 
 The top 320 rows matched the displayed control sky byte for byte for each weather state, including after a paused switch to fair cumulus. The experiment omits the direct solar disc from environment lighting and blends the field into the first five degrees below the horizon. It uses mean grass reflectance and an analytic sky estimate.
+
+## VQ-07e · Field reflections in flight
+
+21 December 2026 · [Comparison protocol](../../../plans/graphics-moonshot.md#first-comparisons-on-the-official-engine) · [Reproduce](../../../../research/performance/raytracing/realism/README.md#vq-07e--official-engine) · [Measurements and identities](field-reflections.json)
+
+**Keep the normal lighting.** For close inspection try `OPENRC_RT_SKY=stock-field`. It retains the solar disc and the world's ambient source. Reflected grass gives the muffler a distinct lower edge and removes the blue sheen on red film. The gear leg turns conspicuously green. At the pilot station only 137 pixels in the 38 × 29 box around the aircraft changed by at least four display codes. That small area and the colour shift leave a default change unproven.
+
+Uranio used official Godot 4.8 beta 2, Vulkan Forward+ High, RTX 3060 Ti, 1920 × 1080 at native scale, 4× MSAA, Automatic shadows, High detail, RT off, Club pits seed 123 and RC course off. The two stock launches resolved the same pixels in all 43 views. The native Stik flew 360 ticks through opposed roll inputs after a paused clear-to-fair edit at tick zero. First and settled views used one draw and 20 additional draws respectively. Close views use an inspection camera. The pilot frame uses the flight rig with magnifier off. Evening advanced 30 sky seconds.
+
+| Matched comparison | Observation |
+| --- | --- |
+| Haze to field, stock ambient and disc | The fair-sky red underwing patch went from mean RGB (97, 58, 77) to (76, 18, 17). The fin and shaded wall changed by at most one code. The sampled sky and turf matched. |
+| Haze to field, sky ambient and no lighting disc | The white wing patch went from (124, 153, 172) to (55, 71, 42). The porch wall also darkened. Reject this combination. |
+| Lighting disc removed | Across both hemispheres the maximum channel difference was one code in daylight and one in evening. |
+| Reused sky, clear and fair | All 18 card captures passed. Both original frames returned byte for byte after the trials. The separate column trial released its texture and rebound on re-entry. |
+
+The [comparison tool](../../../../research/performance/raytracing/realism/compare_field_reflections.py) defines the fixed image regions and reports 8-bit display differences. Pixel counts include changes outside the aircraft unless a box is specified. The 13 flights used Xwayland after the original Wayland compositor quit between launches. The engine also printed `OpVectorExtractDynamic is not supported yet.` during flight setup. The checked runs passed, and the source of that message remains unresolved. These are synchronous captures with a warm import cache. They establish neither frame pacing nor calibrated colour accuracy. Real flight review, an independent field and matched photographs remain open.

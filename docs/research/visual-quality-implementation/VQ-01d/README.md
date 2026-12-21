@@ -87,3 +87,54 @@ The capture follows Godot's
 [Camera3D projection contract](https://docs.godotengine.org/en/stable/classes/class_camera3d.html)
 and [explicit RenderingServer draw API](https://docs.godotengine.org/en/stable/classes/class_renderingserver.html#class-renderingserver-method-force-draw);
 the pinned native captures establish the exercised behavior.
+
+## 1080p Stik roll
+
+21 December 2026 · [Moonshot comparison 7](../../../plans/graphics-moonshot.md#first-comparisons-on-the-official-engine) · [Run the comparison or fly it](../../../../research/performance/README.md#1080p-stik-roll) · [Measurements and hashes](roll-1080p.json)
+
+**Keep the original covering as the default.** The trial retains the crosses
+on top and uses two ivory bands edged in black underneath. The light areas
+move inboard as the underside turns towards the pilot. This gives a different
+cue even when the cross itself is only a few pixels across. The trial matches
+the linear mean luminance of the unlit atlas wing strip (0.18748 over rows
+32–479), before lighting, projection and filtering.
+
+Uranio used the official Godot 4.8 beta 2 editor, Linux Vulkan Forward+ High,
+RTX 3060 Ti, 1920 × 1080 native, 4× MSAA, Automatic shadows, RT off and
+fair cumulus at Club with High scenery and pit seed 123. The native roll
+approached from 77.1 to 55.6 m. The face-on reference span was 30 to 31.7 px.
+At sample 51 (tick 520), 145 crop pixels changed by at least 16 codes in one
+RGB channel. This is the largest such count during flight. It measures the
+difference between the patterns, not identification success.
+
+The following paused inspection views use the same threshold, poses and
+camera law for each material. Indices start at zero. At 100 m the top view
+differed by one code at most. Constant autozoom explains the similar 100
+and 200 m results.
+
+| Range | Face-on span | Upper view 09 | Underside 27 |
+| ---: | ---: | ---: | ---: |
+| 5 m | 352.6 px | 0 | 17,369 |
+| 20 m | 88.1 px | 0 | 1,175 |
+| 50 m | 35.3 px | 0 | 218 |
+| 100 m | 30 px | 0 | 144 |
+| 200 m | 30 px | 0 | 142 |
+
+The shader with original artwork reproduced all 247 stock PNGs exactly.
+Starting the atlas at mip 5 changed flight samples by at most two codes, but
+blurred the crosses at 5 m. Removing the film normal changed flight samples by
+at most 14 codes. At 5 m the bright line along the wing persisted with the
+normal disabled, while the rib highlights softened (sample 07). Keep full
+artwork and rib detail. This run identifies no repeatable orientation loss
+or sparkle that warrants changing the camera, roughness or filtering.
+
+Six checked launches produced 1,482 images. The two stock manifests matched
+byte for byte. The original material returned after each trial, the paused
+inspection left the flight checkpoint intact and the earlier reflection
+fixture reproduced its 43 images. Deliberately mismatched camera, tick, pause,
+hash, inputs, range and magnifier records were rejected. The live launch
+bound all 14 surfaces on the native backend. The engine still printed
+`OpVectorExtractDynamic is not supported yet.` and the existing inertia
+warning. No frame pacing, transmitter, pilot acceptance or full CI result
+is implied. Repeat with a second aircraft and blinded pilot responses before
+considering a change to stock art.

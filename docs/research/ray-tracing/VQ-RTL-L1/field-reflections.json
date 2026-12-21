@@ -1,0 +1,646 @@
+{
+  "step": "VQ-07e",
+  "date": "2026-12-21",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "files": {
+    "app/render/atmosphere.gd": "ae8b587a62deb0ccaf46a078678b3b39951d71c01adc8acbff9f6eee5e83c981",
+    "app/render/sky.gdshader": "501b8421bb3549c66eeb74ef838795ff6460ab27314a2a63888dfbe19899bf5b",
+    "app/tests/capture_field_reflections.gd": "c97a81787e2f9bbd34a281ea939b11c32f894d2fe2a6400662799ee0aad34b11",
+    "app/tests/capture_rt_sky_experiment.gd": "27371142318f02cab235bb87034953f82a864293ec990a28e39b964c51c082f6",
+    "app/native/kernel/libopenrc_native_kernel.so": "831cd8dfb2dc0f90608dd581e1e6bc4a2a3a398ea7fd9c01ccc2a95d1d235dcc",
+    "research/performance/raytracing/realism/compare_field_reflections.py": "32928f5badbfc170b96a2e9050e2bd4e9b4a8fa9abf0584b6505c5bc0e54c599"
+  },
+  "cards": {
+    "color-field_clear": {
+      "sha256": "075d815a068b2e122a21737f4d1c9f7dd8f8d08b665f7b0d0dbf52e9b4a1c0b8",
+      "down": [
+        62,
+        65,
+        69
+      ],
+      "mirror": [
+        62,
+        85,
+        41
+      ]
+    },
+    "color-haze_clear": {
+      "sha256": "250a521f6191822e13e98c0b134c53ab4756dc7c6267ef76f23ca380269da0cb",
+      "down": [
+        62,
+        65,
+        69
+      ],
+      "mirror": [
+        186,
+        212,
+        222
+      ]
+    },
+    "control_clear": {
+      "sha256": "250a521f6191822e13e98c0b134c53ab4756dc7c6267ef76f23ca380269da0cb",
+      "down": [
+        62,
+        65,
+        69
+      ],
+      "mirror": [
+        186,
+        212,
+        222
+      ]
+    },
+    "control_fair_cumulus": {
+      "sha256": "e01966b63a7dfe8f1f448c0a8cc83f659159414aa8fbb8d097a635a60392fc93",
+      "down": [
+        54,
+        59,
+        64
+      ],
+      "mirror": [
+        187,
+        208,
+        218
+      ]
+    },
+    "restored_clear": {
+      "sha256": "250a521f6191822e13e98c0b134c53ab4756dc7c6267ef76f23ca380269da0cb",
+      "down": [
+        62,
+        65,
+        69
+      ],
+      "mirror": [
+        186,
+        212,
+        222
+      ]
+    },
+    "restored_fair_cumulus": {
+      "sha256": "e01966b63a7dfe8f1f448c0a8cc83f659159414aa8fbb8d097a635a60392fc93",
+      "down": [
+        54,
+        59,
+        64
+      ],
+      "mirror": [
+        187,
+        208,
+        218
+      ]
+    },
+    "sky-field_clear": {
+      "sha256": "1e5148090ba4770fc0afa0d617f8d0c4a43c7547d2bf0a73250ab0bd20d160dc",
+      "down": [
+        13,
+        21,
+        11
+      ],
+      "mirror": [
+        62,
+        85,
+        41
+      ]
+    },
+    "sky-haze_clear": {
+      "sha256": "4a0b88496f68b8211d5a02905302370b6929689f578e20f8d8c61d7e8de47506",
+      "down": [
+        61,
+        83,
+        93
+      ],
+      "mirror": [
+        186,
+        212,
+        222
+      ]
+    },
+    "stock-field-no-disc_clear": {
+      "sha256": "075d815a068b2e122a21737f4d1c9f7dd8f8d08b665f7b0d0dbf52e9b4a1c0b8",
+      "down": [
+        62,
+        65,
+        69
+      ],
+      "mirror": [
+        62,
+        85,
+        41
+      ]
+    },
+    "stock-field_clear": {
+      "sha256": "075d815a068b2e122a21737f4d1c9f7dd8f8d08b665f7b0d0dbf52e9b4a1c0b8",
+      "down": [
+        62,
+        65,
+        69
+      ],
+      "mirror": [
+        62,
+        85,
+        41
+      ]
+    },
+    "stock-field_fair_cumulus": {
+      "sha256": "816f63c9e3ba8deb8b6b585bc50331f51a89e9367b72c3c0bd3a51ae7afab7d8",
+      "down": [
+        54,
+        59,
+        64
+      ],
+      "mirror": [
+        60,
+        78,
+        36
+      ]
+    },
+    "stock-haze-no-disc_clear": {
+      "sha256": "250a521f6191822e13e98c0b134c53ab4756dc7c6267ef76f23ca380269da0cb",
+      "down": [
+        62,
+        65,
+        69
+      ],
+      "mirror": [
+        186,
+        212,
+        222
+      ]
+    }
+  },
+  "runs": {
+    "control2": {
+      "trial": "stock",
+      "flow": false,
+      "flight_sha256": "26945d9cbd921584a6e4d259993fab6e35313ce3df102560828a565ba6b5dd14",
+      "fair_png_sha256": "aa2fe305e414c2acd1c0c67ac01ac2707eb698676c6fba34f703ab502744cb18"
+    },
+    "fieldc": {
+      "trial": "color-field",
+      "flow": false,
+      "flight_sha256": "d4f5796a7862a19cf65a4572161b193c259f8e437e3c4fc5678896133395ae84",
+      "fair_png_sha256": "23c3ecd28e559a74ab1d358b32ab09a55ee8f923604706ae9d40b05275b53047"
+    },
+    "fields": {
+      "trial": "sky-field",
+      "flow": false,
+      "flight_sha256": "15ffbd955fedd594926d3d3787cd024b8476f06bd1e82ce6e11fe6327a8bb7e3",
+      "fair_png_sha256": "08de02e8892d7459d36691fa49031883bd992932b0030dc24881e0c6f8f362a7"
+    },
+    "flowf": {
+      "trial": "stock-field-no-disc",
+      "flow": true,
+      "flight_sha256": "bea6823f4fb436d36db4ab7581d95d3355908d77f738fd30ed9bff0bcac18e3f",
+      "fair_png_sha256": "4b7a2a7d853ccba244cf16ffec2ffdf66535a9a3e432f29d32fb91dba3ab7e79"
+    },
+    "flowfield": {
+      "trial": "stock-field",
+      "flow": true,
+      "flight_sha256": "2bc1e40796375eab8e01005706380781971b642aaea4fec9fab9bbd653dfb2c1",
+      "fair_png_sha256": "4b7a2a7d853ccba244cf16ffec2ffdf66535a9a3e432f29d32fb91dba3ab7e79"
+    },
+    "flowh": {
+      "trial": "stock-haze-no-disc",
+      "flow": true,
+      "flight_sha256": "70133950051dca2e6e6651bb9b399655cc694705e8997f6f7722a729a3a67d5c",
+      "fair_png_sha256": "ae43609b3335a6418c1560f02712f81001c167983482a9cd5d7cd0b7a3d1bc9b"
+    },
+    "flowstock": {
+      "trial": "stock",
+      "flow": true,
+      "flight_sha256": "ce03b7c4f9a1d681632b6d659a8ae5f95b8b02e84e4febe9dbad171a789b93a3",
+      "fair_png_sha256": "ae43609b3335a6418c1560f02712f81001c167983482a9cd5d7cd0b7a3d1bc9b"
+    },
+    "hazec": {
+      "trial": "color-haze",
+      "flow": false,
+      "flight_sha256": "4709675b53410b30794f667924241573a9d1fdde55c718a9c8caea02bc033209",
+      "fair_png_sha256": "a11bfc893e6738a537b5f0693288d740e69cbcf20b474b07d20a395da72b465f"
+    },
+    "hazes": {
+      "trial": "sky-haze",
+      "flow": false,
+      "flight_sha256": "55b33e758d8f8f3a91acf24d94e7a339bd385dc86e9635ce7c163c21d17e0c3f",
+      "fair_png_sha256": "eafd6a95072b7e76cc87244f4fd3b6d93c7b64970363eca4c75c2db90b99ca9c"
+    },
+    "nodisc": {
+      "trial": "stock-haze-no-disc",
+      "flow": false,
+      "flight_sha256": "d14e3614bb7bf95b5a5ce4c95d4d048eb0e1e1f934d01d2a0fb5c6c282c71bb2",
+      "fair_png_sha256": "a11bfc893e6738a537b5f0693288d740e69cbcf20b474b07d20a395da72b465f"
+    },
+    "nofielddisc": {
+      "trial": "stock-field-no-disc",
+      "flow": false,
+      "flight_sha256": "df63304f27df2cbe45eedccd816b58942d46b79c37ce0b6c10720fb333da5c27",
+      "fair_png_sha256": "23c3ecd28e559a74ab1d358b32ab09a55ee8f923604706ae9d40b05275b53047"
+    },
+    "retained": {
+      "trial": "stock-field",
+      "flow": false,
+      "flight_sha256": "179b0fbb2178a7dc36b4d5808be058a734e254b148ed95704be8fe47809ce6a7",
+      "fair_png_sha256": "75cbf4122e090f2abfb7befdf62d6f25e3062e4c4446e599c2edc62b5a090264"
+    },
+    "stock1": {
+      "trial": "stock",
+      "flow": false,
+      "flight_sha256": "26945d9cbd921584a6e4d259993fab6e35313ce3df102560828a565ba6b5dd14",
+      "fair_png_sha256": "aa2fe305e414c2acd1c0c67ac01ac2707eb698676c6fba34f703ab502744cb18"
+    }
+  },
+  "comparisons": {
+    "stock1-control2": {
+      "max_channel_delta": 0,
+      "bank_ge16_min_median_max": [
+        0,
+        0.0,
+        0
+      ],
+      "pilot_box_ge4": 0
+    },
+    "stock1-retained": {
+      "max_channel_delta": 166,
+      "bank_ge16_min_median_max": [
+        54697,
+        73187.0,
+        95967
+      ],
+      "pilot_box_ge4": 137,
+      "mean_rgb": {
+        "red_wing": [
+          [
+            96.6,
+            58.4,
+            76.8
+          ],
+          [
+            75.9,
+            18.1,
+            17.3
+          ]
+        ],
+        "white_wing": [
+          [
+            97.3,
+            121.4,
+            143.1
+          ],
+          [
+            88.7,
+            110.9,
+            128.7
+          ]
+        ],
+        "fin": [
+          [
+            155.4,
+            159.4,
+            160.0
+          ],
+          [
+            155.3,
+            159.3,
+            159.9
+          ]
+        ],
+        "gear": [
+          [
+            124.1,
+            157.8,
+            183.4
+          ],
+          [
+            60.9,
+            81.6,
+            61.5
+          ]
+        ],
+        "muffler": [
+          [
+            131.7,
+            153.9,
+            163.5
+          ],
+          [
+            80.8,
+            92.7,
+            69.8
+          ]
+        ],
+        "sky": [
+          [
+            91.5,
+            137.5,
+            197.3
+          ],
+          [
+            91.5,
+            137.5,
+            197.3
+          ]
+        ],
+        "porch_wall": [
+          [
+            120.5,
+            144.2,
+            162.7
+          ],
+          [
+            120.3,
+            144.0,
+            162.4
+          ]
+        ],
+        "turf": [
+          [
+            89.8,
+            113.2,
+            52.2
+          ],
+          [
+            89.8,
+            113.2,
+            52.2
+          ]
+        ]
+      }
+    },
+    "hazec-fieldc": {
+      "max_channel_delta": 166,
+      "bank_ge16_min_median_max": [
+        54697,
+        73187.0,
+        95968
+      ],
+      "pilot_box_ge4": 137
+    },
+    "hazes-fields": {
+      "max_channel_delta": 167,
+      "bank_ge16_min_median_max": [
+        109336,
+        129168.5,
+        159058
+      ],
+      "pilot_box_ge4": 183,
+      "mean_rgb": {
+        "red_wing": [
+          [
+            117.3,
+            59.3,
+            80.2
+          ],
+          [
+            49.0,
+            18.4,
+            7.9
+          ]
+        ],
+        "white_wing": [
+          [
+            123.9,
+            152.8,
+            171.7
+          ],
+          [
+            54.7,
+            71.1,
+            42.0
+          ]
+        ],
+        "fin": [
+          [
+            162.5,
+            168.7,
+            172.9
+          ],
+          [
+            151.6,
+            154.0,
+            149.3
+          ]
+        ],
+        "gear": [
+          [
+            126.8,
+            160.3,
+            185.3
+          ],
+          [
+            58.0,
+            77.8,
+            50.1
+          ]
+        ],
+        "muffler": [
+          [
+            132.4,
+            154.8,
+            164.4
+          ],
+          [
+            80.0,
+            91.8,
+            67.4
+          ]
+        ],
+        "sky": [
+          [
+            91.5,
+            137.5,
+            197.3
+          ],
+          [
+            91.5,
+            137.5,
+            197.3
+          ]
+        ],
+        "porch_wall": [
+          [
+            130.2,
+            161.0,
+            185.3
+          ],
+          [
+            86.9,
+            115.8,
+            132.0
+          ]
+        ],
+        "turf": [
+          [
+            83.9,
+            107.0,
+            53.9
+          ],
+          [
+            83.6,
+            106.4,
+            53.4
+          ]
+        ]
+      }
+    },
+    "stock1-nodisc": {
+      "max_channel_delta": 1,
+      "bank_ge16_min_median_max": [
+        0,
+        0.0,
+        0
+      ],
+      "pilot_box_ge4": 0
+    },
+    "nodisc-nofielddisc": {
+      "max_channel_delta": 166,
+      "bank_ge16_min_median_max": [
+        54697,
+        73187.0,
+        95968
+      ],
+      "pilot_box_ge4": 137
+    },
+    "retained-nofielddisc": {
+      "max_channel_delta": 1,
+      "bank_ge16_min_median_max": [
+        0,
+        0.0,
+        0
+      ],
+      "pilot_box_ge4": 0
+    },
+    "flowstock-flowfield": {
+      "max_channel_delta": 180,
+      "bank_ge16_min_median_max": [
+        33366,
+        61921.0,
+        100482
+      ],
+      "pilot_box_ge4": 137,
+      "mean_rgb": {
+        "red_wing": [
+          [
+            94.9,
+            51.9,
+            49.4
+          ],
+          [
+            74.7,
+            14.9,
+            10.2
+          ]
+        ],
+        "white_wing": [
+          [
+            89.1,
+            81.8,
+            81.3
+          ],
+          [
+            81.8,
+            74.4,
+            73.0
+          ]
+        ],
+        "fin": [
+          [
+            84.4,
+            74.0,
+            71.0
+          ],
+          [
+            84.3,
+            73.9,
+            71.0
+          ]
+        ],
+        "gear": [
+          [
+            96.8,
+            99.8,
+            105.1
+          ],
+          [
+            38.8,
+            37.9,
+            31.1
+          ]
+        ],
+        "muffler": [
+          [
+            94.6,
+            90.7,
+            87.7
+          ],
+          [
+            32.9,
+            33.3,
+            26.0
+          ]
+        ],
+        "sky": [
+          [
+            74.8,
+            86.6,
+            109.5
+          ],
+          [
+            74.8,
+            86.6,
+            109.5
+          ]
+        ],
+        "porch_wall": [
+          [
+            142.9,
+            118.7,
+            99.6
+          ],
+          [
+            142.8,
+            118.6,
+            99.4
+          ]
+        ],
+        "turf": [
+          [
+            54.2,
+            50.3,
+            16.9
+          ],
+          [
+            54.2,
+            50.3,
+            16.9
+          ]
+        ]
+      }
+    },
+    "flowh-flowf": {
+      "max_channel_delta": 180,
+      "bank_ge16_min_median_max": [
+        33366,
+        61921.0,
+        100482
+      ],
+      "pilot_box_ge4": 137
+    },
+    "flowstock-flowh": {
+      "max_channel_delta": 0,
+      "bank_ge16_min_median_max": [
+        0,
+        0.0,
+        0
+      ],
+      "pilot_box_ge4": 0
+    },
+    "flowfield-flowf": {
+      "max_channel_delta": 1,
+      "bank_ge16_min_median_max": [
+        0,
+        0.0,
+        0
+      ],
+      "pilot_box_ge4": 0
+    }
+  }
+}
