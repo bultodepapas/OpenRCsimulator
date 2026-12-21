@@ -186,6 +186,12 @@ TERMINAL_TYPED_VIEW_ZLIB_B64 = (
 )
 
 
+def bind_input(guard, row, digest):
+    path = f"res://data/aircraft/{row['aircraft']}-{row['battery']}.json"
+    row["data_path"] = path
+    guard.setdefault("flight_inputs", {})[path] = digest
+
+
 def fixtures():
     a = {"aircraft": "fixed", "vehicle": "fixed-wing", "battery": "ideal", "case": "trim",
          "weather": "calm", "soft_hull": True, "default_battery": True}
@@ -200,6 +206,8 @@ def fixtures():
     guard = {"binary_sha256": binary, "engine_sha256": engine, "fleet_sha256": fleet,
              "receipt": {"binary_sha256": binary, "source_sha256": source, "lock_sha256": lock},
              "reference_sources": {"app/a.gd": "1" * 64}}
+    for declared in manifest["rows"]:
+        bind_input(guard, declared, "b" * 64)
 
     def run(requested, rotor):
         native = requested == "native"
@@ -318,6 +326,7 @@ def runway_start_fixture(aircraft="p51d-mustang-120", soft_hull=True, battery="i
 
 def startup_campaign_fixture(expected, row):
     _, reports, guard = fixtures()
+    bind_input(guard, expected, row["startup_proof"]["reference"]["aircraft_sha256"])
     report = reports["fixed"]
     aircraft = expected["aircraft"]
     report["checked_run"]["command"] = [arg.replace("--aircraft=fixed", "--aircraft=" + aircraft)
@@ -409,6 +418,7 @@ def runtime_fixture(aircraft="stik-glow-55ax-2t", tick=801, stage_fraction=1.0,
         values = struct.unpack("<7d", bytes.fromhex(FS64V_CAUSE_BYTES_HEX)[8:])
         for field, value in zip(fields, values):
             proof["reference_cause"][field] = proof["native_cause"][field] = value
+    bind_input(guard, row, proof["reference_aircraft_sha256"])
     result = {**row, "status": "runtime-domain-refused", "reason": campaign.RUNTIME_CODE,
               "fingerprint_equal": False, "reference": {"complete": False, "requested": "gdscript_reference"},
               "native": {"complete": False, "requested": "native"}, "runtime_domain": proof}
@@ -431,6 +441,7 @@ def terminal_fixture(soft=True):
            "weather": "spatial-crosswind-v1", "soft_hull": soft, "default_battery": True,
            "expected": "physical-terminal", "expected_terminal_tick": 1640}
     _, reports, guard = fixtures()
+    bind_input(guard, row, campaign.TERMINAL_AIRCRAFT)
     guard["binary_sha256"] = campaign.TERMINAL_NATIVE_IDENTITY["binary_sha256"]
     guard["receipt"]["source_sha256"] = campaign.TERMINAL_NATIVE_IDENTITY["source_sha256"]
     guard["receipt"]["lock_sha256"] = campaign.TERMINAL_NATIVE_IDENTITY["lock_sha256"]
@@ -486,6 +497,58 @@ def json_bytes(value):
 
 
 class FleetCampaignTests(unittest.TestCase):
+    def test_flight_inventory_tracks_solver_pack_and_collision_sources(self):
+        dependencies = ("physics/trim.gd", "data/aircraft/battery/pack.json", "render/treeline.gd",
+                        "assets/scenery/aircraft/model.json")
+        with tempfile.TemporaryDirectory() as folder:
+            app = Path(folder)
+            for name in ("project.godot", *dependencies):
+                path = app / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"original")
+            before = campaign.flight_inputs(app)
+            for name in dependencies:
+                (app / name).write_bytes(b"modified")
+                self.assertNotEqual(before["res://" + name], campaign.flight_inputs(app)["res://" + name])
+            (app / "data/aircraft/battery/pack.json").unlink()
+            self.assertNotIn("res://data/aircraft/battery/pack.json", campaign.flight_inputs(app))
+
+    def test_stale_or_missing_shard_inventory_cannot_be_reused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fleet.json"
+            path.write_bytes(b"original")
+            inputs = {"res://physics/trim.gd": "a" * 64}
+            digest = campaign.sha256(path)
+            with self.assertRaisesRegex(campaign.CampaignError, "missing flight input binding"):
+                campaign.validate_input_binding(path, inputs, digest)
+            binding = campaign.input_binding(inputs, digest)
+            path.with_suffix(".inputs").write_text(json.dumps(binding), encoding="utf-8")
+            campaign.validate_input_binding(path, inputs, digest)
+            with self.assertRaisesRegex(campaign.CampaignError, "inventory differs"):
+                campaign.validate_input_binding(path, {"res://physics/trim.gd": "b" * 64}, digest)
+            path.write_bytes(b"replacement")
+            with self.assertRaisesRegex(campaign.CampaignError, "inventory differs"):
+                campaign.validate_input_binding(path, inputs, campaign.sha256(path))
+
+    def test_equal_backend_hashes_do_not_qualify_a_different_catalog_file(self):
+        manifest, reports, guard = fixtures()
+        for name in ("reference", "native"):
+            reports["fixed"]["fleet"][0][name]["aircraft_sha256"] = "0" * 64
+        with self.assertRaisesRegex(campaign.CampaignError, "loaded aircraft differs"):
+            campaign.validate_reports(manifest, reports, guard, 2, 3)
+
+    def test_exception_proofs_must_match_selected_input(self):
+        terminal, reports, guard, identities, configs = terminal_fixture()
+        with mock.patch.dict(campaign.TERMINAL_IDENTITIES, identities), \
+                mock.patch.dict(campaign.TERMINAL_CONFIGS, {True: configs}):
+            bind_input(guard, terminal["rows"][0], "0" * 64)
+            with self.assertRaisesRegex(campaign.CampaignError, "loaded aircraft differs"):
+                campaign.validate_reports(terminal, reports, guard, 600, 2400)
+        manifest, reports, guard = runtime_fixture()
+        manifest["rows"][0].pop("data_path")
+        with self.assertRaisesRegex(campaign.CampaignError, "missing catalog input"):
+            campaign.validate_reports(manifest, reports, guard, 600, 2400)
+
     def test_terminal_view_uses_the_full_precision_typed_projection(self):
         for soft in (True, False):
             _, reports, _, identities, _ = terminal_fixture(soft)
@@ -612,6 +675,7 @@ class FleetCampaignTests(unittest.TestCase):
     def test_short_terminal_horizon_is_still_a_healthy_flight(self):
         manifest, terminal_reports, _, _, _ = terminal_fixture()
         _, reports, guard = fixtures()
+        bind_input(guard, manifest["rows"][0], "b" * 64)
         report = reports["fixed"]
         flight = report["fleet"][0]
         flight.update(manifest["rows"][0])
@@ -1178,6 +1242,8 @@ class FleetCampaignTests(unittest.TestCase):
                 async def finish():
                     await asyncio.sleep(0.01)
                     path.write_text('{"verdict":"pass","run_valid":true}', encoding="utf-8")
+
+                    path.with_suffix(".inputs").write_text("{}", encoding="utf-8")
 
                 writer = asyncio.create_task(finish())
                 name, used = await campaign.wait_reused_report("heli", path, 4)

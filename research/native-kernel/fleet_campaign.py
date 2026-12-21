@@ -313,6 +313,31 @@ def macos_system_version() -> dict[str, Any]:
         return plistlib.load(stream)
 
 
+def flight_inputs(app: Path) -> dict[str, str]:
+    """Include collision providers and data as well as the mirrored kernel sources."""
+    inputs = {"res://project.godot": sha256(app / "project.godot")}
+    for path in app.rglob("*"):
+        rel = path.relative_to(app)
+        if rel.parts[0] in {"captures", "tmp", ".godot", ".tools"} or "__pycache__" in rel.parts:
+            continue
+        require(not path.is_symlink(), f"linked fleet input: {rel}")
+        if path.suffix in {".gd", ".json"} and path.is_file():
+            inputs["res://" + rel.as_posix()] = sha256(path)
+    return inputs
+
+
+def input_binding(inputs: dict[str, str], report_sha256: str) -> dict[str, str]:
+    payload = json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode()
+    return {"flight_inputs_sha256": hashlib.sha256(payload).hexdigest(), "report_sha256": report_sha256}
+
+
+def validate_input_binding(path: Path, inputs: dict[str, str], digest: str) -> None:
+    binding = path.with_suffix(".inputs")
+    require(binding.is_file(), f"missing flight input binding: {binding}")
+    require(json.loads(binding.read_text(encoding="utf-8")) == input_binding(inputs, digest),
+            f"report or flight input inventory differs: {path}")
+
+
 def snapshot(context: dict[str, Any] | None = None) -> dict[str, Any]:
     """Pin the installed binary, source roster and declaration before and after all work."""
     if context is not None:
@@ -347,6 +372,7 @@ def snapshot(context: dict[str, Any] | None = None) -> dict[str, Any]:
         "receipt_sha256": sha256(RECEIPT),
         "receipt": receipt,
         "reference_sources": references,
+        "flight_inputs": flight_inputs(ROOT / "app"),
         "fleet_sha256": sha256(FLEET),
         "campaign_sha256": sha256(Path(__file__).resolve()),
     }
@@ -445,6 +471,8 @@ def write_manifest_script(path: Path, output: Path) -> None:
     # Do not reconstruct the catalog or preset matrix in Python.
     source = '''extends SceneTree
 
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
+
 func _initialize() -> void:
     var script: Script = load(FLEET_PATH)
     if script == null:
@@ -455,6 +483,7 @@ func _initialize() -> void:
     var rows: Array = fleet._fleet_declared_rows()
     var ids: Array[String] = []
     for row: Dictionary in rows:
+        row.data_path = Catalog.data_for(str(row.aircraft), str(row.battery))
         if str(row.aircraft) not in ids:
             ids.append(str(row.aircraft))
         if row.get("expected", "flight") == "reference-refusal":
@@ -1039,6 +1068,25 @@ def validate_physical_terminal(row: dict[str, Any], expected: dict[str, Any], gu
             "physical-terminal JSON metadata differs from the observed event")
 
 
+def validate_aircraft_input(row: dict[str, Any], declared: dict[str, Any], inputs: dict[str, str]) -> None:
+    """Bind the already paired backend identities to the catalog selection, including reused reports."""
+    path = declared.get("data_path")
+    require(isinstance(path, str) and path.startswith("res://data/aircraft/") and path.endswith(".json")
+            and hash_string(inputs.get(path)), f"{declared['aircraft']}: missing catalog input {path}")
+    if row["status"] == "pass":
+        loaded = row["reference"]["aircraft_sha256"]
+    elif row["status"] == "runtime-domain-refused":
+        loaded = row["runtime_domain"]["reference_aircraft_sha256"]
+    elif row["status"] == "physical-terminal":
+        loaded = row["physical_terminal"]["aircraft_sha256"]
+    elif "startup_proof" in row:
+        loaded = row["startup_proof"]["reference"]["aircraft_sha256"]
+    else:
+        # Legacy paired reset refusals carry only the reason. They earn no flight credit.
+        return
+    require(loaded == inputs[path], f"{declared['aircraft']}: loaded aircraft differs from {path}")
+
+
 def validate_reports(manifest: dict[str, Any], reports: dict[str, dict[str, Any]], guard: dict[str, Any],
                      warmup: int, samples: int) -> dict[str, int]:
     """Reject incomplete or inconsistent shards; callers must also verify files and snapshots."""
@@ -1081,6 +1129,8 @@ def validate_reports(manifest: dict[str, Any], reports: dict[str, dict[str, Any]
                 and report.get("reference_sources_before") == guard["reference_sources"]
                 and report.get("reference_sources_after") == guard["reference_sources"],
                 f"{aircraft_id}: source, binary or engine identity differs")
+        inputs = guard.get("flight_inputs")
+        require(isinstance(inputs, dict) and inputs, "missing flight input inventory")
         sources, harness = report.get("sources"), report.get("harness_sources")
         required_harness = {"research/native-kernel/fleet.gd", "research/native-kernel/oracle.gd",
                             "research/native-kernel/trajectory.gd", "research/native-kernel/run.py",
@@ -1136,6 +1186,7 @@ def validate_reports(manifest: dict[str, Any], reports: dict[str, dict[str, Any]
             else:
                 validate_flight(row, warmup, samples, guard)
                 flights += 1
+            validate_aircraft_input(row, declared, inputs)
             local.add(key)
             seen.add(key)
         require(local == shard_keys and type(scope.get("flight_passed")) is int and scope["flight_passed"] == flights
@@ -1439,6 +1490,7 @@ async def run_shard(aircraft: str, out: Path, semaphore: asyncio.Semaphore, warm
                    else dict(os.environ))
             env["OPENRC_NK_TOOL_ROOT"] = context["tool_root"]
         print(f"Starting fleet shard: {aircraft}", flush=True)
+        before = flight_inputs(ROOT / "app") if context is None else None
         with log_path.open("wb") as log:
             proc = await asyncio.create_subprocess_exec(*command, cwd=ROOT, stdout=log,
                                                         stderr=subprocess.STDOUT, start_new_session=True, env=env)
@@ -1467,11 +1519,18 @@ async def run_shard(aircraft: str, out: Path, semaphore: asyncio.Semaphore, warm
         result_root = Path(context["tool_root"]).resolve() if context is not None else (ROOT / "tmp/native-kernel").resolve()
         require(result_path.is_relative_to(result_root) and result_path.is_file(),
                 f"{aircraft}: result path is invalid")
+        if before is not None:
+            require(flight_inputs(ROOT / "app") == before, f"{aircraft}: inputs changed during shard")
+            # Retain the checked runner's report unchanged. Publish its binding only after both reads agree.
+            binding = result_path.with_suffix(".inputs")
+            temporary = binding.with_suffix(".inputs.tmp")
+            temporary.write_text(json.dumps(input_binding(before, sha256(result_path))) + "\n", encoding="utf-8")
+            temporary.replace(binding)
         print(f"Completed fleet shard: {aircraft}", flush=True)
         return aircraft, result_path
 
 
-async def wait_reused_report(aircraft: str, path: Path, timeout: int, allow_failed: bool = False) -> tuple[str, Path]:
+async def wait_reused_report(aircraft: str, path: Path, timeout: int, *, macos: bool = False) -> tuple[str, Path]:
     """Wait for run.py's final checked metadata; the Godot report is written before it."""
     deadline = asyncio.get_running_loop().time() + timeout
     print(f"Waiting for reused fleet shard: {aircraft}", flush=True)
@@ -1483,12 +1542,13 @@ async def wait_reused_report(aircraft: str, path: Path, timeout: int, allow_fail
                 result = None  # run.py may be writing its final enriched report
             if isinstance(result, dict) and "run_valid" in result:
                 require((result.get("run_valid") is True and result.get("verdict") == "pass")
-                        or (allow_failed and result.get("run_valid") is False and result.get("verdict") == "fail"),
+                        or (macos and result.get("run_valid") is False and result.get("verdict") == "fail"),
                         f"{aircraft}: reused shard did not complete successfully: {path}")
-                print(f"Collected reused fleet shard: {aircraft}", flush=True)
-                return aircraft, path
+                if macos or path.with_suffix(".inputs").is_file():
+                    print(f"Collected reused fleet shard: {aircraft}", flush=True)
+                    return aircraft, path
         await asyncio.sleep(2)
-    raise CampaignError(f"{aircraft}: timed out waiting for reused shard: {path}")
+    raise CampaignError(f"{aircraft}: timed out waiting for reused shard or its input binding: {path}")
 
 
 def drift_reason(guard: dict[str, Any], context: dict[str, Any] | None = None) -> str:
@@ -1529,7 +1589,7 @@ async def run_shards(aircraft: list[str], out: Path, jobs: int, warmup: int, sam
     reused = reused or {}
     def shard(name: str):
         if name in reused:
-            return wait_reused_report(name, reused[name], timeout, allow_failed=True) if context else wait_reused_report(name, reused[name], timeout)
+            return wait_reused_report(name, reused[name], timeout, macos=context is not None)
         return (run_shard(name, out, semaphore, warmup, samples, timeout, context=context) if context
                 else run_shard(name, out, semaphore, warmup, samples, timeout))
     tasks = [asyncio.create_task(shard(name)) for name in aircraft]
@@ -1722,6 +1782,8 @@ def main() -> int:
         paths = asyncio.run(run_shards(aircraft, out, args.jobs, args.warmup, args.samples, args.timeout,
                                        reused, guard, keep_going=args.keep_going))
         report_hashes = {name: sha256(path) for name, path in paths.items()}
+        for name, path in paths.items():
+            validate_input_binding(path, guard["flight_inputs"], report_hashes[name])
         reports = {name: json.loads(path.read_text(encoding="utf-8")) for name, path in paths.items()}
         totals = validate_reports(manifest, reports, guard, args.warmup, args.samples)
         for report in reports.values():

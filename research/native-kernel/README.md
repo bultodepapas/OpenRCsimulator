@@ -970,6 +970,14 @@ bound to the old aircraft and binary. Other hosts need their own observations.
 A scoped report alone does not qualify the whole fleet. `--reuse-report AIRCRAFT=REPORT` accepts
 only a complete, matching full-aircraft report, including one still being produced. Concurrent runs establish
 software equivalence, not timing or physical validation.
+The Linux campaign checks the canonical project's `project.godot`, GDScript and JSON inputs at both ends
+of every shard and during the campaign. This includes trim, collision providers and aircraft packs.
+Keep each `fleet-*.json` with its adjacent `.inputs` file. The campaign writes that file after a
+successful shard to bind the report hash to the input inventory. Reuse requires both files.
+Regenerate older shards and standalone runner reports without this evidence. The manifest asks the catalog for each battery
+mode's data path. Paired flights, bounded runtime refusals, physical terminals and typed startup proofs
+must report the matching file hash. Legacy reset refusals carry only paired reasons and receive no
+flight credit. The experimental Mac campaign retains its own project and admission checks.
 `--keep-going` finishes independent shards after a shard failure, then fails the campaign; source drift still
 stops all work. It does not change row acceptance or permit a partial matrix to pass.
 
