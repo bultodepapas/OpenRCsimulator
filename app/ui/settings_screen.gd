@@ -135,6 +135,7 @@ var _scene_lights_picker: OptionButton
 var _scene_lights_caption: Label
 var _scene_detail_picker: OptionButton
 var _aircraft_detail_picker: OptionButton
+var _daylight_picker: OptionButton
 var _skin_quality_picker: OptionButton
 var _flag_animation_picker: OptionButton
 ## LENS-01: one OptionButton per lens preference, by DisplayPreferences key.
@@ -483,6 +484,9 @@ func _build() -> void:
 	_shadow_group.add_theme_constant_override("separation", 10)
 	_shadow_group.hide()
 	_refresh_shadow_group_button()
+	_daylight_picker = _camera_picker("Daylight", "daylight", DisplayPreferences.DAYLIGHT_MODES)
+	_add_row(_shadow_group, "Photographic daylight", _daylight_picker)
+	_set_localized_tooltip(_daylight_picker, "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost.")
 	_skin_quality_picker = _camera_picker("SkinQuality", "skin_quality", DisplayPreferences.SKIN_QUALITIES)
 	_add_row(_shadow_group, "Skin quality", _skin_quality_picker)
 	_set_localized_tooltip(_skin_quality_picker, "Controls vehicle paint textures and surface detail. Changes apply to previews and your next session.")
@@ -491,7 +495,7 @@ func _build() -> void:
 	_set_localized_tooltip(_tree_detail_picker, "Tree rendering only. The field and its physical obstacles stay the same.")
 	_ground_detail_picker = _camera_picker("GroundDetail", "ground_detail", DisplayPreferences.GROUND_DETAILS)
 	_add_row(_shadow_group, "Ground detail", _ground_detail_picker)
-	_set_localized_tooltip(_ground_detail_picker, "Simplifies grass shading while keeping runway markings and terrain cues.")
+	_set_localized_tooltip(_ground_detail_picker, "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines.")
 	_mountain_rainbow_toggle = _camera_toggle("MountainRainbow", "mountain_rainbow",
 		"Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky.")
 	_add_row(_shadow_group, "Mountain rainbow", _mountain_rainbow_toggle)
@@ -1022,6 +1026,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 				return tr("Automatic (%s)") % tr(str(SceneDetail.detected().level).capitalize())
 			return tr(str(value).capitalize())
 		"aircraft_detail": return {low = tr("Low"), balanced = tr("Balanced"), full = tr("Full")}.get(value, str(value))
+		"daylight": return {off = tr("Off"), on = tr("On"), bounce = tr("On + bounce")}.get(value, str(value))
 		"skin_quality":
 			if value == "scene":
 				# Automatic may have a different calibration for the pinned skin.
@@ -1033,7 +1038,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"parked_detail": return {auto = tr("Automatic"), lightweight = tr("Low"), standard = tr("Medium"), detailed = tr("High")}.get(value, str(value))
 		"balloon_model": return {off = tr("Off"), auto = tr("Automatic"), classic = tr("Lightweight"), detailed = tr("Detailed 3D")}.get(value, str(value))
 		"birds": return {off = tr("Off"), few = tr("Few"), normal = tr("Normal"), many = tr("Many")}.get(value, str(value))
-		"tree_detail", "ground_detail": return {off = tr("Off"), simple = tr("Simple"), full = tr("Full")}.get(value, str(value))
+		"tree_detail", "ground_detail": return {off = tr("Off"), simple = tr("Simple"), full = tr("Full"), ultra = tr("Ultra")}.get(value, str(value))
 		"runway_meadow": return {off = tr("Off"), on = tr("On")}.get(value, str(value))
 		"rc_track":
 			if value == RcTrackOption.AUTO:
@@ -1804,6 +1809,7 @@ func _sync_controls() -> void:
 	_refresh_scene_lights_caption()
 	_select_metadata(_scene_detail_picker, _draft.scene_detail)
 	_select_metadata(_aircraft_detail_picker, _draft.get("aircraft_detail", DisplayPreferences.DEFAULTS.aircraft_detail))
+	_select_metadata(_daylight_picker, _draft.get("daylight", DisplayPreferences.DEFAULTS.daylight))
 	_select_metadata(_skin_quality_picker, _draft.get("skin_quality", DisplayPreferences.DEFAULTS.skin_quality))
 	_refresh_skin_quality_caption()
 	_select_metadata(_flag_animation_picker, _draft.get("flag_animation", DisplayPreferences.DEFAULTS.flag_animation))
@@ -2214,7 +2220,7 @@ func _refresh_translated_text() -> void:
 	_refresh_update_status_text()
 	_refresh_telemetry_status_text()
 	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_lights_picker, "scene_lights"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_balloon_model_picker, "balloon_model"], [_parked_detail_picker, "parked_detail"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
-			[_skin_quality_picker, "skin_quality"], [_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
+			[_daylight_picker, "daylight"], [_skin_quality_picker, "skin_quality"], [_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_ray_tracing_picker, "ray_tracing"], [_ray_tracing_quality_picker, "ray_tracing_quality"],
 			[_lighting_quality_picker, "aircraft_lighting_quality"], [_home_camera_picker, "home_camera_motion"],

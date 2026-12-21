@@ -14832,8 +14832,8 @@ msgstr "Détail du terrain"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "Modifie uniquement le rendu des arbres. Le terrain et ses obstacles physiques restent en place."
 
-msgid "Simplifies grass shading while keeping runway markings and terrain cues."
-msgstr "Simplifie le rendu de l’herbe tout en conservant les marquages de piste et les repères du terrain."
+msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
+msgstr "Simple réduit les ombres de l’herbe. Ultra ajoute des zones sèches et des bandes de tonte incurvées."
 
 msgid "Simple"
 msgstr "Simple"
@@ -15545,3 +15545,12 @@ msgstr "L’heure est définie au départ du vol."
 
 msgid "End this flight and discard unapplied lighting and sky changes?"
 msgstr "Terminer ce vol et abandonner les modifications de l’éclairage et du ciel non appliquées ?"
+
+msgid "Photographic daylight"
+msgstr "Lumière du jour photo"
+
+msgid "On + bounce"
+msgstr "Avec rebond"
+
+msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
+msgstr "Nécessite le mode graphique élevé et un redémarrage. Le rebond ajoute un éclairage indirect local et sollicite davantage le GPU."

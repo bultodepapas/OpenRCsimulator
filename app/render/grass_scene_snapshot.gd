@@ -1,6 +1,7 @@
 ## Report-time inspection of effective grass render bindings. No frame-loop work.
 extends RefCounted
 
+const FieldDetail := preload("res://render/field_detail_preferences.gd")
 const GROUND_SHADER_PATH := "res://render/ground.gdshader"
 const PROCEDURAL_GRASS_SHADER_PATH := "res://render/near_grass.gdshader"
 const IMPORTED_GRASS_SHADER_PATH := "res://scenery/imported_grass.gdshader"
@@ -86,6 +87,8 @@ static func _ground_state(materials: Array[ShaderMaterial], errors: PackedString
 	var record := _material_record(first)
 	var grass_photo_override: Variant = first.get_shader_parameter(&"grass_photo_enabled")
 	var ground_state := {
+		"ground_detail": FieldDetail.ground_detail(),
+		"grass_surface_sha256": FileAccess.get_sha256("res://render/grass_surface.gdshaderinc"),
 		"shader_path": record.get("shader_path", ""),
 		"shader_sha256": record.get("shader_sha256", ""),
 		"detail_include_sha256": FileAccess.get_sha256("res://render/rc_ground_detail.gdshaderinc"),

@@ -40,6 +40,7 @@ func _run() -> void:
 	_check("old caller shape remains valid and fills optional display defaults", old_candidate_result.ok
 		and old_candidate_result.config.home_camera_motion
 		and old_candidate_result.config.skin_quality == "scene"
+		and old_candidate_result.config.daylight == "off"
 		and old_candidate_result.config.window_resolution == "auto"
 		and old_candidate_result.config.max_fps == 0
 		and old_candidate_result.config.vsync_mode == "enabled"
@@ -80,6 +81,11 @@ func _run() -> void:
 		and rewritten_load.window_resolution == "auto" and rewritten_load.max_fps == 0
 		and rewritten_load.vsync_mode == "enabled" and rewritten_load.msaa_3d == 2)
 
+	for mode: String in DisplayPreferences.DAYLIGHT_MODES:
+		var candidate := DisplayPreferences.DEFAULTS.duplicate(true)
+		candidate.daylight = mode
+		_check("daylight choice survives restart: " + mode, DisplayPreferences.save_to(PREFS, candidate) == OK
+			and DisplayPreferences.load_from(PREFS).daylight == mode)
 	for quality: String in DisplayPreferences.SKIN_QUALITIES:
 		var candidate := DisplayPreferences.DEFAULTS.duplicate(true)
 		candidate.scene_detail = "low"
@@ -88,6 +94,9 @@ func _run() -> void:
 			DisplayPreferences.save_to(PREFS, candidate) == OK and DisplayPreferences.new(PREFS).config == candidate)
 	for invalid: Variant in ["auto", "extreme", "", null, true, 1]:
 		var candidate := DisplayPreferences.DEFAULTS.duplicate(true)
+		candidate.daylight = invalid
+		_check("invalid daylight is rejected", not DisplayPreferences.validate(candidate).ok)
+		candidate.daylight = "off"
 		candidate.skin_quality = invalid
 		_check("invalid skin quality is rejected: %s" % str(invalid), not DisplayPreferences.validate(candidate).ok)
 	for level: String in DisplayPreferences.SCENE_LIGHT_LEVELS:
@@ -686,6 +695,9 @@ func _test_independent_field_details() -> void:
 	manual.mountain_rainbow = true
 	manual.advanced_glass = true
 	_check("manual tree, rainbow and glass choices persist independently of ground detail",
+		store.save(manual) == OK and DisplayPreferences.new(PREFS).config == manual)
+	manual.ground_detail = "ultra"
+	_check("Ultra ground saves independently of tree detail",
 		store.save(manual) == OK and DisplayPreferences.new(PREFS).config == manual)
 	manual.ground_detail = "invalid"
 	_check("invalid ground detail is rejected without losing tree choice",

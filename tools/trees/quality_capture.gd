@@ -4,6 +4,8 @@ extends SceneTree
 
 const Library = preload("res://scenery/imported_vegetation.gd")
 const Field = preload("res://render/field.gd")
+const FieldDetail = preload("res://render/field_detail_preferences.gd")
+const DisplayPreferences = preload("res://app_state/display_preferences.gd")
 const Loader = preload("res://data/field_loader.gd")
 const Atmosphere = preload("res://render/atmosphere.gd")
 const Clock = preload("res://render/shader_clock.gd")
@@ -95,6 +97,12 @@ func _run() -> void:
 		if not _gallery():
 			return
 	elif mode == "field":
+		if args.has("ground_detail"):
+			if args.ground_detail not in DisplayPreferences.GROUND_DETAILS:
+				_fail("unknown ground detail " + str(args.ground_detail))
+				return
+			FieldDetail.apply(self, {ground_detail = args.ground_detail})
+		report["ground_detail"] = FieldDetail.ground_detail()
 		if not _field():
 			return
 	else:

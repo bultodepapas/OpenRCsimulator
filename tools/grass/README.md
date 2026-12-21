@@ -18,7 +18,9 @@ python tools/godot/run_checked.py --timeout 240 --require-text 'TREE QUALITY COM
 ```
 
 For the moving-camera comparison replace `--views=...` with
-`--motion=grass-margin-pan --frames=24 --wind_mps=0`. These are offline spatial
+`--motion=grass-margin-pan --frames=24 --wind_mps=0`. To compare mowing and grass colour,
+add `--ground_detail=full` for one run and `--ground_detail=ultra` for another.
+Use separate output directories and keep scene detail fixed. These are offline spatial
 samples, not real-time flight/performance measurements. The probe also accepts
 `--near_grass_source=<snapshot.gd>` and `--meadow_source=<snapshot.gd>` to compare
 preserved sources through the same production field builder and exclusions;

@@ -45,6 +45,19 @@ static var _daylight: Daylight
 static var _daylight_key := Vector2i(-1, -1)
 
 
+static func _photographic() -> bool:
+	return HighGraphics.daylight != "off" and sky_experiment.is_empty()
+
+
+## Let overcast profiles keep their diffuse illumination. At low elevation
+## hand back to the existing twilight, lunar and exposure model continuously.
+static func _daylight_weight(lighting: Dictionary) -> float:
+	var weight := _column_weight(lighting)
+	if _appearance_enabled:
+		weight *= 1.0 - smoothstep(0.58, 1.0, cloud_cover()) * 0.85
+	return weight
+
+
 ## Follow the physical sun across dawn and dusk even when the directional
 ## source switches to the moon or is clamped above the apparent horizon.
 static func _column_weight(lighting: Dictionary) -> float:
@@ -60,7 +73,7 @@ static func _column_weight(lighting: Dictionary) -> float:
 ## S3 daylight probe. Quantize the column only. The solar disc and shadows
 ## retain the displayed direction. Night and Compatibility keep their owners.
 static func _column(lighting: Dictionary) -> Daylight:
-	if sky_experiment != "column" or not HighGraphics.active():
+	if not _photographic() and (sky_experiment != "column" or not HighGraphics.active()):
 		return null
 	if _column_weight(lighting) <= 0.0:
 		return null
@@ -488,7 +501,7 @@ static func haze_linear(lighting: Dictionary = {}) -> Vector3:
 ## colours the sky material receives. An estimate for consumers that need the sun-to-sky balance; clouds are ignored.
 static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
 	var column := _column(lighting)
-	if column != null and _column_weight(lighting) >= 1.0:
+	if column != null and not _photographic() and _column_weight(lighting) >= 1.0:
 		return column.ambient * _column_scale(column, lighting)
 	var zenith: Vector3 = state.zenith_lin if _uses_flow_state(lighting) else _linear_color(parameters(lighting).zenith)
 	if _appearance_enabled:
@@ -498,6 +511,8 @@ static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
 	var base := (visual_haze_linear(lighting) * 0.5 + zenith * 0.5) * 0.77
 	if column == null:
 		return base
+	if _photographic():
+		return base.lerp(column.ambient * _column_scale(column, lighting), 0.66 * _daylight_weight(lighting))
 	return base.lerp(column.ambient * _column_scale(column, lighting), _column_weight(lighting))
 
 
@@ -510,6 +525,10 @@ static func visual_haze_linear(lighting: Dictionary = {}) -> Vector3:
 		var air := column.aerial[4]
 		if air.dot(Daylight.LUMA) > 0.000001:
 			var target := air * (haze.dot(Daylight.LUMA) / air.dot(Daylight.LUMA))
+			if _photographic():
+				# Cool distant ridges without multiplying extinction on the nearby
+				# aircraft. All fog receivers and the sky share this horizon.
+				return haze.lerp(target * Vector3(0.76, 0.90, 1.08), 0.75 * _daylight_weight(lighting))
 			return haze.lerp(target, _column_weight(lighting))
 	return haze
 
@@ -634,6 +653,8 @@ static func _refresh_shadow_lighting(native_enabled: bool) -> void:
 static func light_energy(lighting: Dictionary = {}) -> float:
 	var a: Dictionary = parameters(lighting)
 	var energy: float = state.light_energy if _uses_flow_state(lighting) else a.sun_energy
+	if _photographic():
+		energy *= 1.0 + 0.36 * _daylight_weight(lighting)
 	return energy * shadow_compensation() * (float(_appearance.sun_intensity) if _appearance_enabled else 1.0)
 
 
@@ -657,7 +678,7 @@ static func light_color(lighting: Dictionary = {}) -> Color:
 	if column != null:
 		var beam := column.sun_transmission
 		beam *= _linear_color(color).dot(Daylight.LUMA) / maxf(beam.dot(Daylight.LUMA), 0.00001)
-		beam = _linear_color(color).lerp(beam, _column_weight(lighting))
+		beam = _linear_color(color).lerp(beam, 0.38 * _daylight_weight(lighting) if _photographic() else _column_weight(lighting))
 		color = Color(beam.x, beam.y, beam.z).linear_to_srgb()
 	if not _appearance_enabled:
 		return color
@@ -962,7 +983,8 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 	if shaft_experiment:
 		var daylight := float(state.sun_elevation_deg) > 0.0 if _uses_flow_state(lighting) else sun_direction(lighting).y > 0.0
 		HighGraphics.apply_shafts(env, daylight and engine_shadows and shadow_strength(lighting) > 0.0)
-	if sky_experiment.is_empty() and not env.has_meta(&"rt_sky_trial"):
+	var photographic := _photographic()
+	if not photographic and sky_experiment.is_empty() and not env.has_meta(&"rt_sky_trial"):
 		return
 	if env.sky == null:
 		return
@@ -970,14 +992,20 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 	if mat == null:
 		return
 	var trial := sky_experiment if HighGraphics.active() else ""
-	if trial not in ["column", "color-haze", "color-field", "sky-haze", "sky-field",
+	if photographic:
+		trial = "daylight"
+	elif trial not in ["column", "color-haze", "color-field", "sky-haze", "sky-field",
 			"stock-field", "stock-haze-no-disc", "stock-field-no-disc"]:
 		trial = ""
 	var previous: String = env.get_meta(&"rt_sky_trial", "")
 	if previous != trial:
 		# Appearance edits reuse the Sky. Its uniforms outlive the ambient
 		# source set by the world, including a column's dawn blend weight.
-		if previous == "column":
+		if previous == "daylight":
+			mat.set_shader_parameter("daylight_relief", null)
+			env.ssil_enabled = false
+			env.tonemap_white = parameters(lighting).white
+		if previous in ["column", "daylight"]:
 			for key: StringName in [&"column_view", &"column_weight", &"column_scale"]:
 				mat.set_shader_parameter(key, null)
 			mat.remove_meta(&"daylight_key")
@@ -993,9 +1021,20 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 			env.set_meta(&"rt_sky_trial", trial)
 	if trial.is_empty():
 		return
-	if trial == "column":
+	if trial == "column" or photographic:
 		var column := _column(lighting)
-		var weight := _column_weight(lighting)
+		var weight := _daylight_weight(lighting) if photographic else _column_weight(lighting)
+		if photographic:
+			# Preserve World.adapt's exposure and the selected tonemapper. Give
+			# sunlit paint and cloud edges more room in the ACES shoulder.
+			env.tonemap_white = lerpf(float(parameters(lighting).white), 1.48, weight)
+			_set_sky_uniform_if_changed(mat, &"daylight_relief", weight)
+			env.ssil_enabled = HighGraphics.daylight == "bounce" and weight > 0.0
+			if env.ssil_enabled:
+				env.ssil_radius = 1.4
+				env.ssil_intensity = 0.75 * weight
+				env.ssil_sharpness = 0.8
+				env.ssil_normal_rejection = 1.0
 		_set_sky_uniform_if_changed(mat, &"column_weight", weight)
 		if column == null:
 			if env.has_meta(&"rt_column_ambient"):
@@ -1021,7 +1060,21 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 	var sky := sky_ambient_linear(lighting)
 	# stock-* isolates reflection and disc changes with the resolved ambient
 	# policy intact, including fixed daylight's sky and flowing colour fill.
-	if trial.begins_with("sky-") or trial == "column":
+	if photographic:
+		# A partially diffuse sky preserves readable underwings. The rest is
+		# directional IBL, with the lower hemisphere derived from irradiance.
+		var weight := _daylight_weight(lighting)
+		var use_fill := _uses_flow_state(lighting) or _appearance_enabled
+		var fill: Vector3 = sky
+		if _appearance_enabled:
+			fill = _linear_color(env.ambient_light_color)
+		elif _uses_flow_state(lighting):
+			fill = state.ambient_lin
+		fill = fill.lerp(sky, weight * 0.36)
+		env.ambient_light_color = Color(fill.x, fill.y, fill.z).linear_to_srgb()
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.ambient_light_sky_contribution = lerpf(0.0 if use_fill else 1.0, 0.56, weight)
+	elif trial.begins_with("sky-") or trial == "column":
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		# A profile or a flowing sky starts from an explicit ambient colour.
 		# The default fixed snapshot already uses the sky.
@@ -1032,18 +1085,21 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 			# Fixed daylight has no existing colour override. Use the same calibrated estimate as RT.
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			env.ambient_light_color = Color(sky.x, sky.y, sky.z).linear_to_srgb()
-	if trial == "column":
+	if trial == "column" or photographic:
 		# Preserve the displayed sample when World restores its stepped
 		# ephemeris. The shadow compositor reads this after the flow update.
 		var ambient := _linear_color(env.ambient_light_color)
 		env.set_meta(&"rt_column_ambient", ambient.lerp(sky, env.ambient_light_sky_contribution))
-	var field := trial.contains("-field") or trial == "column"
+	var field := trial.contains("-field") or trial == "column" or photographic
 	_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", trial != "stock-field")
 	_set_sky_uniform_if_changed(mat, &"field_hemisphere", field)
 	if field:
 		# Godot's direct source includes pi. The sky estimate is already irradiance / pi.
 		var direct := sun_linear(lighting) * (maxf(sun_direction(lighting).y, 0.0) / PI)
-		_set_sky_uniform_if_changed(mat, &"field_radiance", _linear_color(Spec.GRASS) * (direct + sky))
+		# There is no site-specific irradiance probe. Use neutral diffuse
+		# ground reflectance instead of projecting Club grass onto every site.
+		var albedo := Vector3.ONE * 0.16 if photographic else _linear_color(Spec.GRASS)
+		_set_sky_uniform_if_changed(mat, &"field_radiance", albedo * (direct + sky))
 
 
 ## FW-23/61: time-of-day haze, ambient colour and tonemapper. Compatibility disables sky reflections because its

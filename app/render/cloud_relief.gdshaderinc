@@ -22,5 +22,14 @@ vec3 cloud_relief(vec2 cells, float body, vec3 direction, vec3 light_direction,
 	float forward = pow(max(dot(direction, light_direction), 0.0), 12.0);
 	float edge = 4.0 * body * (1.0 - body);
 	float scatter = 0.12 * edge * forward * transmission;
+	if (daylight_relief > 0.0) {
+		// Reuse the three light-path samples for warm exposed shoulders,
+		// cool sky fill and a narrow backlit rim. Coverage stays unchanged.
+		vec3 shade = vec3(0.39, 0.48, 0.62);
+		float lit = clamp(transmission + 1.8 * shoulder, 0.0, 1.0);
+		vec3 cloud = mix(shade, vec3(1.70, 1.58, 1.40), lit);
+		cloud += vec3(1.0, 0.91, 0.78) * edge * forward * (0.24 + transmission);
+		return light_color * mix(vec3(clamp(illumination + shoulder + scatter, 0.50, 1.12)), cloud, daylight_relief);
+	}
 	return light_color * clamp(illumination + shoulder + scatter, 0.50, 1.12);
 }

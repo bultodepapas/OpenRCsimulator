@@ -69,9 +69,10 @@ func _run() -> void:
 	root.add_child(camera)
 	camera.current = true
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
-	for view in ["pilot", "grass_close", "photo_close", "aerial", "custom_station", "simple"]:
+	var pilot_full: Image
+	for view in ["pilot", "grass_close", "photo_close", "aerial", "custom_station", "ultra", "simple"]:
 		var simple: bool = view == "simple"
-		Detail.apply(self, {ground_detail = "simple" if simple else "full"})
+		Detail.apply(self, {ground_detail = view if view in ["simple", "ultra"] else "full"})
 		var station := Vector2(-63.25, 47.8) if view == "custom_station" else Vector2.ZERO
 		for material: ShaderMaterial in [analytic, cooked]:
 			material.set_shader_parameter("pilot_xz", station)
@@ -94,6 +95,16 @@ func _run() -> void:
 		print("Image ", view, " ", JSON.stringify(diff))
 		if diff.mean > 1.0 or diff.within_four < 0.99 or diff.range < 12 or (simple and diff.peak > 2):
 			failed = true
+		if view == "pilot":
+			pilot_full = b
+		elif view == "ultra":
+			# Same station, camera and photo binding as the initial Full frame.
+			var changed := _difference(pilot_full, b)
+			Detail.apply(self, {ground_detail = "full"})
+			var restored := _difference(pilot_full, await _capture(cooked))
+			print("Ultra change mean ", changed.mean, " Full restore peak ", restored.peak)
+			if changed.mean < 0.1 or restored.peak > 1:
+				failed = true
 		if simple:
 			var probe := cooked.duplicate() as ShaderMaterial
 			var image := Image.create_empty(2, 2, false, Image.FORMAT_RGB8)

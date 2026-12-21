@@ -3,6 +3,7 @@
 #include "res://render/grass_sampling_tables.gdshaderinc"
 
 global uniform bool openrc_ground_simple;
+global uniform bool openrc_ground_ultra;
 uniform sampler2D grass : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tile_m = 6.0;
 uniform float anti_tiling = 1.0;
@@ -68,6 +69,43 @@ vec2 macro(vec2 p) {
 	return vec2(m * 2.0 - 1.0, dry);
 }
 
+// Ultra: bridge the gap between individual blades and the 37 m field octave.
+// The existing eight-cell, mipmapped turf tile gives ~3 m colonies and ~21 m
+// sweeps at these scales. Rotate one layer and bend the other with the broad
+// moisture field to avoid a repeating grid. No extra texture or terrain mesh.
+vec3 pasture_colour(vec3 turf, vec2 p, vec2 climate) {
+	vec2 gx = dFdx(p);
+	vec2 gy = dFdy(p);
+	float footprint = max(length(gx), length(gy));
+	vec2 sweep = vec2(0.8 * p.x + 0.6 * p.y, 0.8 * p.y - 0.6 * p.x) / vec2(213.0, 133.0);
+	vec2 sx = dFdx(sweep);
+	vec2 sy = dFdy(sweep);
+	if (footprint >= 24.0) return turf;
+	float broad = textureGrad(grass, sweep + vec2(0.47, 0.18), sx, sy).g;
+	// Widen the filter for the warp without differentiating filtered noise.
+	vec2 colony = p / 27.0 + climate * 0.21;
+	float fine = textureGrad(grass, colony, gx * (1.6 / 27.0), gy * (1.6 / 27.0)).g;
+	// Spec.GRASS green is 117/255. The same material is sampled in linear
+	// light on Forward+/Mobile and in display codes on Compatibility.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec2 variation = (vec2(broad, fine) - 0.459) * 10.0;
+	float strength = 0.52;
+#else
+	vec2 variation = (vec2(broad, fine) - 0.178) * 12.0;
+	float strength = 1.0;
+#endif
+	float cover = clamp(0.76 * variation.x + 0.82 * variation.y + 0.28 * climate.x, -1.0, 1.0);
+	float dry = smoothstep(0.13, 0.95, cover + 0.36 * climate.y);
+	vec3 pigment = mix(vec3(0.79, 0.94, 1.12), vec3(1.15, 0.96, 0.86), dry);
+	// Ochre tips and bare fibres collect in the driest patches. Converge
+	// back to the original parcel palette when the field becomes subpixel.
+	float weight = 1.0 - smoothstep(4.0, 24.0, footprint);
+	vec3 grass_colour = turf * pigment * (1.0 + 0.35 * cover);
+	float straw = dot(turf, vec3(0.2126, 0.7152, 0.0722));
+	grass_colour = mix(grass_colour, straw * vec3(1.42, 1.13, 0.68), dry * 0.49);
+	return mix(turf, grass_colour, weight * strength);
+}
+
 vec3 rough_grass_colour(vec2 p) {
 	vec2 uv = p / tile_m;
 	if (openrc_ground_simple) {
@@ -93,7 +131,11 @@ vec3 rough_grass_colour(vec2 p) {
 	}
 	float tone = 1.0 + macro_amp * (mc.x - anchor * (1.0 - pin)) * smoothstep(0.0, pilot_pin_m, dist_pilot);
 	vec3 dry_tint = mix(vec3(1.0), vec3(1.18, 1.04, 0.80), dry_amount * mc.y * pin); // no dry patch in the pilot box
-	return base * tone * dry_tint;
+	vec3 turf = base * tone * dry_tint;
+	if (openrc_ground_ultra) {
+		turf = pasture_colour(turf, p, mc);
+	}
+	return turf;
 }
 
 // Preserve the turf's photographic grain through a progression from cut stems to exposed loam.
@@ -136,6 +178,14 @@ vec3 club_turf(vec3 grass_colour, vec2 p, bool enabled) {
 	float lip = 1.0 - smoothstep(0.0, 0.78, abs(edge - 0.55 + mottling * 0.6 + grain * 0.35));
 	float stems = verge * (0.105 + 0.19 * dry + 0.23 * mottling + 0.19 * grain)
 		+ lip * (0.14 + 0.14 * grain);
+	if (openrc_ground_ultra) {
+		// Break the line of clippings with the same dry colonies as the
+		// meadow. Keep them in the straw part of club_wear, above the soil.
+		float ragged = edge + (1.5 * mottling + 0.85 * grain) * smoothstep(0.0, 1.4, edge);
+		float fringe = smoothstep(0.0, 2.1, ragged) * (1.0 - smoothstep(2.2, 10.0, ragged));
+		float gaps = smoothstep(0.05, 1.3, dry + 0.8 * mottling + 0.55 * grain);
+		stems = fringe * (0.06 + 0.43 * gaps) + lip * (0.17 + 0.12 * gaps + 0.22 * grain);
+	}
 	float taxi = 0.0;
 	if (p.y > -10.0 && p.y < -4.0) {
 		float wide = 1.0 - smoothstep(0.35, 1.62, abs(p.y + 6.35 + mottling * 0.36) + grain * 0.36);

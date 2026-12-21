@@ -14,6 +14,17 @@ const CONTACT_LENGTH_SETTING := "rendering/lights_and_shadows/contact_shadow/sha
 static var _configured := false
 static var _reported := false
 
+## Read once at startup. Keep one response across every world in the session,
+## including staged loads and returns from Workshop. Technical launches can
+## specify a mode independently of player preferences.
+static var daylight := resolve_daylight("off")
+
+static func resolve_daylight(saved: String) -> String:
+	var mode := OS.get_environment("OPENRC_DAYLIGHT") if OS.has_environment("OPENRC_DAYLIGHT") else saved
+	if mode not in ["on", "bounce"] or not OS.get_environment("OPENRC_RT_SKY").is_empty():
+		return "off"
+	return mode if active() else "off"
+
 static func requested() -> String:
 	return OS.get_environment(ENVIRONMENT_KEY).strip_edges().to_lower()
 

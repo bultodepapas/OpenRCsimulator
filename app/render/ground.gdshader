@@ -195,6 +195,35 @@ vec3 surface_colour(vec3 rough, vec3 underneath, vec2 p, vec3 view, vec2 footpri
 		float bend = dot(normalize(view.xz + vec2(1e-5)), axis);
 		// Keep the club's subtle cap while letting stripe_amp=0 remove the stripes for guarded captures.
 		float active_stripe_amp = club_field_detail ? clamp(stripe_amp, 0.0, 0.026) : stripe_amp;
+		if (openrc_ground_ultra) {
+			// Alternate mower passes curve into the turn near each threshold.
+			// Filter both the grain and the narrow overlaps at grazing angles.
+			float turn = 1.0 - smoothstep(0.0, 5.0, half_len - abs(along));
+			float span = (along_x ? footprint.y : footprint.x) + turn * 0.42 * (along_x ? footprint.x : footprint.y);
+			float pass_index = (across + turn * turn * 0.78) / stripe_m;
+			stripe = square_filtered(pass_index * 0.5, span / (2.0 * stripe_m));
+			float overlap = 1.0 - smoothstep(0.025, 0.11, abs(fract(pass_index + 0.5) - 0.5));
+			overlap *= 1.0 - smoothstep(0.04, 0.28, span / stripe_m);
+			active_stripe_amp = clamp(stripe_amp, 0.0, 0.065);
+			if (club_field_detail) {
+				// Managed grass holds its colour across dry patches. Preserve the
+				// photographic layer, applied after surface composition, and wear.
+				vec3 cut = OUTPUT_IS_SRGB ? vec3(0.462, 0.538, 0.335) : vec3(0.181, 0.251, 0.092);
+				mown = mix(mown, cut, 0.62);
+				// A final perimeter pass closes the turns. Mowing grain stays
+				// visible broadside, where the directional sheen alone vanishes.
+				float pixel = max(footprint.x, footprint.y);
+				float inset_m = min(half_len - abs(along), half_wid - abs(across));
+				float feather_m = max(0.14, pixel * 0.5);
+				float rim = 1.0 - smoothstep(stripe_m - feather_m, stripe_m + feather_m, inset_m);
+				float trim = rim * (1.0 - smoothstep(0.5, 2.0, pixel / stripe_m));
+				mown *= 1.0 - active_stripe_amp * 2.4 * trim;
+				stripe *= 1.0 - trim;
+				overlap *= 1.0 - trim;
+				bend += 0.74 * (1.0 - bend * bend);
+			}
+			mown *= 1.0 - active_stripe_amp * 1.15 * overlap;
+		}
 		mown *= 1.0 + active_stripe_amp * stripe * bend;
 		float from_end = half_len - abs(along);
 		float zone = smoothstep(6.0, 12.0, from_end) * (1.0 - smoothstep(26.0, 34.0, from_end));

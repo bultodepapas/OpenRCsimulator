@@ -5,6 +5,8 @@
 shader_type spatial;
 render_mode cull_back;
 
+global uniform bool openrc_ground_ultra;
+
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D soil_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asphalt_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -32,6 +34,17 @@ uniform float lobe_height = 1.5708;
 uniform float beta = 0.00017;
 
 varying vec3 world_pos;
+
+// The bake stores hex colours divided by 255 in vertex data. Unlike
+// source_color textures, these values arrive as numbers in both renderers.
+vec3 farm_colour(vec3 s) {
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	if (openrc_ground_ultra) {
+		return s * (s * (0.305306011 * s + 0.682171111) + 0.012522878);
+	}
+#endif
+	return s;
+}
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -109,13 +122,74 @@ vec3 cultivated_field(vec3 palette, float kind, float row_length_m, vec2 field_u
 		float feather = max(fwidth(field_uv.y), 0.25);
 		harvested = 1.0 - smoothstep(harvested_length_m - feather, harvested_length_m + feather, field_uv.y);
 	}
-	vec3 stubble = vec3(0.51, 0.43, 0.28) * photo_value(grass) * (0.83 + 0.50 * broad);
+	vec3 stubble = farm_colour(vec3(0.51, 0.43, 0.28)) * photo_value(grass) * (0.83 + 0.50 * broad);
 	float windrow = periodic_band(field_uv.x, 5.5, 0.45);
 	stubble *= 1.0 + 0.18 * windrow - 0.06 * rows;
 	field = mix(field * (1.0 - (maize ? 0.23 : 0.10) * rows), stubble, harvested);
-	field *= 1.0 - 0.20 * tramlines * interior;
-	vec3 headland = mix(vec3(0.35, 0.40, 0.23), palette, 0.28) * photo_value(grass);
+	if (openrc_ground_ultra) {
+		// Alternate the direction of adjacent 14 m passes.
+		float swath = periodic_band(field_uv.x - 0.275, 28.0, 14.0);
+		field *= 1.0 + (0.10 * (swath - 0.5) - 0.38 * tramlines) * interior;
+	} else {
+		field *= 1.0 - 0.20 * tramlines * interior;
+	}
+	vec3 headland = mix(farm_colour(vec3(0.35, 0.40, 0.23)), palette, 0.28) * photo_value(grass);
 	return mix(headland, field, interior);
+}
+
+// Reuse the soil map's low frequencies as a moisture pattern across parcels.
+// The long pass runs in the crop's own metre coordinates, continuous at cell
+// boundaries. Limit the 2K soil map to broad tones, then filter further as
+// each pixel covers more ground. Keep raw soil grain at its natural scale.
+vec3 field_finish(vec3 base, float kind, vec2 p, float row_length, vec2 span) {
+	float footprint = max(span.x, span.y);
+	if (footprint >= 32.0) return base;
+	float moisture_lod = log2(max(48.0, footprint * (2048.0 / 475.0)));
+	vec2 rows = vec2(82.0, 390.0);
+	vec2 pixels = span * 2048.0 / rows;
+	float grain_lod = log2(max(20.0, max(pixels.x, pixels.y)));
+	float moisture = textureLod(soil_tex, world_pos.xz / 475.0, moisture_lod).r;
+	float grain = textureLod(soil_tex, p / rows + vec2(0.32, 0.81), grain_lod).r;
+	float mean = OUTPUT_IS_SRGB ? 0.386 : 0.126;
+	float variation = clamp((moisture - mean) * 8.0 + (grain - mean) * 5.0, -0.32, 0.32);
+	float resolved = 1.0 - smoothstep(6.0, 32.0, footprint);
+	float strength = (OUTPUT_IS_SRGB ? 0.46 : 1.0) * resolved;
+	vec3 tint = vec3(1.0, 0.74, 0.45);
+	bool soil = kind == 1.0;
+	bool pasture = kind == 7.0;
+	if (soil) tint = vec3(0.80, 0.77, 0.72);
+	if (pasture || kind == 6.0) tint = vec3(1.10, 0.54, 0.24);
+	// The bake uses dark pasture for narrow drainage strips. Let the
+	// surrounding grass show through so they don't read as drop shadows.
+	vec3 verge = farm_colour(vec3(0.42, 0.49, 0.30));
+	if (pasture) {
+		base = mix(base, verge, 0.56 * resolved);
+	} else {
+		// A broken grass lip where cultivated rows meet the rough.
+		float end = min(p.y, row_length - p.y);
+		float width = max(0.45, 0.5 * span.y);
+		float lip = 1.2 + 3.0 * variation;
+		float cover = 1.0 - smoothstep(lip - width, lip + width, end);
+		base = mix(base, verge, cover * (1.0 - smoothstep(1.5, 8.0, footprint)));
+	}
+	vec3 result = base * (1.0 + tint * variation * strength);
+	// Paired tyre arcs join the 14 m tramlines. Offset alternate ends
+	// by one lane, so each turn leads to the next pass on the way back.
+	if (!pasture && !soil && footprint < 1.8) {
+		float depth = min(headland_m, row_length * headland_fraction);
+		float turn_depth = depth - min(p.y, row_length - p.y);
+		if (turn_depth > 0.0) {
+			float lane = p.y > row_length * 0.5 ? 14.0 : 0.0;
+			float across = mod(p.x + 6.725 + lane, 28.0) - 14.0;
+			float radius = length(vec2(across, turn_depth * 1.55));
+			float tyre = abs(abs(radius - 7.0) - 0.275);
+			float width = max(0.10, 0.5 * (span.x + 1.55 * span.y));
+			float track = clamp((width + 0.10 - tyre) / (2.0 * width), 0.0, 0.10 / width);
+			track *= smoothstep(0.0, 0.5, turn_depth) * (1.0 - smoothstep(0.12, 1.8, footprint));
+			result *= 1.0 - strength * (0.31 + 0.16 * variation) * track;
+		}
+	}
+	return result;
 }
 
 void fragment() {
@@ -123,9 +197,13 @@ void fragment() {
 	float full_width_m = max(UV2.y, 0.001);
 	float cross_m = UV.x;
 	float along_m = UV.y;
-	vec3 palette = COLOR.rgb;
+	vec3 palette = farm_colour(COLOR.rgb);
 	vec3 albedo = palette;
-	vec3 paint = vec3(0.62, 0.61, 0.55);
+	vec3 paint = farm_colour(vec3(0.62, 0.61, 0.55));
+	vec2 span = vec2(0.0);
+	if (openrc_ground_ultra) {
+		span = fwidth(UV);
+	}
 
 	if (kind < 0.5 || kind > 5.5) {
 		albedo = cultivated_field(palette, kind, full_width_m, UV);
@@ -142,7 +220,7 @@ void fragment() {
 		float median = 1.0 - smoothstep(2.0 - max(fwidth(cross_m), 1e-4),
 			2.0 + max(fwidth(cross_m), 1e-4), abs(cross_m));
 		vec3 grass = texture(grass_tex, vec2(cross_m, along_m) / max(grass_tile_m, 0.001)).rgb;
-		vec3 median_palette = vec3(0.29, 0.34, 0.19);
+		vec3 median_palette = farm_colour(vec3(0.29, 0.34, 0.19));
 		albedo = mix(road, median_palette * photo_value(grass), median);
 
 		float half_width = full_width_m * 0.5;
@@ -173,8 +251,17 @@ void fragment() {
 		// sampling joins yard cells without texture restarts or extra draw calls.
 		vec3 gravel = texture(gravel_tex, world_pos.xz / 2.9).rgb;
 		albedo *= photo_value(gravel);
+		if (openrc_ground_ultra) {
+			// Dirt tracked across the gravel, continuous over yard cell joins.
+			float dirt = texture(soil_tex, world_pos.xz / 54.0).r;
+			float stain = smoothstep(0.08, 0.17, OUTPUT_IS_SRGB ? dirt * dirt : dirt);
+			albedo *= mix(vec3(0.66, 0.61, 0.54), vec3(1.02), stain);
+		}
 	}
 
+	if (openrc_ground_ultra && (kind < 1.5 || kind > 5.5)) {
+		albedo = field_finish(albedo, kind, UV, full_width_m, span);
+	}
 	ALBEDO = albedo;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

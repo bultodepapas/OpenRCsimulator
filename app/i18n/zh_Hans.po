@@ -13860,8 +13860,8 @@ msgstr "地面细节"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "只改变树木的绘制方式。飞行场地及其物理障碍物保持原样。"
 
-msgid "Simplifies grass shading while keeping runway markings and terrain cues."
-msgstr "简化草地着色，保留跑道标记和地形参照。"
+msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
+msgstr "简易模式简化草地着色。超高模式增加枯草斑块和弧形割草纹路。"
 
 msgid "Simple"
 msgstr "简易"
@@ -14573,3 +14573,12 @@ msgstr "时间在开始飞行时设定。"
 
 msgid "End this flight and discard unapplied lighting and sky changes?"
 msgstr "结束本次飞行并放弃尚未应用的灯光和天空更改？"
+
+msgid "Photographic daylight"
+msgstr "摄影级日光"
+
+msgid "On + bounce"
+msgstr "开启并启用反弹光"
+
+msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
+msgstr "需要高画质并重启游戏。反弹光可增加局部间接光照，但会提高 GPU 负载。"

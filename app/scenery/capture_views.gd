@@ -1,13 +1,14 @@
 ## SCENERY-PLAN SC-03: renders the named views of postcards.gd with the production field, sky, haze and sun, and writes
 ## <out>/<view>.png plus <out>/views.json (draw calls, primitives, objects, build stats). Needs a real renderer:
 ##   xvfb-run -a -s '-screen 0 1920x1080x24' godot --path app --rendering-driver opengl3 --resolution 1280x720 \
-##     --script res://scenery/capture_views.gd -- --out=/tmp/scn [--scenery=on] [--rc_track=on] [--ground_detail=simple|full] [--views=a,b] [--t=1.5]
+##     --script res://scenery/capture_views.gd -- --out=/tmp/scn [--scenery=on] [--rc_track=on] [--ground_detail=simple|full|ultra] [--views=a,b] [--t=1.5]
 ## With --scenery=off the same views give the empty-field baseline the budget check subtracts.
 extends SceneTree
 
 const Atmosphere = preload("res://render/atmosphere.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
+const DisplayPreferences = preload("res://app_state/display_preferences.gd")
 const FieldDetail = preload("res://render/field_detail_preferences.gd")
 const RcTrackOption = preload("res://scenery/rc_track_option.gd")
 const World = preload("res://render/world/world.gd")
@@ -89,7 +90,7 @@ func capture_field() -> int:
 	ShaderClock.register()
 	ShaderClock.update(float(_args.get("t", "1.5")))
 	var ground_detail := str(_args.get("ground_detail", "full"))
-	if ground_detail not in ["simple", "full"]:
+	if ground_detail not in DisplayPreferences.GROUND_DETAILS:
 		printerr("Unknown ground detail: ", ground_detail)
 		return 1
 	if _args.has("ground_detail"):

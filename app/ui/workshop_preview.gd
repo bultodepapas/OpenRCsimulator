@@ -3,6 +3,7 @@ extends Control
 signal lighting_capability_changed(report: Dictionary)
 
 const AirplaneBuilder := preload("res://render/airplane.gd")
+const HighGraphics := preload("res://render/high_graphics_profile.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 const AircraftLights := preload("res://render/world/aircraft_lights.gd")
 const Customization := preload("res://render/aircraft_customization.gd")
@@ -677,6 +678,14 @@ static func _create_day_reflection_sky() -> Sky:
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
 	gradient.colors = PackedColorArray([Color(0.55, 0.55, 0.55), Color(0.18, 0.18, 0.18), Color(0.035, 0.035, 0.035)])
+	if HighGraphics.daylight != "off":
+		# Broad overhead diffuser and a low white reflector separated by a
+		# dark flag. Curved metal and film catch different bands as they turn.
+		gradient.offsets = PackedFloat32Array([0.0, 0.24, 0.36, 0.43, 0.49, 0.55, 0.61, 0.72, 1.0])
+		gradient.colors = PackedColorArray([
+			Color(0.38, 0.43, 0.50), Color(1.45, 1.45, 1.45), Color(1.20, 1.20, 1.20),
+			Color(0.12, 0.14, 0.17), Color(0.035, 0.035, 0.035), Color(0.72, 0.71, 0.68),
+			Color(0.15, 0.15, 0.15), Color(0.07, 0.07, 0.07), Color(0.03, 0.03, 0.03)])
 	var panorama := GradientTexture2D.new()
 	panorama.width = 128
 	panorama.height = 64
@@ -743,6 +752,13 @@ func _apply_preview_environment() -> void:
 		_preview_key_light.light_energy = 0.025 if _preview_night else 1.25
 	if is_instance_valid(_preview_fill_light):
 		_preview_fill_light.light_energy = 0.015 if _preview_night else 0.45
+	if HighGraphics.daylight != "off":
+		_preview_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC if _preview_night else Environment.TONE_MAPPER_ACES
+		_preview_environment.tonemap_white = 1.0 if _preview_night else 1.48
+		if not _preview_night:
+			_preview_environment.ambient_light_energy = 0.44
+			_preview_key_light.light_energy = 1.60
+			_preview_fill_light.light_energy = 0.32
 	if is_instance_valid(_daynight_button):
 		_daynight_button.set_pressed_no_signal(_preview_night)
 		_daynight_button.text = tr("Night")

@@ -17,6 +17,28 @@ World animation uses the accepted simulation clock, wrapped on the CPU before pu
 
 Projected aircraft and field silhouettes provide contact cues. Native shadows have a bounded caster set and separate controls. Propeller blur follows live rotor speed and the model's blade geometry. Field and lake lighting belong to the landscape and time-of-day tracks. [Shadow implementation](research/visual-quality-implementation/VQ-04b/S01-S03-2026-10-31/README.md) · [Propeller evidence](research/visual-quality-implementation/VQ-05/README.md) · [Landscape integration](LANDSCAPE-PLAN.md#landscape-integration)
 
+## Photographic daylight
+
+Select **Settings → Graphics → Details → Photographic daylight** and restart
+with High graphics active. **Off** retains the original lighting. **On** combines
+the [daylight column](research/ray-tracing/VQ-RTL-S3/README.md) with the selected
+weather, directional sky fill, muted ground reflection and extra highlight
+range. **On + bounce** also uses Forward+ screen-space indirect lighting.
+This costs GPU time and can miss offscreen surfaces. Compare it near a vehicle,
+a building or the bridge. Standard and Mobile retain their existing lighting.
+
+Home and outdoor activities share the atmosphere. Workshop uses neutral
+studio reflectors in its day preview. The night preview and saved thumbnails
+keep their original references. A photographic panorama cannot be relit like
+3D terrain. The daylight response fades out as the sun approaches the horizon.
+
+For a technical launch set `OPENRC_DAYLIGHT=on`, `bounce` or `off` before
+startup. The override takes precedence over the saved choice. Leave
+`OPENRC_RT_SKY` unset because the independent sky experiments take priority.
+Use [capture_daylight.gd](../app/tests/capture_daylight.gd) on a
+[rendered test host](tools/test-hosts.md) with a fresh `--out=<absolute path>`
+per launch. These stills do not establish flight pacing or pilot acceptance.
+
 ## Open work
 
 | Track | What to qualify |

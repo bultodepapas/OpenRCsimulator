@@ -5,31 +5,28 @@ const RcGroundMaterial := preload("res://render/rc_ground_material.gd")
 const FLIGHT_TRACKS := &"openrc_flight_tracks"
 const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
+const GROUND_ULTRA := &"openrc_ground_ultra"
 
 static var mountain_rainbow := true
 static var _parked_enabled := true
 static var _parked_detail := "auto"
 static var _balloon_model := "auto"
 static var _tree_detail := "full"
-static var _ground_simple := false
+static var _ground_detail := "full"
 static var _ground_registered := false
 
 
-## The ground shaders' global (every material including grass_surface.gdshaderinc reads it). A real renderer loads
-## the project's shader_globals at startup, and only the editor may list them (outside it the list is an engine error).
-## The headless dummy renderer of the exported build's field pack check did not have it, and those materials failed to
-## compile. Register it in code when it is missing, before such a material compiles, as atmosphere.gd registers
-## cloud_drift_offset.
+## Every material including grass_surface.gdshaderinc needs both globals at compile time.
+## The exported headless field pack check can start without them. On real renderers
+## only the editor can list globals, so use the project's startup declarations.
 static func ensure_ground_global() -> void:
 	if _ground_registered:
 		return
-	var present: bool
-	if DisplayServer.get_name() == "headless":
-		present = RenderingServer.global_shader_parameter_get_list().has(GROUND_SIMPLE)
-	else:
-		present = ProjectSettings.has_setting("shader_globals/%s" % GROUND_SIMPLE)
-	if not present:
-		RenderingServer.global_shader_parameter_add(GROUND_SIMPLE, RenderingServer.GLOBAL_VAR_TYPE_BOOL, _ground_simple)
+	for param: StringName in [GROUND_SIMPLE, GROUND_ULTRA]:
+		var present := RenderingServer.global_shader_parameter_get_list().has(param) if DisplayServer.get_name() == "headless" \
+			else ProjectSettings.has_setting("shader_globals/%s" % param)
+		if not present:
+			RenderingServer.global_shader_parameter_add(param, RenderingServer.GLOBAL_VAR_TYPE_BOOL, false)
 	_ground_registered = true
 
 
@@ -43,13 +40,21 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 		_tree_detail = detail
 		for node: Node3D in tree.get_nodes_in_group(TREES):
 			_apply_tree(node)
-	var simple: bool = config.get("ground_detail", "full") == "simple"
-	if simple != _ground_simple:
-		_ground_simple = simple
-		ensure_ground_global()
-		RenderingServer.global_shader_parameter_set(GROUND_SIMPLE, simple)
+	var ground: String = config.get("ground_detail", "full")
+	if ground == _ground_detail:
+		return
+	var was_simple := _ground_detail == "simple"
+	_ground_detail = ground
+	ensure_ground_global()
+	RenderingServer.global_shader_parameter_set(GROUND_ULTRA, ground == "ultra")
+	if was_simple != (ground == "simple"):
+		RenderingServer.global_shader_parameter_set(GROUND_SIMPLE, ground == "simple")
 		for surface: MeshInstance3D in tree.get_nodes_in_group(FLIGHT_TRACKS):
 			_apply_flight_track(surface)
+
+
+static func ground_detail() -> String:
+	return _ground_detail
 
 
 ## Field membership is frozen by the caller when it prepares the next session.
@@ -89,7 +94,7 @@ static func register_flight_track(surface: MeshInstance3D) -> void:
 
 static func _apply_flight_track(surface: MeshInstance3D) -> void:
 	var material := surface.material_override as ShaderMaterial
-	if _ground_simple:
+	if _ground_detail == "simple":
 		material.set_shader_parameter("rc_surface_enabled", false)
 		for parameter: String in RcGroundMaterial.TEXTURES:
 			material.set_shader_parameter(parameter, null)

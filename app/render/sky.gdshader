@@ -17,6 +17,7 @@ render_mode use_debanding;
 #include "res://render/cloud_field.gdshaderinc"
 #define OPENRC_CLOUD_SKY
 #include "res://render/cloud_shadow_map.gdshaderinc"
+uniform float daylight_relief = 0.0;
 #include "res://render/cloud_relief.gdshaderinc"
 uniform float cloud_relief_strength : hint_range(0.0, 1.0) = 1.0;
 uniform bool classic_cloud_body_cached = false;
@@ -224,6 +225,13 @@ void sky() {
 				+ textureLod(column_view, vec2(0.5, v), 0.0).rgb * phase_m
 				+ textureLod(column_view, vec2(5.0 / 6.0, v), 0.0).rgb;
 		vec3 daylight = mix(haze(EYEDIR), source * (column_scale / (4.0 * PI)), smoothstep(0.0, 0.12, y));
+		// Keep a broad band of air above the ridges. The column carries
+		// the aureole, while the weather gradient lifts the antisolar sky.
+		if (daylight_relief > 0.0) {
+			float sky_fill = mix(0.72, 0.46, smoothstep(0.02, 0.48, y));
+			sky_fill *= 1.0 - 0.78 * smoothstep(0.72, 0.995, mu);
+			daylight = mix(daylight, col, sky_fill);
+		}
 		col = mix(col, daylight, integrated_sky);
 	}
 #endif
@@ -298,10 +306,11 @@ void sky() {
 					}
 				}
 				vec3 layer_color = cloud_lin * mix(1.0, 0.82, body) * lighting * tower_shade * macro_tone;
-				// Preserve the calibrated 2.5D relief on ordinary cloud decks. It stays
-				// bounded, background-only, and out of the radiance cubemap pass.
+				// Photographic lighting carries the visible deck into sky fill and
+				// reflections. Preserve the cheaper stock cubemap at zero weight.
 				float relief_weight = clamp(cloud_relief_strength, 0.0, 1.0) * smoothstep(0.12, 0.40, EYEDIR.y) * relief_directionality();
-				if (!AT_CUBEMAP_PASS && shape != 1 && shape != 2 && relief_weight > 0.0 && body > 0.0) {
+				relief_weight *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
+				if (shape != 1 && shape != 2 && relief_weight > 0.0 && body > 0.0) {
 					vec3 relief = cloud_relief(cells, body, EYEDIR, relief_light(), cloud_lin, layer_seed, layer.z, layer_motion.z);
 					layer_color = mix(layer_color, relief * lighting * tower_shade * macro_tone, relief_weight);
 				}
@@ -323,10 +332,11 @@ void sky() {
 			}
 			density = body * smoothstep(0.03, 0.25, EYEDIR.y); // thin out into the horizon haze
 			vec3 cloud_color = cloud_lin * mix(1.0, 0.82, density);
-			// Background-only detail preserves the calibrated IBL. Fade relief before
+			// Preserve the calibrated stock IBL. Fade relief before
 			// the deck becomes subpixel at the horizon; coverage itself is unchanged.
 			float relief_weight = clamp(cloud_relief_strength, 0.0, 1.0) * smoothstep(0.12, 0.40, EYEDIR.y) * relief_directionality();
-			if (!AT_CUBEMAP_PASS && relief_weight > 0.0 && density > 0.0) {
+			relief_weight *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
+			if (relief_weight > 0.0 && density > 0.0) {
 				vec3 relief = cloud_relief(cells, body, EYEDIR, relief_light(), cloud_lin, cloud_seed, cloud_coverage, cluster_strength);
 				cloud_color = mix(cloud_color, relief, relief_weight);
 			}

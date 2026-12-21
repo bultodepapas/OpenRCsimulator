@@ -14805,8 +14805,8 @@ msgstr "Bodendetails"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "Ändert nur die Darstellung der Bäume. Das Flugfeld und seine physischen Hindernisse bleiben erhalten."
 
-msgid "Simplifies grass shading while keeping runway markings and terrain cues."
-msgstr "Vereinfacht die Schattierung des Grases und erhält Startbahnmarkierungen und Orientierungspunkte im Gelände."
+msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
+msgstr "Einfach reduziert die Grasschattierung. Ultra ergänzt trockene Stellen und geschwungene Mähstreifen."
 
 msgid "Simple"
 msgstr "Einfach"
@@ -15518,3 +15518,12 @@ msgstr "Die Tageszeit wird beim Start festgelegt."
 
 msgid "End this flight and discard unapplied lighting and sky changes?"
 msgstr "Diesen Flug beenden und nicht übernommene Änderungen an Beleuchtung und Himmel verwerfen?"
+
+msgid "Photographic daylight"
+msgstr "Fotografisches Tageslicht"
+
+msgid "On + bounce"
+msgstr "An + Reflexion"
+
+msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
+msgstr "Erfordert hohe Grafikqualität und einen Neustart. Die Reflexion ergänzt lokales indirektes Licht und erhöht die GPU-Last."

@@ -60,6 +60,7 @@ func _initialize() -> void:
 	_test_atmosphere_reapplication(native_forward_plus)
 	_test_flow_policy(native_forward_plus)
 	_test_water_defaults(native_forward_plus)
+	_test_daylight(native_forward_plus)
 
 	if had_profile_env:
 		OS.set_environment(PROFILE_ENV, saved_profile_env)
@@ -86,6 +87,56 @@ func _check(label: String, ok: bool, detail := "") -> void:
 	if not ok:
 		_failures += 1
 		printerr("FAIL %s %s" % [label, detail])
+
+
+func _test_daylight(native_forward_plus: bool) -> void:
+	var saved := HighGraphics.daylight
+	var saved_trial := Atmosphere.sky_experiment
+	var overrides := {}
+	for key: String in ["OPENRC_DAYLIGHT", "OPENRC_RT_SKY"]:
+		if OS.has_environment(key):
+			overrides[key] = OS.get_environment(key)
+			OS.unset_environment(key)
+	Atmosphere.sky_experiment = ""
+	var previous_state := Atmosphere.state
+	Atmosphere.state = {}
+	OS.set_environment("OPENRC_DAYLIGHT", "on")
+	_check("launch override supersedes saved mode", HighGraphics.resolve_daylight("off") == ("on" if native_forward_plus else "off"))
+	OS.set_environment("OPENRC_RT_SKY", "column")
+	_check("sky research takes priority", HighGraphics.resolve_daylight("on") == "off")
+	OS.unset_environment("OPENRC_RT_SKY")
+	OS.unset_environment("OPENRC_DAYLIGHT")
+	HighGraphics.daylight = HighGraphics.resolve_daylight("bounce")
+	_check("only High Forward+ admits photographic daylight",
+		HighGraphics.daylight == ("bounce" if native_forward_plus else "off"))
+	var env := Atmosphere.environment()
+	var sky := env.sky
+	var mat := sky.sky_material as ShaderMaterial
+	var table: Variant = mat.get_shader_parameter("column_view")
+	_check("only the bounce option enables SSIL", env.ssil_enabled == native_forward_plus)
+	_check("only eligible daylight binds a sky table", (table is ImageTexture) == native_forward_plus)
+	_check("exposure remains with the world", _near(env.tonemap_exposure, Spec.ATMOSPHERE.exposure))
+	Atmosphere.update_environment(env)
+	_check("unchanged daylight reuses its table", mat.get_shader_parameter("column_view") == table)
+	var twilight := Spec.ATMOSPHERE.duplicate(true)
+	twilight.sun_elevation_deg = 1.0
+	Atmosphere.update_environment(env, twilight)
+	_check("twilight restores stock lighting", not env.ssil_enabled and not env.has_meta(&"rt_column_ambient")
+		and _near(env.tonemap_white, twilight.white) and Atmosphere.light_color(twilight) == twilight.sun_color)
+	HighGraphics.daylight = HighGraphics.resolve_daylight("on")
+	Atmosphere.update_environment(env)
+	_check("the lower daylight tier leaves SSIL off", not env.ssil_enabled
+		and env.has_meta(&"rt_column_ambient") == native_forward_plus)
+	HighGraphics.daylight = "off"
+	Atmosphere.update_environment(env)
+	_check("leaving daylight releases the override on the same sky", env.sky == sky
+		and not env.has_meta(&"rt_sky_trial") and not env.has_meta(&"rt_column_ambient")
+		and mat.get_shader_parameter("column_view") == null and _near(env.tonemap_white, Spec.ATMOSPHERE.white))
+	HighGraphics.daylight = saved
+	Atmosphere.sky_experiment = saved_trial
+	for key: String in overrides:
+		OS.set_environment(key, overrides[key])
+	Atmosphere.state = previous_state
 
 
 func _test_research_profile() -> void:

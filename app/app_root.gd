@@ -523,6 +523,7 @@ func _ready() -> void:
 		fresh_install = not FileAccess.file_exists(preferences_path) and not FileAccess.file_exists(display_path)
 	DisplayPreferences.first_run_applies = fresh_install
 	display_preferences = DisplayPreferences.new(display_path)
+	HighGraphics.daylight = HighGraphics.resolve_daylight(display_preferences.config.daylight)
 	SkinQuality.mode = str(display_preferences.config.get("skin_quality", SkinQuality.FOLLOW))
 	SceneDetail.set_preference(str(display_preferences.config.scene_detail))
 	AutoGraphicsPolicy.startup_output_pixels = 0

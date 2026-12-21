@@ -1,10 +1,19 @@
-# Graphics moonshot · One convincing flying field
+# Graphics moonshot · One world across the simulator
 
 **Proposal under [T8](../../MOONSHOT.md#t8--readability-before-additional-effects) · VQ with Landscape, Scenery, Field World, aircraft, camera and desktop owners.** The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priorities. This is an investment order for experiments. It changes no defaults, release gates or track ownership.
 
-**Fund one Ugly Stik circuit at Club on stock Godot first.** Spend the first art and engineering time on visible signs of use across the strip, reflected field light and a trustworthy moving silhouette. Use the same flight to judge all three. The ambitious next step is a break in the clouds that lights the moving wing, its shadow and the field consistently, down to the instant the wheels touch.
+**Judge the whole frame first.** From the Home screen to a truck under the bridge or an aircraft above the valley, the same daylight should explain the highlights, the colour of shadows and the fading ridges. Keep one Ugly Stik circuit at Club as the flight reference. Require a second site, a second vehicle family and the normal player camera before promoting a shared change.
 
-[Frame review, lighting data and production sources](../research/moonshot/flight-image-2026-12-21.md) · [Field and foliage research](../research/moonshot/field-rendering-2026-12-21.md) · [Current renderer policy](../VISUAL-QUALITY-PLAN.md) · [Existing VQ-07 experiments](advanced-graphics.md)
+[Phase 1 daylight study](../research/moonshot/daylight-2026-12-21.md) · [Frame review and lighting data](../research/moonshot/flight-image-2026-12-21.md) · [Field and foliage research](../research/moonshot/field-rendering-2026-12-21.md) · [Current renderer policy](../VISUAL-QUALITY-PLAN.md) · [Existing VQ-07 experiments](advanced-graphics.md)
+
+## Game-wide delivery order
+
+1. **Daylight and image quality.** [Photographic daylight](../VISUAL-QUALITY-PLAN.md#photographic-daylight) connects the sky, indirect illumination, cloud modelling, the horizon and highlight response on High. Compare the same scene with local bounce off and on. Check the neutral Workshop separately. Require a visible gain at normal screen size and preserve night, visual weather controls and moving aircraft readability.
+2. **Terrain and vegetation from wheel height to altitude.** Compare [Ultra ground detail](grass-quality.md#ground-detail) with Full on the strip, the dirt circuit, in FPV and above the valley. Extend mowing and regional colour through erosion, deposition, plant distribution and distant silhouettes. Preserve the physical contact map and each location's identity.
+3. **Moving light and contact.** Follow one sunbreak across sky, landscape, structures and vehicles. Establish where contact shadows end and softer distant shadows begin. Include the helicopter on approach and the truck leaving a covered section.
+4. **Materials and interaction.** Bring the same film, paint, glass, metal, water and rubber response into every relevant view. Extend to dust, wake and vegetation response from accepted motion. Retain local detail where it survives game cameras.
+
+The ranked studies below describe the first Club experiments and their costs. Use them to diagnose specific failures within these phases. A single paint comparison cannot establish a game-wide quality gain.
 
 ## What the pilot should see
 

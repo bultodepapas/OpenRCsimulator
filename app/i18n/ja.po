@@ -13911,8 +13911,8 @@ msgstr "地面の詳細度"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "樹木の描画だけを変更します。飛行場と物理的な障害物はそのままです。"
 
-msgid "Simplifies grass shading while keeping runway markings and terrain cues."
-msgstr "草の陰影を簡略化しながら、滑走路の標示と地形の目印を残します。"
+msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
+msgstr "簡易では草の陰影を簡略化します。ウルトラでは枯れ草の斑点やカーブした刈り跡が加わります。"
 
 msgid "Simple"
 msgstr "簡易"
@@ -14624,3 +14624,12 @@ msgstr "時刻は飛行開始時に設定されます。"
 
 msgid "End this flight and discard unapplied lighting and sky changes?"
 msgstr "飛行を終了し、未適用の照明と空の変更を破棄しますか？"
+
+msgid "Photographic daylight"
+msgstr "写真調の昼光"
+
+msgid "On + bounce"
+msgstr "オン＋反射光"
+
+msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
+msgstr "高画質設定と再起動が必要です。反射光は局所的な間接照明を加え、GPU 負荷が増えます。"

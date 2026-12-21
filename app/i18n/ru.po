@@ -14661,8 +14661,8 @@ msgstr "Детализация поверхности"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "Меняет только отрисовку деревьев. Поле и его физические препятствия сохраняются."
 
-msgid "Simplifies grass shading while keeping runway markings and terrain cues."
-msgstr "Упрощает затенение травы, сохраняя разметку полосы и ориентиры на местности."
+msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
+msgstr "Упрощённая детализация снижает сложность затенения травы. Ультра добавляет сухие участки и изогнутые полосы покоса."
 
 msgid "Simple"
 msgstr "Упрощённая"
@@ -15374,3 +15374,12 @@ msgstr "Время суток задаётся при запуске полёт�
 
 msgid "End this flight and discard unapplied lighting and sky changes?"
 msgstr "Завершить полёт и отменить неприменённые изменения освещения и неба?"
+
+msgid "Photographic daylight"
+msgstr "Дневной свет как на фото"
+
+msgid "On + bounce"
+msgstr "Вкл. + отражение"
+
+msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
+msgstr "Требуются высокое качество графики и перезапуск. Отражение добавляет локальное непрямое освещение и повышает нагрузку на видеокарту."

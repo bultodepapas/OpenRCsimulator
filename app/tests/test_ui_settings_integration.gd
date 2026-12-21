@@ -456,10 +456,32 @@ func _run() -> void:
 	app.open_settings()
 	settings = app.screens.get_screen("settings") as CanvasLayer
 	_preview_camera_zoom(settings)
+	var active_daylight: String = preload("res://render/high_graphics_profile.gd").daylight
+	var field_detail := preload("res://render/field_detail_preferences.gd")
+	settings._ground_detail_picker.select(2)
+	settings._ground_detail_picker.item_selected.emit(2)
+	_check("Ultra ground applies during pause", field_detail.ground_detail() == "ultra")
+	settings._daylight_picker.select(2)
+	settings._daylight_picker.item_selected.emit(2)
 	settings.keep_changes()
+	settings._ground_detail_picker.select(0)
+	settings._ground_detail_picker.item_selected.emit(0)
+	_check("Simple disables the extra ground layers", field_detail.ground_detail() == "simple")
+	settings._daylight_picker.select(0)
+	settings._daylight_picker.item_selected.emit(0)
 	settings._camera_zoom_picker.item_selected.emit(0)
 	settings._camera_chase_picker.item_selected.emit(0)
 	settings._revert()
+	_check("Revert restores saved Ultra ground without advancing physics",
+		settings._ground_detail_picker.get_selected_metadata() == "ultra"
+		and field_detail.ground_detail() == "ultra"
+		and DisplayPreferences.load_from(PREFS + ".display").ground_detail == "ultra"
+		and session.sim.paused and session.sim.tick == held_tick)
+	_check("daylight persists and reverts without switching the paused renderer",
+		settings._daylight_picker.get_selected_metadata() == "bounce"
+		and DisplayPreferences.load_from(PREFS + ".display").daylight == "bounce"
+		and preload("res://render/high_graphics_profile.gd").daylight == active_daylight
+		and session.sim.paused and session.sim.tick == held_tick)
 	_check("Keep replaces the live camera checkpoint", rig.auto_zoom and rig.zoom_law == "gentle"
 		and rig.chase.zoom == 1.25 and DisplayPreferences.load_from(PREFS + ".display").camera_zoom_law == "gentle")
 	settings.close()

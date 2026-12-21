@@ -46,6 +46,7 @@ const RECONSTRUCTION_MODES: Array[String] = [
 const SCENE_LIGHT_LEVELS: Array[String] = ["auto", "1", "2", "3", "4", "5"]
 const SCENE_DETAILS: Array[String] = ["auto", "low", "medium", "high", "extreme"]
 const AIRCRAFT_DETAILS: Array[String] = ["low", "balanced", "full"]
+const DAYLIGHT_MODES: Array[String] = ["off", "on", "bounce"]
 const SKIN_QUALITIES: Array[String] = ["scene", "low", "medium", "high"]
 # L15c-F07: mirrors render/flag_quality.gd PREFERENCES.
 const FLAG_ANIMATIONS: Array[String] = ["auto", "static", "basic", "detailed"]
@@ -54,7 +55,7 @@ const BIRD_LEVELS: Array[String] = ["off", "few", "normal", "many"]
 const PARKED_DETAILS: Array[String] = ["auto", "lightweight", "standard", "detailed"]
 const BALLOON_MODELS: Array[String] = ["off", "auto", "classic", "detailed"]
 const TREE_DETAILS: Array[String] = ["off", "simple", "full"]
-const GROUND_DETAILS: Array[String] = ["simple", "full"]
+const GROUND_DETAILS: Array[String] = ["simple", "full", "ultra"]
 const LIGHTING_QUALITY_LEVELS: Array[String] = ["low", "standard", "high"]
 # L11a-R3: runway meadow plant colonies; mirrors scenery/runway_meadow.gd PREFERENCES.
 const RUNWAY_MEADOW_LEVELS: Array[String] = ["off", "on"]
@@ -75,6 +76,7 @@ const DEFAULTS := {
 	"scene_lights": "auto",
 	"aircraft_detail": "balanced",
 	"skin_quality": "scene",
+	"daylight": "off",
 	"tree_detail": "full",
 	"ground_detail": "full",
 	"flag_animation": "auto",
@@ -130,7 +132,7 @@ const DEFAULTS := {
 }
 const OPTIONAL_KEYS: Array[String] = [
 	"home_camera_motion",
-	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
+	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "daylight", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier", "camera_sun_afterimage",
@@ -374,7 +376,7 @@ static func recommended_defaults() -> Dictionary:
 ## still equal recommended_defaults() (graphics_profile), so both use this one list. The RC circuit and parked aircraft
 ## are field layout choices and keep their terrain and collision settings when graphics defaults are restored.
 static func graphics_default_keys() -> Array[String]:
-	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_detail",
+	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "daylight", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_detail",
 		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality", "aircraft_lighting_quality_source"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
@@ -469,6 +471,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.scene_lights = cfg.get_value("graphics", "scene_lights", DEFAULTS.scene_lights)
 	raw.scene_detail = cfg.get_value("graphics", "scene_detail", DEFAULTS.scene_detail)
 	raw.aircraft_detail = cfg.get_value("graphics", "aircraft_detail", DEFAULTS.aircraft_detail)
+	raw.daylight = cfg.get_value("graphics", "daylight", DEFAULTS.daylight)
 	raw.skin_quality = cfg.get_value("graphics", "skin_quality", DEFAULTS.skin_quality)
 	raw.tree_detail = cfg.get_value("graphics", "tree_detail", DEFAULTS.tree_detail)
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
@@ -612,6 +615,7 @@ static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defau
 	cfg.set_value("graphics", "scene_lights", checked.config.scene_lights)
 	cfg.set_value("graphics", "scene_detail", checked.config.scene_detail)
 	cfg.set_value("graphics", "aircraft_detail", checked.config.aircraft_detail)
+	cfg.set_value("graphics", "daylight", checked.config.daylight)
 	cfg.set_value("graphics", "skin_quality", checked.config.skin_quality)
 	cfg.set_value("graphics", "tree_detail", checked.config.tree_detail)
 	cfg.set_value("graphics", "ground_detail", checked.config.ground_detail)
@@ -694,6 +698,9 @@ static func validate(raw: Variant) -> Dictionary:
 		errors.append("scene_detail must be auto, low, medium, high or extreme")
 	if typeof(aircraft_detail) != TYPE_STRING or aircraft_detail not in AIRCRAFT_DETAILS:
 		errors.append("aircraft_detail must be low, balanced or full")
+	var daylight: Variant = raw.get("daylight", DEFAULTS.daylight)
+	if typeof(daylight) != TYPE_STRING or daylight not in DAYLIGHT_MODES:
+		errors.append("daylight must be off, on or bounce")
 	var skin_quality: Variant = raw.get("skin_quality", DEFAULTS.skin_quality)
 	if typeof(skin_quality) != TYPE_STRING or skin_quality not in SKIN_QUALITIES:
 		errors.append("skin_quality must be scene, low, medium or high")
@@ -702,7 +709,7 @@ static func validate(raw: Variant) -> Dictionary:
 		errors.append("tree_detail must be off, simple or full")
 	var ground_detail: Variant = raw.get("ground_detail", DEFAULTS.ground_detail)
 	if typeof(ground_detail) != TYPE_STRING or ground_detail not in GROUND_DETAILS:
-		errors.append("ground_detail must be simple or full")
+		errors.append("ground_detail must be simple, full or ultra")
 	var flag_animation: Variant = raw.get("flag_animation", DEFAULTS.flag_animation)
 	if typeof(flag_animation) != TYPE_STRING or flag_animation not in FLAG_ANIMATIONS:
 		errors.append("flag_animation must be auto, static, basic or detailed")
@@ -777,6 +784,7 @@ static func validate(raw: Variant) -> Dictionary:
 		"scene_lights": scene_lights,
 		"aircraft_detail": aircraft_detail,
 		"skin_quality": skin_quality,
+		"daylight": daylight,
 		"tree_detail": tree_detail,
 		"ground_detail": ground_detail,
 		"flag_animation": flag_animation,
