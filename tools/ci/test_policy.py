@@ -141,6 +141,9 @@ class PolicyTests(unittest.TestCase):
     def test_workflow_inventory_matches_the_verifier(self):
         workflow = Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml"
         source = workflow.read_text()
+        scope = re.split(r"\n  [\w-]+:\n", source.split("\n  scope:\n")[1], maxsplit=1)[0]
+        self.assertIn("\n        if: ${{ !cancelled() }}\n"
+                      "        run: python3 research/fixed-wing-unification/fleet_ledger.py --check\n", scope)
         required = source.split("\n  required:\n")[1].split("\n  release:\n")[0]
         names = re.search(r"needs: \[([^\]]+)\]", required).group(1).split(", ")
         self.assertCountEqual(names, ["scope", *policy.JOBS])

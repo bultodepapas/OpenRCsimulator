@@ -59,7 +59,10 @@ print("Installed Windows/Linux ground, NK-3 and NK-4 receipts match current inpu
 PY
 fi
 
-python3 tools/ci/source_guards.py --enforce
+preflight_status=0
+python3 tools/ci/source_guards.py --enforce || preflight_status=$?
+python3 research/fixed-wing-unification/fleet_ledger.py --check || preflight_status=$?
+if (( preflight_status != 0 )); then exit "$preflight_status"; fi
 if [[ "$MODE" == release ]]; then
   python3 tools/ci/release_preflight.py --root . --event workflow_dispatch \
     --ref "${GITHUB_REF:-refs/heads/local-candidate}" --sha "$(git rev-parse HEAD)"

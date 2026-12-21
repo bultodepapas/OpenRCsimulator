@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""FWU-00/01 fleet ledger: which optional fixed-wing laws each aircraft file enables.
+"""FWU fleet ledger: check the inputs for the fixed-wing baseline.
 
 Reads every `openrc-aircraft v2` airplane file under app/data/aircraft and prints
-three Markdown tables: the mechanism matrix, first-principles fleet numbers, and
-the lateral derivatives the local law carries against the attached-flow oracle.
+the mechanism matrix and a table of fleet numbers and lateral derivatives.
 It reads authored data only. Presence of a key is not proof of a consumer.
 
     python3 research/fixed-wing-unification/fleet_ledger.py [--json out.json]
     python3 research/fixed-wing-unification/fleet_ledger.py --check [PROFILE] [--report-only]
     python3 research/fixed-wing-unification/fleet_ledger.py --write-profile PROFILE
 
-FWU-02: `--check` compares the files against the committed profile (fleet_profile.json):
-presence per file plus a waiver for every applicable tier-0 mechanism that is absent.
+FWU-50: `--check` compares all installations against fleet_profile.json. Every
+missing tier-0 mechanism needs a reviewed exception. Open gaps fail the check.
 Exit 0 = clean (or --report-only), 1 = findings, 2 = unreadable data or profile.
 """
 import argparse
@@ -27,9 +26,46 @@ PROFILE_FORMAT = "openrc-fleet-profile v1"
 RHO = 1.225
 G = 9.80665
 
-# (code, legend, path below the aircraft root). A dotted path must exist.
+
+def node(data, dotted):
+    for key in dotted.split("."):
+        if not isinstance(data, dict) or key not in data:
+            return None
+        data = data[key]
+    return data
+
+
+def val(data, dotted):
+    found = node(data, dotted)
+    return found["value"] if isinstance(found, dict) and "value" in found else found
+
+
+def finite_fuel(data):
+    energy = node(data, "capabilities.energy")
+    return bool(node(data, "fuel_system.tanks")) and (
+        (energy == "finite_glow_fuel" and bool(node(data, "propulsion.engine.glow_installation")))
+        or (energy == "finite_liquid_fuel" and bool(node(data, "propulsion.fuel_consumption"))))
+
+
+def loaded_shaft(data):
+    """Installed inputs for the default coupled propeller route (FWU-36)."""
+    inertia = val(data, "propulsion.propeller.rotating_inertia")
+    if type(inertia) not in (int, float) or not math.isfinite(inertia) or inertia <= 0:
+        return False
+    kind = node(data, "propulsion.kind")
+    if kind == "electric_prop":
+        return bool(node(data, "propulsion.motor"))
+    return kind == "glow_prop" and finite_fuel(data) and (
+        node(data, "capabilities.energy") == "finite_glow_fuel"
+        or bool(node(data, "propulsion.engine.shaft")))
+
+
+# (code, legend, dotted input path or installation predicate).
 MECHANISMS = [
-    ("GE", "aero.ground_effect", "aero.ground_effect"),
+    ("IND", "coefficients.k_induced", "aero.coefficients.k_induced"),
+    ("STALL", "envelope.stall_blend_width", "aero.envelope.stall_blend_width"),
+    ("FIN", "surfaces.vertical.area", "aero.surfaces.vertical.area"),
+    ("GE", "ground_effect.induced_coefficient", "aero.ground_effect.induced_coefficient"),
     ("POL", "aero.wing_polar", "aero.wing_polar"),
     ("PRG", "wing_polar.spanwise_progression", "aero.wing_polar.spanwise_progression"),
     ("CMA", "surfaces.wing_section_cm_ac", "aero.surfaces.wing_section_cm_ac"),
@@ -46,11 +82,13 @@ MECHANISMS = [
     ("NF", "propeller.normal_force", "propulsion.propeller.normal_force"),
     ("PF", "propeller.pfactor_moment", "propulsion.propeller.pfactor_moment"),
     ("HH", "propeller.hover_h_force", "propulsion.propeller.hover_h_force"),
-    ("SS", "propeller.slipstream", "propulsion.propeller.slipstream"),
+    ("SS", "slipstream.wash_factor", "propulsion.propeller.slipstream.wash_factor"),
     ("WS", "slipstream.wing_stations", "propulsion.propeller.slipstream.wing_stations"),
     ("SH", "engine.shaft", "propulsion.engine.shaft"),
     ("GI", "engine.glow_installation", "propulsion.engine.glow_installation"),
     ("FC", "propulsion.fuel_consumption", "propulsion.fuel_consumption"),
+    ("FUEL", "finite fuel and tank inputs", finite_fuel),
+    ("SPIN", "load-responsive shaft inputs", loaded_shaft),
     ("RT", "controls.rates.normal", "controls.rates.normal"),
     ("CGR", "balance.cg_range", "balance.cg_range"),
 ]
@@ -65,44 +103,39 @@ DESCRIPTIVE = ("SH", "GI", "FC")
 # applies_to vocabulary, derived from the aircraft file itself.
 APPLIES = {
     "all": lambda data: True,
-    "propeller": lambda data: node(data, "propulsion.propeller") is not None,
-    "conventional_tail": lambda data: node(data, "aero.surfaces.horizontal") is not None,
+    "propeller": lambda data: node(data, "propulsion.kind") in ("electric_prop", "glow_prop"),
+    "combustion": lambda data: node(data, "propulsion.kind") in ("glow_prop", "turbine"),
+    "conventional_tail": lambda data: node(data, "capabilities.airframe_layout") != "tailless",
 }
-TIER0 = {"GE": "all", "DW": "conventional_tail", "BCY": "all", "XF": "all", "WBL": "all", "RT": "all",
+TIER0 = {"IND": "all", "STALL": "all", "FIN": "all", "FUEL": "combustion", "SPIN": "propeller",
+         "GE": "all", "DW": "conventional_tail", "BCY": "all", "XF": "all", "WBL": "all", "RT": "all",
          "TA": "propeller", "NF": "propeller", "PF": "propeller", "SS": "propeller"}
 TIER1 = {"POL": "all", "PRG": "all", "SEP": "all", "CAM": "conventional_tail", "CMA": "all", "TW": "all",
          "FLP": "all", "HH": "propeller", "WS": "propeller", "BCN": "all", "CGR": "all"}
-STATUSES = ("gap", "waived", "not_applicable")
-GAP_REASON = "FWU audit 2026-12-16: not yet adopted"
-
-
-def node(data, dotted):
-    for key in dotted.split("."):
-        if not isinstance(data, dict) or key not in data:
-            return None
-        data = data[key]
-    return data
-
-
-def val(data, dotted):
-    found = node(data, dotted)
-    return found["value"] if isinstance(found, dict) and "value" in found else found
+REVIEWED = ("waived", "not_applicable")
+GAP_REASON = "Pending adoption or review"
 
 
 def load_fleet(data_dir=None):
     fleet = []
-    for path in sorted(Path(data_dir or DATA).glob("*.json")):
+    root = Path(data_dir or DATA)
+    for path in sorted(root.rglob("*.json")):
+        relative = path.relative_to(root)
         try:
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as err:
-            raise LedgerError(f"{path.name}: cannot read aircraft file ({err})") from err
+            raise LedgerError(f"{relative}: cannot read aircraft file ({err})") from err
         if not isinstance(data, dict):
-            raise LedgerError(f"{path.name}: top level is not an object")
-        if data.get("format") != "openrc-aircraft v2" or data.get("vehicle") == "rotorcraft":
+            raise LedgerError(f"{relative}: top level is not an object")
+        if data.get("vehicle") == "rotorcraft":
             continue
-        if "aero" not in data or "reference" not in data:
-            continue
-        fleet.append((path.stem, data))
+        if data.get("format") != "openrc-aircraft v2" or "aero" not in data or "reference" not in data:
+            raise LedgerError(f"{relative}: expected an openrc-aircraft v2 airplane")
+        if node(data, "propulsion.kind") not in ("glow_prop", "electric_prop", "turbine"):
+            raise LedgerError(f"{relative}: missing or unsupported propulsion kind")
+        fleet.append((relative.with_suffix("").as_posix(), data))
+    if not fleet:
+        raise LedgerError(f"{root}: no airplanes found")
     return fleet
 
 
@@ -211,7 +244,24 @@ def fmt(value, digits=3):
 
 
 def present_codes(data):
-    return sorted(code for code, _, path in MECHANISMS if node(data, path) is not None)
+    def enabled(code, source):
+        if callable(source):
+            return source(data)
+        value = val(data, source)
+        # An authored zero axis is valid. A zero force slope, area or gain
+        # disables a term, even when the loader permits it as an option.
+        if code in ("IND", "STALL", "FIN", "GE", "DW", "XF"):
+            return type(value) in (int, float) and value > 0
+        if code in ("BCY", "WBL"):
+            return type(value) in (int, float) and value != 0
+        if code in ("NF", "PF"):
+            return isinstance(value, list) and any(
+                isinstance(row, list) and len(row) == 2 and row[1] != 0 for row in value)
+        if code == "SS":
+            return isinstance(value, list) and any(value)
+        return bool(value) if code in TIER0 else value is not None
+
+    return sorted(code for code, _, source in MECHANISMS if enabled(code, source))
 
 
 def default_mechanisms():
@@ -228,7 +278,7 @@ def default_mechanisms():
 
 def read_profile(path):
     try:
-        profile = json.loads(Path(path).read_text())
+        profile = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as err:
         raise LedgerError(f"{path}: cannot read profile ({err})") from err
     if not isinstance(profile, dict) or profile.get("format") != PROFILE_FORMAT:
@@ -236,6 +286,12 @@ def read_profile(path):
     for key, kind in (("mechanisms", dict), ("aircraft", dict), ("descriptive", list)):
         if not isinstance(profile.get(key), kind):
             raise LedgerError(f"{path}: '{key}' missing or malformed")
+    for stem, entry in profile["aircraft"].items():
+        if (not isinstance(entry, dict) or not isinstance(entry.get("waivers"), dict)
+                or not isinstance(entry.get("waiver_scope", {}), dict)
+                or not isinstance(entry.get("present"), list)
+                or not all(isinstance(code, str) for code in entry["present"])):
+            raise LedgerError(f"{path}: malformed profile entry for {stem}")
     return profile
 
 
@@ -245,19 +301,40 @@ def required_absent(data, present, mechanisms):
             if spec["tier"] == 0 and code not in present and APPLIES[spec["applies_to"]](data)]
 
 
+def waiver_scope(data, waivers):
+    """A changed installation needs a new decision, even at the same path."""
+    keys = [
+        "id", "capabilities.airframe_layout", "capabilities.propulsion_layout",
+        "capabilities.energy", "propulsion.id", "propulsion.kind"]
+    if {"SS", "NF", "PF"}.intersection(waivers):
+        keys.extend(("propulsion.propeller.thrust_line_offset", "propulsion.propeller.diameter",
+                     "propulsion.propeller.thrust_angles"))
+    if "SS" in waivers and node(data, "capabilities.airframe_layout") == "tailless":
+        keys.extend(("reference.wing_span", "reference.root_chord", "reference.tip_chord",
+                     "reference.aero_reference_point", "balance.plan_cg",
+                     "aero.surfaces.tailless.station_x", "aero.surfaces.tailless.elevon_coverage"))
+    return {key: val(data, key) for key in keys}
+
+
 def build_profile(fleet, old=None):
-    """Current presence; existing waivers survive while their mechanism stays absent."""
-    mechanisms = dict(default_mechanisms())
-    if old:
-        mechanisms.update(old["mechanisms"])
+    """Preserve decisions only for the same installation and missing mechanism."""
+    mechanisms = default_mechanisms()
     aircraft = {}
     for stem, data in fleet:
         present = present_codes(data)
-        old_waivers = (old or {}).get("aircraft", {}).get(stem, {}).get("waivers", {})
+        previous = (old or {}).get("aircraft", {}).get(stem, {})
+        old_scope = previous.get("waiver_scope", {})
         waivers = {}
         for code in required_absent(data, present, mechanisms):
-            waivers[code] = old_waivers.get(code) or {"status": "gap", "reason": GAP_REASON}
+            scope = waiver_scope(data, [code])
+            decision = previous.get("waivers", {}).get(code)
+            if decision and all(key in old_scope and old_scope[key] == value for key, value in scope.items()):
+                waivers[code] = decision
+            else:
+                waivers[code] = {"status": "gap", "reason": GAP_REASON}
         aircraft[stem] = {"present": present, "waivers": waivers}
+        if waivers:
+            aircraft[stem]["waiver_scope"] = waiver_scope(data, waivers)
     return {"format": PROFILE_FORMAT, "mechanisms": mechanisms, "descriptive": list(DESCRIPTIVE),
             "aircraft": aircraft}
 
@@ -265,13 +342,13 @@ def build_profile(fleet, old=None):
 def check_fleet(fleet, profile):
     """Returns (findings, counts). Each finding is one line for the developer."""
     findings = []
-    known = {code for code, _, _ in MECHANISMS}
-    mechanisms = profile["mechanisms"]
-    for code in sorted(set(mechanisms) | set(profile["descriptive"])):
-        if code not in known:
-            findings.append(f"profile lists unknown mechanism {code}; remove it or add it to MECHANISMS")
-    for code in sorted(known - set(mechanisms) - set(profile["descriptive"])):
-        findings.append(f"mechanism {code} is in the ledger but not in the profile; add it with a tier")
+    # A profile refresh cannot change which mechanisms are required.
+    mechanisms = default_mechanisms()
+    for code in sorted(set(mechanisms) | set(profile["mechanisms"])):
+        if code not in mechanisms or profile["mechanisms"].get(code) != mechanisms[code]:
+            findings.append(f"profile tier or applicability differs from ledger for {code}")
+    if profile["descriptive"] != list(DESCRIPTIVE):
+        findings.append("profile descriptive codes differ from ledger")
     files = dict(fleet)
     for stem in sorted(set(files) - set(profile["aircraft"])):
         findings.append(f"{stem}: new aircraft file not in the profile; update the profile in the same change "
@@ -293,14 +370,22 @@ def check_fleet(fleet, profile):
             findings.append(f"{stem}: mechanisms changed (added: {', '.join(added) or '-'}; "
                             f"removed: {', '.join(removed) or '-'}); update the profile in the same change")
         waivers = entry.get("waivers", {})
+        if waivers and entry.get("waiver_scope") != waiver_scope(data, waivers):
+            findings.append(f"{stem}: installation changed; review the waiver scope")
         needed = required_absent(data, present, mechanisms)
         for code in needed:
             waiver = waivers.get(code)
-            if not isinstance(waiver, dict) or waiver.get("status") not in STATUSES or not waiver.get("reason"):
+            status = waiver.get("status") if isinstance(waiver, dict) else None
+            reason = waiver.get("reason") if isinstance(waiver, dict) else None
+            if status == "gap":
+                counts["gap"] += 1
+                findings.append(f"{stem}: open tier-0 gap {code}: {reason or GAP_REASON}")
+            elif (status not in REVIEWED or not isinstance(reason, str)
+                  or not reason.strip() or reason.strip() == GAP_REASON):
                 findings.append(f"{stem}: tier-0 mechanism {code} ({mechanisms[code]['applies_to']}) is absent "
-                                f"without a valid waiver (status {'/'.join(STATUSES)} plus a reason)")
+                                "without a valid waiver (waived/not_applicable plus a reason)")
             else:
-                counts[waiver["status"]] += 1
+                counts[status] += 1
         for code in sorted(set(waivers) - set(needed)):
             findings.append(f"{stem}: waiver for {code} is stale (mechanism present or not required); "
                             f"drop it in the same change")
@@ -312,7 +397,8 @@ def run_check(args, fleet):
     findings, counts = check_fleet(fleet, profile)
     for line in findings:
         print("FAIL " + line)
-    print(f"fleet check: {counts['aircraft']} aircraft, {counts['gap']} open gaps, "
+    gaps = counts["gap"]
+    print(f"fleet check: {counts['aircraft']} aircraft, {gaps} open gap{'s' if gaps != 1 else ''}, "
           f"{counts['waived']} waived, {counts['not_applicable']} not applicable"
           + (f", {len(findings)} finding(s)" if findings else ", clean"))
     return 1 if findings and not args.report_only else 0
@@ -325,9 +411,9 @@ def run_write_profile(args, fleet):
     source = path if path.exists() else PROFILE
     old = read_profile(source) if source.exists() else None
     profile = build_profile(fleet, old)
-    path.write_text(json.dumps(profile, indent=1) + "\n")
+    path.write_text(json.dumps(profile, indent=1) + "\n", encoding="utf-8")
     gaps = sum(1 for e in profile["aircraft"].values() for w in e["waivers"].values() if w["status"] == "gap")
-    print(f"wrote {path}: {len(profile['aircraft'])} aircraft, {gaps} gaps")
+    print(f"wrote {path}: {len(profile['aircraft'])} aircraft, {gaps} gap{'s' if gaps != 1 else ''}")
     return 0
 
 
@@ -336,7 +422,8 @@ def print_tables(args, fleet):
     print("| Aircraft file | " + " | ".join(code for code, _, _ in MECHANISMS) + " |")
     print("| --- |" + " :-: |" * len(MECHANISMS))
     for stem, data in fleet:
-        present = [node(data, path) is not None for _, _, path in MECHANISMS]
+        codes = present_codes(data)
+        present = [code in codes for code, _, _ in MECHANISMS]
         report[stem] = {"mechanisms": {code: flag for (code, _, _), flag in zip(MECHANISMS, present)}}
         print(f"| `{stem}` | " + " | ".join("●" if flag else "·" for flag in present) + " |")
     print()
@@ -360,13 +447,16 @@ def print_tables(args, fleet):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--json", type=Path, help="also write the tables as JSON")
-    parser.add_argument("--check", nargs="?", const=PROFILE, type=Path, metavar="PROFILE",
-                        help="compare the files with the committed profile (default fleet_profile.json)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", nargs="?", const=PROFILE, type=Path, metavar="PROFILE",
+                      help="compare the files with the committed profile (default fleet_profile.json)")
     parser.add_argument("--report-only", action="store_true", help="with --check: print findings, exit 0")
-    parser.add_argument("--write-profile", type=Path, metavar="PATH",
-                        help="refresh presence in PATH, keeping existing waivers; new gaps get status gap")
+    mode.add_argument("--write-profile", type=Path, metavar="PATH",
+                      help="refresh PATH, retaining applicable waivers and marking new gaps for review")
     parser.add_argument("--data", type=Path, default=DATA, help="aircraft folder (default app/data/aircraft)")
     args = parser.parse_args(argv)
+    if args.report_only and not args.check:
+        parser.error("--report-only requires --check")
     try:
         fleet = load_fleet(args.data)
         if args.write_profile:

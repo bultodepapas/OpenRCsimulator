@@ -56,7 +56,8 @@ exit 0
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=20)
 
     def test_quick_is_partial_and_every_fixture_failure_is_fatal(self):
-        fixtures = ["tools/ci/source_guards.py --enforce", "app/tests/test_ci_partitions.py", "app/tests/test_export_identity.py",
+        fixtures = ["tools/ci/source_guards.py --enforce", "research/fixed-wing-unification/fleet_ledger.py --check",
+                    "app/tests/test_ci_partitions.py", "app/tests/test_export_identity.py",
                     "-m unittest discover -s tools/ci -p test_*.py", "-m unittest discover -s tools/testqueue -p test_*.py"]
         result = self.run_mode("quick")
         self.assertEqual(result.returncode, 0, result.stdout)

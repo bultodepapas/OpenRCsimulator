@@ -14,13 +14,28 @@ For a new law, extend the registry, structural spec/schema, consumer, reset, che
 
 ## Scope and authority
 
-An aircraft file describes one complete simulated configuration, not every possible build of a commercial airframe. The technical catalog contains twelve airplane configurations across nine visual families, eleven with a wing and tail and one tailless flying wing (X8); the synthetic electric regression specimens also use this format. Three finite-glow Stiks remain technical specimens and are filtered from ordinary stock selection. The experimental X-Cell rotorcraft is a separate branch below. `player_entries`/`player_ids` own stock selection; technical `ids`/`airplane_flyable_ids` retain every fixture. The file controls physics. A valid file is not evidence of a realistic aircraft. Preserve the evidence kind and source of every number, particularly virtual balancing mass and borrowed aerodynamic/propeller data.
+An aircraft file describes one complete simulated configuration. The [technical catalog](../app/app_state/aircraft_catalog.gd) includes conventional and tailless airplanes, including three finite-glow Stiks filtered from stock selection. `player_entries` and `player_ids` own stock selection. Technical `ids` and `airplane_flyable_ids` retain the fixtures. The experimental X-Cell rotorcraft is a separate branch below. Preserve the evidence kind and source of every number, particularly virtual balancing mass and borrowed aerodynamic or propeller data.
 
 The experimental Roger Hardie [Extra 300 EP](../research/extra-300-electric/README.md) has a dedicated presentation and 3S powertrain. Its generator records the source of the wing, battery and propeller inputs.
 
 The [structural specification](../app/data/schema/aircraft-contract-v2.json) and [AircraftContract](../app/physics/aircraft_contract.gd) enforce closed fields, quantities and cross-field rules. The [module registry](../app/data/schema/aircraft-modules-v1.json) classifies installed laws for flight, Workshop and offline tools. The generated [JSON Schema](../app/data/schema/openrc-aircraft-v2.schema.json) enables offline structural checks. Its numerical limits describe supported software/model domains.
 
 `AircraftData.load_file()` reads and hashes the same bytes it parses. After structural and module checks, numerical derivation enforces planform/area, mass/CG/inertia, lift/fin, table and support consistency. File loading also validates wheel profiles. Errors return no usable model. Session preparation separately checks the selected ID, integrator/timestep and requested start/trim. A structurally valid file can fail any later gate. Explicit v1 retains historical defaults for research. Catalog airplane starts require v2. Unknown versions fail without downgrade. [Structural preflight and counterexamples](../research/aircraft-data/schema/README.md) · [Original audit](research/aircraft-standardization/AS-00/) · [Migration](research/aircraft-standardization/AS-05/README.md) · [Admission evidence](research/aircraft-standardization/AS-06-14/README.md#shared-flight-admission-as-0714-r1-2026-10-26)
+
+### Fixed-wing fleet baseline
+
+Every shipped airplane configuration, alternate propeller, finite-pack file and regression specimen in [aircraft data](../app/data/aircraft/) must carry the applicable tier-0 mechanisms or a reviewed exception. A field can remain optional in the v2 schema while the fleet requires it for an installation.
+
+| Installation | Tier 0 |
+| --- | --- |
+| All airplanes | Wing strips with induced flow and stall, a vertical surface, ground effect, body side force and crossflow, wing-body roll response and Normal control rates |
+| Conventional tail | Horizontal surface with downwash and its lag. A tailless wing keeps induced ground effect. |
+| Combustion engine or turbine | Fuel use with changes in mass, CG and inertia |
+| Propeller | Shaft speed responding to load with spin reaction, declared thrust axis, normal force, P-factor and wake on exposed surfaces |
+
+Run the [fleet ledger](../research/fixed-wing-unification/README.md) with `--check`. Resolve every `gap` before integration. A `waived` entry records a reviewed shortfall and its reason. Use `not_applicable` only with a physical explanation for that installation. Recheck exceptions when geometry, the mass distribution, the drive or the operating regime changes. Commit the generated data and reviewed profile together.
+
+The ledger checks authored inputs. The loader, installed evaluators, native parity and [flight evidence](plans/fixed-wing-physics-unification.md#rules) establish separate properties. Qualify tier-1 mechanisms for the equipment or regime that needs them. Tier 2 remains optional and needs aircraft-specific evidence. See the [fleet inventory](plans/fixed-wing-physics-unification.md#the-baseline) for current decisions.
 
 ### Three ownership layers
 

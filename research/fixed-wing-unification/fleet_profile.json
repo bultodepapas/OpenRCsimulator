@@ -1,6 +1,18 @@
 {
  "format": "openrc-fleet-profile v1",
  "mechanisms": {
+  "IND": {
+   "tier": 0,
+   "applies_to": "all"
+  },
+  "STALL": {
+   "tier": 0,
+   "applies_to": "all"
+  },
+  "FIN": {
+   "tier": 0,
+   "applies_to": "all"
+  },
   "GE": {
    "tier": 0,
    "applies_to": "all"
@@ -77,6 +89,14 @@
    "tier": 1,
    "applies_to": "propeller"
   },
+  "FUEL": {
+   "tier": 0,
+   "applies_to": "combustion"
+  },
+  "SPIN": {
+   "tier": 0,
+   "applies_to": "propeller"
+  },
   "RT": {
    "tier": 0,
    "applies_to": "all"
@@ -92,20 +112,201 @@
   "FC"
  ],
  "aircraft": {
+  "battery/extra_300_electric_pack": {
+   "present": [
+    "BCY",
+    "CAM",
+    "DW",
+    "FIN",
+    "GE",
+    "IND",
+    "NF",
+    "PF",
+    "RT",
+    "SPIN",
+    "SS",
+    "STALL",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "battery/guaro3d_twin_porter_pack": {
+   "present": [
+    "BCY",
+    "CAM",
+    "CMA",
+    "DW",
+    "FIN",
+    "GE",
+    "IND",
+    "RT",
+    "SPIN",
+    "STALL",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {
+    "NF": {
+     "status": "waived",
+     "reason": "Two discs and two rotors: the two wing propellers fly as one centreline drive (GTP-03); a per-disc wake, normal force and P-factor wait for FWU-43, GTP-10/11 and AS-16 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md)"
+    },
+    "PF": {
+     "status": "waived",
+     "reason": "Two discs and two rotors: the two wing propellers fly as one centreline drive (GTP-03); a per-disc wake, normal force and P-factor wait for FWU-43, GTP-10/11 and AS-16 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md)"
+    },
+    "SS": {
+     "status": "waived",
+     "reason": "Two discs and two rotors: the two wing propellers fly as one centreline drive (GTP-03); a per-disc wake, normal force and P-factor wait for FWU-43, GTP-10/11 and AS-16 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md)"
+    }
+   },
+   "waiver_scope": {
+    "id": "guaro3d-twin-porter",
+    "capabilities.airframe_layout": null,
+    "capabilities.propulsion_layout": "single_tractor",
+    "capabilities.energy": "pack_ecm",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "electric_prop",
+    "propulsion.propeller.thrust_line_offset": [
+     -0.32608085916410257,
+     -0.0,
+     0.053039651586353785
+    ],
+    "propulsion.propeller.diameter": 0.31,
+    "propulsion.propeller.thrust_angles": [
+     3.46,
+     0.0
+    ]
+   }
+  },
+  "battery/moonrunner_x99_6s_pack": {
+   "present": [
+    "BCY",
+    "CGR",
+    "FIN",
+    "GE",
+    "IND",
+    "NF",
+    "PF",
+    "RT",
+    "SPIN",
+    "STALL",
+    "TA",
+    "TW",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {
+    "SS": {
+     "status": "not_applicable",
+     "reason": "Pusher disc aft of the trailing edge and inboard of the elevons and winglets: no surface sits in the wake"
+    }
+   },
+   "waiver_scope": {
+    "id": "moonrunner-x99",
+    "capabilities.airframe_layout": "tailless",
+    "capabilities.propulsion_layout": "single_pusher",
+    "capabilities.energy": "pack_ecm",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "electric_prop",
+    "propulsion.propeller.thrust_line_offset": [
+     0.411,
+     0.0,
+     -0.004255534
+    ],
+    "propulsion.propeller.diameter": 0.3048,
+    "propulsion.propeller.thrust_angles": [
+     0.0,
+     0.0
+    ],
+    "reference.wing_span": 2.1,
+    "reference.root_chord": 0.544285714286,
+    "reference.tip_chord": 0.17,
+    "reference.aero_reference_point": [
+     0.125419,
+     0.0,
+     0.007
+    ],
+    "balance.plan_cg": [
+     0.135419,
+     0.0,
+     0.004255534
+    ],
+    "aero.surfaces.tailless.station_x": [
+     -0.0398282024,
+     0.16484140677,
+     0.315305610726
+    ],
+    "aero.surfaces.tailless.elevon_coverage": [
+     0.024583155842,
+     1.0,
+     0.646688570847
+    ]
+   }
+  },
+  "battery/stik_electric_6s_pack": {
+   "present": [
+    "BCN",
+    "BCY",
+    "CAM",
+    "DW",
+    "FIN",
+    "GE",
+    "IND",
+    "NF",
+    "PF",
+    "RT",
+    "SPIN",
+    "SS",
+    "STALL",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
+  "battery/turbo_lumber_evolution_4s_pack": {
+   "present": [
+    "BCY",
+    "CAM",
+    "CMA",
+    "DW",
+    "FIN",
+    "GE",
+    "IND",
+    "NF",
+    "PF",
+    "RT",
+    "SPIN",
+    "SS",
+    "STALL",
+    "TA",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
   "big_gasser_123": {
    "present": [
     "BCY",
     "CAM",
     "DW",
     "FC",
+    "FIN",
+    "FUEL",
     "GE",
     "HH",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SEP",
     "SH",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "WS",
@@ -118,11 +319,15 @@
     "BCY",
     "CAM",
     "DW",
+    "FIN",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -137,13 +342,18 @@
     "CMA",
     "DW",
     "FC",
+    "FIN",
     "FLP",
+    "FUEL",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SH",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "TW",
     "WBL",
@@ -157,16 +367,21 @@
     "CAM",
     "CGR",
     "DW",
+    "FIN",
+    "FUEL",
     "GE",
     "GI",
     "HH",
+    "IND",
     "NF",
     "PF",
     "POL",
     "PRG",
     "RT",
     "SEP",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "WS",
@@ -180,8 +395,12 @@
     "CAM",
     "CMA",
     "DW",
+    "FIN",
     "GE",
+    "IND",
     "RT",
+    "SPIN",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -199,6 +418,24 @@
      "status": "waived",
      "reason": "Two discs and two rotors: the two wing propellers fly as one centreline drive (GTP-03); a per-disc wake, normal force and P-factor wait for FWU-43, GTP-10/11 and AS-16 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md)"
     }
+   },
+   "waiver_scope": {
+    "id": "guaro3d-twin-porter",
+    "capabilities.airframe_layout": null,
+    "capabilities.propulsion_layout": "single_tractor",
+    "capabilities.energy": "fixed_voltage",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "electric_prop",
+    "propulsion.propeller.thrust_line_offset": [
+     -0.32608085916410257,
+     -0.0,
+     0.053039651586353785
+    ],
+    "propulsion.propeller.diameter": 0.31,
+    "propulsion.propeller.thrust_angles": [
+     3.46,
+     0.0
+    ]
    }
   },
   "jensen_ugly_stik_60": {
@@ -207,16 +444,36 @@
     "BCY",
     "CAM",
     "DW",
+    "FIN",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
    ],
-   "waivers": {}
+   "waivers": {
+    "FUEL": {
+     "status": "waived",
+     "reason": "Prescribed fuel keeps the reference Stik at fixed mass pending qualification of the finite-fuel drive. FWU-36 (docs/research/fixed-wing-unification/FWU-36-installed-checks.md#stik-trial)"
+    },
+    "SPIN": {
+     "status": "waived",
+     "reason": "The reference Stik keeps lagged RPM pending part-throttle, checkpoint and Workshop qualification. FWU-36 (docs/research/fixed-wing-unification/FWU-36-installed-checks.md#stik-trial)"
+    }
+   },
+   "waiver_scope": {
+    "id": "jensen-das-ugly-stik-60",
+    "capabilities.airframe_layout": null,
+    "capabilities.propulsion_layout": "single_tractor",
+    "capabilities.energy": "prescribed_fuel",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "glow_prop"
+   }
   },
   "mega_stick": {
    "present": [
@@ -225,12 +482,17 @@
     "CAM",
     "DW",
     "FC",
+    "FIN",
+    "FUEL",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SH",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -244,12 +506,17 @@
     "CAM",
     "DW",
     "FC",
+    "FIN",
+    "FUEL",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SH",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -263,12 +530,17 @@
     "CAM",
     "DW",
     "FC",
+    "FIN",
+    "FUEL",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SH",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -282,12 +554,17 @@
     "CAM",
     "DW",
     "FC",
+    "FIN",
+    "FUEL",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SH",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -301,12 +578,17 @@
     "CAM",
     "DW",
     "FC",
+    "FIN",
+    "FUEL",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SH",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -320,12 +602,17 @@
     "CAM",
     "DW",
     "FC",
+    "FIN",
+    "FUEL",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SH",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -336,10 +623,14 @@
    "present": [
     "BCY",
     "CGR",
+    "FIN",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
+    "SPIN",
+    "STALL",
     "TA",
     "TW",
     "WBL",
@@ -350,6 +641,47 @@
      "status": "not_applicable",
      "reason": "Pusher disc aft of the trailing edge and inboard of the elevons and winglets: no surface sits in the wake"
     }
+   },
+   "waiver_scope": {
+    "id": "moonrunner-x99",
+    "capabilities.airframe_layout": "tailless",
+    "capabilities.propulsion_layout": "single_pusher",
+    "capabilities.energy": "fixed_voltage",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "electric_prop",
+    "propulsion.propeller.thrust_line_offset": [
+     0.411,
+     0.0,
+     -0.004255534
+    ],
+    "propulsion.propeller.diameter": 0.3048,
+    "propulsion.propeller.thrust_angles": [
+     0.0,
+     0.0
+    ],
+    "reference.wing_span": 2.1,
+    "reference.root_chord": 0.544285714286,
+    "reference.tip_chord": 0.17,
+    "reference.aero_reference_point": [
+     0.125419,
+     0.0,
+     0.007
+    ],
+    "balance.plan_cg": [
+     0.135419,
+     0.0,
+     0.004255534
+    ],
+    "aero.surfaces.tailless.station_x": [
+     -0.0398282024,
+     0.16484140677,
+     0.315305610726
+    ],
+    "aero.surfaces.tailless.elevon_coverage": [
+     0.024583155842,
+     1.0,
+     0.646688570847
+    ]
    }
   },
   "p51d_mustang_120": {
@@ -360,13 +692,18 @@
     "CMA",
     "DW",
     "FC",
+    "FIN",
     "FLP",
+    "FUEL",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
     "SH",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "TW",
     "WBL",
@@ -380,10 +717,14 @@
     "CAM",
     "DW",
     "FC",
+    "FIN",
     "FLP",
+    "FUEL",
     "GE",
+    "IND",
     "POL",
     "RT",
+    "STALL",
     "TW",
     "WBL",
     "XF"
@@ -396,11 +737,15 @@
     "BCY",
     "CAM",
     "DW",
+    "FIN",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -413,12 +758,17 @@
     "BCY",
     "CAM",
     "DW",
+    "FIN",
+    "FUEL",
     "GE",
     "GI",
+    "IND",
     "NF",
     "PF",
     "RT",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -431,12 +781,17 @@
     "BCY",
     "CAM",
     "DW",
+    "FIN",
+    "FUEL",
     "GE",
     "GI",
+    "IND",
     "NF",
     "PF",
     "RT",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -449,12 +804,17 @@
     "BCY",
     "CAM",
     "DW",
+    "FIN",
+    "FUEL",
     "GE",
     "GI",
+    "IND",
     "NF",
     "PF",
     "RT",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -467,12 +827,17 @@
     "BCY",
     "CAM",
     "DW",
+    "FIN",
+    "FUEL",
     "GE",
     "GI",
+    "IND",
     "NF",
     "PF",
     "RT",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -485,12 +850,17 @@
     "BCY",
     "CAM",
     "DW",
+    "FIN",
+    "FUEL",
     "GE",
     "GI",
+    "IND",
     "NF",
     "PF",
     "RT",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"
@@ -499,7 +869,11 @@
   },
   "synthetic_stik_electric_4s": {
    "present": [
-    "DW"
+    "DW",
+    "FIN",
+    "IND",
+    "SPIN",
+    "STALL"
    ],
    "waivers": {
     "GE": {
@@ -538,11 +912,30 @@
      "status": "waived",
      "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
     }
+   },
+   "waiver_scope": {
+    "id": "synthetic_stik_electric_4s",
+    "capabilities.airframe_layout": null,
+    "capabilities.propulsion_layout": "single_tractor",
+    "capabilities.energy": "fixed_voltage",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "electric_prop",
+    "propulsion.propeller.thrust_line_offset": [
+     -0.414176,
+     0.0,
+     0.0
+    ],
+    "propulsion.propeller.diameter": 0.3048,
+    "propulsion.propeller.thrust_angles": null
    }
   },
   "synthetic_stik_electric_4s_battery": {
    "present": [
-    "DW"
+    "DW",
+    "FIN",
+    "IND",
+    "SPIN",
+    "STALL"
    ],
    "waivers": {
     "GE": {
@@ -581,11 +974,30 @@
      "status": "waived",
      "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
     }
+   },
+   "waiver_scope": {
+    "id": "synthetic_stik_electric_4s_battery",
+    "capabilities.airframe_layout": null,
+    "capabilities.propulsion_layout": "single_tractor",
+    "capabilities.energy": "ocv_resistance",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "electric_prop",
+    "propulsion.propeller.thrust_line_offset": [
+     -0.414176,
+     0.0,
+     0.0
+    ],
+    "propulsion.propeller.diameter": 0.3048,
+    "propulsion.propeller.thrust_angles": null
    }
   },
   "synthetic_stik_electric_6s": {
    "present": [
-    "DW"
+    "DW",
+    "FIN",
+    "IND",
+    "SPIN",
+    "STALL"
    ],
    "waivers": {
     "GE": {
@@ -624,11 +1036,30 @@
      "status": "waived",
      "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
     }
+   },
+   "waiver_scope": {
+    "id": "synthetic_stik_electric_6s",
+    "capabilities.airframe_layout": null,
+    "capabilities.propulsion_layout": "single_tractor",
+    "capabilities.energy": "fixed_voltage",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "electric_prop",
+    "propulsion.propeller.thrust_line_offset": [
+     -0.414176,
+     0.0,
+     0.0
+    ],
+    "propulsion.propeller.diameter": 0.3048,
+    "propulsion.propeller.thrust_angles": null
    }
   },
   "synthetic_stik_electric_6s_battery": {
    "present": [
-    "DW"
+    "DW",
+    "FIN",
+    "IND",
+    "SPIN",
+    "STALL"
    ],
    "waivers": {
     "GE": {
@@ -667,6 +1098,21 @@
      "status": "waived",
      "reason": "Regression specimen frozen on an older Stik aero block; regenerate from the donor or retire it (audit 2026-12-16)"
     }
+   },
+   "waiver_scope": {
+    "id": "synthetic_stik_electric_6s_battery",
+    "capabilities.airframe_layout": null,
+    "capabilities.propulsion_layout": "single_tractor",
+    "capabilities.energy": "ocv_resistance",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "electric_prop",
+    "propulsion.propeller.thrust_line_offset": [
+     -0.414176,
+     0.0,
+     0.0
+    ],
+    "propulsion.propeller.diameter": 0.3048,
+    "propulsion.propeller.thrust_angles": null
    }
   },
   "turbo_lumber_evolution": {
@@ -675,11 +1121,15 @@
     "CAM",
     "CMA",
     "DW",
+    "FIN",
     "GE",
+    "IND",
     "NF",
     "PF",
     "RT",
+    "SPIN",
     "SS",
+    "STALL",
     "TA",
     "WBL",
     "XF"

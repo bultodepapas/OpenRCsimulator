@@ -86,6 +86,9 @@ jobs:
         if: ${{ !cancelled() }}
         id: select
         run: python3 tools/ci/policy.py scope --receipt tmp/ci-selection.json
+      - name: Enforce the fixed-wing fleet baseline
+        if: ${{ !cancelled() }}
+        run: python3 research/fixed-wing-unification/fleet_ledger.py --check
       - name: Check fleet economics and woodland placements before import
         if: ${{ !cancelled() && steps.select.outputs.app == 'true' }}
         shell: bash

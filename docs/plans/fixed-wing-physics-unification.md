@@ -12,19 +12,19 @@ Apply the same physical mechanisms wherever the equipment and flight regime call
 
 1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) on the current roster. Extend the trim sweep to the full card, record unsupported cases and measure each regime. Run the [complete native campaign](#phase-g--native-first) before claiming fleet-wide native coverage.
 2. Use the [structure checks](#phase-b--structure) to protect unchanged behavior. Retain the [FWU-36 compatibility routes](../research/fixed-wing-unification/FWU-36-installed-checks.md#shaft-routes). Keep the proposed Stik roll-entry change behind owner review.
-3. Require a documented shortfall and an independent answer before starting a [new law](#phase-e--canonical-laws-when-an-adopter-needs-them). Keep [FWU-50](#phase-f--enforce) open until the baseline can be enforced.
+3. Require a documented shortfall and an independent answer before starting a [new law](#phase-e--canonical-laws-when-an-adopter-needs-them). Keep the [FWU-50 gate](#phase-f--enforce) clean as each installation changes.
 
 ## The baseline
 
-The source snapshot for this inventory is `30fb598bd`. Recheck it with `python3 research/fixed-wing-unification/fleet_ledger.py --check` from the repository root. Omit `--check` to see the key matrix. The [script](../../research/fixed-wing-unification/fleet_ledger.py) checks key presence and waiver entries. Follow the key through the [loader](../../app/physics/aircraft_data.gd), the [force laws](../../app/physics/aero.gd) and the installed backend to establish its effect.
+The [aircraft contract](../AIRCRAFT_CONTRACT.md#fixed-wing-fleet-baseline) defines the baseline. Recheck the [ledger profile](../../research/fixed-wing-unification/fleet_profile.json) with the [ledger commands](../../research/fixed-wing-unification/README.md). Follow a declared mechanism through the [loader](../../app/physics/aircraft_data.gd), [force laws](../../app/physics/aero.gd) and installed backend to establish its effect.
 
 | Population | Scope |
 | --- | --- |
-| [Catalog](../../app/app_state/aircraft_catalog.gd) | 20 airplane IDs, including three hidden glow Stiks and six Mega Sticks. Five electric IDs also have [pack files](../../app/data/aircraft/battery/) outside the ledger scan. |
-| [Ledger profile](../../research/fixed-wing-unification/fleet_profile.json) | 26 top-level airplane files include the 20 catalog files, two APC 13×6 glow alternatives and four synthetic electric Stiks. The latter include a [Creator donor](../../app/workshop/creator/packages.gd). |
-| Tier-0 exceptions | 0 open `gap` entries, 39 `waived` entries and 1 `not_applicable`. The synthetic files account for 36 waivers. The Twin Porter accounts for three while two propellers share one equivalent drive. The MoonRunner pusher has no surface behind the disc. |
+| [Catalog](../../app/app_state/aircraft_catalog.gd) | 20 airplane IDs, including three hidden glow Stiks and six Mega Sticks. Five electric IDs also have [pack files](../../app/data/aircraft/battery/). |
+| Ledger | 31 installations. The 25 catalog inputs above, two APC 13×6 glow alternatives and four synthetic electric Stiks, including a [Creator donor](../../app/workshop/creator/packages.gd). |
+| Tier-0 exceptions | Zero open gaps. Of 44 waivers, 36 cover synthetic inputs, six cover the two Twin Porter configurations with one equivalent drive, and two cover the basic Stik under FWU-36. Both MoonRunner configurations have a physically inapplicable wake. |
 
-Tier 0 is the common baseline. Tier 1 depends on the installation or intended regime. Tier 2 needs aircraft-specific evidence and stays optional. The table describes catalog base files. The profile tracks only a subset of these requirements.
+The table describes catalog base files. The ledger checks authored inputs, including shaft and fuel route indicators. It does not execute the flight laws.
 
 | Tier | Mechanism | Current coverage and limits |
 | --- | --- | --- |
@@ -166,7 +166,19 @@ These are kind L candidates. Start only when an adopter is blocked or a measured
 
 ### Phase F · Enforce
 
-**FWU-50 · Open.** State the baseline in the aircraft contract and make the ledger blocking. Today a reasoned `gap` counts as a valid entry and `--report-only` suppresses failure on findings. Before enforcing, distinguish outstanding gaps from reviewed waivers, cover applicable installations and show that an unapproved removal fails. Supply the fixed-wing retirement list to [ONE-9d](one-engine-physics.md#delivery-order).
+**FWU-50 · Implemented.** [CI preflight](../../.github/workflows/ci.yml) and the [local runner](../../tools/ci/check-local.sh) require a clean ledger. The [negative controls](../../research/fixed-wing-unification/test_fleet_ledger.py) remove mechanisms from disposable base and pack inputs, regenerate the profile and require failure. Changing a pusher to a tractor invalidates the wake exception. Zeroed crossflow, force tables and wash gain also fail. A passing inventory leaves flight qualification open.
+
+#### Fixed-wing retirement list for ONE-9d
+
+Apply the [shared retirement checks](one-engine-physics.md#cost-observability-and-retirement) before deleting a route. FWU owns the reference calculations and NK owns their native mirrors.
+
+| Route | Action and evidence |
+| --- | --- |
+| Drive-specific propeller parsers | FWU-12 consolidated parsing. Keep the four installation policies and [refusal and type tests](../../app/tests/test_propeller_parsing.gd). Reject new per-drive copies of the common parser. |
+| Repeated strip-section and tail-angle evaluation | FWU-10/11 still need same-backend bytes, cost and renewed receipts. Retire duplicate arithmetic only after the [paired candidate](../../research/fixed-wing-unification/evaluators.patch) and [selector checks](../../app/tests/test_strip_evaluators.gd) pass on the integrated build. |
+| Global aileron gain, tailless dispatch and middle-segment wake sample | Retain until FWU-40/43 establish equivalent controls and local flow. Keep [strip response](../../app/tests/test_strip_antisymmetric.gd) and [segmented wake parity](../../app/tests/test_segmented_slipstream_parity.gd). |
+| Sampled shaft and lagged RPM | Preserve explicit fixed-fuel and replay routes, plus the FWU-36 Stik exception. Zero default sampled installations is insufficient grounds for deletion. [Integrator and checkpoint tests](../../app/tests/test_shaft_coupled.gd) |
+| Attached oracle, local law and five lateral exceptions | Both laws still contribute to flight. Remove each exception only when the installed laws meet the [default bands](../../app/tests/test_lateral_regime_consistency.gd). Offline FWU-40 results do not qualify. |
 
 ### Phase G · Native first
 

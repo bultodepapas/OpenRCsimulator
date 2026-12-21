@@ -1,6 +1,6 @@
 # Fixed-wing fleet ledger (FWU-00/02)
 
-[`fleet_ledger.py`](fleet_ledger.py) compares top-level `openrc-aircraft v2` airplane files in [app/data/aircraft](../../app/data/aircraft/) with the [committed profile](fleet_profile.json). The scan includes non-catalog variants and synthetic fixtures. It skips subdirectories, including [battery packs](../../app/data/aircraft/battery/). It records key presence only. See the [FWU baseline](../../docs/plans/fixed-wing-physics-unification.md#the-baseline) for applicability and the [original audit](../../docs/research/fixed-wing-unification/2026-12-16-fleet-audit.md) for historical inputs.
+[`fleet_ledger.py`](fleet_ledger.py) compares the [aircraft data tree](../../app/data/aircraft/) with the [committed profile](fleet_profile.json). Each airplane path has its own entry, including [battery packs](../../app/data/aircraft/battery/), alternate propellers and synthetic fixtures. Rotorcraft are excluded. The [aircraft contract](../../docs/AIRCRAFT_CONTRACT.md#fixed-wing-fleet-baseline) defines the baseline. The [fleet inventory](../../docs/plans/fixed-wing-physics-unification.md#the-baseline) explains exceptions.
 
 ```sh
 python3 research/fixed-wing-unification/fleet_ledger.py                      # Markdown tables (--json OUT also)
@@ -8,16 +8,18 @@ python3 research/fixed-wing-unification/fleet_ledger.py --check [--report-only]
 python3 research/fixed-wing-unification/fleet_ledger.py --write-profile research/fixed-wing-unification/fleet_profile.json
 ```
 
-`--check` exits 1 for roster or key changes, unknown or missing mechanism codes, stale waivers and absent tier-0 keys without a valid entry. A `gap` with a reason is valid and appears in the summary, so check that count even when the command exits 0. With `--report-only`, findings still print and the exit status is 0. Unreadable data or profiles return 2 in either mode.
+`--check` exits 1 for roster, mechanism or policy drift, stale exceptions, missing decisions or any open `gap`. Unreadable inputs return 2. Use `--report-only` for local inspection only. Both preflights use the blocking command.
 
-| `fleet_profile.json` field | Meaning |
+| Profile field | Meaning |
 | --- | --- |
-| `mechanisms.CODE` | `tier` 0 (baseline) or 1; `applies_to` is `all`, `propeller` (has `propulsion.propeller`) or `conventional_tail` (has `aero.surfaces.horizontal`) |
-| `descriptive` | Engine-route codes (SH, GI, FC): recorded in `present`, never required |
-| `aircraft.STEM.present` | Sorted mechanism codes the file carries today |
-| `aircraft.STEM.waivers.CODE` | `{status, reason}` for each absent applicable tier-0 code; status `gap` (open), `waived` or `not_applicable` |
+| `mechanisms` and `descriptive` | Tiers and applicability come from the script. Raw shaft, glow and consumption keys describe alternatives. FUEL checks tank and consumption or glow inputs. SPIN checks inertia and a motor or finite combustion drive. |
+| `aircraft` | Paths relative to the data root, with forward slashes and no `.json` suffix. A shared aircraft ID does not share waivers. |
+| `present` | Authored inputs. Zero force tables, wash gains, slopes and areas do not satisfy the corresponding tier-0 checks. An explicit zero thrust angle is valid. |
+| `waivers` and `waiver_scope` | Missing mechanisms need a reviewed status and a specific reason. The scope identifies the installation and relevant propeller geometry. A tailless wake decision also records wing and elevon inputs. |
 
-A data change updates the profile in the same commit: run `--write-profile`, which refreshes `present`, keeps existing waivers and drops those for mechanisms now present. Then review any new `gap` and replace its reason with the real one. Tests: `python3 -m unittest research/fixed-wing-unification/test_fleet_ledger.py`.
+Refresh the profile after a data change. The writer drops resolved exceptions and marks new omissions or changed review inputs as `gap`. Adopt the missing mechanism or document a reviewed decision, then rerun the blocking check. Commit both files together. Inspect actual geometry, inventory CG, runtime selection and forces separately. The recorded inputs cannot establish physical exposure or calibration.
+
+Run `python3 -m unittest research/fixed-wing-unification/test_fleet_ledger.py` for the roster, profile refresh, rejection and waiver tests.
 
 ## Native recording and exact replay (FWU-01)
 
