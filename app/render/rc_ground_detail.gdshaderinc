@@ -61,17 +61,18 @@ void rc_grass_sample(vec2 a, vec2 b, vec2 gx, vec2 gy, float blend,
 	roughness = mix(textureGrad(rc_grass_roughness, a, gx, gy).r, textureGrad(rc_grass_roughness, b, gx, gy).r, blend);
 }
 
-void rc_dirt_sample(vec2 a, vec2 b, vec2 gx, vec2 gy, float blend,
+void rc_dirt_sample(vec2 a, vec2 b, vec2 gx, vec2 gy, float blend, bool need_normal,
 		out vec3 color, out vec3 normal_map, out float roughness) {
-	// At either smoothstep endpoint only one tile contributes. Keep explicit gradients.
+	// Beyond the photo fade, the mesh already supplies the bank normal.
+	normal_map = vec3(0.5, 0.5, 1.0);
 	if (rc_surface_enabled && (blend == 0.0 || blend == 1.0)) {
 		vec2 uv = blend == 0.0 ? a : b;
 		color = textureGrad(rc_dirt_albedo, uv, gx, gy).rgb;
-		normal_map = textureGrad(rc_dirt_normal, uv, gx, gy).rgb;
+		if (need_normal) normal_map = textureGrad(rc_dirt_normal, uv, gx, gy).rgb;
 		roughness = textureGrad(rc_dirt_roughness, uv, gx, gy).r;
 		return;
 	}
 	color = mix(textureGrad(rc_dirt_albedo, a, gx, gy).rgb, textureGrad(rc_dirt_albedo, b, gx, gy).rgb, blend);
-	normal_map = mix(textureGrad(rc_dirt_normal, a, gx, gy).rgb, textureGrad(rc_dirt_normal, b, gx, gy).rgb, blend);
+	if (need_normal) normal_map = mix(textureGrad(rc_dirt_normal, a, gx, gy).rgb, textureGrad(rc_dirt_normal, b, gx, gy).rgb, blend);
 	roughness = mix(textureGrad(rc_dirt_roughness, a, gx, gy).r, textureGrad(rc_dirt_roughness, b, gx, gy).r, blend);
 }

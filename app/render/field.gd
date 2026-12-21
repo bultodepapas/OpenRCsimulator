@@ -66,7 +66,6 @@ class _BuildContext:
 	var field: Dictionary
 	var lighting: Dictionary
 	var extra_grass_exclusions: Array
-	var track_grass_exclusions: Array[Dictionary] = []
 	var result: Node3D
 	var phase: int = 0
 	var work_usec: int = 0
@@ -91,6 +90,7 @@ class _BuildContext:
 	var build_ridges: bool = false
 	var build_countryside: bool = false
 	var rc_track: Dictionary
+	var external_circuit := false # Ground vehicles attach their own full-resolution road.
 	var camera_local_trees := false
 	var use_stock_ground := true
 	## SUN-09: meshes whose geometry the eye's skyline reads, captured behind the loading screen.
@@ -121,8 +121,10 @@ class _BuildContext:
 ## Synchronous builder: drain the exact same ordered steps as build_staged without yielding or workers.
 ## `rc_track`: the airplane flight's RC-TRACK circuit (scenery/rc_track_option.gd), or {} for none.
 static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
-		rc_track: Dictionary = {}, camera_local_trees := false, use_stock_ground := true, standalone_ambience := true, home_view := false) -> Node3D:
+		rc_track: Dictionary = {}, camera_local_trees := false, use_stock_ground := true, standalone_ambience := true, home_view := false,
+		external_circuit := false) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
+	context.external_circuit = external_circuit
 	context.camera_local_trees = camera_local_trees
 	context.use_stock_ground = use_stock_ground
 	context.standalone_ambience = standalone_ambience
@@ -141,8 +143,10 @@ static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_excl
 ## Staged builder: each callback labels and gates the next chunk. Returning false frees the detached partial field.
 static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
 		checkpoint: Callable = Callable(), rc_track: Dictionary = {}, use_stock_ground := true,
-		camera_local_trees := false, standalone_ambience := true, home_view := false) -> Node3D:
+		camera_local_trees := false, standalone_ambience := true, home_view := false,
+		external_circuit := false) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
+	context.external_circuit = external_circuit
 	context.camera_local_trees = camera_local_trees
 	context.use_stock_ground = use_stock_ground
 	context.standalone_ambience = standalone_ambience
@@ -216,7 +220,7 @@ static func _next_build_stage(context: _BuildContext) -> String:
 			_BuildPhase.LAKE_ATTACH:
 				return "Building field lake"
 			_BuildPhase.RC_TRACK:
-				if not context.rc_track.is_empty():
+				if not context.rc_track.is_empty() and not context.external_circuit:
 					return "RC car circuit"
 				context.phase = _BuildPhase.CUE_SHADOWS
 				continue
@@ -305,8 +309,10 @@ static func _advance_build(context: _BuildContext) -> void:
 		_BuildPhase.SCENERY_RESOLVE:
 			context.scenery_options = Scenery.options()
 			context.scenery_options.home_view = context.home_view
+			context.scenery_options.rc_track = context.rc_track
 			context.scenery_options.audio = context.standalone_ambience and context.scenery_options.audio
-			context.track_grass_exclusions = RcTrackField.grass_exclusions(context.rc_track)
+			# A single detached mask list feeds scenery, the staged meadow and the synchronous fallback.
+			context.extra_grass_exclusions.append_array(RcTrackField.grass_exclusions(context.rc_track))
 			if str(context.field.get("id", "")) == "default":
 				context.field_light_exclusions = _default_field_light_exclusions()
 			var lake_resolution: Dictionary = LakeWorld.resolve(context.field, context.scenery_options)
@@ -327,12 +333,12 @@ static func _advance_build(context: _BuildContext) -> void:
 			if not context.scenery_started:
 				context.scenery_started = true
 				context.scenery_build = Scenery.begin_attach(context.field, context.lighting, context.lake,
-					context.extra_grass_exclusions + context.track_grass_exclusions + context.field_light_exclusions,
+					context.extra_grass_exclusions + context.field_light_exclusions,
 					context.scenery_options)
 				if context.scenery_build == null:
 					context.phase = _BuildPhase.LAKE_ATTACH
 					return
-				if context.reads != null and context.use_stock_ground and context.rc_track.is_empty() \
+				if context.reads != null and context.use_stock_ground \
 						and context.scenery_options.get("runway_meadow", true):
 					context.meadow_masks = ImportedNearGrass.exclusions_for(context.scenery_build.scenery, context.lake)
 					context.meadow_masks.append_array(context.extra_grass_exclusions)
@@ -380,7 +386,6 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.result.set_meta("rc_track_identity", circuit.get_meta("rc_track_identity"))
 				if circuit.has_meta("lighting_material"):
 					context.materials.append(circuit.get_meta("lighting_material") as ShaderMaterial)
-				context.extra_grass_exclusions.append_array(context.track_grass_exclusions)
 			context.phase = _BuildPhase.CUE_SHADOWS
 		_BuildPhase.CUE_SHADOWS:
 			context.scenery_node = context.result.get_node_or_null("Scenery") as Node3D

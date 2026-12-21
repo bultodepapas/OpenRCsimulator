@@ -2,7 +2,6 @@
 ## Builds before the session enters the tree. No scene traversal occurs in the physics tick.
 extends RefCounted
 const Scenery := preload("res://scenery/scenery.gd")
-const Loader := preload("res://scenery/scenery_loader.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const CollisionWorld := preload("res://scenery/collision_world.gd")
 
@@ -15,7 +14,7 @@ static func build(field: Dictionary, rc_track: Dictionary = {}, recorded_pits: V
 			return {ok = false, world = {}, errors = ["Invalid recorded Club pit layout"]}
 		opts.club_pits = recorded_pits
 	if opts.enabled and Scenery.layout_file_applies(field, opts):
-		var loaded := Loader.load_from(str(opts.file), field)
+		var loaded := Scenery.load_layout(field, opts, rc_track)
 		if not loaded.ok:
 			return {ok = false, world = {}, errors = loaded.errors}
 		scenery = Scenery.resolved_scenery(loaded.scenery, opts)

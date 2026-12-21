@@ -1,6 +1,8 @@
 extends RefCounted
 ## Visual settings for the field. Membership is assigned by the render builders.
 
+const RcGroundMaterial := preload("res://render/rc_ground_material.gd")
+const FLIGHT_TRACKS := &"openrc_flight_tracks"
 const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 
@@ -46,6 +48,8 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 		_ground_simple = simple
 		ensure_ground_global()
 		RenderingServer.global_shader_parameter_set(GROUND_SIMPLE, simple)
+		for surface: MeshInstance3D in tree.get_nodes_in_group(FLIGHT_TRACKS):
+			_apply_flight_track(surface)
 
 
 ## Field membership is frozen by the caller when it prepares the next session.
@@ -74,6 +78,23 @@ static func balloon_model(scenery_quality: String) -> String:
 
 static func tree_half_angle(scene_angle: float) -> float:
 	return scene_angle if _tree_detail == "full" else 0.0
+
+
+## The track owns a private material. Home may leave the tree while a flight changes detail.
+static func register_flight_track(surface: MeshInstance3D) -> void:
+	surface.add_to_group(FLIGHT_TRACKS)
+	surface.tree_entered.connect(_apply_flight_track.bind(surface))
+	_apply_flight_track(surface)
+
+
+static func _apply_flight_track(surface: MeshInstance3D) -> void:
+	var material := surface.material_override as ShaderMaterial
+	if _ground_simple:
+		material.set_shader_parameter("rc_surface_enabled", false)
+		for parameter: String in RcGroundMaterial.TEXTURES:
+			material.set_shader_parameter(parameter, null)
+	elif material.get_shader_parameter("rc_surface_enabled") != true:
+		RcGroundMaterial.configure(material)
 
 
 static func register_tree(node: Node3D) -> void:

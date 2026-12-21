@@ -54,6 +54,8 @@ The original usability proposal was at least 8/10 first-time users reaching cont
 
 ### T8 — Readability before additional effects
 
+The [graphics moonshot](docs/plans/graphics-moonshot.md) ranks experiments on one Club circuit, from reflected field light and turf wear to moving cloud shade.
+
 Evaluate moving aircraft orientation at 50/100/200 m across matched sky/ground backgrounds, including temporal artifacts, camera/control latency and audible cues. Keep visual features scalable. A pleasing still image or a faster upscaler does not establish pilot readability.
 
 Desktop acceptance precedes optional XR work. Named headsets need stereo/per-eye budgets, comfort tests, surveyed field scale and a way to use the physical transmitter. The original 90 Hz / 11.1 ms stereo target was a proposal, not a desktop extrapolation. Neural scenes and splats remain optional presentation research. [Display policy](AGENTS.md#display-resolution-priorities) · [visual qualification](docs/VISUAL-QUALITY-PLAN.md)

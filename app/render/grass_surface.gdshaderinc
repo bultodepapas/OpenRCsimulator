@@ -96,21 +96,53 @@ vec3 rough_grass_colour(vec2 p) {
 	return base * tone * dry_tint;
 }
 
-// Keep club mowing and taxi markings on both the ground and the near-grass blades.
-// The same colour transform prevents an artificial contrast ring at the grass fade.
+// Preserve the turf's photographic grain through a progression from cut stems to exposed loam.
+// The same pigments are used at the taxi turns, touchdown patches and walking tread.
+vec3 club_wear(vec3 turf, float pressure) {
+	float value = dot(turf, vec3(0.2126, 0.7152, 0.0722));
+	vec3 straw = value * vec3(1.23, 1.055, 0.67);
+	vec3 soil = value * vec3(0.97, 0.76, 0.54);
+	return mix(mix(turf, straw, smoothstep(0.0, 0.86, pressure)), soil, smoothstep(0.48, 1.0, pressure));
+}
+
+// Keep club mowing and taxi wear on both the ground and near-grass roots.
 vec3 club_turf(vec3 grass_colour, vec2 p, bool enabled) {
-	if (!enabled || abs(p.x) > 57.0 || p.y < -28.0 || p.y > -1.5) return grass_colour;
-	float edge_noise = (vnoise(p / 3.7 + 19.0) - 0.5) * 0.75;
-	vec2 apron_d = abs(p - vec2(0.0, -15.0));
-	float apron = (1.0 - smoothstep(53.2 + edge_noise, 55.2 + edge_noise, apron_d.x))
-		* (1.0 - smoothstep(11.0 + edge_noise, 13.0 + edge_noise, apron_d.y));
-	float wide = 1.0 - smoothstep(0.85, 1.45, abs(p.y + 6.35) + edge_noise * 0.15);
-	float ends = (1.0 - smoothstep(42.0, 44.0, abs(p.x))) * smoothstep(3.7, 5.8, abs(p.x));
-	float links = (1.0 - smoothstep(1.15, 1.8, abs(abs(p.x) - 39.0)))
-		* smoothstep(-9.8, -9.1, p.y) * (1.0 - smoothstep(-7.1, -6.4, p.y));
-	float taxi = clamp(max(wide * ends, links), 0.0, 1.0);
-	vec3 apron_colour = grass_colour * vec3(1.055, 1.065, 1.025);
-	vec3 taxi_colour = grass_colour * vec3(0.955, 0.97, 0.91);
-	vec3 result = mix(grass_colour, apron_colour, apron * 0.85);
-	return mix(result, taxi_colour, taxi * (0.72 + 0.2 * vnoise(p / 1.8 + 7.0)));
+	if (!enabled) return grass_colour;
+	vec2 pixel = fwidth(p);
+	float footprint = max(pixel.x, pixel.y);
+	vec2 d = abs(p - vec2(0.0, -15.0));
+	if (d.x >= 63.0 || d.y >= 20.0) return grass_colour;
+	vec2 delta = d - vec2(50.0, 6.0);
+	float edge = length(max(delta, vec2(0.0))) + min(max(delta.x, delta.y), 0.0);
+	if (edge >= 13.0) return grass_colour;
+	float mottling = vnoise(p / 3.7 + 19.0) - 0.5;
+	float apron = 1.0 - smoothstep(2.6, 6.0, edge + mottling * 1.6);
+	vec3 result = grass_colour * mix(vec3(1.0), vec3(1.045, 1.065, 1.025), apron);
+	if (openrc_ground_simple) return result;
+
+	float resolved = 1.0 - smoothstep(0.4, 2.5, footprint);
+	if (resolved == 0.0) return result;
+	float grain = 0.0;
+	if (footprint < 0.45) {
+		grain = (vnoise(p / 0.52 + 7.0) - 0.5) * (1.0 - smoothstep(0.1, 0.45, footprint));
+	}
+	float verge = smoothstep(0.0, 0.7, edge) * (1.0 - smoothstep(6.0, 13.0, edge));
+	result *= 1.0 + resolved * (0.13 * mottling + 0.055 * grain) * (apron + verge * (1.0 - apron));
+	if (edge < -0.75) return result;
+	// Same metre-scale dry patches as RunwayMeadow._dryness (east, -north).
+	float dry = smoothstep(-0.35, 1.1, sin(0.41 * p.x - 0.26 * p.y)
+		+ 0.65 * sin(0.18 * p.x + 0.71 * p.y) + 0.45 * sin(0.93 * p.x + 0.17 * p.y));
+	// A thin ragged band of clippings at the mower limit gives way to taller, patchier grass.
+	float lip = 1.0 - smoothstep(0.0, 0.78, abs(edge - 0.55 + mottling * 0.6 + grain * 0.35));
+	float stems = verge * (0.105 + 0.19 * dry + 0.23 * mottling + 0.19 * grain)
+		+ lip * (0.14 + 0.14 * grain);
+	float taxi = 0.0;
+	if (p.y > -10.0 && p.y < -4.0) {
+		float wide = 1.0 - smoothstep(0.35, 1.62, abs(p.y + 6.35 + mottling * 0.36) + grain * 0.36);
+		float ends = (1.0 - smoothstep(39.0, 44.0, d.x)) * smoothstep(3.7, 5.8, d.x);
+		float turn = 1.0 - smoothstep(0.4, 1.95, abs(d.x - 39.0 + mottling * 0.6) + grain * 0.4);
+		float links = turn * smoothstep(-9.55, -8.15, p.y) * (1.0 - smoothstep(-7.1, -6.4, p.y));
+		taxi = max(wide * ends, links) * (0.32 + 0.22 * turn + 0.42 * mottling + 0.56 * grain);
+	}
+	return club_wear(result, max(stems, taxi) * resolved);
 }

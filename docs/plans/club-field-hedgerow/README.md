@@ -6,6 +6,8 @@ Planting design for the temperate Club Field, under Landscape L6–8 and L11 and
 
 ## Installed in Club Field
 
+**Circuit layout.** The [current car course](../../../app/data/ground_vehicle/airfield_track.json) brings both planted runs, the wire and nettles 80 m closer. The wire stands at N 159.5 m. The hedge runs from N 161.5 to 164 m, beyond the lake and before the hay rows. Its clipped tops vary from 1.1 to 1.5 m within the flight box. The 14 m opening still excludes shrubs and retains wire. The render mesh and soft contacts use [the same spans](../../../app/scenery/club_hedge_profile.gd). The taller trees remain on the original skyline. The drawing, photographs and planting schedule below describe the original circuit-free layout, which also serves earlier recordings.
+
 The two north runs share a continuous base of mixed hazel, holly and Prunus. Four baked clumps supply front, rear and overhead foliage. The full 14 m opening remains between the planted ends. The west ash and east birch pair bring the separately placed trees to 20. The meadow now has two patches of short grass and clover, the clubhouse fern favours the shaded edge, and five small nettle groups sit at the foot of the hedge. [Hedge assets and bake](../../../tools/landscape/vegetation/club_hedge/README.md) · [Tree and herb intake](../../../tools/landscape/vegetation/README.md)
 
 ![Matched Godot views of the western ash and eastern birches before and after planting.](field-comparison.jpg)

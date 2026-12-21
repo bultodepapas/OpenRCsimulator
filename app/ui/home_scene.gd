@@ -13,6 +13,7 @@ const ShaderClock := preload("res://render/shader_clock.gd")
 const Shadow := preload("res://render/shadow.gd")
 const ProjectedShadow := preload("res://render/projected_shadow.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
+const RcTrackOption := preload("res://scenery/rc_track_option.gd")
 const Landscapes = preload("res://landscapes/catalog.gd")
 const World := preload("res://render/world/world.gd")
 const HeliNightLights = preload("res://render/rotor/heli_night_lights.gd")
@@ -177,10 +178,11 @@ func _init(aircraft := AirplaneBuilder.STIK_ID, field_path: String = FieldLoader
 	sky_config = checked_sky.config
 	Atmosphere.configure_appearance(sky_config)
 	var snapshot: Dictionary = _lighting if lighting_config.get("mode", "legacy") != "legacy" else {}
-	_staged_build = {aircraft = aircraft, livery = livery, landscape = landscape_id, snapshot = snapshot}
+	var circuit := RcTrackOption.resolve(field, true) if landscape_id == Landscapes.DEFAULT_ID else {}
+	_staged_build = {aircraft = aircraft, livery = livery, landscape = landscape_id, snapshot = snapshot, circuit = circuit}
 	if staged:
 		return
-	var build_field := func() -> void: add_child(Landscapes.build(landscape_id, field, snapshot, {}, true, true))
+	var build_field := func() -> void: add_child(Landscapes.build(landscape_id, field, snapshot, circuit, true, true))
 	_world = World.build(self, field, build_field, {}, snapshot, night_options)
 	finish_construction()
 
@@ -195,7 +197,8 @@ func build_world_staged(checkpoint: Callable) -> bool:
 	var snapshot: Dictionary = _staged_build.snapshot
 	Atmosphere.configure_appearance(sky_config) # nothing may have reconfigured the shared sky since _init
 	var build_field := func() -> Dictionary:
-		var node: Node3D = await Landscapes.build_staged(landscape_id, field, snapshot, checkpoint, {}, true, true)
+		var node: Node3D = await Landscapes.build_staged(landscape_id, field, snapshot, checkpoint,
+			_staged_build.circuit, true, true)
 		if node == null:
 			return {cancelled = true}
 		add_child(node)

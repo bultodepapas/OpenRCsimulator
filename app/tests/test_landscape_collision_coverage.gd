@@ -13,7 +13,8 @@ var failures := 0
 func _initialize() -> void:
 	_test_tree_canopy_bounds_and_contacts()
 	_test_pavilion_parts_and_open_bays()
-	_test_club_hedge_opening()
+	_test_club_hedge_opening(false)
+	_test_club_hedge_opening(true)
 	print("landscape collision coverage: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -345,15 +346,22 @@ func _check(label: String, condition: bool) -> void:
 		printerr("FAIL ", label)
 
 
-func _test_club_hedge_opening() -> void:
+func _test_club_hedge_opening(circuit: bool) -> void:
 	var field := preload("res://data/field_loader.gd").load_from()
-	var result := preload("res://scenery/scenery_loader.gd").load_from(
-		"res://data/scenery/default.json", field.field)
+	var scenery := preload("res://scenery/scenery.gd")
+	var track: Dictionary = preload("res://physics/ground_vehicle/airfield_track.gd").load_default().track
+	if not circuit:
+		track.erase("club_boundary") # Existing recordings retain the full-height planting.
+	var result := scenery.load_layout(field.field, {file = "res://data/scenery/default.json"}, track)
 	_check("stock scenery loads for north hedge contacts", result.ok)
 	if not result.ok:
 		return
 	var reaches := 0
+	var wire := 159.5 if circuit else 239.5
+	var wire_found := false
 	for group: Dictionary in result.scenery.groups:
+		if group.id == "fence-north":
+			wire_found = group.points == [Vector2(wire, -300), Vector2(wire, 300)]
 		if group.get("planting", "") != "club_hedge":
 			continue
 		reaches += 1
@@ -369,8 +377,16 @@ func _test_club_hedge_opening() -> void:
 			highest = maxf(highest, h)
 			covered += 2.0 * float(box.half_z)
 			clear = clear and box.response_class == "soft_foliage_impulse" and is_zero_approx(box.bounds_down_max)
-			clear = clear and box.bounds_north_min > 239.5 and (box.bounds_east_max < 58.001 or box.bounds_east_min > 71.999)
-		var expected := 358.0 if group.id == "hedge-north-w" else 228.0
+			clear = clear and box.bounds_north_min > wire and box.bounds_north_max < wire + 6.1
+			clear = clear and (box.bounds_east_max < 58.001 or box.bounds_east_min > 71.999)
+		var expected := 358.0 if str(group.id).ends_with("hedge-north-w") else 228.0
 		_check("continuous low and tall soft spans clear the wire and foliage gap in " + str(group.id),
-			clear and absf(covered - expected) < 0.1 and lowest < 1.7 and highest > 1.9)
+			clear and absf(covered - expected) < 0.1 and lowest < highest and (
+				(highest <= 1.5 and highest > 1.35) if circuit else (lowest < 1.7 and highest > 1.9)))
+		var hedge := scenery.ClubHedge.build(group.id, group.points, group.seed, "low")
+		var bounds := (hedge.get_node("ContinuousShrubs") as MeshInstance3D).get_aabb()
+		_check("shrub mesh matches the collision height and wire setback", is_equal_approx(bounds.end.y, highest)
+			and -bounds.end.z > wire and -bounds.position.z < wire + 6.1)
+		hedge.free()
+	_check("wire follows the living fence", wire_found)
 	_check("both north reaches use the Club Field planting", reaches == 2)

@@ -84,6 +84,7 @@ uniform vec4 surface_bounds = vec4(0.0);
 // GP-01: deterministic soil micro-relief. These amplitudes match GroundTerrain's estimates at the
 // field's current rolling factors; terrain rectangles below use the same NED field layout and order.
 uniform bool terrain_relief_enabled = false;
+uniform bool rc_edge_relief = false;
 uniform float terrain_runway_amplitude_m = 0.001;
 uniform float terrain_rotorpad_amplitude_m = 0.0;
 uniform float terrain_mown_amplitude_m = 0.004;
@@ -163,10 +164,19 @@ vec3 surface_colour(vec3 rough, vec3 underneath, vec2 p, vec3 view, vec2 footpri
 	vec2 half_size = rect.zw;
 	vec2 d = p - rect.xy;
 	float edge = border_m * (0.2 + 0.55 * vnoise(p / 3.5 + 41.0) + 0.25 * vnoise(p / 1.1 + 7.0));
-	// Integrate both sides of each interval, so a subpixel strip keeps its coverage instead of becoming
-	// a half-bright pixel regardless of width. The 0.2 m minimum is the existing artistic border feather.
+	// Integrate both sides of each interval. On the Club runway, a cut edge
+	// rolls into the apron over roughly a third of a mower deck.
+	float feather = 0.2;
+	if (club_field_detail && kind == 2 && !openrc_ground_simple) {
+		feather = 0.52;
+		float pixel = max(footprint.x, footprint.y);
+		if (pixel < 0.3 && min(half_size.x - abs(d.x), half_size.y - abs(d.y)) < 1.2) {
+			edge += border_m * 0.38 * (vnoise(p * 2.8 + 9.0) - 0.5) * (1.0 - smoothstep(0.08, 0.3, pixel));
+		}
+		edge = max(edge, 0.16);
+	}
 	vec2 inset = max(half_size - vec2(edge + 0.1), vec2(0.0));
-	vec2 filter_width = max(footprint, vec2(0.2));
+	vec2 filter_width = max(footprint, vec2(feather));
 	vec2 coverage = clamp((min(d + 0.5 * filter_width, inset) - max(d - 0.5 * filter_width, -inset)) / filter_width, vec2(0.0), vec2(1.0));
 	float inside = coverage.x * coverage.y;
 	float luma = dot(rough, vec3(0.2126, 0.7152, 0.0722));
@@ -190,7 +200,18 @@ vec3 surface_colour(vec3 rough, vec3 underneath, vec2 p, vec3 view, vec2 footpri
 		float zone = smoothstep(6.0, 12.0, from_end) * (1.0 - smoothstep(26.0, 34.0, from_end));
 		float centre = 1.0 - smoothstep(0.12, 0.45, abs(across) / max(half_wid, 0.1));
 		float w = wear * zone * centre * (0.3 + 0.7 * vnoise(p / 2.2 + 5.0));
-		mown *= mix(vec3(1.0), club_field_detail ? vec3(1.01, 0.985, 0.91) : vec3(1.12, 1.0, 0.78), w);
+		if (club_field_detail && !openrc_ground_simple) {
+			// Keep the directional cut, with broken wheel wear in the two touchdown zones.
+			float pixel = max(footprint.x, footprint.y);
+			float pressure = w * (1.0 - smoothstep(0.4, 2.2, pixel));
+			if (pressure > 0.0 && pixel < 0.4) {
+				pressure *= 1.0 + (vnoise(vec2(along * 0.85, across * 3.7)) - 0.5)
+					* 1.6 * (1.0 - smoothstep(0.08, 0.4, pixel));
+			}
+			mown = club_wear(mown, pressure * 1.14);
+		} else {
+			mown *= mix(vec3(1.0), club_field_detail ? vec3(1.01, 0.985, 0.91) : vec3(1.12, 1.0, 0.78), w);
+		}
 	}
 	return mix(underneath, mown, inside);
 }
@@ -278,11 +299,20 @@ void fragment() {
 	vec3 to_frag = world_pos - CAMERA_POSITION_WORLD;
 	float d = length(to_frag);
 	vec3 v = to_frag / max(d, 1e-3);
-	if (!openrc_ground_simple && terrain_relief_enabled && d < terrain_relief_end_m) {
+	// End the bank lighting before the last stepped grid cell. Apply field
+	// relief only to the exposed turf side, before the shared detail normals.
+	float exposed_turf = 0.0;
+	if (rc_track_surface && rc_coverage < 0.38) {
+		exposed_turf = 1.0 - smoothstep(0.12, 0.38, rc_coverage);
+		vec3 field_up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+		NORMAL = normalize(mix(NORMAL, field_up, exposed_turf));
+	}
+	float relief_fraction = terrain_relief_enabled ? 1.0 : (rc_edge_relief ? exposed_turf : 0.0);
+	if (!openrc_ground_simple && relief_fraction > 0.0 && d < terrain_relief_end_m) {
 		float distance_weight = 1.0 - smoothstep(terrain_relief_start_m, terrain_relief_end_m, d);
 		float footprint_m = max(footprint.x, footprint.y);
 		float footprint_weight = 1.0 - smoothstep(terrain_footprint_start_m, terrain_footprint_end_m, footprint_m);
-		float relief_weight = distance_weight * footprint_weight;
+		float relief_weight = distance_weight * footprint_weight * relief_fraction;
 		if (relief_weight > 0.001) {
 			vec3 relief = terrain_height(vec2(-world_pos.z, world_pos.x));
 			vec3 base_normal = normalize(NORMAL);
@@ -345,19 +375,34 @@ void fragment() {
 		perturbation -= base_normal * dot(base_normal, perturbation);
 		NORMAL = normalize(base_normal + perturbation);
 	}
-	ALBEDO = col;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 	rc_soil_specular = 0.0;
-	float dirt_weight = (rc_surface_enabled && rc_track_surface) ? smoothstep(0.0, 1.0, clamp(rc_coverage, 0.0, 1.0)) : 0.0;
+	float dirt_weight = 0.0;
+	float track_pixel = 0.0;
+	vec2 lane_profile = vec2(0.0);
+	if (rc_track_surface) {
+		track_pixel = max(length(turf_dx), length(turf_dy));
+		lane_profile = rc_lane_profile(world_pos.xz, turf_dx, turf_dy);
+		dirt_weight = rc_surface_enabled ? rc_shoulder(world_pos.xz, rc_coverage, track_pixel, col)
+			: smoothstep(0.0, 1.0, rc_coverage);
+	}
+	ALBEDO = col;
 	grass_canopy_weight = 1.0 - dirt_weight;
 	// VQ-RTL-M2. The field has one sky light. Preserve the matte response
 	// above 25 degrees, below the horizon and on the dirt track.
 	canopy_weight = canopy_fraction * (1.0 - dirt_weight) * smoothstep(0.0, 0.06, sun_dir.y)
 			* (1.0 - smoothstep(0.12, 0.42262, sun_dir.y));
-	// Far-away photo detail and absent dirt contribute nothing to the surface.
-	if (photo_weight > 0.0 || dirt_weight > 0.0) {
+	// The Simple flight surface retains the physical shoulder and lane markings with no soil maps.
+	if (rc_track_surface && !rc_surface_enabled) {
+		vec3 earth = OUTPUT_IS_SRGB ? vec3(0.386, 0.323, 0.246) : vec3(0.127, 0.087, 0.049);
+		// Reuse the existing ground sample for grain, with no extra samplers.
+		float grain = dot(col, vec3(0.2126, 0.7152, 0.0722));
+		earth *= clamp(0.66 + grain * (OUTPUT_IS_SRGB ? 0.9 : 2.8), 0.78, 1.22);
+		ALBEDO = mix(ALBEDO, earth, dirt_weight);
+		rc_track_paint_lane(world_pos.xz, lane_profile, track_pixel, rc_coverage, ALBEDO, ROUGHNESS);
+	} else if (photo_weight > 0.0 || dirt_weight > 0.0) {
 		vec2 uv_a;
 		vec2 uv_b;
 		float uv_blend;
@@ -380,15 +425,18 @@ void fragment() {
 			vec3 dirt_color;
 			vec3 dirt_normal;
 			float dirt_roughness;
-			rc_dirt_sample(uv_a, uv_b, turf_dx * 0.5, turf_dy * 0.5, uv_blend, dirt_color, dirt_normal, dirt_roughness);
+			rc_dirt_sample(uv_a, uv_b, turf_dx * 0.5, turf_dy * 0.5, uv_blend,
+				photo_weight > 0.0, dirt_color, dirt_normal, dirt_roughness);
 			ALBEDO = mix(ALBEDO, dirt_color, dirt_weight);
-			NORMAL = normalize(mix(NORMAL, rc_project_normal(base_normal, dirt_normal, VIEW_MATRIX, 0.55 * photo_weight), dirt_weight));
+			if (photo_weight > 0.0) {
+				NORMAL = normalize(mix(NORMAL, rc_project_normal(base_normal, dirt_normal, VIEW_MATRIX, 0.55 * photo_weight), dirt_weight));
+			}
 			ROUGHNESS = mix(ROUGHNESS, clamp(dirt_roughness, 0.65, 1.0), dirt_weight);
 			rc_soil_specular = dirt_weight;
 			if (rc_track_surface) {
-				rc_track_surface_finish(world_pos.xz, turf_dx, turf_dy, d,
+				rc_track_surface_finish(world_pos.xz, turf_dx, turf_dy, lane_profile, d,
 					rc_coverage, VIEW_MATRIX, ALBEDO, NORMAL, ROUGHNESS);
-				rc_track_paint_lane(world_pos.xz, turf_dx, turf_dy,
+				rc_track_paint_lane(world_pos.xz, lane_profile, track_pixel,
 					rc_coverage, ALBEDO, ROUGHNESS);
 			}
 		}

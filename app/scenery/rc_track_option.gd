@@ -4,8 +4,8 @@
 ## Helicopters and the car activity never ask. The quad's command-line route takes no extra arguments: use
 ## OPENRC_RC_TRACK there.
 ## Precedence: --rc_track=<auto|on|off> after --, then OPENRC_RC_TRACK, then the saved preference, which only
-## menu-launched (interactive) flights read. Traces, captures and tests stay without it unless asked explicitly.
-## Automatic selects the same circuit-free scenario on all hardware and detail levels.
+## interactive Club launches read. Traces, captures and tests stay without it unless asked explicitly.
+## Automatic selects the physical circuit on all hardware and detail levels.
 extends RefCounted
 
 const Track := preload("res://physics/ground_vehicle/airfield_track.gd")
@@ -41,15 +41,32 @@ static func explicit() -> String:
 ## Automatic is a scenario default, never a graphics or hardware decision. The parameters
 ## remain accepted for callers displaying a draft and for compatibility with older tools.
 static func automatic(_detected: Dictionary = {}, _detail_level: String = "") -> Dictionary:
-	return {enabled = false, reason = AUTO_REASON}
+	return {enabled = true, reason = AUTO_REASON}
 
-## True when this flight shows and simulates the circuit. `interactive` is a menu-launched flight.
+
+## Direct play has no saved menu preferences. Keep capture and measurement inputs opt-in.
+static func direct_play(arguments: PackedStringArray) -> bool:
+	var play := false
+	for argument in arguments:
+		match argument.get_slice("=", 0):
+			"--quick-flight", "--multirotor":
+				play = true
+			"--trace", "--capture", "--scripted", "--visual_pose", "--frametimes", "--ambient-study", \
+			"--mode", "--native-qualification", "--flight-log-cli", "--inspect", "--benchmark":
+				return false
+	return play
+
+
+## True when this flight shows and simulates the circuit. Home previews the menu selection.
 static func enabled(interactive: bool) -> bool:
 	var requested := explicit()
 	if requested.is_empty():
-		if not interactive:
+		if interactive:
+			requested = _preference
+		elif not OS.get_cmdline_args().has("--script") and direct_play(OS.get_cmdline_user_args()):
+			requested = AUTO
+		else:
 			return false
-		requested = _preference
 	if requested == AUTO:
 		return bool(automatic().enabled)
 	return requested == "on"

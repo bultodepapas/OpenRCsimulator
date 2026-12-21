@@ -1,12 +1,14 @@
 ## SCENERY-PLAN SC-03: renders the named views of postcards.gd with the production field, sky, haze and sun, and writes
 ## <out>/<view>.png plus <out>/views.json (draw calls, primitives, objects, build stats). Needs a real renderer:
 ##   xvfb-run -a -s '-screen 0 1920x1080x24' godot --path app --rendering-driver opengl3 --resolution 1280x720 \
-##     --script res://scenery/capture_views.gd -- --out=/tmp/scn [--scenery=on] [--views=a,b] [--t=1.5]
+##     --script res://scenery/capture_views.gd -- --out=/tmp/scn [--scenery=on] [--rc_track=on] [--views=a,b] [--t=1.5]
 ## With --scenery=off the same views give the empty-field baseline the budget check subtracts.
 extends SceneTree
 
 const Atmosphere = preload("res://render/atmosphere.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
+const FieldBuilder = preload("res://render/field.gd")
+const RcTrackOption = preload("res://scenery/rc_track_option.gd")
 const World = preload("res://render/world/world.gd")
 const ShaderClock = preload("res://render/shader_clock.gd")
 const Frames = preload("res://render/frames.gd")
@@ -39,6 +41,11 @@ const DETAIL_VIEWS := {
 	"flower_close": {eye = [-14.0, -3.0, -0.7], at = [-15.4, -3.0, -0.2], fov = 55.0},
 	"carpark_close": {eye = [-39.0, -10.0, -1.4], at = [-39.0, -18.0, 0.0], fov = 55.0},
 	"runway_aerial": {eye = [-24.0, 0.0, -38.0], at = [12.0, 0.0, 0.0], fov = 55.0},
+	"runway_verge": {eye = [5.0, 46.0, -1.25], at = [10.0, 31.0, 0.0], fov = 48.0},
+	"circuit_overview": {eye = [25.0, 22.0, -15.0], at = [45.0, 0.0, 0.0], fov = 56.0},
+	"circuit_bank": {eye = [40.0, 22.0, -1.28], at = [43.0, 19.7, -0.4], fov = 53.0},
+	"circuit_hedge": {eye = [151.0, 56.0, -1.7], at = [162.0, 62.0, -1.0], fov = 48.0},
+	"worn_path": {eye = [-15.0, 11.0, -1.3], at = [-13.8, 18.0, 0.0], fov = 48.0},
 	"taxi_close": {eye = [5.0, -31.0, -2.0], at = [14.0, -27.0, -0.1], fov = 55.0},
 	"hangar_west": {eye = [-8.0, -55.0, -3.2], at = [-17.0, -36.0, -0.8], fov = 52.0},
 	"hangar_east": {eye = [-7.5, 52.0, -3.1], at = [-18.0, 35.0, -0.9], fov = 52.0},
@@ -77,8 +84,18 @@ func capture_field() -> int:
 		printerr("field invalid")
 		world.free()
 		return 1
-	var built: Dictionary = World.build(world, loaded.field) # FW-02: environment, field, sun
-	var field_node: Node3D = built.field
+	var build_field := Callable()
+	var circuit := RcTrackOption.enabled(false)
+	if circuit:
+		var track := RcTrackOption.resolve(loaded.field, false)
+		build_field = func() -> void:
+			world.add_child(FieldBuilder.build(loaded.field, {}, [], track))
+	var built: Dictionary = World.build(world, loaded.field, build_field)
+	var field_node := world.get_node_or_null("Field") as Node3D
+	if field_node == null or (circuit and not field_node.has_meta("rc_track_identity")):
+		printerr("Requested field or circuit could not be built")
+		world.free()
+		return 1
 	var build_ms: float = built.field_build_ms
 	var cam := Camera3D.new()
 	cam.near = 0.1
@@ -86,7 +103,8 @@ func capture_field() -> int:
 	world.add_child(cam)
 	cam.current = true
 	var scenery := field_node.get_node_or_null("Scenery")
-	var report := {scenery = Scenery.enabled(), field_build_ms = build_ms, adapter = RenderingServer.get_video_adapter_name(),
+	var report := {scenery = Scenery.enabled(), rc_track_identity = field_node.get_meta("rc_track_identity", ""),
+		field_build_ms = build_ms, adapter = RenderingServer.get_video_adapter_name(),
 		renderer = RenderingServer.get_current_rendering_method(), shadows = ShadowSettings.effective(),
 		viewport = [root.size.x, root.size.y], window = [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
 		viewport_hdr_2d = root.use_hdr_2d,

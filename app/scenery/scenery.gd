@@ -209,7 +209,7 @@ static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dic
 	var opts := options() if resolved_options.is_empty() else resolved_options.duplicate()
 	if not opts.enabled or not layout_file_applies(field, opts):
 		return null
-	var loaded := Loader.load_from(str(opts.file), field)
+	var loaded := load_layout(field, opts, opts.get("rc_track", {}))
 	if not loaded.ok:
 		for e: String in loaded.errors:
 			push_error("scenery: " + e)
@@ -217,6 +217,13 @@ static func begin_attach(field: Dictionary, lighting: Dictionary = {}, lake: Dic
 	opts["grass_exclusions"] = grass_exclusions
 	opts["stock_pit_visuals"] = not opts.get("file_explicit", false) and opts.file == Loader.DEFAULT_PATH
 	return begin_build(field, resolved_scenery(loaded.scenery, opts), opts, lighting, lake)
+
+
+## Rendering and the obstacle inventory must resolve the same boundary on the bundled layout.
+## Earlier flight logs carry a track without a boundary revision. Rebuild their original hedge.
+static func load_layout(field: Dictionary, opts: Dictionary, rc_track: Dictionary) -> Dictionary:
+	var clipped: bool = rc_track.get("club_boundary", "") == "clipped-north-v1" and not opts.get("file_explicit", false)
+	return Loader.load_from(str(opts.file), field, clipped)
 
 
 static func resolved_scenery(scenery: Dictionary, opts: Dictionary) -> Dictionary:

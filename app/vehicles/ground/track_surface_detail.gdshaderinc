@@ -3,13 +3,40 @@
 uniform vec4 rc_track_shape = vec4(0.0, -45.0, 12.0, 6.0); // east, render Z, half straight, radius (m)
 uniform float rc_track_lane_half_width_m = 1.6;
 
-float rc_track_center_distance(vec2 p) {
-	vec2 relative = p - rc_track_shape.xy;
-	float end_distance = max(abs(relative.x) - rc_track_shape.z, 0.0);
-	return length(vec2(end_distance, relative.y)) - rc_track_shape.w;
+// Signed distance and pixel width across the lane. A long pixel along a straight
+// must not blur a stripe whose width is still resolved across it.
+vec2 rc_lane_profile(vec2 p, vec2 gx, vec2 gy) {
+	vec2 radial = p - rc_track_shape.xy;
+	radial.x -= clamp(radial.x, -rc_track_shape.z, rc_track_shape.z);
+	float radius = length(radial);
+	vec2 axis = radial / max(radius, 0.0001);
+	return vec2(radius - rc_track_shape.w, abs(dot(axis, gx)) + abs(dot(axis, gy)));
 }
 
-void rc_track_surface_finish(vec2 p, vec2 gx, vec2 gy, float view_distance_m,
+// Fraction of the pixel covered by a band of fixed physical width.
+float rc_strip(float offset, float half_width, float pixel) {
+	float a = max(offset - pixel * 0.5, -half_width);
+	float b = min(offset + pixel * 0.5, half_width);
+	return max(b - a, 0.0) / pixel;
+}
+
+// Keep both ends of the shoulder mask exact. Loose soil breaks into smaller
+// tufts toward the verge, using the same pigment as the runway clippings.
+float rc_shoulder(vec2 p, float coverage, float pixel, inout vec3 turf) {
+	if (coverage <= 0.0 || coverage >= 1.0) return clamp(coverage, 0.0, 1.0);
+	float scatter = 0.0;
+	if (pixel < 0.52) {
+		scatter = (vnoise(p * 1.55 + 17.0) - 0.5) * (1.0 - smoothstep(0.12, 0.52, pixel));
+	}
+	if (pixel < 0.10) {
+		scatter += (vnoise(p * 8.0 + 3.0) - 0.5) * (1.0 - smoothstep(0.025, 0.10, pixel));
+	}
+	float edge = 4.0 * coverage * (1.0 - coverage);
+	turf = club_wear(turf, edge * (0.39 + scatter * 0.27));
+	return smoothstep(0.0, 1.0, coverage + edge * scatter * 0.39);
+}
+
+void rc_track_surface_finish(vec2 p, vec2 gx, vec2 gy, vec2 lane_profile, float view_distance_m,
 		float coverage, mat4 view_matrix, inout vec3 albedo,
 		inout vec3 surface_normal, inout float roughness) {
 	// A second, much smaller tile restores pebble-scale detail in chase view. The
@@ -33,14 +60,14 @@ void rc_track_surface_finish(vec2 p, vec2 gx, vec2 gy, float view_distance_m,
 		surface_normal = normalize(mix(surface_normal, mapped, near_detail * 0.62));
 	}
 
-	float signed_distance = rc_track_center_distance(p);
+	float signed_distance = lane_profile.x;
 	float lane_distance = abs(signed_distance);
 	float lane = 1.0 - smoothstep(rc_track_lane_half_width_m - 0.26,
 		rc_track_lane_half_width_m + 0.08, lane_distance);
-	if (lane > 0.001) {
+	if (lane > 0.001 && lane_profile.y < 0.6) {
 		float wheel_wander = (vnoise(p * 0.18 + vec2(16.0, 3.0)) - 0.5) * 0.19;
-		float wheel = 1.0 - smoothstep(0.045, 0.105,
-			abs(abs(signed_distance - wheel_wander) - 0.245));
+		float wheel = rc_strip(abs(signed_distance - wheel_wander) - 0.245, 0.075,
+			max(0.06, lane_profile.y)) * (1.0 - smoothstep(0.21, 0.6, lane_profile.y));
 		float interruptions = mix(0.34, 1.0,
 			smoothstep(0.24, 0.76, vnoise(p * 0.75 + vec2(11.0, 29.0))));
 		float compaction = wheel * lane * interruptions * smoothstep(0.55, 0.9, coverage);
@@ -63,19 +90,21 @@ void rc_track_surface_finish(vec2 p, vec2 gx, vec2 gy, float view_distance_m,
 
 // Paint lies in the road material itself, following the exact sampled surface.
 // Its ragged opacity models rubbed chalk; it adds no visual or physical height.
-void rc_track_paint_lane(vec2 p, vec2 gx, vec2 gy, float coverage,
+void rc_track_paint_lane(vec2 p, vec2 lane_profile, float pixel_m, float coverage,
 		inout vec3 albedo, inout float roughness) {
-	float lane_distance = abs(rc_track_center_distance(p));
-	float from_line = abs(lane_distance - rc_track_lane_half_width_m);
-	if (from_line > 0.10) {
-		return;
+	float offset = abs(lane_profile.x) - rc_track_lane_half_width_m;
+	float width = max(0.019, lane_profile.y);
+	if (abs(offset) > 0.043 + width * 0.5) return;
+	// Retain broken chalk up close and converge to its mean opacity as chips
+	// become subpixel. Never widen the 67 mm marking to a solid distant line.
+	float chalk_weight = 0.62;
+	if (pixel_m < 0.082) {
+		float edge = vnoise(p * 19.0 + vec2(41.0, 13.0)) - 0.5;
+		offset += edge * 0.018 * (1.0 - smoothstep(0.013, 0.047, pixel_m));
+		float chips = smoothstep(0.26, 0.54, vnoise(p * 11.0 + vec2(8.0, 34.0)));
+		chalk_weight = mix(0.16 + 0.72 * chips, chalk_weight, smoothstep(0.023, 0.082, pixel_m));
 	}
-	float edge_noise = vnoise(p * 19.0 + vec2(41.0, 13.0));
-	float ragged_distance = from_line + (edge_noise - 0.5) * 0.018;
-	float pixel_m = max(length(gx), length(gy));
-	float stripe = 1.0 - smoothstep(0.024, 0.043 + min(pixel_m * 0.45, 0.055), ragged_distance);
-	float chips = smoothstep(0.26, 0.54, vnoise(p * 11.0 + vec2(8.0, 34.0)));
-	float opacity = stripe * (0.16 + 0.72 * chips) * smoothstep(0.28, 0.72, coverage);
+	float opacity = rc_strip(offset, 0.0335, width) * chalk_weight * smoothstep(0.28, 0.72, coverage);
 	vec3 chalk = OUTPUT_IS_SRGB ? vec3(0.88, 0.84, 0.73) : vec3(0.75, 0.67, 0.49);
 	albedo = mix(albedo, chalk, opacity);
 	roughness = mix(roughness, 0.96, opacity);

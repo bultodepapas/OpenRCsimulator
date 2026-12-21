@@ -1,0 +1,35 @@
+# What survives the turn onto final?
+
+**Field rendering study · 21 December 2026 · L6–9, L11, L15, LU-16/28 and VQ.** I reviewed the field sources at `0127675c7d14`, two retained views and the production accounts below. These are proposed comparisons. No new flight, capture or hardware measurement ran.
+
+Give the strip and its verge a common history of mowing and wear. On the approach, preserve the distinct shapes of the west ash, east birches and distant ridge. A pilot should recognize which end of the field they are looking at while still being able to call the Ugly Stik’s bank.
+
+## How much detail reaches the pilot?
+
+The [pilot camera](../../../app/render/pilot_camera.gd) projects a face-on length to `height_px × length_m / (2 × distance_m × tan(vertical_fov / 2))`. For a 1920 × 1080 image, consider a wide view and an illustrative zoom. Both columns assume a centred, unobscured subject. Actual zoom follows the aircraft, so log the effective field of view for each shot.
+
+| Feature | Distance | 50° | 20° |
+| --- | ---: | ---: | ---: |
+| 10 cm tuft | 30 m | 3.9 px | 10.2 px |
+| Same tuft | 240 m | 0.48 px | 1.28 px |
+| 15 m ash at N 250, E −78 | 262 m | 66 px | 175 px |
+
+The [pilot origin](../../../app/data/fields/default.json), [planting positions](../../../app/data/scenery/default.json) and [tree sizes](../../../app/scenery/vegetation_placement.gd) establish the geometry. Individual tufts matter at wheel height. At the boundary, their collective colour and coverage are more promising. The [installed hedge comparison](../../plans/club-field-hedgerow/README.md) already shows a useful reduction in repeating bright flower patterns. Its scenery fixture used 148,233 of 150,000 vegetation source triangles and 89,715 of 90,000 habitat triangles. Those allowances say little about overdraw or frame time. Start with the existing inventory.
+
+## Make one strip convincing from three heights
+
+EA’s [PGA Tour terrain account](https://www.ea.com/news/procedural-terrain-in-ea-sports-pga-tour) describes converting surveyed fairways, greens and rough into heightfields and masks. [Guerrilla’s Horizon Zero Dawn placement system](https://www.guerrilla-games.com/read/gpu-based-procedural-placement-in-horizon-zero-dawn) lets artists redirect roads and treelines through placement rules. The useful common idea is that a change to one boundary should propagate to everything growing along it.
+
+In the [retained runway shot](../ground-surface-rework/club-runway-uranio.jpg), texture is visible under the wheels, yet the long middle stretch looks evenly carpeted. Run the [existing surface comparison](../../plans/ground-surface-realism.md) first. Compare a better turf sample with the same asset budget against shared wear and cover. In the latter, let soil appear where the built path wears through. Reduce neighbouring tuft height and density only on eligible rough ground. Keep the [ground shader’s](../../../app/render/ground.gdshader) stripe direction, [meadow exclusions](../../../app/scenery/runway_meadow.gd), terrain and friction fixed. Shift only the residual plant pattern as a control. If pilots prefer the shifted version equally, sharing that extra data buys little. Repeat from the pilot station, in chase during flare and at the truck’s dirt shoulder.
+
+## Separate the field from the horizon
+
+[Playground Games](https://forza.net/news/exploring-forza-horizon-5-biomes-and-seasons) built regional concepts from location references. [Sucker Punch’s environment team](https://blog.playstation.com/2020/07/09/crafting-the-world-of-tsushima/) deliberately constrained foliage variety and texture noise. On [Ghost of Yōtei](https://blog.playstation.com/2025/05/15/ghost-of-yotei-how-sucker-punch-chose-hokkaido-for-the-games-setting/) a mountain became the region’s visual signature.
+
+At Club, pan slowly from the ash past the planting break to the birches, then fly the same sector at low sun. The [parcels](../../../app/render/landscape_upgrade/countryside_surface.gdshader) already filter crop rows and share directional haze with the [ridges](../../../app/render/landscape_upgrade/ridge_haze.gdshader). If the crops compete with the hedge in the elevated chase view, reduce only the contrast of the 85 m grass sample that modulates the fields. Keep haze and exposure fixed. Ask reviewers to identify the side of the strip and call bank independently. Reject a prettier landscape that slows aircraft recognition. Preserve the wire across the planting break.
+
+## Two conditional experiments
+
+**Wind continuity.** [Sucker Punch](https://blog.playstation.com/2021/01/12/how-stunning-visual-effects-bring-ghost-of-tsushima-to-life/) shared coarse gusts across grass and trees while reserving fine motion for grass. [Crytek’s vegetation tutorial](https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-16-vegetation-procedural-animation-and-shading-crysis) separates stem bending from leaf movement. OpenRC’s [meadow](../../../app/scenery/imported_vegetation_wind.gdshader), [enhanced clumps](../../../app/scenery/imported_grass.gdshader) and [trees](../../../app/scenery/imported_tree_wind.gdshaderinc) already respond differently. If they look disconnected, compare a shared, weak modulation of existing bends against the current phases. Use accepted wind and [simulation time](../../../app/render/shader_clock.gd). Preserve local flutter, stationary roots and displacement limits. Reject visible jumps at reversal or the 1,024 s wrap, motion in calm air, or any suggestion of a gust contradicting the windsock. Use an active flight and verify [the published wind](../../../app/render/shader_clock.gd) before scoring sway. [Main](../../../app/main.gd) returns zero render wind for `--scripted`. Physical gusts remain M5’s responsibility.
+
+**Crown stability.** Reopen only for reproducible breakup during a pan. The [card atlas](../../../app/assets/landscape/trees/atlas.png.import) disables coverage preservation and the [shader](../../../app/render/treeline.gdshader) boosts far alpha by 6% per mip level. [Godot’s importer](https://github.com/godotengine/godot/pull/104289) and [DirectXTex’s reference implementation](https://github.com/microsoft/DirectXTex/blob/main/DirectXTex/DirectXTexMipmaps.cpp#L3235-L3299) offer a different way to preserve the area surviving alpha testing. Compare the current correction, no correction and importer-only preservation at 0.5. Check each species separately on both sides of the 600 m placement boundary and through the [FPV mesh switch](../../../app/render/fpv_field_trees.gd). A stable total can hide a thinning pine. Reuse the [maple phase tests](../engine-upgrade/GDU-11/README.md), then require the [moving pilot and cost checks](../../plans/tree-forest-quality.md). Defer [Guerrilla’s deferred foliage shading](https://www.guerrilla-games.com/read/adventures-with-deferred-texturing-in-horizon-forbidden-west) unless profiling establishes a persistent bottleneck that warrants a visibility pass and compute shading.

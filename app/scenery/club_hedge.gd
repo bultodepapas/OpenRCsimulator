@@ -79,14 +79,24 @@ static func _quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: V
 	var tile := Vector2(float(variant % 2) * 512.0, float((variant >> 1) * 3 + view) * 160.0)
 	var uv0 := (tile + Vector2(4.5, 4.5)) / 1024.0
 	var uv1 := (tile + Vector2(507.5, 155.5)) / 1024.0
-	var low := Color.WHITE if view == 2 else Color(0.87, 0.87, 0.87)
+	# Vary the crowns along the row, sharing endpoint tints across adjoining
+	# spans. The dense lower branches receive less sky light on both faces.
+	var start_tint := _leaf_tint(a.x)
+	var end_tint := _leaf_tint(b.x)
+	var base := Color(0.54, 0.60, 0.55) if view != 2 else Color.WHITE
 	var positions := [a, c, d, a, d, b]
 	var uvs := [Vector2(uv0.x, uv1.y), uv0, Vector2(uv1.x, uv0.y), Vector2(uv0.x, uv1.y), Vector2(uv1.x, uv0.y), uv1]
 	for i in range(6):
 		surface.set_uv(uvs[i])
-		surface.set_color(low if i in [0, 3, 5] else Color.WHITE)
+		var tint := start_tint if i in [0, 1, 3] else end_tint
+		surface.set_color(tint * base if i in [0, 3, 5] else tint)
 		surface.set_normal(Vector3.UP)
 		surface.add_vertex(positions[i])
+
+
+static func _leaf_tint(east: float) -> Color:
+	var warmth := 0.5 + 0.32 * sin(east * 0.17) + 0.18 * sin(east * 0.41)
+	return Color(0.78, 0.90, 0.96).lerp(Color(1.0, 1.0, 0.72), warmth)
 
 
 static func _twigs(parent: Node3D, placements: Array[Transform3D], twig_mesh: Mesh, species: String) -> void:

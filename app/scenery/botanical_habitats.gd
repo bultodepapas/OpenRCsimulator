@@ -28,8 +28,8 @@ const DOWNLOADED_GRASS_SEED_START := 200000
 const NETTLE_ID := "polyhaven_nettle_cards"
 const NETTLE_SEED_START := 300000
 # Isolated pockets between the wire and the north hedge, clear of its 14 m opening.
-const NETTLE_CENTRES := [Vector2(240.7, -236), Vector2(240.8, -205), Vector2(241.0, -80),
-	Vector2(240.7, 206), Vector2(241.0, 254)]
+const NETTLE_CENTRES := [Vector2(1.2, -236), Vector2(1.3, -205), Vector2(1.5, -80),
+	Vector2(1.2, 206), Vector2(1.5, 254)]
 const DOWNLOADED_GRASS_PATCHES := [
 	{zone = "club", north = -49.0, east = 16.0, radius_n = 1.4, radius_e = 2.2},
 	{zone = "meadow", north = 57.0, east = 100.0, radius_n = 1.8, radius_e = 2.6},
@@ -168,10 +168,17 @@ static func layout(field: Dictionary, scenery: Dictionary, quality: String, lake
 		_append_cluster(plants, field, land_exclusions, surface_rects, lake, downloaded_grass_sequence,
 			"understory", pilot_north + float(patch.north), pilot_east + float(patch.east),
 			0.35, 0.5, ["forest_leafy_shrub"], quality, land_exclusion_grid)
+	var wire_north := 0.0
+	for group: Dictionary in scenery.groups:
+		if group.id == "fence-north":
+			wire_north = group.points[0].x
+			break
+	if wire_north == 0.0:
+		return plants
 	var nettle_sequence := {"next": NETTLE_SEED_START}
 	for centre: Vector2 in NETTLE_CENTRES:
 		_append_cluster(plants, field, land_exclusions, surface_rects, lake, nettle_sequence,
-			"hedge_foot", centre.x, centre.y, 0.32, 2.0, [NETTLE_ID, NETTLE_ID, NETTLE_ID],
+			"hedge_foot", wire_north + centre.x, centre.y, 0.32, 2.0, [NETTLE_ID, NETTLE_ID, NETTLE_ID],
 			quality, land_exclusion_grid)
 	return plants
 

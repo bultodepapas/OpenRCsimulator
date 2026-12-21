@@ -36,6 +36,7 @@ static var _surface_cache_geometry_bytes := 0
 
 ## `options`: {profile = "flight"} selects the airplane-field build (coarser grid, merged paint, instanced
 ## tyres, distance-limited fine hardware); grid_step_m overrides the grid; cache_key reuses a dirt mesh.
+## Set track_bands only when the road's coverage comes from TRACK.sample.
 static func build(course: Dictionary, road: Callable, ground_material: ShaderMaterial = null,
 		options: Dictionary = {}) -> Node3D:
 	var root := Node3D.new()
@@ -47,7 +48,7 @@ static func build(course: Dictionary, road: Callable, ground_material: ShaderMat
 	var flight := str(options.get("profile", "")) == "flight"
 	var step := float(options.get("grid_step_m", FLIGHT_GRID_STEP_M if flight else GRID_STEP_M))
 	var cache_key := str(options.get("cache_key", ""))
-	var mesh := _dirt_mesh_for_key(track, road, step, cache_key)
+	var mesh := _dirt_mesh_for_key(track, road, step, cache_key, bool(options.get("track_bands", false)))
 	if mesh != null:
 		var material := ShaderMaterial.new()
 		material.shader = GRAVEL_SHADER
@@ -60,6 +61,7 @@ static func build(course: Dictionary, road: Callable, ground_material: ShaderMat
 				float(track.half_straight_m), float(track.radius_m)))
 			material.set_shader_parameter("rc_track_lane_half_width_m", float(track.lane_width_m) * 0.5)
 			# The physical road already supplied geometric normals, including micro-relief.
+			material.set_shader_parameter("rc_edge_relief", ground_material.get_shader_parameter("terrain_relief_enabled") == true)
 			material.set_shader_parameter("terrain_relief_enabled", false)
 		var surface := MeshInstance3D.new()
 		surface.name = "DirtLoopSurface"
@@ -91,13 +93,14 @@ static func clear_surface_cache() -> void:
 	_surface_cache_geometry_bytes = 0
 
 
-static func _dirt_mesh_for_key(track: Dictionary, road: Callable, step: float, cache_key: String) -> ArrayMesh:
+static func _dirt_mesh_for_key(track: Dictionary, road: Callable, step: float, cache_key: String,
+		track_bands := false) -> ArrayMesh:
 	var cacheable_key := not cache_key.is_empty() and cache_key.length() <= SURFACE_CACHE_MAX_KEY_CHARS
 	if cacheable_key and _surface_cache.has(cache_key):
 		_surface_cache_order.erase(cache_key)
 		_surface_cache_order.append(cache_key)
 		return _surface_cache[cache_key].mesh as ArrayMesh
-	return _dirt_mesh(track, road, step, cache_key if cacheable_key else "")
+	return _dirt_mesh(track, road, step, cache_key if cacheable_key else "", track_bands)
 
 
 ## Count the generated input arrays before upload. The source has float32 position/normal
@@ -144,7 +147,8 @@ static func _retain_surface(key: String, mesh: ArrayMesh, geometry_bytes: int) -
 
 
 ## Only covered grid points become vertices, so the buffer holds no unused rows and the AABB is the dirt's own.
-static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key: String = "") -> ArrayMesh:
+static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key: String = "",
+		track_bands := false) -> ArrayMesh:
 	var bounds := _bounds(track)
 	var norths := _coordinates(bounds.north_min_m, bounds.north_max_m, step)
 	var easts := _coordinates(bounds.east_min_m, bounds.east_max_m, step)
@@ -155,12 +159,33 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
-	var south_lane := float(track.center_north_m) - float(track.radius_m) - float(track.lane_width_m) * 0.5 - float(track.shoulder_m)
-	var access_reach := float(track.access.width_m) * 0.5 + float(track.shoulder_m)
+	# Reject only points outside all three support bands in TRACK.sample.
+	# Precompute the column terms once. Keep the exact road sampler for every
+	# candidate, including the shoulders of the access and technical lanes.
+	var shoulder := float(track.shoulder_m)
+	var radius := float(track.radius_m)
+	var margin := float(track.lane_width_m) * 0.5 + shoulder
+	var inner := maxf(0.0, radius - margin)
+	var outer := radius + margin
+	var technical := float(track.technical_width_m) * 0.5 + shoulder
+	var access_reach := float(track.access.width_m) * 0.5 + shoulder
+	var access_min := float(track.access.north_min_m) - shoulder
+	var access_max := float(track.access.north_max_m) + shoulder
+	var end_squared := PackedFloat64Array()
+	var access_column := PackedByteArray()
+	for east in easts:
+		var excess := maxf(0.0, absf(east - float(track.center_east_m)) - float(track.half_straight_m))
+		end_squared.append(excess * excess)
+		access_column.append(int(absf(east - float(track.access.east_m)) <= access_reach))
 	for ni in range(norths.size()):
+		var n := norths[ni] - float(track.center_north_m)
+		var in_access := norths[ni] >= access_min and norths[ni] <= access_max
+		var in_technical := absf(n) <= technical
+		var low := inner * inner - n * n
+		var high := outer * outer - n * n
 		for ei in range(columns):
-			# Below the loop, only its narrow access lane needs road samples.
-			if norths[ni] < south_lane and absf(easts[ei] - float(track.access.east_m)) > access_reach:
+			if track_bands and not in_technical and not (in_access and access_column[ei]) \
+					and (end_squared[ei] < low or end_squared[ei] > high):
 				continue
 			var sample := _sample(road, easts[ei], norths[ni])
 			var coverage := _coverage(sample)
@@ -171,6 +196,10 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 			normals.append(_normal(sample))
 			colors.append(_dirt_color(coverage))
 	var indices := PackedInt32Array()
+	# Each retained vertex starts at most one quad. Fill a single index
+	# buffer rather than constructing a packed array for each pair of faces.
+	indices.resize(vertices.size() * 6)
+	var cursor := 0
 	for ni in range(norths.size() - 1):
 		for ei in range(columns - 1):
 			var a := remap[ni * columns + ei]
@@ -180,7 +209,14 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 			if a < 0 or b < 0 or c < 0 or d < 0:
 				continue
 			# E grows toward +X while N grows toward -Z; use an upward-facing winding.
-			indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+			indices[cursor] = a
+			indices[cursor + 1] = c
+			indices[cursor + 2] = b
+			indices[cursor + 3] = b
+			indices[cursor + 4] = c
+			indices[cursor + 5] = d
+			cursor += 6
+	indices.resize(cursor)
 	if indices.is_empty():
 		return null
 	var arrays: Array = []
@@ -252,7 +288,7 @@ static func _coverage(sample: Dictionary) -> float:
 
 
 static func _normal(sample: Dictionary) -> Vector3:
-	var ned: Variant = sample.get("normal_ned", PackedFloat64Array([0.0, 0.0, -1.0]))
+	var ned: Variant = sample.get("normal_ned")
 	if not (ned is PackedFloat64Array or ned is PackedFloat32Array or ned is Array) or ned.size() < 3:
 		return Vector3.UP
 	var value := Vector3(float(ned[1]), -float(ned[2]), -float(ned[0]))

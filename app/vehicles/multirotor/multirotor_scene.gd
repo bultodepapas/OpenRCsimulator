@@ -225,8 +225,7 @@ func prepare_activity() -> void:
 	session = Session.new()
 	session.name = "MultirotorSession"
 	add_child(session)
-	# A menu-launched activity follows the saved preference; tests and command-line runs (--multirotor=, which the app
-	# also starts departure-managed) stay without it unless OPENRC_RC_TRACK asks.
+	# Menu flights follow the saved preference. Direct play uses Automatic unless explicitly overridden.
 	_rc_track = RcTrackOption.resolve(field, departure_managed and not _command_line_launch())
 	var obstacles: Dictionary = CollisionSetup.build(field, _rc_track)
 	if not obstacles.ok or not session.set_collision_world(obstacles.world):

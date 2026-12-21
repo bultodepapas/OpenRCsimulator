@@ -335,6 +335,8 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 ### Visual quality and landscape
 
+[Flight image and lighting](moonshot/flight-image-2026-12-21.md) and [field rendering](moonshot/field-rendering-2026-12-21.md), 21 December 2026, connect retained views, screen size, lighting samples and production techniques to the [graphics moonshot](../plans/graphics-moonshot.md).
+
 [AAA vehicle finishes and visibility, 20 December 2026](vehicle-skin-rendering-2026-12-20.md) connects production techniques and reference code to skin UV measurements, normal filtering and shadow collection.
 
 [Flight pacing implementation, 16 December 2026](visual-quality-implementation/VQ-07/flight-pacing-implementation-2026-12-16.md) compares staged preparation and daylight lighting changes on the UHD 630, including the cost of returning to full resolution.

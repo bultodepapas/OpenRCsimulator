@@ -102,7 +102,16 @@ void fragment() {
 		base *= mix(1.0, worn_variation, worn_mask * 0.65 * broad_filter);
 	}
 	if (field_turf_enabled && worn_mask > 0.01) {
-		base = mix(base, field_color, smoothstep(0.0, 1.0, worn_shoulder));
+		float shoulder = worn_shoulder;
+		if (club_field_detail && !openrc_ground_simple) {
+			// Break up the soil boundary with the existing filtered grains. Hold both endpoints fixed.
+			float flecks = (0.86 * broad * broad_filter + 0.40 * fine * fine_filter) * detail_strength;
+			float scuff = 0.49 + 0.46 * broad * broad_filter + 0.32 * fine * fine_filter;
+			base = club_wear(base, scuff * detail_strength);
+			shoulder += 4.0 * shoulder * (1.0 - shoulder) * flecks;
+			field_color = club_wear(field_color, (1.0 - clamp(shoulder, 0.0, 1.0)) * 0.83);
+		}
+		base = mix(base, field_color, smoothstep(0.0, 1.0, shoulder));
 	}
 	ALBEDO = base;
 	ROUGHNESS = 0.88;

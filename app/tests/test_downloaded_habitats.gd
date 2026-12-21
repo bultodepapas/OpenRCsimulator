@@ -50,6 +50,17 @@ func _initialize() -> void:
 	var field: Dictionary = field_result.field
 	var scenery: Dictionary = scenery_result.scenery
 	var lake: Dictionary = lake_result.lake
+	var circuit := SceneryLoader.load_from(SceneryLoader.DEFAULT_PATH, field, true)
+	_check("circuit layout loads", circuit.ok)
+	if circuit.ok:
+		var nettles := 0
+		var at_wire := true
+		for plant: Dictionary in Habitats.layout(field, circuit.scenery, "high", lake):
+			if plant.zone == "hedge_foot":
+				nettles += 1
+				at_wire = at_wire and plant.north > 159.5 and plant.north < 161.5 \
+					and (plant.east < 58.0 or plant.east > 72.0)
+		_check("nettle patches follow the clipped hedge and leave the opening clear", nettles > 0 and at_wire)
 	_test_default_guard(field, scenery, lake)
 	_test_shore_retry(field, scenery, lake)
 	var high := Habitats.layout(field, scenery, "high", lake)

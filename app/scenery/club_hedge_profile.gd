@@ -4,6 +4,10 @@ extends RefCounted
 
 const Palette := preload("res://scenery/palette.gd")
 
+# The circuit's clipped boundary fits between the lake bank and the hay rows.
+const CIRCUIT_PREFIX := "circuit-"
+const CIRCUIT_SHIFT_M := 80.0
+const CLIPPED_HEIGHT_M := 1.5
 const MAX_HEIGHT_M := 2.3
 const MAX_WIDTH_M := 3.0
 const MAX_LENGTH_M := 600.0
@@ -11,6 +15,8 @@ const MAX_LENGTH_M := 600.0
 
 static func spans(group_id: String, points: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	var clipped := group_id.begins_with(CIRCUIT_PREFIX)
+	group_id = group_id.trim_prefix(CIRCUIT_PREFIX)
 	var seed := 3959 if group_id == "hedge-north-w" else 4973
 	for leg in range(points.size() - 1):
 		var start: Vector2 = points[leg]
@@ -30,6 +36,8 @@ static func spans(group_id: String, points: Array) -> Array[Dictionary]:
 			var east_return := smoothstep(200.0, 220.0, east) * (1.0 - smoothstep(240.0, 260.0, east))
 			var tall := west + east_return
 			var height := 1.30 + 0.40 * variation + 0.60 * tall
+			if clipped:
+				height = lerpf(1.10, CLIPPED_HEIGHT_M, (height - 1.30) / (MAX_HEIGHT_M - 1.30))
 			var width := 2.0 + 0.65 * tall + 0.35 * Palette.hash01(seed, result.size(), 83)
 			# Keep the full width of the angled end face outside the 14 m break.
 			var end_trim := absf(direction.x) * width * 0.5 / maxf(absf(direction.y), 0.001)

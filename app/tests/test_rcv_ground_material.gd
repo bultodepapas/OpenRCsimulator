@@ -22,17 +22,19 @@ func _initialize() -> void:
 		return
 	var road := func(n: float, e: float) -> Dictionary: return Course.sample(built.course, n, e)
 	var baseline := Track.build(built.course, road)
-	var proposed := Track.build(built.course, road, candidate)
+	Ground.configure_surfaces(candidate, loaded.field.surfaces)
+	var proposed := Track.build(built.course, road, candidate, {track_bands = true})
 	var old_surface := baseline.get_node("DirtLoopSurface") as MeshInstance3D
 	var new_surface := proposed.get_node("DirtLoopSurface") as MeshInstance3D
 	var old_arrays := old_surface.mesh.surface_get_arrays(0)
 	var new_arrays := new_surface.mesh.surface_get_arrays(0)
 	for slot in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX]:
-		check(var_to_bytes(old_arrays[slot]) == var_to_bytes(new_arrays[slot]), "material change preserves exact mesh array %d" % slot)
+		check(var_to_bytes(old_arrays[slot]) == var_to_bytes(new_arrays[slot]), "drive band pruning and material preserve exact mesh array %d" % slot)
 	var material := new_surface.material_override as ShaderMaterial
 	check(material != candidate and material.shader == candidate.shader, "track privately duplicates the shared surface shader")
 	check(material.get_shader_parameter("rc_track_surface") == true, "track uses coverage metadata")
 	check(material.get_shader_parameter("terrain_relief_enabled") == false, "track retains sampled normals without applying micro-relief twice")
+	check(material.get_shader_parameter("rc_edge_relief") == true, "exposed shoulder restores field relief")
 	check(candidate.get_shader_parameter("rc_track_surface") != true, "track setup cannot turn ordinary grass into dirt")
 	check(proposed.find_children("*", "CollisionObject3D", true, false).is_empty(), "detail creates no collision objects")
 	for map_name in ["rc_dirt_albedo", "rc_dirt_normal", "rc_dirt_roughness", "rc_grass_albedo", "rc_grass_normal", "rc_grass_roughness"]:

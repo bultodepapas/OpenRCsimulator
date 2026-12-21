@@ -441,8 +441,9 @@ static func _colonies(output: Array[Dictionary], field: Dictionary, area: Dictio
 			var facing_spread: float
 			if keep_group:
 				vigor = _vigor(north, east, edge)
-				clump_height = lerpf(0.75, 1.15, Palette.hash01(SEED, cell_id, 10))
 				clump_dry = clampf(_dryness(north, east) + (Palette.hash01(SEED, cell_id, 19) - 0.5) * 0.5, 0.0, 1.0)
+				# Thin the silhouette of dry colonies without relocating or dropping plants.
+				clump_height = lerpf(0.75, 1.15, Palette.hash01(SEED, cell_id, 10)) * (1.0 - 0.23 * clump_dry)
 				clump_facing = TAU * Palette.hash01(SEED, cell_id, 20)
 				facing_spread = lerpf(0.35, 1.0, Palette.hash01(SEED, cell_id, 23)) * PI
 			var spiral_phase := TAU * Palette.hash01(SEED, cell_id, 24)
@@ -538,7 +539,9 @@ static func _tint(dryness: float, size_u: float) -> Color:
 
 
 static func _dryness(north: float, east: float) -> float:
-	return smoothstep(0.35, 0.85, _noise(north, east, 16.0, 51))
+	# Same broad moisture pattern as club_turf in grass_surface.gdshaderinc.
+	return smoothstep(-0.35, 1.1, sin(0.41 * east + 0.26 * north)
+		+ 0.65 * sin(0.18 * east - 0.71 * north) + 0.45 * sin(0.93 * east - 0.17 * north))
 
 
 ## The photographic cards have no vertex colours, so COLOR carries only the instance tint.

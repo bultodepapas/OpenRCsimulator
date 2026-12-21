@@ -299,6 +299,12 @@ func _test_flight_render(field: Dictionary, track: Dictionary, rects: PackedFloa
 	var surface := view.get_node("DirtLoopSurface") as MeshInstance3D
 	var dirt_mesh := surface.mesh
 	var arrays := surface.mesh.surface_get_arrays(0)
+	var dense_road := func(north: float, east: float) -> Dictionary:
+		var sample := Track.composed(GroundTerrain.sample_validated(north, east, rects), track, north, east)
+		return {height_m = sample[0], normal_ned = GroundTerrain.normal_from_up_slopes(sample[1], sample[2]),
+			track_coverage = sample[3]}
+	var dense := View._dirt_mesh(track, dense_road, View.FLIGHT_GRID_STEP_M)
+	_check("flight band pruning preserves every array of the complete road grid", dense.surface_get_arrays(0) == arrays)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var exact := true
@@ -341,13 +347,40 @@ func _test_flight_render(field: Dictionary, track: Dictionary, rects: PackedFloa
 		and cached_ms < first_ms, "first %.1f ms, cached %.1f ms" % [first_ms, cached_ms])
 	print("RC circuit flight build: first %.1f ms, cached %.1f ms, %d dirt triangles" % [first_ms, cached_ms, triangles])
 	again.free()
+	var detail := preload("res://render/field_detail_preferences.gd")
+	var turf := preload("res://render/ground.gd").grass_material()
+	detail.apply(self, {ground_detail = "simple"})
+	var simple := RcTrackField.build(field, track, {}, turf)
+	root.add_child(simple)
+	var road := simple.get_node("DirtLoopSurface") as MeshInstance3D
+	var soil := road.material_override as ShaderMaterial
+	_check("Simple retains the dirt mesh and coverage without loading photo maps", road.mesh == dirt_mesh
+		and soil.get_shader_parameter("rc_track_surface") == true and soil.get_shader_parameter("rc_dirt_albedo") == null)
+	detail.apply(self, {ground_detail = "full"})
+	_check("Full restores soil detail on the track alone", soil.get_shader_parameter("rc_dirt_normal") != null
+		and turf.get_shader_parameter("rc_dirt_normal") == null and road.mesh == dirt_mesh)
+	root.remove_child(simple)
+	detail.apply(self, {ground_detail = "simple"})
+	root.add_child(simple)
+	_check("returning Home releases the previous dirt maps at Simple", soil.get_shader_parameter("rc_dirt_normal") == null
+		and soil.get_shader_parameter("rc_surface_enabled") == false)
+	simple.free()
+	detail.apply(self, {ground_detail = "full"})
 
 
 func _test_option(field: Dictionary) -> void:
+	for option: String in ["--quick-flight", "--multirotor=fpv"]:
+		_check("direct play includes the circuit for " + option, Option.direct_play(PackedStringArray([option])))
+		_check("recording with presentation options keeps the same circuit", Option.direct_play(
+			PackedStringArray([option, "--flight-log=flight.orfl", "--time-of-day=12:00", "--soundscape=off"])))
+		for technical: String in ["--trace=out", "--capture", "--scripted", "--frametimes", "--ambient-study",
+				"--mode=performance", "--mode=temporal", "--native-qualification=session", "--flight-log-cli"]:
+			_check(technical + " keeps " + option + " reproducible",
+				not Option.direct_play(PackedStringArray([option, technical])))
 	for level: String in ["low", "medium", "high", "extreme"]:
 		for reason: String in ["dedicated GPU", "integrated GPU", "no GPU reported"]:
-			_check("Automatic is off for %s / %s" % [level, reason],
-				not bool(Option.automatic({level = level, reason = reason}, level).enabled))
+			_check("Automatic is on for %s / %s" % [level, reason],
+				bool(Option.automatic({level = level, reason = reason}, level).enabled))
 	for locale: String in ["es", "de", "fr", "it", "ja", "pt_BR", "ru", "zh_Hans"]:
 		var catalog: Translation = load("res://i18n/%s.po" % locale)
 		var translated := str(catalog.get_message(SettingsScreen.RC_TRACK_TOOLTIP))
@@ -355,7 +388,7 @@ func _test_option(field: Dictionary) -> void:
 			not translated.is_empty() and translated != SettingsScreen.RC_TRACK_TOOLTIP)
 	var previous := Option.preference()
 	Option.set_preference("auto")
-	_check("Automatic resolves the same circuit-free scenario", Option.resolve(field, true).is_empty())
+	_check("Automatic resolves the stock circuit", Track.identity(Option.resolve(field, true)) == Track.identity(Track.load_default().track))
 	Option.set_preference("on")
 	_check("menu flights follow On", not Option.resolve(field, true).is_empty())
 	_check("traces and tests never read the preference", Option.resolve(field, false).is_empty())

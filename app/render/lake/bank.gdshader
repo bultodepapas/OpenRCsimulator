@@ -89,7 +89,7 @@ void fragment() {
   float blend;
   rc_uvs(world_pos.xz, 2.0, uv_a, uv_b, blend);
   vec3 photo_color;
-  rc_dirt_sample(uv_a, uv_b, gx * 0.5, gy * 0.5, blend,
+  rc_dirt_sample(uv_a, uv_b, gx * 0.5, gy * 0.5, blend, true,
    photo_color, photo_normal, photo_roughness);
   vec3 mean_color = OUTPUT_IS_SRGB ? vec3(0.38622, 0.32281, 0.24576)
    : vec3(0.12699, 0.08668, 0.04947);

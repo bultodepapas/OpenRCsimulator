@@ -496,7 +496,8 @@ func _build_airfield() -> void:
 
 
 func _build_airfield_staged() -> Dictionary:
-	var field_node := await FieldBuilder.build_staged(field, _lighting, _airfield_exclusions(), startup_checkpoint)
+	var field_node := await FieldBuilder.build_staged(field, _lighting, _airfield_exclusions(), startup_checkpoint,
+		_course.get("track", {}), true, false, true, false, true)
 	if field_node == null:
 		return {cancelled = true}
 	var build_ms := float(field_node.get_meta("field_build_ms", 0.0))
@@ -531,7 +532,7 @@ func _attach_airfield(field_node: Node3D) -> void:
 	_field_node = field_node
 	var ground_material := RcGroundMaterial.configure_field(field_node)
 	if _course.has("track"):
-		var track_view := TrackView.build(_course, _render_road, ground_material)
+		var track_view := TrackView.build(_course, _render_road, ground_material, {track_bands = true})
 		_configure_track_lighting(track_view)
 		add_child(track_view)
 		var surface := track_view.get_node_or_null("DirtLoopSurface") as MeshInstance3D
@@ -556,7 +557,7 @@ func _configure_track_lighting(track_view: Node3D) -> void:
 
 
 func _build_airfield_field(exclusions: Array) -> Node3D:
-	return FieldBuilder.build(field, _lighting, exclusions)
+	return FieldBuilder.build(field, _lighting, exclusions, _course.get("track", {}), false, true, true, false, true)
 
 
 func _prepare_airfield() -> bool:

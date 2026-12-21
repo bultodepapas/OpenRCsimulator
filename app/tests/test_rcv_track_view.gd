@@ -17,7 +17,7 @@ func _initialize() -> void:
 		return
 	var course: Dictionary = built.course
 	var road := func(n: float, e: float) -> Dictionary: return Course.sample(course, n, e)
-	var view := View.build(course, road)
+	var view := View.build(course, road, null, {track_bands = true})
 	var surface := view.get_node("DirtLoopSurface") as MeshInstance3D
 	var arrays := surface.mesh.surface_get_arrays(0)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
