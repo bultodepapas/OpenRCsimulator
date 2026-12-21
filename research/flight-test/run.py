@@ -4,6 +4,7 @@
 Usage (repository root):
   python research/flight-test/run.py --out tmp/ft-baseline [--aircraft all|id,id] [--godot PATH] [--jobs N] [--batch-size N]
                                      [--only test,test] [--full-traces] [--app DISPOSABLE_COPY_OF_APP] [--data GENERATED_JSON]
+                                     [--physics-backend gdscript_reference|native]
 
 Writes <out>/<aircraft>/profile.{json,md} plus traces (flight_test.gd), <out>/run.json (card version, git commit and
 dirty paths, Godot version, data-file SHA-256 and exit status per aircraft) and <out>/summary.md. Exit status 1 when a
@@ -54,6 +55,10 @@ def card_version():
     return match.group(1) if match else "unknown"
 
 
+def card_tests():
+    return set(re.findall(r'^\s*_run\("([^"]+)"', SCRIPT.read_text(encoding="utf-8"), re.M))
+
+
 def data_paths():
     """Catalog ID -> data file, read from the catalog source (res:// paths under app/)."""
     text = (APP / "app_state" / "aircraft_catalog.gd").read_text(encoding="utf-8")
@@ -61,11 +66,42 @@ def data_paths():
     return {aircraft: APP / path for aircraft, path in pairs}
 
 
+def backend_matches(report, requested):
+    """Check actual installation separately from the number of ticks flown."""
+    backend = report.get("backend")
+    if not isinstance(backend, dict) or backend.get("requested") != requested:
+        return False
+    actual = backend.get("actual")
+    if not isinstance(actual, dict) or actual.get("backend") != requested:
+        return False
+    native = requested == "native"
+    if native:
+        if not isinstance(actual.get("backend_version"), str) or not actual["backend_version"]:
+            return False
+        if type(actual.get("abi_version")) is not int or actual["abi_version"] < 1:
+            return False
+        if not all(re.fullmatch("[0-9a-f]{64}", actual.get(k, ""))
+                   for k in ("binary_sha256", "source_sha256", "lock_sha256")):
+            return False
+    for name, result in report["results"].items():
+        if type(result.get("valid")) is not bool:
+            return False
+        if result["valid"] and name not in {"trim_sweep", "modes", "aero_sweep"} and not result.get("accepted_ticks"):
+            return False
+    accepted, covered = backend.get("accepted_ticks"), backend.get("native_ticks")
+    ticks = [result.get("accepted_ticks") for result in report["results"].values()]
+    return (type(accepted) is int and type(covered) is int and bool(ticks)
+            and all(type(n) is int and n >= 0 for n in ticks) and accepted == sum(ticks)
+            and covered == (accepted if native else 0))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", required=True)
     parser.add_argument("--aircraft", default="all")
     parser.add_argument("--godot")
+    parser.add_argument("--physics-backend", choices=("gdscript_reference", "native"),
+                        help="require this stage backend for catalog flights (default: gdscript_reference)")
     parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
     parser.add_argument("--batch-size", type=int, help="maximum aircraft per process (default: pairs for the standard 4-job catalog rudder_step, otherwise 1)")
     parser.add_argument("--only")
@@ -75,6 +111,10 @@ def main():
     parser.add_argument("--app", help="a disposable copy of app/ holding one explicit candidate change")
     parser.add_argument("--data", help="generated candidate JSON for one explicitly selected aircraft; data id must match")
     args = parser.parse_args()
+    available = card_tests()
+    expected_tests = set(args.only.split(",")) if args.only is not None else available
+    if not expected_tests or not expected_tests <= available:
+        parser.error(f"unknown or empty test selection: {sorted(expected_tests - available)}")
     selected_ids = [a for a in args.aircraft.split(",") if a]
     if args.batch_size is not None and args.batch_size < 1:
         parser.error("--batch-size must be positive")
@@ -99,8 +139,8 @@ def main():
     if args.aircraft == "all":
         listing = godot(binary, ["--list"], 300)
         ids = re.findall(r"^FT-AIRCRAFT (\S+)", listing.stdout, re.M)
-        if not ids:
-            sys.exit("the catalog listing returned no aircraft:\n" + listing.stdout + listing.stderr)
+        if listing.returncode or ERROR.search(listing.stdout + "\n" + listing.stderr) or not ids or len(set(ids)) != len(ids):
+            sys.exit("invalid or incomplete fixed-wing catalog listing:\n" + listing.stdout + listing.stderr)
     else:
         ids = selected_ids
 
@@ -115,6 +155,9 @@ def main():
         args.timeout = 3600.0
 
     extra = (["--only=" + args.only] if args.only else []) + (["--full-traces"] if args.full_traces else []) + (["--diagnostics"] if args.diagnostics else [])
+    if args.physics_backend:
+        extra.append("--physics-backend=" + args.physics_backend)
+    requested = args.physics_backend or "gdscript_reference"
     if data_override:
         extra.append("--data=" + str(data_override))
     paths = data_paths()
@@ -125,7 +168,7 @@ def main():
 
     def inspect_profile(directory, aircraft, code, errors):
         profile = directory / "profile.json"
-        valid = total = loaded_hash = None
+        valid = total = loaded_hash = backend = None
         if profile.is_file():
             try:
                 report = json.loads(profile.read_text(encoding="utf-8"))
@@ -133,6 +176,11 @@ def main():
                 results = report["results"]
                 total = len(results)
                 valid = sum(1 for r in results.values() if r.get("valid"))
+                backend = report.get("backend")
+                if not code and (report.get("format") != card_version() or set(results) != expected_tests):
+                    code = "incomplete_card"
+                if not code and (report.get("aircraft") != aircraft or not backend_matches(report, requested)):
+                    code = "backend_or_aircraft_mismatch"
             except (ValueError, KeyError, TypeError, AttributeError):
                 code = code or "invalid_profile"
         data = paths.get(aircraft)
@@ -143,6 +191,7 @@ def main():
             errors += 1
         return {
             "exit": code, "script_errors": errors, "valid_tests": valid, "tests": total,
+            "backend": backend,
             "data_file": (str(data.relative_to(APP)) if data.is_relative_to(APP) else str(data)).replace("\\", "/") if data else None,
             "data_sha256": loaded_hash, "data_file_sha256_after": disk_hash, "data_identity_matches": identity_matches,
         }
@@ -160,7 +209,7 @@ def main():
         started = time.monotonic()
         try:
             result = godot(binary, [selection, "--out=" + str(work)] + extra, args.timeout)
-            log = result.stdout + result.stderr
+            log = result.stdout + "\n" + result.stderr
             code = result.returncode
         except subprocess.TimeoutExpired as expired:
             log = b"".join(part or b"" for part in (expired.stdout, expired.stderr)).decode("utf-8", errors="replace")
@@ -196,6 +245,10 @@ def main():
                 aircraft_log += f"Rejected artifacts: ../{work.name}/{aircraft}\n"
             if run["exit"] == "data_identity_mismatch":
                 aircraft_log += "ERROR: flight-test loaded input identity does not match the reported data file\n"
+            if run["exit"] == "backend_or_aircraft_mismatch":
+                aircraft_log += "ERROR: flight-test aircraft or backend coverage does not match the request\n"
+            if run["exit"] == "incomplete_card":
+                aircraft_log += "ERROR: flight-test version or cases do not match the request\n"
             (directory / "run.log").write_text(aircraft_log, encoding="utf-8")
         if (shared or retry) and not any(work.iterdir()):
             work.rmdir()
@@ -218,6 +271,7 @@ def main():
     record = {"card": card_version(), "commit": git("rev-parse", "HEAD"), "dirty_paths": dirty, "godot": version,
               "app": "app" if APP == ROOT / "app" else str(APP),
               "data_override": str(data_override) if data_override else None,
+              "physics_backend": requested, "explicit_backend": args.physics_backend is not None,
               "only": args.only, "aircraft": runs, "jobs": args.jobs, "batch_size": args.batch_size,
               "processes": [process for _, process in outcomes], "full_traces": args.full_traces,
               "diagnostics": args.diagnostics}

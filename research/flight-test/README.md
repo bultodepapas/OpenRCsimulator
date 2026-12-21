@@ -26,6 +26,7 @@ From the repository root, with the [pinned Godot](../../docs/TOOLS.md#developer-
 
 ```bash
 python research/flight-test/run.py --out tmp/ft-baseline                       # every fixed-wing aircraft
+python research/flight-test/run.py --out tmp/ft-native --physics-backend native
 python research/flight-test/run.py --out tmp/ft-candidate --aircraft p51d-mustang-120 --app tmp/candidate/app
 python research/flight-test/compare.py tmp/ft-baseline tmp/ft-candidate --out tmp/ft-compare.md
 ```
@@ -39,6 +40,12 @@ python research/flight-test/compare.py tmp/ft-baseline tmp/ft-candidate --out tm
    - added or removed cases, and whether the aircraft data changed.
 
    `--fail-on-change` makes it exit 1. Every listed change needs an explanation; none is a verdict.
+
+The default catalog session uses `gdscript_reference`. Select it explicitly with `--physics-backend gdscript_reference` when a candidate requires that choice. For native flights, [install the qualified kernel](../native-kernel/README.md#normal-flight-backend-selection) and use `--physics-backend native`. The Creator record path keeps its trial backend. Use matching backends for aircraft comparisons.
+
+The runner rejects a failed catalog listing, unknown test names, incomplete profiles and backend mismatches. Each profile records the requested and observed stage backend, the native build identities when selected, and accepted tick counts. Every accepted native tick requires stage ownership, at least one context call and four stage calls. The three static tests (`trim_sweep`, `modes`, `aero_sweep`) use reference calculations and contribute zero ticks. Coverage measures stage execution only. Use the [native campaign](../native-kernel/README.md) for parity and cost.
+
+Inspect `results` for invalid or skipped maneuvers even on a successful run. A rejected step appears in `step_faults` and invalidates its test. The card keeps the results of other tests.
 
 `run.py` writes these files:
 

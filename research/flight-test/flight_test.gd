@@ -46,6 +46,13 @@ var model: Dictionary
 var aircraft_id := ""
 var data_override := ""
 var record_path := ""
+var requested_backend := "gdscript_reference"
+var explicit_backend := false
+var backend_identity := {}
+var accepted_ticks := 0
+var native_ticks := 0
+var backend_error := ""
+var step_faults: Array[Dictionary] = []
 var out_dir := ""
 var only: PackedStringArray = []
 var full_traces := false
@@ -77,6 +84,9 @@ func _initialize() -> void:
 			out_dir = arg.substr(6)
 		elif arg.begins_with("--data="):
 			data_override = arg.substr(7)
+		elif arg.begins_with("--physics-backend="):
+			requested_backend = arg.trim_prefix("--physics-backend=")
+			explicit_backend = true
 		elif arg.begins_with("--record="):
 			record_path = arg.substr(9)
 		elif arg.begins_with("--only="):
@@ -95,6 +105,10 @@ func _initialize() -> void:
 		quit(2)
 		return
 	if not record_path.is_empty():
+		if requested_backend != CreatorTrial.FLIGHT_BACKEND:
+			push_error("--record uses the Creator trial backend")
+			quit(2)
+			return
 		# A frozen non-catalog record (an exported Creator trial: {aircraft_id, data}), flown exactly as the Workshop
 		# trial loads it. `--aircraft` is then only the output label; runway tests report themselves unsupported.
 		var frozen: Variant = JSON.parse_string(FileAccess.get_file_as_string(record_path))
@@ -165,10 +179,16 @@ func _fly_catalog() -> int:
 		expected_data_id = stock.id
 		selected_data = data_override
 	session = FlightSession.new()
+	if explicit_backend and not session.setup_stage_backend(requested_backend):
+		push_error(session.stage_backend_error)
+		session.free()
+		session = null
+		return 2
 	session.setup(selected_data)
 	if not expected_data_id.is_empty() and session.aircraft.get("ok", false) and session.aircraft.model.id != expected_data_id:
 		push_error("--data must retain the selected catalog aircraft's data id")
 		session.free()
+		session = null
 		return 2
 	return _start_session()
 
@@ -181,6 +201,11 @@ func runway_supported() -> bool:
 
 
 func _start_session() -> int:
+	backend_identity = {}
+	accepted_ticks = 0
+	native_ticks = 0
+	backend_error = ""
+	step_faults.clear()
 	root.add_child(session)
 	session.input_enabled = false
 	session.crash_auto_restart = false
@@ -190,6 +215,9 @@ func _start_session() -> int:
 		return 2
 	if session._weather.has_turbulence():
 		push_error("flight tests need calm, steady weather")
+		return 2
+	if not _check_backend():
+		push_error(backend_error)
 		return 2
 	model = session.aircraft.model
 	v_start = float(model.start_speed)
@@ -244,33 +272,52 @@ func _start_session() -> int:
 	_run("go_around", func() -> Dictionary: return Runway.go_around(self))
 	# Card v5 (D6e-R3): hands-off throttle steps, appended after the v4 tests.
 	_run("power_step", func() -> Dictionary: return Power.power_step(self))
+	if not _check_backend():
+		push_error(backend_error)
+		return 2
+	for name in only:
+		if not results.has(name):
+			push_error("unknown flight test: " + name)
+			return 2
 	_write_report()
 	return 0
 
 
 ## Fixed-wing catalog aircraft: the ones whose data a FlightSession accepts with a trimmed start.
 func _list() -> void:
-	for id in Catalog.ids():
+	var missing := false
+	for entry: Dictionary in Catalog.airplane_flyable_entries():
 		var probe := FlightSession.new()
-		probe.setup(Catalog.entry(id).data)
+		probe.setup(entry.data)
 		root.add_child(probe)
 		if probe.aircraft.get("ok", false) and probe.start.get("ok", false):
-			print("FT-AIRCRAFT " + id)
-		probe.queue_free()
-	quit(0)
+			print("FT-AIRCRAFT " + entry.id)
+		else:
+			missing = true
+			push_error("cannot list %s: %s %s" % [entry.id, probe.aircraft.get("errors", []),
+				probe.start.get("message", probe.pause_reason)])
+		probe.free()
+	quit(1 if missing else 0)
 
 
 func _run(name: String, test: Callable) -> void:
-	if not only.is_empty() and not only.has(name):
+	if not backend_error.is_empty() or (not only.is_empty() and not only.has(name)):
 		return
+	var prior_faults := step_faults.size()
+	var prior_ticks := accepted_ticks
 	var started := Time.get_ticks_msec()
 	_flight_notes = []
 	var r: Dictionary = test.call()
 	var notes: Array = r.get("notes", [])
+	if step_faults.size() > prior_faults:
+		r.valid = false
+		for fault in step_faults.slice(prior_faults):
+			notes.append("%s tick %d: %s" % [fault.flight, fault.tick, fault.reason])
 	for note in _flight_notes:
 		if not notes.has(note):
 			notes.append(note)
 	r.notes = notes
+	r.accepted_ticks = accepted_ticks - prior_ticks
 	r.wall_s = (Time.get_ticks_msec() - started) / 1000.0
 	results[name] = r
 	order.append(name)
@@ -281,10 +328,26 @@ func _run(name: String, test: Callable) -> void:
 
 # --- Flying -------------------------------------------------------------------------------------------------------
 
+## Resets may install a fresh helper. Require the same actual backend and build throughout the card.
+func _check_backend() -> bool:
+	if not backend_error.is_empty():
+		return false
+	var status: Dictionary = session.stage_backend_status()
+	if backend_identity.is_empty():
+		backend_identity = status.identity.duplicate(true)
+	if status.requested != requested_backend or status.identity.get("backend") != requested_backend \
+			or status.identity != backend_identity:
+		backend_error = "expected %s throughout %s, got %s" % [requested_backend, aircraft_id, status]
+		return false
+	return true
+
+
 ## Starts from the session's trimmed airborne start at `speed` and `altitude`, or its runway start, then calls
 ## pilot(t, s, ctx) -> { roll, pitch, yaw (sticks added to the trims), throttle (absolute) } every tick until `seconds`
 ## or stop(t, s, ctx). Returns { trace, crashed, ctx, ok, message, dt, t_end }.
 func _fly(name: String, start: Dictionary, seconds: float, pilot: Callable, stop := Callable()) -> Dictionary:
+	if not backend_error.is_empty():
+		return {ok = false, message = backend_error}
 	var runway: bool = start.get("runway", false)
 	if runway:
 		session.start_choice = FlightSession.START_RUNWAY
@@ -307,6 +370,8 @@ func _fly(name: String, start: Dictionary, seconds: float, pilot: Callable, stop
 			placed[RB.POS + 1] = start.east
 			session.start.state = placed
 	session.reset()
+	if not _check_backend():
+		return {ok = false, message = backend_error}
 	if not session.is_flyable() or not session.sim.fault_reason.is_empty() or not session.start_error.is_empty():
 		return { ok = false, message = "start failed: %s %s %s" % [session.start_error, session.pause_reason, session.sim.fault_reason] }
 	if runway and session.glow_is_active() and not session.engine_running and not session.glow_start():
@@ -325,6 +390,8 @@ func _fly(name: String, start: Dictionary, seconds: float, pilot: Callable, stop
 		flap_aux[session.flap_aux_index()] = flap_fraction
 		session.sim.aux = flap_aux
 	var sim: Node = session.sim
+	var helper: Variant = session._native_stage if requested_backend == "native" else null
+	var stats: Dictionary = helper.stage_stats() if helper != null else {}
 	var rec := Recorder.new(sim, session.electrical_state, Callable(session, "mass_properties"))
 	var metadata: Dictionary = { flight_test = VERSION, test = name, aircraft = aircraft_id }
 	if session.electrical_state().get("ok", false) or session.flaps_available() or session.gear_is_retractable() \
@@ -358,8 +425,27 @@ func _fly(name: String, start: Dictionary, seconds: float, pilot: Callable, stop
 			break
 		if not sim.fault_reason.is_empty():
 			crashed = "simulation fault: " + sim.fault_reason
+			step_faults.append({flight = name, tick = sim.tick, reason = crashed})
 			break
+		if sim.paused or not session.holds.is_empty():
+			backend_error = "unexpected pause or hold in %s at tick %d" % [name, sim.tick]
+			break
+		var before: int = sim.tick
 		sim.step()
+		if not sim.fault_reason.is_empty() or sim.tick != before + 1:
+			crashed = "simulation fault: " + str(sim.fault_reason) if not sim.fault_reason.is_empty() \
+				else "expected tick %d, got %d" % [before + 1, sim.tick]
+			step_faults.append({flight = name, tick = before, reason = crashed})
+			break
+		accepted_ticks += 1
+		if requested_backend == "native":
+			var after: Dictionary = helper.stage_stats()
+			if session._native_stage != helper or not helper.owns_stage(session) \
+					or after.context_calls - stats.context_calls < 1 or after.stage_calls - stats.stage_calls < 4:
+				backend_error = "native coverage lost in %s at tick %d" % [name, sim.tick]
+				break
+			native_ticks += 1
+			stats = after
 		if diagnostics and (k + 1) % CSV_EVERY == 0:
 			aero_rows.append(_aero_diagnostic((k + 1) * dt))
 		if stop.is_valid() and stop.call(t, sim.state, ctx):
@@ -369,6 +455,8 @@ func _fly(name: String, start: Dictionary, seconds: float, pilot: Callable, stop
 			_note("%s%s: stopped at the %.0f m floor after %.1f s" % [name, "" if not ctx.has("suffix") else " " + str(ctx.suffix), float(start.get("floor", FLOOR)), t])
 			break
 	rec.detach()
+	if not backend_error.is_empty():
+		return {ok = false, message = backend_error}
 	_save_trace(name + ("" if not ctx.has("suffix") else "_" + str(ctx.suffix)), rec.trace)
 	if diagnostics:
 		_save_aero_diagnostics(name + ("" if not ctx.has("suffix") else "_" + str(ctx.suffix)), aero_rows)
@@ -1430,6 +1518,8 @@ func _wheel_height(s: PackedFloat64Array) -> float:
 
 func _write_report() -> void:
 	var data := { format = VERSION, aircraft = aircraft_id, name = Catalog.entry(aircraft_id).get("name", aircraft_id),
+		backend = {requested = requested_backend, actual = backend_identity,
+			accepted_ticks = accepted_ticks, native_ticks = native_ticks}, step_faults = step_faults,
 		aircraft_input_sha256 = session.aircraft.get("input_identity", {}).get("sha256", ""),
 		data_sha256 = model.get("data_sha256", ""), mass_kg = model.mass_kg, wing_area_m2 = model.reference.S, span_m = model.reference.b,
 		start_speed_mps = v_start, stall_speed_estimate_mps = vs_estimate, stall_start_alpha_deg = rad_to_deg(a1),
@@ -1440,6 +1530,9 @@ func _write_report() -> void:
 	f.store_string(JSON.stringify(_finite_json(data), "  ", false) + "\n")
 	var md := PackedStringArray()
 	md.append("# Flight-test profile: %s" % data.name)
+	md.append("")
+	md.append("Stage backend `%s` · %d accepted ticks · %d with native stage coverage" %
+		[backend_identity.backend, accepted_ticks, native_ticks])
 	md.append("")
 	md.append("`%s` · %s · mass %.2f kg · S %.3f m² · span %.2f m · start %.1f m/s · Vs estimate %.1f m/s (CL_max) · Godot %s. Generated by `research/flight-test/flight_test.gd`; software evidence, not physical validation." %
 		[aircraft_id, VERSION, model.mass_kg, model.reference.S, model.reference.b, v_start, vs_estimate, data.engine])

@@ -19,12 +19,25 @@ RUNNER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(RUNNER)
 
 
+def profile_for(aircraft, args):
+    names = next((arg[7:].split(",") for arg in args if arg.startswith("--only=")), RUNNER.card_tests())
+    backend = next((arg.split("=", 1)[1] for arg in args if arg.startswith("--physics-backend=")), "gdscript_reference")
+    actual = {"backend": backend}
+    if backend == "native":
+        actual.update(backend_version="test", abi_version=2,
+                      binary_sha256="a" * 64, source_sha256="b" * 64, lock_sha256="c" * 64)
+    return {"format": RUNNER.card_version(), "aircraft": aircraft,
+            "results": {name: {"valid": True, "accepted_ticks": 1} for name in names},
+            "backend": {"requested": backend, "actual": actual, "accepted_ticks": len(names),
+                        "native_ticks": len(names) if backend == "native" else 0}}
+
+
 class InputIdentityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         (ROOT / "tmp").mkdir(exist_ok=True)
 
-    def run_card(self, change_file=False, omit_identity=False):
+    def run_card(self, change_file=False, omit_identity=False, options=(), mutate=None):
         with tempfile.TemporaryDirectory(prefix="ft-input-", dir=ROOT / "tmp") as folder:
             directory = Path(folder).resolve()
             self.assertEqual(directory.parent, (ROOT / "tmp").resolve())
@@ -34,9 +47,15 @@ class InputIdentityTests(unittest.TestCase):
             output = directory / "out"
 
             def engine(_binary, _args, _timeout):
+                if "--physics-backend" in options:
+                    self.assertIn("--physics-backend=" + options[options.index("--physics-backend") + 1], _args)
+                else:
+                    self.assertFalse(any(arg.startswith("--physics-backend=") for arg in _args))
                 target = output / "plane"
                 target.mkdir(parents=True)
-                profile = {"results": {"probe": {"valid": True}}}
+                profile = profile_for("plane", _args)
+                if mutate:
+                    mutate(profile)
                 if not omit_identity:
                     profile["aircraft_input_sha256"] = loaded_hash
                 (target / "profile.json").write_text(json.dumps(profile), encoding="utf-8")
@@ -45,7 +64,7 @@ class InputIdentityTests(unittest.TestCase):
                 return subprocess.CompletedProcess([], 0, "probe completed\n", "")
 
             summarizer = types.SimpleNamespace(main_with=lambda *_: None)
-            args = ["run.py", "--out", str(output), "--aircraft", "plane", "--data", str(source)]
+            args = ["run.py", "--out", str(output), "--aircraft", "plane", "--data", str(source), *options]
             with mock.patch.object(sys, "argv", args), \
                     mock.patch.object(RUNNER, "find_godot", return_value="test-engine"), \
                     mock.patch.object(RUNNER, "data_paths", return_value={"plane": source}), \
@@ -65,6 +84,7 @@ class InputIdentityTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(report["data_sha256"], digest)
         self.assertTrue(report["data_identity_matches"])
+        self.assertEqual(self.run_card(options=["--physics-backend", "gdscript_reference"])[0], 0)
 
     def test_rewrite_during_child_run_cannot_claim_the_new_bytes(self):
         code, report, digest, log = self.run_card(change_file=True)
@@ -86,6 +106,47 @@ class InputIdentityTests(unittest.TestCase):
             RUNNER.main()
         self.assertEqual(result.exception.code, 2)
         engine.assert_not_called()
+
+    def test_native_data_override_requires_the_full_requested_coverage(self):
+        options = ["--physics-backend", "native", "--only", "roll_rate"]
+        code, report, _, _ = self.run_card(options=options)
+        self.assertEqual(code, 0)
+        self.assertEqual(report["backend"]["native_ticks"], 1)
+        for change in (lambda p: p["backend"]["actual"].update(backend="gdscript_reference"),
+                       lambda p: p["backend"]["actual"].pop("binary_sha256"),
+                       lambda p: p["backend"]["actual"].pop("abi_version"),
+                       lambda p: p["backend"].update(native_ticks=0),
+                       lambda p: p["backend"].update(accepted_ticks=True),
+                       lambda p: p.update(aircraft="different"),
+                       lambda p: p["results"].clear()):
+            self.assertEqual(self.run_card(options=options, mutate=change)[0], 1)
+
+    def test_only_static_or_unsuccessful_cases_can_report_no_flight(self):
+        def no_steps(profile):
+            profile["backend"].update(native_ticks=0, accepted_ticks=0)
+            for result in profile["results"].values():
+                result["accepted_ticks"] = 0
+
+        for name, expected in (("trim_sweep,modes,aero_sweep", 0), ("rudder_step", 1)):
+            options = ["--physics-backend", "native", "--only", name]
+            self.assertEqual(self.run_card(options=options, mutate=no_steps)[0], expected)
+
+        def skipped(profile):
+            no_steps(profile)
+            profile["results"]["takeoff"].update(valid=False, skipped=True)
+
+        self.assertEqual(self.run_card(options=["--only", "takeoff"], mutate=skipped)[0], 0)
+
+    def test_unknown_test_and_partial_listing_cannot_start_a_card(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for extra in (["--only", "rudder_typo"], []):
+                listing = subprocess.CompletedProcess([], 0, "FT-AIRCRAFT plane\n", "SCRIPT ERROR: failed\n")
+                with mock.patch.object(sys, "argv", ["run.py", "--out", folder, *extra]), \
+                        mock.patch.object(RUNNER, "find_godot", return_value="test-engine"), \
+                        mock.patch.object(RUNNER, "godot", return_value=listing) as engine, \
+                        contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    RUNNER.main()
+                self.assertEqual(engine.call_count, 0 if extra else 1)
 
     def test_old_profile_is_preserved_and_never_summarized(self):
         with tempfile.TemporaryDirectory(prefix="ft-stale-", dir=ROOT / "tmp") as folder:
@@ -131,7 +192,8 @@ class BatchTests(unittest.TestCase):
                     folder = Path(dest.removeprefix("--out=")) / a
                     folder.mkdir(parents=True, exist_ok=True)
                     digest = hashlib.sha256(paths[a].read_bytes()).hexdigest()
-                    report = {"aircraft": a, "aircraft_input_sha256": digest, "results": {"probe": {"valid": True}}}
+                    report = profile_for(a, args)
+                    report["aircraft_input_sha256"] = digest
                     profile = folder / "profile.json"
                     profile.write_text(json.dumps(report))
                     receipts.append(f"FT-BATCH-DONE {a} 1000")

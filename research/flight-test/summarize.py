@@ -52,6 +52,7 @@ def worst_point(results):
 
 def column(d):
     res = d["results"]
+    backend = d.get("backend", {})
     land = "skipped" if skipped(res, "landing") else (
         f"{fmt(pick(res, 'landing', ['metrics', 'touchdown_speed_mps']))} / {fmt(pick(res, 'landing', ['metrics', 'touchdown_sink_mps']), 2)}"
         f" / {fmt(pick(res, 'landing', ['metrics', 'rollout_m']), 0)}")
@@ -61,6 +62,8 @@ def column(d):
     spiral = case(res, "modes", "start", "spiral_time_to_double_s")
     spiral_text = f"doubles {fmt(spiral)} s" if spiral[0] is not None else f"halves {fmt(case(res, 'modes', 'start', 'spiral_time_to_half_s'))} s"
     return {
+        "Stage backend": backend.get("actual", {}).get("backend", "unrecorded"),
+        "Native / accepted ticks": f"{backend['native_ticks']} / {backend['accepted_ticks']}" if backend else "–",
         "Mass (kg) / start speed (m/s)": f"{d['mass_kg']:.2f} / {d['start_speed_mps']:.1f}",
         "Power-off stall (m/s), wing drop": f"{fmt(pick(res, 'stall_power_off', ['metrics', 'stall_speed_mps']), 2)} {pick(res, 'stall_power_off', ['metrics', 'wing_drop'])[0] or ''}".strip(),
         "Power-on stall, 50 % throttle (m/s)": fmt(pick(res, "stall_power_on", ["metrics", "stall_speed_mps"]), 2),
