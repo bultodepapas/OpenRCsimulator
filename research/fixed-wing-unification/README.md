@@ -126,3 +126,31 @@ python3 research/fixed-wing-unification/extra_post_stall.py --check-reference "$
 For each stock control, follow the [flight-log workflow](../../docs/FLIGHT-LOGGING.md) on both `spin_right.orfl` and `spin_left.orfl` under the card's aircraft directory. Require complete exact replay on the recorded backend. Compare one changed input at a time on the reference tape. For example, compare `gasser-blend-125-gdscript_reference` with `gasser-uniform-125-native/trial.json` to test the table alone. The candidate runs on the reference backend regardless of the directory name. Keep raw logs and reports outside Git.
 
 See [FWU-35 results](../../docs/research/fixed-wing-unification/FWU-35-extra-post-stall.md) for the sampled criteria, rejected steps and limits of the comparison.
+
+## Installed checks and shaft trials (FWU-30…39)
+
+Use the frozen project and native installation described under [native recording](#native-recording-and-exact-replay-fwu-01). Use an [exclusive turn](../../docs/tools/test-hosts.md#benchmark-turns) for the warm loader sample. The [Phase D record](../../docs/research/fixed-wing-unification/FWU-36-installed-checks.md) gives the results and scope.
+
+```sh
+engine="$(app/get-godot.sh)"
+mkdir -p "$PWD/tmp"
+out="$(mktemp -d "$PWD/tmp/fwu-d.XXXXXXXX")"
+fwu_check() {
+  script=$1
+  shift
+  python3 tools/godot/run_checked.py --timeout 480 -- \
+    "$engine" --headless --path app --audio-driver Dummy --script "$PWD/research/$script.gd" -- "$@"
+}
+extension=res://native/kernel/openrc_native_kernel.gdextension
+fwu_check fixed-wing-unification/installed_tail
+fwu_check fixed-wing-unification/shaft_routes
+fwu_check native-kernel/prescribed_stage_oracle --extension="$extension" --states=128 --ticks=64 --output="$out/prescribed.json"
+fwu_check fixed-wing-unification/combustion_hub --extension="$extension" --output="$out/hub.json"
+fwu_check fixed-wing-unification/shaft_flights "$out/hub" hub
+fwu_check fixed-wing-unification/shaft_flights "$out/stik" stik
+fwu_check p51/p51-24/sideslip_probe --data=res://data/aircraft/p51d_mustang_120.json --speeds=25.7
+```
+
+[Installed tail](installed_tail.gd) tests full elevator travel and the rejected P-51 and jet control settings. [Shaft routes](shaft_routes.gd) inspects default sessions and times five subsequent data loads per input. [Combustion hub](combustion_hub.gd) checks point velocity and Ct/Cp component parity. Its seven rate vectors per installation are fixed, independent of the inherited random-state count.
+
+[Shaft flights](shaft_flights.gd) uses separate output directories for each experiment. Keep the recordings, scratch input and reader reports together. Compare the same ticks and command columns. A zero-wind spatial flight also exercises spatial aerodynamic continuation. The Stik runs compare lagged, finite-glow, sampled and coupled installations at each build's own trim. Only the reader's candidate mode starts from the baseline checkpoint.

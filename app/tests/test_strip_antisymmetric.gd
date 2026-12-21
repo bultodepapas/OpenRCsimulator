@@ -1,5 +1,5 @@
-# FWU-38 step 2: the stored strip map E′ = E(a0)·P_S + (a0_A/a0)·E(a0_A)·P_A (AircraftData._induced_map) on the Stik,
-# a tapered airplane (Extra 300S) and the tailless MoonRunner.
+# FWU-38 step 2: the stored strip map E′ = E(a0)·P_S + (a0_A/a0)·E(a0_A)·P_A (AircraftData._induced_map) across
+# all catalog wings, including the tailless MoonRunner.
 # 1. Symmetric invariance: E′ answers every mirror-symmetric angle distribution as E(a0) does, its row sums are
 #    strip_row_sum, and CLα and CL0 are still reproduced.
 # 2. The antisymmetric target: the stored map's wing Clp equals the 48-strips-per-side map's, and E′ answers every
@@ -9,8 +9,7 @@
 extends SceneTree
 
 const AD := preload("res://physics/aircraft_data.gd")
-const FILES := ["res://data/aircraft/jensen_ugly_stik_60.json", "res://data/aircraft/gp_extra_300s_60.json",
-	"res://data/aircraft/moonrunner_x99.json"]
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const TRIALS := 100
 
 var _failures := 0
@@ -27,8 +26,8 @@ func _check(label: String, ok: bool, detail := "") -> void:
 func _initialize() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3802
-	for path in FILES:
-		_aircraft(path, rng)
+	for entry in Catalog.airplane_flyable_entries():
+		_aircraft(entry.data, rng)
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 

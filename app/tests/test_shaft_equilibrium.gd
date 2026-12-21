@@ -32,8 +32,7 @@ func _low_power_trim() -> void:
 	var model: Dictionary = data.model
 	var throws: Dictionary = model.controls.throw_rad
 	var result := Trim.solve("level", 15.0, model, 9.80665, throws)
-	var warm := Trim.solve("level", 15.0, model, 9.80665, throws, 1.225, 1.0,
-		PackedFloat64Array([0.05, -0.05, 0.05, 0.0, 0.0, 0.0]))
+	var warm := Trim._solve_from("level", 15.0, model, 9.80665, throws, 0.05, 1.225, 1.0)
 	check("low-power level trim reaches the near-idle root", result.ok and warm.ok and result.residual < 1e-8
 		and result.throttle > 0.0 and result.throttle < 0.05 and absf(result.throttle - warm.throttle) < 1e-9
 		and absf(result.rpm - warm.rpm) < 1e-5)

@@ -11,7 +11,7 @@ Apply the same physical mechanisms wherever the equipment and flight regime call
 **Next work within FWU**
 
 1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) on the current roster. Extend the trim sweep to the full card, record unsupported cases and measure each regime. Run the [complete native campaign](#phase-g--native-first) before claiming fleet-wide native coverage.
-2. Use the [structure checks](#phase-b--structure) to protect unchanged behavior. Inventory sampled-shaft users and qualify combustion hub inflow (FWU-36). Keep the proposed Stik roll-entry change behind owner review.
+2. Use the [structure checks](#phase-b--structure) to protect unchanged behavior. Retain the [FWU-36 compatibility routes](../research/fixed-wing-unification/FWU-36-installed-checks.md#shaft-routes). Keep the proposed Stik roll-entry change behind owner review.
 3. Require a documented shortfall and an independent answer before starting a [new law](#phase-e--canonical-laws-when-an-adopter-needs-them). Keep [FWU-50](#phase-f--enforce) open until the baseline can be enforced.
 
 ## The baseline
@@ -30,7 +30,7 @@ Tier 0 is the common baseline. Tier 1 depends on the installation or intended re
 | --- | --- | --- |
 | 0 | Wing strips, induced flow, stall, fin, ground effect and Normal rates | All 20. The 19 conventional aircraft use a free tail with downwash lag. The tailless MoonRunner uses swept strips and the induced part of ground effect. |
 | 0 | Small-angle side force and dihedral | All carry `body_cy_beta`, `body_crossflow_area` and `wing_body_cl_beta`. Compare actual loads below. |
-| 0 | Mass, CG and inertia follow fuel use. Propeller speed responds to load with spin reaction | Check the installed propulsion route separately. The basic Stik retains fixed fuel mass and prescribed RPM with lag ([F7](../research/fixed-wing-unification/2026-12-16-fleet-audit.md#cross-fleet-findings), FWU-36). |
+| 0 | Mass, CG and inertia follow fuel use. Propeller speed responds to load with spin reaction | Check the installed propulsion route separately. The basic Stik retains fixed fuel mass and prescribed RPM with lag under the [FWU-36 waiver](../research/fixed-wing-unification/FWU-36-installed-checks.md#stik-trial). |
 | 0 | Propeller axis, normal force, P-factor and wake on surfaces in the stream | All 19 propeller aircraft declare an axis, 18 carry both force and moment terms and 17 carry slipstream data. The two exceptions to wake coverage are explained above. Wing exposure needs its own check. |
 | 1 | Elevator camber and separated flow | All conventional tails have split camber. Extra 300S has a tabulated polar, spanwise progression and separated force offset. Big Gasser has the offset and the Vantage Jet has a polar. See FWU-35/42. |
 | 1 | Hover and twin propulsion | Big Gasser and Extra 300S carry both hub force and wing wake. Extra 300 EP remains a candidate. Twin Porter needs one rotor and wake per disc. |
@@ -128,20 +128,20 @@ The [aircraft contract](../AIRCRAFT_CONTRACT.md) owns the exact combinations and
 
 ### Phase D · Adoption
 
-Use the [per-aircraft route](#per-aircraft-route) for individual results and outstanding work. Separate new equations and route retirement from data changes, even when one step motivates both.
+Use the [per-aircraft route](#per-aircraft-route) for individual results and outstanding work. The [installed checks](../research/fixed-wing-unification/FWU-36-installed-checks.md) cover FWU-30…39. Separate new equations and route retirement from data changes.
 
 | Step | Scope and acceptance |
 | --- | --- |
 | **FWU-30** | Wing-body dihedral couple adopted on P-51, jet and Turbo Lumber. Preserve the attached oracle and check roll through the blend. |
 | **FWU-31** | Ground effect present throughout the catalog. Check polar plus flaps on the jet and the swept moment arms on MoonRunner. |
 | **FWU-32** | Normal rates on Extra 300 EP, Turbo Lumber and Twin Porter, and differential on F4U. Exercise trim and both input and live-flight boundaries. |
-| **FWU-33** | Split camber on conventional tails. Follow the [tail scan](../../research/fixed-wing-unification/README.md#tail-camber-scan-fwu-33) with installed full-throw checks in both directions. A positive small-signal slope alone missed reversals on P-51 and jet. |
+| **FWU-33** | Split camber on conventional tails. The [full-throw scan](../../research/fixed-wing-unification/installed_tail.gd) reproduces the P-51 and jet controls. Up elevator passed on all 19 conventional tails. Keep the 13 down-elevator exceptions bounded pending separated-flow work. |
 | **FWU-34** | Propeller terms and applicable wake. Keep the Twin Porter waiver until the installation resolves two discs. Check swirl separately. |
 | **FWU-35** | [Extra comparison](../research/fixed-wing-unification/FWU-35-extra-post-stall.md) under the current tail law. Retain the three fits and isolate Gasser regeneration from EP polar changes. The divergent spiral persists. EP inverted recovery can trigger a rejected step. |
-| **FWU-36** | **Open.** Inventory sampled-shaft users before retirement. Qualify hub inflow on combustion installations, including P-51 and F4U. Leave the basic Stik's change to a load-responsive route until last, with the 61FX witness. |
+| **FWU-36** | [Installed routes and trials](../research/fixed-wing-unification/FWU-36-installed-checks.md). Zero default sampled shafts in 31 inputs. Retain explicit split support. Verified hub response on P-51 and F4U against Big Gasser. Retry low-power trim after the standard shaft seeds fail. Keep the basic Stik on lag under D1 after the 61FX and isolated shaft trials. |
 | **FWU-37** | Body side force and crossflow adopted. Recover the attached `CYb` residual after subtracting the fin. Check large-sideslip yaw because the yaw couple and side force fade differently. |
-| **FWU-38** | [Roll damping study](../research/fixed-wing-unification/FWU-38-roll-damping.md) led to the [κ-Weissinger helper](../../research/aero/roll_damping.py) for generator `Clp` and a [separate antisymmetric slope](../research/fixed-wing-unification/FWU-38-step2-antisymmetric-map.md) fitted to a 48-strip-per-side reference. Re-derive aileron effectiveness and check roll helix, symmetric loading and load time. |
-| **FWU-39** | [Moment references](../research/fixed-wing-unification/2026-12-16-oracle-moment-references.md). Form derivatives about the CG, include fin contributions to `Clr` and `Cnp`, then transfer moments once to the ARP. Retain the [tail moment checks](../../app/tests/test_tail_rate_moments.gd) and extend across installations, roll rate and sideslip. Stik roll entry and other rate exceptions remain open. |
+| **FWU-38** | [Roll damping study](../research/fixed-wing-unification/FWU-38-roll-damping.md) led to the [κ-Weissinger helper](../../research/aero/roll_damping.py) for generator `Clp` and a [separate antisymmetric slope](../research/fixed-wing-unification/FWU-38-step2-antisymmetric-map.md) fitted to a 48-strip-per-side reference. Retain the derived aileron gains and the [strip, roll and load checks](../research/fixed-wing-unification/FWU-36-installed-checks.md#airframe-checks). |
+| **FWU-39** | [Moment references](../research/fixed-wing-unification/2026-12-16-oracle-moment-references.md). Form derivatives about the CG, include fin contributions to `Clr` and `Cnp`, then transfer moments once to the ARP. The [tail moment checks](../../app/tests/test_tail_rate_moments.gd) now cover 19 conventional installations, roll rate and sideslip. Stik roll entry and other rate exceptions remain open. |
 
 ### Phase E · Canonical laws, when an adopter needs them
 

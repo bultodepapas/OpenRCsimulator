@@ -9,6 +9,7 @@
 extends SceneTree
 
 const Commands := preload("res://input/commands.gd")
+const Profile := preload("res://input/controller_profile.gd")
 const AD := preload("res://physics/aircraft_data.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
@@ -144,6 +145,10 @@ func _initialize() -> void:
 		_check("Twin Porter without rates under 'normal': no profile, so the maximum throws", not bare_session.rates_active()
 			and bare_session.flown_commands().pitch == clampf(1.0 + bare_session.trims.pitch, -1.0, 1.0))
 	_lumber_normal()
+	for id in ["extra-300-electric", NO_RATES_ID, "turbo-lumber-evolution", "f4u-corsair-250"]:
+		for supply: String in Catalog.BATTERY_MODES:
+			if Catalog.has_battery_mode(id, supply):
+				_installed_rates(id, supply)
 	_sport(session, stik_session, bare_session)
 	_check("no rates to select on the Twin Porter without rates", not bare_session.select_rate_profile("sport"))
 	_check("unknown profile refused", not stik_session.select_rate_profile("other"))
@@ -198,6 +203,67 @@ func _lumber_normal() -> void:
 	_check("Lumber under 'normal': half stick is linear (no expo) at the low-rate scale", absf(float(lumber.flown_commands().roll)
 		- clampf(0.5 * r.aileron + lumber.trims.roll, -1.0, 1.0)) < 1e-12)
 	lumber.free()
+
+
+## FWU-32. Pass a calibrated, off-centre joystick through the flight input
+## boundary, then follow the actual servo at both rate settings.
+func _installed_rates(id: String, supply: String) -> void:
+	var label := id + " " + supply
+	var flight := FlightSession.new()
+	flight.input_enabled = true
+	flight.setup(Catalog.data_for(id, supply), id)
+	if not flight.is_flyable():
+		_check(label + " trims", false)
+		flight.free()
+		return
+	var profile := Profile.defaults("joystick", "radio_custom")
+	profile.roll.min = -0.9
+	profile.roll.center = 0.1
+	profile.roll.max = 0.7
+	var axes := PackedFloat64Array([0.1, 0, -1, 0, 0, 0, 0, 0, 0, 0])
+	flight.read_axis = func(_device: int, axis: int) -> float: return axes[axis]
+	flight.read_button = func(_device: int, _button: int) -> bool: return false
+	flight.radio.connect_device(7, {name = "Synthetic joystick", known = false}, profile)
+	flight.radio.on_motion(7, 2, -1.0)
+	flight._physics_process(flight.sim.dt())
+	_check(label + " arms at low throttle", flight.radio.armed, flight.radio.profile_error)
+	axes[2] = 2.0 * flight.start.throttle - 1.0
+	var rates: Dictionary = flight.aircraft.model.controls.rates.normal
+	for sign_value: float in [-1., 1.]:
+		axes[0] = -0.4 if sign_value < 0.0 else 0.4
+		axes[1] = 0.25 * sign_value
+		axes[3] = 0.75 * sign_value
+		var sticks := [0.5 * sign_value, -0.25 * sign_value, 0.75 * sign_value]
+		for axis in 4:
+			flight.radio.on_motion(7, axis, axes[axis])
+		for setting: String in ["normal", "full"]:
+			_check(label + " select " + setting, flight.select_rate_profile(setting))
+			var before: int = flight.sim.tick
+			var previous := flight.surfaces()
+			for tick in 24:
+				flight._physics_process(flight.sim.dt())
+				flight.sim.step()
+			_check(label + " accepted ticks", flight.sim.tick == before + 24 and flight.sim.fault_reason.is_empty())
+			for axis in 3:
+				var control: String = ["aileron", "elevator", "rudder"][axis]
+				var command: String = ["roll", "pitch", "yaw"][axis]
+				var stick: float = sticks[axis]
+				var travel := stick
+				if setting == "normal":
+					var expo: float = rates[control + "_expo"]
+					travel = rates[control] * ((1. - expo)*stick + expo*stick*stick*stick)
+				var target := clampf(flight.trims[command] + travel, -1., 1.)
+				_check(label + " " + setting + " " + control, absf(flight.sim.inputs[axis] - target) < 1.e-12,
+					str([flight.sim.inputs[axis], target, flight.commands[command], flight.rate_profile]))
+				_check(label + " tracks " + command, absf(flight.surfaces()[command] - target) < absf(previous[command] - target))
+			if id == "f4u-corsair-250":
+				var a := flight.surface_angles_deg()
+				var up: float = maxf(a.aileron_right, a.aileron_left)
+				var down: float = -minf(a.aileron_right, a.aileron_left)
+				var t := flight.throws_deg()
+				_check(label + " differential at the servo", up > down and down > 0.
+					and absf(down*t.aileron - up*t.aileron_down) < 1.e-9)
+	flight.free()
 
 
 func _sport(avanti: Node, stik: Node, bare: Node) -> void:

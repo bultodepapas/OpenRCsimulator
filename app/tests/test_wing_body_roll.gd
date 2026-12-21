@@ -6,6 +6,7 @@
 # inconsistent data.
 extends SceneTree
 
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const AD := preload("res://physics/aircraft_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const Air := preload("res://physics/air_data.gd")
@@ -66,7 +67,59 @@ func _clb(model: Dictionary, alpha: float, local: bool) -> float:
 	return (mx_plus - mx_minus) / (2.0 * db * 0.5 * RHO * V * V * float(model.reference.S) * float(model.reference.b))
 
 
+# FWU-30/37. Isolate the body after all strip and fin contributions. Only the
+# couples fade. The two lateral forces can act at different points about the CG.
+func _installed_body(m: Dictionary) -> float:
+	var ref: Dictionary = m.reference
+	var a: Dictionary = m.surfaces
+	var fin: Dictionary = a.vertical
+	var residual: float = m.aero.CYb + fin.lift_slope * fin.area / ref.S
+	if absf(residual - a.body_cy_beta) > 1e-8:
+		return INF
+	var arp := M.sub(m.cg_le, ref.arp_le)
+	var crossflow := M.sub(m.cg_le, a.get("body_crossflow_position", ref.arp_le))
+	var worst := 0.0
+	for sign_beta: float in [-1, 1]:
+		for fraction: float in [0.0, 0.25, 0.5, 0.75, 1.0, 2.0]:
+			var beta := sign_beta * lerpf(m.envelope.b1, m.envelope.b2, fraction)
+			var fade := 1.0 - smoothstep(0.0, 1.0, fraction)
+			for alpha: float in [-0.1, 0.1]:
+				var u := 25.0 * cos(beta) * cos(alpha)
+				var v := 25.0 * sin(beta)
+				var w := 25.0 * cos(beta) * sin(alpha)
+				var s := _state(u, v, w)
+				var air := Air.compute(s, M.v3(0, 0, 0), RHO)
+				var full := Aero._local_loads(s, air, ZERO, m, RHO)
+				var installed := Aero.loads(s, air, ZERO, m, RHO)
+				var oracle := Aero._global_loads(s, air, ZERO, m, RHO)
+				var blend := Aero.local_flow_weight(s, air, ZERO, m)
+				for i in [1, 3, 5]:
+					var mixed := (1.0 - blend) * oracle[i] + blend * full[i]
+					var difference := absf(installed[i] - mixed)
+					if not is_finite(difference):
+						return INF
+					worst = maxf(worst, difference / maxf(1.0, absf(mixed)))
+				var bare := Aero._local_loads(s, air, ZERO, m, RHO, NAN, null,
+					PackedFloat64Array(), PackedFloat64Array(), false)
+				var uv: float = 0.5 * RHO * ref.S * u * v
+				var attached: float = uv * a.body_cy_beta
+				var drag: float = -0.5 * RHO * a.body_crossflow_area * sqrt(v*v + w*w) * v
+				var roll: float = uv * ref.b * fade * a.wing_body_cl_beta - arp[2]*attached - crossflow[2]*drag
+				var yaw: float = uv * ref.b * fade * a.get("body_cn_beta", 0.0) + arp[0]*attached + crossflow[0]*drag
+				var expected := PackedFloat64Array([0, attached + drag, 0, roll, 0, yaw])
+				for i in 6:
+					var error := absf(full[i] - bare[i] - expected[i])
+					if not is_finite(error):
+						return INF
+					worst = maxf(worst, error / maxf(1.0, absf(expected[i])))
+	return worst
+
+
 func _initialize() -> void:
+	for entry: Dictionary in Catalog.airplane_flyable_entries():
+		var loaded := AD.load_file(entry.data)
+		var error := _installed_body(loaded.model) if loaded.ok else INF
+		_check(entry.id + " lateral body loads through and beyond the fade", error < 1e-11, String.num_scientific(error))
 	var raw := _raw()
 	_check("the Stik declares aero.surfaces.wing_body_cl_beta", raw.aero.surfaces.has("wing_body_cl_beta"))
 	var with_term := AD.validate_and_derive(raw)

@@ -7,6 +7,7 @@ extends SceneTree
 const Data := preload("res://physics/aircraft_data.gd")
 const Aero := preload("res://physics/aero.gd")
 const RB := preload("res://physics/rigid_body.gd")
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const RHO := 1.225
 const RATE := 0.1
 var failures := 0
@@ -23,7 +24,19 @@ func _initialize() -> void:
 			continue
 		for speed: float in [13., 22.]:
 			_check(file, data.model, speed)
-	print("Tail rate moments: ", failures, " failed")
+	var tails := 0
+	for entry in Catalog.airplane_flyable_entries():
+		var data := Data.load_file(entry.data)
+		if not data.ok:
+			failures += 1
+			printerr(entry.id, " ", data.errors)
+			continue
+		if data.model.surfaces.has("tailless"):
+			continue
+		_check_arms(entry.id, data.model)
+		_check_transfer(entry.id, data.model)
+		tails += 1
+	print("Tail rate moments: ", tails, " conventional installations, ", failures, " failed")
 	quit(1 if failures else 0)
 
 
@@ -56,3 +69,64 @@ func _check(file: String, model: Dictionary, speed: float) -> void:
 		if not (absf(delta_f - (expected if yaw else -expected)) < 1.e-9 and absf(delta_m - (body - expected*arm)) < 1.e-9):
 			failures += 1
 			printerr(file, " yaw=", yaw, " V=", speed, " F=", delta_f, " M=", delta_m, " expected M=", body - expected*arm)
+
+
+## FWU-39. At a given point, translation alone must reproduce the load due to
+## translation plus rotation. Use the geometry directly, independent of Cnr.
+func _check_arms(id: String, model: Dictionary) -> void:
+	var zero := PackedFloat64Array([0., 0., 0.])
+	var d := {elevator = 0., rudder = 0.}
+	for name in ["horizontal", "vertical"]:
+		var tail: Dictionary = model.surfaces[name]
+		var x: float = model.cg_le[0] - tail.position[0]
+		var y: float = tail.position[1] - model.cg_le[1]
+		var z: float = model.cg_le[2] - tail.position[2]
+		for beta in [-0.2, 0., 0.2]:
+			var v := PackedFloat64Array([model.start_speed * cos(beta), model.start_speed * sin(beta), 1.])
+			for roll in [-1.5, 1.5]:
+				var rates := PackedFloat64Array([roll, 0., 0.])
+				var local := PackedFloat64Array([v[0], v[1] - roll*z, v[2] + roll*y])
+				var load_at_tail := Aero.tail_surface_load(local, zero, d, model, name, tail.area, zero, zero, RHO)
+				var actual := Aero.tail_surface_load(v, rates, d, model, name, tail.area, zero, zero, RHO)
+				var fx := load_at_tail[0]
+				var fy := load_at_tail[1]
+				var fz := load_at_tail[2]
+				var expected := PackedFloat64Array([fx, fy, fz, y*fz-z*fy, z*fx-x*fz, x*fy-y*fx])
+				for i in 6:
+					if not is_finite(actual[i]) or not is_finite(expected[i]) or absf(actual[i] - expected[i]) > 1.e-10:
+						failures += 1
+						printerr(id, " ", name, " roll=", roll, " beta=", beta, " component=", i)
+
+
+## The published attached rates live at the ARP. Isolate each by reversing
+## the body rate, then transfer the wind-axis side force to the CG once.
+func _check_transfer(id: String, m: Dictionary) -> void:
+	var ref: Dictionary = m.reference
+	var speed: float = m.start_speed
+	var arm_x: float = m.cg_le[0] - ref.arp_le[0]
+	var arm_y: float = ref.arp_le[1] - m.cg_le[1]
+	var arm_z: float = m.cg_le[2] - ref.arp_le[2]
+	var scale: float = 0.25 * RHO * speed * ref.S * ref.b * RATE
+	var d := {aileron_left = 0., aileron_right = 0., elevator = 0., rudder = 0.}
+	for beta: float in [-0.01, 0.0, 0.01]:
+		var v := PackedFloat64Array([speed*cos(beta), speed*sin(beta), 0.0])
+		var air := {alpha = 0., beta = beta, V = speed, qbar = 0.5*RHO*speed*speed, v_air = v}
+		var state := PackedFloat64Array([0, 0, -100, v[0], v[1], 0, 1, 0, 0, 0, 0, 0, 0])
+		for axis in [0, 2]:
+			var suffix := "p" if axis == 0 else "r"
+			state[RB.RATE + axis] = RATE
+			var plus := Aero.loads(state, air, d, m, RHO)
+			state[RB.RATE + axis] = -RATE
+			var minus := Aero.loads(state, air, d, m, RHO)
+			state[RB.RATE + axis] = 0.0
+			var side: float = scale * m.aero["CY" + suffix]
+			var fx := -side * sin(beta)
+			var fy := side * cos(beta)
+			var mx: float = scale * ref.b * m.aero["Cl" + suffix] - arm_z * fy
+			var mz: float = scale * ref.b * m.aero["Cn" + suffix] + arm_x * fy - arm_y * fx
+			var expected := PackedFloat64Array([fx, fy, 0, mx, arm_z * fx, mz])
+			for i in 6:
+				var error := 0.5 * (plus[i] - minus[i]) - expected[i]
+				if not is_finite(error) or absf(error) > 1e-9:
+					failures += 1
+					printerr(id, " ", suffix, " beta=", beta, " component=", i, " error=", error)
