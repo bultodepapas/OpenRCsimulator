@@ -959,11 +959,23 @@ Both contact settings require paired resets, exact input, setup, outcome and fra
 reference ownership. A new refusal needs its own diagnosis and evidence. Matching error text alone
 cannot qualify it.
 
-On the spatial-crosswind-v1 hand-launch tape MoonRunner hits a tree at tick 1,582 with the pack
-and a different tree at tick 2,015 with ideal supply. Shorter runs must complete as flights. At or
-beyond impact, `--require-physical-terminal` exercises the four native/reference pairs, including
-state and contact history, actual native calls through impact and two unchanged stopped attempts.
-These results count separately from completed flights. The check requires the observed Linux binary.
+MoonRunner has eight observed hand-launch stops on the pinned Linux installation.
+Each row below covers the stated supply and contact setting.
+
+| Weather | Supply | Soft hull | Accepted ticks | Stop |
+| --- | --- | --- | ---: | --- |
+| `spatial-crosswind-v1` | Pack | Both | 1,582 | Tree crown |
+| `spatial-crosswind-v1` | Ideal | Both | 2,015 | Tree crown |
+| `crosswind` | Ideal | Both | 2,047 | Tree crown |
+| `crosswind` | Pack | Off | 1,761 | Right wing tip contacts the ground |
+| `crosswind` | Pack | On | 1,769 | Belly impact detected before step 1,770 |
+
+The last row completes a healthy flight when the requested horizon ends at 1,769.
+On the next attempt the session samples input, publishes the crash and leaves the kernel frame
+and native counters unchanged. Its proof records 1,770 reads, 1,769 contexts and 7,076 stages.
+The other seven stops commit on the impact tick. Shorter runs must complete as healthy flights.
+`--require-physical-terminal` checks both backends, state and contact history, actual native
+calls and two unchanged stopped attempts. All stops count separately from completed flights.
 The [historical X8](../../docs/research/native-kernel/NK-3/README.md) impact at tick 1,640 remains
 bound to the old aircraft and binary. Other hosts need their own observations.
 
@@ -972,6 +984,7 @@ only a complete, matching full-aircraft report, including one still being produc
 software equivalence, not timing or physical validation.
 The Linux campaign checks the canonical project's `project.godot`, GDScript and JSON inputs at both ends
 of every shard and during the campaign. This includes trim, collision providers and aircraft packs.
+Each shard must also report the stock collision world built for its sessions.
 Keep each `fleet-*.json` with its adjacent `.inputs` file. The campaign writes that file after a
 successful shard to bind the report hash to the input inventory. Reuse requires both files.
 Regenerate older shards and standalone runner reports without this evidence. The manifest asks the catalog for each battery

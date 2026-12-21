@@ -27,6 +27,34 @@ SPEC.loader.exec_module(campaign)
 
 
 class MoonRunnerQualificationTests(unittest.TestCase):
+    def test_crosswind_terminal_is_specific_to_supply_and_contact_setting(self):
+        for battery, soft, tick, attempt in (("pack", True, 1769, 1770), ("pack", False, 1761, 1761),
+                                             ("ideal", True, 2047, 2047), ("ideal", False, 2047, 2047)):
+            row = {"aircraft": "moonrunner-x99", "vehicle": "fixed-wing", "battery": battery,
+                   "case": "hand_launch", "weather": "crosswind", "default_battery": battery == "pack",
+                   "soft_hull": soft, "expected": "physical-terminal", "expected_terminal_tick": tick}
+            manifest = {"format": "openrc-nk3-fleet-manifest v1", "aircraft": ["moonrunner-x99"], "rows": [row]}
+            campaign.manifest_index(manifest)
+            spec = campaign.terminal_spec(row)
+            self.assertEqual(campaign.terminal_attempt(spec), attempt)
+            self.assertTrue(campaign.macos_pending_reason(row))
+            changes = [{"weather": "spatial-crosswind-v1"}, {"expected_terminal_tick": tick + 1},
+                       {"battery": "ideal" if battery == "pack" else "pack"}, {"case": "trim"}]
+            if battery == "pack":
+                changes.append({"soft_hull": not soft})
+            for change in changes:
+                with self.subTest(change=change), self.assertRaises(campaign.CampaignError):
+                    campaign.manifest_index(dict(manifest, rows=[dict(row, **change)]))
+            result = dict(row, status="physical-terminal", reason=spec.get("code", campaign.TERMINAL_CODE),
+                          fingerprint_equal=False, native={"complete": False, "requested": "native"},
+                          reference={"complete": False, "requested": "gdscript_reference"},
+                          physical_terminal={"code": spec.get("code", campaign.TERMINAL_CODE),
+                                             "terminal_accepted": attempt != tick})
+            with self.assertRaisesRegex(campaign.CampaignError, "horizon"):
+                campaign.validate_physical_terminal(result, row, {}, 600, attempt - 601)
+            with self.assertRaisesRegex(campaign.CampaignError, "step acceptance"):
+                campaign.validate_physical_terminal(result, row, {}, 600, attempt - 600)
+
     def test_current_rows_require_their_own_boundary_even_before_impact(self):
         for battery, tick in (("pack", 1582), ("ideal", 2015)):
             for soft in (True, False):
@@ -261,7 +289,7 @@ def fixtures():
                 "reference_sources_after": copy.deepcopy(guard["reference_sources"]),
                 "sources": {"res://physics/a.gd": "1" * 64}, "sources_after": {"res://physics/a.gd": "1" * 64},
                 "harness_sources": harness, "engine": "engine", "seed": 1,
-                "law_identity": {"law": "same"}, "fleet_scope": {"scope": "scoped",
+                "law_identity": {"law": "same"}, "fleet_scope": {"scope": "scoped", "world_identity": campaign.STOCK_WORLD,
                     "filters": {"aircraft": aircraft, "weather": "", "soft_hull": ""},
                     "declared_aircraft": ["fixed", "heli"], "declared_rows": 3, "selected_rows": len(rows),
                     "matrix_complete": False, "warmup_requested": 2, "samples_requested": 3, "failed": 0,
@@ -535,6 +563,12 @@ class FleetCampaignTests(unittest.TestCase):
         for name in ("reference", "native"):
             reports["fixed"]["fleet"][0][name]["aircraft_sha256"] = "0" * 64
         with self.assertRaisesRegex(campaign.CampaignError, "loaded aircraft differs"):
+            campaign.validate_reports(manifest, reports, guard, 2, 3)
+
+    def test_nonstock_collision_world_cannot_qualify_a_shard(self):
+        manifest, reports, guard = fixtures()
+        reports["heli"]["fleet_scope"]["world_identity"] = "0" * 64
+        with self.assertRaisesRegex(campaign.CampaignError, "shard scope"):
             campaign.validate_reports(manifest, reports, guard, 2, 3)
 
     def test_exception_proofs_must_match_selected_input(self):

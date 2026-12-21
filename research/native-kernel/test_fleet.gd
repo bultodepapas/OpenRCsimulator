@@ -434,13 +434,16 @@ func _initialize() -> void:
 	var terminal_rows: Array[Dictionary] = []
 	for candidate: Dictionary in declared:
 		if candidate.get("expected") == "physical-terminal": terminal_rows.append(candidate)
-	_check(terminal_rows.size() == 4, "both MoonRunner launches with both contact settings are declared")
-	for battery: String in ["pack", "ideal"]:
-		var tick := 1582 if battery == "pack" else 2015
+	_check(terminal_rows.size() == 8, "both MoonRunner supplies, crosswinds and contact settings are declared")
+	for launch: Array in [["spatial-crosswind-v1", "pack", 1582, 1582], ["spatial-crosswind-v1", "ideal", 2015, 2015],
+			["crosswind", "pack", 1769, 1761], ["crosswind", "ideal", 2047, 2047]]:
+		var battery: String = launch[1]
 		for soft: bool in [true, false]:
+			var tick: int = launch[2 if soft else 3]
+			var attempt := tick + int(launch[0] == "crosswind" and battery == "pack" and soft)
 			var matching := 0
 			for row: Dictionary in terminal_rows:
-				if row.battery != battery or row.soft_hull != soft: continue
+				if row.weather != launch[0] or row.battery != battery or row.soft_hull != soft: continue
 				matching += 1
 				_check(row.aircraft == "moonrunner-x99" and Fleet._fleet_terminal_tick(row) == tick \
 					and Fleet._fleet_terminal_spec(row).aircraft_sha256 == FileAccess.get_sha256(Catalog.data_for(row.aircraft, battery)),
@@ -448,7 +451,7 @@ func _initialize() -> void:
 				var launch_route := TerminalRouteFleet.new()
 				launch_route._report = {fleet = [], components = {}}
 				for change: Array in [["expected", "flight"], ["expected", "reference-refusal"],
-						["expected_terminal_tick", 1640], ["expected_terminal_tick", float(tick)],
+						["expected_terminal_tick", 1640], ["expected_terminal_tick", float(tick)], ["weather", "calm"],
 						["default_battery", not row.default_battery]]:
 					var spoofed := row.duplicate(true)
 					spoofed[change[0]] = change[1]
@@ -460,10 +463,10 @@ func _initialize() -> void:
 				launch_route._fleet_case(bad_hull, 1, 1)
 				_check(launch_route.normal_calls == 0 and launch_route._report.fleet.back().status == "fail",
 					"an invalid hull flag cannot turn a declared impact into a flight")
-				launch_route._fleet_case(row, 600, tick - 601)
+				launch_route._fleet_case(row, 600, attempt - 601)
 				_check(launch_route.normal_calls == 1 and launch_route.terminal_calls == 0, "last healthy launch tick requires a flight")
-				launch_route._fleet_case(row, 600, tick - 600)
-				_check(launch_route.normal_calls == 1 and launch_route.terminal_calls == 1, "impact tick requires a terminal proof")
+				launch_route._fleet_case(row, 600, attempt - 600)
+				_check(launch_route.normal_calls == 1 and launch_route.terminal_calls == 1, "impact attempt requires a terminal proof")
 				launch_route.free()
 			_check(matching == 1, "one launch for %s/soft=%s" % [battery, soft])
 	# Exercise historical policy without resolving its legacy ID through the current catalog.
@@ -954,10 +957,11 @@ func _initialize() -> void:
 				var accepted: bool = result.status == "physical-terminal" and not result.reference.complete \
 					and not result.native.complete and not result.fingerprint_equal \
 					and Fleet._fleet_terminal_proof_error(row, proof, 600, 2400).is_empty()
-				_check(accepted, "actual paired accepted collision is separate from flights: soft=%s" % row.soft_hull)
+				_check(accepted, "actual paired collision is separate from flights: soft=%s" % row.soft_hull)
 				if not accepted: continue
 				actual_terminals += 1
-				for change: Array in [["terminal_tick", 1640], ["terminal_accepted", false],
+				for change: Array in [["terminal_tick", 1640], ["terminal_accepted", not proof.terminal_accepted],
+						["reference_input_reads", proof.reference_input_reads - 1], ["prefix_boundaries", proof.prefix_boundaries - 1],
 						["previous_state_retained", false], ["stopped_unchanged", false],
 						["native_covered_every_tick", false], ["native_owner_every_tick", false],
 						["model_contract_retained", false], ["physical_configuration_retained", false],
@@ -995,8 +999,8 @@ func _initialize() -> void:
 					forged_owner.native_identity[change[0]] = change[1]
 					_check(not Fleet._fleet_terminal_proof_error(row, forged_owner, 600, 2400).is_empty(),
 						"physical-terminal proof rejects changed native " + str(change[0]))
-			_check(actual_terminals == 4 and fleet._failures.is_empty(), "all four physical-terminal pairs are proven")
-			if actual_terminals == 4 and fleet._failures.is_empty() and _failures == 0:
+			_check(actual_terminals == 8 and fleet._failures.is_empty(), "all eight physical-terminal pairs are proven")
+			if actual_terminals == 8 and fleet._failures.is_empty() and _failures == 0:
 				print("NK3_PHYSICAL_TERMINAL_NATIVE verdict=pass")
 	if OS.get_cmdline_user_args().has("--require-runtime-domain"):
 		var can_probe := native_available and ClassDB.class_has_method("OpenRCNativeKernel", "set_stage_rejection_diagnostics") \

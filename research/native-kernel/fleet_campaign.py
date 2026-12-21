@@ -183,6 +183,7 @@ TERMINAL_CONFIGS = {
 
 # Linux beta2 paired observations on the current stock aircraft. The original
 # X8 proof above remains tied to its own aircraft, world and library.
+STOCK_WORLD = "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664"
 MOONRUNNER_NATIVE_IDENTITY = {
     "abi_version": 2,
     "backend": "native",
@@ -205,7 +206,7 @@ TERMINAL_CASES = {
             "default_battery": True, "tick": 1582,
             "view_json": "27637cfef293f3dd22ccaa5072efefd0369cb9aaf43853bf9541ea4a0ed646f7",
             "native": MOONRUNNER_NATIVE_IDENTITY,
-            "world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+            "world": STOCK_WORLD,
             "aircraft_sha256": "ee71a47d82dce6897c7d94d9129a7996d9b3c2c65d9d0ab7f88d44e2933ea7bf",
             "prefix": "57394c34e632ccf31429ceea99c3f6ac918f79c1a163d3c0776a493c2a9e50d6",
             "view_prefix": "b8c929d4813527e23e45043a3f3592e03868efa33b9b3446f962273585ee0398",
@@ -235,7 +236,7 @@ TERMINAL_CASES = {
             "default_battery": False, "tick": 2015,
             "view_json": "4282e5b062a812497a70732d0beaa444ef6c279d83675ad25b659fa2b864018c",
             "native": MOONRUNNER_NATIVE_IDENTITY,
-            "world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+            "world": STOCK_WORLD,
             "aircraft_sha256": "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854",
             "prefix": "9c5ecf0de2b2b09419d36416e0b75350a3901c3b6c912f6025fea39491232bcd",
             "view_prefix": "dc425d271f8f69078042ad5869089e275a4c1c6f964cff839f7cc1c55f2cd674",
@@ -263,6 +264,99 @@ TERMINAL_CASES = {
         },
     },
 }
+
+# Linux beta2 ordinary crosswind. The two pack contacts stop at different boundaries.
+MOONRUNNER_CROSSWIND = {
+    "pack": {
+        True: {
+            "default_battery": True,
+            "tick": 1769,
+            "before_step": True,
+            "code": "hull_terminal_impact",
+            "view_json": "21326628d513486fc517c4b6434fbd3603765bb5d6c990be2dcfca3f08e89a90",
+            "native": MOONRUNNER_NATIVE_IDENTITY,
+            "world": STOCK_WORLD,
+            "aircraft_sha256": "ee71a47d82dce6897c7d94d9129a7996d9b3c2c65d9d0ab7f88d44e2933ea7bf",
+            "prefix": "030c748b2a24f0fc62b8d908b1a299158447b6f8c4f52c8f93e67024a715cfb3",
+            "view_prefix": "fbabfa45e5ebbf60df1ec5766f0f50677b729cd557e37f1827b0c3dcef0bd993",
+            "identities": {
+                "initial_frame": "4700608bbfc8ccf3f1348ef5f2e6cace64ed9e0c6364986c3c9c386c7b50ff03",
+                "preceding_frame": "75868e0870fb7b3077eb4a5e6cf7a7ebf19fd9d0967c4614d5ba29eb7749ec21",
+                "terminal_frame": "75868e0870fb7b3077eb4a5e6cf7a7ebf19fd9d0967c4614d5ba29eb7749ec21",
+                "terminal_view": "8094712cee59a262b1a1df3e1b95a77e5eb56c0efd55aa673a920533f019a712",
+                "impact": "d6bdbc06f3559aae3e425dc501776d7542a4e4d4ec9bafa1a520d17a00fde273",
+                "contact_state": "4bc1c3382685cb07901f17ec7d613b52f19475377c9303096d217667e259d8dd",
+                "contact_event": "a40c62ebfe5131fb5933a23af380581dfad78e625dc28c6e8831d4c08fd2ab42"
+            },
+            "configs": {
+                True: {
+                    "physical_configuration": "16bb5f73db64140463a981131d886fa42e7c0da74c7d193f36d0bc7d1e43712b",
+                    "reference_live_configuration": "5ecffb1328e839ff4a73024643fa97bf358cc99f8371f7354da0c8d82558fc52",
+                    "native_live_configuration": "ab0411c2cd84fc4afc66bc892373d63262747422ae3e0ea57353743ec3428b95"
+                }
+            }
+        },
+        False: {
+            "default_battery": True,
+            "tick": 1761,
+            "code": "hull_terminal_impact",
+            "view_json": "a0b9e18d0d63b48298f4633913ff6583588ed652f8113f3f1fb0b4f33bd3cd8d",
+            "native": MOONRUNNER_NATIVE_IDENTITY,
+            "world": STOCK_WORLD,
+            "aircraft_sha256": "ee71a47d82dce6897c7d94d9129a7996d9b3c2c65d9d0ab7f88d44e2933ea7bf",
+            "prefix": "37ddcc9f0f3c5883af146cf1e2a7b7c78c12c3c06f4b23db2781de41e13932b6",
+            "view_prefix": "cc6754b31166305823c167a3c5bb9654be8399292d2d7b036ffe35d74d38618b",
+            "identities": {
+                "initial_frame": "4700608bbfc8ccf3f1348ef5f2e6cace64ed9e0c6364986c3c9c386c7b50ff03",
+                "preceding_frame": "3b2c173bb1828b401fe0792b4b7f9d7c26569af3ec1642d287ce4fb3440472af",
+                "terminal_frame": "056e1fdb16073f4c0f30b12a88641a1750be96e6d21d6fbe5d5b542c03c07a05",
+                "terminal_view": "465696b05c1bff107cdc239a6e2b768ae9336f4501fb72ea95956d31f3f397ef",
+                "impact": "dd6da96bf4788558cf0a325f34d1ebead836841bafbe14adf457318f95cb2143",
+                "contact_state": "9ccc79ba9232831e38288d15a44292cb269b35015408a126470959f8bd8e1dc0",
+                "contact_event": "8551fcb58ef0525863f8ebd75cc2d9e74f5654fbb02ac5e5a3ad6e1524bb4773"
+            },
+            "configs": {
+                False: {
+                    "physical_configuration": "780948f44401cef34367ad1fd087b6ee5cfabab2e985310ec51878f817aeeeb3",
+                    "reference_live_configuration": "369dc8f797e0549ecad97d02d7897712bd3d48aedfab60a3df91636c393e8b36",
+                    "native_live_configuration": "4e8e30b3919ce3b888e96220ace3004f3a972203bb88e0794da10d828bb76779"
+                }
+            }
+        }
+    },
+    "ideal": {
+        "default_battery": False,
+        "tick": 2047,
+        "view_json": "977e5918edd92f282dd13021e945082847d89be130381b987d86f3f6a406cbc3",
+        "native": MOONRUNNER_NATIVE_IDENTITY,
+        "world": STOCK_WORLD,
+        "aircraft_sha256": "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854",
+        "prefix": "3958117fa268253a6c01e793d723929309f79bf6ed3a0eb069d55982cd9c1c50",
+        "view_prefix": "c8db49d6f8e1ac970d0f93445d64f3bdc084656d53402808cf5d0c5f575be7f8",
+        "identities": {
+            "initial_frame": "0a0a43451505a8b749a658a0dcfa32f95dca6d15f7ec2426c47e57e955f34330",
+            "preceding_frame": "28c3c4c17dad1acf4ac5f45d4af0f762b326ddb93997eea69d26487b3ed87a2a",
+            "terminal_frame": "6b481d40a130296a5b39b1addcaf3c863f8bfe7e5a9b2dfbe65524dd0438f0f9",
+            "terminal_view": "670651be45681369706ed29d451bdc5f822ab044a110574fc345f36bb9fd5910",
+            "impact": "aad91cc2defcc964e8b72c4dbeb2ba28909a31b3aeedbfd934f508f02bd00563",
+            "contact_state": "e0a7d7d26dece498afda61e4889512b8e2ac7edbdb7011c0fdc35fec94970667",
+            "contact_event": "b5ce19681b6ce909199321b52d3d0bc826046ee6c51f2d5e22064d28196c0d58"
+        },
+        "configs": {
+            True: {
+                "physical_configuration": "a6e06c3860cac2d3de5cc2e2408e76ed6d239d7ea6e021af98f3ba2f45b6db4e",
+                "reference_live_configuration": "4cacf10edea7cdb12554092261abafc1eb1dd2f11f7d3e1249cd15ab35b9c881",
+                "native_live_configuration": "73f8b09dc18cade46447f665936ab11c02a5726a3cdcf2991335d021f3033420"
+            },
+            False: {
+                "physical_configuration": "26816c90e96ac7eba548472bb94d9020695ef63cca3b2ecf7bb80449396e016c",
+                "reference_live_configuration": "2ab81616a65ca6ffc3a31c974746d5d5dc85a6d543d126c3d8a56c706b4487d6",
+                "native_live_configuration": "5ae5c2c3e13f65448934222fef21eaed1143d1a5785fbbd33f9eb5955fd41d6f"
+            }
+        }
+    }
+}
+
 
 
 class CampaignError(ValueError):
@@ -610,9 +704,21 @@ MOONRUNNER_UNQUALIFIED_REASON = "MoonRunner requalification required: historical
 
 def terminal_spec(row: dict[str, Any]) -> dict[str, Any]:
     if (row.get("vehicle") != "fixed-wing" or row.get("case") != "hand_launch"
-            or row.get("weather") != "spatial-crosswind-v1" or type(row.get("soft_hull")) is not bool):
+            or type(row.get("soft_hull")) is not bool):
+        return {}
+    if row.get("weather") == "crosswind" and row.get("aircraft") == "moonrunner-x99":
+        if row.get("battery") == "pack":
+            return MOONRUNNER_CROSSWIND["pack"][row["soft_hull"]]
+        if row.get("battery") == "ideal":
+            return MOONRUNNER_CROSSWIND["ideal"]
+    if row.get("weather") != "spatial-crosswind-v1":
         return {}
     return TERMINAL_CASES.get(row.get("aircraft"), {}).get(row.get("battery"), {})
+
+
+def terminal_attempt(spec: dict[str, Any]) -> int:
+    """The soft pack's guard observes the preceding tick before attempting integration."""
+    return spec["tick"] + int(spec.get("before_step", False))
 
 
 def physical_terminal_boundary(row: dict[str, Any]) -> bool:
@@ -1011,28 +1117,30 @@ def validate_physical_terminal(row: dict[str, Any], expected: dict[str, Any], gu
             and type(expected.get("expected_terminal_tick")) is int
             and type(row.get("expected_terminal_tick")) is int and row["expected_terminal_tick"] == tick
             and expected.get("expected") == "physical-terminal" and row.get("expected") == "physical-terminal"
-            and warmup + samples >= tick
-            and row.get("status") == "physical-terminal" and row.get("reason") == TERMINAL_CODE
+            and warmup + samples >= terminal_attempt(spec)
+            and row.get("status") == "physical-terminal" and row.get("reason") == spec.get("code", TERMINAL_CODE)
             and row.get("fingerprint_equal") is False, "unexpected physical-terminal row or horizon")
     for name, requested in (("reference", "gdscript_reference"), ("native", "native")):
         run = row.get(name)
         require(isinstance(run, dict) and run.get("complete") is False and run.get("requested") == requested,
                 f"{requested} was incorrectly credited with a completed flight")
     proof = row.get("physical_terminal")
-    require(isinstance(proof, dict) and proof.get("code") == TERMINAL_CODE,
+    require(isinstance(proof, dict) and proof.get("code") == spec.get("code", TERMINAL_CODE),
             "missing physical-terminal proof")
+    attempt = terminal_attempt(spec)
+    require(proof.get("terminal_accepted") is (attempt == tick), "physical-terminal step acceptance differs")
     for name, value in (("accepted_ticks", tick), ("requested_ticks", warmup + samples),
                         ("warmup_completed", min(warmup, tick)),
                         ("samples_completed", max(0, tick - warmup)),
-                        ("prefix_boundaries", tick + 1), ("terminal_tick", tick),
-                        ("stopped_attempts", 2), ("reference_input_reads", tick),
-                        ("native_input_reads", tick), ("native_context_calls", tick),
+                        ("prefix_boundaries", attempt + 1), ("terminal_tick", tick),
+                        ("stopped_attempts", 2), ("reference_input_reads", attempt),
+                        ("native_input_reads", attempt), ("native_context_calls", tick),
                         ("native_stage_calls", 4 * tick)):
         require(type(proof.get(name)) is int and proof[name] == value, f"physical-terminal {name} differs")
     for name in ("prefix_equal_every_tick", "view_equal_every_tick", "native_owner_every_tick",
                  "reference_owner_every_tick", "model_contract_retained", "native_covered_every_tick",
                  "physical_configuration_retained", "live_configuration_retained", "no_holds",
-                 "one_input_each_every_tick", "terminal_accepted", "previous_state_retained", "stopped_unchanged"):
+                 "one_input_each_every_tick", "previous_state_retained", "stopped_unchanged"):
         require(proof.get(name) is True, f"physical-terminal {name} missing")
     require(proof.get("aircraft_sha256") == spec["aircraft_sha256"] and proof.get("world_identity") == spec["world"]
             and proof.get("reference_prefix_sha256") == proof.get("native_prefix_sha256") == spec["prefix"]
@@ -1149,6 +1257,7 @@ def validate_reports(manifest: dict[str, Any], reports: dict[str, dict[str, Any]
         scope, rows = report.get("fleet_scope"), report.get("fleet")
         shard_keys = {key for key in expected if key[0] == aircraft_id}
         require(isinstance(scope, dict) and scope.get("scope") == "scoped"
+                and scope.get("world_identity") == STOCK_WORLD
                 and scope.get("trim_profile", "reference") == "reference"
                 and scope.get("filters") in ({"aircraft": aircraft_id, "weather": "", "soft_hull": ""},
                                              {"aircraft": aircraft_id, "weather": "", "soft_hull": "", "vehicle": ""})
@@ -1180,7 +1289,7 @@ def validate_reports(manifest: dict[str, Any], reports: dict[str, dict[str, Any]
                 validate_runtime_refusal(row, declared, guard, warmup, samples)
                 runtime_refusals += 1
             elif declared.get("expected", "flight") == "physical-terminal" \
-                    and warmup + samples >= declared["expected_terminal_tick"]:
+                    and warmup + samples >= terminal_attempt(terminal_spec(declared)):
                 validate_physical_terminal(row, declared, guard, warmup, samples)
                 terminals += 1
             else:
