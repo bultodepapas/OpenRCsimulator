@@ -1,0 +1,789 @@
+diff --git a/app/physics/aero.gd b/app/physics/aero.gd
+index d1a5aedbb0e7f88196465b7f2b338c8fa46d09bd..bcfab5ffe4fc0be0cf5bdffcd056e78d302ac854 100644
+--- a/app/physics/aero.gd
++++ b/app/physics/aero.gd
+@@ -316,6 +316,24 @@ static func elevon_deflection(y: float, d: Dictionary) -> float:
+ 	return float(d.elevator) + float(d.aileron_right if y > 0.0 else d.aileron_left)
+ 
+ 
++## The blend selector sees the clean strip. Apply flap camber only after both wraps.
++static func _strip_angle(x: float, z: float, control_angle: float, twist: PackedFloat64Array, i: int) -> float:
++	var angle := wrapf(M.atan2_(z, x) + control_angle, -PI, PI)
++	return angle if twist.is_empty() else wrapf(angle + twist[i], -PI, PI)
++
++
++## Keep the two additions separate. The axial slipstream law groups its offset before
++## adding the flow angle and keeps its own zero-gain guard.
++static func free_tail_angle(x: float, normal: float, wake: float, gain: float,
++		control_angle: float, incidence: float) -> float:
++	return wrapf(M.atan2_(normal, x) - downwash_angle(wake, gain, sqrt(x*x + normal*normal))
++		+ control_angle + incidence, -PI, PI)
++
++
++static func fixed_tail_angle(x: float, normal: float, control_angle: float, incidence: float) -> float:
++	return wrapf(M.atan2_(normal, x) + control_angle + incidence, -PI, PI)
++
++
+ ## Common strip kinematics for loads and wake. Only off-diagonal induced sources
+ ## are attenuated: a stagnant or fully separated strip cannot export its undefined
+ ## angle to a loaded neighbour. Uniform attached planar flow retains the old map.
+@@ -356,14 +374,12 @@ static func _wing_flow(s: PackedFloat64Array, air: Dictionary, d: Dictionary, mo
+ 			f1 += station_delta_body[3*i+1]
+ 			f2 += station_delta_body[3*i+2]
+ 		var vp := sqrt(f0*f0 + f2*f2)
+-		var angle: float
++		var control_angle: float
+ 		if station_x.is_empty():
+-			var control: float = d.aileron_right if ys[i] > 0.0 else d.aileron_left
+-			angle = wrapf(M.atan2_(f2, f0) + aileron_effect*control, -PI, PI)
++			control_angle = aileron_effect * float(d.aileron_right if ys[i] > 0.0 else d.aileron_left)
+ 		else:
+-			angle = wrapf(M.atan2_(f2, f0) + elevon_strip_angle(i, ys[i], d, tailless), -PI, PI)
+-		if not twist.is_empty():
+-			angle = wrapf(angle + twist[i], -PI, PI)
++			control_angle = elevon_strip_angle(i, ys[i], d, tailless)
++		var angle := _strip_angle(f0, f2, control_angle, twist, i)
+ 		var flap_shift := 0.0
+ 		if flap_active and i < flap_coverage.size():
+ 			# A plain flap changes section camber only while air flows over the wing's forward-facing plane.
+@@ -381,22 +397,20 @@ static func _wing_flow(s: PackedFloat64Array, air: Dictionary, d: Dictionary, mo
+ 	# P51-11a (optional flaps.stall_shift_fraction): a flapped strip's stall onset moves by only this fraction of its
+ 	# camber shift; absent keeps the whole shift without any added arithmetic.
+ 	var stall_back := 1.0 - float(flap_model.stall_shift_fraction) if flap_active and flap_model.has("stall_shift_fraction") else 0.0
+-	if reference_speed > 0.0 and not ys.is_empty():
+-		# stall_weight() with the envelope's bounds read once; same differences and quotients.
+-		var env: Dictionary = model.envelope
+-		var a1: float = env.a1
+-		var a_span: float = env.a2 - env.a1
+-		var n1: float = env.n1
+-		var n_span: float = env.n2 - env.n1
+-		for i in ys.size():
+-			var source_angle: float = angles[i] if stall_back == 0.0 else angles[i] - stall_back * flap_shifts[i]
+-			var stall: float = _smoothstep((source_angle - a1) / a_span) if source_angle >= 0.0 \
+-				else _smoothstep((-source_angle - n1) / n_span)
+-			sources.append((speeds[i]/reference_speed) * (1.0-stall))
+-	else:
+-		for i in ys.size():
+-			sources.append(0.0)
+-	return {angles = angles, speeds = speeds, sources = sources, flap_shifts = flap_shifts, reference_speed = reference_speed}
++	var weights := PackedFloat64Array()
++	var env: Dictionary = model.envelope
++	var a1: float = env.a1
++	var a_span: float = env.a2 - env.a1
++	var n1: float = env.n1
++	var n_span: float = env.n2 - env.n1
++	for i in ys.size():
++		var source_angle: float = angles[i] if stall_back == 0.0 else angles[i] - stall_back * flap_shifts[i]
++		var stall: float = _smoothstep((source_angle - a1) / a_span) if source_angle >= 0.0 \
++			else _smoothstep((-source_angle - n1) / n_span)
++		weights.append(stall)
++		sources.append((speeds[i]/reference_speed) * (1.0-stall) if reference_speed > 0.0 else 0.0)
++	return {angles = angles, speeds = speeds, sources = sources, weights = weights,
++		flap_shifts = flap_shifts, flap_active = flap_active, reference_speed = reference_speed}
+ 
+ 
+ ## Attached-only callers must keep both the original control domain
+@@ -443,6 +457,74 @@ static func _section_coefficients(alpha: float, base: float, env: Dictionary, po
+ 	return PackedFloat64Array([cl, cd, weight])
+ 
+ 
++enum Section { BASE, WEIGHT, CL, CD, PRE_EXTENSION_CL, SIZE }
++
++
++## Sum the same strip law for loads and wake. Only loads request the per-station
++## outputs and drag. The incremental induced drag needs the pre-extension lift.
++static func _wing_sections(wing_flow: Dictionary, model: Dictionary, ge: PackedFloat64Array, dimensional: bool,
++		sections := PackedFloat64Array()) -> float:
++	var with_drag := not sections.is_empty()
++	var ge_active := not ge.is_empty()
++	var a: Dictionary = model.aero
++	var env: Dictionary = model.envelope
++	var stations: int = wing_flow.angles.size()
++	var angles: PackedFloat64Array = wing_flow.angles
++	var plane_speeds: PackedFloat64Array = wing_flow.speeds
++	var source_weights: PackedFloat64Array = wing_flow.sources
++	var weights: PackedFloat64Array = wing_flow.weights
++	var flap_shifts: PackedFloat64Array = wing_flow.flap_shifts
++	var flap_active: bool = wing_flow.flap_active
++	var e_map: PackedFloat64Array = env.get("induced_map", PackedFloat64Array())
++	var coupled := e_map.size() == stations * stations
++	var strip_slope: float = env.get("strip_slope", a.CLa)
++	var strip_cl0: PackedFloat64Array = env.get("strip_cl0", PackedFloat64Array())
++	var cd90: float = env.CD90
++	var cd0: float = a.CD0
++	var k_induced: float = a.k_induced
++	var cl_min_d: float = a.CL_minD
++	var wing_cl := 0.0
++	var polar: Dictionary = env.get("wing_polar", {})
++	var strip_factor: PackedFloat64Array = polar.get("strip_factor", PackedFloat64Array())
++	for i in stations:
++		var effective: float = angles[i]
++		var weight: float = weights[i]
++		var base: float
++		if coupled:
++			var mapped := 0.0
++			for k in stations:
++				mapped += e_map[i * stations + k] * angles[k] * (1.0 if k == i else source_weights[k])
++			base = strip_cl0[i] + strip_slope * mapped
++		else:
++			base = float(a.CL0) + float(a.CLa) * effective
++		if ge_active:
++			base += (1.0 - ge[i]) * (strip_slope * (effective + float(env.strip_alpha_zero)) - base)
++		var cl: float = base if weight == 0.0 else (1.0 - weight) * base + weight * 0.5 * cd90 * M.sin_(2.0 * effective)
++		var cd := 0.0
++		if with_drag:
++			var attached := (1.0 - weight) * ge[i] if ge_active else 1.0 - weight
++			cd = cd0 + attached*k_induced*M.pow_(cl-cl_min_d, 2) + weight*cd90*M.pow_(M.sin_(effective), 2)
++		if not polar.is_empty():
++			var sample := WingPolar.evaluate(effective, base, polar, 1.0 if strip_factor.is_empty() else strip_factor[i])
++			cl = sample[0]
++			weight = 1.0 - sample[2]
++			if with_drag:
++				var retained := sample[2] * ge[i] if ge_active else sample[2]
++				cd = sample[1] + retained*k_induced*M.pow_(cl-cl_min_d, 2)
++		var pre_extension_cl := cl
++		if flap_active and (not with_drag or flap_shifts[i] != 0.0):
++			cl += strip_slope * flap_shifts[i] * weight * maxf(M.cos_(effective), 0.0)
++		if with_drag:
++			var offset := i * Section.SIZE
++			sections[offset + Section.BASE] = base
++			sections[offset + Section.WEIGHT] = weight
++			sections[offset + Section.CL] = cl
++			sections[offset + Section.CD] = cd
++			sections[offset + Section.PRE_EXTENSION_CL] = pre_extension_cl
++		wing_cl += (plane_speeds[i] * cl if dimensional else cl) / stations
++	return wing_cl
++
++
+ ## Local section law. H12 parity applies only in its unchanged planar legacy domain.
+ ## downwash_cl is the historical argument name; v2 carries the dimensional wake driver in m/s.
+ ## NAN selects the instantaneous source; FlightSession holds the same driver through RK stages.
+@@ -466,14 +548,9 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary,
+ 	var ax: float = -(arp[0]-cg[0]) + 0.0
+ 	var ay: float = arp[1]-cg[1]
+ 	var az: float = -(arp[2]-cg[2]) + 0.0
+-	var twist: PackedFloat64Array = surfaces.get("station_incidence", PackedFloat64Array())
+-	var has_twist := not twist.is_empty()
+ 	var ys: PackedFloat64Array = env.station_ys
+ 	var stations := ys.size()
+ 	var station_area: float = ref.S / stations
+-	var aileron_effect: float = surfaces.wing_aileron_effectiveness
+-	var da_right: float = d.aileron_right
+-	var da_left: float = d.aileron_left
+ 	var cl0: float = a.CL0
+ 	var cla: float = a.CLa
+ 	var cd0: float = a.CD0
+@@ -492,18 +569,17 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary,
+ 	var mx_sum := 0.0
+ 	var my_sum := 0.0
+ 	var mz_sum := 0.0
+-	var wing_cl := 0.0 # Historical local name: dimensional mean Vp*CL, m/s.
+-	# D11d: geometric strip angles first, then the induced-flow map (AircraftData._induced_map) couples them.
+ 	var wing_flow := _wing_flow(s, air, d, model, station_delta_body)
++	var sections := PackedFloat64Array()
++	sections.resize(Section.SIZE * stations)
++	var wing_cl := _wing_sections(wing_flow, model, ge, true, sections)
+ 	var angles: PackedFloat64Array = wing_flow.angles
+ 	var plane_speeds: PackedFloat64Array = wing_flow.speeds
+-	var source_weights: PackedFloat64Array = wing_flow.sources
+ 	var e_map: PackedFloat64Array = env.get("induced_map", PackedFloat64Array())
+ 	var flap_shifts: PackedFloat64Array = wing_flow.flap_shifts
+ 	var flap_model: Dictionary = model.get("flaps", {})
+ 	var flap_angle: float = float(d.get("flap", 0.0))
+-	var flap_active := flap_angle != 0.0 and Flaps.enabled(model) and float(flap_model.get("aerodynamic_gain", 1.0)) != 0.0
+-	var stall_back := 1.0 - float(flap_model.stall_shift_fraction) if flap_active and flap_model.has("stall_shift_fraction") else 0.0
++	var flap_active: bool = wing_flow.flap_active
+ 	var flap_coverage: PackedFloat64Array = flap_model.get("station_coverage", PackedFloat64Array())
+ 	var reference_speed: float = float(wing_flow.reference_speed)
+ 	var coupled := e_map.size() == stations * stations
+@@ -534,50 +610,15 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary,
+ 			f1 += station_delta_body[3*i+1]
+ 			f2 += station_delta_body[3*i+2]
+ 		var effective: float = angles[i]
+-		# Stall and the flat plate follow the geometric angle; attached lift uses the induced (effective) angles.
+-		var stall_angle: float = effective if stall_back == 0.0 else effective - stall_back * flap_shifts[i]
+-		var weight := _smoothstep((stall_angle - a1) / a_span) if stall_angle >= 0.0 \
+-			else _smoothstep((-stall_angle - n1) / n_span)
+-		var base: float
+-		if coupled:
+-			var mapped := 0.0
+-			for k in stations:
+-				mapped += e_map[i * stations + k] * angles[k] * (1.0 if k == i else source_weights[k])
+-			base = strip_cl0[i] + strip_slope * mapped
+-		else:
+-			base = cl0 + cla * effective
+-		var cl: float
+-		var cd: float
+-		if ge_active:
+-			# Ground effect frees (1 − σ_i) of the strip's induced angle a0·(α_i + α_s) − base/a0 and scales its
+-			# induced drag at the same CL by σ_i; the flat-plate (separated) share is unchanged.
+-			base += (1.0 - ge[i]) * (strip_slope * (effective + float(env.strip_alpha_zero)) - base)
+-			cl = base if weight == 0.0 else (1.0 - weight) * base + weight * 0.5 * cd90 * M.sin_(2.0 * effective)
+-			cd = cd0 + (1.0-weight)*ge[i]*k_induced*M.pow_(cl-cl_min_d, 2) + weight*cd90*M.pow_(M.sin_(effective), 2)
+-			if not polar.is_empty():
+-				var sample := WingPolar.evaluate(effective, base, polar, 1.0 if strip_factor.is_empty() else strip_factor[i])
+-				cl = sample[0]
+-				weight = 1.0-sample[2]
+-				cd = sample[1] + sample[2]*ge[i]*k_induced*M.pow_(cl-cl_min_d, 2)
+-		else:
+-			cl = base if weight == 0.0 else (1.0 - weight) * base + weight * 0.5 * cd90 * M.sin_(2.0 * effective)
+-			cd = cd0 + (1.0-weight)*k_induced*M.pow_(cl-cl_min_d, 2) + weight*cd90*M.pow_(M.sin_(effective), 2)
+-			if not polar.is_empty():
+-				var sample := WingPolar.evaluate(effective, base, polar, 1.0 if strip_factor.is_empty() else strip_factor[i])
+-				cl = sample[0]
+-				weight = 1.0-sample[2]
+-				cd = sample[1] + sample[2]*k_induced*M.pow_(cl-cl_min_d, 2)
+-		var flap_lift_delta := 0.0
++		var offset := i * Section.SIZE
++		var base := sections[offset + Section.BASE]
++		var weight := sections[offset + Section.WEIGHT]
++		var cl := sections[offset + Section.CL]
++		var cd := sections[offset + Section.CD]
+ 		var flap_profile_drag := 0.0
+ 		var flap_delta_cl := 0.0
+ 		if flap_active and i < flap_shifts.size() and i < flap_coverage.size() and flap_shifts[i] != 0.0:
+-			# Increase the separated positive lift plateau with flap camber. The smooth stall blend
+-			# retains this bounded gain past stall, while cos(alpha) removes it at edge-on/reverse flow.
+-			# `weight` is separation for both laws: the tabulated polar's attached fraction
+-			# is converted to 1 - attached immediately above.
+-			flap_lift_delta = strip_slope * flap_shifts[i] * weight * maxf(M.cos_(effective), 0.0)
+-			var pre_extension_cl: float = cl
+-			cl += flap_lift_delta
++			var pre_extension_cl := sections[offset + Section.PRE_EXTENSION_CL]
+ 			var induced_factor: float = ge[i] if ge_active else 1.0
+ 			# The post-stall extension is added after the clean polar/plate blend; carry its
+ 			# incremental induced cost through the same separation fraction and GE factor.
+@@ -609,7 +650,6 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary,
+ 				clean_base, env, polar, cd0, cd90,
+ 				k_induced, cl_min_d, induced_factor, 1.0 if strip_factor.is_empty() else strip_factor[i])
+ 			flap_delta_cl = cl - clean_coeff[0]
+-		wing_cl += (plane_speeds[i] * cl) / stations
+ 		var speed := sqrt(f0 * f0 + f1 * f1 + f2 * f2)
+ 		if plane_speeds[i] == 0.0:
+ 			if strip_diagnostics != null:
+@@ -811,13 +851,11 @@ static func _tail_surface_from_flow(flow: PackedFloat64Array, arm: PackedFloat64
+ 	var effective: float
+ 	var slope: float
+ 	if not vertical and tail.has("free_slope"):
+-		effective = wrapf(M.atan2_(flow[2], flow[0]) - downwash_angle(downwash_cl, float(tail.downwash_per_cl),
+-			sqrt(flow[0]*flow[0] + flow[2]*flow[2]))
+-			+ float(tail.elevator_tau) * control + float(tail.free_incidence), -PI, PI)
++		effective = free_tail_angle(flow[0], flow[2], downwash_cl, float(tail.downwash_per_cl),
++			float(tail.elevator_tau) * control, float(tail.free_incidence))
+ 		slope = tail.free_slope
+ 	else:
+-		effective = wrapf(M.atan2_(flow[1 if vertical else 2], flow[0])
+-			+ tail.control_effectiveness*control + tail.incidence, -PI, PI)
++		effective = fixed_tail_angle(flow[0], flow[1 if vertical else 2], tail.control_effectiveness*control, tail.incidence)
+ 		slope = tail.lift_slope
+ 	var camber: float = tail.get("elevator_camber_gain", 0.0) * control
+ 	var cl := tail_lift(effective, slope, surfaces.tail_local_limit,
+@@ -839,7 +877,7 @@ static func _tail_angle(v: PackedFloat64Array, rates: PackedFloat64Array, arm: P
+ 
+ static func _tail_angle_from_flow(flow: PackedFloat64Array, d: Dictionary, tail: Dictionary, vertical: bool) -> float:
+ 	var control: float = -d.rudder if vertical else d.elevator
+-	return wrapf(M.atan2_(flow[1 if vertical else 2], flow[0]) + tail.control_effectiveness*control + tail.incidence, -PI, PI)
++	return fixed_tail_angle(flow[0], flow[1 if vertical else 2], tail.control_effectiveness*control, tail.incidence)
+ 
+ 
+ ## 0 = empirical attached oracle; 1 = complete local model. Includes tail/control angles,
+@@ -871,7 +909,6 @@ static func local_flow_weight(s: PackedFloat64Array, air: Dictionary, d: Diction
+ 	var arm_y: float = position[1]-cg[1]
+ 	var arm_z: float = -(position[2]-cg[2]) + 0.0
+ 	var twist: PackedFloat64Array = surfaces.get("station_incidence", PackedFloat64Array())
+-	var has_twist := not twist.is_empty()
+ 	var ys: PackedFloat64Array = env.station_ys
+ 	var aileron_effect: float = surfaces.wing_aileron_effectiveness
+ 	var da_right: float = d.aileron_right
+@@ -894,10 +931,8 @@ static func local_flow_weight(s: PackedFloat64Array, air: Dictionary, d: Diction
+ 		blend = maxf(blend, _smoothstep((M.atan2_(rate_speed, float(air.V))-limit)/a1_span))
+ 		if blend == 1.0:
+ 			return blend
+-		var angle := wrapf(M.atan2_(flow_z, flow_x) + (aileron_effect*da if station_x.is_empty()
+-			else elevon_strip_angle(i, y, d, tailless)), -PI, PI)
+-		if has_twist:
+-			angle = wrapf(angle + twist[i], -PI, PI)
++		var angle := _strip_angle(flow_x, flow_z, aileron_effect*da if station_x.is_empty()
++			else elevon_strip_angle(i, y, d, tailless), twist, i)
+ 		blend = maxf(blend, _smoothstep((absf(angle)-limit)/(a1_span if angle >= 0.0 else n1_span)))
+ 		if blend == 1.0:
+ 			return blend
+@@ -927,11 +962,10 @@ static func local_flow_weight(s: PackedFloat64Array, air: Dictionary, d: Diction
+ 			if is_nan(wake):
+ 				wake = _wing_lift_coefficient_with(s, air, d, model, ge, true)
+ 			var scale: float = ge[ys.size()+1] if not ge.is_empty() else 1.0
+-			angle = wrapf(M.atan2_(component, flow_x) - downwash_angle(wake * scale,
+-				float(tail.downwash_per_cl), sqrt(flow_x*flow_x + component*component))
+-				+ float(tail.elevator_tau)*control + float(tail.free_incidence), -PI, PI)
++			angle = free_tail_angle(flow_x, component, wake * scale, float(tail.downwash_per_cl),
++				float(tail.elevator_tau)*control, float(tail.free_incidence))
+ 		else:
+-			angle = wrapf(M.atan2_(component, flow_x) + tail.control_effectiveness*control + tail.incidence, -PI, PI)
++			angle = fixed_tail_angle(flow_x, component, tail.control_effectiveness*control, tail.incidence)
+ 		blend = maxf(blend, _smoothstep((_tail_domain_angle(angle, tail.get("elevator_camber_gain", 0.0) * control)-limit)/tail_span))
+ 	return blend
+ 
+@@ -953,71 +987,7 @@ static func wing_wake_velocity(s: PackedFloat64Array, air: Dictionary, d: Dictio
+ 
+ static func _wing_lift_coefficient_with(s: PackedFloat64Array, air: Dictionary, d: Dictionary, model: Dictionary,
+ 		ge: PackedFloat64Array, dimensional := false) -> float:
+-	var ge_active := not ge.is_empty()
+-	var p: float = s[RB.RATE]
+-	var q: float = s[RB.RATE+1]
+-	var r: float = s[RB.RATE+2]
+-	var v: PackedFloat64Array = air.v_air
+-	var v0: float = v[0]
+-	var v2: float = v[2]
+-	var a: Dictionary = model.aero
+-	var env: Dictionary = model.envelope
+-	var surfaces: Dictionary = model.surfaces
+-	var cg: PackedFloat64Array = model.cg_le
+-	var arp: PackedFloat64Array = model.reference.arp_le
+-	var ax: float = -(arp[0]-cg[0]) + 0.0
+-	var ay: float = arp[1]-cg[1]
+-	var az: float = -(arp[2]-cg[2]) + 0.0
+-	var twist: PackedFloat64Array = surfaces.get("station_incidence", PackedFloat64Array())
+-	var ys: PackedFloat64Array = env.station_ys
+-	var stations := ys.size()
+-	var aileron_effect: float = surfaces.wing_aileron_effectiveness
+-	var wing_flow := _wing_flow(s, air, d, model)
+-	var angles: PackedFloat64Array = wing_flow.angles
+-	var plane_speeds: PackedFloat64Array = wing_flow.speeds
+-	var source_weights: PackedFloat64Array = wing_flow.sources
+-	var flap_shifts: PackedFloat64Array = wing_flow.flap_shifts
+-	var flap_model: Dictionary = model.get("flaps", {})
+-	var flap_angle: float = float(d.get("flap", 0.0))
+-	var flap_active := flap_angle != 0.0 and Flaps.enabled(model) and float(flap_model.get("aerodynamic_gain", 1.0)) != 0.0
+-	var stall_back := 1.0 - float(flap_model.stall_shift_fraction) if flap_active and flap_model.has("stall_shift_fraction") else 0.0
+-	var e_map: PackedFloat64Array = env.get("induced_map", PackedFloat64Array())
+-	var coupled := e_map.size() == stations * stations
+-	var strip_slope: float = env.get("strip_slope", a.CLa)
+-	var strip_cl0: PackedFloat64Array = env.get("strip_cl0", PackedFloat64Array())
+-	var cd90: float = env.CD90
+-	var a1: float = env.a1
+-	var a_span: float = env.a2 - env.a1
+-	var n1: float = env.n1
+-	var n_span: float = env.n2 - env.n1
+-	var wing_cl := 0.0
+-	var polar: Dictionary = env.get("wing_polar", {})
+-	var strip_factor: PackedFloat64Array = polar.get("strip_factor", PackedFloat64Array()) # D8b-R2d, as in _local_loads
+-	for i in stations:
+-		var effective: float = angles[i]
+-		var stall_angle: float = effective if stall_back == 0.0 else effective - stall_back * flap_shifts[i]
+-		var weight := _smoothstep((stall_angle - a1) / a_span) if stall_angle >= 0.0 \
+-			else _smoothstep((-stall_angle - n1) / n_span)
+-		var base: float
+-		if coupled:
+-			var mapped := 0.0
+-			for k in stations:
+-				mapped += e_map[i * stations + k] * angles[k] * (1.0 if k == i else source_weights[k])
+-			base = strip_cl0[i] + strip_slope * mapped
+-		else:
+-			base = float(a.CL0) + float(a.CLa) * effective
+-		if ge_active: # M5-GE-1, exactly _local_loads' strip law
+-			base += (1.0 - ge[i]) * (strip_slope * (effective + float(env.strip_alpha_zero)) - base)
+-		var cl: float = base if weight == 0.0 else (1.0 - weight) * base + weight * 0.5 * cd90 * M.sin_(2.0 * effective)
+-		if not polar.is_empty():
+-			var sample := WingPolar.evaluate(effective, base, polar, 1.0 if strip_factor.is_empty() else strip_factor[i])
+-			cl = sample[0]
+-			weight = 1.0 - sample[2]
+-		if flap_active and i < flap_shifts.size():
+-			# Match the strip's bounded separated-lift extension when producing the dimensional wake state.
+-			cl += strip_slope * flap_shifts[i] * weight * maxf(M.cos_(effective), 0.0)
+-		wing_cl += (plane_speeds[i] * cl if dimensional else cl) / stations
+-	return wing_cl
++	return _wing_sections(_wing_flow(s, air, d, model), model, ge, dimensional)
+ 
+ 
+ ## ground_up: M5-GE-1 ground height under the CG (m above the NED datum) for an aircraft with aero.ground_effect;
+@@ -1376,9 +1346,8 @@ static func _spatial_domain(s: PackedFloat64Array, air: Dictionary, d: Dictionar
+ 			for flow: PackedFloat64Array in [before, after]:
+ 				var angle: float
+ 				if not vertical and tail.has("free_slope"):
+-					angle = wrapf(M.atan2_(flow[2], flow[0]) - downwash_angle(tail_wake, float(tail.downwash_per_cl),
+-						sqrt(flow[0]*flow[0]+flow[2]*flow[2])) + float(tail.elevator_tau)*float(d.elevator)
+-						+ float(tail.free_incidence), -PI, PI)
++					angle = free_tail_angle(flow[0], flow[2], tail_wake, float(tail.downwash_per_cl),
++						float(tail.elevator_tau)*float(d.elevator), float(tail.free_incidence))
+ 				else:
+ 					angle = _tail_angle_from_flow(flow, d, tail, vertical)
+ 				if _tail_domain_angle(angle, tail.get("elevator_camber_gain", 0.0) * float(d.elevator)) >= float(surfaces.tail_local_limit):
+diff --git a/app/physics/swirl_loads.gd b/app/physics/swirl_loads.gd
+index 9eebebf06df61c1e2dda8058846878fd61a6d8df..ac9551aa2991deda09b2e1267035bd546d296c34 100644
+--- a/app/physics/swirl_loads.gd
++++ b/app/physics/swirl_loads.gd
+@@ -255,10 +255,10 @@ static func _integrate_interval(v0: float, v1: float, v2: float, p: float, q: fl
+ 		var axial_normal: float = axial_flow_1 if vertical else axial_flow_2
+ 		var axial_effective: float
+ 		if has_downwash:
+-			axial_effective = wrapf(M.atan2_(axial_flow_2, axial_flow_0) - Aero.downwash_angle(downwash_product, 1.0, sqrt(axial_flow_0 * axial_flow_0 + axial_normal * axial_normal))
+-				+ elevator_tau_control + free_incidence, -PI, PI)
++			axial_effective = Aero.free_tail_angle(axial_flow_0, axial_normal, downwash_product, 1.0,
++				elevator_tau_control, free_incidence)
+ 		else:
+-			axial_effective = wrapf(M.atan2_(axial_normal, axial_flow_0) + control_angle + incidence, -PI, PI)
++			axial_effective = Aero.fixed_tail_angle(axial_flow_0, axial_normal, control_angle, incidence)
+ 		var axial_cl := Aero.tail_lift(axial_effective, lift_slope, tail_limit, tail_span, tail_cd90, camber)
+ 		var axial_sine: float = M.sin_(axial_effective)
+ 		var axial_cd: float = tail_cd0 + tail_k * axial_cl * axial_cl + tail_cd90 * M.pow_(axial_sine, 2)
+@@ -296,10 +296,10 @@ static func _integrate_interval(v0: float, v1: float, v2: float, p: float, q: fl
+ 		var swirl_normal: float = swirl_flow_1 if vertical else swirl_flow_2
+ 		var swirl_effective: float
+ 		if has_downwash:
+-			swirl_effective = wrapf(M.atan2_(swirl_flow_2, swirl_flow_0) - Aero.downwash_angle(downwash_product, 1.0, sqrt(swirl_flow_0 * swirl_flow_0 + swirl_normal * swirl_normal))
+-				+ elevator_tau_control + free_incidence, -PI, PI)
++			swirl_effective = Aero.free_tail_angle(swirl_flow_0, swirl_normal, downwash_product, 1.0,
++				elevator_tau_control, free_incidence)
+ 		else:
+-			swirl_effective = wrapf(M.atan2_(swirl_normal, swirl_flow_0) + control_angle + incidence, -PI, PI)
++			swirl_effective = Aero.fixed_tail_angle(swirl_flow_0, swirl_normal, control_angle, incidence)
+ 		var swirl_cl := Aero.tail_lift(swirl_effective, lift_slope, tail_limit, tail_span, tail_cd90, camber)
+ 		var swirl_sine: float = M.sin_(swirl_effective)
+ 		var swirl_cd: float = tail_cd0 + tail_k * swirl_cl * swirl_cl + tail_cd90 * M.pow_(swirl_sine, 2)
+diff --git a/research/native-kernel/src/nk_aero.hpp b/research/native-kernel/src/nk_aero.hpp
+index 329a49ec263c7c75d18c706c48f0783c4ecab498..940a5560de85c628b14a7a170d443171353de6f4 100644
+--- a/research/native-kernel/src/nk_aero.hpp
++++ b/research/native-kernel/src/nk_aero.hpp
+@@ -327,7 +327,27 @@ inline R tail_plane_speed(const R *s, const Air &air, const AeroModel &m, const
+ 	return sqrt_(f0 * f0 + f2 * f2);
+ }
+ 
++// Geometric angle for both the clean blend selector and the force-producing strip.
++inline R strip_angle(R x, R z, int i, const Deflections &d, const AeroModel &m) {
++	const R y = m.ys[i];
++	const R correction = m.tailless.station_x.empty()
++		? m.wing_aileron_effectiveness * (y > 0.0 ? d.aileron_right : d.aileron_left)
++		: elevon_strip_angle(i, y, d, m.tailless);
++	const R angle = wrapf(atan2_(z, x) + correction, -kPi, kPi);
++	return m.station_incidence.empty() ? angle : wrapf(angle + m.station_incidence[i], -kPi, kPi);
++}
++
++inline R free_tail_angle(R x, R normal, R wake, R gain, R control_angle, R incidence) {
++	return wrapf(atan2_(normal, x) - downwash_angle(wake, gain, sqrt_(x*x + normal*normal))
++		+ control_angle + incidence, -kPi, kPi);
++}
++
++inline R fixed_tail_angle(R x, R normal, R control_angle, R incidence) {
++	return wrapf(atan2_(normal, x) + control_angle + incidence, -kPi, kPi);
++}
++
+ struct WingFlow {
++	R weights[16];
+ 	R angles[16];
+ 	R speeds[16];
+ 	R sources[16];
+@@ -346,14 +366,9 @@ inline void wing_flow(const R *s, const Air &air, const Deflections &d, const Ae
+ 	const R q = s[11];
+ 	const R r = s[12];
+ 	const int n = static_cast<int>(m.ys.size());
+-	const bool has_twist = !m.station_incidence.empty();
+ 	const bool has_tailless = !m.tailless.station_x.empty();
+ 	const bool flapped = flap_active(d, m);
+ 	R reference_speed = 0.0;
+-	R aileron_effect = 0.0;
+-	if (!has_tailless && n > 0) {
+-		aileron_effect = m.wing_aileron_effectiveness;
+-	}
+ 	for (int i = 0; i < n; ++i) {
+ 		const R y = arm1 + m.ys[i];
+ 		const R arm_x = !has_tailless ? arm0 : -(m.tailless.station_x[i] - m.cg[0]) + 0.0;
+@@ -366,16 +381,7 @@ inline void wing_flow(const R *s, const Air &air, const Deflections &d, const Ae
+ 			f2 += station_delta[3 * i + 2];
+ 		}
+ 		const R vp = sqrt_(f0 * f0 + f2 * f2);
+-		R angle;
+-		if (!has_tailless) {
+-			const R control = m.ys[i] > 0.0 ? d.aileron_right : d.aileron_left;
+-			angle = wrapf(atan2_(f2, f0) + aileron_effect * control, -kPi, kPi);
+-		} else {
+-			angle = wrapf(atan2_(f2, f0) + elevon_strip_angle(i, m.ys[i], d, m.tailless), -kPi, kPi);
+-		}
+-		if (has_twist) {
+-			angle = wrapf(angle + m.station_incidence[i], -kPi, kPi);
+-		}
++		R angle = strip_angle(f0, f2, i, d, m);
+ 		R flap_shift = 0.0;
+ 		if (flapped && i < static_cast<int>(m.flaps.station_coverage.size())) {
+ 			const R limit = m.flaps.effective_angle_limit_deg * (kPi / 180.0);
+@@ -390,70 +396,75 @@ inline void wing_flow(const R *s, const Air &air, const Deflections &d, const Ae
+ 		reference_speed = maxf(reference_speed, sqrt_(f0 * f0 + f1 * f1 + f2 * f2));
+ 	}
+ 	const R stall_back = flapped && m.flaps.has_stall_shift_fraction ? 1.0 - m.flaps.stall_shift_fraction : R(0.0);
+-	if (reference_speed > 0.0 && n > 0) {
+-		const R a1 = m.a1;
+-		const R a_span = m.a2 - m.a1;
+-		const R n1 = m.n1;
+-		const R n_span = m.n2 - m.n1;
+-		for (int i = 0; i < n; ++i) {
+-			const R source_angle = stall_back == 0.0 ? out.angles[i] : out.angles[i] - stall_back * out.flap_shifts[i];
+-			const R stall = source_angle >= 0.0 ? aero_smoothstep((source_angle - a1) / a_span)
+-				: aero_smoothstep((-source_angle - n1) / n_span);
+-			out.sources[i] = (out.speeds[i] / reference_speed) * (1.0 - stall);
+-		}
++	const R a_span = m.a2 - m.a1;
++	const R n_span = m.n2 - m.n1;
++	for (int i = 0; i < n; ++i) {
++		const R source_angle = stall_back == 0.0 ? out.angles[i] : out.angles[i] - stall_back * out.flap_shifts[i];
++		const R stall = source_angle >= 0.0 ? aero_smoothstep((source_angle - m.a1) / a_span)
++			: aero_smoothstep((-source_angle - m.n1) / n_span);
++		out.weights[i] = stall;
++		out.sources[i] = reference_speed > 0.0 ? (out.speeds[i] / reference_speed) * (1.0 - stall) : R(0.0);
++	}
++	out.reference_speed = reference_speed;
++}
++
++// aero.gd _wing_sections. Wake evaluations omit drag and retain the addition
++// for zero flap shift. Loads need the pre-extension lift for incremental induced drag.
++struct StripSection {
++	R cl, cd, weight, pre_extension_cl;
++};
++
++template <bool WithDrag>
++inline StripSection strip_section(int i, int stations, const WingFlow &flow, const AeroModel &m,
++		const std::vector<R> &ge, bool flapped) {
++	const R effective = flow.angles[i];
++	R weight = flow.weights[i];
++	R base;
++	if (static_cast<int>(m.induced_map.size()) == stations * stations) {
++		R mapped = 0.0;
++		for (int k = 0; k < stations; ++k) {
++			mapped += m.induced_map[i * stations + k] * flow.angles[k] * (k == i ? R(1.0) : flow.sources[k]);
++		}
++		base = m.strip_cl0[i] + m.strip_slope * mapped;
+ 	} else {
+-		for (int i = 0; i < n; ++i) {
+-			out.sources[i] = 0.0;
++		base = m.CL0 + m.CLa * effective;
++	}
++	if (!ge.empty()) {
++		base += (1.0 - ge[i]) * (m.strip_slope * (effective + m.strip_alpha_zero) - base);
++	}
++	R cl = weight == 0.0 ? base : (1.0 - weight) * base + weight * 0.5 * m.CD90 * sin_(2.0 * effective);
++	R cd = 0.0;
++	if constexpr (WithDrag) {
++		const R attached = ge.empty() ? 1.0 - weight : (1.0 - weight) * ge[i];
++		cd = m.CD0 + attached * m.k_induced * pow_(cl - m.CL_minD, 2.0) + weight * m.CD90 * pow_(sin_(effective), 2.0);
++	}
++	if (m.polar.enabled) {
++		const R progression = m.polar.strip_factor.empty() ? R(1.0) : m.polar.strip_factor[i];
++		const auto sample = wing_polar_evaluate(effective, base, m.polar, progression);
++		cl = sample[0];
++		weight = 1.0 - sample[2];
++		if constexpr (WithDrag) {
++			const R attached = ge.empty() ? sample[2] : sample[2] * ge[i];
++			cd = sample[1] + attached * m.k_induced * pow_(cl - m.CL_minD, 2.0);
+ 		}
+ 	}
+-	out.reference_speed = reference_speed;
++	const R pre_extension_cl = cl;
++	if (flapped && (!WithDrag || flow.flap_shifts[i] != 0.0)) {
++		cl += m.strip_slope * flow.flap_shifts[i] * weight * maxf(cos_(effective), 0.0);
++	}
++	return {cl, cd, weight, pre_extension_cl};
+ }
+ 
+ // aero.gd _wing_lift_coefficient_with.
+ inline R wing_lift_coefficient_with(const R *s, const Air &air, const Deflections &d, const AeroModel &m,
+ 		const std::vector<R> &ge, bool dimensional) {
+-	const bool ge_active = !ge.empty();
+ 	const int stations = static_cast<int>(m.ys.size());
+ 	WingFlow flow;
+ 	wing_flow(s, air, d, m, flow);
+-	const bool coupled = static_cast<int>(m.induced_map.size()) == stations * stations;
+-	const R strip_slope = m.strip_slope;
+-	const R cd90 = m.CD90;
+-	const R a1 = m.a1;
+-	const R a_span = m.a2 - m.a1;
+-	const R n1 = m.n1;
+-	const R n_span = m.n2 - m.n1;
+ 	const bool flapped = flap_active(d, m);
+-	const R stall_back = flapped && m.flaps.has_stall_shift_fraction ? 1.0 - m.flaps.stall_shift_fraction : R(0.0);
+ 	R wing_cl = 0.0;
+ 	for (int i = 0; i < stations; ++i) {
+-		const R effective = flow.angles[i];
+-		const R stall_angle = stall_back == 0.0 ? effective : effective - stall_back * flow.flap_shifts[i];
+-		R weight = stall_angle >= 0.0 ? aero_smoothstep((stall_angle - a1) / a_span)
+-			: aero_smoothstep((-stall_angle - n1) / n_span);
+-		R base;
+-		if (coupled) {
+-			R mapped = 0.0;
+-			for (int k = 0; k < stations; ++k) {
+-				mapped += m.induced_map[i * stations + k] * flow.angles[k] * (k == i ? R(1.0) : flow.sources[k]);
+-			}
+-			base = m.strip_cl0[i] + strip_slope * mapped;
+-		} else {
+-			base = m.CL0 + m.CLa * effective;
+-		}
+-		if (ge_active) {
+-			base += (1.0 - ge[i]) * (strip_slope * (effective + m.strip_alpha_zero) - base);
+-		}
+-		R cl = weight == 0.0 ? base : (1.0 - weight) * base + weight * 0.5 * cd90 * sin_(2.0 * effective);
+-		if (m.polar.enabled) {
+-			const R progression = m.polar.strip_factor.empty() ? R(1.0) : m.polar.strip_factor[i];
+-			const std::array<R, 3> sample = wing_polar_evaluate(effective, base, m.polar, progression);
+-			cl = sample[0];
+-			weight = 1.0 - sample[2];
+-		}
+-		if (flapped) {
+-			cl += strip_slope * flow.flap_shifts[i] * weight * maxf(cos_(effective), 0.0);
+-		}
++		const R cl = strip_section<false>(i, stations, flow, m, ge, flapped).cl;
+ 		wing_cl += (dimensional ? flow.speeds[i] * cl : cl) / static_cast<double>(stations);
+ 	}
+ 	return wing_cl;
+@@ -504,13 +515,11 @@ inline Loads tail_surface_from_flow(const R *flow, const R *arm, const Deflectio
+ 	R effective;
+ 	R slope;
+ 	if (!vertical && tail.free) {
+-		effective = wrapf(atan2_(flow[2], flow[0]) -
+-				downwash_angle(downwash_cl, tail.downwash_per_cl, sqrt_(flow[0] * flow[0] + flow[2] * flow[2])) +
+-				tail.elevator_tau * control + tail.free_incidence, -kPi, kPi);
++		effective = free_tail_angle(flow[0], flow[2], downwash_cl, tail.downwash_per_cl,
++			tail.elevator_tau * control, tail.free_incidence);
+ 		slope = tail.free_slope;
+ 	} else {
+-		effective = wrapf(atan2_(flow[vertical ? 1 : 2], flow[0]) + tail.control_effectiveness * control +
+-				tail.incidence, -kPi, kPi);
++		effective = fixed_tail_angle(flow[0], flow[vertical ? 1 : 2], tail.control_effectiveness * control, tail.incidence);
+ 		slope = tail.lift_slope;
+ 	}
+ 	const R cl = tail_lift(effective, slope, m.tail_local_limit, m.tail_stall_end - m.tail_local_limit,
+@@ -540,10 +549,6 @@ inline R local_flow_weight(const R *s, const Air &air, const Deflections &d, con
+ 	const R arm_x = -(m.arp[0] - m.cg[0]) + 0.0;
+ 	const R arm_y = m.arp[1] - m.cg[1];
+ 	const R arm_z = -(m.arp[2] - m.cg[2]) + 0.0;
+-	const bool has_twist = !m.station_incidence.empty();
+-	const R aileron_effect = m.wing_aileron_effectiveness;
+-	const R da_right = d.aileron_right;
+-	const R da_left = d.aileron_left;
+ 	const int n = static_cast<int>(m.ys.size());
+ 	const bool has_tailless = !m.tailless.station_x.empty();
+ 	for (int i = 0; i < n; ++i) {
+@@ -552,7 +557,6 @@ inline R local_flow_weight(const R *s, const Air &air, const Deflections &d, con
+ 		const R station_arm_x = !has_tailless ? arm_x : -(m.tailless.station_x[i] - m.cg[0]) + 0.0;
+ 		const R flow_x = v0 + (q * arm_z - r * station_y);
+ 		const R flow_z = v2 + (p * station_y - q * station_arm_x);
+-		const R da = y > 0 ? da_right : da_left;
+ 		const R rate_x = q * arm_z - r * station_y;
+ 		const R rate_y = r * station_arm_x - p * arm_z;
+ 		const R rate_z = p * station_y - q * station_arm_x;
+@@ -561,11 +565,7 @@ inline R local_flow_weight(const R *s, const Air &air, const Deflections &d, con
+ 		if (blend == 1.0) {
+ 			return blend;
+ 		}
+-		R angle = wrapf(atan2_(flow_z, flow_x) + (!has_tailless ? aileron_effect * da
+-			: elevon_strip_angle(i, y, d, m.tailless)), -kPi, kPi);
+-		if (has_twist) {
+-			angle = wrapf(angle + m.station_incidence[i], -kPi, kPi);
+-		}
++		const R angle = strip_angle(flow_x, flow_z, i, d, m);
+ 		blend = maxf(blend, aero_smoothstep((absf(angle) - limit) / (angle >= 0.0 ? a1_span : n1_span)));
+ 		if (blend == 1.0) {
+ 			return blend;
+@@ -599,11 +599,10 @@ inline R local_flow_weight(const R *s, const Air &air, const Deflections &d, con
+ 				wake = wing_lift_coefficient_with(s, air, d, m, ge, true);
+ 			}
+ 			const R scale = !ge.empty() ? ge[n + 1] : R(1.0);
+-			angle = wrapf(atan2_(component, flow_x) -
+-					downwash_angle(wake * scale, tail.downwash_per_cl, sqrt_(flow_x * flow_x + component * component)) +
+-					tail.elevator_tau * control + tail.free_incidence, -kPi, kPi);
++			angle = free_tail_angle(flow_x, component, wake * scale, tail.downwash_per_cl,
++				tail.elevator_tau * control, tail.free_incidence);
+ 		} else {
+-			angle = wrapf(atan2_(component, flow_x) + tail.control_effectiveness * control + tail.incidence, -kPi, kPi);
++			angle = fixed_tail_angle(flow_x, component, tail.control_effectiveness * control, tail.incidence);
+ 		}
+ 		blend = maxf(blend, aero_smoothstep((tail_domain_angle(angle, tail.elevator_camber_gain * control) - limit) / tail_span));
+ 	}
+@@ -790,10 +789,8 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
+ 	const R station_area = m.S / static_cast<double>(stations);
+ 	const R cl0 = m.CL0;
+ 	const R cla = m.CLa;
+-	const R cd0 = m.CD0;
+ 	const R k_induced = m.k_induced;
+ 	const R cl_min_d = m.CL_minD;
+-	const R cd90 = m.CD90;
+ 	const R a1 = m.a1;
+ 	const R a_span = m.a2 - m.a1;
+ 	const R n1 = m.n1;
+@@ -808,7 +805,6 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
+ 	const R strip_slope = m.strip_slope;
+ 	const R cm_ac = m.wing_cm_ac;
+ 	const bool flapped = flap_active(d, m);
+-	const R stall_back = flapped && m.flaps.has_stall_shift_fraction ? 1.0 - m.flaps.stall_shift_fraction : R(0.0);
+ 	const bool has_tailless = !m.tailless.station_x.empty();
+ 	for (int i = 0; i < stations; ++i) {
+ 		const R y = m.ys[i];
+@@ -824,50 +820,14 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
+ 		}
+ 		(void)f1;
+ 		const R effective = flow.angles[i];
+-		const R stall_angle = stall_back == 0.0 ? effective : effective - stall_back * flow.flap_shifts[i];
+-		R weight = stall_angle >= 0.0 ? aero_smoothstep((stall_angle - a1) / a_span)
+-			: aero_smoothstep((-stall_angle - n1) / n_span);
+-		R base;
+-		if (coupled) {
+-			R mapped = 0.0;
+-			for (int k = 0; k < stations; ++k) {
+-				mapped += m.induced_map[i * stations + k] * flow.angles[k] * (k == i ? R(1.0) : flow.sources[k]);
+-			}
+-			base = m.strip_cl0[i] + strip_slope * mapped;
+-		} else {
+-			base = cl0 + cla * effective;
+-		}
+-		R cl;
+-		R cd;
+-		if (ge_active) {
+-			base += (1.0 - ge[i]) * (strip_slope * (effective + m.strip_alpha_zero) - base);
+-			cl = weight == 0.0 ? base : (1.0 - weight) * base + weight * 0.5 * cd90 * sin_(2.0 * effective);
+-			cd = cd0 + (1.0 - weight) * ge[i] * k_induced * pow_(cl - cl_min_d, 2.0) +
+-				weight * cd90 * pow_(sin_(effective), 2.0);
+-			if (m.polar.enabled) {
+-				const R progression = m.polar.strip_factor.empty() ? R(1.0) : m.polar.strip_factor[i];
+-				const std::array<R, 3> sample = wing_polar_evaluate(effective, base, m.polar, progression);
+-				cl = sample[0];
+-				weight = 1.0 - sample[2];
+-				cd = sample[1] + sample[2] * ge[i] * k_induced * pow_(cl - cl_min_d, 2.0);
+-			}
+-		} else {
+-			cl = weight == 0.0 ? base : (1.0 - weight) * base + weight * 0.5 * cd90 * sin_(2.0 * effective);
+-			cd = cd0 + (1.0 - weight) * k_induced * pow_(cl - cl_min_d, 2.0) + weight * cd90 * pow_(sin_(effective), 2.0);
+-			if (m.polar.enabled) {
+-				const R progression = m.polar.strip_factor.empty() ? R(1.0) : m.polar.strip_factor[i];
+-				const std::array<R, 3> sample = wing_polar_evaluate(effective, base, m.polar, progression);
+-				cl = sample[0];
+-				weight = 1.0 - sample[2];
+-				cd = sample[1] + sample[2] * k_induced * pow_(cl - cl_min_d, 2.0);
+-			}
+-		}
++		const StripSection section = strip_section<true>(i, stations, flow, m, ge, flapped);
++		const R weight = section.weight;
++		const R cl = section.cl;
++		R cd = section.cd;
+ 		R flap_profile_drag = 0.0;
+ 		R flap_delta_cl = 0.0;
+ 		if (flapped && i < static_cast<int>(m.flaps.station_coverage.size()) && flow.flap_shifts[i] != 0.0) {
+-			const R flap_lift_delta = strip_slope * flow.flap_shifts[i] * weight * maxf(cos_(effective), 0.0);
+-			const R pre_extension_cl = cl;
+-			cl += flap_lift_delta;
++			const R pre_extension_cl = section.pre_extension_cl;
+ 			const R induced_factor = ge_active ? ge[i] : R(1.0);
+ 			const R induced_cl_delta = pow_(cl - cl_min_d, 2.0) - pow_(pre_extension_cl - cl_min_d, 2.0);
+ 			cd += maxf(induced_cl_delta, 0.0) * (1.0 - weight) * induced_factor * k_induced;
+diff --git a/research/native-kernel/src/nk_wake.hpp b/research/native-kernel/src/nk_wake.hpp
+index d358e5c07040d1032db56021db1a6de7802d8fc4..d5f673ea36578dd53c5c497096495927d9f5c488 100644
+--- a/research/native-kernel/src/nk_wake.hpp
++++ b/research/native-kernel/src/nk_wake.hpp
+@@ -335,10 +335,9 @@ inline Loads wake_swirl_tail(const R *flow, const R *arm, R area, const Tail &ta
+ 	const R normal = flow[vertical ? 1 : 2];
+ 	R effective;
+ 	if (has_downwash) {
+-		effective = wrapf(atan2_(flow[2], flow[0]) - downwash_angle(downwash_product, 1.0,
+-			sqrt_(flow[0] * flow[0] + normal * normal)) + elevator_tau_control + tail.free_incidence, -kPi, kPi);
++		effective = free_tail_angle(flow[0], normal, downwash_product, 1.0, elevator_tau_control, tail.free_incidence);
+ 	} else {
+-		effective = wrapf(atan2_(normal, flow[0]) + control_angle + tail.incidence, -kPi, kPi);
++		effective = fixed_tail_angle(flow[0], normal, control_angle, tail.incidence);
+ 	}
+ 	const R cl = tail_lift(effective, slope, m.tail_local_limit, m.tail_stall_end - m.tail_local_limit,
+ 			m.tail_CD90, tail.elevator_camber_gain * control);

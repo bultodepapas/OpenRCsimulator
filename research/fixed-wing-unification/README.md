@@ -21,7 +21,7 @@ A data change updates the profile in the same commit: run `--write-profile`, whi
 
 ## Native recording and exact replay (FWU-01)
 
-With a [verified native installation](../native-kernel/README.md#normal-flight-backend-selection), run the checked script on the pinned engine. Supply a new output directory.
+Use a frozen project copy and a [verified native installation](../native-kernel/README.md#normal-flight-backend-selection). Record the source revision and engine and library hashes. The recorder and reader share one Godot process and its cached solver identity. Supply a new output directory.
 
 ```sh
 python3 tools/godot/run_checked.py --timeout 360 --require-text 'FWU-01 native exact replay 25/25' -- \
@@ -32,6 +32,42 @@ python3 tools/godot/run_checked.py --timeout 360 --require-text 'FWU-01 native e
 [`native_replay.gd`](native_replay.gd) uses the [fleet harness](../native-kernel/fleet.gd) for every catalog airplane and battery mode. It records ticks 0–240 in calm air from the reference-speed trim start with soft hull off. Each accepted tick requires native evaluation. The [log reader](../../app/tools/flight_log_cli.gd) replays the entire tape on a fresh session. A fallback, changed solver, prefix or divergence fails the run.
 
 Keep the `.orfl` recordings and JSON reports together outside Git. The CSV files are disposable. Check the expected count when the roster changes. See the [dated scope and inputs](../../docs/research/fixed-wing-unification/FWU-01-native-baseline.md).
+
+## Strip and tail evaluators (FWU-10/11)
+
+The [structural candidate](evaluators.patch) applies to the four source files at `f6d681fe4`. Use two disposable copies with identical imports, data, tools and engine. Carry the [strip test](../../app/tests/test_strip_evaluators.gd) and both probes into each. In the candidate copy only, run the following from the repository root.
+
+```sh
+git apply --check --whitespace=error research/fixed-wing-unification/evaluators.patch
+git apply --whitespace=error research/fixed-wing-unification/evaluators.patch
+```
+
+Run these checks in both copies. Compare the complete lines beginning with `FWU-10 ` from [evaluator_bytes.gd](evaluator_bytes.gd). Each row pairs the aircraft file hash with the hash of ordered float64 results from the loads, slipstream, wake and strip diagnostics. The synthetic states include zero speed, reverse flow, rotation, controls, flap camber, ground effect and held wake on conventional tails. They use supplied thrust and torque to exercise wake loads independently of engine performance.
+
+```sh
+engine="$(app/get-godot.sh)"
+python3 tools/godot/run_checked.py --timeout 120 --require-text '0 failed' -- \
+  "$engine" --headless --path app --audio-driver Dummy --script res://tests/test_strip_evaluators.gd
+python3 tools/godot/run_checked.py --timeout 180 --require-text 'FWU-10 evaluated 25 inputs' -- \
+  "$engine" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/fixed-wing-unification/evaluator_bytes.gd"
+```
+
+Rebuild and [qualify the native library](../native-kernel/README.md) in the candidate copy before measuring it. The baseline needs its own matching installation. Keep the [flight card](../flight-test/README.md) inputs identical and compare with `--abs 0 --rel 0 --fail-on-change`.
+
+[structure_probe.gd](structure_probe.gd) extends the [session cost probe](../performance/session_probe.gd). It adds the accepted event array at every boundary to the fingerprint. Use the same probe on both sides. The optional `--stalled-start=true` rotates the initial trim velocity to 15° angle of attack using the [physics benchmark](../../app/tests/bench_physics.gd). This is an initial condition only. Allow the session to recover normally.
+
+On an [exclusive turn](../../docs/tools/test-hosts.md#benchmark-turns), set `out` to a fresh absolute output path. Repeat for both aircraft, both backends and each case in the [qualification record](../../docs/research/fixed-wing-unification/FWU-10-evaluators.md).
+
+```sh
+python3 tools/godot/run_checked.py --timeout 180 --require-text '/ complete' -- \
+  "$engine" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/fixed-wing-unification/structure_probe.gd" -- \
+  --aircraft=jensen-das-ugly-stik-60 --case=trim --physics-backend=native \
+  --warmup-ticks=120 --sample-ticks=600 --output="$out"
+```
+
+Compare actual backend, input hashes, completion, tick and input counts, and fingerprints before comparing tick times. A matched fingerprint covers only the sampled boundaries. Keep these results separate from exact flight-log replay.
 
 ## Tail camber scan (FWU-33)
 

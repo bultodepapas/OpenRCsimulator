@@ -5,6 +5,7 @@ const AircraftData := preload("res://physics/aircraft_data.gd")
 const Modules := preload("res://physics/aircraft_modules.gd")
 const Contacts := preload("res://physics/aircraft_contact_contract.gd")
 const Builder := preload("res://render/airplane.gd")
+const ImportedModel := preload("res://aircraft/imported_model.gd")
 const Commands := preload("res://input/commands.gd")
 const Descriptor := preload("res://workshop/descriptor.gd")
 
@@ -99,8 +100,13 @@ func _pose_checks(airplane: Dictionary, throws: Dictionary, errors: PackedString
 	for role: String in bindings:
 		for binding: Dictionary in bindings[role].hinges:
 			rests[binding.key] = _node(airplane.hinges[binding.key]).basis
+	var commands: Array[Dictionary] = []
 	for command_sign: float in [-1.0, 1.0, 0.0]:
-		var command := {roll = command_sign, pitch = command_sign, yaw = command_sign, throttle = 0.0}
+		commands.append({roll = command_sign, pitch = command_sign, yaw = command_sign, throttle = 0.0})
+		# Opposite roll and pitch add on the left elevon and cancel on the right.
+		if bindings.has("elevon_left") and command_sign != 0.0:
+			commands.append({roll = -command_sign, pitch = command_sign, yaw = 0.0, throttle = 0.0})
+	for command: Dictionary in commands:
 		var surfaces := Commands.surface_deflections_deg(command, throws)
 		# Elevons are the accepted symmetric/antisymmetric surface mix, including saturation.
 		for side: String in ["left", "right"]:
@@ -123,11 +129,16 @@ func _pose_checks(airplane: Dictionary, throws: Dictionary, errors: PackedString
 					var relative: Basis = node.basis * value.rest.inverse()
 					var witness: Vector3 = Vector3.FORWARD.cross(value.axis).normalized()
 					actual = witness.signed_angle_to(relative * witness, value.axis)
+					# Local +X can point either way. Express the measured turn
+					# about model +X (+Y for yaw) without trusting app_sign.
+					var parent := ImportedModel.relative(airplane.root, node.get_parent_node_3d())
+					var axis: Vector3 = parent.basis * value.axis
+					actual *= signf(axis.dot(Vector3.UP if role == "rudder" else Vector3.RIGHT))
 				else:
 					actual = node.rotation.y if role == "rudder" else node.rotation.x
 				if not is_finite(actual) or absf(actual - expected) > 1.0e-6:
 					errors.append("Surface sign/travel differs from physics: " + role + "/" + declared.key)
-				if command_sign == 0.0 and not node.basis.is_equal_approx(rests[declared.key]):
+				if command.roll == 0.0 and command.pitch == 0.0 and not node.basis.is_equal_approx(rests[declared.key]):
 					errors.append("Surface did not return to authored rest: " + declared.key)
 
 

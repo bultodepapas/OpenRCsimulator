@@ -1,6 +1,6 @@
 # FWU · One physical baseline for every airplane
 
-**Fixed-wing physics unification · In progress · Reviewed 19 December 2026**
+**Fixed-wing physics unification · In progress · Reviewed 20 December 2026**
 
 [Track owners](../TRACKS.md#simulation-measurement-and-input) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Fleet ledger](../../research/fixed-wing-unification/README.md) · [Adoptions by aircraft](#per-aircraft-route) · [Roadmap](../../ROADMAP.md#aircraft-and-vehicle-priorities)
 
@@ -10,7 +10,7 @@ Apply the same physical mechanisms wherever the equipment and flight regime call
 
 **Next work within FWU**
 
-1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) on the current roster. Record unsupported cases. Resolve the [MoonRunner campaign block](#phase-g--native-first) before claiming fleet-wide native coverage.
+1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) on the current roster. Extend the trim sweep to the full card, record unsupported cases and measure each regime. Run the [complete native campaign](#phase-g--native-first) before claiming fleet-wide native coverage.
 2. Use the [structure checks](#phase-b--structure) to protect unchanged behavior. For the Extra family, compare the post-stall fits under the current tail law (FWU-35). Keep the proposed Stik roll-entry change behind owner review.
 3. Require a documented shortfall and an independent answer before starting a [new law](#phase-e--canonical-laws-when-an-adopter-needs-them). Keep [FWU-50](#phase-f--enforce) open until the baseline can be enforced.
 
@@ -92,7 +92,7 @@ The [track registry](../TRACKS.md#simulation-measurement-and-input) assigns laws
 | Step | State and exit |
 | --- | --- |
 | **FWU-00** | [Original fleet audit](../research/fixed-wing-unification/2026-12-16-fleet-audit.md) recorded. Its counts apply to its source revision. |
-| **FWU-01** | **Open.** Establish a dated [card v5](../../research/flight-test/README.md) baseline on the pinned engine with conformance, identities, exact replay per aircraft and cost per regime. [FT-05](../research/flight-test/FT-05/README.md) and individual adoption cards cover earlier inputs. |
+| **FWU-01** | **Open.** The [20 December Linux baseline](../research/fixed-wing-unification/FWU-01-native-baseline.md) covers the roster, file identities, reference trim sweep and short exact native replay for all 25 inputs. Complete [card v5](../../research/flight-test/README.md), retain conformance on matching inputs and record cost per regime. [FT-05](../research/flight-test/FT-05/README.md) covers earlier inputs. |
 | **FWU-02** | [Ledger and profile](../../research/fixed-wing-unification/README.md) implemented. Review presence changes and reasons together. This supplies the fixed-wing inventory for [ONE-2d](one-engine-physics.md#delivery-order), which also needs actual bindings, tests and routes. |
 | **FWU-03** | [Reference comparisons](#regime-checks) implemented. Trace remaining exceptions to their owners. Establish equivalent native sampling and account explicitly for electric Stik, Twin Porter and both non-catalog APC files. [Propeller coverage](../../research/native-kernel/build.py) includes the first two but tests a different quantity. |
 
@@ -108,8 +108,8 @@ Kind S, open. Complete the affected structure checks before changing shared equa
 
 | Step | Work and exit |
 | --- | --- |
-| **FWU-10** | Share strip-section and tail-angle evaluation across the reference aero and wake code. Test the blend selector's angle against the strip law, evaluator equality and tick cost. |
-| **FWU-11** | Apply the same factoring in C++. Rebuild receipts and compare oracle bytes per platform. |
+| **FWU-10** | [Reference candidate and evidence](../research/fixed-wing-unification/FWU-10-evaluators.md) for shared strip-section and tail-angle evaluation. The [selector test](../../app/tests/test_strip_evaluators.gd) uses clean geometric angles before flap camber. Keep adoption open through the byte, cost and source renewal checks. |
+| **FWU-11** | The [paired C++ candidate](../../research/fixed-wing-unification/evaluators.patch) mirrors the reference factoring. Rebuild receipts and compare oracle bytes per platform before promotion. |
 | **FWU-12** | Share combustion and electric propeller parsing with explicit admissible combinations. Preserve every existing acceptance and negative fixture. |
 | **FWU-13** | [Loader](../../app/physics/aircraft_data.gd) still checks `CYb` and `Clb` conditionally. Evaluate both identities even without a body or wing-body key. Test warnings on omissions using disposable fixtures. The four groups in audit finding F4 now carry those keys. |
 
@@ -180,7 +180,7 @@ Use the [qualified native backend](../../research/native-kernel/README.md#normal
 
 **Native evidence.** The [16 December renewal](../research/fixed-wing-unification/2026-12-16-native-renewal.md), [17 December rebuild](../research/fixed-wing-unification/2026-12-17-native-renewal.md) and [second renewal](../research/fixed-wing-unification/2026-12-17-native-renewal-2.md) document successive Linux inputs. The [18 December paired runs](../research/mega-stick/2026-12-18-variants.md#native-gates-and-installation) supersede earlier Stik and P-51 runway refusal rows. They also record two remaining forward-sweep runway refusals. Separate fleet shards do not establish a complete campaign.
 
-**Campaign blocker.** [The campaign driver](../../research/native-kernel/fleet_campaign.py) explicitly rejects historical X8 evidence for MoonRunner's ideal `airborne_half_power` in `hot-high` and pack `hand_launch` in `spatial-crosswind-v1`. Requalify both and investigate the [ideal spatial launch contact](../research/mega-stick/2026-12-18-variants.md#follow-up-18-december-evening) before rerunning the full campaign.
+**Campaign scope.** The [20 December Linux checks](../research/fixed-wing-unification/FWU-01-native-baseline.md) qualify MoonRunner's two spatial hand-launch impacts and the hot-high half-power reset refusals on MoonRunner and Twin Porter with both contact settings. The [campaign driver](../../research/native-kernel/fleet_campaign.py) keeps these outcomes separate from completed flights and rejects historical X8 evidence for MoonRunner. The complete matrix still needs a run on one frozen installation.
 
 **Proposals for other owners.** NK owns receipt scope, production admission, package parity and [tick overhead](native-kernel-roadmap.md). Investigate per-aircraft data invalidation while retaining source pins and verifying all affected combinations. Check RC-track selection, skipped tests without a library and native golden coverage. UI owns fallback visibility. Before porting loader, trim or start logic, measure load time and check start residuals through the native stage. See the dated [implementation map](../research/native-kernel/2026-12-17-physics-implementation-map.md).
 
@@ -202,7 +202,7 @@ The links preserve the predictions, isolated comparisons and limits for each rev
 | Vantage Jet | [FWU-25/30/31/37/39](../research/fixed-wing-unification/FWU-jet-first-landing.md), [roll damping](../research/fixed-wing-unification/FWU-38-step1-extra-p51-jet.md) and [camber](../research/fixed-wing-unification/FWU-33-p51-jet.md). | Run a flapped stall sweep. The rejected yaw term prevented spin recovery. Recheck FWU-41/42/46. |
 | Turbo Lumber | [FWU-30/37](../research/fixed-wing-unification/FWU-30-37-turbo-lumber.md), [FWU-25/31/32/39](../research/fixed-wing-unification/FWU-25-31-32-39-turbo-lumber.md), [roll damping](../research/fixed-wing-unification/FWU-38-step1-f4u-turbo-lumber.md) and [FWU-33/34](../research/fixed-wing-unification/FWU-33-34-turbo-lumber.md). | Check `Cnp` and the source-off test before adopting swirl. Blown flaps depend on AS-15 and FWU-42/43. |
 | Twin Porter | [FWU-38/39](../research/fixed-wing-unification/FWU-38-39-extra-ep-gasser-porter.md) with estimated stabiliser taper, [ground effect and rates](../research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md) and [camber](../research/fixed-wing-unification/FWU-33-twin-porter.md). | Check 14 m/s cross terms at the 13 m/s start and the divergent spiral. Keep the three waivers pending AS-16, GTP-10/11 and FWU-43. |
-| MoonRunner X99 | [FWU-24/25/31/34](../research/fixed-wing-unification/FWU-moonrunner-landing.md) and [FWU-38](../research/fixed-wing-unification/FWU-38-step1-moonrunner.md). The new damping reduced card peak roll by 44%. | Requalify native cases, verify rotation sense and review spin, flare and elevon power with a pilot. Investigate the yaw-damping gap separately from roll damping. FWU-46 covers sweep dihedral. |
+| MoonRunner X99 | [FWU-24/25/31/34](../research/fixed-wing-unification/FWU-moonrunner-landing.md) and [FWU-38](../research/fixed-wing-unification/FWU-38-step1-moonrunner.md). The new damping reduced card peak roll by 44%. | Verify rotation sense and review spin, flare and elevon power with a pilot. Investigate the yaw-damping gap separately from roll damping. FWU-46 covers sweep dihedral. |
 
 ## Shared findings and follow-up
 

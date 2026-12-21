@@ -1,0 +1,2 @@
+# Preserve the unified diff context markers and the tested LF bytes.
+evaluators.patch text eol=lf -whitespace
