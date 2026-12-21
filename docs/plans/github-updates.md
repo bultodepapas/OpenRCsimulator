@@ -16,7 +16,13 @@
 
 The request is deliberately unthreaded, with bounded JSON and a processed-frame timeout, to preserve responsive startup and quit. Reassess transport separately before downloading large packages.
 
+## Windows delivery sequence
+
+Start with [DT-INS · portable ZIP and offline Setup](desktop-installers.md#windows-player-experience). The proposed [browser handoff](desktop-installers.md#getting-the-right-download) helps the player get the right package. Setup alone updates an installed copy. The player extracts a portable update separately. Both follow the [same compatibility rules](desktop-installers.md#player-data-and-compatibility).
+
 ## Recommendation
+
+The rest of this plan applies if OpenRC later downloads or installs updates itself. Keep those experiments separate from the Windows installer rollout. Any future Windows helper must respect Setup ownership and the [release contract](desktop-installers.md#release-contract).
 
 Keep complete ZIPs on GitHub Releases and authenticated descriptors/trust metadata on existing GitHub Pages. Prefer maintained **TUF**, conditional on native integration, durable trust-state and maintenance proof; the custom envelope remains a comparison. A bundled, short-lived helper applies updates after graceful game exit. DT-UPD-01 chooses its implementation.
 
@@ -69,7 +75,7 @@ Only 00 and 04a below have delivered scope. The remaining rows are dependencies 
 | ID | Work and required proof |
 | --- | --- |
 | **DT-UPD-00** | Research complete within the dated scope above; no native updater acceptance. |
-| **DT-UPD-01** | Compare a minimal helper, pinned Velopack no-stub, Mac Sparkle and optional per-user Windows installer. Freeze legacy ownership, licenses/dependencies and recovery topology. A real export must launch directly, update with receipts intact and recover after interruption. |
+| **DT-UPD-01** | Compare a minimal helper, pinned Velopack no-stub and Mac Sparkle against the player-run installation path. Preserve direct launch and one owner per copy. Qualify dependencies, intact receipts and recovery after interruption on a real export. |
 | **DT-UPD-02** | Choose native/publisher libraries and the descriptor format; qualify maintained TUF against the envelope comparison: native/reference interoperability, verified EOF, durable latest-root/high-water storage, corrupt-cache rejection, role rotation, offline key backup and renewal/recovery. |
 | **DT-UPD-03** | After trust selection, verify exact public assets and publish immutable/versioned metadata before channel timestamp promotion. Prove concurrent-tag/site retries preserve metadata and root history. |
 | **DT-UPD-04a** | Discovery/notice implemented. The [original result](https://github.com/bultodepapas/OpenRCsimulator/blob/5a1891d771a49037d3d3dae4923daf50611e294b/docs/plans/github-updates.md#implementation-sequence-and-acceptance) records 96 policy checks, 46 notice checks and seven consumer tests. Native and 1080p review of this revised UI remain open; those results do not qualify download or trust. |

@@ -151,6 +151,7 @@ func _initialize() -> void:
 	_check("high-RPM main rotor keeps the analytic disc and suppresses strobing blades",
 		main_sources.all(func(node: MeshInstance3D) -> bool: return not node.visible)
 		and fade_blades.all(func(node: Node) -> bool: return not node.visible) and rotor_disc.visible)
+	_check_disc_paint(rotor_disc, Color("303438"), "factory main")
 	var disc_mesh := rotor_disc.mesh as ArrayMesh
 	var disc_vertex_alpha_max := 0.0
 	if disc_mesh != null:
@@ -177,6 +178,7 @@ func _initialize() -> void:
 		tail_sources.all(func(node: MeshInstance3D) -> bool: return not node.visible)
 		and tail_fade_blades.any(func(node: Node) -> bool: return node.visible) and tail_disc.visible)
 	tail_blur.update(7369.0)
+	_check_disc_paint(tail_disc, Color("303438"), "factory tail")
 	_check("geared high-speed tail rotor suppresses authored blades and shows its disc",
 		tail_sources.all(func(node: MeshInstance3D) -> bool: return not node.visible)
 		and tail_fade_blades.all(func(node: Node) -> bool: return not node.visible) and tail_disc.visible)
@@ -197,6 +199,22 @@ func _initialize() -> void:
 	_finish()
 
 
+func _check_disc_paint(disc: MeshInstance3D, expected: Color, label: String) -> void:
+	var found := false
+	var correct := true
+	for slot in disc.mesh.get_surface_count():
+		var mat := disc.get_active_material(slot) as StandardMaterial3D
+		if mat == null or not mat.albedo_color.is_equal_approx(expected): continue
+		found = true
+		correct = correct and mat.vertex_color_use_as_albedo
+		var colors: PackedColorArray = disc.mesh.surface_get_arrays(slot)[Mesh.ARRAY_COLOR]
+		for vertex in colors:
+			if vertex.r != 1.0 or vertex.g != 1.0 or vertex.b != 1.0:
+				correct = false
+				break
+	_check(label + " applies the authored sRGB tint exactly once at full RPM", found and correct)
+
+
 func _check_signal_rings() -> void:
 	var model: Dictionary = Model.build("prisma_ionico")
 	get_root().add_child(model.root)
@@ -210,6 +228,9 @@ func _check_signal_rings() -> void:
 		var green_core := false
 		var signal_tip := false
 		for i in disc.mesh.get_surface_count():
+			var mat := disc.get_active_material(i) as StandardMaterial3D
+			if mat == null or not mat.albedo_color.is_equal_approx(Color.WHITE) or not mat.vertex_color_use_as_albedo:
+				continue
 			var surface := disc.mesh.surface_get_arrays(i)
 			var colors: PackedColorArray = surface[Mesh.ARRAY_COLOR]
 			var points: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]

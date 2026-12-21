@@ -168,7 +168,7 @@
 							"albedo": "#28ffe4a8",
 							"roughness": 0.07,
 							"metallic": 0.18,
-							"glazed_albedo": true
+							"transparency": "depth_prepass"
 						},
 						"ION_TPU_09": {
 							"albedo": "#ff1677",
@@ -230,7 +230,7 @@
 							"albedo": "#a3ecff96",
 							"roughness": 0.12,
 							"metallic": 0,
-							"glazed_albedo": true
+							"transparency": "depth_prepass"
 						},
 						"ION_Rubber_21": {
 							"albedo": "#2c1553",
@@ -261,7 +261,7 @@
 							"albedo": "#44ffa17f",
 							"roughness": 0.21,
 							"metallic": 0,
-							"glazed_albedo": true
+							"transparency": "depth_prepass"
 						},
 						"ION_LiPo_28": {
 							"spatial_shader": "res://assets/vehicle-paints/ion-r5/venom_cell.gdshader",
@@ -2006,7 +2006,7 @@
 						"Pintura_Carenado": {
 							"albedo": "#ffffff",
 							"albedo_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_canopy.png",
-							"glazed_albedo": true,
+							"transparency": "depth_prepass",
 							"roughness": 1.0,
 							"roughness_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_roughness.png",
 							"metallic": 0.0,
@@ -2068,7 +2068,7 @@
 						"Pintura_Carenado": {
 							"albedo": "#ffffff",
 							"albedo_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_canopy.png",
-							"glazed_albedo": true,
+							"transparency": "depth_prepass",
 							"metallic": 0,
 							"roughness": 0.14,
 							"clearcoat": 0.23,
@@ -2080,7 +2080,7 @@
 							"Pala_Carbono": {
 								"albedo": "#ffffff",
 								"albedo_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_main_blade.png",
-								"glazed_albedo": true,
+								"transparency": "depth_prepass",
 								"normal_texture": null,
 								"roughness": 1.0,
 								"roughness_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_main_roughness.png",
@@ -2096,7 +2096,7 @@
 							"Pala_Carbono": {
 								"albedo": "#ffffff",
 								"albedo_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_tail_blade.png",
-								"glazed_albedo": true,
+								"transparency": "depth_prepass",
 								"normal_texture": null,
 								"roughness": 1.0,
 								"roughness_texture": "res://assets/vehicle-paints/hx-700/prisma_ionico_tail_roughness.png",
@@ -2671,7 +2671,7 @@
 					"Pintura_Carenado": {
 						"albedo": "#ffffff",
 						"albedo_texture": "res://assets/vehicle-paints/hx-700/original_canopy.png",
-						"glazed_albedo": true,
+						"transparency": "depth_prepass",
 						"roughness": 1.0,
 						"roughness_texture": "res://assets/vehicle-paints/hx-700/original_roughness.png",
 						"metallic": 0.0,
@@ -2737,6 +2737,7 @@
 					"roughness": 0.45
 				},
 				"MT8_Glass_Dark": {
+					"transparency": "opaque",
 					"albedo": "#ffffff",
 					"albedo_texture": "res://assets/vehicle-paints/rc-trucks/smoke.png",
 					"triplanar_scale": 1.88,
@@ -4151,6 +4152,7 @@
 							"clearcoat_roughness": 0.03
 						},
 						"canopy_glass": {
+							"transparency": "depth_prepass",
 							"albedo": "#c8a040e6",
 							"metallic": 0.9,
 							"roughness": 0.04,
@@ -4273,6 +4275,7 @@
 							"roughness": 0.36
 						},
 						"canopy_glass": {
+							"transparency": "depth_prepass",
 							"albedo": "#16242a5c",
 							"metallic": 0.0,
 							"roughness": 0.02,
@@ -4415,6 +4418,7 @@
 							"roughness": 0.6
 						},
 						"canopy_glass": {
+							"transparency": "depth_prepass",
 							"albedo": "#8a6a3070",
 							"metallic": 0.25,
 							"roughness": 0.03,
@@ -4542,6 +4546,7 @@
 							"roughness": 0.7
 						},
 						"canopy_glass": {
+							"transparency": "depth_prepass",
 							"albedo": "#2c3a3270",
 							"metallic": 0.15,
 							"roughness": 0.03,
@@ -4689,6 +4694,7 @@
 							"roughness": 0.35
 						},
 						"canopy_glass": {
+							"transparency": "depth_prepass",
 							"albedo": "#3a2e1c60",
 							"metallic": 0.1,
 							"roughness": 0.02,
@@ -4940,6 +4946,7 @@
 							"clearcoat_roughness": 0.23
 						},
 						"canopy_glass": {
+							"transparency": "depth_prepass",
 							"albedo": "#2c3c5088",
 							"metallic": 0.0,
 							"roughness": 0.055,
@@ -5306,6 +5313,7 @@
 							"roughness": 0.59
 						},
 						"canopy_glass": {
+							"transparency": "depth_prepass",
 							"albedo": "#39536e59",
 							"metallic": 0.0,
 							"roughness": 0.028,

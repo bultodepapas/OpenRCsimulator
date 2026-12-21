@@ -3,6 +3,7 @@ extends SceneTree
 
 const Paint := preload("res://render/vehicle_paint.gd")
 const Quality := preload("res://render/skin_quality.gd")
+const Shadow := preload("res://render/projected_shadow.gd")
 const Truck := preload("res://vehicles/ground/mt8_model.gd")
 const FAMILY := "extra-300-electric"
 const SKIN := "radiolink"
@@ -73,6 +74,11 @@ func _initialize() -> void:
 	_check("node artwork requires a matching part even if other surfaces matched",
 		not refused.ok and "AbsentBody" in refused.error and body.get_active_material(0) == installed)
 	recipe.erase("nodes")
+	recipe.materials.AbsentWindow = {"opacity": 0.55}
+	refused = Paint.apply(model, FAMILY, SKIN)
+	_check("an opacity override requires its target", not refused.ok and "AbsentWindow" in refused.error
+		and body.get_active_material(0) == installed)
+	recipe.materials.erase("AbsentWindow")
 	refused = Paint.apply(model, "gp-extra-300s-60", "jumper_t15")
 	_check("a procedural covering needs its stock shader", not refused.ok and "covering target" in refused.error)
 	var engine := _part(model, "DiamondGP123")
@@ -94,6 +100,7 @@ func _initialize() -> void:
 		not Paint.repaint_parked(model, FAMILY, SKIN) and body.get_active_material(0) == installed
 		and body.lod_bias == old_bias and model.get_meta("vehicle_paint") == SKIN)
 	binding.albedo_texture = normal_path
+	_check_glazing(model, fin, binding)
 	binding.normal_texture = MISSING
 	Quality.mode = "medium"
 	_check("Medium refuses absent relief", not Paint.apply(model, FAMILY, SKIN).ok)
@@ -114,3 +121,41 @@ func _initialize() -> void:
 	Quality.mode = previous
 	print("skin binding failures: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _check_glazing(model: Node3D, fin: MeshInstance3D, binding: Dictionary) -> void:
+	var original := binding.duplicate()
+	binding.albedo = "#39536e59"
+	binding.transparency = "blend"
+	binding.opacity = 0.42
+	var installed := fin.get_active_material(0)
+	_check("parked change to a different caster requires a rebuild", not Paint.repaint_parked(model, FAMILY, SKIN)
+		and fin.get_active_material(0) == installed)
+	for tier in Quality.TIERS:
+		Quality.mode = tier
+		var applied := Paint.apply(model, FAMILY, SKIN)
+		var glass := fin.get_active_material(0) as StandardMaterial3D
+		_check(tier + " preserves tint, independent opacity and albedo map", applied.ok and glass != null
+			and glass.albedo_color.is_equal_approx(Color(Color("39536e"), 0.42))
+			and glass.albedo_texture.resource_path == binding.albedo_texture
+			and glass.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and not Shadow.material_casts(glass))
+	Quality.mode = "high"
+	installed = fin.get_active_material(0)
+	for invalid in [{"transparency": "unknown"}, {"transparency": "opaque"}, {"glazed_albedo": true},
+			{"opacity": -0.1}, {"opacity": 1.01}, {"opacity": NAN}, {"opacity": "0.42"}]:
+		var before := binding.duplicate()
+		binding.merge(invalid, true)
+		var refused := Paint.apply(model, FAMILY, SKIN)
+		_check("reject invalid glazing " + str(invalid), not refused.ok and "Film_Deriva_Timon" in refused.error
+			and fin.get_active_material(0) == installed)
+		binding.clear()
+		binding.merge(before)
+	binding.erase("opacity")
+	binding.erase("transparency")
+	binding.glazed_albedo = true
+	_check("legacy glazed albedo keeps its authored alpha and depth prepass", Paint.apply(model, FAMILY, SKIN).ok
+		and fin.get_active_material(0).albedo_color.is_equal_approx(Color("#39536e59"))
+		and fin.get_active_material(0).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		and Shadow.surface_casts(fin, 0))
+	binding.clear()
+	binding.merge(original)

@@ -87,6 +87,28 @@ copies matched by glTF material name, before lights, rotor blur and damage copy
 the materials. Saved choices: `[liveries]` for the helicopter, `[vehicle_skins]`
 for the cars. The agent workflow is the `openrc-skins` skill.
 
+### Stock glazing and opacity
+
+For a standard material, omit `transparency` to keep the imported mode or declare
+one of the following in a material or node binding.
+
+| Mode | Use | Projected shadow |
+| --- | --- | --- |
+| `opaque` | Solid panels including the MT8's printed smoke windows | Solid |
+| `blend` | An alpha-blended surface such as clear film | Excluded |
+| `depth_prepass` | Glazing with a depth prepass, including Élan 35 and the HX-700 visor | Solid |
+
+`albedo` accepts an sRGB tint with optional alpha. For either transparent mode,
+an optional numeric `opacity` from 0 to 1 replaces that alpha factor. The
+texture's own alpha still multiplies the factor. Keep glass and opaque frames
+on distinct targets. A change in shadow casting requires a fresh preview build.
+The legacy `glazed_albedo: true` flag means `depth_prepass`. Do not combine
+it with the new fields or assign them to a custom shader.
+
+Run the [stock finish comparison](../../docs/tools/graphics.md#stock-finish-comparison)
+to inspect direct sunlight and gray-card contrast. Check the assembled model
+separately for overlapping glass, cockpit visibility and blade motion.
+
 ### HX-700 factory and Nácar Abisal
 
 Home offers **Original** (cobalt and coral) and **Nácar Abisal** (ivory, petrol

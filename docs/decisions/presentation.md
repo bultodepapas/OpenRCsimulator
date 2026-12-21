@@ -40,6 +40,20 @@ Scope: consequential choices and trade-offs for world presentation and accepted 
 
 **FW-RGB rendering choice.** Extend the existing NightKit with shader emitters, a few scene-budgeted spill lights and bounded world-space show buffers. Emission alone does not illuminate surroundings, while one real light per diode exhausts overlap budgets. Internal foam/film illumination needs an author-approved structural mask; an opaque painted texture does not establish internal structure. Revisit more expensive treatment after matched artwork and target-hardware evidence. [Current lighting contract](../AIRCRAFT-LIGHTING.md) · [Qualification and deferred work](../plans/night-flight-lighting.md)
 
+## Stock glass and rotor colors
+
+**VQ-02-SK3b.** Choose the [transparency mode](../../tools/skins/README.md#stock-glazing-and-opacity)
+per surface. Tint and opacity are independent of the mode. The pinned importer
+uses an alpha depth prepass for Avanti's blended canopy. Keeping that mode
+preserves its projected shadow. The truck's smoked windows stay opaque.
+Use Godot's standard material and direct lighting for these finishes until
+[matched views](../plans/vehicle-skin-quality.md#sunlight-reflections-and-transparency)
+demonstrate a need for a custom shader.
+
+Solid HX-700 rotor discs carry paint in the material and coverage in vertex
+alpha, matching fixed-wing propellers. Two-tone discs keep their existing
+vertex colors and white material so their signal tips retain the same appearance.
+
 ## Physical LEDs use native meshes and surface queries
 
 **FW-RGB-17 (2026-11-30).** Replace fixed-wing lamp billboards and shader-only tape with physical domes/backing while retaining a distant halo and one animated material binding per semantic zone. Godot's C++ renderer owns mesh/material/light resources; native `TriangleMesh` BVH queries refine visible skin contact in millimeter units. Scene mutation stays on main, and Home fitting consumes detached value geometry. The project's native kernel has no lighting backend; expanding its minimal bindings would add platform qualification work without a demonstrated benefit. Revisit a custom C++ pure-data fitter only after profiling identifies a material bottleneck and a reference/parity test can bound the change.

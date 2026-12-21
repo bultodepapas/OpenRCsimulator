@@ -12,6 +12,7 @@ const MonsterCar2Model := preload("res://vehicles/ground/monster_car_2_model.gd"
 const MonsterCar2Lights := preload("res://vehicles/ground/monster_car_2_lights.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
+const Shadow := preload("res://render/projected_shadow.gd")
 const HELI := "xcell-60-research"
 
 var checks := 0
@@ -543,6 +544,16 @@ func _check_lumber_glass_livery() -> void:
 		and glass.albedo_color.a < 1.0)
 	check("Vitral restores the stock rotor after the wooden finish",
 		prop.get_active_material(0) is StandardMaterial3D and prop.get_active_material(0).albedo_texture == null)
+	var prior_mode := SkinQuality.mode
+	for tier in SkinQuality.TIERS:
+		SkinQuality.mode = tier
+		var installed := VehiclePaint.apply(airframe, family, skin)
+		glass = canopy.get_active_material(0) as StandardMaterial3D
+		check(tier + " Vitral keeps tinted glazing and the wing's solid projected shadow",
+			installed.ok and glass != null and glass.albedo_color.is_equal_approx(Color(0.28, 0.81, 0.83, 0.72))
+			and glass.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			and Shadow.surface_casts(canopy, 0) and Shadow.surface_casts(wing, 0))
+	SkinQuality.mode = prior_mode
 	SceneDetail.set_preference(previous)
 	VehiclePaint.apply(airframe, family, "")
 	var factory_canopy := canopy.get_active_material(0) as StandardMaterial3D
@@ -884,8 +895,12 @@ func _check_helicopter() -> void:
 	var pearl := _materials_named(plain.root, "Pintura_Carenado")
 	check("Nácar Abisal repaints the shell on the existing helicopter", pearl.size() == 1
 		and pearl[0].albedo_texture != null and pearl[0].albedo_texture.resource_path.ends_with("/nacar_abisal_canopy.png"))
-	VehiclePaint.apply(plain.root, HELI, "prisma_ionico")
-	_check_prisma_glazing(plain.root)
+	var prior_mode := SkinQuality.mode
+	for tier in SkinQuality.TIERS:
+		SkinQuality.mode = tier
+		check(tier + " Prisma repaints the helicopter", VehiclePaint.apply(plain.root, HELI, "prisma_ionico").ok)
+		_check_prisma_glazing(plain.root)
+	SkinQuality.mode = prior_mode
 	VehiclePaint.apply(plain.root, HELI, "negro_lima")
 	var lime := _materials_named(plain.root, "Pintura_Carenado")
 	check("returning to a legacy scheme restores an opaque shell", lime.size() == 1
@@ -1018,11 +1033,24 @@ func _check_suspension() -> void:
 
 
 func _check_cars() -> void:
+	var prior_mode := SkinQuality.mode
 	for skin: Dictionary in VehiclePaint.choices("mt8-bisonte"):
 		var built: Dictionary = Mt8Model.build(str(skin.id))
 		check("MT8 builds with paint %s" % skin.id, built.ok and built.skin == str(skin.id))
 		if built.ok:
 			var shell := _materials_named(built.root, "MT8_Paint_Orange")
+			if skin.id == "azul_glaciar":
+				for tier in SkinQuality.TIERS:
+					SkinQuality.mode = tier
+					var applied := VehiclePaint.apply(built.root, "mt8-bisonte", skin.id)
+					var windows := _materials_named(built.root, "MT8_Glass_Dark")
+					var bodies := _materials_named(built.root, "MT8_Paint_Orange")
+					check(tier + " MT8 keeps printed smoke and lacquer without opening the shell", applied.ok
+						and windows.size() == 1 and windows[0].transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+						and windows[0].albedo_texture.resource_path.ends_with("/smoke.png") and Shadow.material_casts(windows[0])
+						and bodies.size() == 1 and bodies[0].clearcoat_enabled and not bodies[0].emission_enabled
+						and is_equal_approx(bodies[0].clearcoat, 0.72) and is_equal_approx(bodies[0].roughness, 0.22))
+				SkinQuality.mode = prior_mode
 			check("MT8 %s body paint receives light without self emission" % skin.id,
 				shell.size() == 1 and shell[0].shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL
 				and not shell[0].emission_enabled and shell[0].roughness < 1.0)
@@ -1353,6 +1381,14 @@ func _check_elan_tiers(plane: Node3D, id: String) -> void:
 			and base + "_metallic.png" in paths)
 		var painted := VehiclePaint.apply(plane, id, "elan_35")
 		var body := _node_material(plane, "fuselage_core", "paint_fuselage")
+		var glass := _node_material(plane, "canopy_glass", "canopy_glass")
+		var frame := _node_material(plane, "canopy_frame", "paint_trim_carbono")
+		check(tier + " Élan keeps its glass apart from the opaque frame", glass != null and frame != null
+			and glass.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			and glass.albedo_color.is_equal_approx(Color("39536e59")) and glass.albedo_texture == null
+			and glass.clearcoat_enabled and is_equal_approx(glass.roughness, 0.028)
+			and frame.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+			and Shadow.material_casts(glass) and Shadow.material_casts(frame))
 		check(tier + " binds those maps independently of scene detail", painted.ok and painted.quality == tier
 			and body != null and body.albedo_texture != null and body.albedo_texture.resource_path == atlas
 			and body.normal_enabled == fine and (body.normal_texture != null) == fine

@@ -258,24 +258,24 @@ func _build_disc() -> void:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var body_tint := _color(source_material)
-		var tip_tint := body_tint
-		var tip_start := 1.0
-		if source_material != null and source_material.has_meta("blur_tip_albedo"):
-			tip_tint = source_material.get_meta("blur_tip_albedo") as Color
-			tip_start = float(source_material.get_meta("blur_tip_start", 1.0))
+		var two_tone := source_material != null and source_material.has_meta("blur_tip_albedo")
+		var tip_tint := source_material.get_meta("blur_tip_albedo") as Color if two_tone else body_tint
+		var tip_start := float(source_material.get_meta("blur_tip_start", 1.0)) if two_tone else 1.0
 		for band in range(ring, last + 1):
 			var alpha_inner := _boundary_alpha(coverage, band)
 			var alpha_outer := _boundary_alpha(coverage, band + 1)
 			if alpha_inner <= 0.0 and alpha_outer <= 0.0:
 				continue
 			var tint := tip_tint if (float(band) + 0.5) / RINGS >= tip_start else body_tint
+			# Match fixed-wing discs for solid paint. Only two-tone rings need
+			# vertex RGB. Coverage and glass opacity always live on the vertices.
 			_annulus_band(tool, band * ring_width, (band + 1) * ring_width,
-				alpha_inner * tint.a, alpha_outer * tint.a, float(measured.plane_z), tint)
+				alpha_inner * tint.a, alpha_outer * tint.a, float(measured.plane_z), tint if two_tone else Color.WHITE)
 		tool.generate_normals()
 		var band_mesh := tool.commit()
 		if band_mesh.get_surface_count() > 0:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, band_mesh.surface_get_arrays(0))
-			var disc_material := _disc_material(source_material)
+			var disc_material := _disc_material(Color.WHITE if two_tone else body_tint)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, disc_material)
 			_disc_materials.append(disc_material)
 		ring = last + 1
@@ -296,10 +296,8 @@ static func _color(source: Material) -> Color:
 	return Color("25292f")
 
 
-static func _disc_material(source: Material) -> StandardMaterial3D:
+static func _disc_material(tint: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	# A two-tone ring carries both colours on its vertices.
-	var tint := Color.WHITE if source != null and source.has_meta("blur_tip_albedo") else _color(source)
 	material.albedo_color = Color(tint.r, tint.g, tint.b, 0.0)
 	material.vertex_color_use_as_albedo = true
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

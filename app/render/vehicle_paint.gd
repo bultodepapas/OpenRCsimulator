@@ -25,6 +25,11 @@ const COPY_META := "vehicle_paint_copy"
 const ORIGINAL_LOD_BIAS := &"vehicle_paint_original_lod_bias"
 const ORIGIN_MESH_META := &"vehicle_paint_origin_mesh"
 const MAP_FIELDS := ["emission_texture", "metallic_texture", "normal_texture", "roughness_texture", "albedo_texture"]
+const TRANSPARENCY := {
+	"opaque": BaseMaterial3D.TRANSPARENCY_DISABLED,
+	"blend": BaseMaterial3D.TRANSPARENCY_ALPHA,
+	"depth_prepass": BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS,
+}
 
 static var _data: Dictionary = {}
 
@@ -195,13 +200,14 @@ static func repaint_parked(root: Node3D, family: String, paint: String) -> bool:
 	return _apply(root, family, paint, [], true, SkinQuality.level()).ok
 
 
-## An unused tint can belong to an optional fitting. A named artwork target
-## must be present even on Low, where a replacement map may be omitted.
+## An unused tint can belong to an optional fitting. Artwork and glazing
+## need their targets even on Low, where a detail map may be omitted.
 static func _artwork_targets(materials: Dictionary) -> Dictionary:
 	var targets := {}
 	for name: String in materials:
 		var binding: Dictionary = materials[name]
-		if binding.has("spatial_shader") or binding.has("high_albedo_texture"):
+		if binding.has("spatial_shader") or binding.has("high_albedo_texture") \
+				or binding.has("transparency") or binding.has("opacity") or binding.get("glazed_albedo", false):
 			targets[name] = true
 		for field: String in MAP_FIELDS:
 			if binding.get(field) is String:
@@ -369,6 +375,10 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 			if binding.has("spatial_shader"):
 				key += ":%d" % mesh_node.get_instance_id()
 			if not copies.has(key):
+				if binding.has("transparency") or binding.has("opacity"):
+					var problem := _transparency_error(binding)
+					if not problem.is_empty():
+						return {ok = false, skin = resolved, materials = 0, error = source.resource_name + ": " + problem}
 				if binding.has("spatial_shader"):
 					var path := str(binding.spatial_shader)
 					if not templates.has(path):
@@ -571,14 +581,34 @@ static func _tier_binding(source: Dictionary, level: String, textures: Variant =
 	return low
 
 
+## Opacity is the uniform factor multiplying texture alpha. A transparent
+## factor alone cannot switch an opaque surface into the blended pass.
+static func _transparency_error(binding: Dictionary) -> String:
+	var mode: Variant = binding.get("transparency")
+	if not mode is String or not TRANSPARENCY.has(mode):
+		return "Expected transparency opaque, blend or depth_prepass"
+	if binding.has("spatial_shader") or binding.has("door_interior") or binding.has("glazed_albedo"):
+		return "Conflicting transparency owners"
+	if binding.has("opacity"):
+		var opacity: Variant = binding.opacity
+		if mode == "opaque" or not (opacity is float or opacity is int) or not is_finite(float(opacity)) \
+				or opacity < 0.0 or opacity > 1.0:
+			return "Opacity requires blend or depth_prepass and a number from 0 to 1"
+	return ""
+
+
 static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Dictionary) -> StandardMaterial3D:
 	var painted := source.duplicate() as StandardMaterial3D
 	painted.set_meta(ORIGIN_META, source)
 	painted.set_meta(COPY_META, painted.get_instance_id())
-	if binding.get("glazed_albedo", false):
+	if binding.has("transparency"):
+		painted.transparency = TRANSPARENCY[binding.transparency]
+	elif binding.get("glazed_albedo", false):
 		painted.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	if binding.has("albedo"):
 		painted.albedo_color = Color(str(binding.albedo))
+	if binding.has("opacity"):
+		painted.albedo_color.a = float(binding.opacity)
 	if binding.has("vertex_paint"):
 		painted.vertex_color_use_as_albedo = true
 	for field: String in ["blur_albedo", "blur_tip_albedo"]:

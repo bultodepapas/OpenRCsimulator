@@ -103,6 +103,30 @@ Complete assertion inventory and performance qualification remain pending, as do
 
 Layout data generators (`tools/{grass,trees,scenery,terrain,world}/…py --check`) run inside `app/test.sh`; regenerate through them, never by hand.
 
+## Stock finish comparison
+
+The standalone [finish checker](../../app/tests/check_skin_finishes.gd) draws
+1920×1080 material samples at two sun angles. Each run needs a fresh absolute
+output directory and one of `high`, `medium` or `low`. For a Linux OpenGL check
+with the pinned engine and an imported project, run the following from the root.
+
+```sh
+scratch="$(mktemp -d)"
+for tier in high medium low; do
+  LP_NUM_THREADS=1 xvfb-run -a -s "-screen 0 1920x1080x24" \
+    python3 tools/godot/run_checked.py --timeout 65 --require-text "Skin finishes: $tier" -- \
+    "$(app/get-godot.sh)" --path app --resolution 1920x1080 --rendering-driver opengl3 \
+    --audio-driver Dummy --script res://tests/check_skin_finishes.gd -- "$tier" "$scratch/$tier" || exit 1
+done
+```
+
+Compare the two PNGs and `measurements.json` in each directory. The upper
+glass samples use stock Élan and Vitral tints. The controls below them keep
+the same opacity and linear luminance. The checker compares gray-card contrast,
+highlight position and tint. It also compares the change at matching pixels on
+MT8 lacquer and Stik rubber. Values describe display pixels. Use the production
+models for overlap, shadow and motion checks, and real hardware for timing.
+
 ## Landscape checks
 
 - **Command:** headless: `python3 tools/godot/run_checked.py --timeout 300 -- "$(app/get-godot.sh)" --headless --path app --script res://tests/test_landscapes.gd`. Rendered: omit `--headless`, run under `xvfb-run -a`, and add `-- --capture-landscapes=<absolute-dir>`; inspect both Home and flight images.
