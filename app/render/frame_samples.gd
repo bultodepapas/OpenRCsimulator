@@ -68,6 +68,8 @@ var _stream_error: String = ""
 var _stream_write_calls: int = 0
 var _stream_write_total_usec: int = 0
 var _stream_write_max_usec: int = 0
+var _encoder_wait_total_usec := 0
+var _encoder_wait_max_usec := 0
 var _stream_rejected_frames: int = 0
 var _chunk_engine_delta_s := PackedFloat64Array()
 var _first_metrics: Dictionary = {}
@@ -360,7 +362,11 @@ func _track_stream_write(started_usec: int, encode_usec: int) -> void:
 func _finish_encoding() -> bool:
 	if _encoding_task < 0:
 		return _stream_error.is_empty()
+	var started := Time.get_ticks_usec()
 	WorkerThreadPool.wait_for_task_completion(_encoding_task)
+	var waited := Time.get_ticks_usec() - started
+	_encoder_wait_total_usec += waited
+	_encoder_wait_max_usec = maxi(_encoder_wait_max_usec, waited)
 	_encoding_task = -1
 	var encoded := _encoding
 	_encoding = null
@@ -386,7 +392,9 @@ func _flush_stream_chunk(background := false) -> bool:
 			engine_delta_s = _chunk_engine_delta_s, metrics = _raw_metrics}
 	if background:
 		_encoding = ChunkEncoder.new()
-		_encoding_task = WorkerThreadPool.add_task(_encoding.encode.bind(chunk), false, "Encode frame samples")
+		# The next chunk must join this one. Keep that deadline off the low-priority
+		# queue shared with cold shader compilation and pipeline cache saves.
+		_encoding_task = WorkerThreadPool.add_task(_encoding.encode.bind(chunk), true, "Encode frame samples")
 		if _encoding_task < 0:
 			_encoding = null
 	if _encoding_task < 0:
@@ -687,6 +695,8 @@ func report() -> Dictionary:
 			rejected_frames = _stream_rejected_frames, unstored_frames = _wall_delta_s.size() - _stream_frames,
 			write_calls = _stream_write_calls, write_total_usec = _stream_write_total_usec,
 			write_max_usec = _stream_write_max_usec,
+			encoder_wait_total_usec = _encoder_wait_total_usec, encoder_wait_max_usec = _encoder_wait_max_usec,
+			encoder_wait_scope = "Collector time joining the previous encoder, including the final drain. May overlap encoding.",
 			write_timing_scope = "JSON encoding (worker for full chunks), synchronous write/flush and hashing. Excludes queue time and sampling"}
 		result.complete = finished and failure.is_empty() and _stream_complete
 	return result

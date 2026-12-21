@@ -35,7 +35,7 @@ var _blackbird_first_tick := 0
 var _blackbird_end_tick := 0
 var _flight_audio: Node
 var _passes: Node3D
-var _preparing_blackbird: SubViewport
+var _preparing_draw: SubViewport
 var _habitat: Node3D
 var _triangle: MeshInstance3D
 var _anchors := PackedVector3Array()
@@ -162,7 +162,9 @@ static func _install(flight: Node, args: Dictionary, opts: Dictionary, model: St
 		owner.free()
 		return null
 	if owner._blackbird_witness != null and owner._spare > 0:
-		owner._preparing_blackbird = owner._passes.prepare_blackbird(flight._sun)
+		owner._preparing_draw = owner._passes.prepare_blackbird(flight._sun)
+	elif mode == "balloon" and owner._balloon != null and owner._spare > 0:
+		owner._preparing_draw = owner._balloon.prepare_draw(flight._sun, owner._seed, owner._skin)
 	owner._session.resetting.connect(owner._transition)
 	owner._session.sim.stepped.connect(owner._on_tick)
 	print("ambient study bound class=OpenRCNativeAmbient mode=", mode, " tick=", owner._committed)
@@ -170,10 +172,10 @@ static func _install(flight: Node, args: Dictionary, opts: Dictionary, model: St
 
 ## Direct launches can finish scene setup before the first loading frame.
 func finish_preparation() -> void:
-	if is_instance_valid(_preparing_blackbird) and not _preparing_blackbird.is_queued_for_deletion() \
+	if is_instance_valid(_preparing_draw) and not _preparing_draw.is_queued_for_deletion() \
 			and RenderingServer.is_render_loop_enabled() and DisplayServer.window_can_draw():
 		await RenderingServer.frame_post_draw
-	_preparing_blackbird = null
+	_preparing_draw = null
 
 func _bind() -> bool:
 	_needs_bind = false

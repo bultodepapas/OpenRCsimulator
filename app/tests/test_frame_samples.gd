@@ -376,6 +376,8 @@ func _test_stream_long_run(hz: int) -> void:
 	_check("%d Hz stream covers 30 minutes with bounded chunks" % hz, accepted and report.complete and report.frames == count and report.stream.frames == count and max_chunk < FrameSamples.STREAM_CHUNK_FRAMES and is_equal_approx(report.actual_sample_s, 1800.0), logger.failure)
 	_check("%d Hz stream has ordered header, chunks, trailer and hash" % hz, records.size() == report.stream.chunks + 2 and records[0].type == "header" and records[-1].type == "trailer" and records[-1].complete and report.stream.sha256.length() == 64 and report.stream.unstored_frames == 0 and report.stream.rejected_frames == 0, str(report.stream))
 	_check("%d Hz stream records write overhead" % hz, report.stream.write_calls == report.stream.chunks + 2 and report.stream.write_total_usec >= report.stream.write_max_usec)
+	_check("%d Hz stream reports collector wait separately" % hz, report.stream.encoder_wait_total_usec >= report.stream.encoder_wait_max_usec
+		and report.stream.encoder_wait_max_usec >= 0 and report.stream.encoder_wait_scope.contains("overlap"))
 	_check("%d Hz stream preserves measured endpoints without embedding raw arrays" % hz, report.raw_metrics.is_empty() and report.frame_wall_usec.is_empty() and report.sample_endpoints.first.sim_tick == 240.0 / hz and report.sample_endpoints.last.sim_tick == 432000.0)
 	_remove_stream(path)
 

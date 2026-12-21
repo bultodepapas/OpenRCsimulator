@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Quality := preload("res://render/skin_quality.gd")
 const CustomPaint := preload("res://aircraft/custom_skin.gd")
 const Registry := preload("res://aircraft/model_registry.gd")
 const Builder := preload("res://render/airplane.gd")
@@ -54,6 +55,34 @@ func _material(root_node: Node, name: String) -> Dictionary:
 				return {node = mesh_node, surface = surface, material = mat}
 	return {}
 
+func _check_uploads(base_hash: String) -> void:
+	var narrow := Image.create(4096, 440, true, Image.FORMAT_RGBA8)
+	_check("Medium retains a narrow tail graphic", CustomPaint._upload_image(narrow, "medium") == narrow)
+	var image := Image.create(3073, 1537, false, Image.FORMAT_RGBA8)
+	image.fill(Color8(21, 67, 197, 128))
+	var path := _zip("tiered", _manifest(base_hash), {"paint.png": image.save_png_to_buffer()})
+	var imported := CustomPaint.import_file(path, X8)
+	_check("large non-square paint imports", imported.ok)
+	if not imported.ok: return
+	var previous := Quality.mode
+	var sizes := {"low": Vector2i(768, 384), "medium": Vector2i(1536, 768), "high": image.get_size()}
+	for tier: String in ["high", "medium", "low", "high"]:
+		Quality.mode = tier
+		var built := Builder.build(X8, NAN, {}, imported.id)
+		_check("build at " + tier, not built.is_empty())
+		if built.is_empty(): continue
+		var material: StandardMaterial3D = _material(built.root, "x8_livery").material
+		var actual := material.albedo_texture.get_image()
+		_check("upload retains RGBA, mips and filtering at " + tier, actual.get_size() == sizes[tier]
+			and actual.has_mipmaps() and actual.get_pixel(0, 0).is_equal_approx(image.get_pixel(0, 0))
+			and material.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC)
+		built.root.free()
+	Quality.mode = previous
+	var stored := CustomPaint._path_for(X8, imported.id)
+	_check("tier switches preserve the original archive", FileAccess.get_sha256(stored) == FileAccess.get_sha256(path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(stored))
+
+
 func _run() -> void:
 	nonce = "%d-%d" % [Time.get_ticks_usec(), randi()]
 	CustomPaint._root = "user://skin-test-%s/" % nonce
@@ -70,6 +99,7 @@ func _run() -> void:
 		_finish()
 		return
 	var base_hash: String = stock.manifest.asset.sha256
+	_check_uploads(base_hash)
 	var png := _png()
 	# Historical archives stay bound to their exact original asset, even though
 	# the canonical family now displays a separately verified derivative.

@@ -206,7 +206,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 		return {}
 	if family == TIMBER_ID:
 		TimberVisualDetails.apply(airplane.root)
-		if not paint_skin.is_empty():
+		if not paint_skin.is_empty() or not VehiclePaint.detail_enabled():
 			var stock_paint := VehiclePaint.apply(airplane.root, family, paint_skin)
 			if not stock_paint.ok:
 				airplane.root.free()

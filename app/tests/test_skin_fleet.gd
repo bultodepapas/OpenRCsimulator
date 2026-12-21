@@ -5,6 +5,7 @@ const Skins := preload("res://aircraft/custom_skin.gd")
 const Builder := preload("res://render/airplane.gd")
 const ProceduralSkin := preload("res://aircraft/procedural_skin.gd")
 const ElectricSkin := preload("res://aircraft/stik_electric_skin.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const TIMBER := "turbo-lumber-evolution"
 var checks := 0
 var failures := 0
@@ -89,6 +90,18 @@ func _run() -> void:
 			else: _free_children_first(stock.root)
 		if id == TIMBER:
 			check("Timber custom paint is released with its model", painted_material != null and painted_material.get_ref() == null)
+			var previous := SkinQuality.mode
+			SkinQuality.mode = "low"
+			var cheap := Builder.build(id, NAN, {}, imported.id)
+			SkinQuality.mode = previous
+			check("Timber Low accepts the same custom package", not cheap.is_empty())
+			if not cheap.is_empty():
+				var reference := _timber_paint_ref(cheap.root)
+				var plain := reference.get_ref() as StandardMaterial3D if reference != null else null
+				check("Timber Low uses the edited UV map without foam samplers", plain != null
+					and plain.albedo_texture != null and plain.normal_texture == null
+					and plain.roughness_texture == null and not plain.uv1_triplanar)
+				cheap.root.free()
 		await process_frame
 	if ids.has(TIMBER):
 		_test_timber_material_lifetime()

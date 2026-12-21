@@ -2,7 +2,7 @@
 
 **MGS-00…17 · Experimental · 20 December 2026**
 
-In Home, select **Mega Stick** → **Variants** to choose a wing, then **Change skin** to choose one of eight stock finishes. All six variants share the [stock covering and finish list](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure). Each has its own flight data and [custom paint kit](../../app/assets/skin-kit/). Custom skins still use the original UV shell and can show gaps or streaks.
+In Home, select **Mega Stick** → **Variants** to choose a wing, then **Change skin** to choose a stock finish. All six variants share the [stock covering and finish list](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure). Each has its own flight data and [custom paint kit](../../app/assets/skin-kit/). Custom skins still use the original UV shell and can show gaps or streaks.
 
 **Verified.** The [in-game checks](../research/mega-stick/2026-12-20-covering.md) cover all 48 stock combinations, detail switching and biplane shadows. The [initial flight cards](../research/mega-stick/2026-12-17-low-tier.md) and [variant record](../research/mega-stick/2026-12-18-variants.md) cover the estimates, native registration, fixed gear, runway restrictions and aerodynamic exceptions.
 

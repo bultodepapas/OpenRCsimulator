@@ -5491,6 +5491,49 @@
 							"shader_part": 2
 						}
 					}
+				},
+				{
+					"id": "abisal",
+					"label": "Abisal",
+					"materials": {
+						"MS_film": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/abisal.tres",
+							"shader_part": 7,
+							"albedo_texture": "res://assets/vehicle-paints/mega-stick/abisal_color.png",
+							"high_albedo_texture": "res://assets/vehicle-paints/mega-stick/abisal_high.png",
+							"detail_texture": "res://assets/vehicle-paints/mega-stick/abisal_signals.png"
+						},
+						"MS_carbon": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/abisal_prop.tres",
+							"shader_part": 1
+						},
+						"MS_rubber": {
+							"spatial_shader": "res://assets/vehicle-paints/mega-stick/abisal_parts.tres",
+							"shader_part": 2
+						}
+					},
+					"nodes": {
+						"mesh_spinner": {
+							"MS_metal": {
+								"spatial_shader": "res://assets/vehicle-paints/mega-stick/abisal_parts.tres",
+								"shader_part": 0
+							}
+						},
+						"mesh_gear": {
+							"MS_metal": {
+								"albedo": "#246073",
+								"metallic": 0.37,
+								"roughness": 0.32
+							}
+						},
+						"mesh_tailwheel": {
+							"MS_metal": {
+								"albedo": "#102833",
+								"metallic": 0.37,
+								"roughness": 0.34
+							}
+						}
+					}
 				}
 			]
 		}

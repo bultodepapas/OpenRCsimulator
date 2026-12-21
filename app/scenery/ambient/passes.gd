@@ -108,34 +108,7 @@ func setup(layer_mask: int, blackbird: bool) -> bool:
 func prepare_blackbird(sun: DirectionalLight3D) -> SubViewport:
 	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		return null
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(32, 32)
-	viewport.world_3d = World3D.new()
-	viewport.world_3d.environment = get_world_3d().environment
-	viewport.scaling_3d_mode = get_viewport().scaling_3d_mode
-	viewport.scaling_3d_scale = get_viewport().scaling_3d_scale
-	viewport.msaa_3d = get_viewport().msaa_3d
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(viewport)
-	var camera := Camera3D.new()
-	viewport.add_child(camera)
-	camera.position = Vector3(0, 16, 32)
-	camera.look_at(Vector3.ZERO)
-	if sun != null:
-		var light := sun.duplicate(0) as DirectionalLight3D
-		viewport.add_child(light)
-		light.global_transform = sun.global_transform
-	var sample := MeshInstance3D.new()
-	sample.mesh = _blackbird.mesh
-	sample.material_override = _blackbird.material_override
-	sample.layers = _blackbird.layers
-	sample.cast_shadow = _blackbird.cast_shadow
-	sample.gi_mode = _blackbird.gi_mode
-	viewport.add_child(sample)
-	# Let the next loading frame perform the submission. Forcing a draw here
-	# would synchronously render every active viewport, including the Club.
-	RenderingServer.frame_post_draw.connect(viewport.queue_free, CONNECT_ONE_SHOT)
-	return viewport
+	return preload("res://scenery/ambient/layers.gd").prepare_draw(self, _blackbird, sun)
 
 
 func bind_sound(soundscape: Node, mix_updated: Signal) -> void:

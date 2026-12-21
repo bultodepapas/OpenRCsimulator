@@ -49,6 +49,8 @@ class FakeHome extends RefCounted:
 
 class FakeApp extends Node:
 	signal preparation_drained
+	signal audio_drained
+	var last_quit_audio_retirement := {}
 	var flight: Node
 	var ground_vehicle: Node
 	var pause_menu: Node
@@ -58,8 +60,13 @@ class FakeApp extends Node:
 	var _keyboard_reader: Callable
 	var screens := FakeScreenStack.new()
 	var ended := 0
-	func shutdown_home_flight_preparation() -> void:
+	func shutdown_home_for_exit() -> Dictionary:
 		await preparation_drained
+		return {complete = true}
+	func retire_shutdown_audio(freeze_surface: bool) -> void:
+		assert(not freeze_surface)
+		await audio_drained
+		last_quit_audio_retirement = {complete = true}
 	func open_pause() -> void: pause_menu = self
 	func end_flight() -> void:
 		ended += 1
@@ -192,7 +199,11 @@ func _completion_waits_for_preparation() -> void:
 	_check(driver.sealed and driver.finishing and not driver.running, "measurement stops while the worker drains")
 	_check(driver.runtime_reports == 0, "supervisor cannot quit while the worker is active")
 	fixture.app.preparation_drained.emit()
-	_check(driver.runtime_reports == 1 and not driver.finishing, "drain releases the supervisor")
+	_check(driver.runtime_reports == 0 and driver.finishing, "supervisor waits for mixer retirement after worker drain")
+	fixture.app.audio_drained.emit()
+	_check(driver.runtime_reports == 1 and not driver.finishing and driver.identity.audio_retirement.complete
+		and driver.identity.preview_retirement.complete,
+		"retirement evidence precedes release of the supervisor")
 	_teardown(fixture)
 
 

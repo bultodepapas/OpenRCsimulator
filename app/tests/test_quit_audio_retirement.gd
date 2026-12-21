@@ -6,6 +6,17 @@ class ShortTail extends "res://ui/menu_audio.gd":
 		return 0.03
 
 
+class PendingPreview extends Node:
+	var cancelled := false
+	var outstanding := true
+
+	func cancel_warm(release: bool) -> void:
+		cancelled = release
+
+	func is_busy() -> bool:
+		return outstanding
+
+
 class QuitProbe extends "res://app_root.gd":
 	var quit_requests := 0
 	var force_tail := false
@@ -100,6 +111,28 @@ func _run() -> void:
 	silent.quit_app()
 	_check("silent committed quit also coalesces duplicate requests", silent.quit_requests == 1)
 	silent.free()
+	await process_frame
+
+	var supervised := QuitProbe.new()
+	root.add_child(supervised)
+	var preview := PendingPreview.new()
+	supervised.add_child(preview)
+	supervised._home_preview_resources = preview
+	preview.set_deferred("outstanding", false)
+	var drained := await supervised.shutdown_home_for_exit()
+	_check("final exit cancels delivery and polls until the preview job drains",
+		preview.cancelled and drained.pending_at_start and not preview.outstanding and drained.complete)
+	var bridge := Node.new()
+	supervised.add_child(bridge)
+	supervised.menu_audio.play(&"accept")
+	Engine.time_scale = 0.0
+	await supervised.retire_shutdown_audio(false)
+	Engine.time_scale = original_time_scale
+	_check("supervision drains active audio without a closing cue or an exit request",
+		supervised.last_quit_audio_retirement.complete and supervised.last_quit_audio_retirement.captured_playbacks > 0
+		and supervised.menu_audio.cue_count(&"quit") == 0 and supervised.quit_requests == 0)
+	_check("the bridge remains available to its owner", bridge.can_process())
+	supervised.free()
 	await process_frame
 
 	# An external strong observer intentionally prevents one playback from expiring.

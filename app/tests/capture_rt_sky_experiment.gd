@@ -8,7 +8,8 @@ const ShaderClock := preload("res://render/shader_clock.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyState := preload("res://render/world/sky_state.gd")
 
-const MODES := ["control", "color-haze", "color-field", "sky-haze", "sky-field"]
+const MODES := ["control", "color-haze", "color-field", "sky-haze", "sky-field",
+	"stock-field", "stock-haze-no-disc", "stock-field-no-disc", "restored"]
 const SIZE := Vector2i(1920, 1080)
 const EXPOSURE := 0.6
 
@@ -59,16 +60,16 @@ func _run() -> void:
 	var sun := Atmosphere.create_sun(root)
 	sun.light_cull_mask = 1
 	for mode: String in MODES:
-		Atmosphere.sky_experiment = "" if mode == "control" else mode
+		Atmosphere.sky_experiment = "" if mode in ["control", "restored"] else mode
 		for preset: String in ["clear", "fair_cumulus"]:
 			if not Atmosphere.configure_appearance(SkyConfig.for_preset(preset)):
 				_report.errors.append("Invalid preset " + preset)
 				_finish()
 				return
-			if preset == "clear":
+			if _world.environment == null:
 				_world.environment = Atmosphere.environment()
 			else:
-				# Change the appearance in place without advancing the accepted clock.
+				# Reuse the same Sky through edits, mode changes and restoration.
 				Atmosphere.update_environment(_world.environment)
 			Atmosphere.apply_light(sun)
 			_world.environment.tonemap_exposure = EXPOSURE
@@ -76,7 +77,39 @@ func _run() -> void:
 	for preset: String in ["clear", "fair_cumulus"]:
 		_compare(preset, "color-haze", "color-field", "mirror")
 		_compare(preset, "sky-haze", "sky-field", "down")
+		_compare(preset, "control", "stock-field", "mirror")
+		_compare(preset, "stock-haze-no-disc", "stock-field-no-disc", "mirror")
+		var captures: Dictionary = _report.captures
+		if captures.size() != MODES.size() * 2:
+			continue
+		var original: Dictionary = captures["control_" + preset]
+		if captures["restored_" + preset].image_sha256 != original.image_sha256:
+			_report.errors.append(preset + " stock image not restored")
+		for mode: String in ["color-haze", "color-field", "stock-field", "stock-haze-no-disc", "stock-field-no-disc"]:
+			var result: Dictionary = captures[mode + "_" + preset]
+			for card: String in ["up", "vertical", "down"]:
+				if result.cards_srgb[card] != original.cards_srgb[card]:
+					_report.errors.append("%s %s changed matte %s" % [mode, preset, card])
+	_check_column_release()
 	_finish()
+
+
+func _check_column_release() -> void:
+	var env := _world.environment
+	var mat := env.sky.sky_material as ShaderMaterial
+	for pass_index in 2:
+		Atmosphere.sky_experiment = "column"
+		Atmosphere.update_environment(env)
+		if mat.get_shader_parameter("column_view") == null or not env.has_meta(&"rt_column_ambient"):
+			_report.errors.append("column failed to bind on pass %d" % pass_index)
+		Atmosphere.sky_experiment = ""
+		Atmosphere.update_environment(env)
+		if mat.get_shader_parameter("column_view") != null or mat.has_meta("daylight_key") \
+				or env.has_meta(&"rt_column_ambient") or env.has_meta(&"rt_sky_trial") \
+				or mat.get_shader_parameter("field_hemisphere") == true \
+				or mat.get_shader_parameter("omit_solar_disc_in_ibl") == true \
+				or env.ambient_light_sky_contribution != 1.0:
+			_report.errors.append("column failed to release on pass %d" % pass_index)
 
 
 func _receiver(label: String, x: float, degrees: float) -> void:
@@ -107,8 +140,10 @@ func _capture(mode: String, preset: String) -> void:
 	var field: bool = mat.get_shader_parameter("field_hemisphere") == true
 	var omit_disc: bool = mat.get_shader_parameter("omit_solar_disc_in_ibl") == true
 	var source := Environment.AMBIENT_SOURCE_SKY if mode.begins_with("sky-") else Environment.AMBIENT_SOURCE_COLOR
+	var contribution := 0.0 if mode.begins_with("color-") else 1.0
 	if env.ambient_light_source != source or env.reflected_light_source != Environment.REFLECTION_SOURCE_SKY \
-			or field != mode.ends_with("-field") or omit_disc != (mode != "control"):
+			or env.ambient_light_sky_contribution != contribution or field != mode.contains("-field") \
+			or omit_disc != (mode not in ["control", "restored", "stock-field"]):
 		_report.errors.append(label + " lighting controls did not resolve")
 	var layers := int(ProjectSettings.get_setting("rendering/reflections/sky_reflections/roughness_layers", 8))
 	for frame in 2 * layers + 4:

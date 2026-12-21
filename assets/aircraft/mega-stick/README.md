@@ -31,7 +31,7 @@ The master names parts at +Y with *Izq* and *Babor* (left, port), but +Y is the 
 
 ## Stock covering and structure
 
-In Home, choose **Mega Stick** → **Variants** → **Change skin**. The [paint registry](../../../app/data/vehicle_paints.json) offers Ruby Film (default), Azure Circuit, Solar Racer and [five Blender adaptations](#finishes-from-the-blender-delivery). Azure Circuit and Solar Racer have distinct underside bars. Custom kits retain their original UV shell and [its limitations](#limits).
+In Home, choose **Mega Stick** → **Variants** → **Change skin**. The [paint registry](../../../app/data/vehicle_paints.json) offers Ruby Film (default), Azure Circuit, Solar Racer and [six Blender adaptations](#finishes-from-the-blender-delivery). Azure Circuit and Solar Racer have distinct underside bars. Custom kits retain their original UV shell and [its limitations](#limits).
 
 | Aircraft detail | Translucent stock finishes |
 | --- | --- |
@@ -39,7 +39,7 @@ In Home, choose **Mega Stick** → **Variants** → **Change skin**. The [paint 
 | Balanced | Timber visible within 18 m. |
 | Full | Timber visible at all distances. |
 
-Rojo clásico stays opaque and skips timber at every level. A live downgrade hides already loaded timber. [Runtime binding](../../../app/aircraft/mega_stick_covering.gd) refreshes the projected shadow in Home and flight when the visible structure changes.
+Rojo clásico and Abisal stay opaque and skip timber at every level. A live downgrade hides already loaded timber. [Runtime binding](../../../app/aircraft/mega_stick_covering.gd) refreshes the projected shadow in Home and flight when the visible structure changes.
 
 The [generator](../../../research/mega-stick/build_covering.gd) lofts wings and stabilizers from intact sections and closes the aft fuselage around seven measured sections. It groups film and timber by crash section and moving part, with 11 batches per layer on monoplanes and 16 on the biplane. The upper wing’s braces use a separate opaque surface so they cast shadows through clear film.
 
@@ -54,6 +54,7 @@ The [film shader](../../../app/assets/vehicle-paints/mega-stick/original.gdshade
 | 2 | Prisma | Honey, lagoon, coral and violet panels with gold and petrol trim |
 | 3 | Transparente | Clear film without decals, with opaque biplane struts |
 | 6 | Rojo clásico | Opaque scarlet, ivory fields and black crosses |
+| 7 | [Abisal](../../../tools/skins/recipes.md#mega-stick-abisal) | Opaque teal scales, eyes on both flanks, mirrored wings and tail, luminous cyan and violet dots, pale propeller tips |
 | 44 | Stik Rubí y Cromo | Translucent ruby with ivory fields and reflective crosses |
 | 45 | Stik Rubí Cristalino | Clear fields with the final airframe's black crosses. V142 used chrome. V276 moved the wing marks 18 mm outboard and 12 mm forward. |
 

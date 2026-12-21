@@ -21,10 +21,12 @@ const FieldPolicy := preload("res://render/shadow_field_policy.gd")
 const FieldShadows := preload("res://render/field_projected_shadows.gd")
 const FlightDynamicResolution := preload("res://render/flight_dynamic_resolution.gd")
 const RendererPreference := preload("res://app_state/renderer_preference.gd")
+const Catalog := preload("res://app_state/aircraft_catalog.gd")
 
 var config: Dictionary = {}
 ## GFX-IGPU-01: "fixed" keeps the comparison workload; "automatic" records the product recommendation it applied.
 var graphics_profile: Dictionary = {mode = "fixed"}
+var paint_favorites := {}
 var output_dir := ""
 var app: Node
 var club_views: RefCounted
@@ -217,6 +219,9 @@ func _run() -> void:
 	for key: String in ["max_fps", "vsync_mode", "render_scale", "dynamic_resolution_fps"]:
 		if config.has(key): identity.profile_overrides[key] = config[key]
 	identity.profile_overrides.merge(GodTestGraphics.select(DisplayPreferences.SHADOW_FILE_KEYS, config))
+	if not paint_favorites.is_empty():
+		identity.profile_overrides.paint_favorites = paint_favorites.duplicate()
+		identity.profile_overrides.random_sky_on_start = false
 	identity.graphics = graphics_profile.duplicate(true)
 	if config.has("dynamic_resolution_fps"):
 		identity.renderer_profile = RendererPreference.load_state().mode
@@ -387,6 +392,17 @@ func _prepare_profile(profile_root: String = "user://") -> void:
 	settings.set_value("ui", "language", "en")
 	settings.set_value("ui", "first_flight_hint_seen", true)
 	settings.set_value("updates", "check", false)
+	# A fresh Home picks a random livery before the pilot makes its selection.
+	# Parked previews can keep those maps through the whole measurement.
+	if config.has("paint"):
+		# Switching a random Home sky back to Classic preserves the previous cloud motion.
+		# Start with the stock sky and let the normal dialog apply the manifest preset and seed.
+		settings.set_value("sky", "config", SkyConfig.defaults())
+		settings.set_value("sky", "random_on_start", false)
+		paint_favorites[Catalog.DEFAULT_ID] = ""
+		paint_favorites[str(config.aircraft)] = str(config.paint)
+		for vehicle: String in paint_favorites:
+			settings.set_value("paint_favorites", vehicle, paint_favorites[vehicle])
 	if settings.save(settings_path) != OK:
 		failure = "cannot prepare isolated settings"
 		return
@@ -1665,7 +1681,12 @@ func _finish(success: bool) -> void:
 	# Publishing runtime.json lets the supervisor quit the engine immediately.
 	# Home may still be loading main.tscn on a worker that needs the main loop.
 	if success and is_instance_valid(app):
-		await app.shutdown_home_flight_preparation()
+		identity.preview_retirement = await app.shutdown_home_for_exit()
+		# The supervisor quits through the bridge, bypassing the normal menu audio drain.
+		if is_instance_valid(app) and app.is_inside_tree():
+			await app.retire_shutdown_audio(false)
+			if is_instance_valid(app):
+				identity.audio_retirement = app.last_quit_audio_retirement.duplicate()
 		_drain_engine_errors()
 	# Close the streams before publishing the final report: its existence ends supervision.
 	if events != null:

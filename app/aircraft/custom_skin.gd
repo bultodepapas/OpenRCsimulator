@@ -1,6 +1,7 @@
 # User-supplied paint only. The verified stock scene and its geometry remain authoritative.
 extends RefCounted
 
+const SkinQuality := preload("res://render/skin_quality.gd")
 const Registry := preload("res://aircraft/model_registry.gd")
 const ModelManifest := preload("res://aircraft/model_manifest.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
@@ -222,7 +223,7 @@ static func apply(aircraft_id: String, id: String, stock_sha256: String, root: N
 	if not base.ok: return base
 	if stock_sha256 != base.sha256 or str(root.get_meta("skin_base_sha256", root.get_meta("asset_sha256", ""))) != base.sha256:
 		return _failure("Custom paint requires the verified default aircraft model.")
-	var inspected := _load_id(aircraft_id, id, base)
+	var inspected := _load_id(aircraft_id, id, base, true, SkinQuality.level())
 	if not inspected.ok: return inspected
 	var records := {}
 	for record: Dictionary in inspected.manifest.materials:
@@ -249,6 +250,7 @@ static func apply(aircraft_id: String, id: String, stock_sha256: String, root: N
 					var texture_name := str(record.texture)
 					if not textures.has(texture_name):
 						textures[texture_name] = ImageTexture.create_from_image(inspected.images[texture_name])
+						inspected.images.erase(texture_name)
 					texture = textures[texture_name]
 					if texture == null: return _failure("Could not create a custom paint texture.")
 				var painted: Material
@@ -265,6 +267,8 @@ static func apply(aircraft_id: String, id: String, stock_sha256: String, root: N
 					standard.albedo_texture = texture
 					painted = standard
 				if painted == null: return _failure("Could not prepare a stock paint material.")
+				if texture != null and painted is StandardMaterial3D:
+					painted.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				copies[key] = painted
 			changes.append({node = mesh_node, surface = surface, material = copies[key]})
 	for name in records:
@@ -351,11 +355,11 @@ static func _compatible_paint_template(visual_family: String, template_identity:
 	return false
 
 
-static func _load_id(aircraft_id: String, id: String, base: Dictionary, decode_textures := true) -> Dictionary:
+static func _load_id(aircraft_id: String, id: String, base: Dictionary, decode_textures := true, tier := "high") -> Dictionary:
 	if not is_custom_id(id): return _failure("Unknown custom paint.")
 	var snapshot := _read_snapshot(_path_for(aircraft_id, id))
 	if not snapshot.ok: return snapshot
-	var inspected := _inspect(snapshot.bytes, base, decode_textures)
+	var inspected := _inspect(snapshot.bytes, base, decode_textures, tier)
 	if inspected.ok and not str(inspected.sha256).begins_with(id.substr(ID_PREFIX.length())):
 		return _failure("The stored custom paint has changed.")
 	return inspected
@@ -374,7 +378,7 @@ static func _read_snapshot(path: String) -> Dictionary:
 	return {ok = true, bytes = bytes}
 
 
-static func _inspect(bytes: PackedByteArray, base: Dictionary, decode_textures := true) -> Dictionary:
+static func _inspect(bytes: PackedByteArray, base: Dictionary, decode_textures := true, tier := "high") -> Dictionary:
 	var directory := _zip_directory(bytes)
 	if not directory.ok: return directory
 	var temp := FileAccess.create_temp(FileAccess.WRITE_READ, "openrc-skin", "orskin")
@@ -428,12 +432,27 @@ static func _inspect(bytes: PackedByteArray, base: Dictionary, decode_textures :
 			if image.generate_mipmaps() != OK:
 				reader.close()
 				return _failure("Could not prepare PNG mipmaps: " + filename)
-			images[filename] = image
+			images[filename] = _upload_image(image, tier)
 	reader.close()
 	var hash := HashingContext.new()
 	hash.start(HashingContext.HASH_SHA256)
 	hash.update(bytes)
 	return {ok = true, errors = PackedStringArray(), manifest = manifest, images = images, sha256 = hash.finish().hex_encode()}
+
+
+## Use whole authored mip levels. An area limit keeps long, narrow graphics sharp.
+## Archive dimensions, validation and identity always describe the full source.
+static func _upload_image(image: Image, tier: String) -> Image:
+	var budget := 1024 * 1024 if tier == "low" else 2048 * 2048 if tier == "medium" else PIXEL_LIMIT
+	var size := image.get_size()
+	var level := 0
+	while size.x * size.y > budget and level < image.get_mipmap_count():
+		level += 1
+		size = Vector2i(maxi(1, size.x >> 1), maxi(1, size.y >> 1))
+	if level == 0:
+		return image
+	return Image.create_from_data(size.x, size.y, true, image.get_format(),
+		image.get_data().slice(image.get_mipmap_offset(level)))
 
 
 static func _validate_manifest(value: Variant, base: Dictionary, entries: Dictionary) -> Dictionary:

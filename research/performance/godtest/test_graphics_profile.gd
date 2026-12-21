@@ -47,6 +47,7 @@ func _run() -> void:
 			_case(index)
 		_rejections()
 		_driver_integration()
+		_startup_paint()
 		_shadow_overrides("automatic")
 		_shadow_overrides("fixed")
 		_shadow_observation()
@@ -122,8 +123,14 @@ func _rejections() -> void:
 func _driver_integration() -> void:
 	var driver := ProfileDriver.new()
 	driver.config = {graphics = "automatic", window_mode = "borderless", resolution = [1920, 1080],
-		scene_detail = "low", camera = "pilot", max_fps = 0, vsync_mode = "disabled"}
+		scene_detail = "low", camera = "pilot", max_fps = 0, vsync_mode = "disabled",
+		aircraft = "sebart-avanti-s-a200-p100rx", paint = "elan_35"}
 	driver._prepare_profile(profile_dir)
+	var profile := preload("res://app_state/preferences.gd").load_from(profile_dir.path_join("settings.cfg"))
+	_check(profile.paint_favorites == {"jensen-das-ugly-stik-60": "", "sebart-avanti-s-a200-p100rx": "elan_35"},
+		"explicit paint fixes both the parked startup model and the selected model")
+	_check(not profile.random_sky_on_start and profile.sky_config == SkyConfig.defaults(),
+		"paint comparisons start with the same cloud motion before the weather dialog")
 	_check(driver.failure.is_empty(), "real driver prepares the complete automatic profile")
 	_check(driver.graphics_profile.get("format") == Graphics.FORMAT, "driver records versioned graphics evidence")
 	var app := ProfileApp.new()
@@ -135,6 +142,19 @@ func _driver_integration() -> void:
 	_check(not driver._check_graphics("test flight") and not driver.failure.is_empty(), "driver refuses changed loaded graphics")
 	driver.free()
 	app.free()
+
+
+func _startup_paint() -> void:
+	var directory := profile_dir.path_join("stik")
+	_check(DirAccess.make_dir_absolute(directory) == OK, "fresh Stik profile")
+	var driver := ProfileDriver.new()
+	driver.config = {graphics = "fixed", window_mode = "borderless", resolution = [1920, 1080],
+		aircraft = "jensen-das-ugly-stik-60", paint = "silver_ace"}
+	driver._prepare_profile(directory)
+	var profile := preload("res://app_state/preferences.gd").load_from(directory.path_join("settings.cfg"))
+	_check(driver.failure.is_empty() and profile.paint_favorites == {"jensen-das-ugly-stik-60": "silver_ace"},
+		"the requested Stik paint takes precedence over the factory startup paint")
+	driver.free()
 
 
 func _check(condition: bool, message: String) -> void:
@@ -153,6 +173,7 @@ func _shadow_overrides(mode: String) -> void:
 	driver.config = {graphics = mode, window_mode = "borderless", resolution = [1920, 1080]}
 	driver.config.merge(requested)
 	driver._prepare_profile(directory)
+	_check(driver.paint_favorites.is_empty(), "unpainted runs retain normal Home selection")
 	_check(driver.failure.is_empty(), mode + " prepares shadow overrides")
 	var app := ProfileApp.new()
 	app.display_preferences = Preferences.new(directory.path_join("settings.cfg.display"))

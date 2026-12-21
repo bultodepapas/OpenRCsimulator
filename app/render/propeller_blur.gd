@@ -439,11 +439,22 @@ static func _custom_format(node: MeshInstance3D, surface: int) -> int:
 	return flags
 
 
+## A painted rotor may supply a blending variant so parked blades and the
+## unfaded hub stay in the opaque pass. Existing translucent shaders reuse
+## their own code by setting rotor_fade to true.
+static func _rotor_copy(source: ShaderMaterial) -> ShaderMaterial:
+	var painted := source.duplicate() as ShaderMaterial
+	var fade: Variant = source.get_meta("rotor_fade")
+	if fade is Shader:
+		painted.shader = fade
+	return painted
+
+
 ## The blade's own material with alpha blending; a plain grey stand-in for
 ## materials without albedo. Painted materials may supply blur-band colours.
 static func _fade_material(original: Material) -> Material:
 	if original is ShaderMaterial and original.get_meta("rotor_fade", false):
-		return original.duplicate() as ShaderMaterial
+		return _rotor_copy(original)
 	var faded: BaseMaterial3D
 	if original is BaseMaterial3D:
 		faded = (original as BaseMaterial3D).duplicate() as BaseMaterial3D
@@ -539,7 +550,7 @@ func _annulus_band(st: SurfaceTool, r0: float, r1: float, a0: float, a1: float) 
 
 static func _disc_material(source: Material, tip := false) -> Material:
 	if source is ShaderMaterial and source.get_meta("rotor_fade", false):
-		var swept := source.duplicate() as ShaderMaterial
+		var swept := _rotor_copy(source)
 		swept.set_shader_parameter("swept_disc", true)
 		swept.render_priority = 3
 		return swept

@@ -72,8 +72,19 @@ godtest fps /path/to/retained-run-or-suite --out /fresh/directory
 ```
 
 For a fixed-wing flight, `run --paint` selects a stock VehiclePaint ID in Home before the preview dwell.
+The isolated profile pins the startup Ugly Stik to its factory paint and the selected aircraft to the requested paint.
+When the Stik itself is selected the requested paint wins. This keeps a random parked livery from changing flight
+texture memory between runs. Home also starts with the default sky so the requested preset inherits
+consistent cloud motion. See `identity.profile_overrides` for the paint favorites and startup sky policy.
 The driver checks the loaded model and records `identity.flight_aircraft.paint` in `runtime.json`.
 A missing or substituted paint invalidates the measurement. The soak pilot finishes the circuit after the minimum sample time.
+
+On success the driver seals the measurements, drains Home preparation and retires active audio before
+publishing `runtime.json`. Check `identity.preview_retirement` for outstanding Home jobs and
+`identity.audio_retirement` for pending playbacks or a timeout.
+The supervisor still owns process exit. A complete mixer drain alone cannot rule out other leaks.
+To isolate speculative Home previews, repeat the same command with `OPENRC_HOME_PREVIEW_STREAM=off`
+in the launcher environment. Keep the control separate from normal startup and memory measurements.
 
 **Big Gasser 123 is experimental.** `big-gasser-pass` selects the aircraft in Home, loads an airborne start, flies the recovery phase and returns Home. Use `run smoke --vehicle big-gasser-123` for a pause and resume check. The stock Stik maneuver and landing profiles remain restricted. See [flight controls and limitations](../../docs/research/big-gasser/2026-12-16-flight.md).
 

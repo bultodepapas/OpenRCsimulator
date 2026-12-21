@@ -1,6 +1,7 @@
 ## Timber stock liveries use a neutral projection across the airframe and its hinges.
 extends RefCounted
 
+const Details := preload("res://aircraft/timber_visual_details.gd")
 const ImportedModel := preload("res://aircraft/imported_model.gd")
 const FAMILY := "turbo-lumber-evolution"
 const ORIGINAL := &"timber_stock_paint_original"
@@ -9,6 +10,7 @@ const COATS := &"timber_stock_paint_coats"
 const RETAINED := &"_timber_override_materials"
 # Mean red channel of the stock polystyrene_rough_1k.jpg (linear roughness).
 const FOAM_ROUGHNESS_MEAN := 0.481723
+const RUBBER_ROUGHNESS_MEAN := 0.586738
 
 # Shader part indices: wing, body, horizontal tail, vertical tail.
 const PARTS := {
@@ -40,7 +42,7 @@ static func apply(root: Node3D, skin: String, covering_path: String, detail: boo
 			preset = load(covering_path) as ShaderMaterial
 		if preset == null or preset.shader == null:
 			return {ok = false, skin = skin, materials = 0, error = "Missing Lumber covering " + covering_path}
-	elif str(root.get_meta("vehicle_paint", "")).is_empty():
+	elif detail and not root.has_meta("vehicle_paint"):
 		return {ok = true, skin = "", materials = 0}
 	var prop_wood: Texture2D
 	if preset != null and preset.has_meta(&"wood_propeller"):
@@ -58,7 +60,7 @@ static func apply(root: Node3D, skin: String, covering_path: String, detail: boo
 		var paint_node := preset != null and (not trim or project_trim)
 		if part == ROTOR and prop_wood == null:
 			paint_node = false
-		if not paint_node and not mesh_node.has_meta(COATS):
+		if detail and not paint_node and not mesh_node.has_meta(COATS):
 			continue
 		# AirplaneBuilder applies the first coat before any control poses.
 		if paint_node and not mesh_node.has_meta(REST):
@@ -90,6 +92,20 @@ static func apply(root: Node3D, skin: String, covering_path: String, detail: boo
 					retained.append(coats[key])
 				mesh_node.set_surface_override_material(surface, coats[key])
 				count += 1
+			elif not detail and original.roughness_texture in [Details.FOAM_ROUGHNESS, Details.RUBBER_ROUGHNESS]:
+				# The player adapter will use its plain UV path on this same material.
+				if not coats.has(surface):
+					var plain := original.duplicate() as StandardMaterial3D
+					plain.resource_name = original.resource_name
+					plain.set_meta(ORIGINAL, original)
+					plain.roughness *= FOAM_ROUGHNESS_MEAN if original.roughness_texture == Details.FOAM_ROUGHNESS else RUBBER_ROUGHNESS_MEAN
+					plain.roughness_texture = null
+					plain.normal_enabled = false
+					plain.normal_texture = null
+					plain.uv1_triplanar = false
+					coats[surface] = plain
+					retained.append(plain)
+				mesh_node.set_surface_override_material(surface, coats[surface])
 			elif active.has_meta(ORIGINAL):
 				var stock_override: Material = original if original != mesh_node.mesh.surface_get_material(surface) else null
 				mesh_node.set_surface_override_material(surface, stock_override)

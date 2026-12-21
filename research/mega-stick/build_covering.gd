@@ -46,6 +46,18 @@ func _build(family: String) -> bool:
 		for slot in node.mesh.get_surface_count():
 			var mat := node.mesh.surface_get_material(slot).resource_name
 			var sheet := mat in ["XPL_covering", "XPL_covering_f0f0f8", "XPL_covering_e0d8b0"]
+			# The low wing and biplane label the tank covers and firewall plain.
+			# The swept packs have only a ply belly. Keep its timber and
+			# skin the outside separately, clear of the original surface.
+			if name == "fuselaje_fondo" and mat == "XPL_liteply":
+				var outer := node.transform.translated(Vector3.DOWN * 0.0003)
+				(skins.core as SurfaceTool).append_from(node.mesh, slot, outer)
+			elif name in ["fuselaje_fondo", "mamparo_frontal_sin_perforaciones"] or name.begins_with("v32_f_v252_"):
+				sheet = true
+			# The rudder film has a through-cut for both horn plates. Include
+			# their faces in the moving batch so solid finishes close the cut.
+			if name in ["placa_horn_timon_direccion_izq", "v39_contraplaca_timon"]:
+				sheet = true
 			if not sheet and not brace and mat not in TIMBER:
 				continue
 			var bare := name.trim_prefix("bip_")

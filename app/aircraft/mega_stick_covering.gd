@@ -8,7 +8,7 @@ const GROUP := &"mega_stick_covering"
 
 
 static func _show_frame(level: String, paint: String) -> bool:
-	return level != "low" and paint != "classic_red"
+	return level != "low" and paint not in ["classic_red", "abisal"]
 
 
 static func resources(family: String, level: String, paint: String) -> PackedStringArray:

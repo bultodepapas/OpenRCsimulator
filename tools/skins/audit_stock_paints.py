@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -17,7 +18,7 @@ APP = ROOT / "app"
 REGISTRY = APP / "data/vehicle_paints.json"
 TIERS = ("low", "medium", "high")
 MAPS = {"albedo_texture", "high_albedo_texture", "metallic_texture", "normal_texture",
-        "roughness_texture", "emission_texture", "packed_rm_texture"}
+        "roughness_texture", "emission_texture", "packed_rm_texture", "detail_texture"}
 FINISH = set("""albedo metallic roughness clearcoat clearcoat_roughness normal_scale specular
     triplanar_scale shader_part spatial_shader emission transparency opacity glazed_albedo
     blur_albedo blur_tip_albedo blur_tip_start render_priority door_interior vertex_paint""".split())
@@ -64,6 +65,29 @@ def resource(uri):
     return result
 
 
+def check_maps(finish, assets):
+    """Check the files declared by this rule, without guessing inherited material values."""
+    for field in MAPS & finish.keys():
+        uri = finish[field]
+        if uri is None:
+            continue
+        asset = assets[uri]
+        params = asset.get("import", {})
+        if "image" not in asset or params.get("compression") != 2 or params.get("mipmaps") is not True:
+            raise ValueError(f"{uri} needs a GPU-compressed image with mipmaps")
+        if params.get("normal_mode") != int(field == "normal_texture"):
+            raise ValueError(f"{uri} has the wrong normal map import mode for {field}")
+    high = finish.get("high_albedo_texture")
+    if high is not None:
+        compact = finish.get("albedo_texture")
+        if not compact:
+            raise ValueError(f"{high} needs a compact albedo_texture")
+        a, b = assets[compact]["image"], assets[high]["image"]
+        if b["width"] <= a["width"] or b["width"] * a["height"] != a["width"] * b["height"] \
+                or b["channel_layout"] != a["channel_layout"]:
+            raise ValueError(f"{high} must increase resolution while preserving aspect ratio and channels of {compact}")
+
+
 def rules(registry):
     """Keep authored layers separate. Godot alone merges them for a built model."""
     if registry["format"] != "openrc-vehicle-paints-v1" or registry["version"] != 1:
@@ -91,9 +115,21 @@ def rules(registry):
             for node, bindings in [(None, materials), *nodes.items()]:
                 for material, binding in bindings.items():
                     where = f"{family}/{group}/{node}/{material}"
+                    if binding.get("detail_texture") is not None and not (
+                            binding.get("spatial_shader") and binding.get("albedo_texture")):
+                        raise ValueError(f"{where} detail_texture requires a mapped spatial_shader")
                     unknown = binding.keys() - MAPS - FINISH
                     if unknown:
                         raise ValueError(f"{where} unknown fields {sorted(unknown)}")
+                    for key in {"albedo", "emission", "blur_albedo", "blur_tip_albedo"} & binding.keys():
+                        if not re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", str(binding[key])):
+                            raise ValueError(f"{where} invalid {key} color")
+                    for key in {"roughness", "metallic", "specular", "clearcoat", "clearcoat_roughness",
+                                "opacity", "blur_tip_start"} & binding.keys():
+                        if type(binding[key]) not in (int, float) or not 0 <= binding[key] <= 1:
+                            raise ValueError(f"{where} invalid {key} factor")
+                    if "transparency" in binding and binding["transparency"] not in ("opaque", "blend", "depth_prepass"):
+                        raise ValueError(f"{where} unknown transparency mode")
                     rough = binding.get("roughness_texture")
                     if rough is not None:
                         mean = registry["detail_map_means"].get(rough)
@@ -125,6 +161,8 @@ def audit(inventory=None):
             for tier in TIERS:
                 paths.update(row["tiers"][tier])
     assets = result["resources"] = {uri: resource(uri) for uri in sorted(paths)}
+    for row in bindings:
+        check_maps(row["finish"], assets)
     if inventory is not None:
         for row in inventory["appearances"]:
             row["direct_source_bytes"] = {

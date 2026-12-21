@@ -101,7 +101,7 @@ func _parked_shadow() -> void:
 
 
 func _variant(id: String) -> void:
-	_expect(Builder.stock_livery_choices(id).size() == 3 + ORIGINALS.size() and Builder.resolve_livery(id, "azure_circuit") == "azure_circuit"
+	_expect(Builder.stock_livery_choices(id).size() == 4 + ORIGINALS.size() and Builder.resolve_livery(id, "azure_circuit") == "azure_circuit"
 		and Builder.resolve_livery(id, "solar_racer") == "solar_racer", id + " stock picker")
 	Detail.apply(self, {aircraft_detail = "low"})
 	var model := Builder.build(id, NAN, {}, "azure_circuit")
@@ -145,6 +145,7 @@ func _variant(id: String) -> void:
 	_expect(Paint.apply(plane, id, "solar_racer").ok and wing.get_active_material(0).get_shader_parameter("part") == 1
 		and not Shadow.surface_casts(wing, 0), id + " solar")
 	_original_paints(plane, wing, id)
+	_abisal(plane, wing, frame, id)
 	_expect(Paint.apply(plane, id).ok and wing.get_active_material(0) is StandardMaterial3D
 		and wing.get_active_material(0) != second.get_active_material(0)
 		and not Shadow.surface_casts(wing, 0), id + " factory restore after detail change")
@@ -212,12 +213,68 @@ func _original_paints(plane: Node3D, wing: MeshInstance3D, id: String) -> void:
 			and film.get_shader_parameter("part") == ORIGINALS[skin], label + " restore finish")
 
 
+func _abisal(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id: String) -> void:
+	var previous := SkinQuality.mode
+	var fresh := Builder.build(id, NAN, {}, "abisal")
+	_expect(fresh.root.get_meta("vehicle_paint") == "abisal" and not fresh.root.has_meta("frame_library"),
+		id + " opaque Abisal starts without timber")
+	root.add_child(fresh.root)
+	var rotor := preload("res://render/propeller_blur.gd").attach(fresh, null, fresh.root)
+	_expect(rotor != null, id + " three-blade blur")
+	if rotor != null:
+		var original := rotor._originals[0].get_active_material(0) as ShaderMaterial
+		rotor.update(600.0)
+		var blade := rotor._fade_materials[0] as ShaderMaterial
+		var disc := rotor._disc_materials[0] as ShaderMaterial
+		_expect(blade != null and disc != null and blade.shader == disc.shader
+			and blade.shader != original.shader and Shadow.material_casts(original)
+			and blade.get_shader_parameter("paint_to_pivot") == original.get_shader_parameter("paint_to_pivot")
+			and disc.get_shader_parameter("swept_disc") and is_equal_approx(blade.get_shader_parameter("rotor_opacity"), 0.5),
+			id + " radial tip gradient survives partial blur")
+	fresh.root.free()
+	var aileron := plane.find_child("film_aileron_left", true, false) as MeshInstance3D
+	var prop := plane.find_child("mesh_propeller", true, false) as MeshInstance3D
+	for tier: String in SkinQuality.TIERS:
+		SkinQuality.mode = tier
+		var label := id + " Abisal " + tier
+		var paths := Paint.resource_paths(id, "abisal")
+		var base := "res://assets/vehicle-paints/mega-stick/abisal_"
+		var pigment := base + ("high.png" if tier == "high" else "color.png")
+		_expect(paths.size() == (5 if tier == "low" else 6) and pigment in paths
+			and ((base + "signals.png") in paths) == (tier != "low"), label + " exact preload")
+		_expect(Paint.apply(plane, id, "abisal").ok and not frame.visible, label + " install")
+		var film := wing.get_active_material(0) as ShaderMaterial
+		var color := film.get_shader_parameter("albedo_texture") as Texture2D
+		var signals := film.get_shader_parameter("detail_texture") as Texture2D
+		_expect(color != null and color.resource_path == pigment and color.get_width() == (4096 if tier == "high" else 2048)
+			and (signals != null) == (tier != "low") and film.get_shader_parameter("fine_detail") == (signals != null),
+			label + " maps")
+		var flap := aileron.get_active_material(0) as ShaderMaterial
+		_expect(flap.get_shader_parameter("cut") == film.get_shader_parameter("cut")
+			and flap.get_shader_parameter("albedo_texture") == color, label + " shared chart")
+		_expect(prop.get_active_material(0).has_meta("rotor_fade"), label + " two-tone blur")
+		for level in ["low", "balanced", "full"]:
+			Detail.apply(self, {aircraft_detail = level})
+			_expect(not frame.visible and Shadow.surface_casts(wing, 0)
+				and film.get_shader_parameter("fine_detail") == (tier != "low"), label + " opaque " + level)
+	SkinQuality.mode = previous
+	_expect(Paint.apply(plane, id, "clear_film").ok and frame.visible and not Shadow.surface_casts(wing, 0)
+		and not prop.get_active_material(0).has_meta("rotor_fade"), id + " restore transparent film and prop")
+
+
 func _geometry(model: Dictionary, id: String) -> void:
 	var angle := float({"mega-stick-forward-sweep": -5.0, "mega-stick-aft-sweep": 7.5}.get(id, 0.0))
 	var slope := tan(deg_to_rad(angle))
 	var plane: Node3D = model.root
 	var core := plane.find_child("film_core", true, false) as MeshInstance3D
 	var high := id in ["mega-stick", "mega-stick-glider"]
+	var tank := Vector3(0, -0.074 if high else 0.042, -0.15 if high else -0.18)
+	for direction: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.DOWN, Vector3.FORWARD]:
+		_expect(_hits(core.mesh, tank, direction), id + " covered tank bay " + str(direction))
+	var rudder := plane.find_child("film_rudder", true, false) as MeshInstance3D
+	var horn := Vector3(0, -0.027 if high else 0.089, 1.19 if high else 1.163)
+	_expect(_hits(rudder.mesh, horn, Vector3.RIGHT) and _hits(rudder.mesh, horn, Vector3.LEFT),
+		id + " rudder horn plates close both sides")
 	if high:
 		# Just aft of the high wing, the keel reaches 143 mm below the datum.
 		_expect(_hits(core.mesh, Vector3(0, -0.143, 0.43), Vector3.DOWN), id + " film encloses keel")

@@ -152,6 +152,7 @@ var _exit_request_focus: Control
 var _quit_audio_pending := false
 var last_quit_audio_retirement: Dictionary = {}
 const QUIT_AUDIO_RETIRE_TIMEOUT_USEC := 250_000
+const QUIT_PREVIEW_DRAIN_USEC := 250_000
 var _exit_request_kind := ""
 var _exit_request_commit := Callable()
 var _exit_request_recorders: Array[RefCounted] = []
@@ -6169,12 +6170,32 @@ func _commit_app_quit() -> void:
 	if not renderer_guard_path.is_empty():
 		RendererGuard.confirm(renderer_guard_path) # a clean quit proves the renderer survived
 	_home_preparation_quit_pending = true
-	if is_instance_valid(home_scene):
-		home_scene.suspend_preview()
-	await shutdown_home_flight_preparation()
+	await shutdown_home_for_exit()
 	if not is_inside_tree():
 		return
 	_finish_app_quit(true)
+
+
+## Only for final exit. A launch or Home replacement still owns its queued preview.
+func shutdown_home_for_exit() -> Dictionary:
+	if is_instance_valid(home_scene):
+		home_scene.suspend_preview()
+	await shutdown_home_flight_preparation()
+	# Cancelling speculative delivery leaves outstanding ResourceLoader tokens.
+	# Let the brokers poll them while the tree runs. Their exit hooks still own
+	# the last join if the tree is paused or the grace period expires.
+	var started := Time.get_ticks_usec()
+	var pending := _preview_jobs_pending()
+	var pending_at_start := pending
+	while pending and is_inside_tree() and Time.get_ticks_usec() - started < QUIT_PREVIEW_DRAIN_USEC:
+		await get_tree().process_frame
+		pending = _preview_jobs_pending()
+	return {pending_at_start = pending_at_start, complete = not pending, elapsed_usec = Time.get_ticks_usec() - started}
+
+
+func _preview_jobs_pending() -> bool:
+	return (is_instance_valid(_home_preview_resources) and _home_preview_resources.is_busy()) \
+		or (is_instance_valid(_home_preview_geometry) and _home_preview_geometry.busy())
 
 
 func _finish_app_quit(play_closing_cue: bool) -> void:
@@ -6192,6 +6213,14 @@ func _finish_app_quit(play_closing_cue: bool) -> void:
 		while Time.get_ticks_msec() < deadline_msec:
 			await get_tree().process_frame
 			if not is_inside_tree(): return
+	await retire_shutdown_audio(delay <= 0.0)
+	if not is_inside_tree(): return
+	_complete_exit_request()
+	_request_app_quit()
+
+
+## A supervised exit still needs the mixer drain. Its bridge must stay live to receive quit.
+func retire_shutdown_audio(freeze_surface: bool) -> void:
 	var playbacks: Array[WeakRef] = []
 	if is_instance_valid(menu_audio):
 		playbacks = menu_audio.retire_playbacks()
@@ -6201,7 +6230,7 @@ func _finish_app_quit(play_closing_cue: bool) -> void:
 			if player.has_stream_playback():
 				playbacks.append(weakref(player.get_stream_playback()))
 				player.stop()
-	if not playbacks.is_empty() and delay <= 0.0:
+	if not playbacks.is_empty() and freeze_surface:
 		_freeze_quit_surface()
 	var drain_started_usec := Time.get_ticks_usec()
 	var remaining := _remaining_quit_audio_playbacks(playbacks)
@@ -6214,8 +6243,6 @@ func _finish_app_quit(play_closing_cue: bool) -> void:
 		elapsed_usec = Time.get_ticks_usec() - drain_started_usec, timeout_usec = QUIT_AUDIO_RETIRE_TIMEOUT_USEC}
 	if remaining > 0:
 		printerr("Menu audio shutdown incomplete: %d playback(s) retained after %d usec" % [remaining, last_quit_audio_retirement.elapsed_usec])
-	_complete_exit_request()
-	_request_app_quit()
 
 
 func _freeze_quit_surface() -> void:

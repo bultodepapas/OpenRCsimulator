@@ -108,7 +108,7 @@ Home lists fixed-wing registry paints after the delivered liveries.
 - UVs may repeat outside 0..1: wrap texels as the runtime sampler does.
 - Shared/mirrored faces cannot carry independently readable lettering. Use symmetric
   marks there and put text on separately unwrapped faces; a fin is not automatically
-  safe. For the Stik, read the [atlas rules](../../../tools/skins/README.md#procedural-stik-atlas)
+  safe. For the Stik, read the [atlas rules](../../../tools/skins/recipes.md#procedural-stik-atlas)
   before placing any artwork. Do not change its stock/custom-kit identity to fix a decal.
 - In scene-space bakes, apply all node transforms. Let the face best aligned with
   the paint direction own shared edge/cove texels (`skin_axis`); keep bright keylines
@@ -155,7 +155,7 @@ Home lists fixed-wing registry paints after the delivered liveries.
 
 ## Animated stock paint — Lotus Leap
 
-Start with [the motion workflow](../../../tools/skins/README.md#rc-blimp--tidal-bloom-bl-09).
+Start with [the motion workflow](../../../tools/skins/recipes.md#rc-blimp--tidal-bloom-bl-09).
 Lotus Leap draws an original 2D frog on both flanks of the existing envelope.
 Use its [shader](../../../app/assets/vehicle-paints/rc-blimp-5m/lotus_leap.gdshader)
 as a worked example. Project rest coordinates through `paint_to_model`, draw
@@ -173,7 +173,7 @@ Compare both flanks, first and last frames, native and fallback channels,
 pause/resume and Workshop restoration with the checked airship tests.
 Keep displays and moving interior props detached from simulation.
 
-For a moving 3D interior, see [Glasswater Garden](../../../tools/skins/README.md#rc-blimp--glasswater-garden-bl-09).
+For a moving 3D interior, see [Glasswater Garden](../../../tools/skins/recipes.md#rc-blimp--glasswater-garden-bl-09).
 Use an instance-local prop on the paint driver, batch rigid parts by motion,
 and order transparent layers explicitly. Check the simulated surface and
 floating prop against the same height field during bank and acceleration.
@@ -197,7 +197,7 @@ capture cannot establish that accepted flight ticks drive the prop.
   once its fade reaches zero. Compare distant and grazing views for clipping.
 - Share immutable meshes of matching dimensions. Keep shaft opacity and
   articulation caches per instance. Skip unchanged writes, accounting for
-  Workshop replacing a material at the same tick. For [liquid skins](../../../tools/skins/README.md#rc-blimp--critical-mass-bl-09),
+  Workshop replacing a material at the same tick. For [liquid skins](../../../tools/skins/recipes.md#rc-blimp--critical-mass-bl-09),
   check that settling motion continues after the controls return to neutral.
 
 Compare matched [airship previews](../../../tools/skins/airship_paint_preview.gd)

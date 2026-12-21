@@ -105,6 +105,8 @@ Layout data generators (`tools/{grass,trees,scenery,terrain,world}/…py --check
 
 ## Stock finish comparison
 
+Use [fleet previews](../../tools/skins/README.md#inspection-and-previews) for assembled vehicles and per-tier artwork. Use the samples below to isolate light and material response.
+
 The standalone [finish checker](../../app/tests/check_skin_finishes.gd) draws
 1920×1080 material samples at two sun angles. Each run needs a fresh absolute
 output directory and one of `high`, `medium` or `low`. For a Linux OpenGL check

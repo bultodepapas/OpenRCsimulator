@@ -25,6 +25,7 @@ var _started: bool = false
 var _stopped: bool = false
 var _headless: bool = false
 var _measurement_enabled: bool = false
+var _pipeline_counters_enabled := false
 var _timing_lease: int = 0
 var _viewport_rid: RID
 var _viewport_ref: WeakRef
@@ -48,6 +49,8 @@ var _metadata: Dictionary = {
 	"frame_setup_cpu_scope": "Engine-wide rendering setup CPU time, shared across viewports.",
 	"gpu_timing_note": GPU_TIMING_NOTE,
 	"render_memory_note": RENDER_MEMORY_NOTE,
+	"pipeline_counters_sampled": false,
+	"pipeline_counter_scope": "Cumulative engine-wide compilations. Compare adjacent samples. A change alone cannot attribute a wait.",
 	"static_memory_note": STATIC_MEMORY_NOTE,
 	"cpu_model": "",
 	"cpu_logical_thread_count": 0,
@@ -111,6 +114,7 @@ func start(viewport: Viewport) -> void:
 		return
 	_metadata["render_timing_owner"] = "shared viewport lease"
 	_metadata["render_timing_other_owners_at_start"] = TimingLease.owners(viewport).size() - 1
+	_pipeline_counters_enabled = _metadata.rendering_method in ["forward_plus", "mobile"]
 	_measurement_enabled = true
 
 
@@ -130,6 +134,11 @@ func sample() -> Dictionary:
 			if gpu_ms > 0.0:
 				_positive_gpu_poll_count += 1
 			result["frame_setup_cpu_ms"] = _finite_nonnegative(RenderingServer.get_frame_setup_time_cpu())
+			# First-use draw pipelines and background specializations have different stall risks.
+			if _pipeline_counters_enabled:
+				_metadata.pipeline_counters_sampled = true
+				result["pipeline_draw"] = _monitor_value(Performance.PIPELINE_COMPILATIONS_DRAW)
+				result["pipeline_specialization"] = _monitor_value(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)
 		else:
 			_measurement_enabled = false
 			TimingLease.release(_timing_lease)
@@ -155,6 +164,7 @@ func metadata() -> Dictionary:
 	result["active"] = _started and not _stopped
 	result["stopped"] = _stopped
 	result["viewport_measurement_enabled"] = _measurement_enabled
+	result["pipeline_counters_available"] = _measurement_enabled and _pipeline_counters_enabled and _has_live_viewport()
 	result["gpu_polls_including_warmup"] = _gpu_poll_count
 	result["gpu_positive_polls"] = _positive_gpu_poll_count
 	result["invalid_numeric_value_count"] = _invalid_value_count
@@ -189,6 +199,8 @@ func _empty_sample() -> Dictionary:
 		"render_buffer_memory_bytes": 0.0,
 		"resource_count": 0.0,
 		"orphan_node_count": 0.0,
+		"pipeline_draw": 0.0,
+		"pipeline_specialization": 0.0,
 		"invalid_value_count": 0,
 	}
 

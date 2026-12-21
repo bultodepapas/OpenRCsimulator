@@ -24,7 +24,7 @@ const ORIGIN_META := "vehicle_paint_origin"
 const COPY_META := "vehicle_paint_copy"
 const ORIGINAL_LOD_BIAS := &"vehicle_paint_original_lod_bias"
 const ORIGIN_MESH_META := &"vehicle_paint_origin_mesh"
-const MAP_FIELDS := ["emission_texture", "metallic_texture", "normal_texture", "roughness_texture", "albedo_texture"]
+const MAP_FIELDS := ["emission_texture", "metallic_texture", "normal_texture", "roughness_texture", "albedo_texture", "detail_texture"]
 const TRANSPARENCY := {
 	"opaque": BaseMaterial3D.TRANSPARENCY_DISABLED,
 	"blend": BaseMaterial3D.TRANSPARENCY_ALPHA,
@@ -108,7 +108,6 @@ static func _resource_paths(vehicle_id: String, skin_id: String, level: String) 
 			var raw: Dictionary = group[name]
 			if raw.has("spatial_shader"):
 				paths[str(raw.spatial_shader)] = true
-				continue
 			var binding := _tier_binding(raw, level)
 			if binding.get("packed_rm_texture") is String:
 				_predict_split_masks(paths, groups, index, name, raw)
@@ -306,7 +305,8 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 	var copies := {}
 	var textures := {}
 	var templates := {}
-	var missing := _artwork_targets(skin.get("materials", {}))
+	# Validate the effective recipe, including inherited factory maps and inspection layers.
+	var missing := _artwork_targets(bindings)
 	var missing_nodes := {}
 	for nodes: Dictionary in node_layers:
 		for pattern: String in nodes:
@@ -413,7 +413,14 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 					var template: Resource = templates[path]
 					if not (template is Shader or (template is ShaderMaterial and template.shader != null)):
 						return {ok = false, skin = resolved, materials = 0, error = "Missing shader for %s: %s" % [source.resource_name, path]}
-					copies[key] = _paint_spatial(source, binding, mesh_node, root as Node3D, detail, template)
+					var spatial := _paint_spatial(source, binding, mesh_node, root as Node3D, detail, template)
+					if binding.has("albedo_texture"):
+						var maps := _tier_binding(binding, level, textures, fallbacks)
+						for field in ["albedo_texture", "detail_texture"]:
+							if maps.get(field) is String:
+								spatial.set_shader_parameter(field, _texture(maps[field], textures))
+						spatial.set_shader_parameter("fine_detail", maps.get("detail_texture") is String)
+					copies[key] = spatial
 				elif binding.has("door_interior"):
 					copies[key] = _paint_door(source, binding, detail)
 				else:
@@ -478,6 +485,9 @@ static func _merged(under: Dictionary, over: Dictionary) -> Dictionary:
 	if over.is_empty():
 		return under
 	var merged := under.duplicate()
+	# A replacement or cleared atlas must not bring back the previous design on High.
+	if over.has("albedo_texture"):
+		merged.erase("high_albedo_texture")
 	# A node override can replace just one half of a previously paired finish.
 	if under.has("packed_rm_texture") and (over.has("roughness_texture") or over.has("metallic_texture")):
 		merged.erase("packed_rm_texture")
@@ -569,6 +579,9 @@ static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh
 	rest_to_model.origin -= Vector3(root_node.get_meta("paint_origin_m", Vector3.ZERO))
 	painted.set_shader_parameter("paint_to_model", rest_to_model)
 	painted.set_shader_parameter("part", int(binding.get("shader_part", 0)))
+	if painted.has_meta("paint_in_pivot"):
+		painted.set_shader_parameter("paint_to_pivot", mesh_node.transform)
+		painted.set_shader_parameter("diameter", mesh_node.get_aabb().size.y)
 	if painted.has_meta("mega_stick_cut"):
 		MegaStickCovering.configure_cut(painted, root_node.get_meta("covering_family"), mesh_node.name)
 	if binding.has("render_priority"):
@@ -623,18 +636,17 @@ static func _tier_binding(source: Dictionary, level: String, textures: Variant =
 				if fallbacks != null:
 					fallbacks[source.packed_rm_texture] = [source.roughness_texture, source.metallic_texture]
 		return selected
-	if not (source.has("normal_texture") or source.has("roughness_texture") or source.has("triplanar_scale")):
+	if not (source.has("normal_texture") or source.has("roughness_texture") or source.has("detail_texture")):
 		return source
 	var low := source.duplicate()
 	low.erase("packed_rm_texture")
+	low.erase("detail_texture")
 	if source.has("normal_texture"):
 		low.normal_texture = null
 	if source.get("roughness_texture") is String:
 		# Godot multiplies the scalar by the texture. Preserve its mean sheen.
 		low.roughness = float(source.get("roughness", 1.0)) * float(_detail_means().get(str(source.roughness_texture), 1.0))
 		low.erase("roughness_texture")
-	if source.get("albedo_texture") == null:
-		low.erase("triplanar_scale")
 	return low
 
 
@@ -688,13 +700,6 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 		var emission_texture := _texture(str(binding.emission_texture), textures)
 		if emission_texture != null:
 			painted.emission_texture = emission_texture
-	if float(binding.get("triplanar_scale", 0.0)) > 0.0:
-		# Object-space triplanar: the paint follows the vehicle, independent of the exported UVs.
-		var scale := float(binding.triplanar_scale)
-		painted.uv1_triplanar = true
-		painted.uv1_world_triplanar = false
-		painted.uv1_scale = Vector3(scale, scale, scale)
-		painted.uv1_triplanar_sharpness = 4.0
 	if binding.has("metallic"):
 		painted.metallic = float(binding.metallic)
 		painted.metallic_texture = null
@@ -735,14 +740,23 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 			painted.roughness_texture = roughness_texture
 			painted.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN if binding.get("packed_rm_texture") != null \
 				else BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
-	if painted.albedo_texture != null or painted.normal_texture != null or painted.roughness_texture != null or painted.metallic_texture != null:
-		# Grazing views of fine weaves and lettering stay crisp instead of smearing or shimmering.
-		painted.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if binding.has("emission"):
 		painted.emission_enabled = true
 		painted.emission = Color(str(binding.emission))
 		# Light rigs that drive emission themselves (MonsterCar2Lights) read the painted colour from here.
 		painted.set_meta("vehicle_paint_emission", painted.emission)
+	# Decide after all replacements. Low may still sample a source atlas or a metal mask.
+	if painted.albedo_texture != null or painted.normal_texture != null or painted.roughness_texture != null \
+			or painted.metallic_texture != null or (painted.emission_enabled and painted.emission_texture != null):
+		if float(binding.get("triplanar_scale", 0.0)) > 0.0:
+			# Object-space triplanar: the paint follows the vehicle, independent of the exported UVs.
+			var scale := float(binding.triplanar_scale)
+			painted.uv1_triplanar = true
+			painted.uv1_world_triplanar = false
+			painted.uv1_scale = Vector3(scale, scale, scale)
+			painted.uv1_triplanar_sharpness = 4.0
+		# Grazing views of fine weaves and lettering stay crisp instead of smearing or shimmering.
+		painted.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return painted
 
 

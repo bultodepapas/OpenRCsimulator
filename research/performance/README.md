@@ -979,8 +979,8 @@ and can extract embedded images. Record both identities, as in the
 [VQ-02a evidence](../../docs/research/visual-quality-implementation/VQ-02a/README.md).
 
 ```powershell
-& .tools/Godot_v4.7.2-stable_win64_console.exe --path <snapshot-app> --audio-driver Dummy --script C:/DEVELOPMENT/OpenRCsimulator/research/performance/texture_runtime_probe.gd -- --output=F:/path/to/new-inventory.json --source-commit=<40-character-commit>
-& .tools/Godot_v4.7.2-stable_win64_console.exe --path <snapshot-app> --audio-driver Dummy --script C:/DEVELOPMENT/OpenRCsimulator/research/performance/test_texture_runtime_inventory.gd
+& .tools/Godot_v4.8-beta2_win64_console.exe --path <snapshot-app> --audio-driver Dummy --script C:/DEVELOPMENT/OpenRCsimulator/research/performance/texture_runtime_probe.gd -- --output=F:/path/to/new-inventory.json --source-commit=<40-character-commit>
+& .tools/Godot_v4.8-beta2_win64_console.exe --path <snapshot-app> --audio-driver Dummy --script C:/DEVELOPMENT/OpenRCsimulator/research/performance/test_texture_runtime_inventory.gd
 python -m unittest research.performance.test_texture_inventory -v
 ```
 

@@ -7,6 +7,8 @@ const SAMPLE_KEYS: Array[String] = [
 	"invalid_value_count",
 	"memory_static_bytes",
 	"orphan_node_count",
+	"pipeline_draw",
+	"pipeline_specialization",
 	"render_buffer_memory_bytes",
 	"render_cpu_ms",
 	"render_gpu_ms",
@@ -69,12 +71,23 @@ func _run_checks() -> void:
 	observer.start(root_viewport)
 	_check("repeated start does not reset or duplicate polls", observer.metadata().gpu_polls_including_warmup == 0, str(observer.metadata()))
 	var samples_valid: bool = true
+	var pipelines_available: bool = expected_timing_available and started.rendering_method in ["forward_plus", "mobile"]
+	_check("pipeline counters require an observed RenderingDevice viewport", started.pipeline_counters_available == pipelines_available)
+	var pipelines_valid := true
 	var statuses_consistent: bool = true
 	var observed_gpu_polls: int = 0
 	var observed_positive_gpu_polls: int = 0
 	for _i in 4:
 		await process_frame
+		var draws := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) if pipelines_available else 0.0
+		var specializations := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION) if pipelines_available else 0.0
 		var current: Dictionary = observer.sample()
+		if pipelines_available:
+			pipelines_valid = pipelines_valid and current.pipeline_draw >= draws and current.pipeline_specialization >= specializations \
+				and current.pipeline_draw <= Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) \
+				and current.pipeline_specialization <= Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)
+		else:
+			pipelines_valid = pipelines_valid and current.pipeline_draw == 0 and current.pipeline_specialization == 0
 		samples_valid = samples_valid and _sample_is_valid(current)
 		var expected_status: int = FrameDiagnostics.GPU_STATUS_NOT_MEASURED
 		if expected_timing_available:
@@ -90,6 +103,7 @@ func _run_checks() -> void:
 			if current.render_gpu_ms > 0.0:
 				observed_positive_gpu_polls += 1
 	_check("active samples keep a stable finite schema", samples_valid, str(samples_valid))
+	_check("draw and specialization counters follow the engine when available", pipelines_valid)
 	_check("active sample status matches its reading and timing availability", statuses_consistent)
 	var before_stop: Dictionary = observer.metadata()
 	_check("GPU polling counters match observations including warm-up", before_stop.gpu_polls_including_warmup == observed_gpu_polls and before_stop.gpu_positive_polls == observed_positive_gpu_polls, str(before_stop))
@@ -107,6 +121,9 @@ func _run_checks() -> void:
 	_check("stopped sample retains finite schema", _sample_is_valid(stopped_sample), str(stopped_sample))
 	_check("CPU and GPU readings stop after stop", stopped_sample.render_cpu_ms == 0.0 and stopped_sample.render_gpu_ms == 0.0 and stopped_sample.frame_setup_cpu_ms == 0.0, str(stopped_sample))
 	_check("stopped sample reports GPU not measured", stopped_sample.render_gpu_status == FrameDiagnostics.GPU_STATUS_NOT_MEASURED, str(stopped_sample))
+	_check("stopped sample omits compilation activity", stopped_sample.pipeline_draw == 0 and stopped_sample.pipeline_specialization == 0)
+	_check("stopping preserves the sampling history", not observer.metadata().pipeline_counters_available
+		and observer.metadata().pipeline_counters_sampled == pipelines_available)
 	await _test_viewport_is_not_retained(root_viewport)
 
 
@@ -147,6 +164,8 @@ func _test_viewport_is_not_retained(root_viewport: Viewport) -> void:
 	var after_free_sample: Dictionary = observer.sample()
 	var after_free_metadata: Dictionary = observer.metadata()
 	_check("sampling after viewport deletion keeps finite schema", _sample_is_valid(after_free_sample), str(after_free_sample))
+	_check("pipeline counters stop with the viewport", not after_free_metadata.pipeline_counters_available
+		and after_free_sample.pipeline_draw == 0 and after_free_sample.pipeline_specialization == 0)
 	_check("freed viewport is marked unavailable before another RID poll", not after_free_metadata.viewport_measurement_enabled and not after_free_metadata.render_timing_available, str(after_free_metadata))
 	observer.stop()
 	_check("stop after viewport deletion is safe", observer.metadata().stopped, str(observer.metadata()))

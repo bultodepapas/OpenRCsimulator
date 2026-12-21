@@ -4,14 +4,15 @@ extends "paint_preview.gd"
 ## --rotor-speed=0..1 and --paint-tick=0..N. A posed still is visual QA, not a simulation or flight test.
 
 
-func _build(vehicle: String, skin: String) -> Node3D:
+func _build(vehicle: String, skin: String) -> Dictionary:
 	if vehicle != "rc-blimp-5m":
 		push_error("airship_paint_preview: use --vehicle=rc-blimp-5m")
-		return null
-	var node := super._build(vehicle, skin)
+		return {}
+	var built := super._build(vehicle, skin)
+	var node := built.get("root") as Node3D
 	if node == null:
-		return null
-	var visual: RefCounted = node.get_meta("airship_visual", null)
+		return {}
+	var visual: RefCounted = built.get("visual")
 	var tick := _option("paint-tick", "0")
 	var vector_deg := float(_option("vector-deg", "0"))
 	var fin_deg := float(_option("fin-deg", "0"))
@@ -21,7 +22,7 @@ func _build(vehicle: String, skin: String) -> Node3D:
 			or not is_finite(shaft_speed) or shaft_speed < 0.0 or shaft_speed > 1.0:
 		node.free()
 		push_error("airship_paint_preview: invalid visual pose")
-		return null
+		return {}
 	var body := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	var continuous := PackedFloat64Array([shaft_speed, shaft_speed, shaft_speed, shaft_speed,
 		deg_to_rad(vector_deg), deg_to_rad(vector_deg), deg_to_rad(minf(vector_deg, 90.0)),
@@ -39,4 +40,4 @@ func _build(vehicle: String, skin: String) -> Node3D:
 		# get_faces expands both the indexed wing and the primitive halo quad.
 		var triangles := swarm.mesh.get_faces().size() / 3
 		print("%s: instances=%d triangles=%d" % [batch.name, count, count * triangles])
-	return node
+	return built

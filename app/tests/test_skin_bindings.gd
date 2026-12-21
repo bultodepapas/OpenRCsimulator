@@ -53,6 +53,18 @@ func _initialize() -> void:
 	var binding: Dictionary = recipe.materials.Film_Deriva_Timon
 	var normal_path: String = binding.albedo_texture
 	binding.high_albedo_texture = MISSING
+	var inherited := StandardMaterial3D.new()
+	inherited.albedo_texture = load(normal_path)
+	var projected := Paint._tier_binding({normal_texture = normal_path, triplanar_scale = 3.0}, "low")
+	var mapped := Paint._paint(inherited, projected, {})
+	_check("Low keeps the mapping of inherited art without sampling relief", mapped.uv1_triplanar
+		and mapped.uv1_scale == Vector3.ONE * 3.0 and mapped.albedo_texture == inherited.albedo_texture
+		and not mapped.normal_enabled and not inherited.uv1_triplanar)
+	_check("Low skips projection on a plain finish", not Paint._paint(StandardMaterial3D.new(), projected, {}).uv1_triplanar)
+	var glow := Paint._paint(StandardMaterial3D.new(), {emission = "#ffffff", emission_texture = normal_path,
+		triplanar_scale = 2.0}, {})
+	_check("a projected lamp uses its emission map even without a color map", glow.emission_enabled
+		and glow.emission_texture != null and glow.uv1_triplanar)
 	var paths := Paint.resource_paths(FAMILY, SKIN)
 	var painted := Paint.apply(model, FAMILY, SKIN)
 	_check("missing optional High artwork uses and reports the same compact file as the loader", painted.ok
@@ -69,6 +81,21 @@ func _initialize() -> void:
 	wrong_type.resource_path = ""
 	var installed := body.get_active_material(0)
 	var old_bias := body.lod_bias
+	var base: Dictionary = Paint._data.vehicles[FAMILY].base
+	base.AbsentFactoryPanel = {albedo_texture = normal_path}
+	for tier in Quality.TIERS:
+		Quality.mode = tier
+		var failed := Paint.apply(model, FAMILY)
+		_check(tier + " missing required factory artwork refuses a partial repaint",
+			not failed.ok and "AbsentFactoryPanel" in failed.error and body.get_active_material(0) == installed
+			and model.get_meta("vehicle_paint") == SKIN)
+	base.erase("AbsentFactoryPanel")
+	Quality.mode = "high"
+	var under := {albedo_texture = normal_path, high_albedo_texture = "high.png"}
+	for replacement in [null, "part.png"]:
+		var effective := Paint._merged(under, {albedo_texture = replacement})
+		_check("part overrides replace both inherited atlas resolutions", not effective.has("high_albedo_texture")
+			and effective.albedo_texture == replacement and under.high_albedo_texture == "high.png")
 	recipe.nodes = {"AbsentBody": {"*": {"albedo_texture": normal_path}}}
 	refused = Paint.apply(model, FAMILY, SKIN)
 	_check("node artwork requires a matching part even if other surfaces matched",

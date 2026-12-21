@@ -150,6 +150,32 @@ func configure(primary_layer: int) -> void:
 	add_child(_draw)
 
 
+## A late first sighting otherwise creates the fabric pipelines during flight.
+## Prepare only the enabled solo slot. Native packets still own visibility and LOD.
+func prepare_draw(sun: DirectionalLight3D, seed_value: int, skin_override: int) -> SubViewport:
+	if _draw == null or not is_inside_tree() or DisplayServer.get_name() == "headless" \
+			or RenderingServer.get_current_rendering_method() != "forward_plus":
+		return null
+	# Hint for the solo director (ambient_balloon.hpp). publish always checks the actual packet.
+	var skin := skin_override if skin_override >= 0 else seed_value % SKINS.size()
+	if skin < 0 or skin >= SKINS.size() or not _bind_skin(skin):
+		return null
+	_draw.mesh = _meshes[0]
+	_lod = 1
+	return preload("res://scenery/ambient/layers.gd").prepare_draw(self, _draw, sun)
+
+
+func _bind_skin(skin: int) -> bool:
+	if _skin == skin:
+		return true
+	var texture := load(ASSET_DIR + _asset_prefix + SKINS[skin] + ".png") as Texture2D
+	if texture == null:
+		return false
+	_material.set_shader_parameter("panels", texture)
+	_skin = skin
+	return true
+
+
 func publish(pose_xyz: Vector3, swing: Vector2, glow: float, flame: float,
 		coverage: float, skin: int, lod: int) -> void:
 	if _draw == null or lod < 1 or lod > _meshes.size() or skin < 0 or skin >= SKINS.size() \
@@ -157,13 +183,9 @@ func publish(pose_xyz: Vector3, swing: Vector2, glow: float, flame: float,
 			or not is_finite(flame) or not is_finite(coverage) or coverage <= 0.0:
 		hide()
 		return
-	if _skin != skin:
-		var texture := load(ASSET_DIR + _asset_prefix + SKINS[skin] + ".png") as Texture2D
-		if texture == null:
-			hide()
-			return
-		_material.set_shader_parameter("panels", texture)
-		_skin = skin
+	if not _bind_skin(skin):
+		hide()
+		return
 	if _lod != lod:
 		_draw.mesh = _meshes[lod - 1]
 		_lod = lod

@@ -9,6 +9,10 @@ const CollisionSetup := preload("res://scenery/collision_setup.gd")
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	assert(AmbientSky._sun_elevation({solar = {elevation_deg = -18.0}}, {sun_dir = Vector3.UP}) == -18.0)
 	var flowing_sun := Vector3(cos(deg_to_rad(-2.0)), sin(deg_to_rad(-2.0)), 0.0)
 	assert(is_equal_approx(AmbientSky._sun_elevation({}, {sun_dir = flowing_sun, sun_elevation_deg = 0.0}), -2.0))
@@ -50,7 +54,25 @@ func _initialize() -> void:
 		capped.free()
 	var detailed := Balloon.new(3, true)
 	detailed.configure(Layers.PRIMARY)
+	root.add_child(detailed)
 	var detailed_draw := detailed.get_child(0) as MeshInstance3D
+	var prepared := detailed.prepare_draw(null, 8, -1)
+	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "forward_plus":
+		assert(prepared != null and not detailed.visible)
+		assert(prepared.world_3d != root.world_3d and prepared.msaa_3d == root.msaa_3d)
+		var samples := prepared.find_children("*", "MeshInstance3D", true, false)
+		assert(samples.size() == 1 and samples[0].mesh == detailed_draw.mesh and detailed_draw.mesh == detailed._meshes[0])
+		assert(samples[0].material_override == detailed_draw.material_override)
+		var prepared_panels: Texture2D = detailed_draw.material_override.get_shader_parameter("panels")
+		assert(prepared_panels.resource_path.ends_with("detailed_lago.png"))
+		await RenderingServer.frame_post_draw
+		assert(prepared.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) > 0)
+		await process_frame
+		assert(not is_instance_valid(prepared) and not detailed.visible and detailed.get_child_count() == 1)
+		detailed.publish(Vector3.ZERO, Vector2.ZERO, .7, 1.0, 1.0, 2, 1)
+		assert(detailed.visible and detailed_draw.material_override.get_shader_parameter("panels") == prepared_panels)
+	else:
+		assert(prepared == null and detailed._skin == -1 and detailed_draw.mesh == null)
 	for level in range(1, 4):
 		for skin in 6:
 			detailed.publish(Vector3.ZERO, Vector2.ZERO, .7, 1.0, 1.0, skin, level)

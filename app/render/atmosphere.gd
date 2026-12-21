@@ -962,12 +962,38 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 	if shaft_experiment:
 		var daylight := float(state.sun_elevation_deg) > 0.0 if _uses_flow_state(lighting) else sun_direction(lighting).y > 0.0
 		HighGraphics.apply_shafts(env, daylight and engine_shadows and shadow_strength(lighting) > 0.0)
-	if sky_experiment.is_empty() or not HighGraphics.active() or env.sky == null:
+	if sky_experiment.is_empty() and not env.has_meta(&"rt_sky_trial"):
+		return
+	if env.sky == null:
 		return
 	var mat := env.sky.sky_material as ShaderMaterial
 	if mat == null:
 		return
-	if sky_experiment == "column":
+	var trial := sky_experiment if HighGraphics.active() else ""
+	if trial not in ["column", "color-haze", "color-field", "sky-haze", "sky-field",
+			"stock-field", "stock-haze-no-disc", "stock-field-no-disc"]:
+		trial = ""
+	var previous: String = env.get_meta(&"rt_sky_trial", "")
+	if previous != trial:
+		# Appearance edits reuse the Sky. Its uniforms outlive the ambient
+		# source set by the world, including a column's dawn blend weight.
+		if previous == "column":
+			for key: StringName in [&"column_view", &"column_weight", &"column_scale"]:
+				mat.set_shader_parameter(key, null)
+			mat.remove_meta(&"daylight_key")
+			env.remove_meta(&"rt_column_ambient")
+		if not previous.is_empty():
+			env.ambient_light_sky_contribution = 1.0
+			if env.ambient_light_source == Environment.AMBIENT_SOURCE_SKY:
+				env.ambient_light_color = Color.BLACK
+			for key: StringName in [&"omit_solar_disc_in_ibl", &"field_hemisphere", &"field_radiance"]:
+				mat.set_shader_parameter(key, null)
+			env.remove_meta(&"rt_sky_trial")
+		if not trial.is_empty():
+			env.set_meta(&"rt_sky_trial", trial)
+	if trial.is_empty():
+		return
+	if trial == "column":
 		var column := _column(lighting)
 		var weight := _column_weight(lighting)
 		_set_sky_uniform_if_changed(mat, &"column_weight", weight)
@@ -992,27 +1018,27 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 		env.fog_light_color = Color(haze.x, haze.y, haze.z).linear_to_srgb()
 		env.fog_light_energy = 1.0
 		_set_sky_uniform_if_changed(mat, &"haze_lin", haze)
-	elif sky_experiment not in ["color-haze", "color-field", "sky-haze", "sky-field"]:
-		return
 	var sky := sky_ambient_linear(lighting)
-	if sky_experiment.begins_with("sky-") or sky_experiment == "column":
+	# stock-* isolates reflection and disc changes with the resolved ambient
+	# policy intact, including fixed daylight's sky and flowing colour fill.
+	if trial.begins_with("sky-") or trial == "column":
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		# A profile or a flowing sky starts from an explicit ambient colour.
 		# The default fixed snapshot already uses the sky.
-		env.ambient_light_sky_contribution = _column_weight(lighting) if sky_experiment == "column" and (_uses_flow_state(lighting) or _appearance_enabled) else 1.0
-	else:
+		env.ambient_light_sky_contribution = _column_weight(lighting) if trial == "column" and (_uses_flow_state(lighting) or _appearance_enabled) else 1.0
+	elif trial.begins_with("color-"):
 		env.ambient_light_sky_contribution = 0.0
 		if env.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
 			# Fixed daylight has no existing colour override. Use the same calibrated estimate as RT.
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			env.ambient_light_color = Color(sky.x, sky.y, sky.z).linear_to_srgb()
-	if sky_experiment == "column":
+	if trial == "column":
 		# Preserve the displayed sample when World restores its stepped
 		# ephemeris. The shadow compositor reads this after the flow update.
 		var ambient := _linear_color(env.ambient_light_color)
 		env.set_meta(&"rt_column_ambient", ambient.lerp(sky, env.ambient_light_sky_contribution))
-	var field := sky_experiment.ends_with("-field") or sky_experiment == "column"
-	_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", true)
+	var field := trial.contains("-field") or trial == "column"
+	_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", trial != "stock-field")
 	_set_sky_uniform_if_changed(mat, &"field_hemisphere", field)
 	if field:
 		# Godot's direct source includes pi. The sky estimate is already irradiance / pi.

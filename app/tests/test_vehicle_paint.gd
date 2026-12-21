@@ -473,6 +473,13 @@ func _check_lumber_livery() -> void:
 	VehiclePaint.apply(airframe, family, skin)
 	check("Lumber reuses an already prepared covering material", wing.get_active_material(surface) == low)
 	VehiclePaint.apply(airframe, family)
+	var plain := wing.get_active_material(surface) as StandardMaterial3D
+	if not VehiclePaint.detail_enabled():
+		check("Lumber factory Low retains mean sheen without foam maps", plain != null and stock != null
+			and plain.roughness_texture == null and plain.normal_texture == null and not plain.uv1_triplanar
+			and is_equal_approx(plain.roughness, stock.roughness * 0.481723))
+	SceneDetail.set_preference("high")
+	VehiclePaint.apply(airframe, family)
 	check("Lumber restores the unmodified stock foam material",
 		stock != null and wing.get_active_material(surface) == stock and wing.mesh == original_mesh)
 	SceneDetail.set_preference(previous)

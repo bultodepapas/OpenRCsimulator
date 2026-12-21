@@ -27,11 +27,33 @@ class StockPaintAudit(unittest.TestCase):
         for field, value, reason in [("same_as", "plane", "invalid same_as"),
                                      ("skins", [{"id": "p", "label": "P", "node_layer": "missing"}], "node layer"),
                                      ("base", {"wing": {"roughness_texture": "res://a.png"}}, "Low mean"),
+                                     ("base", {"prop": {"blur_tip_albedo": "#456"}}, "color"),
+                                     ("base", {"glass": {"transparency": "solid"}}, "transparency"),
+                                     ("base", {"glass": {"opacity": True}}, "factor"),
+                                     ("base", {"paint": {"detail_texture": "res://a.png"}}, "mapped spatial_shader"),
                                      ("base", {"wheel": {"rougness": 0.3}}, "unknown fields")]:
             registry = {"format": "openrc-vehicle-paints-v1", "version": 1, "detail_map_means": {},
                         "vehicles": {"plane": {"skins": [], field: value}}}
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, reason):
                 list(paints.rules(registry))
+
+    def test_map_contract(self):
+        params = {"mipmaps": True, "compression": 2, "normal_mode": 0}
+        small = {"width": 16, "height": 8, "channel_layout": "RGBA"}
+        large = dict(small, width=32, height=16)
+        assets = {"main": {"image": small, "import": params}, "high": {"image": large, "import": params}}
+        recipe = {"albedo_texture": "main", "high_albedo_texture": "high"}
+        paints.check_maps(recipe, assets)
+        for change in ({"height": 15}, {"channel_layout": "RGB"}, small):
+            with self.subTest(change=change), patch.dict(large, change), self.assertRaisesRegex(ValueError, "resolution"):
+                paints.check_maps(recipe, assets)
+        with self.assertRaisesRegex(ValueError, "compact"):
+            paints.check_maps({"high_albedo_texture": "high"}, assets)
+        with self.assertRaisesRegex(ValueError, "normal map"):
+            paints.check_maps({"normal_texture": "main"}, assets)
+        for change in ({"compression": 0}, {"mipmaps": False}):
+            with self.subTest(change=change), patch.dict(params, change), self.assertRaisesRegex(ValueError, "mipmaps"):
+                paints.check_maps(recipe, assets)
 
     def test_high_map_and_receipts(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(paints, "APP", Path(folder)):

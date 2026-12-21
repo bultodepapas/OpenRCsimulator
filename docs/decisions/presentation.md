@@ -40,6 +40,12 @@ Scope: consequential choices and trade-offs for world presentation and accepted 
 
 **FW-RGB rendering choice.** Extend the existing NightKit with shader emitters, a few scene-budgeted spill lights and bounded world-space show buffers. Emission alone does not illuminate surroundings, while one real light per diode exhausts overlap budgets. Internal foam/film illumination needs an author-approved structural mask; an opaque painted texture does not establish internal structure. Revisit more expensive treatment after matched artwork and target-hardware evidence. [Current lighting contract](../AIRCRAFT-LIGHTING.md) · [Qualification and deferred work](../plans/night-flight-lighting.md)
 
+## Skin texture budgets
+
+**VQ-02-SK4.** Select player PNGs by [mip area](../plans/vehicle-skin-quality.md#player-controls-and-quality-contract) at build time. This preserves narrow labels at Medium and bounds the top level of large square atlases. Retain the original archive for validation and High. Revisit the limits with matched in-motion lettering and memory measurements.
+
+Keep roughness and metal masks separate by default. The [BC1 and BC7 comparison](../../tools/skins/README.md#packed-roughness-and-metal-trial-vq-02-sk4) halved mask bytes on Linux Compatibility with Godot 4.8 beta 2 and llvmpipe. Peak 8-bit error rose from 15 to 34 on HX-700 roughness and from 13 to 79 on Silver Ace metal. Require a better edge result and measured GPU benefit before adoption.
+
 ## Stock glass and rotor colors
 
 **VQ-02-SK3b.** Choose the [transparency mode](../../tools/skins/README.md#stock-glazing-and-opacity)

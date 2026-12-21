@@ -146,7 +146,23 @@ Apply [L1](l1-lit-reflections.patch) after H2a. Use the same two startup setting
 
 The flight control `--rt_debug_flags=200` combines H1 (8), H2a (64) and lit hits (128). Add 2 to disable pooling or 256 to isolate direct light. H0's colour swap takes precedence over L1. The atlas uses binding 41 only after successful current-frame publication. Each span stores an edge offset in words, primitive count, packed colour, low generation word and light layers. Unavailable spans fall back to the packed estimate.
 
-For A0–A2 use [the sky fixture](../../../../app/tests/capture_rt_sky_experiment.gd) with the official Forward+ Vulkan editor at 1920×1080 and `-- --out=<fresh-directory>/sky.json`. It sets the trial internally. A High Forward+ flight can select `OPENRC_RT_SKY=color-haze`, `color-field`, `sky-haze` or `sky-field` before launch. Leave it unset for the normal lighting policy. [Hardware results](../../../../docs/research/ray-tracing/VQ-RTL-L1/README.md)
+### VQ-07e · Official engine
+
+Use the pinned Forward+ Vulkan editor at 1920×1080 with High, Automatic shadows and RT off. Set `OPENRC_GRAPHICS_PROFILE=high`, `OPENRC_SCENERY=on` and `OPENRC_CLUB_PITS_SEED=123`. Use the [checked runner](../../../../docs/tools/shared.md#one-godot-script) and a fresh output directory per launch. [Results](../../../../docs/research/ray-tracing/VQ-RTL-L1/README.md)
+
+1. Run [the card fixture](../../../../app/tests/capture_rt_sky_experiment.gd) with `-- --out=<fresh-directory>/sky.json`. It selects each mode internally, reuses the sky through both weather presets and checks restoration.
+2. Run [the flight fixture](../../../../app/tests/capture_field_reflections.gd) with `-- --out=<absolute-directory> --rc_track=off --scene_detail=high`. This isolates the native Stik flight with Club scenery. Repeat stock to check variation across launches. Run each trial in a separate process. Append `--flow` to both sides for the evening at 20× sky speed.
+3. Compare the [receipts and original images](compare_field_reflections.py) from the repository root with `"$(app/tests/visual-env.sh)" research/performance/raytracing/realism/compare_field_reflections.py LEFT RIGHT`. The tool checks each camera, lighting input, recorded state and image hash. It counts pixels whose largest absolute RGB channel change reaches 1, 4 and 16 display codes. Inspect the actual images for colour, glint and silhouette. The synchronous readbacks preclude timing claims.
+
+| `OPENRC_RT_SKY` | Ambient source | Lower hemisphere | Solar disc in lighting |
+| --- | --- | --- | --- |
+| unset | Resolved by the world | Haze | Retained |
+| `stock-field` | Resolved by the world | Field | Retained |
+| `stock-haze-no-disc`, `stock-field-no-disc` | Resolved by the world | Haze, field | Omitted |
+| `color-haze`, `color-field` | Explicit colour | Haze, field | Omitted |
+| `sky-haze`, `sky-field` | Sky | Haze, field | Omitted |
+
+The visible sky keeps the disc. The field uses a uniform grass estimate. Sky ambient also changes diffuse shading. Leave the variable unset for normal flight.
 
 ## Field and diffuse fixtures
 
