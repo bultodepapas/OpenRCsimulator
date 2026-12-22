@@ -362,12 +362,14 @@ fallback and tick-coverage checks using a new output directory:
 
 ```sh
 python3 research/performance/verify_session_probe.py --godot "$(app/get-godot.sh)" \
-  --out tmp/nk3-probe-guards --native-guards
+  --out tmp/nk3-probe-guards --native-guards --trim-guards
 ```
 
 The native checks require the staged library and reuse the imported asset cache; their
 absent and stale library cases use disposable project metadata and copies of the native
-receipt/library. They never mutate the installed files.
+receipt/library. They never mutate the installed files. With both guard
+options the verifier also compares the solved start and trajectory for a
+production-trim runway launch on the reference and native backends.
 
 To compare two verified native builds, retain the first campaign and its raw reports,
 build and install the candidate, then repeat the command with a new output directory.
@@ -421,7 +423,10 @@ mode. For example, `--aircraft=stik-electric-6s --battery=pack` selects the fini
 path and hash, and actual dynamic/pack flags. Unsupported combinations refuse.
 Keep the modes separate: timings for one do not establish the other.
 The fixed release-session probe also accepts explicit `--trim-profile=reference|production`;
-production requests and verifies a 0.5 throttle start. Omitting either option retains
+production requests and verifies the 0.5 cruise trim before placement. On a runway
+the pilot throttle still starts at zero. Native macOS ARM64 requires the opted-in
+stock domain guard. The probe checks that this Mac guard stays absent on Linux
+and Windows x86-64 and on the reference backend. Omitting either option retains
 the historical probe defaults. The release host validates both values before invoking
 the fixed probe, and retained Mac backend campaigns bind the exact command and results.
 

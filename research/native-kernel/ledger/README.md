@@ -173,7 +173,12 @@ python3 research/native-kernel/ledger/fwu_terms.py --godot "$ENGINE" --app "$APP
 
 Choose a supported aircraft with `--help`. Use `--battery pack` for a finite
 pack and `--experimental-native-macos` for Mac source research. The underlying
-[session probe](../../performance/session_probe.gd) uses reference trim.
+[session probe](../../performance/session_probe.gd) defaults to reference trim.
+Use `--trim-profile production` to solve for the 0.5 cruise throttle used by
+Home and Quick Flight before placement. The runway command still starts
+at zero. Each configuration keeps its own solved start hash because
+removing terms can change the trim solution. All repeats and the witness
+for that configuration must agree.
 Its runway case holds idle throttle. Each run warms up for 2,400 ticks,
 then samples 14,400 by default. If a flight ends early, preserve the failed
 attempt and use a new output directory for a shorter comparison.
@@ -185,7 +190,7 @@ choose an explicit throttle percentage and a window the installation can sustain
 ```sh
 python3 research/native-kernel/ledger/fwu_terms.py --godot "$ENGINE" --app "$APP" \
   --aircraft jensen-das-ugly-stik-60 --case rolling --roll-percent 10 \
-  --samples 2400 --out "$OUT/stik-rolling"
+  --trim-profile production --samples 2400 --out "$OUT/basic"
 ```
 
 Rolling enables normal flight's contact observations, starts the glow engine
@@ -220,8 +225,14 @@ files, research scripts and platform receipt as the original measurements.
 
 ```sh
 python3 research/native-kernel/ledger/rolling_report.py "$URANIO" \
-  --receipt app/native/kernel/build-receipt.json --match "$PRIMIS" --out "$OUT/uranio.csv"
+  --trim-profile production --receipt app/native/kernel/build-receipt.json \
+  --match "$PRIMIS" --out "$OUT/uranio.csv"
 ```
+
+Use the same `--trim-profile` for the flights and report checker.
+For the original implicit reference runs omit it on both commands and
+use the original script revisions. The [production trim study](../../../docs/research/native-kernel/NK-10/2026-12-22-fwu-production-trim.md)
+includes each solved start hash in its CSVs.
 
 The checker rebuilds all eight rows from the raw flights before writing a
 new file. `--match` requires another complete campaign on the same platform
