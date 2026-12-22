@@ -147,13 +147,17 @@ func _run() -> void:
 
 	# Exercise the same manifest-bound model as flight; raw builders do not supply common adapter bindings.
 	var visual: Dictionary = Airplane.build(TIMBER_ID)
-	var steering_angle: float = float(tail.get("max_steering", 0.0))
-	Airplane.apply_gear(visual, {}, steering_angle)
-	var applied_steering: float = visual.gear.steering.rotation.y
-	_check("render adapter applies the signed tailwheel steering angle", visual.get("gear", {}).has("steering")
-		and absf(wrapf(applied_steering - steering_angle, -PI, PI)) < 1e-6,
-		"actual %s rad; expected %s rad" % [str(applied_steering), str(steering_angle)])
-	visual.root.free()
+	var steering: Variant = visual.get("gear", {}).get("steering")
+	_check("flight model binds the tailwheel steering node", steering is Node3D)
+	if steering is Node3D:
+		var steering_angle: float = float(tail.get("max_steering", 0.0))
+		Airplane.apply_gear(visual, {}, steering_angle)
+		var applied_steering: float = steering.rotation.y
+		_check("render adapter applies the signed tailwheel steering angle",
+			absf(wrapf(applied_steering - steering_angle, -PI, PI)) < 1e-6,
+			"actual %s rad; expected %s rad" % [str(applied_steering), str(steering_angle)])
+	if is_instance_valid(visual.get("root")):
+		visual.root.free()
 
 	var takeoff: Dictionary = _takeoff(session, launch)
 	_check("full-throttle runway roll lifts off without a crash", bool(takeoff.airborne)

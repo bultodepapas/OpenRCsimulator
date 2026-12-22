@@ -14,6 +14,7 @@ const NativeStage := preload("res://sim/native_stage.gd")
 const HullContact := preload("res://physics/hull_contact.gd")
 const LiquidFlight := preload("res://sim/liquid_fuel_flight.gd")
 const LakeCollision := preload("res://sim/lake_collision.gd")
+const M := preload("res://physics/math3d.gd")
 const RB := preload("res://physics/rigid_body.gd")
 
 const SAMPLES := 4000
@@ -41,10 +42,14 @@ func _run() -> void:
 	_field = FieldLoader.load_from().field
 	_lake = LakeLoader.load_from(LakeLoader.DEFAULT_PATH).lake
 	var tested := 0
-	for id: String in ["f4u-corsair-250", "p51d-mustang-120", "stik-glow-61fx-2t", "stik-glow-fs64v-4t"]:
+	var verified: bool = NativeStage.library_status().ok
+	# Keep the earlier random sequences stable. The Gasser adds a four-substep taildragger.
+	for id: String in ["f4u-corsair-250", "p51d-mustang-120", "stik-glow-61fx-2t", "stik-glow-fs64v-4t",
+			"big-gasser-123"]:
 		var probe := _session(id, true)
 		if probe == null or probe.stage_backend_identity().backend != NativeStage.BACKEND_NATIVE \
 				or not (probe._native_stage._liquid_terminal_bound or probe._native_stage._glow_terminal_bound):
+			_check(id + ": verified library binds the terminal", not verified)
 			print("NK6H_SKIP %s" % id)
 			if probe != null:
 				probe.free()
@@ -97,6 +102,7 @@ func _soundness(s: Node, id: String) -> void:
 		limit = float(config.capacity_kg) - float(config.unusable_kg)
 		index = s._liquid_index()
 	var base_values: PackedFloat64Array = s.sim.continuous.duplicate()
+	_rotation(s, id, base_values, index, glow)
 	var bank := LakeCollision._polygon_bounds(_lake.bank_ne_m)
 	var origin: PackedFloat64Array = s.sim.state.duplicate()
 	var stats := {quiet = 0, reference_none = 0, unsound = 0, left = 0}
@@ -151,6 +157,37 @@ func _soundness(s: Node, id: String) -> void:
 	print("NK6H_SOUNDNESS %s %s" % [id, str(stats)])
 
 
+# Isolate the two attitude transforms. At fixed center height a banked wing enters by 1 mm,
+# then clears on the reverse transition. A high closing speed makes a missed entry observable.
+func _rotation(s: Node, id: String, stores: PackedFloat64Array, index: int, glow: bool) -> void:
+	var level: PackedFloat64Array = s.sim.state.duplicate()
+	var tilted := level.duplicate()
+	var banked := level.duplicate()
+	var q := M.q_from_euler(0.0, 0.0, 0.65)
+	var slight := M.q_from_euler(0.0, 0.0, 0.1)
+	var hull: PackedFloat64Array = s._hull_contact.points
+	var reach := -INF
+	for i in range(0, hull.size(), 3):
+		reach = maxf(reach, M.q_rotate(q, hull.slice(i, i + 3))[2])
+	for state: PackedFloat64Array in [level, tilted, banked]:
+		state[RB.POS + 2] = 0.001 - reach
+		state[RB.VEL + 2] = 30.0
+	for i in 4:
+		level[RB.ATT + i] = 1.0 if i == 0 else 0.0
+		tilted[RB.ATT + i] = slight[i]
+		banked[RB.ATT + i] = q[i]
+	var sampler: Callable = s._contact_mass_sampler(stores, stores) if glow else LiquidFlight.contact_sampler(s, stores, stores)
+	if not sampler.is_valid():
+		_check(id + ": rotation mass sample", false)
+		return
+	for pair: Array in [[level, banked, true], [banked, level, false], [level, tilted, false]]:
+		var reference := HullContact.terminal_at_properties(pair[0], pair[1], s._hull_contact, sampler.call(0.0))
+		var quiet: int = s._native_stage.glow_terminal_quiet(pair[0], pair[1], stores[1], stores[17]) if glow \
+			else s._native_stage.liquid_terminal_quiet(pair[0], pair[1], stores[index])
+		_check(id + ": bank into contact, release or stay clear", reference.ok and (reference.event.index >= 0) == pair[2]
+			and quiet == (0 if pair[2] else 1), str([pair[2], reference, quiet]))
+
+
 func _tick(s: Node) -> void:
 	var dt: float = s.sim.dt()
 	s._physics_process(dt)
@@ -160,6 +197,13 @@ func _tick(s: Node) -> void:
 func _pair(id: String, scenario: String) -> void:
 	var a := _session(id, true)
 	var b := _session(id, false)
+	if a == null or b == null:
+		_check(id + " " + scenario + " sessions load", false)
+		if a != null:
+			a.free()
+		if b != null:
+			b.free()
+		return
 	var raw := func() -> Dictionary: return {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 1.0}
 	if scenario == "hard_landing":
 		for s: Node in [a, b]:
@@ -175,19 +219,42 @@ func _pair(id: String, scenario: String) -> void:
 	b.read_raw = raw
 	var same := true
 	var first := ""
+	var first_prop_contact := -1
+	var gasser_nose := id == "big-gasser-123" and scenario == "nose_over"
 	for i in 2000:
 		_tick(a)
 		_tick(b)
-		if var_to_bytes(a.checkpoint()) != var_to_bytes(b.checkpoint()):
+		if not a.sim.fault_reason.is_empty() or not b.sim.fault_reason.is_empty() \
+				or (a.sim.tick != i + 1 and a.crash.is_empty()) or a.crash.is_empty() != b.crash.is_empty():
 			same = false
-			first = "tick %d" % a.sim.tick
+			first = "unexpected stop at step %d: %s / %s" % [i + 1, a.sim.fault_reason, b.sim.fault_reason]
 			break
+		# A refused checkpoint returns {}. Two refusals cannot establish contact parity.
+		var saved: Dictionary = a.checkpoint()
+		if saved.is_empty() or var_to_bytes(saved) != var_to_bytes(b.checkpoint()):
+			same = false
+			first = "invalid or different checkpoint at tick %d" % a.sim.tick
+			break
+		if gasser_nose and first_prop_contact < 0:
+			for event: Dictionary in saved.contact_state.events:
+				if event.source == "hull" and event.contact_id == "probe_propeller_bottom" and event.lifecycle == "new":
+					first_prop_contact = event.tick
+					break
 		if not a.crash.is_empty():
 			break
 	_check("%s %s: byte-identical with the quiet answer on and off" % [id, scenario], same, first)
-	if scenario == "roll":
-		_check("%s roll: the stage answered rolling ticks" % id, a.native_terminal_quiet_answers > 100,
-			str(a.native_terminal_quiet_answers))
+	_check("%s %s: only the enabled stage answered" % [id, scenario],
+		a.native_terminal_quiet_answers > (100 if scenario == "roll" else 0) and b.native_terminal_quiet_answers == 0,
+		str([a.native_terminal_quiet_answers, b.native_terminal_quiet_answers]))
+	if scenario == "hard_landing":
+		var trigger := "hull_contact" if id == "p51d-mustang-120" else "gear_limit"
+		_check(id + ": impact after a descent", a.sim.tick > 1 and not a.crash.is_empty() and a.crash.impact.trigger == trigger)
+	elif scenario == "nose_over":
+		_check(id + ": strike without terminal crash", a.sim.tick == 2000 and not a.prop_strike.is_empty()
+			and a.crash.is_empty() and not a.engine_running)
+		if gasser_nose:
+			_check(id + ": lower propeller probe touches on the strike tick",
+				first_prop_contact > 0 and a.prop_strike.get("tick", -1) == first_prop_contact, str(first_prop_contact))
 	print("NK6H_PAIR %s %s ticks=%d answers=%d crash=%s" % [id, scenario, a.sim.tick, a.native_terminal_quiet_answers,
 		str(a.crash.get("why", ""))])
 	a.free()

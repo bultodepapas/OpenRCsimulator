@@ -2,7 +2,11 @@
 
 Status: GP-04/05 verification tools, 2026-10-11. No physical calibration.
 
-Use the pinned Godot 4.7.2. Run scripts against an imported app with absolute script/output paths; `res://` points to that app. Drivers never tune or rewrite aircraft data.
+For the 4.8 beta 2 native fleet experiments, see [GP-04 touchdown and roll](../../docs/research/ground-physics/GP-04/2026-12-22-fleet-touchdown.md).
+
+## Original GP-04 and GP-05 runs
+
+Use Godot 4.7.2 to reproduce these historical runs. Run scripts against an imported app with absolute script/output paths; `res://` points to that app. Drivers never tune or rewrite aircraft data.
 
 ```powershell
 $godot = (Resolve-Path .tools/Godot_v4.7.2-stable_win64_console.exe).Path
