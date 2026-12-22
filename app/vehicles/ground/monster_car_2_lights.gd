@@ -14,7 +14,6 @@ const GROUPS := {
 }
 const WHITE := Color(0.94, 0.965, 1.0)
 const AUX_WHITE := Color(0.82, 0.91, 1.0)
-const RED := Color(1.0, 0.012, 0.018)
 const NEON := Color(0.12, 1.0, 0.028)
 const LIGHT_BUDGET := 5
 
@@ -94,7 +93,7 @@ func prepare(visual: Dictionary) -> bool:
 						material.albedo_color = source.albedo_color.darkened(0.76)
 					match group:
 						"head": material.emission = WHITE
-						"tail": material.emission = RED.darkened(0.35)
+						"tail": material.emission = Lamps.STOP_RED
 						"neon": material.emission = neon_color
 						"auxiliary":
 							material.emission = Color(1.0, 0.50, 0.09) if mesh_name == "Antiniebla_Lente" else AUX_WHITE
@@ -123,7 +122,7 @@ func prepare(visual: Dictionary) -> bool:
 	var bounds := vehicle.global_transform.affine_inverse() * stops.global_transform * stops.get_aabb()
 	var rear := Vector3(bounds.get_center().x, bounds.position.y + 0.01975, bounds.end.z + 0.024)
 	_stop_spill = Lamps.spot(self, "StopGroundWash", rear,
-		Vector3(0, -0.65, 1), RED, 0.9, 65.0, 8.0, 4.0)
+		Vector3(0, -0.65, 1), Lamps.STOP_RED, 0.9, 65.0, 8.0, 4.0)
 	_lights.assign(headlights)
 	_lights.append_array([_auxiliary, _underglow, _stop_spill])
 	_prepared = true
@@ -152,7 +151,7 @@ func observe(controls: Dictionary, night_weight: float, heads: bool, auxiliary: 
 	_set_group("head", 4.0 if heads else 0.0)
 	_set_group("running", 1.15 if heads else 0.0)
 	_set_group("auxiliary", 3.2 if auxiliary else 0.0)
-	_set_group("tail", 3.5 if brake else 0.6 if heads else 0.0)
+	_set_group("tail", Lamps.tail_energy(brake, heads))
 	_set_group("neon", 2.4 if neon else 0.0)
 	_set_group("accent", 0.35 if neon else 0.0)
 	for light in headlights: Lamps.power(light, 2.1 if heads and shown else 0.0)

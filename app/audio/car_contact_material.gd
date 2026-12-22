@@ -45,7 +45,7 @@ static func resolve(state: PackedFloat64Array, telemetry: Dictionary, model: Dic
 			if key == "wheel_wall_load_n":
 				if hubs.is_empty():
 					hubs = Body._corner_geometry(state, model, state[Body.STEER], state[Body.STEER_RATE],
-						0.0, true).get("hub_position_body", [])
+						0.0, Body.CornerDetail.HUBS).get("hub_position_body", [])
 				if i >= hubs.size():
 					continue
 				offset = hubs[i]

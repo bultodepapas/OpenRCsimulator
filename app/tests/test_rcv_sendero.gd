@@ -79,13 +79,27 @@ func _exercise(activity: Node3D) -> void:
 	var visual: Dictionary = activity.visual
 	var n: Dictionary = visual.nodes
 	check(activity.vehicle_id == ID and session.paused and activity.dashboard.menu_visible, "paused garage")
-	check(not n.has("Body") and not activity.dashboard.has_shell and activity.dashboard.headlights_button == null,
-		"no shell or headlight controls")
+	var pods: Dictionary = visual.bumper_lamps
+	var beam: SpotLight3D = activity._effects._headlight_lights[0]
+	check(not n.has("Body") and not activity.dashboard.has_shell and activity.dashboard.headlights_button != null,
+		"exposed chassis has a garage light switch")
+	check(beam.visible and not beam.shadow_enabled and beam.position.z < n.Bumper_F.position.z
+		and beam.position.y > n.Bumper_F.position.y and beam.basis.z.y > 0.0 and beam.basis.z.z > 0.0
+		and pods.head.emission_energy_multiplier > 0.0, "bumper beam aims forward and down")
 	activity.handle_action("body")
 	activity.handle_action("lights")
 	activity._process(0.0)
-	check(n.Frame.visible and activity._damage_view == null and activity._effects._headlight_lights.is_empty(),
-		"no invisible shell damage or phantom lights")
+	check(n.Frame.visible and activity._damage_view == null and not beam.visible
+		and pods.head.emission_energy_multiplier == 0.0 and pods.tail.emission_energy_multiplier == 0.0,
+		"lights switch off without hiding the chassis")
+	activity._effects.refresh_lights({"brake": 1.0})
+	check(pods.tail.emission_energy_multiplier > 1.0 and not beam.visible, "independent brake lamps")
+	activity._effects.refresh_lights({"reverse": true})
+	check(pods.backup.emission_energy_multiplier > 0.0 and pods.tail.emission_energy_multiplier == 0.0,
+		"independent reverse lamps")
+	activity.handle_action("lights")
+	check(beam.visible and pods.tail.emission_energy_multiplier > 0.0 and pods.backup.emission_energy_multiplier == 0.0,
+		"running lights restored in garage")
 	check(activity._effects._wheel_nodes.size() == 4 and activity._wet_effects != null
 		and activity.camera_rig._has_front_mount, "wheel effects and front bumper camera")
 	var initial: PackedFloat64Array = session.state_snapshot()

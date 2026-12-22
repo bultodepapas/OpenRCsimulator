@@ -190,7 +190,9 @@ func _run() -> void:
 		and effects._headlight_materials[0].albedo_color == effects._headlight_lens_colors[0]
 		and is_equal_approx(effects._headlight_materials[0].emission_energy_multiplier, 1.9)
 		and effects._tail_materials[0].albedo_color == effects._tail_lens_colors[0] * 0.14
-		and is_equal_approx(effects._tail_materials[0].emission_energy_multiplier, 0.24),
+		and effects._tail_materials[0].emission.r > 0.95
+		and effects._tail_materials[0].emission_energy_multiplier > 0.5
+		and effects._tail_materials[0].emission_energy_multiplier < 0.7,
 		"night headlights retain their output while brake lenses dim")
 	check(night_dust_color.is_equal_approx(day_dust_color),
 		"dust density and pigment follow accepted slip independently of ambient light")

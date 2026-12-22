@@ -3,7 +3,10 @@ extends RefCounted
 ## Each input poll reads the body committed by the previous physics tick.
 
 const M := preload("res://physics/math3d.gd")
+const Cars := preload("res://vehicles/ground/vehicle_catalog.gd")
 const PROFILE := "experimental-god-activity-v1"
+const DRIVE_PROFILE := "experimental-god-car-drive-v2"
+const STOP_INTERVALS := 60
 const MOVING_MPS := 0.35
 const STOPPED_MPS := 0.30
 const MIN_FORWARD_M := 0.5
@@ -20,6 +23,11 @@ var moving_since := -1
 var motion_ticks := 0
 var brake_start := -1
 var brake_ticks := 0
+var brake_entry_speed := 0.0
+var previous_north := 0.0
+var previous_east := 0.0
+var brake_travel := 0.0
+var stopping_distance := 0.0
 var origin := PackedFloat64Array()
 var initial_heading := 0.0
 var forward_m := 0.0
@@ -48,21 +56,25 @@ var done := false
 var reason := ""
 
 
+func _profile() -> String:
+	return DRIVE_PROFILE if family == "car" and route.is_empty() else PROFILE
+
+
 func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: Dictionary) -> Dictionary:
 	if not is_instance_valid(owner) or not owner.prepared or not owner.paused or owner.sim == null:
 		return {ok = false, reason = "prepared activity at its Ready menu required"}
-	match str(options.get("aircraft", "")):
-		"mt8-bisonte", "monster-car-2":
-			if owner.identities_snapshot().get("vehicle_id") != options.aircraft:
-				return {ok = false, reason = "prepared car differs from requested car"}
-			family = "car"
-			nitro_track = options.aircraft == "monster-car-2" and owner.spawn_id == "track_start"
-		"rc-blimp-5m":
-			if owner.options.start != "air" or float(owner.options.wind_speed_mps) != 0.0:
-				return {ok = false, reason = "airship cruise requires a calm airborne release"}
-			family = "airship"
-		_:
-			return {ok = false, reason = "unknown activity vehicle"}
+	var vehicle := str(options.get("aircraft", ""))
+	if Cars.contains(vehicle):
+		if owner.identities_snapshot().get("vehicle_id") != vehicle:
+			return {ok = false, reason = "prepared car differs from requested car"}
+		family = "car"
+		nitro_track = vehicle == "monster-car-2" and owner.spawn_id == "track_start"
+	elif vehicle == "rc-blimp-5m":
+		if owner.options.start != "air" or float(owner.options.wind_speed_mps) != 0.0:
+			return {ok = false, reason = "airship cruise requires a calm airborne release"}
+		family = "airship"
+	else:
+		return {ok = false, reason = "unknown activity vehicle"}
 	var seconds := float(options.get("sample_s", 4.0))
 	if not is_finite(seconds) or seconds < 2.0 or seconds > 8.0:
 		return {ok = false, reason = "activity motion sample must be between 2 and 8 seconds"}
@@ -82,7 +94,7 @@ func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: D
 	required_ticks = ceili(seconds * 240.0)
 	deadline_ticks = ceili(float(options.get("phase_timeout_s", 180.0)) * 240.0)
 	if not route.is_empty(): deadline_ticks = mini(deadline_ticks, 240 * (40 if family == "airship" else 20))
-	return {ok = true, profile = PROFILE, experimental = true, family = family,
+	return {ok = true, profile = _profile(), experimental = true, family = family,
 		input_path = "scripted_controls" if family == "car" else "scripted_sticks"}
 
 
@@ -98,7 +110,7 @@ func begin_phase(requested: String) -> Dictionary:
 	phase = requested
 	start_tick = session.sim.tick
 	last_tick = start_tick - 1
-	return {ok = true, profile = PROFILE, experimental = true}
+	return {ok = true, profile = _profile(), experimental = true}
 
 
 func car_controls(tick: int) -> Dictionary:
@@ -148,8 +160,11 @@ func _sample(tick: int) -> void:
 		return
 	if brake_start >= 0:
 		brake_ticks = tick - brake_start
-		stopped_ticks = stopped_ticks + 1 if speed <= STOPPED_MPS else 0
-		done = stopped_ticks >= (1 if route.is_empty() else 60) and forward_m >= MIN_FORWARD_M
+		if route.is_empty():
+			_check_drive_stop(state, euler)
+		else:
+			stopped_ticks = stopped_ticks + 1 if speed <= STOPPED_MPS else 0
+			done = stopped_ticks >= 60 and forward_m >= MIN_FORWARD_M
 		return
 	# Count only consecutive intervals with observed movement at both ends.
 	if speed >= MOVING_MPS:
@@ -168,6 +183,9 @@ func _sample(tick: int) -> void:
 	if motion_ticks >= required_ticks and forward_m >= MIN_FORWARD_M:
 		if family == "car":
 			brake_start = tick
+			brake_entry_speed = speed
+			previous_north = state[0]
+			previous_east = state[1]
 		else:
 			done = true
 		return
@@ -179,6 +197,26 @@ func _sample(tick: int) -> void:
 		pitch = clampf(-0.03 * rad_to_deg(euler[1]) + 0.3 * velocity[2], -0.5, 0.5)
 		yaw = clampf(0.04 * rad_to_deg(wrapf(initial_heading - euler[0], -PI, PI)), -0.5, 0.5)
 		throttle = clampf(0.9 - 0.18 * speed, 0.35, 0.9)
+
+
+# Measure the horizontal path up to the first supported low-speed sample
+# that holds for a quarter second. A bounce or rollback restarts the hold.
+func _check_drive_stop(state: PackedFloat64Array, euler: PackedFloat64Array) -> void:
+	brake_travel += sqrt((state[0] - previous_north) ** 2 + (state[1] - previous_east) ** 2)
+	previous_north = state[0]
+	previous_east = state[1]
+	if speed > STOPPED_MPS or cos(euler[1]) * cos(euler[2]) < 0.9:
+		stopped_ticks = 0
+		return
+	var contact: Dictionary = session.telemetry_snapshot()
+	if contact.wheel_in_contact.count(1) < 2 or contact.wall_contact_count > 0:
+		stopped_ticks = 0
+		return
+	if stopped_ticks == 0:
+		stopping_distance = brake_travel
+	stopped_ticks += 1
+	# Include both endpoints of the 60 accepted intervals.
+	done = stopped_ticks > STOP_INTERVALS and forward_m >= MIN_FORWARD_M
 
 
 func _ramp(tick: int, state: PackedFloat64Array, euler: PackedFloat64Array) -> void:
@@ -255,12 +293,16 @@ func _blimp_turn(tick: int, state: PackedFloat64Array, euler: PackedFloat64Array
 
 
 func observe() -> Dictionary:
-	var result := {profile = PROFILE, experimental = true, family = family, phase = phase,
+	var result := {profile = _profile(), experimental = true, family = family, phase = phase,
 		phase_start_tick = start_tick, phase_end_tick = last_tick, tick = last_tick,
 		required_motion_ticks = required_ticks, motion_ticks = motion_ticks, brake_ticks = brake_ticks,
 		forward_displacement_m = forward_m, peak_speed_mps = peak_speed, speed_mps = speed,
 		min_agl_m = min_agl if is_finite(min_agl) else null, pilot_updates = updates,
 		done = done, failed = not reason.is_empty(), reason = reason}
+	if _profile() == DRIVE_PROFILE:
+		result.brake_entry_mps = brake_entry_speed
+		result.braking_distance_m = stopping_distance
+		result.stopped_ticks = stopped_ticks
 	if not route.is_empty():
 		result.maneuver = {id = route, entry_tick = entry, steer_ticks = steer_ticks}
 		if family == "airship":

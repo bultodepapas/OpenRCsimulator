@@ -126,9 +126,10 @@ func _wall_stages(id: String) -> void:
 	var before := Vehicle.native_contact_batches
 	var prepared := Vehicle.ContactRoad.create(wall, batch)
 	var actual: PackedFloat64Array = dynamics.step(state, model, DRIVE, Session.DT, prepared)
+	# One hub batch schedules the approach, followed by four RK stage batches.
 	_check(id + " dry wall stages batch road contacts without changing body or powertrain",
 		dynamics.telemetry(state, model, wall).wall_contact_count > 0 and actual.size() == state.size()
-		and Vehicle.native_contact_batches - before == 4 and actual.to_byte_array() == plain.to_byte_array())
+		and Vehicle.native_contact_batches - before == 5 and actual.to_byte_array() == plain.to_byte_array())
 
 
 func _body_parity() -> void:

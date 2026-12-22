@@ -8,6 +8,8 @@ import re
 
 import catalog
 
+DRIVE_PROFILE = "experimental-god-car-drive-v2"
+
 
 def _identity_problem(manifest: dict, identity: dict) -> str:
     vehicle = manifest["aircraft"]
@@ -41,7 +43,9 @@ def _identity_problem(manifest: dict, identity: dict) -> str:
 def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
     car = manifest["aircraft"] in catalog.CARS
     pilot = phase.get("pilot")
-    if (not isinstance(pilot, dict) or pilot.get("profile") != "experimental-god-activity-v1"
+    drive = car and manifest["id"] not in catalog.MANEUVERS
+    profiles = ("experimental-god-activity-v1", DRIVE_PROFILE) if drive else ("experimental-god-activity-v1",)
+    if (not isinstance(pilot, dict) or pilot.get("profile") not in profiles
             or pilot.get("family") != ("car" if car else "airship") or pilot.get("phase") != phase["name"]
             or pilot.get("done") is not True or pilot.get("failed") is not False):
         return False
@@ -55,6 +59,8 @@ def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
             or pilot.get("tick") != ticks[2] or pilot.get("pilot_updates") != duration + 1):
         return False
     fields = ["forward_displacement_m", "peak_speed_mps", "speed_mps"]
+    if pilot["profile"] == DRIVE_PROFILE:
+        fields.extend(["brake_entry_mps", "braking_distance_m"])
     if not car:
         fields.append("min_agl_m")
     if any(type(pilot.get(key)) not in (int, float) or not math.isfinite(pilot[key]) for key in fields):
@@ -88,6 +94,12 @@ def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
         return False
     if car:
         brake = pilot.get("brake_ticks")
+        if pilot["profile"] == DRIVE_PROFILE:
+            hold = pilot.get("stopped_ticks")
+            if (type(brake) is not int or type(hold) is not int or not 61 <= hold <= brake
+                    or not 0.35 <= pilot["brake_entry_mps"] <= pilot["peak_speed_mps"]
+                    or not 0 < pilot["braking_distance_m"] <= pilot["peak_speed_mps"] * (brake - hold + 1) / 240 + 0.001):
+                return False
         return (phase.get("damage_stage_end") in ("intact", "scuffed", "damaged")
                 and type(brake) is int and 1 <= brake <= duration - motion and pilot["speed_mps"] <= 0.30)
     return pilot["min_agl_m"] >= 1.0 and pilot["speed_mps"] >= 0.35 and pilot.get("brake_ticks") == 0
@@ -129,6 +141,22 @@ def _verify_motion_window(phase: dict, samples: list, heading: float) -> None:
     tolerance = 0.02 + missing_seconds * (peak + 0.35) + 0.02 * math.hypot(north, east)
     if distance <= 0 or abs(pilot["forward_displacement_m"] - distance) > tolerance:
         raise ValueError("claimed forward displacement differs from sampled forward displacement")
+    if phase["name"] == "car_drive" and (pilot.get("profile") == DRIVE_PROFILE or "maneuver" in pilot):
+        hold = pilot["stopped_ticks"] if pilot.get("profile") == DRIVE_PROFILE else pilot["maneuver"]["stopped_ticks"]
+        stopped = [p for p in samples if p[0] >= end - hold + 1]
+        if len(stopped) < 2:
+            raise ValueError("insufficient trajectory samples during stop")
+        for (t, n, e), (t1, n1, e1) in zip(stopped, stopped[1:]):
+            if math.hypot(n1 - n, e1 - e) * 240 > .31 * (t1 - t):
+                raise ValueError("sampled movement contradicts the sustained stop")
+        if pilot.get("profile") == DRIVE_PROFILE:
+            # A chord through sampled braking positions cannot exceed the
+            # pilot's full horizontal path. Short stops may fall between samples.
+            braking = [p for p in samples if motion_end <= p[0] <= end - hold + 1]
+            chord_sum = sum(math.hypot(n1 - n, e1 - e)
+                            for (_, n, e), (_, n1, e1) in zip(braking, braking[1:]))
+            if chord_sum > pilot["braking_distance_m"] + 0.001:
+                raise ValueError("sampled movement exceeds reported braking distance")
     if "maneuver" in pilot:
         route = pilot["maneuver"]
         def nearest(tick):
@@ -141,12 +169,6 @@ def _verify_motion_window(phase: dict, samples: list, heading: float) -> None:
                     or any(math.hypot(n, e) > 50 for _, n, e in samples)):
                 raise ValueError("trajectory lacks a local blimp turn and return")
         else:
-            stopped = [p for p in samples if p[0] >= end - route["stopped_ticks"] + 1]
-            if len(stopped) < 2:
-                raise ValueError("insufficient trajectory samples during stop")
-            for (t, n, e), (t1, n1, e1) in zip(stopped, stopped[1:]):
-                if math.hypot(n1 - n, e1 - e) * 240 > .31 * (t1 - t):
-                    raise ValueError("sampled movement contradicts the sustained stop")
             if (abs(ee - 12) > 1 or en > 41 or last[1] < 45 or last[2] < 15
                     or any(abs(nearest(route[leg + "_tick"])[2] - route[leg + "_east_m"]) > 1
                            for leg in ("launch", "landing"))):
@@ -230,11 +252,16 @@ def activity_problems(directory: Path, manifest: dict, requested: dict, runtime:
     if [(p.get("cycle"), p["name"]) for p in records] != [
             (cycle, name) for cycle in range(int(manifest["cycles"])) for name in expected]:
         problems.append("requested activity phases differ from the recorded cycles")
+    pilot_identity = runtime.get("identity", {}).get("pilot", {})
+    configured = pilot_identity.get("profile", {}) if isinstance(pilot_identity, dict) else {}
     for phase in records:
         if phase.get("status") != "complete":
             continue
         if phase.get("requested") is not True or not _motion_receipt_valid(phase, manifest):
             problems.append(f"{phase.get('id')}: motion receipt does not verify the requested maneuver")
+            continue
+        if isinstance(configured, dict) and "profile" in configured and phase["pilot"]["profile"] != configured["profile"]:
+            problems.append(f"{phase.get('id')}: motion profile differs from configured pilot")
             continue
         measured[(phase["cycle"], phase["name"])] = phase
     if measured:

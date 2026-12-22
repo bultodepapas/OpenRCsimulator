@@ -29,6 +29,8 @@ func _run() -> void:
 	var scene = make_activity(true)
 	var reference = make_activity(false)
 	check(scene.startup_error.is_empty() and reference.startup_error.is_empty(), "both production-airfield activities start")
+	check(scene.dashboard.headlights_button != null and reference.dashboard.headlights_button == null,
+		"garage only offers a light switch when the lighting controller is installed")
 	check(scene.session.spawn_id == "start", "default spawn stays on aircraft runway")
 	scene.handle_action("sound")
 	scene._process(0.0)
@@ -50,12 +52,26 @@ func _run() -> void:
 	scene._process(0.0)
 	check(scene._lighting.is_empty() and scene._effects._night_weight == 1.0,
 		"legacy Home night reaches vehicle lighting and effects")
+	var fill: OmniLight3D = scene._effects._night_fill
+	var wheel: MeshInstance3D = scene.visual.nodes.FL_WheelMesh
+	const AmbientLayers = preload("res://scenery/ambient/layers.gd")
+	check(fill.visible and not fill.shadow_enabled and fill.distance_fade_enabled
+		and (wheel.layers & fill.light_cull_mask) != 0 and (fill.light_cull_mask & (1 | AmbientLayers.PRIMARY)) == 0,
+		"night fill reaches the car without a shadow pass or lighting the default layer")
+	var full_energy := fill.light_energy
+	var policy := preload("res://render/lighting/scene_light_policy.gd")
+	var saved_level: int = policy.level
+	policy.level = 1
+	scene._process(0.0)
+	check(not fill.visible, "essential scene lights withdraw the night fill")
+	policy.level = saved_level
 	scene._lighting = {"solar": {"elevation_deg": 55.0}}
 	scene._process(0.0)
-	check(scene._effects._night_weight == 0.0, "explicit noon wins over the Home night sky")
+	check(scene._effects._night_weight == 0.0 and not fill.visible, "explicit noon wins over the Home night sky")
 	scene._lighting = {"solar": {"elevation_deg": -0.5}}
 	scene._process(0.0)
-	check(is_equal_approx(scene._effects._night_weight, 0.5), "twilight reaches the continuous night blend")
+	check(is_equal_approx(scene._effects._night_weight, 0.5) and fill.visible
+		and is_equal_approx(fill.light_energy, full_energy * 0.5), "twilight reaches the continuous night blend")
 	scene._lighting = {}
 	Activity.Atmosphere.state = previous_sky
 	var ready: bool = scene.session.reset("track_rollers") and reference.session.reset("track_rollers")

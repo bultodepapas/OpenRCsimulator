@@ -17,6 +17,7 @@ var audio_enabled := true
 
 var _prepared := false
 var _paused := false
+var _pools_clear := true
 var _vehicle_root: Node3D
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _wheel_radii := PackedFloat32Array()
@@ -81,6 +82,13 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 	if not bool(parsed.get("ok", false)):
 		_clear_activity()
 		return
+	# A dry sample still releases the splash latch and advances its cooldown.
+	if audio_enabled:
+		_audio_player.update_entry(safe_dt, telemetry, _vehicle_root.global_position)
+	if parsed.dry:
+		_clear_activity()
+		return
+	_pools_clear = false
 	var environment: Dictionary = parsed.environment
 	var contacts: PackedByteArray = parsed.contacts
 	var slips: PackedFloat64Array = parsed.slips
@@ -137,9 +145,6 @@ func update_render(dt: float, telemetry: Dictionary, paused: bool, _night_weight
 	_mud_droplets.global_transform = Transform3D.IDENTITY
 	_water_multimesh.visible_instance_count = _water_instance_cursor
 	_mud_multimesh.visible_instance_count = _mud_instance_cursor
-
-	if audio_enabled:
-		_audio_player.update_entry(safe_dt, telemetry, _vehicle_root.global_position)
 
 
 ## Reset only this component's pools and voice; the source model remains untouched.
@@ -339,8 +344,11 @@ func _outward_side_vector(wheel_index: int, distance: float) -> Vector3:
 
 
 func _clear_activity() -> void:
-	_water_activity = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-	_mud_activity = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+	if _pools_clear:
+		return
+	_pools_clear = true
+	_water_activity.fill(0.0)
+	_mud_activity.fill(0.0)
 	_water_active_wheels = 0
 	_mud_active_wheels = 0
 	_water_instance_cursor = 0
@@ -398,6 +406,7 @@ func _read_render_inputs(telemetry: Dictionary) -> Dictionary:
 			or typeof(wheel_depth) != TYPE_PACKED_FLOAT64_ARRAY or wheel_depth.size() != 4 \
 			or typeof(wheel_mud) != TYPE_PACKED_FLOAT64_ARRAY or wheel_mud.size() != 4:
 		return {}
+	var dry := true
 	for index: int in 4:
 		if not _finite_number(wheel_submersion[index]) or float(wheel_submersion[index]) < 0.0 \
 				or float(wheel_submersion[index]) > 1.0 or not _finite_number(wheel_water_height[index]) \
@@ -405,6 +414,8 @@ func _read_render_inputs(telemetry: Dictionary) -> Dictionary:
 				or not _finite_number(wheel_mud[index]) or float(wheel_mud[index]) < 0.0 \
 				or float(wheel_mud[index]) > 1.0:
 			return {}
+		if wheel_submersion[index] > 0.0 or wheel_depth[index] > 0.0 or wheel_mud[index] > 0.0:
+			dry = false
 	var contacts_value: Variant = telemetry.get("wheel_in_contact")
 	var slips_value: Variant = telemetry.get("wheel_slip_speed_m_per_s")
 	var speed_value: Variant = telemetry.get("speed_m_per_s")
@@ -415,7 +426,7 @@ func _read_render_inputs(telemetry: Dictionary) -> Dictionary:
 	for slip_value: Variant in slips_value:
 		if not _finite_number(slip_value):
 			return {}
-	return {"ok": true, "environment": environment, "contacts": contacts_value,
+	return {"ok": true, "dry": dry, "environment": environment, "contacts": contacts_value,
 		"slips": slips_value, "speed_m_per_s": float(speed_value)}
 
 

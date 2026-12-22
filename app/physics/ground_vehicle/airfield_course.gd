@@ -5,6 +5,7 @@ extends RefCounted
 const FieldLoader := preload("res://data/field_loader.gd")
 const GroundSurfaces := preload("res://physics/ground_surfaces.gd")
 const GroundTerrain := preload("res://physics/ground_terrain.gd")
+const GroundContact := preload("res://physics/ground_contact.gd")
 const LakeLoader := preload("res://data/lake_loader.gd")
 const LakeSurface := preload("res://physics/lake_surface.gd")
 const VehicleDynamics := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
@@ -355,7 +356,7 @@ static func _sample(course: Dictionary, north_m: float, east_m: float, geometry:
 		return _invalid_sample()
 	for axis in normal.size():
 		normal[axis] /= magnitude
-	var offset := GroundTerrain.surface_at(rects, north_m, east_m)
+	var offset := GroundContact.surface_at(rects, north_m, east_m)
 	if offset < 0 or offset + GroundTerrain.SURFACE_STRIDE > rects.size():
 		return _invalid_sample()
 	var row_index := int(offset / GroundTerrain.SURFACE_STRIDE)
@@ -643,7 +644,7 @@ static func _script_artifacts() -> Dictionary:
 	for path in [
 		"res://physics/ground_surfaces.gd",
 		"res://physics/ground_terrain.gd",
-		"res://physics/contact_damping.gd",
+		"res://physics/ground_contact.gd",
 		"res://physics/lake_surface.gd",
 		"res://physics/ground_vehicle/vehicle_dynamics.gd",
 		"res://physics/ground_vehicle/vehicle_environment.gd",
@@ -659,7 +660,7 @@ static func _script_artifacts_are_valid(artifacts: Dictionary) -> bool:
 	for path in [
 		"res://physics/ground_surfaces.gd",
 		"res://physics/ground_terrain.gd",
-		"res://physics/contact_damping.gd",
+		"res://physics/ground_contact.gd",
 		"res://physics/lake_surface.gd",
 		"res://physics/ground_vehicle/vehicle_dynamics.gd",
 		"res://physics/ground_vehicle/vehicle_environment.gd",

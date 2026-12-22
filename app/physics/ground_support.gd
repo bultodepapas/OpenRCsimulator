@@ -86,8 +86,15 @@ static func sample(prepared: Dictionary, position: PackedFloat64Array,
 	var normal := Terrain.normal_from_up_slopes(height[1], height[2])
 	if normal.is_empty():
 		return _failure("invalid surface normal")
-	var offset := Terrain.surface_at(surfaces, position[0], position[1])
-	var row := offset / Terrain.SURFACE_STRIDE
+	var row := 0
+	if not surfaces.is_empty():
+		var offset := 0
+		while offset + Terrain.SURFACE_STRIDE < surfaces.size():
+			if position[0] >= surfaces[offset] and position[0] <= surfaces[offset + 1] \
+				and position[1] >= surfaces[offset + 2] and position[1] <= surfaces[offset + 3]:
+				break
+			offset += Terrain.SURFACE_STRIDE
+		row = offset / Terrain.SURFACE_STRIDE
 	var region: Dictionary = prepared.regions[row]
 	var gap := -position[2] - height[0]
 	var gradient := PackedFloat64Array([-height[1], -height[2], -1.0])

@@ -4676,7 +4676,7 @@ func _help_controls_text(vehicle_id: String) -> String:
 			var gamepad := device if device.get("kind", "") == "gamepad" and device.get("known") == true else {}
 			var car := VehicleRoster.GroundCatalog.entry(vehicle_id)
 			return preload("res://vehicles/ground/ground_dashboard.gd").controls_help(
-				bool(car.get("nitro", false)), gamepad, bool(car.get("has_shell", true)))
+				bool(car.get("nitro", false)), gamepad)
 		VehicleRoster.MULTIROTOR:
 			var bindings: Dictionary
 			if is_instance_valid(ground_vehicle):

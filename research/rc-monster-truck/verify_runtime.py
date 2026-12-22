@@ -66,7 +66,7 @@ def main():
             'app/data/field_loader.gd', 'app/data/fields/default.json',
             'app/data/ground/surface_friction.json', 'app/render/field.gd',
             'app/physics/ground_surfaces.gd', 'app/physics/ground_terrain.gd',
-            'app/physics/contact_damping.gd', 'app/physics/ground_contact.gd', 'app/physics/lake_surface.gd']]
+            'app/physics/ground_contact.gd', 'app/physics/lake_surface.gd']]
         for folder in ['app/physics/ground_vehicle', 'app/sim/ground_vehicle',
                        'app/vehicles/ground', 'app/data/vehicles/ground', 'app/data/ground_vehicle',
                        'app/native/ground_vehicle']:

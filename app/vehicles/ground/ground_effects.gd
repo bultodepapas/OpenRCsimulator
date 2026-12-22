@@ -1,4 +1,4 @@
-## Render-only effects for the bundled MT8. Physics values are read-only inputs.
+## Render-only effects for ground vehicles. Physics values are read-only inputs.
 extends Node3D
 
 const Lamps := preload("res://vehicles/ground/ground_lamps.gd")
@@ -12,6 +12,10 @@ const MAX_GRIME := 0.46
 const TIRE_RADIUS_FALLBACK_M := 0.061
 const FULL_SHELL_GRIME_OPACITY_GAIN := 1.8
 
+# Layer 15 isolates reflected night light from the track and signs.
+const NIGHT_RECEIVER := 1 << 14
+var _night_fill: OmniLight3D
+var _receivers: Array[MeshInstance3D] = []
 var _prepared := false
 var headlights_enabled := true
 var auxiliary_enabled := false
@@ -28,7 +32,9 @@ var _grime_material: ShaderMaterial
 var _grime_materials: Array[ShaderMaterial] = []
 # Bindings remain per mesh; only distinct, vehicle-owned resources need uploads.
 var _grime_update_materials: Array[ShaderMaterial] = []
-var _grime_active := false
+enum Coverage { CLEAN, DIRT_BAND, FULL }
+var _coverage := Coverage.CLEAN
+var _above_dirt_band := {}
 var _grime_frame_valid := false
 var _grime_world_frame := Transform3D.IDENTITY
 var _uploaded_grime := 0.0
@@ -44,7 +50,7 @@ var _reverse_lights := false
 var _lamp_mount: Node3D
 var _amber_marker: StandardMaterial3D
 var _authored_lenses := {}
-var _mt8_applied := false
+var _electric_applied := false
 var _scene_light_revision := -1
 var _last_heads := false
 var _brake_beams: Array[SpotLight3D] = []
@@ -59,6 +65,10 @@ var _reverse_lens_colors: Array[Color] = []
 
 
 func _exit_tree() -> void:
+	for mesh in _receivers:
+		if is_instance_valid(mesh):
+			mesh.layers &= ~NIGHT_RECEIVER
+	_receivers.clear()
 	if is_instance_valid(_lamp_mount):
 		_lamp_mount.queue_free()
 	if is_instance_valid(_body_mesh):
@@ -66,32 +76,33 @@ func _exit_tree() -> void:
 			var binding: Dictionary = _authored_lenses[surface]
 			if _body_mesh.get_surface_override_material(surface) == binding.copy:
 				_body_mesh.set_surface_override_material(surface, binding.previous)
-	_set_grime_active(false)
+	_bind_grime(Coverage.CLEAN)
 
 
-## A transparent overlay still submits the mesh at zero alpha. Change bindings
-## only at the clean boundary, leaving unrelated overlays untouched.
-func _set_grime_active(active: bool) -> void:
-	if active == _grime_active:
+## Only wet sheen and shader warmup require the whole shell. Change bindings
+## on coverage transitions and leave other owners' overlays alone.
+func _bind_grime(coverage: Coverage) -> void:
+	if coverage == _coverage:
 		return
-	_grime_active = active
+	_coverage = coverage
 	var shell_count := _shell_meshes.size()
 	for i in _grime_materials.size():
 		var mesh: MeshInstance3D = _shell_meshes[i] if i < shell_count else _wheel_nodes[i - shell_count]
 		if not is_instance_valid(mesh):
 			continue
-		if active and mesh.material_overlay == null:
+		var covered := coverage == Coverage.FULL or (coverage == Coverage.DIRT_BAND and not _above_dirt_band.has(i))
+		if covered and mesh.material_overlay == null:
 			mesh.material_overlay = _grime_materials[i]
-		elif not active and mesh.material_overlay == _grime_materials[i]:
+		elif not covered and mesh.material_overlay == _grime_materials[i]:
 			mesh.material_overlay = null
 
 
 ## Compile the overlay on the actual wheel and shell surfaces under the loading
 ## cover. Leave the live dirt and wetness amounts, emitters and clean path alone.
 func begin_surface_draw() -> MultiMeshInstance3D:
-	if not _prepared or _grime_active:
+	if not _prepared or _coverage != Coverage.CLEAN:
 		return null
-	_set_grime_active(true)
+	_bind_grime(Coverage.FULL)
 	# Match the instanced dust draw without advancing a live particle pool.
 	var sample := MultiMeshInstance3D.new()
 	var batch := MultiMesh.new()
@@ -110,7 +121,7 @@ func begin_surface_draw() -> MultiMeshInstance3D:
 
 
 func end_surface_draw() -> void:
-	_set_grime_active(_grime_amount > 0.0 or _wet_amount > 0.0)
+	_bind_grime(_live_coverage())
 
 
 ## Build all per-instance visuals once. `visual` is the read-only result from mt8_model.build().
@@ -150,8 +161,7 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 	if scene_parent != null and get_parent() == null:
 		scene_parent.add_child(self)
 	_build_dust_emitters()
-	headlights_enabled = has_shell
-	if has_shell and not _build_vehicle_lights(visual):
+	if not _build_vehicle_lights(visual):
 		return false
 	_prepared = true
 	return true
@@ -171,7 +181,7 @@ func update_render(
 		return
 	var dt := clampf(simulation_elapsed_since_render, 0.0, 0.1) if is_finite(simulation_elapsed_since_render) else 0.0
 	_paused = paused
-	if _grime_active:
+	if _coverage != Coverage.CLEAN:
 		_sync_grime_frame()
 	_update_lights(last_controls, night_weight)
 	if paused:
@@ -359,7 +369,13 @@ func _build_grime_overlay() -> bool:
 		# same vehicle-space bounds, so sharing within this vehicle is exact.
 		_grime_material = _make_grime_material(shader, shell_bounds, false, _full_shell_grime)
 		_grime_update_materials.append(_grime_material)
-		for _index in _shell_meshes.size():
+		# Untracked shell fittings are rigid in vehicle space. Leave the deformable
+		# main shell, moving wheels and a 1 mm rounding margin in the dry pass.
+		var top: float = _grime_material.get_shader_parameter("dirt_band_top")
+		for i in _shell_meshes.size():
+			var part := _shell_meshes[i]
+			if _full_shell_grime and part != _body_mesh and _mesh_bounds_in_vehicle_space(part).position.y > top + 0.001:
+				_above_dirt_band[i] = true
 			_grime_materials.append(_grime_material)
 	for wheel_value in _wheel_nodes:
 		var wheel_mesh := wheel_value as MeshInstance3D
@@ -423,10 +439,16 @@ func _sync_grime_amounts() -> void:
 			material.set_shader_parameter("wet_amount", _wet_amount)
 	_uploaded_grime = _grime_amount
 	_uploaded_wet = _wet_amount
-	var active := _grime_amount > 0.0 or _wet_amount > 0.0
-	if active and not _grime_active:
+	var coverage := _live_coverage()
+	if coverage != Coverage.CLEAN and _coverage == Coverage.CLEAN:
 		_sync_grime_frame()
-	_set_grime_active(active)
+	_bind_grime(coverage)
+
+
+func _live_coverage() -> Coverage:
+	if _wet_amount > 0.0:
+		return Coverage.FULL
+	return Coverage.DIRT_BAND if _grime_amount > 0.0 else Coverage.CLEAN
 
 
 func _build_dust_emitters() -> void:
@@ -482,6 +504,23 @@ func _build_dust_emitters() -> void:
 
 
 func _build_vehicle_lights(visual: Dictionary) -> bool:
+	if visual.has("bumper_lamps"):
+		var pods: Dictionary = visual.bumper_lamps
+		_lamp_mount = Node3D.new()
+		_lamp_mount.name = "BumperLights"
+		_vehicle_root.add_child(_lamp_mount)
+		_headlight_materials.append(pods.head)
+		_headlight_lens_colors.append(pods.head.emission)
+		_tail_materials.append(pods.tail)
+		_tail_lens_colors.append(pods.tail.emission)
+		_reverse_materials.append(pods.backup)
+		_reverse_lens_colors.append(pods.backup.emission)
+		# At 72 mm separation a single cone covers both pods at trail distances.
+		_headlight_lights.append(Lamps.low_beam(_lamp_mount, "TrailBeam", pods.front, pods.head.emission, 5.0))
+		_brake_beams.append(_rear_spot("BrakeSpill", pods.rear, pods.tail.emission, 0.55))
+		_reverse_beams.append(_rear_spot("ReverseSpill", pods.rear, pods.backup.emission, 0.9))
+		_update_lights({}, _night_weight)
+		return true
 	if visual.has("headlight_positions"):
 		_nitro_lights = NitroLights.new()
 		if not _nitro_lights.prepare(visual):
@@ -510,13 +549,13 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 	if authored_head != null:
 		_headlight_materials.append(authored_head)
 		_headlight_lens_colors.append(authored_head.albedo_color)
-	var tail_color := Color(1.0, 0.025, 0.012)
+	var tail_color := Lamps.STOP_RED
 	var reverse_color := Color(0.91, 0.94, 1.0)
 	var stop := _bind_lens_surface("MT8_Light_Stop")
 	var backup := _bind_lens_surface("MT8_Light_Reverse")
 	if stop != null:
 		stop.emission_enabled = true
-		stop.emission = tail_color.darkened(0.25)
+		stop.emission = tail_color
 		_tail_materials.append(stop)
 		_tail_lens_colors.append(tail_color)
 	if backup != null:
@@ -550,7 +589,6 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 			tail_position = _lamp_mount.to_local(_body_mesh.to_global(Vector3(side * 0.123, 0.137, 0.2913)))
 		if stop == null:
 			var tail_material := _make_lens_material(tail_color, 0.18)
-			tail_material.emission = tail_color.darkened(0.25)
 			_tail_materials.append(tail_material)
 			_tail_lens_colors.append(tail_color)
 			_add_lens(sphere, tail_material, tail_position, Vector3(0.88, 0.86, 0.29), "TailLightLens")
@@ -660,10 +698,41 @@ func refresh_lights(controls: Dictionary) -> void:
 		_update_lights(controls, _night_weight)
 
 
+## Approximate the cool sky reflection missing on dark metal in the fixed
+## night sky. Keep its direction in world space even as the chassis rolls.
+func _update_night_fill(night: float) -> void:
+	if night <= 0.0 or not SceneLights.admits_detail(3):
+		if _night_fill != null and _night_fill.visible:
+			_night_fill.hide()
+		return
+	if _night_fill == null:
+		_night_fill = OmniLight3D.new()
+		_night_fill.name = "NightSkyFill"
+		_night_fill.light_color = Color("#b7d3ff")
+		_night_fill.light_specular = 1.8
+		_night_fill.omni_range = 1.6
+		_night_fill.light_cull_mask = NIGHT_RECEIVER
+		_night_fill.shadow_enabled = false
+		_night_fill.light_bake_mode = Light3D.BAKE_DISABLED
+		_night_fill.light_volumetric_fog_energy = 0.0
+		_night_fill.light_indirect_energy = 0.0
+		_night_fill.distance_fade_enabled = true
+		_night_fill.distance_fade_begin = 8.0
+		_night_fill.distance_fade_length = 4.0
+		for mesh: MeshInstance3D in _vehicle_root.find_children("*", "MeshInstance3D", true, false):
+			if not (mesh.layers & NIGHT_RECEIVER):
+				mesh.layers |= NIGHT_RECEIVER
+				_receivers.append(mesh)
+		add_child(_night_fill)
+	_night_fill.global_position = _vehicle_root.global_position + Vector3(-0.42, 0.85, 0.32)
+	Lamps.power(_night_fill, 0.85 * night)
+
+
 func _update_lights(controls: Dictionary, night_weight: float) -> void:
 	if _headlight_lights.is_empty(): return
 	var night := clampf(night_weight, 0.0, 1.0) if is_finite(night_weight) else 0.0
 	_night_weight = night
+	_update_night_fill(night)
 	if _nitro_lights != null:
 		_nitro_lights.observe(controls, night, headlights_enabled, auxiliary_enabled, neon_enabled)
 		_last_headlight_energy = _headlight_lights[0].light_energy
@@ -672,7 +741,7 @@ func _update_lights(controls: Dictionary, night_weight: float) -> void:
 		return
 	var braking := Lamps.braking(controls)
 	var reversing: bool = controls.get("reverse", false) == true
-	var heads_changed := not _mt8_applied or _last_heads != headlights_enabled
+	var heads_changed := not _electric_applied or _last_heads != headlights_enabled
 	var policy_changed := _scene_light_revision != SceneLights.revision
 	if heads_changed:
 		_last_headlight_energy = 2.4 if headlights_enabled else 0.0
@@ -689,9 +758,9 @@ func _update_lights(controls: Dictionary, night_weight: float) -> void:
 		for beam in _brake_beams:
 			Lamps.power(beam, energy)
 		for i in _tail_materials.size():
-			_tail_materials[i].emission_energy_multiplier = 2.1 if braking else 0.24 if headlights_enabled else 0.0
+			_tail_materials[i].emission_energy_multiplier = Lamps.tail_energy(braking, headlights_enabled)
 			_tail_materials[i].albedo_color = _tail_lens_colors[i] if braking else _tail_lens_colors[i] * 0.14
-	if not _mt8_applied or policy_changed or _reverse_lights != reversing:
+	if not _electric_applied or policy_changed or _reverse_lights != reversing:
 		var energy := 0.35 if reversing and SceneLights.admits_detail(2) else 0.0
 		for beam in _reverse_beams:
 			Lamps.power(beam, energy)
@@ -699,7 +768,7 @@ func _update_lights(controls: Dictionary, night_weight: float) -> void:
 			_reverse_materials[i].emission_energy_multiplier = 1.25 if reversing else 0.0
 			_reverse_materials[i].albedo_color = _reverse_lens_colors[i] if reversing else _reverse_lens_colors[i] * 0.10
 	_scene_light_revision = SceneLights.revision
-	_mt8_applied = true
+	_electric_applied = true
 	_last_heads = headlights_enabled
 	_brake_lights = braking
 	_reverse_lights = reversing

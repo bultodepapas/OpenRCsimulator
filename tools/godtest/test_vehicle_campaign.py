@@ -37,13 +37,20 @@ class VehicleCampaignTests(unittest.TestCase):
         self.assertEqual([(case["aircraft"], case["start"]) for case in cases[:3]], [
             (catalog.CARS[1], "runway"), ("guaro3d-twin-porter", "airborne"), (catalog.AIRSHIP, "airborne")])
 
+    def test_three_cars_share_the_track_campaign(self):
+        args = godtest.parser().parse_args(["campaign", "bisonte-drive", "nitro-drive", "sendero-drive",
+                                           "--start", "track", "--headless"])
+        cases = godtest.plan(args)
+        self.assertEqual([case["aircraft"] for case in cases], list(catalog.CARS))
+        self.assertTrue(all(case["start"] == "track" and "car_drive" in case["phases"] for case in cases))
+
     def test_family_discovery_and_vehicle_alias(self):
         output = io.StringIO()
         with redirect_stdout(output):
             self.assertEqual(godtest.main(["list", "--family", "car"]), 0)
         family = json.loads(output.getvalue())
         self.assertEqual(family["vehicles"], list(catalog.CARS))
-        self.assertEqual(set(family["scenarios"]), {"nitro-drive", "bisonte-drive", "bisonte-ramp", "bisonte-ramp-full"})
+        self.assertEqual(set(family["scenarios"]), {"nitro-drive", "sendero-drive", "bisonte-drive", "bisonte-ramp", "bisonte-ramp-full"})
         for alias in ("--vehicle", "--aircraft"):
             args = godtest.parser().parse_args(["run", "bisonte-drive", alias, catalog.CARS[1], "--sample-s", "8"])
             self.assertEqual(godtest.plan(args)[0]["aircraft"], catalog.CARS[1])

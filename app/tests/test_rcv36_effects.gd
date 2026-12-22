@@ -86,8 +86,18 @@ func _run() -> void:
 	var road := Callable(self, "_sample_road")
 	effects.update_render(0.1, telemetry, {}, road, false, 0.0)
 	var first_run: Dictionary = effects.diagnostic_snapshot()
+	var top: float = effects._grime_material.get_shader_parameter("dirt_band_top")
+	var skipped := 0
 	for mesh in shell_meshes:
-		check(mesh.material_overlay == effects._grime_material, "first dirt binds each authored body piece")
+		var relative: Transform3D = visual.root.global_transform.affine_inverse() * mesh.global_transform
+		var bounds := relative * mesh.get_aabb()
+		if mesh.material_overlay == null:
+			skipped += 1
+			check(bounds.position.y > top and mesh != body, "only rigid parts above dry dirt skip the pass")
+		else:
+			check(mesh.material_overlay == effects._grime_material, "dry fittings use vehicle grime")
+	check(skipped > 0 and skipped < shell_meshes.size(), "dry pass culls upper fittings")
+	print("Nitro dry grime skips %d of %d shell meshes" % [skipped, shell_meshes.size()])
 	for wheel in effects._wheel_nodes:
 		check(effects._grime_materials.has(wheel.material_overlay), "first dirt binds each tire")
 	check(first_run.dust_active_wheels == 4, "dry gravel contact with speed and slip creates tire dust")
@@ -110,6 +120,8 @@ func _run() -> void:
 	water_height = 0.02
 	effects.update_render(0.05, telemetry, {}, road, false, 0.0)
 	check(effects.diagnostic_snapshot().dust_active_wheels == 0, "waterline contact suppresses dry dust")
+	check(shell_meshes.all(func(mesh: MeshInstance3D) -> bool: return mesh.material_overlay == effects._grime_material),
+		"wet sheen reaches every upper fitting")
 	water_depth = 0.0
 	water_height = 0.0
 	var airborne := _telemetry(PackedByteArray([0, 0, 0, 0]), PackedFloat64Array([2.0, 2.0, 2.0, 2.0]), 8.0)

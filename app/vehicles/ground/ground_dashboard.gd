@@ -14,6 +14,7 @@ var menu_visible := true
 var vehicle_name := "Bisonte MT8"
 var nitro := false
 var has_shell := true
+var has_lights := true
 var fuel_status: Label
 var fuel_gauge: ProgressBar
 var engine_start_button: Button
@@ -247,10 +248,10 @@ func _ready() -> void:
 	toggles.add_child(_button(words("Sound", "Sonido"), "sound"))
 	column.add_child(toggles)
 	column.add_child(_button(words("Clean vehicle", "Limpiar carro"), "clean"))
-	if has_shell:
+	if has_lights:
 		headlights_button = _button(words("Headlights on · L", "Faros encendidos · L"), "lights")
 		column.add_child(headlights_button)
-	if nitro:
+	if nitro and has_lights:
 		auxiliary_button = _button(words("Auxiliary lights off · K", "Exploradoras apagadas · K"), "aux_lights")
 		column.add_child(auxiliary_button)
 		neon_button = _button(words("Neon on · N", "Neón encendido · N"), "neon")
@@ -372,7 +373,7 @@ func set_controllers(devices: Array, selected: int, needs_selection: bool) -> vo
 		controller_choice.select(controller_choice.item_count - 1)
 	else:
 		controller_choice.select(maxi(0, _controller_ids.find(selected)))
-	control_hint.text = controls_help(nitro, current, has_shell)
+	control_hint.text = controls_help(nitro, current, has_lights)
 	if _using_gamepad:
 		var start := _button_name(JOY_BUTTON_START, current)
 		resume_button.text = words("DRIVE · ", "CONDUCIR · ") + start
@@ -606,20 +607,31 @@ func update_lights(enabled: bool, auxiliary: bool = false, neon: bool = true) ->
 		neon_button.text = words("Neon on · N", "Neón encendido · N") if neon else words("Neon off · N", "Neón apagado · N")
 
 
+func _surface_title(surface: String) -> String:
+	match surface:
+		"asphalt": return words("Asphalt", "Asfalto")
+		"grass": return words("Grass", "Césped")
+		"gravel": return words("Gravel", "Grava")
+		"slippery": return words("Low grip", "Poco agarre")
+		"runway": return words("Runway", "Pista de aviones")
+		"mown": return words("Mown grass", "Césped corto")
+		"rough": return words("Rough grass", "Césped")
+		"rc_dirt": return words("Dirt circuit", "Circuito de tierra")
+		"mud": return words("Mud", "Barro")
+	return surface
+
+
 func update_snapshot(snapshot: Dictionary, paused: bool, time_s: float, recording: bool, diagnostic: bool) -> void:
 	var speed := float(snapshot.get("speed_m_per_s", 0.0)) * 3.6
 	status.text = vehicle_name.to_upper() + "  /  " + (words("PAUSED", "PAUSA") if paused else words("DRIVING", "CONDUCIENDO"))
 	var surface := str(snapshot.get("surface_id", ""))
-	var surface_names := {"asphalt": words("Asphalt", "Asfalto"), "grass": words("Grass", "Césped"), "gravel": words("Gravel", "Grava"), "slippery": words("Low grip", "Poco agarre"), "runway": words("Runway", "Pista de aviones"), "mown": words("Mown grass", "Césped corto"), "rough": words("Rough grass", "Césped")}
-	surface_names["rc_dirt"] = words("Dirt circuit", "Circuito de tierra")
-	surface_names["mud"] = words("Mud", "Barro")
 	var environment: Dictionary = snapshot.get("environment", {})
 	var wet := float(environment.get("body_submersion", 0.0)) > 0.01
 	for fraction in environment.get("wheel_submersion", []): wet = wet or float(fraction) > 0.01
-	var surface_title: String = words("AIR", "AIRE") if snapshot.get("airborne", false) else str(surface_names.get(surface, surface))
+	var surface_title: String = words("AIR", "AIRE") if snapshot.get("airborne", false) else _surface_title(surface)
 	if wet:
 		surface_title = words("Wading", "Vadeando") if float(environment.get("body_submersion", 0.0)) < 0.5 else words("Submerged · R: recover", "Sumergido · R: recuperar")
-	telemetry.text = "%.1f km/h  ·  %.1f s  ·  %s%s" % [speed, time_s, surface_title, "  ● REC" if recording else ""]
+	var readout := "%.1f km/h  ·  %.1f s  ·  %s%s" % [speed, time_s, surface_title, "  ● REC" if recording else ""]
 	if nitro:
 		var powertrain: Dictionary = snapshot.get("nitro", {})
 		var fuel := float(powertrain.get("fuel_kg", 0.0))
@@ -638,9 +650,10 @@ func update_snapshot(snapshot: Dictionary, paused: bool, time_s: float, recordin
 			clutch = words("Clutch %d%%", "Embrague %d%%") % roundi(engagement * 100.0)
 		var engine_text := "%.0f RPM" % float(powertrain.get("engine_rpm", 0.0)) if running else words("Engine off", "Motor apagado")
 		if fuel <= 0.0: engine_text = words("Tank empty", "Tanque vacío")
-		telemetry.text += "\n%s  ·  %s %d%%  ·  %s" % [engine_text,
+		readout += "\n%s  ·  %s %d%%  ·  %s" % [engine_text,
 			words("Fuel", "Combustible"), roundi(100.0 * float(powertrain.get("fuel_fraction", 0.0))),
 			clutch]
+	telemetry.text = readout
 	var damage: Dictionary = snapshot.get("damage", {})
 	var stage := str(damage.get("stage", "intact"))
 	condition_status.visible = stage != "intact"

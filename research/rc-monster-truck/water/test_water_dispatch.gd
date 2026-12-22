@@ -140,7 +140,7 @@ func _test_environment_geometry(id: String) -> void:
 		state[Vehicle.TRAVEL + i] = 0.002 * (i + 1)
 		state[Vehicle.TRAVEL_RATE + i] = 0.1 * (i - 1.5)
 	var full := Vehicle._corner_geometry(state, model, state[Vehicle.STEER], state[Vehicle.STEER_RATE], 0.0)
-	var wet := Vehicle._corner_geometry(state, model, state[Vehicle.STEER], state[Vehicle.STEER_RATE], 0.0, true)
+	var wet := Vehicle._corner_geometry(state, model, state[Vehicle.STEER], state[Vehicle.STEER_RATE], 0.0, Vehicle.CornerDetail.WATER)
 	var road := Callable(self, "_wet_road")
 	var expected := WetPhysics.evaluate(state, model, full, road, _surface(true))
 	var actual := WetPhysics.evaluate(state, model, wet, road, _surface(true))
@@ -149,7 +149,7 @@ func _test_environment_geometry(id: String) -> void:
 		and var_to_bytes(expected) == var_to_bytes(actual))
 	state[Vehicle.TRAVEL + 3] = model.arm_length_m
 	full = Vehicle._corner_geometry(state, model, 0.0, 0.0, 0.0)
-	wet = Vehicle._corner_geometry(state, model, 0.0, 0.0, 0.0, true)
+	wet = Vehicle._corner_geometry(state, model, 0.0, 0.0, 0.0, Vehicle.CornerDetail.WATER)
 	_check(id + " wet geometry rejects singular travel identically", not full.ok and full == wet)
 
 

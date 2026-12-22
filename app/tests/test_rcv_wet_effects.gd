@@ -168,7 +168,15 @@ func _run() -> void:
 		"shallow water ripple uses the absolute world-UP water elevation")
 	var model_root := visual.root as Node3D
 	var original_model_position: Vector3 = model_root.global_position
+	var dry := _wet_telemetry(wheels, 0.0, 0.0, 0.0, 0.0, 4.0, 0.0)
+	wet_effects.update_render(0.05, dry, false)
+	var dry_clock: float = wet_effects._clock_s
 	model_root.global_position += Vector3(40.0, 0.0, 0.0)
+	wet_effects.update_render(0.05, dry, false)
+	check(wet_effects._water_multimesh.visible_instance_count == 0
+		and not wet_effects._rings[0].visible and wet_effects._water_activity[0] == 0.0
+		and not wet_effects._water_droplets.custom_aabb.has_point(model_root.global_position)
+		and wet_effects._clock_s > dry_clock, "dry frames clear once and skip pool updates while time advances")
 	wet_effects.update_render(0.05, shallow, false, 0.0)
 	check(wet_effects._water_droplets.custom_aabb.has_point(model_root.global_position),
 		"world-space pool culling bounds follow the truck after it moves")

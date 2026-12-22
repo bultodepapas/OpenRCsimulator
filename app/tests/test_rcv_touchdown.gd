@@ -7,7 +7,6 @@ const Ground := preload("res://physics/ground_contact.gd")
 const Wheels := preload("res://physics/ground_wheels.gd")
 const Course := preload("res://physics/ground_vehicle/airfield_course.gd")
 const Field := preload("res://data/field_loader.gd")
-const Terrain := preload("res://physics/ground_terrain.gd")
 const DT := 1.0 / 240.0
 
 var checks := 0
@@ -46,7 +45,7 @@ func _surface_cases() -> void:
 		var e: float = point[1]
 		_check(Ground.surface_at(rows, n, e) == point[2] and Wheels.surface_at(rows, n, e) == point[2]
 			and Course.sample(course, n, e).surface_id == point[3], "field overlap and edges " + str(point))
-	_check(Terrain.surface_at(PackedFloat64Array(), -0.0, 0.0) == 0, "empty flat fixture")
+	_check(Ground.surface_at(PackedFloat64Array(), -0.0, 0.0) == 0, "empty flat fixture")
 
 
 func _contact_cases(id: String, model: Dictionary) -> void:
@@ -83,7 +82,42 @@ func _contact_cases(id: String, model: Dictionary) -> void:
 	touchdown[5] = 0.0
 	touchdown[Vehicle.TRAVEL_RATE] = -1.0
 	_check(Vehicle.begin_tick(touchdown, model, u, DT, _flat).substeps > 1, id + " extending hub")
+	touchdown[Vehicle.RATE] = 0.25
+	touchdown[Vehicle.TRAVEL + 2] = 0.002
+	var full := Vehicle._corner_geometry(touchdown, model, 0.17, 0.25, -0.15)
+	var preview := Vehicle._corner_geometry(touchdown, model, 0.0, 0.0, 0.0, Vehicle.CornerDetail.HUBS)
+	_check(preview.ok and preview.spin_axis_body.is_empty() and preview.hub_bias_body.is_empty()
+		and preview.hub_position_body == full.hub_position_body and preview.hub_speed_body == full.hub_speed_body,
+		id + " tire approach matches full hub motion without steering or bias calculations")
+	_layers(id, rest, sag, model)
 	_drop(id, rest, sag, model)
+
+
+func _layers(id: String, rest: PackedFloat64Array, sag: float, model: Dictionary) -> void:
+	var x := rest.duplicate()
+	var u := Vehicle.DEFAULT_CONTROLS
+	# The road beneath the chassis is level. Only the front hubs meet the ramp.
+	var front: float = model.corner_x_m[0]
+	var slope := func(n: float, e: float) -> Dictionary:
+		var sample := _flat(n, e)
+		if n > front - 0.1:
+			sample.normal_ned = PackedFloat64Array([-0.6, 0.0, -0.8])
+			sample.height_m = 0.75 * (n - front + 0.1)
+		return sample
+	x[2] -= sag + 0.075 + 0.25 * model.tire_radius_m + 0.0001
+	x[3] = 1.0
+	_check(Vehicle.begin_tick(x, model, u, DT, slope).substeps > 1, id + " ramp under front hubs")
+	var bridge := func(n: float, e: float) -> Dictionary:
+		var sample := _flat(n, e)
+		sample.walls = [{"id": "deck", "driveable": true, "frame": PackedFloat64Array([0., 0., 1., 0.]),
+			"north_min_m": -1.0, "north_max_m": 1.0, "east_min_m": -1.0, "east_max_m": 1.0,
+			"bottom_up_m": 0.9, "top_up_m": 1.0, "mu": 0.8}]
+		return sample
+	x = rest.duplicate()
+	x[2] -= sag + 1.0001
+	x[5] = 1.0
+	_check(Vehicle.begin_tick(x, model, u, DT, bridge).substeps > 1
+		and Vehicle.begin_tick(x, model, u, DT, _flat).substeps == 1, id + " refine above the deck")
 
 
 func _drop(id: String, rest: PackedFloat64Array, sag: float, model: Dictionary) -> void:

@@ -358,6 +358,7 @@ func prepare_activity() -> void:
 	dashboard.vehicle_name = _vehicle_entry.name
 	dashboard.nitro = _vehicle_entry.nitro
 	dashboard.has_shell = visual.has_shell
+	dashboard.has_lights = _effects != null
 	dashboard.airfield = not use_practice_fixture
 	dashboard.track_available = _course.has("track")
 	for spawn: Dictionary in _course.get("spawns", []):
@@ -1215,7 +1216,6 @@ func handle_action(action: String) -> void:
 			enable_audio = not enable_audio
 			if enable_audio and _car_audio() == null: _build_audio()
 		"lights", "aux_lights", "neon":
-			if not visual.has_shell: return
 			if _effects != null and (action == "lights" or _vehicle_entry.get("nitro", false)):
 				match action:
 					"lights": _effects.headlights_enabled = not _effects.headlights_enabled

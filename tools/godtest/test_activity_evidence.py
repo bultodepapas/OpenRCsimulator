@@ -5,7 +5,7 @@ import unittest
 
 import catalog
 from analysis import report
-from activity_evidence import _motion_receipt_valid, _verify_trajectory
+from activity_evidence import DRIVE_PROFILE, _motion_receipt_valid, _verify_trajectory
 from runner import read_json, write_json
 from test_godtest import artifacts
 
@@ -101,9 +101,9 @@ class ActivityEvidenceTests(unittest.TestCase):
                     route["full_ticks"] -= 1
                     self.assertFalse(_motion_receipt_valid(phase, manifest))
 
-    def test_both_cars_and_airship_require_verified_motion(self):
+    def test_all_cars_and_airship_require_verified_motion(self):
         with tempfile.TemporaryDirectory() as work:
-            for name in ("bisonte-drive", "nitro-drive", "blimp-cruise"):
+            for name in ("bisonte-drive", "nitro-drive", "sendero-drive", "blimp-cruise"):
                 directory = Path(work) / name
                 runtime = fixture(directory, name)
                 result = report(directory)
@@ -115,6 +115,40 @@ class ActivityEvidenceTests(unittest.TestCase):
                 write_json(directory / "runtime.json", runtime)
                 result = report(directory, write=False)
                 self.assertEqual((result["data"], result["coverage"]), ("ineligible", "partial"))
+
+    def test_sustained_car_stop_and_braking_path(self):
+        with tempfile.TemporaryDirectory() as work:
+            directory = Path(work) / "car"
+            runtime = fixture(directory, "sendero-drive")
+            runtime["identity"]["pilot"] = {"profile": {"profile": DRIVE_PROFILE}}
+            phase = runtime["phases"][0]
+            pilot = phase["pilot"]
+            pilot.update(profile=DRIVE_PROFILE, brake_ticks=120, stopped_ticks=61,
+                         brake_entry_mps=0.8, braking_distance_m=0.2)
+            manifest = read_json(directory / "manifest.requested.json")
+            write_json(directory / "runtime.json", runtime)
+            self.assertIn("sustained stop", " ".join(report(directory, write=False)["issues"]))
+            pilot["forward_displacement_m"] = 1.8
+            write_json(directory / "runtime.json", runtime)
+            path = directory / "trajectory.csv"
+            rows = path.read_text().splitlines()
+            for i in range(1, len(rows)):
+                fields = rows[i].split(",")
+                fields[5] = str(min(int(fields[3]), 540) / 300)
+                rows[i] = ",".join(fields)
+            path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+            result = report(directory)
+            self.assertEqual(result["data"], "valid", result["issues"])
+            self.assertIn("over 0.200 m", (directory / "report.html").read_text(encoding="utf-8"))
+            for key, bad in (("stopped_ticks", 60), ("stopped_ticks", 121), ("braking_distance_m", 1.0),
+                             ("brake_entry_mps", 0.9), ("brake_entry_mps", float("nan"))):
+                self.assertFalse(_motion_receipt_valid(dict(phase, pilot=dict(pilot, **{key: bad})), manifest))
+            pilot["braking_distance_m"] = 0.01
+            write_json(directory / "runtime.json", runtime)
+            self.assertIn("braking distance", " ".join(report(directory, write=False)["issues"]))
+            pilot["profile"] = "experimental-god-activity-v1"
+            write_json(directory / "runtime.json", runtime)
+            self.assertIn("configured pilot", " ".join(report(directory, write=False)["issues"]))
 
     def test_substituted_model_backend_and_duration_are_rejected(self):
         with tempfile.TemporaryDirectory() as work:

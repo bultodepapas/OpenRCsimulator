@@ -37,10 +37,7 @@ func _test_track_lighting(car: Activity, id: String) -> void:
 			lit = lit and (board.layers & light.light_cull_mask) != 0 \
 				and ((label.layers & light.light_cull_mask) == 0) == compatibility
 	check(visible, id + " camera sees both lines on all circuit signs")
-	if car.visual.has_shell:
-		check(lit, id + " car beams light boards and skip unshaded text on Compatibility")
-	else:
-		check(lights.is_empty(), id + " chassis has no lamps")
+	check(lit, id + " car beams light boards and skip unshaded text on Compatibility")
 	track.free()
 
 

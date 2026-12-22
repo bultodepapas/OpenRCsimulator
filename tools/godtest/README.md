@@ -62,6 +62,7 @@ godtest run big-gasser-pass --headless
 godtest run soak --vehicle big-gasser-123 --paint diamond_gp123 --camera chase --sample-s 30
 godtest campaign porter-pass mustang-pass bisonte-drive nitro-drive blimp-cruise
 godtest run bisonte-drive --sample-s 6
+godtest campaign bisonte-drive nitro-drive sendero-drive --start track --headless
 godtest run blimp-cruise --camera pilot
 godtest report --brief /path/to/retained-run-or-suite
 godtest report --latest --brief
@@ -150,7 +151,7 @@ Options on a campaign apply to every case. `list --family` accepts `plane`,
 | `bisonte-ramp-full` | Stress the same approach with full throttle until separation. Inspect final damage even on a completed run. |
 | `blimp-turn` | Fly east, make a broad right turn, ease throttle on the westbound return and finish close to the pilot. |
 | `porter-pass`, `mustang-pass` | Start the Twin Porter or P-51D airborne, stabilize on the initial heading and return Home. |
-| `bisonte-drive`, `nitro-drive` | Drive forward and brake to 0.30 m/s or less. The electric Bisonte MT8 starts on the dirt circuit. The nitro Monster Car 2 starts on the flat runway. Both accept `--start track` or `--start runway`. |
+| `bisonte-drive`, `nitro-drive`, `sendero-drive` | Drive straight and hold a supported stop. Bisonte MT8 and Sendero 318 start on the dirt circuit. Monster Car 2 starts on the runway. All three accept `--start track` or `--start runway`. |
 | `blimp-cruise` | Release the 5 m blimp airborne at Club Field and cruise forward with at least 1 m terrain clearance. |
 
 The new maneuvers require calm Club Field and the selected stock vehicle and start. The Stik
@@ -197,9 +198,17 @@ The car and airship scenarios require at least 0.5 m forward travel and
 continuous motion at 0.35 m/s or faster for `--sample-s` simulation seconds
 (2 to 8, default 4). The brief report includes measured travel and the final
 braking speed or minimum cruise height.
-On the dirt circuit the Nitro pilot targets 3.3 m/s on the short approach to
-the tabletop ramp. Its default runway test targets 2.0 m/s. Both require the
-same continuous-motion interval and final braking speed.
+
+The straight drives target 2.0 m/s except for the Nitro dirt approach at
+3.3 m/s. Each car brakes after the requested motion interval. Compare the
+reported entry speeds and surfaces before comparing braking distances.
+
+The v2 drive pilot measures horizontal travel from brake application to the
+first sample of a sustained stop. Speed must stay at or below 0.30 m/s for
+60 consecutive intervals at 240 Hz with the chassis upright, at least two
+loaded tires and no wall contact. A bounce or rollback above the limit
+restarts the hold. The report checks the hold against sampled positions.
+Earlier v1 reports retain their single-sample stop criterion.
 
 ### Compare fixed and adaptive resolution
 

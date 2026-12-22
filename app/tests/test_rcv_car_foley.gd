@@ -122,7 +122,7 @@ func _materials() -> void:
 	var state := PackedFloat64Array()
 	state.resize(Body.STATE_SIZE)
 	state[Body.ATT] = 1.0
-	var point: PackedFloat64Array = Body._corner_geometry(state, model, 0.0, 0.0, 0.0, true).hub_position_body[0]
+	var point: PackedFloat64Array = Body._corner_geometry(state, model, 0.0, 0.0, 0.0, Body.CornerDetail.HUBS).hub_position_body[0]
 	var box := {"north_min_m": point[0] - 0.02, "north_max_m": point[0] + 0.02,
 		"east_min_m": point[1] - 0.02, "east_max_m": point[1] + 0.02, "top_up_m": 1.0, "bottom_up_m": -1.0}
 	var other := box.duplicate()

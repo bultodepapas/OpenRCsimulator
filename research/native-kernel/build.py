@@ -40,7 +40,7 @@ NAME = "openrc_native_kernel"
 # the oracle, not this hash, establishes bit identity against whatever app/ holds at run time).
 REFERENCE_SOURCES = [
     "app/physics/math3d.gd", "app/physics/ground_terrain.gd", "app/physics/lake_surface.gd",
-    "app/physics/lake_shape_sweep.gd", "app/physics/contact_damping.gd", "app/physics/ground_wheels.gd", "app/physics/ground_contact.gd", "app/physics/air_data.gd",
+    "app/physics/lake_shape_sweep.gd", "app/physics/ground_wheels.gd", "app/physics/ground_contact.gd", "app/physics/air_data.gd",
     "app/physics/ground_effect.gd", "app/physics/aero.gd", "app/physics/propulsion.gd", "app/physics/dynamics.gd",
     "app/physics/hull_contact.gd", "app/physics/wind_field.gd", "app/sim/environment.gd", "app/sim/flight_session.gd",
     "app/sim/simulation.gd", "app/sim/native_stage.gd", "app/app_state/native_package.gd",

@@ -1,5 +1,12 @@
-## Render-only optics shared by the two trucks. Positions are in vehicle metres.
+## Render-only optics shared by ground vehicles. Positions are in vehicle metres.
 extends RefCounted
+
+# Keep the same deep red pigment at both intensities. Braking is independent of the switch.
+const STOP_RED := Color(1.0, 0.025, 0.012)
+
+
+static func tail_energy(brake: bool, heads: bool) -> float:
+	return 2.1 if brake else 0.64 if heads else 0.0
 
 
 static func spot(parent: Node3D, label: String, aperture: Vector3, direction: Vector3,
@@ -34,7 +41,7 @@ static func low_beam(parent: Node3D, label: String, aperture: Vector3, tint: Col
 	return spot(parent, label, aperture, aim, tint, range_m, 26.0, 18.0, 8.0)
 
 
-static func power(light: SpotLight3D, energy: float) -> void:
+static func power(light: Light3D, energy: float) -> void:
 	if not is_equal_approx(light.light_energy, energy):
 		light.light_energy = energy
 	if light.visible != (energy > 0.0):

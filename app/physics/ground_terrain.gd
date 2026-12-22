@@ -37,17 +37,6 @@ static var _checked_table_valid := true
 static var _checked_table_mutex := Mutex.new()
 
 
-## First inclusive rectangle wins. The last row is the catch-all. This is
-## a float offset in a validated table. Empty fixtures retain offset zero.
-static func surface_at(table: PackedFloat64Array, north: float, east: float) -> int:
-	var offset := 0
-	while offset + SURFACE_STRIDE < table.size():
-		if north >= table[offset] and north <= table[offset + 1] and east >= table[offset + 2] and east <= table[offset + 3]:
-			return offset
-		offset += SURFACE_STRIDE
-	return offset
-
-
 ## Outward NED unit normal for a height field expressed positive UP. Lake bed
 ## derivatives are positive DOWN and must be negated at their provider boundary.
 ## Empty means invalid geometry; callers must not replace it with flat support.

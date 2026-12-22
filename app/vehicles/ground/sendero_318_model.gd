@@ -2,6 +2,7 @@
 ## Only the rendered axles are rigid. Never write art constraints back to the four contacts.
 extends RefCounted
 
+const Lamps := preload("res://vehicles/ground/ground_lamps.gd")
 const Frames := preload("res://render/frames.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const SCENE := "res://assets/vehicles/sendero-318/sendero_318.glb"
@@ -38,7 +39,54 @@ static func build(skin := "") -> Dictionary:
 		root.free()
 		return {"ok": false, "error": paint.error}
 	return {"ok": true, "root": root, "nodes": nodes, "rest": rest,
+		"bumper_lamps": _bumper_lamps(nodes.Bumper_F, nodes.Bumper_R),
 		"skin": paint.get("skin", ""), "travel_outside_art": false}
+
+
+## Clamp the pods to the bumper tops, outside the front hoop. The lenses
+## share materials within this chassis only, including in the parked preview.
+static func _bumper_lamps(front: MeshInstance3D, rear: MeshInstance3D) -> Dictionary:
+	var housing := StandardMaterial3D.new()
+	housing.albedo_color = Color(0.12, 0.13, 0.15)
+	housing.roughness = 0.42
+	var head := _lens(Color(1.0, 0.94, 0.82))
+	var tail := _lens(Lamps.STOP_RED)
+	var backup := _lens(Color(0.91, 0.94, 1.0))
+	var box := BoxMesh.new()
+	var optic := SphereMesh.new()
+	optic.radial_segments = 16
+	optic.rings = 6
+	var f := Vector3(0, front.get_aabb().end.y + 0.006, -0.006)
+	var r := Vector3(0, rear.get_aabb().end.y + 0.005, 0.006)
+	for side: float in [-1.0, 1.0]:
+		var x := Vector3.RIGHT * side
+		_pod(front, box, housing, f + x * 0.036 + Vector3.BACK * 0.006, Vector3(0.014, 0.012, 0.012))
+		_pod(front, optic, head, f + x * 0.036, Vector3(0.010, 0.010, 0.003))
+		_pod(rear, box, housing, r + x * 0.038 + Vector3.FORWARD * 0.005, Vector3(0.022, 0.010, 0.010))
+		_pod(rear, box, tail, r + x * 0.041, Vector3(0.013, 0.007, 0.002))
+		_pod(rear, box, backup, r + x * 0.031, Vector3(0.005, 0.007, 0.002))
+	return {"head": head, "tail": tail, "backup": backup,
+		"front": front.transform * f, "rear": rear.transform * r}
+
+
+static func _lens(tint: Color) -> StandardMaterial3D:
+	var lens := StandardMaterial3D.new()
+	lens.albedo_color = tint.darkened(0.65)
+	lens.emission_enabled = true
+	lens.emission = tint
+	lens.emission_energy_multiplier = 0.0
+	lens.roughness = 0.2
+	return lens
+
+
+static func _pod(bumper: MeshInstance3D, mesh: Mesh, material: Material, center: Vector3, size_m: Vector3) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	part.position = center
+	part.scale = size_m
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bumper.add_child(part)
 
 
 static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: float) -> bool:

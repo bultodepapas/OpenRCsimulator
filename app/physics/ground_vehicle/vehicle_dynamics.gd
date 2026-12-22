@@ -21,7 +21,7 @@ extends RefCounted
 ## gearing dynamics, and axial-only wheel inertia. Terrain callbacks must be
 ## deterministic and return a unit outward/up normal in NED.
 
-const Damping := preload("res://physics/contact_damping.gd")
+const GroundContact := preload("res://physics/ground_contact.gd")
 const M := preload("res://physics/math3d.gd")
 const Integrator := preload("res://physics/integrator.gd")
 const Generalized := preload("res://physics/generalized_coordinates.gd")
@@ -39,6 +39,7 @@ const STEER := 29
 const STEER_RATE := 30
 const STATE_SIZE := 31
 const CORNER_COUNT := 4
+enum CornerDetail { FULL, WATER, HUBS }
 const GENERALIZED_SIZE := 14
 const SOLVER_VERSION := "openrc-ground-vehicle-dynamics-rk4-v8"
 const SUBSTEPS_PER_TICK := 1
@@ -519,7 +520,7 @@ static func make_terrain_state(model: Dictionary, pose: Dictionary, road: Callab
 	# Suspension motion changes the hub's lateral coordinate. Iterate its exact
 	# finite-arm geometry rather than sampling at an unrelated fixed wheel station.
 	for iteration in 12:
-		var geometry := _corner_geometry(state, model, 0.0, 0.0, 0.0)
+		var geometry := _corner_geometry(state, model, 0.0, 0.0, 0.0, CornerDetail.HUBS)
 		if not geometry.ok: return PackedFloat64Array()
 		var hub_heights := PackedFloat64Array()
 		var mean_height := 0.0
@@ -580,35 +581,50 @@ class ContactRoad extends RefCounted:
 		return road.get_bound_arguments()[0]
 
 
-## One deterministic fixed public tick. The caller owns tick/time policy;
-## controls stay constant through all RK stages. Input arrays are never edited.
-## Returns an empty array on malformed inputs, road samples, or a singular
-## generalized mass matrix so a Session can reject the tick transactionally.
-## Estimate whether a hub can cross the damping ramp in one tick. Use the
-## tangent plane already sampled at the chassis and nominal lateral stations
-## only for scheduling. Each RK stage still solves the actual arm and road.
-## This is a bounded refinement heuristic, not a collision time guarantee.
-static func _touchdown_substeps(state: PackedFloat64Array, model: Dictionary, surface: Dictionary, dt: float) -> int:
+## Estimate the ramp crossing from each moving hub and the road beneath
+## it, including the upper bridge layer. This bounds extra work, not the
+## timing error of an unseen discontinuity later in the step.
+static func _touchdown_substeps(state: PackedFloat64Array, model: Dictionary, dt: float,
+		road: Callable, provider: Dictionary, walls: Array) -> int:
 	var onset := _tire_damping_onset(model)
 	if onset <= 0.0 or model.tire_damping_n_s_per_m == 0.0:
 		return 1
-	var normal: PackedFloat64Array = surface.normal_ned
-	var n := M.q_rotate(M.q_conj(M.q_normalized(_state_quaternion(state))), normal)
-	var closing := -M.dot(n, _slice3(state, VEL))
-	var rotation := M.cross(_slice3(state, RATE), n)
-	var clearance: float = (state[POS + 2] + surface.height_m) * normal[2] - model.tire_radius_m
-	var rest: float = model.cg_height_above_chassis_datum_m + model.wheel_center_rest_below_chassis_datum_m
+	var geometry := _corner_geometry(state, model, 0.0, 0.0, 0.0, CornerDetail.HUBS)
+	if not geometry.ok:
+		return 0
+	var moving := false
+	for velocity in geometry.hub_speed_body:
+		if M.norm(velocity) * dt > 0.5 * onset:
+			moving = true
+			break
+	if not moving:
+		return 1
+	var q := M.q_normalized(_state_quaternion(state))
+	var xy := PackedFloat64Array()
+	var down := PackedFloat64Array()
+	for i in CORNER_COUNT:
+		var r := M.q_rotate(q, geometry.hub_position_body[i])
+		xy.append(state[POS] + r[0])
+		xy.append(state[POS + 1] + r[1])
+		down.append(state[POS + 2] + r[2])
+	for deck in walls:
+		if deck.get("driveable", false) and _above_deck(state, model, deck, geometry):
+			road = _deck_road(road, deck)
+			provider = {}
+			break
+	var batch := _contact_samples(provider, road, xy, state)
+	if not batch.ok:
+		return 0
+	var samples: PackedFloat64Array = batch.samples
 	var count := 1
 	for i in CORNER_COUNT:
-		var x: float = model.corner_x_m[i]
-		var y: float = model.corner_y_m[i]
-		var z := rest - state[TRAVEL + i]
-		var distance := dt * (closing + rotation[0] * x + rotation[1] * y + rotation[2] * z
-			+ n[2] * state[TRAVEL_RATE + i])
-		if distance <= 0.5 * onset:
-			continue
-		var gap := clearance + n[0] * x + n[1] * y + n[2] * z
-		if gap >= -onset and gap <= distance + onset:
+		var normal := samples.slice(i * 6 + 1, i * 6 + 4)
+		var distance := -dt * M.dot(normal, M.q_rotate(q, geometry.hub_speed_body[i]))
+		var gap: float = (down[i] + samples[i * 6]) * normal[2] - model.tire_radius_m
+		if not is_finite(distance) or not is_finite(gap):
+			return 0
+		# Aim for two integration intervals through the ramp when feasible.
+		if distance > 0.5 * onset and gap >= -onset and gap <= distance + onset:
 			count = maxi(count, ceili(minf(2.0 * distance / onset, MAX_TOUCHDOWN_SUBSTEPS)))
 	return count
 
@@ -634,14 +650,17 @@ static func begin_tick(
 	var initial_wall_sample: Variant = scalar.call(state[POS], state[POS + 1])
 	if typeof(initial_wall_sample) != TYPE_DICTIONARY:
 		return {"ok": false}
-	var initial_wall_surface: Dictionary = initial_wall_sample
+	var initial_wall_surface: Dictionary = initial_wall_sample.duplicate(true) if provider.is_empty() else initial_wall_sample
 	var initial_walls := _validated_walls(initial_wall_surface)
 	if not bool(initial_walls.get("ok", false)):
 		return {"ok": false}
 	var wall_boxes: Array = initial_walls["walls"]
 	if not WetPhysics.surface_is_valid(initial_wall_surface) or not _surface_error(initial_wall_surface).is_empty():
 		return {"ok": false}
-	var step_substeps := maxi(SUBSTEPS_PER_TICK, _touchdown_substeps(state, model, initial_wall_surface, dt))
+	var step_substeps := _touchdown_substeps(state, model, dt, scalar, provider, wall_boxes)
+	if step_substeps == 0:
+		return {"ok": false}
+	step_substeps = maxi(SUBSTEPS_PER_TICK, step_substeps)
 	if bool(initial_wall_surface.get("wet_zone", false)):
 		step_substeps = maxi(step_substeps, ceili(dt / WetPhysics.WET_MAX_STEP_S))
 	if not wall_boxes.is_empty():
@@ -709,7 +728,11 @@ static func coupled_drive(model: Dictionary, controls: Dictionary, wheel_torque_
 ## material response fixed when the lab changes gravity, even in free fall.
 static func _tire_damping_onset(model: Dictionary) -> float:
 	var mass: float = model.sprung_mass_kg / CORNER_COUNT + model.unsprung_mass_kg
-	return Damping.ONSET_FRACTION * mass * 9.80665 / model.tire_stiffness_n_per_m
+	return GroundContact.DAMPING_ONSET_FRACTION * mass * 9.80665 / model.tire_stiffness_n_per_m
+
+
+static func _tire_contact(model: Dictionary) -> Dictionary:
+	return {"damping": model.tire_damping_n_s_per_m, "damping_onset": _tire_damping_onset(model)}
 
 
 ## Write only to a private command. Never mutate the caller's force vector.
@@ -1071,11 +1094,7 @@ static func _evaluate_active(
 	for i in checked.walls.size():
 		var deck: Dictionary = checked.walls[i]
 		if not deck.get("driveable", false) or not _above_deck(state, model, deck): continue
-		var lower_road := evaluation_road
-		evaluation_road = func(north: float, east: float) -> Variant:
-			var base: Variant = lower_road.call(north, east)
-			if typeof(base) != TYPE_DICTIONARY: return base
-			return deck_surface(base, deck, north, east)
+		evaluation_road = _deck_road(evaluation_road, deck)
 		checked.walls.remove_at(i)
 		provider = {} # The terrain-only native batch has no vertical coordinate.
 		break
@@ -1084,7 +1103,7 @@ static func _evaluate_active(
 	if not _valid_external_force(controls): return _failure("Malformed external generalized force")
 	var applied_controls := _with_preload(model, controls)
 	if bool(center_value.get("wet_zone", false)):
-		var geometry := _corner_geometry(state, model, state[STEER], state[STEER_RATE], 0.0, true)
+		var geometry := _corner_geometry(state, model, state[STEER], state[STEER_RATE], 0.0, CornerDetail.WATER)
 		if not geometry.ok: return geometry
 		if not provider.is_empty() and provider.lake_batch.is_valid() and _backend_override_for_tests != BACKEND_GDSCRIPT_REFERENCE:
 			prime = func(xy: PackedFloat64Array) -> bool:
@@ -1183,8 +1202,7 @@ static func _apply_wall_contacts(
 	var wall_stiffness := float(model["hull_contact_stiffness_n_per_m"])
 	var wall_damping := float(model["hull_contact_damping_n_s_per_m"])
 	var tire_wall_stiffness := float(model["tire_stiffness_n_per_m"])
-	var tire_wall_damping := float(model["tire_damping_n_s_per_m"])
-	var tire_onset := _tire_damping_onset(model)
+	var tire := _tire_contact(model)
 	var tire_friction_scale := float(model["tire_friction_scale"])
 	var hull_friction_scale := float(model["hull_contact_friction_scale"])
 	var tire_radius := float(model["tire_radius_m"])
@@ -1209,7 +1227,7 @@ static func _apply_wall_contacts(
 			var normal: PackedFloat64Array = contact["normal_ned"]
 			var penetration := float(contact["penetration_m"])
 			var normal_speed := M.dot(hub_velocity_world, normal)
-			var damping := Damping.coefficient(tire_wall_damping, penetration, tire_onset)
+			var damping := GroundContact.damping(tire, penetration)
 			var normal_load := maxf(0.0, tire_wall_stiffness * penetration - damping * minf(normal_speed, 0.0))
 			if normal_load <= 0.0:
 				continue
@@ -1352,10 +1370,12 @@ static func _validated_walls(sample: Dictionary) -> Dictionary:
 ## Use the rolling plane only when the complete vehicle can meet it from
 ## above. A side entry, wheel hanging below the lip or underside strike
 ## stays on the bounded solid-box contact path, even with a high chassis.
-static func _above_deck(state: PackedFloat64Array, model: Dictionary, deck: Dictionary) -> bool:
+static func _above_deck(state: PackedFloat64Array, model: Dictionary, deck: Dictionary,
+		geometry: Dictionary = {}) -> bool:
 	var height := -state[POS + 2] - float(deck.top_up_m)
 	if height < 0.0: return false
-	var geometry := _corner_geometry(state, model, state[STEER], state[STEER_RATE], 0.0)
+	if geometry.is_empty():
+		geometry = _corner_geometry(state, model, 0.0, 0.0, 0.0, CornerDetail.HUBS)
 	if not geometry.ok: return false
 	var q := M.q_normalized(_state_quaternion(state))
 	var down := M.q_rotate(M.q_conj(q), PackedFloat64Array([0.0, 0.0, 1.0]))
@@ -1365,6 +1385,13 @@ static func _above_deck(state: PackedFloat64Array, model: Dictionary, deck: Dict
 	for i in range(0, centers.size(), 3):
 		if centers[i] * down[0] + centers[i + 1] * down[1] + centers[i + 2] * down[2] > height: return false
 	return true
+
+
+static func _deck_road(lower: Callable, deck: Dictionary) -> Callable:
+	return func(north: float, east: float) -> Variant:
+		var base: Variant = lower.call(north, east)
+		if typeof(base) != TYPE_DICTIONARY: return base
+		return deck_surface(base, deck, north, east)
 
 
 static func deck_surface(base: Dictionary, deck: Dictionary, north: float, east: float) -> Dictionary:
@@ -1628,8 +1655,7 @@ static func _evaluate(
 	var damping: PackedFloat64Array = model.get("axle_damping_n_s_per_m", PackedFloat64Array())
 	var bars: PackedFloat64Array = model.get("anti_roll_n_per_m", PackedFloat64Array())
 	var tire_k := float(model["tire_stiffness_n_per_m"])
-	var tire_c := float(model["tire_damping_n_s_per_m"])
-	var tire_onset := _tire_damping_onset(model)
+	var tire := _tire_contact(model)
 	var radius := float(model["tire_radius_m"])
 	var bump_k := float(model["bump_stop_stiffness_n_per_m"])
 	var bump_c := float(model["bump_stop_damping_n_s_per_m"])
@@ -1723,7 +1749,7 @@ static func _evaluate(
 		var hub_normal_speed := M.dot(hub_velocity_ned, normal)
 		var normal_load := 0.0
 		if penetration > 0.0:
-			var tire_damping := Damping.coefficient(tire_c, penetration, tire_onset)
+			var tire_damping := GroundContact.damping(tire, penetration)
 			normal_load = maxf(0.0, tire_k * penetration - tire_damping * hub_normal_speed)
 		tire_load[corner] = normal_load
 		tire_contact[corner] = 1 if normal_load > 0.0 else 0
@@ -1958,13 +1984,14 @@ static func _evaluate(
 
 
 static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer_right: float,
-		steer_rate_right: float, steer_accel_right: float, environment_only := false) -> Dictionary:
+		steer_rate_right: float, steer_accel_right: float, detail := CornerDetail.FULL) -> Dictionary:
 	var corner_x: PackedFloat64Array = model["corner_x_m"]
 	var corner_y: PackedFloat64Array = model["corner_y_m"]
 	var arm_length := float(model["arm_length_m"])
 	var cg_height := float(model["cg_height_above_chassis_datum_m"])
 	var rest_below := float(model["wheel_center_rest_below_chassis_datum_m"])
 	var body_rate := _slice3(state, RATE)
+	var body_speed := _slice3(state, VEL)
 	var hubs: Array[PackedFloat64Array] = []
 	var derivatives: Array[PackedFloat64Array] = []
 	var second_derivatives: Array[PackedFloat64Array] = []
@@ -1991,19 +2018,20 @@ static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer
 		var r := PackedFloat64Array([corner_x[corner], y, cg_height + rest_below - travel])
 		var r_prime := PackedFloat64Array([0.0, y_prime, -1.0])
 		var rate := state[TRAVEL_RATE + corner]
-		var hub_v := M.add(_slice3(state, VEL), M.add(M.cross(body_rate, r), M.scale(r_prime, rate)))
+		hubs.append(r)
+		hub_speed.append(M.add(body_speed, M.add(M.cross(body_rate, r), M.scale(r_prime, rate))))
+		# Contact planning and deck clearance do not need wheel spin axes.
+		if detail == CornerDetail.HUBS: continue
 		var k := side * split
 		var left_angle := -(steer_right + k * steer_right * steer_right) if corner < 2 else 0.0
 		var forward := PackedFloat64Array([M.cos_(left_angle), -M.sin_(left_angle), 0.0])
 		# A positive spin rate means forward rolling: the wheel axle points
 		# forward × down (toward the vehicle's left at zero steer).
 		var axis := M.cross(PackedFloat64Array([0.0, 0.0, -1.0]), forward)
-		hubs.append(r)
 		derivatives.append(r_prime)
-		hub_speed.append(hub_v)
 		axes.append(axis)
 		# Water forces use hub position, first derivative, speed and spin axis only.
-		if environment_only: continue
+		if detail == CornerDetail.WATER: continue
 		var y_second := -side * arm_length * arm_length / (lateral_offset * lateral_offset * lateral_offset)
 		var r_second := PackedFloat64Array([0.0, y_second, 0.0])
 		var hub_b := M.add(

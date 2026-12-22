@@ -8,17 +8,17 @@ The second selectable car, **MONSTER CAR 2**, uses the supplied nitro Blender de
 
 ## Wheel contact on all three trucks
 
-Bisonte, MONSTER CAR 2 and Sendero share [the truck solver](../../app/physics/ground_vehicle/vehicle_dynamics.gd). Aircraft and truck wheels use the same [field rectangle lookup](../../app/physics/ground_terrain.gd) and [damping ramp](../../app/physics/contact_damping.gd). Each truck retains its own suspension, tire rates and powertrain.
+Bisonte, MONSTER CAR 2 and Sendero share [the truck solver](../../app/physics/ground_vehicle/vehicle_dynamics.gd). Aircraft and truck wheels use the same [field rectangle lookup and damping ramp](../../app/physics/ground_contact.gd). Each truck retains its own suspension, tire rates and powertrain.
 
 Ground solver v8 brings tire damping up to full strength at half the estimated static tire compression. The reference load uses one quarter of the sprung mass plus one wheel assembly at standard gravity. The lab gravity slider leaves that reference unchanged. The damping ramp also applies to tire contact with barriers, where damping acts only during approach.
 
-A fast wheel approaching the road can request up to eight internal steps per 240 Hz tick. The estimate uses the tangent plane under the chassis and nominal lateral wheel positions. It can miss an abrupt height change away from the chassis. Each integration stage samples the road at the actual hubs. [Touchdown checks](../../app/tests/test_rcv_touchdown.gd) exercise all three models, including a 40 mm drop. These parameters remain estimates.
+A fast wheel approaching the road can request up to eight internal steps per 240 Hz tick. The estimate uses the starting velocity of each moving hub and the surface beneath it, including the raised bridge deck. It can miss an abrupt change later in the tick. Each integration stage samples the road at the actual hubs. [Touchdown checks](../../app/tests/test_rcv_touchdown.gd) exercise all three models, including a 40 mm drop. These parameters remain estimates.
 
 Rebuild the [native ground extension](native/README.md) to use v8 acceleration. Earlier builds fall back to the script solver. Use the matching older build for v7 recordings and checkpoints.
 
 ## Sendero 318 crawler
 
-Select **Sendero 318** in Home and press **Drive**, or launch with `-- --vehicle=sendero-318`. Choose Graphite & bronze or Cobalt anodized. Both finishes expose the chassis. The garage omits the body and headlight controls. Release the throttle to engage drag braking. Use Space for full braking. On loose ground the crawler can still slide.
+Select **Sendero 318** in Home and press **Drive**, or launch with `-- --vehicle=sendero-318`. Choose Graphite & bronze or Cobalt anodized. Both finishes expose the chassis. Press **L** or use the garage to switch the bumper lights. Brake and reverse lights work independently. Release the throttle to engage drag braking. Use Space for full braking. On loose ground the crawler can still slide.
 
 The [Blender source](sendero-318/rest_pose.py) reconstructs the bare chassis from the owner’s multi-view reference set. The [SCX10 PRO kit](https://www.axialadventure.com/product/axial-1-10-scx10-pro-4x4-kit/AXI03028.html) supplies the 318 mm wheelbase reference. Wheel centres are 212 mm apart across the rig and tire diameter is 116 mm. The game datum is 20 mm above the neutral axle line. The source contains no photos, studio or demonstration animation.
 

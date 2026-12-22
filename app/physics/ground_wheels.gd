@@ -2,25 +2,33 @@
 # Geometry and rigid-body state are float64; no mutable cache or random forcing.
 extends RefCounted
 
-const Damping := preload("res://physics/contact_damping.gd")
 const M := preload("res://physics/math3d.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const Terrain := preload("res://physics/ground_terrain.gd")
 const LakeSurface := preload("res://physics/lake_surface.gd")
 const Track := preload("res://physics/ground_vehicle/airfield_track.gd")
 const REFERENCE_RADIUS := 0.0381
-const STRIDE := Terrain.SURFACE_STRIDE
+const STRIDE := 6
 const STICK_SPEED := 0.02
 const SLIP_REFERENCE_SPEED := 1.0 # m/s: converts the load-limited slip slope to N/(m/s).
 const ROLLING_LAW := "wheel-positive-terrain-excess-v2"
 
 
 static func surface_at(table: PackedFloat64Array, north: float, east: float) -> int:
-	return Terrain.surface_at(table, north, east)
+	var at := 0
+	while at + STRIDE < table.size():
+		if north >= table[at] and north <= table[at + 1] and east >= table[at + 2] and east <= table[at + 3]:
+			return at
+		at += STRIDE
+	return at
 
 
 static func _damping(contact: Dictionary, compression: float) -> float:
-	return Damping.coefficient(contact.damping, compression, contact.get("damping_onset", 0.0))
+	var onset: float = contact.get("damping_onset", 0.0)
+	if compression >= onset:
+		return contact.damping
+	var x := compression / onset
+	return contact.damping * x * (2.0 - x)
 
 
 # Each frame is evaluated at this RK stage, including terrain slope and contact velocity.

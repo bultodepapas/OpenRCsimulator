@@ -18,7 +18,6 @@
 # A contact above the ground adds exactly 0.0, so flight in the air is bit-identical with or without gear.
 extends RefCounted
 
-const Damping := preload("res://physics/contact_damping.gd")
 const M := preload("res://physics/math3d.gd")
 
 const RB := preload("res://physics/rigid_body.gd")
@@ -42,7 +41,7 @@ const ROLL_CREEP := 0.01
 const ROLL_CREEP_PER_CRR := 0.1
 ## Floats per surface in the flat table built by physics/ground_surfaces.gd: north_min, north_max, east_min,
 ## east_max, friction_factor, rolling_factor; the last block is a catch-all (±INF).
-const SURFACE_STRIDE := Terrain.SURFACE_STRIDE
+const SURFACE_STRIDE := 6
 ## Upper bound for the side force's damping rate times the tick (see SLIP_FLOOR). RK4's real-axis limit is 2.78;
 ## 0.5 keeps the per-tick error of the decay below 3·10⁻⁴.
 const SIDE_LAMBDA_DT_MAX := 0.5
@@ -65,7 +64,7 @@ const ANCHOR_STRIDE := 3
 ## E1b: the gear damping is fully in at this fraction of a contact's static compression (estimated: the tyre and leg
 ## contact develops over the first part of the static deflection). Below 1 so that oscillations about rest (H11's 20 %
 ## ring-down) never cross the ramp: there the law stays smooth and RK4 keeps its order.
-const DAMPING_ONSET_FRACTION := Damping.ONSET_FRACTION
+const DAMPING_ONSET_FRACTION := 0.5
 
 ## Derived gear (AircraftData): { contacts: [{ name, position (body FRD about the CG, m), stiffness (N/m),
 ## damping (N·s/m), max_compression (m), max_steering (rad, 0 = fixed wheel) }], reach (m: no point can touch above
@@ -302,7 +301,11 @@ static func _loads_with_lake(s: PackedFloat64Array, gear: Dictionary, steer: flo
 ## lies below rest, outside small oscillations about it. At or beyond the onset it is the E1 law bit for bit; onset 0
 ## is the E1 law everywhere.
 static func damping(contact: Dictionary, compression: float) -> float:
-	return Damping.coefficient(contact.damping, compression, contact.get("damping_onset", 0.0))
+	var onset: float = contact.get("damping_onset", 0.0)
+	if compression >= onset:
+		return contact.damping
+	var x := compression / onset
+	return contact.damping * x * (2.0 - x)
 
 
 static func anchor_step(s: PackedFloat64Array, gear: Dictionary, steer: float, surfaces: PackedFloat64Array,
@@ -395,7 +398,12 @@ static func anchor_energy(s: PackedFloat64Array, gear: Dictionary, anchors: Pack
 ## Offset in a flat surface table of the surface at (north, east): the first block containing the point (edges
 ## included), else the last (catch-all) block. Its factors are table[i + 4] (friction) and table[i + 5] (rolling).
 static func surface_at(table: PackedFloat64Array, north: float, east: float) -> int:
-	return Terrain.surface_at(table, north, east)
+	var i := 0
+	while i + SURFACE_STRIDE < table.size():
+		if north >= table[i] and north <= table[i + 1] and east >= table[i + 2] and east <= table[i + 3]:
+			return i
+		i += SURFACE_STRIDE
+	return i
 
 
 ## SF-05: integration substeps for this tick: the gear's derived count while any contact can touch the ground

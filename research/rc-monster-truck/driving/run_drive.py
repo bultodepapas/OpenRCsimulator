@@ -30,7 +30,6 @@ SOURCE_FILES = (
     Path("app/physics/ground_vehicle/airfield_track.gd"),
     Path("app/physics/ground_vehicle/vehicle_data.gd"),
     Path("app/physics/ground_terrain.gd"),
-    Path("app/physics/contact_damping.gd"),
     Path("app/physics/ground_contact.gd"),
     Path("app/data/ground_vehicle/airfield_track.json"),
     Path("app/data/ground/surface_friction.json"),

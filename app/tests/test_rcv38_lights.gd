@@ -155,6 +155,7 @@ func _run() -> void:
 	var head_day := _role_energy(spots_a, "head")
 	check(head_day > 0.0, "switched headlights project in daylight")
 	nitro_lights_a.observe({}, 1.0, true, false, false)
+	var running_tail := _group_emission_level("stop", mesh_a, source_a)
 	var head_on := _role_energy(spots_a, "head")
 	check(is_equal_approx(head_on, head_day), "switched headlight output is independent of solar elevation")
 	check(_group_emission_level("head", mesh_a, source_a) > head_material_off,
@@ -201,8 +202,8 @@ func _run() -> void:
 	check(_role_energy(spots_a, "stop") > 0.0
 		and _role_energy(spots_a, "head") <= 0.000001,
 		"braking turns on rear stop light with headlights off")
-	check(_group_emission_level("stop", mesh_a, source_a) > 0.0,
-		"authored rear stop lens brightens under braking")
+	check(running_tail > 0.0 and _group_emission_level("stop", mesh_a, source_a) > running_tail * 3.0,
+		"powered red running lamps brighten independently under braking")
 	nitro_lights_a.observe({"brake": 0.0}, 1.0, false, false, false)
 	check(_role_energy(spots_a, "stop") <= 0.000001,
 		"rear stop light clears as soon as braking is released")
