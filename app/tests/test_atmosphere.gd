@@ -8,6 +8,7 @@ const Ground := preload("res://render/ground.gd")
 const High := preload("res://render/high_graphics_profile.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyAppearance := preload("res://render/weather/sky_appearance.gd")
+const SkyState := preload("res://render/world/sky_state.gd")
 const CloudTransport := preload("res://render/weather/cloud_transport.gd")
 const Water := preload("res://render/lake/water_material.gd")
 const LAYERED_CLOUD_UNIFORMS: Array[StringName] = [
@@ -176,8 +177,25 @@ func _test_daylight_horizon() -> void:
 	_check("smooth handoff to photographic daylight", is_equal_approx(halfway,
 		0.5 * (stock + Atmosphere.sun_scatter(lighting))))
 	var state := Atmosphere.state
-	Atmosphere.state = {"light_source": "sun", "light_elevation_deg": 8.0}
+	Atmosphere.state = SkyState.state({
+		"sun": {"azimuth_deg": 24.0, "elevation_deg": 8.0},
+		"moon": {"azimuth_deg": 0.0, "elevation_deg": -30.0, "illuminated": 0.0, "phase_angle_deg": 180.0},
+		"lst_deg": 0.0,
+	})
 	_check("flowing daylight uses its own lobe", Atmosphere.sun_scatter() == 0.0)
+	Atmosphere.update_environment(env)
+	Water.update_lighting(water)
+	Atmosphere._set_haze_uniforms_all([ground])
+	var glow: Vector3 = sky.get_shader_parameter("lobe_lin")
+	_check("low sun keeps a restrained directional glow", glow.length() > 0.0
+		and glow.length() < (Atmosphere.state.lobe_lin as Vector3).length())
+	for key in [&"lobe_lin", &"lobe_dir", &"lobe_k", &"lobe_height"]:
+		_check("flowing sky, water and ground agree on " + str(key),
+			ground.get_shader_parameter(key) == sky.get_shader_parameter(key)
+			and water.get_shader_parameter(key) == sky.get_shader_parameter(key))
+	High.daylight = "off"
+	Atmosphere.update_environment(env)
+	_check("off restores the original glow", sky.get_shader_parameter("lobe_lin") == Atmosphere.state.lobe_lin)
 	Atmosphere.state = state
 	High.daylight = previous
 

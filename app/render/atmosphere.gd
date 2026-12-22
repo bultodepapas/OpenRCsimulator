@@ -568,7 +568,8 @@ static func _shadow_energy_source(lighting: Dictionary) -> Dictionary:
 
 
 static func _low_sun(lighting: Dictionary) -> float:
-	return 1.0 - smoothstep(8.0, 28.0, float(parameters(lighting).sun_elevation_deg))
+	var elevation := float(state.light_elevation_deg) if _uses_flow_state(lighting) else float(parameters(lighting).sun_elevation_deg)
+	return 1.0 - smoothstep(8.0, 28.0, elevation)
 
 
 ## The column supplies the bright forward lobe above the horizon. Reserve
@@ -630,11 +631,6 @@ static func _track_shadow_material(material: ShaderMaterial, lighting: Dictionar
 	if not previous.is_empty() and previous.reference.get_ref() == material and previous.has("aureole"):
 		entry["aureole"] = previous.aureole
 	_remember_shadow_lighting(material, entry)
-
-
-## Adapters that set the same haze uniforms directly register their local snapshot.
-static func track_shadow_material(material: ShaderMaterial, lighting: Dictionary = {}) -> void:
-	_track_shadow_material(material, lighting)
 
 
 ## A duplicated field surface inherits its source's already-applied lighting.
@@ -732,7 +728,7 @@ static func shadow_direction(lighting: Dictionary = {}) -> Vector3:
 ## At low sun the time-of-day table and the column both brighten the
 ## sunward horizon. Bound the table's contribution relative to the local
 ## air colour so adaptation cannot turn the horizon into a second sun.
-static func visual_lobe_linear(lighting: Dictionary = {}) -> Vector3:
+static func _visual_lobe_linear(lighting: Dictionary = {}) -> Vector3:
 	if not _uses_flow_state(lighting):
 		return lighting.get("lobe_lin", Vector3.ZERO)
 	var lobe: Vector3 = state.lobe_lin
@@ -741,25 +737,25 @@ static func visual_lobe_linear(lighting: Dictionary = {}) -> Vector3:
 	var weight := _daylight_weight(lighting)
 	if weight <= 0.0:
 		return lobe
-	var low := 1.0 - smoothstep(8.0, 28.0, float(state.light_elevation_deg))
+	weight *= _low_sun(lighting)
 	var air: Vector3 = state.haze_lin
 	var ratio := lobe.dot(Daylight.LUMA) / maxf(0.00001, air.dot(Daylight.LUMA))
-	return lobe.lerp(lobe / (1.0 + ratio), low * weight)
+	return lobe.lerp(lobe / (1.0 + ratio), weight)
 
 
-static func _set_haze_uniforms(mat: ShaderMaterial, lighting: Dictionary = {}) -> void:
+static func apply_haze_uniforms(mat: ShaderMaterial, lighting: Dictionary = {}) -> void:
 	mat.set_shader_parameter("haze_lin", visual_haze_linear(lighting))
 	mat.set_shader_parameter("sun_dir", sun_direction(lighting))
 	mat.set_shader_parameter("sun_lin", sun_linear(lighting))
 	mat.set_shader_parameter("sun_scatter", sun_scatter(lighting))
 	_track_shadow_material(mat, lighting)
-	mat.set_shader_parameter("lobe_lin", visual_lobe_linear(lighting))
+	mat.set_shader_parameter("lobe_lin", _visual_lobe_linear(lighting))
 	mat.set_shader_parameter("lobe_dir", state.lobe_dir if _uses_flow_state(lighting) else lighting.get("lobe_dir", Vector3(1.0, 0.0, 0.0)))
 	mat.set_shader_parameter("lobe_k", state.lobe_k if _uses_flow_state(lighting) else lighting.get("lobe_k", 8.0))
 	mat.set_shader_parameter("lobe_height", state.lobe_height if _uses_flow_state(lighting) else lighting.get("lobe_height", 1.5708))
 
 
-## _set_haze_uniforms on each of `materials`, with its values and shadow-lighting source evaluated once: the same
+## apply_haze_uniforms on each of `materials`, with its values and shadow-lighting source evaluated once: the same
 ## writes, and each material its own registry entry (a copy of the source) in the same order. Time flow's step and
 ## frame sky call it every frame of twilight.
 static func _set_haze_uniforms_all(materials: Array, lighting: Dictionary = {}) -> void:
@@ -770,7 +766,7 @@ static func _set_haze_uniforms_all(materials: Array, lighting: Dictionary = {}) 
 	var dir := sun_direction(lighting)
 	var solar := sun_linear(lighting)
 	var scatter := sun_scatter(lighting)
-	var lobe_lin := visual_lobe_linear(lighting)
+	var lobe_lin := _visual_lobe_linear(lighting)
 	var lobe_dir: Variant = state.lobe_dir if flow else lighting.get("lobe_dir", Vector3(1.0, 0.0, 0.0))
 	var lobe_k: Variant = state.lobe_k if flow else lighting.get("lobe_k", 8.0)
 	var lobe_height: Variant = state.lobe_height if flow else lighting.get("lobe_height", 1.5708)
@@ -918,7 +914,7 @@ static func update_sky_material(mat: ShaderMaterial, lighting: Dictionary = {}) 
 	mat.set_shader_parameter("silver_strength", a.cloud_silver_strength)
 	mat.set_shader_parameter("disc_cloud_occlusion", a.get("disc_cloud_occlusion", false))
 	mat.set_shader_parameter("disc_dir", disc_direction(lighting))
-	_set_haze_uniforms(mat, lighting)
+	apply_haze_uniforms(mat, lighting)
 	_set_sun_uniforms(mat, lighting)
 	if _uses_flow_state(lighting):
 		apply_state_to_sky(mat)
@@ -1000,7 +996,7 @@ static func apply_state_to_sky(mat: ShaderMaterial) -> void:
 		mat.set_shader_parameter("moon_squash", state.get("moon_squash", 1.0))
 	mat.set_shader_parameter("disc_cloud_occlusion", false)
 	mat.set_shader_parameter("disc_dir", state.sun_dir)
-	_set_haze_uniforms(mat)
+	apply_haze_uniforms(mat)
 	_set_sun_uniforms(mat)
 	# FW-MOON-06c: the other source's horizon lobe and both sources' weights in the clouds' directional shading, so the
 	# sky keeps both at twilight.
@@ -1320,7 +1316,7 @@ static func update_ground_material(mat: ShaderMaterial, lighting: Dictionary = {
 		mat.set_shader_parameter("sun_dir", sun_direction(lighting))
 	else:
 		mat.set_shader_parameter("beta", visual_beta())
-		_set_haze_uniforms(mat, lighting)
+		apply_haze_uniforms(mat, lighting)
 	if mat.shader == GROUND_SHADER:
 		# L7: spread the artistic rim closure in inverse distance at high visibility.
 		mat.set_shader_parameter("rim_start", a.rim_start_m if visibility_m <= a.visibility_m else 3000.0)

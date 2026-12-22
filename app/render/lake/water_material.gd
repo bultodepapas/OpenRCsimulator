@@ -70,20 +70,8 @@ static func update_lighting(material: ShaderMaterial, lighting: Dictionary = {})
 		# adapters do for a scene snapshot.
 		effective_lighting = Spec.ATMOSPHERE.duplicate(true)
 		effective_lighting.merge(lighting, true)
-	material.set_shader_parameter("haze_lin", Atmosphere.visual_haze_linear(effective_lighting))
-	material.set_shader_parameter("sun_dir", Atmosphere.sun_direction(effective_lighting))
-	material.set_shader_parameter("sun_lin", Atmosphere.sun_linear(effective_lighting))
-	material.set_shader_parameter("sun_scatter", Atmosphere.sun_scatter(effective_lighting))
-	Atmosphere.track_shadow_material(material, effective_lighting)
+	Atmosphere.apply_haze_uniforms(material, effective_lighting)
 	material.set_shader_parameter("beta", Atmosphere.visual_beta())
-
-	var flow_state: Dictionary = Atmosphere.state
-	var lobe_dir: Vector3 = flow_state.lobe_dir if lighting.is_empty() and not flow_state.is_empty() \
-		else effective_lighting.get("lobe_dir", Vector3(1.0, 0.0, 0.0))
-	material.set_shader_parameter("lobe_lin", Atmosphere.visual_lobe_linear(effective_lighting))
-	material.set_shader_parameter("lobe_dir", lobe_dir)
-	material.set_shader_parameter("lobe_k", effective_lighting.get("lobe_k", 8.0))
-	material.set_shader_parameter("lobe_height", effective_lighting.get("lobe_height", 1.5708))
 	_set_lighting_override(material, lighting, "water_roughness", PARAMETER_RANGES.water_roughness)
 	_set_lighting_override(material, lighting, "water_specular", PARAMETER_RANGES.water_specular)
 

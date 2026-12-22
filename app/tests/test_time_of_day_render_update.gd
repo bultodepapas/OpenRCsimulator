@@ -401,9 +401,19 @@ func _shadow_mesh_changes(before: Dictionary, after: Dictionary) -> int:
 
 
 func _all_ground_sun_is_zero(field_node: Node3D) -> bool:
+	# Projected shadow masks receive the sun direction but have no radiance
+	# uniform. Their night contract is to hide the receiver.
+	var shadows := field_node.get_node_or_null("ProjectedFieldShadows")
+	if shadows != null:
+		for projector in shadows.projectors:
+			if projector.receiver.visible:
+				return false
 	for material_variant: Variant in field_node.get_meta("lighting_materials", []):
 		var material: ShaderMaterial = material_variant as ShaderMaterial
-		if material != null and not (material.get_shader_parameter("sun_lin") as Vector3).is_zero_approx():
+		if material == null or material.shader == Atmosphere.FIELD_SHADOW_SHADER:
+			continue
+		var solar: Variant = material.get_shader_parameter("sun_lin")
+		if not solar is Vector3 or not solar.is_zero_approx():
 			return false
 	return true
 

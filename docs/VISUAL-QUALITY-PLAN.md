@@ -32,6 +32,13 @@ studio reflectors in its day preview. The night preview and saved thumbnails
 keep their original references. A photographic panorama cannot be relit like
 3D terrain. The daylight response fades out as the sun approaches the horizon.
 
+With either photographic mode, look towards the sun at 6–10° elevation.
+The sky limits the bright halo around the solar disc, warms the lower cloud
+edges and shades distant banks with broader detail. Terrain and water use
+the same horizon colour. The changes fade out from 6° to 2° and weaken
+under overcast skies. Cloud coverage, drift, visibility distance and
+direct shadow masks retain their existing controls.
+
 For a technical launch set `OPENRC_DAYLIGHT=on`, `bounce` or `off` before
 startup. The override takes precedence over the saved choice. Leave
 `OPENRC_RT_SKY` unset because the independent sky experiments take priority.
