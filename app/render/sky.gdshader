@@ -211,6 +211,21 @@ vec3 encode_for_engine(vec3 x) {
 	return s;
 }
 
+vec3 shade_deck(vec3 base, vec3 tint, float strength, vec2 cells, float body,
+		vec3 direction, uint seed, float coverage, float clustering) {
+	float detail = smoothstep(0.12, 0.40, direction.y);
+	vec3 color = base;
+	if (daylight_relief > 0.0 && detail < 1.0 && direction.y > 0.04) {
+		vec3 bank = tint * cloud_bank(cells, direction, relief_light(), seed);
+		color = mix(color, bank, daylight_relief * smoothstep(0.04, 0.16, direction.y));
+	}
+	if (detail > 0.0) {
+		vec3 relief = cloud_relief(cells, body, direction, relief_light(), tint, seed, coverage, clustering);
+		color = mix(color, relief, detail);
+	}
+	return mix(base, color, strength);
+}
+
 void sky() {
 	// Avoid invalidating radiance on every camera translation.
 	vec3 eye = AT_CUBEMAP_PASS ? vec3(0.0) : openrc_cloud_eye;
@@ -230,14 +245,28 @@ void sky() {
 		vec3 source = textureLod(column_view, vec2(1.0 / 6.0, v), 0.0).rgb * phase_r
 				+ textureLod(column_view, vec2(0.5, v), 0.0).rgb * phase_m
 				+ textureLod(column_view, vec2(5.0 / 6.0, v), 0.0).rgb;
-		vec3 daylight = mix(haze(EYEDIR), source * (column_scale / (4.0 * PI)), smoothstep(0.0, 0.12, y));
-		// Keep a broad band of air above the ridges. The column carries
-		// the aureole, while the weather gradient lifts the antisolar sky.
+		vec3 radiance = source * (column_scale / (4.0 * PI));
+		float path = smoothstep(0.0, 0.12, y);
 		if (daylight_relief > 0.0) {
-			float sky_fill = mix(0.72, 0.46, smoothstep(0.02, 0.48, y));
-			sky_fill *= 1.0 - 0.78 * smoothstep(0.72, 0.995, mu);
-			daylight = mix(daylight, col, sky_fill);
+			// Ease out of the exact fog colour without a hard upper edge.
+			path = 1.0 - exp(-19.0 * y);
+			// Roll the aerosol peak off against local haze energy. Applying
+			// this to the sky only leaves the solar image and camera exposure
+			// independent. Keep some HDR headroom right around the disc.
+			float low = low_sun_weight(sun_dir);
+			float core = exp(215.0 * (mu - 1.0));
+			float white = max(0.00001, haze_lin.g) * (1.90 + 4.8 * core);
+			float peak = max(radiance.r, max(radiance.g, radiance.b));
+			radiance /= 1.0 + max(peak / white - 0.38, 0.0);
+			float fill = mix(0.60, 0.35, smoothstep(0.02, 0.48, y));
+			fill *= 1.0 - 0.80 * smoothstep(0.72, 0.995, mu);
+			radiance = mix(radiance, col, fill);
+			// Cool skylight above the long, amber path towards a low sun.
+			float belt = smoothstep(0.32, 1.0, mu) * exp(-3.2 * max(y - sun_dir.y, 0.0));
+			vec3 tint = mix(vec3(0.74, 0.79, 1.05), vec3(1.43, 0.67, 0.31), belt);
+			radiance *= mix(vec3(1.0), tint, low * (1.0 - 0.60 * core));
 		}
+		vec3 daylight = mix(haze(EYEDIR), radiance, path);
 		col = mix(col, daylight, integrated_sky);
 	}
 #endif
@@ -312,11 +341,11 @@ void sky() {
 				vec3 layer_color = cloud_lin * mix(1.0, 0.82, body) * lighting * tower_shade * macro_tone;
 				// Photographic lighting carries the visible deck into sky fill and
 				// reflections. Preserve the cheaper stock cubemap at zero weight.
-				float relief_weight = clamp(cloud_relief_strength, 0.0, 1.0) * smoothstep(0.12, 0.40, EYEDIR.y) * relief_directionality();
-				relief_weight *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
-				if (shape != 1 && shape != 2 && relief_weight > 0.0 && body > 0.0) {
-					vec3 relief = cloud_relief(cells, body, EYEDIR, relief_light(), cloud_lin, layer_seed, layer.z, layer_motion.z);
-					layer_color = mix(layer_color, relief * lighting * tower_shade * macro_tone, relief_weight);
+				float strength = clamp(cloud_relief_strength, 0.0, 1.0) * relief_directionality();
+				strength *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
+				if (shape != 1 && shape != 2 && strength > 0.0 && body > 0.0) {
+					vec3 tint = cloud_lin * lighting * tower_shade * macro_tone;
+					layer_color = shade_deck(layer_color, tint, strength, cells, body, EYEDIR, layer_seed, layer.z, layer_motion.z);
 				}
 				col = mix(col, layer_color, alpha);
 				density = 1.0 - (1.0 - density) * (1.0 - alpha);
@@ -338,11 +367,11 @@ void sky() {
 			vec3 cloud_color = cloud_lin * mix(1.0, 0.82, density);
 			// Preserve the calibrated stock IBL. Fade relief before
 			// the deck becomes subpixel at the horizon; coverage itself is unchanged.
-			float relief_weight = clamp(cloud_relief_strength, 0.0, 1.0) * smoothstep(0.12, 0.40, EYEDIR.y) * relief_directionality();
-			relief_weight *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
-			if (relief_weight > 0.0 && density > 0.0) {
-				vec3 relief = cloud_relief(cells, body, EYEDIR, relief_light(), cloud_lin, cloud_seed, cloud_coverage, cluster_strength);
-				cloud_color = mix(cloud_color, relief, relief_weight);
+			float strength = clamp(cloud_relief_strength, 0.0, 1.0) * relief_directionality();
+			strength *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
+			if (strength > 0.0 && density > 0.0) {
+				cloud_color = shade_deck(cloud_color, cloud_lin, strength, cells, body, EYEDIR,
+						cloud_seed, cloud_coverage, cluster_strength);
 			}
 			col = mix(col, cloud_color, density);
 		}

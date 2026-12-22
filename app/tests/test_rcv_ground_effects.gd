@@ -79,6 +79,20 @@ func _run() -> void:
 	check(prepared.get("headlights_enabled", false), "two projected headlights prepared")
 	check(body.material_overlay == null, "clean body skips the transparent pass")
 	check(effects._headlight_lights.size() == 2, "headlights use two projected lights")
+	var roof_cells := {}
+	var projectors := {}
+	for surface in body.mesh.get_surface_count():
+		if body.get_active_material(surface) != effects._headlight_materials[0]:
+			continue
+		var lenses: PackedVector3Array = body.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		for vertex in lenses:
+			if vertex.y > 0.225:
+				# The cell centres are one half pitch either side of the centreline.
+				roof_cells[floori(vertex.x / 0.015)] = true
+			elif vertex.z < -0.290:
+				projectors[signf(vertex.x)] = true
+	check(roof_cells.size() == 12 and projectors.size() == 2,
+		"the roof bar and both front clusters share the switched headlight material")
 	check(effects._tail_materials.size() == 1 and effects._reverse_materials.size() == 1
 		and effects._tail_materials[0].emission_enabled and effects._reverse_materials[0].emission_enabled
 		and effects._lamp_mount.find_children("*", "MeshInstance3D", true, false).is_empty(),

@@ -4,8 +4,12 @@ import json
 from math import cos, dist, sin, sqrt, tau
 import struct
 
+import bisonte_electric as electric
+import bisonte_suspension as suspension
+
 PAINT, GLASS, TRIM, HEAD, MARKER, WHITE, INK = range(7)
 CARBON, STOP, REVERSE = range(19, 22)
+HOUSING, REFLECTOR = 23, 24
 
 
 def mix(a, b, t):
@@ -90,7 +94,10 @@ class Shell:
             for i in range(7):
                 facing = (s if 0 < i < 6 else 0, 0.4, -1 if i < 3 else int(i > 3))
                 self.strip(PAINT, lower[i : i + 2], upper[i : i + 2], facing)
-        self.face(PAINT, rings[-1], (0, 1, 0))
+        # Shallow crown between the folded roof edges.
+        peak = (0, 236, 22)
+        for a, b in zip(rings[-1], rings[-1][1:]):
+            self.face(PAINT, [a, b, peak], (0, 1, 0))
 
         # Follow the same ruled panels for the smoked screens and rubber seals.
         for segment, offset in [(0, (0, 0, -1)), (3, (s, 0, 0)), (6, (0, 0, 1))]:
@@ -115,6 +122,30 @@ class Shell:
                             window(right - cut, bottom, depth),
                             window(right, upper, depth),
                             window(left, upper, depth),
+                        ],
+                        offset,
+                    )
+
+            if segment == 0:
+                # Split the print along the windscreen crease. Its left half is +X.
+                self.decal(
+                    (256 - 120 * s, 6, 256, 35),
+                    [
+                        window(0.9, 0.926, 2.6),
+                        window(0, 0.926, 2.6),
+                        window(0, 0.76, 2.6),
+                        window(0.9, 0.76, 2.6),
+                    ],
+                    offset,
+                )
+                for left, right, low, high in [(0.07, 0.81, 0.285, 0.315), (0.33, 0.80, 0.25, 0.284)]:
+                    self.face(
+                        TRIM,
+                        [
+                            window(left, low, 2.6),
+                            window(right, low, 2.6),
+                            window(right, high, 2.6),
+                            window(left, high, 2.6),
                         ],
                         offset,
                     )
@@ -176,6 +207,11 @@ class Shell:
                 for a, b in zip(edge, edge[1:] + edge[:1]):
                     self.face(PAINT, [(s * 68, 110, z), a, b], (0, 0, z))
 
+        # Flare fasteners run outboard of the tyre return.
+        for z in (-256, -208, -166, -136, 136, 166, 208, 256):
+            h = 31.5 + sqrt(114**2 - (abs(z) - 210) ** 2)
+            x = 181 + 16 * min(1, (abs(z) - 74) / 70)
+            self.boss(BRIGHT, (s * (x - 2), h, z), 1.85, s * 2, 0, 6)
         # Rocker protection, race flashes and a recessed handle on the flat door.
         self.box(TRIM, (s * 173, 54, 0), (10, 13, 182))
         for material, depth, path in [
@@ -186,6 +222,11 @@ class Shell:
             self.face(material, [(s * depth, y, z) for z, y in path], (s, 0, 0))
         self.box(TRIM, (s * 175, 145, 45), (5, 5, 26))
         self.box(WHITE, (s * 178, 146, 45), (1, 1.5, 18))
+        self.decal(
+            (135, 43, 299, 64),
+            [(s * 175.5, y, z * s) for z, y in [(62, 75), (-62, 75), (-62, 61), (62, 61)]],
+            (s, 0, 0),
+        )
         # Swept stripes pick up the shoulder crease over each wheel opening.
         for end in (-1, 1):
             for material, lo, hi in [(INK, 0, 1), (WHITE, 0.70, 0.78)]:
@@ -218,21 +259,34 @@ class Shell:
             self.box(INK, (s * x, 175, -209.9), (1.4, 12, 1.6))
         for y in (170, 175, 180):
             self.box(TRIM, (s * 20, y, -211), (40, 1.3, 1.6))
-        # Flexible mirrors tucked inside the tyre track, with a painted cap.
+        # Racing spears on the pressed tops of both wings, following the deck taper.
+        cuts = (145, 250, 256, 262, 268, 274, 277)
+        for a, b in zip(cuts, cuts[1:]):
+
+            def wing(x, z):
+                return (s * x, 165.5 - 20 * ((max(0, z - 252) / 36) ** 2), -z)
+
+            self.decal(
+                (137 + (a - 145) * 1.25, 107, 137 + (b - 145) * 1.25, 139),
+                [wing(130, a), wing(130, b), wing(151, b), wing(151, a)],
+                (0, 1, 0),
+            )
+        # Flexible mirrors tucked inside the tyre track, with an amber repeater.
         self.box(TRIM, (s * 167, 174, -83), (37, 6, 8))
         profile = [(177, 173), (179, 188), (205, 188), (209, 183), (207, 174), (199, 171)]
         front = [(s * (192 + (x - 192) * 0.82), 180 + (y - 180) * 0.80, -95) for x, y in profile]
         edge = [(s * x, y, -81) for x, y in profile]
         glass = [(s * (192 + (x - 192) * 0.84), 180 + (y - 180) * 0.78, -79) for x, y in profile]
-        for a, b, mat in [(front, edge, PAINT), (edge, glass, TRIM)]:
+        for a, b, mat in [(front, edge, HOUSING), (edge, glass, HOUSING)]:
             for i in range(len(a)):
                 self.face(
                     mat,
                     [a[i - 1], a[i], b[i], b[i - 1]],
                     (a[i][0] + a[i - 1][0] - 384 * s, a[i][1] + a[i - 1][1] - 360, 0),
                 )
-        self.face(PAINT, front, (0, 0, -1))
+        self.face(HOUSING, front, (0, 0, -1))
         self.face(GLASS, glass, (0, 0, 1))
+        self.box(MARKER, (s * 193, 178.5, -95.4), (19, 2.5, 1.2))
         # Door shut lines, side sill fins and a small rain gutter.
         for z in (-71, 67):
             self.box(TRIM, (s * 175.4, 106, z), (0.8, 89, 1.2))
@@ -247,8 +301,15 @@ class Shell:
 
     def fittings(self, s):
         # Hood louvers and paired post clips above the shock towers.
+        self.box(TRIM, (s * 92, 161, -192), (23, 2, 76))
         for z in range(-222, -155, 12):
-            self.box(TRIM, (s * 90, 160, z), (20, 8, 6))
+            self.strip(
+                CARBON,
+                [(s * 82, 162, z - 4), (s * 102, 162, z - 4)],
+                [(s * 82, 167, z + 3), (s * 102, 167, z + 3)],
+                (0, 1, 0),
+            )
+            self.box(INK, (s * 92, 164, z + 3), (20, 5, 1))
         for z in (-230, 230):
             self.boss(TRIM, (s * 30, 145, z), 4, 29)
             self.boss(TRIM, (s * 30, 167, z), 10, 4)
@@ -256,38 +317,174 @@ class Shell:
             self.box(WHITE, (s * 40, 173, z + 3.5), (1.6, 1.6, 8))
             self.box(WHITE, (s * 32, 173, z + 7), (17, 1.6, 1.6))
         self.box(TRIM, (s * 129, 163, 186), (9, 8, 159))
-        # Low-profile grille surround, projectors and turn signal.
-        self.face(
-            TRIM, [(s * x, y, -289) for x, y in [(89, 91), (164, 105), (166, 130), (91, 134)]], (0, 0, -1)
+
+    def decal(self, rect, corners, outward):
+        """Top left clockwise, in mt8_trim atlas pixels as seen from outside."""
+        u, v, right, bottom = rect
+        first = len(self.surfaces[TRIM][0])
+        self.face(TRIM, corners, outward)
+        for i, (x, y) in enumerate([(u, v), (right, v), (right, bottom), (u, bottom)]):
+            self.print_uv[first + i] = (x / 512, y / 512)
+
+    def bezel(self, s, outline, z, inset, depth, material, face=HOUSING):
+        """Chamfer the perimeter of a front or rear lamp bucket."""
+        x0, y0 = (sum(axis) / len(outline) for axis in zip(*outline))
+        base = [(s * x, y, z) for x, y in outline]
+        lip = [(s * (x + (x0 - x) * inset), y + (y0 - y) * inset, z + depth) for x, y in outline]
+        for i, (x, y) in enumerate(outline):
+            dx, dy = outline[i - 1]
+            self.face(
+                material,
+                [base[i - 1], base[i], lip[i], lip[i - 1]],
+                (s * (x + dx - 2 * x0), y + dy - 2 * y0, depth),
+            )
+        self.face(face, lip, (0, 0, depth))
+        self.face(material, base, (0, 0, -depth))
+
+    def lamps(self, s):
+        # Rearward extensions keep the rigid pods seated when the surrounding shell dents.
+        self.box(HOUSING, (s * 122, 121, -281), (57, 19, 16))
+        self.box(HOUSING, (s * 116, 132, 278), (45, 30, 16))
+        # Keep the projected beams centred between the paired reflector cups.
+        self.bezel(
+            s,
+            [(89, 90), (151, 98), (168, 106), (170, 130), (162, 137), (90, 136)],
+            -287.8,
+            0.085,
+            -2.3,
+            HOUSING,
         )
-        for x, y, r in [(111, 113, 13), (143, 115, 12)]:
-            self.boss(WHITE, (s * x, y, -289), r, -1.5, 2, 18)
-            self.boss(TRIM, (s * x, y, -290.5), r - 1.5, -1, 2, 18)
-            self.boss(HEAD, (s * x, y, -291.5), r - 4, -1, 2, 18)
-        self.box(MARKER, (s * 161, 121, -290), (5, 14, 2))
-        self.box(TRIM, (s * 115, 132, 286), (49, 42, 3))
-        self.box(MARKER, (s * 115, 119, 288), (37, 5, 2))
-        for x, radius, lens in [(123, 12, STOP), (104, 6, REVERSE)]:
-            self.boss(WHITE, (s * x, 137, 287.5), radius, 1.3, 2, 20)
-            self.boss(TRIM, (s * x, 137, 288.8), radius - 1, 0.9, 2, 20)
-            self.boss(lens, (s * x, 137, 289.7), radius - 2, 1.6, 2, 20)
+        for x, y, r in [(111, 113, 13), (143, 115, 11)]:
+
+            def circle(radius, z):
+                return [
+                    (s * (x + radius * cos(tau * i / 20)), y + radius * sin(tau * i / 20), z) for i in range(21)
+                ]
+
+            last = circle(r, -290)
+            for mat, k, z in [
+                (REFLECTOR, 0.93, -292.4),
+                (HEAD, 0.78, -292.5),
+                (HOUSING, 0.70, -290.6),
+                (REFLECTOR, 0.51, -291.5),
+                (HEAD, 0.37, -292.5),
+            ]:
+                ring = circle(r * k, z)
+                self.strip(mat, last, ring, (0, 0, -1))
+                last = ring
+            self.face(HEAD, last[:-1], (0, 0, -1))
+        self.face(
+            HEAD, [(s * x, y, -290.5) for x, y in [(95, 129), (151, 129), (157, 132), (95, 132)]], (0, 0, -1)
+        )
+        for y in (111, 117, 123, 129):
+            self.box(MARKER, (s * 161, y, -290.6), (5, 4, 1.4))
+        # The rear spills stay at x=123 and 104 mm. Space out the individual LED optics.
+        self.bezel(
+            s, [(89, 109), (131, 109), (146, 117), (146, 150), (140, 155), (89, 155)], 284.9, 0.09, 3.3, HOUSING
+        )
+        for x, lens in [(123, STOP), (104, REVERSE)]:
+            for y in (133, 141):
+                self.box(lens, (s * x, y, 289.6), (15, 6.2, 3.4))
+        for x in (100, 111, 122, 133):
+            self.box(MARKER, (s * x, 119, 289.6), (9, 5, 3))
+            self.box(STOP, (s * x, 149, 289.6), (9, 3, 3))
+        self.box(STOP, (s * 138, 136, 289.6), (4, 22, 3))
+        for x in (4, 12, 20):
+            self.box(STOP, (s * x, 235.7, 93), (6.5, 3, 2))
+
+    def roof_bar(self, s):
+        # Tuck the light bar into the brow below the 240 mm level roof contact.
+        self.box(HOUSING, (s * 112, 232, -25), (13, 10, 40))
+        self.box(HOUSING, (s * 108, 232, -40), (6, 13, 14))
+        self.boss(REFLECTOR, (s * 118, 232, -40), 3.5, s * 1.8, 0, 6)
+        self.boss(HOUSING, (s * 119.8, 232, -40), 1.8, s * 0.5, 0, 6)
+        for y in (229, 233, 237):
+            self.box(HOUSING, (s * 49, y, -31), (98, 1.5, 5))
+        for i in range(6):
+            x = 8 + 15 * i
+            self.bezel(
+                s,
+                [(x - 6.6, 227.5), (x + 6.6, 227.5), (x + 6.6, 237.5), (x - 6.6, 237.5)],
+                -47.8,
+                0.19,
+                -1.3,
+                REFLECTOR,
+            )
+            self.box(HEAD, (s * x, 232.5, -49.4), (9, 6.5, 0.9))
+        self.box(MARKER, (s * 96, 232.5, -48.7), (6, 9, 1.5))
+
+    def bed_brace(self, s):
+        # Open triangular sail panel on each bed rail, with a diagonal web.
+        for a, b in [
+            ((106, 165), (113, 220)),
+            ((113, 220), (186, 165)),
+            ((109, 188), (150, 192)),
+            ((109, 188), (142, 165)),
+        ]:
+            dy, dz = b[1] - a[1], b[0] - a[0]
+            length = dist(a, b)
+
+            def rim(z, y):
+                return [
+                    (s * x, y + offset * dz / length, z - offset * dy / length)
+                    for x, offset in [(122, -4), (135, -4), (135, 4), (122, 4)]
+                ]
+
+            start, end = rim(*a), rim(*b)
+            for i, normal in enumerate([(0, -dz, dy), (s, 0, 0), (0, dz, -dy), (-s, 0, 0)]):
+                j = (i + 1) % 4
+                self.face(CARBON, [start[i], start[j], end[j], end[i]], normal)
+            self.face(TRIM, start, (0, -dy, -dz))
+            self.face(TRIM, end, (0, dy, dz))
+        for z, y in [(108, 168), (113, 219), (181, 168)]:
+            self.boss(BRIGHT, (s * 135, y, z), 2.5, s * 1, 0, 6)
+        self.box(TRIM, (s * 63, 218, 113), (126, 8, 10))
 
     def build(self):
+        self.print_uv = {}
         for s in (-1, 1):
             self.flank(s)
             self.cab(s)
             self.fittings(s)
             self.coachwork(s)
-        self.box(STOP, (0, 235, 93), (48, 3, 2))
+            self.lamps(s)
+            self.roof_bar(s)
+            self.bed_brace(s)
+        self.bezel(
+            1,
+            [
+                (-99, 225),
+                (99, 225),
+                (105, 229),
+                (105, 236),
+                (99, 239.5),
+                (-99, 239.5),
+                (-105, 236),
+                (-105, 229),
+            ],
+            -32,
+            0,
+            -16,
+            HOUSING,
+        )
         grille_start = len(self.surfaces[TRIM][0])
         self.box(TRIM, (0, 109, -289), (185, 54, 3))
         for y in range(86, 134, 7):
-            self.box(TRIM, (0, y, -292), (174, 3, 5))
+            self.box(TRIM, (0, y, -292), (174, 2.5, 5))
+        # Put the badge on a single raised lozenge across the grille slats.
+        self.bezel(1, [(-21, 109), (0, 96), (21, 109), (0, 122)], -294, 0.08, -2, BRIGHT, TRIM)
         self.grille = range(grille_start, len(self.surfaces[TRIM][0]))
         self.box(WHITE, (0, 133, -292), (180, 2, 4))
+        self.box(BRIGHT, (0, 83, -291), (178, 1.8, 3.8))
         self.box(TRIM, (0, 68, -289), (144, 14, 4))
+        for x in range(-65, 66, 10):
+            self.box(CARBON, (x, 68, -292), (2, 12, 3))
         self.box(INK, (0, 111, 286), (174, 40, 3))
         self.box(TRIM, (0, 142, 287), (46, 9, 5))
+        self.decal(
+            (141, 71, 296, 102), [(x, y, 286) for x, y in [(-38, 86), (38, 86), (38, 71), (-38, 71)]], (0, 0, 1)
+        )
+        self.box(BRIGHT, (0, 143, 289.7), (33, 2.2, 1.1))
         # Moulded tonneau with longitudinal stiffeners.
         self.box(CARBON, (0, 164, 186), (215, 12, 154))
         for x in range(-90, 91, 18):
@@ -295,12 +492,14 @@ class Shell:
 
     def trim_uv(self):
         # mt8_trim.png repeats every 640 mm. Only the grille faces use its
-        # badge at (0, 100 mm). Project other faces into blank plastic.
+        # badge at (0, 100 mm). Reserve the centre of the repeat for plain plastic.
         vertices, normals, _ = self.surfaces[TRIM]
         for i, (point, normal) in enumerate(zip(vertices, normals)):
             axis = max(range(3), key=lambda j: abs(normal[j]))
             u, v = point[axis - 2], point[axis - 1]
-            if i in self.grille and axis == 2:
+            if i in self.print_uv:
+                yield self.print_uv[i]
+            elif i in self.grille and axis == 2:
                 yield 1 + u / 0.640, (v - 0.009) / 0.640
             else:
                 yield 0.5 + 0.4 * u, 0.5 + 0.4 * v
@@ -470,8 +669,70 @@ def steering(add):
         add(prefix + "TieRod", "MT8_Root", rod, origin, [x / dist(q, (0, 0, 0, 0)) for x in q])
 
 
+def bumper_face(end):
+    """Slotted wear plate on the existing bumper tube. Keep the FPV datum at 78.5 mm."""
+    raw = suspension.ALLOY
+    plate = Shell([raw, NYLON, WHITE])
+    for side in (-1, 1):
+        for inner, outer in [(0, 63), (63, 126)]:
+            # Eight corresponding vertices at the outside, chamfer and throat
+            # keep the opening clear through the entire plate.
+            lo = inner + (11 if inner == 0 else 6)
+            hi = outer - (6 if inner == 0 else 10)
+
+            def opening(pad):
+                return [
+                    (lo, 23 - pad),
+                    (hi, 23 - pad),
+                    (hi + 3 + pad, 26),
+                    (hi + 3 + pad, 32),
+                    (hi, 35 + pad),
+                    (lo, 35 + pad),
+                    (lo - 3 - pad, 32),
+                    (lo - 3 - pad, 26),
+                ]
+
+            rim = [
+                (inner, 17),
+                (outer, 17),
+                (outer, 23),
+                (outer, 35),
+                (outer, 41),
+                (inner, 41),
+                (inner, 35),
+                (inner, 23),
+            ]
+            if outer == 126:
+                rim[1], rim[4] = (118, 17), (118, 41)
+
+            def ring(points, depth):
+                return [(side * x, y, end * depth) for x, y in points]
+
+            face = ring(rim, 78.2)
+            lip = ring(opening(1), 78.2)
+            slot = ring(opening(0), 77.4)
+            back = ring(opening(0), 73)
+            base = ring(rim, 73)
+            for i in range(8):
+                x, y, _ = face[i]
+                inward = (side * (inner + outer) / 2 - x, 29 - y, 0)
+                # The original bumper badge supplies the livery-specific colour.
+                plate.face(WHITE, [face[i - 1], face[i], lip[i], lip[i - 1]], (0, 0, end))
+                for a, b, n in [
+                    (lip, slot, inward),
+                    (slot, back, inward),
+                    (back, base, (0, 0, -end)),
+                ]:
+                    plate.face(raw, [a[i - 1], a[i], b[i], b[i - 1]], n)
+                if i in (1, 5) or (outer == 126 and i in (2, 3, 4)):
+                    plate.face(raw, [face[i - 1], face[i], base[i], base[i - 1]], (-inward[0], -inward[1], 0))
+        for x in (63, 121):
+            plate.boss(NYLON, (side * x, 29, end * 77), 2.5, end * 1.5, 2, 6)
+    return plate
+
+
 def pickup(payload):
-    """Adapt the pinned GLB, keeping the authored rig, chassis and proxies."""
+    """Adapt the pinned GLB, keeping the authored rig and proxies."""
     length = struct.unpack_from("<I", payload, 12)[0]
     doc = json.loads(payload[20 : 20 + length])
     binary = payload[28 + length :]
@@ -500,7 +761,33 @@ def pickup(payload):
                 pbrMetallicRoughness=dict(baseColorFactor=[*rgb, 1], metallicFactor=0.0, roughnessFactor=0.22),
             )
         )
-    shell = Shell([*range(7), CARBON, STOP, REVERSE])
+    assert len(doc["materials"]) == electric.INSULATION
+    doc["materials"].append(
+        dict(
+            name="MT8_Insulation_Red",
+            doubleSided=True,
+            pbrMetallicRoughness=dict(
+                baseColorFactor=[0.63, 0.012, 0.009, 1], metallicFactor=0, roughnessFactor=0.57
+            ),
+        )
+    )
+    # GroundDamageView keeps light surfaces rigid. Share that treatment with the
+    # non-emissive cups and rings without binding them to an electrical circuit.
+    for index, label, rgb, metal, rough in [
+        (HOUSING, "Housing", [0.012, 0.014, 0.018], 0.0, 0.43),
+        (REFLECTOR, "Reflector", [0.77, 0.81, 0.86], 0.86, 0.19),
+    ]:
+        assert len(doc["materials"]) == index
+        doc["materials"].append(
+            dict(
+                name="MT8_Light_" + label,
+                doubleSided=True,
+                pbrMetallicRoughness=dict(
+                    baseColorFactor=[*rgb, 1], metallicFactor=metal, roughnessFactor=rough
+                ),
+            )
+        )
+    shell = Shell([*range(7), CARBON, STOP, REVERSE, BRIGHT, HOUSING, REFLECTOR])
     shell.build()
     # Preserve the owner's raised 08 and BISONTE lettering, reseated on the new panels.
     positions, normals, indices = shell.surfaces[WHITE]
@@ -565,10 +852,65 @@ def pickup(payload):
             )
         return result
 
+    def chassis_parts(mesh):
+        # Preserve the pinned rails, trays, bulkheads, braces and upper pins.
+        # The old solid towers and their top bars share two material streams.
+        part = Shell([])
+        for primitive in mesh["primitives"]:
+            material = primitive["material"]
+            attrs = primitive["attributes"]
+            positions = list(stream(attrs["POSITION"], "<3f"))
+            normals = list(stream(attrs["NORMAL"], "<3f"))
+            indices = [i for (i,) in stream(primitive["indices"], "<H")]
+            if material in (suspension.TEAL, suspension.ALLOY):
+                is_plate = material == suspension.TEAL
+                if is_plate:
+                    electric.extend_tray(positions)
+                remove = {
+                    i
+                    for i, (x, y, z) in enumerate(positions)
+                    if (y > 0.029 and 0.206 < abs(z) < 0.214 and abs(x) > 0.046 if is_plate else y > 0.131)
+                }
+                assert len(remove) == (176 if is_plate else 80)
+                kept_vertices = (i for i in range(len(positions)) if i not in remove)
+                keep = {i: j for j, i in enumerate(kept_vertices)}
+                assert all(len(set(indices[i : i + 3]) & remove) in (0, 3) for i in range(0, len(indices), 3))
+                positions = [positions[i] for i in keep]
+                normals = [normals[i] for i in keep]
+                indices = [keep[i] for i in indices if i in keep]
+            part.surfaces[material] = (positions, normals, indices)
+        suspension.towers(part)
+        return primitives(part)
+
+    shocks = {}
     wheels = {}
     for mesh in doc["meshes"]:
         if mesh is body:
             mesh["primitives"] = primitives(shell)
+        elif mesh["name"] == "Chassis":
+            mesh["primitives"] = chassis_parts(mesh)
+        elif mesh["name"] == "Propulsion":
+            drive = Shell(
+                [
+                    electric.MOTOR,
+                    NYLON,
+                    suspension.ALLOY,
+                    electric.WRAP,
+                    ALLOY,
+                    WHITE,
+                    electric.GRAPHITE,
+                    electric.INSULATION,
+                ]
+            )
+            electric.build(drive)
+            mesh["primitives"] = primitives(drive)
+        elif "_Shock" in mesh["name"]:
+            kind = mesh["name"].split("_")[-1]
+            if kind not in shocks:
+                part = Shell([])
+                suspension.shock(part, kind)
+                shocks[kind] = primitives(part)
+            mesh["primitives"] = shocks[kind]
         elif mesh["name"].endswith("_WheelMesh"):
             side = -1 if mesh["name"][1] == "L" else 1
             if side not in wheels:
@@ -577,9 +919,17 @@ def pickup(payload):
                 wheels[side] = primitives(wheel)
             mesh["primitives"] = wheels[side]
         else:
+            bumper = mesh["name"] in ("Bumper_F", "Bumper_R")
+            if bumper:
+                badge = mesh["primitives"].pop()
+                assert badge["material"] == WHITE
             for primitive in mesh["primitives"]:
                 primitive["indices"] = retain(primitive["indices"])
                 primitive["attributes"] = {k: retain(v) for k, v in primitive["attributes"].items()}
+
+            if bumper:
+                end = -1 if mesh["name"] == "Bumper_F" else 1
+                mesh["primitives"].extend(primitives(bumper_face(end)))
 
     nodes = {node["name"]: node for node in doc["nodes"]}
 

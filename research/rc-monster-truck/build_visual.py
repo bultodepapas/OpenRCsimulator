@@ -22,7 +22,9 @@ def outputs():
         assert hashlib.sha256(payload).hexdigest() == expected, f'Unreviewed source: {source}'
         record = dict(source=source, target=target)
         if source == 'out/MT8_Bisonte.glb':
-            record.update(source_sha256=expected, generator='research/rc-monster-truck/bisonte_shell.py')
+            record.update(source_sha256=expected, generator='research/rc-monster-truck/bisonte_shell.py',
+                          suspension='research/rc-monster-truck/bisonte_suspension.py',
+                          electric='research/rc-monster-truck/bisonte_electric.py')
             payload = pickup(payload)
         result[target] = payload
         records.append(dict(record, sha256=hashlib.sha256(payload).hexdigest(), bytes=len(payload)))
@@ -38,6 +40,8 @@ def outputs():
         'and modification in OpenRC. No third-party brand affiliation is claimed.\n'
         'Source: assets/source-deliveries/mt8-bisonte/MT8_Bisonte_entrega1_1/MT8_Bisonte in the source repository.\n'
         'Pickup body, wheels and steering links: research/rc-monster-truck/bisonte_shell.py.\n'
+        'Paired coilovers and shock towers: research/rc-monster-truck/bisonte_suspension.py.\n'
+        'Electric drive and twin battery installation: research/rc-monster-truck/bisonte_electric.py.\n'
         'Rebuild with research/rc-monster-truck/build_visual.py.\n'
         'This authorization does not invent a separate general-purpose asset license.\n'
     ).encode()

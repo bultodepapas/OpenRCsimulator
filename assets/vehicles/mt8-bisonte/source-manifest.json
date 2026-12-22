@@ -9,8 +9,10 @@
       "target": "app/assets/vehicles/mt8-bisonte/MT8_Bisonte.glb",
       "source_sha256": "7967bb46673ae5b4178a3d40ad8c3b8e1a9d0350b1cc73e2084f52ab496bb0a6",
       "generator": "research/rc-monster-truck/bisonte_shell.py",
-      "sha256": "621054ac106c43dbd16cbb8d802e757263dba35b108c09ad2a79ed72dcbc505b",
-      "bytes": 1893444
+      "suspension": "research/rc-monster-truck/bisonte_suspension.py",
+      "electric": "research/rc-monster-truck/bisonte_electric.py",
+      "sha256": "375f9bccec73d0f5ba4065fae870eda4177ca8519cd3f9c996d11be5dcf37cb9",
+      "bytes": 2395608
     },
     {
       "source": "out/mt8_spec.json",

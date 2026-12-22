@@ -538,7 +538,11 @@ static func visual_haze_linear(lighting: Dictionary = {}) -> Vector3:
 			if _photographic():
 				# Cool distant ridges without multiplying extinction on the nearby
 				# aircraft. All fog receivers and the sky share this horizon.
-				return haze.lerp(target * Vector3(0.76, 0.90, 1.08), 0.75 * _daylight_weight(lighting))
+				var grade := Vector3(0.76, 0.90, 1.08)
+				if not _uses_flow_state(lighting):
+					# The flowing sky already gets a warm horizon from SkyState.
+					grade = grade.lerp(Vector3(1.05, 0.69, 0.53), _low_sun(lighting))
+				return haze.lerp(target * grade, 0.75 * _daylight_weight(lighting))
 			return haze.lerp(target, _column_weight(lighting))
 	return haze
 
@@ -563,9 +567,26 @@ static func _shadow_energy_source(lighting: Dictionary) -> Dictionary:
 	}
 
 
+static func _low_sun(lighting: Dictionary) -> float:
+	return 1.0 - smoothstep(8.0, 28.0, float(parameters(lighting).sun_elevation_deg))
+
+
+## The column supplies the bright forward lobe above the horizon. Reserve
+## headroom below it for warm, low-angle light on the fixed daylight rig.
+## Flowing daylight already owns a separate pair of twilight lobes.
+static func _horizon_scatter(lighting: Dictionary) -> float:
+	if _uses_flow_state(lighting):
+		return 0.0
+	var a := parameters(lighting)
+	var scatter := float(a.sun_scatter)
+	if _photographic():
+		scatter *= 1.0 - _daylight_weight(lighting) * lerpf(0.55, 0.78, _low_sun(lighting))
+	return scatter
+
+
 static func _shadow_scatter_source(lighting: Dictionary) -> Dictionary:
 	return {"engine_shadows": engine_shadows,
-		"scatter": 0.0 if _uses_flow_state(lighting) else float(parameters(lighting).sun_scatter)}
+		"scatter": _horizon_scatter(lighting)}
 
 
 static func _shadow_material_source(lighting: Dictionary) -> Dictionary:
@@ -670,9 +691,7 @@ static func light_energy(lighting: Dictionary = {}) -> float:
 
 ## Fog sun scatter as set on the engine: divided by the compensation, so the haze's sun term never changes.
 static func sun_scatter(lighting: Dictionary = {}) -> float:
-	if _uses_flow_state(lighting):
-		return 0.0
-	return parameters(lighting).sun_scatter / shadow_compensation()
+	return _horizon_scatter(lighting) / shadow_compensation()
 
 
 ## The sun's light in the units of the engine's fog scatter term (linear colour · actual light energy · π).
@@ -710,13 +729,31 @@ static func shadow_direction(lighting: Dictionary = {}) -> Vector3:
 	return Vector3(flat.x, min_y, flat.y)
 
 
+## At low sun the time-of-day table and the column both brighten the
+## sunward horizon. Bound the table's contribution relative to the local
+## air colour so adaptation cannot turn the horizon into a second sun.
+static func visual_lobe_linear(lighting: Dictionary = {}) -> Vector3:
+	if not _uses_flow_state(lighting):
+		return lighting.get("lobe_lin", Vector3.ZERO)
+	var lobe: Vector3 = state.lobe_lin
+	if not _photographic():
+		return lobe
+	var weight := _daylight_weight(lighting)
+	if weight <= 0.0:
+		return lobe
+	var low := 1.0 - smoothstep(8.0, 28.0, float(state.light_elevation_deg))
+	var air: Vector3 = state.haze_lin
+	var ratio := lobe.dot(Daylight.LUMA) / maxf(0.00001, air.dot(Daylight.LUMA))
+	return lobe.lerp(lobe / (1.0 + ratio), low * weight)
+
+
 static func _set_haze_uniforms(mat: ShaderMaterial, lighting: Dictionary = {}) -> void:
 	mat.set_shader_parameter("haze_lin", visual_haze_linear(lighting))
 	mat.set_shader_parameter("sun_dir", sun_direction(lighting))
 	mat.set_shader_parameter("sun_lin", sun_linear(lighting))
 	mat.set_shader_parameter("sun_scatter", sun_scatter(lighting))
 	_track_shadow_material(mat, lighting)
-	mat.set_shader_parameter("lobe_lin", state.lobe_lin if _uses_flow_state(lighting) else lighting.get("lobe_lin", Vector3.ZERO))
+	mat.set_shader_parameter("lobe_lin", visual_lobe_linear(lighting))
 	mat.set_shader_parameter("lobe_dir", state.lobe_dir if _uses_flow_state(lighting) else lighting.get("lobe_dir", Vector3(1.0, 0.0, 0.0)))
 	mat.set_shader_parameter("lobe_k", state.lobe_k if _uses_flow_state(lighting) else lighting.get("lobe_k", 8.0))
 	mat.set_shader_parameter("lobe_height", state.lobe_height if _uses_flow_state(lighting) else lighting.get("lobe_height", 1.5708))
@@ -733,7 +770,7 @@ static func _set_haze_uniforms_all(materials: Array, lighting: Dictionary = {}) 
 	var dir := sun_direction(lighting)
 	var solar := sun_linear(lighting)
 	var scatter := sun_scatter(lighting)
-	var lobe_lin: Variant = state.lobe_lin if flow else lighting.get("lobe_lin", Vector3.ZERO)
+	var lobe_lin := visual_lobe_linear(lighting)
 	var lobe_dir: Variant = state.lobe_dir if flow else lighting.get("lobe_dir", Vector3(1.0, 0.0, 0.0))
 	var lobe_k: Variant = state.lobe_k if flow else lighting.get("lobe_k", 8.0)
 	var lobe_height: Variant = state.lobe_height if flow else lighting.get("lobe_height", 1.5708)

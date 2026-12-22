@@ -418,6 +418,56 @@ def truck_rim() -> Image.Image:
     return Image.fromarray(np.rint(tone).astype(np.uint8)).convert("RGB")
 
 
+def _mt8_graphics(atlas: Image.Image) -> None:
+    """Print the pickup's UV islands in the unused centre of the trim repeat.
+    Use a small slanted block alphabet so results are independent of installed fonts.
+    """
+    from PIL import ImageDraw
+
+    glyphs = {
+        "4": (18, 18, 18, 31, 2, 2, 2), "8": (14, 17, 17, 14, 17, 17, 14),
+        "B": (30, 17, 17, 30, 17, 17, 30), "C": (15, 16, 16, 16, 16, 16, 15),
+        "E": (31, 16, 16, 30, 16, 16, 31), "I": (31, 4, 4, 4, 4, 4, 31),
+        "M": (17, 27, 21, 21, 17, 17, 17), "N": (17, 25, 25, 21, 19, 19, 17),
+        "O": (14, 17, 17, 17, 17, 17, 14), "P": (30, 17, 17, 30, 16, 16, 16),
+        "R": (30, 17, 17, 30, 20, 18, 17), "S": (15, 16, 16, 14, 1, 1, 30),
+        "T": (31, 4, 4, 4, 4, 4, 4), "X": (17, 17, 10, 4, 10, 17, 17),
+    }
+    ice, red, silver = "#fffdf3", "#ff4625", "#99adb8"
+    draw = ImageDraw.Draw(atlas)
+
+    def word(text, x, y, w, h, color):
+        for letter in text:
+            for row, bits in enumerate(glyphs[letter]):
+                for col in range(5):
+                    if bits & (16 >> col):
+                        a, b = x + w * col + (6 - row) * h // 3, y + row * h
+                        draw.rectangle((a, b, a + w, b + h - 1), fill=color)
+            x += 6 * w
+
+    # Windshield sun strip, both door sills, bonnet spears and rear quarter badges.
+    draw.rectangle((134, 5, 378, 36), fill="#10141b")
+    word("BISONTE", 171, 10, 4, 3, ice)
+    for i in range(3):
+        for x in (138 + i * 10, 341 + i * 10):
+            draw.polygon([(x, 30), (x + 7, 10), (x + 14, 10), (x + 7, 30)], [silver, ice, red][i])
+    draw.rectangle((135, 33, 377, 34), fill=red)
+    word("OPEN", 162, 46, 3, 2, ice)
+    word("RC", 236, 46, 3, 2, red)
+    for start in (138, 276):
+        for i in range(4):
+            for j in range(3):
+                if (i + j) % 2 == 0:
+                    x, y = start + i * 5, 46 + j * 5
+                    draw.rectangle((x, y, x + 4, y + 4), ice)
+    word("4X4", 146, 76, 3, 3, ice)
+    word("MT8", 234, 76, 3, 3, ice)
+    for x in (201, 211):
+        draw.polygon([(x, 96), (x + 8, 76), (x + 15, 76), (x + 7, 96)], red)
+    for i in range(4):
+        draw.rectangle((140, 111 + 7*i, 300 - 25*i, 114 + 7*i), [red, silver, ice, silver][i])
+
+
 def mt8_trim() -> Image.Image:
     """640 mm repeat for the black mouldings and separate number-board strips."""
     # Supersample one quadrant, then mirror the filtered pixels for both flanks.
@@ -445,7 +495,9 @@ def mt8_trim() -> Image.Image:
     rgb[board & (x < 38) & (np.abs(y - 144) < 1)] = (138, 145, 148)
     quadrant = np.asarray(Image.fromarray(rgb).resize((256, 256), Image.Resampling.LANCZOS))
     half = np.concatenate((quadrant, quadrant[:, ::-1]), axis=1)
-    return Image.fromarray(np.concatenate((half, half[::-1]), axis=0))
+    atlas = Image.fromarray(np.concatenate((half, half[::-1]), axis=0))
+    _mt8_graphics(atlas)
+    return atlas
 
 
 def mt8_stripes(lightning: bool) -> Image.Image:

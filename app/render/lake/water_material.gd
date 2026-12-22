@@ -78,11 +78,9 @@ static func update_lighting(material: ShaderMaterial, lighting: Dictionary = {})
 	material.set_shader_parameter("beta", Atmosphere.visual_beta())
 
 	var flow_state: Dictionary = Atmosphere.state
-	var lobe_lin: Vector3 = flow_state.lobe_lin if lighting.is_empty() and not flow_state.is_empty() \
-		else effective_lighting.get("lobe_lin", Vector3.ZERO)
 	var lobe_dir: Vector3 = flow_state.lobe_dir if lighting.is_empty() and not flow_state.is_empty() \
 		else effective_lighting.get("lobe_dir", Vector3(1.0, 0.0, 0.0))
-	material.set_shader_parameter("lobe_lin", lobe_lin)
+	material.set_shader_parameter("lobe_lin", Atmosphere.visual_lobe_linear(effective_lighting))
 	material.set_shader_parameter("lobe_dir", lobe_dir)
 	material.set_shader_parameter("lobe_k", effective_lighting.get("lobe_k", 8.0))
 	material.set_shader_parameter("lobe_height", effective_lighting.get("lobe_height", 1.5708))

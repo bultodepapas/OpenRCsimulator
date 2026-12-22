@@ -1054,6 +1054,11 @@ func _check_cars() -> void:
 			check("MT8 %s numbers contrast with a clean board without a projected grille" % skin.id,
 				board != null and number != null and board.albedo_texture == null
 				and absf(board.albedo_color.get_luminance() - number.albedo_color.get_luminance()) > 0.45)
+			if skin.id == "amarillo_rayo":
+				for bumper in ["Bumper_F", "Bumper_R"]:
+					var accent := _node_material(built.root, bumper, "MT8_Decal_White")
+					check("Amarillo Rayo keeps the %s accent" % bumper, accent != null
+						and accent.albedo_color.is_equal_approx(Color("#ffc400")))
 			if skin.id == "azul_glaciar":
 				for tier in SkinQuality.TIERS:
 					SkinQuality.mode = tier

@@ -5,6 +5,7 @@ extends SceneTree
 const Spec := preload("res://spec.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 const Ground := preload("res://render/ground.gd")
+const High := preload("res://render/high_graphics_profile.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyAppearance := preload("res://render/weather/sky_appearance.gd")
 const CloudTransport := preload("res://render/weather/cloud_transport.gd")
@@ -129,8 +130,56 @@ func _initialize() -> void:
 
 	_test_layered_cloud_cache()
 	_test_profile_haze()
+	_test_daylight_horizon()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_daylight_horizon() -> void:
+	# Exercise the math and material refresh without requiring a Forward+ device.
+	var previous := High.daylight
+	var lighting := Spec.ATMOSPHERE.duplicate(true)
+	lighting.sun_elevation_deg = 8.0
+	High.daylight = "off"
+	var stock := Atmosphere.sun_scatter(lighting)
+	High.daylight = "on"
+	var env := Atmosphere.environment(lighting)
+	var sky: ShaderMaterial = env.sky.sky_material
+	var ground := Ground.grass_material(lighting)
+	var water := Water.create({"waves": []})
+	var field := Node3D.new()
+	field.set_meta("lighting_snapshot", lighting)
+	field.set_meta("lighting_materials", [ground, water])
+	var clear := 0.0
+	for preset in ["clear", "overcast", "clear", "classic"]:
+		_check("daylight weather " + preset, Atmosphere.configure_appearance(SkyConfig.for_preset(preset)))
+		Atmosphere.update_environment(env, lighting)
+		Atmosphere.update_cloud_appearance(field)
+		var haze := _v(env.fog_light_color.srgb_to_linear()) * env.fog_light_energy
+		for mat: ShaderMaterial in [sky, ground, water]:
+			_check(preset + " daylight scatter matches fog", is_equal_approx(
+				float(mat.get_shader_parameter("sun_scatter")), env.fog_sun_scatter))
+			_check(preset + " daylight horizon matches fog",
+				(mat.get_shader_parameter("haze_lin") as Vector3).is_equal_approx(haze))
+		if preset == "clear":
+			_check("clear restores the same horizon", clear == 0.0 or clear == env.fog_sun_scatter)
+			clear = env.fog_sun_scatter
+		elif preset == "overcast":
+			_check("overcast reduces solar correction", 0.0 < clear and clear < env.fog_sun_scatter
+				and env.fog_sun_scatter <= stock)
+	field.free()
+	lighting.sun_elevation_deg = 2.0
+	_check("twilight retains stock scatter", Atmosphere.sun_scatter(lighting) == stock)
+	lighting.sun_elevation_deg = 4.0
+	var halfway := Atmosphere.sun_scatter(lighting)
+	lighting.sun_elevation_deg = 6.0
+	_check("smooth handoff to photographic daylight", is_equal_approx(halfway,
+		0.5 * (stock + Atmosphere.sun_scatter(lighting))))
+	var state := Atmosphere.state
+	Atmosphere.state = {"light_source": "sun", "light_elevation_deg": 8.0}
+	_check("flowing daylight uses its own lobe", Atmosphere.sun_scatter() == 0.0)
+	Atmosphere.state = state
+	High.daylight = previous
 
 
 func _test_profile_haze() -> void:
