@@ -35,33 +35,41 @@ func _initialize() -> void:
 	quit(0)
 
 
-func _response(flight: Node, id: String, battery: String, fill: float, backend: String, base: String, mode: String) -> String:
+func _prepare(flight: Node, path: String, id: String, backend: String, fill: float, finite: bool, pack: bool) -> float:
 	flight.input_enabled = false
 	flight.crash_auto_restart = false
 	if not flight.setup_stage_backend(backend):
-		return ""
-	flight.setup(Catalog.data_for(id, battery), id)
+		return NAN
+	flight.setup(path, id)
 	if not flight.is_flyable() or flight.stage_backend_identity().backend != backend:
 		printerr(flight.pause_reason, flight.stage_backend_status())
-		return ""
+		return NAN
 	if flight.finite_fuel_is_active():
 		if not flight.set_fuel_start_fill(fill):
-			return ""
+			return NAN
 		flight.reset()
 	var initial: Dictionary = flight.mass_properties()
-	if not initial.ok or initial.finite_fuel != (id == WITNESS) or flight.battery_is_pack() != (battery == "pack"):
-		return ""
+	if not initial.ok or initial.finite_fuel != finite or flight.battery_is_pack() != pack:
+		return NAN
 	var area: float = flight.aircraft.model.reference.S
 	var speed := sqrt(2.0 * initial.mass_kg * flight.sim.gravity / (RHO * area * TARGET_WEIGHT_COEFFICIENT))
 	var trim: Dictionary = flight.trim_at(speed)
 	if not trim.ok:
 		printerr(trim.message)
-		return ""
+		return NAN
 	flight.reset()
 	var start: Dictionary = flight.mass_properties()
 	if not flight.is_flyable() or flight.stage_backend_identity().backend != backend or not start.ok \
 			or start.mass_kg != initial.mass_kg or absf(flight.air_data(flight.sim.state).V - speed) > 1e-9:
+		return NAN
+	return speed
+
+
+func _response(flight: Node, id: String, battery: String, fill: float, backend: String, base: String, mode: String) -> String:
+	var speed := _prepare(flight, Catalog.data_for(id, battery), id, backend, fill, id == WITNESS, battery == "pack")
+	if not is_finite(speed):
 		return ""
+	var start: Dictionary = flight.mass_properties()
 	# Commands are after conditioning, in maximum-throw units about each installed trim.
 	var neutral := [0] + Array(flight.sim.inputs)
 	var tape := {inputs = [neutral], ticks = PULSE_TICKS}
