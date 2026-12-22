@@ -1,15 +1,17 @@
 ## FWU-61. Keep the session probe's catalog, battery and native checks on both
-## arms. Only the comparison arm loads the temporary aircraft file.
+## arms. The low-charge case uses a temporary aircraft on both arms.
 extends "../../performance/session_probe.gd"
 
 const Spec := preload("res://spec.gd")
 const Wheels := preload("res://physics/ground_wheels.gd")
 const RAMP_LEAD := 600
 
-var _without := ""
+var _variant := ""
 var _roll_percent := 0
 var _witness := false
 var _airborne := false
+var _soft_cut := false
+var _electrical: Array[Dictionary] = []
 var _air := {ticks = 0, min_height_m = INF, min_airspeed_m_s = INF, min_disc_w_m_s = 0.0}
 var _native_window: Dictionary = {}
 var _rolling := {ticks = 0, min_speed_m_s = INF, max_speed_m_s = 0.0, min_load_n = INF, min_rpm = INF,
@@ -17,19 +19,21 @@ var _rolling := {ticks = 0, min_speed_m_s = INF, max_speed_m_s = 0.0, min_load_n
 
 
 func _parse_extra(option: String, value: String) -> bool:
-	if option == "airborne" and not _witness and value in ["on", "witness"]:
-		_airborne = true
+	if option in ["airborne", "soft-cut"] and value in ["on", "witness"]:
+		if _witness or _airborne or _soft_cut: return false
+		_airborne = option == "airborne"
+		_soft_cut = option == "soft-cut"
 		_witness = value == "witness"
 		return true
 	if option == "roll-percent" and value.is_valid_int():
 		_roll_percent = value.to_int()
 		return _roll_percent > 0 and _roll_percent <= 100
-	if option == "roll-witness" and not _airborne and value == "on":
+	if option == "roll-witness" and not _airborne and not _soft_cut and value == "on":
 		_witness = true
 		return true
-	if option != "without" or not value.begins_with("res://data/aircraft/fwu61-"):
+	if option not in ["without", "fixture"] or not _variant.is_empty() or not value.begins_with("res://data/aircraft/fwu61-"):
 		return false
-	_without = value
+	_variant = value
 	return true
 
 
@@ -40,12 +44,15 @@ func _parse() -> bool:
 		return _fail("FWU-61 requires explicit battery mode and native execution")
 	if _airborne and (_case != "trim" or _trim_profile != "production"):
 		return _fail("airborne requires production cruise trim")
-	if _witness and ((_roll_percent == 0 and not _airborne) or _kernel_timing):
-		return _fail("witness requires a rolling or airborne flight with timers off")
+	if _soft_cut and (_case != "runway" or _roll_percent != 0 or _aircraft != "stik-electric-6s" \
+			or _trim_profile != "production" or _battery_mode != "pack" or _variant.is_empty()):
+		return _fail("soft cut requires a finite-pack Stik runway fixture with production trim")
+	if _witness and ((_roll_percent == 0 and not _airborne and not _soft_cut) or _kernel_timing):
+		return _fail("witness requires a supported flight with timers off")
 	if _roll_percent > 0 and (_case != "runway" or _warmup < RAMP_LEAD):
 		return _fail("rolling requires a runway start and at least 600 warmup ticks")
-	if not _without.is_empty():
-		_aircraft_data = _without
+	if not _variant.is_empty():
+		_aircraft_data = _variant
 		_aircraft_data_sha256 = FileAccess.get_sha256(_aircraft_data)
 		if _aircraft_data_sha256.is_empty():
 			return _fail("missing comparison aircraft")
@@ -57,6 +64,9 @@ func _prepare() -> bool:
 	if _airborne:
 		_case = "airborne"
 		_session.cost_observations_enabled = true
+	if _soft_cut:
+		_case = "soft_cut"
+		_session.cost_observations_enabled = true
 	if _roll_percent > 0:
 		_case = "rolling"
 		_session.cost_observations_enabled = true
@@ -67,6 +77,8 @@ func _prepare() -> bool:
 
 func _read_raw() -> Dictionary:
 	var raw := super._read_raw()
+	if _soft_cut:
+		raw.throttle = -1.0 if _session.sim.tick < _warmup else 1.0
 	if _roll_percent > 0:
 		# Open-loop command tape, identical across arms. Raw throttle is a rate.
 		var elapsed: int = _session.sim.tick - (_warmup - RAMP_LEAD)
@@ -100,6 +112,14 @@ func _advance(measure: bool) -> bool:
 	if not super._advance(measure): return false
 	if not measure or not _witness: return true
 	var sim: Node = _session.sim
+	if _soft_cut:
+		var point: Dictionary = _session.electrical_state()
+		if not point.ok or not point.enabled or point.exhausted or point.tick != sim.tick:
+			return _fail("invalid pack endpoint at tick %d" % sim.tick)
+		_electrical.append({tick = point.tick, phase = point.esc_state, sensed_v = point.esc_sensed_voltage_v,
+			cutoff_v = point.esc_cutoff_voltage_v, limit = point.esc_limit, duty = point.duty,
+			effective = point.effective_duty, shaft_w = point.shaft_power_w, motor_a = point.motor_current_a})
+		return true
 	if _airborne: return _check_airborne(sim)
 	if not _session.soft_contacts.is_empty():
 		return _fail("hull contact during rolling at tick %d" % sim.tick)
@@ -194,8 +214,10 @@ func _extend_report(report: Dictionary) -> void:
 	report.native_window = _native_window
 	if _roll_percent > 0:
 		report.roll_percent = _roll_percent
-	if _airborne or _roll_percent > 0:
+	if _airborne or _soft_cut or _roll_percent > 0:
 		report.cost_observations_enabled = _session != null and _session.cost_observations_enabled
+	if not _electrical.is_empty():
+		report.soft_cut = {ticks = _electrical.size(), endpoints = _electrical}
 	if _witness and _air.ticks > 0:
 		report.airborne = _air
 	if _witness and _rolling.ticks > 0:

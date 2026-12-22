@@ -238,6 +238,37 @@ at every sampled endpoint. A zero in the CSV marks an installation
 without slipstream. The witness measures neither tail immersion nor
 individual surface loads. Its elapsed times never enter the cost rows.
 
+### Finite-pack ESC soft cut
+
+Use a new output directory per host. This campaign needs only the
+electric Stik. The [fixture generator and checker](soft_cut.py) derive
+the current input from the catalog pack, changing the initial charge
+to 8% and updating its provenance. The reduced input starts from that
+same fixture. Keep both `current.json` and `without.json` with the reports.
+
+```sh
+python3 research/native-kernel/ledger/fwu_terms.py --godot "$ENGINE" --app "$APP" \
+  --aircraft stik-electric-6s --battery pack --case soft_cut \
+  --trim-profile production --samples 4800 --out "$OUT/electric"
+python3 research/native-kernel/ledger/rolling_report.py "$OUT" --case soft_cut \
+  --trim-profile production --receipt "$APP/native/kernel/build-receipt.json" \
+  --out "$OUT/soft-cut.csv"
+```
+
+The probe holds idle on the runway for 2,400 ticks, then raises throttle
+at the normal command rate and holds full demand. Session contact
+observations stay on. A separate witness records every sampled electrical
+endpoint. The checker requires the expected throttle tape, 120 consecutive
+samples below 19.2 V, the phase change, the full 720-tick ramp to 50%
+effective duty and a subsequent sample at that limit.
+
+The transition tick includes the supervisor decision. The first limit
+decrement appears at the next endpoint and applies to the following
+integration. The CSV includes the decision tick, the next tick and the
+mean of the 120-tick batch containing the decision for each timer-off
+run. Add `--match "$OTHER"` to compare all electrical endpoints and both
+trajectories against another host on the same build.
+
 ### Verify a powered rolling campaign
 
 Keep the five output directories named `basic`, `glow`, `electric`, `corsair`
@@ -272,6 +303,7 @@ different platform or build separate.
 python3 research/native-kernel/ledger/test_instrument.py
 python3 research/native-kernel/ledger/test_reduce.py
 python3 research/native-kernel/ledger/test_fwu_terms.py
+python3 research/native-kernel/ledger/test_soft_cut.py
 python3 research/native-kernel/ledger/test_rolling_report.py
 python3 research/native-kernel/ledger/test_switch_ab.py
 ```

@@ -18,6 +18,7 @@ from research.performance import session_baseline
 from tools.godot.run_checked import run_checked
 from tools.testqueue import common as admission
 import reduce
+import soft_cut
 import verify_identical
 
 PROBE = HERE / "fwu_terms.gd"
@@ -94,6 +95,8 @@ def case_options(case: str, percent: int | None, witness: bool = False) -> list[
         raise ValueError("--roll-percent requires --case rolling")
     if case == "airborne":
         return ["--case=trim", "--airborne=witness" if witness else "--airborne=on"]
+    if case == "soft_cut":
+        return ["--case=runway", "--soft-cut=witness" if witness else "--soft-cut=on"]
     return [f"--case={case}"]
 
 
@@ -134,7 +137,7 @@ def summarize(first: dict, repeat: dict, timed: dict, witness: dict | None = Non
     if first.get("trim_profile") == "production":
         evidence["trim_start"] = first["trim_start"]
     case = first.get("case_id")
-    if case in ("rolling", "airborne"):
+    if case in ("rolling", "airborne", "soft_cut"):
         if witness is None:
             raise ValueError(f"missing {case} witness")
         if any(r.get("cost_observations_enabled") is not True for r in (first, repeat, timed, witness)):
@@ -154,8 +157,11 @@ def summarize(first: dict, repeat: dict, timed: dict, witness: dict | None = Non
         else:
             if first.get("trim_profile") != "production" or source is None \
                     or hashlib.sha256(source).hexdigest() != first["aircraft_sha256"]:
-                raise ValueError("airborne requires production trim and matching aircraft data")
-            check_airborne(row, source)
+                raise ValueError(f"{case} requires production trim and matching aircraft data")
+            if case == "airborne":
+                check_airborne(row, source)
+            else:
+                row = soft_cut.check(row, source, first["requested"]["warmup_ticks"])
         evidence[case] = row
     elif witness is not None:
         raise ValueError("unexpected witness")
@@ -172,6 +178,11 @@ def summarize(first: dict, repeat: dict, timed: dict, witness: dict | None = Non
     batches = [reduce.gate_p(ticks) for ticks in samples]
     if any(not b or b["dropped_ticks"] for b in batches):
         raise ValueError("need complete 120-tick batches")
+    if case == "soft_cut":
+        # Report actual timer-off ticks, never the cost of querying telemetry.
+        index = evidence[case]["cut_tick"] - first["requested"]["warmup_ticks"] - 1
+        evidence["cut_usec"] = [ticks[index] for ticks in samples]
+        evidence["next_tick_usec"] = [ticks[index + 1] for ticks in samples]
     p95 = [b["p95_batch_mean_usec"] for b in batches]
     return {**evidence, "aircraft_sha256": first["aircraft_sha256"], "fingerprint": first["fingerprint"],
             "individual_ticks": [reduce.tick_stats(ticks) for ticks in samples],
@@ -196,10 +207,12 @@ def run(args: argparse.Namespace) -> None:
     admission.require_exclusive("headless")
     if not 0 < args.samples <= 72000 or args.samples % reduce.BATCH_TICKS:
         raise ValueError("samples must be a positive multiple of 120 up to 72000")
-    if args.case == "airborne" and args.trim_profile != "production":
-        raise ValueError("airborne requires --trim-profile production")
+    if args.case in ("airborne", "soft_cut") and args.trim_profile != "production":
+        raise ValueError(f"{args.case} requires --trim-profile production")
+    if args.case == "soft_cut" and (args.aircraft != soft_cut.AIRCRAFT or args.battery != "pack"):
+        raise ValueError("soft_cut requires --aircraft stik-electric-6s --battery pack")
     base_case = case_options(args.case, args.roll_percent)
-    witnessed = args.case in ("rolling", "airborne")
+    witnessed = args.case in ("rolling", "airborne", "soft_cut")
     out = args.out.resolve()
     app = args.app.resolve()
     check_paths(app, out)
@@ -213,6 +226,8 @@ def run(args: argparse.Namespace) -> None:
               "receipt": app / "native/kernel" / RECEIPTS[sys.platform], "driver": Path(__file__),
               "reducer": HERE / "reduce.py", "verifier": HERE / "verify_identical.py",
               "validator": ROOT / "research/performance/session_baseline.py"}
+    if args.case == "soft_cut":
+        inputs.update(catalog=app / soft_cut.CATALOG, esc_checker=Path(soft_cut.__file__))
     hashes = {key: sha(path) for key, path in inputs.items()}
     receipt = json.loads(inputs["receipt"].read_bytes())
     reports = {}
@@ -230,7 +245,7 @@ def run(args: argparse.Namespace) -> None:
         if args.experimental_native_macos:
             options.append("--experimental-native-macos=true")
         if variant:
-            options.append("--without=res://" + variant.relative_to(app).as_posix())
+            options.append("--fixture=res://" + variant.relative_to(app).as_posix())
         result = run_checked([str(engine), "--headless", "--path", str(app), "--audio-driver", "Dummy",
                               "--script", str(PROBE), "--", *options], out / "checks", label=label, timeout=300,
                              required=[f"session probe: {args.aircraft} / {args.case} / {args.samples} samples / complete"])
@@ -252,35 +267,43 @@ def run(args: argparse.Namespace) -> None:
         print(f"{label} complete", flush=True)
         return report
 
-    current = fly("current-1")
-    stock = app / current["battery"]["data_path"].removeprefix("res://")
-    source = stock.read_bytes()
-    if hashlib.sha256(source).hexdigest() != current["aircraft_sha256"]:
-        raise ValueError("catalog data changed")
-    arms = ["current"]
-    if TERMS[args.aircraft]:
-        # Keep the original catalog paths and all native receipt entries untouched.
-        reduced = without_terms(source, args.aircraft)
-        (out / "without.json").write_bytes(reduced)
-        with tempfile.TemporaryDirectory(prefix="fwu61-", dir=app / "data/aircraft") as temp:
+    with tempfile.TemporaryDirectory(prefix="fwu61-", dir=app / "data/aircraft") as temp:
+        fixture = None
+        if args.case == "soft_cut":
+            fixture = Path(temp) / "current.json"
+            source = soft_cut.fixture(inputs["catalog"].read_bytes())
+            fixture.write_bytes(source)
+            (out / "current.json").write_bytes(source)
+        current = fly("current-1", fixture)
+        stock = app / current["battery"]["data_path"].removeprefix("res://")
+        if fixture is None:
+            source = stock.read_bytes()
+        if hashlib.sha256(source).hexdigest() != current["aircraft_sha256"]:
+            raise ValueError("current aircraft data changed")
+        arms = ["current"]
+        if TERMS[args.aircraft]:
+            reduced = without_terms(source, args.aircraft)
+            (out / "without.json").write_bytes(reduced)
             variant = Path(temp) / "without.json"
             variant.write_bytes(reduced)
             without = fly("without-1", variant)
             if without["aircraft_sha256"] != hashlib.sha256(reduced).hexdigest():
                 raise ValueError("session did not load the reduced data")
             fly("without-2", variant)
-            fly("current-2")
-            fly("current-timed")
+            fly("current-2", fixture)
+            fly("current-timed", fixture)
             fly("without-timed", variant)
             if witnessed:
                 fly("without-witness", variant)
-        arms.append("without")
-    else:
-        fly("current-2")
-        fly("current-timed")
-    if witnessed:
-        fly("current-witness")
-    if stock.read_bytes() != source or any(sha(path) != hashes[key] for key, path in inputs.items()):
+            arms.append("without")
+        else:
+            fly("current-2", fixture)
+            fly("current-timed", fixture)
+        if witnessed:
+            fly("current-witness", fixture)
+        if stock.read_bytes() != source:
+            raise ValueError("aircraft changed during measurement")
+    if any(sha(path) != hashes[key] for key, path in inputs.items()):
         raise ValueError("inputs changed during measurement")
     summary = {"format": "openrc-fwu61 v1", **identity(current), "removed": TERMS[args.aircraft],
                "input_sha256": hashes, "budget_usec": BUDGET, "native_window": current["native_window"]}
@@ -308,7 +331,7 @@ if __name__ == "__main__":
     parser.add_argument("--aircraft", choices=TERMS, default=STIK)
     parser.add_argument("--battery", choices=("ideal", "pack"), default="ideal")
     parser.add_argument("--experimental-native-macos", action="store_true")
-    parser.add_argument("--case", choices=(*session_baseline.CASES, "rolling", "airborne"), default="trim")
+    parser.add_argument("--case", choices=(*session_baseline.CASES, "rolling", "airborne", "soft_cut"), default="trim")
     parser.add_argument("--roll-percent", type=int, help="required for rolling only, throttle in 1..100")
     parser.add_argument("--trim-profile", choices=("reference", "production"),
                         help="production solves the Home/Quick Flight cruise trim before runway placement")

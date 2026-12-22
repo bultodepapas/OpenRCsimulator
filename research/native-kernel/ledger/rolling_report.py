@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FWU-61. Rebuild one host's rolling or airborne CSV from the checked flight reports."""
+"""FWU-61. Rebuild one host's witnessed campaign CSV from the checked flight reports."""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 import fwu_terms as fwu
+import soft_cut
 
 # Directory, catalog ID, battery, throttle percentage for the December rolling window.
 CASES = (
@@ -39,6 +40,9 @@ def csv_row(summary: dict, arm: str) -> dict:
             row[f"run{i}_tick_{stat}_us"] = tick[f"{stat}_usec"]
         row[f"run{i}_batch_p50_us"] = round(batch["median_batch_mean_usec"], 4)
         row[f"run{i}_batch_p95_us"] = round(batch["p95_batch_mean_usec"], 4)
+        if regime == "soft_cut":
+            row[f"run{i}_cut_us"] = result["cut_usec"][i - 1]
+            row[f"run{i}_next_tick_us"] = result["next_tick_usec"][i - 1]
     row.update({k + "_us": round(v, 4) for k, v in result["timed_usec_per_tick"].items()})
     row["timer_mean_delta_us"] = round(result["timer_mean_delta_usec"], 4)
     return row
@@ -46,9 +50,9 @@ def csv_row(summary: dict, arm: str) -> dict:
 
 def campaign(root: Path, receipt_path: Path, trim_profile: str | None = None,
              regime: str = "rolling") -> tuple[dict, list[dict]]:
-    """Validate all eight arms before returning any rows. Retain unrounded comparison evidence."""
-    if regime == "airborne" and trim_profile != "production":
-        raise ValueError("airborne requires production trim")
+    """Validate all arms before returning any rows. Retain unrounded comparison evidence."""
+    if regime in ("airborne", "soft_cut") and trim_profile != "production":
+        raise ValueError(f"{regime} requires production trim")
     receipt = json.loads(receipt_path.read_bytes())
     pins = {key: fwu.sha(path) for key, path in {
         "receipt": receipt_path, "driver": Path(fwu.__file__), "probe": fwu.PROBE, "session_probe": fwu.SESSION,
@@ -58,11 +62,18 @@ def campaign(root: Path, receipt_path: Path, trim_profile: str | None = None,
     common = None
     evidence = {}
     rows = []
-    for name, aircraft, battery, percent in CASES:
+    cases = CASES
+    if regime == "soft_cut":
+        cases = (("electric", soft_cut.AIRCRAFT, "pack", None),)
+        catalog = fwu.ROOT / "app" / soft_cut.CATALOG
+        pins.update(catalog=fwu.sha(catalog), esc_checker=fwu.sha(Path(soft_cut.__file__)))
+    for name, aircraft, battery, percent in cases:
         # End before the Corsair reaches the pylon at tick 3934.
         samples = 1440 if regime == "airborne" and name == "corsair" else SAMPLES
         if regime == "airborne":
             percent = None
+        if regime == "soft_cut":
+            samples = soft_cut.SAMPLES
         directory = root / name
         summary = json.loads((directory / "summary.json").read_bytes())
         expected = dict(aircraft_id=aircraft, battery=battery, case_id=regime, observer=True,
@@ -100,7 +111,11 @@ def campaign(root: Path, receipt_path: Path, trim_profile: str | None = None,
                 fwu.check_receipt(receipt, inputs["engine"], report)
                 fwu.check_native_window(report, samples)
                 flights.append(report)
-            if arm == "current":
+            if arm == "current" and regime == "soft_cut":
+                source = stock_bytes = soft_cut.fixture(catalog.read_bytes())
+                if (directory / "current.json").read_bytes() != source:
+                    raise ValueError("low-charge aircraft differs from catalog fixture")
+            elif arm == "current":
                 data = flights[0]["battery"]["data_path"]
                 base = (fwu.ROOT / "app/data/aircraft").resolve()
                 stock = (fwu.ROOT / "app" / data.removeprefix("res://")).resolve()
@@ -118,9 +133,20 @@ def campaign(root: Path, receipt_path: Path, trim_profile: str | None = None,
             if result != summary[arm]:
                 raise ValueError(f"{name}/{arm}: summary differs from raw flights")
             evidence[name, arm] = {k: result[k] for k in ("aircraft_sha256", "fingerprint", regime)}
+            if regime == "soft_cut":
+                evidence[name, arm]["endpoints"] = flights[-1][regime]["endpoints"]
             if "trim_start" in result:
                 evidence[name, arm]["trim_start"] = result["trim_start"]
-            rows.append(csv_row(summary, arm))
+            row = csv_row(summary, arm)
+            if regime == "soft_cut":
+                # Same non-overlapping batches as Gate P, indexed from the first sampled tick.
+                width = fwu.reduce.BATCH_TICKS
+                index = result[regime]["cut_tick"] - fwu.WARMUP - 1
+                start = index - index % width
+                for i, flight in enumerate(flights[:2], 1):
+                    batch = flight["tick_usec"][start:start + width]
+                    row[f"run{i}_cut_batch_mean_us"] = round(sum(batch) / width, 4)
+            rows.append(row)
     return dict(context=common, arms=evidence), rows
 
 
@@ -146,7 +172,7 @@ if __name__ == "__main__":
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--trim-profile", choices=("reference", "production"),
                         help="require this explicit trim profile on every flight, omit for legacy reports")
-    parser.add_argument("--case", choices=("rolling", "airborne"), default="rolling")
+    parser.add_argument("--case", choices=("rolling", "airborne", "soft_cut"), default="rolling")
     parser.add_argument("--match", type=Path, help="other raw campaign on the same build")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
