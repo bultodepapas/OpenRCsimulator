@@ -345,11 +345,10 @@ func _start() -> void:
 	# CR-01e: why it happened, from the recorded history (card line and one log line).
 	var envelope: Dictionary = context.session.aircraft.model.get("envelope", {})
 	report["cause"] = CrashCause.classify(history, {
-		trigger = str(impact.trigger), obstacle_kind = str(impact.get("obstacle_kind")) if impact.get("obstacle_kind") != null else "",
+		tick = impact.tick, trigger = str(impact.trigger), obstacle_kind = str(impact.get("obstacle_kind")) if impact.get("obstacle_kind") != null else "",
 		component_group = str(report.get("component_group", "")), speed_mps = float(report.get("speed_mps", 0.0)),
-	}, {stall_alpha_deg = rad_to_deg(float(envelope.a1)) if envelope.has("a1") else INF, start_speed = float(context.session.aircraft.model.start_speed)})
-	if report.prop_broken:
-		(report.cause.factors as Array).append("after a prop strike")
+	}, {stall_alpha_deg = rad_to_deg(float(envelope.a1)) if envelope.has("a1") else INF, start_speed = float(context.session.aircraft.model.start_speed)},
+		context.session.contact_events())
 	print("CRASH CAUSE: ", CrashCause.line(report.cause))
 	# CR-09b: the wreck releases sections in order of distance from this point (render world space).
 	report["contact_point_world"] = _impact_point

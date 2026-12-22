@@ -5,6 +5,7 @@ extends RefCounted
 class_name CrashCause
 
 const Telemetry := preload("res://render/overlays/telemetry.gd")
+const ContactEvents := preload("res://sim/aircraft_contact_events.gd")
 
 ## Sampling and history the director keeps (sim time).
 const SAMPLE_INTERVAL_S := 0.05
@@ -30,14 +31,19 @@ const LOW_SPEED_FACTOR := 0.8
 
 
 ## samples: oldest first, each {t, airspeed, ground_speed, alpha_deg, pitch_deg, bank_deg, roll_rate_dps, yaw_rate_dps,
-## height_agl, vertical_speed, throttle, engine_running}. impact: {trigger, obstacle_kind, component_group, speed_mps}.
+## height_agl, vertical_speed, throttle, engine_running}. impact: {trigger, obstacle_kind, component_group, speed_mps, tick}.
 ## reference: {stall_alpha_deg, start_speed}. Returns {id, label, detail, factors (Array of String)}.
-static func classify(samples: Array, impact: Dictionary, reference: Dictionary) -> Dictionary:
+static func classify(samples: Array, impact: Dictionary, reference: Dictionary, contacts: Dictionary = {}) -> Dictionary:
 	var last: Dictionary = samples.back() if not samples.is_empty() else {}
 	var t_end := float(last.get("t", 0.0))
 	var stall_alpha := float(reference.get("stall_alpha_deg", INF)) - Telemetry.STALL_MARGIN_DEG
 	var start_speed := maxf(float(reference.get("start_speed", 15.0)), 1.0)
 	var factors := _factors(last, start_speed)
+	var terminal_disc := _terminal_disc_contact(contacts, int(impact.get("tick", -1)))
+	if not contacts.get("prop_strike", {}).is_empty():
+		factors.append("after a prop strike")
+	elif terminal_disc:
+		factors.append("powered propeller disc touched ground at impact")
 	var trigger := str(impact.get("trigger", ""))
 	var group := str(impact.get("component_group", ""))
 	if trigger == "scenery":
@@ -49,7 +55,10 @@ static func classify(samples: Array, impact: Dictionary, reference: Dictionary) 
 		return _cause("unknown", "Crash", "no flight history", factors)
 	if _all_within(samples, t_end - GROUND_TIME_S, func(s: Dictionary) -> bool: return float(s.height_agl) < GROUND_HEIGHT_M):
 		if group == "propeller":
-			return _cause("prop_strike", "Prop strike on the ground", _state_text(last), factors)
+			# Severity groups the stationary spinner and propeller probes together.
+			if terminal_disc:
+				return _cause("prop_strike", "Prop strike on the ground", _state_text(last), factors)
+			return _cause("ground_handling", "Propeller or spinner contact", _state_text(last), factors)
 		if trigger == "gear_limit":
 			return _cause("ground_handling", "Gear travel limit during ground handling", _state_text(last), factors)
 		return _cause("ground_handling", "Nose-over or ground loop on the ground", _state_text(last), factors)
@@ -95,6 +104,16 @@ static func classify(samples: Array, impact: Dictionary, reference: Dictionary) 
 	if absf(float(last.bank_deg)) >= STEEP_BANK_DEG:
 		return _cause("steep_bank", "Steep bank too close to the ground", _state_text(last), factors)
 	return _cause("flew_into_ground", "Flew into the ground", _state_text(last), factors)
+
+
+## The optional terminal observation leaves the frozen shaft and the continuing-flight strike latch alone.
+static func _terminal_disc_contact(contacts: Dictionary, tick: int) -> bool:
+	if tick < 0 or contacts.get("tick", -1) != tick:
+		return false
+	for event: Dictionary in contacts.get("events", []):
+		if event.get("format") == ContactEvents.TERMINAL_PROP_FORMAT and event.get("tick") == tick:
+			return true
+	return false
 
 
 ## The detector picks one over-limit leg in data order. This is its sampled travel,

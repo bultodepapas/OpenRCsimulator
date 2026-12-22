@@ -1,8 +1,9 @@
 ## CR-01e: the crash card and log say why the airplane crashed (docs/plans/crash-realism.md §3.5). Synthetic
-## histories pin each rule; two real Stik flights through the production scene check the end-to-end path.
+## histories pin each rule. Stik flights through the production scene check the end-to-end path.
 extends SceneTree
 
 const CrashCause = preload("res://render/crash/cause.gd")
+const ContactEvents = preload("res://sim/aircraft_contact_events.gd")
 const Impact = preload("res://physics/impact_snapshot.gd")
 const MainScene = preload("res://main.tscn")
 const M = preload("res://physics/math3d.gd")
@@ -80,7 +81,7 @@ func _rules() -> void:
 	_check("a controlled descent into the ground", _id(_history({}, {pitch_deg = -10.0, vertical_speed = -1.5}, 0.5)) == "flew_into_ground")
 	_check("an engine stopped for seconds is a dead stick", _id(_history({engine_running = false, throttle = 0.0})) == "dead_stick")
 	_check("an airplane on the ground noses over", _id(_history({height_agl = 0.2, airspeed = 6.0})) == "ground_handling")
-	_check("a propeller hit on the ground is a prop strike", _id(_history({height_agl = 0.2, airspeed = 6.0}), {trigger = "hull_contact", component_group = "propeller"}) == "prop_strike")
+	_prop_contacts()
 
 
 func _guards() -> void:
@@ -92,6 +93,26 @@ func _guards() -> void:
 	_check("an engine that just stopped is not yet a dead stick", _id(_history({}, {engine_running = false}, 0.5)) != "dead_stick")
 	_check("a ground run needs the whole window on the ground", _id(_history({}, {height_agl = 0.2}, 0.4)) != "ground_handling")
 	_check("no history still yields a cause", _id([]) == "unknown")
+
+
+func _prop_contacts() -> void:
+	var ground := _history({height_agl = 0.2, airspeed = 6.0})
+	var impact := {tick = 300, trigger = "hull_contact", component_group = "propeller"}
+	var spin := {tick = 300, rpm = 5200.0, point_ned = M.v3(1, 0, 0.001), velocity_ned = M.v3(6, 0, 0)}
+	var event := ContactEvents.terminal_prop_event(spin, 300, "test", {})
+	var observed := {tick = 300, events = [event]}
+	var area := CrashCause.classify(ground, impact, REF)
+	_check("a spinner hit alone does not establish a turning prop strike",
+		area.id == "ground_handling" and area.label.contains("spinner"))
+	var hit := CrashCause.classify(ground, impact, REF, observed)
+	_check("a powered disc observation matches the propeller impact",
+		hit.id == "prop_strike" and CrashCause.line(hit).contains("at impact"))
+	impact.tick += 1
+	_check("a stale observation cannot establish a new strike",
+		CrashCause.classify(ground, impact, REF, observed).id != "prop_strike")
+	var later := CrashCause.classify(ground, impact, REF, {tick = 301, prop_strike = spin})
+	_check("an earlier cut remains a factor without inferring a second strike",
+		later.id != "prop_strike" and later.factors.has("after a prop strike"))
 
 
 func _formatting() -> void:
@@ -137,13 +158,24 @@ func _real_flights() -> void:
 	var q := M.q_from_euler(0, deg_to_rad(-65), 0)
 	var dive := await _fly(session, director, RB.make_state(M.v3(0, 0, -25), M.q_rotate(M.q_conj(q), M.v3(14, 0, 30)), q, M.v3(0, 0, 0)), 1.0)
 	_check("real dive is explained as a dive", dive.id == "dive", CrashCause.line(dive))
+	# Nose straight down. The first step crosses both spinner and disc before
+	# the continuing-flight guard can cut the engine. Keep the archive disabled.
+	var vertical := RB.make_state(M.v3(0, 0, -0.48), M.v3(30, 0, 0), M.q_from_euler(0, -PI / 2, 0), M.v3(0, 0, 0))
+	var unobserved := await _fly(session, director, vertical, 1.0)
+	var frozen: PackedFloat64Array = session.sim.state.duplicate()
+	_check("without terminal observations the card makes no powered contact claim",
+		session.sim.tick == 1 and director.active and not CrashCause.line(unobserved).contains("powered propeller disc"))
+	session.cost_observations_enabled = true
+	var nose := await _fly(session, director, vertical, 1.0)
+	_check("simultaneous powered contact reaches the card without a prior propeller cut",
+		session.sim.tick == 1 and director.description().contains("powered propeller disc") and session.prop_strike.is_empty()
+		and session.engine_running and not director.report.prop_broken and session.sim.state == frozen, CrashCause.line(nose))
 	main.queue_free()
 	await process_frame
 
 
 func _fly(session: Variant, director: Variant, s: PackedFloat64Array, throttle: float) -> Dictionary:
 	session.reset()
-	director.update(session.sim.dt())
 	session.sim.reset(s)
 	session.sim.set_paused(false)
 	for tick in 2400:
