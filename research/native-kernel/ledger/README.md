@@ -179,10 +179,26 @@ then samples 14,400 by default. If a flight ends early, preserve the failed
 attempt and use a new output directory for a shorter comparison.
 `--samples` must be a positive multiple of 120. Compare equal windows only.
 
+For [powered rolling](../../../docs/research/native-kernel/NK-10/2026-12-22-fwu-rolling.md)
+choose an explicit throttle percentage and a window the installation can sustain.
+
+```sh
+python3 research/native-kernel/ledger/fwu_terms.py --godot "$ENGINE" --app "$APP" \
+  --aircraft jensen-das-ugly-stik-60 --case rolling --roll-percent 10 \
+  --samples 2400 --out "$OUT/stik-rolling"
+```
+
+Rolling enables normal flight's contact observations, starts the glow engine
+where fitted and raises throttle from zero starting 600 ticks before sampling.
+An extra flight for each input checks powered motion and wheel contact on
+every sampled tick. Its fingerprint must match the timing flights. The
+runner excludes this extra flight from all cost estimates.
+
 The runner flies current, reduced, reduced, current in separate processes,
 then repeats each with kernel timers on. P-51, Big Gasser, Corsair and
 Avanti are unchanged controls with two timer-off flights and one timed flight.
-The runner checks the actual backend and complete tick coverage. The two
+The runner checks the actual backend and requires one successful native
+integration per sampled tick with zero refusals or faults. The two
 untimed fingerprints must match the timed flight for the same data.
 Removing terms can change the trajectory, so whole-tick deltas include
 the cost of flying a different path.
