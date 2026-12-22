@@ -1,6 +1,6 @@
 # F4U-19: review of request revision 4 (g1.24 and g2.0)
 
-Reviewed 2026-10-24 for the [F4U plan](../../../F4U-PLAN.md). The author delivered both parts of [request revision 4](../../../F4U-BLENDER-HANDOFF.md#revision-4-fuselage-fix-and-a-g2-detail-tier): **A** as g1.24 (`F4U_Corsair_g1_24_Revision4A.zip`) and **B** as g2.0 (`F4U_Corsair_g2_0_Revision4B`). Both were only read. Nothing is frozen into the repository or the app yet.
+Reviewed 2026-10-24 for the [F4U plan](../../../F4U-PLAN.md). The author delivered both parts of [request revision 4](../../../aircraft/F4U-BLENDER-HANDOFF.md#revision-4-fuselage-fix-and-a-g2-detail-tier): **A** as g1.24 (`F4U_Corsair_g1_24_Revision4A.zip`) and **B** as g2.0 (`F4U_Corsair_g2_0_Revision4B`). Both were only read. Nothing is frozen into the repository or the app yet.
 
 ## Verdict
 

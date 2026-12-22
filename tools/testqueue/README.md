@@ -4,7 +4,7 @@ The [15 November 2026 resilience audit](../../docs/research/testqueue/2026-11-15
 records known recovery/control gaps and a [baseline recovery runbook](../../docs/research/testqueue/2026-11-15-resilience/runbook.md).
 The [implementation handoff](../../docs/research/testqueue/2026-11-15-resilience/implementation.md)
 records the tested repair candidate, evidence and remaining gates. The
-[TQ-04 repair plan](../../docs/plans/mcp-queue-resilience.md) distinguishes partial
+[TQ-04 repair plan](../../docs/plans/test-fleet.md) distinguishes partial
 implementation from proposed guardian/resource work. This guide describes the
 source on this branch; deployed hosts may still run the older audited version.
 
@@ -656,7 +656,7 @@ The experimental local worker owns each admitted process tree until verified tea
 It classifies exclusive and parallel work across worktrees, isolates writable projects and
 profiles, and preserves uncertain attempts as `UNKNOWN`. It does not change simulator
 physics. Broader remote presets and native graphical qualification remain in the
-[implementation gates](../../docs/plans/agent-test-orchestrator.md).
+[implementation gates](../../docs/plans/test-fleet.md).
 
 ## Start one authority
 
@@ -1216,5 +1216,5 @@ checked-runner fixtures on a hosted Windows runner when their sources change. It
 does not run the graphical campaign or qualify simultaneous real studio captures.
 
 Local evidence and outstanding platform gates live in the
-[TQ plan](../../docs/plans/agent-test-orchestrator.md). Keep generated logs/images
+[TQ plan](../../docs/plans/test-fleet.md). Keep generated logs/images
 outside Git and retain failures rather than weakening assertions.

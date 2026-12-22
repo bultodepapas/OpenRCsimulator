@@ -1,6 +1,6 @@
 # F4U Corsair g2.3: request to the model author
 
-2026-10-25 · OpenRC Simulator team · Base specification: [Blender delivery request](F4U-BLENDER-HANDOFF.md) and the [accepted g2.1 review](research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24). Review behind this request: [F4U-21](research/f4u-corsair/F4U-21/README.md).
+2026-10-25 · OpenRC Simulator team · Base specification: [Blender delivery request](F4U-BLENDER-HANDOFF.md) and the [accepted g2.1 review](../research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24). Review behind this request: [F4U-21](../research/f4u-corsair/F4U-21/README.md).
 
 ## Summary
 
@@ -51,13 +51,13 @@ Deliver **g2.3: g2.2 plus the changes below, for all thirteen schemes, and nothi
 | 15 | `R14 \| bisagra sector 15` | (0.1367, −0.0903, −0.1582) | (0.1383, −0.0918, −0.1229) |
 | 16 | `R14 \| bisagra sector 16` | (0.1613, −0.0299, −0.1582) | (0.1632, −0.0313, −0.1229) |
 
-Model frame: +X right, +Y up, −Z nose, origin D0; mapped from R59 by [extract_mechanisms.py](../research/f4u-corsair/F4U-21/extract_mechanisms.py) ([data](../assets/aircraft/f4u-corsair-250/mechanisms-r59.json)).
+Model frame: +X right, +Y up, −Z nose, origin D0; mapped from R59 by [extract_mechanisms.py](../../research/f4u-corsair/F4U-21/extract_mechanisms.py) ([data](../../assets/aircraft/f4u-corsair-250/mechanisms-r59.json)).
 
 **Check:** each `cowl_flap_NN`'s gate, without hardware, has its bounds centre within 1 mm of the table. Render the nose from the front three-quarter and the side, flaps at 0° and 28°.
 
 ### C2 Blade normal map
 
-Still open from the [g2.1 material review](research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24), in all thirteen schemes. `naval_blade_paint` has no normal map, and its roughness fell from 0.72 to 0.37, so the blades show faceted diagonal streaks at 1.6 m. Add R59's normal map on UV0 at scale 0.65, keep the base colour on UV1, and compare the roughness with g2.0 in a close preview.
+Still open from the [g2.1 material review](../research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24), in all thirteen schemes. `naval_blade_paint` has no normal map, and its roughness fell from 0.72 to 0.37, so the blades show faceted diagonal streaks at 1.6 m. Add R59's normal map on UV0 at scale 0.65, keep the base colour on UV1, and compare the roughness with g2.0 in a close preview.
 
 ## Wanted
 
@@ -67,7 +67,7 @@ Still open from the [g2.1 material review](research/f4u-corsair/F4U-19/README.md
 
 ### I1 Shading dents
 
-Optional; does not block g2.3. The [accepted g2.1 audit](research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24) measured neighbouring triangles meeting at more than 10°: `fuselage_core` 23.7%, `canopy_glass` 13.1% and `cowl` 22.9%. The author found no safe reprojection then. The target remains below 10% on each mesh, checked with `research/f4u-corsair/F4U-18/glb_shading.py` (`dihedral >10°`). If a safe correction is found, relax dented vertices or reproject onto R59, then rebake normal and AO maps while preserving the rig and shape. Compare without the normal map as well as in the lit preview.
+Optional; does not block g2.3. The [accepted g2.1 audit](../research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24) measured neighbouring triangles meeting at more than 10°: `fuselage_core` 23.7%, `canopy_glass` 13.1% and `cowl` 22.9%. The author found no safe reprojection then. The target remains below 10% on each mesh, checked with `research/f4u-corsair/F4U-18/glb_shading.py` (`dihedral >10°`). If a safe correction is found, relax dented vertices or reproject onto R59, then rebake normal and AO maps while preserving the rig and shape. Compare without the normal map as well as in the lit preview.
 
 ## Before you deliver
 

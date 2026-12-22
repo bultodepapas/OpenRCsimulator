@@ -1,7 +1,7 @@
 # Queue resilience implementation and senior review handoff
 
 Owner: **TQ-04**. This is the implementation follow-up to the
-[dated audit](README.md) and [repair plan](../../../plans/mcp-queue-resilience.md).
+[dated audit](README.md) and [repair plan](../../../plans/test-fleet.md).
 Branch: `audit/mcp-queue-resilience-2026-11-15`.
 
 **Status: tested review candidate; no fleet deployment or merge authorization.**

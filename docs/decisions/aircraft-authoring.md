@@ -16,7 +16,7 @@ Scope: consequential choices and trade-offs for aircraft authoring and identity.
 
 ## Declarative imported models retain authored identity
 
-**AS-09/10 / CR-09c / F4U.** Generated manifests bind source bytes, pivots, hinges, crash sections and supported articulations so shared consumers need no per-aircraft assembly logic. Geometry and animation share their authored kinematics with physical contacts where applicable. Whole-airframe livery GLBs are an accepted F4U delivery tradeoff, not a universal requirement; capacity, paint lists and export poses belong in the aircraft's contract. [Imported construction](../research/aircraft-standardization/AS-09-10-import/README.md), [F4U livery rationale](../research/f4u-corsair/F4U-16/README.md), [delivery guide](../BLENDER-AIRCRAFT-DELIVERY.md).
+**AS-09/10 / CR-09c / F4U.** Generated manifests bind source bytes, pivots, hinges, crash sections and supported articulations so shared consumers need no per-aircraft assembly logic. Geometry and animation share their authored kinematics with physical contacts where applicable. Whole-airframe livery GLBs are an accepted F4U delivery tradeoff, not a universal requirement; capacity, paint lists and export poses belong in the aircraft's contract. [Imported construction](../research/aircraft-standardization/AS-09-10-import/README.md), [F4U livery rationale](../research/f4u-corsair/F4U-16/README.md), [delivery guide](../aircraft/BLENDER-AIRCRAFT-DELIVERY.md).
 
 ## One Workshop pipeline; separate physical and appearance builds
 

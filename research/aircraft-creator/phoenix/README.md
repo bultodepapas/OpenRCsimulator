@@ -33,7 +33,7 @@ Use [scan_bulk_zip.py](scan_bulk_zip.py) and [test_scan_bulk_zip.py](test_scan_b
     python3 research/aircraft-creator/phoenix/scan_bulk_zip.py /path/to/captured.zip --sha256 EXACT_OUTER_SHA256 --start 0 --limit 25 --report /path/to/new-report.json
     cd research/aircraft-creator/phoenix && python3 -m unittest -v test_scan_bulk_zip
 
-The initial 16 synthetic local tests used a noncommitted minimal PKG stand-in because the repo's inspector was not available in the local execution environment. **They must be rerun against the real inspector** before qualification; see the [cross-provider audit](../../../docs/plans/phoenix-aircraft-import/bulk-corpus-and-clearview.md) for source identities, safety limits and unsolved GEO/Creator work.
+The initial 16 synthetic local tests used a noncommitted minimal PKG stand-in because the repo's inspector was not available in the local execution environment. **They must be rerun against the real inspector** before qualification; see the [cross-provider audit](../../../docs/plans/phoenix-aircraft-import/contracts.md) for source identities, safety limits and unsolved GEO/Creator work.
 
 ## Inspect one exact package
 

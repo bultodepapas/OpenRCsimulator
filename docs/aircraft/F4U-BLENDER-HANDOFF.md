@@ -2,15 +2,15 @@
 
 2026-10-24 · Revision 4 · To the F4U Corsair model author · Two requests: **A**, a fuselage correction for every delivered livery, and **B**, a new detail tier **g2** derived from master **R59**
 
-**Status 2026-10-24:** revision 4 is delivered. A arrived as g1.24 and is accepted. B arrived as g2.0 and is accepted in substance ([review](research/f4u-corsair/F4U-19/README.md)). g2.1 was [accepted](research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24); g2.2 delivered [all thirteen liveries](research/f4u-corsair/F4U-20/README.md). The remaining author work is in the [g2.3 request](F4U-G2-3-REQUEST.md). Revision 3 (g1.3) was delivered and accepted on 2026-10-22 ([review](research/f4u-corsair/F4U-04/README.md#g13-accepted-2026-10-22)). Sections 0–13 below remain the base specification; revision 4 states what changes.
+**Status 2026-10-24:** revision 4 is delivered. A arrived as g1.24 and is accepted. B arrived as g2.0 and is accepted in substance ([review](../research/f4u-corsair/F4U-19/README.md)). g2.1 was [accepted](../research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24); g2.2 delivered [all thirteen liveries](../research/f4u-corsair/F4U-20/README.md). The remaining author work is in the [g2.3 request](F4U-G2-3-REQUEST.md). Revision 3 (g1.3) was delivered and accepted on 2026-10-22 ([review](../research/f4u-corsair/F4U-04/README.md#g13-accepted-2026-10-22)). Sections 0–13 below remain the base specification; revision 4 states what changes.
 
 ## Revision 4: fuselage fix and a g2 detail tier
 
-Thank you for the twelve liveries through g1.21. The owner finds the Corsair too coarse at close range. We tested your R59 master, your game model and your derivation in Godot 4.7.2 ([F4U-18 evidence](research/f4u-corsair/F4U-18/README.md)). Most of the problem is one defect, described in A. The rest calls for a richer tier, g2, described in B. B also explains which parts of the aircraft players actually see, measured on R59, so that triangles go where they show.
+Thank you for the twelve liveries through g1.21. The owner finds the Corsair too coarse at close range. We tested your R59 master, your game model and your derivation in Godot 4.7.2 ([F4U-18 evidence](../research/f4u-corsair/F4U-18/README.md)). Most of the problem is one defect, described in A. The rest calls for a richer tier, g2, described in B. B also explains which parts of the aircraft players actually see, measured on R59, so that triangles go where they show.
 
 ### A: `fuselage_core` is inside out (every revision since g1, every livery)
 
-In every delivered GLB, 85 % of the area of `fuselage_core` faces the thrust axis; R59's fuselage skin has 12 % facing inward, in its cavities. Godot culls back faces, so from outside the player sees the far inner wall: a dark box under the canopy, a ridge on the spine, markings mirrored ("INSPECT", "NAVY", "08"). Cycles shades back faces, which is why your renders did not show it. The cause is in `derive.py`: `bmesh.ops.recalc_face_normals` on the open shell merged from six R59 objects chose the inward side. Reversing that mesh's faces alone restores the round fuselage and readable markings ([orientation after the fix](research/f4u-corsair/F4U-18/checks/orientation-g121-fuselage-reversed.json)).
+In every delivered GLB, 85 % of the area of `fuselage_core` faces the thrust axis; R59's fuselage skin has 12 % facing inward, in its cavities. Godot culls back faces, so from outside the player sees the far inner wall: a dark box under the canopy, a ridge on the spine, markings mirrored ("INSPECT", "NAVY", "08"). Cycles shades back faces, which is why your renders did not show it. The cause is in `derive.py`: `bmesh.ops.recalc_face_normals` on the open shell merged from six R59 objects chose the inward side. Reversing that mesh's faces alone restores the round fuselage and readable markings ([orientation after the fix](../research/f4u-corsair/F4U-18/checks/orientation-g121-fuselage-reversed.json)).
 
 Please deliver the next g1.x revision with only this change:
 
@@ -71,7 +71,7 @@ The GPU handles triangles cheaply. The costs are separate objects, file size and
 
 #### B4 What R59 actually shows (measured)
 
-We cast rays through the whole R59 aircraft from 1,680 camera positions: 1.5 m from six points (nose, cockpit, left main gear, tail, left wingtip, right wing root) and 4 m from the centre, every 30° around, from below to above. We did this in four poses: on the ground (gear down), in flight (gear up), landing (flaps 50°, every surface deflected) and wings folded. Rays pass through the glazing. One ray stands for 6–7 px of a 1080p frame. The tool is [visibility_r59.py](../research/f4u-corsair/F4U-18/visibility_r59.py).
+We cast rays through the whole R59 aircraft from 1,680 camera positions: 1.5 m from six points (nose, cockpit, left main gear, tail, left wingtip, right wing root) and 4 m from the centre, every 30° around, from below to above. We did this in four poses: on the ground (gear down), in flight (gear up), landing (flaps 50°, every surface deflected) and wings folded. Rays pass through the glazing. One ray stands for 6–7 px of a 1080p frame. The tool is [visibility_r59.py](../../research/f4u-corsair/F4U-18/visibility_r59.py).
 
 - **2,340 of R59's 5,616 visible objects, 597,544 triangles, were never hit by any ray in any pose.** The largest groups are the engine internals (151,704), the wing mechanisms R10 (147,392), the cowl-flap mechanics R14 (94,948), the joint cylinders R59 (90,600) and hidden cockpit parts (27,520). Leave them out.
 - **Other parts are seen only as a sliver.** The cowl-flap mechanics behind the closed flaps hold 413,568 triangles in all, the 94,948 above included, and never cover more than 3,487 px. Leave all of them out.
@@ -79,7 +79,7 @@ We cast rays through the whole R59 aircraft from 1,680 camera positions: 1.5 m f
 - **Some parts fill the screen.** The fuselage reaches 2.0 million px (the whole frame), each outer wing panel about 1 million, each flap up to 0.5 million. They deserve their full R59 density.
 - **Some "mechanism" collections are visible exterior trim.** These are the fold-joint end ribs (R53), the flush hinge covers (R55/R56), the balance tabs (R10), the flap upper lips (R57), the cowl flaps (R14) and the gun-port plates (R26). They are visible in every pose. Merge them into the skin they sit on. The folded pose adds little beyond them.
 
-In the table, *largest view* is the most screen pixels the part covers in one 1080p view. The *density ceiling* sums, over the part's objects, one triangle per 10 px of each object's largest view, doubled because no single view shows a whole part, and caps each object at its R59 count. It is an upper bound, not a target. g2 aims at about 30 % of it. The complete per-object list (475 objects of 1,000 triangles or more, with the g1 part each one went to) is [r59-visibility.csv](research/f4u-corsair/F4U-18/checks/r59-visibility.csv). Use it to choose sources: an object with zero rays hit is out.
+In the table, *largest view* is the most screen pixels the part covers in one 1080p view. The *density ceiling* sums, over the part's objects, one triangle per 10 px of each object's largest view, doubled because no single view shows a whole part, and caps each object at its R59 count. It is an upper bound, not a target. g2 aims at about 30 % of it. The complete per-object list (475 objects of 1,000 triangles or more, with the g1 part each one went to) is [r59-visibility.csv](../research/f4u-corsair/F4U-18/checks/r59-visibility.csv). Use it to choose sources: an object with zero rays hit is out.
 
 #### B5 Budget per part
 
@@ -144,11 +144,11 @@ Where to spend and where to save, part by part:
 1. Run your verifier with the B5 budgets and the winding check from A.
 2. `python research/f4u-corsair/F4U-04/preflight_glb.py export/aircraft.glb --profile f4u-g2` must pass.
 3. Include the deviation report (B6) and a preview sheet with back-face culling on, from the B2 views: the Home three-quarter view, the orbit at 1.7 m around the nose, cockpit, main gear and tail, the chase view, and a view from below. Show the gear down and up, the flaps at 50° and the wings folded.
-4. Our acceptance is our preflight, the model contract (`verify_f4u.gd`) and a side-by-side render against g1 in our bench ([F4U-18](research/f4u-corsair/F4U-18/README.md#bench)).
+4. Our acceptance is our preflight, the model contract (`verify_f4u.gd`) and a side-by-side render against g1 in our bench ([F4U-18](../research/f4u-corsair/F4U-18/README.md#bench)).
 
 #### B9 Review of g2.0 and what g2.1 changes
 
-Reviewed 2026-10-24 ([F4U-19](research/f4u-corsair/F4U-19/README.md)). A is accepted as g1.24 and B is accepted in substance as g2.0. The [g2.1 acceptance](research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24) records the delivered corrections. The [g2.3 request](F4U-G2-3-REQUEST.md) owns remaining author work.
+Reviewed 2026-10-24 ([F4U-19](../research/f4u-corsair/F4U-19/README.md)). A is accepted as g1.24 and B is accepted in substance as g2.0. The [g2.1 acceptance](../research/f4u-corsair/F4U-19/README.md#g21-review-2026-10-24) records the delivered corrections. The [g2.3 request](F4U-G2-3-REQUEST.md) owns remaining author work.
 
 ## 0 Review of g1.2 and what g1.3 changes
 
@@ -373,7 +373,7 @@ Export glTF 2.0 binary, Y-up, selected collection `EXPORT_aircraft` only, with C
 
 ## 11 Rights and provenance
 
-- `LICENSE.txt` states authorship. The model is the project's own work and needs no licence ([owner decision F4U-13](DECISIONS.md), 2026-10-23).
+- `LICENSE.txt` states authorship. The model is the project's own work and needs no licence ([owner decision F4U-13](../DECISIONS.md), 2026-10-23).
 - List every reference used for R59 and g1: the Royal RC F4U-1D plan, the CARF Corsair manual, photographs, museum and archive sources. Say which were only consulted and which were traced or digitized.
 - Remove packed plan scans and reference photographs from the game `.blend` and GLB. They may stay in the master.
 - All paint and textures in g1 are original or carry their own compatible licence and attribution.
@@ -401,9 +401,9 @@ We will import g1.3 with Godot 4.7.2, verify `extras`, poses and landmarks, bind
 
 ## Supporting references
 
-- [Reusable Blender aircraft delivery](BLENDER-AIRCRAFT-DELIVERY.md): common requirements for future airplanes and all skins. The [Turbo Lumber Evolution r2 specification](BLENDER-AIRCRAFT-HANDOFF.md) was the original precedent for this request.
-- [Model and package contract](AIRCRAFT_CONTRACT.md#model-and-package-contract): imported-model construction, retraction rig and `gltf_extras` crash sections.
-- [Vantage Jet asset guide](../assets/aircraft/avanti-s-a200/README.md): the sampled-retraction precedent.
-- [Aircraft Workshop](AIRCRAFT-WORKSHOP.md): current paint slots and registration markings.
-- [Aircraft licensing guide](AIRCRAFT-LICENSING.md): Corsair row.
-- R59 review scripts: [inspect_blend.py](../research/f4u-corsair/F4U-00/inspect_blend.py) and [measure_neutral.py](../research/f4u-corsair/F4U-00/measure_neutral.py).
+- [Reusable Blender aircraft delivery](BLENDER-AIRCRAFT-DELIVERY.md): common requirements for future airplanes and all skins. The [Turbo Lumber Evolution r2 specification](TIMBER-R2-BLENDER-HANDOFF.md) was the original precedent for this request.
+- [Model and package contract](../AIRCRAFT_CONTRACT.md#model-and-package-contract): imported-model construction, retraction rig and `gltf_extras` crash sections.
+- [Vantage Jet asset guide](../../assets/aircraft/avanti-s-a200/README.md): the sampled-retraction precedent.
+- [Aircraft Workshop](../AIRCRAFT-WORKSHOP.md): current paint slots and registration markings.
+- [Aircraft licensing guide](../AIRCRAFT-LICENSING.md): Corsair row.
+- R59 review scripts: [inspect_blend.py](../../research/f4u-corsair/F4U-00/inspect_blend.py) and [measure_neutral.py](../../research/f4u-corsair/F4U-00/measure_neutral.py).

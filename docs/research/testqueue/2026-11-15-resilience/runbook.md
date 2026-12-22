@@ -3,7 +3,7 @@
 Applies to baseline `c048a4e6834646400070a488b293344dc1e1fd80`, inspected
 15 November 2026. Commands are existing interfaces; proposed automatic recovery,
 remote cancellation and phase deadlines live in the
-[implementation plan](../../../plans/mcp-queue-resilience.md).
+[implementation plan](../../../plans/test-fleet.md).
 
 The branch now contains a later [implementation candidate](implementation.md).
 Use the [operating guide](../../../../tools/testqueue/README.md) for that source;

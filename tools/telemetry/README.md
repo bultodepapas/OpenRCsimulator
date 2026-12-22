@@ -90,4 +90,4 @@ The test seeds a receiver database through the real ingest and rollup paths and 
 
 ## Private field assessment
 
-Use `cohort_readiness.py <private-snapshot> --release <tag> --start-week <YYYY-Www> --weeks 4` in the receiver environment. It checks consecutive closed weeks, seven daily receipts, complete rollups and the predeclared disclosure floor. Exit 1 means the requested observation needs more evidence. Volunteer enrollment, exclusion records, hardware results and a controlled replay belong with the operator's study record. [Field qualification](../../docs/plans/telemetry/field-audit-2026-12-12.md)
+Use `cohort_readiness.py <private-snapshot> --release <tag> --start-week <YYYY-Www> --weeks 4` in the receiver environment. It checks consecutive closed weeks, seven daily receipts, complete rollups and the predeclared disclosure floor. Exit 1 means the requested observation needs more evidence. Volunteer enrollment, exclusion records, hardware results and a controlled replay belong with the operator's study record. [Field qualification](../../docs/plans/telemetry.md)

@@ -42,7 +42,7 @@ identification of Sergio's particular live incident**. No failing live receipt,
 authority database, supervisor log or current fleet telemetry was available in
 this session. No personal-machine worker was restarted, canceled or reconfigured.
 
-The [implementation plan](../../../plans/mcp-queue-resilience.md) defines repairs,
+The [implementation plan](../../../plans/test-fleet.md) defines repairs,
 owners, sequencing, acceptance and rollback. The [recovery runbook](runbook.md)
 distinguishes safe current operations from proposed APIs. The
 [verification record](verification.md) retains reproduction and CI evidence.

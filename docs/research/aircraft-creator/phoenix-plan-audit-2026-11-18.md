@@ -2,7 +2,7 @@
 
 ## 1. Outcome and scope
 
-The Phoenix plan is a viable staged investigation, but it was not detailed enough to serve as an implementation contract at the source, geometry, authoring and persistence boundaries. This audit adds an [implementation guide](../../plans/phoenix-aircraft-import/implementation.md) with proposed records, algorithms and integration seams, and a [verification guide](../../plans/phoenix-aircraft-import/verification.md) with **65 proposed acceptance cases** and eight review slices. The [parent plan](../../plans/phoenix-aircraft-import.md) remains the sole owner of AC-PX-00…09 status.
+The Phoenix plan is a viable staged investigation, but it was not detailed enough to serve as an implementation contract at the source, geometry, authoring and persistence boundaries. This audit adds an [implementation guide](../../plans/phoenix-aircraft-import/contracts.md) with proposed records, algorithms and integration seams, and a [verification guide](../../plans/phoenix-aircraft-import/contracts.md) with **65 proposed acceptance cases** and eight review slices. The [parent plan](../../plans/phoenix-aircraft-import.md) remains the sole owner of AC-PX-00…09 status.
 
 This is a **documentation-only change**. It does not implement or fix a production importer, alter the research parsers, decode GEO, qualify an aircraft or enable flight. The reported research-tool behavior remains present at the pinned source; the guide now specifies how a future port must handle it.
 

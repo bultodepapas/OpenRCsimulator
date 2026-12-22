@@ -89,7 +89,7 @@ For example, capture camera and field revisions on the main thread, compute one 
 
 For cold scenery preparation, compare one bulk buffer or an offline build with extra workers. The December runway-meadow change already prunes work at Low and Balanced. For a first-Home aircraft lighting stall, time the actual preview fit before trialling a generated layout with exact model, pose and lighting identity. Later selection already has a geometry worker. Preserve live anchors, skins, crash attachments and moving views. [Meadow measurement](../research/visual-quality-implementation/grass-quality/evidence/2026-12-12-runway-meadow.json) · [Preview geometry](../../app/ui/home_preview_geometry.gd) · [Light layout owner](../../app/render/world/aircraft_lights.gd)
 
-For first-use stalls warm the actual renderer, viewport format, MSAA and effect behind loading feedback. A GPU-limited UHD 630 or Retina case goes to the graphics owner for pass attribution, with the same pixels and moving-aircraft visibility. [1080p graphics work](../../GRAPHICS-PERFORMANCE-1080P.md) · [Graphics experiments](../tools/graphics.md#native-performance-experiments) · [Apple qualification](apple-silicon-performance.md)
+For first-use stalls warm the actual renderer, viewport format, MSAA and effect behind loading feedback. A GPU-limited UHD 630 or Retina case goes to the graphics owner for pass attribution, with the same pixels and moving-aircraft visibility. [1080p graphics work](graphics-performance-1080p.md) · [Graphics experiments](../tools/graphics.md#native-performance-experiments) · [Apple qualification](apple-silicon-performance.md)
 
 ## Phase 3 · Use spare cores for independent aircraft work (AFC-24/25/27, NK)
 

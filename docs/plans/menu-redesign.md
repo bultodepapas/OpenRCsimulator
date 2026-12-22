@@ -358,7 +358,7 @@ Additional gates, on top of §10:
 
 ## 12. Home-to-flight loading: UI-34c and DT-11a
 
-The [loading contract](home-to-flight-loading.md) owns transition stages, cache bounds and cancellation. The [responsiveness task](loading-screen-responsiveness.md) owns interruption measurements, feedback and per-route performance qualification.
+The [loading contract](home-to-flight-loading.md) owns transition stages, cache bounds and cancellation. The [responsiveness task](home-to-flight-loading.md) owns interruption measurements, feedback and per-route performance qualification.
 
 ### Selected preparation while Home is visible
 

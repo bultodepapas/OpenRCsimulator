@@ -118,7 +118,7 @@ workers must use structured transport rather than share this database.
 [resilience audit](../research/testqueue/2026-11-15-resilience/README.md) reproduces
 avoidable nonlaunch quarantine, dead-scheduler readiness, pre-receipt recovery
 gaps and falsely confirmed nonexecution during local replay. The
-[repair subplan](../plans/mcp-queue-resilience.md) keeps the existing authority
+[repair subplan](../plans/test-fleet.md) keeps the existing authority
 and proof-based release contract, separates observation/progress deadlines from
 explicit owned cancellation, and gates higher concurrency on physical-host and
 resource reservations. Repair these failures before expanding the pool; a new
@@ -141,7 +141,7 @@ coordinator temporaries only when owned by that invocation. A terminal state or
 file age cannot establish nonuse: source trees can hold capture evidence, abandoned
 attempts can retain unconfirmed cleanup, and shared archives can have readers.
 Broader retention waits for explicit evidence ownership and reader lifetimes in
-the [same repair plan](../plans/mcp-queue-resilience.md#storage-cleanup-and-retention-acceptance).
+the [same repair plan](../plans/test-fleet.md#storage-cleanup-and-retention-acceptance).
 
 **TQ-04-R8 collection, 2026-11-16; review candidate.** Publish isolated, immutable
 evidence generations bound to the original request and finished status, with an

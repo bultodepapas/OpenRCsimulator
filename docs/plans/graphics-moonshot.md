@@ -1,6 +1,6 @@
 # Graphics moonshot · One world across the simulator
 
-**Proposal under [T8](../../MOONSHOT.md#t8--readability-before-additional-effects) · VQ with Landscape, Scenery, Field World, aircraft, camera and desktop owners.** The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priorities. This is an investment order for experiments. It changes no defaults, release gates or track ownership.
+**Proposal under [T8](../MOONSHOT.md#t8--readability-before-additional-effects) · VQ with Landscape, Scenery, Field World, aircraft, camera and desktop owners.** The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priorities. This is an investment order for experiments. It changes no defaults, release gates or track ownership.
 
 **Judge the whole frame first.** From the Home screen to a truck under the bridge or an aircraft above the valley, the same daylight should explain the highlights, the colour of shadows and the fading ridges. Keep one Ugly Stik circuit at Club as the flight reference. Require a second site, a second vehicle family and the normal player camera before promoting a shared change.
 

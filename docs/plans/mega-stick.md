@@ -8,7 +8,7 @@ In Home, select **Mega Stick** → **Variants** to choose a wing, then **Change 
 
 **Open.** Validate swept control throws separately from the corrected visual hinges. Finish the linkage and fuel displays, compare the finishes with the masters, review rights and obtain owner and pilot acceptance. Measure tier costs on target hardware before setting budgets.
 
-[Model review and measurements](../research/mega-stick/2026-12-17-delivery.md) · [Exploration mode plan](aircraft-exploration-mode.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Blender delivery contract](../BLENDER-AIRCRAFT-DELIVERY.md) · [Model packages](../aircraft/model-packages.md) · [Fixed-wing physics baseline](fixed-wing-physics-unification.md) · [Roadmap](../../ROADMAP.md) · [Track owners](../TRACKS.md)
+[Model review and measurements](../research/mega-stick/2026-12-17-delivery.md) · [Exploration mode plan](aircraft-exploration-mode.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Blender delivery contract](../aircraft/BLENDER-AIRCRAFT-DELIVERY.md) · [Model packages](../aircraft/model-packages.md) · [Fixed-wing physics baseline](fixed-wing-physics-unification.md) · [Roadmap](../../ROADMAP.md) · [Track owners](../TRACKS.md)
 
 ## Pilot outcome
 
@@ -57,7 +57,7 @@ The table records the original development sequence and target capabilities. All
 | 5 | 03 and 04 Swept wings | The conventional strip law has no sweep input | A sweep term owned by the shared aero law, adopted under the [physics baseline](fixed-wing-physics-unification.md), exercised on another aircraft before use |
 | 6 | 06 Biplane | No biplane support | Two-wing interference, struts and a second set of ailerons: a capability extension with its own research and gates |
 
-Each variant is its own catalog ID with its own physics file, geometry, hinge bindings and wheel profile. A shape change is a configuration, not a skin ([delivery contract](../BLENDER-AIRCRAFT-DELIVERY.md#6-skins-one-airframe-reproducible-appearance-variants)). Shared fuselage, tail and engine sub-assets across variants are new: the manifest has no shared sub-asset today. Until that exists each variant exports whole GLBs, and package size is tracked per variant ([MGS-14](#delivery-sequence)).
+Each variant is its own catalog ID with its own physics file, geometry, hinge bindings and wheel profile. A shape change is a configuration, not a skin ([delivery contract](../aircraft/BLENDER-AIRCRAFT-DELIVERY.md#6-skins-one-airframe-reproducible-appearance-variants)). Shared fuselage, tail and engine sub-assets across variants are new: the manifest has no shared sub-asset today. Until that exists each variant exports whole GLBs, and package size is tracked per variant ([MGS-14](#delivery-sequence)).
 
 ## Architecture
 

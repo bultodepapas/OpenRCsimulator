@@ -36,7 +36,7 @@ Method: graph search, trace and snippet lookup were attempted first. The graph r
 
 ## I20 — Does a correct GLB automatically satisfy the airship presentation contract?
 
-**Question/method.** Compared [ModelManifest](../../../app/aircraft/model_manifest.gd) validation and `_check_rotor` with [delivery requirements](../../BLENDER-AIRCRAFT-DELIVERY.md) and the [Khronos glTF 2.0 specification, §§3.3–3.5](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units).
+**Question/method.** Compared [ModelManifest](../../../app/aircraft/model_manifest.gd) validation and `_check_rotor` with [delivery requirements](../../aircraft/BLENDER-AIRCRAFT-DELIVERY.md) and the [Khronos glTF 2.0 specification, §§3.3–3.5](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units).
 
 **Finding.** glTF defines units, hierarchy/transforms and quaternion storage, but names need not be unique. OpenRC requires stable unique bindings and uses a different simulation/render convention. Its current model manifest requires airplane datum selectors and one `bindings.rotor` with the public `propeller` node; that is not an arbitrary list of motor/vector installations. A valid multi-prop GLB can therefore import successfully while remaining physically misbound. glTF's XYZW quaternion representation also differs from the simulation's WXYZ. Neither a mesh material nor its volume supplies component density or mass.
 

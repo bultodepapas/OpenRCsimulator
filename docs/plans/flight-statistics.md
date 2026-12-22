@@ -1,323 +1,264 @@
 # Flight statistics requirements and acceptance
 
-The [player and storage guide](../FLIGHT-STATISTICS.md) describes current behavior. Menus/product shell owns UI-FS-00…08 with physics/session, contact, Workshop and HUD owners. Core recording, history, counter management and the optional HUD are implemented. Human comprehension, target-hardware cost, packaged upgrades and aircraft-specific landing validation remain open. Optional practice goals and saved-variant recording are separate work.
+**Status:** recording, history, counter resets, history deletion, the Statistics screen and the optional HUD widget are implemented (UI-FS-00…06). Qualification is open (UI-FS-08). Optional practice goals and saved-variant recording are not built (UI-FS-07).
 
-The [dated evidence](../research/flight-statistics/UI-FS-08-R1/README.md) retains integration checks, measurements, design references and coverage limits. The following rules and acceptance cases define the task; storage designs and optional capabilities are identified separately from the implemented service.
+| Need | Home |
+| --- | --- |
+| Player behavior, eligibility, storage and limits | [Flight statistics guide](../FLIGHT-STATISTICS.md) |
+| Checks, measurements and design references | [UI-FS evidence](../research/flight-statistics/UI-FS-08-R1/README.md) |
+| Classifier thresholds | [`rules.gd`](../../app/statistics/rules.gd), [`fixed_wing_adapter.gd`](../../app/statistics/fixed_wing_adapter.gd) and [`profiles.gd`](../../app/statistics/profiles.gd) |
+| Record schema, codec and limits | [`schema.gd`](../../app/statistics/schema.gd) and [`store.gd`](../../app/statistics/store.gd) |
+
+This page owns the metric definitions, the event rules, the open work and acceptance. Menus/product shell owns the track, with physics, contact, Workshop and HUD owners.
+
+## 1. Open work
+
+| Item | What is missing |
+| --- | --- |
+| Large history (A10) | **Not passed.** Final saves, resets, deletion, the first read and full-history queries still cost time proportional to history. The guide keeps the measurements. Incremental indexing, pagination and asynchronous management are the next steps |
+| Target-hardware cost (A10) | Detector plus adapter cost at 1080p on named hardware |
+| Comprehension (A8) | One beginner and one experienced RC pilot explain the touchdown rate, streak breaks and reset windows |
+| Widget readability (A9) | In-flight review by a person; higher resolutions, then 720p; formal contrast |
+| Packaged upgrade (A12) | `user://` history survives supported upgrades |
+| Full test run (A12) | A successful complete `app/test.sh` run or equivalent required CI for this feature is not recorded in the evidence |
+| Landing validation | Annotated fleet replays for the classifier thresholds; real pilot or measurement review stays separate |
+| Restart and streaks | The plan says a ground restart before any flight does not break a streak. [`reducer.gd`](../../app/statistics/reducer.gd) resets both streaks on every restart record, including a restart after a completed flight. Decide the rule, then align the code or M11 |
+| Unexpected exit | The original offer to continue or start a new session was not built. The service keeps the previous session; the player can reset it from Home. Decide whether that is enough |
+| Unreviewed aircraft | The electric Stik 6S, Twin Porter and MoonRunner X99 have neither a reviewed entry in `profiles.gd` nor an authored hull-support binding in their data, so they earn no landing credit. Add reviewed support roles before claiming coverage |
+| UI-FS-07, optional | Goals, milestones and saved-variant recording ([section 7](#7-interface-acceptance)) |
 
 ## 2. Prioritized requirements
 
-P0 is the essential release; P1 is optional and cannot delay or weaken P0 correctness. Requirement IDs below map every mandatory behavior to steps and measurable criteria in §11.
+P0 is the essential release. P1 is optional and cannot weaken P0.
 
-| ID | Priority and requirement | Implementation | Verification |
+| ID | Requirement | Steps | Checks |
 | --- | --- | --- | --- |
-| R1 | P0: session and lifetime views, each for one aircraft or all aircraft; persistent local pilot identity; explicit eligibility, period and switching semantics | UI-FS-00, 01, 03 | A1, A4 |
-| R2 | P0: all metrics in §3, units, zero-denominator states, partial coverage and arithmetic invariants | UI-FS-01, 03 | A2, A3 |
-| R3 | P0: aircraft-aware accepted-tick takeoff/contact/landing/completion detector; bouncing, crash and restart deduplication | UI-FS-00, 02, 04 | A2, A5 |
-| R4 | P0: committed lifecycle receipts, pause exclusion, reload rollback, switching, interrupted-flight handling and replay isolation | UI-FS-02, 04 | A1, A5, A6 |
-| R5 | P0: valid TAS and groundspeed maxima, outlier rejection and source/configuration identity | UI-FS-01, 02 | A3, A5 |
-| R6 | P0: bounded, versioned durable event/history store, safe commits, recovery, unknown-schema protection and validated migrations | UI-FS-03, 04 | A6, A7, A10 |
-| R7 | P0: independent session/aircraft/account counter resets; separate scoped history deletion and consistent aggregates | UI-FS-03, 06 | A4, A7 |
-| R8 | P0: Statistics screen, Home/aircraft summaries, paged detailed history, explanatory empty/error states | UI-FS-05 | A8, A10 |
-| R9 | P0: compact configurable session crashes/restarts/successful-landings widget, persistent layout/visibility; counting independent of widgets | UI-FS-05 | A8, A9 |
-| R10 | P0: existing screen stack, EN/ES, keyboard/controller focus, readable 1080p, then higher resolutions, then 720p fallback | UI-FS-05, 06, 08 | A8, A9 |
-| R11 | P1: opt-in practice goals, contextual personal bests and consistency milestones; no crash avoidance through erasure or risky incentives | UI-FS-07 | A11 |
-| R12 | P0: noninterference with physics, bounded storage/runtime work and reproducible evidence; no claim of physical training validation | UI-FS-08 | A5, A10, A12 |
+| R1 | P0: session and lifetime views for one aircraft or all; persistent local pilot identity; explicit eligibility | UI-FS-00, 01, 03 | A1, A4 |
+| R2 | P0: all metrics in section 3 with units, empty-denominator states and invariants | UI-FS-01, 03 | A2, A3 |
+| R3 | P0: aircraft-aware detector on accepted ticks, with bounce, crash and restart deduplication | UI-FS-00, 02, 04 | A2, A5 |
+| R4 | P0: committed lifecycle receipts, pause exclusion, rollback, interruption and replay isolation | UI-FS-02, 04 | A1, A5, A6 |
+| R5 | P0: valid TAS and groundspeed maxima with outlier rejection | UI-FS-01, 02 | A3, A5 |
+| R6 | P0: bounded, versioned, durable history with recovery and migrations | UI-FS-03, 04 | A6, A7, A10 |
+| R7 | P0: independent session, aircraft and pilot resets; separate deletion | UI-FS-03, 06 | A4, A7 |
+| R8 | P0: Statistics screen, summaries, paged history and clear empty or error states | UI-FS-05 | A8, A10 |
+| R9 | P0: optional session widget; counting never depends on it | UI-FS-05 | A8, A9 |
+| R10 | P0: shared screen stack, EN/ES, keyboard and controller; 1080p first, then higher, then 720p | UI-FS-05, 06, 08 | A8, A9 |
+| R11 | P1: opt-in goals and personal bests without risky incentives | UI-FS-07 | A11 |
+| R12 | P0: no effect on physics; bounded runtime and storage; reproducible evidence | UI-FS-08 | A5, A10, A12 |
 
-Scope assumptions: first release supports interactive fixed-wing **catalog aircraft**. All Workshop test flights (including drafts with a saved ancestor), automation, debug-driven flights, manual checkpoint experiments, `.orfl` replay, AI companions and headless/capture routes use an in-memory sandbox and never the player's store. Natural Random and failure-practice flights are included, with visible scenario/failure tags; failures are not silently removed from totals. Helicopter and ground activities show “Flight statistics not available for this activity”; their existing separate sessions require later capability adapters and acceptance gates, without fixed-wing branches in the shared kernel. “All aircraft” initially means all supported recorded aircraft, clearly labelled. Persistent saved-variant flight statistics are P1: reserve their stable keys now, but first require an explicit launch receipt proving the frozen aircraft matches the saved UUID/revision. Current [trial.gd](../../app/workshop/trial.gd) records `ancestor_variant_id`/revision; an ancestor is not proof that an edited trial is that saved aircraft.
-
-Workshop can temporarily detach an existing flight while retaining its world/session in [app_root.gd](../../app/app_root.gd), `_start_workshop_trial`. Preserve that parent activity's detector under a suspension token; disconnect its observer, flush its durable cursor and accrue zero time while the sandbox trial runs. On return, reattach the same generation at the same tick with no restart/abandonment. Failed trial startup likewise leaves the parent unchanged. Only committed End/switch/quit closes the parent. P1 variant recording must explicitly handle both retained parent and child identities before it can write lifetime records; do not treat a trial-node replacement as a committed aircraft switch.
+**Scope.** The store records interactive flights of stock fixed-wing catalog aircraft, including Natural Random and failure practice with their tags. Workshop trials, automation, debug-driven flights, checkpoint experiments, replay, companions and capture routes never write player history. Rotorcraft and ground vehicles need their own profiles and acceptance.
 
 ## 3. Metric dictionary
 
-### Scope, period and membership
+### Scope and periods
 
-- **Pilot total** is the account-wide view of a generated persistent `local_pilot_id` under the existing `user://` installation. There is no online account or sync. Future account linking must preserve this ID as an origin and deduplicate records; it is outside this plan.
-- **Statistics session** starts at the first eligible flight activity after a clean app launch or explicit “New session.” It spans sorties, crashes, restarts, End flight → Home, aircraft and landscape switches. Home time does not accrue. Clean Quit closes it. After an unexpected process exit, restore its ID, counters and interrupted record; offer Continue session (default) or New session. Date/midnight changes do not reset it. A menu pause is not a session boundary.
-- **Aircraft scope** uses `stock:<catalog-id>`; reserve `variant:<store-uuid>` for the P1 saved-variant extension, with `base_aircraft_id` retained for optional grouping. Different stock propulsion IDs remain distinct even if they share a visual family. Liveries and renamed variants keep identity. Deleted/removed aircraft keep their historical name snapshot and ID; never remap them to the default aircraft.
-- Required periods: **This session**, **Lifetime history** (all retained observations since tracking began), **Since counter reset** (explicit reset epoch for the selected scope). The default screen opens This session / All aircraft. Lifetime is not a synonym for resettable counters. A session can also be selected from history. Date ranges/recent-30-day comparisons are P1, not needed for P0.
-- Attribute a flight to the aircraft, session, configuration and counter epochs captured when it starts. A committed restart action belongs to the aircraft being restarted; it cannot migrate to the next selection. A ground-only crash/restart belongs to its activity even if no flight started. Switching ends any open flight first (abandoned unless already completed/crashed); the next aircraft starts a new activity in the same statistics session.
-- All P0 query periods are bounded at activity/flight boundaries. Reset actions are available only on Home with no active activity or unresolved transition; from Pause explain “End this flight to start new counters.” This avoids fractional flights and mismatched duration denominators. Lifetime and session detail retain the old records.
+- **Pilot total** combines all supported recorded aircraft under one local pilot ID. There is no online account or sync.
+- **Session** starts at the first eligible activity after a clean launch, and spans sorties, crashes, restarts, Home and aircraft switches. Dates and pauses are not boundaries.
+- **Aircraft** uses the stable catalog ID. Different propulsion IDs stay distinct; liveries do not. Removed aircraft keep their stored name and are never remapped to a fallback.
+- **Periods:** this session, lifetime history, and since counter reset. A flight belongs to the session, aircraft and counter windows captured when it started.
+- An aircraft breakdown inside the Pilot view uses the pilot's window, so its rows add up. A dedicated aircraft view may show a different reset window, and its heading says so.
 
-Let `Q` be records matching the selected pilot, aircraft set, period/epoch and eligibility. Include an active flight's observed time and starts, but not its duration in a final-outcome average. Display “1 flight in progress” separately. Internally store float64 seconds and m/s; integer counts. Format time as `12 h 07 min` (under one minute: `<1 min`), details `h:mm:ss`; never round each flight before summing. Convert speeds using existing [units.gd](../../app/render/overlays/units.gd); choose km/h or mph through the current unit preference. Use `—` plus an explanation for unknowns or empty denominators, not zero percent.
+Let `Q` be the matching records. Use float64 seconds and m/s, and round only for display. Show `—` with a reason for an unknown value or empty denominator, never 0%.
 
-| Metric | Definition / formula for Q | Display and exclusions |
+| Metric | Definition | Notes |
 | --- | --- | --- |
-| M1 Airborne time | Sum accepted unsupported intervals belonging to qualified flights, including active, crashed and abandoned flights. `T = Σ airborne_seconds`. Confirmation backfills only observed takeoff-candidate intervals. | Hours/minutes, detail seconds. Excludes ground support, pause/holds, crash presentation, preparation and unobserved gaps. Bounce airborne intervals within an existing flight count as time but not new flights. |
-| M2 Flights started | One `flight_started` on confirmed takeoff or validated airborne-start activation; unique `flight_id`. | Integer; Fly clicks, runway placement, taxi and rejected launches are not flights. Store `start_kind=takeoff/air_start`; expose takeoff count in details. |
-| M3 Flights completed | One clean, controlled full-stop completion per started flight under §4. | Integer, not every End-flight click or every touchdown. Crash, restart while flying, abandonment, damaged stop and interruption are other outcomes. |
-| M4 Average flight duration | `Σ airborne_seconds of closed, fully observed started flights / number of those flights`. Include completed, crashed, restarted, abandoned and damaged-stop outcomes. | Minutes/seconds; show denominator and excluded partial/interrupted count. Active and incomplete observations excluded. Optional detail “Average completed flight” uses only M3 flights and their time. Never divide all time by completed flights. |
-| M5 Successful landings | Number of resolved controlled, incident-free contact episodes: `L = full_stop_landings + touch_and_go_landings`. | Integer with split disclosed. “Successful landings” widget includes both. A later en-route crash does not erase an earlier valid touch-and-go. |
-| M6 Touch-and-go | One successful landing episode followed by confirmed re-ascent before full-stop completion, meeting §4's support/airborne gates. | Subset of M5, not an extra M2 or M3. Stop-and-go after full-stop completion starts a new flight. |
-| M7 Total crashes | Rules v3: first accepted accident per activity generation, including qualifying component failure, survivable gear-up hull contact and terminal crashes before takeoff. | Integer; flight and ground breakdown. GP-14a separates accident classification from physical termination. Scrape/bounce/escalation does not add another M7. Historical v1 records retain terminal-only coverage. Other propeller strikes/nonterminal impacts remain disqualifying incidents unless a qualifying accident/terminal outcome is reported. Process interruption is never M7. |
-| M8 Restarts | Unique **successful reinitializations** of an existing eligible activity: keyboard/controller/menu/accident Restart, automatic recovery, or accepted F5 data reload. | Integer with cause breakdown. Initial setup, failed/cancelled reset, checkpoint inspection and state-preserving code reload excluded. Crash + Restart = one of each, not two crashes. |
-| M9 Maximum valid speed | Largest qualified airborne **0.25 s median** TAS after §4 filtering. Also retain independent maximum 0.25 s median horizontal groundspeed. | Primary label “Max valid airspeed (TAS)”; secondary groundspeed. Store window/ticks, flight, source and rules identity. No speed badge. Unknown if no qualifying sample. Account maximum is `max`, never sum; do not average aircraft maxima. |
-| M10 Landing success rate | `100 × L / (L + F)`, where F is resolved unsuccessful **surface-contact episodes of an already started flight**. | Show “6 / 8 resolved touchdowns · 75%”. A bounce sequence is one episode. En-route obstacle crash without surface touchdown, ground-only crash, go-around without contact, active/pending and unknown episodes are not denominator events. Not a whole-flight safety percentage. |
-| M11 Crash-free completed-flight streak | Current and best count of consecutive clean completed flights in event order. Increment once on M3; an M7 accident anywhere resets current, including ground accidents, survivable gear-up accidents (v2 onward) and qualifying component failures (v3 onward). Restart/abandon/damaged stop after M2 or interruption breaks continuity with its reason, preventing restart-to-hide-failure. | “Completed flights in a row: 3 · best 5”. Touch-and-go does not increment; restart on ground before a flight neither increments nor breaks. Pauses, Home and aircraft switching between completed flights preserve account continuity. Per-aircraft streak ignores other aircraft; session starts its own sequence. |
-| M12 Crash-free airborne-time streak | Sum M1 since the last streak-breaking event, current and best. Completion preserves it; same breaks as M11. | Time, never a countdown or pressure to keep flying. Best retained after a break. Unknown gaps break continuity, without pretending a crash occurred. |
+| M1 Airborne time | Sum of accepted unsupported time in confirmed flights, including active, crashed and abandoned ones | Excludes ground support, pauses, crash presentation and unobserved gaps. Bounce time inside a flight counts |
+| M2 Flights started | One per confirmed takeoff or validated air start | Taxi, Fly clicks and rejected launches do not count. Air starts earn no takeoff credit |
+| M3 Flights completed | One clean, controlled full stop per started flight | Ending a flight is not completion |
+| M4 Average flight duration | Airborne seconds of closed, fully observed flights ÷ their number | Includes every closed outcome; excludes active and partial flights. Never divide all time by completed flights |
+| M5 Successful landings | `L = full stops + touch-and-goes` | A later crash does not erase an earlier valid touch-and-go |
+| M6 Touch-and-go | A successful contact episode followed by confirmed re-ascent before a full stop | A subset of M5, not a new flight |
+| M7 Total crashes | First accepted accident per activity generation | Rules v3 include gear-up hull contact and qualifying component failure; the guide explains older records. Ground accidents count |
+| M8 Restarts | Successful reinitializations of an existing eligible activity, by cause | Setup, failed resets, checkpoint inspection and state-preserving reload do not count |
+| M9 Maximum valid speed | Largest 0.25 s median TAS that passes the filter; groundspeed is kept separately | Never summed or averaged across aircraft; earns no reward |
+| M10 Touchdown success | `100 × L / (L + F)`, where F is failed resolved contact episodes of a started flight | A bounce sequence is one episode. Unknown contacts, go-arounds and obstacle strikes aloft are outside the denominator. Not a whole-flight safety rate |
+| M11 Crash-free completed streak | Consecutive completed flights in event order, current and best | An M7 accident, a flight restarted, abandoned, damaged or interrupted, or a deletion gap breaks it. A touch-and-go does not extend it. See the restart question in section 1 |
+| M12 Crash-free airborne time | M1 since the last streak break, current and best | Same breaks as M11; no countdown or pressure to keep flying |
 
-Additional required bookkeeping (expandable): full-stop landings, failed and unknown contact episodes, takeoffs, active/partial flights, end-reason counts, disqualifying incidents and data coverage. Show `completed / closed started flights` beside landing rate as “Flights brought to a clean stop,” so an apparently perfect touchdown rate cannot hide en-route crashes. For complete records, `started = active + completed + crashed + restarted + abandoned + damaged_stop + failed_stop + interrupted`; terminal outcomes are mutually exclusive. `failed_stop` means a stopped aircraft failed controlled-contact criteria without an observed damage incident. Ground-only crashes do not enter that equation. `successful landings = full stops + touch-and-goes`, and P0 `full stops = completed flights`.
+Invariants:
 
-Account additive totals equal the sum of disjoint aircraft totals **with identical period/epoch predicates**. Ratios are recomputed from summed numerators/denominators, averages from sums/counts; streaks are replayed in account event order, not summed. Independent aircraft counter resets mean “Since reset” views have different predicates; never present their sum as the account's independently reset counter. Lifetime history remains the reconciliation view.
-
-Every counter-window heading names its owner and start timestamp: “Since pilot reset · 25 Oct 14:10” or “Since Ugly Stick reset · 24 Oct 16:20.” An aircraft breakdown **inside the Pilot view inherits the pilot's period/epoch**, so its additive rows reconcile; it must not substitute each aircraft's personal reset epoch. Opening a dedicated aircraft counter view explicitly changes the heading/period. The reset preview shows both the changed window and the unchanged session/lifetime totals. Independent reset support is required by the feature brief; it is not deferred to simplify the implementation.
+- `started = active + completed + crashed + restarted + abandoned + damaged_stop + failed_stop + interrupted`, with exclusive outcomes. Ground-only crashes stay outside it.
+- `successful landings = full stops + touch-and-goes`, and full stops equal completed flights.
+- Aircraft totals add up to the pilot total only under the same window. Recompute ratios from summed counts, averages from sums, and streaks from event order.
+- Show "Flights brought to a clean stop" beside touchdown success, so a perfect touchdown rate cannot hide en-route crashes.
 
 ## 4. Flight-event rules
 
-### Observation boundary and aircraft profile
+### Observation boundary
 
-Implement a pure float64 `FlightStatisticsDetector` outside `app/sim/` and `app/physics/`, fed by a fixed-wing adapter after `FlightSession._on_sim_stepped` commits. Use the existing `sim.stepped` observer order, checked by a regression, and also ingest committed terminal contacts raised outside an advancing tick. Merge both by `(activity_generation, tick, event_id)`; a repeated contact notification can add a previously unseen incident but can never add time twice. Never sample interpolated render transforms, VFX fragments, sound events or input-button presses as outcome evidence.
+The detector is pure float64 code outside the kernel. It reads accepted ticks and committed contact evidence, never render transforms, effects, sounds or key presses. A repeated contact report may add an unseen incident but never adds time twice. The classifier does not run force solvers or read repair costs.
 
-Proposed `app/statistics/fixed_wing_adapter.gd` exposes detached state: tick/dt, support masks and geometry clearance, normal/vertical/horizontal velocity, body rates/attitude, terrain/surface identity, crash/prop/contact evidence, aircraft/config/source identity, accepted wind/TAS and holds/fault flags. It must not depend on economics price availability. Reuse `gear_compressions`, admitted `current_landing_gear`, contact bindings, scalar math and the environment's surface queries. Do not invoke force solvers again. Normal support must be on a land surface admitted by the current contact model; lake impact is not a landing surface for these aircraft.
+Thresholds are product choices tested in software, not RC physical limits. Changing one needs a new rules version; old history is not retallied.
 
-Create a versioned **statistics classification profile**, not new physics parameters, resolved from the accepted aircraft/configuration. Initial default rules below are explicit engineering assumptions, to be tested across the fleet in UI-FS-02; they are not RC physical limits:
-
-| Parameter | Initial policy |
+| Rule | Policy and reason |
 | --- | --- |
-| Physically supported / airborne-time gate | **Any** admitted wheel/support compression `> 1e-5 m`, active hull support or surface contact means physically supported. Nose-only, tail-only and damaged belly support exclude ground time even though they do not qualify as a landing. Only valid, known absence of all such support is unsupported; unknown support marks the duration partial. |
-| Intended landing support | At least one reviewed `main_support_id` is compressed. `profiles.gd` maps existing stable support IDs to main supports and admissible full-stop support sets for each aircraft/configuration. Each set explicitly lists the contacts required simultaneously; do not infer roles from display-name substrings or require all wheels during touchdown. Missing mapping disables landing credit, not physical support observation. |
-| Liftoff clearance | All intended support points clear, no hull/surface contact, fixed datum O above its geometry-derived upright resting height relative to the local land surface by `max(0.25 m, 0.1 × span_m)`, for 1.0 s of accepted ticks. No climb or minimum groundspeed requirement: level or descending flight after a real departure is still airborne. The height gate already rejects short ground bumps. Air-start activation uses the same clear geometry and 1.0 s valid ticks. |
-| Landing control envelope | Main support contact; roll within ±15° of the surface-normal frame, pitch within ±20° of the aircraft's upright resting pitch; angular-rate norm ≤1 rad/s; admitted gear deployed (retractable extension ≥0.95), no gear travel exceedance. Check every supported sample in the qualifying window. These are classifier defaults, overridable per reviewed geometry/profile, not a flight quality grade. |
-| Stable support | ≥0.5 s continuous controlled, intended ground support. Unsupported bounce resets this support timer, not the contact episode. |
-| Full stop | Following stable support, 2.0 s continuously supported by an admissible stop-support set with 3D ground-relative datum-O speed ≤0.5 m/s and angular-rate norm ≤0.10 rad/s, within the control envelope. No engine-off requirement: glow/turbine aircraft may idle. |
-| Rearm contact episodes | After departure, ≥2.0 s continuously unsupported above liftoff clearance. Before that, any contact rejoins the same episode. |
-| Clean evidence | No terminal crash, prop strike, gear-limit event or unintended hull/scenery/water contact in the activity's unresolved incident latch, including before the current flight. A damaged stop followed by takeoff cannot clear the latch; only a successful clean reinitialization with a new generation can. Unknown contact provenance or discontinuous history means `unknown`, never clean. Ordinary intended wheel support is allowed. Retain incident evidence even if the plane continues flying. |
+| Physical support | Any wheel compression over `1e-5 m`, or hull or surface contact. Nose, tail and belly support stop airborne time even though they earn no landing |
+| Intended support | Reviewed main and stop supports by stable ID. Never infer a role from a name. A missing or changed mapping removes landing credit, not time |
+| Liftoff | All supports clear and datum O above its resting height by `max(0.25 m, 0.1 × span)` for 1 s. No climb requirement, because level flight after departure is real |
+| Control envelope | Bank within ±15° and pitch within ±20° of rest relative to the surface, body rate ≤1 rad/s, retractable gear ≥0.95 extended, gear not collapsed |
+| Stable support | 0.5 s of continuous controlled support |
+| Full stop | Then 2 s on the stop supports at ≤0.5 m/s and ≤0.10 rad/s. Engine-off is not required |
+| Rearm | 2 s clear above liftoff height; earlier contact rejoins the same episode |
+| Clean evidence | No accident, strike or unintended contact since the last clean reinitialization. Unknown evidence earns neither success nor failure |
 
-Span and geometry come from validated data/contact bindings; role mappings and accepted stop-support sets are new, reviewed classification metadata. Store these in proposed `app/statistics/profiles.gd`, keyed by base aircraft and contact/configuration identity. A variant inherits a mapping only if its admitted support IDs and geometry still validate; otherwise show unavailable until a mapping is reviewed. Do not edit generated aircraft JSON to add these presentation rules. Never assume a fixed one-metre datum altitude works for every aircraft. Store the profile version and resolved thresholds with the flight. Missing required geometry is “landing classification unavailable”; time/crash/restart work only where their own required observations are valid. Air-start practice has no takeoff milestone. Skids, floats, belly-landing aircraft and rotorcraft require distinct accepted profiles before earning landing credits. Approach reference speed, sink rate, crosswind, runway alignment and touchdown position are recorded where available; P0 does not grade them or infer that every rough-field landing should align with a runway.
+The support and rearm windows deliberately miss some very short real touch-and-goes, so that bounces cannot be farmed. There is no ground-roll time limit for a long touch-and-go. Launch speed is not a landing reference speed.
 
-### State machine
+### State rules
 
-`IDLE → GROUND_READY → TAKEOFF_PENDING → AIRBORNE → CONTACT_PENDING → {AIRBORNE, GROUND_READY, TERMINAL}`. An accepted airborne spawn enters `TAKEOFF_PENDING` with `air_start`. `TERMINAL` is latched until a committed new activity generation. Each sortie within a generation gets a fresh flight ID; a flight may contain many contact episodes.
+The phases are `ground_ready → takeoff_pending → airborne → contact_pending`, and `terminal` until a new generation.
 
-| From / trigger | Required action and next state |
-| --- | --- |
-| IDLE / accepted launch | Capture identity, rules and epoch IDs; create activity, no flight count. Ground spawn → GROUND_READY. Rejected loading/setup leaves no activity contribution. |
-| GROUND_READY / unsupported | Begin TAKEOFF_PENDING and bounded timer/time accumulator. On confirmed liftoff, emit one start, backfill observed unsupported time, enter AIRBORNE. Recontact before confirmation discards the tentative start/time; no takeoff or landing. |
-| AIRBORNE / first land-surface contact | Begin CONTACT_PENDING episode, freeze first-contact tick and measurements. Intended support, hull or terminal ground contact all open one episode, so a belly crash is a failed touchdown rather than an invisible attempt. Mere low pass does not. |
-| CONTACT_PENDING / bouncing | Keep one episode across brief loss/recontact. Count actual unsupported time only; no landing award yet. Reset the consecutive stable-support timer on every loss or control-envelope violation. Separately retain `qualified_support_seen` once a clean 0.5 s window completes; departure must not erase the evidence needed for a touch-and-go. A later disqualifying incident overrides this latch. First-contact measurements remain; later contacts can only add evidence. |
-| CONTACT_PENDING / full stop | If clean and controlled, atomically emit successful full-stop landing + flight completion; close flight and return GROUND_READY. No extra credit when End flight is subsequently pressed. If incident evidence disqualifies it, emit failed episode + `damaged_stop` outcome. Unknown provenance emits unknown episode + interrupted/partial outcome. |
-| CONTACT_PENDING / re-ascent | Require stable support was achieved and the 2 s rearm clearance window. If clean, resolve one successful landing of type touch-and-go and return AIRBORNE with the same flight ID. No arbitrary maximum ground-roll timer: a long rolling touch-and-go is still valid if it never meets full-stop criteria. If support/control failed, resolve one failed episode (rejected landing/bounce departure), no touch-and-go. Unknown evidence resolves unknown. |
-| Any active state / accepted survivable gear-up contact | GP-14a: emit an accident and the first M7 for this generation, latch the incident, keep physical simulation and any active flight running. Open a surface-contact episode when applicable; scrape and short bounce recontacts retain its identity. A supported quiet hull stop resolves failed/damaged_stop independently of wheel success geometry. |
-| Any active state / accepted terminal crash | Latch terminal and emit the generation's M7 only if not already counted. Escalation updates the same incident when applicable. If a contact episode is open, resolve it failed; if the first crash is a land-surface impact from AIRBORNE, create/resolve that single episode. An obstacle strike aloft is not a touchdown denominator. Close an open flight as crashed; after a previously completed flight, preserve that completion and record a ground-only incident. |
-| Open episode / restart, End, switch or quit | Do not award a pending landing. Close episode unknown with reason `ended_before_resolution`; close started flight restarted or abandoned. Its observed time remains. Already resolved successful episodes remain valid. |
-| Any / fault or unexplained tick/identity jump | Freeze accumulation; mark continuity unknown and block success/records until an explicit validated recovery. Never infer a flight, crash or elapsed interval from the jump. |
+- **Takeoff pending:** on confirmation, count one start and backfill the whole observed unsupported run. Contact before confirmation discards the tentative flight and its time.
+- **Contact pending:** the first surface contact of any kind opens one episode, so a belly crash is a failed touchdown. Bounces stay in it. Losing support resets the 0.5 s timer but keeps an earned support window. A later disqualifying incident overrides it.
+- **Full stop:** a clean episode records the landing and completes the flight together. A damaged one records a failure and `damaged_stop`. Ending the flight afterward adds nothing.
+- **Re-ascent:** a clean, supported episode becomes one touch-and-go in the same flight; otherwise it fails or stays unknown.
+- **Accident:** count M7 once per generation. A survivable accident keeps the flight running, and a later escalation updates the same accident. An obstacle strike aloft is a crash without a touchdown.
+- **Restart, end, switch or quit during an episode:** close it as unknown. Keep the observed time and earlier landings.
+- **Fault or unexplained tick jump:** stop accumulating and mark the gap. Never infer time, a flight or a crash from it.
 
-Precedence on the same accepted boundary: **terminal/invalid evidence → disqualifying contact → episode resolution → takeoff/start**. A crash during a settling window cannot also complete that flight. “Controlled” is the measurable envelope above; joystick movement, throttle use or a wheel sound does not establish control. A go-around with no contact is neutral and should not be punished by a failed landing count.
+On one accepted tick the order is terminal evidence, disqualifying contact, episode resolution, then takeoff. A go-around without contact is neutral.
 
-The minimum support and rearm windows deliberately sacrifice very brief genuine touch-and-go recognition to avoid farming bounce counts. Show “Short contact; touch-and-go not confirmed” in details. Calibrate this tradeoff with a small annotated fleet replay corpus, preserving the rules version; do not silently retally old history when thresholds change.
+### Restarts, reloads and time
 
-### Restarts, reloads and duration
+Lifecycle receipts are emitted only after a reset or reload commits. A failed reload restores the previous detector with no counter change. A state-preserving code reload keeps the generation. A successful data reload closes the flight as restarted and counts once.
 
-Add session-adapter lifecycle receipts with `operation_id`, cause, old/new generation, success, and accepted identity. Emit them only after the reset/reload transaction has committed. Capture the old detector state before calling reset; a failed reload rollback restores it, with zero counter changes. Initial reset during setup is tagged `initialization`, not restart. Route shell restart, direct fixed-wing reset, automatic crash recovery and F5 through this contract; deduplicate nested `resetting` emissions. State-preserving UI/code hot reload reattaches the observer with its existing generation/cursor and does not close a flight. A reload that cannot restore that state closes it interrupted; an accepted F5 data reinitialization closes it restarted and increments M8 once, preserving all prior history.
-
-Duration uses consecutive accepted intervals: `delta_air = dt_s` when the interval is physically unsupported, zero when supported. If the contact event provides a crossing fraction, split that one interval; otherwise use the endpoint support state, with declared ≤1-tick boundary uncertainty. Do not add time for tick 0, duplicate notifications, paused/faulted simulation, menu/focus/calibration/controller holds or crash countdown. During TAKEOFF_PENDING, keep a scalar duration and first-unsupported tick from the most recent support loss, independently of the 1 s clearance-confirmation timer. On confirmation backfill that entire observed unsupported run, even if reaching clearance took 10 s; a scalar needs no growing sample list. Recontact before confirmation discards this tentative run under M1's qualified-flight policy. Keep `dt_s`/tick ranges per generation, rather than subtracting a resettable `sim.time()` from a timestamp. Slow rendering with fewer simulated ticks produces less simulated airborne time, correctly. Wall-clock UTC is for chronology only.
+Time is the sum of `dt` over accepted unsupported ticks, with at most one tick of uncertainty per boundary. Paused, held, faulted and crash-countdown time adds nothing. UTC is for chronology only.
 
 ### Valid speed policy
 
-TAS is `|velocity_O_NED − wind_NED|` from the accepted state and physical weather sample, matching session `air_data(state, time)`; groundspeed is horizontal `sqrt(v_ON² + v_OE²)`, matching telemetry. `velocity_O_NED` rotates the body-frame state velocity into NED at fixed datum O. For finite-fuel models O is not the moving CG; retain this existing convention and record `speed_reference=datum_O`, without inventing a CG correction. It is not IAS or total 3D groundspeed. Retain both independently; a tailwind may increase groundspeed without the same TAS increase.
+TAS is `|velocity_O − wind|` and groundspeed is the horizontal NED speed, both at datum O, matching the session air data. With moving fuel mass, O is not the CG; keep that convention without inventing a correction.
 
-Only consider qualified airborne, continuous accepted samples with finite nonnegative speeds, valid state and matching identity. Exclude the first 1 s after a spawn/restore, and samples within 0.25 s before or after any contact impulse/terminal event (delay committing candidates in a bounded ring). Reject discontinuous position increments exceeding `max(0.05 m, 0.1 × speed × dt)` beyond the velocity-predicted displacement, accounting for accepted endpoint velocities; reject speed changes above `30 × g × dt` for outlier screening. A profile supplies a generous sanity cap: initial fallback `max(100 m/s, 4 × accepted reference start speed)` until reviewed aircraft-specific caps are available. This is a corruption/spike filter, explicitly **not VNE** or an overspeed warning.
-
-Require a contiguous 0.25 s window whose valid raw TAS values stay within `max(2 m/s, 5% of its median)` of the candidate median; publish that median as the maximum candidate, labelled “sustained 0.25 s.” Apply the same rule separately to groundspeed. Thus a one-tick 500 m/s jump, teleport or collision impulse cannot become a personal record. Rejected samples carry reason counts; legitimate high-acceleration/gust segments may be omitted by this conservative policy. Threshold changes require new rules version and the replay/spike corpus, without clamping and presenting a fabricated maximum.
+Accept only continuous, valid airborne samples. Exclude the first second after activation and samples within 0.25 s of contact. Reject a position jump beyond `max(0.05 m, 0.1 × speed × dt)`, a speed change above 30 g, or a value over `max(100 m/s, 4 × reference start speed)`. That cap filters corruption; it is not VNE. A 0.25 s window counts when its values stay within `max(2 m/s, 5%)` of the median. Never clamp and publish a fabricated maximum.
 
 ## 5. Data model
 
-This is the logical record contract. The running service uses the [bounded two-slot snapshot store](../FLIGHT-STATISTICS.md#storage-and-implementation-boundaries); segmented storage below is a design option for larger histories.
+The running service uses one bounded, checksummed snapshot in two slots, described in the [guide](../FLIGHT-STATISTICS.md#storage-and-implementation-boundaries). These rules bind any later format:
 
-Proposed files are new, not claims of current modules:
+- IDs are unique and idempotent. A flight has one terminal outcome; a restart after a crash is a separate event.
+- Keep facts and classifications under their original rules version. A new metric is null with a coverage start, not a manufactured zero.
+- Large aircraft or configuration files are referenced by hash.
+- Future schemas are read-only. Migrations are pure `vN → vN+1` steps on a copy, validated before commit, with the last compatible backup kept.
 
-| Component | Responsibility / public seam |
-| --- | --- |
-| `app/statistics/service.gd` | One app-root-owned service surviving flight-node teardown. `begin_activity`, `observe_tick`, `commit_lifecycle`, `query`, `flush`, `reset_counters`, `delete_history`; emits immutable snapshot revisions. Owns identity and eligibility, no solver writes. |
-| `app/statistics/fixed_wing_adapter.gd` | Converts existing accepted state/contacts and lifecycle receipts to detector inputs. Explicit attach/detach; observer count cannot grow on repeated launches. |
-| `app/statistics/rules.gd`, `profiles.gd`, `detector.gd` | Validated thresholds, reviewed support-role mappings/stop-support sets and pure deterministic state machine, including bounded speed windows. No filesystem, UI, wall clock or prices. |
-| `app/statistics/reducer.gd` | Canonical event-to-flight/session/aircraft/account rollups; rebuildable caches, filters, ratio/streak computation and invariants. |
-| `app/statistics/store.gd`, `schema.gd` | Versioned native-data codec, bounded reads, immutable segments, generation manifests, validation/recovery/migration and single-writer ownership. No generic database framework. |
-| `app/ui/statistics_screen.gd`, `statistics_reset_dialog.gd`; `app/render/overlays/session_statistics.gd` | Read-only view models except explicit reset/delete commands. Existing screen and instrument bases own navigation, scale and presentation. |
-
-Use a small event ledger plus per-flight summaries, not high-rate telemetry history. Reuse free existing plotting/export tools if later analysis is requested; no custom chart engine, cloud service or asset generation.
-
-Schema envelope `openrc-flight-statistics v1` contains `schema_version`, `rules_version`, `store_uuid`, `pilot_id`, `generation`, `last_sequence`, `tracking_started_utc`, source/build metadata and integrity digest. IDs are generated once and persisted; UUID strings and decimal sequence strings avoid JSON double integer precision loss. Native integer validation remains bounded. Record types:
-
-```text
-Session: id, opened_utc, closed_utc?, close_reason?, status,
-         aircraft_ids_seen, coverage_by_metric
-Activity: id, generation_id, session_id, aircraft_key, base_aircraft_id,
-          variant_uuid?, display_name_at_start, physics_sha256, configuration_sha256,
-          rules_profile, field_id, start_kind, eligibility, scenario/failure/assist tags
-Flight: id, activity_id, start_sequence, end_sequence?, outcome?,
-        airborne_seconds, complete_observation, incident_status,
-        full_stop_count, touch_and_go_count, failed_episode_count, unknown_episode_count,
-        valid_tas_max?, valid_groundspeed_max?, speed_sample_provenance,
-        epoch_ids, started_utc, ended_utc?, uncertainty_reasons
-Event: id, sequence, activity_generation, flight_id?, episode_id?, aircraft_key,
-       session_id, tick, dt_s, type, cause, measures?, rules_version
-Active checkpoint: generation_id, last_tick, last_event_sequence, detector_state,
-                   timers, airborne accumulator, speed window, pending episode,
-                   flight summary revision, paired physics identity/tick if available
-Counter epoch: id, target=session/aircraft/account, target_id, start_sequence,
-               closed_sequence?, created_utc, reset_operation_id
-Deletion receipt: operation_id, target keys, through_sequence, required_generation,
-                  phase=committed/purge_complete (no deleted flight measures)
-Metric coverage: metric_id, first_supported_sequence, rules_version,
-                 complete_record_count, partial_record_count
-```
-
-All event/operation IDs are unique. `(generation, tick, semantic event type, episode)` is an additional idempotency key; raw contact IDs are only unique within their activity. Maintain exactly one terminal outcome per flight, never overwrite it with “restart after crash.” Restart is its own event and can coexist with a crashed outcome. Include start and terminal events, landing episode resolution, incidents, restart and scope mutations; airborne accumulation is saved as cumulative **revisioned** flight state, not an increment replayed twice. Caches replace a prior flight revision rather than adding it again.
-
-Keep source facts and classifications under their original rules version. Upgrading the detector affects future flights; comparisons can filter by rules/configuration. New metrics are nullable with coverage start; do not manufacture pre-install flight time, historic landings or zero crashes from an old preferences file. A future optional backfill may operate only on sufficient retained source facts, as a separate labelled derived version; it cannot turn a partial log into a fully observed flight.
+Segmented journals or an index remain design options for A10. Choose them from measurements, and avoid a database dependency unless they justify one.
 
 ## 6. Persistence, migrations and resets
 
-### Storage and transaction policy
+- One writer owns the store; a second process reads only. Never steal a lock because of its age.
+- No file access runs inside a tick callback. Automatic checkpoints are requested every five simulated seconds. That schedule is not a loss guarantee, so report the real durable position.
+- A physics-only or older checkpoint is a sandbox branch and cannot credit ticks again. Replays never import into lifetime totals.
+- Recovery never invents a completion, a crash or missing time. Keep corrupt data for diagnosis and explain the lost coverage.
+- The store never drops old history to stay within limits.
 
-Use `user://flight_statistics/<store_uuid>/` and a small validated pilot manifest. Store display choices in the existing preferences/HUD section. Do not change `settings.cfg` location, calibration, Workshop manifests, repair economics, manual traces or `.orfl` files. Reuse Workshop's validated temporary-write/backup/test-injection pattern and economics' detached checkpoint validation, extracting only a genuinely shared helper if necessary. Avoid a SQLite/plugin dependency for this initial local feature.
+| Action | Effect |
+| --- | --- |
+| New session / reset session counters | Closes the session and starts another. Lifetime, aircraft and pilot windows are unchanged |
+| Reset aircraft counters | Moves only that aircraft's window |
+| Reset pilot counters | Moves only the combined window. Never call it "delete account" |
+| Delete aircraft history | Removes that aircraft's records and rebuilds totals. A gap in the pilot order prevents a joined streak. Other aircraft are unchanged |
+| Delete all history | Starts a new baseline under the same pilot. Preferences, aircraft, Workshop builds, calibration, accident archive and recordings stay |
 
-1. A single writer owns the store. A second process gets read-only statistics with a visible notice. Acquire ownership with atomic creation of a lock directory, then write its PID and random process-instance token; only that token may release it. Recover a stale lock only after verifying the owner has exited. A missing/malformed owner record or a reused, still-live PID is ambiguous: retain read-only mode and offer a separate fresh store, never steal the lock by age. Test atomic directory creation and process-liveness handling on each supported desktop platform in UI-FS-03 before enabling writes there.
-2. Append bounded transaction segments (length, checksum, monotonic sequence, complete transaction marker), containing event changes and the matching active-summary revision. Serialize/validate a temporary segment, flush/close it, reopen and validate, then rename it on the same volume. Never mutate the current committed segment in place. Hashes detect accidental corruption, not cheating.
-3. Commit a small generation manifest referencing immutable segments and a bounded summary index. Keep two independently validated manifest slots with increasing generations. Replace the older slot through a temporary file; choose the highest fully valid generation on startup **subject to the deletion fences below**. Never remove the last valid generation before the replacement validates. Reject orphan temporary/newer segments unless referenced by a valid commit or a committed deletion receipt.
-4. Queue outcomes for flush at the next frame boundary; no disk I/O or prices inside tick callbacks. Checkpoint the active statistics record every **5 simulated seconds**, and flush on pause, lifecycle commit, clean exit, reset/delete and pending terminal outcome. The UI distinguishes “Saving…”/“Saved”/“Not saved.” A saved receipt is issued only after manifest commit. Graceful exit waits for the statistics transaction or offers Retry / Exit without unsaved statistics with the exact pending scope; reuse the shell's exit-recovery pattern.
-5. Abrupt process interruption preserves every acknowledged commit while its committed storage remains intact. Checkpoints are requested every 5 simulated seconds; the precise unacknowledged tail is `latest_observed_time − last_durable_time`, which also includes commit latency and can exceed 5 s on slow storage. Show “Saving delayed” once it exceeds 5 s plus one observed frame of simulation progress, retain the bounded queue and mark any overflow interval partial. Never promise a fixed loss bound from scheduling alone. No design here claims power-loss guarantees beyond tested flush/rename behavior, or that a subsequently corrupt acknowledged segment can be recovered perfectly. Recover the last durable active flight as **interrupted, partial**, with known time retained and no invented completion/crash. Unknown tail cannot extend a streak or set a best. Report the durable tick and actual tail uncertainty.
-6. A paired physics/statistics restore at identical tick, generation and source/config identity may continue the same flight with its cursor. A physics-only/older checkpoint is a sandbox branch and cannot credit already observed ticks again. F5 reload and app upgrades preserve the ledger even when physics cannot resume; close the open record interrupted or restarted as appropriate. No replay imports into lifetime totals.
-7. Bound segment size to 1 MiB, read packet size to 256 KiB, active speed/support memory to 2 s of samples, event queue to 256 events, and history page to 50 rows. Large aircraft/configuration files are referenced by hash, not copied into each record. Rotate segments; compact summaries every 1,000 closed flights without dropping event identities needed for replay/recovery. Never truncate lifetime history automatically. At a 256 MiB soft store limit, show size/export/delete options; if unable to persist, retain committed data and show recording unavailable rather than silently evicting history. Backpressure must mark an unobserved interval partial, never stall or modify physics.
+A reset moves a window; it never subtracts from history. Previews use the same reducer as the action and refresh if the store changes. Management needs Home with no active flight, so windows never split a flight.
 
-Recovery validates format, native types, finite/ranged numbers, bounds/depth, checksums, sequence order, unique identities, legal outcomes, aircraft/session foreign keys and aggregate invariants. Keep corrupt data for diagnosis, recover from the valid slot, and explain coverage loss. If neither slot validates, offer a fresh isolated store while retaining damaged files; never silently replace them with zeros. Caches are rebuildable from retained canonical records. Unknown future schema opens read-only and is never overwritten by an older build.
-
-Migrations are pure `vN → vN+1` transformations into a new generation: validate input, migrate a copy, validate all relationships/aggregates, commit, then retain the last compatible backup. Fixtures cover empty, large, partial, corrupt, future and historical schemas. Simulated interruptions at every write/rename/manifest phase must yield the old or new complete state. Additive metrics get `null` and “Tracked since …”, with the denominator based only on known observations. Schema migration is not permission to recalculate classifications with newer rules.
-
-### Independent resets and deletion
-
-“Reset counters” advances an epoch; it never subtracts from raw lifetime records. Session reset starts a new session/epoch after the previous activity ends. Aircraft/account resets create independent view epochs. Preview is generated by the same query/reducer used for the operation, pinned to a store revision; if that revision changes, refresh the preview and require a new confirmation.
-
-| Action | Exact effect | Confirmation and preservation |
-| --- | --- | --- |
-| New session / Reset session counters | Close current session, create new session and zero its session views for all aircraft. Next flight belongs to it. | One concise confirmation: old session's aircraft/count/time, new counters start at zero, history retained. Cancel focused. Aircraft/account epochs and lifetime unchanged. |
-| Reset this aircraft's counters | Advance only that aircraft's `Since reset` epoch and its current/best counter-window streaks. | Name/ID and affected counter values, one confirmation. Other aircraft, account epoch, current session and lifetime unchanged. |
-| Reset pilot counters | Advance account `Since reset` epoch for all supported aircraft; does not change individual aircraft reset epochs. | One confirmation showing scope, affected records/time and preserved history. Label “All aircraft combined”; never “delete account.” Session and aircraft counter windows unchanged. |
-| Delete this aircraft's lifetime history | Delete its canonical flight/activity/ground-incident contributions across sessions; rebuild every affected session/account aggregate, maxima, denominator and milestone. Leave surviving aircraft records/IDs/epochs intact. | Separate destructive History management action, named aircraft, exact record count/date span/time, explicit “This cannot be undone.” Require scope checkbox + confirm; accessible controller path. |
-| Delete all pilot flight history | Remove all statistics records, epochs, bests/milestones and unfinished statistics state; start a fresh tracking baseline under the same local pilot identity. | Separate destructive action with full preview and explicit confirmation. Preferences, aircraft files, Workshop variants, calibrations, accident/economics archive and manual flight recordings remain intact; state these exclusions. |
-
-Deleting selected history can remove the previous account maximum and change ratios; recompute from survivors, not by subtracting percentages/maxima. Replace each removed interval in the account ordering with a non-scoring continuity gap, so deleting a crash cannot join the successful flights on either side. Recompute affected bests only over intact retained runs. Unrelated aircraft streaks keep their own ordering.
-
-Deletion uses a **forward-recovery transaction**, not normal backup rollback:
-
-1. With the writer lock held, write and validate the new survivor-only segments/manifest at generation G, without exposing them yet. Preview counts live only in the confirmation UI, not in deletion receipts.
-2. Atomically persist an independent immutable deletion receipt outside the rotating manifest slots: target aircraft keys (or all), cutoff sequence, operation ID and required generation G. This is the deletion commit point. It contains no flight measures. Recovery scans receipts **before** choosing any manifest. A valid receipt forbids serving pre-G data; recovery finishes the prepared G transaction. If G is unavailable, affected statistics stay unavailable pending repair, never fall back to showing deleted records. A malformed receipt blocks writable recovery until resolved. If this receipt cannot commit, the old store remains usable and nothing is deleted.
-3. Publish survivor-only G to both recovery slots, then purge superseded segments, stale indexes, temporary copies and compatible migration backups containing deleted records. Keep the minimal fence receipt so a stale local slot cannot later be promoted. A subsequent full-history deletion may compact these fences only after both slots and retained data independently enforce the new cutoff. Future flights after the cutoff remain eligible, including flights of the same aircraft.
-4. Mark `purge_complete` and report deletion complete only after all owned copies have been removed. If purge fails, say “Removed from statistics; local backup cleanup pending” and retry forward; do not resurrect records to undo a committed receipt. This is application-level file deletion, not secure erasure of storage media. External user-made backups/exports remain outside this operation.
-
-Reset/deletion is allowed only with no active activity and no unsaved mutations. A normal Restart never changes statistics epochs. Resetting counters cannot earn a new best or milestone; lifetime bests remain based on retained history. Reset failure or deletion failure **before its fence commit** leaves prior counters/history usable; deletion failure after that point resumes forward cleanup. Cancellation before confirmation changes nothing; a committed deletion is not cancellable.
+Deletion commits a durable fence first, then publishes survivors, then purges old copies. Before the fence, failure leaves history intact. After it, recovery only moves forward, or shows statistics as unavailable; it never restores deleted records. This is application-level deletion, not secure erasure, and user-made backups are outside it.
 
 ## 7. Interface acceptance
 
-Add **Statistics** to Home's utility navigation and Pause's Session options. Opening from Pause pushes a CanvasLayer-compatible screen through `ScreenStack` and keeps the named menu hold; Back returns to Pause and its opener, not directly to an unpaused aircraft. Home and Aircraft catalog link to the same screen with different initial aircraft filters. No new hotkey is required. Add a compact summary card in the Aircraft detail area and a Pilot total card in Home/Practice; avoid enlarging the already dense flight-setup sidebar.
-
-Show `Tracking begins with your next flight` on first use. Distinguish zero, unavailable, partial coverage, unsupported aircraft and read-only save errors. “Lifetime history · tracked since …” stays visible after counter resets. The aircraft filter contains previously flown/deleted entries without forcing a catalog selection.
-
-Use the visible caption **“Touchdown success”** for M10, with its resolved-contact denominator and the clean-stop flight fraction adjacent; never use a standalone “Success 100%.” Example: two successful touch-and-goes followed by an en-route tree crash show `Touchdowns 2/2 · 100%`, `Clean stops 0/1`, and `Crashes 1` together. The expanded explanation says the crash was outside a surface-touchdown episode. Understanding this distinction and the reset windows is a P0 release gate in A8, independent of optional goals.
-
-`session_stats` is a new opt-in player instrument with label “Session statistics,” not a replacement for transient `flight_summary`. Default scope is All aircraft / This session; optional scope This aircraft / This session is explicit in its title. All three required counters remain visible in compact mode. Configure through Pause → Flight overlays, within the existing training/navigation grouping: visibility, scope, size, opacity, compact density, position and layout lock. Reuse existing normalized saved positions, bounds, close button, units and apply/save callbacks. Hiding, moving, switching preset or closing it never resets data. Counter updates are event driven, painted at the existing bounded HUD refresh rate; no animated crash penalties or surprise popups while flying.
-
-For the legacy “Flight time” value, rename its existing simulation clock to “Elapsed simulation time” where retained, and expose “Airborne time” from this service. Never silently change a diagnostic clock's meaning. Reuse shell typography/color/focus tokens and existing instrument visuals/icons; do not create new raster artwork. Expandable details retain focus and scroll position. Counts use text, not color alone; secondary text ≥4.5:1 contrast. Reduced motion uses static status changes. EN/ES strings use existing translation notifications.
-
-Primary acceptance is 1920×1080 at 100% and 200% text: essentials without horizontal scrolling, no center-flight obstruction, dialog actions reachable. Then qualify 1440p/4K, then 1280×720 fallback with vertical scrolling. Keep filter labels and period visible at every size. Honor existing keyboard/controller navigation, no flight inputs behind a statistics modal, safe Cancel focus for destructive dialogs and no inaccessible typed phrase requirement.
+- Distinguish zero, unavailable, partial coverage, unsupported aircraft and save errors.
+- Label M10 "Touchdown success" with its count, beside the clean-stop fraction. Never show "Success 100%" alone. Example: two touch-and-goes then a tree crash show `2/2`, `0/1` and one crash together.
+- Pause → Statistics → Back returns to Pause, not to a running aircraft.
+- The widget shows all three counters even when compact. It has no crash animation or surprise popup, and hiding or moving it never changes counts.
+- "Elapsed simulation time" and "Airborne time" stay separate labels.
+- Destructive dialogs focus Cancel first and need no typed phrase.
 
 ### Optional practice and recognition (P1)
 
-Offer one selected goal at a time, entirely optional: complete a clean takeoff/circuit/full stop; three controlled full-stop flights; three confirmed touch-and-goes then a full stop; or repeat a landing in the same recorded conditions. A “circuit” goal needs a separately tested route/altitude envelope; do not infer a circuit merely from elapsed time. Air-start landing practice is a distinct goal, not a takeoff award. Precision zones, crosswind/engine-out drills and approach stability require capability-specific profiles, validated reference speeds and their own acceptance; do not invent historical progress for them.
+UI-FS-07 may offer one selected goal at a time: a clean takeoff, circuit and full stop; three controlled full stops; three touch-and-goes then a full stop; or a repeated landing in the same conditions. The existing [Landing practice](../FIRST-LAUNCH.md#landing-practice-current-source) lesson is separate and does not close this step.
 
-Personal bests: longest clean-completion streak and crash-free airborne time, with aircraft/configuration/conditions/assistance context and date. Consistency milestones at 3, 5 and 10 clean completed flights; one modest acknowledgement on the debrief, no XP/currency/unlocks/daily-login pressure. Speed, altitude proximity, repeated quick hops and accumulated crashes grant nothing. Show the previous best after a break, with neutral wording (“New run starts next flight”). Failure scenarios stay visible in totals and can have separate practice comparisons; do not shame emergency training. All acknowledgements can be disabled without disabling statistics. These are simulator practice records, not real-world proficiency certification.
+- A circuit goal needs its own tested route and altitude envelope. Precision, crosswind, engine-out and approach goals need validated aircraft-specific references.
+- Personal bests keep aircraft, configuration, conditions, assistance and date. Milestones at 3, 5 and 10 clean flights get one modest acknowledgement.
+- No XP, currency, unlocks, rankings or daily pressure. Speed, low passes, quick hops and crashes earn nothing. Acknowledgements can be disabled without disabling statistics. Failure practice stays visible and is never shamed.
+- Saved-variant recording first needs a launch receipt proving that the frozen aircraft matches the saved UUID and revision. An ancestor ID is not proof. It also needs reviewed contact profiles and separate parent and child lifecycles.
+
+These are simulator practice records, not proof of real-world proficiency.
 
 ## 8. Implementation phases
 
-Dependencies are ordered; UI can use immutable fixtures after UI-FS-01, but cannot ship until detector/storage integration passes. Keep each step independently reviewable; do not bundle physics tuning, backend/account creation or unrelated menu redesign.
-
-| Step | Work / owned files and dependency | Required proof / status |
+| Step | Outcome | Status |
 | --- | --- | --- |
-| UI-FS-00 | Register menu subtrack; record decisions in existing DECISIONS home; agree lifecycle receipt and contact support adapter with physics/AS/CR owners. Audit each eligible aircraft's support roles and profile inputs. Define eligibility and freeze metric/rules schema. | R1/R3/R4 dependency review, unsupported list and fixture matrix; **core code implemented; full qualification open**. |
-| UI-FS-01 | Pure schema, rules validation, reducer and fixture-driven metrics under `app/statistics/`; no live integration. Implement R1/R2/R5 equations, epochs and identity. | A2–A4 reducer invariants and empty/partial cases; **core code implemented; full qualification open**, after 00. |
-| UI-FS-02 | Pure detector + fixed-wing adapter using accepted state/contact APIs. Add minimal successful lifecycle receipts in session-owned code; cover successful/failed reload without changing solver laws. | A2/A3/A5 deterministic annotated fleet cases, contact thresholds and 240 Hz observer order; **core code implemented; full qualification open**, after 00/01. |
-| UI-FS-03 | Durable store, local pilot ID, bounded journal/index/checkpoint, resets/deletion reducer transactions and version migrations. Reuse existing safe-write test patterns. | A4/A6/A7/A10 corruption, interruption and two-writer fixtures; **core code implemented; full qualification open**, after 01. |
-| UI-FS-04 | App-root service ownership; attach after accepted launch; wire restart/end/switch/quit/F5/restore/holds and sandbox eligibility. Add active-state recovery. Preserve recorder and economics lifecycle. | A1/A5/A6/A12 integration, exact replay noninterference and no double attachment; **core code implemented; full qualification open**, after 02/03. |
-| UI-FS-05 | Statistics screen/history/cards, event-driven `session_stats` instrument, filter/view models, EN/ES and preference extension; clarify elapsed vs airborne labels. | A8/A9 flow/focus/layout tests and 1080p captures; **core code implemented; full qualification open**, after 01, release blocked on 04. |
-| UI-FS-06 | Counter-management and separate destructive history UI, revision-pinned previews, cancel/retry and save-failure flows. | A4/A7/A8 destructive-isolation and recovery fixtures; **core code implemented; full qualification open**, after 03–05. |
-| UI-FS-07 | Optional goals/bests/milestones and comparable-context filters; separate graded-flight capabilities where evidence exists. Optional saved-variant recording requires exact saved UUID/revision/physical identity launch receipts, reviewed contact profiles and parent/child Workshop lifecycle coverage first. | A11, goal toggle/anti-farming cases and pilot usability review; E23/E24/E32 for saved variants if shipped; **optional/pending**, after P0 gates. |
-| UI-FS-08 | Combined verification through checked Godot runner/debug bridge; storage/runtime measurements, packaging/upgrades and multi-resolution acceptance. Update FIRST-LAUNCH and canonical guides, retain concise owning evidence; consolidate this plan when complete. | A1–A10/A12 all pass; A11 only if P1 ships. Target-hardware and human review remain explicit gates; **pending**, after 04–06. |
+| UI-FS-00 | Ownership, eligibility and support-role review | Code delivered; full qualification open |
+| UI-FS-01 | Schema, rules and reducer | Code delivered; full qualification open |
+| UI-FS-02 | Detector, adapter and lifecycle receipts | Code delivered; full qualification open |
+| UI-FS-03 | Store, recovery, resets and deletion ([UI-FS-03-R1](../research/flight-statistics/UI-FS-08-R1/README.md#ui-fs-03-r1--deletion-commit-and-recovery-2026-11-07)) | Code delivered; full qualification open |
+| UI-FS-04 | App ownership, attachment and holds | Code delivered; full qualification open |
+| UI-FS-05 | Screen, widget and labels | Code delivered; full qualification open |
+| UI-FS-06 | Counter and history management ([UI-FS-06-R1](../research/flight-statistics/UI-FS-08-R1/README.md#ui-fs-06-r1--admission-context-and-history-2026-11-07)) | Code delivered; full qualification open |
+| UI-FS-07 | Goals, milestones and saved variants | Optional, pending; after the P0 gates |
+| UI-FS-08 | Combined verification, cost, packaging and human review | Pending |
 
-Implemented focused tests: `app/tests/test_flight_statistics_detector.gd` (including rules), `test_flight_statistics_store.gd`, `test_flight_statistics_lifecycle.gd`, `test_flight_statistics_resets.gd`, `test_flight_statistics_writer.gd`, `test_ui_statistics.gd`. Use the [checked runner](../tools/shared.md#one-godot-script), affected contact/economy/flight-log/pause/overlay regressions and [debugctl smoke](../../tools/debug/README.md). Follow the [repository verification scope](../tools/shared.md#verification-scope) and A12 for full integration acceptance.
+Consolidate this plan into the guide when UI-FS-08 closes.
 
-## 9. Risks and decisions
+## 9. Decisions to keep
 
-Good Enemy review, **2026-10-25**: an independent read-only specialist challenged the design; the lead verified the affected source and revised this document. The review supports keeping the observer outside physics, separate TAS/groundspeed, replay isolation and explicit unknown evidence. Its proposal to defer aircraft/account resets was rejected because those are explicit requested features; visible period ownership and consistent account breakdowns address the underlying confusion. Human comprehension of touchdown rates and streaks moved from optional goals to P0. The lead also repaired physical-support versus landing-support conflation, takeoff-time backfill, missing support-role metadata, datum-O wording, incident persistence between sorties, and deletion/slow-write recovery semantics. A second implementation review found and corrected an unaccepted `failed_stop` result, history ordering/type/metadata mismatches, unsupported helicopter presentation, speed-unit handling and empty-window wording. Integration tests additionally exposed active-record/schema and interrupted-observation mismatches, synthetic reset tick-zero contamination, unavailable-data presentation and compact-layout overlap. These were corrected and covered by regression checks. Automated detector/storage/UI evidence is recorded above; no human pilot acceptance is claimed.
-
-| Risk / dependency | Resolution and remaining gate |
-| --- | --- |
-| Apparent landing realism exceeds model evidence | Credit only the stated contact/control classifier. Unknown damage stays unknown; no generic quality score. Fleet replays verify software behavior; real RC pilot/measurement review remains separate. |
-| Existing `resetting` observers fire before success | Add explicit committed receipts, preserve old detector until commit and test rollback. Do not count signals or R key presses. |
-| Existing contact snapshot lacks ordinary wheel landing events | Adapter derives intended support from existing accepted gear geometry/compressions. Do not interpret an empty hull-event list alone as “landed safely.” Missing support roles block only the affected metric. |
-| Economics inventory unavailable or updated | Statistics use physical contact provenance, not cost/repair totals or mutable economic catalogs. Dirty economics files are outside this plan's implementation boundary. |
-| Recovery cannot prove unseen flight behavior | Retain durable observations and mark interrupted/partial. Do not infer elapsed airborne time from wall clock, award completion or extend streaks through the gap. |
-| Independent resets appear to violate totals | Distinct labelled epochs; only identical predicates reconcile. Lifetime history is the authoritative sum of retained contributions. |
-| Delete-crash or restart farming | Explicit restart/abandon outcomes break active streaks; deletion introduces continuity gaps. No global rankings or financial rewards; statistics remain a local practice tool, not tamper-proof telemetry. |
-| Aircraft changes and variant removal | Stable ID plus immutable name/config snapshots; per-revision comparison available. No name/path-based migration. Workshop UUID and contact-contract dependencies resolved before variant support ships. |
-| Store growth, disk full or multiple instances | Bounded writes, pagination, no high-rate history, single writer and visible partial/unsaved state. No automatic history erasure; benchmark large fixtures before adoption. |
-| Broad aircraft/vehicle ambitions | Fixed-wing eligibility first. Air starts included with honest labels; floats/skids/rotorcraft wait for explicit profiles. Keep the kernel vehicle-agnostic. |
-| UTC clock changes and travel | Use sequence/tick order for aggregates/streaks, UTC timestamps with stored offset only for display. Never derive flight time or reset sessions from calendar changes. |
-| UI overload or discouragement | Three-counter widget opt-in; essential cards first; neutral outcome reasons, count denominators and expandable data. Optional goals never block aircraft/content access. |
+- The observer stays outside physics, so statistics can never change a flight.
+- Aircraft and pilot resets are independent because they are requested features. Clear window labels solve the confusion.
+- Unknown damage stays unknown. There is no generic landing-quality score, because aircraft-specific references are not validated.
+- Statistics use physical contact evidence, not repair costs, so economics changes cannot rewrite history.
+- Records are a local practice tool. Checksums detect accidental corruption, not cheating.
+- Floats, skids and rotorcraft wait for their own profiles.
 
 ## 10. Edge-case tests
 
-Each case is a deterministic detector/reducer fixture unless a UI/store integration is named. For float durations allow at most one simulation tick per boundary when a crossing fraction is unavailable; integer events require exact equality.
+Integer events must match exactly. Durations allow one tick per boundary.
 
-| Case | Expected result | Requirements / criteria |
-| --- | --- | --- |
-| E01 Rejected Fly, runway spawn, 5 min taxi, brief wheel hop below confirmation | No started/completed/landing, no airborne time; accepted ground-only crashes/restarts still count independently. | R2/R3, A2/A5 |
-| E02 Ground takeoff, 60 s unsupported, controlled full stop, End | One start, completion and successful full stop; 60 s ± boundary tolerance; End adds nothing. | R2/R3, A2 |
-| E03 Valid airborne spawn, land normally | One start tagged air_start, no takeoff credit, one success/completion; no artificial spawn/paused duration. | R1/R3, A1/A2 |
-| E04 One sortie, two confirmed touch-and-goes, final stop | Starts=1, completed=1, successful landings=3, touch-and-go=2, rate=3/3. Ground intervals excluded. | R2/R3, A2 |
-| E05 Ten wheel contacts, main-wheel alternation, bounce and recontact <2 s | One contact episode, at most one landing. A hard terminal impact during settling makes it failed, with no completion. | R3, A5 |
-| E06 Low pass/go-around without contact | No landing event or denominator. Continuing flight time is retained. | R2/R3, A2 |
-| E07 Taxi collision, repeated impact messages, debris and crash hold | One ground-only crash, zero flights; no hold time; replayed event IDs do not add counts. | R3/R4, A5 |
-| E08 Airborne tree crash vs belly/gear-up ground crash | Both one crash; only ground contact creates failed touchdown. No success despite eventual visual rest. | R2/R3, A2/A5 |
-| E09 Prop strike or nonterminal fence hit, later stop | No terminal crash unless session reports it; failed clean-landing episode/damaged-stop flight, incident reason retained. Missing provenance yields unknown instead. | R2/R3, A2/A5 |
-| E10 R/controller/menu/report restart after crash; automatic respawn | One crash remains and one restart per successful operation; no extra terminal outcome; no start until new flight confirmation. | R3/R4, A5 |
-| E11 Restart while airborne, rejected restart, failed F5 rollback, successful F5 | Accepted restart/reload each adds one restart and closes old open flight as restarted; rejected/rolled-back operations add nothing. Existing time/history intact. | R4, A5/A6 |
-| E12 Pause/focus loss/controller hold/calibration for 10 min, then resume | Zero time/events during holds; exact same detector timers, no duplicate start. | R4, A1/A5 |
-| E13 Takeoff-confirmation or landing-pending quit/switch | Preserve observed qualified time; no invented success. Open flight/episode gets explicit abandonment/unknown reason. Initial unqualified hop stays unstarted. | R4, A1/A5 |
-| E14 A completed → B crash → A completed | One session, A completed=2, B crash=1; A streak=2, account current=1; all lifetime additive counts reconcile. | R1/R2, A1/A4 |
-| E15 Hide HUD, change preset, reopen screen 100 times | Same counters/store; no duplicate subscriptions, no physics changes or retained UI growth. | R9/R12, A9/A12 |
-| E16 Wind: steady tailwind, one-tick speed spike, teleport, NaN, contact impulse | TAS/groundspeed differ correctly; spike/invalid windows excluded, no fabricated cap value; units round-trip. | R5, A3/A5 |
-| E17 Short valid flights, active flight, interrupted partial, zero denominators | Exact mean over eligible closed observations; active/partial exclusions shown; no 0% for no resolved touchdowns. | R2, A2 |
-| E18 Kill process at each journal/checkpoint/manifest write stage | Old or new valid generation, never mixed; acknowledged counts never duplicated/lost; active record interrupted, unknown tail explicit. | R6, A6/A7 |
-| E19 Restore older checkpoint, replay same log twice, hot-reload UI/code | Replay/rewind has no persistent contribution; paired same-cursor continuation does not duplicate; state-preserving reload retains identity. | R4/R6, A6 |
-| E20 Reset each scope, cancel dialog, reload after reset | Only chosen epoch changes. Lifetime unchanged; session reset preserves prior session history. Cancellation and failed writes leave all epochs unchanged. | R7, A4/A7 |
-| E21 Delete A including account max/crash, retain B; interrupt purge | B records byte-identical; combined totals/maxima rebuilt, no new streak across deleted gap; deleted data cannot return from recovery slot. | R7, A4/A7 |
-| E22 Legacy schema/new metric, corrupt/future schema, full disk, two writers | Known history retained; new metric null/coverage labelled; future data untouched; visible errors; single writer; no silent resets. | R6, A6/A7 |
-| E23 Change livery/config, aircraft removed from catalog; P1 variant rename/delete | Stable scope; immutable old revision/name, no merge with fallback aircraft; comparisons distinguish configuration. Variant identity cases are schema fixtures in P0 and live-route gates only if P1 variant recording ships. | R1/R6, A4/A6 |
-| E24 Natural Random, injected failure, companion, Workshop trial, helicopter | Eligible player fixed-wing tagged; excluded activities cannot affect pilot history. Failure-practice crashes remain counted. | R1/R11, A1/A11 |
-| E25 EN/ES, 200% text, resize, keyboard/gamepad Back/Delete/Cancel | Correct scope visible, controls reachable, focus returns, no hidden flight shortcuts; confirm preview exactly matches reducer impact. | R8–R10, A8/A9 |
-| E26 10,000 flights, 100,000 bounded events; repeated scene lifecycle | Paged history and bounded observation meet A10/A12; no unbounded sample arrays, physics/state replay unchanged. | R6/R12, A10/A12 |
-| E27 Tail/nose-only or belly-supported motion; slow 10 s unsupported climb; level departure at clearance | Supported ground intervals add zero time even without landing qualification; confirmed takeoff includes the entire observed unsupported run, not only its last second. No positive-climb requirement rejects genuine level flight. | R2/R3, A2/A5 |
-| E28 Missing main-support mapping; finite-fuel moving CG; 0.5 s support then takeoff | Missing profile gives unavailable landing credit, not false airborne time. Speed matches the datum-O convention; support confirmation survives departure and permits exactly one touch-and-go after rearm. | R3/R5, A3/A5 |
-| E29 Nonterminal prop strike → damaged stop → takeoff without reset | Incident latch persists; second sortie cannot earn a clean landing. An accepted clean restart clears only the new generation's incident latch and preserves both historical outcomes. | R3/R4, A2/A5 |
-| E30 Slow writer >5 s, deletion fence committed then crash before either manifest/purge; corrupt new generation | Exact durable cursor/tail shown, no false fixed loss guarantee. Pre-fence failure retains old data; post-fence recovery proceeds forward or shows unavailable, never displays deleted records from an older slot. | R6/R7, A6/A7 |
-| E31 A reset, later pilot reset; two touch-and-goes then en-route crash | Pilot breakdown uses one common epoch, dedicated A view shows its different start; touchdown 2/2 coexists visibly with clean stops 0/1 and crash 1. Users correctly explain both distinctions. | R2/R7/R8/R10, A4/A8 |
-| E32 Workshop opened from paused flight, trial succeeds/fails, return to parent | P0 trial adds no persistent records; parent cursor/generation and counters survive suspension, zero elapsed time, no artificial restart/abandonment or duplicate observer. P1 saved-variant recording additionally rejects edited ancestor-only identity and separates child contributions from the retained parent. | R1/R4/R6, A1/A5/A6 |
+| Case | Expected result |
+| --- | --- |
+| E01 Rejected Fly, taxi, short hop | No flight, landing or airborne time |
+| E02 Takeoff, 60 s, full stop, End | One start, completion and landing; 60 s; End adds nothing |
+| E03 Air start, normal landing | One start without takeoff credit; one completion |
+| E04 Two touch-and-goes, final stop | One flight, three landings, 3/3 |
+| E05 Ten wheel contacts with recontact under 2 s | One episode, at most one landing; a hard impact while settling makes it fail |
+| E06 Go-around without contact | No landing event; time kept |
+| E07 Taxi collision with repeated messages | One ground crash, no flight, no hold time |
+| E08 Tree crash; belly crash | One crash each; only the belly crash is a failed touchdown |
+| E09 Prop strike or fence hit, later stop | No crash unless accepted as an accident; `damaged_stop`, or unknown without provenance |
+| E10 Any restart route after a crash | One crash and one restart per successful operation |
+| E11 Restart in the air; rejected restart; failed and successful F5 | Accepted actions add one restart; failed ones change nothing |
+| E12 Ten minutes of holds | No time or events; timers unchanged |
+| E13 Quit or switch while pending | Qualified time kept; no invented success |
+| E14 A completes, B crashes, A completes | A streak 2, pilot streak 1; totals reconcile |
+| E15 Hide the HUD; reopen the screen 100 times | Same counters; no extra observers |
+| E16 Tailwind, spike, teleport, NaN, impulse | Correct TAS and groundspeed; invalid windows excluded |
+| E17 Short, active and partial flights; empty denominators | Exact means; exclusions shown; no false 0% |
+| E18 Kill at each write stage | Old or new complete state, never mixed |
+| E19 Older checkpoint, repeated replay, hot reload | No duplicate or replayed contribution |
+| E20 Reset each scope, cancel, relaunch | Only the chosen window moves |
+| E21 Delete A, keep B, interrupt the purge | B unchanged; no joined streak; deleted data never returns |
+| E22 Old, corrupt or future schema; full disk; two writers | Known data kept, future data untouched, visible errors |
+| E23 Changed livery or configuration; removed aircraft; P1 variant rename or delete | Stable identity and old names; no fallback merge |
+| E24 Natural Random, failure, companion, Workshop, helicopter | Eligible flights tagged; excluded ones write nothing |
+| E25 EN/ES, 200% text, keyboard, gamepad, Back, Cancel | Controls reachable; focus returns; preview matches effect |
+| E26 10,000 flights and 100,000 events | A10 and A12 pass; no unbounded samples |
+| E27 Nose, tail or belly support; slow 10 s climb; level departure | Supported time adds nothing; takeoff backfills the full run |
+| E28 Missing support mapping; moving fuel CG; 0.5 s support then takeoff | Landing credit unavailable; datum-O speed; exactly one touch-and-go after rearm |
+| E29 Prop strike, damaged stop, takeoff without reset | The incident persists; only a clean restart clears it |
+| E30 Slow writer; crash after the deletion fence | Real durable position shown; recovery moves forward |
+| E31 Aircraft reset, later pilot reset; touch-and-goes then crash | Windows labelled; 2/2, 0/1 and one crash shown together |
+| E32 Workshop trial from a paused flight | Trial writes nothing; the parent flight resumes unchanged |
 
 ## 11. Measurable acceptance criteria
 
-These are future acceptance gates, not results of this audit. Evidence belongs under the menu/HUD owning evidence homes with UI-FS step IDs; raw captures/logs go in ignored `tmp/` unless needed as small accepted evidence. Do not commit unnecessary images.
+| ID | Pass criterion |
+| --- | --- |
+| A1 Scope and lifecycle | E01, E03, E12–E14, E24 and E32 pass. The session survives Home and aircraft switches, and a clean relaunch starts a new one. Excluded launches write zero bytes; a Workshop trial may only flush its parent |
+| A2 Metric correctness | Section 3 formulas and invariants pass E02–E06, E08, E09, E17, E27 and E29. Partial exclusions are visible |
+| A3 Speeds | E16 and E28 at 240 Hz in calm, tailwind and crosswind: within `1e-6 m/s` before rounding, no spike accepted |
+| A4 Aggregates and resets | E14, E20, E21, E23 and E31. Rebuilt and incremental results match; deletion creates no streak |
+| A5 Events and noninterference | E05, E07–E13, E16 and E27–E29 at different render rates. 100 repeated notifications add nothing. Checkpoints and replay are byte-identical with the observer on or off |
+| A6 Recovery and upgrades | E11, E18, E19 and E22. Acknowledged saves survive a process interruption; recovered time never exceeds them |
+| A7 Fault safety | Failure at every write, migration, reset and deletion stage, including E30, shows complete old or new state, or unavailable after a committed fence |
+| A8 Screen and comprehension | Every flow works by keyboard and controller in EN/ES. For E31, at least one beginner and one experienced RC pilot explain what touchdown success excludes, what breaks a streak and which window each total uses. A misreading requires a change and a repeat |
+| A9 Widget and readability | Counters match the screen within 100 ms. 1080p at 100% and 200% text has no clipping and ≥4.5:1 secondary contrast. Then higher resolutions, then 720p. In-flight readability needs a person |
+| A10 Bounded cost | On named hardware at 1080p: detector plus adapter p95 ≤50 µs per tick, no tick file access. With 10,000 flights and 100,000 events: first history page ≤200 ms, next pages ≤100 ms, and no main-thread stall over 2 ms from saving. Report host, build, storage and p50/p95/p99 |
+| A11 Optional goals (P1) | Off by default. Restart, deletion, hops, speed and low passes cannot advance milestones. One beginner and one experienced pilot complete a goal |
+| A12 Integration | Focused suites, affected regressions, the debug smoke and the full suite pass. 100 attach/detach cycles leave counts at baseline. Upgrades keep `user://` history. No golden or solver change, and tests never touch private settings |
 
-| ID | Pass criterion | Steps / requirements |
-| --- | --- | --- |
-| A1 Scope/lifecycle | E01/E03/E12–14/E24/E32 pass; one session survives Home and aircraft switches, clean relaunch creates a new session, unexpected exit resumes the prior statistics session. Every excluded mode contributes zero records to the player store; parent-activity flush/suspension is the only permitted persistent action when entering an excluded Workshop trial. Standalone excluded launches write zero bytes to that store. | 00/04/08; R1/R4 |
-| A2 Metric correctness | All §3 formulas and invariants pass exact-count fixtures E02–06/E08–09/E17/E27/E29; airborne time is within one tick per unresolved boundary. Mean/rate denominators and partial exclusions render correctly. | 01/02/08; R2/R3 |
-| A3 Speeds | E16/E28 at 240 Hz, calm/tailwind/crosswind, finite-fuel mass changes and invalid inputs: expected datum-O TAS and horizontal groundspeed within `1e-6 m/s` before display rounding; no one-tick spike/contact impulse candidate; maximum carries 0.25 s median provenance and SI conversion tests. | 01/02/08; R5 |
-| A4 Aggregate/reset consistency | E14/E20/E21/E23/E31: rebuilding caches equals incremental results for counts/sums/maxima/ratios/streaks; every unrelated aircraft record survives unchanged. Reset epochs affect only selected predicates; account aircraft breakdowns use that account predicate; deletion cannot create a new streak across a gap. | 01/03/06/08; R1/R2/R7 |
-| A5 Event correctness and noninterference | E05/E07–13/E16/E27–29 pass at different render cadences with identical accepted tick inputs. All supported stock/variant configurations have validated support mappings; unmapped ones are explicitly unavailable. Zero duplicate events across 100 repeated notifications/respawns. Observer enabled vs disabled produces byte-identical checkpoints/exact replay for the same solver/config/input. | 02/04/08; R3–R5/R12 |
-| A6 Recovery/upgrades | Every acknowledged transaction survives process interruption with intact storage; E11/E18/E19/E22 preserve valid generations subject to deletion fences. Checkpoint requests are ≤5 simulated seconds apart; delayed writes expose the actual durable cursor/tail, and recovered time never exceeds acknowledged observations. Corruption recovery labels any lost coverage. Same-cursor restore is idempotent; old/future schemas never overwrite valid unsupported data. | 03/04/08; R4/R6 |
-| A7 Persistence/reset fault safety | Inject failure after every segment/manifest/rename/migration/reset/deletion stage, including E30: only complete old/new state is visible, or affected statistics are unavailable when a committed deletion fence prevents fallback. Cancellation before commit changes zero data; disk-full and lock conflicts surface errors; committed deletion never resurrects via backup. All schema/migration fixtures validate bounds, relationships and coverage. | 03/06/08; R6/R7 |
-| A8 Screen flows and comprehension (P0) | Home → Statistics, Aircraft → filtered Statistics, Pause → Statistics → Back, history expansion/pagination and every management flow work with keyboard/controller in EN/ES. Cancel is initially focused for destructive actions; retained filters/scope and exact previews checked. For E31, at least one beginner and one experienced RC pilot must independently explain what touchdown rate excludes, what breaks a streak, and which reset window each total uses. Misinterpretation requires revised wording/layout and a repeated check; this does not claim educational efficacy. | 05/06/08; R2/R7/R8/R10 |
-| A9 Widget/readability | All three session counters match the screen after each event, within one HUD refresh (≤100 ms while rendered). Hide/show/preset/resize/relaunch preserve layout and counting. Native 1080p captures at 100%/200% text pass no clipping/occlusion and ≥4.5:1 secondary contrast; qualify higher resolutions next, then 720p. Human in-flight readability review remains explicit. | 05/08; R9/R10 |
-| A10 Bounded cost | On named target hardware at 1080p, detector+adapter p95 ≤50 µs per accepted tick; no filesystem I/O in tick callbacks. During 10,000-flight/100,000-event fixture, first history page ≤200 ms, subsequent page ≤100 ms, no unbounded retained tick data. Store commits must add no main-thread stall >2 ms; if exceeded, move validated immutable write jobs off-thread and retest. Report actual host/build/storage and p50/p95/p99; synthetic timing is not fleet performance qualification. | 03/05/08; R6/R8/R12 |
-| A11 Optional motivation | Goals default off; disabling acknowledgements preserves counts. Restart, deletion, fast hops, speed and low passes cannot advance clean-completion milestones. Assisted/failure/configuration contexts remain labelled. At least one beginner and one experienced RC pilot can complete a goal flow; record feedback without claiming skill transfer. Core metric/reset comprehension is required separately by P0 A8. | 07; R11 |
-| A12 Integration gate | Checked focused suite, existing affected regressions, debug-bridge smoke and full app parse/test suite pass; 100 attach/detach cycles leave observer/node counts at baseline. Packaging preserves `user://` history over supported upgrades. No golden physics change, no new solver branch, no private settings/traces modified by tests. Physical realism, actual pilot training value and untested device performance remain unclaimed. | 04/08; R12 |
+Use the [checked runner](../tools/shared.md#one-godot-script) with the `test_flight_statistics_*`, `test_statistics_*` and `test_ui_statistics` suites, and the [debug scenario](../../tools/debug/scenarios/flight_statistics.txt).

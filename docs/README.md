@@ -10,13 +10,13 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Build, run or export the simulator | [Developer setup and commands](TOOLS.md) · [Contribution workflow](../CONTRIBUTING.md) |
 | Check code, resource or brand rights | [Licensing scope](../LICENSING.md) · [Asset register](../ASSET-LICENSES.md) · [Contributor permission record](ASSET-PERMISSION.md) |
 | Find a test, recorder, profiler or debugging procedure | [Tool index by task family](tools/README.md#route-by-task) · [Choose the scope of verification](tools/shared.md#verification-scope) |
-| Change Home, menus or flight loading | [Product shell](MENU-PLAN.md) · [Home-to-flight loading contract](plans/home-to-flight-loading.md) · [Loading responsiveness](plans/loading-screen-responsiveness.md) |
+| Change Home, menus or flight loading | [Product shell](MENU-PLAN.md) · [Home-to-flight loading](plans/home-to-flight-loading.md) |
 | Trace a tick from controls to the displayed aircraft | [Engine architecture and data flow](STACK.md#boundaries-and-data-flow) |
 | Investigate handling with repeatable controls | [Record, replay and compare flights](FLIGHT-LOGGING.md) · [Fly a test card](../research/flight-test/README.md) |
 | Change an aircraft, landscape or flight feature | [Aircraft and flight features](#aircraft-and-flight-features) · [Graphics and landscapes](#graphics-and-landscapes) |
 | Find the owner of a file, subsystem or step ID | [Track ownership](TRACKS.md) |
 | Find a detailed task contract or supporting design note | [Specifications by subject](plans/README.md); airframe-specific guides also appear in the track registry |
-| Explore longer-term product ideas | [Product vision and conditional proposals](../MOONSHOT.md) |
+| Explore longer-term product ideas | [Product vision and conditional proposals](MOONSHOT.md) |
 | Find out why a design was chosen or what a result proves | [Decisions](DECISIONS.md) · [Reusable lessons](LEARNINGS.md) · [Research and verification records](research/README.md) |
 
 ## Engine and physics
@@ -40,7 +40,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | --- | --- |
 | Measure a slow frame or stutter | [Graphics tools](tools/graphics.md) · [Session capture and diagnostics](../tools/debug/README.md) · [Full-session benchmark](../tools/godtest/README.md) |
 | Compare native and reference physics | [Backend policy](STACK.md#native-backend-policy) · [Native qualification work](plans/native-kernel-roadmap.md) |
-| Qualify a graphics change on hardware | [Display targets](../AGENTS.md#display-resolution-priorities) · [Intel integrated GPU investigation](plans/low-end-gpu-performance.md) · [Apple Silicon qualification](plans/apple-silicon-performance.md) |
+| Qualify a graphics change on hardware | [Display targets](../AGENTS.md#display-resolution-priorities) · [1080p priorities and measurements](plans/graphics-performance-1080p.md) · [Intel integrated GPU investigation](plans/low-end-gpu-performance.md) · [Apple Silicon qualification](plans/apple-silicon-performance.md) |
 | Schedule tests, builds or benchmarks | [Host selection and SSH](tools/test-hosts.md) · [Parallel work and turns](tools/test-hosts.md#parallel-work-and-turns) · [Test queue](../tools/testqueue/README.md) |
 | Package and qualify a release | [Release commands](TOOLS.md#release-sequence) · [Desktop qualification](DESKTOP-DELIVERY-PLAN.md) · [Linux packaging](plans/linux-support-distribution.md) |
 | Change CI selection or release promotion | [Current CI contract and remaining efficiency work](plans/release-ci-efficiency.md) |
@@ -61,7 +61,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Direct, contact and cloud shadows | [Simulator settings and qualification](plans/shadows.md) · [Standalone C++ plan and progress](plans/native-shadows/README.md) · [Build and test the lab](../native/README.md#build-and-run) · [Shadow policy decisions](decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) |
 | Optional ray tracing | [Next task and phase exits](plans/ray-tracing-execution.md#start-here) · [Engine modes and open checks](plans/optional-ray-tracing.md) · [Realism trials and budgets](plans/ray-traced-realism.md) · [Evidence by step](research/README.md#ray-tracing) |
 | Aircraft lighting | [Lighting controls and authoring contract](AIRCRAFT-LIGHTING.md) · [Night-lighting qualification and remaining work](plans/night-flight-lighting.md) |
-| Aircraft smoke | [Current behavior and outlet authoring](SMOKE.md) · [Qualification and remaining SM work](SMOKE-PLAN.md) · [Renderer research and design choices](plans/smoke-system-overhaul.md) |
+| Aircraft smoke | [Current behavior and outlet authoring](SMOKE.md) · [Qualification and remaining SM work](SMOKE-PLAN.md) · [Renderer research and design choices](research/smoke-renderer-choices-2026-10-20.md) |
 | Rain, impact blood and camera grime | [Lens controls, activity inputs and qualification](plans/lens-screen-effects.md) |
 | Camera views, FPV mounts and instruments | [Camera controls and ownership](plans/camera-views.md) · [Universal FPV implementation and remaining work](plans/universal-fpv.md) · [Flight overlays](plans/flight-overlays.md) |
 
@@ -71,7 +71,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | --- | --- |
 | Identify an aircraft and its authoring owner | [Aircraft overview](../README.md#aircraft) · [Airframe guides and source owners](TRACKS.md#aircraft-and-other-vehicles) |
 | Author a physical aircraft configuration | [Aircraft contract](AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws) |
-| Bind and package an aircraft model | [Model packages](aircraft/model-packages.md) · [Blender delivery](BLENDER-AIRCRAFT-DELIVERY.md) |
+| Bind and package an aircraft model | [Model packages](aircraft/model-packages.md) · [Blender delivery](aircraft/BLENDER-AIRCRAFT-DELIVERY.md) |
 | Agree a partner model's distribution scope | [Public simplified-source and optional-pack routes](AIRCRAFT-LICENSING.md#partner-delivery-routes) · [Permission and release record](AIRCRAFT-LICENSING.md#permission-request-and-release-record) |
 | Repaint a model | [Skins tutorial](AIRCRAFT-SKINS.md) · [Stock finishes and quality tiers](plans/vehicle-skin-quality.md) · [Asset licensing](AIRCRAFT-LICENSING.md) |
 | Change or qualify contact, crashes and repair estimates | [Current behavior and owners](CRASH-DAMAGE-PLAN.md) · [Contact/presentation work and gates](plans/crash-realism.md) · [Assessment, recovery and economic qualification](plans/crash-damage-economics.md) |
@@ -83,7 +83,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Configure or extend emergency practice | [Failure behavior, eligibility and remaining mechanisms](plans/failure-mode.md) · [Natural Random scenarios](plans/natural-random-flight.md) |
 | Fly companions or review statistics | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) |
 | Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Engine/mix qualification](plans/audio-realism.md) · [Field ambience](plans/field-ambience.md) · [Mechanism recording provenance](audio-asset-sources.md) |
-| Work on another vehicle family | [Helicopter flight guide, engineering and development plan](HELICOPTER.md) · [FPV racing](plans/drone-racing.md) · [Truck integration and qualification](plans/rc-monster-truck.md) · [Truck garage and driving](../research/rc-monster-truck/README.md#drive-and-experiment) · [RC airship](plans/rc-airship.md) |
+| Work on another vehicle family | [Helicopter guide](HELICOPTER.md) and [plan](plans/helicopter.md) · [FPV racing](plans/drone-racing.md) · [Truck integration and qualification](plans/rc-monster-truck.md) · [Truck garage and driving](../research/rc-monster-truck/README.md#drive-and-experiment) · [RC airship](plans/rc-airship.md) |
 
 ## Records and project services
 
@@ -93,7 +93,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Review telemetry implementation, rationale or remaining qualification | [Current status and gates](plans/telemetry.md) · [Decisions and trade-offs](decisions/telemetry.md) |
 | Review telemetry consent or data collection | [Consent, disclosure and controls](plans/telemetry/consent.md) · [Data contract](plans/telemetry/data-contract.md) |
 | Operate a project service or prepare a trailer | [Telemetry receiver](../services/telemetry/README.md) · [Private dashboard and archive](../tools/telemetry/README.md) · [Project website](../site/README.md) · [Website analytics](plans/website-analytics.md) · [Trailer production](../tools/trailer/README.md) |
-| Review unmerged proposals and competing approaches | [Dated branch comparison](../BRANCH-REVIEW.md); recheck each candidate against current source before adoption. [The roadmap](../ROADMAP.md#unresolved-proposals) owns project priority. |
+| Review unmerged proposals and competing approaches | [Dated branch comparison](research/branch-review-2026-11-28.md); recheck each candidate against current source before adoption. [The roadmap](../ROADMAP.md#unresolved-proposals) owns project priority. |
 | Review outside audit reports | [Pending findings](../external%20Audits/CONSOLIDATED-AUDITS.md) · [Completed work](../external%20Audits/COMPLETED-AUDIT-WORK.md). Reproduce a finding on current source before acting on it. |
 
 ## Agent instruction files

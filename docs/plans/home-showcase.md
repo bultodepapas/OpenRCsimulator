@@ -217,7 +217,7 @@ These 26 alternatives complete the 36-candidate review. Promote one only when it
 | 27 | Lazy-build Help key tables by family and tab. | Help opening remains slow. Verify indicators, keyboard layout and first Radio visit. |
 | 28 | Stage Workshop entry behind immediate feedback, separating prep drain, script load, library and preview. | Attribute its long first opening. Protect draft recovery and trial admission. |
 | 29 | Keep only visible Hangar rows alive on very large rosters. | Layout dominates on an expanded catalog. Existing selection updates already localize work. |
-| 30 | Prepare immutable audio-bank metadata for the selected powertrain. | [Launch spans](loading-screen-responsiveness.md) isolate bank I/O. Keep voices and actual mixer activation in flight. |
+| 30 | Prepare immutable audio-bank metadata for the selected powertrain. | [Launch spans](home-to-flight-loading.md) isolate bank I/O. Keep voices and actual mixer activation in flight. |
 | 31 | Prepare a detached stock contact inventory after sustained intent. | Preparing contacts dominates. [The cache](../../app/scenery/collision_world.gd) bypasses workers. Require exact main-thread validation and publication, existing bounds, native identity and replay parity. |
 | 32 | Move a proven hot field-generation loop into a shared native batch. | Pure CPU generation still dominates after reuse. Compare total transfer cost, matching outputs and portable fallback. |
 | 33 | Keep a running, paused flight behind Home. | Reject. It retains mutable state, competes for resources and complicates cancellation. |

@@ -146,4 +146,4 @@ There was no new Godot run, native profile, physical display or target-machine
 capture in this review. Observer overhead, real-world sensitivity and false alarm
 rates remain unqualified. The HTML was checked structurally. A browser layout
 check could not run because the installed Chromium launcher lacked its executable.
-The branch's 32-part phased diagnostics plan was not adopted; follow-up experiments are scheduled through the [robustness plan](../../plans/god-test-robustness.md).
+The branch's 32-part phased diagnostics plan was not adopted; follow-up experiments are scheduled through the [robustness plan](../../plans/god-test.md).

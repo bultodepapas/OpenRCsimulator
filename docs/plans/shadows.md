@@ -50,7 +50,7 @@ Keep the Stik as the reference and exercise a second installation at each shared
 
 ### S11c · Prove coverage in motion
 
-**VQ, CAM and God Test · S04–S07, S11.** Begin with the Stik and use the [coverage matrix](#coverage-matrix). God Test currently refuses a performance verdict on every moving phase. Give [GOD-15f](god-test-maneuvers.md#shadow-evaluation--god-15f) two separate checks.
+**VQ, CAM and God Test · S04–S07, S11.** Begin with the Stik and use the [coverage matrix](#coverage-matrix). God Test currently refuses a performance verdict on every moving phase. Give [GOD-15f](god-test.md#shadow-evaluation--god-15f) two separate checks.
 
 1. **Equivalent motion.** Record accepted commands and ticks. Join each sampled draw to its interpolated pose, camera transform, projection, zoom, light and output dimensions. Freeze tolerances for pose, projected size, event alignment and sampling gaps before comparing. Match by simulation time and physical events across different render rates. Admit only verified phases in the comparator. Perturb a camera, skip a touchdown and shift an input tick to prove rejection. Keep historical runs without this evidence exploratory.
 2. **Equivalent coverage.** Record receiver, expected caster, actual owner and fallback reason. Add bounded counts of fit, draw, reuse, cull and release by layer, including the reason for invalidation. Distinguish valid offscreen skips from missing visible work. Keep pixel reads and diagnostic overlays out of the timed pass.

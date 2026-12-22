@@ -57,7 +57,7 @@ A visual section can contain several components and moving nodes. A physical com
 
 ### Workbench customization bindings
 
-[AE-24 customization](../AIRCRAFT-WORKSHOP.md#supported-adjustments) now uses the separate generated `aircraft_customization.json` companion v2, sourced from `assets/aircraft/customization-bindings.json`. It registers solid paint targets, bounded EN/ES marking mounts and typed source/show emitters for five visual families. Seven presentation-source pins and engine 4.7.2 have a separate exported proof package. Physical manifests and Workshop v3 descriptors retain their existing contracts. [AE-24 evidence](../research/aircraft-editor/AE-24/README.md) records generation, runtime and package fixtures; broader material/decal and platform conformance remain open.
+[AE-24 customization](../AIRCRAFT-WORKSHOP.md#supported-adjustments) now uses the separate generated `aircraft_customization.json` companion (v4), sourced from `assets/aircraft/customization-bindings.json`. It registers solid paint targets, bounded EN/ES marking mounts and typed source/show emitters for five visual families. Presentation-source pins and the engine version have a separate exported proof package; [`presentation_sources.gd`](../../app/render/presentation_sources.gd) owns the current list. Physical manifests and Workshop v3 descriptors retain their existing contracts. [AE-24 evidence](../research/aircraft-editor/AE-24/README.md) records generation, runtime and package fixtures; broader material/decal and platform conformance remain open.
 
 | Binding or planned extension | Author supplies | Conformance gate |
 | --- | --- | --- |

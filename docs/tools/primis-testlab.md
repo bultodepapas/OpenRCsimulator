@@ -9,7 +9,7 @@ container on an always-on Proxmox node. It runs two kinds of checked jobs:
   Vulkan ANV, OpenGL iris) at 1920×1080 under a private headless Wayland
   compositor. It is the pool's only Linux host with a GPU.
 
-Plan and evidence: [TQ-06](../plans/primis-intel-test-host.md). Queue contract:
+Plan and evidence: [TQ-06](../plans/test-fleet.md). Queue contract:
 [test queue guide](../../tools/testqueue/README.md#rendered-checks-on-a-gpu-host).
 Node addresses, credentials and operations live in the private HomeLab
 repository (`guests/primis/405-openrc-testlab`), never here.
@@ -49,7 +49,7 @@ sim_test_run: {"jobs":[{"script":"res://tests/test_flag_render.gd","platform":"l
 | Slots | 1; a second job waits with `HOST_BUSY` |
 | CPU / RAM | 6 cores (low priority), 6 GiB + 512 MiB swap. The node temporarily reclaims memory from other VMs during pool activity |
 | Rendered scene size | Light and medium scenes pass (math/camera checks, `phoenix_real_render`, landscape import). Earlier Vulkan flight and 8× MSAA jobs exhausted memory under the 3 GiB allocation. The iGPU also uses physical node RAM. Verify demanding scenes at their intended settings |
-| Upload per attempt | Full snapshot, ~3.9 GB at ~11 MB/s, about 6 min, until TQ-05-F3.2. The pool includes this in placement, so unpinned headless work usually goes to `linux` |
+| Upload per attempt | A first full snapshot is ~3.9 GB, about 6 min at ~11 MB/s. With the `content-store` feature, later attempts [send only missing files](../../tools/testqueue/README.md#send-only-missing-files-tq-07-e4a). The pool includes transfer time in placement, so unpinned headless work usually goes to `linux` |
 | Import | About 20 s with the host's import cache; a cold import takes minutes |
 | Engine | The pinned 4.8-beta2 official binary; the SHA-256 matches the pool config |
 

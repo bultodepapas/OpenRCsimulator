@@ -66,4 +66,4 @@ Revisit when the selected build is measured (DR-40) or a located sub-tick cut is
   - Pads restart on View/Back.
   - Restart needs a fresh OFF and never fires while a menu owns the input.
   - Saved profiles are never rewritten.
-- Rejected: turtle mode and motor or arm damage, until there is evidence. [Plan §17](../plans/drone-racing.md#17-pilot-feedback-2026-11-17-preconfigured-controls-and-graded-crashes).
+- Rejected at the time: turtle mode and motor or arm damage, until there is evidence. DR-19e later added [turtle mode](../plans/drone-racing.md#19-turtle-mode-sound-mix-and-collision-dr-19e). [Plan §17](../plans/drone-racing.md#17-pilot-feedback-2026-11-17-preconfigured-controls-and-graded-crashes).

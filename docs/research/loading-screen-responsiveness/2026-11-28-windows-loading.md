@@ -1,10 +1,10 @@
 # Windows flight-loading trials · 28 November 2026
 
-The following checks describe their recorded source snapshots. The [current task](../../plans/loading-screen-responsiveness.md) owns follow-up and acceptance.
+The following checks describe their recorded source snapshots. The [current task](../../plans/home-to-flight-loading.md) owns follow-up and acceptance.
 
 ## Instrumented candidate and software checks
 
-The trial used the [optional sound-preparation timestamps](../../plans/loading-screen-responsiveness.md#implemented-presentation-and-instrumentation) from the existing debug bridge. The following identities and results qualify the recorded snapshots.
+The trial used the [optional sound-preparation timestamps](../../plans/home-to-flight-loading.md#implemented-presentation-and-instrumentation) from the existing debug bridge. The following identities and results qualify the recorded snapshots.
 
 On 28 November 2026, the frozen candidate `98c5a08a675b1506d8e4a990638380a91d9bc5fb673281e680e6b46ab4f3f4a0` passed 51 startup/loading, 58 flight transaction and 12 staged Home checks on Linux x86-64 with the pinned Godot 4.8-beta2. All three checks were headless. The flight transaction check verifies that the debug timestamps lie within the actual stage receipt. A separate arithmetic check covered the wrapped gradient at five track widths, including a 1-pixel track. The following Windows trials attribute engine callback gaps. Foreground presentation cadence still needs matched visible runs.
 

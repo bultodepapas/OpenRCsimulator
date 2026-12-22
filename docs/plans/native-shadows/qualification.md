@@ -49,7 +49,7 @@ Use [shadow_pair_stats](../../../native/tests/shadows/pair_stats.cpp) with the [
 
 Keep three campaigns separate. Verify the actual simulation backend and any fallback in each arm.
 
-- Use the [1080p study](../../../GRAPHICS-PERFORMANCE-1080P.md) for portable comparisons and its proposed 120 FPS qualification. Reserve a fresh [M16 holdout](../../research/native-shadows-2026-12-11/math-review.md#m16--confirmation-after-exploration) for a typical speed claim. Never extend a fixed sample until it passes.
+- Use the [1080p study](../graphics-performance-1080p.md) for portable comparisons and its proposed 120 FPS qualification. Reserve a fresh [M16 holdout](../../research/native-shadows-2026-12-11/math-review.md#m16--confirmation-after-exploration) for a typical speed claim. Never extend a fixed sample until it passes.
 - Use [VQ-RT S6](../optional-ray-tracing.md#7-verification) for engine ray-tracing Off/On pairs.
 - Use the [loading journey](../home-to-flight-loading.md), [probe](../../../research/performance/loading_probe.gd) and [VQ-01c targets](../global-performance-visual-quality.md#gates-to-freeze-in-vq-01c) for startup and return. A command-line bypass alone fails Q34.
 

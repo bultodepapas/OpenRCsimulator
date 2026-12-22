@@ -134,7 +134,7 @@ Agree the rights for the exact simplified game asset before choosing its deliver
 
 Do not promise that a reduced exterior shell cannot be reconstructed or extracted. Godot's PCK packaging does not supply a partner's permission; discuss the actual resource formats and access requirements before committing to a delivery method. [Official pack workflow](https://docs.godotengine.org/en/stable/tutorials/export/exporting_pcks.html)
 
-For a first request, describe a lightweight exterior, lawful paint, separate moving controls and applicable propeller/gear parts, usable hinges, scale and dimensions. Ask for author/rights-holder identity and the specific simplified GLB/FBX or Blender files they can authorize. Manufacturing CAD, printable parts and internal construction details are outside this request. The [Blender delivery contract](BLENDER-AIRCRAFT-DELIVERY.md) owns exact geometry and verification requirements.
+For a first request, describe a lightweight exterior, lawful paint, separate moving controls and applicable propeller/gear parts, usable hinges, scale and dimensions. Ask for author/rights-holder identity and the specific simplified GLB/FBX or Blender files they can authorize. Manufacturing CAD, printable parts and internal construction details are outside this request. The [Blender delivery contract](aircraft/BLENDER-AIRCRAFT-DELIVERY.md) owns exact geometry and verification requirements.
 
 Suggested partner explanation:
 

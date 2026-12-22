@@ -1,6 +1,6 @@
 # FL-05 — Exact-replay marker debrief
 
-2026-10-28 · Implemented offline analysis. [Operating contract and commands](../../../FLIGHT-LOGGING.md#debrief-marked-maneuvers). [MOONSHOT](../../../../MOONSHOT.md#6-first-engineering-transformation-flight-intelligence-from-verified-flight-records) owns the proposed flight-intelligence sequence; this evidence covers only its first infrastructure slice.
+2026-10-28 · Implemented offline analysis. [Operating contract and commands](../../../FLIGHT-LOGGING.md#debrief-marked-maneuvers). [MOONSHOT](../../../MOONSHOT.md#6-first-engineering-transformation-flight-intelligence-from-verified-flight-records) owns the proposed flight-intelligence sequence; this evidence covers only its first infrastructure slice.
 
 ## Result
 

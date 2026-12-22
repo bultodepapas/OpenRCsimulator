@@ -4,7 +4,7 @@
 **Scope:** GOD TEST execution/report admission, debug CLI/bridge/MCP, settings/renderer restart contracts and adjacent audio evidence tools.\
 **Change scope:** documentation, structured backlogs and portable research reproducers. No production fix is included.\
 **Preceding work:** [15-finding audit](2026-12-06-code-audit.md) · [original retained evidence](2026-12-06-evidence/README.md).\
-**Implementation:** [robustness plan](../../plans/god-test-robustness.md) (the branch's hardening and 64-scenario expansion plans were not adopted).
+**Implementation:** [robustness plan](../../plans/god-test.md) (the branch's hardening and 64-scenario expansion plans were not adopted).
 
 ## Assessment
 
@@ -382,7 +382,7 @@ and [audio tools](../../../tools/audio/README.md). The secondary portable observ
 4. **Preserve cancellation and process ownership end to end.** Every post-spawn failure needs a controlled handoff or verified teardown, including receipt failures and explicit restart.
 5. **Keep platform gates explicit.** Static and Python checks do not close macOS profile isolation, actual process-group cleanup, native audio, rendered layout or physical display qualification.
 
-The [robustness plan](../../plans/god-test-robustness.md) owns implementation and acceptance on `main`.
+The [robustness plan](../../plans/god-test.md) owns implementation and acceptance on `main`.
 The branch's expansion plan and 64-case functional catalog were not adopted.
 Existing [GOD TEST commands](../../../tools/godtest/README.md) remain the authority for what runs today.
 

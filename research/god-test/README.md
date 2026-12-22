@@ -17,7 +17,7 @@ bridge boundaries; they do not launch Godot or qualify real devices. Their purpo
 is to reproduce recorded defects with valid controls. Exit zero is not evidence of
 a production repair; read the structured verdicts and each guide's limits.
 
-The [robustness plan](../../docs/plans/god-test-robustness.md) owns remediation and
+The [robustness plan](../../docs/plans/god-test.md) owns remediation and
 acceptance on `main`; the branch's hardening, functional-expansion and 64-scenario
 catalog plans were not adopted and remain in the audit branch history.
 

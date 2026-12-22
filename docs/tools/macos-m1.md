@@ -105,7 +105,7 @@ before retrying. Independent headless checks now have
 with durable SSH execution and verified artifact collection. Pin `host: "angela"`
 to keep a macOS job on Ángela. Automatic migration
 after an uncertain dispatch and graphical/composite presets remain under
-[TQ-02–04](../plans/agent-test-orchestrator.md).
+[TQ-02–04](../plans/test-fleet.md).
 
 SSH, the retained keys and ANGEL's native tools already work. During a test
 session, the owner can keep either Mac awake for two hours from its Terminal.

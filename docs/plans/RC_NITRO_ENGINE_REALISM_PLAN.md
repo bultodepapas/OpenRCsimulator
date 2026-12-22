@@ -1,79 +1,88 @@
 # RC glow engine realism: two-stroke and four-stroke
 
-2026-10-13 · Revision 6 · Owner: physics/propulsion, with aircraft-contract, aircraft, atmosphere and audio owners. Step prefix: **NITRO-**.
+**Status:** experimental two-stroke (2T) and four-stroke (4T) installations are implemented, playable and software-tested. Calibration is inferred from manufacturer data. Matched measurements, pilot acceptance, mounted vibration, execution on a Mac and the 500 µs tick target remain open.
 
-**Status: both experimental 2T and 4T installations are implemented, playable and software-tested. Manufacturer-constrained/inferred calibration is delivered separately for each family. Matched physical/pilot validation, unresolved cycle/propeller coverage and the 500 µs performance/release gates remain open.** [NITRO-02](../research/glow-engines/NITRO-02/README.md) owns installed-flight evidence; [the operating guide](../GLOW-ENGINES.md) owns current configuration and controls. [NITRO-01](../research/glow-engines/NITRO-01/README.md) remains the dated standalone foundation proof; [NITRO-00](../research/glow-engines/NITRO-00/README.md) preserves initial sources. This plan owns the remaining work under ROADMAP M4.
+**Prefix:** NITRO, under ROADMAP M4. This plan owns open work, contracts and acceptance. Related documents:
 
-The user authorized internet research and inference from similar engines on 2026-10-13. Estimated inputs therefore unblock candidate implementation and calibration, with provenance and uncertainty. They do not constitute matched measurements or satisfy the physical acceptance budgets below. Both families remain mandatory and have separate research, implementation, calibration and validation milestones.
+| Topic | Home |
+| --- | --- |
+| Current configuration, law identity, controls | [Glow engine guide](../GLOW-ENGINES.md) |
+| Installed-flight evidence | [NITRO-02](../research/glow-engines/NITRO-02/README.md) |
+| Shared shaft and propeller balance | [Propulsion core](../PROPULSION-CORE-PLAN.md) |
+| Audio | [Audio realism plan](audio-realism.md), [glow audio evidence](../research/glow-engines/NITRO-audio/README.md) |
+| Initial manufacturer sources | [NITRO-00](../research/glow-engines/NITRO-00/README.md) |
 
-## Mandatory outcome and boundaries
+## Open work
 
-Deliver **both methanol/nitromethane two-stroke (2T) and true four-stroke (4T) RC aircraft glow engines as first-class physics families**. Neither family is an optional later enhancement. Completion requires separate research, implementation, real-engine calibration and validation for each, plus an experienced RC pilot's assessment of RPM behavior, throttle response, propeller loading, sound, consumption and aircraft performance.
+| Work | Steps |
+| --- | --- |
+| Matched torque, flow, thermal and throttle-step data for each family, then calibration against it | NITRO-2T-01, 2T-03, 4T-01, 4T-03 |
+| Held-out bench and flight runs, plus experienced-pilot evaluation | NITRO-2T-04, 4T-04, NITRO-03 |
+| Mounted vibration and measured mechanical amplitudes | NITRO-2T-02c, 4T-02c |
+| Production shaft ripple: the offline pressure oracle exists, but work closures differ and pressure data is absent | NITRO-02c |
+| Measured carburettor and rpm/stick curves, in-flight idle rpm and the propeller's windmilling speed | NITRO-06 |
+| Glassock fuel-flow discrepancy (25–35%) | NITRO-06, fuel owner |
+| Measured tank pressure and spray-bar position | NITRO-05 |
+| Matched 61FX data. Decide whether the Stik adopts the cambered propeller section after flight cards, a dive check and a tachometer reading ([comparison](../research/fixed-wing-unification/FWU-36-powered-response.md#glow-throttle-closure-and-the-61fx-propeller)) | NITRO-61FX |
+| Tick cost: two old [pending patches](../../research/glow-engines/perf/README.md) must be rebased on the current native path. Endpoint firing-only evaluation also needs an owner decision | NITRO-04 |
+| Full event and load timing on an isolated host, macOS execution, complete regression and release qualification | NITRO-03, 04 |
 
-Share shaft mechanics, propeller aerodynamics, atmosphere inputs, fuel accounting and lifecycle infrastructure where their assumptions match. Use distinct combustion/charge, loss, stability and cycle models. A 4T implementation made by lowering a 2T RPM limit or changing its sound fails this scope. Displacement, design, fuel, exhaust, installation and operating conditions determine comparisons; do not encode universal 4T torque/efficiency or 2T power advantages.
+Data acquisition can proceed alongside software work. Keep an unavailable measurement visible as an open gate.
 
-Baseline calibration candidates are **O.S. MAX-55AX (2T)** and **O.S. FS-64V (4T)**, each with an identified stock silencer, fuel and at least two suitable propellers. The [source snapshot](../research/glow-engines/NITRO-00/README.md#manufacturer-evidence) also covers **Saito FA-82B, YS FZ115S, YS DZ170 and ENYA SS35EX TN**. These broaden architecture and parameter research; they do not inherit either baseline's calibration. If matched baseline measurements cannot be obtained, change the named candidate within its family with documented evidence; never remove that family's calibration gate.
+## Scope and binding decisions
 
-Scope includes normal running, warm-up, rich/lean transitions, unstable idle, starvation, throttle cut, run-down and fuel exhaustion. Provide distinct safe idle and explicit throttle-cut commands. Cold-start/restart can use a documented simplified starter/glow-driver event, but must check fuel, ignition and crank motion; opening the throttle must not resurrect a stopped engine. Detailed wear, maintenance, CFD, elastic engine mounts, multi-engine aircraft and fuel slosh are outside this first delivery. Their omission does not excuse missing fuel consumption, temperature, combustion stability or family differences.
+- **Both families are mandatory.** Each needs its own research, calibration and validation. Lowering a 2T rpm limit or changing its sound does not make a 4T.
+- **Baselines:** O.S. MAX-55AX (2T) and O.S. FS-64V (4T), each with an identified silencer, fuel and at least two suitable propellers. Saito FA-82B, YS FZ115S, YS DZ170 and ENYA SS35EX TN broaden the research but do not inherit a calibration. If matched data cannot be obtained, replace the engine within its family with documented evidence; never drop that family's gate.
+- **Estimates are allowed for candidates,** with provenance and uncertainty. They do not satisfy physical acceptance.
+- **Rich 2T "four-stroking" stays `glow_2t`.** Missed fires lower the audible cadence but do not add valves or a 720° cycle. A true `glow_4t` keeps its cycle when it misfires.
+- **Do not infer glow fuel or a two-stroke cycle from the old `glow_prop` name.** It also covers the P-51 gasoline installation. Preserve legacy, electric and turbine routes and checkpoint identities.
+- **No assumed ranking.** Do not encode universal torque, efficiency, temperature or fuel-flow differences between families.
+- **Outside the first delivery:** wear, maintenance, CFD, elastic mounts, multi-engine aircraft and fuel slosh.
 
-Own new kernels provisionally under `app/physics/glow/`, focused `app/tests/test_glow_*.gd`, profile/source pipelines under `research/glow-engines/`, and evidence under `docs/research/glow-engines/<step>/`. New profile/schema paths are proposals until NITRO-01. Shared changes to `app/physics/propulsion.gd`, `app/sim/`, contract/schema, audio, catalog and generated aircraft data require the owning track's coordination. Preserve unrelated edits and stable `airplane`, `propeller` and `*_hinge` names. Regenerate aircraft data through each aircraft's source pipeline.
+Source and tests live in [`app/physics/glow/`](../../app/physics/glow/), `app/tests/test_glow_*.gd` and [`research/glow-engines/`](../../research/glow-engines/). Regenerate aircraft data through its generator. Coordinate shared propulsion, simulation, schema, audio and catalog changes with their owners.
 
-## Current implementation and dependencies
-
-Legacy Stik/Extra configurations retain their existing prescribed-RPM/shaft behavior. The new explicit 2T and 4T Stik variants use coupled stage-local torque/propeller balance, finite fuel, variable mass/CG/inertia, mixture transport, thermal feedback, lifecycle commands and distinct procedural audio. Checkpoint v9 carries their full state and identity. The implementation is documented in [GLOW-ENGINES](../GLOW-ENGINES.md); absent propeller side-force/P-factor/wake modules are explicitly rejected rather than silently borrowed.
-
-The historical `glow_prop` solver name also covers the P-51 gasoline installation. **Do not infer methanol fuel, two-stroke operation or glow ignition from that name.** Add explicit family, chemistry, cycle and conditional-module semantics before loading new profiles. Preserve legacy/electric/turbine routes and checkpoint identity; this plan does not silently reclassify them.
-
-Dependencies to qualify, rather than assume delivered:
-
-- G1a/VAL-7 matched propeller torque/thrust data and G1b operating-domain accounting; the existing [UIUC importer](../research/propulsion/G1a1/README.md) preserves evidence but does not supply missing high-RPM measurements.
-- G2a/G2b coupled shaft/body balance, finite root checks, positive carrier inertia, event handling at rest and the G1d stopped/windmilling regime.
-- NITRO contract extension for finite tank/energy state, fuel chemistry and changing mass/CG/inertia. Implemented as the conditional `finite_glow_fuel` / `glow_installation` extension; legacy/turbine wet inventory remains prescribed.
-- M5 atmosphere: moist density loads the propeller, oxygen-bearing dry charge drives naturally aspirated combustion. Each YS boosted charge/feed system needs its own model-specific law.
-- AUD-09 and the [audio realism plan](audio-realism.md): engine-family metadata, cadence, native mixed-output captures and asset provenance. Audio consumes physics; it cannot create combustion failures.
+Glow installations can admit propeller normal force, P-factor moment and a quasi-static slipstream. Smooth or transported wakes are still refused ([installation contract](../../app/physics/glow/installation.gd)).
 
 ## Research and modeling coverage
 
-Every row is mandatory for **both** family dossiers, implemented profiles and validation reports. Statements about mechanisms below define model distinctions; their magnitude must come from engine-specific evidence.
+These ten areas apply to **both** family dossiers, profiles and validation reports. Magnitudes must come from engine-specific evidence.
 
-| Area | Two-stroke investigation/model | Four-stroke investigation/model | Required evidence/output |
+| Area | Two-stroke | Four-stroke | Required evidence |
 | --- | --- | --- | --- |
-| Torque and power | Port timing, scavenging/trapping, crankcase charge and exhaust effects; speed/throttle/mixture brake-torque map. | Intake/valve timing, volumetric efficiency, compression/expansion, pumping and valve-train losses; independent brake-torque map. | Torque and power versus RPM, torque peak distinct from power peak, usable loaded band and uncertainty. |
-| Throttle response | Carburetor/servo motion, charge/fuel transport, rich clearing or lean hesitation, acceleration and deceleration under prop load. | Intake/charge transport, mixture lag and cycle spacing, pumping/valve losses, acceleration and deceleration under prop load. | Synchronized command, throttle-barrel position and RPM steps in both directions, delay, rise/fall time, overshoot and stalls. |
-| Combustion dynamics | One nominal combustion opportunity per crank revolution per cylinder; ported cycle and model-specific missed fires. | One nominal opportunity per two crank revolutions per cylinder; explicit intake, compression, expansion and exhaust cycle with cam/valve phase. | Mean cycle work, phase/cadence, mechanical loss and cycle-to-cycle speed/stability observations; anti-aliasing proof. |
-| Propeller compatibility | Manufacturer-approved diameter/pitch and actual prop family, load, inertia, static and advancing operation. | Independent recommendations and loaded-RPM limits; suitability must be established for that engine, not transferred from a 2T. | At least two identified props per baseline; Ct/Cp or direct torque/thrust, RPM/J/Re coverage, takeoff versus flight-speed tradeoffs. |
-| Fuel consumption | Delivered mixture versus retained/burned charge and scavenging loss; rich fuel may leave without useful combustion. | Delivered/burned fuel and exhaust/thermal losses over the 720° cycle; naturally aspirated and YS feed systems distinct. | Flow versus speed/throttle/load/mixture, actual nitro/oil fractions, mass/volume conversion and endurance. No automatic half-flow rule. |
-| Idle and stalling | Sustaining plug/charge temperature, mixture window, rich intermittent firing, prolonged-idle clearing and lean cutout. | Sustaining plug/charge temperature over longer firing intervals, cycle compression/pumping and valve condition, mixture window and cutout. | Warm idle envelope, idle-to-power transitions and repeatable shutdown boundaries with identified causes. |
-| Temperature/cooling | Fuel evaporation, indicated work, friction, exhaust heat and head/case airflow; mixture-dependent operation. | Independent heat partition and head/case cooling, exhaust and valve-train behavior; no generic cooler/hotter offset. | Temperature sensor location, warm-up/cool-down and installed airflow tests; effects on torque, stability and shutdown. |
-| Sound/vibration | Exhaust pulses at nominal shaft order 1 for a single cylinder, missed-fire subharmonics, crank/mechanical and blade-pass orders. | Exhaust pulses at order 0.5 for a single cylinder, cam/valve mechanical orders and distinct exhaust shape. | Tach-synchronized spectra and recordings; measured modulation/amplitudes, mount context, RPM transitions and restart/cutoff. |
-| Aircraft dynamics | Resulting acceleration, takeoff, climb, cruise and throttle transitions from actual shaft output and propeller loads. | Same maneuvers with the independently calibrated 4T installation, its mass/inertia and matched propellers. | Thrust, torque reaction, relative-spin reaction, gyro, P-factor, normal forces and wake budgets; independent flight observations. |
-| Configuration | Manufacturer/model/revision, displacement, bore/stroke, cylinder count, port/exhaust/feed/plug/fuel configuration and maps. | Manufacturer/model/revision, valve/cam/cycle, displacement, cylinder count, feed/boost/plug/fuel configuration and maps. | Versioned profiles with units, evidence kind, source, supported domain, physical limits and generator identity. |
+| Torque and power | Ports, scavenging, crankcase charge and exhaust | Valve timing, volumetric efficiency, pumping and valve-train losses | Torque and power versus rpm; separate peaks and uncertainty |
+| Throttle response | Fuel transport, rich clearing and lean hesitation | Intake transport, mixture lag and cycle spacing | Command, barrel and rpm steps in both directions |
+| Combustion dynamics | One opportunity per revolution; missed fires | One opportunity per two revolutions; cam and valve phase | Cycle work, cadence, losses and variability |
+| Propeller compatibility | Approved sizes, load and inertia | Independent sizes and rpm limits | Two identified props; coefficient coverage |
+| Fuel consumption | Burned fuel plus scavenging loss | 720° delivery; YS feed systems distinct | Flow, composition, density and endurance |
+| Idle and stalling | Plug heat, mixture window, rich clearing | Longer firing interval, pumping and valves | Warm idle envelope and shutdown boundaries |
+| Temperature and cooling | Evaporation, friction, exhaust and airflow | Independent heat partition and cooling | Sensor location, warm-up, cool-down and airflow |
+| Sound and vibration | Exhaust order 1 and missed-fire subharmonics | Exhaust order 0.5 plus valve orders | Tach-synchronized audio and vibration with mount context |
+| Aircraft dynamics | Acceleration, takeoff, climb and cruise | Same maneuvers with its own mass and props | Thrust, reactions and independent flight data |
+| Configuration | Model, ports, feed, plug and fuel | Model, valves, feed or boost, plug and fuel | Versioned profile, units, sources and domain |
 
-**True four-stroke versus rich two-stroke “four-stroking”:** keep `family=glow_2t` even when a rich 2T misses combustion opportunities and sounds at a lower cadence. Its ported gas-exchange cycle does not acquire valves or become a 720° mechanical cycle. True `glow_4t` retains its four-stroke cycle even when it also misfires. The MAX-55AX manual explicitly describes the rich 2T condition; it is a mandatory discrimination test, not a second family selector.
+Dossiers: [NITRO-2T](../research/glow-engines/NITRO-2T/README.md), [NITRO-4T](../research/glow-engines/NITRO-4T/README.md).
 
 ## Evidence and calibration protocol
 
-For each baseline, freeze manufacturer/model/production revision, bore/stroke/displacement, silencer/header, plug, fuel composition by volume, oil type, prop brand/series/material/blades/diameter/pitch, measured rotating inertia, installation, tank/feed geometry, pressure, ambient conditions and run-in condition. Cite document revision/page/section and preserve exact source hashes. Resolve conflicts before promoting inputs; do not average incompatible manufacturer revisions.
+Identify the exact engine revision, displacement, exhaust, plug, fuel by volume, oil, propeller, rotating inertia, tank and feed geometry, atmosphere and run-in condition. Preserve source hashes and page references. Resolve conflicting manuals; do not average them.
 
-Manufacturer RPM ranges and rated power points constrain a profile. They are not a complete torque curve, an installed WOT prediction, or a guarantee of stable idle. Convert power with the source's **PS versus hp** convention recorded. Only derive torque at a specified power/RPM pair using `Q=P/Ω`; a power peak does not locate the torque peak. Thrust/RPM alone cannot identify shaft power or engine efficiency.
+Manufacturer rpm ranges and rated power constrain a profile. They are not a torque curve or an installed prediction. Record whether power is PS or hp, and derive torque only at a stated point with `Q = P/Ω`. Thrust and rpm alone cannot identify shaft power.
 
-NITRO-2T-01 and NITRO-4T-01 must acquire original performance reports with stated instruments/conditions, or conduct matched bench measurements when available evidence is inadequate. Retain raw timestamped measurements and calibration records, repeated runs, sensor lag, correction assumptions, covariance/uncertainty and exclusions. Manufacturer claims remain `manual`; measured, borrowed, estimated and derived inputs retain their real evidence kinds. Forum anecdotes can identify a question but cannot close a numerical gate.
+**Minimum acquisition for each family**
 
-Minimum acquisition for **each** family:
+1. Shaft torque at eight or more stabilized speeds, from low speed through high-speed falloff, plus throttle and mixture sweeps. Record thrust separately. Do not extrapolate to idle or rest.
+2. Two documented propellers, five steady throttle positions and repeated idle→mid, mid→WOT, WOT→mid and WOT→idle steps. Measure the servo separately. Reuse [VAL-7b](../research/validation/VAL-7b/README.md) for diagnostics; the engine need not follow a first-order lag.
+3. Weighed or calibrated fuel flow at idle, cruise and high load, with density, duration, mixture transitions, exhaustion and usable tank volume.
+4. Head and case temperature, ambient temperature and cooling airflow during warm-up, steady load, reduced cooling and cool-down.
+5. Tach-synchronized exhaust audio and vibration at idle, mid, WOT, transitions, rich running and shutdown. Separate propeller noise and mount resonance, and keep recording rights.
 
-1. Stabilized shaft torque and RPM across at least eight supported speed points spanning the usable band, including low, mid, peak-power neighborhood and high-speed falloff; throttle/mixture sweeps sufficient to identify partial-load behavior. Record thrust separately. Do not extrapolate a dynamometer curve to idle/stopped operation.
-2. Two documented propeller loads, five steady throttle positions, and repeated idle→mid, mid→WOT, WOT→mid and WOT→idle steps. Measure the servo separately. Reuse [VAL-7b](../research/validation/VAL-7b/README.md) for diagnostics, not as a requirement that the engine obey a first-order lag.
-3. Fuel flow by weighed consumption or calibrated flow meter, mixture density and measurement duration at idle/cruise/high load; rich and lean transitions, fuel exhaustion and actual usable tank volume. A manual's tank/time estimate is a broad plausibility constraint only.
-4. Head/case temperature at declared locations, ambient temperature and local cooling airflow during warm-up, steady load, reduced cooling and cool-down. Record plug/combustion behavior through transitions; no invented universal seizure temperature.
-5. Tach-synchronized exhaust audio and vibration at idle, mid and WOT, throttle transitions, rich irregular firing and shutdown. Separate prop noise from exhaust and mount resonances; preserve recording permission/provenance.
+Retain raw data, calibration, repeated runs, sensor lag, exclusions and covariance. Hold out whole runs and at least one propeller combination **before** fitting. Fit the families independently, and constrain loss, inertia and propeller values so a flexible torque fit cannot hide a wrong model.
 
-Hold out whole runs and at least one propeller combination from fitting; acquire it before tuning. Fit independently for 2T and 4T. Fix or independently measure loss/inertia/prop parameters where possible so a flexible torque fit cannot hide a wrong propeller or fuel model. Preserve source domain and report parameter identifiability/sensitivity. A manufacturer datum with unspecified fuel/conditions cannot be forced into agreement with a different installed test.
-
-## Shared physical foundation
+## Physical contracts
 
 ### Shaft, propeller and aircraft coupling
 
-Use the existing fixed-axis **relative shaft speed** convention, locked aircraft inertia and simultaneous G2 body/rotor balance. For constant rotating inertia `I_s`, unit body shaft axis `a`, relative shaft speed `Ω`, and body angular velocity `ω_b`:
+For constant rotating inertia `I_s`, body shaft axis `a`, relative shaft speed `Ω` and body rate `ω_b`:
 
 ```text
 I_s (Ω_dot + a · ω_b_dot) = Q_combustion - Q_mechanical - Q_pumping - Q_prop
@@ -84,140 +93,120 @@ Q_prop = P_prop / Ω = Cp(J, Re, ...) ρ n² D⁵ / (2π)   [rotating domain]
 P_brake = (Q_combustion - Q_mechanical - Q_pumping) Ω
 ```
 
-If a map supplies measured **brake torque**, its losses are already included: apply mapped corrections consistently without subtracting friction/pumping twice. A separately calibrated indicated-work model may expose those losses. At a steady installed point, engine net torque equals propeller load; throttle does not prescribe shaft RPM. Integrate up/down response using crank/prop/spinner inertia and actual net torque, not an arbitrary family lag. Include reflected cam inertia where applicable; reciprocating-piston forces belong to their cycle/mechanical model, not a fictitious rotary inertia.
-
-Use each RK stage's RPM, inflow, air charge, temperature and fuel/mixture state. Propeller aerodynamic reaction is external; combustion and internal friction exchange angular momentum with the carrier. Retain the existing relative-spin/gyro conventions, account once for accelerating the shaft, and verify motor work and total angular momentum independently. Propeller axial force, offset moment, normal/P-factor forces and tail wake use the same stage loads and profile. Do not add a family-specific climb or thrust multiplier.
-
-Use suitable combustion-rated propellers and their documented limits; nominal diameter/pitch alone does not identify a propeller map. Report unsupported RPM/J/Re/Mach queries. A recommended prop size is not proof of coefficient coverage. Pitch speed `n * pitch` is only a geometric reference, not aircraft speed or thrust. Dynamic advancing loads determine airspeed unloading, cruise and climb. Qualify engine-off windmilling, stopped drag, zero-speed torque and event localization before replacing the inherited low-RPM cutoff; never divide by zero or leave residual spin as a claimed stopped state. Reverse rotation remains unsupported and visibly rejected.
+- Measured **brake torque** already includes losses. Do not subtract friction or pumping again.
+- Throttle does not prescribe shaft rpm. Acceleration follows net torque and real inertia, not a family lag.
+- All loads use the same integration-stage state. Count shaft acceleration and torque reaction once.
+- Do not add a family-specific thrust or climb multiplier.
+- A recommended propeller size is not proof of coefficient coverage. Report unsupported rpm, J, Re and Mach queries.
+- Handle stopped, windmilling and zero-speed cases without dividing by zero. Reverse rotation is refused.
 
 ### Two combustion families and time scales
 
-Define separate `glow_2t` and `glow_4t` model implementations behind a common stage-evaluation interface. Candidate output includes indicated/brake torque with declared semantics, delivered/burned fuel, heat rates, combustion stability and event diagnostics. For a cylinder with `r` crank revolutions per mechanical cycle, `f_opportunity = RPM/(60r)` and mean indicated torque is `W_cycle/(2πr)`. Use `r=1` for 2T, `r=2` for 4T; cylinder phases/firing order and actual successful firings are explicit.
+For `r` crank revolutions per cycle, `f_opportunity = RPM/(60r)` per cylinder and mean indicated torque is `W_cycle/(2πr)`. Use `r = 1` for 2T and `r = 2` for 4T. The families keep separate charge, pumping, loss and stability laws; shared interpolation is fine. YS boost or pump injection needs its own law.
 
-2T charge/scavenging and 4T valve/intake/pumping behavior require independent reduced models and independently fitted maps. The 4T model includes the non-power strokes and their loss/work accounting. YS crankcase supercharging/regulation or pump injection cannot use a naturally aspirated pressure multiplier without supporting data. Shared interpolation/math code is acceptable; one curve scaled by RPM or a universal efficiency factor is not.
+A 2T firing frequency can exceed the 240 Hz physics Nyquist limit. Feed the body tick-integrated work and resolved low-frequency modulation; never sample crank pulses once per tick. Runtime is a mean-cycle model, checked against the [360°/720° oracle](../research/glow-engines/NITRO-02/cycle-oracle.md). Document any unresolved shaft ripple.
 
-At 240 Hz, a 2T firing fundamental can exceed the physics Nyquist limit; even a lower 4T fundamental has unresolved harmonics. Research a deterministic cycle/event solver with substeps or analytic cycle-work integration, checked against a fine crank-angle oracle. Feed the rigid body the conserved tick-integrated impulse/work and resolved low-frequency modulation; never sample raw crank pulses once per tick. Store cycle phase and combustion history in simulation state. Audio reconstructs firing events at audio rate; it does not advance physical state or RNG. The numerical acceptance below applies separately to each family. Any averaged reduction must document unresolved high-frequency shaft ripple; measured low-frequency RPM fluctuations, hesitation, missed fires and mechanical cadence remain mandatory.
+### Throttle, mixture, fuel and lifecycle
 
-### Mixture, fuel, thermal and operating state
+- The carburettor barrel restricts flow through an isentropic nozzle and can choke. Fuel feed responds to apparent gravity, tank level and driving pressure.
+- A healthy tuned engine must not receive invented hesitation. Any random cycle variation uses checkpointed streams advanced only by accepted events.
+- Keep engine mode separate from shaft motion. Starvation, mixture misfire, low heat, low rpm and overheating are distinct shutdown causes.
+- No fuel or ignition means no positive combustion torque. Throttle cut differs from idle, and opening the throttle cannot restart a stopped engine.
+- Unburned and burned fuel both leave the tank. Do not infer flow from brake power with constant efficiency. Find exhaustion without negative fuel.
+- Mass, CG, inertia, force arms and momentum change consistently as fuel leaves. Legacy prescribed-fuel aircraft remain distinct from finite-fuel ones.
 
-Throttle moves the actual carburetor/charge control; high/low mixture settings and a transport/wetting state can cause rich clearing or lean hesitation. Calibrate their direction/magnitude per engine. A tuned healthy engine must not receive arbitrary hesitation for drama. Model combustion opportunities/success from charge, mixture, plug/thermal state and speed. If stochastic cycle variability is justified, use checkpointed deterministic streams updated only by accepted events, never RK trials, trim queries or audio/render calls.
-
-Separate engine mode from shaft motion: `stopped`, `starting`, `running`, `starved`/`cut` and a documented failure cause are candidate states. Shutdown extinguishes combustion while prop drag and mechanical/compression losses run the shaft down or windmill. Rich/lean misfire, insufficient sustaining heat, persistent sub-idle operation, starvation and qualified overheating are distinct causes. Add hysteresis/event localization to avoid tick-dependent restart/chatter. No fuel or ignition means no positive combustion torque; zero throttle with an idle stop differs from throttle cut.
-
-Use an engine-specific delivered-fuel map or a calibrated charge/mixture law. Account for unburned/scavenged fuel separately from combustion heat; both consume the tank. Do not infer fuel flow solely from brake power with constant efficiency, particularly at idle, rich operation or shutdown. Define methanol/nitro/oil fractions and mixture density; volume flow and mass flow are different quantities. Track usable fuel mass, cumulative consumption and remaining endurance under the flown throttle history. Locate depletion without negative fuel.
-
-Deliver actual finite-tank endurance for both families. The contract extension must distinguish prescribed-fuel legacy behavior from the new finite-fuel capability. Before enabling the latter, consistently update mass, CG, tensor, force arms and rigid-body momentum as fuel leaves; retain locked rotor/carrier inertia conventions. Derive the variable-mass/open-system balance and qualified exhaust-momentum approximation with the physics owner. Do not bolt a changing inventory mass onto a constant-mass solver. Full tank, nearly empty tank and exhaustion require flight tests; do not assume a fuel burn causes a favorable CG shift.
-
-A shared thermal accounting interface may use independently calibrated head/case heat capacities and conductances:
+### Heat
 
 ```text
 C_head T_head_dot = heat_to_head + friction_share - cooling - conduction
 cooling = h(local_airflow, installation) A (T_head - T_ambient)
 ```
 
-Separate fuel chemical energy, evaporation, shaft work, exhaust heat, stored heat and environmental rejection without double counting. Mixture/oil/nitro composition constrains energy and lubrication models. Local propwash plus flight airflow supplies cooling; keep installation/cowl factors explicit. Temperature affects torque/stability only through evidenced maps/limits, with different family/profile parameters. If a failure threshold lacks evidence, label the estimate and leave physical thermal acceptance open. Do not implement a hidden timer that stalls one family sooner.
+Account separately for chemical energy, evaporation, shaft work, exhaust, storage and cooling. Dry oxygen drives naturally aspirated combustion while moist density loads the propeller. Label estimated failure temperatures; never use a hidden stall timer.
 
-### Configurable profiles and presentation
+### Profiles, state and presentation
 
-Extend the closed aircraft schema/loader and normalized model before integration. Proposed profile content:
+Each profile identifies the family, engine revision, geometry, maps and loss meaning, charge and fuel system, thermal values, rotating parts, supported propellers and audio orders. Physical quantities carry `{value, unit, kind, source}`. Missing mandatory data blocks flight; there is no generic combustion fallback. Loaded profiles are immutable.
 
-| Group | Mandatory content/validation |
-| --- | --- |
-| Identity/mechanics | Profile ID/version/hash, manufacturer/model/revision, explicit `glow_2t` or `glow_4t`, glow ignition, methanol-based chemistry, displacement, bore/stroke, cylinders/phases and rotation; family-specific ports or valve/cam semantics. |
-| Performance | Independent torque/work maps and loss semantics, RPM/throttle/mixture/temperature/load support, interpolation/extrapolation policy, operational limits and calibration/held-out record IDs. |
-| Charge/fuel/thermal | Naturally aspirated versus supported boost/feed model, needle maps/transport state, plug context, nitro/oil fractions and oil type, density/energy provenance, flow/thermal coefficients, idle/stall criteria and finite tank installation. |
-| Rotating installation | Crank/prop/spinner/reflected inertia and sources, physical carrier check, silencer/header, supported prop identities/maps/limits, cooling/wake geometry and installation mass properties. |
-| Audio/vibration | Exhaust/firing and mechanical orders, cylinder firing schedule, blade count, matched spectra/recordings and measured modulation/transfer context; authored sound parameters labeled separately. |
+Checkpoints restore profile identity, shaft, phase, fuel, mixture, temperature, mode, failure cause and random state atomically. Telemetry reuses stage results.
 
-Every physical quantity follows `{value, unit, kind, source}`. Validate finite ordered maps, units, family-incompatible fields, fractions and oil minimums, geometry/displacement consistency, map domains, inertia/timestep bounds and trim/start feasibility. Source uncertainty lives in the evidence report unless an explicit consumer is added. Missing mandatory physics blocks flight; no silent generic combustion fallback. Profiles are immutable loaded data; changing displacement/manufacturer/prop combinations uses validated authored/generated profiles without rewriting the shaft core.
-
-Session checkpoints/traces identify profile bytes, family, prop and fuel configuration, integration/layout versions, temperature, fuel, phase, mixture history, mode/failure and exact RNG bits where used. Reset/pause/reload/failure rollback restore all states atomically. Publish engine torque, prop torque, thrust, RPM, command/barrel position, flow, fuel remaining, thermal state, combustion success and domain flags with declared sample timing. Reuse stage results rather than recalculate inconsistent loads for telemetry.
-
-Audio uses the physical successful-fire cadence: nominal single-cylinder 2T `RPM/60`, true 4T `RPM/120`, plus actual cylinder schedule and missed fires. Propeller blade pass remains `blades*RPM/60` for either family. Provide independently recorded/procedural exhaust signatures and valve/mechanical layers, rich irregular firing, transient load timbre and combustion-off versus windmilling sound. Preserve pitch/order through transitions; a lower-pitched 2T loop alone fails 4T acceptance. Use physically supported vibration amplitudes/orders and installation transfer, without arbitrary aerodynamic force or camera shake. No audio RNG may change flight state. Coordinate smoke/particle presentation as a consumer of delivered/unburned fuel and exhaust state, not a torque source.
+Audio follows successful fires: single-cylinder 2T is `RPM/60`, 4T is `RPM/120`, and blade pass is `blades × RPM/60`. The 4T also needs its own exhaust and valve character. Audio, smoke and vibration consume physics and cannot change it.
 
 ## Milestones and proof register
 
-Steps are small reviewable slices. Each family owns its own research, implementation, calibration and validation evidence; a shared test result cannot mark both physically validated.
+"Software verified" does not mean physically validated. The families are calibrated and accepted separately.
 
-| ID | Work | Proof/status |
+| Step | Outcome | Evidence |
 | --- | --- | --- |
-| NITRO-00 | Freeze initial manufacturer sources, runtime gaps and conflicting specifications. | Source snapshot delivered; no measured engine calibration. |
-| NITRO-01 | Coordinate profile/capability/schema, normalized interface, state/trace and generator contracts. | Implemented — closed aircraft extension, finite-fuel capability, complete state/checkpoint/trace and generated identity; malformed/family-mismatched data tests in NITRO-02. |
-| NITRO-01a | Standalone closed candidate-profile contract, generator, explicit family dispatch and detached float64 mean-cycle inputs. | Software verified — [implementation and proof](../research/glow-engines/NITRO-01/README.md). Aircraft capability/schema and complete session state remain NITRO-01. |
-| NITRO-02a | Qualify shared coupled shaft/prop equations and stopped/windmilling events. | Software verified — passive propeller, coupled carrier/shaft balance, stable roots, stopped/windmill events and reverse-domain refusal. The additional forward-powered actuator-disk bound exposed two invalid 4T polar estimates; corrected estimates and independent bound checks are recorded in NITRO-02. The hub-v2 law uses offset-point inflow with force/moment power closure. Propeller side force/P-factor/wake modules remain unimplemented/refused and unqualified; the [2026-10-14 analysis](../research/glow-engines/NITRO-02/propeller-modules-analysis.md) gives the enabling plan and the owner decisions it needs. |
-| NITRO-02b | Implement finite tank and consistent variable mass/CG/inertia balance. | Software verified — finite tank, exact exhaustion, variable mass/CG/full inertia and independent co-moving momentum fixtures. Both full-tank stand runs reach zero fuel and stop without a simulator fault; these are inferred-model results, not measured endurance. |
-| NITRO-02c | Implement shared mixture/thermal accounting and deterministic cycle-event infrastructure. | Implemented — servo/air/fuel transport, heat balance/feedback and accepted cycle/opportunity state. Mean-cycle refinement passes. The independent [360°/720° crank-angle oracle](../research/glow-engines/NITRO-02/cycle-oracle.md) is delivered with pressure-work, angle-dependent piston inertia, periodic-map refinement and phase-sampling sensitivity. Conditional averaging errors are below 0.013%; different inferred work closures and absent pressure data leave production ripple/physical qualification open. |
-| NITRO-2T-01 | **2T research:** MAX-55AX dossier covering all ten areas; ENYA cross-check; freeze fuel/manual conflicts and acquire matched curves, steps, flow, temperature/audio/vibration. | Research delivered — [MAX-55AX dossier](../research/glow-engines/NITRO-2T/README.md), all ten areas, manufacturer/ENYA context, primary performance sources and explicit gaps; matched acquisition remains open. |
-| NITRO-2T-02a | **2T implementation:** ported charge/scavenging, independent torque/loss law, mixture transport and combustion opportunity/success. | Implemented — independent ported mean-cycle model, transport, scavenging/fuel/work and 360° opportunity/success state. |
-| NITRO-2T-02b | **2T implementation:** sustaining idle, rich four-stroking, lean hesitation/starvation/cut, flow and thermal effects; checkpointed event state. | Software verified — idle/mixture/thermal/cut/stall/exhaustion/restart and full-state replay; rich missed firing retains 2T identity. |
-| NITRO-2T-02c | **2T implementation:** generated profile, coupled aircraft integration and distinct audio/vibration consumer. | Implemented — generated MAX-55AX aircraft, two prop combinations, native audio, HUD and controls, plus geometry/mass-based 1X/2X source excitation reconstructed at audio rate. Mounted vibration and side-force/wake implementation/qualification remain open. |
-| NITRO-2T-03 | **2T calibration:** fit one real MAX-55AX configuration using manufacturer constraints plus acquired performance data; two suitable props. | Candidate calibration delivered — manufacturer power anchor and conditional APC12×7 static RPM fit; APC13×6 transfer and uncertainty. Matched multi-point torque/flow/thermal/step calibration remains open. |
-| NITRO-2T-04 | **2T validation:** held-out bench/flight runs, 2T scenarios below and experienced-pilot evaluation. | Numerical validation delivered separately in NITRO-02; held-out physical runs and experienced-pilot acceptance remain open. |
-| NITRO-4T-01 | **4T research:** FS-64V dossier covering all ten areas; Saito/YS intake, valve, feed and fuel distinctions; acquire matched performance records. | Research delivered — [FS-64V dossier](../research/glow-engines/NITRO-4T/README.md), all ten areas, Saito/YS distinctions and analogous primary data; matched acquisition remains open. |
-| NITRO-4T-02a | **4T implementation:** 720° cycle/valve-charge/pumping model, independent torque/loss law, mixture transport and combustion opportunity/success. | Implemented — independent 720° mean-cycle intake/charge, pumping/valve work, transport and phase/opportunity state. The offline pressure/ripple oracle is delivered; runtime remains a mean-cycle model with unresolved shaft ripple. |
-| NITRO-4T-02b | **4T implementation:** sustaining idle, thermal/plug dependence, unstable transitions/starvation/cut, independent fuel/thermal behavior. | Software verified — independent idle/mixture/thermal/cut/stall/exhaustion/restart behavior and complete state replay. |
-| NITRO-4T-02c | **4T implementation:** generated profile, coupled aircraft integration, exhaust/cam/valve audio and vibration. | Implemented — generated FS-64V aircraft, two prop combinations, exhaust/cam/valve audio, HUD and controls, plus independently configured piston 1X/2X source excitation. Mounted vibration and measured mechanical amplitudes remain open. |
-| NITRO-4T-03 | **4T calibration:** fit one real FS-64V configuration using manufacturer constraints plus acquired performance data; two suitable props. | Candidate calibration delivered — independent manufacturer power anchor and inferred maps with two prop-load predictions/uncertainty. Matched multi-point torque/flow/thermal/step calibration remains open. |
-| NITRO-4T-04 | **4T validation:** held-out bench/flight runs, true-4T scenarios below and experienced-pilot evaluation. | Numerical validation delivered separately in NITRO-02; held-out physical runs and experienced-pilot acceptance remain open. |
-| NITRO-03 | Qualify both playable installations, data-driven profile selection, takeoff/climb/cruise/cutoff and A/B pilot protocol. | Playable paired integration verified — catalog, runway starter/takeoff/climb/cruise/cut and profile/state/audio consistency; compiled PCK, native Windows and Linux-under-WSL smoke passes for both families. The [seeded 48-trial pilot protocol](../research/glow-engines/NITRO-02/README.md#nitro-03-pilot-review-protocol) is delivered with a blank `not_performed` record. macOS export architecture/signature checks pass; execution on a Mac and physical A/B pilot qualification remain open. |
-| NITRO-04 | Close both family gates, complete fleet regression, performance and release qualification. | Open — physical/pilot gates and 500 µs target not passed. Detached prepared evaluators and same-stage propeller reuse preserve all saved numerical values across 36 refinement runs. The pre-hub-v2 [corrected-propeller native measurement](../research/glow-engines/NITRO-02/performance-momentum.json) reports median-of-round p95 of 1,563 µs (2T) and 1,627.5 µs (4T), with legacy Stik at 622 µs on the same uncontrolled shared host. Source/build hashes and sampled host load are retained; host isolation and full event/load timing qualification remain open. Regression and source-bound software evidence are retained in NITRO-02. 2026-10-14: the prepared accepted-step check and lean stage results were applied with byte-identical trajectories; the measured breakdown and two pending patches (endpoint firing-only, which needs an owner decision, and a packed stage kernel) are in [research/glow-engines/perf](../../research/glow-engines/perf/README.md). |
-| NITRO-05 | Fuel feed: spray-bar head under the stage's apparent gravity, tank level and driving pressure (idle → full throttle) scale the needled flow. | Software verified, 2026-10-14 — `physics/glow/fuel_feed.gd`, optional closed `fuel_feed` installation block (Godot validator and `installation_schema.py`), stage-local airframe loads reused by `evaluate()`. `test_glow_fuel_feed.gd` 28/0: analytic heads and factors; contract rejections; trimmed flight needled within 1 %; full-throttle acceleration and a low tank lean; a drag-slowed dive richens. Six mutations on a disposable copy were each detected: the feed ignored by the lifecycle or by the flight, the apparent-gravity sign flipped, the fill level inverted, a constant drive pressure and no idle-lift check. All glow tests pass and flight evidence and `refinement.json` were re-recorded: 12/12 cases within budgets, worst RPM 0.0021 % of scale. Pressures and spray-bar positions are estimates; matched pressure measurements remain open. |
-| NITRO-06 | Throttle as a flow restriction: barrel opening through an isentropic nozzle (choked at small openings), charge per cycle from opening and engine speed; installation format v2 with `throttle_effective_area_m2`, `idle_opening`, `throttle_travel_exponent`. | Software verified, 2026-10-19 — `physics/glow/carburetor.gd` with the Python mirror `research/glow-engines/carburetor.py`; lifecycle, operating point, flight, starter and trace (`glow-mean-cycle-carburettor-v4`) take the opening as the lagged state. Found by the card v5 `power_step` test: the former constant charge per cycle let the idle pull 3–5 N at 20 m/s, trim level at 1–11 % of the stick and climb at a quarter stick on all four glow aircraft. After: idle thrust −0.5 to −1.2 N at 20 m/s (4T −4.5), level-flight stick 20–37 %, half-stick static rpm 0.81 of full (Menon 2010 anchor). 58 new checks plus the glow suites; generators and descriptors current. [Evidence](../research/glow-engines/NITRO-06/README.md). Open: measured carburettor/rpm-stick curves and in-flight idle rpm; the surrogate propeller's windmill speed; the Glassock fuel-flow discrepancy (25–35 %) for the fuel track. |
-| NITRO-06-R1 | Carburettor root-solve cost: share the nozzle-flow terms between g(r) and its slope inside the Newton/bisection loop. | Software verified, 2026-10-27 — bytewise parity on 506,348 demand ratios and 60,802 admission cases; solve −29%; glow runway session median −3.9% (noisy), one fingerprint. [Evidence](../research/glow-engines/NITRO-06-R1/README.md). Open, owner decision: the solve mostly bisects (≈ 46 iterations at idle, tolerance 1e-15 below the residual noise); a better start or tolerance changes roots at the ulp level. |
-| NITRO-06-R2 | Reuse repeated carburettor roots: a glow evaluation solves the same demand ratios twice (lifecycle and fuel feed); a guarded two-entry memo returns the identical root. | Software verified, 2026-10-27 — bytewise single, repeated and five-caller concurrent solves; glow runway session −10.5% median on top of R1, one fingerprint. [Evidence](../research/glow-engines/NITRO-06-R2/README.md). |
-| NITRO-06-R3 | Closed-form carburettor root: with t = r^k the balance becomes t = A·√(1 − t), solved as t = 2/(1 + √(1 + 4/A²)), r = t^(γ/(γ−1)); replaces the iterative solve and R1/R2. | Software verified, 2026-10-27 (owner-approved round-off physics change) — 7.9 ulp worst against a 50-digit reference (iterative 10.7); within 18 ulp of the former roots on 506,348 inputs; solve ×15 faster. [Evidence](../research/glow-engines/NITRO-06-R3/README.md). |
-| NITRO-61FX | The default Stik's O.S. MAX-61FX as a third glow installation on its APC 12×6. | Implemented, 2026-10-14 — [dossier](../research/glow-engines/NITRO-61FX/README.md); `os_max_61fx_candidate` (55AX torque/losses × 9.95/8.93, equal rated BMEP; inferred 20,000 RPM tail so full-throttle dives stay inside the support, 17,000 practical limit flagged); catalog `stik-glow-61fx-2t` (experimental, runway start qualified by `test_prop_strike.gd`). Static 12,550 RPM with the carried-over chord, above every 61FX indication (10,400–12,000, anecdotal); the secondhand Gierke 1.24 hp at 13,000 RPM is 28 % below the curve. Matched 61FX data remain open. |
-
-Execution: source work for **both** families → shared contract/coupling/energy infrastructure → isolated 2T and 4T kernels → family integration/calibration → independent family validation → paired product/release qualification. Calibration data acquisition may proceed while kernels are built. Keep unavailable measurements visible as open gates; do not mark the whole track complete after delivering only one family. Use Luna Max research/review agents when useful, with disjoint paths and explicit shared-interface coordination.
+| NITRO-00 | Initial sources, gaps and conflicts | [NITRO-00](../research/glow-engines/NITRO-00/README.md) |
+| NITRO-01, 01a | Closed aircraft extension, generator, state and trace; standalone profile foundation | [NITRO-01](../research/glow-engines/NITRO-01/README.md), [NITRO-02](../research/glow-engines/NITRO-02/README.md) |
+| NITRO-02a | Coupled shaft and propeller; stopped and windmilling events | [NITRO-02](../research/glow-engines/NITRO-02/README.md), [propeller modules](../research/glow-engines/NITRO-02/propeller-modules-analysis.md) |
+| NITRO-02b | Finite tank with variable mass, CG and inertia | [NITRO-02](../research/glow-engines/NITRO-02/README.md) |
+| NITRO-02c | Mixture and heat accounting, cycle events; ripple open | [Cycle oracle](../research/glow-engines/NITRO-02/cycle-oracle.md) |
+| NITRO-2T-01 | MAX-55AX dossier; matched acquisition open | [NITRO-2T](../research/glow-engines/NITRO-2T/README.md) |
+| NITRO-2T-02a, 2T-02b, 2T-02c | Ported model, lifecycle, generated Stik, two props and audio; mounted vibration open | [NITRO-02](../research/glow-engines/NITRO-02/README.md) |
+| NITRO-2T-03 | Candidate calibration: rated power and a conditional APC 12×7 static fit, transferred to 13×6 | [NITRO-2T](../research/glow-engines/NITRO-2T/README.md) |
+| NITRO-2T-04 | Numerical validation; physical and pilot gates open | [NITRO-02](../research/glow-engines/NITRO-02/README.md) |
+| NITRO-4T-01 | FS-64V dossier; matched acquisition open | [NITRO-4T](../research/glow-engines/NITRO-4T/README.md) |
+| NITRO-4T-02a, 4T-02b, 4T-02c | 720° mean cycle, lifecycle, generated Stik, two props and audio; mounted vibration open | [NITRO-02](../research/glow-engines/NITRO-02/README.md) |
+| NITRO-4T-03 | Candidate calibration: independent rated-power anchor and inferred maps | [NITRO-4T](../research/glow-engines/NITRO-4T/README.md) |
+| NITRO-4T-04 | Numerical validation; physical and pilot gates open | [NITRO-02](../research/glow-engines/NITRO-02/README.md) |
+| NITRO-03 | Both installations playable from start to cut. 48-trial pilot protocol prepared but not performed; Mac execution open | [Pilot protocol](../research/glow-engines/NITRO-02/README.md#nitro-03-pilot-review-protocol) |
+| NITRO-04 | Fleet, performance and release qualification open; cruise-trim preparation delivered | [Cruise trim](../research/glow-engines/NITRO-02/README.md#cruise-trim-preparation-nitro-04-2026-10-26), [cost history](../../research/glow-engines/perf/README.md) |
+| NITRO-05 | Fuel feed from tank level, acceleration and pressure; inputs estimated | [Source](../../app/physics/glow/fuel_feed.gd), [test](../../app/tests/test_glow_fuel_feed.gd) |
+| NITRO-06 | Throttle as a flow restriction; installation format v2 | [NITRO-06](../research/glow-engines/NITRO-06/README.md) |
+| NITRO-06-R1, 06-R2 | Faster iterative root solve and repeated-root reuse; superseded by R3 | [R1](../research/glow-engines/NITRO-06-R1/README.md), [R2](../research/glow-engines/NITRO-06-R2/README.md) |
+| NITRO-06-R3 | Owner-approved closed-form root; settles the R1 tolerance question | [R3](../research/glow-engines/NITRO-06-R3/README.md) |
+| NITRO-61FX | MAX-61FX installation for the Stik; R1 extends dive support and R2 adds the muffler-installed variant used by the Extra | [Dossier](../research/glow-engines/NITRO-61FX/README.md) |
 
 ## Separate validation scenarios
 
-Run every scenario with the named engine, exact fuel/plug/exhaust, propeller and atmosphere. Calibration observations and validation runs must be different. Numerical fault fixtures do not require operating real hardware beyond manufacturer limits.
+Name the engine, fuel, plug, exhaust, propeller and atmosphere for every run. Calibration and validation runs must differ. Numerical fault cases do not require running real hardware beyond its limits.
 
-| Scenario ID | Two-stroke scenario and acceptance | Four-stroke scenario and acceptance |
+| Scenario | Two-stroke | Four-stroke |
 | --- | --- | --- |
-| NITRO-2T-V01 / NITRO-4T-V01 | MAX-55AX torque/power sweep and two loaded-prop equilibria reproduce held-out curves and RPM within the declared bands. | FS-64V independent sweep/equilibria reproduce its curves and usable band; verify 720° work accounting rather than a shifted 2T curve. |
-| NITRO-2T-V02 / NITRO-4T-V02 | Warm idle hold, repeated idle→WOT/WOT→idle and advancing-prop unloading; reproduce clearing/hesitation only where measured. | Warm idle hold and the same commands at its supported loads; reproduce independent rise/fall and compression/pumping behavior. |
-| NITRO-2T-V03 / NITRO-4T-V03 | Rich four-stroking, rich/lean idle and transition failures; nominal opportunities remain once per revolution. | Healthy true-4T and rich/lean misfire/failure; opportunities stay once per two revolutions. At equal test RPM, phase/cadence tests distinguish both families and rich 2T. |
-| NITRO-2T-V04 / NITRO-4T-V04 | Fuel-flow sweeps and a recorded duty-cycle endurance run match delivered consumption; scavenged/unburned fuel still depletes the tank. | Independent flow sweeps/endurance match observations; no half-flow assumption. Saito manual flow is an additional profile-specific reference, never an FS-64V substitute. |
-| NITRO-2T-V05 / NITRO-4T-V05 | Warm-up, high-load reduced cooling and recovery reproduce measured temperature/torque/stability changes. | Independent installed cooling and thermal tests reproduce that engine's behavior; no inherited 2T thermal coefficients. |
-| NITRO-2T-V06 / NITRO-4T-V06 | Throttle cut, fuel starvation/exhaustion, stopped prop and airspeed windmilling; no combustion torque or phantom restart. | Same lifecycle conditions with 4T compression/pumping and cycle history; shutdown must not immediately zero rotating inertia. |
-| NITRO-2T-V07 / NITRO-4T-V07 | Realistic 2T installation: ground acceleration, takeoff distance, climb, cruise, throttle punches and engine-out glide. | Realistic 4T installation: same maneuvers, its own prop/mass/CG/inertia; evaluate measured outcomes, not a predetermined “more torque” ranking. |
-| NITRO-2T-V08 / NITRO-4T-V08 | Idle/mid/WOT/transient native sound and tach/vibration order checks; rich irregular firing has physical modulation. | Distinct 4T exhaust plus mechanical signature, successful-fire schedule and transitions; blinded listening and flight review. |
+| NITRO-2T-V01 / NITRO-4T-V01 | Torque sweep and two loaded-prop equilibria match held-out data | Independent sweep and equilibria; verify 720° work |
+| NITRO-2T-V02 / NITRO-4T-V02 | Warm idle, repeated idle↔WOT and advancing-prop unloading | Same commands with its own response and pumping |
+| NITRO-2T-V03 / NITRO-4T-V03 | Rich four-stroking and mixture failures; one opportunity per revolution | Healthy and misfiring 4T; one per two revolutions. Phase and cadence tests separate both from rich 2T |
+| NITRO-2T-V04 / NITRO-4T-V04 | Flow sweeps and endurance; scavenged fuel depletes the tank | Independent flow; no half-flow assumption. Saito data never substitutes for FS-64V |
+| NITRO-2T-V05 / NITRO-4T-V05 | Warm-up, reduced cooling and recovery | Independent thermal behavior |
+| NITRO-2T-V06 / NITRO-4T-V06 | Cut, starvation, exhaustion, stopped prop and windmilling; no phantom restart | Same with 4T compression and cycle history; inertia does not vanish at shutdown |
+| NITRO-2T-V07 / NITRO-4T-V07 | Ground acceleration, takeoff, climb, cruise, punches and engine-out glide | Same maneuvers with its own prop, mass, CG and inertia |
+| NITRO-2T-V08 / NITRO-4T-V08 | Native sound and vibration orders, including irregular firing | Distinct exhaust and valve signature; blinded listening |
 
-For aircraft comparisons, use both **actual installed builds** and an explicitly synthetic controlled fixture holding airframe, total mass/CG/inertia and test atmosphere fixed. The latter isolates propulsion mechanisms; it is not an assertion that the engines are interchangeable or their stock installations weigh the same. Record throttle commands, RPM, torque, propeller load, thrust, temperature and fuel through the full maneuvers. Changing props changes inertia/load as well as thrust; swapping only the audio must leave every flight state byte-identical.
+Compare both the **actual installed builds** and a labelled synthetic fixture with equal airframe, mass and atmosphere. The fixture isolates propulsion; it does not imply that the engines weigh the same. Changing only the audio must leave every flight state byte-identical.
 
 ## Acceptance criteria and completion gates
 
 ### Software and numerical acceptance, applied independently to 2T and 4T
 
-- Enforce the repository float64 rule throughout state/physics; no Godot `Vector3`, `Basis`, `Quaternion` or `Transform3D` in simulation state. Draft kernels stay outside `app/` until parsed. Run focused checks and the relevant integrated [TOOLS](../TOOLS.md) gates.
-- At smooth steady points, require finite supported equilibria and torque residual `≤ 1e-10 * max(1, |Q_engine|, |Q_prop|)` N·m. Reject unbracketed/unstable starts instead of returning a ceiling; report multiple roots and the selected stable branch.
-- For positive thrust and nonnegative axial inflow, require shaft power to exceed the ideal actuator-disk lower bound `T (V + sqrt(V² + 2T/(ρA))) / 2`. Screen each estimated propeller across RPM, density and forward inflow with a 5% margin; reject impossible loads at runtime. Passivity alone does not satisfy this bound. Neither check qualifies induced-flow, Reynolds/Mach or measured propeller coverage.
-- Compare the 240 Hz trajectory with a separately converged cycle/event oracle and step/substep refinement: initial engineering limits are 0.1% mean RPM, 0.5% delivered shaft work/fuel and 0.5 K temperature. Event timing must be bracketed within one 240 Hz tick and tighten under refinement. Tighten these limits if they exceed one tenth of the corresponding physical acceptance budget; they are numerical budgets, not measured engine accuracy.
-- Independent closed/open-system fixtures verify angular momentum, shaft work, chemical/thermal accounting and fuel mass conservation; require relative residual `≤ 1e-8` on analytic fixtures with declared scales. Refinement must bound nonlinear fixture error. Detect double-counted prop/reaction torque and losses, missing 720° phase, wrong RPM/rps conversion, skipped fuel, wrong family dispatch and aliasing using deliberate faults on disposable copies.
-- Full state/reset/pause/restore/reload/failed-step rollback is deterministic, including cycle phase, fuel, temperature, mixture, mode and RNG bits. Rendering/audio toggles and 30/60/144 FPS produce identical accepted physics states for the same tick inputs. Profile/layout mismatches refuse restore visibly.
-- Native mixed audio has correct shaft/firing/blade orders (frequency error ≤ 1% in constant-RPM fixtures), no family-switch pitch artifact, no clipping/dropouts or loop-seam clicks, and no combustion pulses after cut beyond documented acoustic decay. Signal correctness is separate from acoustic realism.
+- **Equilibrium:** torque residual `≤ 1e-10 · max(1, |Q_engine|, |Q_prop|)` N·m at supported smooth points. Reject unbracketed or unstable starts and report multiple roots.
+- **Propeller power:** for positive thrust and nonnegative axial inflow, shaft power exceeds `T (V + sqrt(V² + 2T/(ρA))) / 2`. Screen estimated propellers with a 5% margin and reject impossible loads at runtime. This is a physical lower bound, not proof of map accuracy.
+- **Refinement:** 240 Hz results stay within 0.1% mean rpm, 0.5% shaft work and fuel, and 0.5 K of a converged reference. Events are bracketed within one tick. Tighten a limit that exceeds one tenth of its physical budget.
+- **Conservation:** angular momentum, work, energy and fuel fixtures have relative residual `≤ 1e-8` with declared scales.
+- **State:** reset, pause, restore, reload and failed-step rollback are deterministic. Audio toggles and 30/60/144 FPS preserve physics. Mismatched profiles are refused visibly.
+- **Audio:** shaft, firing and blade orders are within 1% at constant rpm, without clipping, dropouts or combustion pulses after cut beyond acoustic decay.
+- **Fault checks:** disposable copies detect double-counted torque or losses, missing 720° phase, rpm/rps errors, skipped fuel, wrong family and aliasing.
 
 ### Physical acceptance, two separate reports
 
-Before fitting, freeze each family's validation envelope, repeat count, sensor uncertainty and tolerances. Initial project targets below are **proposed acceptance budgets**, not manufacturer specifications or claims already achieved:
+These are **proposed budgets**, not achieved results. Freeze the envelope, repeat count, uncertainty and tolerances before fitting.
 
-| Metric | Initial target for each baseline's held-out runs |
+| Metric | Target on held-out runs |
 | --- | --- |
-| Stable loaded RPM; brake torque/power and thrust | RPM within 3%; torque/power and thrust within 10% at each supported point, with idle assessed separately. Torque and power share the same measurement; they are not independent confirmations. |
-| Throttle dynamics | Rise/fall times within 15% or 0.05 s, whichever is larger; trajectory span-normalized RPM RMSE ≤ 5%; reproduce measured hesitation/overshoot and shutdown outcomes. |
-| Fuel/endurance | Mean delivered flow within 10%; usable-tank duty-cycle endurance within 10%; correct depletion/shutdown without negative fuel. |
-| Temperature/stability | Sensor-location steady temperature within 10 K; warm-up/cool-down time within 15%; measured idle/mixture/cooling failure boundary inside its repeatability interval. |
-| Flight | Takeoff distance, climb rate, cruise airspeed and longitudinal acceleration within 10% for controlled held-out observations with identified airframe/installation; engine-out response included. |
-| Sound/vibration | Correct firing/mechanical/blade orders; measured spectral bands/modulation and vibration amplitudes within predeclared source-specific repeatability/tolerances, plus pilot assessment. |
+| Stable loaded operation | Rpm within 3%; torque, power and thrust within 10%; idle assessed separately. Torque and power are one measurement, not two confirmations. |
+| Throttle dynamics | Rise and fall within 15% or 0.05 s, whichever is larger; normalized rpm RMSE ≤5%; measured hesitation, overshoot and shutdown reproduced |
+| Fuel | Mean flow and usable-tank endurance within 10%; correct depletion |
+| Temperature | Steady sensor temperature within 10 K; warm-up and cool-down time within 15%; failure boundary inside its repeatability interval |
+| Flight | Takeoff distance, climb, cruise speed and longitudinal acceleration within 10% on identified installations; engine-out included |
+| Sound and vibration | Correct orders; bands, modulation and amplitudes within predeclared source tolerances |
 
-Propagate measurement/model-comparison uncertainty with shared-error covariance retained. Require acquisition uncertainty small enough to resolve the acceptance budget (target expanded uncertainty ≤ one third of that budget). A broad confidence interval or sparse manufacturer datum must not manufacture a pass. Report all held-out points, failures and extrapolations; widen tolerances only through an explained owner-reviewed evidence decision made before retuning. Missing torque, flow, thermal, transient or flight observations leaves the corresponding physical gate open.
+Expanded measurement uncertainty should be at most one third of the acceptance budget. Report every held-out point, failure and extrapolation. Widen a tolerance only through an owner-reviewed evidence decision made before retuning. Missing observations leave the corresponding gate open.
 
-At least one named experienced pilot familiar with **each real baseline installation** evaluates repeated warm-idle transitions, takeoff/climb/cruise, throttle loading, engine-out behavior, sound and endurance. Run labeled real-reference comparison and blinded/randomized simulator A/B trials; keep audio-on and muted handling evaluations distinct. Record pilot experience, hardware/build/profile IDs, maneuver ratings and specific discrepancies. Accept each family only when no material unexplained discrepancy remains and the pilot can describe differences supported by the traces/reference behavior. Do not force a fixed advantage or universal preference for either family.
+At least one named, experienced pilot familiar with each real baseline evaluates idle transitions, takeoff, climb, cruise, loading, engine-out, sound and endurance. Combine labelled real-reference comparison with blinded, randomized simulator A/B trials, and keep muted handling separate from audio-on trials. Accept a family when no material unexplained discrepancy remains. Do not force a preference between families.
 
 ### Release gate
 
-Both families must have a playable calibrated engine/aircraft configuration, generated profile provenance, separate passing physical/pilot reports, supported-prop/load coverage and complete lifecycle/energy behavior. Synthetic software success or convincing sound alone cannot close NITRO-2T-04 or NITRO-4T-04.
+Both families need a playable calibrated installation, profile provenance, supported-propeller coverage, full lifecycle behavior and separate passing physical and pilot reports. Software success or convincing sound cannot close NITRO-2T-04 or NITRO-4T-04.
 
-Measure representative idle/misfire, high-load, advancing propeller, finite-fuel, thermal and event-heavy sessions on the accepted target machine, including audio observer cost separately. Retain the main-line 500 µs physics-tick gate with p50/p95 and event-tail evidence; current coupled-shaft timing does not establish headroom. An unresolved cost or measurement gap keeps release acceptance open for this feature. Preserve legacy goldens unless an intentional physical change explains and independently validates their replacement. Consolidate this plan into the canonical propulsion guide only after both mandatory families and release gates are complete.
+Measure idle or misfire, high load, advancing propeller, finite fuel, thermal and event-heavy cases on the accepted target machine. Meet the 500 µs physics tick with p50, p95 and event tails; report audio cost separately. Preserve legacy goldens unless an intentional physical change is explained and validated. Consolidate this plan into the glow guide only after both families and the release gates are complete.

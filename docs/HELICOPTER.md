@@ -1,61 +1,48 @@
-# RC helicopters · flight guide, engineering analysis and development plan
+# RC helicopters · guide
 
-**HELI · 16 December 2026 · source review at `3067cabcc` with HELI-20-H01/H02, HELI-13a and HELI-15c implementation updates.** The [roadmap](../ROADMAP.md) owns project priority. This document owns helicopter development, including the former ground-start and aerobatics plan. The [track registry](TRACKS.md) identifies collaborating teams. Dated records retain their original software, hardware, methods and limitations.
+One helicopter is flyable today: **RC Helicopter Research Trainer** (`xcell-60-research`). The articulated electric **HX-700** can be inspected and run on laboratory stands, but the flight session refuses it. The [HELI plan](plans/helicopter.md) owns open work, acceptance and the order of the HX-700 release.
 
-**The next flight model is the articulated electric HX-700.** Keep the existing trainer available as a regression control. First close the known ground-yaw and low-speed gaps in their owning laws. In parallel, identify one actual HX installation and instrument the path from stick to blade and battery to shaft. An extra gain, a faster servo animation or a catalog entry cannot establish the aircraft's response.
-
-| What you can do now | What it represents |
+| What you can do | What it represents |
 | --- | --- |
-| [Fly the research trainer](#historical-playable-reference-start-and-controls) | The [stock catalog](../app/app_state/aircraft_catalog.gd) has one selectable helicopter, `xcell-60-research`. It combines instrumented X-Cell .60 SE research physics, estimated assistance and drive, and the first HX-700 visual. |
-| [Inspect the advanced HX-700](#advanced-inspector-and-candidate) | An articulated rig and elastic bench. The electric laboratory profile drives the [normalized stand](#four-servo-stand-heli-13a). The [linkage stand](#achieved-horn-and-blade-motion-heli-13a) drives the articulated geometry from horn angles. The [sampled controller](#sampled-hx-700-controller-heli-15c) adds rate feedback and servo timing. The [radio monitor](#eight-channel-radio-monitor-heli-15c) takes a programmable channel sequence through to blade motion. Flight admission is refused. |
-| [Try a converted ClearView helicopter](../app/workshop/creator/clearview/heli_donor.gd) | A confirmed appearance-only donor flight uses the X-Cell's mass, rotors and skids. If the ratio of main radii falls outside [1/1.5, 1.5], the appearance is scaled to the donor. [Creator restrictions](../app/workshop/creator/source_installation.gd) keep airplane authoring separate. Neither this nor Phoenix appearance import identifies another helicopter. |
+| [Fly the research trainer](#historical-playable-reference-start-and-controls) | Published X-Cell .60 SE physics with estimated assistance and drive, shown with the first HX-700 visual. |
+| [Inspect the articulated HX-700](#advanced-inspector-and-candidate) | A driven mechanism and an elastic bench. It is not a flight model. |
+| [Run the HX-700 stands](#hx-700-laboratory-stands) | Servo, linkage, sampled controller and radio experiments without flight. |
+| [Try a converted ClearView helicopter](../app/workshop/creator/clearview/heli_donor.gd) | Appearance only. It flies with the X-Cell's mass, rotors and skids. The visual is scaled when the main-radius ratio falls outside 1/1.5 to 1.5. [Creator restrictions](../app/workshop/creator/source_installation.gd) |
 
-**Find a section** · [Controls](#historical-playable-reference-start-and-controls) · [Impacts](#impacts-and-wreckage) · [Night flight](#night-flight)
+**Sections:** [controls](#historical-playable-reference-start-and-controls) · [radio and modes](#radio-and-pitch-curves) · [impacts](#impacts-and-wreckage) · [night flight](#night-flight) · [physics](#physics-and-state) · [recording and replay](#data-recording-and-replay) · [HX-700](#advanced-inspector-and-candidate) · [limits](#limits)
 
-[Current physics](#physics-and-state) · [Recording](#data-recording-and-replay) · [Release order and six gates](#delivery-order-and-flight-admission) · [Numerical comparison](#what-the-two-configurations-imply)
+<a id="historical-playable-reference-start-and-controls"></a>
 
-[Aerodynamics](#rotor-and-airframe-dynamics) · [Wind](#wind-atmosphere-and-ground-effect) · [Powertrain](#electric-drive-and-autorotation) · [Mechanics](#achieved-actuators-and-articulated-hx-700) · [Radio and flight control](#radio-programming-and-flight-control) · [Contact](#ground-start-landing-and-damage)
+## Fly the research trainer
 
-[Flight feel](#flight-tests-and-pilot-feel) · [Reuse](#what-to-share-across-vehicles) · [Performance](#performance-and-robustness) · [Evidence and work register](#verification-and-work-register)
+Select **RC Helicopter Research Trainer** on Home.
 
-## Advanced inspector and candidate
+- **Club Field** starts on a flat grass pad at north 6 m, east 0 m, facing east beside the runway midpoint. Choose **Start: hover** for airborne practice.
+- **Green paradise** offers hover only.
+- To change landscape, use **End flight → Home**.
+- **Weather:** steady wind and repeatable gusts work. Home removes turbulence, and vertical atmosphere profiles are unsupported. If the start is refused, reduce wind speed or gust strength. The [startup check](#low-speed-and-wake-boundaries) counts delayed gusts too, because you can release hold at any time.
 
-For the **advanced articulated HX-700 mechanism**, set `$GodotWindows` to the installed engine from [developer setup](TOOLS.md#developer-setup), then run `& .\research\helicopter\inspect-mechanics.ps1 -Godot $GodotWindows` in PowerShell. Its separate inspector exposes collective, cyclic, four servo horns, nine rigid links and tail pitch with close cameras and slow rotation. [Controls, source pipeline and limits](../assets/aircraft/hx-700/articulated/README.md) · [HELI-26a verification](research/helicopter/HELI-26a/README.md). This mechanical inspection does not yet replace the flight session below or provide achieved servo dynamics.
+To take off from the pad:
 
-In the inspector, select **Usar mando** after configuring the device on Home. Mode 2 uses left vertical for collective, left horizontal for tail and the right stick for cyclic. Mode 1 exchanges the vertical functions. Center holds the integrated bench collective. Blade settings span ±13° collective, a 10° cyclic ring and ±20° tail. Pause, step, input loss and manual takeover are independent of the flight motor. See [bench input and recovery](../assets/aircraft/hx-700/articulated/README.md#radio-gamepad-and-joystick-input).
-
-The separate `hx700_electric_3d_experimental.json` is generated by `research/helicopter/hx700/derive.py`. Its flybarless (FBL) body-rate controller and independent quantities remain **laboratory-only**. The playable session refuses this profile. All [six release gates](#delivery-order-and-flight-admission) remain open. The candidate reuses the shared X-Cell-derived mean-rotor and linearized-tail equations. It needs independent aircraft measurements.
-
-| Candidate quantities | Evidence and limit |
-| --- | --- |
-| 5.2 kg, 2,100 rpm, motor/tail ratios | These values come from Blender design declarations. They remain unmeasured. Converted angular speed and nominal torque are arithmetic derivatives of those declarations. |
-| Body/blade inertia, aerodynamic coefficients, FBL gains, drive losses | Provisional laboratory estimates for exercising the shared equations. No HX-700 identification or tuning evidence supports flight qualification. |
-| Skid contact coordinates | Provisional values inherited from the older HELI-25 visual datum. The articulated source lacks an authored physical center of gravity (CG). Actual contact offsets remain unknown. |
-| Inspector elastic modes | In this separate experiment, the estimated effective masses, spring/damper values and morph shapes are documented in [HELI-26a elasticity](research/helicopter/HELI-26a/elasticity.md). They do not replace the candidate's contact law. |
-
-The application suite checks generator freshness and laboratory admission. CI also checks the rotorcraft JSON Schema. Generated data must be changed through its source pipeline.
-
-## Historical playable reference: start and controls
-
-The retained playable rotorcraft uses published X-Cell .60 SE equations with the older HX-700 visual. Its effective flybar response is a research surrogate for that visual's flybarless head. The controls and behavior below describe this historical reference only.
-
-Select **RC Helicopter Research Trainer** on Home. Club field starts on a flat grass pad at north 6 m, east 0 m, facing east beside the runway midpoint. Choose **Start: hover** for airborne practice. Green paradise offers hover only. To change landscapes use **End flight → Home**. Home removes unqualified turbulence while preserving steady wind and deterministic gusts. Select reference or uniform field conditions. Vertical atmosphere profiles are unsupported. If the main or tail rotor refuses a ground start, reduce wind speed or gust strength. The [startup check](#low-speed-and-wake-boundaries) includes delayed gusts because you can release hold at any time.
-
-1. On the pad, check for a stopped rotor, disarmed motor, hold engaged and zero pitch (about 17% stick on Normal).
+1. Check for a stopped rotor, disarmed motor, hold engaged and zero pitch (about 17% stick on Normal).
 2. Center cyclic and yaw. Press **B** to arm, then **H** to release hold.
-3. Wait for **GOVERNED** before raising collective with **W**. The 12 s torque ramp is an estimate. The earlier 4 s candidate exceeded the skid yaw capacity.
+3. Wait for **GOVERNED**, then raise collective with **W**. The startup ramp takes 12 s.
+
+When landing, reduce collective as the ground cushion builds.
+
+### Controls
 
 | Keyboard | Action |
 | --- | --- |
 | Arrows, A/D, W/S | Cyclic, yaw and collective. Up pitches the nose down, Down pitches it up. |
-| B, H | Arm/disarm and toggle latched rotor hold. In hold the rotor coasts without drive. |
+| B, H | Arm/disarm and toggle rotor hold. In hold the rotor coasts without drive. |
 | G, I | Toggle trainer/direct cyclic and request a curve change. |
-| P, Esc, R | Pause/resume, open Pause and repeat the selected start on this landscape. |
+| P, Esc, R | Pause/resume, open the Pause menu and repeat the selected start. |
 | C, Shift+C, 1/2/5 | Next camera, previous camera, pilot/chase/orbit. |
-| =/−, Backspace | Adjust zoom or return to the helicopter's own zoom. |
-| K, Enter, L, T | Radio calibration controls (K and Enter), cycle lights (L) and record a trace (T). |
+| =/−, Backspace | Adjust zoom, or return to the helicopter's own zoom. |
+| K and Enter, L, T | Radio calibration, cycle lights, record a trace. |
 
-Recognized standard gamepads receive these helicopter defaults automatically. Controller settings shows the active vehicle's assignments. **Remap**, **Clear** and **Save** preserve explicit choices. The flight HUD displays the actual bindings. Raw radios and unmapped joysticks require explicit configuration.
+Recognized gamepads get these defaults automatically:
 
 | Action | Xbox / PlayStation |
 | --- | --- |
@@ -68,153 +55,85 @@ Recognized standard gamepads receive these helicopter defaults automatically. Co
 | Restart selected flight, then Continue | View / Share or Create |
 | Pause menu | Menu / Options |
 
-Release motor cut before attempting to release rotor hold. Releasing cut alone never restarts the rotor. You must explicitly release hold. Pause, modal holds and controller loss block arming, hold release and changes to curve or trainer.
+Controller settings shows the active assignments. **Remap**, **Clear** and **Save** keep your choices, and the flight HUD shows the actual bindings. Raw radios and unmapped joysticks need manual configuration.
 
-A physical radio must first satisfy input arming at low collective, then match the displayed zero blade pitch before motor arming. For an airborne radio start, lower collective to arm the input and return to the displayed hover value before resuming. A gamepad retains the selected starting collective. Pause freezes simulation time and the startup ramp. Resume is explicit.
+Safety behavior:
 
-The trainer applies attitude/rate feedback through cyclic and heading/rate feedback through tail pitch. Direct cyclic retains the tail controller. Neither mode holds position or altitude. A curve change that would jump pitch by more than 0.5° requires a second explicit press of **I** or the mapped action. Stick position stays under pilot control. Check the pitch shown before confirming. This is not a qualified aerobatic controller.
+- Release motor cut before releasing hold. Releasing cut alone never restarts the rotor.
+- Pause, modal holds and controller loss block arming, hold release and curve or trainer changes.
+- A radio must arm its input at low collective, then match the displayed zero pitch before the motor can arm. For an airborne start, lower collective to arm the input, then return to the displayed hover value before resuming. A gamepad keeps the selected starting collective.
+- Pause freezes simulation time and the startup ramp. Resume is explicit.
 
-After [developer setup](TOOLS.md#developer-setup), set `$GodotWindows` to the installed pinned engine and launch from the repository root.
+<a id="radio-and-pitch-curves"></a>
+
+### Modes, curves and radio input
+
+**Trainer** adds attitude and rate feedback through cyclic. **Direct cyclic** removes it. Both keep heading and rate feedback on the tail. Neither holds position or altitude, and direct cyclic is not an aerobatic controller: its tail feedback uses Euler heading, which is unsuitable inverted.
+
+| Profile | Pitch demand at 0/25/50/75/100% stick | Drive fraction | Feedback |
+| --- | --- | --- | --- |
+| Trainer normal | −0.2, 0.1, 0.45, 0.7, 1 | 0.85 | Attitude up to 0.35 rad, rate demand up to 1.5 rad/s, tail heading and rate |
+| Trainer idle-up | −1, −0.5, 0, 0.5, 1 | 1 | Same choices as normal |
+| HX laboratory 3D | −1, −0.5, 0, 0.5, 1 | 1 | Body rates up to 6/6/4 rad/s, proportional cyclic, tail PI. Not flyable. |
+
+Multiply the trainer pitch demand by 0.22 rad. On Normal, zero pitch is at 16.67% stick and mid-stick gives +5.67°. On idle-up, mid-stick gives 0°. Both curves use the same 167 rad/s governor target; 0.85 changes torque feed-forward, not head speed.
+
+A curve change that would move pitch by more than 0.5° needs a second press of **I** or the mapped action. Check the pitch shown first. The proposal [expires if its inputs change](research/helicopter/HELI-20/README.md#current-mode-change-consent-heli-20-h04-2026-11-07).
+
+Calibrated radio axes bypass gamepad deadzone and expo. The "throttle" input is the **collective stick**. The [EdgeTX starter](../app/input/edgetx_radio.gd) covers airplane and FPV layouts and has no helicopter layout. [Controller profiles](../app/input/controller_profile.gd) · [Actions](../app/input/controller_actions.gd)
+
+### Launch directly
+
+After [developer setup](TOOLS.md#developer-setup), run from the repository root. In PowerShell, set `$GodotWindows` to the pinned engine:
 
 ```powershell
 & $GodotWindows --path app -- --aircraft=xcell-60-research
-# Explicit airborne practice:
 & $GodotWindows --path app -- --aircraft=xcell-60-research --start=airborne
 ```
 
-On Linux/Bash, use `"$(app/get-godot.sh)" --path app -- --aircraft=xcell-60-research`.
+On Linux use `"$(app/get-godot.sh)" --path app -- --aircraft=xcell-60-research`.
 
-Technical `--trace`/`--capture` invocations retain their historical airborne fixture unless `--start=ground` is supplied. `--alt` implies an airborne start. The launcher refuses an explicit ground start with altitude.
-
-## Physics and state
-
-Simulation state remains float64. The common body state has 13 values. The six additional airborne states are shaft speed, two flap harmonics, induced velocity, heading reference and yaw integral. Ground-start sessions append eight world north/east skid bristle strains, two per contact. All derivatives use the same RK stages. Ground initialization solves four-skid support and checks all six force/moment residuals. It does not reuse an airborne body pose, rotor speed or wake.
-
-Bristle friction supplies static resistance on the qualified flat pad, with a Coulomb force limit and dissipative release. Tangential stiffness/damping reuse the estimated normal coefficients as an explicitly estimated isotropic proxy. Relaxation is bounded at 100 s⁻¹. Unloaded memory decays over 0.2 s without applying an adhesive force. Other surfaces retain the historical sliding-contact law. Slope starts remain unqualified. The pad's current ideal static yaw capacity is about 3.65 N·m.
-
-The ground trainer derives a collective-to-tail compensation reference from its own calm-air hover equations at 3 m and the selected density. Actual wind still enters every live aerodynamic stage. This is controller precompensation, not measured aircraft calibration. Yaw integral accumulation stops while skids contact the ground. Rotor and body dynamics remain coupled throughout startup, liftoff and landing. Reduce collective as the ground-effect cushion builds during landing.
-
-At low RPM, main and tail models blend estimated dimensional startup laws with the flight equations. [Strong crossflow can invalidate the main-rotor blend](#low-speed-and-wake-boundaries). They retain relative wind. Their metadata and HUD do not label this regime identified. The session's bounded stop-event integrator prevents negative shaft stages, resolves the stop and consumes the remainder of the fixed tick. Zero-speed shaft friction prevents numerical restart chatter. Hold remains a one-speed drive proxy, not a separate clutch/freewheel or qualified autorotation mode.
-
-Terminal contacts stop the accepted flight state and cut drive. The separate aftermath continues until paused or restarted.
-
-The successfully attached, validated lake is shared by skid support, solid-ground impacts, ground-effect height, camera clearance and aftermath/audio queries. The solid terrain includes the bank and lake bed. The existing inflow law has not been qualified over water. Camera clearance also accounts for the lake's highest permitted wave. The session tests hull and skid probes and oriented rotor discs against the moving water inside the shoreline. A water witness or an unresolved sweep refuses the candidate tick before publication. Rotorpad starts require dry support. A qualified native helicopter stage samples the same bank and lake bed at each skid and the main hub. Both backends use the session's water-contact decision. Backend status records the installed evaluator, fallback reason and native stage calls.
+`--trace` and `--capture` start airborne unless you pass `--start=ground`. `--alt` implies an airborne start and conflicts with a ground start.
 
 ## Impacts and wreckage
 
-The helicopter reports the struck component, contact point, normal and incident speed. Skids retain the existing 40 mm terminal travel threshold. Ordinary support and gentle landings do not create wreckage. Fuselage, boom and fin probes use explicitly estimated bounds from the HX-700 visual. Body probes sweep against terrain and authored obstacle proxies. At speed, main and tail rotor terrain checks bound the complete disc over the interpolated pose path. A reported point is an observed penetration. Its onset is retained as an interval no wider than 2⁻¹⁶ of a tick. A bounded search that cannot prove clearance or order overlapping contact intervals refuses the candidate tick. The built-in session checks this before committing. Detected legacy sampled competitors are conservatively assigned an onset no earlier than the tick start when compared with a disc. Entirely unsampled body, slow-rotor or scenery contacts remain a limitation of those existing proxies. Scenery uses 32 padded diameters, and slow/stopped rotors use a finite blade at the accepted tick-end phase. These are estimated collision proxies, not exact blade-surface intersection, within-tick blade phase or elastic blade dynamics.
+Gentle landings and ordinary skid support create no wreckage. A terminal impact cuts the motor and replaces the model with loose parts. **P** pauses the aftermath, **Esc** opens the menu and **R** restores the selected start.
 
-A terminal impact cuts the motor and switches to disposable wreckage using the existing named model parts. Part release depends on the contact and provisional severity. Individual blades, canopy, skids, boom and fin remain distinct. Detached blades inherit tangential motion bounded by their share of shaft energy. Collisions, surface dust, composite chips and impact sounds continue while the flight solver stays stopped. **P** pauses/resumes the aftermath, **Esc** opens the menu, and **R** clears the wreck and restores the selected start. Rotor blur and LED arcs stop. Enabled stationary night-kit optics follow their respective wreck parts. Reset restores the flight kit.
+- **Detection.** The report names the struck component, contact point, normal and speed. Body probes sweep against terrain and obstacle proxies. Fast rotors sweep a full disc along the flown path; stopped or slow rotors use a finite blade at its end-of-tick position. Onset is bracketed within 2⁻¹⁶ of a tick. A search that cannot prove clearance or contact order refuses the tick.
+- **Thresholds.** Skids fail at 40 mm of travel. The disc check applies above 20 rad/s on each rotor, which the tail reaches at only about 4.29 rad/s of main-shaft speed. These are estimates, not fracture limits.
+- **Water.** The session checks hull, skids and rotor discs against the moving lake surface. Contact or an unresolved sweep refuses the tick. There is no water landing.
+- **Wreckage.** Parts release by contact and estimated severity. Blades keep tangential motion bounded by their share of shaft energy. Dust, chips and sounds continue while the flight solver is stopped. The grey plume is fracture dust. No battery fire is shown, because this aircraft declares no crash battery.
 
-The brief grey plume represents nonthermal fracture dust. The active glow reference has no declared crash fuel/battery inventory, so the HX visual's battery mesh does not trigger an invented LiPo fire. Shared crash textures and audio are reused. Debris masses, separation, severity and effects remain presentation estimates, not measured helicopter failure predictions. [HELI-33 evidence](research/helicopter/HELI-33/README.md) records fixtures, regression tapes and native captures.
+Debris, severity and effects are presentation estimates. Against scenery, a fast rotor disc is approximated by 32 padded diameters. Some slow-rotor, body and scenery contacts are still sampled rather than swept. [HELI-33 evidence](research/helicopter/HELI-33/README.md)
 
 ## Night flight
 
-The helicopter has a dedicated RC night kit in flight and on Home. **L** cycles **automatic → all → navigation → off**. The controller's existing light-cycle action does the same. Automatic fades the kit in as the sun falls from +3° to −4° and leaves it off in daylight. Lights work with the motor stopped. Direct launch accepts `--heli-lights=auto|all|nav|off`.
+**L**, or the controller's light action, cycles **automatic → all → navigation → off**. Automatic fades the kit in as the sun falls from +3° to −4°. Lights work with the motor stopped. Direct launch accepts `--heli-lights=auto|all|nav|off`.
 
-Red marks the left side, green the right, and white the tail. Warm canopy/boom strips and blue-cyan skids/fin outline the airframe. Main-blade LEDs appear amber from above and blue-cyan from below. Their points become arcs as the rotor accelerates. A downward-forward landing lamp illuminates nearby ground. The red beacon flashes only while the motor is armed. Navigation mode retains position lights and the armed beacon, without the strips, rotor LEDs or landing lamp.
+- Red marks the left side, green the right and white the tail. Warm strips outline the canopy and boom; blue-cyan strips outline the skids and fin.
+- Main-blade LEDs look amber from above and blue-cyan from below, and become arcs as the rotor speeds up.
+- A landing lamp lights nearby ground. The red beacon flashes only while the motor is armed.
+- Navigation mode keeps the position lights and armed beacon only.
 
-Rotor light phase uses the same accepted shaft phase as the visible blades. Pause holds it. The exposure trace uses a fixed 1/60 s visual shutter, not frame delta or a second rotor simulation. Geometry, width, brightness, local spill and the fixed-SDR readability gain are presentation estimates, not a calibrated lighting installation or added battery load. The kit does not change the aircraft's mass, aerodynamics, motor or world exposure.
+The light kit changes no mass, aerodynamics or motor load. Use pilot zoom at long range: a 32° view at 100 m shows too few pixels to read attitude. [HELI-30 night evidence](research/helicopter/HELI-30-NIGHT/README.md)
 
-[HELI-30 night evidence](research/helicopter/HELI-30-NIGHT/README.md) records RC references, native ground/hover and top/bottom captures, controls, tests and limitations. Use pilot zoom at long range. A wide 32° view at 100 m does not provide enough airframe pixels to identify attitude reliably.
+## Physics and state
 
-## Data, recording and replay
+[HelicopterFlightSession](../app/sim/helicopter_flight_session.gd) installs the model, and [Simulation](../app/sim/simulation.gd) runs one float64 1/240 s transaction. [Flight dynamics](../app/physics/rotorcraft/flight_dynamics.gd) couples the controller, aerodynamics, shaft, body and contact in every RK stage. Pilot commands stay fixed over a tick.
 
-Regenerate both aircraft profiles and their shared rotorcraft schema with `python3 research/helicopter/xcell/derive.py`. Never hand-edit generated JSON. The loader rejects invalid units, evidence, inertias, gearing, controller capabilities and contact parameters. The [advanced candidate](#advanced-inspector-and-candidate) has a separate generator, identity and admission gate.
+The state has 13 body values and six rotor values: shaft speed, two flap harmonics, induced velocity, heading reference and yaw integral. Ground starts add eight skid friction strains. Telemetry, camera, sound and animation only read accepted state.
 
-T records `openrc-helicopter-trace v2`. Its 46 columns contain body/rotor/contact state, commands, loads, power/hold/mode, ramp scale and main/tail phase, with distinct endpoint and load-stage times. Bristle columns are zero for the six-state airborne fixture. Metadata declares the actual continuous layout and selected start. Recording failures prevent saving a misleading partial trace.
-
-The Godot Variant reference checkpoint `openrc-helicopter-checkpoint v8` includes power lifecycle, selected start/pad, continuous contact memory, accepted-tick shaft phase, obstacle and lake identities, and the contact and heading-memory laws. The native evaluator uses a v9 envelope adding its backend identity. Reset the same aircraft/start before restoring. Restore validates aircraft bytes, weather, field, lake, obstacles, trim, mass/gravity/inertia, commands, RPM projection, phase, laws and lifecycle before committing, then pauses. Historical v1–v7 files are refused because they use an earlier contact or heading-memory law. Failed restore leaves the live state unchanged. Crashed sessions cannot save a resumable flight checkpoint. Reset sets phase to zero. Restore retains saved phase. Rendering only interpolates accepted tick telemetry.
-
-The [trainer session](../app/sim/helicopter_flight_session.gd) records `accepted-skid-stopped-or-manual-yaw-v3`. Even v8/v9 checkpoints with earlier heading laws require a fresh start. When a skid carries positive normal force at the final pose, the trainer captures actual heading and clears the yaw integral if the tick began stopped or if a manual yaw command is active and the rotor ends turning. The first spool interval qualifies. A rotating-to-stopped tick retains its located event and the next supported stopped tick reconciles. [Earlier stopped-only evidence](research/helicopter/HELI-20/README.md#stopped-rotor-heading-memory-heli-20-h01-2026-11-07) · [Current behavior](#lifecycle-and-constrained-yaw).
-
-The [recorder](../app/sim/rotorcraft_recorder.gd) reports the loads at the start of the interval (K1). Align `loads_t_s` with those inputs and `t_s` with the endpoint before estimating delays. At 240 Hz, confusing the two shifts a response by 4.167 ms. Interactive recording uses [bounded chunks and incomplete-prefix recovery](research/memory-2026-11-08.md#interactive-telemetry-chunks--c7--heli-16-continuation). Exercise disk-full, interrupted finalization, short write, retry and discard. A recovered prefix cannot qualify a complete flight.
-
-**Proposed HELI-17a with ONE-3d.** Keep [fixed-wing ORFL](FLIGHT-LOGGING.md) separate. Adopt the [packet framing](../app/sim/orfl_packet.gd) and [quad command tape](../app/sim/multirotor/flight_log.gd) pattern with a helicopter codec. Store initial checkpoint, installation and law hashes, world/obstacles, engine, actual backend, clock and ordered tick commands including switch positions, edges, confirmations, holds, faults and seeds. Check accepted bytes, event order and final tick on the matching backend. Version new state and columns, reject incompatible or incomplete files without mutation and retain historical fixtures. A changed-law run on the same commands tests an open-loop counterfactual. Re-test device conditioning and pilot adaptation live.
-
-## Delivery order and flight admission
-
-The [rotorcraft reader](../app/physics/rotorcraft_data.gd) names these six blockers. They are simultaneous requirements for HX flight. The proposed order below is internal to HELI. No current release gate, aircraft calibration or simulator behavior changes with this plan.
-
-| Required capability | Evidence required to change the gate |
+| Part | Implemented law |
 | --- | --- |
-| `identified_fbl_rotor_dynamics` | Identify the bare head, damping and cross-axis response separately from the flybarless controller (FBL), sensors and delays. Predict held-out frequency responses in both directions at more than one head speed. |
-| `achieved_servo_states` | Four independently measured actuators drive one mechanical solution. Reproduce loaded steps, mixed-axis saturation, tracking, release and restored pose. Physics and display agree on achieved pitches. |
-| `freewheel_and_power_off_energy` | Identified drive and rotor groups, one-way transmission and tail topology. Reconcile pack, shaft and body work through spool, overrun, engagement, autorotation and flare. |
-| `signed_inversion_envelope` | Quantify valid RPM, pitch, advance ratio, descent, flap, density and rate ranges. Verify both signs, vertical crossings, reversals and out-of-domain behavior on independent data. |
-| `ground_start_lifecycle` | HX-specific CG and skids, pad clearance, rest, pickup, abort, liftoff, landing, stop, restart, radio recovery and repeatable checkpoints across admitted weather. |
-| `HX700_flight_response_validation` | A named matching aircraft and control setup, measurement uncertainty, independent flight records and predeclared acceptance bands. Agreement with the trainer or an inspector pose cannot pass this gate. |
+| [Main rotor](../app/physics/rotorcraft/main_rotor.gd) | Mean untwisted disc with first-harmonic flapping, a hard thrust-coefficient cap and constant section drag. It follows the [Gavrilets X-Cell model](https://users.encs.concordia.ca/~bwgordon/mit_heli_report.pdf#page=1), simplified. |
+| [Inflow](../app/physics/rotorcraft/inflow.gd) | Signed normal, transition and windmill-brake branches after [Johnson](https://ntrs.nasa.gov/citations/20060024029), with [wake lag](../app/physics/rotorcraft/dynamic_inflow.gd). The extra instability term is off. |
+| Ground effect | [Hayden multiplier](research/helicopter/HELI-04/README.md) on target inflow, from hub clearance over the solid terrain. Not qualified over water. |
+| [Tail rotor](../app/physics/rotorcraft/tail_rotor.gd) | Geared to the main shaft, with linearized pitch and normal-flow response, a thrust cap and blockage. [HELI-06](research/helicopter/HELI-06/README.md) |
+| [Airframe](../app/physics/rotorcraft/airframe.gd) | Drag areas plus fin and stabilizer forces with wake interference. [HELI-06b](research/helicopter/HELI-06b/README.md) |
+| [Drive](../app/physics/rotorcraft/drive.gd) | Torque feed-forward plus a proportional governor, with torque and power limits. The motor and rotor share [one geared speed](../app/physics/rotorcraft/geared_coupling.gd). There is no battery and no freewheel. |
+| [Skids](../app/physics/rotorcraft/skid_contact.gd) | Springs and dampers with bristle friction on the flat pad. Other surfaces use sliding contact. |
 
-### Work packages in dependency order
-
-| Order and owner | Deliverable and stop condition |
-| --- | --- |
-| 1 · HELI-20-H01, H02, HELI-09e, M5, NK | Pin reference and actual native X-Cell controls, accepted traces and rejected trials. Characterize powered yaw against restraint first, then the low-RPM domain and wake seams. Allow only proved combinations or explain refusal. Establish the cost baseline before changing arithmetic. |
-| 2 · HELI-02/03/10–12/35/36a–b, AS | Freeze **one** proposed bill of materials, mass frame, gearing, blade and radio setup. Generate a strictly versioned laboratory configuration. Measure component stands and reserve independent validation runs. Geometry and evidence collection can start with package 1. |
-| 3 · HELI-13a/15a–c/17a, D6, SF | Prove four achieved actuators and linkage against the rig. Add sampled FBL, explicit channel ownership, switch recovery, state and tape in separate changes. Demonstrate no actuator advance on rejected ticks. |
-| 4 · HELI-07a–b/08/17b, EL, BAT | Independently prove electrical, governor and unilateral transmission stands. Couple to achieved loads, signed momentum, stop and power events. Reject missing equipment and incompatible topology. |
-| 5 · HELI-04-R2/R3, 05b, 06d, 18/22/24/36c | Combine packages 3–4 with qualified low-speed and signed aerodynamics. Solve trim, sensitivities and modes. Clear upright and inverted flight cards in the lab with an envelope report. |
-| 6 · HELI-19a/20a–e/21a/33a, GP, CR | Demonstrate the complete HX pad and airborne lifecycle, failure rollback and collision envelope. Ground fixtures can precede maneuver qualification. |
-| 7 · HELI-25c/26a/27–31/34/35/36d, AS, UI, NK | Qualify articulated flight display, performance, pilot and independent response evidence. Only then review the gate diff and a separate catalog entry through Home, direct, restore and packaged routes. Optional effects can follow. |
-
-Every package needs source identity, cases and negative controls, recorded residuals or traces, cost deltas and remaining limits. An HX failure leaves the trainer selectable and the lab profile outside ordinary flight. Keep HX experiments isolated. For an intentional shared fix, preserve the original baseline, explain the changed law or coefficients, version incompatible state and recheck every affected installation. Protect airplane golden flights.
-
-## What the two configurations imply
-
-The [X-Cell generator](../research/helicopter/xcell/derive.py) and [HX generator](../research/helicopter/hx700/derive.py) own the values below. Compare the generated [trainer](../app/data/aircraft/xcell_60_research.json) and [candidate](../app/data/aircraft/hx700_electric_3d_experimental.json) before extending the [closed v2 schema](../app/data/schema/openrc-rotorcraft-v2.schema.json). X-Cell data describe an **instrumented** aircraft. The [source and estimate table](research/helicopter/HELI-16/README.md) identifies surrogate terms. HX design declarations and estimates still require measurement.
-
-| Authored quantity in SI unless indicated | X-Cell .60 SE surrogate | HX-700 laboratory |
-| --- | ---: | ---: |
-| Mass, kg / diagonal locked inertia, kg·m² | 8.2 / 0.18, 0.34, 0.28 | 5.2 / 0.095, 0.24, 0.27 |
-| Two main blades, radius / chord, m | 0.775 / 0.058 | 0.700 / 0.056 |
-| Two tail blades, radius / chord, m | 0.130 / 0.029 | 0.105 / 0.025 |
-| Main hub above CG / tail distance aft, m | 0.235 / 0.910 | 0.190 / 0.920 |
-| Main lift slope per rad / section drag / absolute thrust coefficient cap | 5.5 / 0.024 / 0.0055 | 5.7 / 0.014 / 0.008 |
-| Effective flap parameter / cyclic gain / hub spring N·m/rad | 0.8 / 4.2 / 54 | 2.8 / 4.5 / 85 |
-| Nominal main speed, rad/s / rpm | 167 / 1,595 | 219.91 / 2,100 |
-| Source and tail speeds divided by main speed | 8.3 / 4.66 | 9.636364 / 4.923077 |
-| Source torque cap, N·m / power cap, W / gear efficiency | 1.2 / 1,800 / 0.90 | 1.652 / 3,500 / 0.92 |
-| Skid stiffness per point, N/m / damping, N·s/m | 10,000 / 190 | 7,000 / 155 |
-
-**Derived checks, not flight results.** At ρ = 1.225 kg/m³ and g = 9.80665 m/s², set `A = πR²`, weight `W = mg`, `vh = √(W/(2ρA))`, `Ieq = Σ Ij nj²`. Use the two authored shaft elements with fixed body, nominal Ω and rigid gearing. Ideal induced power excludes profile, tail, transmission and electrical losses.
-
-| Computation | X-Cell | HX-700 |
-| --- | ---: | ---: |
-| Disc area, m² / loading W/A, N/m² | 1.887 / 42.62 | 1.539 / 33.13 |
-| Ideal hover vh, m/s / W·vh, W | 4.17 / 335 | 3.68 / 188 |
-| Main tip ΩR, m/s / crossflow at μ = 0.15, m/s | 129.43 / 19.41 | 153.94 / 23.09 |
-| Main and tail blade-pass frequencies, Hz | 53.16 / 247.72 | 70 / 344.62 |
-| Main rotation per 240 Hz tick | 39.87° | 52.50° |
-| Effective first-order flap lag 16/(γeffective Ω), ms | 119.8 | 26.0 |
-| Reflected inertia, kg·m² / stored ½Ieq Ω², J | 0.0798 / 1,113 | 0.08736 / 2,112 |
-| Energy released by a 10% RPM decrease, J | 211 | 401 |
-
-A lighter HX has lower ideal disc loading yet **more** nominal rotational energy under these assumptions. A 10% speed loss releases 19% of the initial rotational energy. That makes rotor inertia, the coupled tail and the clutch crucial to collective response, flare and impact budgets. Verify blade mass distribution before treating this difference as real. The short HX flap lag follows from an estimated effective parameter in the same mean-rotor law. It cannot predict pilot feel by itself. The X-Cell bare-blade lag of about 25.8 ms in [HELI-01](research/helicopter/HELI-01/README.md#derived-checks) differs from its effective flybar response.
-
-### Configuration and evidence contract
-
-Use [openrc-aircraft v2 rotorcraft](AIRCRAFT_CONTRACT.md#experimental-rotorcraft-boundary), with `{value, unit, kind, source}` per quantity. Keep measurements, manufacturer specifications, design declarations, borrowed data, fitted values and estimates distinguishable. For new evidence retain exact part and revision, instrument, uncertainty, test conditions, source rights, transformations and held-out run IDs in a versioned dossier. Extend reader, schema, generator, runtime consumers, native eligibility and rejection tests together. Never hand-edit generated JSON.
-
-1. Establish the physical datum and CG with the installed battery. Inventory blades, hub, shafts, gears, motor, electronics, chassis, skids, canopy and accessories. Sum first moments and rotated inertia tensors with parallel-axis shifts. Check mass closure, symmetry, positive principal moments and triangle inequalities. Partition locked inertia and relative shaft momentum once. Recalculate after moving a pack or changing blades.
-2. Tie stable component IDs to actual installation coordinates, signed axes, tooth counts, belt paths, sensor pole pairs, supported signal and voltage ranges. Validate ratio loops, directions, rotor clearances and hardware dependencies. A 700-class label or blade length alone does not fix shaft-to-tip radius.
-3. Compile immutable, validated flight contexts outside the hot loop. Reject nonfinite values, unknown laws, conflicting governors, impossible pitch/servo combinations, mismatched visual versions, or an absent required capability. Store settings and another immutable ID for each variant. In Workshop, preview units, differences, provenance and warnings before atomic acceptance. Preserve the last accepted configuration on failure.
-4. First support the two-blade, single-main, variable-pitch geared tail. Later test belt vs torque tube compliance, alternate heads, independent fixed-pitch motor tails, direct drive, multiblade scale, or flybar variants only with the relevant mixer, aerodynamic, inertial, electrical and contact models. A glow variant also needs starter, engine/clutch, mixture, tank and changing mass evidence. Coaxial, tandem, intermeshing and compound layouts require distinct wake and allocation studies. None is a drop-down substitution of constants.
-
-## Rotor and airframe dynamics
-
-### One accepted tick
-
-[HelicopterFlightSession](../app/sim/helicopter_flight_session.gd) prepares the installation and holds, samples the pilot, installs the [model](../app/sim/vehicle_model.gd) and selects a stage evaluator. [Simulation](../app/sim/simulation.gd) owns one 1/240 s transaction. [Flight dynamics](../app/physics/rotorcraft/flight_dynamics.gd) couples electronics, [aerodynamic stages](../app/physics/rotorcraft/aerodynamic_stage.gd), shaft, body and external contact loads. [The step adapter](../app/physics/rotorcraft/simulation_step_adapter.gd) handles event work. The [native adapter](../app/sim/native/helicopter_stage_adapter.gd) may replace stage evaluation. Physics remains float64 in both paths.
-
-- Pilot commands remain fixed over a tick. Current feedback responds to each RK stage's state. In body forward/right/down (FRD) axes, main-hub and airframe velocity relative to the air is `R_body←NED (vCG − wind) + ω × r − vwake`, with north/east/down (NED) world axes. Apply each component force at its center and each shaft or spring couple once. Gravity and the rigid-body derivative retain their kernel conventions.
-- Evaluate all dependent quantities at the same state and time, including skid compression, wake, roll/pitch rates, drive ramp and contact. Candidate retries must see the same inputs. Prepare the candidate phase and decide supported impacts and water contact before commit. The session checks body, continuous state and phase against its candidate in `_on_stepped` after kernel publication. Keep [session observer order](plans/one-engine-observations.md) explicit. A post-step pause on an internal consistency mismatch is distinct from rollback of an invalid trial.
-- Telemetry, camera, sound and animation read accepted state. Do not feed a display transform, interpolated phase, graph, audio clock or lower-detail mesh back into physics.
-
-### What generates lift, cyclic response and yaw
-
-[Gavrilets, Mettler and Feron](https://users.encs.concordia.ca/~bwgordon/mit_heli_report.pdf#page=1) supply the X-Cell reference, including the effective flybar and the limited range of identification. The [Gavrilets MIT thesis](https://dspace.mit.edu/entities/publication/6b7e9bf7-613c-4bc7-a1c5-251d2dd5716e) provides control and maneuver context. The current implementation makes its own simplifications. The unmodified paper, the simulator and a real HX have different governors and parameter inventories.
-
-For the active, standard-speed [main rotor](../app/physics/rotorcraft/main_rotor.gd), use radians, positive relative shaft speed Ω, signed rotation axis, solidity σ = blade count × chord/(πR), lift slope a and hub air-relative velocity (u,v,w). This is a mean-disc, untwisted approximation. The actual low-speed law is separate.
+The main-rotor law uses radians, positive shaft speed Ω, solidity σ, lift slope a and hub air velocity (u, v, w):
 
 ```text
 μx = u/(ΩR)        μy = v/(ΩR)       μz = w/(ΩR)       μ² = μx² + μy²
@@ -224,484 +143,152 @@ CQ = CT(λ − μz) + CD0 σ(1 + 7μ²/3)/8
 T = S CT           Qmain = S R CQ
 n = normalize(−sin a1, sin b1, −cos a1 cos b1)
 F = T n            M = rhub × F + (K b1, K a1, −sense Qmain)
-```
-
-- Raising collective changes incidence on both blades. Thrust, resisting torque and yaw demand change together. Head speed may fall until governor authority catches up. In level flight, an extra 10 N of vertical force initially adds about 1.22 m/s² to the trainer or 1.92 m/s² to the HX, holding other forces fixed. In a bank only the vertical projection supports weight. Sustained tilt accelerates sideways until drag, wind or pilot input changes the balance.
-- Longitudinal and lateral cyclic modulate blade pitch with azimuth. The first harmonic tip-path plane (TPP) responds with lag. Forward cyclic drives negative a1 and nose-down moment, right cyclic positive b1 and right roll. Body q and p subtract directly from the corresponding flap rates. The simulator uses `τ = 16/(γeffective Ω)` and speed-squared control gain. The flap-back coefficient `2Kμ(4θ75/3 − λ)` multiplies each in-plane flow component, plus an axial correction longitudinally. Rotor phase lag depends on head dynamics. Never add a universal 90° rotation on top of a rig and identified mixer.
-- As airspeed builds, inflow and required induced power change. The disc can tilt back, drag rises and the required power can pass through a minimum. In forward flight, opposite azimuths see advancing and retreating velocities. The mean model omits localized stall, compressibility, reversed sections, explicit coning, elastic modes and blade-vortex encounter loads. The hard CT cap and constant section drag cannot identify these phenomena.
-- [Tail rotor](../app/physics/rotorcraft/tail_rotor.gd) speed follows the main gear. A bounded trim solve supplies linearized pitch and normal-flow response with a thrust cap, blockage, induced velocity and profile/induced torque. The [source approximation](research/helicopter/HELI-06/README.md) includes +l·q vertically and −l·r + h·p laterally, but omits −h·q from the forward velocity at the tail (l aft, h above CG). HELI-06d should compare both formulations under matched pitch-rate sweeps. A main-wake factor affects the tail and empennage. Tail side force acts aft and above the CG, producing translation and roll as well as yaw. Expect trim lean and asymmetric yaw reserve. Test tail pitch saturation, actual tail thrust limit and falling RPM separately. This cannot yet diagnose tail-rotor vortex ring state or all mechanisms of lost tail authority.
-- [Airframe](../app/physics/rotorcraft/airframe.gd) uses drag areas and capped local fin/stabilizer forces, with body-rate velocity, main and tail interference. Check `F·vrelative ≤ 0` for each passive term. A moving wake can do positive body work. [HELI-06b](research/helicopter/HELI-06b/README.md) explains departures from conflicting printed signs. Do not apply either blockage or wake losses twice.
-
-### Inflow, vortex ring and descending flight
-
-The [joint stage](../app/physics/rotorcraft/main_rotor_stage.gd) consumes current dimensional vi in thrust, passes that thrust to the [signed equilibrium law](../app/physics/rotorcraft/inflow.gd) and computes [wake lag](../app/physics/rotorcraft/dynamic_inflow.gd). The current projection uses shaft/body axes, `Vcross = hypot(u,v)` and `Vclimb = −w` at the hub. A tilted-disc projection would be a different law. For nonzero T, normalize crossflow and signed climb by `vh = √(|T|/(2ρA))`. Use the normal/transition/windmill-brake branches and the empirical correction in [Johnson, NASA/TP-2005-213477](https://ntrs.nasa.gov/citations/20060024029). The integrated law is
-
-```text
 dvi/dt = (vi_target − vi)/τ
-τ = 0.849 R / [4 max(hypot(Vcross, vi + Vclimb), Vfloor)]
+τ = 0.849 R / [4 max(hypot(Vcross, vi + Vclimb), Vfloor)]     Vfloor = 0.1 m/s
 ```
 
-Both generated profiles use loss 1, **instability 0** and a 0.1 m/s flow floor. The additional instability correction is off. The equilibrium branches still matter. At zero thrust the target is zero and residual wake decays. The [startup path](../app/physics/rotorcraft/main_rotor_stage.gd) also uses bounded decay if a normalized target fails during the estimated regime. Record that branch in low-thrust tests. A zero-speed rotor has no normalized λ state. The scalar lag is a simulator extension. Full-scale descent observations motivate tests, with no transferable RC sink-speed threshold or justification for adding random shake. Separate powered recirculating descent, low-RPM loss of authority and a rotor powered by upward through-flow. A windmill branch alone cannot establish autorotation.
+The two flap states lag by `16/(γeffective Ω)`. Body rates subtract directly from the flap rates. Do not add a separate 90° phase rotation.
+
+**Lake terrain.** Skids, impacts, ground effect, camera clearance and wreckage share one validated bank and lake bed. Pad starts need dry support.
+
+**Native backend.** Ordinary flights on qualified Windows and Linux builds request the native rotor stage. macOS uses the GDScript reference. The tick integration is GDScript on every platform. Backend status shows the installed evaluator and any fallback reason. [Native guide](../research/native-kernel/README.md#normal-flight-backend-selection)
 
 ### Low-speed and wake boundaries
 
-| Known issue | Decisive experiment and acceptance |
-| --- | --- |
-| **H02 / A20.** The stopped disc supplies zero rotor force. The dimensional startup estimate fades into a normalized law that can be invalid in crossflow. | Sweep Ω in both directions around both endpoints and the pole, including adjacent representable values, zero wind, crosswind, signed collective, body rates and residual wake. Record individual member validity, weight, T, Q, flap derivatives, energy, tail cap and accepted/refused tick. Reject unsupported start/weather combinations until a supported overlap exists. |
-| **HELI-04-R1/R3.** The retained C = 0.75 jump occurs with the baseline law. The M = 0.95 test used instability 1, unlike both current profiles. | Locate actual state-dependent crossings in both directions, also during thrust reversal. Compare with the [prescribed-event oracle](research/helicopter/HELI-04-R1/README.md). Maximum seam error was 0.01155635 m/s unsplit at 240 Hz, 0.00105767 with known splits, 0.00037627 with local refinement. Keep the 0.001 m/s fixture gate and bound simultaneous-event work. |
-| **WNEW-03.** For forward flow the tail wake can change from 1.5 to 0 at w = vi. **WNEW-04.** The inferred sign of μx in the axial flap term changes across pure sideflow. | Reproduce [the one-sided cases](../external%20Audits/CONSOLIDATED-AUDITS.md) at u = 10, w ≈ vi = 4 m/s and at u ≈ 0, v = 5, w = 3 m/s. Separate tail, fin and stabilizer moments. Derive a supported wake intersection and paired directional flap projection. Test both spins, reversed flow, exact zero, 240/480/960 Hz crossings and whole-session continuations. |
-
-**Why the startup issue matters.** The main law sets `Ωhi = min(0.20Ωnom, max(0.08Ωnom, Vcross/(0.15R)))` and `Ωlo = Ωhi/2`. Immediately above Ωlo the standard member is evaluated even with tiny weight. It rejects μ² ≥ 2, and the axial term divides by `1 − μ²/2` below that boundary. With the upper clamp active, the pole reaches the lower join at `Vcross = √2 × 0.10Ωnom R`, about **18.30 m/s** on X-Cell and **21.77 m/s** on HX. These are analytic hub-flow boundaries, never safe weather limits. The standard law flags μ below 0.15 and individual flap angles below 10° separately. Passing algebraic checks proves neither.
-
-[The recorded 15 m/s mean plus 8 m/s gust](research/helicopter/HELI-20/README.md#a20-rotor-runtime-reporting-2026-11-08) reached 740 accepted ticks before refusal. The failed RK trial was at 16.722899 rad/s and rollback restored 16.651486. Use the trial's actual hub velocity, with the angular offset, in diagnostics. The [external component study](../external%20Audits/helicopter-improvement-lab-rotor-servo-freewheel-3e652a8.md) also reported large finite derivatives near the pole. A finite component result gives no guarantee of a stable flight step.
-
-**Implemented ground-start check.** After solving skid support, the session projects mean and peak gust through the initial pose and evaluates the main hub's in-plane flow. Its norm is convex in gust amplitude at fixed pose. The [rotor check](../app/physics/rotorcraft/main_rotor.gd) requires a positive pole factor at the lower join for both endpoints. A missing overlap refuses reset before either backend can publish a start. Airborne starts retain their own trim checks. The [regression](../app/tests/test_heli_rotor_refusal.gd) also replays the historical case through a test-only session to preserve the 740-tick fault, failed-stage diagnostics and rollback checks.
-
-**Tail check.** With a 15 m/s mean and a 3 m/s gust from north, the trainer pivoted on the skids. After 740 accepted ticks the main equation still had a positive pole factor (0.181), but a trial with 16.49 m/s forward body-relative airflow exceeded the tail's trim limit. The [tail screen](../app/physics/rotorcraft/tail_rotor.gd) therefore checks the full wind magnitude in the tail disc plane, allowing for a change of heading. For a stationary aircraft with zero wake, the largest advance ratio occurs at the lower join. For positive trim pitch, blade drive rises with μ² and the momentum relation needs less induced velocity for the same thrust as μ increases. The trim thrust coefficient therefore increases with μ. Require it to stay strictly below its cap. This is independent of clamping the commanded tail thrust.
-
-[Both installation tests](../app/tests/test_heli_rotor_domain.gd) bracket the capped tail join at 15.449 m/s on X-Cell and 19.897 m/s on the HX lab model. These are model-specific flow thresholds. The check covers every possible release phase and can refuse a delayed gust or alignment that a particular departure might avoid. Motion, rates and wake can change the flow after release. Both evaluators retain their runtime domain guards. The [spool regression](../app/tests/test_heli_rotor_refusal.gd) checks that the X-Cell reaches GOVERNED under a 12 m/s mean and 3 m/s gust from north, with the same 12 s pulse, 120 s period and zero delay.
-
-**Further aerodynamic work.** Build dimensional section loads at low tip speed against a rotating/parked stand, including wind torque, signed pitch and reverse flow. Define physical validity margins for both members. Form a smooth blend only where *both* are supported and bounded. Otherwise stay on a qualified dimensional member or refuse with reason. Test continuity of force, torque, derivatives and work along the flight trajectory. Never call an invalid member then multiply by zero. Preserve the pole guard, actual wind and pre-publication rollback. Expose failed-trial diagnostics on the native route without fabricating them from restored state.
-
-### Independent rotor power check
-
-[Harris, NASA/CR-20205001147, Appendix A](https://ntrs.nasa.gov/api/citations/20205001147/downloads/Harris%20CR-20205001147_Final_7_1_2020.pdf) tabulates Knight and Hefner hover measurements. Here is a reproducible two-blade spot check of model structure, independent of the external study's software. Select solidity 0.04244, tip speed 251.3 ft/s, tip Reynolds number 267,825. Use measured thrust coefficient as input to `CP = CP0 + k CT^(3/2)/√2`. Obtain CP0 = 0.0000540 from zero pitch and k = 1.415663 from the 6° pair (0.002210, 0.0001580). With no further fitting, compute `100(predicted/measured − 1)`.
-
-| Other pitch | Measured CT | Measured CP | Computed CP | Relative error |
-| --- | ---: | ---: | ---: | ---: |
-| 2° | 0.000437 | 0.0000625 | 0.00006314 | +1.03% |
-| 4° | 0.001240 | 0.0000955 | 0.00009771 | +2.31% |
-| 8° | 0.003250 | 0.0002470 | 0.00023947 | −3.05% |
-| 10° | 0.004235 | 0.0003455 | 0.00032988 | −4.52% |
-| 12° | 0.004950 | 0.0004390 | 0.00040262 | −8.29% |
-
-Harris documents scatter near zero thrust. Repeat with a fitted intercept and propagate torque and tare uncertainty before interpreting the high-load residual. This calculation tests a simple conditional power curve, **not OpenRC flight performance**. It neither identifies the error mechanism nor validates pitch-to-thrust. Preserve the [reported 0.150R versus 0.167R cutout ambiguity](../external%20Audits/helicopter-improvement-lab-rotor-servo-freewheel-3e652a8.md) when integrating blade sections. Reproduce the original experiment package before relying on its other numerical results. For HELI-03/05b, test independent pitch → thrust and torque with self-consistent inflow, hold out whole RPM and collective sweeps, and vary Reynolds number, tip Mach, blade planform, root losses and stand interference. Retain dimensional zero-RPM results. Never transfer the fitted k to either installation.
-
-### Choosing the next level of fidelity
-
-Bounded laboratory alternatives can use explicit estimates. Select a production extension by the response error it explains, the data it needs and its measured cost.
-
-1. First identify rotor drag, inertia, stiffness, inflow time and tail authority at matched conditions. Use [small-scale hover data cautions](https://ntrs.nasa.gov/citations/19900011009) and the [RC validation library](research/flight-dynamics/rc-validation-library-2026-10-18/helicopters/README.md) to track stand interference, instrumentation and scope.
-2. If collective steps or skewed-flow moments remain wrong, compare scalar lag with uniform and two first-harmonic inflow states using [Peters and Haquang](https://ntrs.nasa.gov/citations/19890032254). Test hover symmetry, transient overshoot, skew limit, signed thrust, time constants and convergence. A moving-wake extension needs its own descent treatment.
-3. If high advance ratio or power reversals dominate, evaluate fixed radial/azimuth quadrature with measured section polars versus Reynolds and Mach numbers, twist, cutout and finite blades. Integrate lift and drag into torque, thrust, in-plane forces and harmonics. Resolve reverse flow explicitly. Compare with a refined independent blade-element/momentum or free-wake reference offline. For physical qualification of dynamic stall, lag hinges or elastic modes, obtain matched hysteresis or vibration evidence.
-4. A once-per-tick blade sample can alias periodic loads. Both main blade-pass fundamentals are below the 120 Hz Nyquist limit, but the HX second harmonic and both tail fundamentals exceed it. Use mean/harmonic or converged quadrature for real time. Any explicit blade march needs proven phase and frequency convergence at a faster internal rate, bounded cost and correct averaged impulses. [NASA HVAB](https://rotorcraft.arc.nasa.gov/HVAB/) supplies four-blade model-scale performance, wake and airload data for method checks. Its rotor is a different size and geometry.
-
-One recent option for HELI-06d is a **reduced-order model of the wake reaching the horizontal tail**. A [2026 rotor–tail interference study](https://www.sciopen.com/article/10.7527/S1000-6893.2026.33384) describes identifying a delayed transfer function from offline vortex-particle results using wake skew. Compare a bounded, stable model of that form against the current instantaneous ramp and held-out pitch transients. Check low-speed flow reversal, input history on restore and out-of-range refusal. Published costs and errors belong to that study's configuration.
-
-## Wind, atmosphere and ground effect
-
-**Current.** [Weather admission](WIND-ATMOSPHERE-REFERENCE.md#helicopter-multirotor-airship-and-ground-vehicles) accepts uniform conditions, steady wind and deterministic gusts. The session refuses spatial fields, nonzero stochastic turbulence and a vertical atmosphere. A valid field can still exceed a rotor or trim domain. Verify Home filtering and direct launch independently, including a refused hot/high trim. Use the same physical air, clock, density and field identity on reset and restore. Record the field actually flown.
-
-The main hub uses vertical clearance to the terrain beneath it divided by R. A signed world-axis check suppresses the correction when the wake points away. [Hayden's normalized multiplier](research/helicopter/HELI-04/README.md) is `0.9926/(0.9926 + 0.03794(2/max(0.5,h/R))²)` on target inflow. Before skid compression the nominal geometric ratios are about 0.445 and 0.428 from the current coordinates. Both sit on the lower clamp. The HX number uses provisional skids. A near-pad change in feel cannot be identified from that formula alone.
-
-**Proposed M5 and HELI-06d.** First preserve analytic uniform-flow equivalence under a common translation of wind and vehicle. Check equal relative flow in different headings, quartering wind, tailwind, vertical gust, crosswind pirouette, shear and gust timing relative to startup or hold. Compare drift, correction effort, trim lean, tail reserve and RPM. Tail response depends on wind relative to the boom and main wake. Avoid fixed compass-sector yaw kicks. [FAA helicopter aerodynamics and hazards](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/helicopter_flying_handbook/helicopter_flying_handbook.pdf) give qualitative mechanisms. Their full-scale thresholds are unsuitable for these RC profiles.
-
-Then adapt the [fixed-wing point sampler](../app/physics/wind_aircraft_flow.gd) and [environment](../app/sim/environment.gd). Query main, tail and other stations at their transformed positions and exact substage times. Hold a deterministic field realization through retries, never advance random state on a query. Store seed, epoch, turbulence endpoints, atmosphere and interpolation policy. Require continuity across spatial cells, gust edges and restored events. Propagate local density into all coupled rotors, tail/fin and propulsion consistently.
-
-Test a low-cost disk sampler against analytic uniform, linear and quadratic fields and a converged disk integral. Try center weight ¼ and six points of weight ⅛ at radius √(2/3)R from [A23](../external%20Audits/CONSOLIDATED-AUDITS.md). Compare center-only, mean-wind and weighted local **loads**. Averaged velocity loses nonlinear variance, radial speed and moment arms. Rotate the stencil to detect bias. Keep induction separate from ambient air. Check slopes, partial support over an edge, inverted negative thrust, crosswind wake displacement and tail immersion. [T-REX 450 L hover PIV](https://www.mdpi.com/2073-8994/12/2/196) supports flow diagnostics. A local flow measurement alone cannot validate maneuver response or water flight.
-
-## Electric drive and autorotation
-
-### The current torque path
-
-[Drive](../app/physics/rotorcraft/drive.gd) treats throttle fraction d as torque feed-forward. With source/main ratio n, a proportional governor adds `Kp(Ωtarget − Ω)` to `d Qmax`. Clamp source torque to [0,Qmax], then to `Pmax/(nΩ)` when rotating. The [lifecycle](../app/physics/rotorcraft/lifecycle.gd) scales the result after limiting. Hold or disarm removes drive. An enabled governor can request torque even at d = 0. At rest a bounded breakaway law prevents friction starting the rotor backward.
-
-In the [geared solve](../app/physics/rotorcraft/geared_coupling.gd), the relative spin axes aj carry signs, nj are positive ratios and ω is body rate. With J the locked-body inertia, the important coupling terms are
+At low head speed the main and tail rotors blend an estimated startup law into the flight equations. The blend spans `Ωlo` to `Ωhi`:
 
 ```text
-b = Σ Ij nj aj          Ieq = Σ Ij nj²          h = Ω b
-Ieq Ω̇ + bᵀ ω̇ = η n Qsource − Qloss − Qmain − ntail Qtail
-effective shaft inertia = Ieq − bᵀ J⁻¹ b
+Ωhi = min(0.20 Ωnom, max(0.08 Ωnom, Vcross/(0.15 R)))        Ωlo = Ωhi/2
 ```
 
-The solve includes acceleration reaction and gyroscopic momentum. Body moments already contain external aerodynamic couples. Adding another equal engine reaction would double count torque. Check positivity of the coupled mass matrix, gear power signs, conservation with external torque removed and dissipative losses with the drive off. [HELI-07](research/helicopter/HELI-07/README.md) records **167.729 rad/s, 1,338.8 W and 0.962 N·m** at one solved trainer hover, with 1.780 N·m net main-shaft reserve. This is modeled authority. [HELI-08](research/helicopter/HELI-08/README.md) covers the mechanical proof. Neither configuration has a separately spinning source in this law.
+Strong crossflow can make the flight equations invalid inside that band: they reject μ² ≥ 2 and divide by `1 − μ²/2`. The pole reaches the lower join near **18.30 m/s** for the X-Cell and **21.77 m/s** for the HX. The tail reaches its trim cap at **15.449 m/s** (X-Cell) and **19.897 m/s** (HX). These describe the equations and are not safe weather limits.
 
-### HX sizing check and identification
+A ground start is therefore refused before it begins when either check fails:
 
-[HELI-25b](research/helicopter/HELI-25b/README.md) records **12S, 44.4 V, 530 rpm/V, 3.5 kW** as design declarations. The generated flight candidate still lacks an installed pack, battery eliminator circuit (BEC), electronic speed controller (ESC), winding model and temperature history. The generator derives its torque cap by dividing 3,500 W by nominal motor angular speed. This arithmetic supplies neither stall torque nor a continuous rating.
+- **Main rotor:** the pole factor must stay positive at the lower join for both the mean wind and the peak gust.
+- **Tail rotor:** the trim thrust coefficient must stay below its cap for the full wind magnitude at any heading.
 
-- At 2,100 head rpm the gears imply **20,236 motor rpm** and **10,338 tail rpm**. Ideal no-load motor speed at 44.4 V is 23,532 rpm. Back EMF alone requires about 38.18 V, or 86.0% of nominal bus voltage. Resistance, wiring, ESC drops and sag reduce the remaining voltage margin. At that speed and below 38.18 V this ideal 530 Kv model cannot supply positive current without voltage boost.
-- If 3.5 kW denotes available mechanical motor power, the ideal lower bound at 44.4 V is 78.8 A before losses or auxiliaries. The provisional 0.92 gearbox would supply 14.64 N·m at that head speed before shaft losses and rotor loads. These are conditional bounds. No duration, pack capacity or achievable head speed follows.
-- [Scorpion's 535 Kv HK5-4525](https://www.scorpionsystem.com/catalog/helicopter/HK5_series/HK5_45/HK5_4525_535_6x36/) is a relevant 12S 700-class comparison. Its listed 532 g, 115 A continuous and 230 A for two seconds illustrate why variant mass, duration and cooling conditions belong in the dossier. There is no evidence this motor is installed. Avoid silently substituting its numbers.
-
-**Identification sequence.** With data from instrumented, controlled tests, determine pack open-circuit voltage (OCV) versus state of charge (SOC) and temperature, pulse resistance and relaxation, cell spread and capacity. Next separate motor Kv, no-load loss, winding resistance and torque-current response from ESC duty, switching/conduction losses and wire resistance. Use simultaneous input voltage/current, torque, RPM and temperature at multiple loads and thermal states. Identify transmission efficiency, rotating inertia and drag from torque steps and unloaded/loaded coast-down. A single RPM decay identifies a loss-to-inertia ratio poorly suited to separating the two. Reserve different packs, temperatures and collective sequences for validation.
-
-### Proposed electrical and control architecture
-
-| Module | First implementation and observable failure |
-| --- | --- |
-| Pack and bus · BAT-08/12/26 | Reuse [pack ECM](../app/physics/battery/pack_ecm.gd). For discharge, `Vbus = OCV(SOC,T) − Ibus R0 − ΣVp − Ibus Rwire`, `dVp/dt = (Ibus Rp − Vp)/(Rp Cp)`, `dSOC/dt = −Ibus/(3600 CapacityAh)`. Solve consistent current for every connected load at each stage. Keep weak-cell limits, heat and polarization state. Treat a separate receiver pack independently. |
-| Motor · EL | Start from [electric_motor.gd](../app/physics/electric_motor.gd). For the ideal one-quadrant DC equivalent, `I = max(0,(d Vbus − rpm/Kv)/R)` when enabled, `Kt = 60/(2πKv)`, `Q = Kt(I − I0)` with rest handling. Ideal bus draw is dI. Distinguish battery current, equivalent winding current, mechanical speed and electrical RPM. Check motor convention and measured poles before use. Add current limits, temperature-dependent losses and derating only with evidence. |
-| ESC | Model endpoint calibration, spool behavior, duty/rate bounds, current versus time limits, low-voltage cutoff (LVC), hysteresis, loss of commutation and thermal behavior per identified device. Reuse the [supervisor](../app/physics/battery/esc_supervisor.gd) for compatible sampled cutoff behavior. Distinguish an ESC's electrical active freewheeling, braking and energy recovery from a mechanical one-way bearing. No regeneration without a supported controller and sink. |
-| Receiver/BEC | Sum three head servos, tail, FBL, receiver and declared accessory current on the regulated rail. Map regulator efficiency to pack load. Model voltage-dependent speed/torque, transient droop, brownout threshold **and duration**, reboot delay and reinitialization only when observed. Distinguish receiver outage from traction cutoff and RF loss. Check worst-case simultaneous reversals. |
-| Governor | Choose exactly one authority per bank, external FBL or ESC, or explicitly ungoverned throttle. Schedule a target ramp. Use measured speed error, bounded integral with saturation tracking, optional collective/cyclic feed-forward and rate limits. Change bank without an output jump. Detect stale RPM, missing pulses, overspeed and exhausted duty margin. Log demanded/actual duty, constrained reason, speed nadir, overshoot and recovery. |
-
-[Hobbywing's Platinum 180A HV SBEC V5 manual](https://www.hobbywing.com/en/uploads/file/20240426/f2e8dad2a4854c8d5fead05690184769.pdf) distinguishes external, per-connection calibration and stored calibration, restart window/acceleration, BEC, cutoff and P/I settings. [Rotorflight governor settings](https://doc.rotorflight.org/2.4/configurator/tabs/governor/) give a controller-side alternative. Expose these **behaviors** only on compatible installations. Preserve calibration identity across power cycles where appropriate. Vendor knob values do not directly specify SI gains.
-
-### Two speeds, one-way coupling and energy
-
-Declare which shafts remain geared when the motor overruns or stops. A tail driven from the main side can retain authority in autorotation. A source-side tail or independent motor tail has a different energy path. Model signed axes and inertias for the selected topology. For an ideal one-way clutch with both speeds referred to the rotor, Ωs = Ωmotor/n and Ωr = rotor speed, define
-
-```text
-gap = Ωr − Ωs ≥ 0       transmitted torque C ≥ 0       gap C = 0
-Is Ω̇s = Qs − C          Ir Ω̇r = C − Qload        (fixed-body bench)
-Cwhen_locked = (Ir Qs + Is Qload)/(Is + Ir)
-```
-
-All three torques use the rotor coordinate. Ideal virtual work gives `Qs = n Qmotor` before separately accounting for directional efficiency and losses. Qload is **positive when resisting**. Reflect source inertia by n². If the locked solution requires negative C, release. If the separated source catches the rotor, localize equality and solve again. At equality test relative acceleration. For an intentionally inelastic speed correction in the isolated two-inertia fixture, conserve angular momentum and debit `½ Is Ir/(Is+Ir) (Ωs − Ωr)²`. Do not invent such a loss at an exact zero-slip catch. In free flight use the coupled body/shaft mass matrix with a momentum column per speed, not two disconnected scalar updates. Account for finite friction, lash or belt compliance only with physical support.
-
-**Acceptance.** Prove complementarity, no tensile drive, matched power across ratios, nonnegative losses and correct angular reactions for powered catch, lift-off, throttle reduction, rotor-driven overrun, motor restart, stop and chatter edges. Test invalid initial states and coincident LVC/stop events. Compare analytically timed constant-torque segments with refined, state-dependent flight. The [external freewheel experiment](../external%20Audits/helicopter-improvement-lab-rotor-servo-freewheel-3e652a8.md) uses applied rotor torque, the opposite load sign.
-
-[Stanford’s RC autorotation study](https://ai.stanford.edu/~pabbeel/pubs/AbbeelCoatesHunterNg_aaoarch_iser2008.pdf) used expert demonstrations and an instrumented XCell Tempest .91. Use its separation of descent and landing as an experimental precedent. Its identified aircraft differs from both current profiles.
-
-For power-off flight, log gravitational potential, translational, coupled rotational (including cross terms), elastic and electrical energy, aerodynamic work and dissipation. Reconcile **each** control volume, avoiding counting the same transfer as an additional energy source. Upward through-flow can drive the rotor while profile, tail and transmission loads drain it. Track RPM, sink, glide, flare energy and yaw control through touchdown. A bailout may use a qualified restart window and ramp. Hold never forces a speed, sink rate or instant recovery. Quantify energy residuals under refinement, including event losses and wind work.
-
-## Achieved actuators and articulated HX-700
-
-### From demand to blade incidence
-
-The [swash kernel](../app/physics/rotorcraft/swash.gd) mixes collective c, longitudinal l and lateral r into normalized 120° cyclic/collective pitch mixing (CCPM). The front servo receives `c+l`. Rear right and rear left receive `c−l/2 ± √3 r/2` respectively. [Electronics](../app/physics/rotorcraft/electronics.gd) clips each servo to travel, decodes the achieved geometry of that **instantaneous** mix, adds allowed trim biases and bounds cyclic. The separately [tested](research/helicopter/HELI-13/README.md) `step_servos` applies a discrete first-order response followed by a rate cap. The live controller currently bypasses it.
-
-For example, c = 0.9, l = 0.4, r = 0 requests [1.3, 0.7, 0.7]. After clipping, the mean falls to 0.8 and longitudinal component to 0.2. With mismatched slew, transient errors can occur even before clipping. This explains why three filtered pilot axes cannot replace three loaded servos.
-
-1. Store neutral pulse, travel, direction, pulse/frame protocol, arm length, lever ratios, limits, rate, delay, torque-speed curve, voltage and load for each actuator. Distinguish swash from tail hardware. Use the [Savox catalog plan](plans/savox-servos.md) for evidence and compatibility, [servo dynamics](plans/servo-dynamics.md) for the shared loaded law. No-load seconds per 60° and stall torque do not determine a loaded response.
-2. Begin with three swash outputs plus a tail output. Use separate requested, mixed, limited and achieved signals. For a held target u, test `dx/dt = clamp((u−x)/τ,−vmax,+vmax)`. A large error first moves at vmax until its magnitude is vmax τ, then decays exponentially. Include pure slew, zero rate and hard-stop cases. This is an analytic reference for the proposed continuous law, distinct from the existing discrete helper.
-3. Select continuous stage states or exact stage-time evaluation under a held target. Qualify sample phase, interpolation and delay explicitly. Never execute four full servo updates in an RK4 tick. Extend to calibrated acceleration, hinge load, inertia, backlash, compliance, friction and rail draw where tests require it. Use a linkage Jacobian and virtual work to reflect blade/load torque to horns. Check near-singular travel, asymmetric reversal and jam without extrapolating beyond physical stops.
-4. Compute physical swash position and tilt from actual horn/rod geometry, then both grip pitch functions versus shaft phase ψ. Resolve mean and first harmonics of `θ(ψ) = θ0 + θ1c cos ψ + θ1s sin ψ + residual` with the actual leading/trailing link and spin convention. Map to rotor law after a signed cyclic sweep. Tail horn → rod → bellcrank → slider → yoke → pitch is a separate chain. Saturation feeds control anti-windup. Initialize all outputs at rest or solved trim and restore all delay/rate states.
-
-### Four-servo stand (HELI-13a)
-
-The [held interval](../app/physics/rotorcraft/servo_interval.gd) implements the continuous response above for the HX laboratory controller. It samples the 3D controller once, snapshots the four limited targets and evaluates each channel from its own initial position at any elapsed time in the interval. The three swash positions are normalized rise in front, rear-right, rear-left order. Tail position is effective pitch in radians. Rates use the corresponding units per second. A zero rate holds position. Zero lag gives pure slew. The [tests](../app/tests/test_heli_servo_interval.gd) cover asymmetric travel, clipping, reversal, jams, repeated stage times, failed samples and subdivision at 240/480/960 Hz.
-
-The [stand](../research/helicopter/hx700/servo_stand.gd) applies collective, mixed controls, reversal and release. It starts at neutral swash and the profile's tail trim. For each quarter-second command it samples the held response at 240 Hz, decodes achieved pitch and evaluates aerodynamic loads before accepting the sample. The output includes the profile hash, raw and limited swash commands, tail target, achieved positions, pitch, flap rates and thrust. Compare the first 60 samples across runs to isolate cyclic induced by differential swash travel.
-
-From an imported checkout on an eligible standalone host, use a fresh output path. The [checked runner](tools/shared.md#one-godot-script) owns diagnostics.
-
-```sh
-report="$(mktemp -d)/servos.json"
-python3 tools/godot/run_checked.py --timeout 90 -- \
-  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
-  --script "$PWD/research/helicopter/hx700/servo_stand.gd" -- --out="$report"
-python3 research/helicopter/hx700/verify_servo_stand.py "$report"
-```
-
-The [independent check](../research/helicopter/hx700/verify_servo_stand.py) integrates the held differential equation with RK4 at 960, 3,840 and 15,360 Hz. At common sample times the maximum error must decrease and finish below 10⁻⁶ in each channel's units. The three fixtures use synthetic swash rates of 8/s with the rear-left rate changed to 4/s or zero, a tail rate of 3 rad/s and lags of 20 ms swash and 10 ms tail. Speeds, loads and linkage remain uncalibrated. With nominal rotor speed and zero prescribed airspeed, body rates, flapping and induced velocity, thrust only measures sensitivity to pitch. It cannot predict hover or climb. The controller memory stays fixed. Flight, checkpoint, radio and inspector behavior remain unchanged. The [sampled stand](#sampled-hx-700-controller-heli-15c) exercises a provisional controller-to-horn mapping separately. Physical identification, load feedback, device delay and joint flight rollback are still open.
-
-### Achieved horn and blade motion (HELI-13a)
-
-The [HX-700 linkage stand](../research/helicopter/hx700/linkage_stand.gd) uses the same held servo response in **horn radians**. The articulated r1 has front-left, front-right, rear and tail horns. The normalized FBL mixer above has front, rear-right and rear-left rises plus effective tail pitch. Channel indices, signs and travel cannot be transferred between them. Keep the stand outside the flight session until the physical mapping and feedback are identified.
-
-1. Supply mechanical collective, lateral cyclic, longitudinal cyclic and tail pitch in radians. The [float64 solver](../app/physics/rotorcraft/hx700_linkage.gd) admits the inspector's ±13°, ±10°, ±10° and ±20° input ranges. Its inverse geometry applies the 10° cyclic ring and 53.13° virtual phase once, solves the rods and refuses horn targets beyond ±40°. Its nominal dimensions use the r1 [neutral geometry](../assets/aircraft/hx-700/articulated/neutral-reference.json), [motion source](../assets/aircraft/hx-700/articulated/motion-source.json) and [construction lengths](../assets/aircraft/hx-700/articulated/construction.json).
-2. Sample achieved horn positions. In nose/left/up coordinates, solve the three swash pickup heights and horizontal offsets together for at most 16 iterations. Resolve both rotating grip links at 32° minus shaft phase. Solve the tail pushrod, bellcrank, sleeve and two grip links on the branch nearest neutral. Refuse singular or unreachable intersections and any pose with a rod length residual above 10⁻¹⁰ m. This is numerical closure within the ideal model. Manufacturing tolerance, compliance, backlash and collision clearance remain unknown.
-3. Inspect the trace at 240 Hz. Each quarter-second command ends with a frozen-horn projection of main blade pitch onto mean, cosine and sine terms. The two opposing blades supply 32 samples over a turn. The reported residual is the largest sampled deviation from that fit. Its phase reference is the authored shaft coordinate. Resolve the aerodynamic azimuth and response phase separately before using these terms for flight.
-
-The experiment prescribes 35 shaft turns/s and synthetic horn response. Front-right speed is 4, 2 or 0 rad/s, the other two swash horns use 4 rad/s, and the tail uses 8 rad/s. Lag is 20 ms on the swash and 10 ms on the tail. Compare the absolute difference between blade pitches during the first 10° collective step, then follow the mixed commands, reversal and release. This pitch difference includes cyclic motion and cannot diagnose permanent blade tracking error. The rig has no aerodynamic or motor feedback.
-
-```sh
-report="$(mktemp -d)/linkage.json"
-python3 tools/godot/run_checked.py --timeout 90 -- \
-  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
-  --script "$PWD/research/helicopter/hx700/linkage_stand.gd" -- --out="$report"
-```
-
-The [mechanical regression](../app/tests/test_heli_hx700_linkage.gd) compares horn targets and forward kinematics separately against [44 captured Blender poses](../research/helicopter/reference/hx700_motion_oracle.json). It checks angles within 2 × 10⁻⁵ rad, mast height and slider displacement within 2 µm, signed half-turn symmetry, independent jams across phase wraps and the harmonic fit against 128 offset phases. These checks establish agreement with this rig revision only.
-
-### Rig transfer and mechanical proof
-
-[HELI-25](research/helicopter/HELI-25/README.md) owns the older supplied source. The adjacent IlGoblin manual is a class reference. Keep the supplied sources, generators, hashes and distribution rights distinct. Check the [asset register](../ASSET-LICENSES.md) and [source manifest](../assets/aircraft/hx-700/source-manifest.json) before distribution. [HELI-25b](research/helicopter/HELI-25b/README.md) inspected 26 poses of the articulated revision. [HELI-25c](research/helicopter/HELI-25c/README.md) preserves **108 neutral nodes, 78 meshes and nine link pairs**. [HELI-26a](research/helicopter/HELI-26a/README.md) exercises 31 driven frames and four horns. Its [motion equations](../app/render/rotor/hx700_motion_equations.gd) and smoothing belong to inspection. Derive an independent float64 flight relation from the geometry.
-
-- Source axes are nose/left/up. Transform to structural aft/right/up with [−x,−y,z] and to body FRD with [x,−y,−z] after locating the physical CG. Preserve `airplane`, `propeller` and hinge contracts through the adapter. Record semantic IDs, source node, parent, **local** rest transform, pivot, axis, handedness, signed limits and source identity. A construction-world point cannot serve as a local pivot unchanged.
-- Keep mast and gearbox fixed relative to the frame. The outer swash tilts/translates, inner ring spins, grips feather once, tail slider translates without spinning, yoke spins and slides. TPP tilt differs from blade feather and coning. The source's 53.13° virtual phase combines mechanical and response conventions. Resolve it against the physical mixer before applying any compensation.
-- Use dense positive/negative collective, cyclic ring, tail, mixed limits, gear phase, link adjustment and full-turn continuous sweeps. Regress the source's roughly −0.07° cyclic-induced mean shift, about 2.12° tracking difference for a +1 mm head-A link change and −4.50° neutral tail shift for +1.5 mm tail rod. These are rig sensitivities. Preserve the [2 µm inspection closure test](../assets/aircraft/hx-700/articulated/README.md), last valid pose on failure and independent source comparisons. Establish tolerances separately for actual play, deflection and backlash.
-- The inspector's estimated skid and canopy modes have their own [bench masses, damping, load and energy limits](research/helicopter/HELI-26a/elasticity.md). Avoid adding their stored energy or support stiffness a second time to flight. The current HX laboratory ±0.24 rad collective limit is about ±13.75°, beyond the inspector's ±13°. Its 0.05 rad cyclic limit is about 2.86°, versus a 10° inspection ring. Establish whether each quantity refers to horn, blade, harmonic or virtual command. Reconcile limits before binding. Never hide the discrepancy by clipping only the visual.
-
-## Radio programming and flight control
-
-### Existing behavior and its consequences
-
-[Controller profiles](../app/input/controller_profile.gd) and [actions](../app/input/controller_actions.gd) feed [RcInput](../app/input/rc_input.gd) and [the session](../app/sim/helicopter_flight_session.gd). Calibrated radio axes bypass gamepad-specific shaping. The [EdgeTX starter](../app/input/edgetx_radio.gd) covers airplane and FPV layouts. There is no dedicated helicopter starter. Gamepads can add deadzone and cubic expo. Keyboard commands evolve at fixed time steps. Input samples are [roll, pitch, yaw, throttle] with the last channel in [0,1]. The helicopter maps them to [−pitch, roll, yaw, 2·throttle−1]. Here “throttle” is the **collective stick**. Five equally spaced, piecewise-linear points select both pitch and drive. Helicopter actions currently represent presses/toggles. Maintained quad AUX actions and [airplane rates ownership](plans/edgetx-airplane-controls.md) do not automatically cover this route.
-
-| Profile | Pitch demand at 0/25/50/75/100% stick | Drive fraction | Feedback |
-| --- | --- | --- | --- |
-| Trainer normal | −0.2, 0.1, 0.45, 0.7, 1 | 0.85 throughout | With assistance, attitude reference up to the 0.35 rad trainer limit and rate demand bounded at 1.5 rad/s. Tail heading/rate loop. |
-| Trainer idle-up | −1, −0.5, 0, 0.5, 1 | 1 throughout | Same optional trainer/direct cyclic choice and yaw loop. Idle-up does not enable an aerobatic controller. |
-| HX laboratory 3D | −1, −0.5, 0, 0.5, 1 | 1 throughout | Body roll/pitch/yaw rate demands up to 6/6/4 rad/s. Proportional cyclic and saturation-aware tail PI. No trainer or world-heading correction. |
-
-At centered cyclic and without saturation, multiply trainer pitch demand by 0.22 rad. Normal zero pitch is at 16.67% stick, midpoint is +5.67°, and the same midpoint in idle-up gives 0°. This explains the confirmation. [HELI-20-H04](research/helicopter/HELI-20/README.md#current-mode-change-consent-heli-20-h04-2026-11-07) binds source, profile, modes, trainer and displayed endpoints, including clipped cyclic when needed. Change the proposal and consent must be renewed. Both trainer curves use the **same 167 rad/s governor target**. The 0.85 value changes torque feed-forward, not commanded RPM percentage.
-
-Direct cyclic retains Euler-heading feedback on the historical tail. It is unsuitable as an inverted rate controller. The [HX body-rate tests](../app/tests/test_heli_3d_controller.gd) already cover vertical crossing and quaternion sign. The [trim contract](../app/tests/test_heli_trim_contract.gd) refuses the unsupported body-rate trim. Preserve that separation until a compatible solution can be consumed. The HUD should always distinguish accepted pitch from stick percentage and proposed values.
-
-### Modern systems worth representing
-
-First-party references reviewed 16 December 2026 describe design choices. None establishes installed HX hardware or exact firmware equivalence.
-
-| System and evidence | Transfer to OpenRC |
-| --- | --- |
-| [EdgeTX USB](https://manual.edgetx.org/color-radios/model-settings/model-setup/usb-joystick), [curves](https://manual.edgetx.org/color-radios/model-settings/curves), [CCPM](https://manual.edgetx.org/v2.8/b-and-w-radios/model-select/heli-setup) | USB can expose post-mixer channels and switch positions as maintained or pulsed buttons. Support explicit shaping owner, editable x/y curves, radio flight conditions and monitor view. For FBL, send separate unmixed functions. Transmitter-side 90/120/120X/140° mixing and swash ring belong only to a compatible direct-servo configuration. |
-| [ExpressLRS switch configurations](https://www.expresslrs.org/software/switch-config/) | Version and channel packing affect resolution and age. In 4.x full-resolution mode compare 8 channels at full update rate, 16 at half rate and mixed 12 with channels 1–4 faster. Full modes at 100 or 333 Hz make useful resampling cases. Avoid assuming all switches update with each stick packet or CH5 always behaves identically. |
-| [Rotorflight 2.3 / firmware 4.6.0 release](https://github.com/rotorflight/rotorflight-firmware/releases/tag/release%2F4.6.0) | Recent features include polar rate shaping, battery profiles, charge estimation, revised IC governing, ESC forward programming and ELRS RPM/temperature telemetry. Compare axial versus radial stick shaping at diagonals. Treat estimated remaining charge separately from battery truth. |
-| [Rotorflight 2.4 radio and Lua documentation](https://doc.rotorflight.org/2.4/radio/), [adjustments](https://doc.rotorflight.org/2.4/configurator/tabs/adjustments/) | Separate collective and throttle, channel-order verification and radio-side configuration. The documented EdgeTX 2.11+ and Ethos 1.6.2+ suites illustrate model-specific dashboards, voice alerts and tuning. Keep these versioned documentation examples separate from the 2.3 release. |
-| [Rotorflight setup wizard](https://rotorflight.github.io/rotorflight-lua-edgetx-suite/pages/helicopter_setup/), [ArduPilot swash setup](https://ardupilot.org/copter/docs/traditional-helicopter-swashplate-setup.html) | Board orientation, gyro correction, servo order/reversal, center, travel, generic servo angles, phasing, ring and tail type should be visible as independent settings. Verify measured output at each stage. An FBL unit generally owns the swash mix. |
-| [Spektrum FC6250HX](https://www.spektrumrc.com/on/demandware.static/-/Sites-horizon-master/default/dw0d534149/Manuals/SPMFC6250HX-Manual-EN.pdf), [BEASTX banks](https://wiki.beastx.com/index.php?title=Manuals%3ABXFbl%3ABankSwitch%2Fen) | Transmitter programming, per-mode stability and panic recovery, gain-channel versus bank-switch assignment. Surface conflicts if one input is assigned both functions. Show the active rate, governor and stabilization banks separately. |
-| [Spirit JETI integration](https://manual.spirit-system.com/index.php/Jeti_Integration), [automatic rescue](https://manual.spirit-system.com/index.php/Rescue_%28Automatic%29/en) | Separate configuration from flight authority. An optional rescue can remember an altitude and use attitude-dependent recovery. Simulate sensor/altitude limits and pilot handback. A switch alone cannot guarantee recovery. |
-
-### Proposed simulator profile editor and setup exercise
-
-Preserve the original HELI D6 four-stick route as the default. Extending it requires explicit input, recorder and model contracts. The following is a **virtual example**, not a downloadable radio file or instructions for a live model.
-
-1. **Choose the signal source.** Keyboard, centered rate gamepad, calibrated USB joystick, receiver-to-USB bridge or later virtual transmitter. Detect device/profile generation, host mapping and available axes/buttons. Show raw endpoints, center, reversal, neutral range, stick mode and effective resolution. Accept Modes 1–4 by mapping functions, independent of screen position. Verify positive roll, nose-down cyclic, positive yaw and signed collective through the entire chain.
-2. **Choose one owner per transformation.** Basic uses simulator curves and rates. A new transmitter-shaped path accepts separate pitch and drive, bypasses only the curves actually supplied externally and preserves FBL stabilization. Advanced direct-servo input must declare servo order, pulse scales, who owns the gyro and whether the FBL mixer is bypassed. Refuse double CCPM, double governor, conflicting rate/expo owners and missing safety channels. Never infer shaping from vendor ID.
-3. **Map by function.** One proposed eight-channel example is CH1 roll, CH2 pitch, CH3 independent throttle/head-speed request, CH4 yaw, CH5 arm, CH6 collective, CH7 bank and CH8 hold. Use additional inputs for rescue, cut, gain and trainer takeover, or identify explicit local actions. Verify actual order and HID exposure. Never silently drop or synthesize an arm/hold channel when USB exposes fewer axes. Capture all commands atomically in an extended versioned input frame.
-4. **Program banks.** Use a linear baseline first. Show pitch degrees versus stick, separate drive/duty or rpm target, center sensitivity, maximum rate, expo, deadband, trims, endpoints and cyclic ring. Offer Normal, Idle 1 and Idle 2 as user names, with independent FBL and governor profiles. Never equate a bank with arming. For an external curve, display actual monitor values. Validate finite ordered knots, bounds and intended zero-pitch pickup. A nonmonotone curve may require a designated unique startup interval. Preview both sides of a switch and any saturation at the current stick.
-5. **Set up a motor-inhibited monitor.** Plot raw → calibrated → shaped → channel output → receiver sample age → rate setpoint → FBL correction → mixed/limited positions → achieved angles → blade pitch/phase. Show a level swash at neutral, signed pure collective and cyclic, diagonal corner clipping and compensating gyro direction under imposed rotation. Exercise hold, cut, release and rescue with zero authority to launch. Save a versioned local draft, validate on reload, provide diff and revert. Never write the connected transmitter.
-6. **Prove recovery.** Reuse [JETI maintained AUX semantics](plans/jeti-support.md) with hysteresis, invalid-position handling and a fresh baseline. Require deliberate arm and pickup after reconnect or profile change. A maintained position is an absolute request. A held switch must neither cycle modes every tick nor count as confirmation twice. Show requested and active states if confirmation is pending. Cancel stale requests on pause, loss, focus change or changed pilot input.
-
-The [EdgeTX display plan](plans/radio-display-edgetx.md) starts with a paused fixed-wing training fixture. Current simulator radio pages do not execute transmitter firmware. Add an isolated helicopter lesson only after board/model and channel-snapshot evidence. Keep telemetry display, simulated programming, virtual flight authority and actual hardware protocols separately opt-in. Use synthetic local profiles, pin versions, and review rights before distributing firmware, model files, scripts or branded UI.
-
-### Sampled HX-700 controller (HELI-15c)
-
-The [sampled controller](../app/physics/rotorcraft/sampled_fbl.gd) connects the HX laboratory gains and 3D pitch curve to the [articulated mechanism](#achieved-horn-and-blade-motion-heli-13a). The experiment supplies prescribed body rates and shaft phase. The resulting motion does not drive the gyro. It tests controller timing and geometry without predicting aircraft stability, validating real hardware or changing trainer behavior.
-
-| Stage | Contract |
-| --- | --- |
-| Input at tick k | Both receiver and gyro samples carry k. Supply conditioned forward, right, yaw and collective in [−1, 1], and body roll, pitch and yaw in rad/s on forward/right/down axes. A stale, future, malformed or replaced source rejects the sample. Begin a new run on a source change. |
-| Controller at 240 Hz | Prime the gyro from the first measurement. Zero cutoff bypasses filtering. Otherwise the first-order low-pass weight is `1 − exp(−2π f / 240)` with f in Hz below 120. Use profile rate limits, yaw deadzone, proportional cyclic and tail PI with the **previous** integral. No heading reference or automatic leveling. |
-| Physical allocation | Interpret the angular demands as mechanical collective, lateral, longitudinal and tail commands for this experiment. Keep the full ±0.24 rad collective request in the trace and limit it to ±13° before solving the rig. Apply the rig mixer once. Its horn order differs from the normalized stand. |
-| Servo timing | Latch the latest horn targets every 1, 2 or 4 ticks starting at tick zero. Horn positions keep evolving at 240 Hz. Resolve all nine rods at the supplied endpoint phase. A command received between pulses can be superseded before the next pulse. |
-| Integral update | At a tail stop, jam or remaining slew limit, inhibit integration that would increase the unsatisfied demand. Opposing memory may unwind to zero. Ordinary pulse holds and unconstrained lag retain the controller's full integral rate. Bound memory by the profile limit. |
-| Acceptance | A successful step returns tick k + 1, detached observations and an in-memory continuation with filtered rates, integral, held and achieved horns. Keep the prior frame until all consumers succeed. A late mechanical refusal leaves it reusable. No flight checkpoint or replay file is produced. |
-
-Run the [timing experiment](../research/helicopter/hx700/fbl_stand.gd) from an imported checkout on an eligible standalone host. It writes six one-second traces using 60, 120 and 240 Hz servo updates with the gyro filter bypassed or set to 20 Hz. Horn rates are 4 rad/s for the swash and 8 rad/s for the tail, with 20 and 10 ms lag respectively. Shaft speed is prescribed at 35 turns/s.
-
-```sh
-report="$(mktemp -d)/fbl.json"
-python3 tools/godot/run_checked.py --timeout 90 -- \
-  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
-  --script "$PWD/research/helicopter/hx700/fbl_stand.gd" -- --out="$report"
-```
-
-Compare `input_tick` with endpoint `tick`. The first stick step arrives at input tick 1, immediately after the initial pulse. For servo periods of 1, 2 and 4 ticks the first endpoint with horn motion is 1, 2 and 4 ticks after that input. This includes one interval of motion and excludes USB and display latency. A 2 rad/s gyro step follows at tick 60, then a mixed command at tick 120, reversal at 180 and release at 210. The [regression](../app/tests/test_heli_sampled_fbl.gd) compares the unsaturated controller with the existing HX law, checks analytic gyro response and integral growth, and replays identical tick inputs under three render schedules. The radio stand below adds synthetic switch recovery. Live mapping, persisted controller state and coupled flight remain open.
-
-### Eight-channel radio monitor (HELI-15c)
-
-The [monitor](../app/input/hx700_radio_monitor.gd) accepts a complete receiver sample at each 240 Hz boundary. It has no connection to a physical radio, motor, governor or flight session. The [offline runner](../research/helicopter/hx700/radio_stand.gd) uses a stationary body, the 20 Hz gyro filter, 120 Hz servo pulses and the prescribed shaft motion above. The report includes each sample, requested and accepted switch positions, rate setpoints, control demand, achieved horns and blade pose.
-
-Copy the [example tape](../research/helicopter/hx700/radio_example.json) to experiment with mappings, rates and switch sequences. Run it on an eligible standalone host after import.
-
-```sh
-report="$(mktemp -d)/radio.json"
-python3 tools/godot/run_checked.py --timeout 90 -- \
-  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
-  --script "$PWD/research/helicopter/hx700/radio_stand.gd" -- \
-  --input="$PWD/research/helicopter/hx700/radio_example.json" --out="$report"
-```
-
-Each array in `runs` starts a new receiver generation and a fresh controller. Each row contains eight finite values in [−1, 1] in the declared `channel_order`. Use every function exactly once. The v1 profile requires calibrated linear inputs with simulator-owned curves, rates and mixing. It cannot detect undeclared transmitter processing. The example assigns CH1 roll, CH2 nose-up pitch, CH3 drive, CH4 yaw, CH5 arm, CH6 signed collective, CH7 bank and CH8 hold.
-
-| Function | Laboratory behavior |
-| --- | --- |
-| Cyclic and yaw | Negate nose-up pitch for forward cyclic. The bank selects one of three rate fractions in (0, 1] after the yaw deadzone and before gyro subtraction. It leaves the 3D collective curve unchanged. Select low or high at −0.6 or +0.6, return to center within ±0.4. A transition band needs an adjacent prior position. |
-| Drive and collective | Map drive linearly to [0, 1]. Pickup requires exactly zero drive, each unscaled cyclic and yaw input within ±0.05 and requested collective within 1° of zero pitch. This tests commands only. Actual blade positions can still be moving. |
-| Arm and hold | High engages each switch. Acquire at magnitude ≥0.8 and retain the same endpoint down to 0.6. First observe arm off with hold on at pickup. Switch arm on while maintaining those controls, then release hold at pickup on a later sample. A refused edge requires a fresh switch movement. Disarm or hold immediately removes the drive preview. |
-| Inhibition | `motor_enabled` is always false. `drive_preview` displays the accepted fraction only. At zero preview clear the yaw integral before computing correction. Proportional feedback, pulse latching and mechanical travel continue so linkage motion remains visible. |
-| Recovery | End the run on loss, pause, focus change or profile replacement via `stop()`. A bad sample, timestamp, ambiguous switch or failed solve also ends it. Begin with a higher generation and repeat pickup. The runner refuses a malformed tape before writing a report. |
-
-In run 0 compare ticks 3–5 at the same stick input. Roll requests rise from 1.5 to 2.25 to 3 rad/s at −0.12 rad requested collective. Hold at tick 6 blocks the preview. The unsafe release at tick 7 stays blocked after centering at tick 8. Run 1 reconnects with high drive and arm on. Preview stays zero through tick 4, reaches 1 at tick 5 and drops to zero on disarm. The [receiver regression](../app/tests/test_heli_radio_monitor.gd) also exercises invalid profiles, remapping, stale samples and yaw memory. This short setup tape provides no flight recording, device latency or physical calibration evidence.
-
-### Controller laws and signal timing
-
-Further work on the sampled chain draws on the [quad controller](../app/physics/multirotor/flight_controller.gd) and [Rotorflight mode design](https://doc.rotorflight.org/stable/configurator/tabs/modes/).
-
-- Timestamp receiver samples, sensor measurements, controller updates and servo frames separately. At an accepted clock edge read the prior state and current commands, validate sensor orientation and freshness, filter rates, generate setpoints, compute correction, allocate travel and hold targets through integration. Commit new controller, filter and delay memories once. Keep the historical trainer's continuous heading and integral unchanged.
-- Compare rate PID with derivative on filtered measurement, setpoint feed-forward, roll/pitch acceleration limits, cyclic phasing and rotor-speed gain scheduling. Include torque and collective feed-forward to the tail only from an identified map. Limit integration when actuators lack authority and feed the achieved residual back in controller coordinates. Test unwind on spool, mode change, yaw stop and tail saturation. Do not use gains to compensate for wrong inertia or linkage signs.
-- Model gyro bias/noise, accelerometer gravity ambiguity under sustained acceleration, axis alignment, sample delay, clipping and vibration only with documented spectra. [Fast RPM measurement](https://doc.rotorflight.org/stable/setup/rpm-measurement/) can use a sensor or bidirectional DShot. Slow ESC telemetry is suitable for display. [RPM-tracking notches](https://doc.rotorflight.org/stable/setup/rpm-filters/) introduce delay. Map pulse count, poles and gear ratio correctly, test harmonics, stale data and filter phase. Anti-alias before downsampling. Compare against higher-rate offline loops. A 240 Hz rate-equivalent controller cannot claim kilohertz firmware fidelity.
-- Represent delay with time stamps and bounded queues, including sample phase and jitter seed in checkpoints. For any faster internal sensor or control loop resolve intervening plant response or validate an equivalent discrete transfer. Interpolating a rendered frame cannot supply missing high-frequency measurements.
-
-| Optional mode | Command, limit and test |
-| --- | --- |
-| Mechanical flybar / gyro, direct cyclic | Pilot commands blade cyclic. Compare rate damping with heading hold, trim drift and commanded pirouette stops. Keep actual flybar/head dynamics distinct from an electronic rate law. |
-| Rate / acro / 3D | Body-rate tracking. Center commands zero rate without leveling. Test vertical crossings, inverted hover, quaternion sign and continuous pirouettes using body rates and quaternion error wherever orientation memory is needed. |
-| Angle / trainer / horizon | Bounded tilt, envelope-limited rate or continuously blended leveling. Declare gravity reference, inverted policy, transfer function, integrator transfer and bank-dependent authority. Exercise diagonal input and transitions under load. |
-| Rescue | Separate momentary leveling, leveling with signed collective, or later altitude-triggered recovery. Specify upright versus nearest attitude, inverted clearance, roll choice near 180°, acceleration/collective limits, minimum rotor energy, timeout, unavailable indication and stick handback. Cut and hold retain precedence. |
-| Onboard navigation | Position/altitude assistance, geofence or return need explicit estimator, sensor faults, home/height datum, drift and actuator limits. Defer these capabilities until independently supported. Keep an instructor's reset or training box visibly separate. |
-
-**Failure precedence proposal.** A host disconnect, focus interruption or invalid device pauses play and inhibits fresh arm. Terminal impact stops flight. Within a running model, disarm/cut or invalid power dominates any drive request, then hold, then eligible spool/governed commands. Rescue can request only available control authority. Bank changes cannot release a latch. Initialize all switch levels without generating edges. Test cut plus bailout, rescue plus hold, invalid switch groups, trim/configuration changes while paused, and device replacement with sticks already high.
-
-An optional **virtual receiver** can independently model RF sampling, quantization, telemetry scheduling, latency, jitter, drop bursts and stale channels. Direct USB does not include a radio-frequency hop. Do not add latency a second time to a measured receiver bridge. [Rotorflight's failsafe sequence](https://doc.rotorflight.org/2.4/configurator/tabs/failsafe/) illustrates short hold, channel fallback, timed disarm and deliberate rearm. Distinguish a receiver that holds apparently valid positions from an explicit lost-link flag, BEC reset, gyro fault, sensor loss, servo jam and PC device removal. Use the [failure framework](plans/failure-mode.md) only with eligible mechanisms, deterministic onset and consequence evidence.
-
-Present head speed, commanded and actual pitch, motor output, voltage, current, consumed capacity, cell minimum, temperatures, governor margin, link quality, receiver voltage, vibration, servo saturation and warnings **only when available**. Separate ideal simulator truth, noisy sensor estimate, stale/invalid data and replayed values. Record sample time, units, calibration and source. Let alarms use hysteresis and priority, with optional voice/haptic feedback, without letting display rate determine control timing.
-
-## Ground start, landing and damage
-
-### Pad placement and support
-
-The [ground-start solver](../app/physics/rotorcraft/ground_start.gd) and [HELI-20 support record](research/helicopter/HELI-20/ground-support.json) replace the former §14.2–14.3 placement proposal. Club's 6 × 6 m rotorpad puts the trainer 6 m from the pilot and 3 m south of the near runway edge at its longitudinal midpoint. The east–west runway spans N 9–21 and E −50 to +50 m. Preserve the N = 4.5 m barrier opening, airplane starts and decorative fleet. The retained static bound spans 1.04351 m with a 0.75 m margin. The authored envelope allows 1.25 m plus margin. The surface friction coefficient 0.7 times skid factor 0.5 gives an estimated effective 0.35. These values describe simulator layout and support only.
-
-- Validate the aircraft's whole sweep over permitted heading, tilt and takeoff path against pilot stand, barrier, access, people, parked models including noncolliding decorations, lamps, vegetation, slopes and water. Include main, tail, boom, skids and explicit field margins. Use one terrain/material footprint for support and display. No hidden flat plane, grass through skids or silent airborne fallback. Author any additional pad separately.
-- Solve height/roll/pitch using actual CG, skid coordinates, surface normals and nonnegative reactions. At level equal load, `δ = mg/(4k)` gives 2.010 mm for X-Cell, in agreement with its four 20.104 N reactions. The same provisional HX arithmetic gives 1.821 mm. Check the active set and all six residuals rather than assuming symmetry.
-- [Skid contact](../app/physics/rotorcraft/skid_contact.gd) needs direction-independent friction, release without adhesion and dissipative sliding. Include bristle energy in `Ft·vt + dUbristle/dt ≤ 0`, normal spring storage in complete landing work and dissipation on unloading. Try wet/dry, progressive breakaway, side drift, one-skid lift, slopes, tip-over and transitions across material seams. Do not claim static support outside the qualified pad until these pass.
-- Retain proposed software targets of force residual below 10⁻⁴ mg, moment below 10⁻⁴ mgR, under 1 mm CG drift and 0.1° attitude drift after 60 s of calm, unpowered rest. Test friction demand against available normal load, local stiffness modes, refinement, skid release and dynamic rollover. A stuck skid becomes a pivot when the net roll moment drives rotation about it. Ground resonance would need explicit blade lead-lag, gear/body modes and damping evidence.
+The checks assume a stationary aircraft, so they can refuse a start that a lucky release would survive. Motion after release is still guarded: an invalid stage rolls the tick back. Airborne starts use their own trim checks. [Domain tests](../app/tests/test_heli_rotor_domain.gd) · [Refusal tests](../app/tests/test_heli_rotor_refusal.gd) · [Open low-speed work](plans/helicopter.md#low-speed-wake-and-descent)
 
 ### Lifecycle and constrained yaw
 
-Treat start selection, support/contact, motor authorization, governor, rotor motion and clutch state as independent. Initialize stopped on solved skids with zero residual flow and correct pad heading, or air-start with a complete equilibrium including controller and achieved states. In the trainer, arming requires hold, centered cyclic/yaw and collective within 1° of zero pitch. The 12 s smoothstep begins at release. GOVERNED requires the ramp to finish and speed to reach at least 95% of target. These labels describe the trainer only. Verify low-load pitch from each curve and refuse ambiguous pickup. A negative collective command must remain possible with the motor running.
+- **Start.** The ground start solves four-skid support with a stopped rotor and no wake. Arming needs hold, centered cyclic and yaw, and collective within 1° of zero pitch.
+- **Spool.** A 12 s ramp begins when hold is released. GOVERNED needs the ramp finished and at least 95% of target speed. A 4 s ramp turned the aircraft about 155°, because the pad resists only about 3.65 N·m of yaw. [HELI-20](research/helicopter/HELI-20/README.md)
+- **Stop.** A bounded event step locates the rotor stop inside a tick and prevents reverse rotation. Hold removes drive only. It is not a clutch, brake or qualified autorotation mode.
+- **Tail reference.** The trainer takes a calm-air hover reference at 3 m to pre-compensate the tail. The yaw integral does not grow while skids are loaded.
+- **Heading on the ground.** While a skid carries load, the trainer adopts the actual heading and clears the yaw integral if the tick began stopped, or if a manual yaw command is active and the rotor ends turning. This prevents a delayed opposite yaw after the skids release. Centered heading hold with a turning rotor and unloaded flight are unaffected. [Test](../app/tests/test_heli_ground_heading.gd) · [Collision order test](../app/tests/test_heli_scenery_response.gd)
 
-[HELI-20](research/helicopter/HELI-20/README.md) records about 155° yaw with the rejected 4 s ramp. The 12 s estimate limited displacement and yaw in the recorded spool cases.
+## Data, recording and replay
 
-**H01 under power.** In the [signed spool test](../app/tests/test_heli_ground_heading.gd), four seconds of full yaw on the old stopped-only law left a reversed ±1.5 rad/s target after centering. The trainer now keeps the yaw stick command through integration and retains only the achieved turn while supported. The centered target at release is zero to within 10⁻¹⁰ rad/s in both fixtures. Normal force establishes support even during a pivot. This policy applies to supported manual turns during coast-down too. Centered rotating heading hold, unloaded flight and the HX body-rate law remain independent. A [soft obstacle impulse](../app/tests/test_heli_scenery_response.gd) can change the final attitude and support, so reconciliation follows collision response and precedes publication.
+**Aircraft data.** Regenerate both profiles and their shared schema with `python3 research/helicopter/xcell/derive.py` and `python3 research/helicopter/hx700/derive.py`. Do not edit the generated JSON. The loader rejects invalid units, evidence, inertias, gearing, controller capabilities and contact values.
 
-**Remaining qualification.** Test restraint release at several RPMs, partial support, pivoting, airborne yaw and immediate landing. Measure commanded versus achieved yaw, heading error, integral, tail pitch, support moment and first free yaw acceleration. Compare bounded reference tracking and saturation feedback against the historical stopped-rotor rule. Reject a delayed opposite-sign kick, hidden upright restraint or an unexplained loss of commanded takeoff direction. Keep ordinary flight and coasting controls as negative cases.
+**Trace.** **T** records `openrc-helicopter-trace v2` with 46 columns of state, commands, loads, power, mode and rotor phase. Loads belong to the *start* of the interval: align them with `loads_t_s` and the state with `t_s`. Mixing the two shifts a response by 4.167 ms. Friction columns are zero for airborne starts. A failed recording cannot save a misleading partial trace, and a recovered prefix does not qualify a whole flight. [Recorder](../app/sim/rotorcraft_recorder.gd) · [Chunk recovery](research/memory-2026-11-08.md#interactive-telemetry-chunks--c7--heli-16-continuation)
 
-Run at least ten consecutive ground → spool → lift → hover → land → hold → full stop cycles **per admitted condition** without reloading. Preserve the [historical calm, 3 m/s and gust results](research/helicopter/HELI-20/README.md#repeated-ground-flights), including 0.9–1.5 m peak altitude, radius below 2.5 m, hover error below 0.15 m and touchdown below 0.35 m/s for those fixtures. Expand to admitted extremes, abort, repeated hold, cut, failed arm, dropped radio, pause, restore in every state, crash and restart. Require zero unauthorized drive, unexpected liftoff or numerical restart. Demonstrate any wind-driven acceleration by signed work. Historical 30/30 is a scripted trainer result.
+**Checkpoint.** The reference writes `openrc-helicopter-checkpoint v8`; the native evaluator writes v9 with its backend identity. Reset the same aircraft and start before restoring. Restore checks aircraft, weather, field, lake, obstacles, trim, commands, phase, laws and lifecycle, then pauses. A failed restore changes nothing. Files from v1–v7, or with an older heading law than `accepted-skid-stopped-or-manual-yaw-v3`, are refused. Crashed sessions cannot save one.
 
-### Impact timing and consequences
+Helicopters have no command-tape replay yet. [HELI-17a](plans/helicopter.md#recording-and-replay) proposes it. Fixed-wing [`.orfl` logs](FLIGHT-LOGGING.md) are separate.
 
-[ImpactDetector](../app/physics/rotorcraft/impact_detector.gd), [rotor terrain](../app/physics/rotorcraft/rotor_disc_terrain.gd) and [HELI-33](research/helicopter/HELI-33/README.md) define the present limits described in [Impacts and wreckage](#impacts-and-wreckage). Preserve the software repairs for bank/bed terrain and disc coverage. Test just below, at and above 20 rad/s on **each rotor** and 40 mm of terminal skid travel. On the trainer the tail reaches the disc threshold at only 20/4.66 ≈ 4.29 rad/s on the main shaft. Include slow-main/fast-tail cases. Neither is a measured fracture limit.
+<a id="advanced-inspector-and-candidate"></a>
 
-For physical contact calibration, separate a skid-only compression/rebound series from complete-body impact tests. [NASA’s Wasp skid drop study](https://ntrs.nasa.gov/citations/20070031763) illustrates a dedicated fixture. Fit force versus displacement and loading rate from matched RC data, then hold out oblique and one-skid contacts. Compare peak and integrated loads, accelerations, rebound and permanent set. The Wasp loads are not RC limits.
+## Articulated HX-700: inspector and candidate
 
-1. Retain a conservative swept bounding volume. For thin obstacles and slow rotors, use a phase interval integrated from accepted shaft history, including split events, and swept blade spans with chord, thickness and flap bounds. Compare to dense independent time/azimuth geometry for both spins, penetration on first sample, receding contact, near-tangent passes, tail-first, boom, canopy, rotor overlap and obstacle motion. Distinguish a proof of clearance from an unresolved search.
-2. Compute contact velocity from translation, body rotation and shaft motion at the witness. Compare normal and tangential approach, effective mass, impulse, work, sliding and rebound at the material pair. Keep event brackets, stable part IDs and ambiguity refusal across solid, scenery and water. Recheck phase, crash cause and first contact under refinement. A dry bank and moving water need distinct verdicts.
-3. Separate onset, mechanical failure and presentation. Proposed damage progression needs evidence for skid yielding, bent spindle/shaft, damaged gear or belt, servo/link jam, imbalance, blade loss and tail loss. Bound transferred rotor energy, fragment mass and momentum. A damage state that continues flying must alter loads, mass and control authority through a verified law. Until then preserve terminal behavior. Connect [damage dossiers](aircraft/damage-cost-dossiers.md) and [repair estimates](plans/crash-damage-economics.md) by component ID only. No inferred battery fire, fuel event or paid repair from appearance.
+**Inspector.** In PowerShell, set `$GodotWindows` as above and run:
 
-## Flight tests and pilot feel
+```powershell
+& .\research\helicopter\inspect-mechanics.ps1 -Godot $GodotWindows
+```
 
-### Identify the aircraft before tuning the radio
+It shows collective, cyclic, four servo horns, nine rigid links and tail pitch with close cameras and slow rotation. Travel is ±13° collective, a 10° cyclic ring and ±20° tail. Select **Usar mando** to use the device configured on Home. Mode 2 uses left vertical for collective, left horizontal for tail and the right stick for cyclic. Mode 1 swaps the vertical functions. [Controls, sources and limits](../assets/aircraft/hx-700/articulated/README.md) · [Input and recovery](../assets/aircraft/hx-700/articulated/README.md#radio-gamepad-and-joystick-input) · [HELI-26a verification](research/helicopter/HELI-26a/README.md)
 
-A pilot feels the closed loop. Distinguish stick mapping, transport, FBL response, servo motion, rotor lift, body rates, camera motion and audio latency. A softer center can hide excess roll gain. Faster camera zoom can exaggerate a stop. Measure those paths separately. [Walker and Tischler's flybarless identification study](https://gcp-web.sjsu.edu/researchfoundation/docs/VFS_2021_Walker.pdf) separates bare-airframe identification from control design and reports sensor-model shortcomings during flight tests. It supports the method. Neither its 360-class values nor the [Yamaha R-50 study](https://www.ri.cmu.edu/pub_files/pub2/mettler_bernard_2000_1/mettler_bernard_2000_1.pdf) calibrates the HX.
+**Candidate.** `hx700_electric_3d_experimental.json` comes from `research/helicopter/hx700/derive.py`. The playable session refuses it until all [six flight gates](plans/helicopter.md#delivery-order-and-flight-admission) pass. It shares the X-Cell-derived rotor and tail equations.
 
-- **Measure.** Record serial/configuration, blades, CG, inertia, motor/ESC firmware, FBL orientation and settings, transmitter model, environment, battery age/temperature/SOC and time bases. Acquire timestamped raw and conditioned inputs, measured servo positions and blade pitch, head/tail RPM, voltage/current, attitude, p/q/r, acceleration, velocity, altitude, wind and contact. Use [measurement reducers](TOOLS.md#aircraft-measurement-reducers) only for compatible quantities. Calibrate units, sensor offsets, bias, axis signs, sample delay, clock drift and anti-aliasing. Quantify uncertainty, dropout and saturation.
-- **Identify in stages.** Fit mechanical geometry, then supply/actuator and shaft response, then rotor/airframe dynamics, finally controller, delay and filters. Use stand steps, paired sweeps, doublets and bounded independent multisines. Separate closed-loop pilot command response from measured actuator-to-airframe response. Check feedback bias, coherence, cross-axis frequency responses, residual autocorrelation, sensitivity rank and parameter correlations. Vary load and RPM to separate correlated terms. Report unidentifiable parameters instead of fixing them through pilot preference.
-- **Hold out whole runs.** Freeze training, model-selection and blind sets by pack, session, speed, wind direction and maneuver before fitting. Never randomly split adjacent time samples. Publish uncertainty intervals, bias and worst cases per regime. Compare a change against the same initial condition, physical tape and a live pilot run. Reserve independent flight data for HELI-35.
-- **Trim and linearize.** [The trainer solver](../app/physics/rotorcraft/trim.gd) solves roll, pitch, two cyclic inputs, tail bias, collective, a1, b1, vi and Ω at fixed position, heading and wind. Extend the residual to achieved positions, governor equilibrium, source/rotor speeds and tail for HX. Declare slow states such as SOC frozen at the operating point. Continue upright, inverted and forward solutions from nearby converged states. Plot collective and power versus speed through the supported portion of 0–20 m/s. Flag actuator, power and rotor limits. Do not accept a numerical root the controller cannot consume.
-- **Dynamics.** Perturb the coupled equilibrium using three attitude-error coordinates, preserving quaternion norm. Compare finite-difference step sizes, eigenvalues, damping and input/output frequency response. Classify heave, yaw, coupled roll/flap and pitch/flap, low-frequency hover and drive/governor modes. Keep continuous plant versus sampled closed-loop poles distinct. Use one-sided or nonlinear tests at stops, friction changes and saturation.
-
-For control feel, report small-signal bandwidth and effective delay, moderate-step peak body rate per achieved attitude change, and large-command rate/acceleration limits separately. At matched trim compare the full matrix of stick-to-rate responses, including heave during cyclic braking and yaw during collective change. [DLR’s simulation fidelity study](https://elib.dlr.de/127444/1/SCITECH_2019_Fragniere.pdf) highlights why cross-axis response deserves explicit attention. Separate response delay in the simulated plant from reception, rendering and display delay. Full-scale handling grades do not rate an RC installation.
-
-### Maneuver and feel matrix
-
-Use matched starts, both directions, multiple head speeds, load states and winds within the declared envelope. The rows below are proposed lab cards where the aircraft lacks flight admission. Publish the requested and achieved inputs alongside response. No scripted force, corrective pose or hidden altitude hold.
-
-| Exercise | What a pilot should be able to distinguish | Evidence and discriminating failure |
-| --- | --- | --- |
-| Spool, hover, climb, descent and landing | Pickup, drift, trim lean, ground cushion, collective sensitivity | RPM/time, lateral correction, height error, power, contact reactions and bounce. Compare increasing/decreasing height to isolate wake lag. |
-| Collective steps, climb stop and rapid ± reversals | Initial punch, delayed heave, bog, yaw kick, recovery | Acceleration, jerk, thrust, RPM nadir, recovery time, current, tail reserve and yaw impulse. Compare fixed RPM, active governor and weak pack. |
-| Cyclic doublets, diagonal inputs and abrupt stops | Center response, acceleration, braking, overshoot, bounce-back, coupling | Delay, 10–90% rise, peak and settling, rate error, cross-axis gain and phase, actuator clipping and ring interaction. Repeat at high and low collective. |
-| Left/right pirouettes, translating turns and stops | Tail hold, asymmetric authority, rate consistency and stopping precision | Heading drift, yaw-rate error, stop overshoot, cyclic rotation, tail pitch/thrust limits and RPM. Sweep relative wind around the aircraft. |
-| Forward, lateral and backward circuits, accelerating and braking | Translational lift, flap-back, weathercocking and power minimum | Airspeed versus groundspeed, attitude, power curve, fin yaw moment and tail-wake onset. Repeat mirrored tracks with wind reversed. |
-| Low-crossflow descent, slanted descent and escape | Loss of lift and control changes versus ordinary descent | Map signed vi, thrust, normalized descent/crossflow, load and recovery. Distinguish vortex-ring branches from motor cutoff and low RPM. Do not infer roughness from the mean law. |
-| Inverted hover, front/back flips, rolls both ways and loops | Smooth vertical passage, negative pitch authority, no leveling in rate mode | Quaternion sign invariance, rate and attitude continuity, signed wake/ground effect, phase and energy. Check inverted circuits and stationary/traveling pirouettes. |
-| Tic-tocs, funnels, hurricanes and pirouetting flips | Reversal timing and loss of cyclic/tail margin under power | Admit progressively after simpler cases. Reject apparent success outside supported incidence, rates, stall, wake or power limits. |
-| Autorotation, flare, bailout, side drift and one-skid landing | Rotor energy, tail retention, control decay and pivot | Signed torque/work, clutch transitions, sink and flare trajectory, skid impulse, rollover and strike time. No prescribed sink rate. |
-
-**Gate HELI-P.** After software and equipment admission, the owner and preferably an experienced RC helicopter pilot use a real radio for a 60 s hover in a 2 m box, pirouettes, forward circuit, stop and, when supported, an autorotation landing in the simulator. Record assistance, camera, visibility at 5–50 m, disc/wash/audio realism and per-axis ratings from −2 to +2 against a specified real setup. Anchor negative as too weak/slow, zero as matched and positive as too strong/fast, scoring sensitivity and lag separately. Randomize matched A/B runs, allow familiarization and retain repeated ratings, interventions, reset count and tracking errors. Assess beginners and aerobatic pilots separately. A training score cannot close a physical gate.
-
-**Practice options.** Offer nose-in, side-in and tail-in boxes, circles/figure eights, landing markers, inverted orientations, wind ladder, constrained yaw and energy-management lessons. Record consistency and height/heading violations. Keep instructor takeover, slow review, replay ghosts and instant reset explicit and outside competitive or physical verification. Any time scaling must preserve 240 Hz per simulated second and label the resulting latency.
-
-## What to share across vehicles
-
-All families already run one [simulation kernel](STACK.md#boundaries-and-data-flow). Follow the [ONE decision test](plans/one-engine.md#decision). Reuse a component only when inputs, units, timing, state ownership, failure semantics and physical meaning match. Move the shared primitive to its owner, exercise another real installation and keep a negative control. The Ugly Stik remains the fixed-wing reference. Use the [propulsion migration matrix](plans/one-engine-propulsion.md) and [physics boundaries](plans/one-engine-physics.md) for implementation order.
-
-| Existing installation and stronger capability | Adaptation for helicopters | Boundary and second proof |
-| --- | --- | --- |
-| Fixed-wing [session](../app/sim/flight_session.gd), [motor](../app/physics/electric_motor.gd) and [supply](../app/physics/electric_supply.gd) couple shaft and electrical load. [Pack ECM](../app/physics/battery/pack_ecm.gd) supports weak/average cells, up to two relaxation branches and temperature dependence. | Reuse normalized motor, pack, finite-charge and supervision calculations. Apply cyclic/BEC auxiliary loads with consistent bus voltage. Test stop coinciding with depletion. | [Electric installation](ELECTRIC-PROPULSION-PLAN.md) and [battery plan](plans/battery-realism.md) own shared changes. Compare an installed electric airplane such as Extra 300 EP and a finite-pack fixture. Preserve the glow Stik. BAT-08 multi-load, BAT-12 BEC and BAT-26 HX integration remain proposals. |
-| Fixed-wing [actuators](../app/physics/control_actuators.gd) and [interval flight](../app/sim/servo_interval_flight.gd) have bounded motion and timing checks. | Reuse validated slew/lag arithmetic, event timing, units and failure reporting. Compare analytic single-axis responses before assembling CCPM. | The interval path has a restricted fixed-wing domain. It cannot supply a measured loaded swash. Coordinate D6-SRV-14. Compare a control surface, truck steering and mixed helicopter commands. |
-| Fixed-wing [wind sampling](../app/physics/wind_aircraft_flow.gd), contact, logging, [failure options](plans/failure-mode.md) and [Workshop](AIRCRAFT-WORKSHOP.md) | Reuse field identity, station transforms, equipment evidence, scenario lifecycle, recording transport, editing and rollback. Adapt component ID/role validation for skids, heads and drive groups. | Differentiate ground-effect footprint, prop wash, skid contact, engine eligibility and phase. Exercise a spatial airplane and refused helicopter field before enabling a new weather domain. Preserve the [ClearView donor test](../app/tests/test_creator_clearview_heli.gd). |
-| ION R5 [controller](../app/physics/multirotor/flight_controller.gd) and [controlled plant](../app/physics/multirotor/controlled_plant.gd) separate sampled control from held motor outputs. | Reuse accepted-frame scheduling, source generation, arming protocol, digital filters, setpoint feed-forward, saturation feedback, rollback and replay tests. | Keep swash and tail allocation, sensor fidelity, gains and rotor mapping separate. Replay a quad rate step and HX rate step through their own controllers. The quad's quadratic rotor loads lack the helicopter's inflow. [DR](plans/drone-racing.md) still needs its own qualified small-prop consumer. |
-| Quad [four-motor bus](../app/physics/multirotor/electric_bus.gd) and electric plant support a shared source, signed-current damped braking option, losses and graded prop health. | Adapt active-set, charge, energy, event-latch and health-state tests. Use a common solver only after N = 1 equivalence and multiple-load tie tests. | Limited charge acceptance is a proxy. Never infer regenerative HX braking or convert quad prop health into rotor-blade failure thresholds. Run full/low SOC, overrun, open-load and brake cases on their own installations. |
-| Bisonte MT8 [chassis and running gear](../app/physics/ground_vehicle/vehicle_dynamics.gd), [damage observer](../app/physics/ground_vehicle/vehicle_damage.gd) and [garage/labs](../research/rc-monster-truck/README.md) | Share validated terrain/material lookup, point velocity, normal-force and friction diagnostics, support fixtures, contact energy accounting and before/after configuration views. Adapt sidecar damage observations. | Retain tire slip, wheel spin, steering, suspension and differential semantics in the truck. Its damage observer does not feed loads back. Check airplane wheel and truck surface precedence, then helicopter skid pivots on the same field. |
-| MONSTER CAR 2 [nitro dynamics](../app/physics/ground_vehicle/nitro_dynamics.gd) models separate engine speed, fuel, clutch slip and flywheel energy. | Borrow signed torque, inertia, loss and engagement test structures. Compare source-side speed and energy histories. | A centrifugal clutch can back-drive. Its midpoint engine update and wheel gearing cannot implement a unilateral rotor freewheel. Test overrun in both rigs and expect different outcomes. Truck-native ABI stays separate. |
-| [Shared recording and session work](plans/one-engine-observations.md), [controller support](plans/controller-support.md), [FPV](plans/universal-fpv.md) and [aircraft audio](AUDIO-PLAN.md) | Share retry/discard, route selection, pause reasons, detached telemetry transport, camera mount and bank lookup. Compare aircraft change, crash and reset through real menus. | Helicopter-specific pickup, cut, phase, motor coast, water refusal and trace semantics survive. Retain each vehicle's accepted-event order and mount limits. |
-
-**Design rule for proposals.** Prefer native C++ for supported production evaluation, with common portable math and independent GDScript reference behavior. Keep preparation, UI, transaction and publication in their established owners. Use separate gated adapters for new hardware laws. Existing [native stage and platform policy](../research/native-kernel/README.md#normal-flight-backend-selection) remains authoritative. Avoid a second vehicle loop, a helicopter-specific battery fork or one universal controller with family-dependent hidden branches.
-
-## Performance and robustness
-
-### What has actually been measured
-
-These historical scopes cannot be added together or treated as a current platform comparison. No new runtime benchmark accompanies this analysis.
-
-| Evidence and scope | Result | Implication |
-| --- | --- | --- |
-| [HELI-09](research/helicopter/HELI-09/README.md), Windows Ryzen 5900X, Godot 4.7.2, paired fixed-hover compact aerodynamic evaluation | Median round mean 131.089 → 88.7605 µs, with matching checksums. | Preparation helped this component. The historical full-evaluation target near 37 µs was still open. |
-| [HELI-20](research/helicopter/HELI-20/README.md#performance), October Windows reference-era profile, 10,080 accepted session steps with observer, excluding setup and recording | p50/p95 µs stopped 2,022/2,553, spooling 2,063/2,904, governed 2,024/2,841, airborne 1,201/1,596. Governed maximum 13,515 µs. | Ground and event costs deserve separate cases. The [same-stage terrain experiment](research/helicopter/HELI-20/optimization/README.md) preserved bytes but had inconsistent timing. Keep its [first](research/helicopter/HELI-20/optimization/run-1/README.md) and [second](research/helicopter/HELI-20/optimization/run-2/README.md) runs together. |
-| [HELI-33 detector](research/helicopter/HELI-33/checks/performance/RESULTS.md), warm isolated call, 4.7.2, 500 measured ticks/case | Field ground p50/p95 1,918/2,460 → 897/991 µs. Empty airborne regressed 134/194 → 313/350. | Single-run, different collision coverage and historical binaries. Retain the empty control, repeat near contacts and with current disc proofs. |
-| [NK-13](research/native-kernel/NK-13/README.md#the-helicopter), diagnostic build `9f175f7e8`, 960 airborne neutral native ticks | Four stage calls per ordinary tick. Engine allocations per tick were 64 across stages plus 97 in `set_heli_tick_context`. | A concrete target for ONE-7b. These counts are distinct from time, leaks or an allocation limit. |
-| [12 December M1 tour](research/god-test/2026-12-12-m1-vehicle-loading.md), Metal Mobile, 2880×1800, reference helicopter, single pairs | Loading 4.26 → 2.71 s, longest loading frame 2,972 → 728 ms. Motion FPS 44.6 → 41.4 and 1% low 38.5 → 24.5. | Loading improved in this pair while motion metrics fell. Cache, heat and competing load were uncontrolled. No sustained or native-helicopter claim. |
-
-### Experiments in priority order
-
-1. **Measure the actual route.** Ordinary flights request the ABI 2 stage on qualified Windows/Linux builds. Low-level sessions can default to reference. The helicopter still uses GDScript tick integration. The [validated lake path](../research/native-kernel/README.md#what-is-ported) samples bank and bed in an admitted native stage, with water adjudication owned by the session. macOS excludes this native helicopter route. Record requested/installed evaluator, rejection reason, call counts, compiler, binary, engine, data and hardware identity. A fallback result qualifies only that path.
-2. **ONE-7b first.** The [adapter](../app/sim/native/helicopter_stage_adapter.gd) duplicates trim into a per-tick context. Prepare immutable installation, trim and terrain once per accepted generation. Pass bounded dynamic sticks, bank, hold, trainer, arm, start and spool data. Test reset, changed weather/trim, foreign resources, refusal and restore. Aim for zero steady installation allocations. If cost falls only in the diagnostic build, discard the speed claim.
-3. **Profile the remaining stage boundary.** Use the [NK-10 cost ledger](../research/native-kernel/ledger/README.md). Count engine crossings, dictionary creation, copies/slices, validation, rotations, induced-flow roots, tail trim, contact queries and RK/event work separately. Try fixed-size native scratch and prepared scalar contexts with finite and generation guards. Reuse pure point queries only within one identical stage, time and terrain. Never reuse previous-stage loads or torque. Benchmark near seams, saturation and invalid inputs as well as hover.
-4. **Collision and observers.** Measure prepared witness geometry, broad-phase rejections, empty-world fast path, lake bounds and worst-case subdivisions. Early-outs need a conservative clearance proof. Compare trace off/on, writer backlog and final formatting/flush, HUD hidden/revealed, high-rate input and forced visibility changes. Keep accepted evidence immutable, frame queues bounded and stale telemetry detectable. Do not throttle controller or collision rate to reduce spikes.
-5. **Consider a wider native call only after attribution.** Compare repeated calls against an integrated native candidate with identical event boundaries, accepted state, phase, water, error, checkpoint and rollback behavior. [Simulation](../app/sim/simulation.gd) retains commit and publication. Re-run parity, mutation, selection, fallback, sanitizer and package gates. Preserve the reference for unsupported cases and recorded-backend replay. Parallelize independent offline cases or detached presentation work before altering the deterministic solve.
-
-**Measurement protocol.** Use the [host turn policy](tools/test-hosts.md), [physics checks](tools/physics.md), [common workloads](plans/global-performance-visual-quality.md#baseline-protocol) and [helicopter-hover campaign](plans/one-engine-qualification.md#campaign-and-platform-checks). Pin source and imported asset hashes, CPU/GPU/power state, driver, engine, renderer, output/internal resolution, OS, weather, battery state, input device, backend and recording. Separate cold launch, warm launch and steady motion. Alternate A/B and B/A order on one quiet target, warm each case, repeat independent runs, retain raw samples and per-run spread. Compare the same accepted state/tape, with equivalent faults and an unaffected control. Keep uncertain or negative outcomes.
-
-Measure stopped, spool, governed, liftoff, low hover, clear hover, forward flight, reversals, descent seams, coast/stop, busy scenery, near-water passes, impact, reset and recorder finalization. Include HX lab timings only for implemented submodels. Collect p50/p95/p99/max CPU time, allocations, RSS/VRAM, event/substep counts, rejection rate, simulation-time debt, frame-time distribution, CPU/GPU split, input-to-command and input-to-present latency. Check for nonfinite state, unexpected latches, drift and retained growth over ten-minute hover, pirouette and supported power-off workloads, repeating shorter descents from matched starts.
-
-**[Gate P](../ROADMAP.md#phase-h--state-contract-and-measured-headroom) remains open.** On the accepted host, measure the mean cost per complete tick in each 120-tick batch. The **95th percentile of those means must be ≤500 µs** for each aircraft and regime. Include airborne, powered ground, sustained contact, active wake and applicable electrical events. Report p50, individual-tick tails and observed backend separately. See the [method](research/simulation-state/Gate-P/README.md) and [native criteria](plans/native-kernel-roadmap.md#targets-and-stop-rule). Historical single-tick percentiles cannot establish this result.
-
-The earlier HELI design targets were medians of ≤150 µs for four rotor-load evaluations per ordinary tick and ≤400 µs for a near-pad tick. At 60 fps four 240 Hz ticks averaging 500 µs consume 2 ms. [Project settings](../app/project.godot) cap catch-up at 12 steps. Keep the clock and cap intact. Report tails even when median passes. Aim for p95 frame time ≤16.67 ms for the declared 60 fps workload. Measure real 1920×1080 first, higher resolutions next and 1280×720 last. For Apple Silicon Retina follow [native-pixel policy](plans/apple-silicon-performance.md), reporting output, drawable and internal pixels. Qualification applies to the tested configuration alone.
-
-### Presentation, sound and efficiency
-
-The [flight visual](../app/render/rotor/heli_rotor_visual.gd) and [measured blur profile](../app/render/rotor/heli_rotor_blur.gd) already crossfade the original model, with a display opacity gain. [Flight audio](AUDIO-PLAN.md) uses a two-layer surrogate following accepted rotor speed through coast. Keep the [night kit](#night-flight), [fixed FPV mount](plans/universal-fpv.md), field ambience and aftermath behavior under regression. The following are further proposals.
-
-- **HELI-25c/26a.** Preserve the 675,534-triangle evaluated articulated master and 345,236-triangle, 208-surface inspection export as different assets. Bake procedural carbon, blade bands and livery masks. Strip study controllers and cameras. Group compatible static surfaces, omit hidden bearings, bolts and internal teeth by distance, retain every moving frame and damage group. Extend rotorcraft section vocabulary with AS/CR. Verify local transforms, colors, materials, rights and dependencies in a fresh package. Count real draw calls, joint updates, overdraw, RAM, VRAM and load spikes.
-- **HELI-26.** At 1,800 rpm a two-blade mesh advances 180° per 60 Hz frame and can appear stationary. Integrate angular occupancy over exposure, approaching `N c(r)/(2πr)` for narrow blades averaged over a blade interval. Keep shutter and presentation cadence distinct. Compare measured polar profiles, azimuth and RPM during acceleration, pause and restore. Test provisional sweep crossfade 20°–90°, both rotors including stopped blades, edge-on transparency, depth sorting, faint coverage-weighted sun shadow and vertical aid. Use accepted-time uniforms, never shader `TIME`. Capture front, side, top and edge sequences at 0/300/600/900/1,200/1,595/1,800/2,100 rpm and 30/60/144 fps. Check phase-integrated coverage and false stationary/reverse motion.
-- **HELI-27/28/32.** A detached wash field may use signed T, hub, disc normal, density, material, height and wind. Try the [original wall-jet estimates](research/helicopter/HELI-01/README.md) of a peak near 1.75R, about 1.8vh scaled by height, decaying toward three diameters. Test h/D = 0.3, 1, 2, skew and thrust reversal. At sustained zero thrust and zero residual wake the rotor contribution must vanish. During cut or reversal allow residual wake to decay and preserve ambient wind. Bend rough grass with local dynamic pressure, use a turf ripple on mown surfaces, clippings on grass and dust only on loose ground. Defer water spray and brownout physics. Exhaust requires an actual combustion installation and smoke anchor. Keep visual wash separate from physical wake.
-- **Cost controls.** Probe particle emission, collision, seed and prewarm on the pinned rendering paths with [smoke](SMOKE-PLAN.md). Compare full under 30 m, half at 30–80 m and minimal beyond as provisional tiers. Disable distant emitters and avoid work when effects are off. Retain earlier ceilings of 2,000 particles, six emitters, 12 extra draws and ≤1.5 ms p95 added rotor VFX at 720p on the designated host. Measure 1080p independently. Use fixed seed and timed capture with history. Graphics choices must leave simulation bytes identical.
-- **HELI-29/30.** Derive blade-pass harmonics from actual main/tail phase and load. Separate motor electrical orders, combustion firing, gear mesh, freewheel, coasting, servo and skid sounds. Compare spectra, clipping, Doppler, listener transitions and original licensed recordings under load. A descending blade-slap cue needs acoustic evidence. Do not synthesize VRS as a generic volume rise. Offer pad framing by rotor diameter, distinct nose/tail cues and optional RPM, governor, contact, envelope, hold and sustained tail-limit warnings. Test low head speed, overspeed and a provisional 0.3 s tail-limit warning for nuisance and missed alerts. A low-crossflow descent advisory can show the model's vortex ring state (VRS) region. Verify its thresholds with the selected instability factor and avoid implying a validated hazard prediction. Review English/Spanish Home, HUD and Help on the ground, hovering and inverted, day/night, at 5–50 m and small UI sizes.
-
-## Verification and work register
-
-### Independent acceptance criteria
-
-| Claim | Test and criterion |
+| Candidate quantity | Evidence |
 | --- | --- |
-| Equations implemented as specified | Run [independent component references](../research/helicopter/reference/) and production readers. Complete HELI-03 with a separately implemented coupled trim, linearization and scripted response. Retain the proposed 10⁻⁶ relative comparison for smooth identical-law five-second trajectories and matched eigenvalues. Declare SI absolute floors near zero, modal matching and conditioning first. Avoid generating an oracle from the implementation under test. |
-| Numerically resolved | Compare 240/480/960 Hz offline at common sample times with the **same physical** commands, sample clocks and analytic wind realization. Proposed five-second smooth-case errors against a converged reference are ≤1 cm position, ≤0.1° quaternion geodesic angle, ≤1% declared rate range and ≤0.5% nominal head speed. Use `2 acos(clamp(abs(dot(q1,q2)),0,1))` on unit quaternions. Report maxima, order and residual trends. Investigate nonconvergence even inside a threshold. |
-| Events and conservation | Compare crossing bracket, time, ordering, event state, remaining interval, signed impulses and energy residual separately. Retain the 10⁻³ m/s prescribed inflow tolerance. The [stop adapter](../app/physics/rotorcraft/simulation_step_adapter.gd) bounds work at 256 substeps and four events. Test grazing, simultaneous events and refusal on exhausted work. A root-search tolerance alone cannot guarantee state accuracy. |
-| Repeatable software | Run 30/60/144 fps with identical tick-delivered commands and compare accepted state, phase, events, poses and recordings. Restore before/during/after each transition, including hold, zero RPM, delay, filter, power, yaw, bristle and water identity. Inject malformed state and failures after each candidate stage. Require no leaked command, state, recorder row, power, random sample or phase from a refused tick. Compare actual native and reference paths as required by [backend policy](STACK.md#native-backend-policy). |
-| X-Cell paper agreement · HELI-24 | Retain historical targets of hover torque ±15%, digitized heave, roll and pitch-pulse peak rates ±20%, event timing ±0.05 s and matched bare-spring roll/pitch modes ±15% of 20.1/14.6 rad/s where the same linearization applies. Use the governor step for calibration. Report digitization error and differences in gains, trim and hardware. These thresholds do not apply to HX. |
-| Physical evidence · HELI-35 | Pre-register acceptable uncertainty and response bands per measurement, installation, maneuver and envelope before fitting. Compare held-out bias, confidence intervals, timing, power, frequency response and failures. A mismatch, unsupported regime or uncertainty larger than the decision margin remains open. No matching independent HX flight data were established in this review. |
-| Player and platform acceptance | [Pilot tasks](#flight-tests-and-pilot-feel), physical radios on each supported OS, rendered views, input latency, real target performance and export/load/replay checks each need their own evidence. Keep software success, physical accuracy, pilot preference and performance as separate verdicts. |
+| 5.2 kg, 2,100 rpm, motor and tail ratios | Blender design declarations. Not measured. |
+| Inertia, aerodynamic coefficients, controller gains, drive losses | Laboratory estimates |
+| Skid contact points | Provisional, inherited from the older HELI-25 visual. The physical center of gravity is unknown. |
+| Inspector elastic modes | A separate estimated experiment. They do not feed the flight contact law. [Elasticity](research/helicopter/HELI-26a/elasticity.md) |
 
-### Existing evidence and work still owed
+## HX-700 laboratory stands
 
-The [HELI track](TRACKS.md) owns rotorcraft physics, the dedicated data reader, family session and recorder, model bindings, evidence and inflow law. SF owns the simulation transaction, D6 the input boundary, AS the aircraft contract and GP/CR ground and damage interfaces. Coordinate changes to Home, catalog, UI, rendering, audio and package paths with their owners.
+The stands exercise the path from command to blade without flight. No stand closes a physical gate: speeds, lags, loads and linkage compliance are synthetic or unmeasured. Run them from an imported checkout on an eligible host. The [checked runner](tools/shared.md#one-godot-script) reports script errors.
 
-HELI numbers refer to this track. H01–H07 in the helicopter audit and H15 in the simulation-state work use distinct namespaces. The table preserves step ownership across the former plan and later corrections. “Tested” applies to the named fixture only.
+```sh
+stand=servo   # servo, linkage, fbl or radio
+report="$(mktemp -d)/$stand.json"
+python3 tools/godot/run_checked.py --timeout 90 -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/helicopter/hx700/${stand}_stand.gd" -- --out="$report"
+```
 
-| Steps | Existing evidence | Outstanding work |
-| --- | --- | --- |
-| HELI-00–03a | [Initial survey and bibliography](research/helicopter/HELI-01/README.md), [flight references](../research/helicopter/flight_reference/README.md), [RC source and access limits](research/flight-dynamics/rc-validation-library-2026-10-18/helicopters/README.md), [steady oracle](research/helicopter/HELI-04/README.md). D1–D5 retain separate rotorcraft, instrumented X-Cell, effective flybar and v2 data. | Complete HELI-02 primary thesis, manual, identified response, servo, governor, cyclic and inflow checks. Reconcile units, disputed signs and estimated terms. Finish independent HELI-03. |
-| HELI-04/R1–R3, 05/a–b, 06/a–d | [Transient oracle](research/helicopter/HELI-04-R1/README.md), [main rotor and joint stand](research/helicopter/HELI-05/README.md), [tail](research/helicopter/HELI-06/README.md), [passive airframe and wake](research/helicopter/HELI-06b/README.md). | Automatic crossings, finite overlap, wind and signed envelope, calibrated head/torque and tail interference. |
-| HELI-07/a–b, 08, 09/a–e | [Drive](research/helicopter/HELI-07/README.md), [geared coupling](research/helicopter/HELI-08/README.md), [prepared stages](research/helicopter/HELI-09/README.md) and component timings in 04/05/06/06b. | Independently identified electrical drive, two-speed freewheel, signed power-off work, complete cost. |
-| HELI-10–12, 36a–b | [Data boundary](AIRCRAFT_CONTRACT.md#experimental-rotorcraft-boundary), generated profiles and guarded lab reader. | Physical inventory, component compatibility, conditional capabilities and supported authoring. Retain wrong-unit, identity, changed-source and catalog-bypass refusals. |
-| HELI-13/a, 14, 15/a–c | [Pure swash](research/helicopter/HELI-13/README.md), [held four-servo stand](#four-servo-stand-heli-13a), [achieved horn motion](#achieved-horn-and-blade-motion-heli-13a), [sampled controller](#sampled-hx-700-controller-heli-15c), [radio stand](#eight-channel-radio-monitor-heli-15c) and [consent](research/helicopter/HELI-20/README.md#current-mode-change-consent-heli-20-h04-2026-11-07). D6–D8 preserve four sticks, labeled assistance and HELI ownership. | Loaded actuator and rig qualification, calibrated FBL, live bank/receiver extension, real devices and powered yaw validation. |
-| HELI-16/R1, 17/a–b, 18 | [Session and coupled hover](research/helicopter/HELI-16/README.md), [ground and 3D audit](research/helicopter/HELI-16/ground-3d-audit-2026-10-14.md), [current recording boundary](#data-recording-and-replay). | Advance layouts, controller time and tape together. Retain stopped-phase restart, atomic refusal, HX trim refusal and achieved-state trim work. |
-| HELI-19/a, 20/a–e | [Ground trainer, lifecycle, repeated flights and later repairs](research/helicopter/HELI-20/README.md). D10 keeps the midpoint pad as the Club default and hover as explicit practice. | Constrained-heading validation, low-speed support, admitted-weather extremes, slopes, physical radio and HX cycle evidence. |
-| HELI-21/a, 33/a | [Terrain, disc and crash records](research/helicopter/HELI-33/README.md#a15-h03h05-terrain-and-disc-checks--2026-11-08), [terrain decision](decisions/ground-contact.md#helicopter-terrain-follows-the-accepted-scene-context). | Phase windows, unresolved legacy samples, impact accuracy and physical severity. No water landing. |
-| HELI-22–24, 23a | [Initial integrated measurements](research/helicopter/HELI-20/README.md#performance) and [native diagnostic](research/native-kernel/NK-13/README.md#the-helicopter). | Linearization, source holdouts, endurance, current representative profiling and release configuration. |
-| HELI-25/a–c, 26/a | D9 retains the supplied [original](research/helicopter/HELI-25/README.md), [revision](research/helicopter/HELI-25b/README.md), [neutral export](research/helicopter/HELI-25c/README.md), [motion](research/helicopter/HELI-26a/README.md) and [elastic bench](research/helicopter/HELI-26a/elasticity.md). | Articulated flight, achieved pose, source materials and redistribution rights, display budgets, phase and blur. Preserve independent construction and motion oracles. |
-| HELI-27–32, 30a/31a | Trainer catalog, HUD, start, surrogate audio and [HELI-30-NIGHT](research/helicopter/HELI-30-NIGHT/README.md). | Wash, effects, load-aware audio, supported exhaust, HX prompts, camera, night, pilot and package review. |
-| HELI-34–36d | HX laboratory identity and signed controller fixtures. | Independent measurements, full signed maneuver campaign, six flight gates, pilot acceptance and publication review. |
+For `radio`, add `--input="$PWD/research/helicopter/hx700/radio_example.json"` before `--out`. For `servo`, check the report with `python3 research/helicopter/hx700/verify_servo_stand.py "$report"`.
 
-### Regression routes and evidence handling
+**Channel orders differ between stands. Do not transfer indices, signs or travel.**
 
-Start with [verification scope](tools/shared.md#verification-scope), [numerical changes](tools/physics.md#numerical-change-checks), [test hosts](tools/test-hosts.md) and [ONE propagation tests](plans/one-engine-qualification.md). Run GDScript through the [configured pool or checked runner](tools/shared.md#one-godot-script). For source freshness use `python3 research/helicopter/xcell/derive.py --check` and `python3 research/helicopter/hx700/derive.py --check`. Use the [articulated asset pipeline](../assets/aircraft/hx-700/articulated/README.md#reproduce) for regeneration and package proof. Keep raw inputs, calibrated outputs, uncertainties, versions, hashes and checked logs with the owning [HELI evidence](research/README.md#helicopter-and-shared-rotor-foundations).
-
-| Change | Existing starting points under [app/tests](../app/tests/) |
+| Stand | Channels |
 | --- | --- |
-| Aerodynamics and domain | `test_heli_inflow.gd`, `test_heli_dynamic_inflow.gd`, `test_heli_main_rotor_stage.gd`, `test_heli_tail_rotor.gd`, `test_heli_airframe.gd`, `test_heli_rotor_domain.gd`, `test_heli_rotor_refusal.gd`. Compare component oracles and the full session. |
-| Torque, events and supply | `test_heli_drive.gd`, `test_heli_coupling.gd`, `test_heli_startup_kernel.gd`, `test_battery_pack_ecm.gd`, `test_battery_esc_supervisor.gd`, `test_mr_electric_bus.gd`, `test_rcv_nitro_session.gd`. Add clutch and bus fixtures before integrating. |
-| Controller and mechanism | `test_heli_swash.gd`, `test_heli_servo_interval.gd`, `test_heli_hx700_linkage.gd`, `test_heli_sampled_fbl.gd`, `test_heli_radio_monitor.gd`, `test_heli_electronics.gd`, `test_heli_3d_controller.gd`, `test_heli_mechanism.gd`, `test_heli_inspection_controller.gd`, `test_heli_control_actions.gd`, `test_heli_mode_confirmation.gd`, `test_heli_restore_radio.gd`, `test_mr_controlled_plant.gd`. Re-test live radio and mapping separately. |
-| Ground, weather and crash | `test_heli_ground_heading.gd`, `test_heli_ground_session.gd`, `test_heli_skid_bristles.gd`, `test_heli_weather_admission.gd`, `test_helicopter_lake_context.gd`, `test_heli_impact_detector.gd`, `test_heli_crash_relaunch.gd`, `test_rcv_vehicle_dynamics.gd` and [cycle harness](../research/helicopter/ground_start/cycles.gd). |
-| State, performance and presentation | `test_heli_trim_contract.gd`, `test_heli_state_audit.gd`, `test_rotorcraft_trace_chunks.gd`, `test_native_helicopter_route.gd`, `test_native_helicopter_session.gd`, `bench_heli_performance.gd`, `test_heli_render_audit.gd`, `test_heli_night_rotor.gd`, `test_helicopter_fpv.gd`. Add matched rendered captures and device trials. |
+| Normalized servo stand | Swash rise at front, rear-right, rear-left, then effective tail pitch in radians |
+| Articulated linkage (r1) | Horn radians at front-left, front-right, rear, tail |
 
-**Audit disposition.** [A15](../external%20Audits/helicopter-controls-contact-trim-audit-3e652a8.md) supplied H01–H07. Retain H03/H05 terrain and disc repairs, H04 consent, H06 accepted collective and H07 trim rejection. H01 now tracks supported manual turns and H02 screens ground starts. Physical yaw authority, moving crossflow and low-speed aerodynamic qualification remain open. [A19](../external%20Audits/helicopter-rotor-actuator-drivetrain-research-plan-d0b672b.md) and [A20](../external%20Audits/helicopter-improvement-lab-rotor-servo-freewheel-3e652a8.md) inform the rotor, servo, identification and freewheel experiments. [Cross-audit follow-up](../external%20Audits/CONSOLIDATED-AUDITS.md) retains wake, wind, reset and timing issues. Earlier “native lake unsupported”, airborne-only start, reset-on-restore phase, v4 checkpoint and Euler-only 3D descriptions refer to older snapshots. Preserve dated evidence and original source attribution. Implement from equations and tested contracts. Check terms before redistributing source material, third-party code, firmware, measurements, recordings or textures.
+### Four-servo stand (HELI-13a)
 
-For an integrated candidate, parse changed scripts, run affected checks, source/schema freshness, numerical guards and cross-family regressions, then required CI including the full application suite where applicable. Verify actual installed backend and supported fallback, clean import, exported package and device/OS matrix. Separate a denied capability, a numerical refusal, a software regression, a failed physical comparison and an unmeasured condition in the report. Keep the HX laboratory restriction until every [flight blocker](#delivery-order-and-flight-admission) has its own proof.
+The [held interval](../app/physics/rotorcraft/servo_interval.gd) samples the 3D controller once and holds four limited targets. Each servo then follows `dx/dt = clamp((u−x)/τ, −vmax, +vmax)` from its own position. Zero rate holds position and zero lag gives pure slew. The [stand](../research/helicopter/hx700/servo_stand.gd) runs collective, mixed, reversal and release commands and reports targets, achieved positions, blade pitch, flap rates and thrust.
+
+The [independent check](../research/helicopter/hx700/verify_servo_stand.py) integrates the same equation with RK4 at 960, 3,840 and 15,360 Hz. Error must fall and end below 10⁻⁶ in each channel's units. Airspeed, body rates and wake are fixed at zero, so thrust shows pitch sensitivity only. [Tests](../app/tests/test_heli_servo_interval.gd)
+
+### Achieved horn and blade motion (HELI-13a)
+
+The [linkage stand](../research/helicopter/hx700/linkage_stand.gd) applies the same servo response to horn angles and solves the real rig geometry.
+
+1. The [float64 solver](../app/physics/rotorcraft/hx700_linkage.gd) accepts ±13° collective, ±10° cyclic on each axis and ±20° tail. It applies the 10° cyclic ring and the 53.13° virtual phase once, and refuses horn targets beyond ±40°.
+2. It solves the swash, both grip links and the tail chain from achieved horn positions. It refuses unreachable poses and any rod error above 10⁻¹⁰ m.
+3. Each quarter-second command ends with a projection of blade pitch onto mean, cosine and sine terms, plus the largest residual. The phase reference is the drawn shaft, not aerodynamic azimuth.
+
+The [regression](../app/tests/test_heli_hx700_linkage.gd) compares 44 captured Blender poses within 2 × 10⁻⁵ rad and 2 µm. It shows agreement with this rig revision, not manufacturing tolerance or backlash.
+
+### Sampled HX-700 controller (HELI-15c)
+
+The [sampled controller](../app/physics/rotorcraft/sampled_fbl.gd) connects the laboratory gains and 3D curve to the linkage. Body rates and shaft phase are prescribed, so the motion does not feed back into the gyro.
+
+| Stage | Contract |
+| --- | --- |
+| Input at tick k | Receiver and gyro samples both carry k. Commands are in [−1, 1] and body rates in rad/s. Stale, future, malformed or replaced sources are rejected. |
+| Controller at 240 Hz | The first measurement primes the gyro filter, whose weight is `1 − exp(−2πf/240)`; zero cutoff bypasses it. Rate limits, yaw deadzone, proportional cyclic and tail PI use the previous integral. There is no heading hold or leveling. |
+| Allocation | Demands go directly to the articulated mixer, once. The ±0.24 rad collective request is traced, then limited to ±13°. |
+| Servo timing | Targets latch every 1, 2 or 4 ticks from tick zero. Horns keep moving at 240 Hz. |
+| Integral | Growth stops when a tail stop, jam or slew limit blocks the demand. It may still unwind. |
+| Acceptance | A successful step returns tick k + 1 and a new in-memory state. A late refusal leaves the earlier frame reusable. No checkpoint or replay file is written. |
+
+The [stand](../research/helicopter/hx700/fbl_stand.gd) writes six one-second traces: 60, 120 and 240 Hz servo updates with the gyro filter off or at 20 Hz. Compare `input_tick` with endpoint `tick`. The first horn motion appears 4, 2 or 1 ticks after the first stick step for those rates, excluding USB and display delay. [Regression](../app/tests/test_heli_sampled_fbl.gd)
+
+### Eight-channel radio monitor (HELI-15c)
+
+The [monitor](../app/input/hx700_radio_monitor.gd) takes a complete receiver sample per tick and drives the sampled controller. It has no connection to a real radio, motor or flight. Copy the [example tape](../research/helicopter/hx700/radio_example.json) to try other mappings and switch sequences.
+
+Each array in `runs` starts a new receiver generation. Each row holds eight values in [−1, 1] in `channel_order`. The example uses CH1 roll, CH2 nose-up pitch, CH3 drive, CH4 yaw, CH5 arm, CH6 signed collective, CH7 bank and CH8 hold. Inputs must be linear: the simulator owns curves, rates and mixing, and cannot detect hidden transmitter shaping.
+
+| Function | Behavior |
+| --- | --- |
+| Cyclic and yaw | The bank selects one of three rate fractions, applied after the yaw deadzone and before gyro subtraction. Banks change at ±0.6 and return to center within ±0.4. |
+| Pickup | Zero drive, cyclic and yaw within ±0.05 and requested collective within 1° of zero pitch. Blades may still be moving. |
+| Arm and hold | A switch takes an endpoint at magnitude 0.8 and keeps it down to 0.6. First show arm off with hold on, then arm, then release hold on a later sample. A refused edge needs a fresh switch movement. Disarm or hold removes the drive preview at once. |
+| Motor | `motor_enabled` is always false. `drive_preview` only displays the accepted fraction. |
+| Recovery | Loss, pause, focus change, bad data or a failed solve ends the run. Start again with a higher generation and repeat pickup. |
+
+[Receiver regression](../app/tests/test_heli_radio_monitor.gd)
+
+## Limits
+
+- The trainer combines three sources: instrumented X-Cell physics, estimated assistance and drive, and an HX-700 visual with a flybarless head. It does not represent one real aircraft.
+- Skid stiffness, friction, startup laws, impact thresholds and wreckage are estimates. Slope and water starts are unqualified.
+- There is no blade stall, compressibility, elastic blade, battery, freewheel or qualified autorotation.
+- No independent flight data validates the trainer or the HX candidate.
+
+## Development
+
+These headings keep older links working. The plan holds the content.
+
+- <a id="delivery-order-and-flight-admission"></a>[Release order and the six HX-700 flight gates](plans/helicopter.md#delivery-order-and-flight-admission)
+- <a id="achieved-actuators-and-articulated-hx-700"></a>[Achieved actuators and articulated HX-700 integration](plans/helicopter.md#achieved-actuators-and-articulated-hx-700)
+- <a id="what-to-share-across-vehicles"></a>[What to share across vehicles](plans/helicopter.md#what-to-share-across-vehicles)
+- <a id="verification-and-work-register"></a>[Verification and work register](plans/helicopter.md#verification-and-work-register)

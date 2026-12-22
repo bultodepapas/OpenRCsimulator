@@ -2,7 +2,7 @@
 
 Audit date: **15 November 2026**. Source baseline:
 `c048a4e6834646400070a488b293344dc1e1fd80`. The [audit](README.md) owns
-findings; the [implementation plan](../../../plans/mcp-queue-resilience.md) owns
+findings; the [implementation plan](../../../plans/test-fleet.md) owns
 proposed repairs and their acceptance gates. This record does not close those gates.
 
 Later implementation results belong to the separate

@@ -4,7 +4,7 @@ Reviewed **2026-12-04** against source `e61f5e1f9fe889aee4bf1e62fb8c90aa4d7162b8
 
 It is a dated triage, not a plan. The [roadmap](../../ROADMAP.md) owns priority, the [performance plan](../plans/global-performance-visual-quality.md#gates-to-freeze-in-vq-01c) owns acceptance and the [native kernel plan](../plans/native-kernel-roadmap.md#admission-rule) owns admission of kernel work. Recheck each row against current source before acting; line numbers below are valid only at the reviewed source.
 
-The [1080p graphics plan](../../GRAPHICS-PERFORMANCE-1080P.md#5-partition-the-scenery-where-it-reduces-submitted-geometry) tracks subsequent rendering work, including the measured FPV treeline update.
+The [1080p graphics plan](../plans/graphics-performance-1080p.md#5-partition-the-scenery-where-it-reduces-submitted-geometry) tracks subsequent rendering work, including the measured FPV treeline update.
 
 ## How the order was made
 
@@ -165,7 +165,7 @@ Counts are commits ahead of the reviewed source. Every branch below still holds 
 | [`audit/mcp-observability-master-2026-11-29`][mcp] (#33, draft) | 3 | Queue reliability and throughput | Tooling |
 | `perf/godtest-automatic-profile-20261202` (local) and PR #11 (closed) | 1, 1 | See above | Delivered |
 
-`research/aircraft-fidelity-2026-11-29` was read and holds visual-detail research with no optimization proposal. The physics, telemetry, controls and product branches listed in the [branch comparison](../../BRANCH-REVIEW.md) were out of scope.
+`research/aircraft-fidelity-2026-11-29` was read and holds visual-detail research with no optimization proposal. The physics, telemetry, controls and product branches listed in the [branch comparison](branch-review-2026-11-28.md) were out of scope.
 
 **One correctness defect surfaced on the way.** [`scenery_loader.gd`](../../app/scenery/scenery_loader.gd) lines 154–160 copy pilot-relative tree offsets and compare them with world placements, so a custom field with a non-zero pilot origin accepts a clashing prop and refuses a clear one. Stock fields have a zero origin. The [fixture][opp] reproduces both directions. Fix it before any tree-search optimization.
 

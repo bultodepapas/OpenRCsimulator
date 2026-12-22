@@ -4,7 +4,7 @@ These six scripts reproduce eleven observations in the 15 November 2026 baseline
 `c048a4e6834646400070a488b293344dc1e1fd80`. They support the
 [dated audit](../../../docs/research/testqueue/2026-11-15-resilience/README.md) and
 [verification record](../../../docs/research/testqueue/2026-11-15-resilience/verification.md).
-The [implementation plan](../../../docs/plans/mcp-queue-resilience.md) owns repairs.
+The [implementation plan](../../../docs/plans/test-fleet.md) owns repairs.
 
 **A successful probe means the audited behavior was reproduced.** These scripts
 assert current defects/limitations; they are not new production regression gates.

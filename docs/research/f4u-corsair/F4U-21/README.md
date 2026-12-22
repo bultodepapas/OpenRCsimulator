@@ -13,7 +13,7 @@ Built 2026-10-25 for the [F4U plan](../../../F4U-PLAN.md) at the owner's request
 | Wing fold | R51 `plegado_*` | Fold groups (F4U-17) | Correct. R55 flush hinge covers and R53 struts and lock pins stay static; no visible fault at the joint |
 | Canopy slide | `CABINA \| apertura` | `canopy_frame`, `canopy_glass` separate, static | **Added** (below) |
 | Tailhook | `gancho_cola_deg`, `R27 \| pivote gancho` | `core_details` holds only the hook, static | **Added** (below) |
-| Cowl flaps, 16 sectors | `cowl_flaps_deg`, `R14 \| bisagra sector 01…16` | Merged into `cowl` with the lip | Needs the author: [g2.3 request](../../../F4U-G2-3-REQUEST.md) C1 |
+| Cowl flaps, 16 sectors | `cowl_flaps_deg`, `R14 \| bisagra sector 01…16` | Merged into `cowl` with the lip | Needs the author: [g2.3 request](../../../aircraft/F4U-G2-3-REQUEST.md) C1 |
 | Trim tabs, propeller pitch, stores | `compensador_deg`, R49, R45/R47 | Merged or not delivered | Out of scope |
 
 ## Source: R59's own rig

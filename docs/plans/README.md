@@ -13,7 +13,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Wind and light-aircraft handling | [Airfield wind, gusts, thermals and crosswind landing experiments](rc-airfield-wind.md) |
 | Ground contact and accidents | [Ground, takeoff and landing physics](advanced-ground-flight-physics.md) · [Recoverable contacts and crash presentation](crash-realism.md) · [Damage assessment and repair costs](crash-damage-economics.md) |
 | Ugly Stik handling or installations | [High-speed pull-up and aerodynamic polars](ugly-stik-pullup.md) · [Glow and electric stock variants](ugly-stik-two-variants.md) |
-| Other vehicle families | [Helicopter engineering and flight plan](../HELICOPTER.md#delivery-order-and-flight-admission) · [FPV racing quad](drone-racing.md) · [RC truck and courses](rc-monster-truck.md) · [Native truck dynamics](rc-native-dynamics.md) · [RC car performance](rc-car-performance.md) · [RC blimp](rc-airship.md) |
+| Other vehicle families | [Helicopter flight admission](helicopter.md) · [FPV racing quad](drone-racing.md) · [RC truck and courses](rc-monster-truck.md) · [Native truck dynamics](rc-native-dynamics.md) · [RC car performance](rc-car-performance.md) · [RC blimp](rc-airship.md) |
 
 ## Aircraft authoring and import
 
@@ -23,7 +23,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Big Gasser | [Experimental 104-inch Extra 300 with GP123-class power, controls and flight tests](big-gasser.md) |
 | Mega Stick (experimental) | [Experimental ultra-detailed aircraft: reduction tiers, working linkages, fuel level and variants](mega-stick.md) · [Anatomy: exploded view, assembly film and system labs](aircraft-exploration-mode.md) |
 | Guaro3d Twin Porter | [Experimental RC integration and credits](guaro3d-twin-porter.md) · [Flight-realism research and ranked GTP-08…14 plan](guaro3d-twin-porter-flight-realism.md) |
-| Source-model import | [Creator and ClearView](aircraft-creator.md) · [Phoenix aircraft and format-specific contracts](phoenix-aircraft-import.md) · [Quality across import formats](imported-aircraft-quality.md) |
+| Source-model import | [Creator and ClearView](aircraft-creator.md) · [Phoenix aircraft](phoenix-aircraft-import.md) and its [format contracts](phoenix-aircraft-import/contracts.md) · [Quality across import formats](imported-aircraft-quality.md) |
 | Proposed Flight Simulator import | [Conversion architecture and work packages](flight-simulator-aircraft-import.md) · [Player wizard and editing](flight-simulator-import-wizard.md) · [Qualification milestones, budgets and contingencies](flight-simulator-import-milestones.md) |
 
 ## Controls, activities and menus
@@ -33,7 +33,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Controller behavior and setup | [Shared input and device qualification](controller-support.md) · [Setup and calibration interface](controls-setup-ux.md) · [Physical EdgeTX controls](edgetx-airplane-controls.md) · [EdgeTX firmware menus and trainer](radio-display-edgetx.md) · [JETI](jeti-support.md) |
 | Practice and flight records | [Natural Random scenarios](natural-random-flight.md) · [Emergency practice](failure-mode.md) · [AI companions](ai-flight-companions.md) · [Flight statistics](flight-statistics.md) |
 | Views and instruments | [Camera views](camera-views.md) · [FPV mounts, gimbals and OSD](universal-fpv.md) · [Flight overlays](flight-overlays.md) · [Selectable transmitter faceplates](transmitter-faceplates.md) · [Rain, impact and grime on the lens](lens-screen-effects.md) |
-| Menus and transitions | [Menu redesign](menu-redesign.md) · [Cinematic Home camera and optimization](home-showcase.md) · [Menu and paused-flight performance](menu-performance.md) · [Fast vehicle and skin switching on Home](instant-home-vehicle-switching.md) · [Home-to-flight loading and cancellation](home-to-flight-loading.md) · [Loading feedback and timing](loading-screen-responsiveness.md) |
+| Menus and transitions | [Menu redesign](menu-redesign.md) · [Cinematic Home camera and optimization](home-showcase.md) · [Menu and paused-flight performance](menu-performance.md) · [Fast vehicle and skin switching on Home](instant-home-vehicle-switching.md) · [Home-to-flight loading, feedback and timing](home-to-flight-loading.md) |
 
 ## Graphics, landscapes and sound
 
@@ -48,14 +48,14 @@ This index covers the task specifications and supporting design notes under `doc
 | Club flight line and pit shelters | [Waiting airplane, helicopter bench, transport trolley and graphics options](parked-club-aircraft.md) |
 | Sky and night lighting | [Ambient delivery order](../SCENERY-PLAN.md#native-sky-passes) · [Clouds and storms](sky-clouds-weather.md) · [Rainbows](solar-rainbows.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) · [Ambient sky at night](ambient-night-lighting.md) |
 | Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Club Field hedge and verges](club-field-hedgerow/README.md) · [Grass layers](grass-quality.md) · [Ground surface realism rework](ground-surface-realism.md) · [Birds](birds-sky-life.md) · [Fireflies at dusk](fireflies.md) · [Ambient balloon](ambient-balloon.md) · [Distant airliner](ambient-airliner.md) · [Rare crossing](ambient-flyby.md) · [Phoenix flying sites](phoenix-scenery-import.md) |
-| Smoke rendering | [Smoke qualification](../SMOKE-PLAN.md) · [October 2026 renderer design study](smoke-system-overhaul.md) |
+| Smoke rendering | [Smoke qualification](../SMOKE-PLAN.md) · [October 2026 renderer design study](../research/smoke-renderer-choices-2026-10-20.md) |
 | Sound | [Engine audio and mix qualification](audio-realism.md) · [Field ambience](field-ambience.md) |
 
 ## Performance and desktop delivery
 
 | Work on | Open the relevant plan |
 | --- | --- |
-| Session cost and frame pacing | [Full-workload and visibility measurements](global-performance-visual-quality.md) · [GOD TEST benchmark](god-test.md) · [Robustness and agent reporting](god-test-robustness.md) · [Close passes, vehicle maneuvers and shadow checks](god-test-maneuvers.md) · [Stutter diagnostics](stutter-diagnostics.md) |
+| Session cost and frame pacing | [Full-workload and visibility measurements](global-performance-visual-quality.md) · [1080p graphics priorities and measurements](graphics-performance-1080p.md) · [GOD TEST benchmark, maneuvers and reporting](god-test.md) · [Stutter diagnostics](stutter-diagnostics.md) |
 | Multicore performance | [Worker scheduling, render overlap and simulation ownership](multicore-performance.md) |
 | Hardware qualification | [Intel UHD 630](low-end-gpu-performance.md) · [Apple Silicon performance](apple-silicon-performance.md) |
 | Engine and simulation backend | [Godot upgrade](godot-4.8-upgrade.md) · [Native kernel qualification](native-kernel-roadmap.md) |
@@ -65,6 +65,5 @@ This index covers the task specifications and supporting design notes under `doc
 
 | Work on | Open the relevant plan |
 | --- | --- |
-| Shared-host test execution | [Host admission and orchestration](agent-test-orchestrator.md) · [Queue resilience](mcp-queue-resilience.md) |
-| Multi-host test routing | [Fleet execution](mcp-agent-fleet.md) · [PRIMIS Intel/Linux host](primis-intel-test-host.md) · [Fleet automation](test-fleet-autopilot.md) |
+| Test queue and hosts | [Queue resilience, multi-host routing, PRIMIS and fleet automation](test-fleet.md) |
 | Telemetry and website measurement | [Product telemetry, consent, data and verification](telemetry.md#task-navigation) · [Website analytics](website-analytics.md) |

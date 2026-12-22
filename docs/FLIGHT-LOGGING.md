@@ -179,7 +179,7 @@ scales with the bounded marker list rather than the number of flight rows.
 It reports measurements from a numerical replay, without pilot grades, causal
 diagnoses, handling recommendations or physical-validation claims. Use the
 existing PlotJuggler workflow below to inspect curves. In-app coaching and
-candidate branching are future work in [MOONSHOT](../MOONSHOT.md#6-first-engineering-transformation-flight-intelligence-from-verified-flight-records).
+candidate branching are future work in [MOONSHOT](MOONSHOT.md#6-first-engineering-transformation-flight-intelligence-from-verified-flight-records).
 [FL-05 evidence](research/flight-logging/FL-05/README.md) records validation.
 
 ## Compare a physics change

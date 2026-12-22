@@ -59,4 +59,4 @@ Suspension clearance is **not qualified** by comparing each merged leg against t
 
 Native review includes 12 neutral/full-control views and three colored section views. [Final model](final-captures/inspection_oblique_front_left.png), [top](final-captures/inspection_top.png), [full controls](final-captures/inspection_oblique_front_left_full.png), [section ownership](sections/timber_sections_top.png). Capture manifests record camera poses and hashes. No frame-rate or independent physical-validation claim is made.
 
-Current operating instructions: [asset guide](../../../../assets/aircraft/turbo-lumber-evolution/README.md). Author contract: [Blender handoff](../../../BLENDER-AIRCRAFT-HANDOFF.md). Step ownership and remaining gates: [Timber plan](../../../TIMBER-INTEGRATION-PLAN.md).
+Current operating instructions: [asset guide](../../../../assets/aircraft/turbo-lumber-evolution/README.md). Author contract: [Blender handoff](../../../aircraft/TIMBER-R2-BLENDER-HANDOFF.md). Step ownership and remaining gates: [Timber plan](../../../TIMBER-INTEGRATION-PLAN.md).

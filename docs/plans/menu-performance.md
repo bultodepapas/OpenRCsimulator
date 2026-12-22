@@ -94,7 +94,7 @@ Profile preparation snapshots and cache-stat copies after Home has settled. Prod
 
 ### 4.2 · Follow the longest measured interval
 
-Split Checking flight into worker wait and synchronous validation. Split Preparing contacts into field, lake, track and collision installation. If early Fly stalls on Home removal, time the scenery audio join in the actual handoff. If it stalls on first draw, attribute pipelines, AA and resource acquisition on the active renderer. Keep scene-tree mutation on the main thread, use owned detached data for worker jobs, and record cleanup on Cancel, Quit and failed starts. [Loading timings and existing stage probes](loading-screen-responsiveness.md) · [Godot runtime boundaries](../STACK.md#godot-runtime-boundaries)
+Split Checking flight into worker wait and synchronous validation. Split Preparing contacts into field, lake, track and collision installation. If early Fly stalls on Home removal, time the scenery audio join in the actual handoff. If it stalls on first draw, attribute pipelines, AA and resource acquisition on the active renderer. Keep scene-tree mutation on the main thread, use owned detached data for worker jobs, and record cleanup on Cancel, Quit and failed starts. [Loading timings and existing stage probes](home-to-flight-loading.md) · [Godot runtime boundaries](../STACK.md#godot-runtime-boundaries)
 
 ### 4.3 · Test a bounded C++ change if native setup dominates
 
