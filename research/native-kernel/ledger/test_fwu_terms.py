@@ -68,6 +68,40 @@ class Timing(unittest.TestCase):
         self.assertEqual(result["median_of_run_p95_usec"], 501)
         self.assertEqual(result["runs_over_budget"], 1)
 
+    def test_native_stage_calls_alone_cannot_prove_native_integration(self):
+        counts = dict(calls=240, answers=240, faults=0)
+        fwu.check_native_window({"native_window": counts}, 240)
+        for bad in (None, counts | {"calls": 241}, counts | {"answers": 239}, counts | {"faults": 1}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                fwu.check_native_window({"native_window": bad}, 240)
+
+    def test_rolling_uses_runway_with_an_explicit_positive_command(self):
+        self.assertEqual(fwu.case_options("rolling", 12), ["--case=runway", "--roll-percent=12"])
+        self.assertEqual(fwu.case_options("runway", None), ["--case=runway"])
+        for case, percent in [("runway", 12), ("rolling", None), ("rolling", 0), ("rolling", 101)]:
+            with self.subTest(case=case, percent=percent), self.assertRaises(ValueError):
+                fwu.case_options(case, percent)
+
+    def test_only_a_matched_full_window_can_establish_powered_rolling(self):
+        for report in (self.first, self.repeat, self.timed):
+            report.update(case_id="rolling", roll_percent=12, cost_observations_enabled=True)
+        row = dict(ticks=240, min_speed_m_s=1, max_speed_m_s=4, min_load_n=0.5, min_rpm=3000,
+                   max_slip_ratio=0.03, min_thrust_n=1.3, min_ground_speed_m_s=1.1, ground_distance_m=2.3)
+        witness = dict(self.first, rolling=row, tick_usec=[900] * 240)
+        flights = self.first, self.repeat, self.timed
+        summary = fwu.summarize(*flights, witness)
+        self.assertEqual(summary["rolling"], row)
+        self.assertEqual(summary["runs_over_budget"], 0)
+        for bad in (None, self.first, dict(witness, fingerprint="b" * 64), dict(witness, roll_percent=13),
+                    dict(witness, cost_observations_enabled=False)):
+            with self.assertRaises(ValueError):
+                fwu.summarize(*flights, bad)
+        for changes in (dict(ticks=239), dict(min_speed_m_s=0), dict(min_rpm=0), dict(min_ground_speed_m_s=0),
+                        dict(min_load_n=0), dict(max_slip_ratio=0.11), dict(min_thrust_n=0),
+                        dict(max_speed_m_s=float("nan")), dict(max_speed_m_s=0.1)):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                fwu.summarize(*flights, dict(witness, rolling=row | changes))
+
     def test_receipt_must_match_the_running_platform_build_and_engine(self):
         actual = dict(binary_sha256="a" * 64, source_sha256="b" * 64, lock_sha256="c" * 64,
                       backend_version="stage-v2", abi_version=2)

@@ -360,6 +360,7 @@ func _run() -> void:
 			report["trim_start"] = {selected_throttle = _selected_trim_value,
 				requested_throttle = _requested_trim_value, start_sha256 = _start_sha256,
 				backend_domain_guard = _domain_guard_final, domain_guard_checks = _domain_guard_checks}
+	_extend_report(report)
 	var file := FileAccess.open(_output, FileAccess.WRITE)
 	if file == null:
 		_failure = "cannot open output: " + str(FileAccess.get_open_error())
@@ -377,6 +378,10 @@ func _run() -> void:
 ## A research probe that extends this one accepts its own --name=value options here; false rejects the option.
 func _parse_extra(_name: String, _value: String) -> bool:
 	return false
+
+
+func _extend_report(_report: Dictionary) -> void:
+	pass
 
 
 func _kernel_stage() -> Object:

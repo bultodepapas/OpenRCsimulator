@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 from statistics import median
 import sys
@@ -82,7 +83,53 @@ def check_receipt(receipt: dict, engine_sha256: str, report: dict) -> None:
         raise ValueError("native identity differs from the selected build receipt")
 
 
-def summarize(first: dict, repeat: dict, timed: dict) -> dict:
+def case_options(case: str, percent: int | None) -> list[str]:
+    if case == "rolling":
+        if type(percent) is not int or not 1 <= percent <= 100:
+            raise ValueError("rolling requires --roll-percent in 1..100")
+        return ["--case=runway", f"--roll-percent={percent}"]
+    if percent is not None:
+        raise ValueError("--roll-percent requires --case rolling")
+    return [f"--case={case}"]
+
+
+def check_native_window(report: dict, samples: int) -> None:
+    if report.get("native_window") != dict(calls=samples, answers=samples, faults=0):
+        raise ValueError("expected a successful native integration for every sampled tick")
+
+
+def check_rolling(witness: dict, timed: dict) -> dict:
+    verdict = verify_identical.compare_timers(witness, timed)
+    if not verdict["identical"]:
+        raise ValueError(f"rolling witness differs: {verdict['differences']}")
+    row = witness.get("rolling")
+    if not isinstance(row, dict) or row.get("ticks") != timed["requested"]["sample_ticks"]:
+        raise ValueError("incomplete rolling witness")
+    for key in ("min_speed_m_s", "max_speed_m_s", "min_load_n", "min_rpm", "min_thrust_n",
+                "min_ground_speed_m_s", "ground_distance_m"):
+        value = row.get(key)
+        if type(value) not in (float, int) or not math.isfinite(value) or value <= 0:
+            raise ValueError(f"invalid rolling witness: {key}")
+    slip = row.get("max_slip_ratio")
+    if type(slip) not in (float, int) or not 0 <= slip <= 0.1:
+        raise ValueError("invalid rolling slip ratio")
+    if row["max_speed_m_s"] < row["min_speed_m_s"]:
+        raise ValueError("invalid rolling speed range")
+    return row
+
+
+def summarize(first: dict, repeat: dict, timed: dict, witness: dict | None = None) -> dict:
+    evidence = {}
+    if first.get("case_id") == "rolling":
+        percent = first.get("roll_percent")
+        case_options("rolling", percent)
+        if witness is None or any(r.get("roll_percent") != percent for r in (repeat, timed, witness)):
+            raise ValueError("missing rolling witness or different throttle")
+        if any(r.get("cost_observations_enabled") is not True for r in (first, repeat, timed, witness)):
+            raise ValueError("rolling requires contact observations")
+        evidence["rolling"] = check_rolling(witness, timed)
+    elif witness is not None:
+        raise ValueError("unexpected rolling witness")
     for report in (first, repeat):
         verdict = verify_identical.compare_timers(report, timed)
         if not verdict["identical"]:
@@ -97,7 +144,7 @@ def summarize(first: dict, repeat: dict, timed: dict) -> dict:
     if any(not b or b["dropped_ticks"] for b in batches):
         raise ValueError("need complete 120-tick batches")
     p95 = [b["p95_batch_mean_usec"] for b in batches]
-    return {"aircraft_sha256": first["aircraft_sha256"], "fingerprint": first["fingerprint"],
+    return {**evidence, "aircraft_sha256": first["aircraft_sha256"], "fingerprint": first["fingerprint"],
             "individual_ticks": [reduce.tick_stats(ticks) for ticks in samples],
             "batches": batches, "median_of_run_p95_usec": median(p95),
             "runs_over_budget": sum(value > BUDGET for value in p95),
@@ -120,6 +167,7 @@ def run(args: argparse.Namespace) -> None:
     admission.require_exclusive("headless")
     if not 0 < args.samples <= 72000 or args.samples % reduce.BATCH_TICKS:
         raise ValueError("samples must be a positive multiple of 120 up to 72000")
+    case = case_options(args.case, args.roll_percent)
     out = args.out.resolve()
     app = args.app.resolve()
     check_paths(app, out)
@@ -138,11 +186,13 @@ def run(args: argparse.Namespace) -> None:
 
     def fly(label: str, variant: Path | None = None) -> dict:
         output = out / f"{label}.json"
-        options = [f"--aircraft={args.aircraft}", f"--battery={args.battery}", f"--case={args.case}",
+        options = [f"--aircraft={args.aircraft}", f"--battery={args.battery}", *case,
                    "--physics-backend=native", f"--warmup-ticks={WARMUP}", f"--sample-ticks={args.samples}",
                    f"--output={output}"]
         if label.endswith("-timed"):
             options.append("--kernel-timing=on")
+        if label.endswith("-witness"):
+            options.append("--roll-witness=on")
         if args.experimental_native_macos:
             options.append("--experimental-native-macos=true")
         if variant:
@@ -154,8 +204,11 @@ def run(args: argparse.Namespace) -> None:
             raise ValueError(f"{label} failed, see {result['log']}")
         report = json.loads(output.read_bytes())
         errors = session_baseline.validate_probe_report(report, expected=expected)
+        if report.get("roll_percent") != args.roll_percent or ("rolling" in report) != label.endswith("-witness"):
+            errors.append("rolling command or witness selection differs from request")
         if errors:
             raise ValueError(f"{label}: {errors}")
+        check_native_window(report, args.samples)
         check_receipt(receipt, hashes["engine"], report)
         if report["experimental_native_macos"] != args.experimental_native_macos:
             raise ValueError(f"{label}: Mac opt-in differs from request")
@@ -185,16 +238,24 @@ def run(args: argparse.Namespace) -> None:
             fly("current-2")
             fly("current-timed")
             fly("without-timed", variant)
+            if args.case == "rolling":
+                fly("without-witness", variant)
         arms.append("without")
     else:
         fly("current-2")
         fly("current-timed")
+    if args.case == "rolling":
+        fly("current-witness")
     if stock.read_bytes() != source or any(sha(path) != hashes[key] for key, path in inputs.items()):
         raise ValueError("inputs changed during measurement")
     summary = {"format": "openrc-fwu61 v1", **identity(current), "removed": TERMS[args.aircraft],
-               "input_sha256": hashes, "budget_usec": BUDGET}
+               "input_sha256": hashes, "budget_usec": BUDGET, "native_window": current["native_window"]}
+    if args.case == "rolling":
+        summary["roll_percent"] = args.roll_percent
+        summary["cost_observations_enabled"] = current["cost_observations_enabled"]
     for arm in arms:
-        summary[arm] = summarize(*(reports[f"{arm}-{suffix}"] for suffix in ("1", "2", "timed")))
+        summary[arm] = summarize(reports[f"{arm}-1"], reports[f"{arm}-2"], reports[f"{arm}-timed"],
+                                 reports.get(f"{arm}-witness"))
     if "without" in summary:
         a, b = summary["current"], summary["without"]
         summary["current_minus_without_usec"] = {
@@ -212,6 +273,7 @@ if __name__ == "__main__":
     parser.add_argument("--aircraft", choices=TERMS, default=STIK)
     parser.add_argument("--battery", choices=("ideal", "pack"), default="ideal")
     parser.add_argument("--experimental-native-macos", action="store_true")
-    parser.add_argument("--case", choices=session_baseline.CASES, default="trim")
+    parser.add_argument("--case", choices=(*session_baseline.CASES, "rolling"), default="trim")
+    parser.add_argument("--roll-percent", type=int, help="required for rolling only, throttle in 1..100")
     parser.add_argument("--samples", type=int, default=14400)
     run(parser.parse_args())
