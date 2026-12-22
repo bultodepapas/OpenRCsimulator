@@ -10,22 +10,17 @@ For handling feedback, describe the maneuver, speed if known, stick input, expec
 
 ## Make a change
 
-1. Read the relevant outcome in the [current roadmap](ROADMAP.md), then its linked task contract. Use an issue to discuss large changes before investing in them.
-2. Keep the change focused, whether working directly on `main` or on a branch. Preserve other developers' in-progress work; only stage files belonging to your change.
-3. Follow the [verification scope](docs/tools/shared.md#verification-scope): select focused tests based on the changed behavior and affected consumers; do not run the entire local app/physics/visual suite after each narrow change. The [local impact examples](docs/tools/shared.md#local-impact-examples) show menu and radio-calibration cases. Verify affected contracts on a stable candidate, state which checks ran and which remain pending, and inspect the required CI result before claiming automated verification complete. Changes to paths, ignore rules or generated outputs need verification from a fresh clone.
-4. Record any new reusable lesson using [LEARNINGS.md's criteria](docs/LEARNINGS.md#keeping-this-useful), and include the applicable plan step and proof in the commit or pull request: test, capture, trace or measurement.
-5. In a commit or pull request, explain the problem, resulting behavior and validation. State any pending manual checks, especially real-radio, GPU or native-platform testing. Resolve a failed CI gate before considering software verification of a direct `main` change complete.
+1. Check the [roadmap](ROADMAP.md) and the linked plan for your topic. Open an issue before investing in a large change.
+2. Keep the change focused, on `main` or a branch. Preserve other people's work in progress and stage only your files.
+3. Test what the change can affect, following the [verification scope](docs/tools/shared.md#verification-scope). Narrow edits do not need the full local suite; CI runs it.
+4. In the commit or pull request, explain the problem, the new behavior and how you checked it. Add the plan step if there is one, and list pending checks such as a real radio, GPU or operating system.
+5. Resolve failed required CI jobs before calling the change verified. Changes to paths, ignore rules or generated files also need a check from a fresh clone.
 
-For documentation-only changes, check content, local links and anchors, explicit instruction imports and `git diff --check`. If a runtime tool or evidence manifest consumes the document, check that dependency too. Check inbound references before removing paths or headings. Required hosted CI remains governed by the [verification scope](docs/tools/shared.md#verification-scope).
+If you learned something that could catch the next person, add it to [Learnings](docs/LEARNINGS.md#keeping-this-useful).
 
 ## Preserve the simulation contract
 
-- Keep simulation state in 64-bit GDScript `float`s. Do not use `Vector3`, `Basis`, `Quaternion` or `Transform3D` for state in `sim/` or `physics/`; rendering converts at the boundary.
-- Sessions install one `VehicleModel` into the shared kernel; keep vehicle-specific laws in that model. See [kernel boundaries](docs/STACK.md#boundaries-and-data-flow).
-- Aircraft parameters use [openrc-aircraft v2](docs/AIRCRAFT_CONTRACT.md) in `app/data/aircraft/`. Physical quantities carry `{value, unit, kind, source}`. Label estimates; invalid data must refuse flight.
-- Regenerate generated geometry and physics data through their source scripts. Do not hand-edit generated files. The [ownership registry](docs/TRACKS.md) identifies the relevant tracks and shared boundaries.
-- Preserve aircraft node names and control-surface hinge interfaces. Re-record golden flights only for an intentional, explained physics change.
-- Do not leave broken scripts in `app/`: the test runner parses every script. Keep drafts outside the app until ready to validate.
+The [simulation boundaries](AGENTS.md#simulation-and-verification) apply to every contribution: float64 state, a fixed 240 Hz clock, one `VehicleModel` per session, validated aircraft data with units and sources, and generated files changed only through their generators. The [architecture guide](docs/STACK.md#boundaries-and-data-flow) explains the design, and the [track registry](docs/TRACKS.md) shows who owns each area.
 
 ## Assets and research
 
@@ -43,7 +38,7 @@ For a new landscape, follow the [landscape contributor guide](docs/LANDSCAPES.md
 
 ## Documentation
 
-Use the [documentation index](docs/README.md) for authoritative topic homes, the [track registry](docs/TRACKS.md) for ownership and step IDs, and [documentation maintenance](docs/DOCUMENTATION.md) for writing and evidence conventions. Keep current guides concise and accurate to implementation. Preserve sources and required evidence; consolidate useful information before removing completed/superseded plans. Commands belong in [TOOLS](docs/TOOLS.md), controls in [FIRST-LAUNCH](docs/FIRST-LAUNCH.md), and aircraft authoring in [AIRCRAFT_CONTRACT](docs/AIRCRAFT_CONTRACT.md). For `AGENTS.md`, `CLAUDE.md` and scoped instructions, follow the [instruction-file conventions](docs/DOCUMENTATION.md#agent-instruction-files).
+Write in English and update the page that already owns the subject. The [documentation index](docs/README.md) finds it, and [documentation maintenance](docs/DOCUMENTATION.md) covers writing, evidence and link checks.
 
 ## Releases
 

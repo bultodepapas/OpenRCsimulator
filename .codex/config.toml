@@ -1,6 +1,6 @@
 # Register supporting roles; model/effort pins live in their profile files.
 # Keep the main model, permissions and concurrency settings with the runtime.
-# See docs/SUBAGENTS.md for the local budget, availability and fallback rules.
+# See docs/SUBAGENTS.md for delegation and fallback guidance.
 [agents.openrc_researcher]
 description = "Bounded source research, code mapping and evidence synthesis."
 config_file = "agents/openrc_researcher.toml"

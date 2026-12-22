@@ -94,23 +94,14 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Review telemetry consent or data collection | [Consent, disclosure and controls](plans/telemetry/consent.md) · [Data contract](plans/telemetry/data-contract.md) |
 | Operate a project service or prepare a trailer | [Telemetry receiver](../services/telemetry/README.md) · [Private dashboard and archive](../tools/telemetry/README.md) · [Project website](../site/README.md) · [Website analytics](plans/website-analytics.md) · [Trailer production](../tools/trailer/README.md) |
 | Review unmerged proposals and competing approaches | [Dated branch comparison](../BRANCH-REVIEW.md); recheck each candidate against current source before adoption. [The roadmap](../ROADMAP.md#unresolved-proposals) owns project priority. |
+| Review outside audit reports | [Pending findings](../external%20Audits/CONSOLIDATED-AUDITS.md) · [Completed work](../external%20Audits/COMPLETED-AUDIT-WORK.md). Reproduce a finding on current source before acting on it. |
 
 ## Agent instruction files
 
-Start with the [repository rules](../AGENTS.md) and the [skill for your task](../AGENTS.md#tools). Use [subagent collaboration](SUBAGENTS.md) for delegation and [instruction maintenance](DOCUMENTATION.md#agent-instruction-files) for skill updates and loading checks.
+Start with the [repository rules](../AGENTS.md) and the [skill for your task](../AGENTS.md#tools). See [subagents](SUBAGENTS.md) for delegation and [documentation maintenance](DOCUMENTATION.md) for writing guides, recording evidence, retiring plans and updating instructions.
 
 ## Tracks, plans and step IDs
 
-The [track registry](TRACKS.md) identifies source paths, interfaces and work IDs. The [task-specification index](plans/README.md) groups the plans in its directory. Read the owning specification for its detailed work and the [roadmap](../ROADMAP.md) for cross-project priority.
-
-## Step-ID namespaces
-
-Use the [naming rules](TRACKS.md#step-id-namespaces) when assigning a new step or repair.
-
-## Gates
-
-The [project roadmap](../ROADMAP.md) owns cross-project sequencing and gate status. Follow the linked task specifications for acceptance details.
-
-## Conventions for documents
-
-Use the [documentation guide](DOCUMENTATION.md) when updating a guide, recording evidence or retiring a plan.
+- The [track registry](TRACKS.md) lists owners, interfaces and [step-ID prefixes](TRACKS.md#step-id-namespaces).
+- The [plans index](plans/README.md) lists detailed specifications.
+- The [roadmap](../ROADMAP.md) owns cross-project priority and gate status.

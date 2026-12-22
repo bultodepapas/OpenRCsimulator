@@ -92,9 +92,8 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 
 ## Rules for every tool
 
-- [Import the pinned engine's resources](shared.md#engine) before standalone scripts in a fresh checkout or copy.
-- Use a fresh ignored output directory for each run. Read the contract before invoking generators, `--accept`, exports or cleanup; do not assume `--help` is harmless for legacy scripts.
-- Read the checked verdict and logs, not only the exit code. Verify requested cases and completion; [known caveats](shared.md#known-broken-or-stale-tools) identify partial-result and overwrite risks.
-- Keep long runs on the exact source snapshot being reviewed. Coordinate one rendered app per shared desktop. Use the [managed handle or standalone port](../../tools/debug/README.md#quick-start) for every command on your session.
-- Report the platform, renderer, actual resolution and evidence limits. Pending physics checks, matching images and software-only timing do not establish physical or target-hardware acceptance.
-- Follow the repository guidance for [code discovery](../../AGENTS.md#discover-code) and [skill selection](../../AGENTS.md#tools).
+- [Import the engine's resources](shared.md#engine) once in a fresh checkout or copy.
+- Write each run to a fresh ignored directory. Read a tool's guide before using `--accept`, exports, generators or cleanup. A few older scripts [run even with `--help`](shared.md#known-broken-or-stale-tools).
+- Read the verdict and the log as well as the exit code, and confirm that the cases you asked for ran.
+- Keep the source unchanged during a long run. Run one rendered app per desktop, and use the [session handle or port](../../tools/debug/README.md#quick-start) you were given for every command.
+- Report the platform, renderer, actual resolution and what the result does not cover.

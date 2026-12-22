@@ -16,27 +16,27 @@ A fresh checkout, worktree or app copy needs an import before standalone scripts
 
 ## Verification scope
 
-Choose checks by the behavior and contracts a change can affect, using the [task index](README.md) and owning track guide.
+Choose checks by what the change can break. Use the [task index](README.md) and the owning guide to find them.
 
-1. **While editing:** run the smallest existing reproducer, checked script, generator check or area checker that exercises the change. Parse modified GDScript before integration. Add a focused regression check for an uncovered failure mode when its recurrence would matter. Documentation-only edits need content and link review.
-2. **On a stable candidate:** verify affected consumers and boundaries, including relevant replay, visual or device checks. Keep the source, data, engine and configuration identities with the result. Repeat a local check when its inputs change, it fails or its evidence remains inconclusive. Use a local full suite for broad shared changes, release preparation or when the required CI run cannot cover the candidate.
-3. **At the CI gate:** inspect the required jobs for the final source. Current CI runs the full app and visual suites in shadow mode even for documentation-only changes; [CI scope and rollout](../../tools/ci/README.md#current-ci-behavior) owns any future skip policy. A focused pass does not establish full-suite coverage. Fix failed required jobs before claiming automated verification complete.
+1. **While editing,** run the smallest test, generator check or capture that exercises the change. Parse changed GDScript. Add a regression test when a failure is worth catching again.
+2. **When the change is stable,** check the affected consumers and any replay, visual or device behavior it touches. Repeat a check only if its inputs changed, it failed, or the result was unclear.
+3. **Run the full suite** for broad shared changes, releases, uncertain impact, or work CI will not cover. CI runs it on every push to `main` and every pull request, including documentation changes; see [current CI behavior](../../tools/ci/README.md#current-ci-behavior).
+
+Report what you ran and what is pending. A focused pass covers only that scope. Call automated verification complete only when the required CI jobs pass. Do not weaken an assertion or skip a failure to get a green result. To prove that a test catches a fault, break a disposable copy, not the shared tree.
 
 ### Local impact examples
 
-These are starting points for **local development**, not path-only exemptions or substitutes for CI. Inspect imports, call sites, autoloads, resources and generated dependencies; add tests for every affected consumer. Run a new or changed test first, then the smallest relevant integration check. The [checked single-script runner](#one-godot-script) handles diagnostics; avoid direct Godot exit status as the only verdict.
+Run the new or changed test first, then the closest integration check. These are starting points; look at callers and generated dependencies too.
 
-| Change and likely boundary | Start with existing checks | Escalate when |
+| Change | Start with | Go wider when |
 | --- | --- | --- |
-| Home/menu layout or text in `app/ui/home.gd` | `test_ui_home_layout.gd`, `test_ui_screen_stack.gd`; targeted native capture at the [applicable display target](../../AGENTS.md#display-resolution-priorities) for visible layout changes | Screen navigation, global theme, accessibility, input routing or shared widgets also change: add affected UI suites and transitions |
-| Radio-calibration wizard (`app/input/rc_calibration.gd` or `app/ui/radio_calibration_setup.gd`) | `test_rc_calibration.gd`, `test_controller_preflight_calibration.gd` | Saved profiles, mappings or live flight-input paths change: add `test_controller_setup.gd`, `test_controller_integration.gd` and the [D6b calibration verifier](../TOOLS.md#radio-diagnostics); hardware observations stay separately pending |
-| Shared radio/controller processing (`app/input/rc_input.gd`, profiles or service) | `test_controller_conditioning.gd`, `test_controller_profile.gd`, `test_controller_integration.gd` | Flight controls, replay, failsafe or ground vehicles consume changed values: test those boundaries too; full suite if impact cannot be bounded |
-| Aircraft law, simulation kernel, physics or shared vehicle contract | Closest physics units, affected aircraft/runtime, deterministic flight/replay evidence | Shared kernel, numeric contracts or multiple vehicles change: run broad/full verification on the stable candidate, preserving golden/replay and native qualification gates |
-| Documentation without runtime/hashed/generated dependencies | Content, references and local links only | An evidence file is source input, a manifest hash or generated contract depends on it, or the dependency is uncertain: do not classify as docs-only |
+| Home or menu layout and text (`app/ui/home.gd`) | `test_ui_home_layout.gd`, `test_ui_screen_stack.gd`; a capture at the [target resolution](../../AGENTS.md#display-resolution-priorities) for visible changes | Navigation, theme, accessibility, input routing or shared widgets change |
+| Radio calibration (`app/input/rc_calibration.gd`, `app/ui/radio_calibration_setup.gd`) | `test_rc_calibration.gd`, `test_controller_preflight_calibration.gd` | Saved profiles, mappings or flight input change: add `test_controller_setup.gd`, `test_controller_integration.gd` and the [calibration verifier](../TOOLS.md#radio-diagnostics) |
+| Shared controller processing (`app/input/rc_input.gd`, profiles, service) | `test_controller_conditioning.gd`, `test_controller_profile.gd`, `test_controller_integration.gd` | Flight, replay, failsafe or ground vehicles consume the changed values |
+| Aircraft law, kernel or shared physics | The closest physics unit tests, the affected aircraft, and replay evidence | Several vehicles or a shared numeric contract change: run the full suite and keep the golden, replay and native gates |
+| Documentation | Content, links and anchors | A tool, test or manifest reads or hashes the document |
 
-A focused check that passes is evidence for **that scope only**. Do not run unrelated physics suites for a cosmetic menu change, or substitute a UI-only check for radio mapping and safety boundaries. Do not downgrade assertions, accept missing test cases or silently skip failures to gain speed. Record the commands, scope rationale, changed source identity and pending checks with the change. CI's conservative shadow-mode full gate remains in force until [its rollout plan](../../docs/plans/release-ci-efficiency.md) is independently qualified.
-
-Fixed-wing tuning uses the [flight-log baseline and compatible-candidate workflow](physics.md#flight-log-and-replay). Its post-conditioning tape does not retest changed device, calibration, mapping, rates or expo processing; include the affected input and live-flight checks. Other vehicle families retain their own replay contracts. Generated data and new aircraft configurations keep their owning generator and acceptance checks. Full software checks do not establish physical or target-hardware qualification.
+For fixed-wing tuning, use the [flight-log baseline and candidate workflow](physics.md#flight-log-and-replay). Its command tape starts after input conditioning, so test changes to devices, calibration, mapping, rates or expo separately.
 
 ## Full app suite
 
@@ -69,9 +69,9 @@ Each integration gate is an isolated section: `section "label"; section_body() {
 
 ## One Godot script
 
-For compatible independent headless checks, use the configured [test pool](../../tools/testqueue/README.md) through MCP or its CLI; its workers use the checked runner. When no pool is configured, use the local command below. On enrolled hosts the checked runner must obtain local admission; an unavailable authority cannot be bypassed. Unenrolled hosts retain standalone execution.
+The [checked runner](../../tools/godot/README.md) catches engine, script and shader errors even when Godot exits zero. It requests admission by itself on shared hosts. If the queue service is down there, report it instead of launching Godot directly.
 
-The [checked runner](../../tools/godot/README.md) catches engine, script and shader errors even when Godot exits zero:
+For several independent headless checks, or another OS, use the [test pool](../../tools/testqueue/README.md) when it is configured. Its workers use the same runner.
 
 ```sh
 python3 tools/godot/run_checked.py --timeout 90 -- \
@@ -120,8 +120,6 @@ The [workflow](../../.github/workflows/ci.yml) owns the dependency graph. Its ce
 
 ## External tools
 
-Use codebase-memory-mcp for code discovery, following [AGENTS](../../AGENTS.md#discover-code); index the repository if needed and verify stored line ranges against current source. Use `rg` for literals, non-code files, an unavailable graph tool or insufficient graph results.
-
 [CodeRabbit setup](../TOOLS.md#coderabbit-reviews) owns hosted/CLI review instructions. Other tools and exact dependency versions belong to their own READMEs; availability in one developer's environment is not a repository guarantee.
 
 ## Known broken or stale tools
@@ -130,11 +128,9 @@ These are operational caveats, not a saved inventory of one machine. Recheck aga
 
 | Tool | Required care |
 | --- | --- |
-| `research/flight-test/run.py --only` | Unknown names can yield empty or partial results with exit zero. Verify the requested case set against [the card](../../research/flight-test/README.md). |
 | `research/flight-test/{summarize,spin_state,polar_fit}.py`, `research/flight-dynamics/power-climb/fleet_neutral_point.py` | Do not probe with `--help`: these entrypoints lack argparse and may treat it as input or execute the job. Read their source/guide first. |
 | `research/aircraft-standardization/conformance.py` | Can overwrite `--out`; use a fresh path. [Contract](physics.md#aircraft-conformance-and-unchanged-behavior). |
 | `research/validation/dashboard.py --check` | Recomputes a source-bound snapshot, including a Godot collector; stale results need investigation, not an automatic refresh. |
 | Audio generators/importers | Install each tool's requirements from [the audio guide](../../tools/audio/README.md); the visual environment is not interchangeable. |
-| `app/tests/test_mass_trace_contract.py` | Required in the source phase of `app/test.sh`. |
 | `tools/night-lighting/build.py --check` | Run explicitly for their affected area; not covered by `app/test.sh` or `research/test-tools.sh`. |
 | `app/tests/capture_ground_terrain.gd` | Writes `res://../ground_terrain_probe.png` (repository root with `--path app`); prefer [current area checkers](graphics.md#area-capture-checkers) with explicit scratch outputs. |

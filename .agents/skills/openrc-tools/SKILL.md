@@ -5,19 +5,19 @@ description: Select OpenRC checks for GDScript, physics, graphics, generators or
 
 # Which OpenRC tool?
 
-Check [host limits and turns](../../../docs/tools/test-hosts.md#parallel-work-and-turns) before dispatch.
-On enrolled shared hosts follow [host admission](../../../tools/testqueue/README.md).
-Retain the owning session handle through teardown; a port alone is insufficient.
+Find the owning check in the [tool index](../../../docs/tools/README.md). Use [openrc-godtest](../openrc-godtest/SKILL.md) for vehicle campaigns and saved reports, and [openrc-debug](../openrc-debug/SKILL.md) to inspect the running app.
 
-Use the [tool index](../../../docs/tools/README.md) to find the owning check. For a vehicle campaign or saved God Test report, use [openrc-godtest](../openrc-godtest/SKILL.md). For interactive inspection through the debug bridge, use [openrc-debug](../openrc-debug/SKILL.md).
+## Run it
 
-For independent headless GDScript checks without a configured pool, use the [checked local runner](../../../docs/tools/shared.md#one-godot-script). With a pool, use [checked batches](../../../tools/testqueue/README.md#mcp-checked-batches).
+- **One script:** use the [checked runner](../../../docs/tools/shared.md#one-godot-script). It handles admission on shared hosts.
+- **Several independent scripts, or another OS:** use the test pool, as described below.
+- **Suites, builds and benchmarks:** [choose a host](../../../docs/tools/test-hosts.md) first and use the dedicated tool.
 
-1. Check `sim_fleet` and look up overlapping requests with `sim_test_list`. One agent can submit one script or split a single `jobs` array across free hosts. Set `platform` and `host` per job to avoid restricted machines. Omitted platforms use reviewed routing or the caller's OS. Reserve `any` for reviewed portable checks.
-2. Use `sim_test_run` for a compact result (`wait_s` up to 300). Repeat with identical inputs and the same `request_id` to wait longer. For detached work, use `sim_test_launch` with a stable ID and cached `sim_test_status`. Keep inputs stable until `source_frozen: true`.
-3. Check final outcomes and evidence. Use `sim_test_recover` with the same ID for a stopped supervisor. If MCP is unavailable, use a [CLI manifest](../../../tools/testqueue/README.md#cli-checked-batches) for host pins. Plain `pool run` defaults to `--platform any`.
+With the test pool:
 
-Benchmarks, composite suites and interactive sessions keep their dedicated tools.
+1. Check `sim_fleet` for free hosts. Send independent scripts in one `jobs` array. Set `platform` and `host` when automatic placement could pick Megatrón or Ángel. Use `any` only for checks known to be portable.
+2. Call `sim_test_run`, which waits up to 300 seconds. To keep waiting, repeat it with the same inputs and `request_id`. For detached work use `sim_test_launch` and `sim_test_status`. Leave the source unchanged until `source_frozen: true`.
+3. Read the final outcome. If a supervisor stopped, call `sim_test_recover` with the same ID. Without MCP, use a [CLI manifest](../../../tools/testqueue/README.md#cli-checked-batches); plain `pool run` cannot choose a host.
 
 ## Common checks from the repository root
 
@@ -32,9 +32,8 @@ Benchmarks, composite suites and interactive sessions keep their dedicated tools
 
 ## Verification
 
-- For tools that create run directories, use a fresh destination on the [configured scratch drive](../../../docs/TOOLS.md#scratch-and-caches). Check logs and exit status. Stage only your changes.
-- Follow the [verification scope](../../../docs/tools/shared.md#verification-scope); repeat a check when its inputs change, it fails or evidence remains inconclusive.
-- A fresh checkout or copy needs `"$(app/get-godot.sh)" --headless --path <app> --audio-driver Dummy --import` once.
-- Use one interactive app per desktop. Leave studio concurrency to the queue. Never stash shared work.
-- Known broken tools are listed in [docs/tools/shared.md](../../../docs/tools/shared.md#known-broken-or-stale-tools).
-- Software checks are not physical validation; llvmpipe numbers are not target-hardware performance.
+- Follow the [verification scope](../../../docs/tools/shared.md#verification-scope): start small and widen when the impact is broad or unclear.
+- Import once in a fresh checkout or copy: `"$(app/get-godot.sh)" --headless --path <app> --audio-driver Dummy --import`.
+- Write to a fresh directory on the [scratch drive](../../../docs/TOOLS.md#scratch-and-caches). Check the log as well as the exit code.
+- Run one interactive app per desktop. Do not stash a shared working tree.
+- Check the [known tool problems](../../../docs/tools/shared.md#known-broken-or-stale-tools) when a result looks odd. Software-rendered (llvmpipe) timings say nothing about real GPU speed.

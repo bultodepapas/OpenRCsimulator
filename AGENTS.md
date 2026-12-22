@@ -1,27 +1,37 @@
 # Repository guidance
 
-Build OpenRC Simulator incrementally in `app/`. Prioritize realistic behavior and evidence. Aircraft lead physical validation, with the Ugly Stik as the reference flight. When a problem appears on one model, trace it to the owner of the behavior. Put shared fixes there and exercise another affected installation, crossing families when they share the behavior. Keep geometry, calibration, specialist laws and their evidence with their owners. Keep changes small and independently reviewable. The three.js prototype is frozen.
+OpenRC Simulator is a realistic RC flight simulator built with Godot and a native C++ physics kernel. The app lives in `app/`. The Ugly Stik is the reference aircraft for flight behavior.
+
+This page holds the rules that apply everywhere. Everything it links to is reference material: open a guide when the task needs it. Where a guide does not cover your case, use your engineering judgment and say what you chose.
+
+## How we work
+
+- **Fix causes where they live.** When a problem shows up on one vehicle, find the owner of the behavior. Shared behavior gets a shared fix, checked on another affected vehicle. Geometry, calibration and aircraft-specific laws stay with their aircraft.
+- **Prefer native C++** for simulation and performance work. See [native development](#native-development).
+- **Reuse before building.** Look for an existing tool, asset or Godot feature first. Preserve licenses and provenance.
+- **Keep changes focused and reviewable.** Fix small defects you find along the way when they are in scope; report the others.
+- **Be accurate about evidence.** Say what you ran and what remains unchecked. Passing software checks does not prove physical realism, pilot acceptance or performance on target hardware.
+- **Write all documentation and instructions in English.** Localized player text is the exception.
 
 ## Start here
 
-- Check `git status` and the current branch before editing. Preserve unrelated work and stage only your changes. Commits, pushes and merges are permitted within the user's requested scope; honor the requested branch and existing gates.
-- Before editing a path, read the applicable nested `AGENTS.md` files between the repository root and that path. A session started at the root may not have loaded them. Pass relevant scoped rules to helpers.
-- On the owner's Windows workstation keep `C:` free (owner rule): it holds only the system, installed tools, the checkout and small durable records. Copies, caches, scratch, worktrees, exports and test bulk go on `F:` (or `U:` when mounted; fallback `D:`), and are deleted when no longer needed. Details: [scratch and caches](docs/TOOLS.md#scratch-and-caches).
-- You can use blender in the windows pc.
-- Current code, configuration and accepted data establish implemented behavior. Start at the [master documentation index](docs/README.md); [ROADMAP](ROADMAP.md) owns current cross-project status, priorities and acceptance gates. Task plans supply detailed contracts; dated research qualifies only its recorded inputs. Read only the documents needed for the task:
+1. Run `git status`. Other people and agents may be working in the same tree: preserve their changes and stage only yours. Commit, push or merge when the request calls for it.
+2. Read any nested `AGENTS.md` between the root and the files you will edit.
+3. Find the guide for the task below. Current code, configuration and accepted data define what is implemented; dated research describes only the build it tested.
 
 | Task | Read |
 | --- | --- |
+| Find any guide | [Documentation index](docs/README.md) |
 | Setup, launch, dependencies or exports | [Tooling guide](docs/TOOLS.md) |
-| Architecture or shared interfaces | [Current architecture](docs/STACK.md) · [Consolidation plan and review rule](docs/plans/one-engine.md#decision) · [Track ownership](docs/TRACKS.md) |
-| Godot scenes, resources or worker jobs | [Godot runtime boundaries](docs/STACK.md#godot-runtime-boundaries) |
-| Choose a test, capture or debugging tool | [Tool index](docs/tools/README.md); [verification scope](docs/tools/shared.md#verification-scope) |
-| Aircraft data, geometry or generators | [Aircraft contract](docs/AIRCRAFT_CONTRACT.md); the owning aircraft guide |
-| Flight handling, controls or physics tuning | [Flight logging workflow](docs/FLIGHT-LOGGING.md) |
-| Delegate research, drafts or review | [Subagent guide](docs/SUBAGENTS.md) |
-| Update documentation or instructions | [Documentation maintenance](docs/DOCUMENTATION.md) |
+| Architecture and shared interfaces | [Architecture](docs/STACK.md) · [One-engine plan](docs/plans/one-engine.md#decision) |
+| Who owns a file, subsystem or step ID | [Track ownership](docs/TRACKS.md) |
+| Current priorities and release gates | [Roadmap](ROADMAP.md) |
+| Aircraft data, geometry or generators | [Aircraft contract](docs/AIRCRAFT_CONTRACT.md) |
+| Flight handling and physics tuning | [Flight logging and replay](docs/FLIGHT-LOGGING.md) · [Physics tools](docs/tools/physics.md) |
+| Known traps in a subsystem | [Learnings](docs/LEARNINGS.md) |
+| Documentation or agent instructions | [Documentation maintenance](docs/DOCUMENTATION.md) |
 
-For a fresh checkout, follow [developer setup](docs/TOOLS.md#developer-setup). These Bash commands use the repository's pinned engine; shared-host launches also require the admission rules below:
+Run the app with the pinned engine. A fresh checkout needs the import once:
 
 ```sh
 "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
@@ -30,67 +40,71 @@ For a fresh checkout, follow [developer setup](docs/TOOLS.md#developer-setup). T
 
 ## Discover code
 
-Use codebase-memory-mcp when available: `search_graph`, `trace_path`, `get_code_snippet`, `query_graph`, then `get_architecture`; create a missing index when supported. Verify graph results against current source. Use `rg` for literals, configuration and non-code files, or when the graph tool is unavailable or insufficient.
+Use `rg` and read the source. If your client has a code-graph tool, use it for call paths and confirm its results against the current files.
 
 ## Tools
 
-Open the skill for the requested result. Check the [tool index](docs/tools/README.md) before writing a probe.
+Check the [tool index](docs/tools/README.md) before writing a probe. Open the matching skill:
 
-| Task | Entry point |
+| Task | Skill |
 | --- | --- |
-| Checks, traces, flight cards, captures or compiler diagnostics | [openrc-tools](.agents/skills/openrc-tools/SKILL.md) |
-| Interactive debugging or live simulator state | [openrc-debug](.agents/skills/openrc-debug/SKILL.md) |
-| Repeatable scenarios, performance tours or saved reports | [openrc-godtest](.agents/skills/openrc-godtest/SKILL.md) |
-| Stock paints, liveries or material finishes | [openrc-skins](.agents/skills/openrc-skins/SKILL.md) |
-| Blender assets, bridge or export | [openrc-blender](.agents/skills/openrc-blender/SKILL.md) before any pack skill |
-| Release preparation, resumption, monitoring or publication | [openrc-release](.agents/skills/openrc-release/SKILL.md) |
-| Trailer production or CodeRabbit review | [Trailer skills](tools/trailer/README.md) · [CodeRabbit by client](docs/TOOLS.md#local-cli-and-agents) |
+| Tests, traces, flight cards, captures or compiler warnings | [openrc-tools](.agents/skills/openrc-tools/SKILL.md) |
+| Drive or debug the running app | [openrc-debug](.agents/skills/openrc-debug/SKILL.md) |
+| Repeatable scenarios and performance tours | [openrc-godtest](.agents/skills/openrc-godtest/SKILL.md) |
+| Paints, liveries and material finishes | [openrc-skins](.agents/skills/openrc-skins/SKILL.md) |
+| Blender assets and export | [openrc-blender](.agents/skills/openrc-blender/SKILL.md), before any general Blender skill |
+| Prepare, monitor or publish a release | [openrc-release](.agents/skills/openrc-release/SKILL.md) |
+| Trailer production or CodeRabbit review | [Trailer skills](tools/trailer/README.md) · [CodeRabbit](docs/TOOLS.md#local-cli-and-agents) |
 
-- Before builds, tests or benchmarks, check [host limits and SSH](docs/tools/test-hosts.md). **Megatrón** is a last resort for light checks only. Never benchmark there. Prefer **Ángela** for M1 work. If other suitable hosts are busy, ask before using **Ángel**, estimate the duration and keep the screen free. Preserve [Mac keys and frozen campaigns](docs/tools/macos-m1.md).
-- Check `sim_fleet` and other agents' work. [Split independent jobs](docs/tools/test-hosts.md#parallel-work-and-turns) across free machines when faster. Give each benchmark an exclusive turn on its target. Wait on the same ticket and use compact status.
-- Use the configured [test pool](tools/testqueue/README.md#mcp-checked-batches) for independent headless GDScript checks. Pin `host` when placement could reach a restricted machine. Preserve the required OS. Use `any` only for reviewed portable checks. Use the CLI if MCP is unavailable. Reconcile uncertain submissions and report service failures without duplicate launches.
-- With no configured pool, use the [checked local runner](docs/tools/shared.md#one-godot-script). Performance and interactive work keep their dedicated routes. On enrolled hosts, require admission and retain the owning handle through teardown. Never bypass an unavailable authority or treat a port as ownership.
+### Machines and storage
+
+- Run a focused script with the [checked runner](docs/tools/shared.md#one-godot-script) or the [test pool](tools/testqueue/README.md#mcp-checked-batches). Both handle host admission.
+- Before a suite, build, benchmark or visible session, [choose a host](docs/tools/test-hosts.md). Two owner limits always apply: **Megatrón** (the Linux development VM) takes light checks only, and **Ángel** (the owner's Mac) needs permission first.
+- Benchmarks need the machine to themselves. Never stop another session or bypass a host's queue.
+- On the owner's Windows workstation keep `C:` free. Put copies, caches, exports and other bulk on `F:` and [clean up afterwards](docs/TOOLS.md#scratch-and-caches).
 
 ## Simulation and verification
 
-- Keep simulation state float64 and 32-bit Godot math types out of `app/sim/` and `app/physics/`; their scoped rules and the guard in `app/test.sh` apply to documentation there too. Rendering consumes detached state and converts types only at its boundary; never feed rendering values back into simulation.
-- Each `Simulation` steps one installed `VehicleModel` at a time and reads its layout and evaluators. Keep vehicle laws in models/adapters and preserve the kernel's atomic tick, checkpoint and rollback contracts ([architecture](docs/STACK.md#boundaries-and-data-flow)).
-- Preserve the fixed 240 Hz simulation clock independently of render cadence. App shaders, including embedded shader code, must not read `TIME`; use the accepted clock and the [rendering rules](app/render/AGENTS.md) for world and isolated Workshop time.
-- Aircraft data uses `openrc-aircraft v2`; quantities carry `{value, unit, kind, source}` and capabilities/modules are explicit. Invalid data cannot fly; v1 is historical research.
-- Regenerate geometry and physics data from their owning source pipelines. Preserve aircraft node/hinge names (`airplane`, `propeller`, `*_hinge`). Pin dependencies and upgrade one at a time.
-- Keep broken drafts outside `app/`. Avoid constant names that shadow Godot classes (`Panel`, `Label`). Parse changed GDScript and use the [checked runner](docs/tools/shared.md#one-godot-script); Godot can report script errors while exiting zero.
-- Follow [verification scope](docs/tools/shared.md#verification-scope): focused checks during edits, affected consumers and boundaries on a stable candidate, and required CI before claiming complete automated verification. Include native parity/selection, replay, rendered or device checks when affected. Escalate to broad/full suites for broad changes, uncertain impact, releases or missing CI coverage; repeat checks when their inputs change or evidence is inconclusive. Run deliberate mutations on disposable copies.
-- For laws, integration, events, tick inputs or execution-order changes, select the applicable [numerical checks](docs/tools/physics.md#numerical-change-checks). Exact replay alone does not establish numerical correctness.
-- For documentation without runtime, hash or generated-output dependencies, check content, local links/anchors, instruction imports and `git diff --check`. Search for inbound references before removing a path or heading; verify path, ignore-rule and generated-output changes from a fresh checkout.
-- Re-record golden flights only for an intentional, explained physics change. For fixed-wing tuning, preserve a baseline `.orfl`, verify complete exact replay on its matching engine/backend, and compare one compatible candidate on the same tick and recorded command tape where supported. Follow the [flight-log guide](docs/FLIGHT-LOGGING.md) for replay limits, `solver_changed`, completeness and retained identities/evidence; candidate runs and recovered prefixes do not prove exact equivalence.
-- Test fixed-wing device, calibration, mapping, rates and expo changes at their input and live-flight boundaries: candidate replay consumes post-conditioning commands and cannot retest that processing or pilot adaptation. Other vehicle families follow their own replay contracts.
-- Software checks, physical validation, pilot acceptance and target-hardware performance are separate claims. State the scope of results and any missing evidence.
+These boundaries protect correctness. Changing one is an architecture decision, not a local shortcut.
+
+- **Numbers:** simulation state is float64. Keep Godot's 32-bit math types out of `app/sim/` and `app/physics/`; `app/test.sh` enforces this, including in Markdown there.
+- **Time:** the simulation runs at a fixed 240 Hz, independent of frame rate. Shaders animate from the simulation clock and never read `TIME`.
+- **Direction of data:** rendering, audio and UI read accepted simulation state and never write back into it.
+- **Ownership:** a `Simulation` steps one installed `VehicleModel`. Vehicle laws live in the model; the kernel owns commit, checkpoint and rollback.
+- **Aircraft data:** use `openrc-aircraft v2`, with `{value, unit, kind, source}` for each quantity. Label estimates. Invalid data must refuse to fly.
+- **Generated files:** change the source or generator and regenerate. Preserve node names such as `airplane`, `propeller` and `*_hinge`.
+
+Choose checks by what the change can break:
+
+- **While editing,** run the smallest test that exercises the change. Godot can report script errors and still exit zero, so use the checked runner.
+- **Before finishing,** check affected consumers. Use the full suite for broad or uncertain changes and releases. [Verification scope](docs/tools/shared.md#verification-scope) has examples.
+- **For physics changes,** compare before and after with the same inputs, and add the relevant [numerical checks](docs/tools/physics.md#numerical-change-checks). Re-record golden flights only for an intended, explained change.
+- **For documentation,** check content, links and `git diff --check`.
+
+Keep unfinished scripts outside `app/`, because the suite parses every script there. Avoid constant names that shadow Godot classes, such as `Panel` or `Label`. The three.js prototype in `prototypes/` is frozen.
 
 ## Native development
 
-- Prefer native solutions whenever feasible and appropriate for correctness, maintainability and supported platforms. Reuse Godot's built-in capabilities and favor the project's C++/GDExtension native kernel for simulation work. Consider native from the start; keep GDScript where it best serves the reference model, shared transaction, orchestration or UI. Explain material exceptions to this preference.
-- Use the qualified native backend for supported production flights, performance work and flight-feel investigations. Confirm the actual backend; a native request or reference fallback is not native coverage. Preserve the selectable GDScript reference for specification, verification, unsupported cases and recorded-backend replay. The [native guide](research/native-kernel/README.md#normal-flight-backend-selection) owns admission and platform coverage.
-- The native kernel may evaluate model callbacks and, for a model whose stage it owns, integrate the whole tick byte-identically to the reference; `Simulation` retains the commit, publication, checkpoint and rollback contracts and the reference path. Preserve float64 and the qualified floating-point behavior, backend/checkpoint identity and required reference-parity, fault/rollback and package gates. Follow the [backend policy](docs/STACK.md#native-backend-policy); the physics budget remains an acceptance target, not a prerequisite for choosing native.
-- Prefer a common implementation for Linux, Windows and macOS wherever their capabilities permit. Isolate platform-specific optimizations at the affected renderer, backend or package interface. Exercise the optimized path and any supported fallback. Prefer native development and measurement on the target OS/architecture with the pinned engine and production path. Label cross-build, emulation and headless evidence with the configurations they exercised.
+Use C++/GDExtension by default for simulation, per-tick and other hot paths. Use Godot's built-in features where they already do the job. GDScript fits UI, settings, orchestration and the reference physics model. You do not need to exceed a performance budget first to justify native code.
+
+- Keep the GDScript physics reference selectable. It specifies behavior, supports unsupported configurations and replays older recordings. A native change must match it under the [backend policy](docs/STACK.md#native-backend-policy).
+- For performance or flight-feel work, confirm which backend actually ran. A fallback to the reference is not native evidence.
+- Share one implementation across Linux, Windows and macOS where practical, and isolate platform-specific optimizations. The [native kernel guide](research/native-kernel/README.md#normal-flight-backend-selection) lists current coverage.
 
 ## Display resolution priorities
 
-- General order: **1920×1080 first**, resolutions above 1080p second, **1280×720 last**. A default viewport or historical capture does not qualify another resolution.
-- **Apple Silicon with a Retina (2×) display:** target that display's native pixels, including built-in panels and Retina external displays, for full-screen output and the internal 3D result after MetalFX where available. Intel Macs and standard (1×) external displays keep the general order. Record output, drawable and internal 3D pixels separately; the [Apple plan](docs/plans/apple-silicon-performance.md) owns acceptance details, including MetalFX. A result qualifies only the measured configuration.
-- Keep visual enhancements optional and scalable through presets and independent controls for geometry detail, vegetation density, lighting, shadows, reflections and effects. Recommend initial settings from hardware and measured performance; preserve saved overrides. Optimize CPU, GPU, RAM and VRAM at every quality level, including maximum; disabled features must avoid unnecessary work and allocations. Graphics settings must leave simulation physics unchanged. Validate performance claims on real hardware at the applicable display target.
+- Design and measure for **1920×1080 first**, then higher resolutions. 1280×720 comes last.
+- On Apple Silicon Retina displays, target the display's native pixels. The [Apple plan](docs/plans/apple-silicon-performance.md) covers MetalFX and what to record.
+- Make costly visual features optional and scalable. A disabled feature should cost nothing. Graphics settings must never change physics.
+- Support performance claims with measurements on real hardware, and state the actual resolution, renderer and device.
 
 ## Lead agent and subagents
 
-The main agent remains the senior developer and final implementation owner: it chooses the design, checks material evidence, understands and integrates accepted drafts, and verifies the result. Keep the user's selected lead model; repository text cannot change the running model.
+The lead agent owns the design, integration and final verification. Delegate independent work when it saves time or improves a decision; working alone is fine. For a consequential change, consider an independent review of the actual diff. The [subagent guide](docs/SUBAGENTS.md) covers profiles and briefs.
 
-Use one or two helpers for useful independent work and normally a **Good Enemy** for consequential changes. Zero helpers is appropriate when coordination outweighs the benefit. Prefer **Terra/max in Codex** and **Sonnet/high in Claude Code** when supported, following the [routing and fallback rules](docs/SUBAGENTS.md#model-routing-and-runtime-support).
+## Record what matters
 
-Research/review helpers are source-read-only by default. Give each helper a bounded question, actual inputs, relevant rules, required tools and a stop condition; writers need exact paths and exclusive ownership. Review the integrated candidate independently of its author. Collect required results or state what remains unresolved; a timeout is not completion. The [subagent guide](docs/SUBAGENTS.md) owns profiles, lifecycle details and specialist briefs.
-
-## Documentation and evidence
-
-Write short, precise English. Give each topic one authoritative home and link to it. Preserve active plans, valuable research, primary references and required evidence; consolidate useful material before deleting completed or superseded plans. Do not create cleanup archives or routine cleanup reports.
-
-Reuse suitable free tools, assets and data; preserve licenses, provenance and redistribution rights. Keep unnecessary images, raw logs and temporary outputs out of Git; follow the [evidence conventions](docs/DOCUMENTATION.md#evidence-and-link-checks).
-
-Use the owning track's step IDs and include verification evidence in commit messages. Record decisions in the subject file linked from the [decisions index](docs/DECISIONS.md) and reusable lessons under [LEARNINGS criteria](docs/LEARNINGS.md#keeping-this-useful). Keep changing status and dated results out of these instructions.
+- Give each topic one home and link to it. Update the existing guide before adding a new one.
+- Use the owning track's step ID when the work belongs to a planned step. Small fixes do not need one. Mention the verification in the commit message.
+- Record significant choices through the [decisions index](docs/DECISIONS.md) and reusable traps under [Learnings](docs/LEARNINGS.md#keeping-this-useful).
+- Keep raw logs, temporary outputs and unneeded images out of Git. Keep changing status and dated results out of this file.
